@@ -619,7 +619,8 @@
     "EZD-2010",
     "EZD-2045",
     "EZD-1918",
-    "EZD-2032"
+    "EZD-2032",
+    "EZD-724"
   ],
   "seeded_done": 324,
   "merged": [
@@ -2953,11 +2954,19 @@
       "ts": "2026-11-28T20:36:20Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-724",
+      "title": "Dismissible dimension warning",
+      "commit": "ad90279e6",
+      "ts": "2026-11-28T22:42:20Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3322,14 +3331,14 @@
       "started": "2026-11-28T20:36:29Z",
       "develop": "c193dcb84"
     },
-    "EZD-724": {
-      "lane": 1,
-      "title": "Dismissible dimension warning",
-      "started": "2026-11-28T20:39:30Z",
-      "develop": "1b580a653"
+    "EZD-2007": {
+      "lane": 3,
+      "title": "Client link /c/<token> is public and its token never leaks into a redirect",
+      "started": "2026-11-28T22:03:05Z",
+      "develop": "2ee9fe745"
     }
   },
-  "advisories_checked_at": "2026-11-28T16:31:43Z",
+  "advisories_checked_at": "2026-11-28T22:32:09Z",
   "hold": {
     "EZD-2044": {
       "holders": [
