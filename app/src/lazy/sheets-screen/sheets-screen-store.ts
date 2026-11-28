@@ -34,6 +34,12 @@
 // (withCountertopSheets), as the floors do; the permit set never holds them. A countertop sheet is drawn by the sheet
 // renderer with the names it prints (catalog materials, edge profiles, open edge offers), read once, the first time
 // one is drawn; a failed read draws it without them.
+// EZD-724 (S13 Decision 3; AC-EZD-724-1, -2): the "All dimensions typed" row is worked out on the live model too
+// (liveDimensionFacts): its drawn-only dimensions, less the live permit set's acknowledged ones. issue() first
+// dismisses the shown ones itself when the member may edit (setCanEdit), so the set is saved by the drain before the
+// issue and the open editor holds what the issue froze; otherwise the server adds them under the edit lock. dismissDimensions() writes the shown ones to the permit set through the editor's store (Edit model, plus the
+// edit lock, is the caller's check). A successful issue adds the ones the issue acknowledged (its answer), so the row
+// is gone at once although the issue wrote the set on the server.
 import { parseStoredObject, type ModelObject, type SheetSetKind, type SheetSize } from '@ezdraft/geometry';
 import { listFloors, resolveOpenFloor } from '../../editor/floors/floors';
 import type { Change, Objects } from '../../editor/model/patches';
@@ -53,13 +59,15 @@ import {
 import { addableWalls, type AddableWall } from '../../lib/sheets/elevation-sheet';
 import { schedulePage, scheduleRowsOf, withScheduleSheets } from '../../lib/sheets/cabinet-schedule-table';
 import { isElectricalSheet } from '../../lib/sheets/electrical-kinds';
-import { openSheetViewports, viewportEditChange } from './viewport-edit';
+import { acknowledgeDimensionsChange, liveSheetSet, openSheetViewports, viewportEditChange } from './viewport-edit';
 import { parseSetNotes } from './cover-sheet';
 import { sameDrawing } from './same-drawing';
 import { sheetSymbolKey, type SheetKey } from './sheet-key';
 import type { ProjectTitleBlock } from '../../lib/title-block/sheet-title-block';
 import {
+  drawnOnlyDimensions,
   issueChecklist,
+  type DimensionFacts,
   type IssueChecklist,
   type LoadCalcFacts,
   type ProjectIssueFacts,
@@ -170,6 +178,22 @@ export function liveElectricalCalc(
   };
 }
 
+// EZD-724: the "All dimensions typed" facts on the live model: its drawn-only dimensions, and the live permit set's
+// acknowledged ones (the server's while the model holds no permit set), with those an issue from this screen
+// acknowledged on the server.
+export function liveDimensionFacts(
+  objects: Objects,
+  saved: DimensionFacts | undefined,
+  issued: ReadonlySet<string>,
+): DimensionFacts {
+  const plain: { id: string; type: string; data: unknown }[] = [];
+  for (const [id, v] of objects)
+    if (v.type === 'wall' || v.type === 'dimension') plain.push({ id, type: v.type, data: v.data });
+  const set = liveSheetSet(objects, 'permit');
+  const acknowledged = set === null ? (saved?.acknowledged ?? []) : (set.data.acknowledgedDimensions ?? []);
+  return { drawnOnly: drawnOnlyDimensions(plain), acknowledged: [...acknowledged, ...issued] };
+}
+
 export type SheetsScreenDeps = {
   loadRenderer?: () => Promise<SheetRenderer>;
   newId?: () => string;
@@ -201,6 +225,10 @@ export type SheetsScreen = {
   addElevation(wallId: string): boolean;
   // EZD-716: reads the issue checklist again.
   reloadChecklist(): Promise<void>;
+  // EZD-724: Dismiss on "All dimensions typed"; false when nothing was changed.
+  dismissDimensions(): boolean;
+  // EZD-724: whether the member may edit the model and holds the lock (an issue then dismisses through the model).
+  setCanEdit(canEdit: boolean): void;
   // EZD-717: the outbox the issue drains first; null when there is none (a read-only screen).
   setSync(sync: SheetsSync | null): void;
   // EZD-717: issues the permit set as the next revision (Issue Rev n).
@@ -372,6 +400,8 @@ export function createSheetsScreen(
   let checklistRead = 0;
   let facts: { facts: ProjectIssueFacts; checklist: IssueChecklist } | null = null;
   let calcFor: Objects | null = null;
+  // EZD-724: the drawn-only dimensions an issue from this screen acknowledged.
+  const issuedDimensions = new Set<string>();
   const refreshChecklist = (force = false) => {
     if (facts === null) return;
     if (source === null) {
@@ -384,6 +414,7 @@ export function createSheetsScreen(
     const next = issueChecklist({
       ...facts.facts,
       loadCalc: liveLoadCalc(objects, facts.facts.edition, applianceDefaults.get()),
+      dimensions: liveDimensionFacts(objects, facts.facts.dimensions, issuedDimensions),
     });
     if (force || JSON.stringify(next) !== JSON.stringify(state.checklist))
       update({ checklist: next, checklistLoad: 'ready' });
@@ -463,6 +494,7 @@ export function createSheetsScreen(
   };
   let issuing = false;
   let disposed = false;
+  let canEdit = false;
   const issue = async () => {
     if (issuing) return;
     const run = state.issue.run;
@@ -471,6 +503,8 @@ export function createSheetsScreen(
     const rev = state.issue.nextRev;
     try {
       setRun({ kind: 'issuing', rev });
+      // EZD-724 ("clears when the set is issued"): saved by the drain below, so Rev N holds it.
+      if (canEdit && state.checklist?.blocked === false) screen.dismissDimensions();
       if (sync !== null) {
         await sync.flush();
         const status = sync.getState().status;
@@ -501,6 +535,7 @@ export function createSheetsScreen(
         revNo?: number;
         jobId?: string | null;
         gates?: string[];
+        dimensionsAcknowledged?: unknown;
       } | null;
       if (res.status === 409 && Array.isArray(body?.gates)) {
         setRun({ kind: 'blocked', gates: body.gates });
@@ -512,6 +547,10 @@ export function createSheetsScreen(
         return;
       }
       const issued = body.revNo;
+      if (Array.isArray(body.dimensionsAcknowledged)) {
+        for (const d of body.dimensionsAcknowledged) if (typeof d === 'string') issuedDimensions.add(d);
+        refreshChecklist(true);
+      }
       setRun(body.jobId ? { kind: 'generating', rev: issued, percent: 0 } : { kind: 'pdf_failed', rev: issued });
       void reloadIssue();
       void screen.load();
@@ -707,6 +746,20 @@ export function createSheetsScreen(
       return change === null ? false : screen.editViewport(change);
     },
     reloadChecklist,
+    dismissDimensions() {
+      const set = setOf('permit');
+      const row = state.checklist?.rows.find((r) => r.id === 'dimensions');
+      const ids = (row?.detail.ids as readonly string[] | undefined) ?? [];
+      if (source?.applyEdit === undefined || set === null || ids.length === 0 || state.load !== 'ready') return false;
+      const c = acknowledgeDimensionsChange(source.getState().objects, set, ids, newId);
+      if (c === null) return false;
+      source.applyEdit([c]);
+      refreshChecklist(true);
+      return true;
+    },
+    setCanEdit(next) {
+      canEdit = next;
+    },
     setSync(next) {
       sync = next;
     },

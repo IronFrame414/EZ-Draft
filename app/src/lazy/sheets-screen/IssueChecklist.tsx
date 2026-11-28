@@ -5,6 +5,9 @@
 // server (lib/sheets/issue-checklist); this only words them. Review on the code check row opens the code check results
 // (EZD-612's list and its accept-with-note) over the sheet canvas; Open goes where the item is fixed (the plan, or the
 // company title block). Wording off the board: assumptions EZD-716.
+// EZD-724 (S13 Decision 3; board S13Sheets "All dimensions typed" row with Show and Dismiss; AC-EZD-724-1): Show goes to
+// the plan; Dismiss hides the row for the set (screen.dismissDimensions) and is shown only to a member who may edit
+// the model and holds the lock (`canEdit`).
 import { useEffect, useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
@@ -74,6 +77,8 @@ function detail(t: T, row: ChecklistRow): string | null {
       return t('office.issue_checklist.engineer_letter.detail', { count: Number(d.count) });
     case 'renders':
       return t('office.issue_checklist.renders.detail');
+    case 'dimensions':
+      return t('office.issue_checklist.dimensions.detail', { count: Number(d.count) });
   }
 }
 
@@ -154,10 +159,12 @@ export function IssueChecklistView({
   screen,
   reviewing,
   onReview,
+  canEdit = false,
 }: {
   screen: SheetsScreen;
   reviewing: boolean;
   onReview: (open: boolean) => void;
+  canEdit?: boolean;
 }): ReactElement {
   const t = useT();
   const state = useSheetsScreen(screen);
@@ -213,6 +220,24 @@ export function IssueChecklistView({
                   >
                     {t('office.issue_checklist.open')}
                   </a>
+                ) : row.link === 'show' ? (
+                  <a
+                    className={`${styles.checkLink} ${touch.target}`}
+                    href={openHref(screen.projectId, row.id)}
+                    data-testid={`issue-check-${row.id}-show`}
+                  >
+                    {t('office.issue_checklist.show')}
+                  </a>
+                ) : null}
+                {row.id === 'dimensions' && canEdit ? (
+                  <button
+                    type="button"
+                    className={`${styles.checkLink} ${styles.checkDismiss} ${touch.target}`}
+                    data-testid="issue-check-dimensions-dismiss"
+                    onClick={() => screen.dismissDimensions()}
+                  >
+                    {t('office.issue_checklist.dismiss')}
+                  </button>
                 ) : null}
               </li>
             ))}

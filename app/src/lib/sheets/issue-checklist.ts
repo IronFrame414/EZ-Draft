@@ -7,11 +7,20 @@
 //   it, is "Not on a wall" (as the inspector and the plan drawing read it); a cabinet run off its host wall
 //   (cabinetRunHostProblem, EZD-410); a hosted ceiling item off every ceiling (offCeilingIds, EZD-515).
 // - issueChecklist: the rows in board order and whether Issue is blocked (any red gate).
+// EZD-724 (S13 Decision 3; 13a #10 "'All dimensions typed' ... means some dimensions still come from a scan or scaled
+// PDF rather than typed or laser entry. The user can dismiss it with one click, and it clears when the set is issued";
+// AC-EZD-724-1, -2; vault/build/assumptions/EZD-724.md): the "All dimensions typed" warning row.
+// - drawnOnlyDimensions: the model's dimensions whose value is read off a scan or scaled PDF: no typed override and
+//   measuring a wall whose length came from one (the wall's lengthSource, written by an import and removed when the
+//   length is typed).
+// - The row shows while a drawn-only dimension is not in the permit set's acknowledgedDimensions (Dismiss stores the
+//   ones shown; Issue adds the ones still shown), amber, never a gate.
 import {
   cabinetRunHostProblem,
   offCeilingIds,
   openingOnWall,
   type ModelObject,
+  type SheetSetData,
   type WallObject,
 } from '@ezdraft/geometry';
 import type { TitleBlockField } from '../title-block/title-block';
@@ -43,6 +52,71 @@ export function engineerLettersMissing(objects: readonly ModelObject[]): number 
   return objects.filter((o) => o.type === 'engineer_note' && !o.data.attributes.letterOnFile).length;
 }
 
+// The drawn-only dimensions, by id, sorted. Auto dimensions measure rooms and floors, not one wall, and are left out.
+// Reads plain stored data (not parsed objects), so the Sheets screen can run it on the live model at each change.
+type Plain = { readonly id: string; readonly type: string; readonly data: unknown };
+type PlainWall = { attributes?: { lengthSource?: unknown } };
+type PlainDimension = {
+  geometry?: { kind?: unknown; wallId?: unknown; wallIds?: unknown };
+  attributes?: { override?: unknown };
+};
+
+export function drawnOnlyDimensions(objects: Iterable<Plain>): string[] {
+  const scaled = new Set<string>();
+  const dims: Plain[] = [];
+  for (const o of objects) {
+    if (o.type === 'wall') {
+      const src = (o.data as PlainWall | null)?.attributes?.lengthSource;
+      if (src === 'scan' || src === 'pdf') scaled.add(lower(o.id));
+    } else if (o.type === 'dimension') dims.push(o);
+  }
+  if (scaled.size === 0) return [];
+  const out: string[] = [];
+  for (const o of dims) {
+    const d = o.data as PlainDimension | null;
+    if (d?.attributes?.override !== null) continue;
+    const g = d.geometry;
+    const walls = g?.kind === 'wall_face' ? [g.wallId] : g?.kind === 'walls' && Array.isArray(g.wallIds) ? g.wallIds : [];
+    if (walls.some((w) => typeof w === 'string' && scaled.has(lower(w)))) out.push(o.id);
+  }
+  return out.sort();
+}
+
+// The permit set object the model holds (the lowest id, as the set selector reads it), or null while it is the
+// unchanged default.
+export function livePermitSet(objects: readonly ModelObject[]): { id: string; data: SheetSetData } | null {
+  let hit: { id: string; data: SheetSetData } | null = null;
+  for (const o of objects)
+    if (o.type === 'sheet_set' && o.data.kind === 'permit' && (hit === null || o.id < hit.id))
+      hit = { id: o.id, data: o.data };
+  return hit;
+}
+
+export type DimensionFacts = {
+  // The drawn-only dimensions, sorted.
+  drawnOnly: readonly string[];
+  // The permit set's acknowledgedDimensions.
+  acknowledged: readonly string[];
+};
+
+// The drawn-only dimensions the warning shows: those the set has not acknowledged.
+export function unacknowledgedDimensions(f: DimensionFacts): string[] {
+  const seen = new Set(f.acknowledged.map(lower));
+  return f.drawnOnly.filter((id) => !seen.has(lower(id)));
+}
+
+// The set's data with `ids` acknowledged too (kept in order, no repeats).
+export function acknowledgeDimensions(data: SheetSetData, ids: readonly string[]): SheetSetData {
+  const list = [...(data.acknowledgedDimensions ?? [])];
+  const seen = new Set(list.map(lower));
+  for (const id of ids)
+    if (!seen.has(lower(id))) {
+      seen.add(lower(id));
+      list.push(id);
+    }
+  return { ...data, acknowledgedDimensions: list };
+}
+
 export type CodeCheckFacts =
   // No run yet, or the model changed after the last one: Issue runs it (S13 "Issuing runs the code check
   // automatically"), so this warns and does not hold Issue (assumptions EZD-716).
@@ -66,6 +140,8 @@ export type IssueFacts = {
   loadCalc: LoadCalcFacts | null;
   engineerLettersMissing: number;
   rendersAwaiting: number;
+  // EZD-724: absent from an answer that does not carry it (no row).
+  dimensions?: DimensionFacts;
 };
 
 // What the server reads for the checklist: every fact but the load calc, with the project's code edition for it.
@@ -73,6 +149,7 @@ export type ProjectIssueFacts = Omit<IssueFacts, 'loadCalc'> & { edition: string
 
 export const CHECKLIST_ROWS = [
   'title_block',
+  'dimensions',
   'code_check',
   'orphan_flags',
   'load_calc',
@@ -89,8 +166,9 @@ export type ChecklistRow = {
   status: RowStatus;
   // Values the row's detail line reads (its wording is the screen's).
   detail: Record<string, string | number | readonly string[]>;
-  // Review: the open code warnings, accepted with a note here; Open: the page or view that fixes it.
-  link: 'review' | 'open' | null;
+  // Review: the open code warnings, accepted with a note here; Open: the page or view that fixes it; Show: the plan,
+  // where the dimension is (EZD-724, with Dismiss beside it).
+  link: 'review' | 'open' | 'show' | null;
 };
 
 export type IssueChecklist = { rows: ChecklistRow[]; blocked: boolean; gates: ChecklistRowId[] };
@@ -111,6 +189,16 @@ export function issueChecklist(f: IssueFacts): IssueChecklist {
       ? { id: 'title_block', status: 'pass', detail: {}, link: null }
       : { id: 'title_block', status: 'gate', detail: { missing: [...f.titleBlockMissing] }, link: 'open' },
   );
+
+  // EZD-724: second, as on the board; a warning only.
+  const drawnOnly = f.dimensions === undefined ? [] : unacknowledgedDimensions(f.dimensions);
+  if (drawnOnly.length > 0)
+    rows.push({
+      id: 'dimensions',
+      status: 'warning',
+      detail: { count: drawnOnly.length, ids: drawnOnly },
+      link: 'show',
+    });
 
   const c = f.codeCheck;
   if (c.state === 'run')

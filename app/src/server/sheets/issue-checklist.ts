@@ -4,12 +4,16 @@
 // awaiting approval (review_item render_approval) fill the rest. The load calc (editor/electrical, which the server
 // may not import) is worked out by the Sheets screen from the live model; the server's block leaves it out. The rows and the block come from the pure
 // issueChecklist, so the Issue step (EZD-717) refuses with the same answer. A project the member cannot see is null.
+// EZD-724: the drawn-only dimensions of the saved model (dimensions with no typed value on a wall an import read off
+// a scan or scaled PDF) and the saved permit set's acknowledged ones.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseStoredObject, type ModelObject } from '@ezdraft/geometry';
 import { projectEdition } from '../../lib/code-edition/editions';
 import {
+  drawnOnlyDimensions,
   engineerLettersMissing,
   issueChecklist,
+  livePermitSet,
   orphanFlags,
   type CodeCheckFacts,
   type IssueChecklist,
@@ -86,6 +90,7 @@ export async function loadIssueChecklist(
   const permit = sets.find((s) => s.kind === 'permit');
   const sheets = permit === undefined ? [] : permit.sheets.map((s) => s.number);
 
+  const permitSet = livePermitSet(objects);
   const facts: ProjectIssueFacts = {
     sheets,
     titleBlockMissing: projectTitleBlockMissing(titleBlock),
@@ -94,6 +99,10 @@ export async function loadIssueChecklist(
     engineerLettersMissing: engineerLettersMissing(objects),
     rendersAwaiting: renders.count ?? 0,
     edition,
+    dimensions: {
+      drawnOnly: drawnOnlyDimensions(objects),
+      acknowledged: permitSet?.data.acknowledgedDimensions ?? [],
+    },
   };
   // The load calc is not read here (see ProjectIssueFacts); the Sheets screen adds it from the live model.
   return { facts, checklist: issueChecklist({ ...facts, loadCalc: null }) };

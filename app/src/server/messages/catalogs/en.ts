@@ -3555,6 +3555,13 @@ export const en = {
     other: '{count} renders awaiting approval',
   },
   'office.issue_checklist.renders.detail': 'R1.0 · not client-ready until approved',
+  'office.issue_checklist.row.dimensions': 'All dimensions typed',
+  'office.issue_checklist.dimensions.detail': {
+    one: '{count} drawn-only dimension · warning only',
+    other: '{count} drawn-only dimensions · warning only',
+  },
+  'office.issue_checklist.show': 'Show',
+  'office.issue_checklist.dismiss': 'Dismiss',
   'office.issue_checklist.blocked': 'Red items block issue until they are fixed.',
   'office.issue_checklist.warnings_only': 'Warnings will not block issue.',
   // EZD-717 (S13 Issue Rev n, Revision log; board S13Sheets inspector): the Issue button and the revision log.

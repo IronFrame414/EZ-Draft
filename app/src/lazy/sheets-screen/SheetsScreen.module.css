@@ -622,6 +622,11 @@
   cursor: pointer;
 }
 
+/* EZD-724 (board S13Sheets "All dimensions typed" row): Dismiss in gray beside Show. */
+.checkDismiss {
+  color: var(--ez-slate-500);
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

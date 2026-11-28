@@ -52,6 +52,7 @@ const allLeaves = (): string[] => [
 // and ceiling type, and EZD-501's twelve room ceiling leaves; the other 36 are 'send'.
 const NEVER = [
   'floor.name',
+  'wall.attributes.lengthSource',
   'opening.geometry.axis.x',
   'opening.geometry.axis.y',
   'opening.attributes.roughOpeningMode',
@@ -120,14 +121,14 @@ const V4_LAYERS = [
 describe('EZD-5602 send list', () => {
   it('T2 classification: every schema leaf is classified, nothing else is, and each object type has a projector', () => {
     const leaves = allLeaves();
-    expect(leaves).toHaveLength(68);
-    expect(new Set(leaves).size).toBe(68);
+    expect(leaves).toHaveLength(69);
+    expect(new Set(leaves).size).toBe(69);
     expect(Object.keys(SEND_CLASSIFICATION).sort()).toEqual([...leaves].sort());
     const expected = Object.fromEntries(
       leaves.map((leaf) => [leaf, NEVER.includes(leaf) ? 'never' : 'send']),
     );
     expect({ ...SEND_CLASSIFICATION }).toEqual(expected);
-    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(32);
+    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(33);
     expect(leaves).toContain('wall.attributes.layers[].material');
 
     // A new stored field shows up unclassified.

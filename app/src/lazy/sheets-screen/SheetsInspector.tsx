@@ -3,6 +3,7 @@
 // the Sheets screen's inspector column. It holds the issue checklist; output settings, the revision log and the Issue
 // button join it in their tickets (EZD-717, EZD-721).
 // EZD-717: the revision log, then the Issue button in the footer (board S13Sheets).
+// EZD-724: `canEdit` (Edit model, plus the edit lock) shows Dismiss on "All dimensions typed".
 import type { ReactElement } from 'react';
 import { IssueButton } from './IssueButton';
 import { IssueChecklistView } from './IssueChecklist';
@@ -14,12 +15,13 @@ export type SheetsInspectorProps = {
   screen: SheetsScreen;
   reviewing: boolean;
   onReview: (open: boolean) => void;
+  canEdit?: boolean;
 };
 
-export function SheetsInspector({ screen, reviewing, onReview }: SheetsInspectorProps): ReactElement {
+export function SheetsInspector({ screen, reviewing, onReview, canEdit = false }: SheetsInspectorProps): ReactElement {
   return (
     <aside className={styles.inspector} data-testid="sheets-inspector">
-      <IssueChecklistView screen={screen} reviewing={reviewing} onReview={onReview} />
+      <IssueChecklistView screen={screen} reviewing={reviewing} onReview={onReview} canEdit={canEdit} />
       <RevisionLog screen={screen} />
       <IssueButton screen={screen} />
     </aside>

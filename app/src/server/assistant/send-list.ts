@@ -62,6 +62,8 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   'wall.attributes.layers[].material': 'send',
   'wall.attributes.layers[].thickness': 'send',
   'wall.attributes.number': 'send',
+  // EZD-724: where an imported wall's length came from; the Assistant has no use for it.
+  'wall.attributes.lengthSource': 'never',
   'opening.geometry.center.x': 'send',
   'opening.geometry.center.y': 'send',
   'opening.geometry.hostWallId': 'send',

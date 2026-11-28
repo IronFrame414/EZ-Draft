@@ -5,10 +5,18 @@
 // - issuePermitSet: public.issue_permit_set (supabase/migrations/20261126230000_issue_permit_revision.sql): a frozen
 //   checkpoint of the saved working copy named "Rev N", the permit_revision row, the electrical_calc row when given
 //   and the plan_set.issued event_log row, all in one transaction.
+// - EZD-724: issuePermitSet's sheetSet, when given, carries the drawn-only dimensions the issue clears (its
+//   data.acknowledgedDimensions): the function merges them into the stored permit set under the edit lock, or stores
+//   the default permit set with them under sheetSet.id, before the checkpoint, so "Rev N" holds them (migration
+//   20261128200000_issue_acknowledges_dimensions.sql).
+// - EZD-724: loadPermitSet: the project's stored permit sheet_set object (the lowest live id, as the set selector reads
+//   it), or null while the set is the default.
 // - attachRevisionExport: records the issue's PDF export job once.
 // - issuedPdf: the issued revision's export job and, once it is done, a signed link to its first file (the exports
 //   bucket lets a member read only an issued revision's files, storage_exports_issued_select).
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { CURRENT_SCHEMA_VERSION, parseStoredObject, type ModelObject, type SheetSetData } from '@ezdraft/geometry';
+import { livePermitSet } from '../../lib/sheets/issue-checklist';
 import type { Database, Json } from '../db/database.types';
 import type { IssuedRevision } from '../../lib/sheets/revisions';
 import { signedDownloadUrl } from '../storage';
@@ -43,6 +51,25 @@ export async function loadPermitRevisions(client: Client, projectId: string): Pr
   }));
 }
 
+export async function loadPermitSet(
+  client: Client,
+  projectId: string,
+): Promise<{ id: string; data: SheetSetData } | null> {
+  const { data, error } = await client
+    .from('model_object')
+    .select('object_id, type, schema_version, data')
+    .eq('project_id', projectId)
+    .eq('type', 'sheet_set')
+    .eq('deleted', false);
+  if (error) throw error;
+  const sets: ModelObject[] = [];
+  for (const r of data) {
+    const p = parseStoredObject({ id: r.object_id, type: r.type, schema_version: r.schema_version, data: r.data });
+    if (p.ok) sets.push(p.object);
+  }
+  return livePermitSet(sets);
+}
+
 const refused = (e: { code?: string; message?: string }): IssueResult | null => {
   if (e.code === '42501') return { ok: false, code: 'permission_denied' };
   if (e.code === 'P0002') return { ok: false, code: 'project_not_found' };
@@ -57,6 +84,7 @@ export async function issuePermitSet(
     description: string | null;
     electrical: ElectricalCalcInput | null;
     ip: string | null;
+    sheetSet?: { id: string; data: SheetSetData } | null;
   },
 ): Promise<IssueResult> {
   const { data, error } = await client.rpc('issue_permit_set', {
@@ -64,6 +92,15 @@ export async function issuePermitSet(
     p_description: input.description as string,
     p_electrical: input.electrical as Json,
     p_ip: input.ip as string,
+    ...(input.sheetSet
+      ? {
+          p_sheet_set: {
+            id: input.sheetSet.id,
+            schema_version: CURRENT_SCHEMA_VERSION,
+            data: input.sheetSet.data,
+          } as unknown as Json,
+        }
+      : {}),
   });
   if (error) {
     const r = refused(error);

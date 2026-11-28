@@ -9,15 +9,19 @@
 //   here, so a caller without Run code check cannot issue unchecked); then public.issue_permit_set freezes the checkpoint as
 //   "Rev N" and writes permit_revision, electrical_calc and the plan_set.issued event_log row; then one export job
 //   prints the frozen version with that revision and is recorded on the revision. 201 { revNo, permitRevisionId,
-//   modelVersionId, issuedAt, jobId }; jobId is null when the job could not be queued (the issue stands, reported).
+//   modelVersionId, issuedAt, jobId, dimensionsAcknowledged (EZD-724) }; jobId is null when the job could not be queued (the issue stands, reported).
 //   Project status is not changed (Q-0199, Q-0700 05). The Q-0209 tick is EZD-736's.
 // - GET (View projects): 200 { revisions, nextRev, canIssue }: the issued revisions oldest first, the number the next
 //   issue gives and whether the caller holds its permission. GET ?rev=N: 200 { pdf } with the issue's export job
 //   state and, once done, the first file's name and a signed link; ?rev=N&download=1 redirects (302) to that link, so
 //   Copy link copies a link that stays good for anyone signed in who can see the project. 404 when no such revision.
+// EZD-724 (S13 Decision 3 "clears when the set is issued"; AC-EZD-724-2): the drawn-only dimensions the checklist
+// still shows are added to the permit set's acknowledgedDimensions by the issue itself (merged into the stored set
+// under the edit lock, or the default permit set as a new object), so the warning is gone after issue and "Rev N"
+// holds the list.
 // Order: 401, 403 (the key), 404 (a malformed id or a project out of scope), 400 (body or query), then the session
 // client, whose RLS and definer functions check again. Any other failure is 500 after reportRouteFailure.
-import type { ModelObject } from '@ezdraft/geometry';
+import { CURRENT_SCHEMA_VERSION, parseStoredObject, type ModelObject, type SheetSetData } from '@ezdraft/geometry';
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
@@ -29,6 +33,8 @@ import { requestIp } from '../../../../../server/events/event-log';
 import { enqueueJob } from '../../../../../server/jobs/enqueue';
 import { loadModel } from '../../../../../server/model/model';
 import { loadIssueChecklist } from '../../../../../server/sheets/issue-checklist';
+import { acknowledgeDimensions, unacknowledgedDimensions } from '../../../../../lib/sheets/issue-checklist';
+import { defaultSheetSetData } from '../../../../../lib/sheets/sheet-set';
 import {
   attachRevisionExport,
   issuedPdf,
@@ -169,11 +175,23 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
         { status: 409, headers },
       );
 
+    const shown = out.facts.dimensions === undefined ? [] : unacknowledgedDimensions(out.facts.dimensions);
+    let sheetSet: { id: string; data: SheetSetData } | null = null;
+    if (shown.length > 0) {
+      // The function merges these ids into the stored permit set under the edit lock; the id and the default set are
+      // used only when the project holds no permit set.
+      const set = { id: crypto.randomUUID(), data: defaultSheetSetData('permit') };
+      const data = acknowledgeDimensions(set.data, shown);
+      const checked = parseStoredObject({ id: set.id, type: 'sheet_set', schema_version: CURRENT_SCHEMA_VERSION, data });
+      if (!checked.ok) return fail(400, 'invalid_input');
+      sheetSet = { id: set.id, data };
+    }
     const issued = await issuePermitSet(client, {
       projectId: id,
       description: body.data.description ?? null,
       electrical: body.data.electrical ?? null,
       ip: await requestIp(),
+      sheetSet,
     });
     if (!issued.ok) {
       if (issued.code === 'permission_denied') return fail(403, 'permission_denied', 'error.not_authorized');
@@ -198,6 +216,7 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
         modelVersionId: issued.modelVersionId,
         issuedAt: issued.issuedAt,
         jobId: job?.id ?? null,
+        dimensionsAcknowledged: shown,
       },
       { status: 201, headers },
     );

@@ -17,6 +17,9 @@
 // and finish for an order report"): an accepted order line is not a model object; finish_import itself writes the
 // accepted lines of each order report to order_line from the saved import. An import of order reports alone makes
 // no model version, so modelVersionId is null; orderLines is the number of lines written.
+// EZD-724 (13a #10 "dimensions still come from a scan or scaled PDF rather than typed or laser entry"): a wall read
+// off a scan (source kind scan) or a scaled PDF (pdf, supplier) carries lengthSource, unless its length was typed or
+// lasered in the review (its fix's `typed`). CAD (dxf) and field measure walls carry none.
 import {
   autoRoughOpening,
   createWallData,
@@ -32,11 +35,12 @@ import {
   type RoomData,
   type WallData,
   type WallLayer,
+  type WallLengthSource,
 } from '@ezdraft/geometry';
 import { z } from 'zod';
 import type { Decisions, ReviewItem } from '../../lib/imports/review';
 import { finishBlocked } from '../../lib/imports/review-conflicts';
-import { finishItems, type Fixes, type RoomFix } from '../../lib/imports/review-fix';
+import { finishItems, type Fixes, type RoomFix, type WallFix } from '../../lib/imports/review-fix';
 import type { Json } from '../db/database.types';
 import type { DbClient } from '../storage/objects';
 import { readImportReview } from './review';
@@ -110,6 +114,8 @@ export function importObjects(
     now: string;
     firstRoomNumber: number;
     newId: () => string;
+    // EZD-724: by item id, the walls read off a scan or a scaled PDF.
+    lengthSources?: ReadonlyMap<string, WallLengthSource>;
   },
 ): { objects: Stored[]; overridden: { roomId: string; gapIn: number }[] } | null {
   const sloped = new Set(
@@ -139,6 +145,8 @@ export function importObjects(
       });
       if (!made.ok) return null;
       const layers = layersFor(item.thickness, made.data.attributes.layers);
+      const source = ctx.lengthSources?.get(item.id);
+      const typed = (fixes[item.id] as WallFix | undefined)?.typed;
       data = {
         ...made.data,
         attributes: {
@@ -148,6 +156,7 @@ export function importObjects(
           // EZD-314 (S02 Validation "Bearing walls detected or marked: flagged; later removal is blocked without
           // engineer"): a wall the import read as bearing is a bearing wall in the model (EZD-215's rule).
           ...(item.bearing === true ? { bearing: true } : {}),
+          ...(source !== undefined && typed === undefined ? { lengthSource: source } : {}),
         },
       };
     } else if (item.type === 'opening') {
@@ -222,6 +231,36 @@ export function importedCounts(items: readonly ReviewItem[]): ImportedCounts {
   return c;
 }
 
+// EZD-724: which of the import's items came from a scan or a scaled PDF, by item id (import_session.source_kind).
+const LENGTH_SOURCE: Readonly<Record<string, WallLengthSource | undefined>> = {
+  scan: 'scan',
+  pdf: 'pdf',
+  supplier: 'pdf',
+};
+
+async function readLengthSources(
+  client: DbClient,
+  projectId: string,
+  jobId: string,
+): Promise<Map<string, WallLengthSource>> {
+  const sessions = await client
+    .from('import_session')
+    .select('source_kind, items')
+    .eq('job_id', jobId)
+    .eq('project_id', projectId);
+  if (sessions.error) throw sessions.error;
+  const out = new Map<string, WallLengthSource>();
+  for (const s of sessions.data) {
+    const source = LENGTH_SOURCE[s.source_kind];
+    if (source === undefined || !Array.isArray(s.items)) continue;
+    for (const it of s.items) {
+      const id = (it as { id?: unknown } | null)?.id;
+      if (typeof id === 'string') out.set(id, source);
+    }
+  }
+  return out;
+}
+
 const payloadSchema = z.object({ sourceFileIds: z.array(z.string()).default([]) });
 
 /** The project's live objects the import is placed against: its first floor and its rooms (for room names). */
@@ -270,7 +309,10 @@ export async function finishImport(
     return { status: 'unresolved' };
   }
   const accepted = finishItems(review.items, decisions, review.fixes);
-  const placement = await readPlacement(client, projectId);
+  const [placement, lengthSources] = await Promise.all([
+    readPlacement(client, projectId),
+    readLengthSources(client, projectId, jobId),
+  ]);
   if (!placement) return { status: 'invalid' };
   const built = importObjects(accepted, review.fixes, {
     level: placement.level,
@@ -278,6 +320,7 @@ export async function finishImport(
     now: (deps.now ?? (() => new Date()))().toISOString(),
     firstRoomNumber: placement.firstRoomNumber,
     newId: deps.newId ?? (() => crypto.randomUUID()),
+    lengthSources,
   });
   if (!built) return { status: 'invalid' };
 
