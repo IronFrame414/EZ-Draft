@@ -2966,7 +2966,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3034,7 +3034,8 @@
     "EZD-1202": 1,
     "EZD-2045": 1,
     "EZD-1917": 1,
-    "EZD-2007": 1
+    "EZD-2007": 1,
+    "EZD-516": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3316,15 +3317,13 @@
     "EZD-2007": {
       "ts": "2026-11-28T22:02:17Z",
       "reason": "check red after merging newer develop"
+    },
+    "EZD-516": {
+      "ts": "2026-11-28T23:02:22Z",
+      "reason": "check red after merging newer develop"
     }
   },
   "running": {
-    "EZD-516": {
-      "lane": 2,
-      "title": "Beam finish, More menu, canvas",
-      "started": "2026-11-28T20:10:18Z",
-      "develop": "5c6fcbe13"
-    },
     "EZD-640": {
       "lane": 4,
       "title": "Common loads list",
@@ -3336,6 +3335,12 @@
       "title": "Client link /c/<token> is public and its token never leaks into a redirect",
       "started": "2026-11-28T22:03:05Z",
       "develop": "2ee9fe745"
+    },
+    "EZD-727": {
+      "lane": 1,
+      "title": "Submittal profile enforcement at issue",
+      "started": "2026-11-28T22:42:36Z",
+      "develop": "d446ea603"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
