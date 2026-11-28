@@ -3024,7 +3024,8 @@
     "EZD-1921": 1,
     "EZD-1202": 1,
     "EZD-2045": 1,
-    "EZD-1917": 1
+    "EZD-1917": 1,
+    "EZD-2007": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3302,6 +3303,10 @@
     "EZD-1917": {
       "ts": "2026-11-28T17:52:49Z",
       "reason": "check red after a review fix"
+    },
+    "EZD-2007": {
+      "ts": "2026-11-28T22:02:17Z",
+      "reason": "check red after merging newer develop"
     }
   },
   "running": {
@@ -3311,17 +3316,17 @@
       "started": "2026-11-28T20:10:18Z",
       "develop": "5c6fcbe13"
     },
-    "EZD-2007": {
-      "lane": 3,
-      "title": "Client link /c/<token> is public and its token never leaks into a redirect",
-      "started": "2026-11-28T20:36:28Z",
-      "develop": "c193dcb84"
-    },
     "EZD-640": {
       "lane": 4,
       "title": "Common loads list",
       "started": "2026-11-28T20:36:29Z",
       "develop": "c193dcb84"
+    },
+    "EZD-724": {
+      "lane": 1,
+      "title": "Dismissible dimension warning",
+      "started": "2026-11-28T20:39:30Z",
+      "develop": "1b580a653"
     }
   },
   "advisories_checked_at": "2026-11-28T16:31:43Z",
