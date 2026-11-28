@@ -2957,7 +2957,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3305,21 +3305,35 @@
     }
   },
   "running": {
-    "EZD-2044": {
-      "lane": 1,
-      "title": "Shower head and shower handle placed separately from the Fixtures panel",
-      "started": "2026-11-28T20:10:17Z",
-      "develop": "5c6fcbe13"
-    },
     "EZD-516": {
       "lane": 2,
       "title": "Beam finish, More menu, canvas",
       "started": "2026-11-28T20:10:18Z",
       "develop": "5c6fcbe13"
+    },
+    "EZD-2007": {
+      "lane": 3,
+      "title": "Client link /c/<token> is public and its token never leaks into a redirect",
+      "started": "2026-11-28T20:36:28Z",
+      "develop": "c193dcb84"
+    },
+    "EZD-640": {
+      "lane": 4,
+      "title": "Common loads list",
+      "started": "2026-11-28T20:36:29Z",
+      "develop": "c193dcb84"
     }
   },
   "advisories_checked_at": "2026-11-28T16:31:43Z",
-  "hold": {},
+  "hold": {
+    "EZD-2044": {
+      "holders": [
+        "EZD-516"
+      ],
+      "ts": "2026-11-28T20:39:27Z",
+      "why": "needs a file held by EZD-516"
+    }
+  },
   "perf_trend_at": "2026-11-28T04:30:46Z",
   "set_aside_history": [
     {
