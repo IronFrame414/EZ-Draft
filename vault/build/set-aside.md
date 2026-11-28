@@ -3,7 +3,23 @@
 Tickets that failed twice (a first failure is retried automatically). These need Josh. Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-None.
+## EZD-640 · Common loads list
+- When: 2026-11-28T23:07:05Z
+- Reason: check red after merging newer develop (first try: check red after merging newer develop)
+- Branch: t/EZD-640 · worktree: .claude/worktrees/EZD-640
+- Last output:
+```
+t' and 'LazyExoticComponent<T>'.
+src/components/settings/sheet-presets/SheetPresetsPage.tsx(859,9): error TS2859: Excessive complexity comparing types '({ testId, label, hint, on, readOnly, onChange, }: { testId: string; label: "dev.messages.sample" | "dev.messages.greeting" | "dev.messages.items" | "dev.states.loaded" | "dev.states.sample_error" | "dev.states.sample_toast" | ... 3247 more ... | "client.sheets_failed"; hint: "dev.messages.sample" | ... 3252 more .....' and 'LazyExoticComponent<T>'.
+src/components/settings/sheet-presets/SheetPresetsPage.tsx(859,9): error TS2859: Excessive complexity comparing types '{ testId: string; label: "dev.messages.sample" | "dev.messages.greeting" | "dev.messages.items" | "dev.states.loaded" | "dev.states.sample_error" | "dev.states.sample_toast" | ... 3247 more ... | "client.sheets_failed"; hint: "dev.messages.sample" | ... 3252 more ... | "client.sheets_failed"; on: boolean; readOnly: ...' and 'RefAttributes<InstanceType<T>>'.
+src/components/states/InlineError.retry.test.tsx(13,12): error TS2859: Excessive complexity comparing types '(props: DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>) => Element' and 'LazyExoticComponent<T>'.
+src/components/states/InlineError.retry.test.tsx(17,1): error TS2859: Excessive complexity comparing types '() => void' and 'SuiteFactory<OverrideExtraContext>'.
+src/components/states/InlineError.retry.test.tsx(18,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.
+src/editor/plan/PlanCanvas.tsx(37,10): error TS2859: Excessive complexity comparing types '(result: "failed" | "ready" | "detached") => void' and '(value: "failed" | "ready" | "detached") => TResult1 | PromiseLike<TResult1>'.
+src/editor/plan/PlanCanvas.tsx(37,10): error TS2859: Excessive complexity comparing types '{}' and '(value: "failed" | "ready" | "detached") => TResult1 | PromiseLike<TResult1>'.
+src/editor/status/PlanStatus.tsx(199,7): error TS2859: Excessive complexity comparing types '({ testId, label, value, dialogLabel, focusSelector, children, }: { testId: string; label: "dev.messages.sample" | "dev.messages.greeting" | "dev.messages.items" | "dev.states.loaded" | "dev.states.sample_error" | "dev.states.sample_toast" | ... 3247 more ... | "client.sheets_failed"; value: string; dialogLabel: "de...' and 'LazyExoticComponent<T>'.
+src/editor/status/PlanStatus.tsx(199,7): error TS2859: Excessive complexity comparing types '{ testId: string; la
+```
 
 ## History (last 20 retries)
 
