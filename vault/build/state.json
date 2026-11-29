@@ -621,7 +621,8 @@
     "EZD-1918",
     "EZD-2032",
     "EZD-724",
-    "EZD-2007"
+    "EZD-2007",
+    "EZD-2046"
   ],
   "seeded_done": 324,
   "merged": [
@@ -2971,6 +2972,14 @@
       "ts": "2026-11-29T00:19:07Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2046",
+      "title": "Fix: message-key types too complex for TypeScript (TS2859) once the catalog grows",
+      "commit": "ccf4c448d",
+      "ts": "2026-11-29T12:40:34Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {
@@ -2991,8 +3000,8 @@
       "worktree": ".claude/worktrees/EZD-1917"
     }
   },
-  "red_streak": 3,
-  "push_pending": false,
+  "red_streak": 0,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3385,12 +3394,6 @@
     }
   },
   "running": {
-    "EZD-2046": {
-      "lane": 2,
-      "title": "Fix: message-key types too complex for TypeScript (TS2859) once the catalog grows",
-      "started": "2026-11-29T10:34:29Z",
-      "develop": "4721c88e4"
-    },
     "EZD-743": {
       "lane": 1,
       "title": "Duct runs",
