@@ -3075,7 +3075,8 @@
     "EZD-608": 1,
     "EZD-2046": 1,
     "EZD-721": 1,
-    "EZD-1919": 1
+    "EZD-1919": 1,
+    "EZD-801": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3385,6 +3386,10 @@
     "EZD-1919": {
       "ts": "2026-11-29T02:31:59Z",
       "reason": "develop kept moving: 3 merge rounds"
+    },
+    "EZD-801": {
+      "ts": "2026-11-29T02:55:41Z",
+      "reason": "BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the detail editor shell needs ~80 office.editor.detail.* keys and adding them alone to develop fails typecheck; schema, migration, route and DB tests pass; all work is on local branch wip/EZD-801."
     }
   },
   "running": {
@@ -3394,11 +3399,11 @@
       "started": "2026-11-29T02:18:03Z",
       "develop": "2172ce78a"
     },
-    "EZD-801": {
-      "lane": 1,
-      "title": "Detail data and editor shell",
-      "started": "2026-11-29T02:19:50Z",
-      "develop": "bc5cfa383"
+    "EZD-721": {
+      "lane": 2,
+      "title": "Export menu",
+      "started": "2026-11-29T02:38:50Z",
+      "develop": "febbbc702"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
