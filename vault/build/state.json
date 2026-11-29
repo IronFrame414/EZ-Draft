@@ -2984,7 +2984,7 @@
     }
   },
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3053,7 +3053,8 @@
     "EZD-2045": 1,
     "EZD-1917": 1,
     "EZD-2007": 1,
-    "EZD-516": 1
+    "EZD-516": 1,
+    "EZD-1916": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3339,6 +3340,10 @@
     "EZD-516": {
       "ts": "2026-11-28T23:02:22Z",
       "reason": "check red after merging newer develop"
+    },
+    "EZD-1916": {
+      "ts": "2026-11-29T00:45:20Z",
+      "reason": "check red after a review fix"
     }
   },
   "running": {
@@ -3348,17 +3353,17 @@
       "started": "2026-11-28T22:42:36Z",
       "develop": "d446ea603"
     },
-    "EZD-1916": {
-      "lane": 2,
-      "title": "Left panel: registered sections",
-      "started": "2026-11-28T23:03:34Z",
-      "develop": "b9c107621"
-    },
     "EZD-1919": {
       "lane": 4,
       "title": "Split the drawing controller per tool",
       "started": "2026-11-28T23:07:05Z",
       "develop": "65d8864b2"
+    },
+    "EZD-1403": {
+      "lane": 3,
+      "title": "Offline editing and conflicts",
+      "started": "2026-11-29T00:19:16Z",
+      "develop": "a3a5ae2aa"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
