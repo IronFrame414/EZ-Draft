@@ -3359,11 +3359,11 @@
       "started": "2026-11-28T23:07:05Z",
       "develop": "65d8864b2"
     },
-    "EZD-1403": {
-      "lane": 3,
-      "title": "Offline editing and conflicts",
-      "started": "2026-11-29T00:19:16Z",
-      "develop": "a3a5ae2aa"
+    "EZD-1917": {
+      "lane": 2,
+      "title": "RCP drawing: one file per ceiling item kind",
+      "started": "2026-11-29T00:46:03Z",
+      "develop": "25e621576"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
@@ -3374,6 +3374,13 @@
       ],
       "ts": "2026-11-28T20:39:27Z",
       "why": "needs a file held by EZD-516"
+    },
+    "EZD-1403": {
+      "holders": [
+        "EZD-727"
+      ],
+      "ts": "2026-11-29T01:16:12Z",
+      "why": "needs a file held by EZD-727"
     }
   },
   "perf_trend_at": "2026-11-28T04:30:46Z",
