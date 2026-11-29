@@ -3396,12 +3396,6 @@
       "title": "Export menu",
       "started": "2026-11-29T02:38:50Z",
       "develop": "febbbc702"
-    },
-    "EZD-901b": {
-      "lane": 4,
-      "title": "Reference drawing in Plan",
-      "started": "2026-11-29T02:55:44Z",
-      "develop": "8dd6ab791"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
@@ -3509,6 +3503,6 @@
     }
   ],
   "backups_checked_at": "2026-11-28T10:00:06Z",
-  "sleep_until": "2026-11-29T03:31:09.612Z",
-  "next_probe": "2026-11-29T03:06:09.612Z"
+  "sleep_until": "2026-11-29T03:31:10.657Z",
+  "next_probe": "2026-11-29T03:06:10.657Z"
 }
