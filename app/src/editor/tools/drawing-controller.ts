@@ -36,6 +36,9 @@
 // Move and Select drags.
 // EZD-232 (S03 rail Revision cloud; 04 Tool rail "Revision cloud | Q"; Q-0200): the Revision cloud tool draws a
 // rectangular cloud with its delta tag (`reduceCloud`), stored as a manual `revision_cloud`.
+// EZD-743 (AC-EZD-743-1, -2; vault/build/assumptions/EZD-743.md): Duct run in the Fixtures panel's Mechanical
+// section turns on the Duct run tool (`reduceDuct`), drawn like the wall tool and stored as a `duct_run`.
+// Equipment, registers and duct runs move with Move and Select drags; a run's end follows its moved register.
 import {
   DEFAULT_SNAP_SETTINGS,
   DOOR_TARGET_PX,
@@ -192,7 +195,21 @@ import {
   type TextInput,
   type TextToolState,
 } from './text-tool';
-import { annotationsOn, dimensionChange, revisionCloudChange, textChange } from './model-changes';
+import {
+  annotationsOn,
+  dimensionChange,
+  ductRunChange,
+  mechanicalOn,
+  revisionCloudChange,
+  textChange,
+} from './model-changes';
+import {
+  initialDuctState,
+  reduceDuct,
+  type DuctHvac,
+  type DuctSpec,
+  type DuctToolState,
+} from './duct-tool';
 import {
   initialCloudState,
   reduceCloud,
@@ -354,6 +371,7 @@ type ToolState =
   | { id: 'dimension'; state: DimensionToolState }
   | { id: 'text'; state: TextToolState }
   | { id: 'revision-cloud'; state: CloudToolState }
+  | { id: 'duct'; state: DuctToolState }
   | { id: 'measure'; state: MeasureState }
   | { id: 'cabinets'; state: null }
   | { id: 'countertops'; state: null }
@@ -411,6 +429,10 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
   // EZD-216: the level's dimensions and notes, which move with Move and Select drags.
   let annotations: (DimensionObject | TextObject)[] =
     level === null ? [] : annotationsOn(objects, level);
+  // EZD-743: the level's equipment, registers and duct runs, which move with Move and Select drags.
+  let mechanical: ModelObject[] = level === null ? [] : mechanicalOn(objects, level);
+  // EZD-743: the duct run the panel last chose.
+  let ductSpec: DuctSpec | null = null;
   let textTarget: TextTarget | null = null;
   let textSeq = 0;
   // EZD-225: `let`, so `pause` can turn editing off when the lock is lost.
@@ -570,6 +592,7 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
           beams = level === null ? [] : beamsOn(objects, level);
           devices = level === null ? [] : devicesOn(objects, level);
           annotations = level === null ? [] : annotationsOn(objects, level);
+          mechanical = level === null ? [] : mechanicalOn(objects, level);
           moveCache = null;
           index = createWallSnapIndex(snapWalls(models));
           drawingIds = currentDrawingIds();
@@ -590,6 +613,7 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
     beams = level === null ? [] : beamsOn(objects, level);
     devices = level === null ? [] : devicesOn(objects, level);
     annotations = level === null ? [] : annotationsOn(objects, level);
+    mechanical = level === null ? [] : mechanicalOn(objects, level);
     moveCache = null;
     if (level !== prevLevel || level === null) {
       index = createWallSnapIndex(snapWalls(models));
@@ -639,6 +663,7 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
         ...beams,
         ...devices,
         ...annotations,
+        ...mechanical,
       ];
     return moveCache;
   }
@@ -660,6 +685,17 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
     )
       return NO_CONTEXT;
     if (isOpeningTool(tool)) return NO_CONTEXT;
+    // EZD-743: a duct run snaps from its last corner, as a wall chain does.
+    if (tool.id === 'duct') {
+      const pts = tool.state.points;
+      const last = pts[pts.length - 1] ?? null;
+      const prev = pts[pts.length - 2] ?? null;
+      return {
+        anchor: last,
+        referenceDirection:
+          last === null || prev === null ? null : { x: last.x - prev.x, y: last.y - prev.y },
+      };
+    }
     return wallSnapContext(tool.state);
   }
 
@@ -941,7 +977,12 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
     const marker = lastSnap === null ? null : snapMarker(lastSnap, lastContext);
     const wall = marker?.wallId ? index.getWall(marker.wallId) : undefined;
     const g = wall?.data.geometry;
-    const from = tool.id === 'wall' ? wallSnapContext(tool.state).anchor : tool.state.corner;
+    const from =
+      tool.id === 'wall'
+        ? wallSnapContext(tool.state).anchor
+        : tool.id === 'duct'
+          ? (tool.state.points[tool.state.points.length - 1] ?? null)
+          : tool.state.corner;
     return {
       rect: tool.id === 'room-rect',
       from,
@@ -1033,6 +1074,17 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
       const step = reduceRoomRect(tool.state, i, ctx);
       tool = { id: 'room-rect', state: step.state };
       finishStep(step);
+    } else if (tool.id === 'duct') {
+      // EZD-743: a placed run is one edit.
+      const hvacs: DuctHvac[] = mechanical.filter(
+        (o): o is Extract<ModelObject, { type: 'hvac' }> => o.type === 'hvac',
+      );
+      const step = reduceDuct(tool.state, i, { level, status: newStatus(), hvacs });
+      tool = { id: 'duct', state: step.state };
+      if (step.place !== null)
+        store.applyEdit([ductRunChange({ id: newId(), type: 'duct_run', data: step.place })]);
+      if (step.message !== null) deps.onMessage(step.message);
+      if (step.exit) selectTool(null);
     }
   }
 
@@ -1529,6 +1581,12 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
 
   function setFixtureChoice(choice: FixtureChoice): void {
     if (disposed) return;
+    // EZD-743: a duct run choice turns on the Duct run tool with its kind and size.
+    if (choice.type === 'duct') {
+      ductSpec = { size: choice.size };
+      selectTool('duct');
+      return;
+    }
     setUi({ fixtureChoice: choice });
   }
 
@@ -1737,7 +1795,9 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
                           ? { id, state: initialMeasureState() }
                           : id === 'cabinets' || id === 'countertops' || id === 'electrical'
                             ? { id, state: null }
-                            : { id, state: initialOpeningToolState(id) };
+                            : id === 'duct'
+                              ? { id, state: initialDuctState(ductSpec ?? undefined) }
+                              : { id, state: initialOpeningToolState(id) };
     if (id === 'fixtures') loadFixtures();
     if (id === 'sketch') sketchModule.preload();
     // EZD-404: the cabinet screen covers the plan, so no plan object stays selected under it.
@@ -1841,6 +1901,7 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
       tool = { id: 'sketch', state: initialSketchState() };
     else if (tool.id === 'wall' && tool.state.start !== null) input({ type: 'escape' });
     else if (tool.id === 'room-rect' && tool.state.corner !== null) input({ type: 'escape' });
+    else if (tool.id === 'duct' && tool.state.points.length > 0) input({ type: 'escape' });
   }
 
   function keyDown(e: ToolKeyEvent): boolean {

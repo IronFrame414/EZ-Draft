@@ -19,6 +19,7 @@
 // add or replace object in its delta is checked against its own type's schema and holds that object's file ids.
 // EZD-216: the `dimension` and `text` types (03 Q-0667; dimension.ts, text.ts); new types, so the version stays.
 // EZD-232: the `revision_cloud` type (revision-cloud.ts); a new type, so the version stays.
+// EZD-743: the `duct_run` type (duct-run.ts); a new type, so the version stays.
 import * as z from 'zod/mini';
 import { actGridDataSchema, type ActGridData } from './act-grid';
 import { beamDataSchema, type BeamData } from './beam';
@@ -43,6 +44,7 @@ import { circuitDataSchema, panelDataSchema, type CircuitData, type PanelData } 
 import { countertopPieceDataSchema, type CountertopPieceData } from './countertop';
 import { designOptionDataSchema, type DesignOptionData } from './design-option';
 import { dimensionDataSchema, type DimensionData } from './dimension';
+import { ductRunDataSchema, type DuctRunData } from './duct-run';
 import { engineerNoteDataSchema, type EngineerNoteData } from './engineer-note';
 import {
   accessDataSchema,
@@ -88,6 +90,7 @@ export * from './common';
 export * from './countertop';
 export * from './design-option';
 export * from './dimension';
+export * from './duct-run';
 export * from './electrical';
 export * from './engineer-note';
 export * from './existing-details';
@@ -144,6 +147,7 @@ export const OBJECT_TYPES = [
   'dimension',
   'text',
   'revision_cloud',
+  'duct_run',
 ] as const;
 export type ObjectType = (typeof OBJECT_TYPES)[number];
 
@@ -187,6 +191,7 @@ type DataByType = {
   dimension: DimensionData;
   text: TextData;
   revision_cloud: RevisionCloudData;
+  duct_run: DuctRunData;
 };
 export type ModelObject = {
   [T in ObjectType]: { id: string; type: T; data: DataByType[T] };
@@ -263,6 +268,7 @@ const DATA_SCHEMAS: { [T in ObjectType]: z.ZodMiniType<DataByType[T]> } = {
   dimension: dimensionDataSchema,
   text: textDataSchema,
   revision_cloud: revisionCloudDataSchema,
+  duct_run: ductRunDataSchema,
 };
 
 // A source_file id held in an object, with the source_file kinds that field accepts. An empty `kinds` refuses
@@ -324,6 +330,7 @@ const FILE_REFS: { [T in ObjectType]: (data: DataByType[T]) => FileRef[] } = {
   dimension: none,
   text: none,
   revision_cloud: none,
+  duct_run: none,
 };
 
 export function fileRefs(object: ModelObject): FileRef[] {

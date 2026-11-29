@@ -22,6 +22,8 @@
 // place it, Existing.
 // EZD-731 (AC-EZD-731-1; vault/build/assumptions.md EZD-731): a Mechanical section lists the air handler, the condenser
 // and the supply and return registers; choosing one makes the next click place it with the View's status.
+// EZD-743 (AC-EZD-743-1; vault/build/assumptions/EZD-743.md): under them, a Size box (8" round, 14" x 8" rectangular)
+// and a Duct run button that turns on the Duct run tool at that size.
 import { useEffect, useState } from 'react';
 import {
   FIXTURE_KINDS,
@@ -46,6 +48,8 @@ import {
   existingDetailChoice,
   MECHANICAL_KINDS,
   mechanicalChoice,
+  ductChoice,
+  parseDuctSize,
   SHOWER_BENCH_START,
   SHOWER_GLASS_LENGTH_START,
   tileShowerChoice,
@@ -106,6 +110,38 @@ function LengthBox({
         }}
       />
     </label>
+  );
+}
+
+// EZD-743: the duct size box and the Duct run button; the button is off while the size does not read.
+function DuctRunPicker({ onChoose }: { onChoose: (choice: FixtureChoice) => void }) {
+  const t = useT();
+  const [text, setText] = useState('8"');
+  const size = parseDuctSize(text);
+  return (
+    <div className={styles.kinds}>
+      <label className={styles.field}>
+        <span className={styles.label}>{t('office.inspector.field.size')}</span>
+        <input
+          className={styles.input}
+          data-testid="duct-size"
+          value={text}
+          aria-invalid={size === null}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
+      <button
+        type="button"
+        className={`${styles.kind} ${touch.hitArea}`}
+        data-testid="duct-run"
+        disabled={size === null}
+        onClick={() => {
+          if (size !== null) onChoose(ductChoice(size));
+        }}
+      >
+        {t('office.fixtures.duct.title')}
+      </button>
+    </div>
   );
 }
 
@@ -285,6 +321,7 @@ export function FixturesPanel({
             );
           })}
         </div>
+        <DuctRunPicker onChoose={onChoose} />
       </div>
       <div className={styles.section}>
         <h3 className={styles.title}>{t('office.fixtures.section_showers')}</h3>

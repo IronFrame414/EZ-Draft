@@ -198,12 +198,12 @@ function unmountQuietly(root: RenderRoot): void {
   }
 }
 
-// Whether anything needs the plan details: an existing detail, or a room whose floor level or finish is set (only
+// Whether anything needs the plan details: an existing detail (EZD-743: or a duct run), or a room whose floor level or finish is set (only
 // rooms have them; two rooms can only differ then).
 function needsPlanDetails(objects: Objects): boolean {
   for (const v of objects.values()) {
     const a = (v.data as { attributes?: { floorLevel?: number; floorFinish?: string } }).attributes;
-    if (/^(hvac|device|access|soffit|chase)$/.test(v.type) || a?.floorLevel || a?.floorFinish)
+    if (/^(hvac|duct_run|device|access|soffit|chase)$/.test(v.type) || a?.floorLevel || a?.floorFinish)
       return true;
   }
   return false;

@@ -7,7 +7,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
-import { fixtureChoice, utilityChoice, type FixtureChoice } from '../../editor/tools/fixture-tool';
+import {
+  ductChoice,
+  fixtureChoice,
+  utilityChoice,
+  type FixtureChoice,
+} from '../../editor/tools/fixture-tool';
 import { FixturesPanel, UtilitiesToMove } from './FixturesPanel';
 
 const html = (ui: ReactElement) =>
@@ -47,7 +52,7 @@ describe('EZD-234 Fixtures panel', () => {
       'Drain',
     ];
     for (const n of names) expect(s, n).toContain(`>${n}</button>`);
-    expect(s.match(/<button/g)).toHaveLength(38); // EZD-731: plus the four mechanical kinds. EZD-229: plus the eight existing details. EZD-220: plus the six pin kinds. EZD-227: plus Grab-bar blocking. EZD-226: plus the Tile shower button
+    expect(s.match(/<button/g)).toHaveLength(39); // EZD-743: plus the Duct run button. EZD-731: plus the four mechanical kinds. EZD-229: plus the eight existing details. EZD-220: plus the six pin kinds. EZD-227: plus Grab-bar blocking. EZD-226: plus the Tile shower button
     // EZD-233 (Q-0704 "EZD-233 adds that"; R26): the Saved section, still loading in static markup.
     expect(s).toContain('data-testid="saved-groups-section"');
     expect(s).toContain('aria-pressed="true" data-testid="fixture-kind-toilet"');
@@ -90,5 +95,28 @@ describe('EZD-234 Fixtures panel', () => {
     expect(s).toContain('Electric: 1\' 2" from the new position');
     expect(s).toContain('Gas: 3" from the new position');
     expect(s).toContain('>Close</button>');
+  });
+});
+
+// EZD-743 AC-EZD-743-1 (vault/build/assumptions/EZD-743.md: "Duct run", "Size"; the size starts at 8" round): the
+// Mechanical section's Size box and Duct run button, which turns on the Duct run tool at the typed size.
+describe('EZD-743 Duct run in the Mechanical section', () => {
+  it('shows a Size box at 8" and a Duct run button after the registers', () => {
+    const s = panel(fixtureChoice('toilet'));
+    const section = s.slice(s.indexOf('data-testid="mechanical-section"'));
+    expect(section.indexOf('data-testid="mechanical-kind-return"')).toBeLessThan(
+      section.indexOf('data-testid="duct-run"'),
+    );
+    expect(section).toContain('>Size</span>');
+    expect(section).toMatch(/data-testid="duct-size"[^>]*value="8""/);
+    expect(section).toMatch(/data-testid="duct-run"[^>]*>Duct run<\/button>/);
+    expect(section).not.toMatch(/data-testid="duct-run"[^>]*disabled/);
+  });
+
+  it('a duct choice is a size only (its kind comes from the register at its end)', () => {
+    expect(ductChoice({ shape: 'rectangular', width: 14, height: 8 })).toEqual({
+      type: 'duct',
+      size: { shape: 'rectangular', width: 14, height: 8 },
+    });
   });
 });

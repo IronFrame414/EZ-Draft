@@ -16,6 +16,7 @@ import {
 } from './index';
 import {
   DOOR_TOOL,
+  DUCT_TOOL,
   ELECTRICAL_RAIL_TOOL,
   OFFSET_LEFT_FIELD,
   OFFSET_RIGHT_FIELD,
@@ -85,7 +86,12 @@ describe('EZD-210a tool definitions', () => {
       door: DOOR_TOOL,
       window: WINDOW_TOOL,
       move: MOVE_TOOL,
+      duct: DUCT_TOOL, // EZD-743: the Duct run tool's typed bar
     });
+    // EZD-743 (Q-0561; vault/build/assumptions/EZD-743.md Settled "drawn like the wall tool with typed lengths"):
+    // the wall tool's fields, and not on the rail.
+    expect(DUCT_TOOL).toEqual({ id: 'duct', icon: 'hvac', fields: [WALL_LENGTH_FIELD, TURN_ANGLE_FIELD] });
+    expect(DRAWING_RAIL_TOOLS.some((t) => t.kind === 'tool' && t.id === 'duct')).toBe(false);
     // EZD-212b E1 (vault/plans/EZD-212b.md D1).
     expect(DISTANCE_FIELD).toEqual({
       id: 'distance',

@@ -19,6 +19,7 @@ import { createModelStore } from '../model/model-store';
 import { planDrawingList } from '../plan/batches';
 import { createPickIndex } from '../selection/pick-index';
 import { existingDetailChoice, mechanicalChoice, placeFixture } from '../tools/fixture-tool';
+import { ductRunChange } from '../tools/model-changes';
 import { applyChanges, baseObjects, F1, idSeq, uid } from '../tools/test-utils/fixtures';
 import {
   createLayerSetting,
@@ -219,5 +220,55 @@ describe('EZD-731 left panel Mechanical row', () => {
     const eye = elements(render(layers), 'layer-eye-mechanical')[0]!;
     expect(attr(eye.attrs, 'aria-label')).toBe('Show Mechanical');
     expect(attr(eye.attrs, 'data-on')).toBe('false');
+  });
+});
+
+// EZD-743 AC-EZD-743-1 (vault/build/assumptions/EZD-743.md Settled "A duct run is a model object on the Mechanical
+// layer ... drawn as a double line ... with the size label"): an 8" round run (100, 50) → (200, 50) from the
+// condenser to the supply register is two lines and one label, and hides with the Mechanical eye.
+describe('EZD-743 duct runs on the Mechanical layer', () => {
+  const RUN = uid(9);
+  const withRun = () =>
+    applyChanges(placed(), [
+      ductRunChange({
+        id: RUN,
+        type: 'duct_run',
+        data: {
+          geometry: {
+            points: [
+              { x: 100, y: 50 },
+              { x: 200, y: 50 },
+            ],
+          },
+          status: 'new',
+          level: F1,
+          attributes: {
+            kind: 'supply',
+            size: { shape: 'round', diameter: 8 },
+            startId: CONDENSER,
+            endId: SUPPLY,
+          },
+        },
+      }),
+    ]);
+
+  it('a duct run is in Mechanical and its Phase layer', () => {
+    expect(objectLayers('duct_run', 'new')).toEqual(['new', 'mechanical']);
+    expect(objectLayers('duct_run', 'existing')).toEqual(['existing', 'mechanical']);
+    expect(objectVisible(ALL_ON, true, 'duct_run', 'new', undefined, true, false)).toBe(false);
+  });
+
+  it('AC-1 the run shows its double line and 8"Ø label, and hides when Mechanical is off', () => {
+    const objects = withRun();
+    const layers = createLayerSetting(phase());
+    const on = itemsOf(objects, layers, RUN);
+    expect(on.filter((i) => i.kind === 'line')).toHaveLength(2);
+    expect(on.filter((i) => i.kind === 'text').map((i) => i.kind === 'text' && i.text)).toEqual([
+      '8"Ø',
+    ]);
+    layers.setMechanicalEye(false);
+    expect(itemsOf(objects, layers, RUN)).toHaveLength(0);
+    layers.setMechanicalEye(true);
+    expect(itemsOf(objects, layers, RUN)).toHaveLength(3);
   });
 });

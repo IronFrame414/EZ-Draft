@@ -1997,6 +1997,7 @@ export const en = {
   'office.fixtures.mechanical.condenser': 'Condenser',
   'office.fixtures.mechanical.supply': 'Supply register',
   'office.fixtures.mechanical.return': 'Return register',
+  'office.fixtures.duct.title': 'Duct run',
   'office.pin.kind.damage_moisture': 'Damage / moisture',
   'office.pin.kind.protect': 'Protect',
   'office.pin.kind.lead': 'Lead',

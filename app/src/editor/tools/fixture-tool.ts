@@ -21,7 +21,9 @@ import {
   DEFAULT_PAN_SLOPE_IN_PER_FT,
   type AccessKind,
   type DeviceKind,
+  parseLength,
   parseStoredObject,
+  type DuctSize,
   type FixtureKind,
   type HvacKind,
   type ModelObject,
@@ -63,7 +65,9 @@ export type FixtureChoice =
   | { type: 'saved_group'; id: string; name: string; payload: SavedGroupPayload }
   | { type: 'pin'; kind: PinKind }
   | { type: 'existing_detail'; detail: ExistingDetail }
-  | { type: 'mechanical'; kind: HvacKind };
+  | { type: 'mechanical'; kind: HvacKind }
+  // EZD-743: a duct run; choosing it turns on the Duct run tool (drawing-controller), so a click never places it here.
+  | { type: 'duct'; size: DuctSize };
 
 // EZD-229: the existing details, each named by the object type and kind it places.
 export const EXISTING_DETAILS = [
@@ -87,6 +91,23 @@ export const EXISTING_DETAIL_SIZES = {
   chase: { width: 16, depth: 16 },
 } as const;
 export const SOFFIT_DROP_START_IN = 12;
+
+// EZD-743: a duct run choice from the panel.
+export function ductChoice(size: DuctSize): FixtureChoice {
+  return { type: 'duct', size };
+}
+
+// EZD-743: the duct size typed in the panel: one length is a round duct's diameter (8"), two lengths joined by x are a
+// rectangular duct's width and height (14" x 8"), parsed as length fields (Q-0561); null for anything else.
+export function parseDuctSize(text: string): DuctSize | null {
+  const parts = text.trim().split(/\s*[x×]\s*/i);
+  const lengths = parts.map((p) => parseLength(p, 'positive'));
+  if (lengths.some((l) => !l.ok)) return null;
+  const n = lengths.map((l) => (l.ok ? l.inches : 0));
+  if (n.length === 1) return { shape: 'round', diameter: n[0]! };
+  if (n.length === 2) return { shape: 'rectangular', width: n[0]!, height: n[1]! };
+  return null;
+}
 
 // EZD-731: the mechanical kinds in panel order, equipment first, and their starting sizes, width x depth in inches
 // (registers as the existing ones; vault/build/assumptions.md EZD-731).
@@ -178,6 +199,7 @@ export function placeFixture(
   if (choice.type === 'pin') return placePin(choice.kind, at, ctx);
   if (choice.type === 'existing_detail') return placeExistingDetail(choice.detail, at, ctx);
   if (choice.type === 'mechanical') return placeMechanical(choice.kind, at, ctx);
+  if (choice.type === 'duct') return null;
   const status = ctx.status ?? NEW_OBJECT_STATUS;
   const id = ctx.newId();
   const type =
