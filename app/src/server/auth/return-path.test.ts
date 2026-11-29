@@ -85,3 +85,39 @@ describe('EZD-1977 signInUrl', () => {
     expect(signInUrl(origin, '//evil.example', '').search).toBe('');
   });
 });
+
+// EZD-2007 (audit 2026-11-27 S2):
+// AC-EZD-2007-2, AC-EZD-2007-3. The client link page is never a return path, so its secret
+// token is never copied into ?next= or the sign-in next cookie. Its look-alikes still are.
+describe('EZD-2007 returnPath refuses the client link page', () => {
+  const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
+
+  it.each([
+    `/c/${TOKEN}`,
+    '/c',
+    '/c/',
+    '/c?x=1',
+    `/c/${TOKEN}?a=b`,
+    `/%63/${TOKEN}`,
+    `/c%2F${TOKEN}`,
+    `/a/../c/${TOKEN}`,
+    `/./c/${TOKEN}`,
+    `/C/${TOKEN}`,
+  ])('refuses %j', (raw) => {
+    expect(returnPath(raw)).toBeNull();
+  });
+
+  it.each([
+    ['/clients', '/clients'],
+    ['/projects/c/x', '/projects/c/x'],
+    ['/cx', '/cx'],
+  ])('keeps the look-alike %s', (raw, want) => {
+    expect(returnPath(raw)).toBe(want);
+  });
+
+  it('signInUrl for a client link carries no next and no token', () => {
+    const url = signInUrl('http://localhost:3000', `/c/${TOKEN}`, '?a=b');
+    expect(url.toString()).toBe('http://localhost:3000/sign-in');
+    expect(url.toString()).not.toContain(TOKEN);
+  });
+});

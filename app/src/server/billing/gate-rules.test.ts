@@ -90,3 +90,28 @@ describe('EZD-1711 billing gate rules', () => {
     expect(billingSkips('/api/projects')).toBe(false);
   });
 });
+
+// EZD-2007 (vault/build/assumptions/EZD-2007.md): the client link page and its data follow the link's company, not
+// the signed-in viewer's billing, so they always pass and are never read for billing.
+describe('EZD-2007 client link pages skip billing', () => {
+  const T = '/c/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
+  const API = '/api/c/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
+
+  it('locked and grace pass the client page and its data', () => {
+    for (const mode of ['locked', 'grace'] as const) {
+      expect(billingDecision(mode, 'GET', T)).toEqual(PASS);
+      expect(billingDecision(mode, 'GET', API)).toEqual(PASS);
+      expect(billingDecision(mode, 'GET', `${API}/sheets`)).toEqual(PASS);
+    }
+    expect(billingSkips(T)).toBe(true);
+    expect(billingSkips(API)).toBe(true);
+    expect(billingSkips(`${API}/sheets`)).toBe(true);
+  });
+
+  it('look-alikes are still gated', () => {
+    expect(billingDecision('locked', 'GET', '/clients')).toEqual(HOME);
+    expect(billingDecision('locked', 'GET', '/api/customers')).toEqual(INACTIVE);
+    expect(billingSkips('/clients')).toBe(false);
+    expect(billingSkips('/api/c')).toBe(false);
+  });
+});
