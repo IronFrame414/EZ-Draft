@@ -630,7 +630,8 @@
     "EZD-1208",
     "EZD-615",
     "EZD-1209",
-    "EZD-2044"
+    "EZD-2044",
+    "EZD-1210"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3052,6 +3053,14 @@
       "ts": "2026-11-29T19:39:01Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1210",
+      "title": "Verify and sign",
+      "commit": "ed3eaccac",
+      "ts": "2026-11-29T20:03:49Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {
@@ -3474,11 +3483,11 @@
     }
   },
   "running": {
-    "EZD-1210": {
-      "lane": 2,
-      "title": "Verify and sign",
-      "started": "2026-11-29T18:45:36Z",
-      "develop": "6801f7313"
+    "EZD-1916": {
+      "lane": 1,
+      "title": "Left panel: registered sections",
+      "started": "2026-11-29T19:39:09Z",
+      "develop": "feae429ff"
     }
   },
   "advisories_checked_at": "2026-11-29T17:19:00Z",
