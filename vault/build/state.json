@@ -3081,34 +3081,9 @@
       "lane": 1
     }
   ],
-  "set_aside": {
-    "EZD-721": {
-      "title": "Export menu",
-      "ts": "2026-11-29T11:22:25Z",
-      "reason": "check still red after 2 fix rounds (first try: check still red after 2 fix rounds)",
-      "detail": "opment\" | \"production\" | \"test\"; }' and '{ [s: string]: T; }'.\ntest-harness/net-guard/net-guard.test.ts(192,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/net-guard.test.ts(199,3): error TS2859: Excessive complexity comparing types '() => Promise<void>' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/net-guard.test.ts(231,1): error TS2859: Excessive complexity comparing types '() => void' and 'SuiteFactory<OverrideExtraContext>'.\ntest-harness/net-guard/net-guard.test.ts(233,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/net-guard.test.ts(243,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/net-guard.test.ts(305,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/net-guard.test.ts(357,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/net-guard.test.ts(385,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/net-guard.test.ts(398,3): error TS2859: Excessive complexity comparing types '() => Promise<void>' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/probes/live-ai.probe.ts(9,1): error TS2859: Excessive complexity comparing types '() => void' and 'SuiteFactory<OverrideExtraContext>'.\ntest-harness/net-guard/probes/live-ai.probe.ts(10,3): error TS2859: Excessive complexity comparing types '() => Promise<void>' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/probes/live-ai.probe.ts(16,11): error TS2859: Excessive complexity comparing types '() => undefined' and '(reason: any) => TResult | PromiseLike<TResult>'.\ntest-harness/net-guard/probes/live-ai.probe.ts(27,13): error TS2859: Excessive complexity comparing types '() => undefined' and '(reason: any) => TResult | PromiseLike<TResult>'.\ntest-harness/net-guard/probes/live-hosts.probe.ts(15,1): error TS2859: Excessive complexity comparing types '() => void' and 'SuiteFactory<OverrideExtraContext>'.\ntest-harness/net-guard/probes/live-hosts.probe.ts(16,3): error TS2859: Excessive complexity comparing types '() => Promise<void>' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/probes/live-sockets.probe.ts(7,1): error TS2859: Excessive complexity comparing types '() => void' and 'SuiteFactory<OverrideExtraContext>'.\ntest-harness/net-guard/probes/live-sockets.probe.ts(8,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/probes/live-sockets.probe.ts(11,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.\ntest-harness/net-guard/probes/live-sockets.probe.ts(14,3): error TS2859: Excessive complexity comparing ty",
-      "branch": "t/EZD-721",
-      "worktree": ".claude/worktrees/EZD-721"
-    },
-    "EZD-1917": {
-      "title": "RCP drawing: one file per ceiling item kind",
-      "ts": "2026-11-29T12:00:29Z",
-      "reason": "check red after merging newer develop (first try: check red after a review fix)",
-      "detail": "est.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T22 a failed usage write is reported and the answer stands\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route-photo.test.ts > EZD-5603b assistant route photo > T17 a body of exactly 4,000,000",
-      "branch": "t/EZD-1917",
-      "worktree": ".claude/worktrees/EZD-1917"
-    },
-    "EZD-727": {
-      "title": "Submittal profile enforcement at issue",
-      "ts": "2026-11-29T13:55:13Z",
-      "reason": "regenerating app/src/server/db/database.types.ts after the merge failed (db:up) (first try: check red after merging newer develop)",
-      "detail": "$ node scripts/db/local.mjs up\nsupabase db reset --local failed (exit 1)\nResetting local database...\nRecreating database...\nInitialising schema...\nerror running container: exit 1\nTry rerunning the command with --debug to troubleshoot the error.\n[ELIFECYCLE] Command failed with exit code 1.\n",
-      "branch": "t/EZD-727",
-      "worktree": ".claude/worktrees/EZD-727"
-    }
-  },
-  "red_streak": 0,
-  "push_pending": true,
+  "set_aside": {},
+  "red_streak": 1,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3184,7 +3159,8 @@
     "EZD-2046": 1,
     "EZD-721": 1,
     "EZD-1919": 1,
-    "EZD-801": 1
+    "EZD-801": 1,
+    "EZD-1713": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3498,6 +3474,10 @@
     "EZD-801": {
       "ts": "2026-11-29T02:55:41Z",
       "reason": "BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the detail editor shell needs ~80 office.editor.detail.* keys and adding them alone to develop fails typecheck; schema, migration, route and DB tests pass; all work is on local branch wip/EZD-801."
+    },
+    "EZD-1713": {
+      "ts": "2026-11-29T22:35:18Z",
+      "reason": "check still red after 2 fix rounds"
     }
   },
   "running": {
@@ -3507,11 +3487,11 @@
       "started": "2026-11-29T21:11:22Z",
       "develop": "1d7c50727"
     },
-    "EZD-1713": {
-      "lane": 3,
-      "title": "Onboarding a new company",
-      "started": "2026-11-29T21:11:23Z",
-      "develop": "1d7c50727"
+    "EZD-1920": {
+      "lane": 1,
+      "title": "Panel kit: LengthInput, Tabs, Section, EmptyState, PanelButton (current looks kept)",
+      "started": "2026-11-29T21:37:50Z",
+      "develop": "3766e41b6"
     }
   },
   "advisories_checked_at": "2026-11-29T17:19:00Z",
@@ -3622,6 +3602,27 @@
       "reason": "BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the inspector needs ~40 office.electrical.load_calc.* keys; +1 key typechecks, +10 fail. Work saved on local branches wip/EZD-608-ui (UI) and wip/EZD-608-core (key-free logic and tests). (first try: check still red after 2 fix rounds)",
       "set_aside_ts": "2026-11-29T02:18:03Z",
       "retried_ts": "2026-11-29T10:44:14Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-1917",
+      "reason": "check red after merging newer develop (first try: check red after a review fix)",
+      "set_aside_ts": "2026-11-29T12:00:29Z",
+      "retried_ts": "2026-11-29T22:02:56Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-721",
+      "reason": "check still red after 2 fix rounds (first try: check still red after 2 fix rounds)",
+      "set_aside_ts": "2026-11-29T11:22:25Z",
+      "retried_ts": "2026-11-29T22:02:56Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-727",
+      "reason": "regenerating app/src/server/db/database.types.ts after the merge failed (db:up) (first try: check red after merging newer develop)",
+      "set_aside_ts": "2026-11-29T13:55:13Z",
+      "retried_ts": "2026-11-29T22:02:56Z",
       "by": "josh"
     }
   ],
