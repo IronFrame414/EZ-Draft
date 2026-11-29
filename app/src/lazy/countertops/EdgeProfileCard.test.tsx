@@ -16,9 +16,14 @@ import { modelObjects } from '../../editor/cabinets/cabinet-view';
 import { boardPiecesModel, CT_FLOOR, ctId } from '../../editor/countertops/test-fixture';
 import { countertopPieces } from '../../editor/countertops/trace-tool';
 import { createCountertopSelectionStore } from '../../editor/countertops/selection-store';
-import { edgeProfileChanges, type EdgeOffer, type EdgeProfile } from '../../editor/countertops/edge-profile';
+import {
+  edgeProfileChanges,
+  withEdgeChoices,
+  type EdgeOffer,
+  type EdgeProfile,
+} from '../../editor/countertops/edge-profile';
 import type { PermissionKey } from '../../lib/permissions/catalog';
-import { EdgeProfileCard, EdgeProfilePill } from './EdgeProfileCard';
+import { EdgeProfileCard, EdgeProfilePill, edgeOffersOf, startEdgeOffers } from './EdgeProfileCard';
 import { CountertopsInspector } from './TopSchedule';
 import { CountertopsView } from './CountertopsView';
 
@@ -206,5 +211,130 @@ describe('EZD-417 countertop inspector and canvas with edge profiles', () => {
     expect(textOf(pill.inner)).toBe('Edge profile: client choosing');
     const none = html(<CountertopsView store={store()} projectId={PROJECT} offers={[]} />);
     expect(attr(elements(none, 'edge-profile-pill')[0]!.attrs, 'data-state')).toBe('not_offered');
+  });
+});
+
+// EZD-1209 (AC-EZD-1209-1 "Choosing Half bullnose updates the S04b status and top schedule, also while another user
+// holds the edit lock: the choice is written only as a selection row and the holder's next save keeps it";
+// vault/build/assumptions/EZD-1209.md Settled "Where the edge choice shows in the editor"). The client's choice comes
+// from the selection rows (GET /api/projects/[id]/selections), never from the model: the island's model profile
+// stays none while the pill, the card's offered list and the top schedule read Half bullnose.
+describe('EZD-1209 the client edge choice in the editor', () => {
+  const CHOICES = new Map([[OFFER.id, 'half_bullnose']]);
+  const CHOSEN = withEdgeChoices([OFFER], CHOICES)[0]!;
+  const cells = (s: string) =>
+    elements(s, 'top-schedule-row').map((r) =>
+      [...r.inner.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((m) => textOf(m[1]!)),
+    );
+
+  it('an offer the client chose from reads chosen with the profile key; others stay as they are', () => {
+    expect(CHOSEN).toEqual({ ...OFFER, status: 'chosen', chosenKey: 'half_bullnose' });
+    const other: EdgeOffer = { ...OFFER, id: 'b0000000-0000-4000-8000-000000000002', pieceId: ctId(301) };
+    expect(withEdgeChoices([other], CHOICES)).toEqual([other]);
+    // The offer id may come in either case.
+    expect(withEdgeChoices([OFFER], new Map([[OFFER.id.toLowerCase(), 'ogee']])))
+      .toEqual([{ ...OFFER, status: 'chosen', chosenKey: 'ogee' }]);
+  });
+
+  it('AC-EZD-1209-1 the card names Half bullnose, Chosen, and marks it in the offered list; the model keeps none', () => {
+    const piece = islandOf();
+    expect(piece.attributes.edges.every((e) => e.profileId === null)).toBe(true);
+    const s = html(
+      <EdgeProfileCard piece={piece} profiles={PROFILES} offer={CHOSEN} canEdit canSeePrices onPick={() => {}} />,
+    );
+    expect(attr(elements(s, 'edge-profile-card')[0]!.attrs, 'data-state')).toBe('chosen');
+    expect(textOf(elements(s, 'edge-profile-name')[0]!.inner)).toBe('Half bullnose');
+    expect(textOf(elements(s, 'edge-profile-state')[0]!.inner)).toBe('Chosen');
+    const chosenRows = elements(s, 'edge-offered-row').filter((r) => attr(r.attrs, 'data-chosen') === 'true');
+    expect(chosenRows.map((r) => attr(r.attrs, 'data-id'))).toEqual([pid(2)]);
+    expect(elements(chosenRows[0]!.inner, 'edge-offered-chosen').map((e) => textOf(e.inner))).toEqual(['Chosen']);
+    // The picker still shows the model's own profile (none): choosing wrote nothing to the model.
+    expect(elements(s, 'edge-profile-select')[0]!.inner).toContain('<option value="" selected="">Pick a profile</option>');
+  });
+
+  const pill = (offers: EdgeOffer[], selected: string | null) => {
+    const selection = createCountertopSelectionStore();
+    if (selected !== null) selection.getState().select(selected, null);
+    const s = html(
+      <CountertopsView store={store()} selection={selection} projectId={PROJECT} offers={offers} profiles={PROFILES} />,
+    );
+    const p = elements(s, 'edge-profile-pill')[0]!;
+    return { state: attr(p.attrs, 'data-state'), text: textOf(p.inner) };
+  };
+
+  it('AC-EZD-1209-1 the canvas pill names the chosen profile, the island selected or not', () => {
+    expect(pill([CHOSEN], ISLAND)).toEqual({ state: 'chosen', text: 'Edge profile: Half bullnose' });
+    expect(pill([CHOSEN], null)).toEqual({ state: 'chosen', text: 'Edge profile: Half bullnose' });
+  });
+
+  it('with no top selected and two tops chosen differently, the pill reads plain chosen', () => {
+    const back: EdgeOffer = {
+      ...OFFER,
+      id: 'b0000000-0000-4000-8000-000000000002',
+      pieceId: ctId(301),
+      status: 'chosen',
+      chosenKey: 'ogee',
+    };
+    expect(pill([CHOSEN, back], null)).toEqual({ state: 'chosen', text: 'Edge profile: chosen' });
+    // The selected top's own choice still names it.
+    expect(pill([CHOSEN, back], ctId(301))).toEqual({ state: 'chosen', text: 'Edge profile: Ogee' });
+  });
+
+  it('AC-EZD-1209-1 the top schedule lists Half bullnose for the island, the others none', () => {
+    const st = store();
+    const s = html(
+      <CountertopsInspector
+        store={st}
+        projectId={PROJECT}
+        profiles={PROFILES}
+        offers={[CHOSEN]}
+        permissions={['view_projects']}
+        loadCatalog={() => new Promise(() => {})}
+        loadPermissions={() => new Promise(() => {})}
+        initialOpen
+      />,
+    );
+    // Columns: Piece, Material, Thickness, Area, Profile, Edge (EZD-418).
+    expect(cells(s).map((r) => [r[0], r[4]])).toEqual([
+      ['A · Back wall', '—'],
+      ['B · Left return', '—'],
+      ['C · Island', 'Half bullnose'],
+    ]);
+    // Display only: the store's island has no profile, so the holder's next save sends none and keeps the choice.
+    expect(islandOf(st).attributes.edges.every((e) => e.profileId === null)).toBe(true);
+  });
+
+  it('the choices are read with the offers, and read again on each selection.option_chosen push', async () => {
+    const project = 'a0000000-0000-4000-8000-0000000012a9';
+    const answers = [new Map<string, string>(), new Map([[OFFER.id, 'half_bullnose']])];
+    let reads = 0;
+    let push: (() => void) | null = null;
+    let listens = 0;
+    let stops = 0;
+    const listen = (_p: string, cb: () => void) => {
+      listens += 1;
+      push = cb;
+      return () => {
+        stops += 1;
+      };
+    };
+    const loadChoices = async () => answers[Math.min(reads++, answers.length - 1)]!;
+    const load = async () => [OFFER];
+    const endA = startEdgeOffers(project, load, loadChoices, listen);
+    const endB = startEdgeOffers(project, load, loadChoices, listen);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(reads).toBe(1);
+    expect(listens).toBe(1);
+    expect(edgeOffersOf(project)).toEqual([OFFER]);
+
+    push!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(reads).toBe(2);
+    expect(edgeOffersOf(project)).toEqual([{ ...OFFER, status: 'chosen', chosenKey: 'half_bullnose' }]);
+
+    endA();
+    expect(stops).toBe(0);
+    endB();
+    expect(stops).toBe(1);
   });
 });

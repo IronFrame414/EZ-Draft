@@ -8,9 +8,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   toClientOffers,
   toClientSelections,
+  type ClientOffer,
   type ClientPageResult,
   type ClientPageView,
 } from '../../components/client/client-page-model';
+import { clientEdgeTop } from '../countertops/client-edge-top';
 import { createSessionClient, type SessionCookieJar } from '../auth/supabase-server';
 import type { Database } from '../db/database.types';
 import { resolveShareLink } from '../share-links/share-links';
@@ -36,7 +38,36 @@ type Row = {
   offers?: unknown;
   selections?: unknown;
   selections_locked?: boolean;
+  // EZD-1209: per frozen edge offer, its top's data in the sent model, the material name and the section drawings.
+  edge_tops?: unknown;
 };
+
+type EdgeTopRow = { offerId?: unknown; piece?: unknown; material?: unknown; sections?: unknown };
+
+// EZD-1209 (assumptions EZD-1209 Settled "Cross-section, material line and mini plan"): each edge offer gains its
+// top (material line, overhang, exposed LF, mini plan) and each edge choice its section drawing. Only those fields
+// are added; a top the sent model does not hold leaves the offer as it was.
+function withEdgeTops(offers: ClientOffer[], raw: unknown): ClientOffer[] {
+  if (!Array.isArray(raw)) return offers;
+  const rows = new Map<string, EdgeTopRow>();
+  for (const r of raw as unknown[]) {
+    if (r !== null && typeof r === 'object' && typeof (r as EdgeTopRow).offerId === 'string') {
+      rows.set(((r as EdgeTopRow).offerId as string).toLowerCase(), r as EdgeTopRow);
+    }
+  }
+  return offers.map((o) => {
+    const row = o.kind === 'edge_profile' ? rows.get(o.offerId.toLowerCase()) : undefined;
+    if (row === undefined) return o;
+    const top = clientEdgeTop(row.piece, typeof row.material === 'string' ? row.material : null);
+    const sections =
+      row.sections !== null && typeof row.sections === 'object' ? (row.sections as Record<string, unknown>) : {};
+    const choices = o.choices.map((c) => {
+      const svg = sections[c.key];
+      return typeof svg === 'string' && svg.length > 0 ? { ...c, sectionSvg: svg } : c;
+    });
+    return top === null ? { ...o, choices } : { ...o, choices, top };
+  });
+}
 
 function toView(row: Row): ClientPageView {
   return {
@@ -50,7 +81,7 @@ function toView(row: Row): ClientPageView {
     expiresAt: row.expires_at,
     reminderLeadDays: row.reminder_lead,
     sharesSheets: row.shares_sheets === true,
-    offers: toClientOffers(row.offers),
+    offers: withEdgeTops(toClientOffers(row.offers), row.edge_tops),
     selections: toClientSelections(row.selections),
     selectionsLocked: row.selections_locked === true,
   };

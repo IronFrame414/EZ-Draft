@@ -197,3 +197,110 @@ test.describe('EZD-1208 selections', () => {
     );
   });
 });
+
+// EZD-1209 (S18b Layout, Controls; board S18bClientEdge; vault/build/assumptions/EZD-1209.md Settled rows). The send
+// freezes an edge offer for a top in the sent model: 154" × 25 1/2", back on the wall, 1 1/2" overhang, 3 cm Quartz;
+// 205" exposed = about 17 linear ft; $25/LF → +$427.08 total.
+test.describe('EZD-1209 edge choice', () => {
+  test.use({ viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York' });
+
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  async function edgeLink(): Promise<string> {
+    const tenant = await createTenant();
+    const [project] = await createProjects(tenant, 1);
+    const sql = harnessSql();
+    await sql`update public.tenant set name = 'Worth Properties' where id = ${tenant}::uuid`;
+    await sql`update public.project set name = 'Hendricks kitchen' where id = ${project}::uuid`;
+    await sql`select private.seed_edge_profiles(${tenant}::uuid)`;
+    const [item] = await sql<{ id: string }[]>`
+      insert into public.catalog_item (tenant_id, category, name) values (${tenant}::uuid, 'countertops', 'Quartz')
+      returning id`;
+    const pieceId = randomUUID();
+    const edge = (kind: string, overhang: number) => ({
+      kind,
+      overhang,
+      backsplashHeight: kind === 'wall' ? 4 : null,
+      profileId: null,
+    });
+    const model = {
+      objects: [
+        {
+          id: pieceId,
+          type: 'countertop_piece',
+          schema_version: 6,
+          data: {
+            geometry: { outline: [{ x: 0, y: 0 }, { x: 154, y: 0 }, { x: 154, y: 25.5 }, { x: 0, y: 25.5 }] },
+            status: 'new',
+            level: randomUUID(),
+            attributes: {
+              label: 'A',
+              name: 'Sink wall',
+              materialItemId: item!.id,
+              thickness: 1.1811,
+              edges: [edge('wall', 0), edge('exposed', 1.5), edge('exposed', 1.5), edge('exposed', 1.5)],
+            },
+          },
+        },
+      ],
+    };
+    const [v] = await sql<{ id: string }[]>`
+      insert into public.model_version (project_id, tenant_id, model_json, schema_version, is_sent, version_no, sent_at)
+      values (${project}::uuid, ${tenant}::uuid, ${sql.json(model as never)}, 6, true, 3, ${SEP_26}::timestamptz)
+      returning id`;
+    const offers = [
+      {
+        offerId: randomUUID(),
+        pieceId,
+        kind: 'edge_profile',
+        label: 'Countertop edge',
+        choices: [
+          { key: 'eased', label: 'Eased', priceDeltaTotal: 0 },
+          { key: 'half_bullnose', label: 'Half bullnose', priceDeltaTotal: 427.08 },
+          { key: 'ogee', label: 'Ogee', priceDeltaTotal: 683.33 },
+        ],
+      },
+    ];
+    const { token, hash } = newClientToken();
+    await sql`
+      insert into public.sent_package
+        (tenant_id, project_id, model_version_id, kind, recipients, token_hash, created_at, expires_at, shared)
+      values (${tenant}::uuid, ${project}::uuid, ${v!.id}::uuid, 'client', '["client@example.test"]'::jsonb, ${hash},
+        ${SEP_26}::timestamptz, now() + interval '30 days', ${sql.json({ offers } as never)})`;
+    return token;
+  }
+
+  test('AC-EZD-1209-1 @smoke the edge step shows the section, the mini plan, and saves Half bullnose', async ({
+    page,
+  }) => {
+    const token = await edgeLink();
+    await page.goto(`/c/${token}`);
+    await page.getByTestId('client-selections').getByRole('button', { name: /Countertop edge/ }).click();
+    await expect(page.getByRole('heading', { name: 'Choose your countertop edge' })).toBeVisible();
+    await expect(page.getByTestId('edge-material')).toHaveText('Quartz · 3 cm thick');
+    await expect(page.getByTestId('edge-dim-thickness')).toHaveText('3 cm');
+    await expect(page.getByTestId('edge-dim-overhang')).toHaveText('1 1/2"');
+    await expect(page.getByTestId('edge-section-name')).toHaveText('Eased');
+    await expect(page.getByText('Applies to the blue edges: about 17 linear ft.')).toBeVisible();
+    await expect(page.getByTestId('edge-render-note')).toHaveText(
+      'Your renderings show a square edge. The edge you pick is listed beside each rendering. Choosing is not approval; you sign on the last step.',
+    );
+    await expect(page.getByRole('radio', { name: /Half bullnose/ }).locator('..')).toContainText('+$427.08 total');
+
+    // The card follows the pick.
+    await page.getByRole('radio', { name: /Half bullnose/ }).check();
+    await expect(page.getByTestId('edge-section-name')).toHaveText('Half bullnose');
+    await expect(page.getByText('Rounded top, flat underside')).toBeVisible();
+    await page.getByRole('button', { name: 'Choose Half bullnose' }).click();
+
+    await expect(page.getByTestId('client-selections').getByRole('button', { name: /Countertop edge/ })).toHaveText(
+      /Countertop edge\s*Half bullnose/,
+    );
+  });
+});

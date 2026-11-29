@@ -247,3 +247,128 @@ button.row {
 .disclaimer {
   padding: 8px 16px 16px;
 }
+
+/* EZD-1209: the countertop edge step (board S18bClientEdge). */
+.headingTight {
+  margin: 0 0 2px;
+  font-size: var(--ez-text-20);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.edgeMaterial {
+  margin: 0 0 12px;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.edgeCard {
+  margin: 0 0 12px;
+  padding: 16px 14px 12px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+}
+
+.edgeFigure {
+  display: flex;
+  flex-direction: column;
+}
+
+.edgeSlab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.edgeSection {
+  display: block;
+  width: 240px;
+  max-width: 75%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.edgeDimThick,
+.edgeDimOverhang {
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-700);
+}
+
+.edgeCabinet {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 240px;
+  max-width: 75%;
+  min-height: 48px;
+  padding: 8px 0 0 36px;
+  box-sizing: border-box;
+  border-left: 1px dashed var(--ez-slate-500);
+  border-right: 1px dashed var(--ez-slate-500);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.edgeCaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.edgeName {
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+}
+
+.edgeDesc {
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+  text-align: right;
+}
+
+.edgePlanCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 12px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+}
+
+.edgePlan {
+  flex: none;
+  max-width: 72px;
+  height: auto;
+}
+
+.edgePlanTop {
+  fill: var(--ez-canvas);
+  stroke: var(--ez-slate-500);
+  stroke-width: 1;
+}
+
+.edgePlanExposed {
+  fill: none;
+  stroke: var(--ez-cobalt);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.edgePlanText {
+  margin: 0;
+  font-size: var(--ez-text-14);
+}
+
+.edgeNote {
+  margin: 12px 0 0;
+  font-size: var(--ez-text-12);
+  line-height: 1.45;
+  color: var(--ez-slate-500);
+}

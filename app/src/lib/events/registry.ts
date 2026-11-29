@@ -67,6 +67,9 @@ export const EVENTS = {
   // EZD-1208 (S18 Events "selection.option_chosen (new)"; S18b Events): written as the event_log row by
   // choose_selection in the choice's transaction.
   'selection.option_chosen': { kind: 'internal' },
+  // EZD-1209 (S04b Events "edge profile chosen"; assumptions EZD-1209 Settled "edge_profile.chosen"): written as the
+  // event_log row by choose_selection beside selection.option_chosen, for an edge offer only.
+  'edge_profile.chosen': { kind: 'internal' },
   // EZD-123 (S20 Events emitted): written as event_log rows by run_version_cleanup and save_cleanup_choices.
   'cleanup.due': { kind: 'internal' },
   // EZD-612 (07 code_check.completed "with warning count"; assumptions EZD-611a, EZD-612 events row): a Check run,
@@ -266,6 +269,14 @@ export interface EventPayloads {
     priceDeltaTotal?: number;
   };
   'edge_profile.offered': { projectId: string; pieceId: string; choices: string[] };
+  'edge_profile.chosen': {
+    projectId: string;
+    sentPackageId: string;
+    offerId: string;
+    kind: 'edge_profile';
+    choice: string;
+    priceDeltaTotal?: number;
+  };
   'cleanup.due': { versionIds: string[]; count: number };
   'code_check.completed': {
     runId: string;

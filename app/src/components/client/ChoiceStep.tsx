@@ -8,10 +8,15 @@
 // the button reads "Choose {item}", "Chosen" when the pick is the saved choice, and is disabled with nothing picked.
 // Back discards a pick not confirmed with Choose. After approval the step is read-only. The edge's cross-section,
 // mini plan and render note are EZD-1209's; Ask is EZD-1204's.
+// EZD-1209 (S18b Layout; board S18bClientEdge; vault/build/assumptions/EZD-1209.md Settled rows): an edge offer's step
+// reads "Choose your countertop edge" with the material line under it, the cross-section card of the picked profile
+// (else the saved one, else the first offered) above the options, each option's section drawing as its thumbnail,
+// and the mini plan and render note below. A top the send does not carry shows the options alone.
 import { useState } from 'react';
 import { Disclaimer } from '../disclaimer/Disclaimer';
 import { Icon } from '../icon/Icon';
 import { InlineError } from '../states/InlineError';
+import { EdgeAppliesTo, EdgeDrawing, EdgeMaterialLine, EdgeSectionCard } from './EdgeChoiceDetail';
 import { useT } from '../../lib/messages';
 import {
   priceDeltaLabel,
@@ -76,6 +81,9 @@ export function ChoiceStep({
   const [save, setSave] = useState<SaveState>({ kind: 'idle' });
   const picked = offer.choices.find((c) => c.key === pick) ?? null;
   const sub = stepSubtitle(page);
+  const isEdge = offer.kind === 'edge_profile';
+  const top = isEdge ? (offer.top ?? null) : null;
+  const shown = picked ?? offer.choices[0] ?? null;
 
   const choose = async () => {
     if (!picked || save.kind === 'saving') return;
@@ -113,7 +121,15 @@ export function ChoiceStep({
         </p>
       </header>
       <main className={styles.stepBody}>
-        <h1 className={styles.heading}>{t('client.choose_your', { item: offer.label.toLowerCase() })}</h1>
+        <h1 className={top === null ? styles.heading : styles.headingTight}>
+          {isEdge ? t('client.edge_title') : t('client.choose_your', { item: offer.label.toLowerCase() })}
+        </h1>
+        {top === null ? null : (
+          <>
+            <EdgeMaterialLine top={top} />
+            <EdgeSectionCard top={top} choice={shown} />
+          </>
+        )}
         <div role="radiogroup" aria-label={t('client.options')} className={styles.options}>
           {offer.choices.map((c) => {
             const d = detail(c);
@@ -131,7 +147,11 @@ export function ChoiceStep({
                     setSave({ kind: 'idle' });
                   }}
                 />
-                <span className={styles.thumb} aria-hidden="true" />
+                {isEdge ? (
+                  <EdgeDrawing choice={c} className={styles.thumb} />
+                ) : (
+                  <span className={styles.thumb} aria-hidden="true" />
+                )}
                 <span className={styles.optionText}>
                   <span className={styles.optionName}>{c.label}</span>
                   {d === null ? null : (
@@ -149,6 +169,7 @@ export function ChoiceStep({
             );
           })}
         </div>
+        {top === null ? null : <EdgeAppliesTo top={top} />}
         {locked ? <p className={styles.locked}>{t('client.choice_locked')}</p> : null}
         {save.kind === 'failed' ? (
           <div className={styles.error}>

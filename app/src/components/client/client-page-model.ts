@@ -32,6 +32,22 @@ export type ClientChoice = {
   brand?: string;
   finish?: string;
   priceDeltaTotal?: number;
+  // EZD-1209: an edge choice's section drawing (the company's edge_profile section_svg for the choice key), shown
+  // only as an image.
+  sectionSvg?: string;
+};
+
+// EZD-1209 (S18b Layout "material line", "cross-section card", "Mini plan"; assumptions EZD-1209 Settled "Cross-section,
+// material line and mini plan"): the top an edge offer applies to, from the sent version's model, worked out on the
+// server so the page loads no editor code. `thicknessCm` and `overhang` are display text ("3", "1 1/2"), `exposedLf`
+// the exposed edge length rounded to the whole foot, and `plan` the mini plan's path data in a `width` × `height` box:
+// the top's outline and its exposed edges.
+export type ClientEdgeTop = {
+  materialName: string | null;
+  thicknessCm: string;
+  overhang: string;
+  exposedLf: number;
+  plan: { width: number; height: number; outline: string; exposed: string };
 };
 
 export type ClientOffer = {
@@ -39,6 +55,8 @@ export type ClientOffer = {
   kind: 'edge_profile' | 'finish';
   label: string;
   choices: ClientChoice[];
+  // EZD-1209: an edge offer's top; absent when the sent model has no such top.
+  top?: ClientEdgeTop;
 };
 
 // EZD-2032 (AC-EZD-2032-2, -3): one sheet of the sent set on the Plans tab, its image (2400 px on the long side) and

@@ -3154,6 +3154,8 @@ export const en = {
   'office.countertops.edge.edit_offered': 'Edit offered edges',
   'office.countertops.edge.pill_open': 'Edge profile: client choosing',
   'office.countertops.edge.pill_chosen': 'Edge profile: chosen',
+  // EZD-1209: the pill names the client's chosen profile (S18b Events).
+  'office.countertops.edge.pill_profile': 'Edge profile: {name}',
   'office.countertops.edge.pill_not_offered': 'Edge profile: not offered',
   'office.countertops.edge.edit_intro':
     'Tick the profiles the client may pick from and enter the price difference per lf. The client sees the total for this top.',
@@ -3785,6 +3787,23 @@ export const en = {
   'client.brand_finish': '{brand} · {finish}',
   'client.choice_failed': "Couldn't save your choice. Try again.",
   'client.choice_locked': 'This design is approved. Choices can no longer change.',
+  // EZD-1209: the countertop edge step (S18b; board S18bClientEdge; wording rows in vault/build/assumptions/EZD-1209.md).
+  'client.edge_title': 'Choose your countertop edge',
+  'client.edge_material': '{material} · {cm} cm thick',
+  'client.edge_thickness': '{cm} cm thick',
+  'client.edge_cm': '{cm} cm',
+  'client.edge_overhang': '{inches}"',
+  'client.edge_cabinet': 'Cabinet',
+  'client.edge_applies': 'Applies to the blue edges: about {n} linear ft.',
+  'client.edge_render_note':
+    'Your renderings show a square edge. The edge you pick is listed beside each rendering. Choosing is not approval; you sign on the last step.',
+  'client.edge_desc.eased': 'Square edge with softened corners',
+  'client.edge_desc.bevel': 'Angled cut along the top corner',
+  'client.edge_desc.half_bullnose': 'Rounded top, flat underside',
+  'client.edge_desc.full_bullnose': 'Rounded top and underside',
+  'client.edge_desc.ogee': 'S-shaped curve along the top',
+  'client.edge_desc.mitered_apron': 'Deep front band that looks like a thicker top',
+  'client.edge_desc.custom': 'Made to your fabricator\'s profile',
 } as const satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

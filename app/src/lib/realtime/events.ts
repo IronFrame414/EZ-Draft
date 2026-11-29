@@ -37,6 +37,9 @@ export interface ProjectChannelEvents {
   // every open editor reload; a new snapshot name refreshes the Versions panel.
   'version.snapshot_named': { modelVersionId: string };
   'version.reverted': { modelVersionId: string; fromVersionId: string };
+  // EZD-1209 (assumptions EZD-1209 Settled "Where the edge choice shows in the editor"): pushed by choose_selection
+  // after the client's choice; the editor reads GET /api/projects/[id]/selections again. Ids only, no price.
+  'selection.option_chosen': { offerId: string; sentPackageId: string; choice: string; chosenAt: string };
 }
 
 export interface UserChannelEvents {

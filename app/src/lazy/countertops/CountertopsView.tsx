@@ -77,8 +77,14 @@ import { idKey, sameId } from '../../editor/shared/ids';
 import { inchText } from '../../editor/shared/inch-text';
 import { useStoreValue } from '../../editor/shared/use-store-value';
 import { countertopIncrement, useCountertopFloor } from './use-countertop-floor';
-import { edgeOfferPillState, type EdgeOffer, type EdgeOffersLoad } from '../../editor/countertops/edge-profile';
-import { EdgeProfilePill, useEdgeOffers, useProjectId } from './EdgeProfileCard';
+import {
+  edgeOfferPillChoice,
+  edgeOfferPillState,
+  type EdgeOffer,
+  type EdgeOffersLoad,
+  type EdgeProfile,
+} from '../../editor/countertops/edge-profile';
+import { EdgeProfilePill, useEdgeOffers, useEdgeProfileLibrary, useProjectId } from './EdgeProfileCard';
 import { isInsideInlineDialog } from '../../a11y/InlineDialog';
 import styles from './CountertopsView.module.css';
 
@@ -97,6 +103,8 @@ export type CountertopsViewProps = {
   projectId?: string | null;
   loadOffers?: EdgeOffersLoad;
   offers?: readonly EdgeOffer[];
+  // EZD-1209: the profile library for the pill's chosen profile name; tests may pass it already read.
+  profiles?: readonly EdgeProfile[];
 };
 
 // The pick, snap and close radius on screen.
@@ -129,12 +137,17 @@ export function CountertopsView({
   projectId: givenProjectId,
   loadOffers,
   offers: givenOffers,
+  profiles: givenProfiles,
 }: CountertopsViewProps): ReactElement {
   const t = useT();
   // EZD-417: the project's edge offers, shared with the inspector (a save there updates the pill).
   const projectId = useProjectId(givenProjectId);
   const sharedOffers = useEdgeOffers(givenOffers === undefined ? projectId : null, loadOffers);
   const offers = givenOffers ?? sharedOffers;
+  // EZD-1209 (S18b Events: the pill "updates to the chosen profile"): the library is read only once a top on the
+  // project has a client choice.
+  const library = useEdgeProfileLibrary(givenProfiles === undefined && (offers ?? []).some((o) => o.chosenKey));
+  const profiles = givenProfiles ?? library;
   // The floor the screen shows: the open floor, or (with no floor list) the floor of the first run or top.
   const { parsed, level, pieces } = useCountertopFloor(store, floors);
   const cabinets = useMemo(
@@ -151,6 +164,12 @@ export function CountertopsView({
   const shared = useStoreValue(selection, (s) => s.getState().selection, NOTHING);
   const picked = selection ? shared : own;
   const selected = picked.pieceId;
+  const pillKey = edgeOfferPillChoice(
+    offers,
+    pieces.map((p) => p.id),
+    selected,
+  );
+  const pillName = pillKey === null ? null : (profiles?.find((p) => p.key === pillKey)?.name ?? null);
   // EZD-414: a piece and, when one was clicked, its edge.
   const select = useCallback(
     (id: string | null, edge: number | null = null) =>
@@ -551,6 +570,7 @@ export function CountertopsView({
                 pieces.map((p) => p.id),
                 selected,
               )}
+              name={pillName}
             />
           </span>
         ) : null}
