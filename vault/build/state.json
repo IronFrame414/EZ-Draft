@@ -622,7 +622,8 @@
     "EZD-2032",
     "EZD-724",
     "EZD-2007",
-    "EZD-2046"
+    "EZD-2046",
+    "EZD-743"
   ],
   "seeded_done": 324,
   "merged": [
@@ -2980,6 +2981,14 @@
       "ts": "2026-11-29T12:40:34Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-743",
+      "title": "Duct runs",
+      "commit": "06218eba3",
+      "ts": "2026-11-29T13:16:55Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {
@@ -3394,11 +3403,23 @@
     }
   },
   "running": {
-    "EZD-743": {
-      "lane": 1,
-      "title": "Duct runs",
-      "started": "2026-11-29T10:36:35Z",
-      "develop": "4721c88e4"
+    "EZD-2047": {
+      "lane": 2,
+      "title": "Check: a lane database that stops answering during e2e is reported and retried, not blamed on the ticket",
+      "started": "2026-11-29T12:42:06Z",
+      "develop": "9d65d238f"
+    },
+    "EZD-608": {
+      "lane": 3,
+      "title": "Load calc inspector",
+      "started": "2026-11-29T12:42:07Z",
+      "develop": "9d65d238f"
+    },
+    "EZD-727": {
+      "lane": 4,
+      "title": "Submittal profile enforcement at issue",
+      "started": "2026-11-29T12:42:10Z",
+      "develop": "9d65d238f"
     }
   },
   "advisories_checked_at": "2026-11-29T10:34:18Z",
