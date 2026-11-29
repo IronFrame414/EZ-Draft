@@ -135,6 +135,13 @@ function sameValue(a: unknown, b: unknown): boolean {
   return ka.every((k) => Object.prototype.hasOwnProperty.call(rb, k) && sameValue(ra[k], rb[k]));
 }
 
+function withoutLengthSource(w: WallObject): WallObject {
+  if (w.data.attributes.lengthSource === undefined) return w;
+  const { lengthSource: _drop, ...attributes } = w.data.attributes;
+  void _drop;
+  return { ...w, data: { ...w.data, attributes } };
+}
+
 type Step = { ok: true; changed: ModelObject[] } | { ok: false; reason: InspectorEditReason };
 
 const fromWall = (r: WallEditResult): Step =>
@@ -156,7 +163,13 @@ function wallStep(working: readonly ModelObject[], wall: WallObject, edit: Inspe
               : r.reason;
         return { ok: false, reason };
       }
-      return { ok: true, changed: r.changed.filter((o) => o.type === 'wall') };
+      // EZD-724 (13a #10): a typed length is no longer read off the scan or PDF the wall was imported from.
+      return {
+        ok: true,
+        changed: r.changed
+          .filter((o) => o.type === 'wall')
+          .map((o) => (o.id === wall.id && o.type === 'wall' ? withoutLengthSource(o) : o)),
+      };
     }
     case 'wallThickness':
       return fromWall(setWallThickness(wall, edit.inches));

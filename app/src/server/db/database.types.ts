@@ -1669,6 +1669,12 @@ isOneToOne: false
 "client_page":
 { Args: { "p_token_hash": string }; Returns: Json
                            },
+"client_sheet_object_readable":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
+"client_sheets":
+{ Args: { "p_token_hash": string }; Returns: Json
+                           },
 "complete_project":
 { Args: { "p_project": string }; Returns: Json
                            },
@@ -1822,7 +1828,7 @@ isOneToOne: false
 { Args: { "p_token_sha256": string }; Returns: Json
                            },
 "issue_permit_set":
-{ Args: { "p_description"?: string,"p_electrical"?: Json,"p_ip"?: unknown,"p_project": string }; Returns: Json
+{ Args: { "p_description"?: string,"p_electrical"?: Json,"p_ip"?: unknown,"p_project": string,"p_sheet_set"?: Json }; Returns: Json
                            },
 "job_claim":
 { Args: { "p_lease_seconds": number,"p_only_tenant"?: string,"p_run_id": string }; Returns: {

@@ -3,10 +3,12 @@
 // model change one viewport edit makes. The set is the live sheet_set object of its kind (lowest id, as the server's
 // set selector query reads it, app/src/server/sheets/sheets.ts); a set the model does not hold yet is the server's
 // summary, and the first edit stores it as a new sheet_set object with the summary's fields.
+// EZD-724: Dismiss on the "All dimensions typed" row writes the permit set the same way.
 import { CURRENT_SCHEMA_VERSION, parseStoredObject, type SheetSetData, type SheetSetKind } from '@ezdraft/geometry';
 import type { Change, Objects } from '../../editor/model/patches';
 import { defaultSheetSetData, type SheetFloor, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import { changeViewports, sheetViewports, type SheetViewport, type ViewportChange } from '../../lib/sheets/viewport';
+import { acknowledgeDimensions } from '../../lib/sheets/issue-checklist';
 
 export function liveSheetSet(objects: Objects, kind: SheetSetKind): { id: string; data: SheetSetData } | null {
   let hit: { id: string; data: SheetSetData } | null = null;
@@ -58,5 +60,25 @@ export function viewportEditChange(
   return {
     id: id ?? newId(),
     value: { type: 'sheet_set', schemaVersion: CURRENT_SCHEMA_VERSION, data: { ...data, ...changed } },
+  };
+}
+
+// EZD-724 (S13 Decision 3; AC-EZD-724-1): the one-object change Dismiss on "All dimensions typed" makes: the permit
+// set (stored as a new object while it is the default) with the shown drawn-only dimensions acknowledged.
+export function acknowledgeDimensionsChange(
+  objects: Objects,
+  set: SheetSetSummary,
+  ids: readonly string[],
+  newId: () => string,
+): Change | null {
+  if (set.kind !== 'permit' || ids.length === 0) return null;
+  const { id, data } = setData(objects, set);
+  return {
+    id: id ?? newId(),
+    value: {
+      type: 'sheet_set',
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      data: acknowledgeDimensions(data, ids),
+    },
   };
 }

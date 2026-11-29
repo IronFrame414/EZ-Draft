@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 887,
+ "count": 888,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28529,6 +28529,25 @@
    "acs": [
     "AC-EZD-2045-1",
     "AC-EZD-2045-2"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2046",
+   "phase": 10,
+   "title": "Fix: message-key types too complex for TypeScript (TS2859) once the catalog grows",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-11-28: two unrelated tickets went red at the typecheck stage after merging newer develop with TypeScript error TS2859 \"Excessive complexity comparing types\" on the message-key union: EZD-516 (23:02Z, src/server/messages/catalog.test.ts(106,5): comparing \"common.invite.to_sign_in\" & T and \"field.tasks.edit_failed\" & T) and EZD-640 (set aside 23:07Z, many files: SheetPresetsPage.tsx(859), PlanStatus.tsx(199), PlanCanvas.tsx(37), InlineError.retry.test.tsx, label props typed as the full dev.messages.* | dev.states.* | ... key union). The message catalog (app/src/server/messages/catalogs/en.ts, about 3,700 lines) has grown until types built from its keys (the message-key union and generic T & key intersections in get-t.ts / catalog.ts and props typed with it) exceed the compiler limit as soon as a ticket adds keys. Every ticket that adds messages will keep failing until this is fixed. Fix the type shape so the check scales (for example a key type that is not compared member by member, or splitting the union by namespace), keeping the guarantee that an unknown message key is a type error at the call site and that en and es catalogs have the same keys. Do not weaken typecheck settings, add ts-ignore or widen keys to plain string.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2046-1",
+    "AC-EZD-2046-2",
+    "AC-EZD-2046-3"
    ],
    "acs_source": "overwatch-2026-11-24"
   }

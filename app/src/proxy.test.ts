@@ -986,3 +986,65 @@ describe('EZD-1202 client link page', () => {
     expectSignInRedirect(await call('/clients'), '/clients');
   });
 });
+
+// EZD-2007 (audit 2026-11-27 S2):
+// AC-EZD-2007-1, AC-EZD-2007-2, AC-EZD-2007-3. The emailed client link opens with no session on every
+// branch of the gate (no session, the signed-out marker, a failing Auth client), never answers 307 to sign-in, and
+// carries Referrer-Policy: no-referrer. A signed-in visitor of a locked company is not sent to the paywall either.
+describe('EZD-2007 client link is public and its token never leaks', () => {
+  const TOKEN = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
+  const LINK = `/c/${TOKEN}`;
+
+  afterEach(() => {
+    h.make = null;
+    vi.unstubAllEnvs();
+  });
+
+  function expectClientPage(res: Response) {
+    expectPassThrough(res);
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+  }
+
+  it('no session: the client page, not sign-in', async () => {
+    clientWith(async () => NO_CLAIMS);
+    expectClientPage(await call(LINK));
+    clientWith(async () => NO_CLAIMS);
+    expectClientPage(await call(`${LINK}?lang=es`));
+  });
+
+  it('the signed-out marker: the client page, not sign-in', async () => {
+    clientWith(async () => WITH_SUB);
+    const res = await proxy(
+      new NextRequest(`http://localhost:3000${LINK}`, {
+        headers: { cookie: 'ezd_signed_out=1; sb-x-auth-token=a' },
+      }),
+    );
+    expectClientPage(res);
+  });
+
+  it('a failing Auth client: the client page, not sign-in', async () => {
+    throwingClient();
+    expectClientPage(await call(LINK));
+  });
+
+  it('a gated page is still sent to sign-in, and its next never holds a client link', async () => {
+    clientWith(async () => NO_CLAIMS);
+    expectSignInRedirect(await call('/projects'), '/projects');
+  });
+
+  it('billing locked: a signed-in visitor still gets the client page and its data, with no billing read', async () => {
+    vi.stubEnv('STRIPE_MODE', 'stub');
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_test');
+    const rpc = vi.fn(async (_fn: string) => ({
+      data: { applies: true, mode: 'locked', status: 'unpaid' },
+      error: null,
+    }));
+    h.make = () => ({ auth: { getClaims: async () => WITH_SUB }, rpc });
+    expectClientPage(await call(LINK));
+    // The data route sets its own client link headers (CLIENT_PAGE_HEADERS in the route).
+    expectPassThrough(await call(`/api/c/${TOKEN}`));
+    expectPassThrough(await call(`/api/c/${TOKEN}/sheets`));
+    expect(rpc).not.toHaveBeenCalled();
+  });
+});

@@ -10,6 +10,7 @@
 //   issued on the Sheets screen moves the header to "Rev N issued" at once (board S13Sheets header "Working copy · Rev
 //   0 issued"; the page's issued number, read by features/versions.tsx).
 // - EZD-719: a client send numbered Rev N shows at once in the header and the Sheets screen's revision log.
+// - EZD-724: the canvas part gets `mayEdit` too (Dismiss on the issue checklist needs Edit model and the lock).
 // - EZD-1991 (Q-0813; Settings > Title block "Open Sheets"): `?view=sheets` opens the editor on its Sheets screen.
 import { useEffect, useMemo, useState } from 'react';
 import type { SheetsScreen } from '../../lazy/sheets-screen';
@@ -74,6 +75,11 @@ function useSheetsOwn(ctx: EditorFeatureContext): SheetsOwn {
     screen.setSync(sync);
     return () => screen.setSync(null);
   }, [screen, sync]);
+  // EZD-724: an issue by a member who may edit dismisses the dimension warning through the model first.
+  const mayEdit = ctx.mayEdit;
+  useEffect(() => {
+    screen?.setCanEdit(mayEdit);
+  }, [screen, mayEdit]);
   // EZD-717: a set issued on the Sheets screen moves the header to "Rev N issued" at once.
   useEffect(() => {
     if (screen === null || page === undefined) return;
@@ -107,7 +113,7 @@ export const feature: EditorFeature = {
   screen: { view: 'sheets', shows, hidesPlan: true },
   screenCanvas: (ctx) => {
     const screen = ownOf(ctx)?.screen ?? null;
-    return screen && <LazySheets part="canvas" screen={screen} />;
+    return screen && <LazySheets part="canvas" screen={screen} canEdit={ctx.mayEdit} />;
   },
   screenLeftPanel: (ctx) => {
     const screen = ownOf(ctx)?.screen ?? null;

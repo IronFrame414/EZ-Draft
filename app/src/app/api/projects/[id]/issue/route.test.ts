@@ -19,7 +19,12 @@ import {
 } from '../../../../../../test-harness/rls/fixtures';
 import { createSessionClient, type SessionCookieJar } from '../../../../../server/auth/supabase-server';
 
-const state = vi.hoisted(() => ({ store: new Map<string, string>(), pass: false }));
+const state = vi.hoisted(() => ({
+  store: new Map<string, string>(),
+  pass: false,
+  // EZD-724: the drawn-only dimension facts a test puts in the checklist (the model records no wall source yet).
+  dimensions: null as { drawnOnly: string[]; acknowledged: string[] } | null,
+}));
 
 vi.mock('next/headers', () => ({
   cookies: async () => ({
@@ -41,7 +46,8 @@ vi.mock('../../../../../server/sheets/issue-checklist', async (importOriginal) =
     loadIssueChecklist: async (...args: Parameters<typeof real.loadIssueChecklist>) => {
       const out = await real.loadIssueChecklist(...args);
       if (out === null || !state.pass) return out;
-      return { ...out, checklist: { ...out.checklist, blocked: false, gates: [] } };
+      const facts = state.dimensions === null ? out.facts : { ...out.facts, dimensions: state.dimensions };
+      return { ...out, facts, checklist: { ...out.checklist, blocked: false, gates: [] } };
     },
   };
 });
@@ -108,6 +114,7 @@ describe('EZD-717 /api/projects/[id]/issue', () => {
   let project = '';
   let blockedProject = '';
   let uncheckedProject = '';
+  let dimsProject = '';
   let issuer: Map<string, string>;
   let rev0Only: Map<string, string>;
   let viewer: Map<string, string>;
@@ -129,6 +136,7 @@ describe('EZD-717 /api/projects/[id]/issue', () => {
     project = await created(s, 'Issue route');
     blockedProject = await created(s, 'Issue route blocked');
     uncheckedProject = await created(s, 'Issue route unchecked');
+    dimsProject = await created(s, 'Issue route dimensions');
     const b = await createMember({ tenantId: tenant, scope: 'all' });
     await setPermissions(tenant, b.membershipId, ['view_projects', 'issue_permit_sets']);
     const v = await createMember({ tenantId: tenant, scope: 'all' });
@@ -144,6 +152,7 @@ describe('EZD-717 /api/projects/[id]/issue', () => {
   afterEach(() => {
     state.store = new Map();
     state.pass = false;
+    state.dimensions = null;
   });
 
   afterAll(async () => {
@@ -244,5 +253,35 @@ describe('EZD-717 /api/projects/[id]/issue', () => {
     expect(r.res.status).toBe(400);
     const id = randomUUID();
     expect((await post(id)).res.status).toBe(404);
+  });
+  // EZD-724 (AC-EZD-724-2 "it is gone after issue"; S13 Decision 3; assumptions EZD-724 Settled "Issue adds the list at
+  // issue"): the drawn-only dimensions still shown are acknowledged on the permit set by the issue, and Rev 0 holds it.
+  it('AC-EZD-724-2: an issue acknowledges the shown drawn-only dimensions on the permit set', async () => {
+    const shown = randomUUID();
+    const dismissed = randomUUID();
+    state.pass = true;
+    state.store = issuer;
+    state.dimensions = { drawnOnly: [dismissed, shown], acknowledged: [dismissed] };
+    const r0 = await post(dimsProject);
+    expect(r0.res.status).toBe(201);
+    expect(r0.json.dimensionsAcknowledged).toEqual([shown]);
+    const sets = await harnessSql()<{ object_id: string; data: { kind: string; acknowledgedDimensions?: string[] } }[]>`
+      select object_id, data from public.model_object
+      where project_id = ${dimsProject}::uuid and type = 'sheet_set' and not deleted`;
+    expect(sets.map((x) => [x.data.kind, x.data.acknowledgedDimensions])).toEqual([['permit', [shown]]]);
+    const [frozen] = await harnessSql()<{ model_json: { objects: { id: string; data: { acknowledgedDimensions?: string[] } }[] } }[]>`
+      select model_json from public.model_version where id = ${r0.json.modelVersionId as string}::uuid`;
+    expect(frozen!.model_json.objects.find((o) => o.id === sets[0]!.object_id)?.data.acknowledgedDimensions).toEqual([
+      shown,
+    ]);
+
+    // Nothing left to acknowledge: the next issue writes no set.
+    state.dimensions = { drawnOnly: [shown], acknowledged: [shown] };
+    const r1 = await post(dimsProject);
+    expect(r1.res.status).toBe(201);
+    expect(r1.json.dimensionsAcknowledged).toEqual([]);
+    const [seq] = await harnessSql()<{ updated_seq: number }[]>`
+      select updated_seq from public.model_object where object_id = ${sets[0]!.object_id}::uuid`;
+    expect(Number(seq!.updated_seq)).toBe(1);
   });
 });

@@ -3555,6 +3555,13 @@ export const en = {
     other: '{count} renders awaiting approval',
   },
   'office.issue_checklist.renders.detail': 'R1.0 · not client-ready until approved',
+  'office.issue_checklist.row.dimensions': 'All dimensions typed',
+  'office.issue_checklist.dimensions.detail': {
+    one: '{count} drawn-only dimension · warning only',
+    other: '{count} drawn-only dimensions · warning only',
+  },
+  'office.issue_checklist.show': 'Show',
+  'office.issue_checklist.dismiss': 'Dismiss',
   'office.issue_checklist.blocked': 'Red items block issue until they are fixed.',
   'office.issue_checklist.warnings_only': 'Warnings will not block issue.',
   // EZD-717 (S13 Issue Rev n, Revision log; board S13Sheets inspector): the Issue button and the revision log.
@@ -3659,6 +3666,13 @@ export const en = {
   'client.load_failed': "Couldn't load this page.",
   'client.try_again': 'Try again',
   'client.not_found': "This link isn't working. Ask your contractor for a new one.",
+  // EZD-2032: the Plans tab (S18 Page tab: Plans; wording rows in vault/build/assumptions/EZD-1202.md and EZD-2032.md).
+  'client.tab.plans': 'Plans',
+  'client.preparing_sheets': 'Preparing sheets…',
+  'client.sheets': 'Sheets',
+  'client.sheet_open': 'Open sheet {number} {title}',
+  'client.sheet_close': 'Close',
+  'client.sheets_failed': "Couldn't load the sheets.",
 } as const satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

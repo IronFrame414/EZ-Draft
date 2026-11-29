@@ -13,6 +13,13 @@ export const THICKNESS_SIDES = ['left', 'right', 'center'] as const;
 
 export const WALL_MATERIALS = ['stud', 'drywall', 'tile_backer'] as const;
 
+// EZD-724 (13a #10 "some dimensions still come from a scan or scaled PDF rather than typed or laser entry"): where a
+// wall's length came from when it was read off a scan or a scaled PDF. An import writes it (app/src/server/imports/
+// finish-import.ts); typing the wall's length removes it. Absent on every other wall (drawn, typed, laser, CAD), so
+// every stored wall stays valid and the schema version stays (migrate.ts rule).
+export const WALL_LENGTH_SOURCES = ['scan', 'pdf'] as const;
+export type WallLengthSource = (typeof WALL_LENGTH_SOURCES)[number];
+
 export const wallLayerSchema = z.strictObject({
   material: z.enum(WALL_MATERIALS),
   thickness: z.number().check(z.positive()),
@@ -33,6 +40,7 @@ export const wallDataSchema = z
       layers: z.array(wallLayerSchema).check(z.minLength(1)),
       // EZD-366 Build step 2 (vault/plans/EZD-366.md; D-099): no number above NUMBER_MAX.
       number: z.optional(z.int().check(z.gte(1), z.lte(NUMBER_MAX))),
+      lengthSource: z.optional(z.enum(WALL_LENGTH_SOURCES)),
     }),
   })
   .check(

@@ -37,3 +37,15 @@ describe('EZD-1202 public paths', () => {
     expect(isPublicPath('/projects/c/x')).toBe(false);
   });
 });
+
+// EZD-2007 (audit 2026-11-27 S2):
+// AC-EZD-2007-1, AC-EZD-2007-3. The emailed client link is a public path, so the request gate
+// never sends a signed-out client to sign-in.
+describe('EZD-2007 public paths', () => {
+  it('the client link /c/<token> is public', () => {
+    expect(PUBLIC_PATHS).toContain('/c');
+    expect(isPublicPath('/c/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde')).toBe(true);
+    expect(isPublicPath('/c/x/sheets')).toBe(true);
+    expect(isPublicPath('/c-x')).toBe(false);
+  });
+});

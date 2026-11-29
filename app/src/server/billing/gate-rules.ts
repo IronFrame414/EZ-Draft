@@ -23,7 +23,15 @@ const BILLING_ROUTES = [/^\/api\/settings\/billing(?:\/.*)?$/, /^\/api\/billing(
 
 /** Error reports, the health probe, and the client link lookup (its answer already follows the company's mode:
  * active in the 14 days, unavailable after them, in resolve_share_link). */
-const ALWAYS = [/^\/api\/monitoring$/, /^\/api\/health$/, /^\/api\/share-links\/resolve$/];
+const ALWAYS = [
+  /^\/api\/monitoring$/,
+  /^\/api\/health$/,
+  /^\/api\/share-links\/resolve$/,
+  // EZD-2007: the client link page and its data follow the link's company (loadClientPage), not the viewer's, so a
+  // signed-in visitor of a locked company still sees a client page they were sent.
+  /^\/c(?:\/.*)?$/,
+  new RegExp(`^/api/c/${ID}(?:/.*)?$`),
+];
 
 /** Writes that only view, export or touch the member's own account (Q-0795 "open and export"). */
 const GRACE_WRITES = [

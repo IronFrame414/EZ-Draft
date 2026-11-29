@@ -74,6 +74,13 @@ export const panelSheetEntrySchema = z.strictObject({
 });
 export type PanelSheetEntry = z.infer<typeof panelSheetEntrySchema>;
 
+// EZD-724 (S13 Decision 3 "'All dimensions typed' is a warning in the checklist, not a gate. It dismisses with one
+// click and clears when the set is issued"; 13b R3; vault/build/assumptions/EZD-724.md Settled): the drawn-only
+// dimensions the set's "All dimensions typed" warning no longer shows, by dimension id. Dismiss stores the ones it
+// showed; an issue adds the ones still showing. Optional, so every stored set stays valid and the schema version
+// stays (migrate.ts rule).
+export const ACKNOWLEDGED_DIMENSIONS_MAX = 5000;
+
 export const sheetSetDataSchema = z
   .strictObject({
     kind: z.enum(SHEET_SET_KINDS),
@@ -92,6 +99,7 @@ export const sheetSetDataSchema = z
         .check(z.maxLength(SHEET_SET_SHEETS_MAX)),
     ),
     panelSheets: z.optional(z.array(panelSheetEntrySchema).check(z.maxLength(PANEL_SHEET_ENTRIES_MAX))),
+    acknowledgedDimensions: z.optional(z.array(z.uuid()).check(z.maxLength(ACKNOWLEDGED_DIMENSIONS_MAX))),
   })
   .check(
     z.refine((d) => d.kind !== 'permit' || d.size === '24x36'),

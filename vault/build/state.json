@@ -615,7 +615,13 @@
     "EZD-2014",
     "EZD-1915",
     "EZD-610",
-    "EZD-1202"
+    "EZD-1202",
+    "EZD-2010",
+    "EZD-2045",
+    "EZD-1918",
+    "EZD-2032",
+    "EZD-724",
+    "EZD-2007"
   ],
   "seeded_done": 324,
   "merged": [
@@ -2917,9 +2923,66 @@
       "ts": "2026-11-28T17:44:02Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2010",
+      "title": "Fix: sign-out outbox B5 misses the signed-out marker cookie on CI (EZD-120d)",
+      "commit": "deddbd2ff",
+      "ts": "2026-11-28T18:59:22Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-2045",
+      "title": "The sink draws a single basin",
+      "commit": "63ddad660",
+      "ts": "2026-11-28T19:38:34Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1918",
+      "title": "Split DrawingTools into rail, layer and per-tool parts",
+      "commit": "33f0853cd",
+      "ts": "2026-11-28T20:09:39Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2032",
+      "title": "Client page Plans tab: the sheets of a sent sheet set",
+      "commit": "c4e8e30b9",
+      "ts": "2026-11-28T20:36:20Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-724",
+      "title": "Dismissible dimension warning",
+      "commit": "ad90279e6",
+      "ts": "2026-11-28T22:42:20Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2007",
+      "title": "Client link /c/<token> is public and its token never leaks into a redirect",
+      "commit": "a173e90d3",
+      "ts": "2026-11-29T00:19:07Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
-  "set_aside": {},
+  "set_aside": {
+    "EZD-640": {
+      "title": "Common loads list",
+      "ts": "2026-11-28T23:07:05Z",
+      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
+      "detail": "t' and 'LazyExoticComponent<T>'.\nsrc/components/settings/sheet-presets/SheetPresetsPage.tsx(859,9): error TS2859: Excessive complexity comparing types '({ testId, label, hint, on, readOnly, onChange, }: { testId: string; label: \"dev.messages.sample\" | \"dev.messages.greeting\" | \"dev.messages.items\" | \"dev.states.loaded\" | \"dev.states.sample_error\" | \"dev.states.sample_toast\" | ... 3247 more ... | \"client.sheets_failed\"; hint: \"dev.messages.sample\" | ... 3252 more .....' and 'LazyExoticComponent<T>'.\nsrc/components/settings/sheet-presets/SheetPresetsPage.tsx(859,9): error TS2859: Excessive complexity comparing types '{ testId: string; label: \"dev.messages.sample\" | \"dev.messages.greeting\" | \"dev.messages.items\" | \"dev.states.loaded\" | \"dev.states.sample_error\" | \"dev.states.sample_toast\" | ... 3247 more ... | \"client.sheets_failed\"; hint: \"dev.messages.sample\" | ... 3252 more ... | \"client.sheets_failed\"; on: boolean; readOnly: ...' and 'RefAttributes<InstanceType<T>>'.\nsrc/components/states/InlineError.retry.test.tsx(13,12): error TS2859: Excessive complexity comparing types '(props: DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>) => Element' and 'LazyExoticComponent<T>'.\nsrc/components/states/InlineError.retry.test.tsx(17,1): error TS2859: Excessive complexity comparing types '() => void' and 'SuiteFactory<OverrideExtraContext>'.\nsrc/components/states/InlineError.retry.test.tsx(18,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.\nsrc/editor/plan/PlanCanvas.tsx(37,10): error TS2859: Excessive complexity comparing types '(result: \"failed\" | \"ready\" | \"detached\") => void' and '(value: \"failed\" | \"ready\" | \"detached\") => TResult1 | PromiseLike<TResult1>'.\nsrc/editor/plan/PlanCanvas.tsx(37,10): error TS2859: Excessive complexity comparing types '{}' and '(value: \"failed\" | \"ready\" | \"detached\") => TResult1 | PromiseLike<TResult1>'.\nsrc/editor/status/PlanStatus.tsx(199,7): error TS2859: Excessive complexity comparing types '({ testId, label, value, dialogLabel, focusSelector, children, }: { testId: string; label: \"dev.messages.sample\" | \"dev.messages.greeting\" | \"dev.messages.items\" | \"dev.states.loaded\" | \"dev.states.sample_error\" | \"dev.states.sample_toast\" | ... 3247 more ... | \"client.sheets_failed\"; value: string; dialogLabel: \"de...' and 'LazyExoticComponent<T>'.\nsrc/editor/status/PlanStatus.tsx(199,7): error TS2859: Excessive complexity comparing types '{ testId: string; label: \"dev.messages.sample\" | \"dev.messages.greeting\" | \"dev.messages.items\" | \"dev.states.loaded\" | \"dev.states.sample_error\" | \"dev.states.sample_toast\" | ... 3247 more ... | \"client.sheets_failed\"; value: string; dialogLabel: \"dev.messages.sample\" | ... 3252 more ... | \"client.sheets_failed\"; f...' and 'RefAttributes<InstanceType<T>>'.\nsrc/editor/versions/VersionsPanel.test.tsx(55,5): error TS2859: Excessive complexity comparing types '({ rows, failed, openFailed, viewingId, openingId, cleanup",
+      "branch": "t/EZD-640",
+      "worktree": ".claude/worktrees/EZD-640"
+    }
+  },
   "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
@@ -2987,7 +3050,10 @@
     "EZD-2014": 1,
     "EZD-1921": 1,
     "EZD-1202": 1,
-    "EZD-2045": 1
+    "EZD-2045": 1,
+    "EZD-1917": 1,
+    "EZD-2007": 1,
+    "EZD-516": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3261,30 +3327,50 @@
     "EZD-2045": {
       "ts": "2026-11-28T16:18:44Z",
       "reason": "check red after merging newer develop"
+    },
+    "EZD-1917": {
+      "ts": "2026-11-28T17:52:49Z",
+      "reason": "check red after a review fix"
+    },
+    "EZD-2007": {
+      "ts": "2026-11-28T22:02:17Z",
+      "reason": "check red after merging newer develop"
+    },
+    "EZD-516": {
+      "ts": "2026-11-28T23:02:22Z",
+      "reason": "check red after merging newer develop"
     }
   },
   "running": {
-    "EZD-1917": {
-      "lane": 4,
-      "title": "RCP drawing: one file per ceiling item kind",
-      "started": "2026-11-28T16:18:40Z",
-      "develop": "44894d37a"
-    },
-    "EZD-2045": {
+    "EZD-727": {
       "lane": 1,
-      "title": "The sink draws a single basin",
-      "started": "2026-11-28T16:19:42Z",
-      "develop": "e1b729553"
+      "title": "Submittal profile enforcement at issue",
+      "started": "2026-11-28T22:42:36Z",
+      "develop": "d446ea603"
     },
-    "EZD-1918": {
+    "EZD-1916": {
       "lane": 2,
-      "title": "Split DrawingTools into rail, layer and per-tool parts",
-      "started": "2026-11-28T17:12:24Z",
-      "develop": "e0a44cda3"
+      "title": "Left panel: registered sections",
+      "started": "2026-11-28T23:03:34Z",
+      "develop": "b9c107621"
+    },
+    "EZD-1919": {
+      "lane": 4,
+      "title": "Split the drawing controller per tool",
+      "started": "2026-11-28T23:07:05Z",
+      "develop": "65d8864b2"
     }
   },
-  "advisories_checked_at": "2026-11-28T16:31:43Z",
-  "hold": {},
+  "advisories_checked_at": "2026-11-28T22:32:09Z",
+  "hold": {
+    "EZD-2044": {
+      "holders": [
+        "EZD-516"
+      ],
+      "ts": "2026-11-28T20:39:27Z",
+      "why": "needs a file held by EZD-516"
+    }
+  },
   "perf_trend_at": "2026-11-28T04:30:46Z",
   "set_aside_history": [
     {
@@ -3348,6 +3434,13 @@
       "reason": "squash merge failed (first try: check red after a review fix)",
       "set_aside_ts": "2026-11-28T10:04:15Z",
       "retried_ts": "2026-11-28T10:29:23Z",
+      "by": "overwatch"
+    },
+    {
+      "ticket": "EZD-2045",
+      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
+      "set_aside_ts": "2026-11-28T17:54:51Z",
+      "retried_ts": "2026-11-28T17:59:24Z",
       "by": "overwatch"
     }
   ],
