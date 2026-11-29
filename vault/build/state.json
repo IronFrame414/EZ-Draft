@@ -3056,7 +3056,8 @@
     "EZD-516": 1,
     "EZD-1916": 1,
     "EZD-727": 1,
-    "EZD-608": 1
+    "EZD-608": 1,
+    "EZD-2046": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3354,6 +3355,10 @@
     "EZD-608": {
       "ts": "2026-11-29T01:54:47Z",
       "reason": "check still red after 2 fix rounds"
+    },
+    "EZD-2046": {
+      "ts": "2026-11-29T01:55:39Z",
+      "reason": "builder made no commits"
     }
   },
   "running": {
