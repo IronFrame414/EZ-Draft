@@ -627,7 +627,8 @@
     "EZD-608",
     "EZD-2047",
     "EZD-1919",
-    "EZD-1208"
+    "EZD-1208",
+    "EZD-615"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3025,6 +3026,14 @@
       "ts": "2026-11-29T16:35:24Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-615",
+      "title": "Load calc: optional method and cases",
+      "commit": "9ec608604",
+      "ts": "2026-11-29T17:18:50Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {
@@ -3446,14 +3455,7 @@
       "reason": "BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the detail editor shell needs ~80 office.editor.detail.* keys and adding them alone to develop fails typecheck; schema, migration, route and DB tests pass; all work is on local branch wip/EZD-801."
     }
   },
-  "running": {
-    "EZD-615": {
-      "lane": 3,
-      "title": "Load calc: optional method and cases",
-      "started": "2026-11-29T14:31:55Z",
-      "develop": "ba3ebe5a7"
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-11-29T10:34:18Z",
   "hold": {
     "EZD-2044": {
