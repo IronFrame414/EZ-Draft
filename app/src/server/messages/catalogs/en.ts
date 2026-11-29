@@ -98,6 +98,9 @@ export const en = {
   'error.share_link_not_found': "That link isn't available.",
   // EZD-1208: a choice on an approved send (S18b States "locked after S18 approval").
   'error.selection_locked': 'This design is approved. Choices can no longer change.',
+  // EZD-1210: the client's email check (S18 Signature card mismatch text; lockout text, assumptions EZD-1202).
+  'error.client_email_mismatch': "That email doesn't match our records. Contact {company}.",
+  'error.client_verify_throttled': 'Too many tries. Try again in an hour.',
   'error.share_link_revoked': 'That link was turned off and cannot be renewed.',
   'error.version_not_found': "That version isn't available.",
   'error.issue_blocked': 'Fix the red checklist items before issuing.',
@@ -3809,6 +3812,21 @@ export const en = {
   'client.edge_desc.ogee': 'S-shaped curve along the top',
   'client.edge_desc.mitered_apron': 'Deep front band that looks like a thicker top',
   'client.edge_desc.custom': 'Made to your fabricator\'s profile',
+  // EZD-1210: the Signature card (board S18Client; S18 Signature card; wording rows in assumptions EZD-1202, EZD-1210).
+  'client.sign_title': 'Sign to approve',
+  'client.your_email': 'Your email',
+  'client.verify': 'Verify',
+  'client.verified_email': 'Verified: {email}',
+  'client.printed_name': 'Printed name',
+  'client.printed_name_placeholder': 'Your full name',
+  'client.signature': 'Signature',
+  'client.signature_pad': 'Signature pad',
+  'client.clear': 'Clear',
+  'client.signature_caption.version': '{name} · {date} · approving Version {n}',
+  'client.signature_caption.rev': '{name} · {date} · approving Rev {n}',
+  'client.still_open': 'Still open: {items}',
+  'client.approve_later': 'You can approve now and choose these later.',
+  'client.verify_failed': "Couldn't check your email. Try again.",
 } as const satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

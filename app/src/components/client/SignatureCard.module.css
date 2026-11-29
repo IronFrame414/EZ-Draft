@@ -1,0 +1,147 @@
+/* EZD-1210: the Signature card (board S18Client), at phone size. */
+.card {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+}
+
+.verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--ez-text-11);
+  font-weight: 600;
+  color: var(--ez-green);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.label {
+  flex: none;
+  min-width: 82px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-700);
+}
+
+.input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--ez-touch-target);
+  padding: 0 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  font: inherit;
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.verifyButton {
+  flex: none;
+  min-height: var(--ez-touch-target);
+  padding: 0 14px;
+  border: 1px solid var(--ez-cobalt);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font: inherit;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.verifyButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  margin: 6px 0 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
+
+.padHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.padLabel {
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-500);
+}
+
+.clear {
+  min-height: var(--ez-touch-target);
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--ez-text-12);
+  color: var(--ez-cobalt-link);
+  cursor: pointer;
+}
+
+.clear:disabled {
+  color: var(--ez-slate-500);
+  cursor: default;
+}
+
+.pad {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 80px;
+  border-bottom: 1px solid var(--ez-border);
+  color: var(--ez-ink);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.pad[data-locked='true'] {
+  background: var(--ez-canvas);
+  cursor: not-allowed;
+}
+
+.caption {
+  margin: 6px 0 0;
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-500);
+}
+
+.open {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ez-border);
+}
+
+.openLine {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-700);
+}

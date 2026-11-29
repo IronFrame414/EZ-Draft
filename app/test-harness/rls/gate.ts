@@ -44,6 +44,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-1208: the client's selection choice (anon only) and the members' read of a project's choices (authenticated).
   { fn: 'choose_selection', args: { p_token_hash: null, p_offer: null, p_choice: null } },
   { fn: 'project_selections', args: { p_project: null } },
+  // EZD-1210: the client's email check before signing (anon only).
+  { fn: 'verify_client_email', args: { p_token_hash: null, p_email: null } },
   { fn: 'renew_share_link', args: { p_sent_package: null, p_expiry_days: null, p_ip: null } },
   { fn: 'revoke_share_link', args: { p_sent_package: null } },
   { fn: 'list_share_links', args: { p_project: null } },

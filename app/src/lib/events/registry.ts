@@ -67,6 +67,8 @@ export const EVENTS = {
   // EZD-1208 (S18 Events "selection.option_chosen (new)"; S18b Events): written as the event_log row by
   // choose_selection in the choice's transaction.
   'selection.option_chosen': { kind: 'internal' },
+  // EZD-1210 (S18 Events "client.verified (new)"): written as the event_log row by verify_client_email, once per send.
+  'client.verified': { kind: 'internal' },
   // EZD-1209 (S04b Events "edge profile chosen"; assumptions EZD-1209 Settled "edge_profile.chosen"): written as the
   // event_log row by choose_selection beside selection.option_chosen, for an edge offer only.
   'edge_profile.chosen': { kind: 'internal' },
@@ -268,6 +270,7 @@ export interface EventPayloads {
     choice: string;
     priceDeltaTotal?: number;
   };
+  'client.verified': { projectId: string; sentPackageId: string };
   'edge_profile.offered': { projectId: string; pieceId: string; choices: string[] };
   'edge_profile.chosen': {
     projectId: string;

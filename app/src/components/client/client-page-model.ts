@@ -230,3 +230,39 @@ export function priceDeltaLabel(total: number): { key: 'client.included' } | { k
   }).format(total);
   return { key: 'client.price_total', params: { amount } };
 }
+
+// EZD-1210 (S18 Signature card; assumptions EZD-1210 Settled "Signature pad and caption", "Open items note").
+
+/** "Oct 11, 2026": en-US short month, day and year, in the viewer's time zone (undefined: the device's). */
+export function longDate(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone }).format(
+    new Date(iso),
+  );
+}
+
+/** The labels of the send's offers with no choice yet, in the send's order (S18 Open items note "Still open: …"). */
+export function openItems(offers: readonly ClientOffer[], selections: Record<string, string>): string[] {
+  return offers.filter((o) => chosenChoice(o, selections) === null).map((o) => o.label);
+}
+
+/**
+ * The caption under the pad: "{name} · {Mon D, YYYY} · approving Version N" (board S18Client). The name is the typed
+ * printed name, or the customer's name until one is typed; null while there is neither.
+ */
+export function signatureCaption(
+  printedName: string,
+  customerName: string,
+  version: ClientPageView['version'],
+  nowIso: string,
+  timeZone?: string,
+): {
+  key: 'client.signature_caption.version' | 'client.signature_caption.rev';
+  params: MessageParams;
+} | null {
+  const name = printedName.trim() !== '' ? printedName.trim() : customerName.trim();
+  if (name === '') return null;
+  return {
+    key: version.kind === 'rev' ? 'client.signature_caption.rev' : 'client.signature_caption.version',
+    params: { name, date: longDate(nowIso, timeZone), n: version.no },
+  };
+}

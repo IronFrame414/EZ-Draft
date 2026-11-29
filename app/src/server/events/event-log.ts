@@ -104,6 +104,8 @@ export const EVENT_LOG: EventLogRules = {
   'share_link.expiring': TRANSACTION,
   // EZD-1208: written by choose_selection in the choice transaction.
   'selection.option_chosen': TRANSACTION,
+  // EZD-1210: written by verify_client_email in the check's transaction, once per send.
+  'client.verified': TRANSACTION,
   // EZD-1209: written by choose_selection beside selection.option_chosen for an edge offer.
   'edge_profile.chosen': TRANSACTION,
   // EZD-123: written by run_version_cleanup in the run transaction.

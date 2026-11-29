@@ -223,6 +223,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"client_link_attempt": {
+                  Row: {
+                    "action": string,"at": string,"id": string,"project_id": string,"sent_package_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action"?: string,"at"?: string,"id"?: string,"project_id": string,"sent_package_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "action"?: string,"at"?: string,"id"?: string,"project_id"?: string,"sent_package_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "client_link_attempt_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "client_link_attempt_sent_package_id_fkey"
+      columns: ["sent_package_id"]
+isOneToOne: false
+      referencedRelation: "sent_package"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "client_link_attempt_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"code_check_run": {
                   Row: {
                     "accepted_notes": NonNullable<Json>,"created_at": string,"created_by": string | null,"edition": string,"id": string,"model_version_id": string | null,"project_id": string,"tenant_id": string,"warnings": NonNullable<Json>
@@ -2243,6 +2275,9 @@ isOneToOne: false
 { Args: { "p_show_company": boolean }; Returns: {
               "changed": (string)[],"tenant_id": string,"title_block": Json
             }[]
+                           },
+"verify_client_email":
+{ Args: { "p_email": string,"p_token_hash": string }; Returns: Json
                            }
           }
           Enums: {
