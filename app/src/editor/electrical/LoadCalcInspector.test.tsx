@@ -14,6 +14,7 @@ import { catalogFor } from '../../server/messages/catalog';
 import { createModelStore } from '../model/model-store';
 import type { ToolBase } from './DeviceTools';
 import { LoadCalcInspector } from './LoadCalcInspector';
+import { caseChange, methodChange } from './load-calc-view';
 import { createReceiverSlot } from './receiver-slot';
 import { electricalObjects, PANEL_A } from './test-fixture';
 
@@ -236,5 +237,106 @@ describe('EZD-608 overrides, errors and Edit model', () => {
     const html = render(objects, null);
     expect(text(html, 'load-calc-no-panel')).toBe('No panel yet.');
     expect(elements(html, 'load-calc-code-note')).toHaveLength(1);
+  });
+});
+
+// EZD-615 AC-EZD-615-2 ("the toggle changes the total on the existing-dwelling fixture"): the 09r toggle fixture, the
+// 09a house with its dryer at its 5,000 VA nameplate. Standard 35,868 VA and 149.5 A (09a); optional 25,124 VA and
+// 104.7 A (09r). Wording: vault/build/assumptions/EZD-615.md Settled ("Optional method", "NEC 2023 · 220.83 optional
+// method", "Next service size {n}A", "Pass", "Fail", "Enter {input} to calculate.").
+describe('EZD-615 Optional method toggle and case select', () => {
+  const LOADS_615 = LOADS.map((l) => (l.id === 'dry' ? { ...l, va: 5000 } : l));
+  const apply = (objects: Map<string, ObjectValue>, change: ReturnType<typeof methodChange>) => {
+    expect(change).not.toBeNull();
+    const next = new Map(objects);
+    next.set(change!.id, change!.value as ObjectValue);
+    return next;
+  };
+
+  it('AC-EZD-615-2: turning the toggle on changes the total from 35,868 VA to 25,124 VA', () => {
+    const off = house({ loads: LOADS_615 });
+    const before = render(off, null, 'edit');
+    expect(text(before, 'load-calc-total')).toBe('35,868 VA');
+    expect(text(before, 'load-calc-amps')).toBe('149.5 A');
+    expect(attr(one(before, 'load-calc-optional').attrs, 'aria-checked')).toBe('false');
+    expect(text(before, 'load-calc-optional')).toBe('Optional method');
+
+    const on = apply(off, methodChange(off, PANEL_A, 'optional'));
+    const after = render(on, null, 'edit');
+    expect(text(after, 'load-calc-total')).toBe('25,124 VA');
+    expect(text(after, 'load-calc-amps')).toBe('104.7 A');
+    expect(attr(one(after, 'load-calc-optional').attrs, 'aria-checked')).toBe('true');
+    expect(text(after, 'load-calc-method')).toBe('NEC 2023 · 220.83 optional method · not yet verified');
+    const lines = elements(after, 'load-calc-line').map((l) => [attr(l.attrs, 'data-line'), textOf(l.inner)]);
+    expect(lines.map(([k]) => k)).toEqual([
+      'general_lighting',
+      'small_appliance',
+      'laundry',
+      'appliances',
+      'heating_cooling',
+      'pool',
+      'pool_first',
+      'pool_rest',
+    ]);
+    expect(lines.find(([k]) => k === 'pool')?.[1]).toContain('50,810');
+    expect(lines.find(([k]) => k === 'pool_rest')?.[1]).toContain('17,124');
+
+    // And off again: back to the standard method.
+    const back = render(apply(on, methodChange(on, PANEL_A, 'standard')), null, 'edit');
+    expect(text(back, 'load-calc-total')).toBe('35,868 VA');
+  });
+
+  it('the toggle and the case select need Edit model: disabled in view only and while paused', () => {
+    for (const mode of ['view', 'paused'] as const) {
+      const html = render(house(), null, mode);
+      expect(one(html, 'load-calc-optional').attrs).toContain('disabled');
+      expect(one(html, 'load-calc-case').attrs).toContain('disabled');
+    }
+    const html = render(house(), null, 'edit');
+    expect(one(html, 'load-calc-optional').attrs).not.toContain('disabled');
+    expect(one(html, 'load-calc-case').attrs).not.toContain('disabled');
+  });
+
+  it('the case select lists the five cases as S06 writes them, after "No case"', () => {
+    const html = render(house(), null, 'edit');
+    expect(textOf(one(html, 'load-calc-case').inner)).toBe(
+      'No caseCircuits added to existing panelService upgradeSubpanel feederLarge add (EV, heat pump)Like-for-like panel replacement',
+    );
+    expect(elements(html, 'load-calc-case-result')).toHaveLength(0);
+  });
+
+  it('case 2 (service upgrade) on the 09a house: next service size 150A', () => {
+    const objects = house({ loads: LOADS_615 });
+    const html = render(apply(objects, caseChange(objects, PANEL_A, 'service_upgrade')), null, 'edit');
+    expect(textOf(one(html, 'load-calc-case-result').inner)).toBe('Next service size 150A');
+  });
+
+  it('case 4 (large add): 149.5 A passes on 200 A and fails on 125 A', () => {
+    for (const [service, verdict] of [
+      [200, 'Pass'],
+      [125, 'Fail'],
+    ] as const) {
+      const objects = house({ loads: LOADS_615 }, service);
+      const html = render(apply(objects, caseChange(objects, PANEL_A, 'large_add')), null, 'edit');
+      expect(textOf(one(html, 'load-calc-case-result').inner)).toBe(verdict);
+    }
+  });
+
+  it('case 1 with the panel spaces not entered asks for them', () => {
+    const objects = house({ loads: LOADS_615, case: 'circuits_added' });
+    const panel = structuredClone(objects.get(PANEL_A)!);
+    (panel.data as { attributes: Record<string, unknown> }).attributes.spaces = null;
+    objects.set(PANEL_A, panel);
+    expect(textOf(one(render(objects, null), 'load-calc-case-result').inner)).toBe(
+      'Enter the panel spaces to calculate.',
+    );
+  });
+
+  it('clearing the case removes it from the stored calc', () => {
+    const objects = house({ case: 'large_add' });
+    const next = apply(objects, caseChange(objects, PANEL_A, null));
+    const calc = (next.get(PANEL_A)!.data as { attributes: { loadCalc: Record<string, unknown> } }).attributes
+      .loadCalc;
+    expect('case' in calc).toBe(false);
   });
 });

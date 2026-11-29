@@ -116,6 +116,19 @@ describe('EZD-614 AC-EZD-614-1 the calc uses the default when an item has no rat
     expect(liveElectricalCalc(house(), 'fbc9_nec2023', {})).toBeNull();
   });
 
+  it('EZD-615: the calc stored at issue carries the panel\'s method; optional runs 220.83', () => {
+    expect(liveElectricalCalc(house(), 'fbc9_nec2023', DEFAULTS)?.method).toBe('standard');
+    const objects = house();
+    const panel = structuredClone(objects.get(PANEL_A)!);
+    const attrs = (panel.data as { attributes: { loadCalc: Record<string, unknown> } }).attributes;
+    attrs.loadCalc = { ...attrs.loadCalc, method: 'optional' };
+    objects.set(PANEL_A, panel);
+    const stored = liveElectricalCalc(objects, 'fbc9_nec2023', DEFAULTS);
+    expect(stored?.method).toBe('optional');
+    // 09r toggle fixture: the 09a house (dryer nameplate 5,000) under 220.83(A) is 25,124 VA.
+    expect(stored?.results).toMatchObject({ ok: true, totalVa: 25124 });
+  });
+
   it('Sheets screen: the checklist row passes once the company rows are read with the checklist', async () => {
     const facts: IssueFacts = {
       sheets: ['A0.0', 'E2.0'],

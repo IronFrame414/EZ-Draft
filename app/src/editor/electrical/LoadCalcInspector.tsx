@@ -7,6 +7,11 @@
 // threshold, red above 100% of service) and the code info note. With Edit model a line with loads opens to override
 // each load's rating for this project, and the small-appliance and laundry lines to type their circuit counts; both
 // read only while paused. Recomputed in the browser on every model change while on screen (S06 Data shown).
+// EZD-615 (S06 Controls "Optional method toggle (not in mockup) | Inspector, load calc header | Off: NEC 220 standard
+// method. On: optional method for existing dwellings. | Edit model. Available for every case.", "Load calc case select
+// (not in mockup) | Inspector, load calc header"; S06 Decisions 10, 11; 09a the five cases; Q-0769; vault/build/
+// assumptions/EZD-615.md): the header gains the toggle and the case select, and the case's outcome shows under the
+// totals. The optional method's lines carry the not-yet-verified tag (09r).
 import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { DEFAULT_CODE_EDITION, type CodeEdition } from '../../lib/code-edition/editions';
@@ -24,16 +29,24 @@ import { useStoreValue } from '../shared/use-store-value';
 import type { ToolBase } from './DeviceTools';
 import type { ReceiverSlot } from './receiver-slot';
 import {
+  caseChange,
   countChange,
   loadCalcView,
+  methodChange,
   loadWarningThreshold,
   overrideChange,
+  type CaseView,
   type LineRow,
   type LineText,
   type LoadName,
   type ServiceView,
 } from './load-calc-view';
-import type { LoadCalcError } from '@ezdraft/geometry/electrical';
+import {
+  LOAD_CALC_CASES,
+  type LoadCalcCase,
+  type LoadCalcError,
+  type LoadCalcMethod,
+} from '@ezdraft/geometry/electrical';
 import styles from './LoadCalcInspector.module.css';
 
 export type LoadCalcInspectorProps = {
@@ -66,9 +79,10 @@ export function LoadCalcInspector({
   const defaults = useApplianceDefaults(defaultsSource);
   // Re-read on every defaults resync (EZD-116); null while Not set.
   const threshold = useDefault(projectDefaults, loadWarningThreshold);
+  const nec = edition === 'fbc8_nec2020' ? 'nec2020' : 'nec2023';
   const view = useMemo(
-    () => loadCalcView(objects, defaults, threshold),
-    [objects, defaults, threshold],
+    () => loadCalcView(objects, defaults, threshold, nec),
+    [objects, defaults, threshold, nec],
   );
   const base = useStoreValue(edit?.slot, (slot) => slot.getState().base, null);
   const writable = edit !== undefined && !edit.paused && base !== null;
@@ -114,17 +128,135 @@ export function LoadCalcInspector({
     );
   };
 
-  const header = (service: ServiceView | null) => (
-    <div className={styles.header}>
-      <div className={styles.titleBlock}>
-        <h2 className={styles.title}>{t('office.electrical.load_calc.title')}</h2>
-        <span className={styles.subtitle} data-testid="load-calc-method">
-          {t(`office.electrical.load_calc.method.${edition}`)}
-        </span>
-      </div>
-      {service === null ? null : pill(service)}
+  type Picked = { panelId: string; method: LoadCalcMethod; loadCase: LoadCalcCase | null };
+
+  const controls = (p: Picked) => (
+    <div className={styles.controls}>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={p.method === 'optional'}
+        className={`${styles.toggle} ${touch.target}`}
+        data-testid="load-calc-optional"
+        data-on={p.method === 'optional'}
+        disabled={!writable}
+        onClick={() =>
+          write(
+            methodChange(
+              store.getState().objects,
+              p.panelId,
+              p.method === 'optional' ? 'standard' : 'optional',
+            ),
+          )
+        }
+      >
+        <span className={styles.knob} aria-hidden="true" />
+        {t('office.electrical.load_calc.optional')}
+      </button>
+      <label className={styles.caseLabel}>
+        <span>{t('office.electrical.load_calc.case.label')}</span>
+        <select
+          className={`${styles.select} ${touch.target}`}
+          data-testid="load-calc-case"
+          value={p.loadCase ?? ''}
+          disabled={!writable}
+          onChange={(e) => {
+            const v = e.currentTarget.value;
+            const next = (LOAD_CALC_CASES as readonly string[]).includes(v) ? (v as LoadCalcCase) : null;
+            write(caseChange(store.getState().objects, p.panelId, next));
+          }}
+        >
+          <option value="">{t('office.electrical.load_calc.case.none')}</option>
+          {LOAD_CALC_CASES.map((c) => (
+            <option key={c} value={c}>
+              {t(`office.electrical.load_calc.case.${c}`)}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
+
+  const header = (service: ServiceView | null, p: Picked | null) => (
+    <>
+      <div className={styles.header}>
+        <div className={styles.titleBlock}>
+          <h2 className={styles.title}>{t('office.electrical.load_calc.title')}</h2>
+          <span className={styles.subtitle} data-testid="load-calc-method">
+            {p?.method === 'optional'
+              ? t(`office.electrical.load_calc.method_optional.${edition}`)
+              : t(`office.electrical.load_calc.method.${edition}`)}
+            {p?.method === 'optional' ? (
+              <span className={styles.unverified} data-testid="load-calc-unverified">
+                {' · '}
+                {t('office.electrical.load_calc.unverified')}
+              </span>
+            ) : null}
+          </span>
+        </div>
+        {service === null ? null : pill(service)}
+      </div>
+      {p === null ? null : controls(p)}
+    </>
+  );
+
+  const caseResult = (c: CaseView | null) => {
+    if (c === null) return null;
+    const items: { text: string; level?: 'pass' | 'fail' }[] = [];
+    if (c.state === 'missing') {
+      for (const i of c.inputs)
+        items.push({
+          text: t('office.electrical.load_calc.case.enter', {
+            input: t(`office.electrical.load_calc.case.input.${i}`),
+          }),
+        });
+    } else {
+      if (c.noChange === true) items.push({ text: t('office.electrical.load_calc.case.no_change') });
+      if (c.nextServiceAmps !== undefined)
+        items.push({
+          text:
+            c.nextServiceAmps === null
+              ? t('office.electrical.load_calc.case.no_service_size')
+              : t('office.electrical.load_calc.case.next_service', { n: c.nextServiceAmps }),
+        });
+      if (c.feeder !== undefined) {
+        const a = tenths.format(c.feeder.ampsTenths / 10);
+        items.push({
+          text:
+            c.feeder.breakerAmps === null
+              ? t('office.electrical.load_calc.case.feeder_over', { a })
+              : t('office.electrical.load_calc.case.feeder', { a, b: c.feeder.breakerAmps }),
+        });
+      }
+      if (c.spaces !== undefined)
+        items.push({
+          text: t('office.electrical.load_calc.case.spaces', {
+            open: number.format(c.spaces.open),
+            needed: number.format(c.spaces.needed),
+          }),
+          level: c.spaces.pass ? 'pass' : 'fail',
+        });
+      if (c.pass !== null)
+        items.push({
+          text: t(c.pass ? 'office.electrical.load_calc.case.pass' : 'office.electrical.load_calc.case.fail'),
+          level: c.pass ? 'pass' : 'fail',
+        });
+    }
+    return (
+      <div className={styles.caseResult} data-testid="load-calc-case-result" data-case={c.case}>
+        {items.map((i, n) => (
+          <span
+            key={n}
+            className={i.level === undefined ? undefined : i.level === 'pass' ? styles.casePass : styles.caseFail}
+            data-testid="load-calc-case-item"
+            data-level={i.level}
+          >
+            {i.text}
+          </span>
+        ))}
+      </div>
+    );
+  };
 
   const note = (
     <p className={styles.note} data-testid="load-calc-code-note">
@@ -144,7 +276,7 @@ export function LoadCalcInspector({
         });
       }
       case 'range_unsupported':
-        return t('office.electrical.load_calc.error.range_unsupported');
+        return t('office.electrical.load_calc.error.cooking_over');
       case 'unknown_motor':
         return t('office.electrical.load_calc.error.unknown_motor');
     }
@@ -153,7 +285,7 @@ export function LoadCalcInspector({
   if (view.state === 'no_panel')
     return (
       <section className={styles.panel} data-testid="load-calc-inspector" data-state="no_panel">
-        {header(null)}
+        {header(null, null)}
         <p className={styles.none} data-testid="load-calc-no-panel">
           {t('office.electrical.no_panel')}
         </p>
@@ -164,7 +296,7 @@ export function LoadCalcInspector({
   if (view.state === 'error')
     return (
       <section className={styles.panel} data-testid="load-calc-inspector" data-state="error">
-        {header(null)}
+        {header(null, view)}
         <ul className={styles.errors}>
           {view.errors.map((e, i) => (
             <li key={i} className={styles.error} data-testid="load-calc-error" data-code={e.code}>
@@ -173,6 +305,7 @@ export function LoadCalcInspector({
             </li>
           ))}
         </ul>
+        {caseResult(view.caseView)}
         {note}
       </section>
     );
@@ -285,7 +418,7 @@ export function LoadCalcInspector({
   const service = view.service;
   return (
     <section className={styles.panel} data-testid="load-calc-inspector" data-state="done">
-      {header(service)}
+      {header(service, view)}
       <div className={styles.lines}>
         {view.lines.map((l) => (
           <div
@@ -370,6 +503,7 @@ export function LoadCalcInspector({
           </div>
         )}
       </div>
+      {caseResult(view.caseView)}
       {note}
     </section>
   );

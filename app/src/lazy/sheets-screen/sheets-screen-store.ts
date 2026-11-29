@@ -74,6 +74,7 @@ import {
 } from '../../lib/sheets/issue-checklist';
 import { panelRows } from '../../editor/electrical/electrical';
 import { panelLoadCalc } from '../../editor/electrical/existing-panel';
+import { storedLoadCalc } from '../../editor/electrical/load-calc-view';
 import type { SheetRenderer } from '../sheets';
 import type { IssuedRevision } from '../../lib/sheets/revisions';
 import {
@@ -154,25 +155,34 @@ export function liveLoadCalc(
 ): LoadCalcFacts {
   const main = panelRows(objects)[0];
   if (main === undefined) return { state: 'none' };
-  const r = panelLoadCalc(objects, main.id, defaults);
+  const r = panelLoadCalc(objects, main.id, defaults, undefined, necEditionOf(edition));
   if (r === null) return { state: 'none' };
   if (!r.ok) return { state: 'error' };
   return { state: 'done', edition, serviceAmps: r.service?.amps ?? null, pass: r.service?.pass ?? null };
 }
 
+// EZD-615: the NEC edition of a project code edition key (the EV charger line differs under 2020, NE4-008).
+const necEditionOf = (edition: string) => (edition === 'fbc8_nec2020' ? 'nec2020' : 'nec2023');
+
 // EZD-717: the issue's stored load calc (03c electrical_calc), from the live model's main panel; null without one.
+// EZD-615: the method is the panel's stored one (the Optional method toggle), standard with no stored calc.
 export function liveElectricalCalc(
   objects: Objects,
   edition: string,
   defaults: Readonly<Record<string, number>>,
-): { case: 'proposed'; method: 'standard'; inputs: Record<string, unknown>; results: Record<string, unknown> } | null {
+): {
+  case: 'proposed';
+  method: 'standard' | 'optional';
+  inputs: Record<string, unknown>;
+  results: Record<string, unknown>;
+} | null {
   const main = panelRows(objects)[0];
   if (main === undefined) return null;
-  const r = panelLoadCalc(objects, main.id, defaults);
+  const r = panelLoadCalc(objects, main.id, defaults, undefined, necEditionOf(edition));
   if (r === null || !r.ok) return null;
   return {
     case: 'proposed',
-    method: 'standard',
+    method: storedLoadCalc(objects, main.id).method,
     inputs: { panelId: main.id, edition },
     results: JSON.parse(JSON.stringify(r)) as Record<string, unknown>,
   };

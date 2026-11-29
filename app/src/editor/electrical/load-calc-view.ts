@@ -7,21 +7,29 @@
 // at or above it, red above 100%"; S06 Decisions 7; board S06Electrical "Panel load calc"; AC-EZD-608-1, -2;
 // vault/build/assumptions/EZD-608.md): what the load calc inspector shows for the main panel, and the one change an
 // override or a circuit count writes. Pure: no React.
+// EZD-615 (S06 Controls "Optional method toggle ... Off: NEC 220 standard method. On: optional method for existing
+// dwellings. | Edit model. Available for every case.", "Load calc case select"; S06 Decisions 10, 11; 09a the five
+// cases; 09r; vault/build/assumptions/EZD-615.md): the view carries the stored method and case and the case's result,
+// and two more changes write them.
 import {
   parseStoredObject,
   type PanelLoadCalc,
 } from '@ezdraft/geometry';
 import type {
+  CaseError,
+  LoadCalcCase,
   LoadCalcError,
   LoadCalcLine,
   LoadCalcLineKey,
   LoadCalcLoad,
+  LoadCalcMethod,
+  NecEdition,
 } from '@ezdraft/geometry/electrical';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { Change, Objects } from '../model/patches';
 import { sameId } from '../shared/ids';
 import { panelRows } from './electrical';
-import { dwellingLoads, panelLoadCalc } from './existing-panel';
+import { dwellingLoads, panelLoadCalc, panelLoadCase } from './existing-panel';
 
 /**
  * The inputs a panel with no stored load calc is worked out with (assumptions EZD-607: the calc form starts the
@@ -102,18 +110,48 @@ export type ServiceView = {
   fill: number;
 };
 
+/** EZD-615: the picked case's outcome, under the totals. */
+export type CaseView =
+  | { case: LoadCalcCase; state: 'missing'; inputs: readonly CaseInputKey[] }
+  | {
+      case: LoadCalcCase;
+      state: 'done';
+      /** Pass or fail; null for case 2 and 3, which size rather than check. */
+      pass: boolean | null;
+      /** Case 2: the next service size, null above 400 A. */
+      nextServiceAmps?: number | null;
+      /** Case 3: the feeder amps (tenths) and its breaker, null above 400 A. */
+      feeder?: { ampsTenths: number; breakerAmps: number | null };
+      /** Cases 1 and 5. */
+      spaces?: { open: number; needed: number; pass: boolean };
+      /** Case 5: "No change in load; service unchanged". */
+      noChange?: boolean;
+    };
+
+export type CaseInputKey = Extract<CaseError, { code: 'missing_case_input' }>['input'];
+
+type Picked = { method: LoadCalcMethod; loadCase: LoadCalcCase | null };
+
 export type LoadCalcView =
   | { state: 'no_panel' }
-  | { state: 'error'; panelId: string; errors: readonly LoadCalcError[]; names: ReadonlyMap<string, LoadName> }
-  | {
+  | ({
+      state: 'error';
+      panelId: string;
+      errors: readonly LoadCalcError[];
+      names: ReadonlyMap<string, LoadName>;
+      /** EZD-615: case 5 has no calc, so its outcome shows even when the calc has an error. */
+      caseView: CaseView | null;
+    } & Picked)
+  | ({
       state: 'done';
       panelId: string;
+      caseView: CaseView | null;
       lines: readonly LineRow[];
       totalVa: number;
       ampsTenths: number;
       service: ServiceView | null;
       threshold: number | null;
-    };
+    } & Picked);
 
 type PanelAttrs = { loadCalc?: PanelLoadCalc; [k: string]: unknown };
 
@@ -165,6 +203,10 @@ const LABEL: Readonly<Record<Exclude<LoadCalcLineKey, 'subtotal' | 'total'>, Mes
   largest_motor: 'office.electrical.load_calc.line.largest_motor',
   ev_charger: 'office.electrical.load_calc.line.ev_charger',
   other: 'office.electrical.load_calc.line.other',
+  appliances: 'office.electrical.load_calc.line.appliances',
+  pool: 'office.electrical.load_calc.line.pool',
+  pool_first: 'office.electrical.load_calc.line.pool_first',
+  pool_rest: 'office.electrical.load_calc.line.pool_rest',
 };
 
 const num = (v: number | string | undefined): number => (typeof v === 'number' ? v : 0);
@@ -192,6 +234,12 @@ function basisOf(line: LoadCalcLine): LineText | null {
         key: 'office.electrical.load_calc.basis.percent_of',
         values: { sum: num(d.sum), percent: num(d.percent) },
       };
+    case 'appliances':
+      return { key: 'office.electrical.load_calc.basis.nameplate', values: { count: num(d.count) } };
+    case 'pool':
+    case 'pool_first':
+    case 'pool_rest':
+      return { key: 'office.electrical.load_calc.basis.ref', values: { ref: line.ref } };
     case 'range':
       return d.column === 'C'
         ? { key: 'office.electrical.load_calc.basis.range_column_c' }
@@ -208,7 +256,14 @@ function basisOf(line: LoadCalcLine): LineText | null {
 
 function labelOf(line: LoadCalcLine): LineText {
   const key = LABEL[line.key as keyof typeof LABEL];
-  if (line.key === 'range') return { key, values: { kw: num(line.detail.nameplate) / 1000 } };
+  if (line.key === 'range') {
+    // EZD-615: more than one cooking item (Table 220.55 by count) is named by its count.
+    if (num(line.detail.count) > 1)
+      return { key: 'office.electrical.load_calc.line.cooking', values: { count: num(line.detail.count) } };
+    return { key, values: { kw: num(line.detail.nameplate) / 1000 } };
+  }
+  if (line.key === 'heating_cooling' && line.detail.used === 'both')
+    return { key: 'office.electrical.load_calc.line.heating_and_cooling' };
   return { key };
 }
 
@@ -220,17 +275,21 @@ export function loadCalcView(
   objects: Objects,
   defaults: Readonly<Record<string, number>>,
   threshold: number | null,
+  edition?: NecEdition,
 ): LoadCalcView {
   const main = panelRows(objects)[0];
   if (main === undefined) return { state: 'no_panel' };
   const panelId = main.id;
   const stored = storedLoadCalc(objects, panelId);
-  const result = panelLoadCalc(objects, panelId, defaults, LOAD_CALC_START);
+  const result = panelLoadCalc(objects, panelId, defaults, LOAD_CALC_START, edition);
   const loads = dwellingLoads(objects, panelId, stored);
   const typed = new Set(stored.loads.map((l) => l.id));
   const names = new Map(loads.map((l) => [l.id, loadName(l, typed)]));
   if (result === null) return { state: 'no_panel' };
-  if (!result.ok) return { state: 'error', panelId, errors: result.errors, names };
+  const picked: Picked = { method: stored.method, loadCase: stored.case ?? null };
+  const caseView = caseViewOf(panelLoadCase(objects, panelId, defaults, LOAD_CALC_START, edition));
+  if (!result.ok)
+    return { state: 'error', panelId, errors: result.errors, names, caseView, ...picked };
 
   const byId = new Map(loads.map((l) => [l.id, l]));
   const overrides = stored.overrides;
@@ -280,12 +339,40 @@ export function loadCalcView(
   return {
     state: 'done',
     panelId,
+    ...picked,
+    caseView,
     lines,
     totalVa: result.totalVa,
     ampsTenths: result.ampsTenths,
     service,
     threshold,
   };
+}
+
+/** The case's outcome for the inspector; null with no case, or when the calc itself has an error (shown above). */
+function caseViewOf(r: ReturnType<typeof panelLoadCase>): CaseView | null {
+  if (r === null) return null;
+  if (!r.ok) {
+    const inputs = r.errors.flatMap((e) => (e.code === 'missing_case_input' ? [e.input] : []));
+    return inputs.length === r.errors.length ? { case: r.case, state: 'missing', inputs } : null;
+  }
+  switch (r.case) {
+    case 'circuits_added':
+      return { case: r.case, state: 'done', pass: r.pass, spaces: r.spaces };
+    case 'service_upgrade':
+      return { case: r.case, state: 'done', pass: null, nextServiceAmps: r.nextServiceAmps };
+    case 'subpanel_feeder':
+      return {
+        case: r.case,
+        state: 'done',
+        pass: null,
+        feeder: { ampsTenths: r.calc.ampsTenths, breakerAmps: r.breakerAmps },
+      };
+    case 'large_add':
+      return { case: r.case, state: 'done', pass: r.pass };
+    case 'like_for_like':
+      return { case: r.case, state: 'done', pass: r.pass, spaces: r.spaces, noChange: true };
+  }
 }
 
 /** One change to the panel's stored load calc (the start values first when it has none); null when not valid. */
@@ -334,4 +421,18 @@ export function countChange(
 ): Change | null {
   if (!Number.isInteger(count) || count < 0) return null;
   return loadCalcChange(objects, panelId, (calc) => ({ ...calc, [field]: count }));
+}
+
+/** EZD-615: the Optional method toggle (S06): Off the standard method, On the optional method (220.83). */
+export function methodChange(objects: Objects, panelId: string, method: LoadCalcMethod): Change | null {
+  return loadCalcChange(objects, panelId, (calc) => ({ ...calc, method }));
+}
+
+/** EZD-615: the Load calc case select (S06); null clears the case. */
+export function caseChange(objects: Objects, panelId: string, loadCase: LoadCalcCase | null): Change | null {
+  return loadCalcChange(objects, panelId, (calc) => {
+    const rest = { ...calc };
+    delete rest.case;
+    return loadCase === null ? rest : { ...rest, case: loadCase };
+  });
 }

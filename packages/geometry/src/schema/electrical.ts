@@ -26,8 +26,12 @@
 // floor area typed over the rooms' sum, small-appliance and laundry circuit counts, the loads with their kind and
 // rating, per-project rating overrides and the chosen largest motor. Optional, so every stored object stays valid and
 // the version stays.
+// EZD-615 (S06 Controls "Optional method toggle", "Load calc case select"; S06 Data shown "method, case"; 09r Table
+// 220.55 Note 4; vault/build/assumptions/EZD-615.md): the load calc gains its case (absent: none picked) and a load its
+// room (a cooktop and wall ovens in one room count as one range). Both optional, so the version stays.
 import * as z from 'zod/mini';
 import { LOAD_CALC_KINDS } from '../electrical/load-calc';
+import { LOAD_CALC_CASES, LOAD_CALC_METHODS } from '../electrical/load-calc-cases';
 import { levelSchema, objectStatusSchema, pointSchema } from './common';
 
 export const CIRCUIT_PROTECTIONS = ['gfci', 'afci', 'dual'] as const;
@@ -59,18 +63,20 @@ export const loadCalcLoadSchema = z.strictObject({
   existing: z.optional(z.boolean()),
   confirmed: z.optional(z.boolean()),
   sourceObjectId: z.optional(z.uuid()),
+  room: z.optional(z.string().check(z.minLength(1), z.maxLength(LOAD_CALC_NAME_MAX))),
 });
 export type LoadCalcLoadData = z.infer<typeof loadCalcLoadSchema>;
 
 export const LOAD_CALC_LOADS_MAX = 200;
 export const panelLoadCalcSchema = z.strictObject({
-  method: z.enum(['standard', 'optional']),
+  method: z.enum(LOAD_CALC_METHODS),
   floorAreaSqFt: z.nullable(z.number().check(z.positive())),
   smallApplianceCircuits: z.int().check(z.nonnegative()),
   laundryCircuits: z.int().check(z.nonnegative()),
   loads: z.array(loadCalcLoadSchema).check(z.maxLength(LOAD_CALC_LOADS_MAX)),
   overrides: z.record(loadCalcId, z.number().check(z.positive())),
   largestMotorId: z.optional(z.nullable(loadCalcId)),
+  case: z.optional(z.enum(LOAD_CALC_CASES)),
 });
 export type PanelLoadCalc = z.infer<typeof panelLoadCalcSchema>;
 

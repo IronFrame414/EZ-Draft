@@ -266,3 +266,82 @@
   font-size: var(--ez-text-12);
   color: var(--ez-slate-500);
 }
+
+/* EZD-615 (S06 Decisions 10: the Optional method toggle next to a case select in the load calc header; Q-0769: built
+   in the style of the board's inspector). */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-999);
+  background: transparent;
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.toggle:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.knob {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--ez-radius-999);
+  border: 1px solid var(--ez-slate-500);
+}
+
+.toggle[data-on='true'] .knob {
+  background: var(--ez-green);
+  border-color: var(--ez-green);
+}
+
+.caseLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.select {
+  padding: 4px 6px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  background: transparent;
+}
+
+.unverified {
+  color: var(--ez-amber-text);
+}
+
+.caseResult {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ez-border);
+  font-size: var(--ez-text-13);
+}
+
+.casePass {
+  color: var(--ez-green);
+  font-weight: 600;
+}
+
+.caseFail {
+  color: var(--ez-red-text);
+  font-weight: 600;
+}
