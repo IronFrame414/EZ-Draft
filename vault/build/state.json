@@ -3054,7 +3054,8 @@
     "EZD-1917": 1,
     "EZD-2007": 1,
     "EZD-516": 1,
-    "EZD-1916": 1
+    "EZD-1916": 1,
+    "EZD-727": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3344,15 +3345,13 @@
     "EZD-1916": {
       "ts": "2026-11-29T00:45:20Z",
       "reason": "check red after a review fix"
+    },
+    "EZD-727": {
+      "ts": "2026-11-29T01:54:30Z",
+      "reason": "check red after merging newer develop"
     }
   },
   "running": {
-    "EZD-727": {
-      "lane": 1,
-      "title": "Submittal profile enforcement at issue",
-      "started": "2026-11-28T22:42:36Z",
-      "develop": "d446ea603"
-    },
     "EZD-1919": {
       "lane": 4,
       "title": "Split the drawing controller per tool",
@@ -3364,6 +3363,12 @@
       "title": "RCP drawing: one file per ceiling item kind",
       "started": "2026-11-29T00:46:03Z",
       "develop": "25e621576"
+    },
+    "EZD-608": {
+      "lane": 3,
+      "title": "Load calc inspector",
+      "started": "2026-11-29T01:16:20Z",
+      "develop": "0ba92b362"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
