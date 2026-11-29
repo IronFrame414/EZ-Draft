@@ -41,6 +41,51 @@ branch is back at develop and clean.** The loop records a BLOCKED line only when
 BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the inspector needs ~40 office.electrical.load_calc.* keys; +1 key typechecks, +10 fail. Work saved on local branches wip/EZD-608-ui (UI) and wip/EZD-608-core (key-free logic and tests).
 ```
 
+## EZD-1917 · RCP drawing: one file per ceiling item kind
+- When: 2026-11-29T02:38:50Z
+- Reason: check red after a review fix (first try: check red after a review fix)
+- Branch: t/EZD-1917 · worktree: .claude/worktrees/EZD-1917
+- Last output:
+```
+ pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+  29) [desktop] › e2e/shell-frame.spec.ts:79:7 › EZD-012c shell frame › EZD-012c done when: empty editor at 1600 × 1000 matches the frame sizes 
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('Local Supabase is not running: run pnpm db:up');
+    Error: Local Supabase is not running: run pnpm db:up
+    > 46 |   throw new Error('L
+```
+
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
