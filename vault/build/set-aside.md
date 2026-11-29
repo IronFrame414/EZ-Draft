@@ -3,48 +3,37 @@
 Tickets that failed twice (a first failure is retried automatically). These need Josh. Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-## EZD-640 · Common loads list
-- When: 2026-11-28T23:07:05Z
-- Reason: check red after merging newer develop (first try: check red after merging newer develop)
-- Branch: t/EZD-640 · worktree: .claude/worktrees/EZD-640
+## EZD-721 · Export menu
+- When: 2026-11-29T11:22:25Z
+- Reason: check still red after 2 fix rounds (first try: check still red after 2 fix rounds)
+- Branch: t/EZD-721 · worktree: .claude/worktrees/EZD-721
 - Last output:
 ```
-t' and 'LazyExoticComponent<T>'.
-src/components/settings/sheet-presets/SheetPresetsPage.tsx(859,9): error TS2859: Excessive complexity comparing types '({ testId, label, hint, on, readOnly, onChange, }: { testId: string; label: "dev.messages.sample" | "dev.messages.greeting" | "dev.messages.items" | "dev.states.loaded" | "dev.states.sample_error" | "dev.states.sample_toast" | ... 3247 more ... | "client.sheets_failed"; hint: "dev.messages.sample" | ... 3252 more .....' and 'LazyExoticComponent<T>'.
-src/components/settings/sheet-presets/SheetPresetsPage.tsx(859,9): error TS2859: Excessive complexity comparing types '{ testId: string; label: "dev.messages.sample" | "dev.messages.greeting" | "dev.messages.items" | "dev.states.loaded" | "dev.states.sample_error" | "dev.states.sample_toast" | ... 3247 more ... | "client.sheets_failed"; hint: "dev.messages.sample" | ... 3252 more ... | "client.sheets_failed"; on: boolean; readOnly: ...' and 'RefAttributes<InstanceType<T>>'.
-src/components/states/InlineError.retry.test.tsx(13,12): error TS2859: Excessive complexity comparing types '(props: DetailedHTMLProps<ButtonHTMLAttributes<HTMLButtonElement>, HTMLButtonElement>) => Element' and 'LazyExoticComponent<T>'.
-src/components/states/InlineError.retry.test.tsx(17,1): error TS2859: Excessive complexity comparing types '() => void' and 'SuiteFactory<OverrideExtraContext>'.
-src/components/states/InlineError.retry.test.tsx(18,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.
-src/editor/plan/PlanCanvas.tsx(37,10): error TS2859: Excessive complexity comparing types '(result: "failed" | "ready" | "detached") => void' and '(value: "failed" | "ready" | "detached") => TResult1 | PromiseLike<TResult1>'.
-src/editor/plan/PlanCanvas.tsx(37,10): error TS2859: Excessive complexity comparing types '{}' and '(value: "failed" | "ready" | "detached") => TResult1 | PromiseLike<TResult1>'.
-src/editor/status/PlanStatus.tsx(199,7): error TS2859: Excessive complexity comparing types '({ testId, label, value, dialogLabel, focusSelector, children, }: { testId: string; label: "dev.messages.sample" | "dev.messages.greeting" | "dev.messages.items" | "dev.states.loaded" | "dev.states.sample_error" | "dev.states.sample_toast" | ... 3247 more ... | "client.sheets_failed"; value: string; dialogLabel: "de...' and 'LazyExoticComponent<T>'.
-src/editor/status/PlanStatus.tsx(199,7): error TS2859: Excessive complexity comparing types '{ testId: string; la
-```
-
-## EZD-608 · Load calc inspector
-- When: 2026-11-29T02:18:03Z
-- Reason: BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the inspector needs ~40 office.electrical.load_calc.* keys; +1 key typechecks, +10 fail. Work saved on local branches wip/EZD-608-ui (UI) and wip/EZD-608-core (key-free logic and tests). (first try: check still red after 2 fix rounds)
-- Branch: t/EZD-608 · worktree: .claude/worktrees/EZD-608
-- Last output:
-```
-branch is back at develop and clean.** The loop records a BLOCKED line only when a builder makes no commits. Otherwise it commits leftovers and sends them through check and review, which could merge half the ticket as done.
-- **The UI is saved on local branch `wip/EZD-608-ui`.** It has the panel header and pill, line rows with their basis, total and ÷ 240V, the service bar, the code note, click-a-line rating overrides, the electrical inspector slot and the 40 keys. It is untested; vitest and lint were never run on it.
-- **Work that typechecks with no new keys is on `wip/EZD-608-core`:**
-  - the amber/red service bar logic behind both acceptance criteria;
-  - storing a rating override in this project's load calc only;
-  - the required lines for a panel with no load calc yet.
-- **Tests:** 10 cases in `load-calc-view.test.ts` and 4 in `existing-panel.test.ts`, with numbers from the board house or worked by hand. Those two files plus `ac-ezd-614.test.tsx` pass (42 tests), and typecheck passes.
-- **Lint:** fails on the conventions check (each test file needs a top-level describe titled with the ticket ID). I fixed the titles and reran it but didn't commit that fix, so `wip/EZD-608-core` still fails lint.
-- **Assumptions (two rows on `wip/EZD-608-core` only):** the bar colour is judged on exact amps, not the rounded percent. One case for Josh to confirm: 149.5 A on a 200 A service shows "75%" but stays green with a 75% threshold. The second row covers how a panel with no stored load calc is worked out.
-- **Next round:** after EZD-2046 lands, the UI round must settle one conflict. Showing only the load calc in the inspector would hide the device inspector (EZD-603). The UI branch shows the load calc only while nothing is selected.
-
-BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the inspector needs ~40 office.electrical.load_calc.* keys; +1 key typechecks, +10 fail. Work saved on local branches wip/EZD-608-ui (UI) and wip/EZD-608-core (key-free logic and tests).
+opment" | "production" | "test"; }' and '{ [s: string]: T; }'.
+test-harness/net-guard/net-guard.test.ts(192,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.
+test-harness/net-guard/net-guard.test.ts(199,3): error TS2859: Excessive complexity comparing types '() => Promise<void>' and 'TestFunction<ExtraContext>'.
+test-harness/net-guard/net-guard.test.ts(231,1): error TS2859: Excessive complexity comparing types '() => void' and 'SuiteFactory<OverrideExtraContext>'.
+test-harness/net-guard/net-guard.test.ts(233,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.
+test-harness/net-guard/net-guard.test.ts(243,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.
+test-harness/net-guard/net-guard.test.ts(305,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.
+test-harness/net-guard/net-guard.test.ts(357,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.
+test-harness/net-guard/net-guard.test.ts(385,3): error TS2859: Excessive complexity comparing types '() => void' and 'TestFunction<ExtraContext>'.
+test-harness/net-guard/net-guard.test.ts(398,3): error TS2859: Excessive complexity comparing types '() => Promise<void>' and 'TestFunction<ExtraContext>'.
+test-harness/net-guard/probes/live-ai.probe.ts(9,1): error TS2859: Excessive complexity comparing types '() => void' and 'SuiteFactory<OverrideExtraContext>'.
+test-harness/net-guard/probes/live-ai.probe.ts(10,3): error TS2859: Excessive complexity comparing types '() => Promise<void>' and 'TestFunction<ExtraContext>'.
+test-harness/net-guard/probes/live-ai.probe.ts(16,11): error TS2859: Excessive complexity comparing types '() => undefined' and '(reason: any) => TResult | PromiseLike<TResult>'.
+test-harness/net-guard/probes/live-ai.probe.ts(27,13): error TS2859: Excessive complexity comparing types '() => undefined' and '(reason: any) => TResult | PromiseLike<TResult>'.
+test-harness/net-guard/probes/live-hosts.probe.ts(15,1): error TS2859: Excessive complexity comparing types '() => void' and 'SuiteFactory<OverrideExtraContext>'.
+test-harness/net-guard/probes/live-hosts.probe.ts(16,3): error TS2859: Excessive complexity comparing types '() => Promise<void>' and 'TestFunction<ExtraContext>'.
+test-harness/net-guard/probes/live-sockets.probe.ts(7,1): error TS2859: Excessive c
 ```
 
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
 | --- | --- | --- | --- | --- |
+| EZD-608 | 2026-11-29T02:18:03Z | 2026-11-29T10:44:14Z | josh | BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the inspector needs ~40 office.electrical.load_calc.* keys; +1 key typechecks, +10 fail. Work saved on local branches wip/EZD-608-ui (UI) and wip/EZD-608-core (key-free logic and tests). (first try: check still red after 2 fix rounds) |
+| EZD-640 | 2026-11-28T23:07:05Z | 2026-11-29T10:44:14Z | josh | check red after merging newer develop (first try: check red after merging newer develop) |
 | EZD-1917 | 2026-11-29T02:38:50Z | 2026-11-29T02:59:18Z | overwatch | check red after a review fix (first try: check red after a review fix) |
 | EZD-2046 | 2026-11-29T01:57:06Z | 2026-11-29T01:59:43Z | overwatch | builder made no commits (first try: builder made no commits) |
 | EZD-2045 | 2026-11-28T17:54:51Z | 2026-11-28T17:59:24Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
