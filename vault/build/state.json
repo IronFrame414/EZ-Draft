@@ -3390,12 +3390,6 @@
       "title": "Submittal profile enforcement at issue",
       "started": "2026-11-29T02:18:03Z",
       "develop": "2172ce78a"
-    },
-    "EZD-721": {
-      "lane": 2,
-      "title": "Export menu",
-      "started": "2026-11-29T02:38:50Z",
-      "develop": "febbbc702"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
@@ -3503,6 +3497,6 @@
     }
   ],
   "backups_checked_at": "2026-11-28T10:00:06Z",
-  "sleep_until": "2026-11-29T03:31:10.657Z",
-  "next_probe": "2026-11-29T03:06:10.657Z"
+  "sleep_until": "2026-11-29T03:31:12.815Z",
+  "next_probe": "2026-11-29T03:06:12.815Z"
 }
