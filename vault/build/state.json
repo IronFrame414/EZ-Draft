@@ -2983,7 +2983,7 @@
       "worktree": ".claude/worktrees/EZD-640"
     }
   },
-  "red_streak": 0,
+  "red_streak": 1,
   "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
@@ -3055,7 +3055,8 @@
     "EZD-2007": 1,
     "EZD-516": 1,
     "EZD-1916": 1,
-    "EZD-727": 1
+    "EZD-727": 1,
+    "EZD-608": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3349,6 +3350,10 @@
     "EZD-727": {
       "ts": "2026-11-29T01:54:30Z",
       "reason": "check red after merging newer develop"
+    },
+    "EZD-608": {
+      "ts": "2026-11-29T01:54:47Z",
+      "reason": "check still red after 2 fix rounds"
     }
   },
   "running": {
@@ -3363,12 +3368,6 @@
       "title": "RCP drawing: one file per ceiling item kind",
       "started": "2026-11-29T00:46:03Z",
       "develop": "25e621576"
-    },
-    "EZD-608": {
-      "lane": 3,
-      "title": "Load calc inspector",
-      "started": "2026-11-29T01:16:20Z",
-      "develop": "0ba92b362"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
