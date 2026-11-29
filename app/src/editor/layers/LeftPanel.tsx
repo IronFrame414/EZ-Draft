@@ -19,27 +19,26 @@
 // electrical mode, on the floor, the editor passes the electrical panel, which takes the floor tabs' place.
 // EZD-508 (S05 Controls "Fixture schedule rows"; AC-EZD-508-1): on Ceiling or Both the body shows what the editor
 // passes as `ceiling`, the fixture schedule (loaded with the RCP drawing, 11 Budgets).
+// EZD-1916 (editor plan 5.3 "layers/sections/"; AC-EZD-1916-1): the Layers tab maps the registered sections
+// (sections/index.generated.ts: Phase, Overlays, Rooms); the ceiling, electrical and versions content and the
+// segment's setting arrive from their features (features/ceiling.tsx, electrical.tsx, versions.tsx leftPanelProps).
 import type { FloorChoice } from '../floors/floors';
 import { useChosenFloor } from '../floors/use-chosen-floor';
-import type { ObjectStatus, RoomObject } from '@ezdraft/geometry';
-import {
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
-import { Icon } from '../../components/icon/Icon';
+import type { RoomObject } from '@ezdraft/geometry';
+import { useMemo, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import type { ModelStore } from '../model/model-store';
 import { openFloorId } from '../plan/batches';
 import type { SelectionController } from '../selection/selection-controller';
-import { PLAN_SURFACES, type SurfaceSetting } from '../ceiling/surface';
-import type { LayerId, LayerSetting } from './layer-setting';
+import type { SurfaceSetting } from '../ceiling/surface';
+import type { LayerSetting } from './layer-setting';
 import { roomFieldsModule } from './room-fields-module';
 import { roomRows, type RoomRow } from './rooms';
+import { sections } from './sections/index.generated';
+import { RoomsTab } from './sections/parts/RoomsTab';
+import { SurfaceSegment, useShownSurface } from './sections/parts/SurfaceSegment';
 import styles from './LeftPanel.module.css';
 
 export type LeftPanelProps = {
@@ -68,112 +67,11 @@ export type LeftPanelProps = {
   ceiling?: ReactNode;
 };
 
-const noSubscribe = () => () => {};
-const floorShown = () => 'floor' as const;
-
 export type Tab = 'layers' | 'rooms' | 'versions';
 
 // EZD-229: the same lazy module also holds the plan marks of the existing details and floor transitions, which the
 // plan controller loads through this one handle (room-fields-module.ts).
 export { roomFieldsModule };
-
-const PHASE_ROWS: readonly ObjectStatus[] = ['existing', 'demo', 'new'];
-
-const DOT: Record<ObjectStatus, string | undefined> = {
-  existing: styles.dotExisting,
-  demo: styles.dotDemo,
-  new: styles.dotNew,
-};
-
-function LayerControls({
-  layer,
-  name,
-  on,
-  layers,
-  onEye,
-}: {
-  layer: LayerId;
-  name: string;
-  on: boolean;
-  layers: LayerSetting;
-  onEye: () => void;
-}) {
-  const t = useT();
-  const locked = layers.get().locks[layer];
-  return (
-    <>
-      <button
-        type="button"
-        className={`${styles.icon} ${locked ? styles.locked : styles.unlocked} ${touch.target}`}
-        data-testid={`layer-lock-${layer}`}
-        data-locked={locked ? 'true' : 'false'}
-        aria-pressed={locked}
-        aria-label={t(locked ? 'office.left_panel.unlock' : 'office.left_panel.lock', {
-          layer: name,
-        })}
-        onClick={() => layers.setLock(layer, !locked)}
-      >
-        <Icon name={locked ? 'lock' : 'lock_open'} size={18} />
-      </button>
-      <button
-        type="button"
-        className={`${styles.icon} ${touch.target}`}
-        data-testid={`layer-eye-${layer}`}
-        data-on={on ? 'true' : 'false'}
-        aria-pressed={on}
-        aria-label={t(on ? 'office.left_panel.hide' : 'office.left_panel.show', { layer: name })}
-        onClick={onEye}
-      >
-        <Icon name={on ? 'visibility' : 'visibility_off'} size={18} />
-      </button>
-    </>
-  );
-}
-
-function RoomList({
-  rows,
-  selectedId,
-  onPick,
-  children,
-}: {
-  rows: readonly RoomRow[];
-  selectedId: string | null;
-  onPick: (row: RoomRow) => void;
-  children?: (row: RoomRow) => ReactElement | null;
-}) {
-  const t = useT();
-  if (rows.length === 0)
-    return (
-      <p className={styles.none} data-testid="room-list-empty">
-        {t('office.left_panel.no_rooms')}
-      </p>
-    );
-  return (
-    <div className={styles.rooms}>
-      {rows.map((row) => {
-        const selected = selectedId !== null && selectedId.toLowerCase() === row.id.toLowerCase();
-        return (
-          <div key={row.id}>
-            <button
-              type="button"
-              className={`${styles.room} ${selected ? styles.roomOn : ''} ${touch.target}`}
-              data-testid="room-row"
-              data-room-id={row.id}
-              aria-current={selected ? 'true' : undefined}
-              onClick={() => onPick(row)}
-            >
-              <span className={styles.roomName}>{row.name}</span>
-              <span className={styles.area}>
-                {t('office.left_panel.area', { area: row.areaSqFt })}
-              </span>
-            </button>
-            {selected && children !== undefined ? children(row) : null}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 export function LeftPanel({
   store,
@@ -194,11 +92,7 @@ export function LeftPanel({
 }: LeftPanelProps): ReactElement {
   const chosen = useChosenFloor(floors);
   const t = useT();
-  const shownSurface = useSyncExternalStore(
-    surface ? surface.subscribe : noSubscribe,
-    surface ? () => surface.get().surface : floorShown,
-    surface ? () => surface.get().surface : floorShown,
-  );
+  const shownSurface = useShownSurface(surface);
   const [ownTab, setOwnTab] = useState<Tab>(initialTab);
   const tab = heldTab ?? ownTab;
   const objects = useSyncExternalStore(
@@ -242,27 +136,7 @@ export function LeftPanel({
   );
 
   const segment =
-    surface === undefined ? null : (
-      <div
-        className={styles.tabs}
-        role="group"
-        aria-label={t('office.ceiling.surface.group')}
-        data-testid="surface-segment"
-      >
-        {PLAN_SURFACES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={shownSurface === s}
-            className={`${styles.seg} ${shownSurface === s ? styles.segOn : ''} ${touch.target}`}
-            data-testid={`surface-${s}`}
-            onClick={() => surface.setSurface(s)}
-          >
-            {t(`office.ceiling.surface.${s}`)}
-          </button>
-        ))}
-      </div>
-    );
+    surface === undefined ? null : <SurfaceSegment surface={surface} shown={shownSurface} />;
 
   if (shownSurface !== 'floor')
     return (
@@ -287,6 +161,7 @@ export function LeftPanel({
       </div>
     );
 
+  const ctx = { layers, layerState, eyes, rows, selectedId, pick };
   return (
     <div className={styles.panel} data-testid="left-panel" data-tab={tab} data-surface="floor">
       {segment}
@@ -301,106 +176,20 @@ export function LeftPanel({
         </div>
       ) : tab === 'layers' ? (
         <div className={styles.body} role="tabpanel" data-testid="left-panel-layers">
-          <span className={styles.lbl}>{t('office.left_panel.section.phase')}</span>
-          <div className={styles.list}>
-            {PHASE_ROWS.map((status) => {
-              const name = t(`office.left_panel.layer.${status}`);
-              return (
-                <div
-                  key={status}
-                  className={`${styles.row} ${eyes[status] ? '' : styles.off}`}
-                  data-testid={`layer-row-${status}`}
-                >
-                  <span className={`${styles.dot} ${DOT[status] ?? ''}`} data-dot={status} />
-                  <span className={styles.name}>{name}</span>
-                  <LayerControls
-                    layer={status}
-                    name={name}
-                    on={eyes[status]}
-                    layers={layers}
-                    onEye={() => layers.setEye(status, !eyes[status])}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          <div className={`${styles.row} ${styles.sectionRow}`}>
-            <span className={styles.sectionName}>{t('office.left_panel.section.overlays')}</span>
-          </div>
-          <div className={styles.list}>
-            <div
-              className={`${styles.row} ${layerState.plumbingEye ? '' : styles.off}`}
-              data-testid="layer-row-plumbing"
-            >
-              <Icon name="wash" size={18} />
-              <span className={styles.name}>{t('office.left_panel.layer.plumbing')}</span>
-              <LayerControls
-                layer="plumbing"
-                name={t('office.left_panel.layer.plumbing')}
-                on={layerState.plumbingEye}
-                layers={layers}
-                onEye={() => layers.setPlumbingEye(!layerState.plumbingEye)}
-              />
-            </div>
-            <div
-              className={`${styles.row} ${layerState.mechanicalEye ? '' : styles.off}`}
-              data-testid="layer-row-mechanical"
-            >
-              <Icon name="autorenew" size={18} />
-              <span className={styles.name}>{t('office.left_panel.layer.mechanical')}</span>
-              <LayerControls
-                layer="mechanical"
-                name={t('office.left_panel.layer.mechanical')}
-                on={layerState.mechanicalEye}
-                layers={layers}
-                onEye={() => layers.setMechanicalEye(!layerState.mechanicalEye)}
-              />
-            </div>
-            <div
-              className={`${styles.row} ${layerState.dimensionsEye ? '' : styles.off}`}
-              data-testid="layer-row-dimensions"
-            >
-              <Icon name="straighten" size={18} />
-              <span className={styles.name}>{t('office.left_panel.layer.dimensions')}</span>
-              <LayerControls
-                layer="dimensions"
-                name={t('office.left_panel.layer.dimensions')}
-                on={layerState.dimensionsEye}
-                layers={layers}
-                onEye={() => layers.setDimensionsEye(!layerState.dimensionsEye)}
-              />
-            </div>
-          </div>
-          <div
-            className={`${styles.row} ${styles.sectionRow} ${layerState.roomsEye ? '' : styles.off}`}
-            data-testid="layer-row-rooms"
-          >
-            <span className={styles.sectionName}>{t('office.left_panel.section.rooms')}</span>
-            <LayerControls
-              layer="rooms"
-              name={t('office.left_panel.layer.rooms')}
-              on={layerState.roomsEye}
-              layers={layers}
-              onEye={() => layers.setRoomsEye(!layerState.roomsEye)}
-            />
-          </div>
-          <RoomList rows={rows} selectedId={selectedId} onPick={pick} />
+          {sections.map(({ id, Section }) => (
+            <Section key={id} {...ctx} />
+          ))}
         </div>
       ) : (
-        <div className={styles.body} role="tabpanel" data-testid="left-panel-rooms">
-          <RoomList rows={rows} selectedId={selectedId} onPick={pick}>
-            {(row) =>
-              fields === undefined ? null : (
-                <fields.RoomFields
-                  row={row}
-                  canEdit={canEdit}
-                  store={store}
-                  {...(projectId !== undefined ? { projectId } : {})}
-                />
-              )
-            }
-          </RoomList>
-        </div>
+        <RoomsTab
+          rows={rows}
+          selectedId={selectedId}
+          pick={pick}
+          fields={fields}
+          canEdit={canEdit}
+          store={store}
+          projectId={projectId}
+        />
       )}
     </div>
   );

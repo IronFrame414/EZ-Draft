@@ -59,6 +59,21 @@ describe('EZD-1918 tools/parts/index.generated.ts', () => {
   });
 });
 
+// EZD-1916 (editor plan 5.3 "layers/sections/"): the left panel's Layers sections index is made the same way.
+const SECTIONS = TARGETS.find((t) => t.dir === 'src/editor/layers/sections')!;
+
+describe('EZD-1916 layers/sections/index.generated.ts', () => {
+  it('is what the script makes from the folder listing now', () => {
+    expect(SECTIONS).toBeDefined();
+    expect(isStale(SECTIONS, path.join(APP_ROOT, SECTIONS.dir))).toBe(false);
+  });
+
+  it('reaches nothing in app/src/lazy through static imports', () => {
+    const entry = path.join(APP_ROOT, SECTIONS.dir, INDEX_FILE);
+    expect(lazyReaches(entry, { srcRoot: SRC, lazyRoot: path.join(SRC, 'lazy') })).toEqual([]);
+  });
+});
+
 let tmp: string | null = null;
 
 afterEach(() => {

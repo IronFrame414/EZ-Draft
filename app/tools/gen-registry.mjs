@@ -38,6 +38,14 @@ export const TARGETS = [
     type: 'LayerPart',
     typeFrom: './types',
   },
+  // EZD-1916 (editor plan 5.3 "layers/sections/"): one file per section of the left panel's Layers tab.
+  {
+    dir: 'src/editor/layers/sections',
+    exportName: 'section',
+    listName: 'sections',
+    type: 'LeftPanelSection',
+    typeFrom: './types',
+  },
 ];
 
 export const INDEX_FILE = 'index.generated.ts';
