@@ -626,7 +626,8 @@
     "EZD-743",
     "EZD-608",
     "EZD-2047",
-    "EZD-1919"
+    "EZD-1919",
+    "EZD-1208"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3016,6 +3017,14 @@
       "ts": "2026-11-29T15:39:41Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1208",
+      "title": "Selection offers and choice pages",
+      "commit": "9c871389b",
+      "ts": "2026-11-29T16:35:24Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {
@@ -3438,12 +3447,6 @@
     }
   },
   "running": {
-    "EZD-1208": {
-      "lane": 4,
-      "title": "Selection offers and choice pages",
-      "started": "2026-11-29T13:55:13Z",
-      "develop": "3177b24a2"
-    },
     "EZD-615": {
       "lane": 3,
       "title": "Load calc: optional method and cases",
