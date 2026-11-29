@@ -9,6 +9,8 @@
 import { InlineDialog } from '../../a11y/InlineDialog';
 import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+import { LengthInput } from '../../components/panel/LengthInput';
+import { Tab, Tabs } from '../../components/panel/Tabs';
 import {
   COUNTERTOP_BEHIND_RANGE,
   countertopEdgeRows,
@@ -396,21 +398,19 @@ export function CountertopsPanel({
 
   return (
     <div className={styles.panel} data-testid="countertop-panel" data-tab={tab}>
-      <div className={styles.tabs} role="tablist" aria-label={t('office.countertops.panel.tabs')}>
+      <Tabs className={styles.tabs} label={t('office.countertops.panel.tabs')}>
         {TABS.map((id) => (
-          <button
+          <Tab
             key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
+            selected={tab === id}
             className={`${styles.seg} ${tab === id ? styles.segOn : ''}`}
             data-testid={`countertop-panel-tab-${id}`}
             onClick={() => setTab(id)}
           >
             {t(`office.countertops.panel.tab_${id}`)}
-          </button>
+          </Tab>
         ))}
-      </div>
+      </Tabs>
       <div className={styles.body} role="tabpanel">
         {body}
       </div>
@@ -467,33 +467,27 @@ function SplashField({
   disabled: boolean;
   onCommit: (inches: number) => void;
 }): ReactElement {
-  const [text, setText] = useState(initial);
-  const commit = () => {
-    const r = parseLength(text, 'positive');
-    if (r.ok) onCommit(r.inches);
-    else setText(initial);
-  };
   return (
-    <form
-      className={styles.kv}
-      onSubmit={(e) => {
-        e.preventDefault();
-        commit();
-      }}
-    >
+    <form className={styles.kv} onSubmit={(e) => e.preventDefault()}>
       <label htmlFor="countertop-splash">{label}</label>
-      <input
+      <LengthInput
         id="countertop-splash"
         data-testid="countertop-panel-splash"
         className={styles.input}
-        value={text}
         disabled={disabled}
         inputMode="decimal"
         autoComplete="off"
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => {
-          if (text !== initial) commit();
+        value={initial}
+        onText={(text) => {
+          const r = parseLength(text, 'positive');
+          if (!r.ok) return 'revert';
+          onCommit(r.inches);
+          return null;
         }}
+        skipUnchanged="blur"
+        afterTaken="keep"
+        resync={false}
+        invalidAttr="when-invalid"
       />
     </form>
   );

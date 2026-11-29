@@ -7,6 +7,7 @@
 import { Fragment, useMemo, useState, type DragEvent, type ReactElement } from 'react';
 import { useStore } from 'zustand';
 import { Icon } from '../../components/icon/Icon';
+import { Tab, Tabs } from '../../components/panel/Tabs';
 import { useT } from '../../lib/messages';
 import { inchText } from '../../editor/shared/inch-text';
 import type { ModelStore } from '../../editor/model/model-store';
@@ -114,21 +115,19 @@ export function CabinetLibrary({
       aria-label={t('office.cabinets.library.title')}
       role="region"
     >
-      <div className={styles.tabs} role="tablist" aria-label={t('office.cabinets.library.tabs')}>
+      <Tabs className={styles.tabs} label={t('office.cabinets.library.tabs')}>
         {TABS.map((id) => (
-          <button
+          <Tab
             key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
+            selected={tab === id}
             className={`${styles.seg} ${tab === id ? styles.segOn : ''}`}
             data-testid={`cabinet-library-tab-${id}`}
             onClick={() => setTab(id)}
           >
             {t(tabLabel[id])}
-          </button>
+          </Tab>
         ))}
-      </div>
+      </Tabs>
       <div className={styles.body} role="tabpanel">
         {body}
       </div>

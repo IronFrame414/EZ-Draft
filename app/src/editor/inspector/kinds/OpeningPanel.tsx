@@ -3,6 +3,7 @@
 // the door and window inspector with its swing and hand tiles. EZD-1915: moved out of InspectorPanel.tsx unchanged.
 import type { ReactElement } from 'react';
 import { Icon } from '../../../components/icon/Icon';
+import { Tab, Tabs } from '../../../components/panel/Tabs';
 import { useT } from '../../../lib/messages';
 import type { InspectorEdit } from '../inspector-edits';
 import type { DoorView, HingeLabel, InspectorView, SideLabel } from '../inspector-view';
@@ -131,10 +132,10 @@ function SwingSection({
   return (
     <div className={styles.section}>
       <span className={styles.head}>{t('office.inspector.field.swing_hand')}</span>
-      <div
+      <Tabs
+        kind="radio"
         className={styles.swing}
-        role="radiogroup"
-        aria-label={t('office.inspector.field.swing_hand')}
+        label={t('office.inspector.field.swing_hand')}
         data-testid="inspector-swing-hand"
       >
         <span />
@@ -152,12 +153,10 @@ function SwingSection({
             {sideText(t, door.swingLabels[s])}
           </span>,
           ...SIDES.map((h) => (
-            <button
+            <Tab
               key={`${s}-${h}`}
-              type="button"
-              role="radio"
               className={styles.tile}
-              aria-checked={door.swing === s && door.hand === h}
+              selected={door.swing === s && door.hand === h}
               aria-label={t('office.inspector.door_tile', {
                 opens: opensText(t, door.swingLabels[s]),
                 hinge: hingeOn(t, door.hingeLabels[h]),
@@ -166,10 +165,10 @@ function SwingSection({
               onClick={() => press(s, h)}
             >
               {TILES[s][h]}
-            </button>
+            </Tab>
           )),
         ])}
-      </div>
+      </Tabs>
       <ControlErrorLine error={error} testId="inspector-swing-hand" />
       {resultLine}
       <span className={styles.hint} data-testid="inspector-door-hint">

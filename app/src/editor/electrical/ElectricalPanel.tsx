@@ -39,6 +39,7 @@ import {
   type ReactElement,
 } from 'react';
 import { Icon } from '../../components/icon/Icon';
+import { Tab, Tabs } from '../../components/panel/Tabs';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
@@ -536,21 +537,19 @@ export function ElectricalPanel({
 
   return (
     <div className={styles.panel} data-testid="electrical-panel" data-tab={tab}>
-      <div className={styles.tabs} role="tablist" aria-label={t('office.electrical.tabs')}>
+      <Tabs className={styles.tabs} label={t('office.electrical.tabs')}>
         {ELECTRICAL_TABS.map((id) => (
-          <button
+          <Tab
             key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
+            selected={tab === id}
             className={`${styles.seg} ${tab === id ? styles.segOn : ''} ${touch.target}`}
             data-testid={`electrical-tab-${id}`}
             onClick={() => setTab(id)}
           >
             {t(`office.electrical.tab.${id}`)}
-          </button>
+          </Tab>
         ))}
-      </div>
+      </Tabs>
       {header}
       <div className={styles.body} role="tabpanel" data-testid={`electrical-body-${tab}`}>
         {panel === null && tab !== 'devices' ? (

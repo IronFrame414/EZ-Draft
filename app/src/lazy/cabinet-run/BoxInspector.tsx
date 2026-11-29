@@ -9,6 +9,7 @@
 // company costs.
 import { InlineDialog } from '../../a11y/InlineDialog';
 import { useCallback, useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { LengthInput } from '../../components/panel/LengthInput';
 import { useStore } from 'zustand';
 import {
   CABINET_FINISHED_ENDS,
@@ -513,9 +514,6 @@ function SizeField({
   canEdit: boolean;
   onCommit(v: number): void;
 }): ReactElement {
-  const t = useT();
-  const [text, setText] = useState(inchText(value));
-  const [refused, setRefused] = useState(false);
   if (!canEdit) {
     return (
       <div className={styles.field}>
@@ -526,38 +524,26 @@ function SizeField({
       </div>
     );
   }
-  const commit = () => {
-    const r = parseLength(text, 'positive');
-    if (!r.ok) {
-      setRefused(true);
-      return;
-    }
-    setRefused(false);
-    onCommit(r.inches);
-  };
   return (
     <label className={styles.field}>
       {label}
-      <input
+      <LengthInput
         className={styles.input}
         data-testid={`box-inspector-${field}`}
-        value={text}
-        aria-invalid={refused ? 'true' : undefined}
-        onChange={(e) => setText(e.target.value)}
         onFocus={(e) => e.currentTarget.select()}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            commit();
-          }
+        value={inchText(value)}
+        onText={(text) => {
+          const r = parseLength(text, 'positive');
+          if (!r.ok) return 'office.cabinets.entry_refused';
+          onCommit(r.inches);
+          return null;
         }}
+        skipUnchanged="never"
+        afterTaken="keep"
+        invalidAttr="when-invalid"
+        errorAs="span"
+        errorClassName={styles.refused}
       />
-      {refused ? (
-        <span className={styles.refused} role="alert">
-          {t('office.cabinets.entry_refused')}
-        </span>
-      ) : null}
     </label>
   );
 }

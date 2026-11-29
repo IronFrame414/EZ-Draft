@@ -26,6 +26,7 @@ import type { FloorChoice } from '../floors/floors';
 import { useChosenFloor } from '../floors/use-chosen-floor';
 import type { RoomObject } from '@ezdraft/geometry';
 import { useMemo, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+import { Tab, Tabs } from '../../components/panel/Tabs';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
@@ -119,10 +120,8 @@ export function LeftPanel({
   };
 
   const tabButton = (id: Tab, key: MessageKey) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={tab === id}
+    <Tab
+      selected={tab === id}
       className={`${styles.seg} ${tab === id ? styles.segOn : ''} ${touch.target}`}
       data-testid={`left-panel-tab-${id}`}
       onClick={() => {
@@ -132,7 +131,7 @@ export function LeftPanel({
       }}
     >
       {t(key)}
-    </button>
+    </Tab>
   );
 
   const segment =
@@ -165,11 +164,11 @@ export function LeftPanel({
   return (
     <div className={styles.panel} data-testid="left-panel" data-tab={tab} data-surface="floor">
       {segment}
-      <div className={styles.tabs} role="tablist" aria-label={t('office.left_panel.tabs')}>
+      <Tabs className={styles.tabs} label={t('office.left_panel.tabs')}>
         {tabButton('layers', 'office.left_panel.tab.layers')}
         {tabButton('rooms', 'office.left_panel.tab.rooms')}
         {versions === undefined ? null : tabButton('versions', 'office.left_panel.tab.versions')}
-      </div>
+      </Tabs>
       {tab === 'versions' && versions !== undefined ? (
         <div className={styles.body} role="tabpanel" data-testid="left-panel-versions">
           {versions}

@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { useStore } from 'zustand';
 import { StatusItem } from '../../components/shell/StatusBar';
+import { Tab, Tabs } from '../../components/panel/Tabs';
 import { InlineError } from '../../components/states/InlineError';
 import { useT } from '../../lib/messages';
 import type { OutboxSync } from '../../lib/outbox/outbox-sync';
@@ -204,17 +205,11 @@ export function PlanStatusStart(props: {
         focusSelector='[role="radio"][aria-checked="true"]'
       >
         {(close) => (
-          <div
-            className={styles.group}
-            role="radiogroup"
-            aria-label={t('office.status.scale_title')}
-          >
+          <Tabs kind="radio" className={styles.group} label={t('office.status.scale_title')}>
             {PLAN_SCALES.map((s) => (
-              <button
+              <Tab
                 key={s}
-                type="button"
-                role="radio"
-                aria-checked={s === scale}
+                selected={s === scale}
                 data-value={String(s)}
                 className={optionClass}
                 onClick={() => {
@@ -223,9 +218,9 @@ export function PlanStatusStart(props: {
                 }}
               >
                 {PLAN_SCALE_LABELS[s]}
-              </button>
+              </Tab>
             ))}
-          </div>
+          </Tabs>
         )}
       </StatusPopover>
       <StatusPopover
@@ -254,25 +249,19 @@ export function PlanStatusStart(props: {
               ))}
             </div>
             <div className={styles.heading}>{t('office.status.snap_increment')}</div>
-            <div
-              className={styles.group}
-              role="radiogroup"
-              aria-label={t('office.status.snap_increment')}
-            >
+            <Tabs kind="radio" className={styles.group} label={t('office.status.snap_increment')}>
               {SNAP_INCREMENTS_IN.map((inches) => (
-                <button
+                <Tab
                   key={inches}
-                  type="button"
-                  role="radio"
-                  aria-checked={inches === settings.incrementIn}
+                  selected={inches === settings.incrementIn}
                   data-value={String(inches)}
                   className={optionClass}
                   onClick={() => snap.setIncrement(inches)}
                 >
                   {snapIncrementLabel(inches)}
-                </button>
+                </Tab>
               ))}
-            </div>
+            </Tabs>
           </>
         )}
       </StatusPopover>

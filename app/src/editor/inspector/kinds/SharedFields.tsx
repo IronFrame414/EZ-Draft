@@ -2,13 +2,7 @@
 // EZD-1915 (AC-EZD-1915-1; editor plan 2.5, 5.3 "inspector/kinds/"): the pieces the wall, opening and bulk panels
 // share, moved out of InspectorPanel.tsx unchanged (EZD-213b D-Text, D-Length field, D-Controls, D-View only;
 // EZD-214 Status). One copy each: WallPanel.tsx, OpeningPanel.tsx and BulkPanel.tsx import them from here.
-import {
-  useCallback,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-  type Ref,
-} from 'react';
+import { useCallback, useState, type ReactNode, type Ref } from 'react';
 import {
   IMPACT_RATINGS,
   OBJECT_STATUSES,
@@ -18,6 +12,8 @@ import {
   type ShutterType,
 } from '@ezdraft/geometry';
 import { Icon } from '../../../components/icon/Icon';
+import { LengthInput } from '../../../components/panel/LengthInput';
+import { Tab, Tabs } from '../../../components/panel/Tabs';
 import { useT } from '../../../lib/messages';
 import type { MessageKey } from '../../../server/messages/catalog';
 import type { InspectorEdit } from '../inspector-edits';
@@ -112,67 +108,25 @@ export function LengthField({
   maxLength: number;
 }) {
   const t = useT();
-  const start = mixed ? '' : value;
-  const [draft, setDraft] = useState(start);
-  const [error, setError] = useState<MessageKey | null>(null);
-  // A new value resets the draft and the error while rendering (react-hooks/set-state-in-effect).
-  const [shown, setShown] = useState(start);
-  if (shown !== start) {
-    setShown(start);
-    setDraft(start);
-    setError(null);
-  }
-
-  const commit = () => {
-    if (draft === start) {
-      setError(null);
-      return;
-    }
-    const key = onText(draft);
-    if (key === null) {
-      setDraft(start);
-      setError(null);
-    } else {
-      setError(key);
-    }
-  };
-  const onKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      commit();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      setDraft(start);
-      setError(null);
-    }
-  };
   return (
-    <>
-      <input
-        ref={inputRef}
-        className={styles.input}
-        type="text"
-        inputMode="text"
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        maxLength={maxLength}
-        aria-label={label}
-        aria-invalid={error !== null}
-        placeholder={mixed ? t('office.inspector.mixed') : undefined}
-        data-testid={testId}
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={onKeyDown}
-        onBlur={commit}
-      />
-      {error === null ? null : (
-        <p className={styles.error} role="alert" data-testid={`${testId}-error`}>
-          {t(error)}
-        </p>
-      )}
-    </>
+    <LengthInput
+      inputRef={inputRef}
+      className={styles.input}
+      type="text"
+      inputMode="text"
+      autoComplete="off"
+      autoCorrect="off"
+      autoCapitalize="off"
+      spellCheck={false}
+      maxLength={maxLength}
+      aria-label={label}
+      placeholder={mixed ? t('office.inspector.mixed') : undefined}
+      data-testid={testId}
+      value={mixed ? '' : value}
+      onText={onText}
+      errorClassName={styles.error}
+      errorTestId={`${testId}-error`}
+    />
   );
 }
 
@@ -305,18 +259,16 @@ export function ImpactSection({
   return (
     <div className={styles.section}>
       <span className={styles.head}>{t('office.inspector.field.impact')}</span>
-      <div
+      <Tabs
+        kind="radio"
         className={styles.segments}
-        role="radiogroup"
-        aria-label={t('office.inspector.field.impact')}
+        label={t('office.inspector.field.impact')}
         data-testid="inspector-impact"
       >
         {IMPACT_RATINGS.map((v) => (
-          <button
+          <Tab
             key={v}
-            type="button"
-            role="radio"
-            aria-checked={!impact.mixed && impact.value === v}
+            selected={!impact.mixed && impact.value === v}
             className={styles.segment}
             data-testid={`inspector-impact-${v}`}
             onClick={() => {
@@ -325,9 +277,9 @@ export function ImpactSection({
             }}
           >
             {t(`office.inspector.impact.${v}`)}
-          </button>
+          </Tab>
         ))}
-      </div>
+      </Tabs>
       {impact.mixed ? (
         <span className={`${styles.hint} ${styles.mixed}`} data-testid="inspector-impact-mixed">
           {t('office.inspector.mixed')}
