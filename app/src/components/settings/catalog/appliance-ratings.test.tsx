@@ -84,7 +84,7 @@ describe('EZD-614 Catalog settings: Appliance rating defaults card', () => {
     const add = /<select[^>]*data-testid="appliance-ratings-add"[^>]*>([\s\S]*?)<\/select>/.exec(
       html,
     )![1]!;
-    const options = [...add.matchAll(/<option value="([a-z_]*)"[^>]*>([^<]*)<\/option>/g)].map(
+    const options = [...add.matchAll(/<option value="([a-z0-9_]*)"[^>]*>([^<]*)<\/option>/g)].map(
       (m) => [m[1], m[2]],
     );
     expect(options).toEqual([
@@ -99,6 +99,12 @@ describe('EZD-614 Catalog settings: Appliance rating defaults card', () => {
       ['dryer', 'Dryer, electric'],
       ['water_heater', 'Water heater'],
       ['ac', 'A/C or heat pump'],
+      // EZD-640 (Q-0770): the seed's types and a company's own load.
+      ['heat_strips', 'Heat strips'],
+      ['ev_charger_32', 'EV charger, 32 A'],
+      ['ev_charger_48', 'EV charger, 48 A'],
+      ['pool_pump', 'Pool pump'],
+      ['custom', 'Other load'],
     ]);
   });
 

@@ -12,6 +12,11 @@
 // (not in mockup) | Inspector, load calc header"; S06 Decisions 10, 11; 09a the five cases; Q-0769; vault/build/
 // assumptions/EZD-615.md): the header gains the toggle and the case select, and the case's outcome shows under the
 // totals. The optional method's lines carry the not-yet-verified tag (09r).
+// EZD-640 (Q-0181 "the load calculation picks from this list"; Q-0766; Q-0769 "common load picker" built in the style
+// of the nearest board; 09s Rules; AC-EZD-640-2, -3; vault/build/assumptions/EZD-640.md): with Edit model an "Add load"
+// list under the lines offers the company's common loads (Settings > Catalog, Appliance rating defaults) but the
+// reference-only rows; a picked load reads the company's value on every calculation and can be taken out again. A
+// line rated from a seed value carries the not-yet-verified tag.
 import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { DEFAULT_CODE_EDITION, type CodeEdition } from '../../lib/code-edition/editions';
@@ -20,8 +25,10 @@ import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import {
   useApplianceDefaults,
+  useApplianceRatings,
   type ApplianceDefaultsSource,
 } from '../../lib/appliance-ratings/defaults-source';
+import { loadKindOf } from '../../lib/appliance-ratings/ratings';
 import type { ModelStore } from '../model/model-store';
 import type { ProjectDefaults } from '../project-defaults';
 import { useDefault } from '../shared/use-default';
@@ -29,8 +36,10 @@ import { useStoreValue } from '../shared/use-store-value';
 import type { ToolBase } from './DeviceTools';
 import type { ReceiverSlot } from './receiver-slot';
 import {
+  addLoadChange,
   caseChange,
   countChange,
+  removeLoadChange,
   loadCalcView,
   methodChange,
   loadWarningThreshold,
@@ -77,6 +86,7 @@ export function LoadCalcInspector({
     () => store.getState().objects,
   );
   const defaults = useApplianceDefaults(defaultsSource);
+  const commonLoads = useApplianceRatings(defaultsSource);
   // Re-read on every defaults resync (EZD-116); null while Not set.
   const threshold = useDefault(projectDefaults, loadWarningThreshold);
   const nec = edition === 'fbc8_nec2020' ? 'nec2020' : 'nec2023';
@@ -109,6 +119,29 @@ export function LoadCalcInspector({
     }
     base.store.applyEdit([change]);
   };
+
+  // EZD-640: the common load picker; the reference-only rows (refrigerator, washer) are not offered (09s Rules).
+  const pickable = commonLoads.filter((r) => loadKindOf(r.applianceType) !== null);
+  const picker = (panelId: string) =>
+    !writable || pickable.length === 0 ? null : (
+      <select
+        className={`${styles.select} ${styles.addLoad} ${touch.target}`}
+        data-testid="load-calc-add-load"
+        aria-label={t('office.electrical.load_calc.add_load')}
+        value=""
+        onChange={(e) => {
+          const r = pickable.find((x) => x.applianceType === e.currentTarget.value);
+          if (r !== undefined) write(addLoadChange(store.getState().objects, panelId, r));
+        }}
+      >
+        <option value="">+ {t('office.electrical.load_calc.add_load')}</option>
+        {pickable.map((r) => (
+          <option key={r.applianceType} value={r.applianceType}>
+            {r.name}
+          </option>
+        ))}
+      </select>
+    );
 
   const pill = (s: ServiceView) => {
     const key: MessageKey =
@@ -302,9 +335,23 @@ export function LoadCalcInspector({
             <li key={i} className={styles.error} data-testid="load-calc-error" data-code={e.code}>
               <Icon name="error" size={14} />
               <span>{errorText(e, view.names)}</span>
+              {writable && e.code === 'missing_rating' && view.pickedIds.has(e.loadId) ? (
+                <button
+                  type="button"
+                  className={`${styles.removeLoad} ${touch.target}`}
+                  data-testid="load-calc-remove-load"
+                  aria-label={t('office.electrical.load_calc.remove_load', { name: e.name })}
+                  onClick={() =>
+                    write(removeLoadChange(store.getState().objects, view.panelId, e.loadId))
+                  }
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>
+        {picker(view.panelId)}
         {caseResult(view.caseView)}
         {note}
       </section>
@@ -324,6 +371,11 @@ export function LoadCalcInspector({
         {l.overridden ? (
           <span className={styles.overridden} data-testid="load-calc-overridden">
             {t('office.electrical.load_calc.overridden')}
+          </span>
+        ) : null}
+        {l.unverified ? (
+          <span className={styles.unverified} data-testid="load-calc-line-unverified">
+            {t('office.electrical.load_calc.unverified')}
           </span>
         ) : null}
       </span>
@@ -410,6 +462,17 @@ export function LoadCalcInspector({
             <span className={styles.va}>{r.va === null ? '—' : number.format(r.va)}</span>
           )}
           <span className={styles.unit}>{t('office.electrical.load_calc.va_unit')}</span>
+          {writable && r.picked ? (
+            <button
+              type="button"
+              className={`${styles.removeLoad} ${touch.target}`}
+              data-testid="load-calc-remove-load"
+              aria-label={t('office.electrical.load_calc.remove_load', { name: nameOf(r.name) })}
+              onClick={() => write(removeLoadChange(store.getState().objects, panelId, r.id))}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          ) : null}
         </label>
       ))}
     </div>
@@ -443,6 +506,7 @@ export function LoadCalcInspector({
           </div>
         ))}
       </div>
+      {picker(panelId)}
       <div className={styles.totals}>
         <div className={styles.totalRow}>
           <span>{t('office.electrical.load_calc.total')}</span>

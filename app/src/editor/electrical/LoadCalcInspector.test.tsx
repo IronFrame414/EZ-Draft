@@ -51,6 +51,7 @@ function house(over: Record<string, unknown> = {}, serviceSize = 200) {
 
 const noDefaults: ApplianceDefaultsSource = {
   get: () => ({}),
+  rows: () => [],
   subscribe: () => () => {},
   load: async () => ({}),
   set: () => {},

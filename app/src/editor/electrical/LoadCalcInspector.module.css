@@ -345,3 +345,20 @@
   color: var(--ez-red-text);
   font-weight: 600;
 }
+
+/* EZD-640: the common load picker under the lines, and the remove button of a picked load. */
+.addLoad {
+  align-self: flex-start;
+  color: var(--ez-cobalt);
+}
+
+.removeLoad {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ez-slate-500);
+  cursor: pointer;
+}

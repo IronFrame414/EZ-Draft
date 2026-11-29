@@ -25,6 +25,11 @@ import type {
   LoadCalcMethod,
   NecEdition,
 } from '@ezdraft/geometry/electrical';
+import {
+  COMMON_LOADS_SEED_VA,
+  loadKindOf,
+  type ApplianceRating,
+} from '../../lib/appliance-ratings/ratings';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { Change, Objects } from '../model/patches';
 import { sameId } from '../shared/ids';
@@ -80,6 +85,13 @@ export type LoadRow = {
   /** The rating the calc uses: the override, else the item's own, else the company default; null with none. */
   va: number | null;
   overridden: boolean;
+  /**
+   * EZD-640 (09s Rules "Every load-calc line built from a seed row shows the not yet verified tag"): the rating is the
+   * company default and still the common loads seed value for its type.
+   */
+  fromSeed: boolean;
+  /** EZD-640: a load picked from the common loads (a `loadCalc.loads[]` entry), which can be taken out again. */
+  picked: boolean;
 };
 
 export type LineText = { key: MessageKey; values?: Readonly<Record<string, string | number>> };
@@ -92,6 +104,8 @@ export type LineRow = {
   /** The loads the line is made of; a line with loads opens to edit their ratings. */
   loads: readonly LoadRow[];
   overridden: boolean;
+  /** EZD-640: a load on the line is rated from a common loads seed value (09s Rules). */
+  unverified: boolean;
   /** The small-appliance and laundry lines: the circuit count typed for it. */
   count?: { field: CountField; value: number };
   /** A rule above the line (board: after Laundry, the lines that sum into the demand). */
@@ -139,6 +153,11 @@ export type LoadCalcView =
       panelId: string;
       errors: readonly LoadCalcError[];
       names: ReadonlyMap<string, LoadName>;
+      /**
+       * EZD-640: the loads picked from the common loads, so a picked load whose common load was deleted (its rating
+       * missing) can be taken out from the error line.
+       */
+      pickedIds: ReadonlySet<string>;
       /** EZD-615: case 5 has no calc, so its outcome shows even when the calc has an error. */
       caseView: CaseView | null;
     } & Picked)
@@ -289,19 +308,34 @@ export function loadCalcView(
   const picked: Picked = { method: stored.method, loadCase: stored.case ?? null };
   const caseView = caseViewOf(panelLoadCase(objects, panelId, defaults, LOAD_CALC_START, edition));
   if (!result.ok)
-    return { state: 'error', panelId, errors: result.errors, names, caseView, ...picked };
+    return {
+      state: 'error',
+      panelId,
+      errors: result.errors,
+      names,
+      pickedIds: typed,
+      caseView,
+      ...picked,
+    };
 
   const byId = new Map(loads.map((l) => [l.id, l]));
   const overrides = stored.overrides;
   const loadRow = (id: string): LoadRow => {
     const l = byId.get(id);
     const own = Object.hasOwn(overrides, id) ? overrides[id]! : undefined;
-    const va =
-      own ??
-      l?.va ??
-      (l?.applianceType === undefined ? undefined : defaults[l.applianceType]) ??
-      null;
-    return { id, name: names.get(id) ?? { text: id }, va, overridden: own !== undefined };
+    const type = l?.applianceType;
+    const fallback =
+      own === undefined && (l?.va ?? null) === null && type !== undefined ? defaults[type] : undefined;
+    const va = own ?? l?.va ?? fallback ?? null;
+    return {
+      id,
+      name: names.get(id) ?? { text: id },
+      va,
+      overridden: own !== undefined,
+      fromSeed:
+        fallback !== undefined && type !== undefined && COMMON_LOADS_SEED_VA[type] === fallback,
+      picked: typed.has(id),
+    };
   };
 
   const lines: LineRow[] = [];
@@ -316,6 +350,7 @@ export function loadCalcView(
       va: line.va,
       loads: rows,
       overridden: rows.some((r) => r.overridden),
+      unverified: rows.some((r) => r.fromSeed),
       ruleAbove: line.key === 'demand',
     };
     if (line.key === 'small_appliance')
@@ -434,5 +469,58 @@ export function caseChange(objects: Objects, panelId: string, loadCase: LoadCalc
     const rest = { ...calc };
     delete rest.case;
     return loadCase === null ? rest : { ...rest, case: loadCase };
+  });
+}
+
+/** EZD-640: the id a picked common load gets: `common:{type}:{n}`, the first n not in use. */
+export function pickedLoadId(calc: Pick<PanelLoadCalc, 'loads'>, type: string): string {
+  const used = new Set(calc.loads.map((l) => l.id));
+  let n = 1;
+  while (used.has(`common:${type}:${n}`)) n++;
+  return `common:${type}:${n}`;
+}
+
+/**
+ * EZD-640 (Q-0181 "the load calculation picks from this list"; Q-0766; AC-EZD-640-2, -3): the load calc picker adds a
+ * common load to the panel's load calc as a typed load. It stores the type and no rating (`va: null`), so the calc
+ * reads the company's current value each time: an edited common load is used by the next calculation. Null for a
+ * reference-only or unknown type, or when the load calc would not be valid (200 loads at most).
+ */
+export function addLoadChange(
+  objects: Objects,
+  panelId: string,
+  rating: Pick<ApplianceRating, 'applianceType' | 'name'>,
+): Change | null {
+  const kind = loadKindOf(rating.applianceType);
+  if (kind === null) return null;
+  return loadCalcChange(objects, panelId, (calc) => ({
+    ...calc,
+    loads: [
+      ...calc.loads,
+      {
+        id: pickedLoadId(calc, rating.applianceType),
+        name: rating.name,
+        kind: kind.kind,
+        applianceType: rating.applianceType,
+        va: null,
+        ...(kind.motor ? { motor: true } : {}),
+      },
+    ],
+  }));
+}
+
+/** EZD-640: takes a picked load out again, with its override and the largest-motor pick when it was this load. */
+export function removeLoadChange(objects: Objects, panelId: string, loadId: string): Change | null {
+  return loadCalcChange(objects, panelId, (calc) => {
+    if (!calc.loads.some((l) => l.id === loadId)) return calc;
+    const overrides = { ...calc.overrides };
+    delete overrides[loadId];
+    const next: PanelLoadCalc = {
+      ...calc,
+      loads: calc.loads.filter((l) => l.id !== loadId),
+      overrides,
+    };
+    if (next.largestMotorId === loadId) delete next.largestMotorId;
+    return next;
   });
 }

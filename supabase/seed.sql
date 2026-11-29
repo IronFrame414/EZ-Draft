@@ -82,3 +82,7 @@ select private.seed_submittal_profile(id) from public.tenant;
 -- EZD-714 (S15h Notes; S13 board GENERAL NOTES): the starting general notes for every seeded company (the migration
 -- seeds only companies that exist when it runs).
 select private.seed_general_notes(id) from public.tenant;
+
+-- EZD-640 (Q-0181; Q-0770; 09s): the common loads (appliance rating defaults) for every seeded company (the migration
+-- seeds only companies that exist when it runs).
+select private.seed_common_loads(id) from public.tenant;
