@@ -631,7 +631,8 @@
     "EZD-615",
     "EZD-1209",
     "EZD-2044",
-    "EZD-1210"
+    "EZD-1210",
+    "EZD-640"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3059,6 +3060,14 @@
       "title": "Verify and sign",
       "commit": "ed3eaccac",
       "ts": "2026-11-29T20:03:49Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-640",
+      "title": "Common loads list",
+      "commit": "1474bf770",
+      "ts": "2026-11-29T21:11:05Z",
       "kind": "ticket",
       "lane": 2
     }
