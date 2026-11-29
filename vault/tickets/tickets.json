@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 888,
+ "count": 889,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28553,6 +28553,26 @@
     "AC-EZD-2046-1",
     "AC-EZD-2046-2",
     "AC-EZD-2046-3"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2047",
+   "phase": 10,
+   "title": "Check: a lane database that stops answering during e2e is reported and retried, not blamed on the ticket",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-11-29: EZD-1917 (a pure refactor that three reviewers passed) was set aside at 02:38Z with 122 e2e failures, every one \"Local Supabase is not running: run pnpm db:up\", thrown by app/playwright.config.ts lines 46 and 78. Playwright loads the config in every worker, so each worker reruns scripts/db/local.mjs env and supabase status; when one of those fails or times out (load1 was 8 to 11 with 4 lanes), every test in that worker fails and the cause (stderr) is dropped. The database again step had just passed. Lives in check.mjs and playwright.config.ts so it is live on merge.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2047-1",
+    "AC-EZD-2047-2",
+    "AC-EZD-2047-3",
+    "AC-EZD-2047-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
