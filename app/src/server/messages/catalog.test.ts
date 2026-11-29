@@ -1,5 +1,5 @@
 // EZD-026d A2, A3, A4, A5, A8 (vault/plans/EZD-026d.md section 4).
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { KEY_PATTERN, NAMESPACES, SPANISH_NAMESPACES } from '../../lib/messages/language';
 import type { Language, Message, Surface } from '../../lib/messages/types';
 import { catalogFor } from './catalog';
@@ -7,6 +7,8 @@ import type { SpanishKey } from './catalog';
 import { en } from './catalogs/en';
 import { es } from './catalogs/es';
 import { getT } from './get-t';
+
+type SameKeys<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 
 const nsOf = (key: string): string => key.slice(0, key.indexOf('.'));
 
@@ -103,7 +105,9 @@ describe('EZD-026d catalogs', () => {
   });
 
   it('A8 types: es keys equal SpanishKey; a key outside MessageKey fails the typecheck and throws', () => {
-    expectTypeOf<keyof typeof es>().toEqualTypeOf<SpanishKey>();
+    // EZD-2046: a two-way check instead of expectTypeOf, whose equality test compares every key with every other key.
+    const same: SameKeys<keyof typeof es, SpanishKey> = true;
+    expect(same).toBe(true);
     const t = getT('dev', 'en');
     // @ts-expect-error 'dev.messages.nope' is not a MessageKey
     expect(() => t('dev.messages.nope')).toThrow();
