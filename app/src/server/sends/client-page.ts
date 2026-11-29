@@ -5,7 +5,12 @@
 // fields of ClientPageView leave here: no money table is read and no cost field exists to send. The token never
 // leaves here and nothing in this file logs.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { ClientPageResult, ClientPageView } from '../../components/client/client-page-model';
+import {
+  toClientOffers,
+  toClientSelections,
+  type ClientPageResult,
+  type ClientPageView,
+} from '../../components/client/client-page-model';
 import { createSessionClient, type SessionCookieJar } from '../auth/supabase-server';
 import type { Database } from '../db/database.types';
 import { resolveShareLink } from '../share-links/share-links';
@@ -27,6 +32,10 @@ type Row = {
   expires_at: string;
   shares_sheets: boolean;
   reminder_lead: number;
+  // EZD-1208: the send's frozen offers, the client's choice per offer id, and whether the send is approved.
+  offers?: unknown;
+  selections?: unknown;
+  selections_locked?: boolean;
 };
 
 function toView(row: Row): ClientPageView {
@@ -41,6 +50,9 @@ function toView(row: Row): ClientPageView {
     expiresAt: row.expires_at,
     reminderLeadDays: row.reminder_lead,
     sharesSheets: row.shares_sheets === true,
+    offers: toClientOffers(row.offers),
+    selections: toClientSelections(row.selections),
+    selectionsLocked: row.selections_locked === true,
   };
 }
 

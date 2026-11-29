@@ -1359,6 +1359,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"selection": {
+                  Row: {
+                    "choice": string,"chosen_at": string,"id": string,"offer_id": string,"project_id": string,"selection_set_id": string | null,"sent_package_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "choice": string,"chosen_at"?: string,"id"?: string,"offer_id": string,"project_id": string,"selection_set_id"?: string | null,"sent_package_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "choice"?: string,"chosen_at"?: string,"id"?: string,"offer_id"?: string,"project_id"?: string,"selection_set_id"?: string | null,"sent_package_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "selection_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "selection_sent_package_id_fkey"
+      columns: ["sent_package_id"]
+isOneToOne: false
+      referencedRelation: "sent_package"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "selection_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"selection_offer": {
                   Row: {
                     "choices": (string)[],"created_at": string,"id": string,"kind": string,"offered_by": string | null,"price_deltas": (number)[],"project_id": string,"status": string,"subject_id": string,"tenant_id": string,"updated_at": string
@@ -1393,14 +1425,14 @@ isOneToOne: false
                   ]
                 },"sent_package": {
                   Row: {
-                    "created_at": string,"created_by": string | null,"email_sent_at": string | null,"expires_at": string,"id": string,"kind": string,"model_version_id": string,"note": string | null,"project_id": string,"recipients": NonNullable<Json>,"reminder_sent_at": string | null,"renewed_at": string | null,"revoked_at": string | null,"sheet_set_id": string | null,"sheet_set_kind": string | null,"tenant_id": string,"token_hash": string
+                    "created_at": string,"created_by": string | null,"email_sent_at": string | null,"expires_at": string,"id": string,"kind": string,"model_version_id": string,"note": string | null,"project_id": string,"recipients": NonNullable<Json>,"reminder_sent_at": string | null,"renewed_at": string | null,"revoked_at": string | null,"shared": Json | null,"sheet_set_id": string | null,"sheet_set_kind": string | null,"tenant_id": string,"token_hash": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by"?: string | null,"email_sent_at"?: string | null,"expires_at": string,"id"?: string,"kind": string,"model_version_id": string,"note"?: string | null,"project_id": string,"recipients": NonNullable<Json>,"reminder_sent_at"?: string | null,"renewed_at"?: string | null,"revoked_at"?: string | null,"sheet_set_id"?: string | null,"sheet_set_kind"?: string | null,"tenant_id": string,"token_hash": string
+                    "created_at"?: string,"created_by"?: string | null,"email_sent_at"?: string | null,"expires_at": string,"id"?: string,"kind": string,"model_version_id": string,"note"?: string | null,"project_id": string,"recipients": NonNullable<Json>,"reminder_sent_at"?: string | null,"renewed_at"?: string | null,"revoked_at"?: string | null,"shared"?: Json | null,"sheet_set_id"?: string | null,"sheet_set_kind"?: string | null,"tenant_id": string,"token_hash": string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string | null,"email_sent_at"?: string | null,"expires_at"?: string,"id"?: string,"kind"?: string,"model_version_id"?: string,"note"?: string | null,"project_id"?: string,"recipients"?: NonNullable<Json>,"reminder_sent_at"?: string | null,"renewed_at"?: string | null,"revoked_at"?: string | null,"sheet_set_id"?: string | null,"sheet_set_kind"?: string | null,"tenant_id"?: string,"token_hash"?: string
+                    "created_at"?: string,"created_by"?: string | null,"email_sent_at"?: string | null,"expires_at"?: string,"id"?: string,"kind"?: string,"model_version_id"?: string,"note"?: string | null,"project_id"?: string,"recipients"?: NonNullable<Json>,"reminder_sent_at"?: string | null,"renewed_at"?: string | null,"revoked_at"?: string | null,"shared"?: Json | null,"sheet_set_id"?: string | null,"sheet_set_kind"?: string | null,"tenant_id"?: string,"token_hash"?: string
                   }
                   Relationships: [
                     {
@@ -1660,6 +1692,9 @@ isOneToOne: false
                            },
 "carry_code_check_acceptances":
 { Args: { "p_run": string }; Returns: number
+                           },
+"choose_selection":
+{ Args: { "p_choice": string,"p_offer": string,"p_token_hash": string }; Returns: Json
                            },
 "claim_tunnel_alert_digest":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1965,6 +2000,9 @@ isOneToOne: false
                            },
 "owner_password_target":
 { Args: { "p_membership_id": string }; Returns: Json
+                           },
+"project_selections":
+{ Args: { "p_project": string }; Returns: Json
                            },
 "reactivate_member":
 { Args: { "p_ip"?: unknown,"p_membership_id": string }; Returns: Json

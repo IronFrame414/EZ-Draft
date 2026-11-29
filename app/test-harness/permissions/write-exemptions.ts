@@ -48,4 +48,9 @@ export const WRITE_PERMISSION_EXEMPTIONS: ReadonlyArray<{ path: string; reason: 
     reason:
       'Stripe webhook (no member session); trusted only by the Stripe-Signature over the raw body, writes only through billing_apply_subscription (service_role) (EZD-1711)',
   },
+  {
+    path: 'app/src/app/api/c/[token]/selections/route.ts',
+    reason:
+      "the signed-out client's choice (no member session; the link is the key); anon may only run choose_selection, which checks the live link, the send's frozen offers and the approval lock (EZD-1208; S18b Choose)",
+  },
 ];

@@ -3,6 +3,7 @@
 // makes its own company "Worth Properties" with project "Hendricks kitchen" and a client send written through the
 // service-role harness (sent version 3, sent Sep 26). Expected text: board S18Client ("WORTH PROPERTIES",
 // "Hendricks kitchen", "Design approval", "Version 3 · sent Sep 26"); S18 States and the wording row.
+import { randomUUID } from 'node:crypto';
 import { newClientToken } from '../src/server/sends/token';
 import {
   cleanup,
@@ -16,7 +17,7 @@ import {
 
 const SEP_26 = '2026-09-26T16:00:00Z';
 
-async function clientLink(opts: { expiresIn?: string } = {}): Promise<string> {
+async function clientLink(opts: { expiresIn?: string; offers?: unknown[] } = {}): Promise<string> {
   const tenant = await createTenant();
   const [project] = await createProjects(tenant, 1);
   const sql = harnessSql();
@@ -28,9 +29,10 @@ async function clientLink(opts: { expiresIn?: string } = {}): Promise<string> {
   const { token, hash } = newClientToken();
   await sql`
     insert into public.sent_package
-      (tenant_id, project_id, model_version_id, kind, recipients, token_hash, created_at, expires_at)
+      (tenant_id, project_id, model_version_id, kind, recipients, token_hash, created_at, expires_at, shared)
     values (${tenant}::uuid, ${project}::uuid, ${v.id}::uuid, 'client', '["client@example.test"]'::jsonb, ${hash},
-      ${SEP_26}::timestamptz, now() + ${opts.expiresIn ?? '30 days'}::interval)`;
+      ${SEP_26}::timestamptz, now() + ${opts.expiresIn ?? '30 days'}::interval,
+      ${opts.offers ? sql.json({ offers: opts.offers } as never) : null})`;
   return token;
 }
 
@@ -100,5 +102,98 @@ test.describe('EZD-1202 client page', () => {
     await page.goto(`/c/${token}`);
     await page.getByRole('button', { name: 'Menu' }).click();
     await expect(page.getByText('Contact Worth Properties')).toBeVisible();
+  });
+});
+
+// EZD-1208 (AC-EZD-1208-1; S18 Selections rows; S18b Header, Choose, Back; boards S18Client, S18bClientEdge;
+// vault/build/assumptions/EZD-1208.md Settled rows). The send carries three offers (written as EZD-1215 will write
+// them): Countertop edge (Eased, Half bullnose), Cabinet (two finishes), Hardware (one item).
+test.describe('EZD-1208 selections', () => {
+  test.use({ viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York' });
+
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  const offers = () => [
+    {
+      offerId: randomUUID(),
+      kind: 'edge_profile',
+      label: 'Countertop edge',
+      choices: [
+        { key: 'eased', label: 'Eased', priceDeltaTotal: 0 },
+        { key: 'half_bullnose', label: 'Half bullnose', priceDeltaTotal: 412.5 },
+      ],
+    },
+    {
+      offerId: randomUUID(),
+      kind: 'finish',
+      label: 'Cabinet',
+      choices: [
+        { key: 'shaker_midnight', label: 'Shaker Midnight', brand: 'Acme', finish: 'Midnight' },
+        { key: 'shaker_white', label: 'Shaker White', brand: 'Acme', finish: 'White' },
+      ],
+    },
+    {
+      offerId: randomUUID(),
+      kind: 'finish',
+      label: 'Hardware',
+      choices: [{ key: 'pull', label: '5" pull', brand: 'Acme', finish: 'satin brass' }],
+    },
+  ];
+
+  test('AC-EZD-1208-1 @smoke a chosen row shows the choice on the Selections card', async ({ page }) => {
+    const token = await clientLink({ offers: offers() });
+    await page.goto(`/c/${token}`);
+    const card = page.getByTestId('client-selections');
+    await expect(card.getByRole('heading', { name: 'Selections' })).toBeVisible();
+    await expect(card.getByText('Not all shown in render')).toBeVisible();
+    const edgeRow = card.getByRole('button', { name: /Countertop edge/ });
+    await expect(edgeRow).toHaveText(/Countertop edge\s*Choose/);
+    await expect(card.getByText('5" pull')).toBeVisible();
+
+    await edgeRow.click();
+    await expect(page.getByText('Your kitchen selections')).toBeVisible();
+    await expect(page.getByText('Worth Properties · Hendricks kitchen · Version 3')).toBeVisible();
+    await expect(page.getByTestId('client-step-of')).toHaveText('1 of 3');
+    await expect(page.getByRole('heading', { name: 'Choose your countertop edge' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Choose', exact: true })).toBeDisabled();
+    await page.getByRole('radio', { name: /Half bullnose/ }).check();
+    await page.getByRole('button', { name: 'Choose Half bullnose' }).click();
+
+    // Choose goes to the next step.
+    await expect(page.getByRole('heading', { name: 'Choose your cabinet' })).toBeVisible();
+    await expect(page.getByTestId('client-step-of')).toHaveText('2 of 3');
+    // Back discards a pick not confirmed with Choose.
+    await page.getByRole('radio', { name: /Shaker White/ }).check();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('heading', { name: 'Choose your countertop edge' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: /Half bullnose/ })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Chosen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).click();
+
+    await expect(card.getByRole('button', { name: /Countertop edge/ })).toHaveText(/Countertop edge\s*Half bullnose/);
+    await expect(card.getByRole('button', { name: /Cabinet/ })).toHaveText(/Cabinet\s*Choose/);
+    // The choice is saved: it is still there after a reload.
+    await page.reload();
+    await expect(page.getByTestId('client-selections').getByRole('button', { name: /Countertop edge/ })).toHaveText(
+      /Countertop edge\s*Half bullnose/,
+    );
+  });
+
+  test('Choose on the last step returns to the page', async ({ page }) => {
+    const token = await clientLink({ offers: offers().slice(1, 2) });
+    await page.goto(`/c/${token}`);
+    await page.getByTestId('client-selections').getByRole('button', { name: /Cabinet/ }).click();
+    await expect(page.getByTestId('client-step-of')).toHaveText('1 of 1');
+    await page.getByRole('radio', { name: /Shaker White/ }).check();
+    await page.getByRole('button', { name: 'Choose Shaker White' }).click();
+    await expect(page.getByTestId('client-selections').getByRole('button', { name: /Cabinet/ })).toHaveText(
+      /Cabinet\s*Shaker White/,
+    );
   });
 });

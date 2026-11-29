@@ -46,6 +46,8 @@ const INTERNAL = [
   'field_pack.issued',
   'offline_change.synced',
   'share_link.expiring',
+  // EZD-1208 (assumptions EZD-1208 Settled "Events and notification": new, internal).
+  'selection.option_chosen',
   'cleanup.due',
   'code_check.completed',
   'code_warning.accepted',
@@ -69,7 +71,7 @@ const keysOfKind = (k: string) => keys().filter((n) => kindOf(n) === k);
 describe('EZD-022 event registry', () => {
   it('T1 registry holds every Hooks name @smoke', () => {
     expect(WEBHOOK).toHaveLength(12);
-    expect(INTERNAL).toHaveLength(40);
+    expect(INTERNAL).toHaveLength(41);
     for (const n of WEBHOOK) expect(kindOf(n), n).toBe('webhook');
     for (const n of INTERNAL) expect(kindOf(n), n).toBe('internal');
     for (const n of LOG_ONLY) expect(kindOf(n), n).toBe('log_only');

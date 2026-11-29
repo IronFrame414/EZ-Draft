@@ -96,6 +96,8 @@ export const en = {
   // EZD-1201: share links (S18 States Expired).
   'error.share_link_expired': 'This link has expired. Ask {company} to renew it.',
   'error.share_link_not_found': "That link isn't available.",
+  // EZD-1208: a choice on an approved send (S18b States "locked after S18 approval").
+  'error.selection_locked': 'This design is approved. Choices can no longer change.',
   'error.share_link_revoked': 'That link was turned off and cannot be renewed.',
   'error.version_not_found': "That version isn't available.",
   'error.issue_blocked': 'Fix the red checklist items before issuing.',
@@ -2184,6 +2186,7 @@ export const en = {
   'office.alert.digest.more': 'And {count} more.',
   'office.notifications.kind.client_response.approved': 'Client approved {version}',
   'office.notifications.kind.client_response.commented': 'Client commented on {version}',
+  'office.notifications.kind.client_response.chose': 'Client chose {item} on {version}',
   'office.notifications.kind.field_conflict': 'Field conflict to resolve',
   'office.notifications.kind.field_measurements_received': 'Field measurements received',
   'office.notifications.kind.render_finished': 'Photoreal render finished',
@@ -3729,6 +3732,27 @@ export const en = {
   'client.sheet_open': 'Open sheet {number} {title}',
   'client.sheet_close': 'Close',
   'client.sheets_failed': "Couldn't load the sheets.",
+  // EZD-1208: the Selections card and the choice steps (S18; S18b; boards S18Client, S18bClientEdge; wording rows in
+  // vault/build/assumptions/EZD-1208.md).
+  'client.selections': 'Selections',
+  'client.selections_note': 'Not all shown in render',
+  'client.choose': 'Choose',
+  'client.selections_title.kitchen': 'Your kitchen selections',
+  'client.selections_title.bath': 'Your bath selections',
+  'client.selections_title.other': 'Your selections',
+  'client.step_subtitle.version': '{company} · {project} · Version {n}',
+  'client.step_subtitle.rev': '{company} · {project} · Rev {n}',
+  'client.step_of': '{n} of {m}',
+  'client.choose_your': 'Choose your {item}',
+  'client.choose_item': 'Choose {item}',
+  'client.chosen': 'Chosen',
+  'client.back': 'Back',
+  'client.options': 'Options',
+  'client.included': 'Included',
+  'client.price_total': '+${amount} total',
+  'client.brand_finish': '{brand} · {finish}',
+  'client.choice_failed': "Couldn't save your choice. Try again.",
+  'client.choice_locked': 'This design is approved. Choices can no longer change.',
 } as const satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

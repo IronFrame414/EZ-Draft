@@ -366,4 +366,6 @@ export const es = {
   'error.billing_unavailable': 'No se puede conectar con la facturación. Inténtalo de nuevo en un minuto.',
   'error.invalid_signature': 'No se pudo verificar esa solicitud.',
   'error.share_link_unavailable': 'Este enlace no está disponible.',
+  // EZD-1208: a choice on an approved send.
+  'error.selection_locked': 'Este diseño está aprobado. Las selecciones ya no pueden cambiar.',
 } as const satisfies Record<SpanishKey, Message>;

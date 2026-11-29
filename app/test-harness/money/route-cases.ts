@@ -1724,6 +1724,55 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 200,
     note: 'EZD-1202: the client page; 200 { page } with the fixed field list (no money)',
   },
+  // EZD-1208 (AC-EZD-1208-1): a client choice on a fresh row of the same send with a finish offer. No money field.
+  {
+    file: `${API}c/[token]/selections/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/c/[token]/selections/route'),
+    request: async (env) => {
+      const sent = await latestSentPackage(env);
+      const token = randomBytes(32).toString('base64url');
+      const offerId = randomUUID();
+      const { error } = await adminDb()
+        .from('sent_package')
+        .insert({
+          tenant_id: env.tenantId,
+          project_id: env.projectId,
+          model_version_id: sent.model_version_id,
+          kind: 'client',
+          recipients: sent.recipients,
+          token_hash: createHash('sha256').update(token).digest('hex'),
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+          shared: {
+            offers: [
+              { offerId, kind: 'finish', label: 'Cabinet', choices: [{ key: 'white', label: 'Shaker White' }] },
+            ],
+          },
+        });
+      if (error) throw new Error(`sent_package insert failed: ${error.code}`);
+      return {
+        request: new Request(`${BASE}/api/c/${token}/selections`, {
+          method: 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify({ offerId, choice: 'white' }),
+        }),
+        params: { token },
+      };
+    },
+    expectStatus: 200,
+    note: 'EZD-1208: a client choice; 200 { selection: { offerId, choice, chosenAt } } (no money)',
+  },
+  {
+    file: `${API}projects/[id]/selections/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/selections/route'),
+    request: async (env) => ({
+      request: new Request(`${BASE}/api/projects/${env.projectId}/selections`),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 200,
+    note: "EZD-1208: the client's choices on a project; 200 { selections } (no money)",
+  },
   // EZD-2032 (AC-EZD-2032-3): the Plans tab of a fresh set send whose images job is done, with its two image files.
   // No money field.
   {

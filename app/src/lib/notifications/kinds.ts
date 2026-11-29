@@ -70,6 +70,8 @@ function toCount(value: string | undefined): number {
 export function notificationIcon(kind: NotificationKind, params: NotificationParams): IconName {
   switch (kind) {
     case 'client_response':
+      // EZD-1208: a client choice shows the radio mark of the choice rows.
+      if (params.action === 'chose') return 'radio_button_checked';
       return params.action === 'approved' ? 'check_circle' : 'chat_bubble';
     case 'field_conflict':
       return 'compare_arrows';
