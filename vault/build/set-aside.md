@@ -21,6 +21,15 @@ src/editor/status/PlanStatus.tsx(199,7): error TS2859: Excessive complexity comp
 src/editor/status/PlanStatus.tsx(199,7): error TS2859: Excessive complexity comparing types '{ testId: string; la
 ```
 
+## EZD-2046 · Fix: message-key types too complex for TypeScript (TS2859) once the catalog grows
+- When: 2026-11-29T01:57:06Z
+- Reason: builder made no commits (first try: builder made no commits)
+- Branch: t/EZD-2046 · worktree: .claude/worktrees/EZD-2046
+- Last output:
+```
+You're out of usage credits. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.
+```
+
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
