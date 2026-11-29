@@ -624,7 +624,8 @@
     "EZD-2007",
     "EZD-2046",
     "EZD-743",
-    "EZD-608"
+    "EZD-608",
+    "EZD-2047"
   ],
   "seeded_done": 324,
   "merged": [
@@ -2998,6 +2999,14 @@
       "ts": "2026-11-29T14:30:45Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2047",
+      "title": "Check: a lane database that stops answering during e2e is reported and retried, not blamed on the ticket",
+      "commit": "5268643d9",
+      "ts": "2026-11-29T15:04:00Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {
@@ -3420,12 +3429,6 @@
     }
   },
   "running": {
-    "EZD-2047": {
-      "lane": 2,
-      "title": "Check: a lane database that stops answering during e2e is reported and retried, not blamed on the ticket",
-      "started": "2026-11-29T12:42:06Z",
-      "develop": "9d65d238f"
-    },
     "EZD-1919": {
       "lane": 1,
       "title": "Split the drawing controller per tool",
@@ -3437,6 +3440,12 @@
       "title": "Selection offers and choice pages",
       "started": "2026-11-29T13:55:13Z",
       "develop": "3177b24a2"
+    },
+    "EZD-615": {
+      "lane": 3,
+      "title": "Load calc: optional method and cases",
+      "started": "2026-11-29T14:31:55Z",
+      "develop": "ba3ebe5a7"
     }
   },
   "advisories_checked_at": "2026-11-29T10:34:18Z",
