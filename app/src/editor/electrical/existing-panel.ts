@@ -377,7 +377,11 @@ const APPLIANCE_FIXTURES: Readonly<Record<string, readonly string[]>> = {
  * entries. An entry whose `sourceObjectId` is a fixture replaces that fixture's load. AI-read entries
  * (`confirmed: false`) are left out.
  */
-function dwellingLoads(objects: Objects, panelId: string, calc: PanelLoadCalc): LoadCalcLoad[] {
+export function dwellingLoads(
+  objects: Objects,
+  panelId: string,
+  calc: PanelLoadCalc,
+): LoadCalcLoad[] {
   const entries = calc.loads.filter((l) => l.confirmed !== false);
   const replaced = new Set(
     entries.flatMap((l) => (l.sourceObjectId === undefined ? [] : [idKey(l.sourceObjectId)])),
@@ -419,14 +423,17 @@ function dwellingLoads(objects: Objects, panelId: string, calc: PanelLoadCalc): 
 
 // EZD-614 (AC-EZD-614-1): `defaults` is the company's appliance rating defaults (VA by appliance type,
 // lib/appliance-ratings/defaults-source.ts). Required, so every place the calc runs passes them.
+// EZD-608: the load calc inspector passes `fallback`, the inputs a panel with no stored load calc is worked out with
+// (load-calc-view.ts); without it such a panel gives null, as before.
 export function panelLoadCalc(
   objects: Objects,
   panelId: string | null,
   defaults: Readonly<Record<string, number>>,
+  fallback?: PanelLoadCalc,
 ): LoadCalcResult | null {
   const found = findPanel(objects, panelId);
   if (found === null || panelId === null) return null;
-  const calc = (found[1] as PanelAttrs & { loadCalc?: PanelLoadCalc }).loadCalc;
+  const calc = (found[1] as PanelAttrs & { loadCalc?: PanelLoadCalc }).loadCalc ?? fallback;
   if (calc === undefined) return null;
   return standardLoadCalc({
     floorAreaSqFt: calc.floorAreaSqFt ?? roomsAreaSqFt(objects),

@@ -1,0 +1,337 @@
+// EZD-608 (S06 Controls "Load calc line rows | Inspector | Each line of the math with its basis (e.g. "2,450 sf x 3",
+// "T220.55 col C"). | Read only. Appliance values from catalog item specs first, else standard defaults (editable).",
+// "Appliance rating override (not in mockup) | Inspector, click a load calc line | Edit the default rating for that
+// appliance. | Edit model. Marked as overridden.", "Service bar | Inspector, under total | Shows % of service used and
+// spare amps. | Read only. Pill "200A OK" at top. Green below the warning threshold, amber at or above it, red above
+// 100% of service."; S06 Validation "Load warning threshold (% of service) is a company setting under Defaults; amber
+// at or above it, red above 100%"; S06 Decisions 7; board S06Electrical "Panel load calc"; AC-EZD-608-1, -2;
+// vault/build/assumptions/EZD-608.md): what the load calc inspector shows for the main panel, and the one change an
+// override or a circuit count writes. Pure: no React.
+import {
+  parseStoredObject,
+  type PanelLoadCalc,
+} from '@ezdraft/geometry';
+import type {
+  LoadCalcError,
+  LoadCalcLine,
+  LoadCalcLineKey,
+  LoadCalcLoad,
+} from '@ezdraft/geometry/electrical';
+import type { MessageKey } from '../../server/messages/catalog';
+import type { Change, Objects } from '../model/patches';
+import { sameId } from '../shared/ids';
+import { panelRows } from './electrical';
+import { dwellingLoads, panelLoadCalc } from './existing-panel';
+
+/**
+ * The inputs a panel with no stored load calc is worked out with (assumptions EZD-607: the calc form starts the
+ * small-appliance and laundry counts at the 220.52 minimum, 2 and 1; the floor area comes from the rooms). Written to
+ * the panel with the first edit made here.
+ */
+export const LOAD_CALC_START: PanelLoadCalc = Object.freeze({
+  method: 'standard',
+  floorAreaSqFt: null,
+  smallApplianceCircuits: 2,
+  laundryCircuits: 1,
+  loads: [],
+  overrides: {},
+}) as PanelLoadCalc;
+
+/** The company's "Load warning (% of service)" from the open project's Defaults; null while Not set. */
+export const loadWarningThreshold = (d: Readonly<Record<string, unknown>>): number | null => {
+  const v = d['load_warning_threshold'];
+  return typeof v === 'number' ? v : null;
+};
+
+export type ServiceLevel = 'ok' | 'amber' | 'red';
+
+/** n / d rounded half up, for n >= 0 and d > 0 (the engine's rounding of the percent of service). */
+const divHalfUp = (n: number, d: number) => Math.floor((2 * n + d) / (2 * d));
+
+/**
+ * The service bar's colour (S06; Settled EZD-608): red above 100% of service; amber at or above the threshold; green
+ * otherwise, and with no threshold green up to 100%. Red is worked on the exact amps (tenths), so 100.4% is red though
+ * it prints as 100%; amber on the whole percent shown beside the bar, so "75% of 200A service" meets a 75% threshold.
+ */
+export function serviceLevel(
+  ampsTenths: number,
+  serviceAmps: number,
+  threshold: number | null,
+): ServiceLevel {
+  if (ampsTenths > serviceAmps * 10) return 'red';
+  if (threshold !== null && divHalfUp(ampsTenths * 10, serviceAmps) >= threshold) return 'amber';
+  return 'ok';
+}
+
+/** A load's name: a message key with no values, or the text typed for it. */
+export type LoadName = { key: MessageKey } | { text: string };
+
+export type LoadRow = {
+  id: string;
+  name: LoadName;
+  /** The rating the calc uses: the override, else the item's own, else the company default; null with none. */
+  va: number | null;
+  overridden: boolean;
+};
+
+export type LineText = { key: MessageKey; values?: Readonly<Record<string, string | number>> };
+
+export type LineRow = {
+  key: LoadCalcLineKey;
+  label: LineText;
+  basis: LineText | null;
+  va: number;
+  /** The loads the line is made of; a line with loads opens to edit their ratings. */
+  loads: readonly LoadRow[];
+  overridden: boolean;
+  /** The small-appliance and laundry lines: the circuit count typed for it. */
+  count?: { field: CountField; value: number };
+  /** A rule above the line (board: after Laundry, the lines that sum into the demand). */
+  ruleAbove: boolean;
+};
+
+export type CountField = 'smallApplianceCircuits' | 'laundryCircuits';
+
+export type ServiceView = {
+  amps: number;
+  percent: number;
+  /** Spare amps in tenths; negative when over. */
+  spareTenths: number;
+  level: ServiceLevel;
+  /** The bar's fill, 0 to 100. */
+  fill: number;
+};
+
+export type LoadCalcView =
+  | { state: 'no_panel' }
+  | { state: 'error'; panelId: string; errors: readonly LoadCalcError[]; names: ReadonlyMap<string, LoadName> }
+  | {
+      state: 'done';
+      panelId: string;
+      lines: readonly LineRow[];
+      totalVa: number;
+      ampsTenths: number;
+      service: ServiceView | null;
+      threshold: number | null;
+    };
+
+type PanelAttrs = { loadCalc?: PanelLoadCalc; [k: string]: unknown };
+
+function findPanel(objects: Objects, panelId: string): [string, PanelAttrs] | null {
+  for (const [k, v] of objects)
+    if (v.type === 'panel' && sameId(k, panelId))
+      return [k, (v.data as { attributes: PanelAttrs }).attributes];
+  return null;
+}
+
+/** The panel's stored load calc inputs, or the start values while it has none. */
+export function storedLoadCalc(objects: Objects, panelId: string): PanelLoadCalc {
+  return findPanel(objects, panelId)?.[1].loadCalc ?? LOAD_CALC_START;
+}
+
+// The drawn fixture kinds that make loads (existing-panel.ts FIXTURE_LOAD), named as the fixture list names them.
+const FIXTURE_NAME: Readonly<Record<string, MessageKey>> = {
+  dishwasher: 'office.electrical.load_calc.load.dishwasher',
+  disposal: 'office.electrical.load_calc.load.disposal',
+  water_heater: 'office.electrical.load_calc.load.water_heater',
+  dryer: 'office.electrical.load_calc.load.dryer',
+  range: 'office.electrical.load_calc.load.range',
+  cooktop: 'office.electrical.load_calc.load.cooktop',
+};
+// The panel's existing large appliances (EZD-606), named as the Existing panel dialog names them.
+const PANEL_NAME: Readonly<Record<string, MessageKey>> = {
+  range: 'office.electrical.existing.appliance.range',
+  dryer: 'office.electrical.existing.appliance.dryer',
+  ac: 'office.electrical.existing.appliance.ac',
+  water_heater: 'office.electrical.existing.appliance.water_heater',
+};
+
+/** A drawn fixture's load is named by its kind, a panel appliance by its kind, a typed load by its own name. */
+function loadName(load: LoadCalcLoad, typed: ReadonlySet<string>): LoadName {
+  if (typed.has(load.id)) return { text: load.name };
+  const names = load.id.startsWith('panel:') ? PANEL_NAME : FIXTURE_NAME;
+  return Object.hasOwn(names, load.name) ? { key: names[load.name]! } : { text: load.name };
+}
+
+const LABEL: Readonly<Record<Exclude<LoadCalcLineKey, 'subtotal' | 'total'>, MessageKey>> = {
+  general_lighting: 'office.electrical.load_calc.line.general_lighting',
+  small_appliance: 'office.electrical.load_calc.line.small_appliance',
+  laundry: 'office.electrical.load_calc.line.laundry',
+  demand: 'office.electrical.load_calc.line.demand',
+  fixed_appliances: 'office.electrical.load_calc.line.fixed_appliances',
+  dryer: 'office.electrical.load_calc.line.dryer',
+  range: 'office.electrical.load_calc.line.range',
+  heating_cooling: 'office.electrical.load_calc.line.heating_cooling',
+  largest_motor: 'office.electrical.load_calc.line.largest_motor',
+  ev_charger: 'office.electrical.load_calc.line.ev_charger',
+  other: 'office.electrical.load_calc.line.other',
+};
+
+const num = (v: number | string | undefined): number => (typeof v === 'number' ? v : 0);
+
+/** The basis printed after a line's label (board S06Electrical), with its numbers still raw. */
+function basisOf(line: LoadCalcLine): LineText | null {
+  const d = line.detail;
+  switch (line.key) {
+    case 'general_lighting':
+      return {
+        key: 'office.electrical.load_calc.basis.area',
+        values: { sqft: num(d.sqft), each: num(d.vaPerSqft) },
+      };
+    case 'small_appliance':
+      return {
+        key: 'office.electrical.load_calc.basis.circuits',
+        values: { count: num(d.circuits), each: num(d.vaEach) },
+      };
+    case 'demand':
+      if (num(d.rest) > 0) return { key: 'office.electrical.load_calc.basis.demand_3' };
+      if (num(d.next) > 0) return { key: 'office.electrical.load_calc.basis.demand_2' };
+      return { key: 'office.electrical.load_calc.basis.demand_1' };
+    case 'fixed_appliances':
+      return {
+        key: 'office.electrical.load_calc.basis.percent_of',
+        values: { sum: num(d.sum), percent: num(d.percent) },
+      };
+    case 'range':
+      return d.column === 'C'
+        ? { key: 'office.electrical.load_calc.basis.range_column_c' }
+        : { key: 'office.electrical.load_calc.basis.ref', values: { ref: line.ref } };
+    case 'dryer':
+    case 'heating_cooling':
+    case 'ev_charger':
+    case 'other':
+      return { key: 'office.electrical.load_calc.basis.ref', values: { ref: line.ref } };
+    default:
+      return null;
+  }
+}
+
+function labelOf(line: LoadCalcLine): LineText {
+  const key = LABEL[line.key as keyof typeof LABEL];
+  if (line.key === 'range') return { key, values: { kw: num(line.detail.nameplate) / 1000 } };
+  return { key };
+}
+
+/**
+ * The inspector's view of the main panel's load calc (the one the status bar and E2.0 show), worked out in the browser
+ * from the model, the company's appliance rating defaults and the Defaults threshold.
+ */
+export function loadCalcView(
+  objects: Objects,
+  defaults: Readonly<Record<string, number>>,
+  threshold: number | null,
+): LoadCalcView {
+  const main = panelRows(objects)[0];
+  if (main === undefined) return { state: 'no_panel' };
+  const panelId = main.id;
+  const stored = storedLoadCalc(objects, panelId);
+  const result = panelLoadCalc(objects, panelId, defaults, LOAD_CALC_START);
+  const loads = dwellingLoads(objects, panelId, stored);
+  const typed = new Set(stored.loads.map((l) => l.id));
+  const names = new Map(loads.map((l) => [l.id, loadName(l, typed)]));
+  if (result === null) return { state: 'no_panel' };
+  if (!result.ok) return { state: 'error', panelId, errors: result.errors, names };
+
+  const byId = new Map(loads.map((l) => [l.id, l]));
+  const overrides = stored.overrides;
+  const loadRow = (id: string): LoadRow => {
+    const l = byId.get(id);
+    const own = Object.hasOwn(overrides, id) ? overrides[id]! : undefined;
+    const va =
+      own ??
+      l?.va ??
+      (l?.applianceType === undefined ? undefined : defaults[l.applianceType]) ??
+      null;
+    return { id, name: names.get(id) ?? { text: id }, va, overridden: own !== undefined };
+  };
+
+  const lines: LineRow[] = [];
+  for (const line of result.lines) {
+    // The board prints no subtotal row: a rule above Demand stands for it. The total has its own row.
+    if (line.key === 'subtotal' || line.key === 'total') continue;
+    const rows = (line.loads ?? []).map(loadRow);
+    const row: LineRow = {
+      key: line.key,
+      label: labelOf(line),
+      basis: basisOf(line),
+      va: line.va,
+      loads: rows,
+      overridden: rows.some((r) => r.overridden),
+      ruleAbove: line.key === 'demand',
+    };
+    if (line.key === 'small_appliance')
+      row.count = { field: 'smallApplianceCircuits', value: stored.smallApplianceCircuits };
+    if (line.key === 'laundry')
+      row.count = { field: 'laundryCircuits', value: stored.laundryCircuits };
+    lines.push(row);
+  }
+
+  let service: ServiceView | null = null;
+  if (result.service !== null) {
+    const s = result.service;
+    service = {
+      amps: s.amps,
+      percent: s.percent,
+      spareTenths: s.spareTenths,
+      level: serviceLevel(result.ampsTenths, s.amps, threshold),
+      fill: Math.min(100, Math.max(0, s.percent)),
+    };
+  }
+  return {
+    state: 'done',
+    panelId,
+    lines,
+    totalVa: result.totalVa,
+    ampsTenths: result.ampsTenths,
+    service,
+    threshold,
+  };
+}
+
+/** One change to the panel's stored load calc (the start values first when it has none); null when not valid. */
+function loadCalcChange(
+  objects: Objects,
+  panelId: string,
+  edit: (calc: PanelLoadCalc) => PanelLoadCalc,
+): Change | null {
+  let key: string | null = null;
+  for (const [k, v] of objects) if (v.type === 'panel' && sameId(k, panelId)) key = k;
+  if (key === null) return null;
+  const value = objects.get(key)!;
+  const data = value.data as { attributes: PanelAttrs };
+  const calc = edit(data.attributes.loadCalc ?? { ...LOAD_CALC_START, loads: [], overrides: {} });
+  const next = { ...data, attributes: { ...data.attributes, loadCalc: calc } };
+  if (!parseStoredObject({ id: key, type: 'panel', schema_version: value.schemaVersion, data: next }).ok)
+    return null;
+  return { id: key, value: { ...value, data: next } };
+}
+
+/**
+ * The appliance rating override (S06; Settled EZD-608): only that load in this project, stored in
+ * `loadCalc.overrides`; the company default is not changed. Null clears it.
+ */
+export function overrideChange(
+  objects: Objects,
+  panelId: string,
+  loadId: string,
+  va: number | null,
+): Change | null {
+  if (va !== null && !(Number.isFinite(va) && va > 0)) return null;
+  return loadCalcChange(objects, panelId, (calc) => {
+    const overrides = { ...calc.overrides };
+    if (va === null) delete overrides[loadId];
+    else overrides[loadId] = Math.round(va);
+    return { ...calc, overrides };
+  });
+}
+
+/** The small-appliance or laundry circuit count (assumptions EZD-607), a whole number 0 or more. */
+export function countChange(
+  objects: Objects,
+  panelId: string,
+  field: CountField,
+  count: number,
+): Change | null {
+  if (!Number.isInteger(count) || count < 0) return null;
+  return loadCalcChange(objects, panelId, (calc) => ({ ...calc, [field]: count }));
+}

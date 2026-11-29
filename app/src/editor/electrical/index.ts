@@ -4,3 +4,5 @@ export { ElectricalPanel, type ElectricalPanelProps } from './ElectricalPanel';
 export { ElectricalStatus } from './ElectricalStatus';
 // EZD-602: the device toolbar and its right-click menu.
 export { DeviceTools, type DeviceToolsProps, type ToolBase } from './DeviceTools';
+// EZD-608: the load calc inspector, in the same chunk.
+export { LoadCalcInspector, type LoadCalcInspectorProps } from './LoadCalcInspector';

@@ -824,3 +824,113 @@ test.describe('EZD-610 Selected circuit and voltage drop', () => {
     await expect(tid(page, 'circuit-vdrop-warning')).toHaveCount(0);
   });
 });
+
+// EZD-608 AC-EZD-608-1, -2 (S06 Layout "Inspector: Panel load calc (top)"; S06 Load calc line rows, Appliance rating
+// override, Service bar "Green below the warning threshold, amber at or above it, red above 100% of service", Code info
+// note; board S06Electrical "Panel load calc", "35,868 VA", "149.5 A", "75% of 200A service", "50.5 A spare";
+// vault/build/assumptions/EZD-608.md Settled pill wording "{s}A · {x}%", "{s}A over"). The 09a worked example's
+// inputs are stored on the seeded panel; the company's load warning is 75%.
+test.describe('EZD-608 load calc inspector', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  const setPanel = (page: Page, attrs: Record<string, unknown>) =>
+    page.evaluate(
+      ({ id, attrs }) => {
+        const hook = (window as unknown as Hook).__ezdraftEditor;
+        const p = hook.objects().find((o) => o.id === id)!;
+        const data = p.data as { attributes: Record<string, unknown> };
+        hook.edit([
+          {
+            id,
+            value: {
+              type: 'panel',
+              schemaVersion: (p as unknown as { schemaVersion: number }).schemaVersion,
+              data: { ...data, attributes: { ...data.attributes, ...attrs } },
+            },
+          },
+        ]);
+      },
+      { id: PANEL, attrs },
+    );
+
+  const overridesOf = (page: Page) =>
+    page.evaluate((id) => {
+      const p = (window as unknown as Hook).__ezdraftEditor.objects().find((o) => o.id === id)!;
+      const a = (p.data as { attributes: { loadCalc?: { overrides: Record<string, number> } } })
+        .attributes;
+      return a.loadCalc?.overrides ?? null;
+    }, PANEL);
+
+  test('AC-1, AC-2 the 09a house: lines, 149.5 A at 75% turns amber at a 75% warning, red on a 125 A service; an override is marked', async ({
+    page,
+    signInAs,
+  }) => {
+    const { tenant, ids, user } = await fixtureS(EDITOR);
+    await harnessSql()`update public.tenant set defaults = defaults || '{"load_warning_threshold": 75}'::jsonb where id = ${tenant}::uuid`;
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await page.keyboard.press('e');
+    await seed(page);
+    await setPanel(page, {
+      loadCalc: {
+        method: 'standard',
+        floorAreaSqFt: 2450,
+        smallApplianceCircuits: 2,
+        laundryCircuits: 1,
+        loads: [
+          { id: 'dw', name: 'Dishwasher', kind: 'fixed_appliance', va: 1200 },
+          { id: 'disp', name: 'Disposal', kind: 'fixed_appliance', va: 960, motor: true },
+          { id: 'mw', name: 'Microwave', kind: 'fixed_appliance', va: 1500 },
+          { id: 'wh', name: 'Water heater', kind: 'fixed_appliance', va: 4500 },
+          { id: 'dry', name: 'Dryer', kind: 'dryer', va: 4000 },
+          { id: 'rng', name: 'Range', kind: 'range', va: 12000 },
+          { id: 'heat', name: 'Heat strips', kind: 'heating', va: 9600 },
+          { id: 'ac', name: 'A/C', kind: 'cooling', va: 4200, motor: true },
+        ],
+        overrides: {},
+      },
+    });
+
+    const inspector = tid(page, 'load-calc-inspector');
+    await expect(inspector).toContainText('Panel load calc');
+    await expect(tid(page, 'load-calc-method')).toHaveText('NEC 2023 · Art. 220 standard method');
+    await expect(tid(page, 'load-calc-total')).toHaveText('35,868 VA');
+    await expect(tid(page, 'load-calc-amps')).toHaveText('149.5 A');
+    await expect(tid(page, 'load-calc-percent')).toHaveText('75% of 200A service');
+    await expect(tid(page, 'load-calc-spare')).toHaveText('50.5 A spare');
+    await expect(tid(page, 'load-calc-code-note')).toHaveText(
+      'Permits applied after Dec 31, 2026 use FBC 9th ed. Load calc only; no structural calcs.',
+    );
+    // AC-1: 75% is at the 75% warning: amber.
+    await expect(tid(page, 'load-calc-bar')).toHaveAttribute('data-level', 'amber');
+    await expect(tid(page, 'load-calc-pill')).toHaveText('200A · 75%');
+
+    // Override the dishwasher to 1,700 VA: fixed appliances 8,660 x 75% = 6,495; total 36,243 VA.
+    const fixed = page.locator('[data-testid="load-calc-line"][data-line="fixed_appliances"]');
+    await fixed.getByRole('button').click();
+    const dw = fixed.locator('[data-testid="load-calc-load"][data-load-id="dw"]');
+    await dw.getByTestId('load-calc-rating').fill('1700');
+    await dw.getByTestId('load-calc-rating').press('Enter');
+    await expect.poll(() => overridesOf(page)).toEqual({ dw: 1700 });
+    await expect(fixed.getByTestId('load-calc-overridden')).toHaveText('overridden');
+    await expect(fixed.getByTestId('load-calc-va')).toHaveText('6,495');
+    await expect(tid(page, 'load-calc-total')).toHaveText('36,243 VA');
+
+    // AC-2: on a 125 A service the same house is over: red.
+    await setPanel(page, { serviceSize: 125 });
+    await expect(tid(page, 'load-calc-bar')).toHaveAttribute('data-level', 'red');
+    await expect(tid(page, 'load-calc-pill')).toHaveText('125A over');
+
+    // One device selected: the selection inspector shows in its place (EZD-603's toggle).
+    await tid(page, 'electrical-tab-devices').click();
+    await tid(page, 'device-row').first().click();
+    await expect(tid(page, 'device-height-note-toggle')).toBeVisible();
+    await expect(inspector).toHaveCount(0);
+  });
+});

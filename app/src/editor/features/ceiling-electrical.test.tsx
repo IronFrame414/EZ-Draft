@@ -15,11 +15,14 @@
 // dev-hooks.ts, whose own test (dev-hooks.test.ts) pins their names and shapes.
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { MessagesProvider } from '../../lib/messages';
+import { catalogFor } from '../../server/messages/catalog';
 import { createFeaturePage } from '../shared/feature-page';
 import {
+  inspectorSlot,
   activeFeatures,
   featureProps,
   statusStartSlot,
@@ -68,7 +71,10 @@ function readyOf(over: Partial<FeatureReady> = {}): FeatureReady {
   };
 }
 
-type Own = { ceiling?: Record<string, unknown>; electrical?: { floor: boolean } };
+type Own = {
+  ceiling?: Record<string, unknown>;
+  electrical?: { floor: boolean; oneSelected?: boolean };
+};
 
 function ctxOf(
   tool: string | null,
@@ -132,14 +138,15 @@ describe('EZD-1913b AC-EZD-1913b-1 Electrical and Ceiling are registry features'
     );
   });
 
-  it('neither covers the plan, quiets the rail, or takes the left panel or inspector place', () => {
+  // EZD-608 changed this test: Electrical now takes the inspector place for the load calc (its own block below).
+  it('neither covers the plan, quiets the rail, or takes the left panel; Ceiling takes no inspector place', () => {
     for (const id of ['ceiling', 'electrical']) {
       const f = real(id);
       expect(f.coversPlan).toBeUndefined();
       expect(f.railClass).toBeUndefined();
       expect(f.leftPanel).toBeUndefined();
-      expect(f.inspector).toBeUndefined();
     }
+    expect(real('ceiling').inspector).toBeUndefined();
   });
 
   it('ProjectEditor.tsx names neither mode nor any of their parts', () => {
@@ -373,5 +380,55 @@ describe("EZD-1913b AC-EZD-1913b-2 the modes' specs and the dev hooks stay as th
     const devHooks = read('dev-hooks.ts');
     expect(devHooks).toMatch(/drawn\(\): ReturnType<PlanController\['drawn'\]>/);
     expect(devHooks).toMatch(/drawnTexts\(\): ReturnType<PlanController\['drawnTexts'\]>/);
+  });
+});
+
+// EZD-608 (S06 Layout "Inspector: Panel load calc (top)"; S06 Controls "Device height note toggle | Inspector, on a
+// selected device"; vault/build/assumptions/EZD-608.md): in electrical mode the inspector place shows the load calc,
+// except while one object is selected, when the selection inspector shows (with its height note toggle).
+describe('EZD-608 the load calc in the inspector place', () => {
+  const parts = { assistant: null, version: null, fixtures: null, selection: stub('selection') };
+  const place = (c: EditorFeatureContext) => inspectorSlot(PLAN, activeFeatures(features, c), c, parts);
+
+  it('electrical mode with nothing or a circuit (two or more devices) selected: the load calc', () => {
+    for (const oneSelected of [false, undefined]) {
+      const ready = readyOf();
+      const c = ctxOf('electrical', { ready, own: { electrical: { floor: true, oneSelected } } });
+      const p = place(c);
+      expect(isValidElement(p.part)).toBe(true);
+      const props = (p.part as { props: Record<string, unknown> }).props;
+      expect(props.store).toBe(ready.session.store);
+      expect(props.edit).toMatchObject({ paused: false });
+      expect(p.label).toBe('office.shell.inspector');
+    }
+  });
+
+  it('one object selected: the selection inspector shows through', () => {
+    const c = ctxOf('electrical', { own: { electrical: { floor: true, oneSelected: true } } });
+    expect(shown(place(c).part)).toEqual(['selection']);
+  });
+
+  it('without Edit model the load calc is read only (no edit); paused while view only', () => {
+    const view = place(ctxOf('electrical', { ready: readyOf({ canEditModel: false }) }));
+    expect((view.part as { props: Record<string, unknown> }).props.edit).toBeUndefined();
+    const paused = place(ctxOf('electrical', { mayEdit: false }));
+    expect((paused.part as { props: Record<string, unknown> }).props.edit).toMatchObject({
+      paused: true,
+    });
+  });
+
+  it('S06 Loading: "Calculating" while the electrical code downloads', () => {
+    const p = place(ctxOf('electrical'));
+    const html = renderToStaticMarkup(
+      <MessagesProvider language="en" messages={catalogFor('office', 'en') as never}>
+        {p.part}
+      </MessagesProvider>,
+    );
+    expect(html).toContain('data-testid="load-calc-calculating"');
+    expect(html).toContain('>Calculating<');
+  });
+
+  it('outside electrical mode the selection inspector stays', () => {
+    expect(shown(place(ctxOf('select')).part)).toEqual(['selection']);
   });
 });

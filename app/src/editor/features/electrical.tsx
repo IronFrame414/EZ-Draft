@@ -7,7 +7,12 @@
 // - EZD-602: the device toolbar with Edit model, paused (not hidden) in view only or while a version is open; over
 //   the plan on a desktop, and (EZD-1979, audit F4) the last row of the state column under a coarse pointer, below
 //   the edit bar and every banner, so it covers none of them.
+// - EZD-608 (S06 Layout "Inspector: Panel load calc (top) ..."; vault/build/assumptions/EZD-608.md): the inspector
+//   place shows the main panel's load calc, except while one object is selected, when the selection inspector shows
+//   it (EZD-603's height note toggle "Inspector, on a selected device"). A circuit chosen selects its devices, so with
+//   two or more the load calc stays. Recomputed in the browser while on screen.
 import type { ReactNode } from 'react';
+import { useT } from '../../lib/messages';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { lazyPart } from '../shared/lazy-part';
 import { useStoreValue } from '../shared/use-store-value';
@@ -21,12 +26,33 @@ const LazyElectricalPanel = lazyPart(electricalModule, 'ElectricalPanel');
 const LazyDeviceTools = lazyPart(electricalModule, 'DeviceTools');
 const LazyElectricalStatus = lazyPart(electricalModule, 'ElectricalStatus');
 
-/** What the Electrical feature's page hook keeps: the plan's surface is Floor. */
-type ElectricalOwn = { readonly floor: boolean };
+// EZD-608 (S06 States Loading "load calc "Calculating""): shown while the electrical chunk downloads.
+function Calculating(): ReactNode {
+  const t = useT();
+  return (
+    <p data-testid="load-calc-calculating" style={{ padding: '18px' }}>
+      {t('office.electrical.load_calc.calculating')}
+    </p>
+  );
+}
+const LazyLoadCalcInspector = lazyPart(electricalModule, 'LoadCalcInspector', {
+  fallback: Calculating,
+});
+
+/**
+ * What the Electrical feature's page hook keeps: the plan's surface is Floor; EZD-608: exactly one object is
+ * selected (the selection inspector shows in place of the load calc).
+ */
+type ElectricalOwn = { readonly floor: boolean; readonly oneSelected: boolean };
 
 function useElectricalPage(ctx: EditorFeatureContext): ElectricalOwn {
   const floor = useStoreValue(ctx.page?.surface, (s) => s.get().surface === 'floor', true);
-  return { floor };
+  const oneSelected = useStoreValue(
+    ctx.ready?.controllers.selection,
+    (s) => s.getUi().ids.length === 1,
+    false,
+  );
+  return { floor, oneSelected };
 }
 
 const on = (ctx: EditorFeatureContext): boolean =>
@@ -79,6 +105,22 @@ export const feature: EditorFeature = {
         />
       ),
     };
+  },
+  // EZD-608: the load calc, unless one object is selected.
+  inspector: (ctx) => {
+    const ready = ctx.ready;
+    if (ready === undefined) return null;
+    if ((ctx.own?.get('electrical') as ElectricalOwn | undefined)?.oneSelected === true) return null;
+    const slot = ctx.page?.deviceSlot;
+    return (
+      <LazyLoadCalcInspector
+        store={ready.session.store}
+        projectDefaults={ctx.defaults}
+        edit={
+          ready.canEditModel && slot !== undefined ? { slot, paused: !ctx.mayEdit } : undefined
+        }
+      />
+    );
   },
   statusStart: (ctx) =>
     ctx.ready === undefined ? null : <LazyElectricalStatus store={ctx.ready.session.store} />,
