@@ -3066,7 +3066,8 @@
     "EZD-727": 1,
     "EZD-608": 1,
     "EZD-2046": 1,
-    "EZD-721": 1
+    "EZD-721": 1,
+    "EZD-1919": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3372,15 +3373,13 @@
     "EZD-721": {
       "ts": "2026-11-29T02:18:47Z",
       "reason": "check still red after 2 fix rounds"
+    },
+    "EZD-1919": {
+      "ts": "2026-11-29T02:31:59Z",
+      "reason": "develop kept moving: 3 merge rounds"
     }
   },
   "running": {
-    "EZD-1919": {
-      "lane": 4,
-      "title": "Split the drawing controller per tool",
-      "started": "2026-11-28T23:07:05Z",
-      "develop": "65d8864b2"
-    },
     "EZD-1917": {
       "lane": 2,
       "title": "RCP drawing: one file per ceiling item kind",
@@ -3392,6 +3391,12 @@
       "title": "Submittal profile enforcement at issue",
       "started": "2026-11-29T02:18:03Z",
       "develop": "2172ce78a"
+    },
+    "EZD-801": {
+      "lane": 1,
+      "title": "Detail data and editor shell",
+      "started": "2026-11-29T02:19:50Z",
+      "develop": "bc5cfa383"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
