@@ -632,7 +632,8 @@
     "EZD-1209",
     "EZD-2044",
     "EZD-1210",
-    "EZD-640"
+    "EZD-640",
+    "EZD-1916"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3070,6 +3071,14 @@
       "ts": "2026-11-29T21:11:05Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1916",
+      "title": "Left panel: registered sections",
+      "commit": "349709e81",
+      "ts": "2026-11-29T21:37:01Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {
@@ -3492,11 +3501,17 @@
     }
   },
   "running": {
-    "EZD-1916": {
-      "lane": 1,
-      "title": "Left panel: registered sections",
-      "started": "2026-11-29T19:39:09Z",
-      "develop": "feae429ff"
+    "EZD-1712": {
+      "lane": 2,
+      "title": "Seats meter",
+      "started": "2026-11-29T21:11:22Z",
+      "develop": "1d7c50727"
+    },
+    "EZD-1713": {
+      "lane": 3,
+      "title": "Onboarding a new company",
+      "started": "2026-11-29T21:11:23Z",
+      "develop": "1d7c50727"
     }
   },
   "advisories_checked_at": "2026-11-29T17:19:00Z",
