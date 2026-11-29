@@ -15,6 +15,8 @@ import {
   type Point,
   type WallObject,
   hasLevel,
+  isWallFixtureKind,
+  placeWallFixture,
 } from '@ezdraft/geometry';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -23,6 +25,7 @@ import {
   looseChange,
   moveEditChanges,
   openingChange,
+  toModelObjects,
   wallEditChanges,
   type LooseObject,
 } from '../tools/model-changes';
@@ -133,6 +136,8 @@ function boxOf(points: readonly Point[]): Box | null {
 // swapped as well as flipped, so it keeps walking the same way: a door on it keeps its swing and swaps its hand
 // (Q-0630). An opening whose wall is not in the selection stays where it is and swaps its hand. A fixture's back
 // stays on the same side; a utility point flips. Tile showers and blocking are left as they are.
+// EZD-2044 (AC-EZD-2044-5): a shower head or handle follows the opening rule: on a wall that stays it stays where it
+// is; on a mirrored wall (or off every wall) it flips with the rest and keeps its wall. It is written once, as flipped.
 export function mirrorChanges(ctx: ArrangeContext): ArrangeResult {
   const selected = selectedOn(ctx, MIRROR_TYPES);
   if (selected.length === 0) return NOTHING;
@@ -162,9 +167,12 @@ export function mirrorChanges(ctx: ArrangeContext): ArrangeResult {
       openings.push({ ...o, data: { ...o.data, geometry, attributes: { ...a, hand } } });
     } else if (o.type === 'fixture') {
       const g = o.data.geometry;
+      const host = g.hostWallId;
+      if (isWallFixtureKind(o.data.attributes.kind) && host != null && !wallIds.has(idKey(host)))
+        continue;
       loose.push({
         ...o,
-        data: { ...o.data, geometry: { center: flip(g.center), axis: flipAxis(g.axis) } },
+        data: { ...o.data, geometry: { ...g, center: flip(g.center), axis: flipAxis(g.axis) } },
       });
     } else if (o.type === 'utility_point') {
       loose.push({ ...o, data: { ...o.data, geometry: { point: flip(o.data.geometry.point) } } });
@@ -173,9 +181,12 @@ export function mirrorChanges(ctx: ArrangeContext): ArrangeResult {
 
   const temp = new Map(ctx.objects);
   for (const o of openings) temp.set(o.id, openingChange(o).value!);
+  const looseIds = new Set(loose.map((o) => idKey(o.id)));
   const changes: Change[] =
     walls.length > 0
-      ? wallEditChanges(temp, ctx.level, walls, ctx.newId, ctx.highs, ctx.status)
+      ? wallEditChanges(temp, ctx.level, walls, ctx.newId, ctx.highs, ctx.status).filter(
+          (c) => !looseIds.has(idKey(c.id)),
+        )
       : [];
   const written = new Set(changes.map((c) => idKey(c.id)));
   for (const o of openings) if (!written.has(idKey(o.id))) changes.push(openingChange(o));
@@ -347,6 +358,10 @@ export function ungroupChanges(ctx: ArrangeContext): ArrangeResult {
 
 // ---- Saved groups ----
 
+// EZD-2044: how far past its back a placed shower head or handle looks for a wall face: 12", the thickest wall face
+// offset a saved group's wall is expected to have (vault/build/assumptions/EZD-2044.md).
+export const SAVED_WALL_FIXTURE_REACH_IN = 12;
+
 export const SAVED_GROUP_TYPES = [
   'wall',
   'opening',
@@ -377,6 +392,9 @@ export function savedGroupPayload(
 // Placing a saved group puts a copy of it with new ids centred on `at`: walls, doors and windows as Paste places them,
 // and fixtures, utility points and tile showers moved by the same distance. A utility point keeps its appliance only
 // when that appliance is in the group too. `ids` names the placed objects.
+// EZD-2044 (AC-EZD-2044-5): a shower head or handle is seated again on the nearest wall of the floor within reach of
+// where it lands (the group's own pasted wall when it came with one); with no wall in reach it is placed flagged, off
+// every wall (vault/build/assumptions/EZD-2044.md).
 export function placeSavedGroup(
   ctx: ArrangeContext,
   payload: SavedGroupPayload,
@@ -423,6 +441,13 @@ export function placeSavedGroup(
     changes.push(...r.changes);
     ids.push(...r.ids);
   }
+  // EZD-2044: the walls a wall fixture of the group may hang on: the floor's walls and the pasted ones.
+  const reachWalls: ModelObject[] = toModelObjects(ctx.objects, ctx.level).filter((o) => o.type === 'wall');
+  for (const c of changes) {
+    if (c.value === null || c.value.type !== 'wall') continue;
+    const w = parse(c.id, c.value);
+    if (w !== null) reachWalls.push(w);
+  }
   const fixtureIds = new Map<string, string>();
   const newIds = loose.map((o) => {
     const id = ctx.newId();
@@ -434,11 +459,20 @@ export function placeSavedGroup(
     let next: ModelObject;
     if (o.type === 'fixture') {
       const g = o.data.geometry;
-      next = {
-        ...o,
-        id,
-        data: { ...o.data, level: ctx.level, geometry: { ...g, center: shift(g.center) } },
-      };
+      const moved = { ...o.data, level: ctx.level, geometry: { ...g, center: shift(g.center) } };
+      if (isWallFixtureKind(o.data.attributes.kind)) {
+        const seated = placeWallFixture({
+          data: moved,
+          at: moved.geometry.center,
+          objects: reachWalls,
+          captureIn: o.data.attributes.depth / 2 + SAVED_WALL_FIXTURE_REACH_IN,
+        });
+        next = {
+          ...o,
+          id,
+          data: seated ?? { ...moved, geometry: { ...moved.geometry, hostWallId: null } },
+        };
+      } else next = { ...o, id, data: moved };
     } else if (o.type === 'utility_point') {
       const serves = o.data.attributes.servesObjectId;
       next = {

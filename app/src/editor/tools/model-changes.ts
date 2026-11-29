@@ -11,6 +11,8 @@
 // EZD-216: the dimension and note changes (dimensionChange, textChange) and a level's dimensions and notes.
 // EZD-743 (AC-EZD-743-2): a level's equipment, registers and duct runs (mechanicalOn); moved ones are written in the
 // same edit, with every duct run whose end is on a moved hvac object following it (ductRunFollow).
+// EZD-2044 (Q-0923; AC-EZD-2044-5): every wall edit also carries the shower heads and handles on a changed wall with
+// it (wallFixtureHostUpdates), in the same edit; a moved one is written once, as the move put it.
 import {
   type DimensionObject,
   type TextObject,
@@ -18,6 +20,8 @@ import {
   type DuctRunData,
   blockingHostUpdates,
   ductRunFollow,
+  isWallFixture,
+  wallFixtureHostUpdates,
   CURRENT_SCHEMA_VERSION,
   numberNewObjects,
   objectNumber,
@@ -171,6 +175,13 @@ export function looseOn(objects: Objects, level: string): LooseObject[] {
     if (r.ok && isLooseObject(r.object)) out.push(r.object);
   }
   return out;
+}
+
+// EZD-2044: the shower heads and handles of a level.
+export function wallFixturesOn(objects: Objects, level: string): FixtureObject[] {
+  return looseOn(objects, level).filter(
+    (o): o is FixtureObject => o.type === 'fixture' && isWallFixture(o),
+  );
 }
 
 export const looseChange = (o: LooseObject): Change => ({
@@ -353,11 +364,17 @@ export function wallEditChanges(
     previousWalls,
     blockings: blockingsOn(objects, level),
   });
+  const carried = wallFixtureHostUpdates({
+    walls: nextWalls,
+    previousWalls,
+    fixtures: wallFixturesOn(objects, level),
+  });
   return [
     ...numbered.map(wallChange),
     ...roomChanges(rec),
     ...hosts.map(openingChange),
     ...blocks.map(blockingChange),
+    ...carried.map(looseChange),
   ];
 }
 
@@ -396,7 +413,10 @@ export function moveEditChanges(
       : [],
   );
   const blocks = changed.filter((o): o is BlockingObject => o.type === 'blocking');
-  const base = wallAndOpeningMoves(objects, level, changed, newId, highs, blocks, roomStatus);
+  const looseIds = new Set(loose.map((c) => c.id.toLowerCase()));
+  const base = wallAndOpeningMoves(objects, level, changed, newId, highs, blocks, roomStatus).filter(
+    (c) => !looseIds.has(c.id.toLowerCase()),
+  );
   return [
     ...base,
     ...blockingMoves(objects, level, blocks, base),

@@ -150,6 +150,9 @@ export const PAGE_MESSAGES = {
     'office.fixtures.blocking_invalid',
     'office.fixtures.detail.',
     'office.fixtures.invalid',
+    // EZD-2044: the shower head and handle inspector field and the off-wall click.
+    'office.fixtures.mount_height',
+    'office.fixtures.wall_fixture_invalid',
     'office.floors.',
     'office.inspector.',
     'office.left_panel.',

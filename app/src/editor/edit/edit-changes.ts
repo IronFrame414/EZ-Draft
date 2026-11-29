@@ -5,12 +5,15 @@
 // and utility points; a deleted appliance's points stay as they are and read as unlinked. Copy stays walls and
 // openings.
 // EZD-227 Build (AC-EZD-227-1): Delete removes selected blocking too; deleting its wall leaves it flagged.
+// EZD-2044 (Q-0923; AC-EZD-2044-5): deleting a shower head's or handle's wall leaves it flagged where it stands, by the
+// same rule.
 // EZD-216 (S03 rail Dimension, Text; Q-0685 (a) "Delete skips auto dimensions"): Delete removes selected notes and
 // drawn dimensions; an auto dimension stays (it is moved, or hidden with the Dimensions eye). A wall's wall-face
 // dimensions go with it through the model store (auto-dimensions.ts, Q-0686 case 2 (a)).
 import {
   blockingHostUpdates,
   numberNewObjects,
+  wallFixtureHostUpdates,
   openingHostUpdates,
   parseStoredObject,
   reconcileRooms,
@@ -26,11 +29,13 @@ import type { Change, Objects } from '../model/patches';
 import {
   blockingChange,
   blockingsOn,
+  looseChange,
   openingChange,
   openingsOn,
   roomChanges,
   toModelObjects,
   wallEditChanges,
+  wallFixturesOn,
 } from '../tools/model-changes';
 
 export type ClipItem = { readonly id: string; readonly value: ObjectValue };
@@ -153,11 +158,17 @@ export function deleteChanges(
     previousWalls: wallsIn(before),
     blockings: blockingsOn(objects, level).filter((o) => !gone.has(o.id.toLowerCase())),
   });
+  const flagged = wallFixtureHostUpdates({
+    walls: wallsIn(next),
+    previousWalls: wallsIn(before),
+    fixtures: wallFixturesOn(objects, level).filter((o) => !gone.has(o.id.toLowerCase())),
+  });
   return [
     ...targets.map((id): Change => ({ id, value: null })),
     ...rooms,
     ...host.map(openingChange),
     ...blocks.map(blockingChange),
+    ...flagged.map(looseChange),
   ];
 }
 

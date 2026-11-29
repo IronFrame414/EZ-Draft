@@ -24,6 +24,9 @@
 // and the supply and return registers; choosing one makes the next click place it with the View's status.
 // EZD-743 (AC-EZD-743-1; vault/build/assumptions/EZD-743.md): under them, a Size box (8" round, 14" x 8" rectangular)
 // and a Duct run button that turns on the Duct run tool at that size.
+// EZD-2044 (Q-0921, Q-0923; AC-EZD-2044-1; vault/build/assumptions/EZD-2044.md): Shower head and Shower handle are
+// listed with the fixtures. Each takes a height above the floor (80" and 48" to start) in place of the front, which its
+// wall sets.
 import { useEffect, useState } from 'react';
 import {
   FIXTURE_KINDS,
@@ -391,21 +394,34 @@ export function FixturesPanel({
               onValue={(d) => onChoose({ ...choice, depth: d ?? 0 })}
             />
           </div>
-          <label className={styles.field}>
-            <span className={styles.label}>{t('office.fixtures.facing')}</span>
-            <select
-              className={styles.input}
-              data-testid="fixture-facing"
-              value={choice.facing}
-              onChange={(e) => onChoose({ ...choice, facing: e.target.value as FixtureFacing })}
-            >
-              {FIXTURE_FACINGS.map((f) => (
-                <option key={f} value={f}>
-                  {t(facingKey(f))}
-                </option>
-              ))}
-            </select>
-          </label>
+          {choice.height !== undefined ? (
+            <>
+              <LengthBox
+                key={`h-${choice.kind}`}
+                label={t('office.fixtures.mount_height')}
+                value={choice.height}
+                testId="fixture-height"
+                onValue={(h) => onChoose({ ...choice, height: h })}
+              />
+              <p className={styles.hint}>{t('office.fixtures.wall_fixture_hint')}</p>
+            </>
+          ) : (
+            <label className={styles.field}>
+              <span className={styles.label}>{t('office.fixtures.facing')}</span>
+              <select
+                className={styles.input}
+                data-testid="fixture-facing"
+                value={choice.facing}
+                onChange={(e) => onChoose({ ...choice, facing: e.target.value as FixtureFacing })}
+              >
+                {FIXTURE_FACINGS.map((f) => (
+                  <option key={f} value={f}>
+                    {t(facingKey(f))}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       ) : choice.type === 'utility' && choice.kind === 'electric' ? (
         <div className={styles.section}>

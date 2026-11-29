@@ -29,7 +29,7 @@ const panel = (choice: FixtureChoice) =>
   html(<FixturesPanel choice={choice} onChoose={() => {}} />);
 
 describe('EZD-234 Fixtures panel', () => {
-  it('lists the 14 fixture kinds and 4 utility kinds, the chosen one pressed, and the Saved section EZD-233 adds', () => {
+  it('lists the 16 fixture kinds and 4 utility kinds, the chosen one pressed, and the Saved section EZD-233 adds', () => {
     const s = panel(fixtureChoice('toilet'));
     const names = [
       'Toilet',
@@ -46,13 +46,15 @@ describe('EZD-234 Fixtures panel', () => {
       'Washer',
       'Dryer',
       'Water heater',
+      'Shower head',
+      'Shower handle',
       'Electric',
       'Gas',
       'Water',
       'Drain',
     ];
     for (const n of names) expect(s, n).toContain(`>${n}</button>`);
-    expect(s.match(/<button/g)).toHaveLength(39); // EZD-743: plus the Duct run button. EZD-731: plus the four mechanical kinds. EZD-229: plus the eight existing details. EZD-220: plus the six pin kinds. EZD-227: plus Grab-bar blocking. EZD-226: plus the Tile shower button
+    expect(s.match(/<button/g)).toHaveLength(41); // EZD-2044: plus Shower head and Shower handle. EZD-743: plus the Duct run button. EZD-731: plus the four mechanical kinds. EZD-229: plus the eight existing details. EZD-220: plus the six pin kinds. EZD-227: plus Grab-bar blocking. EZD-226: plus the Tile shower button
     // EZD-233 (Q-0704 "EZD-233 adds that"; R26): the Saved section, still loading in static markup.
     expect(s).toContain('data-testid="saved-groups-section"');
     expect(s).toContain('aria-pressed="true" data-testid="fixture-kind-toilet"');
@@ -118,5 +120,22 @@ describe('EZD-743 Duct run in the Mechanical section', () => {
       type: 'duct',
       size: { shape: 'rectangular', width: 14, height: 8 },
     });
+  });
+});
+
+// EZD-2044 (Q-0921, Q-0923; AC-EZD-2044-1): heights start at 80" (6' 8") and 48" (4' 0"); the wall sets the front.
+describe('EZD-2044 Shower head and Shower handle in the Fixtures panel', () => {
+  it('AC-EZD-2044-1 lists both; choosing one shows its height above the floor and no Front faces', () => {
+    const head = panel(fixtureChoice('shower_head'));
+    expect(head).toContain('>Shower head</button>');
+    expect(head).toContain('>Shower handle</button>');
+    expect(head).toMatch(/data-testid="fixture-kind-shower_head"[^>]*>Shower head/);
+    expect(head).toMatch(/aria-pressed="true"[^>]*data-testid="fixture-kind-shower_head"/);
+    expect(head).toContain('Height above floor');
+    expect(head).toMatch(/data-testid="fixture-height" value="6' 8""/);
+    expect(head).not.toContain('data-testid="fixture-facing"');
+    expect(panel(fixtureChoice('shower_handle'))).toMatch(/data-testid="fixture-height" value="4' 0""/);
+    expect(panel(fixtureChoice('toilet'))).not.toContain('data-testid="fixture-height"');
+    expect(panel(fixtureChoice('toilet'))).toContain('data-testid="fixture-facing"');
   });
 });

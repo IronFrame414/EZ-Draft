@@ -2,6 +2,9 @@
 // each click. Placing runs in `fixturesModule`, loaded when the tool is turned on or a fixture first moves; a click
 // before it is there places nothing. After a move, the moved appliances' linked utility points that stayed are
 // listed in `ui.utilities` (move.ts) until the next edit or Close.
+// EZD-2044 (Q-0923; AC-EZD-2044-5): a shower head or handle is placed as blocking is, on the raw point against the
+// walls, and a click off every wall says so.
+import { isWallFixtureKind } from '@ezdraft/geometry';
 import type { PlanPointerEvent } from '../../plan/input';
 import { snapMarker, type FixtureChoice } from '../index';
 import { fixturesModule } from '../fixtures-module';
@@ -40,15 +43,22 @@ function onFixturePointer(c: DrawingCore, event: PlanPointerEvent): void {
   if (place && mod !== undefined && choice !== null) {
     // EZD-227: blocking takes the raw point, so the side of the wall it was clicked on is kept.
     const isBlocking = choice.type === 'blocking';
-    const change = mod.placeFixture(choice, isBlocking ? event.model : result.point, {
+    const onWall = choice.type === 'fixture' && isWallFixtureKind(choice.kind);
+    const change = mod.placeFixture(choice, isBlocking || onWall ? event.model : result.point, {
       level,
-      objects: isBlocking ? c.walls : c.loose,
+      objects: isBlocking || onWall ? c.walls : c.loose,
       newId: c.newId,
       captureIn: captureIn(c),
       status: newStatus(c),
     });
     if (change === null)
-      c.deps.onMessage(isBlocking ? 'office.fixtures.blocking_invalid' : 'office.fixtures.invalid');
+      c.deps.onMessage(
+        isBlocking
+          ? 'office.fixtures.blocking_invalid'
+          : onWall
+            ? 'office.fixtures.wall_fixture_invalid'
+            : 'office.fixtures.invalid',
+      );
     else {
       c.utilitiesSeq += 1;
       c.store.applyEdit([change]);

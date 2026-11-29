@@ -11,19 +11,29 @@ import type { Point } from '../schema/common';
 // The layer-membership type of a derived plumbing location (the Plumbing layer, with the sink's Phase layer).
 export const PLUMBING_LOCATION_TYPE = 'plumbing_location';
 
-export type PlumbingLocationKind = 'hot' | 'cold' | 'drain';
+// EZD-2044: 'mixed' is the mixed water a shower handle sends up to its shower head.
+export type PlumbingLocationKind = 'hot' | 'cold' | 'drain' | 'mixed';
 
 export type PlumbingLocation = { fixtureId: string; kind: PlumbingLocationKind; point: Point };
 
 // Inches along the fixture's width from its centre, on its back edge; + is along `axis`. Facing the sink from the
 // front, `axis` points to the right, so hot (left) is -8 and cold (right) +8; the drain is on the centre line.
 const SUPPLY_OFFSET_IN = 8;
+// EZD-2044 (AC-EZD-2044-4; vault/build/assumptions/EZD-2044.md): a shower handle takes its hot and cold 4" each side
+// of its centre on the wall face (hot on the left facing it, as the sink), and a shower head its mixed supply at its
+// centre. Neither has a drain: the shower or tub below it drains.
+export const SHOWER_VALVE_SUPPLY_OFFSET_IN = 4;
 const LAYOUT: Partial<Record<FixtureKind, readonly [PlumbingLocationKind, number][]>> = {
   sink: [
     ['hot', -SUPPLY_OFFSET_IN],
     ['drain', 0],
     ['cold', SUPPLY_OFFSET_IN],
   ],
+  shower_handle: [
+    ['hot', -SHOWER_VALVE_SUPPLY_OFFSET_IN],
+    ['cold', SHOWER_VALVE_SUPPLY_OFFSET_IN],
+  ],
+  shower_head: [['mixed', 0]],
 };
 
 export function plumbingLocations(fixture: FixtureObject): PlumbingLocation[] {

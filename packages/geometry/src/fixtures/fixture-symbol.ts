@@ -26,6 +26,9 @@ export const FIXTURE_LETTERS: Partial<Record<FixtureKind, string>> = {
   washer: 'W',
   dryer: 'D',
   water_heater: 'WH',
+  // EZD-2044 (Q-0921, Q-0920 lettered-circle style): the shower head and the shower handle (valve).
+  shower_head: 'SH',
+  shower_handle: 'V',
 };
 
 // u runs along the width (+ is along `axis`), v along the depth (+ is the back, - the front), both from the center.
@@ -180,6 +183,12 @@ export function fixtureSymbolItems(o: FixtureObject, textPt: number): DrawingIte
     case 'water_heater':
       circle({ u: 0, v: 0 }, Math.min(W, D) / 2);
       letters(FIXTURE_LETTERS.water_heater!);
+      break;
+    case 'shower_head':
+    case 'shower_handle':
+      // EZD-2044: a circle filling the smaller side with its letters inside, as the utility points (Q-0920).
+      circle({ u: 0, v: 0 }, Math.min(W, D) / 2);
+      letters(FIXTURE_LETTERS[kind]!);
       break;
     case 'refrigerator':
     case 'dishwasher':

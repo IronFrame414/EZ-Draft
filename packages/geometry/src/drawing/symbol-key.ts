@@ -19,6 +19,7 @@ import {
   type UtilitySymbolId,
 } from '../fixtures/utility-symbol';
 import type { UtilityPointObject } from '../fixtures/fixtures';
+import { FIXTURE_LETTERS } from '../fixtures/fixture-symbol';
 
 // How a key row draws its mark (the sheet draws it in a small swatch beside the label).
 export type SymbolGlyph =
@@ -69,7 +70,16 @@ const FIXTURE_LABEL: Record<(typeof FIXTURE_KINDS)[number], string> = {
   washer: 'Washer',
   dryer: 'Dryer',
   water_heater: 'Water heater',
+  shower_head: 'Shower head',
+  shower_handle: 'Shower handle',
 };
+
+// EZD-2044 (Q-0921): the shower head and handle draw a lettered circle, as the plan does; the other fixtures their
+// outline.
+const fixtureGlyph = (k: (typeof FIXTURE_KINDS)[number]): SymbolGlyph =>
+  k === 'shower_head' || k === 'shower_handle'
+    ? { kind: 'circle', text: FIXTURE_LETTERS[k]! }
+    : { kind: 'outline' };
 
 // The letters inside a device's circle are the plan's (app/src/lazy/room-fields/details-drawing.ts DETECTOR_TEXT;
 // a test keeps the two the same).
@@ -176,7 +186,7 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
   { id: 'opening.door', group: 'doors', label: 'Door', glyph: { kind: 'door' } },
   { id: 'opening.window', group: 'windows', label: 'Window', glyph: { kind: 'window' } },
   ...FIXTURE_KINDS.map(
-    (k): SystemSymbol => ({ id: `fixture.${k}`, group: 'plumbing', label: FIXTURE_LABEL[k], glyph: { kind: 'outline' } }),
+    (k): SystemSymbol => ({ id: `fixture.${k}`, group: 'plumbing', label: FIXTURE_LABEL[k], glyph: fixtureGlyph(k) }),
   ),
   { id: 'tile_shower', group: 'plumbing', label: 'Tile shower', glyph: { kind: 'outline' } },
   ...UTILITY_SYMBOLS.map(

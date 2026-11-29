@@ -9,6 +9,7 @@
 // their footprints. Demo objects are leaving, so they take no part. Exactly the required value passes.
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet } from '../code-check/engine';
 import { fixtureOutline } from '../fixtures/fixtures';
+import { isWallFixtureKind } from '../schema/fixture';
 import { showerFrame, showerSide } from '../fixtures/tile-shower';
 import type { ModelObject, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
@@ -121,7 +122,8 @@ function statusOf(o: ModelObject): string | null {
 }
 
 // What stands on the floor near a fixture: wall faces, other fixtures' outlines (a hood hangs above) and tile shower
-// footprints, on the same level and not Demo. `includeFixture` picks which fixtures count.
+// footprints, on the same level and not Demo. `includeFixture` picks which fixtures count. EZD-2044: a shower head or
+// handle hangs on the wall (80" and 48" up), so, like the hood, it takes no floor space.
 function obstacles(
   self: ModelObject,
   objects: readonly ModelObject[],
@@ -137,7 +139,8 @@ function obstacles(
       const { left, right } = wallFaceLines(o.data);
       out.push({ a: left.start, b: left.end }, { a: right.start, b: right.end });
     } else if (o.type === 'fixture') {
-      if (o.data.attributes.kind !== 'hood' && includeFixture(o)) out.push(...ring(fixtureOutline(o.data)));
+      const k = o.data.attributes.kind;
+      if (k !== 'hood' && !isWallFixtureKind(k) && includeFixture(o)) out.push(...ring(fixtureOutline(o.data)));
     } else if (o.type === 'tile_shower') {
       out.push(...ring(o.data.geometry.footprint));
     }

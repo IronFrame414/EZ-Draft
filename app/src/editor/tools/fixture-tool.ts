@@ -16,6 +16,9 @@
 // EZD-731 (AC-EZD-731-1; phase-07 EZD-731; vault/research/R-012.md recommendation 5; vault/build/assumptions.md
 // EZD-731): mechanical equipment and registers are an eighth choice: an air handler, a condenser, a supply or a return
 // register (all `hvac`). A click places it at its starting size centred on the click, with the View's status.
+// EZD-2044 (Q-0921, Q-0923; AC-EZD-2044-1, -5): a shower head or a shower handle is a fixture kind that a click places
+// only on the nearest wall within the capture, on the side clicked, at its mounting height (80" and 48" to start,
+// editable); a click in open floor places nothing.
 import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_PAN_SLOPE_IN_PER_FT,
@@ -25,6 +28,9 @@ import {
   parseStoredObject,
   type DuctSize,
   type FixtureKind,
+  isWallFixtureKind,
+  placeWallFixture,
+  WALL_FIXTURE_HEIGHTS_IN,
   type HvacKind,
   type ModelObject,
   type ObjectStatus,
@@ -45,7 +51,15 @@ import {
 } from './fixture-geometry';
 
 export type FixtureChoice =
-  | { type: 'fixture'; kind: FixtureKind; width: number; depth: number; facing: FixtureFacing }
+  | {
+      type: 'fixture';
+      kind: FixtureKind;
+      width: number;
+      depth: number;
+      facing: FixtureFacing;
+      // EZD-2044: a wall fixture's mounting height in inches (null: not a valid number typed).
+      height?: number | null;
+    }
   | { type: 'utility'; kind: UtilityKind; volts: 120 | 240; amps: number }
   | {
       type: 'tile_shower';
@@ -167,7 +181,8 @@ export const NEW_OBJECT_STATUS: ObjectStatus = 'existing';
 // A fixture kind starts at its default size, facing down.
 export function fixtureChoice(kind: FixtureKind): FixtureChoice {
   const size = FIXTURE_DEFAULT_SIZES[kind];
-  return { type: 'fixture', kind, width: size.width, depth: size.depth, facing: 'down' };
+  const base = { type: 'fixture', kind, width: size.width, depth: size.depth, facing: 'down' } as const;
+  return isWallFixtureKind(kind) ? { ...base, height: WALL_FIXTURE_HEIGHTS_IN[kind] } : base;
 }
 
 // EZD-220: a pin of one kind.
@@ -200,6 +215,7 @@ export function placeFixture(
   if (choice.type === 'existing_detail') return placeExistingDetail(choice.detail, at, ctx);
   if (choice.type === 'mechanical') return placeMechanical(choice.kind, at, ctx);
   if (choice.type === 'duct') return null;
+  if (choice.type === 'fixture' && isWallFixtureKind(choice.kind)) return placeWallFixtureChange(choice, at, ctx);
   const status = ctx.status ?? NEW_OBJECT_STATUS;
   const id = ctx.newId();
   const type =
@@ -250,6 +266,51 @@ export function placeFixture(
     id,
     value: {
       type,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      data: parsed.object.data as unknown as Record<string, unknown>,
+    },
+  };
+}
+
+// EZD-2044: the shower head or handle a click places on the nearest wall within the capture, or null when no wall is
+// near or its size or height is not above 0.
+function placeWallFixtureChange(
+  choice: Extract<FixtureChoice, { type: 'fixture' }>,
+  at: Point,
+  ctx: {
+    level: string;
+    objects: readonly ModelObject[];
+    newId: () => string;
+    captureIn?: number;
+    status?: ObjectStatus;
+  },
+): Change | null {
+  if (!isWallFixtureKind(choice.kind)) return null;
+  const height = choice.height === undefined ? WALL_FIXTURE_HEIGHTS_IN[choice.kind] : choice.height;
+  if (height === null || !(height > 0)) return null;
+  const base = newFixtureData({
+    kind: choice.kind,
+    center: at,
+    facing: choice.facing,
+    width: choice.width,
+    depth: choice.depth,
+    status: ctx.status ?? NEW_OBJECT_STATUS,
+    level: ctx.level,
+  });
+  const data = placeWallFixture({
+    data: { ...base, attributes: { ...base.attributes, height } },
+    at,
+    objects: ctx.objects,
+    captureIn: ctx.captureIn ?? 0,
+  });
+  if (data === null) return null;
+  const id = ctx.newId();
+  const parsed = parseStoredObject({ id, type: 'fixture', schema_version: CURRENT_SCHEMA_VERSION, data });
+  if (!parsed.ok) return null;
+  return {
+    id,
+    value: {
+      type: 'fixture',
       schemaVersion: CURRENT_SCHEMA_VERSION,
       data: parsed.object.data as unknown as Record<string, unknown>,
     },
