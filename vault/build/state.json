@@ -3384,14 +3384,7 @@
       "reason": "BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the detail editor shell needs ~80 office.editor.detail.* keys and adding them alone to develop fails typecheck; schema, migration, route and DB tests pass; all work is on local branch wip/EZD-801."
     }
   },
-  "running": {
-    "EZD-727": {
-      "lane": 3,
-      "title": "Submittal profile enforcement at issue",
-      "started": "2026-11-29T02:18:03Z",
-      "develop": "2172ce78a"
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-11-28T22:32:09Z",
   "hold": {
     "EZD-2044": {
@@ -3497,6 +3490,6 @@
     }
   ],
   "backups_checked_at": "2026-11-28T10:00:06Z",
-  "sleep_until": "2026-11-29T03:31:12.815Z",
-  "next_probe": "2026-11-29T03:06:12.815Z"
+  "sleep_until": "2026-11-29T03:31:39.401Z",
+  "next_probe": "2026-11-29T03:06:39.401Z"
 }
