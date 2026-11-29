@@ -21,19 +21,31 @@ src/editor/status/PlanStatus.tsx(199,7): error TS2859: Excessive complexity comp
 src/editor/status/PlanStatus.tsx(199,7): error TS2859: Excessive complexity comparing types '{ testId: string; la
 ```
 
-## EZD-2046 · Fix: message-key types too complex for TypeScript (TS2859) once the catalog grows
-- When: 2026-11-29T01:57:06Z
-- Reason: builder made no commits (first try: builder made no commits)
-- Branch: t/EZD-2046 · worktree: .claude/worktrees/EZD-2046
+## EZD-608 · Load calc inspector
+- When: 2026-11-29T02:18:03Z
+- Reason: BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the inspector needs ~40 office.electrical.load_calc.* keys; +1 key typechecks, +10 fail. Work saved on local branches wip/EZD-608-ui (UI) and wip/EZD-608-core (key-free logic and tests). (first try: check still red after 2 fix rounds)
+- Branch: t/EZD-608 · worktree: .claude/worktrees/EZD-608
 - Last output:
 ```
-You're out of usage credits. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.
+branch is back at develop and clean.** The loop records a BLOCKED line only when a builder makes no commits. Otherwise it commits leftovers and sends them through check and review, which could merge half the ticket as done.
+- **The UI is saved on local branch `wip/EZD-608-ui`.** It has the panel header and pill, line rows with their basis, total and ÷ 240V, the service bar, the code note, click-a-line rating overrides, the electrical inspector slot and the 40 keys. It is untested; vitest and lint were never run on it.
+- **Work that typechecks with no new keys is on `wip/EZD-608-core`:**
+  - the amber/red service bar logic behind both acceptance criteria;
+  - storing a rating override in this project's load calc only;
+  - the required lines for a panel with no load calc yet.
+- **Tests:** 10 cases in `load-calc-view.test.ts` and 4 in `existing-panel.test.ts`, with numbers from the board house or worked by hand. Those two files plus `ac-ezd-614.test.tsx` pass (42 tests), and typecheck passes.
+- **Lint:** fails on the conventions check (each test file needs a top-level describe titled with the ticket ID). I fixed the titles and reran it but didn't commit that fix, so `wip/EZD-608-core` still fails lint.
+- **Assumptions (two rows on `wip/EZD-608-core` only):** the bar colour is judged on exact amps, not the rounded percent. One case for Josh to confirm: 149.5 A on a 200 A service shows "75%" but stays green with a 75% threshold. The second row covers how a panel with no stored load calc is worked out.
+- **Next round:** after EZD-2046 lands, the UI round must settle one conflict. Showing only the load calc in the inspector would hide the device inspector (EZD-603). The UI branch shows the load calc only while nothing is selected.
+
+BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the inspector needs ~40 office.electrical.load_calc.* keys; +1 key typechecks, +10 fail. Work saved on local branches wip/EZD-608-ui (UI) and wip/EZD-608-core (key-free logic and tests).
 ```
 
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
 | --- | --- | --- | --- | --- |
+| EZD-2046 | 2026-11-29T01:57:06Z | 2026-11-29T01:59:43Z | overwatch | builder made no commits (first try: builder made no commits) |
 | EZD-2045 | 2026-11-28T17:54:51Z | 2026-11-28T17:59:24Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
 | EZD-1921 | 2026-11-28T10:04:15Z | 2026-11-28T10:29:23Z | overwatch | squash merge failed (first try: check red after a review fix) |
 | EZD-2014 | 2026-11-28T09:23:32Z | 2026-11-28T09:29:13Z | overwatch | develop kept moving: 3 merge rounds (first try: check red after merging newer develop) |

@@ -2982,13 +2982,13 @@
       "branch": "t/EZD-640",
       "worktree": ".claude/worktrees/EZD-640"
     },
-    "EZD-2046": {
-      "title": "Fix: message-key types too complex for TypeScript (TS2859) once the catalog grows",
-      "ts": "2026-11-29T01:57:06Z",
-      "reason": "builder made no commits (first try: builder made no commits)",
-      "detail": "You're out of usage credits. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2046",
-      "worktree": ".claude/worktrees/EZD-2046"
+    "EZD-608": {
+      "title": "Load calc inspector",
+      "ts": "2026-11-29T02:18:03Z",
+      "reason": "BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the inspector needs ~40 office.electrical.load_calc.* keys; +1 key typechecks, +10 fail. Work saved on local branches wip/EZD-608-ui (UI) and wip/EZD-608-core (key-free logic and tests). (first try: check still red after 2 fix rounds)",
+      "detail": "branch is back at develop and clean.** The loop records a BLOCKED line only when a builder makes no commits. Otherwise it commits leftovers and sends them through check and review, which could merge half the ticket as done.\n- **The UI is saved on local branch `wip/EZD-608-ui`.** It has the panel header and pill, line rows with their basis, total and ÷ 240V, the service bar, the code note, click-a-line rating overrides, the electrical inspector slot and the 40 keys. It is untested; vitest and lint were never run on it.\n- **Work that typechecks with no new keys is on `wip/EZD-608-core`:**\n  - the amber/red service bar logic behind both acceptance criteria;\n  - storing a rating override in this project's load calc only;\n  - the required lines for a panel with no load calc yet.\n- **Tests:** 10 cases in `load-calc-view.test.ts` and 4 in `existing-panel.test.ts`, with numbers from the board house or worked by hand. Those two files plus `ac-ezd-614.test.tsx` pass (42 tests), and typecheck passes.\n- **Lint:** fails on the conventions check (each test file needs a top-level describe titled with the ticket ID). I fixed the titles and reran it but didn't commit that fix, so `wip/EZD-608-core` still fails lint.\n- **Assumptions (two rows on `wip/EZD-608-core` only):** the bar colour is judged on exact amps, not the rounded percent. One case for Josh to confirm: 149.5 A on a 200 A service shows \"75%\" but stays green with a 75% threshold. The second row covers how a panel with no stored load calc is worked out.\n- **Next round:** after EZD-2046 lands, the UI round must settle one conflict. Showing only the load calc in the inspector would hide the device inspector (EZD-603). The UI branch shows the load calc only while nothing is selected.\n\nBLOCKED: needs EZD-2046 (TS2859 on the message-key union): the inspector needs ~40 office.electrical.load_calc.* keys; +1 key typechecks, +10 fail. Work saved on local branches wip/EZD-608-ui (UI) and wip/EZD-608-core (key-free logic and tests).",
+      "branch": "t/EZD-608",
+      "worktree": ".claude/worktrees/EZD-608"
     }
   },
   "red_streak": 1,
@@ -3382,11 +3382,11 @@
       "started": "2026-11-29T00:46:03Z",
       "develop": "25e621576"
     },
-    "EZD-608": {
-      "lane": 3,
-      "title": "Load calc inspector",
-      "started": "2026-11-29T01:56:19Z",
-      "develop": "6a2086eb5"
+    "EZD-721": {
+      "lane": 1,
+      "title": "Export menu",
+      "started": "2026-11-29T01:57:48Z",
+      "develop": "1187071f0"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
@@ -3476,6 +3476,13 @@
       "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
       "set_aside_ts": "2026-11-28T17:54:51Z",
       "retried_ts": "2026-11-28T17:59:24Z",
+      "by": "overwatch"
+    },
+    {
+      "ticket": "EZD-2046",
+      "reason": "builder made no commits (first try: builder made no commits)",
+      "set_aside_ts": "2026-11-29T01:57:06Z",
+      "retried_ts": "2026-11-29T01:59:43Z",
       "by": "overwatch"
     }
   ],
