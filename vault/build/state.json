@@ -2991,7 +2991,7 @@
       "worktree": ".claude/worktrees/EZD-608"
     }
   },
-  "red_streak": 1,
+  "red_streak": 2,
   "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
@@ -3065,7 +3065,8 @@
     "EZD-1916": 1,
     "EZD-727": 1,
     "EZD-608": 1,
-    "EZD-2046": 1
+    "EZD-2046": 1,
+    "EZD-721": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3367,6 +3368,10 @@
     "EZD-2046": {
       "ts": "2026-11-29T01:55:39Z",
       "reason": "builder made no commits"
+    },
+    "EZD-721": {
+      "ts": "2026-11-29T02:18:47Z",
+      "reason": "check still red after 2 fix rounds"
     }
   },
   "running": {
@@ -3382,11 +3387,11 @@
       "started": "2026-11-29T00:46:03Z",
       "develop": "25e621576"
     },
-    "EZD-721": {
-      "lane": 1,
-      "title": "Export menu",
-      "started": "2026-11-29T01:57:48Z",
-      "develop": "1187071f0"
+    "EZD-727": {
+      "lane": 3,
+      "title": "Submittal profile enforcement at issue",
+      "started": "2026-11-29T02:18:03Z",
+      "develop": "2172ce78a"
     }
   },
   "advisories_checked_at": "2026-11-28T22:32:09Z",
