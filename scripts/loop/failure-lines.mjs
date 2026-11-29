@@ -127,6 +127,9 @@ function lastLine(failures, out) {
 export function failureSummary({ failures = '', out = '', timedOut = false, root = '', max = MAX_LINE } = {}) {
   const stage = failedStage(failures, out) || 'unknown';
   const head = timedOut ? `check stopped at its time limit (stage ${stage})` : `stage ${stage}`;
+  // EZD-2047 AC-3: a lane database that stayed down is named by its cause, not by the tests it took down with it.
+  const down = /^LANE DATABASE DOWN: .*$/.exec(strip(String(failures ?? '').split('\n')[0]));
+  if (down) return oneLine(`${head}; ${down[0]}`, max);
   const tests = failingTests(failures, root);
   if (!tests.length) {
     const last = lastLine(failures, out);

@@ -16,6 +16,7 @@ import { defineConfig } from '@playwright/test';
 import { DEVICE_PROJECTS, PERF_SPECS, projectGrep } from './test-harness/e2e/devices';
 import { applyE2ePart, parseE2ePart } from './test-harness/e2e/e2e-part';
 import { installNetGuard } from './test-harness/net-guard/net-guard.mjs';
+import { stackReadError } from '../scripts/e2e/lane-database.mjs';
 
 const NAMES = [
   'NEXT_PUBLIC_SUPABASE_URL',
@@ -42,8 +43,10 @@ const envRun = spawnSync(process.execPath, [path.join(repo, 'scripts', 'db', 'lo
   cwd: repo,
   encoding: 'utf8',
 });
+// EZD-2047 AC-1: the error names the command, its exit code or "timed out", and the first lines of its stderr, so the
+// check log shows whether the stack was stopped or only slow to answer; scripts/check.mjs retries on its first words.
 if (envRun.status !== 0) {
-  throw new Error('Local Supabase is not running: run pnpm db:up');
+  throw new Error(stackReadError('scripts/db/local.mjs env', envRun));
 }
 const values = JSON.parse(envRun.stdout.trim()) as Record<string, string>;
 
@@ -75,7 +78,7 @@ const status = spawnSync(
   },
 );
 if (status.status !== 0) {
-  throw new Error('Local Supabase is not running: run pnpm db:up');
+  throw new Error(stackReadError('supabase status -o json', status));
 }
 const dbUrl = (JSON.parse(status.stdout.trim()) as Record<string, string>).DB_URL;
 if (!dbUrl) throw new Error('supabase status -o json has no DB_URL');

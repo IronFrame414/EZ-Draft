@@ -160,3 +160,23 @@ test('node:test: a whole file that timed out is named when no single test is', (
   assert.equal(failureSummary({ failures: f }), 'stage scripts tests; 1 failing test: scripts/release/__tests__/scratch-check-local.test.mjs (whole file, timed out)');
   assert.deepEqual(failingTests(fx('scripts-node-test.txt')), ['scripts/loop/__tests__/lanes.test.mjs:88 a retried ticket is picked before three fresh ones']);
 });
+
+// EZD-2047 AC-EZD-2047-3: a check-failures.log whose first line is LANE DATABASE DOWN still lists the Playwright tests the lost
+// database took down; the detail line names the cause instead.
+test('LANE DATABASE DOWN first line: the detail line shows the cause, not a test name', () => {
+  const cause = 'Local Supabase is not running: run pnpm db:up (supabase status -o json exited 1; stderr: failed to inspect container health)';
+  const f = [
+    `LANE DATABASE DOWN: ${cause}`,
+    'step: e2e',
+    'full log: /tmp/x/check.log',
+    '',
+    '== failure lines ==',
+    `LANE DATABASE DOWN: ${cause}`,
+    '',
+    '== last lines ==',
+    '  122 failed',
+    '    [desktop] › e2e/projects.spec.ts:12:5 › EZD-100 projects › the list shows',
+  ].join('\n');
+  assert.equal(failureSummary({ failures: f }), `stage e2e; LANE DATABASE DOWN: ${cause}`);
+  assert.equal(failureSummary({ failures: f, timedOut: true }), `check stopped at its time limit (stage e2e); LANE DATABASE DOWN: ${cause}`);
+});
