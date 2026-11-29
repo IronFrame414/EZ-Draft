@@ -623,7 +623,8 @@
     "EZD-724",
     "EZD-2007",
     "EZD-2046",
-    "EZD-743"
+    "EZD-743",
+    "EZD-608"
   ],
   "seeded_done": 324,
   "merged": [
@@ -2989,6 +2990,14 @@
       "ts": "2026-11-29T13:16:55Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-608",
+      "title": "Load calc inspector",
+      "commit": "8dba8ca73",
+      "ts": "2026-11-29T14:30:45Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {
@@ -3018,7 +3027,7 @@
     }
   },
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3417,17 +3426,17 @@
       "started": "2026-11-29T12:42:06Z",
       "develop": "9d65d238f"
     },
-    "EZD-608": {
-      "lane": 3,
-      "title": "Load calc inspector",
-      "started": "2026-11-29T12:42:07Z",
-      "develop": "9d65d238f"
-    },
     "EZD-1919": {
       "lane": 1,
       "title": "Split the drawing controller per tool",
       "started": "2026-11-29T13:17:03Z",
       "develop": "76d9346ba"
+    },
+    "EZD-1208": {
+      "lane": 4,
+      "title": "Selection offers and choice pages",
+      "started": "2026-11-29T13:55:13Z",
+      "develop": "3177b24a2"
     }
   },
   "advisories_checked_at": "2026-11-29T10:34:18Z",
