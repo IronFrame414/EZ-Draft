@@ -54,6 +54,23 @@ stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant 
 SentryPropagator: I
 ```
 
+## EZD-727 · Submittal profile enforcement at issue
+- When: 2026-11-29T13:55:13Z
+- Reason: regenerating app/src/server/db/database.types.ts after the merge failed (db:up) (first try: check red after merging newer develop)
+- Branch: t/EZD-727 · worktree: .claude/worktrees/EZD-727
+- Last output:
+```
+$ node scripts/db/local.mjs up
+supabase db reset --local failed (exit 1)
+Resetting local database...
+Recreating database...
+Initialising schema...
+error running container: exit 1
+Try rerunning the command with --debug to troubleshoot the error.
+[ELIFECYCLE] Command failed with exit code 1.
+
+```
+
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
