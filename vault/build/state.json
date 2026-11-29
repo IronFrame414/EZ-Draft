@@ -625,7 +625,8 @@
     "EZD-2046",
     "EZD-743",
     "EZD-608",
-    "EZD-2047"
+    "EZD-2047",
+    "EZD-1919"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3007,6 +3008,14 @@
       "ts": "2026-11-29T15:04:00Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1919",
+      "title": "Split the drawing controller per tool",
+      "commit": "0f631eaa1",
+      "ts": "2026-11-29T15:39:41Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {
@@ -3429,12 +3438,6 @@
     }
   },
   "running": {
-    "EZD-1919": {
-      "lane": 1,
-      "title": "Split the drawing controller per tool",
-      "started": "2026-11-29T13:17:03Z",
-      "develop": "76d9346ba"
-    },
     "EZD-1208": {
       "lane": 4,
       "title": "Selection offers and choice pages",
