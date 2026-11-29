@@ -633,7 +633,8 @@
     "EZD-2044",
     "EZD-1210",
     "EZD-640",
-    "EZD-1916"
+    "EZD-1916",
+    "EZD-1920"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3079,11 +3080,19 @@
       "ts": "2026-11-29T21:37:01Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1920",
+      "title": "Panel kit: LengthInput, Tabs, Section, EmptyState, PanelButton (current looks kept)",
+      "commit": "9923228a9",
+      "ts": "2026-11-29T23:03:43Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
-  "push_pending": false,
+  "red_streak": 0,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3486,11 +3495,11 @@
     }
   },
   "running": {
-    "EZD-1920": {
-      "lane": 1,
-      "title": "Panel kit: LengthInput, Tabs, Section, EmptyState, PanelButton (current looks kept)",
-      "started": "2026-11-29T21:37:50Z",
-      "develop": "3766e41b6"
+    "EZD-727": {
+      "lane": 2,
+      "title": "Submittal profile enforcement at issue",
+      "started": "2026-11-29T22:39:37Z",
+      "develop": "5e7a87158"
     }
   },
   "advisories_checked_at": "2026-11-29T17:19:00Z",
