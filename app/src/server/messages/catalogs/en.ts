@@ -3756,6 +3756,12 @@ export const en = {
   'office.billing.paywall_body': 'Your projects are safe and come back when you pay.',
   'office.billing.pay_now': 'Pay now',
   'office.billing.ask_owner': 'Ask your company owner to update billing.',
+  // EZD-1712: the seats meter (wording rows in vault/build/assumptions/EZD-1712.md).
+  'office.billing.seats.title': 'Office users',
+  'office.billing.seats.used': '{used} of {included}',
+  'office.billing.seats.extra_cost': '{n} extra at ${dollars} a month',
+  'office.billing.seats.extra': '{n} extra',
+  'office.billing.seats.field': 'Field and crew users: {n} (no charge)',
   // EZD-1202: the client page (S18; board S18Client; wording rows in vault/build/assumptions/EZD-1202.md).
   'client.design_approval': 'Design approval',
   'client.version_sent': 'Version {n} · sent {date}',

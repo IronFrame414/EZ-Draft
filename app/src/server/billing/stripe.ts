@@ -20,7 +20,14 @@ export type StripeBilling = {
   portalUrl(input: { customer: string; returnUrl: string }): Promise<string>;
   /** After Checkout (setup) completes: the new card becomes the customer's card for invoices. */
   useSetupCard(input: { customer: string; setupIntent: string }): Promise<void>;
+  /**
+   * EZD-1712 (Q-0237): sets the subscription's extra office seat quantity (office users past the 5 included) on the
+   * seat price, with Stripe's usual part-month charge. Absolute, so a repeat with the same key changes nothing.
+   */
+  setExtraSeats(input: { subscription: string; quantity: number; idempotencyKey: string }): Promise<void>;
 };
+
+export type StubSeatCall = { subscription: string; quantity: number; idempotencyKey: string };
 
 export const STUB_CHECKOUT_MARK = 'stripe_stub=checkout';
 export const STUB_PORTAL_MARK = 'stripe_stub=portal';
@@ -29,11 +36,15 @@ function withMark(url: string, mark: string): string {
   return url.includes('?') ? `${url}&${mark}` : `${url}?${mark}`;
 }
 
-export function stubStripeBilling(): StripeBilling {
+/** The stub; `seatCalls` (tests) records each extra seat quantity it is given. */
+export function stubStripeBilling(seatCalls?: StubSeatCall[]): StripeBilling {
   return {
     checkoutUrl: async ({ returnUrl }) => withMark(returnUrl, STUB_CHECKOUT_MARK),
     portalUrl: async ({ returnUrl }) => withMark(returnUrl, STUB_PORTAL_MARK),
     useSetupCard: async () => {},
+    setExtraSeats: async (input) => {
+      seatCalls?.push({ ...input });
+    },
   };
 }
 
@@ -71,6 +82,25 @@ function liveStripeBilling(config: BillingConfig): StripeBilling {
       // A trial that ended with no card pauses the subscription; the new card resumes it.
       const paused = await stripe.subscriptions.list({ customer, status: 'paused', limit: 10 });
       for (const sub of paused.data) await stripe.subscriptions.resume(sub.id);
+    },
+    async setExtraSeats({ subscription, quantity, idempotencyKey }) {
+      if (config.seatPriceId === null) throw new Error('stripe_price_not_set');
+      const items = await stripe.subscriptionItems.list({ subscription, limit: 100 });
+      const item = items.data.find((i) => i.price.id === config.seatPriceId);
+      if (quantity <= 0) {
+        if (item) await stripe.subscriptionItems.del(item.id, {}, { idempotencyKey });
+        return;
+      }
+      if (item) {
+        if (item.quantity !== quantity) {
+          await stripe.subscriptionItems.update(item.id, { quantity }, { idempotencyKey });
+        }
+        return;
+      }
+      await stripe.subscriptionItems.create(
+        { subscription, price: config.seatPriceId, quantity },
+        { idempotencyKey },
+      );
     },
   };
 }

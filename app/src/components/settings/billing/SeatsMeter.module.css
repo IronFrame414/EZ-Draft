@@ -1,0 +1,50 @@
+/* EZD-1712: the seats meter (Q-0790: the style of the nearest Settings board). Amber at 5 and over. */
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+  max-width: 360px;
+  font-size: var(--ez-text-13);
+  color: var(--ez-ink);
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.value {
+  font-family: var(--ez-font-mono);
+}
+
+.track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ez-divider);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  background: var(--ez-cobalt);
+}
+
+.full .bar {
+  background: var(--ez-amber);
+}
+
+.extra {
+  margin: 0;
+  color: var(--ez-amber-text);
+}
+
+.field {
+  margin: 0;
+  color: var(--ez-slate-500);
+}

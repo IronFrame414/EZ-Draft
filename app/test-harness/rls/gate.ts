@@ -220,6 +220,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'current_permissions', args: {} },
   // EZD-1711: the company's billing state, authenticated only.
   { fn: 'billing_gate', args: {} },
+  // EZD-1712: the company's seat counts for the meter, authenticated only.
+  { fn: 'billing_seats', args: {} },
   // EZD-112 section 3 (vault/plans/EZD-112.md): the company identity write path, authenticated only.
   {
     fn: 'update_tenant_identity',

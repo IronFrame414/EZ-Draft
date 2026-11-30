@@ -1707,6 +1707,15 @@ isOneToOne: false
 "billing_gate":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"billing_seat_sync_read":
+{ Args: { "p_tenant": string }; Returns: Json
+                           },
+"billing_seats":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"billing_set_office_seats":
+{ Args: { "p_seats": number,"p_tenant": string }; Returns: undefined
+                           },
 "billing_start_trial":
 { Args: { "p_customer": string,"p_subscription": string,"p_tenant": string,"p_trial_ends_at": string }; Returns: undefined
                            },

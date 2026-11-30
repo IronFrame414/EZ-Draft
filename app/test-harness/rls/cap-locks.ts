@@ -39,6 +39,10 @@ export const CAP_LOCK_READ_ONLY: readonly ReadOnlyCounter[] = [
     reason: 'Projects tab counts with search; stable (EZD-117b M3).',
   },
   { fn: 'public.list_benchmark_runs(integer)', reason: 'Benchmark history total; stable (EZD-237).' },
+  {
+    fn: 'private.billing_seat_counts(uuid)',
+    reason: 'Seats meter office and field counts, not a cap; stable (EZD-1712).',
+  },
 ];
 
 const WORD_START = /[A-Za-z_]/;

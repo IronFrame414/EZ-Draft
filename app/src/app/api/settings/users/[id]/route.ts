@@ -3,6 +3,7 @@
 // removes the member. The [id] is the membership id. Shared order and errors: server/users/member-route.ts.
 // Save emits user_permission.updated when a switch or the role changed and user.language_changed when the
 // language changed; Remove emits user.removed (all log_only, Q-0706).
+import { kickSeatSync } from '../../../../../server/billing/seats';
 import { requireApiPermission } from '../../../../../server/permissions';
 import type { PendingEvent } from '../../../../../server/users/member-route';
 import { memberFail, runMemberWrite } from '../../../../../server/users/member-route';
@@ -35,6 +36,8 @@ export async function PATCH(
       if (input === null) return memberFail(400, 'invalid_input');
       const r = await saveMember(client, id, input);
       if (!r.ok) return r;
+      // EZD-1712: the seat count may have changed; run the queued seat sync now.
+      kickSeatSync();
       const v = r.value;
       const events: PendingEvent[] = [];
       if (v.changedKeys.length > 0 || v.roleChanged) {
@@ -81,6 +84,8 @@ export async function DELETE(
     async (client, id) => {
       const r = await memberAction(client, 'remove_member', id);
       if (!r.ok) return r;
+      // EZD-1712: the seat count may have changed; run the queued seat sync now.
+      kickSeatSync();
       const { membershipId, appUserId, tenantId } = r.value;
       return {
         ok: true,

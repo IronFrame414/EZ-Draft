@@ -38,6 +38,7 @@ describe('EZD-009 job handlers', () => {
     const kinds = Object.keys(getHandlers()).sort();
     expect(kinds).toEqual([
       'ai_read',
+      'billing_seat_sync',
       'cleanup',
       'client_sheet_images',
       'export',
