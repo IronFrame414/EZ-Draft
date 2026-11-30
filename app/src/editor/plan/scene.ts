@@ -14,6 +14,8 @@
 // The reference objects are drawn into a texture of their own (a cache around the view, clipped to the drawing),
 // and the plan draws that texture as one quad at the reference opacity. A pan inside the cache draws one quad, not
 // every layer again; a new zoom, size, layer, detail or atlas, or a view past the cache, draws the layers again.
+// EZD-2050: except while a zoom is moving: then a cache within 2x of the view's scale is stretched, and the layers
+// are drawn sharp once the zoom stops (controller.ts), so the benchmark zoom does not draw 150,000 entities a frame.
 import {
   BufferAttribute,
   BufferGeometry,
@@ -100,6 +102,9 @@ export type PlanScene = {
   addReferenceLayer(layer: ReferenceLayerDraw): void;
   setReferenceDetail(show: boolean): void;
   referenceDrawCalls(): number;
+  // EZD-2050: while a zoom is moving, a cache drawn within REFERENCE_ZOOM_BAND of the view's scale is reused
+  // (stretched) rather than drawn again; turning it off answers whether the cache needs drawing at the view's scale.
+  setReferenceZooming(on: boolean): boolean;
   // EZD-905: while a reference layout (paper space) is shown, every object but the grid and the reference is hidden
   // (paper space is not aligned to the model).
   setModelHidden(hidden: boolean): void;
@@ -111,6 +116,8 @@ export type PlanScene = {
 // EZD-901b: the cache reaches a quarter of the view past each side, so a short pan needs no new drawing.
 const REFERENCE_CACHE_MARGIN = 0.25;
 const REFERENCE_CACHE_MAX_PX = 8192;
+/** EZD-2050: how far (as a scale ratio) a moving zoom stretches the reference cache before drawing it again. */
+export const REFERENCE_ZOOM_BAND = 2;
 // The cache holds what the layers drew, colour already times coverage (linear); the quad writes it in sRGB at the
 // reference opacity, as one layer drawn straight onto the plan would be.
 const REFERENCE_COMPOSITE_VERTEX = `
@@ -359,6 +366,9 @@ export function createPlanScene(): PlanScene {
   let refVersion = 0;
   let refBounds: Rect | null = null;
   let cached: { version: number; scale: number; w: number; h: number; rect: Rect } | null = null;
+  // EZD-2050: a zoom in motion, and the scale the plan last drew at (to know whether the cache is stretched).
+  let zooming = false;
+  let lastScale: number | null = null;
   const dirty = () => {
     refVersion += 1;
   };
@@ -382,10 +392,14 @@ export function createPlanScene(): PlanScene {
       return;
     }
     const scale = bufferSize.x / (2 * halfW);
+    lastScale = scale;
     if (
       cached !== null &&
       cached.version === refVersion &&
-      cached.scale === scale &&
+      (cached.scale === scale ||
+        (zooming &&
+          scale <= cached.scale * REFERENCE_ZOOM_BAND &&
+          scale >= cached.scale / REFERENCE_ZOOM_BAND)) &&
       cached.w === bufferSize.x &&
       cached.h === bufferSize.y &&
       inside(needed, cached.rect)
@@ -593,6 +607,16 @@ export function createPlanScene(): PlanScene {
     referenceDrawCalls() {
       if (!reference.visible) return 0;
       return reference.children.filter((c) => c.visible).length;
+    },
+    setReferenceZooming(on) {
+      zooming = on;
+      return (
+        !on &&
+        composite.visible &&
+        cached !== null &&
+        lastScale !== null &&
+        cached.scale !== lastScale
+      );
     },
     setUnderlay(u) {
       removeUnderlay();

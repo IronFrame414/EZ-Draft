@@ -106,6 +106,9 @@ export const ZOOM_STEP_FACTOR = 1.25;
 // EZD-901b (11 rule 5 "Text and hatches are hidden below a zoom threshold"; no number in the spec): reference text
 // and pattern-hatch lines show from this zoom up (vault/build/assumptions/EZD-901b.md Settled "Zoom threshold").
 export const REFERENCE_DETAIL_MIN_ZOOM_PERCENT = 25;
+// EZD-2050: a zoom over a reference counts as stopped after this long with no new zoom; then its layers are drawn
+// sharp at the view's scale (scene.ts REFERENCE_ZOOM_BAND). One wheel notch or a pinch frame is well inside it.
+export const REFERENCE_ZOOM_SETTLE_MS = 150;
 // EZD-1001a (11 rule 4): another scene drawn into the plan's one renderer, with its own camera; it asks for a frame
 // through the function it is given while shown.
 export type SceneView = {
@@ -425,13 +428,28 @@ export function createPlanController(
   const referenceDetailStep = () => {
     if (referenceLayers > 0) scene.setReferenceDetail(referenceDetail());
   };
+  // EZD-2050: while the zoom moves the reference cache is stretched; once it stops the layers are drawn again,
+  // in one more frame only when the cache was drawn at another scale. No reference, no timer and no frame.
+  let zoomSettle: ReturnType<typeof setTimeout> | null = null;
+  const referenceZoomStep = () => {
+    if (referenceLayers === 0) return;
+    scene.setReferenceZooming(true);
+    if (zoomSettle !== null) clearTimeout(zoomSettle);
+    zoomSettle = setTimeout(() => {
+      zoomSettle = null;
+      if (disposed) return;
+      if (scene.setReferenceZooming(false)) redraw();
+    }, REFERENCE_ZOOM_SETTLE_MS);
+  };
 
   const setView = (next: PlanView) => {
     if (!Number.isFinite(next.x) || !Number.isFinite(next.y) || !Number.isFinite(next.ppi)) return;
     const ppi = clampPpi(next.ppi, zoom100());
     if (next.x === view.x && next.y === view.y && ppi === view.ppi) return;
+    const zoomed = ppi !== view.ppi;
     view = { x: next.x, y: next.y, ppi };
     referenceDetailStep();
+    if (zoomed) referenceZoomStep();
     updateCamera();
     updateHover(false);
     redraw();
@@ -866,6 +884,8 @@ export function createPlanController(
     },
     dispose() {
       disposed = true;
+      if (zoomSettle !== null) clearTimeout(zoomSettle);
+      zoomSettle = null;
       unsubscribe();
       unsubscribePhase();
       unsubscribeFloors();
