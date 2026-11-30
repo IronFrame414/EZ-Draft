@@ -21,6 +21,7 @@ import { useT } from '../../../lib/messages';
 import type { MessageKey } from '../../../server/messages/catalog';
 import { Icon } from '../../icon/Icon';
 import type { IconName } from '../../icon/icon-names.generated';
+import { EmptyState } from '../../states/EmptyState';
 import { AsyncView } from '../../states/AsyncView';
 import { Skeleton, SkeletonGroup } from '../../states/Skeleton';
 import { StateButton } from '../../states/StateButton';
@@ -78,9 +79,9 @@ export function TaskTemplates({ online, query }: TaskTemplatesProps) {
         const shown = ROOM_TYPES.filter((r) => q === '' || nameOf(r).toLowerCase().includes(q));
         if (shown.length === 0) {
           return (
-            <div data-testid="libraries-no-match" className={styles.empty}>
+            <EmptyState as="div" data-testid="libraries-no-match" className={styles.empty}>
               {t('office.libraries.no_match', { query: query.trim() })}
-            </div>
+            </EmptyState>
           );
         }
         const current = saved(roomType);

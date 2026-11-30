@@ -38,6 +38,7 @@ import { useOnline } from '../../lib/network';
 import touch from '../../styles/touch.module.css';
 import { Icon } from '../icon/Icon';
 import { Menu, MenuItem } from '../menu/Menu';
+import { EmptyState } from '../states/EmptyState';
 import { InlineError } from '../states/InlineError';
 import { NoAccess } from '../states/NoAccess';
 import { OfflineBanner } from '../states/OfflineBanner';
@@ -314,7 +315,7 @@ export function ProjectsBoard({
           : null}
       </div>
       {nothing && state.search === '' && state.tab === 'all' ? (
-        <div className={styles.empty} data-testid="projects-empty">
+        <EmptyState as="div" className={styles.empty} data-testid="projects-empty">
           {t('office.projects.empty')}
           {canCreate ? (
             <NewProjectButton
@@ -323,10 +324,10 @@ export function ProjectsBoard({
               onNewProject={onNewProject}
             />
           ) : null}
-        </div>
+        </EmptyState>
       ) : null}
       {nothing && (state.search !== '' || state.tab !== 'all') ? (
-        <div className={styles.empty} data-testid="projects-no-match">
+        <EmptyState as="div" className={styles.empty} data-testid="projects-no-match">
           {t('office.projects.no_match')}
           <button
             type="button"
@@ -336,7 +337,7 @@ export function ProjectsBoard({
           >
             {t('office.projects.clear_filter')}
           </button>
-        </div>
+        </EmptyState>
       ) : null}
       {ready && state.next !== null ? (
         <MoreSentinel

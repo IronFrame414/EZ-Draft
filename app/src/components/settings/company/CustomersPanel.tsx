@@ -15,6 +15,7 @@ import { useT } from '../../../lib/messages';
 import { useOnline } from '../../../lib/network';
 import { initialsFor } from '../../../lib/users/initials';
 import { Icon } from '../../icon/Icon';
+import { EmptyState } from '../../states/EmptyState';
 import { AsyncView } from '../../states/AsyncView';
 import { Skeleton, SkeletonGroup } from '../../states/Skeleton';
 import { StateButton } from '../../states/StateButton';
@@ -67,20 +68,20 @@ export function CustomersPanel({ onCounts }: CustomersPanelProps) {
     if (data.total === 0) {
       if (term !== '') {
         return (
-          <div data-testid="customers-no-match" className={styles.empty}>
+          <EmptyState as="div" data-testid="customers-no-match" className={styles.empty}>
             {t('office.customers.no_match', { query: term })}
-          </div>
+          </EmptyState>
         );
       }
       if (archived) {
         return (
-          <div data-testid="customers-archived-empty" className={styles.empty}>
+          <EmptyState as="div" data-testid="customers-archived-empty" className={styles.empty}>
             {t('office.customers.archived_empty')}
-          </div>
+          </EmptyState>
         );
       }
       return (
-        <div data-testid="customers-empty" className={styles.empty}>
+        <EmptyState as="div" data-testid="customers-empty" className={styles.empty}>
           {t('office.customers.empty')}
           <StateButton
             data-testid="customers-empty-add"
@@ -90,7 +91,7 @@ export function CustomersPanel({ onCounts }: CustomersPanelProps) {
           >
             {t('office.customers.add')}
           </StateButton>
-        </div>
+        </EmptyState>
       );
     }
     const from = (data.page - 1) * CUSTOMER_PAGE_SIZE + 1;

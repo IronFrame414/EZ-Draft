@@ -64,6 +64,7 @@ import type { MessageKey } from '../../../server/messages/catalog';
 import touch from '../../../styles/touch.module.css';
 import { Icon } from '../../icon/Icon';
 import { Menu, MenuItem } from '../../menu/Menu';
+import { EmptyState } from '../../states/EmptyState';
 import { AsyncView } from '../../states/AsyncView';
 import { useConfirm } from '../../states/ConfirmProvider';
 import { InlineError } from '../../states/InlineError';
@@ -391,9 +392,9 @@ export function UserInspector({
       className={styles.inspector}
     >
       {row === null ? (
-        <p data-testid="users-inspector-empty" className={styles.inspectorEmpty}>
+        <EmptyState data-testid="users-inspector-empty" className={styles.inspectorEmpty}>
           {t('office.users.inspector_empty')}
-        </p>
+        </EmptyState>
       ) : (
         <>
           <div data-testid="users-inspector-head" className={styles.inspectorHead}>
@@ -1278,9 +1279,9 @@ export function UsersPanel() {
     if (data.total === 0) {
       if (term !== '') {
         return (
-          <div data-testid="users-no-match" className={styles.empty}>
+          <EmptyState as="div" data-testid="users-no-match" className={styles.empty}>
             {t('office.users.no_match')}
-          </div>
+          </EmptyState>
         );
       }
       return showInvite ? invitePrompt : null;

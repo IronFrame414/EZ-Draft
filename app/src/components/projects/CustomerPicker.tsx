@@ -13,7 +13,7 @@ import { SEARCH_DEBOUNCE_MS } from '../../lib/projects/projects';
 import { initialsFor } from '../../lib/users/initials';
 import touch from '../../styles/touch.module.css';
 import { Icon } from '../icon/Icon';
-import { InlineError, Skeleton } from '../states';
+import { EmptyState, InlineError, Skeleton } from '../states';
 import styles from './NewProject.module.css';
 
 export type CustomerPickerProps = {
@@ -153,14 +153,14 @@ export function PickerMenu({
         </div>
       ) : null}
       {status === 'ready' && total === 0 && q.trim() === '' ? (
-        <p className={styles.note} data-testid="new-project-customer-empty">
+        <EmptyState className={styles.note} data-testid="new-project-customer-empty">
           {t('office.customers.empty')}
-        </p>
+        </EmptyState>
       ) : null}
       {status === 'ready' && total === 0 && q.trim() !== '' ? (
-        <p className={styles.note} data-testid="new-project-customer-no-match">
+        <EmptyState className={styles.note} data-testid="new-project-customer-no-match">
           {t('office.customers.no_match', { query: q.trim() })}
-        </p>
+        </EmptyState>
       ) : null}
       {status === 'ready' && rows.length < total ? (
         <button

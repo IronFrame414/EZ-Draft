@@ -19,12 +19,14 @@ export function Section({ head, headClassName, children, ...rest }: SectionProps
   );
 }
 
+export type EmptyStateProps = HTMLAttributes<HTMLElement> & {
+  /** The element drawn: a paragraph, or the list's own element when it is not one (EZD-1956). */
+  as?: 'p' | 'div' | 'span';
+};
+
 /** The line a panel or a list shows when it has nothing to list. */
-export function EmptyState({
-  children,
-  ...rest
-}: HTMLAttributes<HTMLParagraphElement>): ReactElement {
-  return <p {...rest}>{children}</p>;
+export function EmptyState({ as: Tag = 'p', children, ...rest }: EmptyStateProps): ReactElement {
+  return <Tag {...rest}>{children}</Tag>;
 }
 
 export type PanelButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & {

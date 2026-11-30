@@ -27,6 +27,7 @@ import { useT } from '../../../lib/messages';
 import type { MessageKey } from '../../../server/messages/catalog';
 import { useOnline } from '../../../lib/network';
 import { Icon } from '../../icon/Icon';
+import { EmptyState } from '../../states/EmptyState';
 import { InlineError } from '../../states/InlineError';
 import { OfflineBanner } from '../../states/OfflineBanner';
 import { StateButton } from '../../states/StateButton';
@@ -202,9 +203,9 @@ export function ApplianceRatingsPage({
             </div>
             <p className={styles.hint}>{t('office.appliance_ratings.hint')}</p>
             {drafts.length === 0 ? (
-              <p className={styles.empty} data-testid="appliance-ratings-empty">
+              <EmptyState className={styles.empty} data-testid="appliance-ratings-empty">
                 {t('office.appliance_ratings.empty')}
-              </p>
+              </EmptyState>
             ) : (
               <table className={styles.table}>
                 <thead>

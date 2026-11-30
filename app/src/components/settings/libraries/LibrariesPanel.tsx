@@ -38,6 +38,7 @@ import { useT } from '../../../lib/messages';
 import { useOnline } from '../../../lib/network';
 import type { MessageKey } from '../../../server/messages/catalog';
 import { Icon } from '../../icon/Icon';
+import { EmptyState } from '../../states/EmptyState';
 import { AsyncView } from '../../states/AsyncView';
 import { useConfirm } from '../../states/ConfirmProvider';
 import { Skeleton, SkeletonGroup } from '../../states/Skeleton';
@@ -176,7 +177,9 @@ export function LibrariesPanel({
               <span className={styles.groupCount}>{list.length}</span>
             </h3>
             {list.length === 0 ? (
-              <p className={styles.groupEmpty}>{t('office.libraries.notes_group_empty')}</p>
+              <EmptyState className={styles.groupEmpty}>
+                {t('office.libraries.notes_group_empty')}
+              </EmptyState>
             ) : (
               <ul data-testid="libraries-list" className={styles.list}>
                 {list.map(row)}
@@ -244,7 +247,12 @@ export function LibrariesPanel({
   const companyBody = (data: LibraryItem[]) => {
     if (data.length === 0) {
       return (
-        <div data-testid="libraries-empty" data-tab={tab.id} className={styles.empty}>
+        <EmptyState
+          as="div"
+          data-testid="libraries-empty"
+          data-tab={tab.id}
+          className={styles.empty}
+        >
           {t(tab.empty)}
           {canCreate ? (
             <StateButton
@@ -256,15 +264,15 @@ export function LibrariesPanel({
               {t(addLabel)}
             </StateButton>
           ) : null}
-        </div>
+        </EmptyState>
       );
     }
     const shown = data.filter((i) => matchesSearch(i, term));
     if (shown.length === 0) {
       return (
-        <div data-testid="libraries-no-match" className={styles.empty}>
+        <EmptyState as="div" data-testid="libraries-no-match" className={styles.empty}>
           {t('office.libraries.no_match', { query: term })}
-        </div>
+        </EmptyState>
       );
     }
     if (tab.kind === 'note') return notesBody(shown);
@@ -369,9 +377,9 @@ export function LibrariesPanel({
                 onDeleted={() => afterWrite({ mode: 'none' })}
               />
             ) : (
-              <p data-testid="library-inspector-empty" className={styles.inspectorEmpty}>
+              <EmptyState data-testid="library-inspector-empty" className={styles.inspectorEmpty}>
                 {t('office.libraries.inspector_empty')}
-              </p>
+              </EmptyState>
             )}
           </aside>
         </div>
