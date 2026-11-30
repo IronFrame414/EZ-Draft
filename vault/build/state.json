@@ -639,7 +639,8 @@
     "EZD-1917",
     "EZD-1712",
     "EZD-901b",
-    "EZD-1922"
+    "EZD-1922",
+    "EZD-512"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3133,6 +3134,14 @@
       "ts": "2026-11-30T07:02:14Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-512",
+      "title": "HVAC objects",
+      "commit": "587c5e368",
+      "ts": "2026-11-30T08:32:56Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {
@@ -3154,7 +3163,7 @@
     }
   },
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3562,11 +3571,11 @@
     }
   },
   "running": {
-    "EZD-512": {
-      "lane": 1,
-      "title": "HVAC objects",
-      "started": "2026-11-30T07:02:24Z",
-      "develop": "4daf8984c"
+    "EZD-905": {
+      "lane": 2,
+      "title": "Paper-space layouts",
+      "started": "2026-11-30T07:42:34Z",
+      "develop": "016ace8a2"
     }
   },
   "advisories_checked_at": "2026-11-30T05:20:17Z",
