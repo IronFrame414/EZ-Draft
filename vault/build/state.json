@@ -3137,7 +3137,7 @@
     }
   },
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3215,7 +3215,8 @@
     "EZD-1919": 1,
     "EZD-801": 1,
     "EZD-1713": 1,
-    "EZD-1712": 1
+    "EZD-1712": 1,
+    "EZD-1922": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3537,9 +3538,20 @@
     "EZD-1712": {
       "ts": "2026-11-29T22:38:34Z",
       "reason": "check red after a review fix"
+    },
+    "EZD-1922": {
+      "ts": "2026-11-30T05:07:41Z",
+      "reason": "check red after a review fix"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1713": {
+      "lane": 2,
+      "title": "Onboarding a new company",
+      "started": "2026-11-30T02:19:23Z",
+      "develop": "6df46eec4"
+    }
+  },
   "advisories_checked_at": "2026-11-29T23:19:39Z",
   "hold": {
     "EZD-1403": {
