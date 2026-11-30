@@ -19,6 +19,7 @@ import {
   type CabinetScheduleRow,
 } from '../../editor/cabinets/cabinet-schedule';
 import styles from './CabinetSchedule.module.css';
+import { EmptyState } from '../../components/panel/PanelParts';
 
 export type PermissionsLoad = () => Promise<readonly PermissionKey[]>;
 
@@ -99,9 +100,9 @@ export function CabinetScheduleView({
       </div>
       <div className={styles.body}>
         {rows.length === 0 ? (
-          <p className={styles.empty} data-testid="cabinet-schedule-empty">
+          <EmptyState size="list" className={styles.empty} data-testid="cabinet-schedule-empty">
             {t('office.cabinets.schedule_empty')}
-          </p>
+          </EmptyState>
         ) : (
           <table className={styles.table}>
             <thead>

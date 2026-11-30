@@ -61,6 +61,8 @@ import {
 } from '../../editor/tools/fixture-tool';
 import type { SavedGroupPayload } from '../../editor/edit/arrange-changes';
 import styles from './FixturesPanel.module.css';
+import { LengthInput } from '../../components/panel/LengthInput';
+import { EmptyState } from '../../components/panel/PanelParts';
 
 export type SavedGroupEntry = { id: string; name: string; data: SavedGroupPayload };
 
@@ -102,8 +104,8 @@ function LengthBox({
   return (
     <label className={styles.field}>
       <span className={styles.label}>{label}</span>
-      <input
-        className={styles.input}
+      <LengthInput
+        className={styles.lengthBox}
         data-testid={testId}
         value={text}
         onChange={(e) => {
@@ -125,8 +127,8 @@ function DuctRunPicker({ onChoose }: { onChoose: (choice: FixtureChoice) => void
     <div className={styles.kinds}>
       <label className={styles.field}>
         <span className={styles.label}>{t('office.inspector.field.size')}</span>
-        <input
-          className={styles.input}
+        <LengthInput
+          className={styles.lengthBox}
           data-testid="duct-size"
           value={text}
           aria-invalid={size === null}
@@ -184,9 +186,9 @@ function SavedSection({
           {t('office.saved_groups.load_failed')}
         </p>
       ) : state.kind === 'ready' && state.groups.length === 0 ? (
-        <p className={styles.hint} data-testid="saved-groups-empty">
+        <EmptyState size="list" data-testid="saved-groups-empty">
           {t('office.saved_groups.empty')}
-        </p>
+        </EmptyState>
       ) : state.kind === 'ready' ? (
         <div className={styles.kinds}>
           {state.groups.map((g) => (
@@ -513,8 +515,8 @@ function TileShowerFields({
       <div className={styles.row}>
         <label className={styles.field}>
           <span className={styles.label}>{t('office.fixtures.curb_height')}</span>
-          <input
-            className={styles.input}
+          <LengthInput
+            className={styles.lengthBox}
             data-testid="shower-curb-height"
             defaultValue={choice.curb === null ? '' : formatLength(choice.curb.height, 16)}
             onChange={(e) => {

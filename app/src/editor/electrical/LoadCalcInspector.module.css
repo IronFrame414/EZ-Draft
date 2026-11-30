@@ -232,12 +232,6 @@
   color: var(--ez-slate-500);
 }
 
-.none {
-  margin: 0;
-  font-size: var(--ez-text-13);
-  color: var(--ez-slate-500);
-}
-
 .errors {
   display: flex;
   flex-direction: column;

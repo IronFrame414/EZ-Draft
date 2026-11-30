@@ -28,16 +28,10 @@
   cursor: default;
 }
 
+/* EZD-1922 (Q-0796, the beam spacing box named): the S03d box look from the kit (panel.module.css .length), no longer a
+   rounded pill; this only places it. */
 .input {
-  height: 26px;
   width: 96px;
-  padding: 0 10px;
-  border-radius: var(--ez-radius-999);
-  border: 1px solid var(--ez-cobalt);
-  font: 400 var(--ez-text-13) var(--ez-font-mono);
-  color: var(--ez-ink);
-  background: var(--ez-surface);
-  text-align: center;
 }
 
 .error {

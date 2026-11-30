@@ -5,6 +5,7 @@ import { useT } from '../../../../lib/messages';
 import touch from '../../../../styles/touch.module.css';
 import type { RoomRow } from '../../rooms';
 import styles from '../../LeftPanel.module.css';
+import { EmptyState } from '../../../../components/panel/PanelParts';
 
 export function RoomList({
   rows,
@@ -20,9 +21,9 @@ export function RoomList({
   const t = useT();
   if (rows.length === 0)
     return (
-      <p className={styles.none} data-testid="room-list-empty">
+      <EmptyState size="list" className={styles.none} data-testid="room-list-empty">
         {t('office.left_panel.no_rooms')}
-      </p>
+      </EmptyState>
     );
   return (
     <div className={styles.rooms}>

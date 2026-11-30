@@ -15,6 +15,7 @@ import { BREAKER_SIZES, panelLetter, type CircuitEdit } from './circuits';
 import type { CircuitRow } from './electrical';
 import styles from './ElectricalPanel.module.css';
 import { circuitVoltageDrop } from './voltage-drop';
+import { LengthInput } from '../../components/panel/LengthInput';
 
 export type SelectedCircuitProps = {
   circuit: CircuitRow;
@@ -141,7 +142,7 @@ export function SelectedCircuit({
           </label>
           <label className={styles.field}>
             <span>{t('office.electrical.circuit.run_label')}</span>
-            <input
+            <LengthInput
               // Keyed by the stored run, so an undo or a remote change shows in the box.
               key={String(c.run)}
               className={styles.runInput}

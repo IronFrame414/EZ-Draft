@@ -7,16 +7,14 @@
   border-top: 1px solid var(--ez-divider);
 }
 
+/* EZD-1922 (Q-0798): the size (padding, height, font, radius) comes from the kit, panel.module.css .button. */
 .button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
-  font-size: var(--ez-text-13);
   color: var(--ez-ink);
   background: var(--ez-surface);
   border: 1px solid var(--ez-divider);
-  border-radius: var(--ez-radius-7);
   cursor: pointer;
 }
 

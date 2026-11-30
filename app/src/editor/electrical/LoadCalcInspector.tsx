@@ -57,6 +57,7 @@ import {
   type LoadCalcMethod,
 } from '@ezdraft/geometry/electrical';
 import styles from './LoadCalcInspector.module.css';
+import { EmptyState } from '../../components/panel/PanelParts';
 
 export type LoadCalcInspectorProps = {
   store: Pick<ModelStore, 'getState' | 'subscribe'>;
@@ -319,9 +320,9 @@ export function LoadCalcInspector({
     return (
       <section className={styles.panel} data-testid="load-calc-inspector" data-state="no_panel">
         {header(null, null)}
-        <p className={styles.none} data-testid="load-calc-no-panel">
+        <EmptyState size="list" data-testid="load-calc-no-panel">
           {t('office.electrical.no_panel')}
-        </p>
+        </EmptyState>
         {note}
       </section>
     );

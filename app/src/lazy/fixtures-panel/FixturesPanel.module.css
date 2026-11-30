@@ -100,6 +100,11 @@
   border-radius: var(--ez-radius-8);
 }
 
+/* EZD-1922 (Q-0796): a length or size box takes the kit look (panel.module.css .length); this only places it. */
+.lengthBox {
+  min-width: 0;
+}
+
 .hint {
   margin: 0;
   font-size: var(--ez-text-13);

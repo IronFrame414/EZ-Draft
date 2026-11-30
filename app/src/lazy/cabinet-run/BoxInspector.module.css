@@ -94,7 +94,6 @@
   color: var(--ez-slate-500);
 }
 
-.input,
 .select {
   font: 400 var(--ez-text-14) var(--ez-font-mono);
   color: var(--ez-ink);
@@ -104,6 +103,11 @@
   width: 100%;
   box-sizing: border-box;
   background: var(--ez-surface);
+}
+
+/* EZD-1922 (Q-0796): the size box takes the kit look (panel.module.css .length); this only places it. */
+.lengthBox {
+  width: 100%;
 }
 
 .readOnly {
@@ -307,7 +311,7 @@
 /* EZD-2003 (audit 2026-11-27 A22; 11 Non-functional requirements "44 px minimum on touch"): on a touch
    device these controls are at least 44 x 44 px; the desktop sizes above are unchanged. */
 @media (any-pointer: coarse) {
-  .input,
+  .lengthBox,
   .swapItem {
     min-height: var(--ez-touch-target);
   }

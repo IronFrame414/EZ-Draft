@@ -9,6 +9,7 @@ import type { MessageKey } from '../../../server/messages/catalog';
 import { wallFixtureHeightEdit, wallFixtureView } from '../../edit/wall-fixture-edit';
 import styles from '../InspectorPanel.module.css';
 import type { InspectorKindProps } from './types';
+import { LengthInput } from '../../../components/panel/LengthInput';
 
 function HeightField({
   value,
@@ -42,8 +43,8 @@ function HeightField({
   return (
     <label className={styles.field}>
       {t('office.fixtures.mount_height')}
-      <input
-        className={styles.input}
+      <LengthInput
+        className={styles.lengthBox}
         type="text"
         autoComplete="off"
         spellCheck={false}

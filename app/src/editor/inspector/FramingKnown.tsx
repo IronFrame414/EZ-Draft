@@ -24,6 +24,8 @@ import { framingOf, removeFramingLine, setFramingKnown } from '../tools/framing-
 import { DEFAULT_JOIST_SPACING_IN, type FramingDrawing } from '../tools/framing-tool';
 import { sameId } from '../shared/ids';
 import styles from './InspectorPanel.module.css';
+import { LengthInput } from '../../components/panel/LengthInput';
+import { PanelButton } from '../../components/panel/PanelParts';
 
 export type FramingKnownProps = {
   store: Pick<ModelStore, 'getState' | 'subscribe' | 'applyEdit'>;
@@ -142,8 +144,8 @@ export function FramingKnownSection({
                 </label>
                 <label className={styles.field}>
                   {t('office.ceiling.framing.spacing')}
-                  <input
-                    className={styles.input}
+                  <LengthInput
+                    className={styles.lengthBox}
                     type="text"
                     autoComplete="off"
                     spellCheck={false}
@@ -161,8 +163,8 @@ export function FramingKnownSection({
                   {t(error)}
                 </span>
               )}
-              <button
-                type="button"
+              <PanelButton
+                size="panel"
                 className={`${parts.lightingButton} ${drawingHere ? parts.lightingOn : ''}`}
                 data-testid="framing-draw"
                 aria-pressed={drawingHere}
@@ -170,7 +172,7 @@ export function FramingKnownSection({
               >
                 <Icon name="draw" size={18} />
                 {t('office.ceiling.framing.draw')}
-              </button>
+              </PanelButton>
               {drawingHere ? (
                 <p className={parts.hint} data-testid="framing-drawing-hint">
                   {t('office.ceiling.framing.drawing')}

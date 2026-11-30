@@ -12,6 +12,7 @@ import { useT } from '../../../lib/messages';
 import type { SurfaceSetting } from '../../ceiling/surface';
 import styles from '../../ceiling/CeilingParts.module.css';
 import inspector from '../InspectorPanel.module.css';
+import { PanelButton } from '../../../components/panel/PanelParts';
 import type { ModelStore } from '../../model/model-store';
 import { switchZoneOf, zoneDimmerChanges } from '../../tools/switch-zone';
 import { zoneDrawingFor, type ZoneDrawing } from '../../tools/switch-zone-tool';
@@ -44,8 +45,8 @@ export function LightingSection({
     <section className={styles.lighting} data-testid="ceiling-lighting">
       <span className={styles.lbl}>{t('office.ceiling.lighting.heading')}</span>
       {autoLayout}
-      <button
-        type="button"
+      <PanelButton
+        size="panel"
         className={`${styles.lightingButton} ${on ? styles.lightingOn : ''}`}
         data-testid="switching-zones"
         aria-pressed={on}
@@ -54,7 +55,7 @@ export function LightingSection({
       >
         <Icon name="tune" size={18} />
         {t('office.ceiling.zone.button')}
-      </button>
+      </PanelButton>
       {on ? (
         <>
           <label className={inspector.check}>

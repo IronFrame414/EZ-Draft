@@ -20,6 +20,7 @@ import type { ModelStore } from '../../model/model-store';
 import { beamEdit, beamView, type BeamEdit, type BeamView } from '../../tools/beam-edits';
 import { BeamSection } from '../BeamSection';
 import styles from '../InspectorPanel.module.css';
+import { LengthInput } from '../../../components/panel/LengthInput';
 
 export type BeamPanelProps = {
   store: Pick<ModelStore, 'getState' | 'subscribe' | 'applyEdit'>;
@@ -77,8 +78,8 @@ function BeamText({
   return (
     <label className={styles.field}>
       {label}
-      <input
-        className={styles.input}
+      <LengthInput
+        className={styles.lengthBox}
         type="text"
         autoComplete="off"
         spellCheck={false}

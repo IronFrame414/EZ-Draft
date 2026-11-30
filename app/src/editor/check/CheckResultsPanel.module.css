@@ -71,8 +71,12 @@
   padding-bottom: 12px;
 }
 
+/* EZD-1922 (Q-0797): the empty line takes the kit look (panel.module.css .emptyList); this only places it. */
+.empty {
+  padding: 8px 16px;
+}
+
 .state,
-.empty,
 .closing {
   margin: 0;
   padding: 8px 16px;
@@ -209,11 +213,9 @@
   gap: 6px;
 }
 
+/* EZD-1922 (Q-0798): the size (padding, height, font, radius) comes from the kit, panel.module.css .button. */
 .button {
-  font: inherit;
-  padding: 4px 10px;
   border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-7);
   background: var(--ez-surface);
   color: var(--ez-ink);
   cursor: pointer;
@@ -233,6 +235,7 @@
 
 .close {
   padding: 4px;
+  border-radius: var(--ez-radius-7);
   display: inline-flex;
   align-items: center;
   justify-content: center;

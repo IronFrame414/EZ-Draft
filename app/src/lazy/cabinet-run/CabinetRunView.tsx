@@ -99,6 +99,7 @@ import { startLongPress } from '../../a11y/long-press';
 import { CONTEXT_MENU_PX, LONG_PRESS_MS } from '../../editor/plan/input';
 import { isInsideInlineDialog } from '../../a11y/InlineDialog';
 import styles from './CabinetRunView.module.css';
+import { LengthInput } from '../../components/panel/LengthInput';
 
 export type CabinetRunViewProps = {
   store: ModelStore;
@@ -786,7 +787,7 @@ function TileLength({
   return (
     <label className={styles.entryLabel}>
       {label}
-      <input
+      <LengthInput
         key={value}
         className={styles.tileInput}
         data-testid={testId}
@@ -960,7 +961,7 @@ function DimEntry({
     >
       <label className={styles.entryLabel}>
         {label}
-        <input
+        <LengthInput
           name="size"
           className={styles.entryInput}
           data-testid="cabinet-dim-input"

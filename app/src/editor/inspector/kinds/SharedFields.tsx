@@ -111,7 +111,7 @@ export function LengthField({
   return (
     <LengthInput
       inputRef={inputRef}
-      className={styles.input}
+      className={styles.lengthBox}
       type="text"
       inputMode="text"
       autoComplete="off"
@@ -261,7 +261,7 @@ export function ImpactSection({
       <span className={styles.head}>{t('office.inspector.field.impact')}</span>
       <Tabs
         kind="radio"
-        className={styles.segments}
+        look="segments"
         label={t('office.inspector.field.impact')}
         data-testid="inspector-impact"
       >
@@ -269,7 +269,6 @@ export function ImpactSection({
           <Tab
             key={v}
             selected={!impact.mixed && impact.value === v}
-            className={styles.segment}
             data-testid={`inspector-impact-${v}`}
             onClick={() => {
               if (!impact.mixed && impact.value === v) return;

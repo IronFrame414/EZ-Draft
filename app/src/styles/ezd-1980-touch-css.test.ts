@@ -106,7 +106,7 @@ const CASES: Array<[string, string, string | null, string[]]> = [
   ['lazy/cabinet-run/CabinetLibrary.module.css', '.line', 'min-height: 36px', [`min-height: ${T}`]],
   ['lazy/cabinet-run/CabinetLibrary.module.css', '.searchInput', null, [`min-height: ${T}`]],
   // Ceiling "Switching zones" (38 px) and New project "Paste page text or screenshot" (14 px).
-  ['editor/ceiling/CeilingParts.module.css', '.lightingButton', 'padding: 9px 14px', [`min-height: ${T}`]],
+  ['editor/ceiling/CeilingParts.module.css', '.lightingButton', /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null, [`min-height: ${T}`]],
   ['components/property-record/PropertyAppraiserLink.module.css', '.link', 'padding: 0', [`min-height: ${T}`]],
 ];
 

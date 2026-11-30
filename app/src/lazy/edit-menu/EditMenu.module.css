@@ -104,11 +104,9 @@
   gap: 8px;
 }
 
+/* EZD-1922 (Q-0798): the size (padding, height, font, radius) comes from the kit, panel.module.css .button. */
 .button,
 .primary {
-  padding: 6px 12px;
-  font-size: var(--ez-text-13);
-  border-radius: var(--ez-radius-7);
   cursor: pointer;
 }
 

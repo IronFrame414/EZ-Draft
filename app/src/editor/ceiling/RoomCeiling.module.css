@@ -26,14 +26,12 @@
   overflow-wrap: anywhere;
 }
 
+/* EZD-1922 (Q-0798): the size (padding, height, font, radius) comes from the kit, panel.module.css .button. */
 .button {
   margin-top: 6px;
-  padding: 9px 12px;
   border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
   color: var(--ez-ink);
-  font: 500 var(--ez-text-14) var(--ez-font-sans);
   cursor: pointer;
 }
 
@@ -67,7 +65,6 @@
   color: var(--ez-slate-500);
 }
 
-.input,
 .select {
   font: 400 var(--ez-text-14) var(--ez-font-mono);
   color: var(--ez-ink);
@@ -79,29 +76,9 @@
   background: var(--ez-surface);
 }
 
-.input[aria-invalid='true'] {
-  border-color: var(--ez-red-text);
-}
-
-.segment {
-  display: flex;
-  gap: 4px;
-}
-
-.seg {
-  flex: 1;
-  padding: 6px 4px;
-  border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-8);
-  background: var(--ez-surface);
-  color: var(--ez-slate-500);
-  font: 500 var(--ez-text-12) var(--ez-font-sans);
-  cursor: pointer;
-}
-
-.segOn {
-  border-color: var(--ez-cobalt);
-  color: var(--ez-cobalt);
+/* EZD-1922 (Q-0796): the height box takes the kit look (panel.module.css .length); this only places it. */
+.input {
+  width: 100%;
 }
 
 .actions {

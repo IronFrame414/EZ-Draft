@@ -13,6 +13,7 @@ import { SHAPE_KINDS, type ShapeKind } from './ceiling-shapes';
 import { shapeDrawingFor, type ShapeDrawing } from './shape-tool';
 import type { SurfaceSetting } from './surface';
 import styles from './ShapeChooser.module.css';
+import { LengthInput } from '../../components/panel/LengthInput';
 
 const kindKey = (kind: ShapeKind) => `office.ceiling.shape.${kind}` as MessageKey;
 const sizeKey = (kind: ShapeKind) => `office.ceiling.shape.size.${kind}` as MessageKey;
@@ -64,7 +65,7 @@ export function ShapeChooserCard({
       </div>
       <label className={styles.field}>
         {t(sizeKey(state.kind))}
-        <input
+        <LengthInput
           className={styles.input}
           data-testid="ceiling-shape-size"
           value={shown?.text ?? formatLength(depth, 16)}

@@ -8,6 +8,7 @@ import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
 import type { SelectionController } from '../selection/selection-controller';
 import styles from './InspectorMore.module.css';
+import { PanelButton } from '../../components/panel/PanelParts';
 
 // EZD-233: the inspector with the More footer under it, in one scroll area.
 export function InspectorStack({ children }: { children: ReactNode }): ReactElement {
@@ -32,8 +33,8 @@ export function InspectorMore({
   if (!canEdit || count === 0) return null;
   return (
     <div className={styles.footer}>
-      <button
-        type="button"
+      <PanelButton
+        size="panel"
         className={styles.button}
         data-testid="inspector-more"
         aria-haspopup="menu"
@@ -44,7 +45,7 @@ export function InspectorMore({
       >
         <Icon name="more_horiz" size={18} />
         <span>{t('office.edit.more')}</span>
-      </button>
+      </PanelButton>
     </div>
   );
 }

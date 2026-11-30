@@ -16,6 +16,7 @@ import styles from '../InspectorPanel.module.css';
 import type { ModelStore } from '../../model/model-store';
 import { actGridEdit, actGridView, type ActGridEdit } from '../../tools/act-grid-edits';
 import own from './ActGridPanel.module.css';
+import { PanelButton } from '../../../components/panel/PanelParts';
 
 type Store = Pick<ModelStore, 'getState' | 'subscribe' | 'applyEdit'>;
 
@@ -47,7 +48,7 @@ function StartField({
     <label className={styles.field}>
       {label}
       <LengthInput
-        className={styles.input}
+        className={styles.lengthBox}
         type="text"
         autoComplete="off"
         spellCheck={false}
@@ -197,15 +198,15 @@ export function ActGridInspector({
           )}
         </p>
         {view.balanced ? null : (
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={own.button}
             data-testid="act-grid-balance"
             disabled={!canEdit}
             onClick={() => pick({ field: 'balance' })}
           >
             {t('office.ceiling.act.balance')}
-          </button>
+          </PanelButton>
         )}
         {refusal === null ? null : (
           <span className={styles.error} role="alert" data-testid="act-grid-error">

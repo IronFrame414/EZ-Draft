@@ -56,7 +56,7 @@ const T = 'var(--ez-touch-target)';
 const CASES: Array<[string, string, string | null, string[]]> = [
   // A22 Cabinets: box inspector (30 px segments, 36 px fields, 40 px footer, about 20 px ×).
   ['lazy/cabinet-run/BoxInspector.module.css', '.segment', 'height: 30px', [`height: ${T}`]],
-  ['lazy/cabinet-run/BoxInspector.module.css', '.input', 'padding: 9px 10px', [`min-height: ${T}`]],
+  ['lazy/cabinet-run/BoxInspector.module.css', '.lengthBox', /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null, [`min-height: ${T}`]],
   ['lazy/cabinet-run/BoxInspector.module.css', '.select', 'padding: 9px 10px', [`height: ${T}`]],
   ['lazy/cabinet-run/BoxInspector.module.css', '.pillSelect', 'appearance: none', [`height: ${T}`]],
   [
@@ -108,9 +108,9 @@ const CASES: Array<[string, string, string | null, string[]]> = [
     [`min-height: ${T}`],
   ],
   ['lazy/cabinet-run/CabinetRunView.module.css', '.autoFill', 'height: 36px', [`height: ${T}`]],
-  ['lazy/cabinet-run/CabinetRunView.module.css', '.entryInput', 'height: 32px', [`height: ${T}`]],
+  ['lazy/cabinet-run/CabinetRunView.module.css', '.entryInput', /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null, [`height: ${T}`]],
   ['lazy/cabinet-run/CabinetRunView.module.css', '.menuItem', 'height: 32px', [`height: ${T}`]],
-  ['lazy/cabinet-run/CabinetRunView.module.css', '.tileInput', 'height: 32px', [`height: ${T}`]],
+  ['lazy/cabinet-run/CabinetRunView.module.css', '.tileInput', /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null, [`height: ${T}`]],
   ['lazy/cabinet-run/CabinetRunView.module.css', '.tileSelect', 'height: 32px', [`height: ${T}`]],
   ['lazy/cabinet-run/CabinetRunView.module.css', '.tileButton', 'height: 32px', [`height: ${T}`]],
   ['lazy/cabinet-run/CabinetRunView.module.css', '.fillConfirm', 'height: 32px', [`height: ${T}`]],
@@ -169,7 +169,7 @@ const CASES: Array<[string, string, string | null, string[]]> = [
   [
     'lazy/countertops/CountertopsPanel.module.css',
     '.input',
-    'min-height: 36px',
+    /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null,
     [`min-height: ${T}`],
   ],
   [
@@ -194,13 +194,13 @@ const CASES: Array<[string, string, string | null, string[]]> = [
   [
     'lazy/countertops/CountertopsView.module.css',
     '.length input',
-    'min-height: 36px',
+    /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null,
     [`min-height: ${T}`],
   ],
   [
     'lazy/countertops/CountertopsView.module.css',
     '.cutoutForm input',
-    'min-height: 36px',
+    /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null,
     [`min-height: ${T}`],
   ],
   [
@@ -281,8 +281,8 @@ const CASES: Array<[string, string, string | null, string[]]> = [
   // A25 Edit menu: about 30 px rows; the save-group dialog's 30 px box and buttons.
   ['lazy/edit-menu/EditMenu.module.css', '.item', 'padding: 6px 10px', [`min-height: ${T}`]],
   ['lazy/edit-menu/EditMenu.module.css', '.input', 'padding: 6px 8px', [`min-height: ${T}`]],
-  ['lazy/edit-menu/EditMenu.module.css', '.button', 'padding: 6px 12px', [`min-height: ${T}`]],
-  ['lazy/edit-menu/EditMenu.module.css', '.primary', 'padding: 6px 12px', [`min-height: ${T}`]],
+  ['lazy/edit-menu/EditMenu.module.css', '.button', /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null, [`min-height: ${T}`]],
+  ['lazy/edit-menu/EditMenu.module.css', '.primary', /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null, [`min-height: ${T}`]],
   // A26 small editor controls.
   ['components/shell/RailMore.module.css', '.item', 'height: 36px', [`height: ${T}`]],
   ['components/shell/ReviewList.module.css', '.row', 'min-height: 36px', [`min-height: ${T}`]],
@@ -294,10 +294,10 @@ const CASES: Array<[string, string, string | null, string[]]> = [
     'padding: 4px',
     [`min-height: ${T}`, `min-width: ${T}`],
   ],
-  ['editor/edit/InspectorMore.module.css', '.button', 'padding: 4px 10px', [`min-height: ${T}`]],
-  ['editor/inspector/PinPanel.module.css', '.button', 'padding: 4px 10px', [`min-height: ${T}`]],
+  ['editor/edit/InspectorMore.module.css', '.button', /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null, [`min-height: ${T}`]],
+  ['editor/inspector/PinPanel.module.css', '.button', /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null, [`min-height: ${T}`]],
   ['editor/tools/BeamSpacingPill.module.css', '.pill', 'height: 26px', [`height: ${T}`]],
-  ['editor/tools/BeamSpacingPill.module.css', '.input', 'height: 26px', [`height: ${T}`]],
+  ['editor/tools/BeamSpacingPill.module.css', '.input', /* EZD-1922: the desktop size is the kit's (components/panel/panel.module.css); the touch size stays. */ null, [`height: ${T}`]],
   [
     'components/catalog/CatalogPicker.module.css',
     '.category',

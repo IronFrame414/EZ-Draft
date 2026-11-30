@@ -9,32 +9,6 @@
   color: var(--ez-ink);
 }
 
-.tabs {
-  display: flex;
-  gap: 4px;
-  padding: 10px;
-  border-bottom: 1px solid var(--ez-border);
-}
-
-.seg {
-  flex: 1;
-  text-align: center;
-  min-height: 44px;
-  padding: 7px;
-  color: var(--ez-slate-500);
-  border-radius: var(--ez-radius-8);
-  border: 0;
-  background: transparent;
-  font: 500 var(--ez-text-13) var(--ez-font-sans);
-  cursor: pointer;
-}
-
-.segOn {
-  background: var(--ez-cobalt-tint);
-  color: var(--ez-cobalt-text);
-  font-weight: 600;
-}
-
 .body {
   overflow-y: auto;
   min-height: 0;
@@ -56,11 +30,9 @@
   padding: 0 6px;
 }
 
+/* EZD-1922 (Q-0797): the empty line takes the kit look (panel.module.css .emptyList); this only places it. */
 .empty {
-  margin: 0;
   padding: 4px 8px;
-  font-size: var(--ez-text-13);
-  color: var(--ez-slate-500);
 }
 
 .piece,
@@ -224,7 +196,6 @@
   color: var(--ez-ink);
 }
 
-.input,
 .kv select {
   min-height: 36px;
   padding: 0 8px;
@@ -235,6 +206,7 @@
   color: var(--ez-ink);
 }
 
+/* EZD-1922 (Q-0796): the backsplash box takes the kit look (panel.module.css .length); this only places it. */
 .input {
   width: 96px;
 }

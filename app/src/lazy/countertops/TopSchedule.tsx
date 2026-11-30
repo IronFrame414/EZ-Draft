@@ -46,6 +46,7 @@ import { EdgeProfileCard, replaceEdgeOffer, useEdgeOffers, useProjectId } from '
 import { EditOfferedEdges } from './EditOfferedEdges';
 import styles from './TopSchedule.module.css';
 import offerStyles from './EditOfferedEdges.module.css';
+import { EmptyState } from '../../components/panel/PanelParts';
 
 export type PermissionsLoad = () => Promise<readonly PermissionKey[]>;
 
@@ -149,9 +150,9 @@ export function TopScheduleView({
       </div>
       <div className={styles.body}>
         {lines.length === 0 ? (
-          <p className={styles.empty} data-testid="top-schedule-empty">
+          <EmptyState size="list" className={styles.empty} data-testid="top-schedule-empty">
             {t('office.countertops.schedule.empty')}
-          </p>
+          </EmptyState>
         ) : (
           <table className={styles.table}>
             <thead>

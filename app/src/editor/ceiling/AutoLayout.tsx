@@ -32,6 +32,9 @@ import { activeRoomId } from './room-ceiling';
 import type { SurfaceSetting } from './surface';
 import parts from './CeilingParts.module.css';
 import styles from './AutoLayout.module.css';
+import { LengthInput } from '../../components/panel/LengthInput';
+import { PanelButton } from '../../components/panel/PanelParts';
+import { SEGMENT_LOOK } from '../../components/panel/Tabs';
 
 /** The Defaults auto-layout reads: the foot-candle target per room type, CU and LLF (null while Not set). */
 export type AutoLayoutDefaults = {
@@ -152,8 +155,8 @@ export function AutoLayout(props: AutoLayoutProps): ReactElement {
   };
 
   const button = (
-    <button
-      type="button"
+    <PanelButton
+      size="panel"
       className={`${parts.lightingButton} ${showing ? parts.lightingOn : ''}`}
       data-testid="auto-layout-cans"
       aria-pressed={showing}
@@ -163,7 +166,7 @@ export function AutoLayout(props: AutoLayoutProps): ReactElement {
     >
       <Icon name="auto_awesome" size={18} />
       {t('office.ceiling.auto.button')}
-    </button>
+    </PanelButton>
   );
   if (!showing) return button;
 
@@ -177,8 +180,8 @@ export function AutoLayout(props: AutoLayoutProps): ReactElement {
     <label className={styles.field}>
       <span className={styles.label}>{t(label)}</span>
       <span className={styles.inputRow}>
-        <input
-          className={styles.input}
+        <LengthInput
+          className={styles.lengthBox}
           data-testid={testId}
           aria-label={t(label)}
           value={value}
@@ -193,11 +196,12 @@ export function AutoLayout(props: AutoLayoutProps): ReactElement {
     <>
       {button}
       <div className={styles.panel} data-testid="auto-layout-panel">
-        <div className={styles.segment} role="group" aria-label={t('office.ceiling.auto.button')}>
+        <div className={SEGMENT_LOOK.strip} role="group" aria-label={t('office.ceiling.auto.button')}>
           {MODES.map((m) => (
             <button
               key={m}
               type="button"
+              className={SEGMENT_LOOK.button}
               data-testid={`auto-layout-mode-${m}`}
               aria-pressed={mode === m}
               onClick={() => setMode(m)}
@@ -241,23 +245,23 @@ export function AutoLayout(props: AutoLayoutProps): ReactElement {
           {t('office.ceiling.auto.result', { count: points.length })}
         </p>
         <div className={styles.actions}>
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={styles.secondary}
             data-testid="auto-layout-cancel"
             onClick={close}
           >
             {t('office.ceiling.auto.cancel')}
-          </button>
-          <button
-            type="button"
+          </PanelButton>
+          <PanelButton
+            size="panel"
             className={styles.primary}
             data-testid="auto-layout-place"
             disabled={points.length === 0}
             onClick={place}
           >
             {t('office.ceiling.auto.place', { count: points.length })}
-          </button>
+          </PanelButton>
         </div>
       </div>
     </>

@@ -1,10 +1,11 @@
 // EZD-502 (S05 Entry points "left panel segment Ceiling or Both"; S05 Controls "Floor / Ceiling / Both segment";
 // board S05Ceiling left panel; AC-EZD-502-1): the segment that tops the left panel for every viewer. EZD-1916: moved
-// from LeftPanel.tsx unchanged.
+// from LeftPanel.tsx unchanged. EZD-1922 (Q-0799): the kit's segment look, as every Floor / Ceiling / Both style switch.
 import { useSyncExternalStore } from 'react';
 import { useT } from '../../../../lib/messages';
 import touch from '../../../../styles/touch.module.css';
 import { PLAN_SURFACES, type PlanSurface, type SurfaceSetting } from '../../../ceiling/surface';
+import { SEGMENT_LOOK } from '../../../../components/panel/Tabs';
 import styles from '../../LeftPanel.module.css';
 
 const noSubscribe = () => () => {};
@@ -29,7 +30,7 @@ export function SurfaceSegment({
   const t = useT();
   return (
     <div
-      className={styles.tabs}
+      className={`${SEGMENT_LOOK.strip} ${styles.surface}`}
       role="group"
       aria-label={t('office.ceiling.surface.group')}
       data-testid="surface-segment"
@@ -39,7 +40,7 @@ export function SurfaceSegment({
           key={s}
           type="button"
           aria-pressed={shown === s}
-          className={`${styles.seg} ${shown === s ? styles.segOn : ''} ${touch.target}`}
+          className={`${SEGMENT_LOOK.button} ${touch.target}`}
           data-testid={`surface-${s}`}
           onClick={() => surface.setSurface(s)}
         >

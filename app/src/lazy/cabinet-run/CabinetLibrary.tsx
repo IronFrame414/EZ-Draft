@@ -36,6 +36,7 @@ import { useCabinetModel } from './CabinetRunView';
 import type { CatalogItem } from '../../lib/catalog/catalog';
 import type { MessageKey } from '../../server/messages/catalog';
 import styles from './CabinetLibrary.module.css';
+import { EmptyState } from '../../components/panel/PanelParts';
 
 export type CabinetLibraryProps = {
   store: ModelStore;
@@ -102,9 +103,9 @@ export function CabinetLibrary({
   } else {
     // No company library of saved groups exists yet (assumptions.md EZD-403).
     body = (
-      <p className={styles.empty} data-testid="cabinet-library-saved-empty">
+      <EmptyState size="list" className={styles.empty} data-testid="cabinet-library-saved-empty">
         {t('office.cabinets.library.saved_empty')}
-      </p>
+      </EmptyState>
     );
   }
   return (
@@ -115,12 +116,11 @@ export function CabinetLibrary({
       aria-label={t('office.cabinets.library.title')}
       role="region"
     >
-      <Tabs className={styles.tabs} label={t('office.cabinets.library.tabs')}>
+      <Tabs look="tabs" label={t('office.cabinets.library.tabs')}>
         {TABS.map((id) => (
           <Tab
             key={id}
             selected={tab === id}
-            className={`${styles.seg} ${tab === id ? styles.segOn : ''}`}
             data-testid={`cabinet-library-tab-${id}`}
             onClick={() => setTab(id)}
           >
@@ -319,9 +319,9 @@ function BoxesTab({
         ) : null}
       </div>
       {boxes.length + others.length + found.trims.length === 0 ? (
-        <p className={styles.empty} data-testid="cabinet-library-no-match">
+        <EmptyState size="list" className={styles.empty} data-testid="cabinet-library-no-match">
           {t('office.cabinets.library.no_match')}
-        </p>
+        </EmptyState>
       ) : null}
       {boxes.length > 0 ? (
         <ul className={styles.rows} data-testid="cabinet-library-boxes">
@@ -387,9 +387,9 @@ export function CabinetLibraryRuns({
   const runs = cabinetRuns(parsed, floorId);
   if (runs.length === 0) {
     return (
-      <p className={styles.empty} data-testid="cabinet-library-no-runs">
+      <EmptyState size="list" className={styles.empty} data-testid="cabinet-library-no-runs">
         {t('office.cabinets.library.no_runs')}
-      </p>
+      </EmptyState>
     );
   }
   return (

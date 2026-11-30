@@ -71,11 +71,9 @@
   padding: 8px 18px;
 }
 
+/* EZD-1922 (Q-0797): the empty line takes the kit look (panel.module.css .emptyList); this only places it. */
 .empty {
-  margin: 0;
   padding: 10px 0;
-  font-size: var(--ez-text-13);
-  color: var(--ez-slate-500);
 }
 
 .table {

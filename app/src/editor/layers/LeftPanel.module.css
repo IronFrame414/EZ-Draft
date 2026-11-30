@@ -8,31 +8,9 @@
   color: var(--ez-ink);
 }
 
-.tabs {
-  display: flex;
-  gap: 4px;
-  padding: 10px;
-  border-bottom: 1px solid var(--ez-border);
-}
-
-/* .seg */
-.seg {
-  flex: 1;
-  text-align: center;
-  padding: 7px;
-  color: var(--ez-slate-500);
-  border-radius: var(--ez-radius-8);
-  border: 0;
-  background: transparent;
-  font: 500 var(--ez-text-13) var(--ez-font-sans);
-  cursor: pointer;
-}
-
-/* .segon */
-.segOn {
-  background: var(--ez-cobalt-tint);
-  color: var(--ez-cobalt-text);
-  font-weight: 600;
+/* EZD-1922: the Floor / Ceiling / Both segment (kit look) sits where the tab strip sits. */
+.surface {
+  margin: 10px;
 }
 
 .body {
@@ -178,11 +156,9 @@
   flex: none;
 }
 
+/* EZD-1922 (Q-0797): the empty line takes the kit look (panel.module.css .emptyList); this only places it. */
 .none {
-  margin: 0;
   padding: 8px 14px;
-  font-size: var(--ez-text-13);
-  color: var(--ez-slate-500);
 }
 
 /* The room's fields, in the inspector's field style (S03dWallSelected .fl). */
@@ -199,6 +175,11 @@
   gap: 5px;
   font-size: var(--ez-text-12);
   color: var(--ez-slate-500);
+}
+
+/* EZD-1922 (Q-0796): a room length box takes the kit look (panel.module.css .length); this only places it. */
+.lengthBox {
+  width: 100%;
 }
 
 .input,

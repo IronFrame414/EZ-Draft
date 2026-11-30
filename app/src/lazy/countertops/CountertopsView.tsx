@@ -87,6 +87,7 @@ import {
 import { EdgeProfilePill, useEdgeOffers, useEdgeProfileLibrary, useProjectId } from './EdgeProfileCard';
 import { isInsideInlineDialog } from '../../a11y/InlineDialog';
 import styles from './CountertopsView.module.css';
+import { LengthInput } from '../../components/panel/LengthInput';
 
 export type CountertopsViewProps = {
   store: ModelStore;
@@ -519,7 +520,7 @@ export function CountertopsView({
             </div>
             <label>
               {t('office.countertops.cutout_width')}
-              <input
+              <LengthInput
                 data-testid="countertop-cutout-width"
                 value={cutW}
                 inputMode="decimal"
@@ -529,7 +530,7 @@ export function CountertopsView({
             </label>
             <label>
               {t('office.countertops.cutout_depth')}
-              <input
+              <LengthInput
                 data-testid="countertop-cutout-depth"
                 value={cutD}
                 inputMode="decimal"
@@ -550,7 +551,7 @@ export function CountertopsView({
           >
             <label>
               {t('office.countertops.length')}
-              <input
+              <LengthInput
                 data-testid="countertop-length"
                 value={lengthText}
                 inputMode="decimal"

@@ -39,6 +39,7 @@ import type { CountertopSelectionStore } from '../../editor/countertops/selectio
 import { countertopChange, type CountertopPiece } from '../../editor/countertops/trace-tool';
 import { useCountertopFloor } from './use-countertop-floor';
 import styles from './CountertopsPanel.module.css';
+import { EmptyState } from '../../components/panel/PanelParts';
 
 export type CountertopsPanelProps = {
   store: ModelStore;
@@ -258,7 +259,7 @@ export function CountertopsPanel({
         <span className={styles.lbl}>{t('office.countertops.panel.pieces')}</span>
         <div className={styles.list} data-testid="countertop-panel-pieces">
           {pieces.length === 0 ? (
-            <p className={styles.empty}>{t('office.countertops.panel.no_pieces')}</p>
+            <EmptyState size="list" className={styles.empty}>{t('office.countertops.panel.no_pieces')}</EmptyState>
           ) : (
             pieces.map(pieceRow)
           )}
@@ -287,7 +288,7 @@ export function CountertopsPanel({
     body = (
       <div className={styles.list} data-testid="countertop-panel-edges">
         {pieces.length === 0 ? (
-          <p className={styles.empty}>{t('office.countertops.panel.no_pieces')}</p>
+          <EmptyState size="list" className={styles.empty}>{t('office.countertops.panel.no_pieces')}</EmptyState>
         ) : null}
         {pieces.map((p) => (
           <div key={p.id} className={styles.edgeGroup}>
@@ -398,12 +399,11 @@ export function CountertopsPanel({
 
   return (
     <div className={styles.panel} data-testid="countertop-panel" data-tab={tab}>
-      <Tabs className={styles.tabs} label={t('office.countertops.panel.tabs')}>
+      <Tabs look="tabs" label={t('office.countertops.panel.tabs')}>
         {TABS.map((id) => (
           <Tab
             key={id}
             selected={tab === id}
-            className={`${styles.seg} ${tab === id ? styles.segOn : ''}`}
             data-testid={`countertop-panel-tab-${id}`}
             onClick={() => setTab(id)}
           >

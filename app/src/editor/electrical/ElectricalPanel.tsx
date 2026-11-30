@@ -87,6 +87,7 @@ import {
   useApplianceDefaults,
   type ApplianceDefaultsSource,
 } from '../../lib/appliance-ratings/defaults-source';
+import { EmptyState, PanelButton } from '../../components/panel/PanelParts';
 
 export type ElectricalTab = 'circuits' | 'devices' | 'panel';
 
@@ -358,9 +359,9 @@ export function ElectricalPanel({
   if (tab === 'circuits') {
     body =
       circuits.length === 0 ? (
-        <p className={styles.none} data-testid="electrical-empty">
+        <EmptyState size="list" className={styles.none} data-testid="electrical-empty">
           {t('office.electrical.empty')}
-        </p>
+        </EmptyState>
       ) : (
         <div className={styles.list}>
           {circuits.map((c) => {
@@ -447,9 +448,9 @@ export function ElectricalPanel({
   } else if (tab === 'devices') {
     body =
       groups.length === 0 ? (
-        <p className={styles.none} data-testid="electrical-no-devices">
+        <EmptyState size="list" className={styles.none} data-testid="electrical-no-devices">
           {t('office.electrical.no_devices')}
-        </p>
+        </EmptyState>
       ) : (
         <div className={styles.groups}>
           {groups.map((g) => (
@@ -495,17 +496,17 @@ export function ElectricalPanel({
     body = (
       <>
         <CompactSchedule schedule={schedule} chosen={circuitId} onChoose={chooseCircuit} />
-        <button
-          type="button"
+        <PanelButton
+          size="panel"
           className={`${styles.newCircuit} ${touch.target}`}
           data-testid="electrical-panel-schedule"
           onClick={() => setScheduleOpen(true)}
         >
           <span>{t('office.electrical.schedule.open')}</span>
-        </button>
+        </PanelButton>
         {edit !== undefined ? (
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={`${styles.newCircuit} ${touch.target}`}
             data-testid="electrical-panel-sheet"
             data-placed={placed}
@@ -522,7 +523,7 @@ export function ElectricalPanel({
                 },
               )}
             </span>
-          </button>
+          </PanelButton>
         ) : null}
         {scheduleOpen ? (
           <ScheduleDialog
@@ -537,12 +538,12 @@ export function ElectricalPanel({
 
   return (
     <div className={styles.panel} data-testid="electrical-panel" data-tab={tab}>
-      <Tabs className={styles.tabs} label={t('office.electrical.tabs')}>
+      <Tabs look="tabs" label={t('office.electrical.tabs')}>
         {ELECTRICAL_TABS.map((id) => (
           <Tab
             key={id}
             selected={tab === id}
-            className={`${styles.seg} ${tab === id ? styles.segOn : ''} ${touch.target}`}
+            className={touch.target}
             data-testid={`electrical-tab-${id}`}
             onClick={() => setTab(id)}
           >
@@ -553,22 +554,22 @@ export function ElectricalPanel({
       {header}
       <div className={styles.body} role="tabpanel" data-testid={`electrical-body-${tab}`}>
         {panel === null && tab !== 'devices' ? (
-          <p className={styles.none} data-testid="electrical-no-panel">
+          <EmptyState size="list" className={styles.none} data-testid="electrical-no-panel">
             {tab === 'circuits' ? t('office.electrical.empty') : t('office.electrical.no_panel')}
-          </p>
+          </EmptyState>
         ) : (
           body
         )}
         {tab === 'panel' && edit !== undefined && reader !== null ? (
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={`${styles.newCircuit} ${touch.target}`}
             data-testid="electrical-existing-panel"
             disabled={!writable}
             onClick={() => setExistingOpen(true)}
           >
             <span>{t('office.electrical.existing.open')}</span>
-          </button>
+          </PanelButton>
         ) : null}
         {existingOpen && writable && base !== null && reader !== null ? (
           <ExistingPanelDialog
@@ -586,8 +587,8 @@ export function ElectricalPanel({
           />
         ) : null}
         {tab === 'circuits' && edit !== undefined ? (
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={`${styles.newCircuit} ${touch.target}`}
             data-testid="electrical-new-circuit"
             disabled={!writable || !spaceLeft}
@@ -595,7 +596,7 @@ export function ElectricalPanel({
           >
             <Icon name="add" size={16} />
             <span>{t('office.electrical.new_circuit')}</span>
-          </button>
+          </PanelButton>
         ) : null}
         <div className={styles.show} data-testid="electrical-show">
           <span className={styles.lbl}>{t('office.electrical.show')}</span>

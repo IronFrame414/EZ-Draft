@@ -53,6 +53,7 @@ import {
   type PermissionsLoad,
 } from './CabinetSchedule';
 import styles from './BoxInspector.module.css';
+import { EmptyState } from '../../components/panel/PanelParts';
 
 export type CatalogLoad = () => Promise<CatalogItem[]>;
 
@@ -211,11 +212,11 @@ export function BoxInspectorScreen(props: BoxInspectorScreenProps): ReactElement
   if (view === null || box === null) {
     return (
       <div className={styles.panel} data-testid="box-inspector" data-state="empty">
-        <p className={styles.hint} data-testid="box-inspector-empty">
+        <EmptyState size="panel" data-testid="box-inspector-empty">
           {ids.length > 1
             ? t('office.cabinets.inspector.selected', { count: ids.length })
             : t('office.cabinets.inspector.empty')}
-        </p>
+        </EmptyState>
       </div>
     );
   }
@@ -528,7 +529,7 @@ function SizeField({
     <label className={styles.field}>
       {label}
       <LengthInput
-        className={styles.input}
+        className={styles.lengthBox}
         data-testid={`box-inspector-${field}`}
         onFocus={(e) => e.currentTarget.select()}
         value={inchText(value)}
@@ -603,7 +604,7 @@ function SwapList({
     <section className={styles.section} data-testid="box-inspector-swap-list">
       <h3 className={styles.head}>{t('office.cabinets.swap_title')}</h3>
       {loading ? null : items.length === 0 ? (
-        <p className={styles.hint}>{t('office.cabinets.swap_empty')}</p>
+        <EmptyState size="list">{t('office.cabinets.swap_empty')}</EmptyState>
       ) : (
         <ul className={styles.swapList}>
           {items.map((i) => (

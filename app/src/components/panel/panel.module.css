@@ -1,0 +1,137 @@
+/* EZD-1922 (Q-0796 to Q-0799): the one look of the editor panels. Values from the boards: the length box is S03d
+   `.fl input`, the panel button is the S03 board's `.bs`, the tab strip is the S03d left panel `.seg` / `.segon`, the
+   segment is the S03d inspector `.sg` / `.sg .seg` / `.sgon`. Callers keep only placement (width, margin, flex). */
+
+/* Q-0796: S03d `.fl input` (font 400 14px DM Mono, padding 9px 10px, 1px border, radius 8px). */
+.length {
+  box-sizing: border-box;
+  font: 400 var(--ez-text-14) var(--ez-font-mono);
+  color: var(--ez-ink);
+  padding: 9px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+}
+
+/* `.fl input::placeholder` */
+.length::placeholder {
+  color: var(--ez-slate-450);
+  font-style: italic;
+  font-family: var(--ez-font-sans);
+}
+
+.length[aria-invalid='true'] {
+  border-color: var(--ez-red);
+}
+
+/* 11 Non-functional requirements "44 px minimum on touch" (EZD-2003): the desktop size above is unchanged. */
+@media (any-pointer: coarse) {
+  .length {
+    min-height: var(--ez-touch-target);
+  }
+}
+
+/* Q-0798: S03 `.bs` (min-height 36px, padding 7px 12px, font 500 13px, radius 8px). Size only: the caller keeps its
+   colours and border. */
+.button {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 7px 12px;
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  border-radius: var(--ez-radius-8);
+}
+
+/* 11 Non-functional requirements "44 px minimum on touch" (EZD-2003): the desktop size above is unchanged. */
+@media (any-pointer: coarse) {
+  .button {
+    min-height: var(--ez-touch-target);
+  }
+}
+
+/* Q-0797: an empty list says so small and left-aligned. */
+.emptyList {
+  margin: 0;
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+  text-align: left;
+}
+
+/* Q-0797: a whole empty panel says so large and centred (the inspector's empty panel). */
+.emptyPanel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  font: 500 var(--ez-text-14) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+}
+
+/* Q-0799 tabs: S03d left panel strip and `.seg` / `.segon`. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 10px;
+  border-bottom: 1px solid var(--ez-border);
+}
+
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 7px;
+  color: var(--ez-slate-500);
+  border-radius: var(--ez-radius-7);
+  border: 0;
+  background: transparent;
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'],
+.tab[aria-pressed='true'] {
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+  font-weight: 600;
+}
+
+/* Q-0799 segments (the Floor / Ceiling / Both style switch): S03d `.sg`, `.sg .seg` and `.sgon`. */
+.segments {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--ez-hover);
+  border-radius: var(--ez-radius-10);
+}
+
+.segment {
+  flex: 1;
+  text-align: center;
+  padding: 7px 4px;
+  color: var(--ez-slate-500);
+  border-radius: var(--ez-radius-7);
+  border: 0;
+  background: transparent;
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  cursor: pointer;
+}
+
+/* 11 Non-functional requirements "44 px minimum on touch" (EZD-2003): the desktop sizes above are unchanged. */
+@media (any-pointer: coarse) {
+  .tab,
+  .segment {
+    min-height: var(--ez-touch-target);
+  }
+}
+
+.segment[aria-checked='true'],
+.segment[aria-selected='true'],
+.segment[aria-pressed='true'] {
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font-weight: 600;
+  box-shadow: var(--ez-shadow-segment);
+}

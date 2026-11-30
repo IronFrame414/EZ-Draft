@@ -22,6 +22,7 @@ import {
 } from './versions-list';
 import styles from './VersionsPanel.module.css';
 import type { VersionDiff } from './version-diff';
+import { PanelButton } from '../../components/panel/PanelParts';
 
 // EZD-139: the diff layer loads with this module, when the Versions tab or a version first shows.
 export { DiffLayer } from './DiffLayer';
@@ -276,20 +277,21 @@ export function VersionInspector({
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <button
-            type="submit"
+          <PanelButton
+            size="panel"
+            submit
             className={`${styles.btn} ${touch.target}`}
             data-testid="version-name-snapshot"
             disabled={name.trim() === '' || saving}
           >
             {t('office.versions.name_snapshot')}
-          </button>
+          </PanelButton>
         </form>
       ) : null}
       {canRevert ? (
         <div className={styles.actions}>
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={`${styles.btn} ${touch.target}`}
             data-testid="version-revert"
             disabled={reverting}
@@ -297,7 +299,7 @@ export function VersionInspector({
           >
             <Icon name="history" size={18} />
             {t('office.versions.revert')}
-          </button>
+          </PanelButton>
           <p className={styles.note}>{t('office.versions.revert_note', { label: title })}</p>
         </div>
       ) : null}

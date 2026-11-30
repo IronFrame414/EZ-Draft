@@ -122,7 +122,7 @@ export function LeftPanel({
   const tabButton = (id: Tab, key: MessageKey) => (
     <Tab
       selected={tab === id}
-      className={`${styles.seg} ${tab === id ? styles.segOn : ''} ${touch.target}`}
+      className={touch.target}
       data-testid={`left-panel-tab-${id}`}
       onClick={() => {
         setOwnTab(id);
@@ -164,7 +164,7 @@ export function LeftPanel({
   return (
     <div className={styles.panel} data-testid="left-panel" data-tab={tab} data-surface="floor">
       {segment}
-      <Tabs className={styles.tabs} label={t('office.left_panel.tabs')}>
+      <Tabs look="tabs" label={t('office.left_panel.tabs')}>
         {tabButton('layers', 'office.left_panel.tab.layers')}
         {tabButton('rooms', 'office.left_panel.tab.rooms')}
         {versions === undefined ? null : tabButton('versions', 'office.left_panel.tab.versions')}

@@ -13,6 +13,7 @@ import { catalogFor, type MessageKey } from '../../server/messages/catalog';
 import { LengthInput, lengthCommit } from './LengthInput';
 import { EmptyState, PanelButton, Section } from './PanelParts';
 import { Tab, Tabs } from './Tabs';
+import kit from './panel.module.css';
 
 const html = (el: ReactElement) =>
   renderToStaticMarkup(
@@ -98,7 +99,8 @@ describe('EZD-1920 panel kit', () => {
       );
       expect(s.startsWith('<input ')).toBe(true);
       for (const a of [
-        'class="callerInput"',
+        // EZD-1922 (Q-0796): the kit look comes first, the caller class places the box.
+        `class="${kit.length} callerInput"`,
         'data-testid="box"',
         'inputMode="decimal"',
         'maxLength="32"',
@@ -128,7 +130,7 @@ describe('EZD-1920 panel kit', () => {
       );
       expect(s.startsWith('<input ')).toBe(true);
       for (const a of [
-        'class="boxInput"',
+        `class="${kit.length} boxInput"`,
         'aria-invalid="true"',
         'data-testid="typed"',
         'value="12"',

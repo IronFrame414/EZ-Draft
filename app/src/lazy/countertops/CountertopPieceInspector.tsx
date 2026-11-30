@@ -309,6 +309,8 @@ function SideInput({
       </label>
       <LengthInput
         id={id}
+        // EZD-1922: the S04b board draws the overhang boxes (`.oh input`), and the board wins (AC-EZD-1922-3).
+        look="board"
         className={active ? styles.inputOn : styles.input}
         data-testid={`countertop-side-input-${name ?? index}`}
         inputMode="decimal"
