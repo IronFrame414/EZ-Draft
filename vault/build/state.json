@@ -640,7 +640,8 @@
     "EZD-1712",
     "EZD-901b",
     "EZD-1922",
-    "EZD-512"
+    "EZD-512",
+    "EZD-704"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3142,6 +3143,14 @@
       "ts": "2026-11-30T08:32:56Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-704",
+      "title": "Sheet annotation tools",
+      "commit": "38dbb1d86",
+      "ts": "2026-11-30T10:52:12Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {
@@ -3162,8 +3171,8 @@
       "worktree": ".claude/worktrees/EZD-1713"
     }
   },
-  "red_streak": 1,
-  "push_pending": false,
+  "red_streak": 0,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3580,14 +3589,7 @@
       "reason": "check still red after 2 fix rounds"
     }
   },
-  "running": {
-    "EZD-704": {
-      "lane": 1,
-      "title": "Sheet annotation tools",
-      "started": "2026-11-30T08:33:55Z",
-      "develop": "cd0b99197"
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-11-30T05:20:17Z",
   "hold": {
     "EZD-1403": {
@@ -3598,7 +3600,7 @@
       "why": "needs a file held by EZD-727"
     }
   },
-  "perf_trend_at": "2026-11-29T10:34:29Z",
+  "perf_trend_at": "2026-11-30T10:35:14Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -3720,5 +3722,5 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-11-29T10:34:19Z"
+  "backups_checked_at": "2026-11-30T10:35:05Z"
 }
