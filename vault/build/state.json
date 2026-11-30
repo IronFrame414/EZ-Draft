@@ -637,7 +637,8 @@
     "EZD-1920",
     "EZD-1956",
     "EZD-1917",
-    "EZD-1712"
+    "EZD-1712",
+    "EZD-901b"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3115,6 +3116,14 @@
       "ts": "2026-11-30T01:57:16Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-901b",
+      "title": "Reference drawing in Plan",
+      "commit": "281947b03",
+      "ts": "2026-11-30T02:18:16Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {
@@ -3530,14 +3539,7 @@
       "reason": "check red after a review fix"
     }
   },
-  "running": {
-    "EZD-901b": {
-      "lane": 3,
-      "title": "Reference drawing in Plan",
-      "started": "2026-11-29T23:04:41Z",
-      "develop": "e5784207f"
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-11-29T23:19:39Z",
   "hold": {
     "EZD-1403": {
