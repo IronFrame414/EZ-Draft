@@ -3515,6 +3515,12 @@
       "title": "Reference drawing in Plan",
       "started": "2026-11-29T23:04:41Z",
       "develop": "e5784207f"
+    },
+    "EZD-1956": {
+      "lane": 2,
+      "title": "Office lists use the shared EmptyState (look kept)",
+      "started": "2026-11-29T23:36:01Z",
+      "develop": "e1a552886"
     }
   },
   "advisories_checked_at": "2026-11-29T23:19:39Z",
@@ -3525,6 +3531,13 @@
       ],
       "ts": "2026-11-29T01:16:12Z",
       "why": "needs a file held by EZD-727"
+    },
+    "EZD-1712": {
+      "holders": [
+        "EZD-1956"
+      ],
+      "ts": "2026-11-30T00:05:57Z",
+      "why": "needs a file held by EZD-1956"
     }
   },
   "perf_trend_at": "2026-11-29T10:34:29Z",
