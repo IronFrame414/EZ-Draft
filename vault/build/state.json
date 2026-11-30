@@ -3262,7 +3262,8 @@
     "EZD-1922": 1,
     "EZD-905": 1,
     "EZD-641": 1,
-    "EZD-2049": 1
+    "EZD-2049": 1,
+    "EZD-2048": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3600,15 +3601,13 @@
     "EZD-2049": {
       "ts": "2026-11-30T13:35:16Z",
       "reason": "check still red after 2 fix rounds"
+    },
+    "EZD-2048": {
+      "ts": "2026-11-30T14:25:07Z",
+      "reason": "check red after merging newer develop"
     }
   },
   "running": {
-    "EZD-2048": {
-      "lane": 3,
-      "title": "Fix: tests find their emails by message id, not by comparing this Mac's clock with Docker's",
-      "started": "2026-11-30T11:25:25Z",
-      "develop": "048d99b5f"
-    },
     "EZD-721": {
       "lane": 1,
       "title": "Export menu",
@@ -3620,6 +3619,12 @@
       "title": "Submittal profile enforcement at issue",
       "started": "2026-11-30T13:28:39Z",
       "develop": "f18c3ed7e"
+    },
+    "EZD-2049": {
+      "lane": 4,
+      "title": "Loop: the builder names every acceptance criterion in a test before the first check, not after review",
+      "started": "2026-11-30T13:35:42Z",
+      "develop": "4e25f2fc1"
     }
   },
   "advisories_checked_at": "2026-11-30T11:20:58Z",
