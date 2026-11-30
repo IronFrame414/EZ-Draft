@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 891,
+ "count": 892,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28613,6 +28613,26 @@
     "AC-EZD-2049-2",
     "AC-EZD-2049-3",
     "AC-EZD-2049-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2050",
+   "phase": 10,
+   "title": "Fix: the Plan screen's reference-drawing check no longer adds frames or slows the benchmark tests",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-11-30: two e2e tests began failing on tickets that do not touch them, only after EZD-901b (Reference drawing in Plan) merged as 281947b03 at 2026-11-30T02:18Z. e2e/plan-thumbnail-capture.spec.ts:138 (EZD-224b T-B1) failed 8 times from 04:48Z (EZD-1713, 1922, 641, 2049, 721, 2048; 'Expected: 3, Received: 4' and 'Received: 14' at line 176, frames = framesBefore + 1). e2e/benchmark-run.spec.ts:46 (EZD-237 B1) failed 7 times from 09:40Z (EZD-905, 516, 2049, 721, 727); its passing runs grew from 57 s to 1.7 min. EZD-516, 641, 721 and 2049 were set aside on them. Likely cause (not proven): 901b's 'reference' editor feature (app/src/editor/features/reference.tsx, plan/ReferenceDrawing.tsx) fetches /api/projects/<id>/references on every Plan load and sets state when it returns; under load that lands after the test's checkpoint and the Plan draws again. Also suspect: perf-benchmark-pan.spec.ts converting a 150,000-entity DXF in the shared test server.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2050-1",
+    "AC-EZD-2050-2",
+    "AC-EZD-2050-3",
+    "AC-EZD-2050-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
