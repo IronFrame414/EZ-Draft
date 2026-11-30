@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 889,
+ "count": 890,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28573,6 +28573,26 @@
     "AC-EZD-2047-2",
     "AC-EZD-2047-3",
     "AC-EZD-2047-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2048",
+   "phase": 10,
+   "title": "Fix: tests find their emails by message id, not by comparing this Mac's clock with Docker's",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-11-30: 11 check failures since 2026-11-23 on tickets that do not touch sign-in (latest EZD-727 set aside 2026-11-29T23:36Z, EZD-1917, EZD-1712, EZD-2046, EZD-2045, EZD-1921, EZD-1983) all read 'mail-catcher: no email within 10000 ms' in sign-in.test.ts (T5, done when), throttle.db.test.ts (T11, T12) and the EZD-033 recovery test. Cause found by EZD-2014: the after: option of the mail-catcher helpers compares this machine's clock with Mailpit's Created time inside Docker; when Docker's clock is behind, a fresh email looks old and is never found. EZD-2014 fixed one test with waitForNewRawEmail (id snapshot); the other callers still use after:.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2048-1",
+    "AC-EZD-2048-2",
+    "AC-EZD-2048-3",
+    "AC-EZD-2048-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
