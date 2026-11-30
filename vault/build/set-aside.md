@@ -29,6 +29,38 @@ stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant 
 SentryPropagator: Injecting trace data of a different context than the active one is not supported. S
 ```
 
+## EZD-1713 · Onboarding a new company
+- When: 2026-11-30T07:42:34Z
+- Reason: check red after merging newer develop (first try: check still red after 2 fix rounds)
+- Branch: t/EZD-1713 · worktree: .claude/worktrees/EZD-1713
+- Last output:
+```
+ZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad
+  ✘  665 [desktop] › e2e/status-bar.spec.ts:264:7 › EZD-219 status bar popovers › EZD-219 B4 the live cursor readout makes no React commit (3.0s)
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] Error: aborted
+[WebServer]     at ignore-listed frames {
+[WebServer]   code: 'ECONNRESET'
+[WebServer] }
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+  -  754 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure narrow-1023x768 looks as before @ipad
+  -  755 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure portrait-820x1180 looks as before @ipad
+  -  795 [ipad-landscape] › e2e/style-split-screens.spec.ts:101:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 sign-in @desktop @ipad
+  -  796 [ipad-landscape] › e2e/style-split-screens.spec.ts:107:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 Projects, editor Plan, Settings and field pack @desktop @ipad
+  -  797 [ipad-landscape] › e2e/style-split-screens.spec.ts:149:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad
+  -  832 [phone] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure phone-390x844 looks as before @phone
+  1) [desktop] › e2e/status-bar.spec.ts:264:7 › EZD-219 status bar popovers › EZD-219 B4 the live cursor readout makes no React commit 
+    Error: expect(received).toBe(expected) // Object.is equality
+    Expected: 185
+    Received: 187
+      297 |     const before = await stable();
+      298 |     for (let i = 1; i <= 4; i++) await moveTo(page, 98 + i, 55.5);
+    > 299 |     expect(await stable()).toBe(before);
+          |                  
+```
+
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |

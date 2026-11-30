@@ -3143,10 +3143,18 @@
       "detail": "h one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryP",
       "branch": "t/EZD-727",
       "worktree": ".claude/worktrees/EZD-727"
+    },
+    "EZD-1713": {
+      "title": "Onboarding a new company",
+      "ts": "2026-11-30T07:42:34Z",
+      "reason": "check red after merging newer develop (first try: check still red after 2 fix rounds)",
+      "detail": "ZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n  ✘  665 [desktop] › e2e/status-bar.spec.ts:264:7 › EZD-219 status bar popovers › EZD-219 B4 the live cursor readout makes no React commit (3.0s)\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] Error: aborted\n[WebServer]     at ignore-listed frames {\n[WebServer]   code: 'ECONNRESET'\n[WebServer] }\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n  -  754 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure narrow-1023x768 looks as before @ipad\n  -  755 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure portrait-820x1180 looks as before @ipad\n  -  795 [ipad-landscape] › e2e/style-split-screens.spec.ts:101:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 sign-in @desktop @ipad\n  -  796 [ipad-landscape] › e2e/style-split-screens.spec.ts:107:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 Projects, editor Plan, Settings and field pack @desktop @ipad\n  -  797 [ipad-landscape] › e2e/style-split-screens.spec.ts:149:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n  -  832 [phone] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure phone-390x844 looks as before @phone\n  1) [desktop] › e2e/status-bar.spec.ts:264:7 › EZD-219 status bar popovers › EZD-219 B4 the live cursor readout makes no React commit \n    Error: expect(received).toBe(expected) // Object.is equality\n    Expected: 185\n    Received: 187\n      297 |     const before = await stable();\n      298 |     for (let i = 1; i <= 4; i++) await moveTo(page, 98 + i, 55.5);\n    > 299 |     expect(await stable()).toBe(before);\n          |                            ^\n      300 |\n      301 |     await page.locator('header').first().hover();\n      302 |     await expect(id(page, 'status-cursor')).toHaveText('—');\n        at /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-1713/app/e2e/status-bar.spec.ts:299:28\n    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────\n    test-results/status-bar-EZD-219-status--ae958-adout-makes-no-React-commit-desktop/test-failed-1.png\n    ───────────────────────────────",
+      "branch": "t/EZD-1713",
+      "worktree": ".claude/worktrees/EZD-1713"
     }
   },
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3554,11 +3562,11 @@
     }
   },
   "running": {
-    "EZD-1713": {
-      "lane": 2,
-      "title": "Onboarding a new company",
-      "started": "2026-11-30T02:19:23Z",
-      "develop": "6df46eec4"
+    "EZD-512": {
+      "lane": 1,
+      "title": "HVAC objects",
+      "started": "2026-11-30T07:02:24Z",
+      "develop": "4daf8984c"
     }
   },
   "advisories_checked_at": "2026-11-30T05:20:17Z",
