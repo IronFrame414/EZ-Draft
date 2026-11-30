@@ -3163,7 +3163,7 @@
     }
   },
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3242,7 +3242,8 @@
     "EZD-801": 1,
     "EZD-1713": 1,
     "EZD-1712": 1,
-    "EZD-1922": 1
+    "EZD-1922": 1,
+    "EZD-905": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3568,14 +3569,24 @@
     "EZD-1922": {
       "ts": "2026-11-30T05:07:41Z",
       "reason": "check red after a review fix"
+    },
+    "EZD-905": {
+      "ts": "2026-11-30T09:40:42Z",
+      "reason": "check red after a review fix"
     }
   },
   "running": {
-    "EZD-905": {
-      "lane": 2,
-      "title": "Paper-space layouts",
-      "started": "2026-11-30T07:42:34Z",
-      "develop": "016ace8a2"
+    "EZD-704": {
+      "lane": 1,
+      "title": "Sheet annotation tools",
+      "started": "2026-11-30T08:33:55Z",
+      "develop": "cd0b99197"
+    },
+    "EZD-641": {
+      "lane": 3,
+      "title": "Scope of work match check",
+      "started": "2026-11-30T08:34:48Z",
+      "develop": "cd0b99197"
     }
   },
   "advisories_checked_at": "2026-11-30T05:20:17Z",
