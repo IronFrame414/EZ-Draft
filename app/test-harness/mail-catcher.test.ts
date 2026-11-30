@@ -52,12 +52,12 @@ describe('EZD-2014 (AC-EZD-2014-1, AC-EZD-2014-2) waitForNewRawEmail finds the n
   it('AC-EZD-2014-2 M1 a catcher clock one hour behind hides the email from the time filter, not from the id wait', async () => {
     const behind = () => new Date(Date.now() - HOUR);
 
-    // The old way (password-sign-in.test.ts T7 before this ticket): the fresh email looks an hour old.
-    const before = new Date();
+    // The old way (password-sign-in.test.ts T7 before this ticket): the time filter `after` hid the fresh
+    // email because it looked an hour old. EZD-2048 removed that option; passing it now fails loudly.
     put('m-1', behind());
-    await expect(waitForRawEmail(TO, { after: before, timeoutMs: 300 })).rejects.toThrow(
-      'mail-catcher: no email within 300 ms',
-    );
+    await expect(
+      waitForRawEmail(TO, { after: new Date(), timeoutMs: 300 } as Parameters<typeof waitForRawEmail>[1]),
+    ).rejects.toThrow('the time-based `after` option was removed');
 
     // The new way: the same kind of email, sent inside the wait, is found by its id.
     const mail = await waitForNewRawEmail(TO, async () => put('m-2', behind(), 'reset requested'), 300);

@@ -1,4 +1,5 @@
 // EZD-235b Build step 1 (vault/plans/EZD-235b.md): serveJobs, the message loop each pooled worker runs.
+// EZD-901b: a handler may answer `withTransfer(output, buffers)` so large arrays are handed over, not copied.
 export type JobRequest = { id: number; kind: string; input: unknown };
 
 export type JobErrorCode = 'worker.unknown_job' | 'worker.job_failed';
@@ -10,8 +11,19 @@ export type JobHandler = (input: unknown) => unknown;
 
 export type JobScope = {
   onmessage: ((event: { data: unknown }) => void) | null;
-  postMessage(message: JobReply): void;
+  postMessage(message: JobReply, transfer?: Transferable[]): void;
 };
+
+const TRANSFER = Symbol('transfer');
+type Transferring = { [TRANSFER]: true; output: unknown; transfer: Transferable[] };
+
+/** EZD-901b: the output, with the buffers handed to the page instead of copied. */
+export function withTransfer(output: unknown, transfer: Transferable[]): Transferring {
+  return { [TRANSFER]: true, output, transfer };
+}
+
+const isTransferring = (v: unknown): v is Transferring =>
+  typeof v === 'object' && v !== null && (v as Partial<Transferring>)[TRANSFER] === true;
 
 function postFailure(scope: JobScope, id: number): void {
   try {
@@ -35,7 +47,9 @@ async function answer(
     return;
   }
   try {
-    scope.postMessage({ id, ok: true, output });
+    if (isTransferring(output))
+      scope.postMessage({ id, ok: true, output: output.output }, output.transfer);
+    else scope.postMessage({ id, ok: true, output });
   } catch {
     postFailure(scope, id);
   }

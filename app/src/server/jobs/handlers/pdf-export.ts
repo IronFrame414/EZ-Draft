@@ -16,16 +16,30 @@
 //    being "combined", the sheet number or the discipline (Storage keys stay plain; the display name is in the
 //    result).
 // Progress is the share of sheets written. Safe to run twice: paths are fixed by job id and key, written with upsert,
-// and the result holds no time or size. Supporting documents are separate files of their own tickets.
+// and the result holds no time; its size warnings (EZD-727) hold megabytes to one decimal, the same each run.
+// Supporting documents are separate files of their own tickets.
 // EZD-717 (AC-EZD-717-1): an issue's job names the frozen version (modelVersionId) and its revision: the objects are
 // read from that version's model_json, so an edit made after the issue never reaches the issued PDF. Without a
 // revision the permit set's files are named with its draft revision (one more than the newest issued).
+// EZD-727 (phase-07 EZD-727; S15c; 08 Department submittal rules; vault/build/assumptions/EZD-727.md): the submittal
+// profile is enforced on every file: its stamp box size and place, its TOC sheet in a file of more than one sheet,
+// and its max file size: a file over it is split further by whole sheets into the fewest files under it, named
+// " part 1", " part 2" (keys "<key>-part-1"); a single sheet over it is written whole and named in the result's
+// `warnings`. Flatten on export needs no step of its own: the writer never writes layers (optional content) or
+// annotations, so every file is single-layer with no annotations. Permit sets are 24x36 (the sheet_set schema).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { SHEET_SET_KINDS, type SheetSetKind, type StoredObject } from '@ezdraft/geometry';
 import { draftRevision } from '../../../lib/sheets/sheet-set';
-import { profileOf } from '../../../lib/submittal-profiles/profiles';
-import type { PlanProfile } from '../../../lib/submittal-profiles/file-plan';
+import { profileOf, type SubmittalProfile } from '../../../lib/submittal-profiles/profiles';
+import {
+  limitBytes,
+  megabytes,
+  packBySize,
+  partKey,
+  partName,
+  type FileSizeWarning,
+} from '../../../lib/submittal-profiles/enforcement';
 import type { Database } from '../../db/database.types';
 import { nextRevision } from '../../../lib/sheets/revisions';
 import { createJobsDbClient } from '../db';
@@ -65,7 +79,11 @@ export type PdfExportFile = {
   path: string;
 };
 
-export type PdfExportResult = { files: PdfExportFile[] };
+// EZD-727: `warnings` only when a file is over the profile's max file size.
+export type PdfExportResult = { files: PdfExportFile[]; warnings?: FileSizeWarning[] };
+
+// EZD-727: the heading of the TOC sheet (wording for Josh, assumptions EZD-727).
+export const TOC_TITLE = 'Sheet index';
 
 export const PDF_CONTENT_TYPE = 'application/pdf';
 // PostgREST answers at most this many rows per request (supabase/config.toml max_rows).
@@ -134,7 +152,7 @@ async function readProfile(
   db: Db,
   tenantId: string,
   profileId: string | null,
-): Promise<(PlanProfile & { bookmarks: boolean }) | null> {
+): Promise<SubmittalProfile | null> {
   let q = db.from('submittal_profile').select('*').eq('tenant_id', tenantId);
   q = profileId === null ? q.eq('is_default', true).is('archived_at', null) : q.eq('id', profileId);
   const { data, error } = await q.order('id').limit(1);
@@ -161,6 +179,9 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
         path: z.string(),
       }),
     ),
+    warnings: z
+      .array(z.object({ file: z.string(), mb: z.number(), limitMb: z.number(), profile: z.string() }))
+      .optional(),
   }),
   maxAttempts: 3,
   async run(ctx) {
@@ -190,6 +211,7 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
       objects,
       scopeTrades: project.data.scope_trades,
       kind: ctx.payload.set,
+      stamp: profile,
     });
 
     const rev =
@@ -211,21 +233,37 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
     const dir = pdfExportDir({ tenant_id: tenantId, project_id: projectId, id: ctx.job.id });
     const storage = db.storage.from('exports');
     const out: PdfExportFile[] = [];
+    const warnings: FileSizeWarning[] = [];
+    const limit = profile?.maxFileMb == null ? null : limitBytes(profile.maxFileMb);
+    const toc = profile?.tocSheet ? { title: TOC_TITLE } : null;
     let written = 0;
     for (const file of files) {
-      const bytes = await writePdf({
-        size: data.size,
-        title: file.name.replace(/\.pdf$/, ''),
-        bookmarks: profile?.bookmarks ?? true,
-        sheets: file.sheets.map((n) => pages.get(n)!),
-      });
-      const path = `${dir}/${file.key}.pdf`;
-      const { error } = await storage.upload(path, bytes, { contentType: PDF_CONTENT_TYPE, upsert: true });
-      if (error) throw new JobError('storage_unavailable', { retry: true });
-      out.push({ name: file.name, key: file.key, sheets: file.sheets, bucket: 'exports', path });
+      const render = (numbers: readonly string[]) =>
+        writePdf({
+          size: data.size,
+          title: file.name.replace(/\.pdf$/, ''),
+          bookmarks: profile?.bookmarks ?? true,
+          toc,
+          sheets: numbers.map((n) => pages.get(n)!),
+        });
+      const parts = await packBySize(file.sheets, limit, render);
+      for (const [i, part] of parts.entries()) {
+        const split = parts.length > 1;
+        const name = split
+          ? partName(file.name, i + 1, { upper: profile?.namingUpper ?? false, maxLength: profile?.namingMaxLength ?? null })
+          : file.name;
+        const key = split ? partKey(file.key, i + 1) : file.key;
+        const bytes = part.bytes;
+        if (limit !== null && profile !== null && bytes.length > limit)
+          warnings.push({ file: name, mb: megabytes(bytes.length), limitMb: profile.maxFileMb!, profile: profile.department });
+        const path = `${dir}/${key}.pdf`;
+        const { error } = await storage.upload(path, bytes, { contentType: PDF_CONTENT_TYPE, upsert: true });
+        if (error) throw new JobError('storage_unavailable', { retry: true });
+        out.push({ name, key, sheets: part.items, bucket: 'exports', path });
+      }
       written += file.sheets.length;
       await ctx.progress(sheets.length === 0 ? 100 : (written / sheets.length) * 100);
     }
-    return { done: { files: out } };
+    return { done: warnings.length === 0 ? { files: out } : { files: out, warnings } };
   },
 };

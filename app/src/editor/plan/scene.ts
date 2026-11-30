@@ -7,6 +7,15 @@
 // opaque fill, opening bodies and lines; none counts as a batch object.
 // EZD-304 (S01 PDF: scale calibration "Required before tracing"; 08 Imports "Underlay for tracing"): one calibrated
 // PDF page as a see-through image under the drawing, above the grid; it is not a batch object and is never picked.
+// EZD-901b (S11 Canvas; 11 rules 4, 5; vault/build/assumptions/EZD-901b.md Settled "Where the reference draws",
+// "One draw call per layer", "Zoom threshold"): the architect reference drawing in its own group, under every model
+// batch and over the grid, at the reference opacity, one object per layer and kind (lines, fills, text). Below the
+// detail zoom its text is hidden and its pattern-hatch lines are cut off the lines' draw range; no buffer changes.
+// The reference objects are drawn into a texture of their own (a cache around the view, clipped to the drawing),
+// and the plan draws that texture as one quad at the reference opacity. A pan inside the cache draws one quad, not
+// every layer again; a new zoom, size, layer, detail or atlas, or a view past the cache, draws the layers again.
+// EZD-2050: except while a zoom is moving: then a cache within 2x of the view's scale is stretched, and the layers
+// are drawn sharp once the zoom stops (controller.ts), so the benchmark zoom does not draw 150,000 entities a frame.
 import {
   BufferAttribute,
   BufferGeometry,
@@ -18,9 +27,17 @@ import {
   LineSegments,
   Mesh,
   MeshBasicMaterial,
+  type Object3D,
+  CustomBlending,
+  LinearFilter,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+  OrthographicCamera,
   PlaneGeometry,
   SRGBColorSpace,
+  Scene,
   ShaderMaterial,
+  WebGLRenderTarget,
   Vector2,
   Vector3,
 } from 'three';
@@ -41,6 +58,29 @@ export const UNDERLAY_RENDER_ORDER = 0.5;
 /** See-through, so the drawing over it stays readable (vault/build/assumptions.md EZD-304). */
 export const UNDERLAY_OPACITY = 0.5;
 
+/** EZD-901b: reference objects sit between the grid (0) and the lowest model batch (rooms, 1). */
+export const REFERENCE_FILL_RENDER_ORDER = 0.6;
+export const REFERENCE_LINE_RENDER_ORDER = 0.7;
+export const REFERENCE_TEXT_RENDER_ORDER = 0.8;
+/** EZD-905: the layer model objects move to while a reference layout is shown; cameras draw layer 0 only. */
+export const MODEL_HIDDEN_LAYER = 31;
+
+/** Board S11 "Reference 60%". */
+export const REFERENCE_OPACITY = 0.6;
+
+/** One reference layer as the worker built it (lazy/reference/layer-geometry.ts), in the layer's file colour. */
+export type ReferenceLayerDraw = {
+  name: string;
+  color: { r: number; g: number; b: number };
+  lines: Float32Array;
+  hatchFrom: number;
+  fills: Float32Array;
+  textPositions: Float32Array;
+  textUvs: Float32Array;
+  // The box around the layer's vertices (the worker's layerGeometry), or null when it draws nothing.
+  bounds: { minX: number; minY: number; maxX: number; maxY: number } | null;
+};
+
 /** A drawn page and the plan positions of its corners: top-left, top-right, bottom-right, bottom-left. */
 export type PlanUnderlay = {
   image: HTMLCanvasElement | OffscreenCanvas;
@@ -57,9 +97,58 @@ export type PlanScene = {
   setHighlight(fill: Float32Array, segments?: Float32Array): number;
   setSelection(g: ObjectGeometry): number;
   setUnderlay(u: PlanUnderlay | null): void;
+  // EZD-901b: the reference drawing. `setReferenceOrigin(null)` removes it; layers are added one at a time.
+  setReferenceOrigin(origin: { x: number; y: number } | null): void;
+  addReferenceLayer(layer: ReferenceLayerDraw): void;
+  setReferenceDetail(show: boolean): void;
+  referenceDrawCalls(): number;
+  // EZD-2050: while a zoom is moving, a cache drawn within REFERENCE_ZOOM_BAND of the view's scale is reused
+  // (stretched) rather than drawn again; turning it off answers whether the cache needs drawing at the view's scale.
+  setReferenceZooming(on: boolean): boolean;
+  // EZD-905: while a reference layout (paper space) is shown, every object but the grid and the reference is hidden
+  // (paper space is not aligned to the model).
+  setModelHidden(hidden: boolean): void;
+  modelHidden(): boolean;
   objectCount(): number;
   dispose(): void;
 };
+
+// EZD-901b: the cache reaches a quarter of the view past each side, so a short pan needs no new drawing.
+const REFERENCE_CACHE_MARGIN = 0.25;
+const REFERENCE_CACHE_MAX_PX = 8192;
+/** EZD-2050: how far (as a scale ratio) a moving zoom stretches the reference cache before drawing it again. */
+export const REFERENCE_ZOOM_BAND = 2;
+// The cache holds what the layers drew, colour already times coverage (linear); the quad writes it in sRGB at the
+// reference opacity, as one layer drawn straight onto the plan would be.
+const REFERENCE_COMPOSITE_VERTEX = `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const REFERENCE_COMPOSITE_FRAGMENT = `
+uniform sampler2D uMap;
+uniform float uOpacity;
+varying vec2 vUv;
+vec3 toSrgb(vec3 c) {
+  return mix(c * 12.92, pow(c, vec3(1.0 / 2.4)) * 1.055 - 0.055, step(vec3(0.0031308), c));
+}
+void main() {
+  vec4 t = texture2D(uMap, vUv);
+  if (t.a <= 0.0) discard;
+  vec3 rgb = toSrgb(clamp(t.rgb / t.a, 0.0, 1.0)) * t.a;
+  gl_FragColor = vec4(rgb, t.a) * uOpacity;
+}`;
+
+type Rect = { minX: number; minY: number; maxX: number; maxY: number };
+const intersect = (a: Rect, b: Rect): Rect | null => {
+  const r = {
+    minX: Math.max(a.minX, b.minX),
+    minY: Math.max(a.minY, b.minY),
+    maxX: Math.min(a.maxX, b.maxX),
+    maxY: Math.min(a.maxY, b.maxY),
+  };
+  return r.minX < r.maxX && r.minY < r.maxY ? r : null;
+};
+const inside = (a: Rect, b: Rect) =>
+  a.minX >= b.minX && a.minY >= b.minY && a.maxX <= b.maxX && a.maxY <= b.maxY;
 
 const GRID_VERTEX = 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const GRID_FRAGMENT = `
@@ -242,8 +331,293 @@ export function createPlanScene(): PlanScene {
     underlay = null;
   };
 
+  // EZD-901b: the reference drawing's group, moved to its origin, in a scene of its own that is drawn into the
+  // cache texture; its objects keep their own uvs and colours. The plan draws the cache as one quad.
+  const reference = new Group();
+  reference.name = 'reference-layers';
+  const refScene = new Scene();
+  refScene.add(reference);
+  const refCamera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
+  const refTarget = new WebGLRenderTarget(1, 1, {
+    minFilter: LinearFilter,
+    magFilter: LinearFilter,
+    depthBuffer: false,
+  });
+  const compositeMaterial = new ShaderMaterial({
+    vertexShader: REFERENCE_COMPOSITE_VERTEX,
+    fragmentShader: REFERENCE_COMPOSITE_FRAGMENT,
+    uniforms: { uMap: { value: refTarget.texture }, uOpacity: { value: REFERENCE_OPACITY } },
+    transparent: true,
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcAlphaFactor,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const compositeGeometry = new PlaneGeometry(1, 1);
+  const composite = new Mesh(compositeGeometry, compositeMaterial);
+  composite.name = 'reference';
+  composite.renderOrder = REFERENCE_FILL_RENDER_ORDER;
+  composite.frustumCulled = false;
+  composite.raycast = () => {};
+  // In the plan only while a reference has something to draw.
+  composite.visible = false;
+  // What the cache holds: the layers' version, the scale and buffer size it was drawn at, and the plan rect it covers.
+  let refVersion = 0;
+  let refBounds: Rect | null = null;
+  let cached: { version: number; scale: number; w: number; h: number; rect: Rect } | null = null;
+  // EZD-2050: a zoom in motion, and the scale the plan last drew at (to know whether the cache is stretched).
+  let zooming = false;
+  let lastScale: number | null = null;
+  const dirty = () => {
+    refVersion += 1;
+  };
+  const bufferSize = new Vector2();
+  const clearColor = new Color();
+  composite.onBeforeRender = (renderer, _scene, camera) => {
+    if (!(camera instanceof OrthographicCamera) || refBounds === null) return;
+    renderer.getDrawingBufferSize(bufferSize);
+    const halfW = (camera.right - camera.left) / 2 / camera.zoom;
+    const halfH = (camera.top - camera.bottom) / 2 / camera.zoom;
+    if (!(halfW > 0 && halfH > 0 && bufferSize.x > 0 && bufferSize.y > 0)) return;
+    const cx = camera.position.x;
+    const cy = camera.position.y;
+    const view = { minX: cx - halfW, minY: cy - halfH, maxX: cx + halfW, maxY: cy + halfH };
+    const needed = intersect(view, refBounds);
+    if (needed === null) {
+      // Nothing of the drawing in view: the quad shrinks to nothing and the next view in reach draws again.
+      composite.scale.set(0, 0, 1);
+      composite.updateMatrixWorld();
+      cached = null;
+      return;
+    }
+    const scale = bufferSize.x / (2 * halfW);
+    lastScale = scale;
+    if (
+      cached !== null &&
+      cached.version === refVersion &&
+      (cached.scale === scale ||
+        (zooming &&
+          scale <= cached.scale * REFERENCE_ZOOM_BAND &&
+          scale >= cached.scale / REFERENCE_ZOOM_BAND)) &&
+      cached.w === bufferSize.x &&
+      cached.h === bufferSize.y &&
+      inside(needed, cached.rect)
+    ) {
+      return;
+    }
+    // The view and its margin, clipped to the drawing, on the view's pixel grid, at most the texture limit.
+    const cap = Math.min(renderer.capabilities.maxTextureSize, REFERENCE_CACHE_MAX_PX);
+    const mx = 2 * halfW * REFERENCE_CACHE_MARGIN;
+    const my = 2 * halfH * REFERENCE_CACHE_MARGIN;
+    const pad = 2 / scale;
+    let r = intersect(
+      { minX: view.minX - mx, minY: view.minY - my, maxX: view.maxX + mx, maxY: view.maxY + my },
+      {
+        minX: refBounds.minX - pad,
+        minY: refBounds.minY - pad,
+        maxX: refBounds.maxX + pad,
+        maxY: refBounds.maxY + pad,
+      },
+    )!;
+    const snap = (v: number, o: number) => o + Math.floor((v - o) * scale) / scale;
+    const snapUp = (v: number, o: number) => o + Math.ceil((v - o) * scale) / scale;
+    r = {
+      minX: snap(r.minX, view.minX),
+      minY: snap(r.minY, view.minY),
+      maxX: snapUp(r.maxX, view.minX),
+      maxY: snapUp(r.maxY, view.minY),
+    };
+    let w = Math.round((r.maxX - r.minX) * scale);
+    let h = Math.round((r.maxY - r.minY) * scale);
+    if (w > cap) {
+      const mid = snap((view.minX + view.maxX) / 2, view.minX);
+      w = cap;
+      r = { ...r, minX: mid - cap / 2 / scale, maxX: mid + cap / 2 / scale };
+    }
+    if (h > cap) {
+      const mid = snap((view.minY + view.maxY) / 2, view.minY);
+      h = cap;
+      r = { ...r, minY: mid - cap / 2 / scale, maxY: mid + cap / 2 / scale };
+    }
+    w = Math.max(1, w);
+    h = Math.max(1, h);
+    refTarget.setSize(w, h);
+    refCamera.left = r.minX;
+    refCamera.right = r.maxX;
+    refCamera.top = r.maxY;
+    refCamera.bottom = r.minY;
+    refCamera.position.set(0, 0, 100);
+    refCamera.updateProjectionMatrix();
+    composite.position.set((r.minX + r.maxX) / 2, (r.minY + r.maxY) / 2, 0);
+    composite.scale.set(r.maxX - r.minX, r.maxY - r.minY, 1);
+    composite.updateMatrixWorld();
+    // Drawn inside the plan's frame: the frame count stays one per plan frame; the layers' draw calls add to it.
+    const previous = renderer.getRenderTarget();
+    const alpha = renderer.getClearAlpha();
+    renderer.getClearColor(clearColor);
+    const autoReset = renderer.info.autoReset;
+    const frame = renderer.info.render.frame;
+    renderer.info.autoReset = false;
+    renderer.setRenderTarget(refTarget);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear(true, false, false);
+    renderer.render(refScene, refCamera);
+    renderer.setRenderTarget(previous);
+    renderer.setClearColor(clearColor, alpha);
+    renderer.info.autoReset = autoReset;
+    renderer.info.render.frame = frame;
+    cached = { version: refVersion, scale, w: bufferSize.x, h: bufferSize.y, rect: r };
+  };
+  type RefLines = { object: LineSegments; vertices: number; hatchFrom: number };
+  let refLines: RefLines[] = [];
+  let refTexts: Mesh[] = [];
+  let refDetail = true;
+  // Drawn whole into the cache; the quad applies the reference opacity once. Text keeps its atlas coverage.
+  const refMaterial = (c: { r: number; g: number; b: number }, transparent = false) => ({
+    color: new Color().setRGB(c.r, c.g, c.b, SRGBColorSpace),
+    transparent,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const applyLineRange = (l: RefLines) => {
+    const count = refDetail ? l.vertices : l.hatchFrom;
+    l.object.geometry.setDrawRange(0, count);
+    l.object.visible = count > 0;
+  };
+  const clearReference = () => {
+    for (const child of [...reference.children]) {
+      reference.remove(child);
+      const o = child as LineSegments | Mesh;
+      o.geometry.dispose();
+      (o.material as LineBasicMaterial | MeshBasicMaterial).dispose();
+    }
+    refLines = [];
+    refTexts = [];
+    refBounds = null;
+    composite.visible = false;
+    group.remove(composite);
+    cached = null;
+    dirty();
+  };
+  const refObject = <T extends LineSegments | Mesh>(o: T, order: number, name: string): T => {
+    o.renderOrder = order;
+    o.name = name;
+    o.frustumCulled = false;
+    o.raycast = () => {};
+    reference.add(o);
+    return o;
+  };
+
+  // EZD-905: hidden objects move to a layer no camera draws (and no raycaster picks), so the visibility other code
+  // sets on them is never touched; an object added while hidden is hidden as it arrives.
+  let hideModel = false;
+  const applyHidden = (o: Object3D) => {
+    if (o === gridMesh || o === composite) return;
+    o.layers.set(hideModel ? MODEL_HIDDEN_LAYER : 0);
+  };
+  group.addEventListener('childadded', (e) => applyHidden(e.child));
+
   return {
     group,
+    setModelHidden(hidden) {
+      if (hidden === hideModel) return;
+      hideModel = hidden;
+      for (const child of group.children) applyHidden(child);
+    },
+    modelHidden: () => hideModel,
+    setReferenceOrigin(origin) {
+      clearReference();
+      reference.visible = origin !== null;
+      if (origin !== null) reference.position.set(origin.x, origin.y, 0);
+    },
+    addReferenceLayer(layer) {
+      dirty();
+      if (layer.bounds !== null && reference.visible) {
+        const { x, y } = reference.position;
+        const b = {
+          minX: layer.bounds.minX + x,
+          minY: layer.bounds.minY + y,
+          maxX: layer.bounds.maxX + x,
+          maxY: layer.bounds.maxY + y,
+        };
+        refBounds =
+          refBounds === null
+            ? b
+            : {
+                minX: Math.min(refBounds.minX, b.minX),
+                minY: Math.min(refBounds.minY, b.minY),
+                maxX: Math.max(refBounds.maxX, b.maxX),
+                maxY: Math.max(refBounds.maxY, b.maxY),
+              };
+        composite.visible = true;
+        if (composite.parent !== group) group.add(composite);
+      }
+      if (layer.lines.length > 0) {
+        const o = refObject(
+          new LineSegments(
+            geometryOf(layer.lines),
+            new LineBasicMaterial(refMaterial(layer.color)),
+          ),
+          REFERENCE_LINE_RENDER_ORDER,
+          `reference-lines:${layer.name}`,
+        );
+        const l = { object: o, vertices: layer.lines.length / 3, hatchFrom: layer.hatchFrom };
+        applyLineRange(l);
+        refLines.push(l);
+      }
+      if (layer.fills.length > 0) {
+        refObject(
+          new Mesh(
+            geometryOf(layer.fills),
+            new MeshBasicMaterial({ ...refMaterial(layer.color), side: DoubleSide }),
+          ),
+          REFERENCE_FILL_RENDER_ORDER,
+          `reference-fills:${layer.name}`,
+        );
+      }
+      if (layer.textPositions.length > 0) {
+        const geometry = new BufferGeometry();
+        geometry.setAttribute('position', new BufferAttribute(layer.textPositions, 3));
+        geometry.setAttribute('uv', new BufferAttribute(layer.textUvs, 2));
+        const mesh = refObject(
+          new Mesh(
+            geometry,
+            new MeshBasicMaterial({
+              ...refMaterial(layer.color, true),
+              alphaMap: atlas,
+              side: DoubleSide,
+            }),
+          ),
+          REFERENCE_TEXT_RENDER_ORDER,
+          `reference-text:${layer.name}`,
+        );
+        mesh.visible = refDetail && atlas !== null;
+        refTexts.push(mesh);
+      }
+    },
+    setReferenceDetail(show) {
+      if (show === refDetail) return;
+      refDetail = show;
+      dirty();
+      for (const l of refLines) applyLineRange(l);
+      for (const t of refTexts) t.visible = show && atlas !== null;
+    },
+    referenceDrawCalls() {
+      if (!reference.visible) return 0;
+      return reference.children.filter((c) => c.visible).length;
+    },
+    setReferenceZooming(on) {
+      zooming = on;
+      return (
+        !on &&
+        composite.visible &&
+        cached !== null &&
+        lastScale !== null &&
+        cached.scale !== lastScale
+      );
+    },
     setUnderlay(u) {
       removeUnderlay();
       if (u === null || u.corners.length !== 4) return;
@@ -324,6 +698,13 @@ export function createPlanScene(): PlanScene {
       const texture = new CanvasTexture<HTMLCanvasElement | OffscreenCanvas>(image);
       texture.flipY = false;
       atlas = texture;
+      dirty();
+      for (const t of refTexts) {
+        const material = t.material as MeshBasicMaterial;
+        material.alphaMap = texture;
+        material.needsUpdate = true;
+        t.visible = refDetail;
+      }
       if (text !== null) {
         const material = text.mesh.material as MeshBasicMaterial;
         material.alphaMap = texture;
@@ -438,6 +819,10 @@ export function createPlanScene(): PlanScene {
       return entries.size;
     },
     dispose() {
+      clearReference();
+      compositeGeometry.dispose();
+      compositeMaterial.dispose();
+      refTarget.dispose();
       removeUnderlay();
       removeText();
       removeHighlight();

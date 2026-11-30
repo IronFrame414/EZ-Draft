@@ -7,13 +7,18 @@
 // TYPE / VOLTS / AMPS, "+ Add appliance type", footer Discard and Save; assumptions EZD-614): the Settings > Catalog
 // page body. This ticket builds only the Appliance rating defaults card; the other S15e parts are EZD-1609 and
 // EZD-1617. Save writes the whole list; the editor's load calc then reads it (defaults-source.ts).
+// EZD-640 (Q-0181 "the user can add new ones and edit existing ones in Settings"; Q-0766; Q-0770; assumptions EZD-640):
+// the card is also the common loads list. A new company starts with the 09s seed rows, so the Add list also offers
+// "Other load", a load of the company's own that can be added any number of times (a `custom_` type id).
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import { sharedApplianceDefaults } from '../../../lib/appliance-ratings/defaults-source';
 import {
   APPLIANCE_NAME_MAX,
+  APPLIANCE_ROWS_MAX,
   APPLIANCE_TYPES,
   APPLIANCE_VOLTS,
+  nextCustomType,
   parseAmps,
   type ApplianceRating,
   type ApplianceType,
@@ -22,6 +27,7 @@ import { useT } from '../../../lib/messages';
 import type { MessageKey } from '../../../server/messages/catalog';
 import { useOnline } from '../../../lib/network';
 import { Icon } from '../../icon/Icon';
+import { EmptyState } from '../../states/EmptyState';
 import { InlineError } from '../../states/InlineError';
 import { OfflineBanner } from '../../states/OfflineBanner';
 import { StateButton } from '../../states/StateButton';
@@ -44,7 +50,13 @@ const VOLTS_240: ReadonlySet<string> = new Set([
   'dryer',
   'water_heater',
   'ac',
+  'heat_strips',
+  'ev_charger_32',
+  'ev_charger_48',
+  'pool_pump',
 ]);
+/** EZD-640: the Add list's value for "Other load". */
+const ADD_CUSTOM = 'custom';
 
 export function draftsOf(rows: readonly ApplianceRating[]): RatingDraft[] {
   return rows.map((r) => ({
@@ -148,6 +160,17 @@ export function ApplianceRatingsPage({
         amps: '',
       },
     ]);
+  // EZD-640: a custom load starts at 120 V with the name "Other load" for the user to type over.
+  const addCustom = () =>
+    setDrafts((ds) => [
+      ...ds,
+      {
+        applianceType: nextCustomType(ds.map((d) => d.applianceType)),
+        name: t('office.appliance_ratings.custom'),
+        volts: 120,
+        amps: '',
+      },
+    ]);
   const buttonsOff = readOnly || saving || !dirty;
 
   return (
@@ -180,9 +203,9 @@ export function ApplianceRatingsPage({
             </div>
             <p className={styles.hint}>{t('office.appliance_ratings.hint')}</p>
             {drafts.length === 0 ? (
-              <p className={styles.empty} data-testid="appliance-ratings-empty">
+              <EmptyState className={styles.empty} data-testid="appliance-ratings-empty">
                 {t('office.appliance_ratings.empty')}
-              </p>
+              </EmptyState>
             ) : (
               <table className={styles.table}>
                 <thead>
@@ -281,13 +304,14 @@ export function ApplianceRatingsPage({
                 </tbody>
               </table>
             )}
-            {readOnly || unused.length === 0 ? null : (
+            {readOnly || drafts.length >= APPLIANCE_ROWS_MAX ? null : (
               <select
                 className={styles.add}
                 data-testid="appliance-ratings-add"
                 aria-label={t('office.appliance_ratings.add')}
                 value=""
                 onChange={(e) => {
+                  if (e.target.value === ADD_CUSTOM) return addCustom();
                   const v = APPLIANCE_TYPES.find((type) => type === e.target.value);
                   if (v !== undefined) add(v);
                 }}
@@ -298,6 +322,7 @@ export function ApplianceRatingsPage({
                     {t(applianceTypeLabel(type))}
                   </option>
                 ))}
+                <option value={ADD_CUSTOM}>{t('office.appliance_ratings.custom')}</option>
               </select>
             )}
           </section>

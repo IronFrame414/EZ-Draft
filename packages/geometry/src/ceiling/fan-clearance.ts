@@ -10,7 +10,7 @@
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { pointInRing } from '../rooms/area';
 import { wallFaceLines } from '../walls/wall';
-import { DEFAULT_FAN_BLADE_SPAN_IN, type ModelObject, type Point } from '../schema';
+import { DEFAULT_FAN_BLADE_SPAN_IN, isCeilingHvac, type ModelObject, type Point } from '../schema';
 import { beamOutlines } from './beam-layout';
 
 const tol = COMPARISON_TOLERANCE_IN;
@@ -55,8 +55,6 @@ const CEILING_DEVICE_KINDS: ReadonlySet<string> = new Set([
   'camera',
   'wifi_ap',
 ]);
-/** The HVAC kinds set in the ceiling: the registers. Air handlers and condensers are equipment, not ceiling items. */
-const CEILING_HVAC_KINDS: ReadonlySet<string> = new Set(['supply', 'return']);
 
 /** Where a hosted ceiling item sits, or null when the object is not a hosted ceiling item. */
 export function hostedCeilingPoint(o: ModelObject): Point | null {
@@ -64,7 +62,9 @@ export function hostedCeilingPoint(o: ModelObject): Point | null {
     return CEILING_DEVICE_KINDS.has(o.data.attributes.kind) ? o.data.geometry.point : null;
   if (o.type === 'access') return o.data.geometry.center;
   if (o.type === 'hvac')
-    return CEILING_HVAC_KINDS.has(o.data.attributes.kind) ? o.data.geometry.center : null;
+    // EZD-512: only an item mounted in the ceiling (a diffuser, return or exhaust fan placed on the RCP) is hosted; a
+    // plan register and the equipment are not ceiling items.
+    return isCeilingHvac(o.data) ? o.data.geometry.center : null;
   return null;
 }
 

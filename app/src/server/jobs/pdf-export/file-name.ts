@@ -56,6 +56,9 @@ export const DISCIPLINE: Readonly<Record<SheetGroup, string>> = {
 export function exportProfile(profile: PlanProfile, split?: ExportSplit): PlanProfile {
   const fileSplit = split === 'sheet' ? 'per_sheet' : split === 'set' ? 'combined' : profile.fileSplit;
   let template = profile.namingTemplate.trim();
+  // EZD-727: a template that names by the sheet number alone (Boca "A1.0.pdf") still gets the address on a file
+  // that holds more than one sheet.
+  if (fileSplit !== 'per_sheet' && !template.includes('{address}')) template = `{address} ${template}`;
   if (profile.revisionNaming === 'version_in_name' && !template.includes('{rev}')) {
     if (fileSplit === 'per_sheet' && !template.includes('{sheet}')) template += ' {sheet}';
     if (fileSplit === 'per_discipline' && !template.includes('{discipline}')) template += ' {discipline}';

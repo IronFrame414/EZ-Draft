@@ -291,3 +291,22 @@ describe('EZD-228 shower size, opening and front clearance (B-09)', () => {
     expect(of(check(bath(60, 60, [roomy])), ID.showerFront)).toEqual([]);
   });
 });
+
+// EZD-2044 (Q-0921, Q-0923): a shower handle on the back wall 9" beside a toilet's centerline (handle outline x 5 to
+// 11, toilet centerline x 20, 20" from the left wall) hangs 48" up, so the side clearance is still 20" to the wall.
+describe('EZD-2044 shower heads and handles take no floor space', () => {
+  it('a handle on the wall beside a toilet is not a side obstruction', () => {
+    const handle = {
+      id: uid(905),
+      type: 'fixture',
+      data: {
+        geometry: { center: { x: 8, y: 93 }, axis: { x: 1, y: 0 }, hostWallId: uid(1) },
+        status: 'new',
+        level: F1,
+        attributes: { kind: 'shower_handle', width: 6, depth: 6, height: 48 },
+      },
+    } as ModelObject;
+    expect(of(check(bath(60, 96, [toilet(20), handle])), ID.side, TOILET)).toEqual([]);
+    expect(check(bath(60, 96, [handle])).filter((r) => r.objectId === uid(905))).toEqual([]);
+  });
+});

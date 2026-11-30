@@ -20,6 +20,7 @@ import {
   type CodeCheckRun,
 } from './check-status';
 import styles from './CheckResultsPanel.module.css';
+import { EmptyState, PanelButton } from '../../components/panel/PanelParts';
 
 export type CheckResultsPanelProps = {
   status: 'loading' | 'running' | 'failed' | 'ready';
@@ -108,14 +109,14 @@ function Item({
           {title}
         </span>
         <span className={styles.object}>· {object}</span>
-        <button
-          type="button"
+        <PanelButton
+          size="panel"
           className={button}
           data-testid="check-go-to"
           onClick={() => onGoTo(r.objectId)}
         >
           {t('office.check.go_to')}
-        </button>
+        </PanelButton>
       </div>
       <div className={styles.meta}>
         {r.url ? (
@@ -172,29 +173,29 @@ function Item({
               </p>
             ) : null}
             <div className={styles.noteActions}>
-              <button
-                type="button"
+              <PanelButton
+                size="panel"
                 className={`${button} ${styles.primary}`}
                 data-testid="check-accept-save"
                 disabled={note.trim() === '' || saving}
                 onClick={() => void save()}
               >
                 {t('office.check.accept_save')}
-              </button>
-              <button type="button" className={button} onClick={() => setNoting(false)}>
+              </PanelButton>
+              <PanelButton size="panel" className={button} onClick={() => setNoting(false)}>
                 {t('office.check.accept_cancel')}
-              </button>
+              </PanelButton>
             </div>
           </div>
         ) : (
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={button}
             data-testid="check-accept"
             onClick={() => setNoting(true)}
           >
             {t('office.check.accept')}
-          </button>
+          </PanelButton>
         )
       ) : null}
     </li>
@@ -234,15 +235,15 @@ export function CheckResultsPanel(props: CheckResultsPanelProps): ReactElement {
           ) : null}
         </div>
         {props.canRun ? (
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={button}
             data-testid="check-run-again"
             disabled={status === 'running'}
             onClick={props.onRun}
           >
             {t('office.check.run_again')}
-          </button>
+          </PanelButton>
         ) : null}
         <button
           type="button"
@@ -282,7 +283,9 @@ export function CheckResultsPanel(props: CheckResultsPanelProps): ReactElement {
                   <span className={styles.groupCount}>{groups[g].length}</span>
                 </h3>
                 {groups[g].length === 0 ? (
-                  <p className={styles.empty}>{t('office.check.group_empty')}</p>
+                  <EmptyState size="list" className={styles.empty}>
+                    {t('office.check.group_empty')}
+                  </EmptyState>
                 ) : (
                   <ul className={styles.list}>
                     {groups[g].map((item) => (

@@ -1442,6 +1442,40 @@
       }
     },
     {
+      "id": "d0c7a1b2-7e43-4c1a-9b2e-5f6a7b8c9d01",
+      "type": "duct_run",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "points": [
+            {
+              "x": 80,
+              "y": 50
+            },
+            {
+              "x": 80,
+              "y": 120
+            },
+            {
+              "x": 150,
+              "y": 120
+            }
+          ]
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "supply",
+          "size": {
+            "shape": "round",
+            "diameter": 8
+          },
+          "startId": "5a1b2c3d-0008-4e00-8a00-000000000008",
+          "endId": null
+        }
+      }
+    },
+    {
       "id": "b7e2c4a1-5d3f-4e8a-9c61-2f0a7d5e9b13",
       "type": "room",
       "schema_version": 7,

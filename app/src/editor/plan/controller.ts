@@ -70,7 +70,12 @@ import {
   type PlanInput,
   type PlanPointerReceiver,
 } from './input';
-import { createPlanScene, type PlanScene, type PlanUnderlay } from './scene';
+import {
+  createPlanScene,
+  type PlanScene,
+  type PlanUnderlay,
+  type ReferenceLayerDraw,
+} from './scene';
 import {
   MAX_ZOOM_PERCENT,
   MIN_ZOOM_PERCENT,
@@ -98,6 +103,12 @@ export type PlanStats = {
   selectionUploads: number;
 };
 export const ZOOM_STEP_FACTOR = 1.25;
+// EZD-901b (11 rule 5 "Text and hatches are hidden below a zoom threshold"; no number in the spec): reference text
+// and pattern-hatch lines show from this zoom up (vault/build/assumptions/EZD-901b.md Settled "Zoom threshold").
+export const REFERENCE_DETAIL_MIN_ZOOM_PERCENT = 25;
+// EZD-2050: a zoom over a reference counts as stopped after this long with no new zoom; then its layers are drawn
+// sharp at the view's scale (scene.ts REFERENCE_ZOOM_BAND). One wheel notch or a pinch frame is well inside it.
+export const REFERENCE_ZOOM_SETTLE_MS = 150;
 // EZD-1001a (11 rule 4): another scene drawn into the plan's one renderer, with its own camera; it asks for a frame
 // through the function it is given while shown.
 export type SceneView = {
@@ -168,6 +179,13 @@ export type PlanController = {
   // EZD-304: the calibrated PDF page under the plan for tracing; null removes it.
   setUnderlay(u: PlanUnderlay | null): void;
   underlay(): PlanUnderlay['corners'] | null;
+  // EZD-901b: the architect reference drawing under the model; layers arrive one at a time; null removes it.
+  setReference(origin: { x: number; y: number } | null): void;
+  addReferenceLayer(layer: ReferenceLayerDraw): void;
+  referenceStats(): { layers: number; drawCalls: number; detail: boolean };
+  // EZD-905: hides every model object while a reference layout (paper space) is shown; while hidden, no tool gets
+  // the pointer, nothing is hovered and no context menu opens (pan and zoom still work), so nothing unseen is edited.
+  setModelHidden(hidden: boolean): void;
   // EZD-502: the surface drawn; `view` builds a ceiling surface's drawing (the lazy RCP module), null for Floor.
   setSurface(surface: PlanSurface, view: SurfaceViewBuilder | null): void;
   drawn(): {
@@ -198,12 +216,12 @@ function unmountQuietly(root: RenderRoot): void {
   }
 }
 
-// Whether anything needs the plan details: an existing detail, or a room whose floor level or finish is set (only
+// Whether anything needs the plan details: an existing detail (EZD-743: or a duct run), or a room whose floor level or finish is set (only
 // rooms have them; two rooms can only differ then).
 function needsPlanDetails(objects: Objects): boolean {
   for (const v of objects.values()) {
     const a = (v.data as { attributes?: { floorLevel?: number; floorFinish?: string } }).attributes;
-    if (/^(hvac|device|access|soffit|chase)$/.test(v.type) || a?.floorLevel || a?.floorFinish)
+    if (/^(hvac|duct_run|device|access|soffit|chase)$/.test(v.type) || a?.floorLevel || a?.floorFinish)
       return true;
   }
   return false;
@@ -347,7 +365,7 @@ export function createPlanController(
   const updateHover = (force: boolean): boolean => {
     let id: string | null = null;
     let fromWall = false;
-    if (mode !== 'off' && hoverScreen !== null) {
+    if (mode !== 'off' && hoverScreen !== null && !scene.modelHidden()) {
       if (mode === 'select' && picker !== null) {
         id = picker(hoverScreen);
       } else {
@@ -404,11 +422,34 @@ export function createPlanController(
     if (root !== null && ready) root.invalidate();
   };
 
+  // EZD-901b: reference text and hatch lines follow the zoom; only a crossing of the threshold changes anything.
+  let referenceLayers = 0;
+  const referenceDetail = () => zoomPercent(view.ppi, zoom100()) >= REFERENCE_DETAIL_MIN_ZOOM_PERCENT;
+  const referenceDetailStep = () => {
+    if (referenceLayers > 0) scene.setReferenceDetail(referenceDetail());
+  };
+  // EZD-2050: while the zoom moves the reference cache is stretched; once it stops the layers are drawn again,
+  // in one more frame only when the cache was drawn at another scale. No reference, no timer and no frame.
+  let zoomSettle: ReturnType<typeof setTimeout> | null = null;
+  const referenceZoomStep = () => {
+    if (referenceLayers === 0) return;
+    scene.setReferenceZooming(true);
+    if (zoomSettle !== null) clearTimeout(zoomSettle);
+    zoomSettle = setTimeout(() => {
+      zoomSettle = null;
+      if (disposed) return;
+      if (scene.setReferenceZooming(false)) redraw();
+    }, REFERENCE_ZOOM_SETTLE_MS);
+  };
+
   const setView = (next: PlanView) => {
     if (!Number.isFinite(next.x) || !Number.isFinite(next.y) || !Number.isFinite(next.ppi)) return;
     const ppi = clampPpi(next.ppi, zoom100());
     if (next.x === view.x && next.y === view.y && ppi === view.ppi) return;
+    const zoomed = ppi !== view.ppi;
     view = { x: next.x, y: next.y, ppi };
+    referenceDetailStep();
+    if (zoomed) referenceZoomStep();
     updateCamera();
     updateHover(false);
     redraw();
@@ -695,7 +736,7 @@ export function createPlanController(
         keys: deps.keys ?? window,
         getView: () => view,
         setView,
-        getReceiver: () => receiver,
+        getReceiver: () => (scene.modelHidden() ? null : receiver),
         onHover(screen) {
           hoverScreen = screen;
           if (updateHover(false)) redraw();
@@ -709,6 +750,7 @@ export function createPlanController(
           for (const l of [...spaceTapListeners]) l.fn();
         },
         onContextMenu(screen, client) {
+          if (scene.modelHidden()) return false;
           let opened = false;
           for (const l of [...contextMenuListeners]) opened = l.fn(screen, client) || opened;
           return opened;
@@ -769,6 +811,30 @@ export function createPlanController(
       redraw();
     },
     underlay: () => (underlayCorners === null ? null : underlayCorners.map((c) => ({ ...c }))),
+    setReference(origin) {
+      if (disposed) return;
+      scene.setReferenceOrigin(origin);
+      referenceLayers = 0;
+      redraw();
+    },
+    addReferenceLayer(layer) {
+      if (disposed) return;
+      scene.setReferenceDetail(referenceDetail());
+      scene.addReferenceLayer(layer);
+      referenceLayers += 1;
+      redraw();
+    },
+    setModelHidden(hidden) {
+      if (disposed || hidden === scene.modelHidden()) return;
+      scene.setModelHidden(hidden);
+      updateHover(true);
+      redraw();
+    },
+    referenceStats: () => ({
+      layers: referenceLayers,
+      drawCalls: scene.referenceDrawCalls(),
+      detail: referenceDetail(),
+    }),
     setSurface(next, build) {
       const view = next === 'floor' ? null : build;
       if (next === surface && view === surfaceView) return;
@@ -818,6 +884,8 @@ export function createPlanController(
     },
     dispose() {
       disposed = true;
+      if (zoomSettle !== null) clearTimeout(zoomSettle);
+      zoomSettle = null;
       unsubscribe();
       unsubscribePhase();
       unsubscribeFloors();

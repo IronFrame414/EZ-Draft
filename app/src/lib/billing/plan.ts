@@ -55,3 +55,39 @@ export function billingNotice(state: BillingState | null): BillingNotice {
   }
   return null;
 }
+
+// EZD-1712 (Q-0794; vault/build/assumptions/EZD-1712.md Settled "Who is an office user"): the switches that make an
+// active member an office user for the seat price, the same list as private.office_permission_keys(). Anyone else
+// is a field or crew user (free), whatever the role is called.
+export const OFFICE_PERMISSION_KEYS = [
+  'create_projects',
+  'edit_model',
+  'issue_permit_sets',
+  'issue_revisions',
+  'send_to_client',
+  'settings_company',
+  'settings_users',
+  'settings_title_block',
+  'settings_sheet_presets',
+  'settings_defaults',
+  'settings_catalog',
+  'settings_render_models',
+  'settings_code_edition',
+  'settings_libraries',
+  'settings_system_status',
+] as const;
+
+const OFFICE_KEY_SET: ReadonlySet<string> = new Set(OFFICE_PERMISSION_KEYS);
+
+/** True when the granted switches make the member an office user (Q-0794). */
+export function isOfficeUser(grantedKeys: readonly string[]): boolean {
+  return grantedKeys.some((k) => OFFICE_KEY_SET.has(k));
+}
+
+/** Office users past the included ones: the Stripe extra-seat quantity (Q-0237). */
+export function extraOfficeSeats(officeUsers: number): number {
+  return Math.max(0, officeUsers - PLAN.includedOfficeUsers);
+}
+
+/** The meter's counts (public.billing_seats). */
+export type SeatCounts = { office: number; field: number };

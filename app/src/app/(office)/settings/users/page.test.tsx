@@ -24,12 +24,15 @@ vi.mock('../../../../server/permissions', async (orig) => ({
 }));
 vi.mock('../../../../server/auth/supabase-server', () => ({ createSessionClient: () => ({}) }));
 vi.mock('../../../../server/errors/report', () => ({ reportError: vi.fn(async () => ({})) }));
+// EZD-1712: the seats meter's counts (none unless a test sets them).
+vi.mock('../../../../server/billing/seats', () => ({ getSeatCounts: vi.fn(async () => null) }));
 
 import { MessagesProvider } from '../../../../lib/messages';
 import { StateHost } from '../../../../components/states/StateHost';
 import { UnsavedChangesProvider } from '../../../../components/settings/unsaved-changes';
 import { catalogFor } from '../../../../server/messages/catalog';
 import { getPermissionContext } from '../../../../server/permissions';
+import { getSeatCounts } from '../../../../server/billing/seats';
 import Page from './page';
 
 const getCtx = vi.mocked(getPermissionContext);
@@ -70,5 +73,28 @@ describe('EZD-104 users page', () => {
 
     getCtx.mockRejectedValue(new Error('db down'));
     expect(await Page()).toBeNull();
+  });
+});
+
+// EZD-1712 (AC-EZD-1712-1; vault/build/assumptions/EZD-1712.md Settled "Where it shows"): the seats meter in the
+// header of the Users + permissions page for a billed company; none for an unbilled or exempt one.
+describe('EZD-1712 users page seats meter', () => {
+  const seatCounts = vi.mocked(getSeatCounts);
+  afterEach(() => {
+    getCtx.mockReset();
+    seatCounts.mockReset();
+    seatCounts.mockResolvedValue(null);
+  });
+
+  it('U9 AC-EZD-1712-1: the meter shows 6 of 5 in the header; none without counts', async () => {
+    getCtx.mockResolvedValue(ctxWith(['settings_users', 'see_company_costs']));
+    seatCounts.mockResolvedValue({ office: 6, field: 2 });
+    const html = render((await Page()) as ReactElement).replace(/<!-- -->/g, '');
+    expect(html).toContain('data-testid="users-seats"');
+    expect(html).toContain('>6 of 5<');
+    expect(html).toContain('1 extra at $10 a month');
+
+    seatCounts.mockResolvedValue(null);
+    expect(render((await Page()) as ReactElement)).not.toContain('users-seats');
   });
 });

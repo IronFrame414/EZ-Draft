@@ -10,7 +10,8 @@ import {
   createPasswordMember,
   createTestMember,
 } from '../../../test-harness/auth-users';
-import { waitForAuthEmail } from '../../../test-harness/mail-catcher';
+// AC-EZD-2048-2: the email sent after this point is found by a markEmails id mark, not a clock time.
+import { markEmails, waitForAuthEmail } from '../../../test-harness/mail-catcher';
 import {
   cleanup,
   closeHarness,
@@ -129,9 +130,9 @@ describe('EZD-1977 sign-in lands on the asked-for page', () => {
   it('code: the emailed 8-digit code lands on next', async () => {
     state.ip = freshIp();
     const m = await createTestMember({ tenantId: tenant, status: 'active' });
-    const after = new Date();
+    const mark = await markEmails(m.email);
     expect(await requestSignIn(form({ email: m.email, next: DEEP }))).toEqual({ step: 'code' });
-    const mail = await waitForAuthEmail(m.email, { after });
+    const mail = await waitForAuthEmail(m.email, { since: mark });
     expect(
       await landing(() => verifySignInCode(form({ email: m.email, code: mail.code, next: DEEP }))),
     ).toBe(DEEP);
@@ -141,10 +142,10 @@ describe('EZD-1977 sign-in lands on the asked-for page', () => {
   it('link: the emailed link lands on the next the request kept, then the cookie is gone', async () => {
     state.ip = freshIp();
     const m = await createTestMember({ tenantId: tenant, status: 'active' });
-    const after = new Date();
+    const mark = await markEmails(m.email);
     await requestSignIn(form({ email: m.email, next: `${DEEP}?tab=a` }));
     expect(state.store.get(NEXT_COOKIE)).toBe(`${DEEP}?tab=a`);
-    const mail = await waitForAuthEmail(m.email, { after });
+    const mail = await waitForAuthEmail(m.email, { since: mark });
     const tokenHash = new URL(mail.link).searchParams.get('token_hash') ?? '';
     expect(
       await landing(() => confirmSignInLink(form({ token_hash: tokenHash, type: 'email' }))),
@@ -156,10 +157,10 @@ describe('EZD-1977 sign-in lands on the asked-for page', () => {
     state.ip = freshIp();
     const m = await createTestMember({ tenantId: tenant, status: 'active' });
     state.store.set(NEXT_COOKIE, DEEP);
-    const after = new Date();
+    const mark = await markEmails(m.email);
     await requestSignIn(form({ email: m.email, next: '//evil.example' }));
     expect(state.store.has(NEXT_COOKIE)).toBe(false);
-    const mail = await waitForAuthEmail(m.email, { after });
+    const mail = await waitForAuthEmail(m.email, { since: mark });
     const tokenHash = new URL(mail.link).searchParams.get('token_hash') ?? '';
     expect(
       await landing(() => confirmSignInLink(form({ token_hash: tokenHash, type: 'email' }))),
@@ -169,9 +170,9 @@ describe('EZD-1977 sign-in lands on the asked-for page', () => {
   it('link: a planted outside next cookie lands on Projects', async () => {
     state.ip = freshIp();
     const m = await createTestMember({ tenantId: tenant, status: 'active' });
-    const after = new Date();
+    const mark = await markEmails(m.email);
     await requestSignIn(form({ email: m.email }));
-    const mail = await waitForAuthEmail(m.email, { after });
+    const mail = await waitForAuthEmail(m.email, { since: mark });
     state.store.set(NEXT_COOKIE, 'https://evil.example');
     const tokenHash = new URL(mail.link).searchParams.get('token_hash') ?? '';
     expect(

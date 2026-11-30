@@ -48,15 +48,15 @@ const corners = (w: number, d: number) => [
 const same = (a: Point, b: Point) => Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6;
 
 describe('EZD-422 every fixture kind has its own plan symbol', () => {
-  it('AC-3 no two of the 14 kinds draw the same symbol at one size', () => {
-    expect(FIXTURE_KINDS).toHaveLength(14);
+  it('AC-3 no two of the 16 kinds draw the same symbol at one size', () => {
+    expect(FIXTURE_KINDS).toHaveLength(16);
     const seen = new Map<string, FixtureKind>();
     for (const kind of FIXTURE_KINDS) {
       const s = signature(fixtureSymbolItems(fixture(kind), 10));
       expect(seen.get(s), `${kind} draws the same symbol as ${seen.get(s)}`).toBeUndefined();
       seen.set(s, kind);
     }
-    expect(seen.size).toBe(14);
+    expect(seen.size).toBe(16);
   });
 
   it('AC-3 no kind draws a diagonal of its outline (the old box-with-diagonals mark)', () => {

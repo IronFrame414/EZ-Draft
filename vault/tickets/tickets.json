@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 888,
+ "count": 892,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -8180,7 +8180,8 @@
     "EZD-419",
     "EZD-230",
     "EZD-233",
-    "EZD-125"
+    "EZD-125",
+    "EZD-2046"
    ],
    "build_position": 207,
    "acs": [
@@ -8441,7 +8442,8 @@
    "phase_file": "tickets/phases/phase-06.md",
    "depends_on": [
     "EZD-607",
-    "EZD-116"
+    "EZD-116",
+    "EZD-2046"
    ],
    "build_position": 217,
    "acs": [
@@ -10573,7 +10575,8 @@
    "phase_file": "tickets/phases/phase-07.md",
    "depends_on": [
     "EZD-715",
-    "EZD-409"
+    "EZD-409",
+    "EZD-2046"
    ],
    "build_position": 255,
    "acs": [
@@ -10829,7 +10832,8 @@
     "EZD-238",
     "EZD-225",
     "EZD-231",
-    "EZD-612"
+    "EZD-612",
+    "EZD-2046"
    ],
    "build_position": 268,
    "acs": [
@@ -18200,7 +18204,8 @@
    "phase_file": "tickets/phases/phase-06.md",
    "depends_on": [
     "EZD-607",
-    "EZD-614"
+    "EZD-614",
+    "EZD-2046"
    ],
    "build_position": 220,
    "acs": [
@@ -28548,6 +28553,86 @@
     "AC-EZD-2046-1",
     "AC-EZD-2046-2",
     "AC-EZD-2046-3"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2047",
+   "phase": 10,
+   "title": "Check: a lane database that stops answering during e2e is reported and retried, not blamed on the ticket",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-11-29: EZD-1917 (a pure refactor that three reviewers passed) was set aside at 02:38Z with 122 e2e failures, every one \"Local Supabase is not running: run pnpm db:up\", thrown by app/playwright.config.ts lines 46 and 78. Playwright loads the config in every worker, so each worker reruns scripts/db/local.mjs env and supabase status; when one of those fails or times out (load1 was 8 to 11 with 4 lanes), every test in that worker fails and the cause (stderr) is dropped. The database again step had just passed. Lives in check.mjs and playwright.config.ts so it is live on merge.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2047-1",
+    "AC-EZD-2047-2",
+    "AC-EZD-2047-3",
+    "AC-EZD-2047-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2048",
+   "phase": 10,
+   "title": "Fix: tests find their emails by message id, not by comparing this Mac's clock with Docker's",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-11-30: 11 check failures since 2026-11-23 on tickets that do not touch sign-in (latest EZD-727 set aside 2026-11-29T23:36Z, EZD-1917, EZD-1712, EZD-2046, EZD-2045, EZD-1921, EZD-1983) all read 'mail-catcher: no email within 10000 ms' in sign-in.test.ts (T5, done when), throttle.db.test.ts (T11, T12) and the EZD-033 recovery test. Cause found by EZD-2014: the after: option of the mail-catcher helpers compares this machine's clock with Mailpit's Created time inside Docker; when Docker's clock is behind, a fresh email looks old and is never found. EZD-2014 fixed one test with waitForNewRawEmail (id snapshot); the other callers still use after:.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2048-1",
+    "AC-EZD-2048-2",
+    "AC-EZD-2048-3",
+    "AC-EZD-2048-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2049",
+   "phase": 10,
+   "title": "Loop: the builder names every acceptance criterion in a test before the first check, not after review",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-11-30 (Josh asked why progress slowed): since the traceability rule (EZD-1955, live 2026-11-26/27) reviews fail about 27 times a day, up from 6 to 13, mostly for a criterion not named in any test (for example EZD-1917, three reviewers, only AC-EZD-1917-2). scripts/loop.mjs review() already runs traceTicket before the reviewer but only logs the misses, so each miss costs a review, a fix round and a full second gate run, and that second run is another chance for an unrelated flaky test to set the ticket aside (EZD-1917 three times). Median time from first start to merge rose from 1.8 h (Nov 24 to 27) to 3.7 h (Nov 29).",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2049-1",
+    "AC-EZD-2049-2",
+    "AC-EZD-2049-3",
+    "AC-EZD-2049-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2050",
+   "phase": 10,
+   "title": "Fix: the Plan screen's reference-drawing check no longer adds frames or slows the benchmark tests",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-11-30: two e2e tests began failing on tickets that do not touch them, only after EZD-901b (Reference drawing in Plan) merged as 281947b03 at 2026-11-30T02:18Z. e2e/plan-thumbnail-capture.spec.ts:138 (EZD-224b T-B1) failed 8 times from 04:48Z (EZD-1713, 1922, 641, 2049, 721, 2048; 'Expected: 3, Received: 4' and 'Received: 14' at line 176, frames = framesBefore + 1). e2e/benchmark-run.spec.ts:46 (EZD-237 B1) failed 7 times from 09:40Z (EZD-905, 516, 2049, 721, 727); its passing runs grew from 57 s to 1.7 min. EZD-516, 641, 721 and 2049 were set aside on them. Likely cause (not proven): 901b's 'reference' editor feature (app/src/editor/features/reference.tsx, plan/ReferenceDrawing.tsx) fetches /api/projects/<id>/references on every Plan load and sets state when it returns; under load that lands after the test's checkpoint and the Plan draws again. Also suspect: perf-benchmark-pan.spec.ts converting a 150,000-entity DXF in the shared test server.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2050-1",
+    "AC-EZD-2050-2",
+    "AC-EZD-2050-3",
+    "AC-EZD-2050-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }

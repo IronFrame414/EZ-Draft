@@ -407,18 +407,22 @@ export function ProjectEditor({
         };
   const rail =
     railSpec === null ? null : (
-      <DrawingRail
-        drawing={drawing}
-        selection={selection}
-        // EZD-5605 D-Tools off (Q-0641 row 56-4): while the tools are limited every rail tool but Select is off.
-        rail={limited ? { ...railSpec, only: 'select' } : railSpec}
-        surface={page.surface}
-        {...railProps(active, featureCtx)}
-        check={checkKeyOn ? { shortcut: shortcutText(bindings, 'check'), onRun: runCheck } : null}
-        bindings={bindings}
-        order={railOrder}
-        onReorder={onRailReorder}
-      />
+      // EZD-1986: the wrapper is always there, so the rail is not remounted (and keeps its focus) when a feature turns
+      // on or off; only its class changes (a feature's railClass).
+      <div className={[styles.railWrap, ...railClasses(active)].join(' ')}>
+        <DrawingRail
+          drawing={drawing}
+          selection={selection}
+          // EZD-5605 D-Tools off (Q-0641 row 56-4): while the tools are limited every rail tool but Select is off.
+          rail={limited ? { ...railSpec, only: 'select' } : railSpec}
+          surface={page.surface}
+          {...railProps(active, featureCtx)}
+          check={checkKeyOn ? { shortcut: shortcutText(bindings, 'check'), onRun: runCheck } : null}
+          bindings={bindings}
+          order={railOrder}
+          onReorder={onRailReorder}
+        />
+      </div>
     );
   // After the state column on every screen: the features' items, with the code check (plan only) in its place.
   const canvasEnd = (check: boolean) =>
@@ -552,13 +556,7 @@ export function ProjectEditor({
       full={
         <EditorFrame
           header={header}
-          rail={
-            covered || rail === null ? null : (
-              // EZD-1986: the wrapper is always there, so the rail is not remounted (and keeps its focus) when a
-              // feature turns on or off; only its class changes (a feature's railClass).
-              <div className={[styles.railWrap, ...railClasses(active)].join(' ')}>{rail}</div>
-            )
-          }
+          rail={covered ? screenPart(features, featureCtx, 'screenRail') : rail}
           leftPanel={leftPanel ?? undefined}
           leftPanelLabel={leftPanel === null ? undefined : 'office.shell.left_panel'}
           canvas={canvas}

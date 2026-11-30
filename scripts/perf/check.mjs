@@ -260,22 +260,26 @@ function panInput(id, pan, name) {
 
 const logStack = (e) => process.stderr.write(`${e?.stack ?? e}\n`);
 
+// EZD-901b: a pan row runs on its config URL when it has one, else on the run's pan URL; one pan per profile and URL.
+const panKey = (r, panUrl) => `${r.profile} ${r.url ?? panUrl}`;
+
 async function collect(browser, profile, baseUrl, panUrl, plan, states) {
   const pans = new Map();
-  const panProfiles = [
-    ...new Set(
-      plan.filter((r) => r.status === 'active' && r.collector === 'pan').map((r) => r.profile),
-    ),
-  ];
-  for (const name of panProfiles) {
+  const panRuns = new Map();
+  for (const r of plan) {
+    if (r.status === 'active' && r.collector === 'pan') {
+      panRuns.set(panKey(r, panUrl), { name: r.profile, url: r.url ?? panUrl });
+    }
+  }
+  for (const [key, { name, url }] of panRuns) {
     const pp = PROFILES[name];
     if (!pp) throw new Error(`no profile ${name}`);
     const context = await browser.newContext(contextOptions(pp));
     try {
-      pans.set(name, await runPan(context, baseUrl, panUrl, pp));
+      pans.set(key, await runPan(context, baseUrl, url, pp));
     } catch (e) {
       logStack(e);
-      pans.set(name, { unexpected: true });
+      pans.set(key, { unexpected: true });
     } finally {
       await context.close();
     }
@@ -286,7 +290,7 @@ async function collect(browser, profile, baseUrl, panUrl, plan, states) {
     if (r.status === 'pending') {
       inputs.push({ ...base, pending: true });
     } else if (r.collector === 'pan') {
-      inputs.push({ ...base, ...panInput(r.id, pans.get(r.profile), r.profile) });
+      inputs.push({ ...base, ...panInput(r.id, pans.get(panKey(r, panUrl)), r.profile) });
     } else if (r.url === null) {
       // EZD-1998: the row measures a seeded project's page and the run was given no --project.
       inputs.push({ ...base, error: 'no_project' });

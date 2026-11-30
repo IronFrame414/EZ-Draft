@@ -11,7 +11,8 @@ import {
   createPasswordMember,
   createTestMember,
 } from '../test-harness/auth-users';
-import { waitForAuthEmail, type AuthEmail } from '../test-harness/mail-catcher';
+// AC-EZD-2048-2: the email sent after this point is found by a markEmails id mark, not a clock time.
+import { markEmails, waitForAuthEmail, type AuthEmail } from '../test-harness/mail-catcher';
 import { adminDb, cleanup, closeHarness, createTenant } from '../test-harness/rls/fixtures';
 import { signInWithCode } from '../test-harness/sign-in';
 import { captureTraffic } from '../test-harness/e2e/test';
@@ -45,11 +46,11 @@ const langBox = (page: Page) =>
 async function requestCode(page: Page, email: string): Promise<AuthEmail> {
   await page.goto('/sign-in');
   await page.getByTestId('sign-in-email').fill(email);
-  const after = new Date();
+  const mark = await markEmails(email);
   await page.getByTestId('sign-in-submit').click();
   await page.getByTestId('sign-in-link-send').click();
   await page.getByTestId('sign-in-code').waitFor({ state: 'visible' });
-  return waitForAuthEmail(email, { after });
+  return waitForAuthEmail(email, { since: mark });
 }
 
 async function waitUntil(t: number): Promise<void> {
@@ -79,10 +80,10 @@ test.describe('EZD-007f sign-in pages', () => {
       const m = await activeMember();
       await page.goto('/sign-in');
       await page.getByTestId('sign-in-email').fill(m.email);
-      const after = new Date();
+      const mark = await markEmails(m.email);
       await page.getByTestId('sign-in-submit').click();
       await page.getByTestId('sign-in-link-send').click();
-      const mail = await waitForAuthEmail(m.email, { after });
+      const mail = await waitForAuthEmail(m.email, { since: mark });
       await page.goto(mail.link);
       await page.getByTestId('confirm-submit').click();
       await page.waitForURL((u) => u.pathname === '/');
@@ -275,7 +276,7 @@ test.describe('EZD-007f sign-in pages', () => {
     const page = await context.newPage();
     await page.goto('/sign-in');
     await page.getByTestId('sign-in-email').fill(m.email);
-    const after = new Date();
+    const mark = await markEmails(m.email);
     await page.getByTestId('sign-in-submit').click();
     await page.getByTestId('sign-in-link-send').click();
     await page.getByTestId('sign-in-code').waitFor({ state: 'visible' });
@@ -285,7 +286,7 @@ test.describe('EZD-007f sign-in pages', () => {
     );
     traffic.stop();
 
-    const mail = await waitForAuthEmail(m.email, { after });
+    const mail = await waitForAuthEmail(m.email, { since: mark });
     const tokenHash = new URL(mail.link).searchParams.get('token_hash') ?? '';
     expect(tokenHash).not.toBe('');
     const { requests, responses } = await traffic.settle();
@@ -472,11 +473,11 @@ test.describe('EZD-1977 sign-in returns to the asked-for page', () => {
     const page = await context.newPage();
     await atSignInFor(page, DEEP);
     await page.getByTestId('sign-in-email').fill(m.email);
-    const after = new Date();
+    const mark = await markEmails(m.email);
     await page.getByTestId('sign-in-submit').click();
     await page.getByTestId('sign-in-link-send').click();
     await page.getByTestId('sign-in-code').waitFor({ state: 'visible' });
-    const mail = await waitForAuthEmail(m.email, { after });
+    const mail = await waitForAuthEmail(m.email, { since: mark });
     await page.goto(mail.link);
     await page.getByTestId('confirm-submit').click();
     await page.waitForURL((u) => u.pathname === DEEP);

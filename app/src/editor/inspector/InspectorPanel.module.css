@@ -81,6 +81,11 @@
   background: var(--ez-surface);
 }
 
+/* EZD-1922 (Q-0796): a length box takes the kit look (panel.module.css .length); this only places it. */
+.lengthBox {
+  width: 100%;
+}
+
 /* .fl input::placeholder */
 .input::placeholder {
   color: var(--ez-slate-450);
@@ -156,7 +161,8 @@
   flex: 1;
 }
 
-.row .input {
+.row .input,
+.row .lengthBox {
   width: 96px;
   flex: none;
 }
@@ -266,36 +272,6 @@
   display: flex;
   align-items: center;
   gap: 4px;
-}
-
-/* .sg */
-.segments {
-  display: flex;
-  gap: 3px;
-  padding: 3px;
-  background: var(--ez-hover);
-  border-radius: var(--ez-radius-10);
-}
-
-/* .seg and .sg .seg */
-.segment {
-  flex: 1;
-  text-align: center;
-  padding: 7px 4px;
-  color: var(--ez-slate-500);
-  border-radius: var(--ez-radius-7);
-  border: 0;
-  background: transparent;
-  font: 500 var(--ez-text-13) var(--ez-font-sans);
-  cursor: pointer;
-}
-
-/* .sgon */
-.segment[aria-checked='true'] {
-  background: var(--ez-surface);
-  color: var(--ez-ink);
-  font-weight: 600;
-  box-shadow: var(--ez-shadow-segment);
 }
 
 /* Board D: the Swing and Hand grid. */
@@ -432,8 +408,7 @@
 @media (any-pointer: coarse) {
   .input,
   .select,
-  .small,
-  .segment {
+  .small {
     min-height: var(--ez-touch-target);
   }
 

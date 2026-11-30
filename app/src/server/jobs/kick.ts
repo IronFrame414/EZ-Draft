@@ -16,3 +16,14 @@ export function kickJobRunner(): void {
     }
   });
 }
+
+// EZD-2050: a run started now, for the one route that waits for its own job (the benchmark project's reference
+// conversion, server/references/benchmark-reference-ready.ts). The caller keeps the function alive with after().
+// Errors are reported and swallowed, as above.
+export async function runJobsNow(): Promise<void> {
+  try {
+    await runJobs({ ...defaultJobHooks() });
+  } catch (err) {
+    await reportError(err, { source: 'function', location: 'jobs.kick' });
+  }
+}

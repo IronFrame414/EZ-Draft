@@ -6,27 +6,6 @@
   gap: 10px;
 }
 
-.segment {
-  display: flex;
-  gap: 4px;
-}
-
-.segment button {
-  flex: 1;
-  padding: 6px 4px;
-  border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-8);
-  background: var(--ez-surface);
-  color: var(--ez-slate-500);
-  font: 500 var(--ez-text-12) var(--ez-font-sans);
-  cursor: pointer;
-}
-
-.segment button[aria-pressed='true'] {
-  border-color: var(--ez-cobalt);
-  color: var(--ez-cobalt);
-}
-
 .field {
   display: flex;
   flex-direction: column;
@@ -55,6 +34,11 @@
   background: var(--ez-surface);
 }
 
+/* EZD-1922 (Q-0796): a length box takes the kit look (panel.module.css .length); this only places it. */
+.lengthBox {
+  width: 100%;
+}
+
 .unit {
   font-size: var(--ez-text-12);
   color: var(--ez-slate-500);
@@ -71,15 +55,13 @@
   gap: 8px;
 }
 
+/* EZD-1922 (Q-0798): the size (padding, height, font, radius) comes from the kit, panel.module.css .button. */
 .primary,
 .secondary {
   flex: 1;
-  padding: 9px 12px;
   border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
   color: var(--ez-ink);
-  font: 500 var(--ez-text-14) var(--ez-font-sans);
   cursor: pointer;
 }
 
@@ -99,7 +81,6 @@
 }
 
 @media (any-pointer: coarse) {
-  .segment button,
   .primary,
   .secondary {
     min-height: var(--ez-touch-target);

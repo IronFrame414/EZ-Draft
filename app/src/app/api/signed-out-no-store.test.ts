@@ -232,6 +232,28 @@ const calls: Call[] = [
       );
     },
   },
+  // EZD-901b: the reference drawing reads.
+  {
+    route: 'GET /api/projects/<id>/references',
+    run: async () => {
+      const id = randomUUID();
+      return (await import('./projects/[id]/references/route')).GET(
+        get(`/api/projects/${id}/references`),
+        withParams(id),
+      );
+    },
+  },
+  {
+    route: 'GET /api/projects/<id>/references/<refId>/files',
+    run: async () => {
+      const id = randomUUID();
+      const refId = randomUUID();
+      return (await import('./projects/[id]/references/[refId]/files/route')).GET(
+        get(`/api/projects/${id}/references/${refId}/files`),
+        { params: Promise.resolve({ id, refId }) },
+      );
+    },
+  },
   {
     route: 'GET /api/realtime/token',
     run: async () => (await import('./realtime/token/route')).GET(),

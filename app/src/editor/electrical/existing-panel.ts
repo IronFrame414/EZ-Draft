@@ -17,7 +17,11 @@ import {
   type Point,
 } from '@ezdraft/geometry';
 import {
-  standardLoadCalc,
+  loadCalcBy,
+  loadCalcCase,
+  type LoadCalcCaseResult,
+  type LoadCalcInput,
+  type NecEdition,
   type LoadCalcKind,
   type LoadCalcLoad,
   type LoadCalcResult,
@@ -377,7 +381,11 @@ const APPLIANCE_FIXTURES: Readonly<Record<string, readonly string[]>> = {
  * entries. An entry whose `sourceObjectId` is a fixture replaces that fixture's load. AI-read entries
  * (`confirmed: false`) are left out.
  */
-function dwellingLoads(objects: Objects, panelId: string, calc: PanelLoadCalc): LoadCalcLoad[] {
+export function dwellingLoads(
+  objects: Objects,
+  panelId: string,
+  calc: PanelLoadCalc,
+): LoadCalcLoad[] {
   const entries = calc.loads.filter((l) => l.confirmed !== false);
   const replaced = new Set(
     entries.flatMap((l) => (l.sourceObjectId === undefined ? [] : [idKey(l.sourceObjectId)])),
@@ -414,21 +422,28 @@ function dwellingLoads(objects: Objects, panelId: string, calc: PanelLoadCalc): 
       ...(map.motor ? { motor: true } : {}),
     });
   }
-  return [...out, ...entries];
+  // EZD-615: a typed load marked `existing: false` is new (220.83(B) for new heating or cooling); its room groups a
+  // cooktop and wall ovens (Table 220.55 Note 4).
+  return [
+    ...out,
+    ...entries.map((e) => (e.existing === false ? { ...e, newLoad: true } : e)),
+  ];
 }
 
 // EZD-614 (AC-EZD-614-1): `defaults` is the company's appliance rating defaults (VA by appliance type,
 // lib/appliance-ratings/defaults-source.ts). Required, so every place the calc runs passes them.
-export function panelLoadCalc(
+// EZD-608: the load calc inspector passes `fallback`, the inputs a panel with no stored load calc is worked out with
+// (load-calc-view.ts); without it such a panel gives null, as before.
+// EZD-615: `calc.method` picks the method (the Optional method toggle, S06) and `edition` the NEC edition (absent:
+// 2023).
+function calcInput(
   objects: Objects,
-  panelId: string | null,
+  panelId: string,
+  calc: PanelLoadCalc,
   defaults: Readonly<Record<string, number>>,
-): LoadCalcResult | null {
-  const found = findPanel(objects, panelId);
-  if (found === null || panelId === null) return null;
-  const calc = (found[1] as PanelAttrs & { loadCalc?: PanelLoadCalc }).loadCalc;
-  if (calc === undefined) return null;
-  return standardLoadCalc({
+  edition: NecEdition | undefined,
+): LoadCalcInput {
+  return {
     floorAreaSqFt: calc.floorAreaSqFt ?? roomsAreaSqFt(objects),
     smallApplianceCircuits: calc.smallApplianceCircuits,
     laundryCircuits: calc.laundryCircuits,
@@ -437,5 +452,56 @@ export function panelLoadCalc(
     defaults,
     ...(calc.largestMotorId === undefined ? {} : { largestMotorId: calc.largestMotorId }),
     serviceAmps: existingPanelInputs(objects, panelId).serviceSize,
+    ...(edition === undefined ? {} : { edition }),
+  };
+}
+
+function storedCalc(objects: Objects, panelId: string | null, fallback?: PanelLoadCalc) {
+  const found = findPanel(objects, panelId);
+  if (found === null || panelId === null) return null;
+  const calc = (found[1] as PanelAttrs & { loadCalc?: PanelLoadCalc }).loadCalc ?? fallback;
+  return calc === undefined ? null : { panelId, attrs: found[1], calc };
+}
+
+export function panelLoadCalc(
+  objects: Objects,
+  panelId: string | null,
+  defaults: Readonly<Record<string, number>>,
+  fallback?: PanelLoadCalc,
+  edition?: NecEdition,
+): LoadCalcResult | null {
+  const s = storedCalc(objects, panelId, fallback);
+  if (s === null) return null;
+  return loadCalcBy(calcInput(objects, s.panelId, s.calc, defaults, edition), s.calc.method);
+}
+
+/**
+ * EZD-615 (09a "the five cases"; Settled EZD-615 "Case 1 spaces needed"): the stored case worked out from the model;
+ * null with no case picked. Case 1's new circuits are the panel's circuits of status new and its open spaces the
+ * panel's spaces less those its existing circuits take; case 5's needed spaces are those the existing circuits take,
+ * against the panel's spaces (the new panel's).
+ */
+export function panelLoadCase(
+  objects: Objects,
+  panelId: string | null,
+  defaults: Readonly<Record<string, number>>,
+  fallback?: PanelLoadCalc,
+  edition?: NecEdition,
+): LoadCalcCaseResult | null {
+  const s = storedCalc(objects, panelId, fallback);
+  if (s === null || s.calc.case === undefined) return null;
+  const circuits = panelCircuits(objects, s.panelId);
+  const existing = circuits.filter(([, , st]) => st === 'existing').map(([, c]) => ({ poles: c.poles }));
+  const added = circuits.filter(([, , st]) => st === 'new').map(([, c]) => ({ poles: c.poles }));
+  const spaces = s.attrs.spaces;
+  const used = existing.reduce((a, c) => a + c.poles, 0);
+  return loadCalcCase({
+    case: s.calc.case,
+    method: s.calc.method,
+    calc: calcInput(objects, s.panelId, s.calc, defaults, edition),
+    newCircuits: added,
+    existingCircuits: existing,
+    spaces:
+      spaces === null ? null : s.calc.case === 'circuits_added' ? Math.max(spaces - used, 0) : spaces,
   });
 }

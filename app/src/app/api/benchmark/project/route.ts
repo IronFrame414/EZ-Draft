@@ -3,8 +3,12 @@
 // one it has. Order: 401, 403 without System status, 403 without Edit model, 403 when the database refuses,
 // else 201 (made now) or 200 (already there) { project: { id } }. The request body is never read.
 // EZD-901a: the project also gets its 150,000-entity reference DXF, uploaded as the caller (once per project).
+// EZD-2050: the answer waits (60 s at most) until that DXF's conversion is no longer queued or running.
 import { createSessionClient } from '../../../../server/auth/supabase-server';
 import { ensureBenchmarkProject } from '../../../../server/benchmark/benchmark-project';
+import { waitForBenchmarkReference } from '../../../../server/references/benchmark-reference-ready';
+import { runJobsNow } from '../../../../server/jobs/kick';
+import { after } from 'next/server';
 import { reportRouteFailure } from '../../../../server/errors/route-failure';
 import { requireApiPermission, requirePermission } from '../../../../server/permissions';
 import { endedSessionResponse } from '../../../../server/auth/ended-session';
@@ -26,10 +30,19 @@ export async function POST(_request: Request): Promise<Response> {
     }
     const denied = requirePermission(p.ctx, 'edit_model');
     if (denied !== null) return denied;
-    const result = await ensureBenchmarkProject(createSessionClient(), {
+    const client = createSessionClient();
+    // EZD-2050: the conversion job runs now, not after the answer, since the answer waits for it (60 s at most;
+    // benchmark-reference-ready.ts); after() keeps the function alive until the run ends.
+    let run: Promise<void> | undefined;
+    const result = await ensureBenchmarkProject(client, {
       appUserId: p.session.appUserId,
+      kick: () => {
+        run = runJobsNow();
+        if (run) after(() => run);
+      },
     });
     if (!result.ok) return fail(403, 'permission_denied', 'error.not_authorized');
+    if (run) await waitForBenchmarkReference(client, result.projectId).catch(() => false);
     return Response.json(
       { project: { id: result.projectId } },
       { status: result.created ? 201 : 200, headers },

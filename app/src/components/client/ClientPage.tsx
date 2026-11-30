@@ -6,6 +6,10 @@
 // expiring, offline "Connect to approve". The Design tab's cards are later tickets and stay hidden until they ship.
 // States: expired, not found, unavailable, failed load with Try again, Loading… while it reloads. Dates and the day
 // count use the viewer's device clock and time zone, so they render after hydration.
+// EZD-1208 (S18 Selections rows; S18b; AC-EZD-1208-1): the Design tab's Selections card; a row opens its choice step
+// in place (ChoiceStep), and a saved choice shows on the card when the client comes back.
+// EZD-1210 (S18 Signature card; AC-EZD-1210-1): the Signature card under the Selections card, until the send is
+// approved (the approved state is EZD-1211's).
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../icon/Icon';
 import { Disclaimer } from '../disclaimer/Disclaimer';
@@ -13,8 +17,17 @@ import { InlineError } from '../states/InlineError';
 import { OfflineBannerView } from '../states/OfflineBanner';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
+import { ChoiceStep } from './ChoiceStep';
 import { ClientPlans } from './ClientPlans';
-import { expiringBanner, versionLabel, type ClientPageResult, type ClientPageView } from './client-page-model';
+import { SelectionsCard } from './SelectionsCard';
+import { SignatureCard, useSignatureState } from './SignatureCard';
+import {
+  expiringBanner,
+  nextStep,
+  versionLabel,
+  type ClientPageResult,
+  type ClientPageView,
+} from './client-page-model';
 import styles from './ClientPage.module.css';
 
 const noSubscribe = () => () => {};
@@ -113,10 +126,36 @@ function Notice({ load, onRetry }: { load: Load; onRetry: () => void }) {
 function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
   const t = useT();
   const [tab, setTab] = useState<'design' | 'plans'>('design');
+  const [selections, setSelections] = useState<Record<string, string>>(page.selections);
+  // The open steps, newest last: Back returns to the previous step, or to the page from the first.
+  const [steps, setSteps] = useState<number[]>([]);
+  const signature = useSignatureState();
   const hydrated = useHydrated();
   const online = useOnline();
   const label = hydrated ? versionLabel(page.version) : null;
   const expiring = hydrated ? expiringBanner(page.expiresAt, page.reminderLeadDays, new Date()) : null;
+  const stepIndex = steps.at(-1);
+  const stepOffer = stepIndex === undefined ? undefined : page.offers[stepIndex];
+  if (stepIndex !== undefined && stepOffer) {
+    return (
+      <ChoiceStep
+        key={stepOffer.offerId}
+        token={token}
+        page={page}
+        offer={stepOffer}
+        index={stepIndex}
+        count={page.offers.length}
+        chosenKey={selections[stepOffer.offerId] ?? null}
+        locked={page.selectionsLocked}
+        onBack={() => setSteps((s) => s.slice(0, -1))}
+        onChosen={(choice) => {
+          setSelections((prev) => ({ ...prev, [stepOffer.offerId]: choice }));
+          const next = nextStep(stepIndex, page.offers);
+          setSteps((s) => (next === null ? [] : [...s, next]));
+        }}
+      />
+    );
+  }
   return (
     <div className={styles.frame} data-client-state="active">
       <header className={styles.header}>
@@ -172,6 +211,12 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
             ) : null}
             {!online ? <OfflineBannerView message={KEYS.offline} /> : null}
           </div>
+        ) : null}
+        {tab === 'design' ? (
+          <SelectionsCard offers={page.offers} selections={selections} onOpen={(i) => setSteps([i])} />
+        ) : null}
+        {tab === 'design' && !page.selectionsLocked ? (
+          <SignatureCard token={token} page={page} selections={selections} state={signature} />
         ) : null}
         {tab === 'plans' && page.sharesSheets ? <ClientPlans token={token} /> : null}
       </main>

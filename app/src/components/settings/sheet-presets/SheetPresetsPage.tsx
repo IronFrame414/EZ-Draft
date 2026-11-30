@@ -49,6 +49,7 @@ import {
 import touch from '../../../styles/touch.module.css';
 import { Icon } from '../../icon/Icon';
 import { Menu, MenuItem } from '../../menu/Menu';
+import { EmptyState } from '../../states/EmptyState';
 import { useConfirm } from '../../states/ConfirmProvider';
 import { InlineError } from '../../states/InlineError';
 import { OfflineBanner } from '../../states/OfflineBanner';
@@ -384,9 +385,9 @@ export function SheetPresetsPage({
             </form>
           ) : null}
           {profiles.length === 0 ? (
-            <p data-testid="sheet-presets-empty" className={styles.empty}>
+            <EmptyState data-testid="sheet-presets-empty" className={styles.empty}>
               {t('office.sheet_presets.empty')}
-            </p>
+            </EmptyState>
           ) : (
             <ul className={styles.list} data-testid="sheet-presets-list">
               {profiles.map((p) => (
@@ -567,9 +568,9 @@ function ProfileInspector({
         aria-label={t('office.sheet_presets.inspector_label')}
         className={styles.inspector}
       >
-        <p data-testid="sheet-presets-inspector-empty" className={styles.inspectorEmpty}>
+        <EmptyState data-testid="sheet-presets-inspector-empty" className={styles.inspectorEmpty}>
           {t('office.sheet_presets.inspector_empty')}
-        </p>
+        </EmptyState>
       </aside>
     );
   }

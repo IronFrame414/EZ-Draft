@@ -36,6 +36,7 @@ import { openFloorId } from '../../editor/plan/batches';
 import { inAnyGroup } from '../../editor/selection/groups';
 import type { SelectionController } from '../../editor/selection/selection-controller';
 import styles from './EditMenu.module.css';
+import { PanelButton } from '../../components/panel/PanelParts';
 
 export type EditMenuRequest = { kind: 'canvas' | 'more'; at: Point };
 
@@ -349,17 +350,18 @@ function SaveGroupDialog({
           </p>
         ) : null}
         <div className={styles.actions}>
-          <button type="button" className={styles.button} onClick={onClose}>
+          <PanelButton size="panel" className={styles.button} onClick={onClose}>
             {t('office.saved_groups.cancel')}
-          </button>
-          <button
-            type="submit"
+          </PanelButton>
+          <PanelButton
+            submit
+            size="panel"
             className={styles.primary}
             data-testid="save-group-save"
             disabled={busy}
           >
             {t('office.saved_groups.save')}
-          </button>
+          </PanelButton>
         </div>
       </form>
     </InlineDialog>,

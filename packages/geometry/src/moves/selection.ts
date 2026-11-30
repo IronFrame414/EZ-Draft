@@ -11,11 +11,14 @@
 // EZD-216 (S03 rail Dimension "then adjustable"; 09-calculations Q-0664 "a user offset kept after a move"; AC-EZD-216-4):
 // a selected dimension's drag changes its offset only (the move's part along its outward normal; an angular one moves
 // the point its arc passes through), and a selected note moves its position while its leader's arrow end stays.
+// EZD-2044 (Q-0923; AC-EZD-2044-5): a selected shower head or handle on a wall moves with its selected wall by the
+// delta, and alone slides along its wall (slideWallFixture); one whose wall was deleted moves by the delta.
 import { roomInsideBox, wallsOuterBox } from '../dimensions/auto';
 import { measureDimension, type DimensionObject } from '../dimensions/measure';
 import type { TextObject } from '../dimensions/items';
 import { placeBlockingOnWall, type BlockingObject } from '../fixtures/blocking';
 import type { FixtureObject, UtilityPointObject } from '../fixtures/fixtures';
+import { isWallFixture, slideWallFixture } from '../fixtures/wall-fixtures';
 import { moveTileShower, type TileShowerObject } from '../fixtures/tile-shower';
 import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
@@ -215,7 +218,17 @@ export function moveSelection(
       ...walls,
       ...openings,
       ...blockings,
-      ...loose.map((o) => moveLoose(o, delta)),
+      ...loose.flatMap((o) => {
+        if (o.type !== 'fixture' || !isWallFixture(o)) return [moveLoose(o, delta)];
+        const hostId = o.data.geometry.hostWallId;
+        if (hostId === null || hostId === undefined || selectedWalls.has(lower(hostId)))
+          return [moveLoose(o, delta)];
+        const host = after.find((x): x is WallObject => isWall(x) && lower(x.id) === lower(hostId));
+        if (host === undefined) return [moveLoose(o, delta)];
+        const c = o.data.geometry.center;
+        const slid = slideWallFixture(o, host, shift(c, delta));
+        return slid === null || pointsEqual(slid.data.geometry.center, c) ? [] : [slid];
+      }),
       ...annotations,
     ],
   };

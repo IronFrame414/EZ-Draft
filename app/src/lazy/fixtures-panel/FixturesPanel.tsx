@@ -22,6 +22,11 @@
 // place it, Existing.
 // EZD-731 (AC-EZD-731-1; vault/build/assumptions.md EZD-731): a Mechanical section lists the air handler, the condenser
 // and the supply and return registers; choosing one makes the next click place it with the View's status.
+// EZD-743 (AC-EZD-743-1; vault/build/assumptions/EZD-743.md): under them, a Size box (8" round, 14" x 8" rectangular)
+// and a Duct run button that turns on the Duct run tool at that size.
+// EZD-2044 (Q-0921, Q-0923; AC-EZD-2044-1; vault/build/assumptions/EZD-2044.md): Shower head and Shower handle are
+// listed with the fixtures. Each takes a height above the floor (80" and 48" to start) in place of the front, which its
+// wall sets.
 import { useEffect, useState } from 'react';
 import {
   FIXTURE_KINDS,
@@ -46,6 +51,8 @@ import {
   existingDetailChoice,
   MECHANICAL_KINDS,
   mechanicalChoice,
+  ductChoice,
+  parseDuctSize,
   SHOWER_BENCH_START,
   SHOWER_GLASS_LENGTH_START,
   tileShowerChoice,
@@ -54,6 +61,8 @@ import {
 } from '../../editor/tools/fixture-tool';
 import type { SavedGroupPayload } from '../../editor/edit/arrange-changes';
 import styles from './FixturesPanel.module.css';
+import { LengthInput } from '../../components/panel/LengthInput';
+import { EmptyState } from '../../components/panel/PanelParts';
 
 export type SavedGroupEntry = { id: string; name: string; data: SavedGroupPayload };
 
@@ -95,8 +104,8 @@ function LengthBox({
   return (
     <label className={styles.field}>
       <span className={styles.label}>{label}</span>
-      <input
-        className={styles.input}
+      <LengthInput
+        className={styles.lengthBox}
         data-testid={testId}
         value={text}
         onChange={(e) => {
@@ -106,6 +115,38 @@ function LengthBox({
         }}
       />
     </label>
+  );
+}
+
+// EZD-743: the duct size box and the Duct run button; the button is off while the size does not read.
+function DuctRunPicker({ onChoose }: { onChoose: (choice: FixtureChoice) => void }) {
+  const t = useT();
+  const [text, setText] = useState('8"');
+  const size = parseDuctSize(text);
+  return (
+    <div className={styles.kinds}>
+      <label className={styles.field}>
+        <span className={styles.label}>{t('office.inspector.field.size')}</span>
+        <LengthInput
+          className={styles.lengthBox}
+          data-testid="duct-size"
+          value={text}
+          aria-invalid={size === null}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </label>
+      <button
+        type="button"
+        className={`${styles.kind} ${touch.hitArea}`}
+        data-testid="duct-run"
+        disabled={size === null}
+        onClick={() => {
+          if (size !== null) onChoose(ductChoice(size));
+        }}
+      >
+        {t('office.fixtures.duct.title')}
+      </button>
+    </div>
   );
 }
 
@@ -145,9 +186,9 @@ function SavedSection({
           {t('office.saved_groups.load_failed')}
         </p>
       ) : state.kind === 'ready' && state.groups.length === 0 ? (
-        <p className={styles.hint} data-testid="saved-groups-empty">
+        <EmptyState size="list" data-testid="saved-groups-empty">
           {t('office.saved_groups.empty')}
-        </p>
+        </EmptyState>
       ) : state.kind === 'ready' ? (
         <div className={styles.kinds}>
           {state.groups.map((g) => (
@@ -285,6 +326,7 @@ export function FixturesPanel({
             );
           })}
         </div>
+        <DuctRunPicker onChoose={onChoose} />
       </div>
       <div className={styles.section}>
         <h3 className={styles.title}>{t('office.fixtures.section_showers')}</h3>
@@ -354,21 +396,34 @@ export function FixturesPanel({
               onValue={(d) => onChoose({ ...choice, depth: d ?? 0 })}
             />
           </div>
-          <label className={styles.field}>
-            <span className={styles.label}>{t('office.fixtures.facing')}</span>
-            <select
-              className={styles.input}
-              data-testid="fixture-facing"
-              value={choice.facing}
-              onChange={(e) => onChoose({ ...choice, facing: e.target.value as FixtureFacing })}
-            >
-              {FIXTURE_FACINGS.map((f) => (
-                <option key={f} value={f}>
-                  {t(facingKey(f))}
-                </option>
-              ))}
-            </select>
-          </label>
+          {choice.height !== undefined ? (
+            <>
+              <LengthBox
+                key={`h-${choice.kind}`}
+                label={t('office.fixtures.mount_height')}
+                value={choice.height}
+                testId="fixture-height"
+                onValue={(h) => onChoose({ ...choice, height: h })}
+              />
+              <p className={styles.hint}>{t('office.fixtures.wall_fixture_hint')}</p>
+            </>
+          ) : (
+            <label className={styles.field}>
+              <span className={styles.label}>{t('office.fixtures.facing')}</span>
+              <select
+                className={styles.input}
+                data-testid="fixture-facing"
+                value={choice.facing}
+                onChange={(e) => onChoose({ ...choice, facing: e.target.value as FixtureFacing })}
+              >
+                {FIXTURE_FACINGS.map((f) => (
+                  <option key={f} value={f}>
+                    {t(facingKey(f))}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       ) : choice.type === 'utility' && choice.kind === 'electric' ? (
         <div className={styles.section}>
@@ -460,8 +515,8 @@ function TileShowerFields({
       <div className={styles.row}>
         <label className={styles.field}>
           <span className={styles.label}>{t('office.fixtures.curb_height')}</span>
-          <input
-            className={styles.input}
+          <LengthInput
+            className={styles.lengthBox}
             data-testid="shower-curb-height"
             defaultValue={choice.curb === null ? '' : formatLength(choice.curb.height, 16)}
             onChange={(e) => {

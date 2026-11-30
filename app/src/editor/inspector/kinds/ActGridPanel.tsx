@@ -6,15 +6,17 @@
 // vault/build/assumptions.md EZD-511 rows): the inspector for one selected ACT grid (Module, Direction, Start point,
 // Balance, and the override warning), and the legend chip's border sizes for the selected grid. Without Edit model
 // every field is read only. Each change is one edit (one undo step).
-import { useState, useSyncExternalStore, type KeyboardEvent, type ReactElement } from 'react';
+import { useState, useSyncExternalStore, type ReactElement } from 'react';
 import { ACT_DIRECTIONS, ACT_MODULES, formatLength } from '@ezdraft/geometry';
 import { Icon } from '../../../components/icon/Icon';
+import { LengthInput } from '../../../components/panel/LengthInput';
 import { useT } from '../../../lib/messages';
 import type { MessageKey } from '../../../server/messages/catalog';
 import styles from '../InspectorPanel.module.css';
 import type { ModelStore } from '../../model/model-store';
 import { actGridEdit, actGridView, type ActGridEdit } from '../../tools/act-grid-edits';
 import own from './ActGridPanel.module.css';
+import { PanelButton } from '../../../components/panel/PanelParts';
 
 type Store = Pick<ModelStore, 'getState' | 'subscribe' | 'applyEdit'>;
 
@@ -42,55 +44,24 @@ function StartField({
   disabled: boolean;
   onText: (text: string) => MessageKey | null;
 }): ReactElement {
-  const t = useT();
-  const [draft, setDraft] = useState(value);
-  const [error, setError] = useState<MessageKey | null>(null);
-  // A new value resets the draft and the error while rendering (react-hooks/set-state-in-effect).
-  const [shown, setShown] = useState(value);
-  if (shown !== value) {
-    setShown(value);
-    setDraft(value);
-    setError(null);
-  }
-  const commit = () => {
-    if (draft === value) {
-      setError(null);
-      return;
-    }
-    setError(onText(draft));
-  };
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      commit();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      setDraft(value);
-      setError(null);
-    }
-  };
   return (
     <label className={styles.field}>
       {label}
-      <input
-        className={styles.input}
+      <LengthInput
+        className={styles.lengthBox}
         type="text"
         autoComplete="off"
         spellCheck={false}
         maxLength={32}
-        aria-invalid={error !== null}
         disabled={disabled}
         data-testid={testId}
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={onKeyDown}
-        onBlur={commit}
+        value={value}
+        onText={onText}
+        afterTaken="keep"
+        errorAs="span"
+        errorClassName={styles.error}
+        errorTestId={`${testId}-error`}
       />
-      {error === null ? null : (
-        <span className={styles.error} role="alert" data-testid={`${testId}-error`}>
-          {t(error)}
-        </span>
-      )}
     </label>
   );
 }
@@ -227,15 +198,15 @@ export function ActGridInspector({
           )}
         </p>
         {view.balanced ? null : (
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={own.button}
             data-testid="act-grid-balance"
             disabled={!canEdit}
             onClick={() => pick({ field: 'balance' })}
           >
             {t('office.ceiling.act.balance')}
-          </button>
+          </PanelButton>
         )}
         {refusal === null ? null : (
           <span className={styles.error} role="alert" data-testid="act-grid-error">

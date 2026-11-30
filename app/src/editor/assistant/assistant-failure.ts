@@ -4,8 +4,10 @@
 import type { MessageKey } from '../../server/messages/catalog';
 import type { AssistantFailure } from './assistant-ui';
 
-// U4: the only server message keys the panel shows (t() throws on a key it does not hold).
-export const ASSISTANT_SHOWN_KEYS: ReadonlySet<MessageKey> = new Set<MessageKey>([
+// U4: the only server message keys the panel shows (t() throws on a key it does not hold). EZD-2046: the keys are
+// checked as a MessageKey list and looked up in a Set of strings; a Set of MessageKey read as a ReadonlySet makes the
+// compiler compare every key with every other key, which does not scale with the catalog (TS2859).
+const SHOWN_KEYS: readonly MessageKey[] = [
   'error.assistant_key_refused',
   'error.assistant_out_of_credit',
   'error.assistant_busy',
@@ -22,7 +24,8 @@ export const ASSISTANT_SHOWN_KEYS: ReadonlySet<MessageKey> = new Set<MessageKey>
   'error.project_not_found',
   'error.invalid_input',
   'error.db_unavailable',
-]);
+];
+export const ASSISTANT_SHOWN_KEYS: ReadonlySet<string> = new Set<string>(SHOWN_KEYS);
 
 const SEND_FAILED: MessageKey = 'office.assistant.send_failed';
 const PROFILE_CODES = new Set(['assistant_key_refused', 'assistant_out_of_credit']);
@@ -43,7 +46,7 @@ export function failureFrom(status: number, body: unknown): AssistantFailure {
     return { kind: 'failed', messageKey: SEND_FAILED, profileLink: false, costMicroUsd };
   }
   if (code === 'assistant_no_key') return { kind: 'no_key' };
-  if (!(ASSISTANT_SHOWN_KEYS as ReadonlySet<string>).has(key)) {
+  if (!ASSISTANT_SHOWN_KEYS.has(key)) {
     return { kind: 'failed', messageKey: SEND_FAILED, profileLink: false, costMicroUsd };
   }
   return {

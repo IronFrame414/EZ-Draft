@@ -11,9 +11,10 @@
 // offered edges""; vault/build/assumptions.md EZD-417): the selected top's Edge profile card under the piece
 // inspector, Edit offered edges on the footer's left for members with Send to client, and profile names in the
 // schedule. One permissions read serves Export, Send to client and See sell prices.
+// EZD-1209 (AC-EZD-1209-1): the schedule's profile column follows the client's edge choice.
 import { InlineDialog } from '../../a11y/InlineDialog';
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import type { CountertopPieceData } from '@ezdraft/geometry';
+import { withEdgeProfile, type CountertopPieceData } from '@ezdraft/geometry';
 import { fetchPermissions } from '../../lib/permissions/PermissionsProvider';
 import type { PermissionKey } from '../../lib/permissions/catalog';
 import type { CatalogItem } from '../../lib/catalog/catalog';
@@ -29,6 +30,7 @@ import { useCountertopFloor } from './use-countertop-floor';
 import type { CountertopSelectionStore } from '../../editor/countertops/selection-store';
 import { CountertopPieceInspector } from './CountertopPieceInspector';
 import {
+  chosenProfile,
   edgeProfileChanges,
   fetchEdgeProfiles,
   offerFor,
@@ -44,6 +46,7 @@ import { EdgeProfileCard, replaceEdgeOffer, useEdgeOffers, useProjectId } from '
 import { EditOfferedEdges } from './EditOfferedEdges';
 import styles from './TopSchedule.module.css';
 import offerStyles from './EditOfferedEdges.module.css';
+import { EmptyState } from '../../components/panel/PanelParts';
 
 export type PermissionsLoad = () => Promise<readonly PermissionKey[]>;
 
@@ -147,9 +150,9 @@ export function TopScheduleView({
       </div>
       <div className={styles.body}>
         {lines.length === 0 ? (
-          <p className={styles.empty} data-testid="top-schedule-empty">
+          <EmptyState size="list" className={styles.empty} data-testid="top-schedule-empty">
             {t('office.countertops.schedule.empty')}
-          </p>
+          </EmptyState>
         ) : (
           <table className={styles.table}>
             <thead>
@@ -308,7 +311,17 @@ export function CountertopsInspector({
       live = false;
     };
   }, [needsCatalog, catalog, loadCatalog]);
-  const data = useMemo(() => pieces.map((p) => p.data), [pieces]);
+  // EZD-1209 (AC-EZD-1209-1; assumptions EZD-1209 Settled "Where the edge choice shows in the editor"): a top the
+  // client chose an edge for lists that profile, for display only; the model keeps its own profile (none), so the
+  // lock holder's next save cannot undo the choice.
+  const data = useMemo(
+    () =>
+      pieces.map((p) => {
+        const chosen = chosenProfile(offerFor(offers, p.id), profiles);
+        return chosen === null ? p.data : withEdgeProfile(p.data, chosen.id);
+      }),
+    [pieces, offers, profiles],
+  );
   return (
     <div className={styles.panel} data-testid="countertop-inspector">
       {selection !== undefined ? (

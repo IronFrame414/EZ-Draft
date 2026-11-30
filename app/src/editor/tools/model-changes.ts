@@ -9,11 +9,19 @@
 // moved blocking is written with its re-hosting, in the same edit.
 // EZD-505 (S05 "Beams in a set move as a set"): a moved beam set is written in the same edit.
 // EZD-216: the dimension and note changes (dimensionChange, textChange) and a level's dimensions and notes.
+// EZD-743 (AC-EZD-743-2): a level's equipment, registers and duct runs (mechanicalOn); moved ones are written in the
+// same edit, with every duct run whose end is on a moved hvac object following it (ductRunFollow).
+// EZD-2044 (Q-0923; AC-EZD-2044-5): every wall edit also carries the shower heads and handles on a changed wall with
+// it (wallFixtureHostUpdates), in the same edit; a moved one is written once, as the move put it.
 import {
   type DimensionObject,
   type TextObject,
   type RevisionCloudData,
+  type DuctRunData,
   blockingHostUpdates,
+  ductRunFollow,
+  isWallFixture,
+  wallFixtureHostUpdates,
   CURRENT_SCHEMA_VERSION,
   numberNewObjects,
   objectNumber,
@@ -33,6 +41,7 @@ import {
   type UtilityPointObject,
   type WallObject,
   type ObjectStatus,
+  type Point,
 } from '@ezdraft/geometry';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import type { Change, Objects } from '../model/patches';
@@ -168,6 +177,13 @@ export function looseOn(objects: Objects, level: string): LooseObject[] {
   return out;
 }
 
+// EZD-2044: the shower heads and handles of a level.
+export function wallFixturesOn(objects: Objects, level: string): FixtureObject[] {
+  return looseOn(objects, level).filter(
+    (o): o is FixtureObject => o.type === 'fixture' && isWallFixture(o),
+  );
+}
+
 export const looseChange = (o: LooseObject): Change => ({
   id: o.id,
   value: {
@@ -213,6 +229,63 @@ export const dimensionChange = (o: DimensionObject): Change => ({
     data: o.data as unknown as Record<string, unknown>,
   },
 });
+
+// EZD-743: the equipment, registers (hvac) and duct runs of a level.
+export function mechanicalOn(objects: Objects, level: string): ModelObject[] {
+  const lvl = level.toLowerCase();
+  const out: ModelObject[] = [];
+  for (const [id, v] of objects) {
+    if (v.type !== 'hvac' && v.type !== 'duct_run') continue;
+    if (typeof v.data.level !== 'string' || v.data.level.toLowerCase() !== lvl) continue;
+    const r = parseStoredObject({
+      id,
+      type: v.type,
+      schema_version: v.schemaVersion,
+      data: v.data,
+    });
+    if (r.ok) out.push(r.object);
+  }
+  return out;
+}
+
+// EZD-743: a duct run, written as it is.
+export const ductRunChange = (o: { id: string; type: 'duct_run'; data: DuctRunData }): Change => ({
+  id: o.id,
+  value: {
+    type: 'duct_run',
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    data: o.data as unknown as Record<string, unknown>,
+  },
+});
+
+// EZD-743 (AC-EZD-743-2): the duct runs of the level whose ends sit on a moved hvac object, each end shifted as far as
+// its object's centre moved. Runs moved themselves are left as they were moved.
+function ductFollowChanges(
+  objects: Objects,
+  level: string,
+  changed: readonly ModelObject[],
+): Change[] {
+  const before = new Map<string, Point>();
+  for (const [id, v] of objects) {
+    if (v.type !== 'hvac') continue;
+    const c = (v.data as { geometry?: { center?: Point } }).geometry?.center;
+    if (c !== undefined) before.set(id.toLowerCase(), c);
+  }
+  const moved = new Map<string, Point>();
+  for (const o of changed) {
+    if (o.type !== 'hvac') continue;
+    const was = before.get(o.id.toLowerCase());
+    if (was === undefined) continue;
+    const c = o.data.geometry.center;
+    moved.set(o.id.toLowerCase(), { x: c.x - was.x, y: c.y - was.y });
+  }
+  if (moved.size === 0) return [];
+  const skip = new Set(changed.filter((o) => o.type === 'duct_run').map((o) => o.id.toLowerCase()));
+  const runs = mechanicalOn(objects, level).filter(
+    (o): o is Extract<ModelObject, { type: 'duct_run' }> => o.type === 'duct_run',
+  );
+  return ductRunFollow(runs, moved, skip).map(ductRunChange);
+}
 
 // EZD-232: a revision cloud, written as it is.
 export const revisionCloudChange = (o: {
@@ -291,11 +364,17 @@ export function wallEditChanges(
     previousWalls,
     blockings: blockingsOn(objects, level),
   });
+  const carried = wallFixtureHostUpdates({
+    walls: nextWalls,
+    previousWalls,
+    fixtures: wallFixturesOn(objects, level),
+  });
   return [
     ...numbered.map(wallChange),
     ...roomChanges(rec),
     ...hosts.map(openingChange),
     ...blocks.map(blockingChange),
+    ...carried.map(looseChange),
   ];
 }
 
@@ -314,7 +393,13 @@ export function moveEditChanges(
   const loose = changed.filter(isLooseObject).map(looseChange);
   const beams: Change[] = changed.flatMap((o) =>
     // EZD-216: moved dimensions (their offset) and notes (their position) are written as they are.
-    o.type === 'beam' || o.type === 'device' || o.type === 'dimension' || o.type === 'text'
+    // EZD-743: and moved equipment, registers and duct runs.
+    o.type === 'beam' ||
+    o.type === 'device' ||
+    o.type === 'dimension' ||
+    o.type === 'text' ||
+    o.type === 'hvac' ||
+    o.type === 'duct_run'
       ? [
           {
             id: o.id,
@@ -328,8 +413,17 @@ export function moveEditChanges(
       : [],
   );
   const blocks = changed.filter((o): o is BlockingObject => o.type === 'blocking');
-  const base = wallAndOpeningMoves(objects, level, changed, newId, highs, blocks, roomStatus);
-  return [...base, ...blockingMoves(objects, level, blocks, base), ...loose, ...beams];
+  const looseIds = new Set(loose.map((c) => c.id.toLowerCase()));
+  const base = wallAndOpeningMoves(objects, level, changed, newId, highs, blocks, roomStatus).filter(
+    (c) => !looseIds.has(c.id.toLowerCase()),
+  );
+  return [
+    ...base,
+    ...blockingMoves(objects, level, blocks, base),
+    ...loose,
+    ...beams,
+    ...ductFollowChanges(objects, level, changed),
+  ];
 }
 
 // EZD-227: each moved blocking, re-hosted against the walls after the move, unless the wall edit already wrote it.

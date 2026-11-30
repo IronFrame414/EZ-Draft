@@ -4,7 +4,12 @@
 // past the 14 days backdates billing_account.lapsed_at (SQL now() cannot be faked). Expected text: the wording rows
 // and Q-0795 ("This link isn't available").
 import type { Page } from '@playwright/test';
-import { newCustomerId, signed, subscriptionEvent } from '../src/server/billing/fixtures/stripe-events';
+import {
+  newCustomerId,
+  newSubscriptionId,
+  signed,
+  subscriptionEvent,
+} from '../src/server/billing/fixtures/stripe-events';
 import { newClientToken } from '../src/server/sends/token';
 import {
   PERMISSION_KEYS,
@@ -20,6 +25,7 @@ import {
   signInAsOwner,
   test,
 } from '../test-harness/e2e/test';
+import { addUser } from '../test-harness/users/fixtures';
 
 const GRACE_14 =
   'Your subscription has ended. You can view and export projects for 14 more days.';
@@ -204,5 +210,76 @@ test.describe('EZD-1711 billing and paywall', () => {
     expect((await fetchFrom(page, '/api/settings/billing', 'GET')).status).toBe(404);
     expect((await fetchFrom(page, '/api/settings/billing/checkout', 'POST')).status).toBe(404);
     expect((await fetchFrom(page, '/api/settings/billing/portal', 'POST')).status).toBe(404);
+  });
+});
+
+// EZD-1712 (AC-EZD-1712-1; Q-0237, Q-0794; vault/build/assumptions/EZD-1712.md Settled "Test numbers", wording rows).
+// Expected values: 5 office users included and $10 a month per extra one (Q-0237); an office user holds any office
+// switch, a field or crew user only field switches, whatever the role (Q-0794). The stubbed Stripe extra-seat
+// quantity shows as billing_account.office_seats_billed (5 included plus the quantity); seats.db.test.ts reads the
+// stub's own record.
+test.describe('EZD-1712 seats meter', () => {
+  test('AC-EZD-1712-1: a sixth member given Send to client shows 6 of 5 and 1 extra; a field-only member changes nothing', async ({
+    page,
+    signInAs,
+  }) => {
+    const tenant = await createTenant();
+    const trial = await adminDb().rpc('billing_start_trial', {
+      p_tenant: tenant,
+      p_customer: newCustomerId(),
+      p_subscription: newSubscriptionId(),
+      p_trial_ends_at: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+    });
+    expect(trial.error).toBeNull();
+    const owner = await addUser(tenant, { preset: 'owner', name: 'Zed Owner' });
+    for (const name of ['Ann Design', 'Ben Design', 'Cy Design', 'Di Design']) {
+      await addUser(tenant, { preset: 'designer', name });
+    }
+    await addUser(tenant, { preset: 'crew', name: 'Cal Crew' });
+    const billedSeats = async () =>
+      (
+        await harnessSql()<{ n: number }[]>`
+          select office_seats_billed as n from public.billing_account where tenant_id = ${tenant}::uuid`
+      )[0].n;
+
+    await signInAs(owner.email);
+    await page.goto('/settings/users');
+    const meter = page.getByTestId('users-seats');
+    await expect(meter.getByTestId('seats-meter-used')).toHaveText('5 of 5');
+    await expect(meter.getByTestId('seats-meter-field')).toHaveText(
+      'Field and crew users: 1 (no charge)',
+    );
+    await expect(meter.getByTestId('seats-meter-extra')).toHaveCount(0);
+
+    // The sixth member is given Send to client on the Users page.
+    await page.locator('[data-testid="user-row"]', { hasText: 'Cal Crew' }).click();
+    await page.getByTestId('user-switch-send_to_client').click();
+    await page.getByTestId('users-save').click();
+    await expect(page.getByTestId('users-unsaved')).toHaveCount(0);
+    await expect(meter.getByTestId('seats-meter-used')).toHaveText('6 of 5');
+    await expect(meter.getByTestId('seats-meter-extra')).toHaveText('1 extra at $10 a month');
+    await expect(meter.getByTestId('seats-meter-field')).toHaveText(
+      'Field and crew users: 0 (no charge)',
+    );
+    await expect(meter.getByTestId('seats-meter')).toHaveAttribute('data-seats-full', 'true');
+    // The seat sync ran with the Stripe stub: extra quantity 1, so 6 office seats billed.
+    await expect.poll(billedSeats).toBe(6);
+
+    // A member with only field switches, under an office-sounding role, changes nothing.
+    await addUser(tenant, {
+      preset: 'designer',
+      name: 'Fay Field',
+      granted: ['check_off_tasks', 'photo_notes', 'send_field_measurement'],
+    });
+    await page.goto('/settings/billing');
+    const billingMeter = page.getByTestId('seats-meter');
+    await expect(billingMeter.getByTestId('seats-meter-used')).toHaveText('6 of 5');
+    await expect(billingMeter.getByTestId('seats-meter-extra')).toHaveText(
+      '1 extra at $10 a month',
+    );
+    await expect(billingMeter.getByTestId('seats-meter-field')).toHaveText(
+      'Field and crew users: 1 (no charge)',
+    );
+    expect(await billedSeats()).toBe(6);
   });
 });

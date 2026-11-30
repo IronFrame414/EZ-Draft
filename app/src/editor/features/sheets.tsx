@@ -12,6 +12,8 @@
 // - EZD-719: a client send numbered Rev N shows at once in the header and the Sheets screen's revision log.
 // - EZD-724: the canvas part gets `mayEdit` too (Dismiss on the issue checklist needs Edit model and the lock).
 // - EZD-1991 (Q-0813; Settings > Title block "Open Sheets"): `?view=sheets` opens the editor on its Sheets screen.
+// - EZD-704 (S13 Layout "rail is replaced by Sheet tools"): the sheet rail is the screen's rail, with the company key
+//   map; its placing tools need `mayEdit` (Edit model, the lock and the working copy shown).
 import { useEffect, useMemo, useState } from 'react';
 import type { SheetsScreen } from '../../lazy/sheets-screen';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -118,6 +120,12 @@ export const feature: EditorFeature = {
   screenLeftPanel: (ctx) => {
     const screen = ownOf(ctx)?.screen ?? null;
     return screen && <LazySheets part="panel" screen={screen} canEdit={ctx.mayEdit} />;
+  },
+  screenRail: (ctx) => {
+    const screen = ownOf(ctx)?.screen ?? null;
+    return (
+      screen && <LazySheets part="rail" screen={screen} canEdit={ctx.mayEdit} bindings={ctx.ready?.bindings} />
+    );
   },
   screenStatusStart: (ctx) => {
     const screen = ownOf(ctx)?.screen ?? null;

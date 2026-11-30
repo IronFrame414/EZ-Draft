@@ -71,6 +71,9 @@ export const SCREEN_MESSAGES = {
     'office.supplier.',
     'office.upload.',
   ],
+  'reference': [
+    'office.reference.',
+  ],
   'send-dialog': [
     'office.customers.',
     'office.field_measure_request.',

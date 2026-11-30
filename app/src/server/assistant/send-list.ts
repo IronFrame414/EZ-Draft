@@ -288,6 +288,8 @@ export const PROJECTORS: {
   text: notSent,
   // EZD-232: revision clouds are not sent until a ticket decides what of them the assistant reads.
   revision_cloud: notSent,
+  // EZD-743: duct runs are not sent until a ticket decides what of them the assistant reads.
+  duct_run: notSent,
 };
 
 const LABEL_WORDS = new Set(ROOM_LABEL_WORDS.map((w) => w.toLowerCase()));

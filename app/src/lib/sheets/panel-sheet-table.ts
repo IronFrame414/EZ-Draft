@@ -60,6 +60,11 @@ export const LOAD_CALC_LABEL: Readonly<Record<LoadCalcLine['key'], string>> = {
   largest_motor: 'Largest motor 25%',
   ev_charger: 'EV charger',
   other: 'Other loads',
+  // EZD-615: the optional method's lines (220.83), wording for Josh to confirm.
+  appliances: 'Appliances, nameplate',
+  pool: 'All other load',
+  pool_first: 'First 8,000 @100%',
+  pool_rest: 'Rest @40%',
   total: 'Total',
 };
 export const LOAD_CALC_AMPS = 'Amps at 240 V';
@@ -67,6 +72,10 @@ export const LOAD_CALC_SERVICE = 'Service';
 export const LOAD_CALC_NOT_COMPLETE = 'Load calc not complete';
 export const PANEL_SCHEDULE_TITLE = 'PANEL SCHEDULE';
 export const LOAD_CALC_TITLE = 'LOAD CALC - NEC ART. 220 STANDARD METHOD';
+// EZD-615: a load calc by the optional method (its cells hold the pool line) prints its own title; wording for Josh.
+export const LOAD_CALC_OPTIONAL_TITLE = 'LOAD CALC - NEC 220.83 OPTIONAL METHOD';
+const loadCalcTitle = (cells: readonly (readonly string[])[]) =>
+  cells.some((r) => r[0] === LOAD_CALC_LABEL.pool) ? LOAD_CALC_OPTIONAL_TITLE : LOAD_CALC_TITLE;
 // The drawing font's middle dot does not embed in the PDF (fontkit cannot subset it), so printed text joins its parts
 // with a dash, not the screen's "·".
 const SEP = ' - ';
@@ -133,6 +142,12 @@ function basisOf(l: LoadCalcLine): string {
       return `${fmt(n('motorVa'))} x ${n('percent')}%`;
     case 'other':
       return `${n('count')} loads`;
+    case 'appliances':
+      return `${n('count')} at nameplate`;
+    case 'pool_first':
+      return `${fmt(n('first'))} @${n('percent')}%`;
+    case 'pool_rest':
+      return `${fmt(n('rest'))} @${n('percent')}%`;
     default:
       return '';
   }
@@ -346,7 +361,7 @@ export function panelSheetTables(
       y = area.y;
     }
     place('schedule', e.panelId, scheduleTitle(e), PANEL_SCHEDULE_HEADERS, PANEL_SCHEDULE_COLUMNS_IN, e.schedule);
-    place('load_calc', e.panelId, `${e.title.toUpperCase()}${SEP}${LOAD_CALC_TITLE}`, LOAD_CALC_HEADERS, LOAD_CALC_COLUMNS_IN, e.loadCalc);
+    place('load_calc', e.panelId, `${e.title.toUpperCase()}${SEP}${loadCalcTitle(e.loadCalc)}`, LOAD_CALC_HEADERS, LOAD_CALC_COLUMNS_IN, e.loadCalc);
   });
   return out;
 }

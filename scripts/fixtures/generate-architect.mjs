@@ -33,10 +33,13 @@ export const LAYERS = [
 
 /** The spaces: model space, the active layout (ENTITIES with group 67 = 1) and the second layout (its block). */
 export const SPACES = [
-  { id: 'model', kind: 'model', block: '*Model_Space', name: 'Model' },
-  { id: 'layout1', kind: 'paper', block: '*Paper_Space', name: 'A1.0 Floor plan' },
-  { id: 'layout2', kind: 'paper', block: '*Paper_Space0', name: 'A2.0 Notes' },
+  { id: 'model', kind: 'model', block: '*Model_Space', name: 'Model', tabOrder: 0 },
+  { id: 'layout1', kind: 'paper', block: '*Paper_Space', name: 'A1.0 Floor plan', tabOrder: 1 },
+  { id: 'layout2', kind: 'paper', block: '*Paper_Space0', name: 'A2.0 Notes', tabOrder: 2 },
 ];
+
+/** EZD-905: each layout's paper limits (the 36 x 24 sheet its border is drawn on); model space keeps the default. */
+const LIMITS = { model: [[0, 0], [12, 9]], layout1: [[0, 0], [36, 24]], layout2: [[0, 0], [36, 24]] };
 
 /** Entity types dxf-parser 1.1.2 has no handler for, among the ones written here. */
 export const UNSUPPORTED = ['LEADER'];
@@ -215,9 +218,14 @@ export function writeArchitectDxf(drawing, { handles }) {
   // Table, block and block-entity handles count from 1 and stay below 0x100, so they never meet entity handles.
   let low = 1;
   const lowHandle = () => (low++).toString(16).toUpperCase();
+  // EZD-905: the owner (group 330) of the records being written: the block record of their space or block, so a
+  // paper-space entity names its layout (DXF Reference, Common entity group codes, 330 "Soft-pointer ID/handle to
+  // owner BLOCK_RECORD object").
+  let owner = '';
   const head = (type, handle, layer, paper) => {
     put(0, type);
     if (handles) put(5, handle);
+    if (handles && owner) put(330, owner);
     put(100, 'AcDbEntity');
     if (paper) put(67, 1);
     put(8, layer);
@@ -441,13 +449,33 @@ export function writeArchitectDxf(drawing, { handles }) {
     put(6, 'CONTINUOUS');
   }
   put(0, 'ENDTAB');
+  // EZD-905: the BLOCK_RECORD table, one record per block, so blocks, their entities and the layouts can point at it.
+  const blockNames = ['*Model_Space', '*Paper_Space', '*Paper_Space0', ...Object.keys(drawing.blocks)];
+  /** @type {Record<string, string>} */
+  const record = {};
+  put(0, 'TABLE');
+  put(2, 'BLOCK_RECORD');
+  if (handles) put(5, lowHandle());
+  put(100, 'AcDbSymbolTable');
+  put(70, blockNames.length);
+  for (const name of blockNames) {
+    record[name] = handles ? lowHandle() : '';
+    put(0, 'BLOCK_RECORD');
+    if (handles) put(5, record[name]);
+    put(100, 'AcDbSymbolTableRecord');
+    put(100, 'AcDbBlockTableRecord');
+    put(2, name);
+  }
+  put(0, 'ENDTAB');
   put(0, 'ENDSEC');
 
   put(0, 'SECTION');
   put(2, 'BLOCKS');
   const block = (name, paper, contents) => {
+    owner = record[name];
     put(0, 'BLOCK');
     if (handles) put(5, lowHandle());
+    if (handles) put(330, owner);
     put(100, 'AcDbEntity');
     if (paper) put(67, 1);
     put(8, '0');
@@ -460,6 +488,7 @@ export function writeArchitectDxf(drawing, { handles }) {
     for (const c of contents) entity(c.entity ?? c, c.handle ?? lowHandle(), c.layer ?? '0', paper);
     put(0, 'ENDBLK');
     if (handles) put(5, lowHandle());
+    if (handles) put(330, owner);
     put(100, 'AcDbEntity');
     if (paper) put(67, 1);
     put(8, '0');
@@ -481,8 +510,55 @@ export function writeArchitectDxf(drawing, { handles }) {
   put(2, 'ENTITIES');
   for (const e of drawing.entities) {
     if (e.space === 'layout2') continue;
+    owner = record[e.space === 'layout1' ? '*Paper_Space' : '*Model_Space'];
     entity(e, e.id, e.layer, e.space === 'layout1');
   }
+  owner = '';
+  put(0, 'ENDSEC');
+
+  // EZD-905: the OBJECTS section: the root dictionary, its ACAD_LAYOUT dictionary and one LAYOUT object per space
+  // (DXF Reference, LAYOUT: AcDbPlotSettings then AcDbLayout with the layout name (1), tab order (71), limits
+  // (10, 11) and the handle of its paper space block record (330)).
+  put(0, 'SECTION');
+  put(2, 'OBJECTS');
+  const root = handles ? lowHandle() : '';
+  const layoutDict = handles ? lowHandle() : '';
+  const layoutHandles = SPACES.map(() => (handles ? lowHandle() : ''));
+  const dictionary = (handle, ownerHandle, entries) => {
+    put(0, 'DICTIONARY');
+    if (handles) put(5, handle);
+    if (handles) put(330, ownerHandle);
+    put(100, 'AcDbDictionary');
+    put(281, 1);
+    for (const [key, value] of entries) {
+      put(3, key);
+      if (handles) put(350, value);
+    }
+  };
+  dictionary(root, '0', [['ACAD_LAYOUT', layoutDict]]);
+  dictionary(
+    layoutDict,
+    root,
+    SPACES.map((s, i) => [s.name, layoutHandles[i]]),
+  );
+  SPACES.forEach((s, i) => {
+    put(0, 'LAYOUT');
+    if (handles) put(5, layoutHandles[i]);
+    if (handles) put(330, layoutDict);
+    put(100, 'AcDbPlotSettings');
+    put(1, '');
+    put(70, 0);
+    put(100, 'AcDbLayout');
+    put(1, s.name);
+    put(70, s.kind === 'model' ? 1 : 0);
+    put(71, s.tabOrder);
+    const [lo, hi] = LIMITS[s.id];
+    put(10, lo[0]);
+    put(20, lo[1]);
+    put(11, hi[0]);
+    put(21, hi[1]);
+    if (handles) put(330, record[s.block]);
+  });
   put(0, 'ENDSEC');
   put(0, 'EOF');
   return g.join('\n') + '\n';
@@ -517,6 +593,7 @@ export function architectExpected(variant, { handles, file }) {
   const layouts = SPACES.filter((s) => s.kind === 'paper').map((s) => ({
     block: s.block,
     name: s.name,
+    tabOrder: s.tabOrder,
     entities: drawing.entities.filter((e) => (e.space ?? 'model') === s.id && !UNSUPPORTED.includes(e.type))
       .length,
   }));

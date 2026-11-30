@@ -44,7 +44,8 @@ const FAN_BLADE_DEG = [90, 210, 330] as const;
 
 // EZD-731 (AC-EZD-731-1; vault/build/assumptions.md EZD-731): the letters inside a piece of mechanical equipment's
 // outline.
-export const EQUIPMENT_TEXT = { air_handler: 'AH', condenser: 'CU' } as const;
+// EZD-512 (vault/build/assumptions/EZD-512.md): an exhaust fan draws as the equipment do, its outline with EF.
+export const EQUIPMENT_TEXT = { air_handler: 'AH', condenser: 'CU', exhaust_fan: 'EF' } as const;
 
 // EZD-229 (Q-0704 03-data-model row 2; vault/build/assumptions.md EZD-229): the plan marks of the existing details, in
 // their status layer. A supply register is its outline with both diagonals, a return its outline with one; an attic
@@ -88,7 +89,9 @@ export function existingDetailItems(
     };
     if (
       o.type === 'hvac' &&
-      (o.data.attributes.kind === 'air_handler' || o.data.attributes.kind === 'condenser')
+      (o.data.attributes.kind === 'air_handler' ||
+        o.data.attributes.kind === 'condenser' ||
+        o.data.attributes.kind === 'exhaust_fan')
     ) {
       ringItems(fixtureOutline(o.data), 'beyond');
       const text = EQUIPMENT_TEXT[o.data.attributes.kind];

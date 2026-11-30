@@ -66,11 +66,6 @@
   padding: 12px 18px;
 }
 
-.empty {
-  margin: 0;
-  color: var(--ez-slate-500);
-}
-
 .groupHead {
   display: flex;
   align-items: center;
@@ -204,14 +199,12 @@
   width: 300px;
 }
 
+/* EZD-1922 (Q-0798): the size (padding, height, font, radius) comes from the kit, panel.module.css .button. */
 .button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
-  font: 500 var(--ez-text-13) var(--ez-font-sans);
   border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
   color: var(--ez-ink);
   cursor: pointer;
@@ -228,6 +221,7 @@
   height: 36px;
   justify-content: center;
   padding: 0;
+  border-radius: var(--ez-radius-8);
 }
 
 .footer {

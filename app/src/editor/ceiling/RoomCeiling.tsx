@@ -35,6 +35,9 @@ import {
 } from './room-ceiling';
 import type { ScanCeiling } from './scan';
 import styles from './RoomCeiling.module.css';
+import { LengthInput } from '../../components/panel/LengthInput';
+import { PanelButton } from '../../components/panel/PanelParts';
+import { SEGMENT_LOOK } from '../../components/panel/Tabs';
 
 export type RoomCeilingProps = {
   store: Pick<ModelStore, 'getState' | 'subscribe' | 'applyEdit'>;
@@ -173,7 +176,7 @@ export function RoomCeiling({
     return (
       <label key={testId} className={styles.field}>
         {label}
-        <input
+        <LengthInput
           className={styles.input}
           data-testid={testId}
           value={value}
@@ -256,7 +259,7 @@ export function RoomCeiling({
         <div className={styles.field}>
           {t('office.ceiling.editor.heights_by')}
           <div
-            className={styles.segment}
+            className={SEGMENT_LOOK.strip}
             role="group"
             aria-label={t('office.ceiling.editor.heights_by')}
           >
@@ -265,7 +268,7 @@ export function RoomCeiling({
                 key={v}
                 type="button"
                 aria-pressed={by === v}
-                className={`${styles.seg} ${by === v ? styles.segOn : ''} ${touch.target}`}
+                className={`${SEGMENT_LOOK.button} ${touch.target}`}
                 data-testid={`ceiling-editor-by-${v}`}
                 onClick={() => update({ heightsBy: v })}
               >
@@ -322,8 +325,8 @@ export function RoomCeiling({
             )
           : null}
         {readScan === undefined ? null : (
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={`${styles.button} ${touch.target}`}
             data-testid="ceiling-editor-read-scan"
             disabled={scan === 'reading'}
@@ -334,7 +337,7 @@ export function RoomCeiling({
                 ? 'office.ceiling.editor.reading_scan'
                 : 'office.ceiling.editor.read_scan',
             )}
-          </button>
+          </PanelButton>
         )}
         {scanText === null ? null : (
           <p className={styles.error} role="alert" data-testid="ceiling-editor-scan-error">
@@ -342,22 +345,22 @@ export function RoomCeiling({
           </p>
         )}
         <div className={styles.actions}>
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={`${styles.button} ${touch.target}`}
             data-testid="ceiling-editor-cancel"
             onClick={close}
           >
             {t('office.ceiling.editor.cancel')}
-          </button>
-          <button
-            type="button"
+          </PanelButton>
+          <PanelButton
+            size="panel"
             className={`${styles.button} ${styles.primary} ${touch.target}`}
             data-testid="ceiling-editor-save"
             onClick={save}
           >
             {t('office.ceiling.editor.save')}
-          </button>
+          </PanelButton>
         </div>
       </div>
     );
@@ -380,14 +383,14 @@ export function RoomCeiling({
       {!canEdit ? null : editing ? (
         editor(open.draft)
       ) : (
-        <button
-          type="button"
+        <PanelButton
+          size="panel"
           className={`${styles.button} ${touch.target}`}
           data-testid="room-ceiling-change"
           onClick={begin}
         >
           {t('office.ceiling.change')}
-        </button>
+        </PanelButton>
       )}
     </section>
   );

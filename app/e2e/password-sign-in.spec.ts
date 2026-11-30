@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Browser, BrowserContext, Page, Response } from '@playwright/test';
 import { en } from '../src/server/messages/catalogs/en';
 import { es } from '../src/server/messages/catalogs/es';
+// AC-EZD-2048-2: the email sent after this point is found by a markEmails id mark, not a clock time.
 import {
   TENANT_1_ID,
   cleanup,
@@ -19,6 +20,7 @@ import {
   emailSubjects,
   expect,
   harnessSql,
+  markEmails,
   signInWithCode,
   test,
   waitForAuthEmail,
@@ -82,7 +84,7 @@ test.describe('EZD-033 password sign-in', () => {
     { tag: ['@smoke', '@desktop', '@phone'] },
     async ({ page, context }) => {
       const m = await createPasswordMember({ tenantId: TENANT_1_ID });
-      const after = new Date();
+      const mark = await markEmails(m.email);
       await submitPassword(page, m.email, m.password);
       await page.waitForURL((u) => u.pathname === '/');
       expect(path(page)).toBe('/');
@@ -90,7 +92,7 @@ test.describe('EZD-033 password sign-in', () => {
       const cookies = await sbCookies(context);
       expect(cookies.filter((c) => c.httpOnly).length).toBeGreaterThanOrEqual(1);
       await sleep(3000);
-      expect(await countAuthEmails(m.email, { after })).toBe(0);
+      expect(await countAuthEmails(m.email, { since: mark })).toBe(0);
 
       await page.getByTestId('avatar-menu-trigger').click();
       await page.getByTestId('avatar-menu-sign-out').click();
@@ -216,7 +218,7 @@ test.describe('EZD-033 password sign-in', () => {
       await expectTexts('en');
 
       const m = await createPasswordMember({ tenantId });
-      const after = new Date();
+      const mark = await markEmails(m.email);
       await page.getByTestId('sign-in-email').fill(m.email);
       await page.getByTestId('sign-in-password').fill(randomLetters(20));
       await page.getByTestId('sign-in-password').press('Enter');
@@ -224,7 +226,7 @@ test.describe('EZD-033 password sign-in', () => {
         text('en', 'error.password_wrong'),
       );
       await sleep(3000);
-      expect(await countAuthEmails(m.email, { after })).toBe(0);
+      expect(await countAuthEmails(m.email, { since: mark })).toBe(0);
     },
   );
 
@@ -238,14 +240,14 @@ test.describe('EZD-033 password sign-in', () => {
     const f = await createPasswordMember({ tenantId });
     await page.goto('/sign-in');
     await page.getByTestId('sign-in-email').fill(f.email);
-    const after = new Date();
+    const mark = await markEmails(f.email);
     await page.getByTestId('sign-in-forgot').click();
     await page.getByTestId('sign-in-forgot-send').click();
     await expect(page.getByTestId('sign-in-code')).toBeVisible();
     await expect(page.getByTestId('sign-in-check-spam')).toBeVisible();
-    const mail = await waitForAuthEmail(f.email, { after });
+    const mail = await waitForAuthEmail(f.email, { since: mark });
     await sleep(3000);
-    expect(await countAuthEmails(f.email, { after })).toBe(1);
+    expect(await countAuthEmails(f.email, { since: mark })).toBe(1);
     expect(mail.subject.startsWith(SIGN_IN_SUBJECT)).toBe(true);
     expect(
       (await emailSubjects(f.email)).filter((s) =>
@@ -262,13 +264,13 @@ test.describe('EZD-033 password sign-in', () => {
     const second = await context.newPage();
     await second.goto('/sign-in');
     await second.getByTestId('sign-in-email').fill(g.email);
-    const afterG = new Date();
+    const markG = await markEmails(g.email);
     await second.getByTestId('sign-in-submit').click();
     await second.getByTestId('sign-in-link-send').click();
     await expect(second.getByTestId('sign-in-code')).toBeVisible();
-    const mailG = await waitForAuthEmail(g.email, { after: afterG });
+    const mailG = await waitForAuthEmail(g.email, { since: markG });
     await sleep(3000);
-    expect(await countAuthEmails(g.email, { after: afterG })).toBe(1);
+    expect(await countAuthEmails(g.email, { since: markG })).toBe(1);
     expect(mailG.subject.startsWith(SIGN_IN_SUBJECT)).toBe(true);
     await context.close();
   });

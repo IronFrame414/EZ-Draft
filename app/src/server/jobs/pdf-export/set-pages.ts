@@ -48,6 +48,7 @@ import {
   scheduleTableFor,
   withScheduleSheets,
 } from '../../../lib/sheets/cabinet-schedule-table';
+import { clearOfStamp, stampBoxArea, type StampProfile } from '../../../lib/submittal-profiles/enforcement';
 import type { Database } from '../../db/database.types';
 import type { PdfSheet, PdfViewport } from './write-pdf';
 
@@ -62,6 +63,9 @@ export type SetPagesInput = {
   kind: SheetSetKind;
   // The set object to print; absent or null, the lowest-id set object of the kind, else the default set.
   setId?: string | null;
+  // EZD-727 (S15c Stamp box size and position): the submittal profile's stamp box; absent, the default (the title
+  // block's stamp area).
+  stamp?: StampProfile | null;
 };
 
 export type SetPages = {
@@ -152,6 +156,9 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   const electricalSheet = sheets.some((s) => isElectricalSheet(s.number))
     ? await import('../../../lazy/electrical-sheet')
     : null;
+  // EZD-727: a stamp box other than the default is drawn in its corner of the drawing area on every permit sheet, and
+  // the drawings move clear of it.
+  const stampBox = data.kind === 'permit' && input.stamp ? stampBoxArea(data.size, input.stamp) : null;
   const pages = new Map<string, PdfSheet>();
   for (const sheet of sheets) {
     const vps = sheetViewports(data, sheet.number, floors);
@@ -169,11 +176,14 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     // EZD-708b: an electrical sheet prints its plans as the electrical plan, and the EC verification note.
     const electrical = isElectricalSheet(sheet.number);
     const areas = viewportAreas(
-      sheet.number === SCHEDULE_SHEET
-        ? schedulePlan(data.size, scheduleRows.length).elevations
-        : fixtureRows.length > 0
-          ? fixtureTablePlan(data.size, fixtureRows.length).drawing
-          : sheetDrawingArea(data.size),
+      clearOfStamp(
+        sheet.number === SCHEDULE_SHEET
+          ? schedulePlan(data.size, scheduleRows.length).elevations
+          : fixtureRows.length > 0
+            ? fixtureTablePlan(data.size, fixtureRows.length).drawing
+            : sheetDrawingArea(data.size),
+        stampBox,
+      ),
       vps.length,
     );
     const viewports: PdfViewport[] = [];
@@ -222,6 +232,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       title: sheet.title,
       scaleLabel: sheetScaleLabel(vps) ?? AS_NOTED,
       stampAreas: data.kind === 'permit',
+      ...(stampBox === null ? {} : { stampBox }),
       viewports,
     });
   }

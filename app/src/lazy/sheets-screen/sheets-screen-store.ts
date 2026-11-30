@@ -40,7 +40,21 @@
 // issue and the open editor holds what the issue froze; otherwise the server adds them under the edit lock. dismissDimensions() writes the shown ones to the permit set through the editor's store (Edit model, plus the
 // edit lock, is the caller's check). A successful issue adds the ones the issue acknowledged (its answer), so the row
 // is gone at once although the issue wrote the set on the server.
-import { parseStoredObject, type ModelObject, type SheetSetKind, type SheetSize } from '@ezdraft/geometry';
+// EZD-704 (S13 Rail controls; AC-EZD-704-1): the sheet rail's tool, the open sheet's notes (text, keynotes, callouts,
+// manual clouds) read from the live set on the same watch, and the note picked with Select. placeAnnotation() and
+// removeAnnotation() write one change to the set through the editor's store (Edit model, plus the lock, is the
+// caller's check), so a placed note is saved with the model and is there after a reload. Pan moves the preview by
+// `pan` (CSS pixels); opening another sheet puts it back. Check on the rail opens the code check results with a run
+// (`review`).
+import {
+  parseStoredObject,
+  type CalloutKind,
+  type ModelObject,
+  type Point,
+  type SheetAnnotation,
+  type SheetSetKind,
+  type SheetSize,
+} from '@ezdraft/geometry';
 import { listFloors, resolveOpenFloor } from '../../editor/floors/floors';
 import type { Change, Objects } from '../../editor/model/patches';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -59,7 +73,21 @@ import {
 import { addableWalls, type AddableWall } from '../../lib/sheets/elevation-sheet';
 import { schedulePage, scheduleRowsOf, withScheduleSheets } from '../../lib/sheets/cabinet-schedule-table';
 import { isElectricalSheet } from '../../lib/sheets/electrical-kinds';
-import { acknowledgeDimensionsChange, liveSheetSet, openSheetViewports, viewportEditChange } from './viewport-edit';
+import {
+  acknowledgeDimensionsChange,
+  annotationEditChange,
+  liveSheetSet,
+  openSheetViewports,
+  setAnnotations,
+  viewportEditChange,
+} from './viewport-edit';
+import { belowMinimumScale } from '../../lib/submittal-profiles/enforcement';
+import {
+  nextCalloutLabel,
+  nextKeynoteNumber,
+  sheetAnnotations,
+  type SheetTool,
+} from './sheet-annotations';
 import { parseSetNotes } from './cover-sheet';
 import { sameDrawing } from './same-drawing';
 import { sheetSymbolKey, type SheetKey } from './sheet-key';
@@ -71,9 +99,11 @@ import {
   type IssueChecklist,
   type LoadCalcFacts,
   type ProjectIssueFacts,
+  type ScaleFacts,
 } from '../../lib/sheets/issue-checklist';
 import { panelRows } from '../../editor/electrical/electrical';
 import { panelLoadCalc } from '../../editor/electrical/existing-panel';
+import { storedLoadCalc } from '../../editor/electrical/load-calc-view';
 import type { SheetRenderer } from '../sheets';
 import type { IssuedRevision } from '../../lib/sheets/revisions';
 import {
@@ -135,7 +165,21 @@ export type SheetsScreenState = {
   checklistLoad: 'loading' | 'ready' | 'failed';
   // EZD-717: the Issue button and the revision log.
   issue: IssueState;
+  // EZD-704: the sheet rail's tool; the open sheet's notes in the order placed; the note Select picked; the preview's
+  // pan offset (CSS pixels); the code check results over the canvas (`run` when Check on the rail opened them).
+  tool: SheetTool;
+  annotations: SheetAnnotation[];
+  selected: string | null;
+  pan: { x: number; y: number };
+  review: { run: boolean; n: number } | null;
 };
+
+// EZD-704: what the sheet rail places; the id, the sheet and the keynote or callout number are the store's.
+export type AnnotationInput =
+  | { kind: 'text'; at: Point; text: string }
+  | { kind: 'keynote'; at: Point; text: string }
+  | { kind: 'callout'; at: Point; callout: CalloutKind; target: string }
+  | { kind: 'cloud'; boundary: Point[] };
 
 // The model the sheets draw (the editor's routed store).
 export type SheetsModelSource = {
@@ -154,25 +198,34 @@ export function liveLoadCalc(
 ): LoadCalcFacts {
   const main = panelRows(objects)[0];
   if (main === undefined) return { state: 'none' };
-  const r = panelLoadCalc(objects, main.id, defaults);
+  const r = panelLoadCalc(objects, main.id, defaults, undefined, necEditionOf(edition));
   if (r === null) return { state: 'none' };
   if (!r.ok) return { state: 'error' };
   return { state: 'done', edition, serviceAmps: r.service?.amps ?? null, pass: r.service?.pass ?? null };
 }
 
+// EZD-615: the NEC edition of a project code edition key (the EV charger line differs under 2020, NE4-008).
+const necEditionOf = (edition: string) => (edition === 'fbc8_nec2020' ? 'nec2020' : 'nec2023');
+
 // EZD-717: the issue's stored load calc (03c electrical_calc), from the live model's main panel; null without one.
+// EZD-615: the method is the panel's stored one (the Optional method toggle), standard with no stored calc.
 export function liveElectricalCalc(
   objects: Objects,
   edition: string,
   defaults: Readonly<Record<string, number>>,
-): { case: 'proposed'; method: 'standard'; inputs: Record<string, unknown>; results: Record<string, unknown> } | null {
+): {
+  case: 'proposed';
+  method: 'standard' | 'optional';
+  inputs: Record<string, unknown>;
+  results: Record<string, unknown>;
+} | null {
   const main = panelRows(objects)[0];
   if (main === undefined) return null;
-  const r = panelLoadCalc(objects, main.id, defaults);
+  const r = panelLoadCalc(objects, main.id, defaults, undefined, necEditionOf(edition));
   if (r === null || !r.ok) return null;
   return {
     case: 'proposed',
-    method: 'standard',
+    method: storedLoadCalc(objects, main.id).method,
     inputs: { panelId: main.id, edition },
     results: JSON.parse(JSON.stringify(r)) as Record<string, unknown>,
   };
@@ -192,6 +245,21 @@ export function liveDimensionFacts(
   const set = liveSheetSet(objects, 'permit');
   const acknowledged = set === null ? (saved?.acknowledged ?? []) : (set.data.acknowledgedDimensions ?? []);
   return { drawnOnly: drawnOnlyDimensions(plain), acknowledged: [...acknowledged, ...issued] };
+}
+
+// EZD-727: the "Plan scale" facts on the live permit set: its plan viewports below the profile's minimum (the server's
+// answer gives the profile and the minimum; none while it sets no minimum).
+export function liveScaleFacts(
+  objects: Objects | null,
+  saved: ScaleFacts | undefined,
+  set: SheetSetSummary | null,
+  floors: readonly SheetFloor[],
+): ScaleFacts | undefined {
+  if (saved === undefined || set === null) return saved;
+  const vps = set.sheets.flatMap((s) =>
+    openSheetViewports(objects, set, s.number, floors).map((v) => ({ sheet: s.number, kind: v.kind, scale: v.scale })),
+  );
+  return { ...saved, below: belowMinimumScale(saved.minimum, vps) };
 }
 
 export type SheetsScreenDeps = {
@@ -235,6 +303,15 @@ export type SheetsScreen = {
   issue(): Promise<void>;
   // EZD-717: reads the issued revisions again.
   reloadIssue(): Promise<void>;
+  // EZD-704: the sheet rail.
+  setTool(tool: SheetTool): void;
+  // One note on the open sheet; false when nothing was placed.
+  placeAnnotation(input: AnnotationInput): boolean;
+  removeAnnotation(id: string): boolean;
+  selectAnnotation(id: string | null): void;
+  setPan(pan: { x: number; y: number }): void;
+  openReview(run: boolean): void;
+  closeReview(): void;
   dispose(): void;
 };
 
@@ -262,6 +339,11 @@ export function createSheetsScreen(
     checklist: null,
     checklistLoad: 'loading',
     issue: { load: 'loading', revisions: [], nextRev: 0, canIssue: false, run: { kind: 'idle' } },
+    tool: 'select',
+    annotations: [],
+    selected: null,
+    pan: { x: 0, y: 0 },
+    review: null,
   };
   const listeners = new Set<() => void>();
   const update = (next: Partial<SheetsScreenState>) => {
@@ -371,6 +453,23 @@ export function createSheetsScreen(
     update({ viewports: vps });
   };
 
+  // EZD-704: the open sheet's notes from the live set; a picked note that is gone is let go.
+  let notesKey = '[]';
+  const refreshAnnotations = () => {
+    if (state.load !== 'ready') return;
+    const set = setOf(state.kind);
+    const sheet = state.open;
+    const list =
+      set === null || sheet === null || source === null
+        ? []
+        : sheetAnnotations({ annotations: setAnnotations(source.getState().objects, set) }, sheet);
+    const key = JSON.stringify(list);
+    if (key === notesKey) return;
+    notesKey = key;
+    const selected = state.selected !== null && list.some((a) => a.id === state.selected) ? state.selected : null;
+    update({ annotations: list, selected });
+  };
+
   // EZD-707: worked out again only when the model or the open sheet's first elevation viewport changed.
   let wallsFor: { objects: Objects; vp: string } | null = null;
   const refreshElevationWalls = (vps: readonly SheetViewport[]) => {
@@ -415,6 +514,7 @@ export function createSheetsScreen(
       ...facts.facts,
       loadCalc: liveLoadCalc(objects, facts.facts.edition, applianceDefaults.get()),
       dimensions: liveDimensionFacts(objects, facts.facts.dimensions, issuedDimensions),
+      scale: liveScaleFacts(objects, facts.facts.scale, setOf('permit'), state.floors),
     });
     if (force || JSON.stringify(next) !== JSON.stringify(state.checklist))
       update({ checklist: next, checklistLoad: 'ready' });
@@ -599,6 +699,7 @@ export function createSheetsScreen(
     refreshChecklist();
     refreshKey();
     if (shown) refreshViewports();
+    if (shown) refreshAnnotations();
     if (busy || !shown || source === null || state.load !== 'ready') return;
     const set = setOf(state.kind);
     const sheet = set?.sheets.find((s) => s.number === state.open) ?? null;
@@ -697,13 +798,13 @@ export function createSheetsScreen(
     },
     chooseSet(kind) {
       if (kind === state.kind) return;
-      update({ kind, open: firstOf(kind) });
+      update({ kind, open: firstOf(kind), selected: null, pan: { x: 0, y: 0 } });
       refresh();
     },
     open(number) {
       if (number === state.open) return;
       if (!setOf(state.kind)?.sheets.some((s) => s.number === number)) return;
-      update({ open: number });
+      update({ open: number, selected: null, pan: { x: 0, y: 0 } });
       refresh();
     },
     setZoom(zoom) {
@@ -765,6 +866,65 @@ export function createSheetsScreen(
     },
     issue,
     reloadIssue,
+    setTool(tool) {
+      if (tool !== state.tool) update({ tool, selected: null });
+    },
+    placeAnnotation(input) {
+      const set = setOf(state.kind);
+      const sheet = state.open;
+      if (source?.applyEdit === undefined || set === null || sheet === null || state.load !== 'ready') return false;
+      const objects = source.getState().objects;
+      const all = setAnnotations(objects, set);
+      const id = newId();
+      let annotation: SheetAnnotation;
+      if (input.kind === 'keynote') {
+        const number = nextKeynoteNumber(all, sheet);
+        if (number === null) return false;
+        annotation = { id, sheet, kind: 'keynote', at: input.at, number, text: input.text };
+      } else if (input.kind === 'callout') {
+        if (!set.sheets.some((s) => s.number === input.target)) return false;
+        annotation = {
+          id,
+          sheet,
+          kind: 'callout',
+          at: input.at,
+          callout: input.callout,
+          label: nextCalloutLabel(all, input.target),
+          target: input.target,
+        };
+      } else if (input.kind === 'text') {
+        annotation = { id, sheet, kind: 'text', at: input.at, text: input.text };
+      } else {
+        annotation = { id, sheet, kind: 'cloud', boundary: input.boundary };
+      }
+      const c = annotationEditChange(objects, set, { kind: 'add', annotation }, newId);
+      if (c === null) return false;
+      source.applyEdit([c]);
+      refresh();
+      return true;
+    },
+    removeAnnotation(id) {
+      const set = setOf(state.kind);
+      if (source?.applyEdit === undefined || set === null || state.load !== 'ready') return false;
+      const c = annotationEditChange(source.getState().objects, set, { kind: 'remove', id }, newId);
+      if (c === null) return false;
+      source.applyEdit([c]);
+      refresh();
+      return true;
+    },
+    selectAnnotation(id) {
+      if (id !== state.selected) update({ selected: id });
+    },
+    setPan(pan) {
+      if (pan.x !== state.pan.x || pan.y !== state.pan.y) update({ pan });
+    },
+    openReview(run) {
+      // A new `n` each time, so Check pressed again with the list open runs it again.
+      update({ review: { run, n: (state.review?.n ?? 0) + 1 } });
+    },
+    closeReview() {
+      if (state.review !== null) update({ review: null });
+    },
     dispose() {
       disposed = true;
       unwatchDefaults();

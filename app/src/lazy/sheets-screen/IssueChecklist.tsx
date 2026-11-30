@@ -14,6 +14,9 @@ import { useT } from '../../lib/messages';
 import { CODE_EDITIONS, type CodeEdition } from '../../lib/code-edition/editions';
 import type { ChecklistRow, ChecklistRowId, RowStatus } from '../../lib/sheets/issue-checklist';
 import { fieldLabel, type TitleBlockField } from '../../lib/title-block/title-block';
+import { viewportScaleLabel } from '../../lib/sheets/viewport';
+import { scaleLabel } from '../../lib/submittal-profiles/profiles';
+import type { ViewportScale } from '@ezdraft/geometry';
 import type { MessageKey } from '../../server/messages/catalog';
 import { CheckResultsPanel } from '../../editor/check/CheckResultsPanel';
 import { acceptWarning, readCodeCheck, runCodeCheckNow, type CodeCheckOutcome } from '../../editor/check/check-client';
@@ -79,6 +82,38 @@ function detail(t: T, row: ChecklistRow): string | null {
       return t('office.issue_checklist.renders.detail');
     case 'dimensions':
       return t('office.issue_checklist.dimensions.detail', { count: Number(d.count) });
+    // EZD-727: one sentence per viewport or file, joined with "; " (assumptions EZD-727).
+    case 'plan_scale': {
+      const sheets = (d.sheets as readonly string[] | undefined) ?? [];
+      const scales = (d.scales as readonly string[] | undefined) ?? [];
+      const minimum = scaleLabel(Number(d.minimum));
+      return sheets
+        .map((sheet, i) =>
+          t('office.issue_checklist.plan_scale.item', {
+            sheet,
+            scale: viewportScaleLabel(scales[i] as ViewportScale),
+            profile: String(d.profile),
+            minimum,
+          }),
+        )
+        .join('; ');
+    }
+    case 'file_size': {
+      const files = (d.files as readonly string[] | undefined) ?? [];
+      const sizes = (d.sizes as readonly string[] | undefined) ?? [];
+      const limits = (d.limits as readonly string[] | undefined) ?? [];
+      const profiles = (d.profiles as readonly string[] | undefined) ?? [];
+      return files
+        .map((file, i) =>
+          t('office.issue_checklist.file_size.item', {
+            file,
+            size: sizes[i] ?? '',
+            profile: profiles[i] ?? '',
+            limit: limits[i] ?? '',
+          }),
+        )
+        .join('; ');
+    }
   }
 }
 
@@ -97,7 +132,17 @@ type Review = {
 
 // Review: the code check results list (EZD-612) over the sheet canvas, as Check opens it over the plan. Accepting a
 // warning with a note, or running the check again, reads the checklist again.
-export function ChecklistReview({ screen, onClose }: { screen: SheetsScreen; onClose: () => void }): ReactElement {
+// EZD-704 (S13 Rail: Check "Runs the code check; results list opens in the inspector"): with `runFirst` (Check on the
+// sheet rail) the check is run when the list opens, if the member may run it; otherwise the last run is read.
+export function ChecklistReview({
+  screen,
+  onClose,
+  runFirst = false,
+}: {
+  screen: SheetsScreen;
+  onClose: () => void;
+  runFirst?: boolean;
+}): ReactElement {
   const [review, setReview] = useState<Review>({
     status: 'loading',
     run: null,
@@ -120,12 +165,20 @@ export function ChecklistReview({ screen, onClose }: { screen: SheetsScreen; onC
   useEffect(() => {
     let on = true;
     void readCodeCheck(screen.projectId).then((out) => {
-      if (on) took(out);
+      if (!on) return;
+      took(out);
+      if (!runFirst || !out.ok || !out.answer.canRun) return;
+      setReview((r) => ({ ...r, status: 'running' }));
+      void runCodeCheckNow(screen.projectId).then((ran) => {
+        if (!on) return;
+        took(ran);
+        void screen.reloadChecklist();
+      });
     });
     return () => {
       on = false;
     };
-  }, [screen.projectId]);
+  }, [screen.projectId, runFirst, screen]);
   return (
     <CheckResultsPanel
       status={review.status}

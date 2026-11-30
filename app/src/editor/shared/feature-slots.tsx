@@ -315,11 +315,11 @@ export const knownView = (list: readonly EditorFeature[], v: EditorView): boolea
 export const planHidden = (list: readonly EditorFeature[], ctx: EditorFeatureContext): boolean =>
   screenFeature(list, ctx)?.screen?.hidesPlan === true;
 
-/** The showing screen's fill of one of its slots, or null. */
+/** The showing screen's fill of one of its slots, or null (EZD-704: a covering screen's `screenRail` takes the rail's place; null without one). */
 export function screenPart(
   list: readonly EditorFeature[],
   ctx: EditorFeatureContext,
-  slot: 'screenCanvas' | 'screenLeftPanel' | 'screenStatusStart' | 'screenStatusEnd',
+  slot: 'screenCanvas' | 'screenLeftPanel' | 'screenStatusStart' | 'screenStatusEnd' | 'screenRail',
 ): ReactNode {
   return screenFeature(list, ctx)?.[slot]?.(ctx) ?? null;
 }

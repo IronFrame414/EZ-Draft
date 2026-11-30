@@ -9,18 +9,9 @@
   color: var(--ez-slate-500);
 }
 
+/* EZD-1922 (Q-0796): the size box takes the kit look (panel.module.css .length); this only places it. */
 .input {
-  font: 400 var(--ez-text-14) var(--ez-font-mono);
-  color: var(--ez-ink);
-  padding: 8px 10px;
-  border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-8);
   width: 100%;
-  box-sizing: border-box;
-}
-
-.input[aria-invalid='true'] {
-  border-color: var(--ez-red-text);
 }
 
 .error {

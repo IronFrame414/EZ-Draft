@@ -13,7 +13,8 @@ import {
   createPasswordMember,
   randomPassword,
 } from '../../../../../test-harness/auth-users';
-import { countAuthEmails, waitForRawEmail } from '../../../../../test-harness/mail-catcher';
+// AC-EZD-2048-2: the email sent after this point is found by a markEmails id mark, not a clock time.
+import { countAuthEmails, markEmails, waitForRawEmail } from '../../../../../test-harness/mail-catcher';
 import {
   adminDb,
   cleanup,
@@ -237,12 +238,12 @@ describe('EZD-108 password route', () => {
       update auth.sessions set created_at = now() - interval '25 hours'
       where user_id = ${aged.authUserId}::uuid`;
     const agedPassword = await randomPassword(aged.email);
-    const startedAt = new Date(Date.now() - 1000);
+    const mark = await markEmails(aged.email);
     state.store = new Map(agedCookies);
     const needsCode = await setPw(agedPassword);
     expect(needsCode.res.status).toBe(200);
     expect(needsCode.json).toEqual({ status: 'code_sent' });
-    expect(await countAuthEmails(aged.email, { after: startedAt })).toBe(1);
+    expect(await countAuthEmails(aged.email, { since: mark })).toBe(1);
     expect(mailTo(aged.email)).toHaveLength(0);
     expect(await canSignIn(aged.email, agedPassword)).toBe(false);
 
@@ -251,7 +252,7 @@ describe('EZD-108 password route', () => {
     expect(badCode.json).toEqual(err('code_invalid'));
     expect(await canSignIn(aged.email, agedPassword)).toBe(false);
 
-    const mail = await waitForRawEmail(aged.email, { after: startedAt });
+    const mail = await waitForRawEmail(aged.email, { since: mark });
     // EZD-2030 (Q-0910): the reauthentication code follows otp_length = 8.
     const codes = new Set(mail.text.match(/(?<!\d)\d{8}(?!\d)/g) ?? []);
     expect(codes.size).toBe(1);

@@ -22,6 +22,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ChangeEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
 } from 'react';
@@ -54,21 +55,29 @@ import {
 } from './room-transitions';
 import styles from './LeftPanel.module.css';
 import photoStyles from '../inspector/PinPanel.module.css';
+import { LengthInput } from '../../components/panel/LengthInput';
+import { PanelButton } from '../../components/panel/PanelParts';
 
 // The file chooser's filter, as the pin photo's (PinPanel.tsx).
 const ACCEPT = '.jpg,.jpeg,.png,.heic,image/jpeg,image/png,image/heic';
 
 // A text field that commits on Enter or blur and goes back on Escape (P213b D-Length field).
+// EZD-1922 (Q-0796): a length box (`length`) draws through the kit LengthInput, refused or not (`invalid`); the name
+// and floor finish boxes stay plain text boxes.
 function RoomText({
   testId,
   label,
   value,
   onCommit,
+  length = false,
+  invalid = false,
 }: {
   testId: string;
   label: string;
   value: string;
   onCommit: (text: string) => boolean | void;
+  length?: boolean;
+  invalid?: boolean;
 }) {
   const [draft, setDraft] = useState(value);
   const [shown, setShown] = useState(value);
@@ -91,20 +100,26 @@ function RoomText({
       setDraft(value);
     }
   };
-  return (
-    <input
-      className={styles.input}
-      type="text"
-      autoComplete="off"
-      spellCheck={false}
-      maxLength={120}
-      aria-label={label}
-      data-testid={testId}
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onKeyDown={onKeyDown}
-      onBlur={commit}
+  const attrs = {
+    type: 'text',
+    autoComplete: 'off',
+    spellCheck: false,
+    maxLength: 120,
+    'aria-label': label,
+    'data-testid': testId,
+    value: draft,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => setDraft(e.target.value),
+    onKeyDown,
+    onBlur: commit,
+  };
+  return length ? (
+    <LengthInput
+      className={styles.lengthBox}
+      {...attrs}
+      aria-invalid={invalid ? true : undefined}
     />
+  ) : (
+    <input className={styles.input} {...attrs} />
   );
 }
 
@@ -236,14 +251,14 @@ function RoomPhotos({
             )}
           </span>
           {mayAttach && upload.code === 'upload_failed' ? (
-            <button
-              type="button"
+            <PanelButton
+              size="panel"
               className={photoStyles.button}
               data-testid="room-photo-retry"
               onClick={() => void send()}
             >
               {t('office.pin.retry')}
-            </button>
+            </PanelButton>
           ) : null}
         </div>
       ) : null}
@@ -271,8 +286,8 @@ function RoomPhotos({
               e.target.value = '';
             }}
           />
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={photoStyles.button}
             data-testid="room-photo-add"
             disabled={upload.kind === 'uploading'}
@@ -280,7 +295,7 @@ function RoomPhotos({
           >
             <Icon name="add_photo_alternate" size={16} />
             {t('office.left_panel.add_photo')}
-          </button>
+          </PanelButton>
         </>
       ) : null}
     </div>
@@ -325,6 +340,8 @@ function FloorTile({
       <span>{t(key)}</span>
       {canEdit ? (
         <RoomText
+          length
+          invalid={refused}
           testId={testId}
           label={t(key)}
           value={inchText(value)}
@@ -348,8 +365,8 @@ function FloorTile({
       <div className={styles.field} data-testid="room-floor-tile">
         <span>{t('office.left_panel.field.floor_tile')}</span>
         {canEdit ? (
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={photoStyles.button}
             data-testid="room-floor-tile-add"
             onClick={() => {
@@ -360,7 +377,7 @@ function FloorTile({
             }}
           >
             {t('office.left_panel.add_floor_tile')}
-          </button>
+          </PanelButton>
         ) : (
           <span className={styles.plain} data-testid="room-floor-tile-none">
             {t('office.left_panel.no_floor_tile')}
@@ -538,6 +555,8 @@ export function RoomFields({
         'office.left_panel.field.floor_level',
         'room-floor-level',
         <RoomText
+          length
+          invalid={levelRefused}
           testId="room-floor-level"
           label={t('office.left_panel.field.floor_level')}
           value={floorLevelText(floorLevel)}

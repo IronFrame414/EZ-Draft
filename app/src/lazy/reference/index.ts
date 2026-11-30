@@ -1,0 +1,13 @@
+// EZD-901b (11 rule 7 "Load code on first use"; AC-EZD-901b-2): the reference drawing, loaded through lazyModule only
+// when the project has a ready or converting reference (editor/plan/ReferenceDrawing.tsx), so the worker pool, the
+// job watch and the realtime client stay out of the editor's first load.
+export {
+  REFERENCE_CHUNK_MARK,
+  ReferencePart,
+  routeSource,
+  type ReferenceListing,
+  type ReferencePartProps,
+  type ReferenceSource,
+} from './ReferencePart';
+export { loadReference, layerColor, layersToLoad, type ReferenceFilesBody } from './load-reference';
+export { ReferenceStatusItems } from './ReferenceStatusItems';

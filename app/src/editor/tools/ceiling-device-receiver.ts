@@ -5,13 +5,14 @@
 // Ceiling view's lazy module (lazy/rcp) rather than in the editor's first download.
 // EZD-511 (S05 Controls "Recessed light ... in ACT areas, troffers snap into tiles"; vault/build/assumptions.md EZD-511
 // "Troffers"): a light clicked in a room with an ACT grid is placed at the centre of the tile under the click.
+// EZD-512: and so is a ceiling diffuser, return or exhaust fan.
 import type { MessageKey } from '../../server/messages/catalog';
 import type { ModelStore } from '../model/model-store';
 import { openFloorId } from '../plan/batches';
 import type { PlanPointerEvent, PlanPointerReceiver } from '../plan/input';
 import type { CeilingDeviceToolId, DeviceChoice } from './ceiling-device-tool';
 import { snapToActTile } from './act-grid-edits';
-import { placeCeilingDevice } from './fixture-tool';
+import { isCeilingHvacKind, placeCeilingDevice } from './fixture-tool';
 
 type PlaceCeilingDevice = typeof placeCeilingDevice;
 
@@ -38,7 +39,9 @@ export function deviceToolReceiver(deps: DeviceToolDeps): PlanPointerReceiver {
     if (level === null) return;
     const kind = deps.choice.get(deps.tool);
     const at =
-      kind === 'recessed_light'
+      // EZD-512 (S05 Controls "HVAC diffuser or return ... In ACT, snaps into a tile"): a diffuser, return or exhaust
+      // fan's centre snaps to the tile's centre too; its size is kept.
+      kind === 'recessed_light' || isCeilingHvacKind(kind)
         ? snapToActTile(objects, level, e.model, deps.actMinShare?.() ?? 0.5)
         : e.model;
     const change = deps.place(kind, at, {

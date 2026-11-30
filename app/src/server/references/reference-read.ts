@@ -1,0 +1,234 @@
+// EZD-901b (S11 Data shown; 11 rules 5, 11; docs/architecture.md Architect references (EZD-901a) "the jobs bucket
+// has no member policy, so EZD-901b serves the objects through a server route"): what the editor reads to draw a
+// project's reference drawing.
+// - listProjectReferences: the project's reference_drawing rows (member client, RLS) and the reference_convert jobs
+//   still queued or running (job_select, the same project scope), so the editor can watch a conversion.
+// - referenceFiles: one ready reference's manifest and a 900 s signed link per model-space layer file. The row is
+//   read with the member's client first (RLS decides who may see it); only then the secret-key client reads the
+//   manifest and signs files the manifest names, inside the manifest's own folder.
+// - EZD-905 (S11 "Paper-space layout selector"; vault/build/assumptions/EZD-905.md Settled "Where the selector is"):
+//   the files of one space, model space (0) by default or one paper-space layout, with the list the selector shows
+//   (Model, then each layout in tab order). For a layout, a layer's own sheet file and its view file (model space
+//   seen through the layout's viewports) are both signed.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '../db/database.types';
+import { readObject, SIGNED_DOWNLOAD_SECONDS } from '../storage/objects';
+
+type Db = SupabaseClient<Database>;
+
+export type ReferenceLayerRow = { name: string; color: string; visible: boolean; count: number };
+export type ReferenceRow = {
+  id: string;
+  status: 'ready' | 'failed';
+  error: string | null;
+  units: string | null;
+  layers: ReferenceLayerRow[];
+  createdAt: string;
+};
+export type ReferenceList = { references: ReferenceRow[]; converting: Array<{ jobId: string }> };
+
+export type ReferenceFileLayer = ReferenceLayerRow & {
+  file: string | null;
+  url: string | null;
+  // EZD-905: the layer's model space seen through the layout's viewports (null for model space or none).
+  viewFile: string | null;
+  viewUrl: string | null;
+};
+// EZD-905: one choice of the layout selector: Model (space 0), then each layout in tab order with its count.
+export type ReferenceSpaceChoice = { space: number; name: string; count: number };
+export type ReferenceFiles = {
+  id: string;
+  units: { name: string; inchesPerUnit: number };
+  // The space these files draw, and the choices.
+  space: number;
+  spaces: ReferenceSpaceChoice[];
+  origin: { x: number; y: number };
+  layers: ReferenceFileLayer[];
+};
+
+export class ReferenceReadFailure extends Error {
+  constructor(readonly code: 'reference_not_found' | 'storage_unavailable') {
+    super(code);
+    this.name = 'ReferenceReadFailure';
+  }
+}
+
+const str = (v: unknown, fallback = ''): string => (typeof v === 'string' ? v : fallback);
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+function layerRows(v: unknown): ReferenceLayerRow[] {
+  if (!Array.isArray(v)) return [];
+  return v.map((l: Record<string, unknown>) => ({
+    name: str(l?.name),
+    color: str(l?.color, '#ffffff'),
+    visible: l?.visible !== false,
+    count: num(l?.count),
+  }));
+}
+
+export async function listProjectReferences(db: Db, projectId: string): Promise<ReferenceList> {
+  const [rows, jobs] = await Promise.all([
+    db
+      .from('reference_drawing')
+      .select('id, status, error, units, layer_state, created_at')
+      .eq('project_id', projectId)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .limit(50),
+    db
+      .from('job')
+      .select('id')
+      .eq('project_id', projectId)
+      .eq('kind', 'reference_convert')
+      .in('status', ['queued', 'running'])
+      .order('created_at', { ascending: true })
+      .limit(50),
+  ]);
+  if (rows.error) throw rows.error;
+  if (jobs.error) throw jobs.error;
+  return {
+    references: rows.data.map((r) => ({
+      id: r.id,
+      status: r.status as 'ready' | 'failed',
+      error: r.error,
+      units: r.units,
+      layers: layerRows(r.layer_state),
+      createdAt: r.created_at,
+    })),
+    converting: jobs.data.map((j) => ({ jobId: j.id })),
+  };
+}
+
+// A manifest file name as the job writes it (layer-<n>-<space>.bin); anything else is never signed.
+const FILE_NAME = /^layer-\d{1,6}-\d{1,4}(-view)?\.bin$/;
+const MANIFEST_FILE = '/manifest.json';
+
+type ManifestLayer = {
+  name?: unknown;
+  color?: unknown;
+  visible?: unknown;
+  entityCount?: unknown;
+  bySpace?: unknown;
+  files?: unknown;
+};
+
+// EZD-905: the selector's choices from a manifest: Model (its count is the model-space entities of every layer),
+// then each layout in tab order. A manifest written before EZD-905 has no layouts.
+export function spaceChoices(manifest: {
+  layers?: ManifestLayer[];
+  layouts?: Array<{ space?: unknown; name?: unknown; count?: unknown }>;
+}): ReferenceSpaceChoice[] {
+  const layers = Array.isArray(manifest.layers) ? manifest.layers : [];
+  return [
+    {
+      space: 0,
+      name: 'Model',
+      count: layers.reduce((n, l) => n + (Array.isArray(l.bySpace) ? num(l.bySpace[0]) : 0), 0),
+    },
+    ...(Array.isArray(manifest.layouts) ? manifest.layouts : []).flatMap((l) =>
+      typeof l.space === 'number' && Number.isInteger(l.space) && l.space > 0
+        ? [{ space: l.space, name: str(l.name), count: num(l.count) }]
+        : [],
+    ),
+  ];
+}
+
+export async function referenceFiles(
+  memberDb: Db,
+  secretDb: Db,
+  projectId: string,
+  referenceId: string,
+  space = 0,
+): Promise<ReferenceFiles> {
+  if (!Number.isInteger(space) || space < 0) throw new ReferenceReadFailure('reference_not_found');
+  const { data: row, error } = await memberDb
+    .from('reference_drawing')
+    .select('id, tenant_id, project_id, status, manifest_path')
+    .eq('id', referenceId)
+    .eq('project_id', projectId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!row || row.status !== 'ready' || !row.manifest_path)
+    throw new ReferenceReadFailure('reference_not_found');
+  const manifestPath = row.manifest_path;
+  const prefix = `${row.tenant_id}/${row.project_id}/`;
+  if (
+    !manifestPath.startsWith(prefix) ||
+    !manifestPath.endsWith(MANIFEST_FILE) ||
+    manifestPath.includes('..')
+  ) {
+    throw new ReferenceReadFailure('reference_not_found');
+  }
+  const dir = manifestPath.slice(0, -MANIFEST_FILE.length);
+  const bytes = await readObject(secretDb, { bucket: 'jobs', path: manifestPath });
+  if (!bytes) throw new ReferenceReadFailure('reference_not_found');
+  let manifest: {
+    units?: { name?: unknown; inchesPerUnit?: unknown };
+    spaces?: Array<{ origin?: { x?: unknown; y?: unknown } }>;
+    layouts?: Array<{ space?: unknown; name?: unknown; count?: unknown }>;
+    layers?: ManifestLayer[];
+  };
+  try {
+    manifest = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new ReferenceReadFailure('storage_unavailable');
+  }
+  const manifestLayers = Array.isArray(manifest.layers) ? manifest.layers : [];
+  const spaces = spaceChoices(manifest);
+  if (!spaces.some((c) => c.space === space)) throw new ReferenceReadFailure('reference_not_found');
+  const layers = manifestLayers.map((l) => {
+    const files = Array.isArray(l.files)
+      ? (l.files as Array<{ space?: unknown; file?: unknown; view?: unknown }>)
+      : [];
+    const pick = (view: boolean) =>
+      files.find(
+        (f) =>
+          f.space === space &&
+          (f.view === true) === view &&
+          typeof f.file === 'string' &&
+          FILE_NAME.test(f.file),
+      );
+    const own = pick(false);
+    const view = space === 0 ? undefined : pick(true);
+    return {
+      name: str(l.name),
+      color: str(l.color, '#ffffff'),
+      visible: l.visible !== false,
+      count: num(l.entityCount),
+      file: own ? (own.file as string) : null,
+      viewFile: view ? (view.file as string) : null,
+    };
+  });
+  const paths = layers.flatMap((l) => [l.file, l.viewFile].flatMap((f) => (f ? [`${dir}/${f}`] : [])));
+  const urls = new Map<string, string>();
+  if (paths.length > 0) {
+    const signed = await secretDb.storage
+      .from('jobs')
+      .createSignedUrls(paths, SIGNED_DOWNLOAD_SECONDS);
+    if (signed.error) throw new ReferenceReadFailure('storage_unavailable');
+    for (const s of signed.data) {
+      if (s.path && s.signedUrl && !s.error) urls.set(s.path, s.signedUrl);
+    }
+  }
+  const origin = manifest.spaces?.[space]?.origin;
+  return {
+    id: row.id,
+    units: {
+      name: str(manifest.units?.name, 'unitless'),
+      inchesPerUnit: num(manifest.units?.inchesPerUnit) || 1,
+    },
+    space,
+    spaces,
+    origin: { x: num(origin?.x), y: num(origin?.y) },
+    layers: layers.map((l) => ({
+      name: l.name,
+      color: l.color,
+      visible: l.visible,
+      count: l.count,
+      file: l.file,
+      url: l.file ? (urls.get(`${dir}/${l.file}`) ?? null) : null,
+      viewFile: l.viewFile,
+      viewUrl: l.viewFile ? (urls.get(`${dir}/${l.viewFile}`) ?? null) : null,
+    })),
+  };
+}

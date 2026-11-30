@@ -33,7 +33,7 @@ import { deniedMoneyClasses, MONEY_FIELDS } from './money-fields';
 
 const state = vi.hoisted(() => ({ store: new Map<string, string>() }));
 
-vi.mock('../jobs/kick', () => ({ kickJobRunner: vi.fn() }));
+vi.mock('../jobs/kick', () => ({ kickJobRunner: vi.fn(), runJobsNow: vi.fn() }));
 
 vi.mock('../events', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../events')>();

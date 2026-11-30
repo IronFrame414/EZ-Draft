@@ -24,8 +24,14 @@ import {
   ENTITY_TYPE_CODES,
   type LayerEntityRecord,
 } from './format';
-import { createDxfParser, type HatchEntity, type HatchLoop, type HatchPoint } from './parser';
-import { rawScan } from './raw-scan';
+import {
+  createDxfParser,
+  type HatchEntity,
+  type HatchLoop,
+  type HatchPoint,
+  type ViewportEntity,
+} from './parser';
+import { rawScan, type RawLayout } from './raw-scan';
 
 export class ReferenceReadError extends Error {
   constructor(readonly code: 'binary_dxf' | 'unreadable_dxf') {
@@ -39,11 +45,17 @@ export const MANIFEST_VERSION = 1;
 export type ReferenceSpace = {
   kind: 'model' | 'paper';
   block: string;
+  // EZD-905: the layout's name as the file names it ("Model" for model space), and its tab order.
+  name: string;
+  tabOrder: number;
   // The point every coordinate of this space's buffers is measured from (inches).
   origin: { x: number; y: number };
 };
 export type ReferenceLayerFile = {
   space: number;
+  // EZD-905: true for the layer's model-space linework seen through a layout's viewports (not the layout's own
+  // entities, so not in its counts).
+  view?: true;
   file: string;
   entities: number;
   segments: number;
@@ -61,10 +73,20 @@ export type ReferenceLayer = {
   // One buffer per space the layer has entities in, beside the manifest; empty when it has none.
   files: ReferenceLayerFile[];
 };
+// EZD-905 (Settled "Layout names", "AC numbers"): one paper-space layout, in tab order: its space in `spaces`, its
+// name, tab order, the count of parsed entities its block record owns, and its paper limits (null when not given).
+export type ReferenceLayout = {
+  space: number;
+  name: string;
+  tabOrder: number;
+  count: number;
+  limits: { min: { x: number; y: number }; max: { x: number; y: number } } | null;
+};
 export type ReferenceManifest = {
   version: typeof MANIFEST_VERSION;
   units: { insUnits: number; name: string; inchesPerUnit: number };
   spaces: ReferenceSpace[];
+  layouts: ReferenceLayout[];
   layers: ReferenceLayer[];
   // Entities not drawn, by DXF type (R26 R16 "N entities of type X not drawn").
   notRead: Record<string, number>;
@@ -710,26 +732,91 @@ export function parseReferenceDxf(text: string): ParsedDxf {
   return parsed;
 }
 
-// The top-level entities of each space: model space and the active layout from ENTITIES, other layouts from their
-// *Paper_SpaceN blocks.
-export function referenceSpaces(parsed: ParsedDxf): {
+// The top-level entities of each space (EZD-905, vault/build/assumptions/EZD-905.md Settled "Layout names"):
+// model space first, then each paper-space layout in tab order, named by its LAYOUT object. A paper-space entity
+// belongs to the layout whose block record owns it (group 330); without an owner it belongs to its block (ENTITIES
+// with 67 = 1 are the active layout, *Paper_Space). A LAYOUT whose block record is not found (a file with handles
+// stripped) takes the paper blocks in tab order (*Paper_Space, *Paper_Space0, ...); a paper block no LAYOUT names
+// keeps AutoCAD's default name, LayoutN (vault/build/assumptions/EZD-905.md).
+export function referenceSpaces(
+  parsed: ParsedDxf,
+  rawLayouts: RawLayout[] = [],
+): {
   spaces: ReferenceSpace[];
   entities: Array<{ entity: RawEntity; space: number }>;
+  limits: Map<number, ReferenceLayout['limits']>;
 } {
-  const spaces: ReferenceSpace[] = [{ kind: 'model', block: '*Model_Space', origin: { x: 0, y: 0 } }];
   const blocks = parsed.blocks ?? {};
-  const paperNames = Object.keys(blocks).filter(isPaperBlock);
-  const active = paperNames.find((n) => /^\*paper_space$/i.test(n)) ?? '*Paper_Space';
-  const others = paperNames.filter((n) => n !== active).sort();
+  const model = Object.keys(blocks).find((n) => /^\*model_space$/i.test(n)) ?? '*Model_Space';
+  const spaces: ReferenceSpace[] = [
+    { kind: 'model', block: model, name: 'Model', tabOrder: 0, origin: { x: 0, y: 0 } },
+  ];
+  const limits = new Map<number, ReferenceLayout['limits']>();
+  const paperIndex = (name: string) => {
+    const m = /^\*paper_space(\d*)$/i.exec(name);
+    return m ? (m[1] === '' ? -1 : Number(m[1])) : Infinity;
+  };
+  const paperBlocks = Object.keys(blocks)
+    .filter(isPaperBlock)
+    .sort((a, b) => paperIndex(a) - paperIndex(b));
   const hasPaper = (parsed.entities ?? []).some((e) => e.inPaperSpace === true);
-  if (paperNames.length > 0 || hasPaper) spaces.push({ kind: 'paper', block: active, origin: { x: 0, y: 0 } });
-  for (const name of others) spaces.push({ kind: 'paper', block: name, origin: { x: 0, y: 0 } });
-  const entities: Array<{ entity: RawEntity; space: number }> = [];
-  for (const e of parsed.entities ?? []) entities.push({ entity: e, space: e.inPaperSpace === true ? 1 : 0 });
-  others.forEach((name, i) => {
-    for (const e of blocks[name].entities ?? []) entities.push({ entity: e, space: 2 + i });
+  if (hasPaper && !paperBlocks.some((n) => paperIndex(n) === -1)) paperBlocks.unshift('*Paper_Space');
+  const active = paperBlocks.find((n) => paperIndex(n) === -1) ?? null;
+
+  // Block records by handle, from each block's owner (the BLOCK's 330 is its block record).
+  const blockOfRecord = new Map<string, string>();
+  for (const [name, b] of Object.entries(blocks)) {
+    const h = (b as { ownerHandle?: unknown }).ownerHandle;
+    if (typeof h === 'string' && h !== '') blockOfRecord.set(h.toUpperCase(), name);
+  }
+  const layouts = [...rawLayouts]
+    .map((l, order) => ({ l, order, block: l.blockRecord ? (blockOfRecord.get(l.blockRecord) ?? null) : null }))
+    .filter(({ l, block }) => (block !== null ? block !== model : l.tabOrder !== 0))
+    .sort((a, b) => a.l.tabOrder - b.l.tabOrder || a.order - b.order);
+  const assigned: Array<{ block: string; l: RawLayout | null }> = [];
+  const taken = (block: string) => assigned.some((a) => a.block === block);
+  const free = paperBlocks.filter((n) => !layouts.some((x) => x.block === n));
+  for (const x of layouts) {
+    const block = x.block ?? free.shift();
+    if (block !== undefined && paperBlocks.includes(block) && !taken(block)) assigned.push({ block, l: x.l });
+  }
+  // Spaces: the named layouts in tab order, then any paper block no LAYOUT names.
+  for (const block of paperBlocks) if (!taken(block)) assigned.push({ block, l: null });
+  const ordered = assigned.map((a) => a.block);
+  const spaceOfBlock = new Map<string, number>();
+  assigned.forEach(({ block, l }, i) => {
+    spaces.push({
+      kind: 'paper',
+      block,
+      name: l?.name || `Layout${i + 1}`,
+      tabOrder: l?.tabOrder ?? i + 1,
+      origin: { x: 0, y: 0 },
+    });
+    spaceOfBlock.set(block, i + 1);
+    limits.set(i + 1, l?.limits ?? null);
   });
-  return { spaces, entities };
+  const spaceOfOwner = (e: RawEntity): number | undefined => {
+    const h = e.ownerHandle;
+    if (typeof h !== 'string' || h === '') return undefined;
+    const block = blockOfRecord.get(h.toUpperCase());
+    return block === undefined ? undefined : spaceOfBlock.get(block);
+  };
+
+  const entities: Array<{ entity: RawEntity; space: number }> = [];
+  const activeSpace = active === null ? undefined : spaceOfBlock.get(active);
+  for (const e of parsed.entities ?? []) {
+    if (e.inPaperSpace !== true) entities.push({ entity: e, space: 0 });
+    else {
+      const space = spaceOfOwner(e) ?? activeSpace;
+      if (space !== undefined) entities.push({ entity: e, space });
+    }
+  }
+  for (const block of ordered) {
+    if (block === active) continue;
+    const own = spaceOfBlock.get(block)!;
+    for (const e of blocks[block]?.entities ?? []) entities.push({ entity: e, space: spaceOfOwner(e) ?? own });
+  }
+  return { spaces, entities, limits };
 }
 
 export async function convertReferenceDxf(bytes: Uint8Array): Promise<ConvertedReference> {
@@ -784,10 +871,19 @@ export async function convertReferenceDxf(bytes: Uint8Array): Promise<ConvertedR
   for (const [t, count] of Object.entries(raw.byType)) bump(t, count - (parsedByType[t] ?? 0));
   bump('ATTRIB', raw.subRecords.ATTRIB ?? 0);
 
-  const { spaces, entities } = referenceSpaces(parsed);
+  const { spaces, entities, limits } = referenceSpaces(parsed, raw.layouts);
+  // EZD-905: each layout's count is every parsed entity its block record owns (AC-EZD-905-1 "the parser's").
+  const counts = spaces.map(() => 0);
+  const viewports: Array<{ vp: ViewportEntity; space: number }> = [];
   entities.forEach(({ entity, space }, order) => {
     const type = typeof entity.type === 'string' ? entity.type : 'UNKNOWN';
     const layerName = typeof entity.layer === 'string' ? entity.layer : '0';
+    counts[space] += 1;
+    if (type === 'VIEWPORT') {
+      // Read, and drawn as the model-space view it shows (below), never as an entity of its own.
+      if (space > 0) viewports.push({ vp: entity as unknown as ViewportEntity, space });
+      return;
+    }
     if (!(type in ENTITY_TYPE_CODES)) {
       bump(type);
       return;
@@ -821,6 +917,31 @@ export async function convertReferenceDxf(bytes: Uint8Array): Promise<ConvertedR
     const m = ctx.min.get(i);
     if (m) sp.origin = { x: m.x, y: m.y };
   });
+
+  // EZD-905: each layout's viewports show model space as drawn: every model layer not frozen in the viewport, moved
+  // and scaled onto the sheet and clipped to the viewport's rectangle, in a view buffer per layer and layout.
+  const views = new Map<string, Map<number, LayerBuild>>();
+  for (const { vp, space } of viewports) {
+    if (vp.id === 1 || vp.status === 0) continue;
+    if (!(vp.width > 0 && vp.height > 0 && vp.viewHeight > 0)) continue;
+    if (vp.clipBoundary !== null && vp.clipBoundary !== '' && vp.clipBoundary !== '0') bump('VIEWPORT clip');
+    const frozen = new Set(
+      vp.frozenLayers.map((h) => raw.layerByHandle[h.toUpperCase()]).filter((n) => n !== undefined),
+    );
+    const view = viewTransform(vp, unit.k);
+    for (const [name, bySpace] of builds) {
+      const from = bySpace.get(0);
+      if (!from || frozen.has(name)) continue;
+      let to = views.get(name)?.get(space);
+      if (!to) {
+        to = new LayerBuild(space);
+        const m = views.get(name) ?? new Map<number, LayerBuild>();
+        m.set(space, to);
+        views.set(name, m);
+      }
+      drawView(from, to, view);
+    }
+  }
   const files = new Map<string, Uint8Array<ArrayBuffer>>();
   const layers: ReferenceLayer[] = [];
   let index = 0;
@@ -852,6 +973,24 @@ export async function convertReferenceDxf(bytes: Uint8Array): Promise<ConvertedR
         snapPoints: b.snaps.length / 2,
       });
     }
+    const viewBySpace = [...(views.get(name) ?? new Map<number, LayerBuild>()).values()].sort(
+      (x, y) => x.space - y.space,
+    );
+    for (const b of viewBySpace) {
+      if (b.records.length === 0) continue;
+      const file = `layer-${index}-${b.space}-view.bin`;
+      files.set(file, packLayer(b, spaces[b.space].origin));
+      layer.files.push({
+        space: b.space,
+        view: true,
+        file,
+        entities: b.records.length,
+        segments: b.segs.length / 4,
+        triangles: b.tris.length / 6,
+        glyphs: b.glyphs.length / 5,
+        snapPoints: b.snaps.length / 2,
+      });
+    }
     layers.push(layer);
     index += 1;
   }
@@ -861,6 +1000,13 @@ export async function convertReferenceDxf(bytes: Uint8Array): Promise<ConvertedR
       version: MANIFEST_VERSION,
       units: { insUnits, name: unit.name, inchesPerUnit: unit.k },
       spaces,
+      layouts: spaces.slice(1).map((sp, i) => ({
+        space: i + 1,
+        name: sp.name,
+        tabOrder: sp.tabOrder,
+        count: counts[i + 1],
+        limits: limits.get(i + 1) ?? null,
+      })),
       layers,
       notRead,
       missingGlyphs: ctx.missingGlyphs,
@@ -868,6 +1014,144 @@ export async function convertReferenceDxf(bytes: Uint8Array): Promise<ConvertedR
     },
     files,
   };
+}
+
+// EZD-905: a viewport's view: model inches to sheet inches, p = k c + s (R(twist) m - k v), where c is the viewport
+// centre on the sheet, v the view centre (in the twisted display coordinates), s = sheet height / view height and k
+// the file's inches per unit (vault/build/assumptions/EZD-905.md); and the viewport's rectangle on the sheet.
+type View = { cos: number; sin: number; s: number; ex: number; ey: number; rect: Rect };
+type Rect = { x0: number; y0: number; x1: number; y1: number };
+
+function viewTransform(vp: ViewportEntity, k: number): View {
+  const tw = (vp.twistDeg * Math.PI) / 180;
+  const s = vp.height / vp.viewHeight;
+  const cx = vp.center.x * k;
+  const cy = vp.center.y * k;
+  return {
+    cos: Math.cos(tw),
+    sin: Math.sin(tw),
+    s,
+    ex: cx - s * vp.viewCenter.x * k,
+    ey: cy - s * vp.viewCenter.y * k,
+    rect: {
+      x0: cx - (vp.width * k) / 2,
+      y0: cy - (vp.height * k) / 2,
+      x1: cx + (vp.width * k) / 2,
+      y1: cy + (vp.height * k) / 2,
+    },
+  };
+}
+
+const toSheet = (v: View, x: number, y: number): P => ({
+  x: v.ex + v.s * (v.cos * x - v.sin * y),
+  y: v.ey + v.s * (v.sin * x + v.cos * y),
+});
+const inRect = (r: Rect, p: P) => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1;
+
+// Liang-Barsky: the part of segment a-b inside the rectangle, or null.
+export function clipSegment(a: P, b: P, r: Rect): [P, P] | null {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  let t0 = 0;
+  let t1 = 1;
+  const edges: Array<[number, number]> = [
+    [-dx, a.x - r.x0],
+    [dx, r.x1 - a.x],
+    [-dy, a.y - r.y0],
+    [dy, r.y1 - a.y],
+  ];
+  for (const [p, q] of edges) {
+    if (p === 0) {
+      if (q < 0) return null;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) {
+      if (t > t1) return null;
+      if (t > t0) t0 = t;
+    } else {
+      if (t < t0) return null;
+      if (t < t1) t1 = t;
+    }
+  }
+  return [
+    { x: a.x + t0 * dx, y: a.y + t0 * dy },
+    { x: a.x + t1 * dx, y: a.y + t1 * dy },
+  ];
+}
+
+// Sutherland-Hodgman: the part of a convex polygon inside the rectangle.
+function clipPolygon(points: P[], r: Rect): P[] {
+  const sides: Array<[(p: P) => boolean, (a: P, b: P) => P]> = [
+    [(p) => p.x >= r.x0, (a, b) => ({ x: r.x0, y: a.y + ((b.y - a.y) * (r.x0 - a.x)) / (b.x - a.x) })],
+    [(p) => p.x <= r.x1, (a, b) => ({ x: r.x1, y: a.y + ((b.y - a.y) * (r.x1 - a.x)) / (b.x - a.x) })],
+    [(p) => p.y >= r.y0, (a, b) => ({ x: a.x + ((b.x - a.x) * (r.y0 - a.y)) / (b.y - a.y), y: r.y0 })],
+    [(p) => p.y <= r.y1, (a, b) => ({ x: a.x + ((b.x - a.x) * (r.y1 - a.y)) / (b.y - a.y), y: r.y1 })],
+  ];
+  let out = points;
+  for (const [inside, cut] of sides) {
+    const input = out;
+    out = [];
+    for (let i = 0; i < input.length; i++) {
+      const cur = input[i];
+      const prev = input[(i + input.length - 1) % input.length];
+      if (inside(cur)) {
+        if (!inside(prev)) out.push(cut(prev, cur));
+        out.push(cur);
+      } else if (inside(prev)) out.push(cut(prev, cur));
+    }
+    if (out.length === 0) break;
+  }
+  return out;
+}
+
+// Draws one model layer's records through a viewport's view into a layout's view build. A record keeps its type and
+// file order; one with nothing inside the rectangle is left out. Text keeps a glyph whose pen is inside.
+function drawView(from: LayerBuild, to: LayerBuild, v: View): void {
+  for (const r of from.records) {
+    const start = { s: to.segs.length / 4, t: to.tris.length / 6, g: to.glyphs.length / 5 };
+    for (let i = r.segStart; i < r.segStart + r.segCount; i++) {
+      const a = toSheet(v, from.segs[i * 4], from.segs[i * 4 + 1]);
+      const b = toSheet(v, from.segs[i * 4 + 2], from.segs[i * 4 + 3]);
+      const c = clipSegment(a, b, v.rect);
+      if (c) to.segs.push(c[0].x, c[0].y, c[1].x, c[1].y);
+    }
+    for (let i = r.triStart; i < r.triStart + r.triCount; i++) {
+      const k = i * 6;
+      const poly = clipPolygon(
+        [0, 1, 2].map((j) => toSheet(v, from.tris[k + j * 2], from.tris[k + j * 2 + 1])),
+        v.rect,
+      );
+      for (let j = 1; j + 1 < poly.length; j++) {
+        to.tris.push(poly[0].x, poly[0].y, poly[j].x, poly[j].y, poly[j + 1].x, poly[j + 1].y);
+      }
+    }
+    for (let i = r.glyphStart; i < r.glyphStart + r.glyphCount; i++) {
+      const k = i * 5;
+      const p = toSheet(v, from.glyphs[k], from.glyphs[k + 1]);
+      if (!inRect(v.rect, p)) continue;
+      to.glyphs.push(p.x, p.y, from.glyphs[k + 2] * v.s, from.glyphs[k + 3] + Math.atan2(v.sin, v.cos), from.glyphs[k + 4]);
+    }
+    const segCount = to.segs.length / 4 - start.s;
+    const triCount = to.tris.length / 6 - start.t;
+    const glyphCount = to.glyphs.length / 5 - start.g;
+    if (segCount + triCount + glyphCount === 0) continue;
+    to.records.push({
+      order: r.order,
+      type: r.type,
+      space: to.space,
+      segStart: start.s,
+      segCount,
+      triStart: start.t,
+      triCount,
+      glyphStart: start.g,
+      glyphCount,
+    });
+  }
+  for (let i = 0; i + 1 < from.snaps.length; i += 2) {
+    const p = toSheet(v, from.snaps[i], from.snaps[i + 1]);
+    if (inRect(v.rect, p)) to.snaps.push(p.x, p.y);
+  }
 }
 
 // Packs one layer's entities of one space: records in file order, each record's geometry moved with it;

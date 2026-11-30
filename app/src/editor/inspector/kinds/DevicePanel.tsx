@@ -36,6 +36,7 @@ import {
   type FixtureTypeField,
 } from '../../tools/fixture-type';
 import styles from '../InspectorPanel.module.css';
+import { LengthInput } from '../../../components/panel/LengthInput';
 
 export type DevicePanelProps = {
   store: Pick<ModelStore, 'getState' | 'subscribe' | 'applyEdit'>;
@@ -97,8 +98,8 @@ function TypeText<F extends string = FixtureTypeField>({
   return (
     <label className={styles.field}>
       {t(label)}
-      <input
-        className={styles.input}
+      <LengthInput
+        className={styles.lengthBox}
         type="text"
         autoComplete="off"
         spellCheck={false}

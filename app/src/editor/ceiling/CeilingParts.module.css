@@ -38,16 +38,14 @@
   color: var(--ez-slate-500);
 }
 
+/* EZD-1922 (Q-0798): the size (padding, height, font, radius) comes from the kit, panel.module.css .button. */
 .lightingButton {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 14px;
   border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
   color: var(--ez-ink);
-  font: 500 var(--ez-text-14) var(--ez-font-sans);
   text-align: left;
   cursor: pointer;
 }

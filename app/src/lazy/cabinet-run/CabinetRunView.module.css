@@ -268,16 +268,9 @@ button.fitChip {
   color: var(--ez-slate-500);
 }
 
+/* EZD-1922 (Q-0796): the size box takes the kit look (panel.module.css .length); this only places it. */
 .entryInput {
   width: 96px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-8);
-  background: var(--ez-surface);
-  color: var(--ez-ink);
-  font-family: var(--ez-font-mono);
-  font-size: var(--ez-text-13);
 }
 
 .entryRefused {
@@ -354,20 +347,9 @@ button.fitChip {
   color: var(--ez-ink);
 }
 
+/* EZD-1922 (Q-0796): the size box takes the kit look (panel.module.css .length); this only places it. */
 .tileInput {
   width: 72px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-8);
-  background: var(--ez-surface);
-  color: var(--ez-ink);
-  font-family: var(--ez-font-mono);
-  font-size: var(--ez-text-13);
-}
-
-.tileInput[aria-invalid='true'] {
-  border-color: var(--ez-red);
 }
 
 .tileSelect {

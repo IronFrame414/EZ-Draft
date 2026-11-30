@@ -15,6 +15,11 @@
 //   length is typed).
 // - The row shows while a drawn-only dimension is not in the permit set's acknowledgedDimensions (Dismiss stores the
 //   ones shown; Issue adds the ones still shown), amber, never a gate.
+// EZD-727 (S15c Minimum scale check "The issue checklist warns when a viewport is below it", Max file size "issue warns
+// when it cannot be [split]"; Q-0771; vault/build/assumptions/EZD-727.md): the "Plan scale" row lists each plan
+// viewport of the permit set below the submittal profile's minimum, and the "File size" row each file of the set's
+// latest export over the profile's max file size that could not be split (one sheet over it). Both amber, never a
+// gate, shown only when they warn, after the board's rows.
 import {
   cabinetRunHostProblem,
   offCeilingIds,
@@ -24,6 +29,7 @@ import {
   type WallObject,
 } from '@ezdraft/geometry';
 import type { TitleBlockField } from '../title-block/title-block';
+import type { BelowScale, FileSizeWarning } from '../submittal-profiles/enforcement';
 
 export type OrphanFlagKind = 'not_on_wall' | 'off_ceiling';
 export type OrphanFlag = { objectId: string; kind: OrphanFlagKind };
@@ -142,6 +148,18 @@ export type IssueFacts = {
   rendersAwaiting: number;
   // EZD-724: absent from an answer that does not carry it (no row).
   dimensions?: DimensionFacts;
+  // EZD-727: absent when the project's profile sets no minimum scale (no row).
+  scale?: ScaleFacts;
+  // EZD-727: the latest permit set export's files over the profile's max file size; absent or empty, no row.
+  fileSize?: readonly FileSizeWarning[];
+};
+
+export type ScaleFacts = {
+  // The submittal profile's department name and minimum (inches per foot).
+  profile: string;
+  minimum: number;
+  // The plan viewports below it, in set order.
+  below: readonly BelowScale[];
 };
 
 // What the server reads for the checklist: every fact but the load calc, with the project's code edition for it.
@@ -155,6 +173,8 @@ export const CHECKLIST_ROWS = [
   'load_calc',
   'engineer_letter',
   'renders',
+  'plan_scale',
+  'file_size',
 ] as const;
 export type ChecklistRowId = (typeof CHECKLIST_ROWS)[number];
 
@@ -238,6 +258,32 @@ export function issueChecklist(f: IssueFacts): IssueChecklist {
 
   if (f.rendersAwaiting > 0)
     rows.push({ id: 'renders', status: 'warning', detail: { count: f.rendersAwaiting }, link: null });
+
+  if (f.scale !== undefined && f.scale.below.length > 0)
+    rows.push({
+      id: 'plan_scale',
+      status: 'warning',
+      detail: {
+        profile: f.scale.profile,
+        minimum: f.scale.minimum,
+        sheets: f.scale.below.map((b) => b.sheet),
+        scales: f.scale.below.map((b) => b.scale),
+      },
+      link: null,
+    });
+
+  if (f.fileSize !== undefined && f.fileSize.length > 0)
+    rows.push({
+      id: 'file_size',
+      status: 'warning',
+      detail: {
+        files: f.fileSize.map((w) => w.file),
+        sizes: f.fileSize.map((w) => String(w.mb)),
+        limits: f.fileSize.map((w) => String(w.limitMb)),
+        profiles: f.fileSize.map((w) => w.profile),
+      },
+      link: null,
+    });
 
   const gates = rows.filter((r) => r.status === 'gate').map((r) => r.id);
   return { rows, blocked: gates.length > 0, gates };

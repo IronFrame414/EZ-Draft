@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { KeyboardEvent as ReactKeyboardEvent, Ref } from 'react';
 import { PLAN_DISPLAY_DENOMINATOR, formatLength } from '@ezdraft/geometry';
 import { Icon } from '../../components/icon/Icon';
+import { LengthInput } from '../../components/panel/LengthInput';
 import { useT } from '../../lib/messages';
 import touch from '../../styles/touch.module.css';
 import {
@@ -127,8 +128,8 @@ export function InlineBox({
   return (
     <div className={styles.box} data-testid="typed-box" ref={boxRef}>
       <span data-testid="typed-box-label">{t(field.label)}</span>
-      <input
-        ref={inputRef}
+      <LengthInput
+        inputRef={inputRef}
         className={styles.boxInput}
         data-testid="typed-box-input"
         type="text"
@@ -140,8 +141,8 @@ export function InlineBox({
         maxLength={32}
         aria-label={t(field.label)}
         aria-invalid={state.error !== null}
-        value={state.texts[state.active] ?? ''}
-        onChange={(e) => onEdit(e.target.value)}
+        draft={state.texts[state.active] ?? ''}
+        onDraft={onEdit}
         onKeyDown={onKeyDown}
       />
     </div>

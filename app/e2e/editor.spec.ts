@@ -156,11 +156,13 @@ test.describe('EZD-120c editor route', () => {
     // EZD-304 (S01 PDF: scale calibration): the plan also reads the project's PDFs once, for the underlay.
     // EZD-127 (04 Header card review pill): the header reads the project's stored review count once.
     // EZD-612 (S06 Check status pill): the editor reads the last code check once.
+    // EZD-901b (S11 Canvas): once the plan is up the editor reads the project's references once (none here).
     const paths = urls.map((u) => new URL(u).pathname);
     const pdfs = `/api/projects/${ids.P1}/source-files`;
     const review = `/api/projects/${ids.P1}/review`;
     const check = `/api/projects/${ids.P1}/code-check`;
-    expect(paths.filter((p) => p !== pdfs && p !== review && p !== check)).toEqual([
+    const refs = `/api/projects/${ids.P1}/references`;
+    expect(paths.filter((p) => p !== pdfs && p !== review && p !== check && p !== refs)).toEqual([
       `/api/projects/${ids.P1}/model`,
       `/api/projects/${ids.P1}/lock`,
       '/api/sync-conflicts',
@@ -168,6 +170,7 @@ test.describe('EZD-120c editor route', () => {
     expect(paths.filter((p) => p === pdfs)).toEqual([pdfs]);
     expect(paths.filter((p) => p === review)).toEqual([review]);
     expect(paths.filter((p) => p === check)).toEqual([check]);
+    expect(paths.filter((p) => p === refs)).toEqual([refs]);
   });
 
   test('EZD-120c B2 the editor shows the project, the client, the working copy, Saved and the Plan tab, with the drawing rail, the empty inspector and the left panel (EZD-218)', async ({

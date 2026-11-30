@@ -4,6 +4,8 @@ export { useAsync } from './use-async';
 export { InlineError } from './InlineError';
 export { OfflineBanner, OfflineBannerView } from './OfflineBanner';
 export { NoAccess } from './NoAccess';
+export { EmptyState } from './EmptyState';
+export type { EmptyStateProps } from './EmptyState';
 export type { SkeletonProps, SkeletonGroupProps } from './Skeleton';
 export type { AsyncViewProps } from './AsyncView';
 export type { UseAsyncResult } from './use-async';

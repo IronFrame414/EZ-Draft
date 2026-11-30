@@ -4,11 +4,19 @@
 // set selector query reads it, app/src/server/sheets/sheets.ts); a set the model does not hold yet is the server's
 // summary, and the first edit stores it as a new sheet_set object with the summary's fields.
 // EZD-724: Dismiss on the "All dimensions typed" row writes the permit set the same way.
-import { CURRENT_SCHEMA_VERSION, parseStoredObject, type SheetSetData, type SheetSetKind } from '@ezdraft/geometry';
+// EZD-704: so does placing or removing a note with the sheet rail.
+import {
+  CURRENT_SCHEMA_VERSION,
+  parseStoredObject,
+  type SheetAnnotation,
+  type SheetSetData,
+  type SheetSetKind,
+} from '@ezdraft/geometry';
 import type { Change, Objects } from '../../editor/model/patches';
 import { defaultSheetSetData, type SheetFloor, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import { changeViewports, sheetViewports, type SheetViewport, type ViewportChange } from '../../lib/sheets/viewport';
 import { acknowledgeDimensions } from '../../lib/sheets/issue-checklist';
+import { changeAnnotations, type AnnotationChange } from './sheet-annotations';
 
 export function liveSheetSet(objects: Objects, kind: SheetSetKind): { id: string; data: SheetSetData } | null {
   let hit: { id: string; data: SheetSetData } | null = null;
@@ -80,5 +88,26 @@ export function acknowledgeDimensionsChange(
       schemaVersion: CURRENT_SCHEMA_VERSION,
       data: acknowledgeDimensions(data, ids),
     },
+  };
+}
+
+// EZD-704 (S13 Rail: Revision cloud, Keynote, Text, Callout; AC-EZD-704-1): the open set's notes, and the one-object
+// change placing or removing one makes: the set (stored as a new object while it is the default) with its notes.
+export function setAnnotations(objects: Objects | null, set: SheetSetSummary): SheetAnnotation[] {
+  return setData(objects, set).data.annotations ?? [];
+}
+
+export function annotationEditChange(
+  objects: Objects,
+  set: SheetSetSummary,
+  change: AnnotationChange,
+  newId: () => string,
+): Change | null {
+  const { id, data } = setData(objects, set);
+  const annotations = changeAnnotations(data, change);
+  if (annotations === null) return null;
+  return {
+    id: id ?? newId(),
+    value: { type: 'sheet_set', schemaVersion: CURRENT_SCHEMA_VERSION, data: { ...data, annotations } },
   };
 }

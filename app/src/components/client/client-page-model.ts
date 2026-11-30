@@ -16,6 +16,47 @@ export type ClientPageView = {
   // The send went out with a sheet set and its sheet images job (Plans tab, EZD-2032); false for a Share from another
   // tab and for a send made before EZD-2032.
   sharesSheets: boolean;
+  // EZD-1208 (S18 Selections rows; S18b Decision 3; assumptions EZD-1208 Settled "Which offers a send carries"): the
+  // offers frozen on the send, in the contractor's order; the client's current choice per offer id; and whether the
+  // send is approved (choices read-only, S18b States).
+  offers: ClientOffer[];
+  selections: Record<string, string>;
+  selectionsLocked: boolean;
+};
+
+// One choice of an offer. No cost or sell field: only an edge choice carries its price difference as a total (S18b
+// Decision 2), in dollars.
+export type ClientChoice = {
+  key: string;
+  label: string;
+  brand?: string;
+  finish?: string;
+  priceDeltaTotal?: number;
+  // EZD-1209: an edge choice's section drawing (the company's edge_profile section_svg for the choice key), shown
+  // only as an image.
+  sectionSvg?: string;
+};
+
+// EZD-1209 (S18b Layout "material line", "cross-section card", "Mini plan"; assumptions EZD-1209 Settled "Cross-section,
+// material line and mini plan"): the top an edge offer applies to, from the sent version's model, worked out on the
+// server so the page loads no editor code. `thicknessCm` and `overhang` are display text ("3", "1 1/2"), `exposedLf`
+// the exposed edge length rounded to the whole foot, and `plan` the mini plan's path data in a `width` × `height` box:
+// the top's outline and its exposed edges.
+export type ClientEdgeTop = {
+  materialName: string | null;
+  thicknessCm: string;
+  overhang: string;
+  exposedLf: number;
+  plan: { width: number; height: number; outline: string; exposed: string };
+};
+
+export type ClientOffer = {
+  offerId: string;
+  kind: 'edge_profile' | 'finish';
+  label: string;
+  choices: ClientChoice[];
+  // EZD-1209: an edge offer's top; absent when the sent model has no such top.
+  top?: ClientEdgeTop;
 };
 
 // EZD-2032 (AC-EZD-2032-2, -3): one sheet of the sent set on the Plans tab, its image (2400 px on the long side) and
@@ -76,4 +117,152 @@ export function expiringBanner(
   const n = Math.ceil(left / DAY_MS);
   if (n > reminderLeadDays) return null;
   return { key: 'client.expiring', params: { count: n } };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function text(v: unknown, max: number): string | null {
+  return typeof v === 'string' && v.trim() !== '' && v.length <= max ? v : null;
+}
+
+/**
+ * EZD-1208: the send's frozen offers (sent_package.shared.offers) as the page shows them. Only the listed fields
+ * pass; option groups are the S18 option cards, not Selections rows; an offer or choice that is not well formed is
+ * dropped. An edge choice keeps its price difference total; a finish choice never carries one.
+ */
+export function toClientOffers(raw: unknown): ClientOffer[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ClientOffer[] = [];
+  for (const o of raw as unknown[]) {
+    if (o === null || typeof o !== 'object') continue;
+    const r = o as Record<string, unknown>;
+    const kind = r.kind === 'edge_profile' || r.kind === 'finish' ? r.kind : null;
+    const offerId = typeof r.offerId === 'string' && UUID.test(r.offerId) ? r.offerId : null;
+    const label = text(r.label, 100);
+    if (!kind || !offerId || !label || !Array.isArray(r.choices)) continue;
+    const choices: ClientChoice[] = [];
+    for (const c of r.choices as unknown[]) {
+      if (c === null || typeof c !== 'object') continue;
+      const q = c as Record<string, unknown>;
+      const key = text(q.key, 100);
+      const name = text(q.label, 200);
+      if (!key || !name || choices.some((x) => x.key === key)) continue;
+      const choice: ClientChoice = { key, label: name };
+      const brand = text(q.brand, 100);
+      const finish = text(q.finish, 100);
+      if (brand) choice.brand = brand;
+      if (finish) choice.finish = finish;
+      if (kind === 'edge_profile' && typeof q.priceDeltaTotal === 'number' && Number.isFinite(q.priceDeltaTotal)) {
+        choice.priceDeltaTotal = q.priceDeltaTotal;
+      }
+      choices.push(choice);
+    }
+    if (choices.length > 0) out.push({ offerId, kind, label, choices });
+  }
+  return out;
+}
+
+/** The client's current choice per offer id, keeping only string values. */
+export function toClientSelections(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === 'string') out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * The choice a Selections row shows: the client's choice when it is one of the offer's; a one-item finish offer
+ * shows that item as chosen (assumptions EZD-1208 Settled "Selections card and steps"); otherwise none ("Choose").
+ */
+export function chosenChoice(offer: ClientOffer, selections: Record<string, string>): ClientChoice | null {
+  const key = selections[offer.offerId];
+  const hit = key === undefined ? undefined : offer.choices.find((c) => c.key === key);
+  if (hit) return hit;
+  if (offer.kind === 'finish' && offer.choices.length === 1) return offer.choices[0] ?? null;
+  return null;
+}
+
+/** A one-item finish offer has nothing to choose: its row opens no step. */
+export function isFixedOffer(offer: ClientOffer): boolean {
+  return offer.kind === 'finish' && offer.choices.length === 1;
+}
+
+/** "Your kitchen selections" (kitchen), "Your bath selections" (bath), else "Your selections". */
+export function selectionsTitleKey(
+  projectType: string,
+): 'client.selections_title.kitchen' | 'client.selections_title.bath' | 'client.selections_title.other' {
+  if (projectType === 'kitchen') return 'client.selections_title.kitchen';
+  if (projectType === 'bath') return 'client.selections_title.bath';
+  return 'client.selections_title.other';
+}
+
+/** The step header's second line: "{Company} · {project name} · {Version N or Rev N}". */
+export function stepSubtitle(page: Pick<ClientPageView, 'company' | 'project' | 'version'>): {
+  key: 'client.step_subtitle.version' | 'client.step_subtitle.rev';
+  params: MessageParams;
+} {
+  return {
+    key: page.version.kind === 'rev' ? 'client.step_subtitle.rev' : 'client.step_subtitle.version',
+    params: { company: page.company, project: page.project.name, n: page.version.no },
+  };
+}
+
+/**
+ * After Choose on step `index` (0-based): the next offer's step, or null for back to the page after the last. A
+ * one-item finish offer has no step to stop on (nothing to choose), so it is passed over.
+ */
+export function nextStep(index: number, offers: readonly ClientOffer[]): number | null {
+  for (let i = index + 1; i < offers.length; i += 1) {
+    const offer = offers[i];
+    if (offer && !isFixedOffer(offer)) return i;
+  }
+  return null;
+}
+
+/** An edge choice's price difference as a whole-dollar-and-cents total: "Included" at 0, else "+$1,234.50". */
+export function priceDeltaLabel(total: number): { key: 'client.included' } | { key: 'client.price_total'; params: MessageParams } {
+  if (total <= 0) return { key: 'client.included' };
+  const amount = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: Number.isInteger(total) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(total);
+  return { key: 'client.price_total', params: { amount } };
+}
+
+// EZD-1210 (S18 Signature card; assumptions EZD-1210 Settled "Signature pad and caption", "Open items note").
+
+/** "Oct 11, 2026": en-US short month, day and year, in the viewer's time zone (undefined: the device's). */
+export function longDate(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone }).format(
+    new Date(iso),
+  );
+}
+
+/** The labels of the send's offers with no choice yet, in the send's order (S18 Open items note "Still open: …"). */
+export function openItems(offers: readonly ClientOffer[], selections: Record<string, string>): string[] {
+  return offers.filter((o) => chosenChoice(o, selections) === null).map((o) => o.label);
+}
+
+/**
+ * The caption under the pad: "{name} · {Mon D, YYYY} · approving Version N" (board S18Client). The name is the typed
+ * printed name, or the customer's name until one is typed; null while there is neither.
+ */
+export function signatureCaption(
+  printedName: string,
+  customerName: string,
+  version: ClientPageView['version'],
+  nowIso: string,
+  timeZone?: string,
+): {
+  key: 'client.signature_caption.version' | 'client.signature_caption.rev';
+  params: MessageParams;
+} | null {
+  const name = printedName.trim() !== '' ? printedName.trim() : customerName.trim();
+  if (name === '') return null;
+  return {
+    key: version.kind === 'rev' ? 'client.signature_caption.rev' : 'client.signature_caption.version',
+    params: { name, date: longDate(nowIso, timeZone), n: version.no },
+  };
 }

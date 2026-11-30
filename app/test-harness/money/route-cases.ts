@@ -381,6 +381,33 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 200,
     note: 'EZD-304: the project PDFs with their scale (no money)',
   },
+  // EZD-901b: the project's references (none in the money project) and the files of a reference that is not there
+  // (404). Answers are ids, statuses, units, layer names and colours, and signed links (no money).
+  {
+    file: `${API}projects/[id]/references/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/references/route'),
+    request: async (env) => ({
+      ...(await get(`/api/projects/${env.projectId}/references`)()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 200,
+    note: 'EZD-901b: reference rows and running conversions (no money)',
+  },
+  {
+    file: `${API}projects/[id]/references/[refId]/files/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/references/[refId]/files/route'),
+    request: async (env) => {
+      const refId = randomUUID();
+      return {
+        ...(await get(`/api/projects/${env.projectId}/references/${refId}/files`)()),
+        params: { id: env.projectId, refId },
+      };
+    },
+    expectStatus: 404,
+    note: 'EZD-901b: no reference in the money project, so not found (no money)',
+  },
   // EZD-914: the Supplier files panel. Supplier files are cost files, so a member without See company costs is refused
   // (403, no body). The answers are source_file ids, names, kinds, sizes, supplier name and email, and a signed
   // upload (no money). The complete case makes its own unfinished row and object, so it runs for both members.
@@ -1402,6 +1429,18 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     }),
     expectStatus: 200,
   },
+  // EZD-901b: the benchmark page's reference files; a name that is no file is refused before any conversion.
+  {
+    file: 'app/src/app/dev/benchmark-plan/reference/[file]/route.ts',
+    method: 'GET',
+    load: () => import('../../src/app/dev/benchmark-plan/reference/[file]/route'),
+    request: async () => ({
+      ...(await get('/dev/benchmark-plan/reference/nope')()),
+      params: { file: 'nope' },
+    }),
+    expectStatus: 404,
+    note: 'EZD-901b: dev only, layer geometry of a generated drawing (no money)',
+  },
   {
     file: 'app/src/app/dev/sw-offline/worker/route.ts',
     method: 'GET',
@@ -1723,6 +1762,90 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     },
     expectStatus: 200,
     note: 'EZD-1202: the client page; 200 { page } with the fixed field list (no money)',
+  },
+  // EZD-1208 (AC-EZD-1208-1): a client choice on a fresh row of the same send with a finish offer. No money field.
+  {
+    file: `${API}c/[token]/selections/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/c/[token]/selections/route'),
+    request: async (env) => {
+      const sent = await latestSentPackage(env);
+      const token = randomBytes(32).toString('base64url');
+      const offerId = randomUUID();
+      const { error } = await adminDb()
+        .from('sent_package')
+        .insert({
+          tenant_id: env.tenantId,
+          project_id: env.projectId,
+          model_version_id: sent.model_version_id,
+          kind: 'client',
+          recipients: sent.recipients,
+          token_hash: createHash('sha256').update(token).digest('hex'),
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+          shared: {
+            offers: [
+              { offerId, kind: 'finish', label: 'Cabinet', choices: [{ key: 'white', label: 'Shaker White' }] },
+            ],
+          },
+        });
+      if (error) throw new Error(`sent_package insert failed: ${error.code}`);
+      return {
+        request: new Request(`${BASE}/api/c/${token}/selections`, {
+          method: 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify({ offerId, choice: 'white' }),
+        }),
+        params: { token },
+      };
+    },
+    expectStatus: 200,
+    note: 'EZD-1208: a client choice; 200 { selection: { offerId, choice, chosenAt } } (no money)',
+  },
+  // EZD-1210 (AC-EZD-1210-1): the client's email check on a fresh project with its own customer and client send. The
+  // answer holds the masked email and the customer's name only. No money field.
+  {
+    file: `${API}c/[token]/verify-email/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/c/[token]/verify-email/route'),
+    request: async (env) => {
+      const sql = harnessSql();
+      const email = `jo-${randomUUID().slice(0, 8)}@example.test`;
+      const [c] = await sql<{ id: string }[]>`
+        insert into public.customer (tenant_id, name, email)
+        values (${env.tenantId}::uuid, 'Jo Client', ${email}) returning id`;
+      const [p] = await sql<{ id: string }[]>`
+        insert into public.project (tenant_id, name, address, type, customer_id)
+        values (${env.tenantId}::uuid, ${`Verify ${email}`}, '1 Verify St', 'kitchen', ${c.id}::uuid) returning id`;
+      const [v] = await sql<{ id: string }[]>`
+        insert into public.model_version (project_id, tenant_id, model_json, schema_version)
+        values (${p.id}::uuid, ${env.tenantId}::uuid, '{}'::jsonb, 1) returning id`;
+      const token = randomBytes(32).toString('base64url');
+      await sql`
+        insert into public.sent_package (tenant_id, project_id, model_version_id, kind, recipients, token_hash, expires_at)
+        values (${env.tenantId}::uuid, ${p.id}::uuid, ${v.id}::uuid, 'client', ${sql.json([email])},
+          ${createHash('sha256').update(token).digest('hex')}, now() + interval '1 day')`;
+      return {
+        request: new Request(`${BASE}/api/c/${token}/verify-email`, {
+          method: 'POST',
+          headers: JSON_HEADERS,
+          body: JSON.stringify({ email }),
+        }),
+        params: { token },
+      };
+    },
+    expectStatus: 200,
+    note: "EZD-1210: the client's email check; 200 { verified: { maskedEmail, name } } (no money)",
+  },
+  {
+    file: `${API}projects/[id]/selections/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/selections/route'),
+    request: async (env) => ({
+      request: new Request(`${BASE}/api/projects/${env.projectId}/selections`),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 200,
+    note: "EZD-1208: the client's choices on a project; 200 { selections } (no money)",
   },
   // EZD-2032 (AC-EZD-2032-3): the Plans tab of a fresh set send whose images job is done, with its two image files.
   // No money field.

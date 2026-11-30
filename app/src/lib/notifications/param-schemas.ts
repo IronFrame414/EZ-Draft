@@ -4,10 +4,18 @@ import type { NotificationKind, NotificationParams } from './kinds';
 const noParams = z.strictObject({});
 
 export const NOTIFICATION_PARAM_SCHEMAS: Record<NotificationKind, z.ZodType<NotificationParams>> = {
-  client_response: z.strictObject({
-    action: z.enum(['approved', 'commented']),
-    version: z.string().min(1).max(40),
-  }),
+  client_response: z.union([
+    z.strictObject({
+      action: z.enum(['approved', 'commented']),
+      version: z.string().min(1).max(40),
+    }),
+    // EZD-1208 (assumptions EZD-1208 "Events and notification"): the client chose an item; `item` is the offer label.
+    z.strictObject({
+      action: z.literal('chose'),
+      version: z.string().min(1).max(40),
+      item: z.string().min(1).max(100),
+    }),
+  ]),
   field_conflict: noParams,
   field_measurements_received: noParams,
   render_finished: noParams,

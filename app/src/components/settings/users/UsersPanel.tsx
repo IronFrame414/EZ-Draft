@@ -25,7 +25,15 @@
 // Password section (after Project access, before the switches), both only on rows whose canSetPassword is true
 // (the viewer holds the Owner preset and the member may be set). Both open SetPasswordDialog; neither changes
 // the selection, so no unsaved-edits prompt.
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { useT } from '../../../lib/messages';
 import { useOnline } from '../../../lib/network';
 import { PERMISSION_KEYS } from '../../../lib/permissions/catalog';
@@ -62,8 +70,10 @@ import {
 } from '../../../lib/users/users';
 import type { MessageKey } from '../../../server/messages/catalog';
 import touch from '../../../styles/touch.module.css';
+import { SeatsRefresh } from '../billing/SeatsMeter';
 import { Icon } from '../../icon/Icon';
 import { Menu, MenuItem } from '../../menu/Menu';
+import { EmptyState } from '../../states/EmptyState';
 import { AsyncView } from '../../states/AsyncView';
 import { useConfirm } from '../../states/ConfirmProvider';
 import { InlineError } from '../../states/InlineError';
@@ -391,9 +401,9 @@ export function UserInspector({
       className={styles.inspector}
     >
       {row === null ? (
-        <p data-testid="users-inspector-empty" className={styles.inspectorEmpty}>
+        <EmptyState data-testid="users-inspector-empty" className={styles.inspectorEmpty}>
           {t('office.users.inspector_empty')}
-        </p>
+        </EmptyState>
       ) : (
         <>
           <div data-testid="users-inspector-head" className={styles.inspectorHead}>
@@ -427,7 +437,8 @@ export function UserInspector({
   );
 }
 
-export function UsersPanel() {
+// EZD-1712: `seatsMeter` is the seats meter the server page renders for a billed company (Users switch holders).
+export function UsersPanel({ seatsMeter = null }: { seatsMeter?: ReactNode } = {}) {
   const t = useT();
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -1278,9 +1289,9 @@ export function UsersPanel() {
     if (data.total === 0) {
       if (term !== '') {
         return (
-          <div data-testid="users-no-match" className={styles.empty}>
+          <EmptyState as="div" data-testid="users-no-match" className={styles.empty}>
             {t('office.users.no_match')}
-          </div>
+          </EmptyState>
         );
       }
       return showInvite ? invitePrompt : null;
@@ -1426,6 +1437,12 @@ export function UsersPanel() {
           </span>
         }
       >
+        {seatsMeter !== null ? (
+          <div data-testid="users-seats" className={styles.seats}>
+            {seatsMeter}
+            <SeatsRefresh reload={reload} />
+          </div>
+        ) : null}
         <div data-testid="users-body" className={styles.body}>
           <AsyncView
             // A write bumps `reload`, so the page and its counts load again.

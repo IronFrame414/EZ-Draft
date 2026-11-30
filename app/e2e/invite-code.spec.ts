@@ -5,12 +5,14 @@
 // again after a reload, the invitee lands on Projects, single use, five wrong codes lock the code); Q-0035 (no
 // everyday sign-in code or link is shown). Each test makes its own tenant.
 import type { Page } from '@playwright/test';
+// AC-EZD-2048-2: the email sent after this point is found by a markEmails id mark, not a clock time.
 import {
   cleanup,
   closeHarness,
   createTenant,
   expect,
   harnessSql,
+  markEmails,
   test,
   waitForAuthEmail,
 } from '../test-harness/e2e/test';
@@ -226,11 +228,11 @@ test.describe('EZD-138 invite link and code', () => {
     // The member asks for an everyday sign-in email.
     await page.goto('/sign-in');
     await tid(page, 'sign-in-email').fill(member.email);
-    const after = new Date();
+    const mark = await markEmails(member.email);
     await tid(page, 'sign-in-submit').click();
     await tid(page, 'sign-in-link-send').click();
     await tid(page, 'sign-in-code').waitFor({ state: 'visible' });
-    const mail = await waitForAuthEmail(member.email, { after });
+    const mail = await waitForAuthEmail(member.email, { since: mark });
     const secrets = [
       mail.code,
       ...[...new URL(mail.link).searchParams.values()].filter((v) => v.length >= 16),

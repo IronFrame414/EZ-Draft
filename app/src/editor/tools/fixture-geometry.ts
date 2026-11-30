@@ -48,6 +48,9 @@ export const FIXTURE_DEFAULT_SIZES: Readonly<
   washer: { width: 27, depth: 30 },
   dryer: { width: 27, depth: 30 },
   water_heater: { width: 22, depth: 22 },
+  // EZD-2044: a 6" circle on the wall face, the utility point's size (vault/build/assumptions/EZD-2044.md).
+  shower_head: { width: 6, depth: 6 },
+  shower_handle: { width: 6, depth: 6 },
 };
 
 // Where the fixture's front faces on the plan (+y is north, up on screen).

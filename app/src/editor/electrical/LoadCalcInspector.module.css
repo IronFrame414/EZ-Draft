@@ -1,0 +1,358 @@
+/* EZD-608 (board S06Electrical "Panel load calc": title, method line, the "200A OK" pill, the line rows with their
+   basis in mono, the rule above Demand, Total and ÷ 240V in large mono, the service bar with "75% of 200A service" and
+   "50.5 A spare", the grey code info note). Tokens only for color. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 18px 14px;
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ez-text-18);
+  font-weight: 600;
+}
+
+.subtitle {
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.pill {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: var(--ez-radius-999);
+  font: 600 var(--ez-text-12) var(--ez-font-sans);
+}
+
+.pill.ok {
+  background: var(--ez-green-tint);
+  color: var(--ez-green);
+}
+
+.pill.amber {
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+}
+
+.pill.red {
+  background: var(--ez-red-tint);
+  color: var(--ez-red-text);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.lineItem {
+  display: flex;
+  flex-direction: column;
+}
+
+.ruleAbove {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ez-border);
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  text-align: left;
+}
+
+.lineButton {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--ez-radius-8);
+}
+
+.lineButton:hover {
+  background: var(--ez-hover);
+}
+
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.basis {
+  font: 400 var(--ez-text-11) var(--ez-font-mono);
+  color: var(--ez-slate-500);
+}
+
+.overridden {
+  font-size: var(--ez-text-11);
+  color: var(--ez-amber-text);
+}
+
+.va {
+  flex: none;
+  font: 400 var(--ez-text-13) var(--ez-font-mono);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 8px 12px;
+}
+
+.loadRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--ez-text-13);
+}
+
+.loadName {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.input {
+  width: 84px;
+  padding: 4px 6px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  font: 400 var(--ez-text-13) var(--ez-font-mono);
+  text-align: right;
+}
+
+.unit {
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-500);
+}
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ez-border);
+}
+
+.totalRow,
+.ampsRow,
+.serviceRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.totalRow {
+  font-weight: 600;
+}
+
+.ampsRow {
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-13);
+}
+
+.big {
+  font: 600 var(--ez-text-16) var(--ez-font-mono);
+  color: var(--ez-ink);
+}
+
+.service {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.bar {
+  height: 6px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-border);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--ez-radius-999);
+}
+
+.fill.ok {
+  background: var(--ez-green);
+}
+
+.fill.amber {
+  background: var(--ez-amber);
+}
+
+.fill.red {
+  background: var(--ez-red);
+}
+
+.serviceRow {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.spare {
+  font-family: var(--ez-font-mono);
+}
+
+.setIn {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.errors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.error {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: var(--ez-text-13);
+  color: var(--ez-red-text);
+}
+
+.note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-hover);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+/* EZD-615 (S06 Decisions 10: the Optional method toggle next to a case select in the load calc header; Q-0769: built
+   in the style of the board's inspector). */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-999);
+  background: transparent;
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.toggle:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.knob {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--ez-radius-999);
+  border: 1px solid var(--ez-slate-500);
+}
+
+.toggle[data-on='true'] .knob {
+  background: var(--ez-green);
+  border-color: var(--ez-green);
+}
+
+.caseLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.select {
+  padding: 4px 6px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  background: transparent;
+}
+
+.unverified {
+  color: var(--ez-amber-text);
+}
+
+.caseResult {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ez-border);
+  font-size: var(--ez-text-13);
+}
+
+.casePass {
+  color: var(--ez-green);
+  font-weight: 600;
+}
+
+.caseFail {
+  color: var(--ez-red-text);
+  font-weight: 600;
+}
+
+/* EZD-640: the common load picker under the lines, and the remove button of a picked load. */
+.addLoad {
+  align-self: flex-start;
+  color: var(--ez-cobalt);
+}
+
+.removeLoad {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ez-slate-500);
+  cursor: pointer;
+}

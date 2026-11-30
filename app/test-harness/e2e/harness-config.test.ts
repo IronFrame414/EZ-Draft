@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 type AnyRecord = Record<string, unknown>;
 
@@ -270,5 +270,53 @@ describe('EZD-034 harness config', () => {
     } finally {
       restore();
     }
+  }, 30000);
+});
+
+describe('EZD-2047 harness config', () => {
+  // AC-EZD-2047-1: when the config cannot read the local stack, its error names the failed command, its exit code or
+  // "timed out", and the first lines of its stderr. spawnSync is stubbed: no real stack is asked.
+  type Spawned = { status: number | null; signal: string | null; stdout: string; stderr: string };
+  const okEnv = JSON.stringify({ NEXT_PUBLIC_SUPABASE_URL: 'http://stub.invalid', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'p', SUPABASE_SECRET_KEY: 's', SUPABASE_API_GATE_SECRET: 'g' });
+  async function loadWith(answer: (args: string[]) => Spawned): Promise<unknown> {
+    const restore = snapshotEnv();
+    vi.resetModules();
+    vi.doMock('node:child_process', async (orig) => ({
+      ...(await orig<typeof import('node:child_process')>()),
+      spawnSync: (_cmd: string, args: string[]) => answer(args),
+    }));
+    try {
+      await import('../../playwright.config');
+      return null;
+    } catch (e) {
+      return e;
+    } finally {
+      vi.doUnmock('node:child_process');
+      vi.resetModules();
+      restore();
+    }
+  }
+  const ok = (stdout: string): Spawned => ({ status: 0, signal: null, stdout, stderr: '' });
+
+  test('EZD-2047 a failed local.mjs env names the command, its exit code and its stderr', async () => {
+    const e = await loadWith((args) => (args.at(-1) === 'env'
+      ? { status: 1, signal: null, stdout: '', stderr: 'supabase status failed (exit 1)\nfailed to inspect container health\n' }
+      : ok('{"web":3000}')));
+    expect(e).toBeInstanceOf(Error);
+    expect((e as Error).message).toBe('Local Supabase is not running: run pnpm db:up (scripts/db/local.mjs env exited 1; stderr: supabase status failed (exit 1) | failed to inspect container health)');
+  }, 30000);
+
+  test('EZD-2047 a local.mjs env past its time limit reads as timed out', async () => {
+    const e = await loadWith((args) => (args.at(-1) === 'env'
+      ? { status: 1, signal: null, stdout: '', stderr: 'supabase status -o json did not finish within 2 min: killed it (SIGKILL)\n' }
+      : ok('{"web":3000}')));
+    expect((e as Error).message).toMatch(/^Local Supabase is not running: run pnpm db:up \(scripts\/db\/local\.mjs env timed out; stderr: supabase status -o json did not finish within 2 min/);
+  }, 30000);
+
+  test('EZD-2047 a failed supabase status names that command, its exit code and its stderr', async () => {
+    const e = await loadWith((args) => (args[0] === 'status'
+      ? { status: 1, signal: null, stdout: '', stderr: 'Error: No such container: supabase_db_ezdraft\n' }
+      : args.at(-1) === 'lane' ? ok('{"web":3000}') : ok(okEnv)));
+    expect((e as Error).message).toBe('Local Supabase is not running: run pnpm db:up (supabase status -o json exited 1; stderr: Error: No such container: supabase_db_ezdraft)');
   }, 30000);
 });

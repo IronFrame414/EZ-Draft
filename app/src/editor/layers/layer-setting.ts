@@ -53,7 +53,8 @@ export function objectLayers(type: string, status: unknown, kind?: unknown): Lay
   if (isStatus(status)) out.push(status);
   if (type === 'room') out.push('rooms');
   if (inPlumbing(type, kind)) out.push('plumbing');
-  if (type === 'hvac') out.push('mechanical');
+  // EZD-743: a duct run is in the Mechanical layer too.
+  if (type === 'hvac' || type === 'duct_run') out.push('mechanical');
   // EZD-232: a revision cloud is drawn with the dimensions, so their eye and lock take it too.
   if (type === 'dimension' || type === 'revision_cloud') out.push('dimensions');
   return out;

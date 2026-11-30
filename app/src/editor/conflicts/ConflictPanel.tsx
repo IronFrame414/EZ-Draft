@@ -28,6 +28,7 @@ import touch from '../../styles/touch.module.css';
 import type { EditorSession } from '../editor-session';
 import type { PlanController } from '../plan/controller';
 import styles from './ConflictPanel.module.css';
+import { EmptyState, PanelButton } from '../../components/panel/PanelParts';
 
 export type ConflictPanelViewProps = {
   groups: ConflictGroupView[];
@@ -196,8 +197,8 @@ function Row({
       </div>
       <div className={styles.actions}>
         {showable ? (
-          <button
-            type="button"
+          <PanelButton
+            size="panel"
             className={button}
             data-testid="conflict-show"
             disabled={busy}
@@ -205,12 +206,12 @@ function Row({
           >
             <Icon name="my_location" size={16} />
             {t('office.conflicts.action.show')}
-          </button>
+          </PanelButton>
         ) : null}
         {row.actions.map((action) => (
-          <button
+          <PanelButton
+            size="panel"
             key={action}
-            type="button"
             className={button}
             data-testid={ACTION_TESTID[action]}
             disabled={busy}
@@ -218,7 +219,7 @@ function Row({
           >
             {action === 'reload' ? <Icon name="refresh" size={16} /> : null}
             {t(`office.conflicts.action.${action}`)}
-          </button>
+          </PanelButton>
         ))}
       </div>
     </div>
@@ -298,9 +299,9 @@ export function ConflictPanelView({
           </div>
         ) : null}
         {status === 'ready' && total === 0 ? (
-          <p className={`${styles.state} ${styles.empty}`} data-testid="conflict-empty">
+          <EmptyState size="panel" data-testid="conflict-empty">
             {t('office.conflicts.empty')}
-          </p>
+          </EmptyState>
         ) : null}
         {status === 'loading'
           ? null
@@ -328,14 +329,14 @@ export function ConflictPanelView({
             ))}
         {more && status !== 'loading' ? (
           <div className={styles.state}>
-            <button
-              type="button"
+            <PanelButton
+              size="panel"
               className={button}
               data-testid="conflict-show-more"
               onClick={() => onShowMore()}
             >
               {t('office.conflicts.show_more')}
-            </button>
+            </PanelButton>
           </div>
         ) : null}
       </div>

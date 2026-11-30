@@ -7,6 +7,7 @@
 import { parseLength, type LengthFieldKind } from '@ezdraft/geometry';
 import type { ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
+import { Tab, Tabs } from '../../components/panel/Tabs';
 import { TEMPLATE_DEFAULTS, TEMPLATE_KEYS, type TemplateKey } from '../../lib/projects/templates';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -84,16 +85,14 @@ export function TemplatePicker({ value, onChange }: TemplatePickerProps): ReactE
   const area = templateAreaText(value);
   return (
     <>
-      <div role="radiogroup" aria-label={t('office.new_project.template')} className={styles.tiles}>
+      <Tabs kind="radio" label={t('office.new_project.template')} className={styles.tiles}>
         {TILES.map((key) => {
           const selected = value.key === key;
           const pic = key === null ? null : PICTURES[key];
           return (
-            <button
+            <Tab
               key={key ?? 'empty'}
-              type="button"
-              role="radio"
-              aria-checked={selected}
+              selected={selected}
               data-testid="new-project-template"
               data-template={key ?? 'empty'}
               data-selected={selected ? 'true' : 'false'}
@@ -123,10 +122,10 @@ export function TemplatePicker({ value, onChange }: TemplatePickerProps): ReactE
                       length: templateSizeText(TEMPLATE_DEFAULTS[key].length),
                     })}
               </span>
-            </button>
+            </Tab>
           );
         })}
-      </div>
+      </Tabs>
       {value.key !== null ? (
         <>
           <div className={styles.sizes}>

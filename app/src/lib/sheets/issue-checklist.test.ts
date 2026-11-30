@@ -138,3 +138,51 @@ describe('EZD-716 engineerLettersMissing', () => {
     expect(engineerLettersMissing([note(true)])).toBe(0);
   });
 });
+
+// EZD-727 (S15c Minimum scale check "The issue checklist warns when a viewport is below it", Max file size "issue warns
+// when it cannot be [split]"; assumptions EZD-727 Settled: non-blocking rows, Broward minimum 3/16" = 1'-0").
+describe('EZD-727 Plan scale and File size rows', () => {
+  it('AC-EZD-727-2: a Broward profile warns on a 1/8" plan viewport; the warning does not block Issue', () => {
+    const c = issueChecklist({
+      ...clear,
+      scale: { profile: 'Broward County', minimum: 3 / 16, below: [{ sheet: 'A3.0', scale: '1/8' }] },
+    });
+    expect(c.rows.at(-1)).toEqual({
+      id: 'plan_scale',
+      status: 'warning',
+      detail: { profile: 'Broward County', minimum: 3 / 16, sheets: ['A3.0'], scales: ['1/8'] },
+      link: null,
+    });
+    expect(c.blocked).toBe(false);
+    expect(c.gates).toEqual([]);
+  });
+
+  it('no row when nothing is below the minimum, or the profile sets none', () => {
+    expect(
+      issueChecklist({ ...clear, scale: { profile: 'Broward County', minimum: 3 / 16, below: [] } }).rows.map((r) => r.id),
+    ).not.toContain('plan_scale');
+    expect(issueChecklist(clear).rows.map((r) => r.id)).not.toContain('plan_scale');
+  });
+
+  it('a file over the max size that could not be split is an amber File size row, after Plan scale', () => {
+    const c = issueChecklist({
+      ...clear,
+      scale: { profile: 'Palm Beach County', minimum: 1 / 4, below: [{ sheet: 'A1.0', scale: '3/16' }] },
+      fileSize: [{ file: '336 Golfview Rd buildingplans A1.0.pdf', mb: 12.3, limitMb: 10, profile: 'Palm Beach County' }],
+    });
+    expect(c.rows.slice(-2).map((r) => r.id)).toEqual(['plan_scale', 'file_size']);
+    expect(c.rows.at(-1)).toEqual({
+      id: 'file_size',
+      status: 'warning',
+      detail: {
+        files: ['336 Golfview Rd buildingplans A1.0.pdf'],
+        sizes: ['12.3'],
+        limits: ['10'],
+        profiles: ['Palm Beach County'],
+      },
+      link: null,
+    });
+    expect(c.blocked).toBe(false);
+    expect(issueChecklist({ ...clear, fileSize: [] }).rows.map((r) => r.id)).not.toContain('file_size');
+  });
+});

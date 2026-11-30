@@ -17,12 +17,19 @@ import { sameId } from '../../editor/shared/ids';
 import { useStoreValue } from '../../editor/shared/use-store-value';
 import { formatDollars } from '../../lib/render-settings/models';
 import {
+  chosenProfile,
   edgeOfferState,
+  fetchEdgeChoices,
   fetchEdgeOffers,
+  fetchEdgeProfiles,
+  withEdgeChoices,
+  type EdgeChoices,
+  type EdgeChoicesLoad,
   type EdgeOffer,
   type EdgeOfferState,
   type EdgeOffersLoad,
   type EdgeProfile,
+  type EdgeProfilesLoad,
 } from '../../editor/countertops/edge-profile';
 import styles from './CountertopPieceInspector.module.css';
 
@@ -36,46 +43,125 @@ export function useProjectId(given?: string | null): string | null {
 
 // The project's edge offers, read once and shared by the inspector and the canvas pill; a save replaces its top's
 // offer for both.
-type Entry = { offers: readonly EdgeOffer[] | null; listeners: Listeners; started: boolean };
+// EZD-1209 (AC-EZD-1209-1; vault/build/assumptions/EZD-1209.md Settled "Where the edge choice shows in the editor"):
+// the client's choices (the newest selection row per offer across the project's client sends) are read beside the
+// offers and laid on them: an offer the client chose from reads chosen with the profile key. They are read again
+// whenever selection.option_chosen arrives on project:<id>, so the pill, the card's offered list and the top schedule
+// follow the client while another member holds the lock. Nothing is written to the model.
+type Entry = {
+  raw: readonly EdgeOffer[] | null;
+  choices: EdgeChoices | null;
+  // The offers with the choices on them, rebuilt only when either changes (useStoreValue needs the same reference).
+  offers: readonly EdgeOffer[] | null;
+  listeners: Listeners;
+  started: boolean;
+  choicesStarted: boolean;
+  choicesSeq: number;
+  readers: number;
+  stopListening: (() => void) | null;
+};
 const entries = new Map<string, Entry>();
 const entryFor = (projectId: string): Entry => {
   let e = entries.get(projectId);
   if (e === undefined) {
-    e = { offers: null, listeners: createListeners(), started: false };
+    e = {
+      raw: null,
+      choices: null,
+      offers: null,
+      listeners: createListeners(),
+      started: false,
+      choicesStarted: false,
+      choicesSeq: 0,
+      readers: 0,
+      stopListening: null,
+    };
     entries.set(projectId, e);
   }
   return e;
 };
-const notify = (e: Entry) => e.listeners.notify();
+const notify = (e: Entry) => {
+  e.offers = e.raw === null ? null : withEdgeChoices(e.raw, e.choices);
+  e.listeners.notify();
+};
 
 export function setEdgeOffers(projectId: string, offers: readonly EdgeOffer[]): void {
   const e = entryFor(projectId);
-  e.offers = offers;
+  e.raw = offers;
   e.started = true;
+  notify(e);
+}
+
+// EZD-1209: the client's choices for the project, as last read.
+export function setEdgeChoices(projectId: string, choices: EdgeChoices): void {
+  const e = entryFor(projectId);
+  e.choices = choices;
+  e.choicesStarted = true;
   notify(e);
 }
 
 export function replaceEdgeOffer(projectId: string, pieceId: string, offer: EdgeOffer | null): void {
   const e = entryFor(projectId);
-  const rest = (e.offers ?? []).filter((o) => !sameId(o.pieceId, pieceId));
-  e.offers = offer === null ? rest : [...rest, offer];
+  const rest = (e.raw ?? []).filter((o) => !sameId(o.pieceId, pieceId));
+  e.raw = offer === null ? rest : [...rest, offer];
   notify(e);
 }
 
-export function useEdgeOffers(
-  projectId: string | null,
-  load: EdgeOffersLoad = fetchEdgeOffers,
-): readonly EdgeOffer[] | null {
-  const e = projectId === null ? null : entryFor(projectId);
-  const offers = useStoreValue(
-    e === null ? null : { subscribe: e.listeners.add },
-    () => e!.offers,
-    null,
+// Calls `cb` on each selection.option_chosen pushed on project:<id>; the returned function stops listening. The
+// Realtime code loads only here (this file is in the lazy countertops chunk).
+export type EdgeChoiceListen = (projectId: string, cb: () => void) => () => void;
+
+export const hubEdgeChoices: EdgeChoiceListen = (projectId, cb) => {
+  let release: (() => void) | null = null;
+  let closed = false;
+  if (typeof window === 'undefined') return () => {};
+  void import('../../lib/realtime')
+    .then(({ getRealtimeHub }) => {
+      if (closed) return;
+      const handle = getRealtimeHub().project(projectId);
+      const off = handle.on('selection.option_chosen', () => cb());
+      release = () => {
+        off();
+        handle.release();
+      };
+    })
+    .catch(() => {
+      /* no hub: the choices read on open stay */
+    });
+  return () => {
+    closed = true;
+    release?.();
+  };
+};
+
+// Reads the choices; an answer that arrives after a newer read's is dropped.
+function readChoices(projectId: string, loadChoices: EdgeChoicesLoad): void {
+  const en = entryFor(projectId);
+  const seq = (en.choicesSeq += 1);
+  loadChoices(projectId).then(
+    (c) => {
+      if (seq === en.choicesSeq) setEdgeChoices(projectId, c);
+    },
+    () => {
+      if (seq === en.choicesSeq && en.choices === null) en.choicesStarted = false;
+    },
   );
-  useEffect(() => {
-    if (projectId === null) return;
-    const en = entryFor(projectId);
-    if (en.started) return;
+}
+
+// The project's offers and choices as last read (null until the offers are read).
+export function edgeOffersOf(projectId: string): readonly EdgeOffer[] | null {
+  return entryFor(projectId).offers;
+}
+
+// One reader of the project's offers: the first reads the offers and the choices, and while any reader stays, a
+// pushed selection.option_chosen reads the choices again. The returned function ends this reader.
+export function startEdgeOffers(
+  projectId: string,
+  load: EdgeOffersLoad,
+  loadChoices: EdgeChoicesLoad,
+  listen: EdgeChoiceListen,
+): () => void {
+  const en = entryFor(projectId);
+  if (!en.started) {
     en.started = true;
     load(projectId).then(
       (o) => setEdgeOffers(projectId, o),
@@ -83,8 +169,67 @@ export function useEdgeOffers(
         en.started = false;
       },
     );
-  }, [projectId, load]);
+  }
+  if (!en.choicesStarted) {
+    en.choicesStarted = true;
+    readChoices(projectId, loadChoices);
+  }
+  en.readers += 1;
+  if (en.readers === 1) en.stopListening = listen(projectId, () => readChoices(projectId, loadChoices));
+  return () => {
+    en.readers -= 1;
+    if (en.readers === 0) {
+      en.stopListening?.();
+      en.stopListening = null;
+    }
+  };
+}
+
+export function useEdgeOffers(
+  projectId: string | null,
+  load: EdgeOffersLoad = fetchEdgeOffers,
+  loadChoices: EdgeChoicesLoad = fetchEdgeChoices,
+  listen: EdgeChoiceListen = hubEdgeChoices,
+): readonly EdgeOffer[] | null {
+  const e = projectId === null ? null : entryFor(projectId);
+  const offers = useStoreValue(
+    e === null ? null : { subscribe: e.listeners.add },
+    () => e!.offers,
+    null,
+  );
+  useEffect(
+    () => (projectId === null ? undefined : startEdgeOffers(projectId, load, loadChoices, listen)),
+    [projectId, load, loadChoices, listen],
+  );
   return offers;
+}
+
+// EZD-1209: the company's profile library, read once for the canvas pill's profile name (only once some top on the
+// floor has a client choice, so an unchosen project makes no extra read).
+let libraryProfiles: readonly EdgeProfile[] | null = null;
+let libraryStarted = false;
+const libraryListeners = createListeners();
+const librarySource = { subscribe: libraryListeners.add };
+
+export function useEdgeProfileLibrary(
+  needed: boolean,
+  load: EdgeProfilesLoad = fetchEdgeProfiles,
+): readonly EdgeProfile[] | null {
+  const profiles = useStoreValue(librarySource, () => libraryProfiles, null);
+  useEffect(() => {
+    if (!needed || libraryStarted) return;
+    libraryStarted = true;
+    load().then(
+      (p) => {
+        libraryProfiles = p;
+        libraryListeners.notify();
+      },
+      () => {
+        libraryStarted = false;
+      },
+    );
+  }, [needed, load]);
+  return profiles;
 }
 
 // A profile's section drawing, shown as an image so its markup never runs in the page.
@@ -111,7 +256,8 @@ const PILL_KEY = {
 } as const;
 
 // The canvas pill (board "Edge profile: client choosing"); a click brings the inspector's card into view.
-export function EdgeProfilePill({ state }: { state: EdgeOfferState }): ReactElement {
+// EZD-1209: with `name` (the client's chosen profile) the chosen pill reads "Edge profile: {name}".
+export function EdgeProfilePill({ state, name }: { state: EdgeOfferState; name?: string | null }): ReactElement {
   const t = useT();
   return (
     <button
@@ -124,7 +270,7 @@ export function EdgeProfilePill({ state }: { state: EdgeOfferState }): ReactElem
         if (card instanceof HTMLElement) card.scrollIntoView({ block: 'nearest' });
       }}
     >
-      {t(PILL_KEY[state])}
+      {state === 'chosen' && name ? t('office.countertops.edge.pill_profile', { name }) : t(PILL_KEY[state])}
     </button>
   );
 }
@@ -151,7 +297,11 @@ export function EdgeProfileCard({
   const t = useT();
   const state = edgeOfferState(offer);
   const currentId = countertopPieceProfileId(piece);
+  // EZD-1209: the client's choice names the top's profile; the model's own profile otherwise.
+  const chosen = chosenProfile(offer, profiles);
   const current =
+    chosen ?? (currentId === null ? null : (profiles?.find((p) => sameId(p.id, currentId)) ?? null));
+  const modelProfile =
     currentId === null ? null : (profiles?.find((p) => sameId(p.id, currentId)) ?? null);
   const byId = (id: string) => profiles?.find((p) => sameId(p.id, id)) ?? null;
   const heading =
@@ -193,12 +343,12 @@ export function EdgeProfileCard({
           <select
             className={styles.edgeSelect}
             data-testid="edge-profile-select"
-            value={current?.id ?? ''}
+            value={modelProfile?.id ?? ''}
             onChange={(e) => {
               if (e.target.value !== '') onPick(e.target.value);
             }}
           >
-            {current === null ? <option value="">{t('office.countertops.edge.pick_placeholder')}</option> : null}
+            {modelProfile === null ? <option value="">{t('office.countertops.edge.pick_placeholder')}</option> : null}
             {profiles.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -221,10 +371,22 @@ export function EdgeProfileCard({
                     : t('office.countertops.edge.total', {
                         amount: formatDollars(edgeOfferTotal(c.ratePerLf, piece)),
                       });
+              const isChosen = chosen !== null && sameId(chosen.id, c.profileId);
               return (
-                <li key={c.profileId} className={styles.offeredRow} data-testid="edge-offered-row" data-id={c.profileId}>
+                <li
+                  key={c.profileId}
+                  className={styles.offeredRow}
+                  data-testid="edge-offered-row"
+                  data-id={c.profileId}
+                  data-chosen={isChosen ? 'true' : undefined}
+                >
                   <ProfileDrawing profile={p} />
                   <span className={styles.offeredName}>{p?.name ?? ''}</span>
+                  {isChosen ? (
+                    <span className={styles.edgeBadge} data-testid="edge-offered-chosen">
+                      {t('office.countertops.edge.state_chosen')}
+                    </span>
+                  ) : null}
                   {price !== null ? (
                     <span className={styles.offeredPrice} data-testid="edge-offered-price">
                       {price}

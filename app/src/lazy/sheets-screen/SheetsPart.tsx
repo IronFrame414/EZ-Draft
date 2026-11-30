@@ -4,7 +4,13 @@
 // code check results opened from the checklist over the sheet canvas (assumptions EZD-716: the editor shell's
 // inspector place is not given to the Sheets screen yet).
 // EZD-724: the canvas part takes `canEdit` too, for Dismiss on the checklist.
-import { useState, type ReactElement } from 'react';
+// EZD-704 (S13 Layout "rail is replaced by Sheet tools"): the `rail` part is the sheet rail (SheetRail), in the editor
+// shell's rail place; the code check results are opened from the store (`review`), so Check on the rail opens them
+// with a run as Review on the checklist opens them without one.
+import type { ReactElement } from 'react';
+import { DEFAULT_BINDINGS, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
+import { SheetRail } from './SheetRail';
+import { useSheetsScreen } from './use-sheets-screen';
 import { SheetsCanvas } from './SheetsCanvas';
 import { SheetsInspector } from './SheetsInspector';
 import { SheetsPanel } from './SheetsPanel';
@@ -14,25 +20,36 @@ import type { SheetsScreen } from './sheets-screen-store';
 import styles from './SheetsScreen.module.css';
 
 export type SheetsPartProps = {
-  part: 'panel' | 'canvas' | 'start' | 'end';
+  part: 'panel' | 'canvas' | 'start' | 'end' | 'rail';
   screen: SheetsScreen;
   canEdit?: boolean;
+  // EZD-704: the company key map, for the sheet rail's keys and tooltips.
+  bindings?: ShortcutBindings;
 };
 
 function SheetsWorkspace({ screen, canEdit }: { screen: SheetsScreen; canEdit: boolean }): ReactElement {
-  const [reviewing, setReviewing] = useState(false);
+  const review = useSheetsScreen(screen).review;
+  const onReview = (open: boolean) => (open ? screen.openReview(false) : screen.closeReview());
   return (
     <div className={styles.workspace}>
       <div className={styles.workspaceMain}>
-        <SheetsCanvas screen={screen} />
-        {reviewing ? <ChecklistReview screen={screen} onClose={() => setReviewing(false)} /> : null}
+        <SheetsCanvas screen={screen} canEdit={canEdit} />
+        {review !== null ? (
+          <ChecklistReview key={review.n} screen={screen} runFirst={review.run} onClose={() => screen.closeReview()} />
+        ) : null}
       </div>
-      <SheetsInspector screen={screen} reviewing={reviewing} onReview={setReviewing} canEdit={canEdit} />
+      <SheetsInspector screen={screen} reviewing={review !== null} onReview={onReview} canEdit={canEdit} />
     </div>
   );
 }
 
-export function SheetsPart({ part, screen, canEdit = false }: SheetsPartProps): ReactElement | null {
+export function SheetsPart({
+  part,
+  screen,
+  canEdit = false,
+  bindings = DEFAULT_BINDINGS,
+}: SheetsPartProps): ReactElement | null {
+  if (part === 'rail') return <SheetRail screen={screen} canEdit={canEdit} bindings={bindings} />;
   if (part === 'panel') return <SheetsPanel screen={screen} canEdit={canEdit} />;
   if (part === 'canvas') return <SheetsWorkspace screen={screen} canEdit={canEdit} />;
   if (part === 'start') return <SheetsStatusStart screen={screen} />;

@@ -9,7 +9,7 @@
 // count and spacing"; S15d "Empty = support check off, with a "Set in Defaults" notice on S04b"; AC-EZD-415-1;
 // vault/build/assumptions.md EZD-415): under the chips, on a top with a seating side, the support notice and the
 // Seats row. The detail and its "Open detail" link are EZD-814.
-import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import {
   COUNTERTOP_OVERHANG_PRESETS,
   countertopEdgePreset,
@@ -37,6 +37,7 @@ import {
 } from '../../editor/countertops/overhang-tool';
 import { SetInDefaults } from '../../components/settings/defaults/SetInDefaults';
 import { Icon } from '../../components/icon/Icon';
+import { LengthInput } from '../../components/panel/LengthInput';
 import type { CountertopPiece } from '../../editor/countertops/trace-tool';
 import styles from './CountertopPieceInspector.module.css';
 
@@ -285,17 +286,12 @@ function SideInput({
   onTyped,
 }: SideInputProps): ReactElement {
   const shown = inchText(edge.overhang);
-  const [text, setText] = useState(shown);
-  // A new value from the model (a chip, a preset, undo) replaces what is in the field.
-  const [was, setWas] = useState(shown);
-  if (was !== shown) {
-    setWas(shown);
-    setText(shown);
-  }
-  const commit = () => {
+  // A new value from the model (a chip, a preset, undo) replaces what is in the field (the kit's resync).
+  const onText = (text: string) => {
     const r = parseLength(text, 'other');
-    if (r.ok && r.inches >= 0 && r.inches !== edge.overhang) onTyped(r.inches);
-    else setText(shown);
+    if (!r.ok || r.inches < 0 || r.inches === edge.overhang) return 'revert' as const;
+    onTyped(r.inches);
+    return null;
   };
   const seating = edge.kind === 'seating';
   const id = `countertop-side-${index}`;
@@ -311,25 +307,20 @@ function SideInput({
       <label htmlFor={id} className={styles.sideLabel} data-testid="countertop-side-label">
         {seating ? `${label} · ${seatingLabel}` : label}
       </label>
-      <input
+      <LengthInput
         id={id}
+        // EZD-1922: the S04b board draws the overhang boxes (`.oh input`), and the board wins (AC-EZD-1922-3).
+        look="board"
         className={active ? styles.inputOn : styles.input}
         data-testid={`countertop-side-input-${name ?? index}`}
-        value={text}
         inputMode="decimal"
         autoComplete="off"
         readOnly={!canEdit || edge.seamId !== undefined}
         onFocus={onPick}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            commit();
-          } else if (e.key === 'Escape') {
-            setText(shown);
-          }
-        }}
+        value={shown}
+        onText={onText}
+        afterTaken="keep"
+        invalidAttr="when-invalid"
       />
     </div>
   );

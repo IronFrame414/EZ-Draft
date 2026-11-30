@@ -7,6 +7,8 @@
 // with no typed bar.
 // EZD-216 (S03 rail Dimension, Text): the Dimension (L) and Text (T) tools, with no typed bar (their entry is text).
 // EZD-232 (S03 rail Revision cloud; 04 Tool rail "Revision cloud | Q"): the Revision cloud tool (Q), with no typed bar.
+// EZD-743 (Q-0561; vault/build/assumptions/EZD-743.md): the Duct run tool, turned on from the Fixtures panel's
+// Mechanical section (not the rail), with the wall tool's typed bar (Length, Angle).
 import type { ModelObject, ObjectStatus, Point, WallObject } from '@ezdraft/geometry';
 import type { RailTool } from '../../components/shell/rail-types';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -32,7 +34,8 @@ export type DrawingToolId =
   | 'measure'
   | 'cabinets'
   | 'countertops'
-  | 'electrical';
+  | 'electrical'
+  | 'duct';
 export type TypedDrawingToolId = Exclude<
   DrawingToolId,
   | 'fixtures'
@@ -124,12 +127,20 @@ export const MOVE_RAIL_TOOL: RailTool = {
   shortcut: 'M',
 };
 
+// EZD-743: a duct run's typed bar is the wall tool's.
+export const DUCT_TOOL: TypedTool = {
+  id: 'duct',
+  icon: 'hvac',
+  fields: [WALL_LENGTH_FIELD, TURN_ANGLE_FIELD],
+};
+
 export const DRAWING_TOOLS: Readonly<Record<TypedDrawingToolId, TypedTool>> = {
   wall: WALL_TOOL,
   'room-rect': ROOM_RECT_TOOL,
   door: DOOR_TOOL,
   window: WINDOW_TOOL,
   move: MOVE_TOOL,
+  duct: DUCT_TOOL,
 };
 
 export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [

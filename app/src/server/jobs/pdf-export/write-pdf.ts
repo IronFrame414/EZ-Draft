@@ -64,6 +64,9 @@ export type PdfSheet = {
   scaleLabel: string;
   // The seal box and department approval stamp area (permit sets only, S13 Decisions 5, 10).
   stampAreas: boolean;
+  // EZD-727 (S15c Stamp box size and position): the submittal profile's stamp box in paper inches when it is not the
+  // default 3" x 3" bottom right; drawn there instead of in the title block. Absent or null: the title block's.
+  stampBox?: SheetArea | null;
   viewports: readonly PdfViewport[];
 };
 
@@ -74,6 +77,9 @@ export type PdfInput = {
   sheets: readonly PdfSheet[];
   // One bookmark per sheet (S15c Bookmarks, on by default).
   bookmarks: boolean;
+  // EZD-727 (S15c Bookmarks / TOC sheet; 08 Fort Lauderdale "multi-page PDFs need TOC and bookmarks"): a first page
+  // listing the file's sheets, written when the file holds more than one sheet. `title` is its heading.
+  toc?: { title: string } | null;
 };
 
 // The two drawing fonts, the faces the geometry package measures text with (EZD-238 font table), read from the
@@ -303,9 +309,11 @@ function drawFrame(doc: Doc, size: SheetSize, sheet: PdfSheet): void {
     doc.rect(pt(margin), pt(margin), pt(width - 2 * margin), pt(height - 2 * margin)).stroke();
     doc.rect(pt(column.x), pt(column.y), pt(column.width), pt(column.height)).stroke();
   });
+  // EZD-727: the profile's stamp box, when not the default, replaces the title block's stamp area.
+  const custom = sheet.stampAreas && sheet.stampBox != null ? sheet.stampBox : null;
   for (const [tag, box] of [
     ['seal', L.seal],
-    ['stamp', L.stamp],
+    ['stamp', custom ?? L.stamp],
   ] as const) {
     if (box === null) continue;
     tagged(doc, tag, () => {
@@ -354,6 +362,33 @@ export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void
   }
 }
 
+// EZD-727: the sheet index page: the border, the heading, and one line per sheet (number and title) in file order.
+const TOC_HEADING_PT = 24;
+const TOC_LINE_PT = 14;
+function drawToc(doc: Doc, size: SheetSize, title: string, sheets: readonly PdfSheet[]): void {
+  const { width, height } = paperInches(size);
+  const { margin } = sheetFrame(size);
+  tagged(doc, 'frame', () => {
+    doc.lineWidth(pt(FRAME_PEN_IN)).undash().strokeColor(INK);
+    doc.rect(pt(margin), pt(margin), pt(width - 2 * margin), pt(height - 2 * margin)).stroke();
+  });
+  const x = pt(margin + 1);
+  let y = pt(margin + 1) + TOC_HEADING_PT;
+  tagged(doc, 'toc-title', () => {
+    doc.font('instrument-sans-600').fontSize(TOC_HEADING_PT).fillColor(INK);
+    doc.text(title.toUpperCase(), x, y, { ...TEXT, baseline: 'alphabetic' });
+  });
+  y += TOC_HEADING_PT;
+  tagged(doc, 'toc-sheets', () => {
+    doc.font('dm-mono-400').fontSize(TOC_LINE_PT).fillColor(INK);
+    for (const s of sheets) {
+      y += TOC_LINE_PT * 1.6;
+      doc.text(s.number, x, y, { ...TEXT, baseline: 'alphabetic' });
+      doc.text(s.title, x + 6 * TOC_LINE_PT, y, { ...TEXT, baseline: 'alphabetic' });
+    }
+  });
+}
+
 export function writePdf(input: PdfInput): Promise<Uint8Array> {
   const page = pagePoints(input.size);
   // `font: null` keeps PDFKit from writing its default Helvetica (EZD-028 Risks: Default font); no password options,
@@ -374,6 +409,11 @@ export function writePdf(input: PdfInput): Promise<Uint8Array> {
     doc.on('error', reject);
   });
 
+  if (input.toc && input.sheets.length > 1) {
+    doc.addPage({ size: [page.width, page.height], margin: 0 });
+    if (input.bookmarks) doc.outline.addItem(input.toc.title);
+    drawToc(doc, input.size, input.toc.title, input.sheets);
+  }
   for (const sheet of input.sheets) {
     doc.addPage({ size: [page.width, page.height], margin: 0 });
     if (input.bookmarks) doc.outline.addItem(`${sheet.number} ${sheet.title}`);

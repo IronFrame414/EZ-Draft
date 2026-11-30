@@ -35,6 +35,8 @@ export type HatchEntity = {
   handle?: string;
   layer?: string;
   inPaperSpace?: boolean;
+  // EZD-905: the block record that owns it (group 330), which names its layout.
+  ownerHandle?: string;
   colorIndex?: number;
   // The z of the extrusion direction: -1 is a mirrored (OCS) hatch.
   extrusionZ?: number;
@@ -118,6 +120,9 @@ class HatchHandler {
           case 67:
             entity.inPaperSpace = n(curr.value) !== 0;
             break;
+          case 330:
+            entity.ownerHandle ??= String(curr.value);
+            break;
           case 10:
             readPoint(scanner, curr);
             break;
@@ -199,6 +204,107 @@ class HatchHandler {
   }
 }
 
+// EZD-905 (vault/build/assumptions/EZD-905.md Settled "As drawn layouts and viewports"; DXF Reference, VIEWPORT):
+// dxf-parser 1.1.2 has no VIEWPORT handler, so a layout's viewports would never be read. This one keeps what drawing
+// a viewport's model-space view needs: its centre on the sheet (10/20), width and height on the sheet (40/41), its
+// status (68: 0 is off) and ID (69: 1 is the sheet's own overall viewport), the view centre in model space (12/22),
+// the view height in model space (45), the twist (51, degrees), the frozen layers by handle (341) and the
+// non-rectangular clip boundary (340).
+export type ViewportEntity = {
+  type: 'VIEWPORT';
+  handle?: string;
+  layer?: string;
+  inPaperSpace?: boolean;
+  ownerHandle?: string;
+  center: HatchPoint;
+  width: number;
+  height: number;
+  status: number | null;
+  id: number | null;
+  viewCenter: HatchPoint;
+  viewHeight: number;
+  twistDeg: number;
+  frozenLayers: string[];
+  clipBoundary: string | null;
+};
+
+class ViewportHandler {
+  ForEntityName = 'VIEWPORT';
+
+  parseEntity(scanner: Scanner): ViewportEntity {
+    const entity: ViewportEntity = {
+      type: 'VIEWPORT',
+      center: { x: 0, y: 0 },
+      width: 0,
+      height: 0,
+      status: null,
+      id: null,
+      viewCenter: { x: 0, y: 0 },
+      viewHeight: 0,
+      twistDeg: 0,
+      frozenLayers: [],
+      clipBoundary: null,
+    };
+    let curr = scanner.next();
+    while (!scanner.isEOF()) {
+      if (curr.code === 0) break;
+      switch (curr.code) {
+        case 5:
+          entity.handle = String(curr.value);
+          break;
+        case 8:
+          entity.layer = String(curr.value);
+          break;
+        case 67:
+          entity.inPaperSpace = n(curr.value) !== 0;
+          break;
+        case 330:
+          entity.ownerHandle ??= String(curr.value);
+          break;
+        case 10: {
+          const p = readPoint(scanner, curr);
+          entity.center = { x: p.x, y: p.y };
+          break;
+        }
+        case 12:
+          entity.viewCenter.x = n(curr.value);
+          break;
+        case 22:
+          entity.viewCenter.y = n(curr.value);
+          break;
+        case 40:
+          entity.width = n(curr.value);
+          break;
+        case 41:
+          entity.height = n(curr.value);
+          break;
+        case 45:
+          entity.viewHeight = n(curr.value);
+          break;
+        case 51:
+          entity.twistDeg = n(curr.value);
+          break;
+        case 68:
+          entity.status = n(curr.value);
+          break;
+        case 69:
+          entity.id = n(curr.value);
+          break;
+        case 340:
+          entity.clipBoundary = String(curr.value);
+          break;
+        case 341:
+          entity.frozenLayers.push(String(curr.value));
+          break;
+        default:
+          break;
+      }
+      curr = scanner.next();
+    }
+    return entity;
+  }
+}
+
 export type DxfParser = {
   parseSync(text: string): unknown;
   registerEntityHandler(handler: new () => unknown): void;
@@ -216,5 +322,6 @@ function parserCtor(): ParserCtor {
 export function createDxfParser(): DxfParser {
   const parser = new (parserCtor())();
   parser.registerEntityHandler(HatchHandler);
+  parser.registerEntityHandler(ViewportHandler);
   return parser;
 }

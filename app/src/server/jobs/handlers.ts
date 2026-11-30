@@ -10,6 +10,8 @@
 // EZD-715 adds export (the permit and client set PDFs), production included.
 // EZD-123 adds cleanup (the daily version cleanup of one company), production included.
 // EZD-2032 adds client_sheet_images (the sheet images of a set sent to the client), production included.
+// EZD-1712 adds billing_seat_sync (the Stripe extra office seat quantity), production included.
+import { billingSeatSyncHandler } from './billing-seat-sync';
 import { aiReadHandler } from './handlers/ai-read';
 import { cleanupHandler } from './handlers/cleanup';
 import { clientSheetImagesHandler } from './handlers/client-sheet-images';
@@ -26,6 +28,7 @@ export function getHandlers(): JobHandlers {
   if (process.env.VERCEL_ENV === 'production')
     return {
       ai_read: aiReadHandler,
+      billing_seat_sync: billingSeatSyncHandler,
       cleanup: cleanupHandler,
       client_sheet_images: clientSheetImagesHandler,
       export: pdfExportHandler,
@@ -37,6 +40,7 @@ export function getHandlers(): JobHandlers {
     };
   return {
     ai_read: aiReadHandler,
+    billing_seat_sync: billingSeatSyncHandler,
     cleanup: cleanupHandler,
     client_sheet_images: clientSheetImagesHandler,
     export: pdfExportHandler,

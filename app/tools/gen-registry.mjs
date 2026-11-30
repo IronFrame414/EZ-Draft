@@ -38,6 +38,22 @@ export const TARGETS = [
     type: 'LayerPart',
     typeFrom: './types',
   },
+  // EZD-1916 (editor plan 5.3 "layers/sections/"): one file per section of the left panel's Layers tab.
+  {
+    dir: 'src/editor/layers/sections',
+    exportName: 'section',
+    listName: 'sections',
+    type: 'LeftPanelSection',
+    typeFrom: './types',
+  },
+  // EZD-1917 (editor plan 5.3 "ceiling/draw/"): one RCP drawer per ceiling item kind (rcpList maps them).
+  {
+    dir: 'src/editor/ceiling/draw',
+    exportName: 'drawer',
+    listName: 'ceilingDrawers',
+    type: 'CeilingDrawer',
+    typeFrom: './types',
+  },
 ];
 
 export const INDEX_FILE = 'index.generated.ts';
@@ -50,13 +66,18 @@ export function listEntries(dir) {
     .readdirSync(dir, { withFileTypes: true })
     .filter((e) => e.isFile())
     .map((e) => e.name)
-    .filter((n) => /\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n) && !n.endsWith('.d.ts') && !NOT_LISTED.has(n))
+    .filter(
+      (n) =>
+        /\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n) && !n.endsWith('.d.ts') && !NOT_LISTED.has(n),
+    )
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 function identifierOf(file) {
   const base = file.replace(/\.tsx?$/, '');
-  const camel = base.replace(/[^A-Za-z0-9_$]+([A-Za-z0-9_$])?/g, (_, c) => (c ? c.toUpperCase() : ''));
+  const camel = base.replace(/[^A-Za-z0-9_$]+([A-Za-z0-9_$])?/g, (_, c) =>
+    c ? c.toUpperCase() : '',
+  );
   return /^[A-Za-z_$]/.test(camel) ? camel : `_${camel}`;
 }
 
@@ -94,7 +115,8 @@ export function isStale(target, dir) {
 
 // Static imports and re-exports of one source; `import type`, `export type` and `import()` are left out (they put no
 // code in the bundle that imports them).
-const STATIC_IMPORT = /(?:^|[;\n}])\s*(?:import|export)\s+(?!type\b)(?:[\w*{}\s,$]+?\s+from\s*)?['"]([^'"\n]+)['"]/g;
+const STATIC_IMPORT =
+  /(?:^|[;\n}])\s*(?:import|export)\s+(?!type\b)(?:[\w*{}\s,$]+?\s+from\s*)?['"]([^'"\n]+)['"]/g;
 
 function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
@@ -123,7 +145,8 @@ export function resolveSpecifier(spec, fromFile, srcRoot) {
   else if (spec.startsWith('@/')) base = path.join(srcRoot, spec.slice(2));
   else return null;
   const candidates = [base];
-  if (/\.m?jsx?$/.test(base)) candidates.push(base.replace(/\.m?jsx?$/, '.ts'), base.replace(/\.m?jsx?$/, '.tsx'));
+  if (/\.m?jsx?$/.test(base))
+    candidates.push(base.replace(/\.m?jsx?$/, '.ts'), base.replace(/\.m?jsx?$/, '.tsx'));
   for (const ext of EXTENSIONS) candidates.push(base + ext);
   for (const ext of EXTENSIONS) candidates.push(path.join(base, 'index' + ext));
   for (const c of candidates) {
@@ -178,15 +201,20 @@ function main(argv) {
       continue;
     }
     if (isStale(target, dir)) {
-      console.error(`${path.relative(APP_ROOT, file)} is stale: run node app/tools/gen-registry.mjs`);
+      console.error(
+        `${path.relative(APP_ROOT, file)} is stale: run node app/tools/gen-registry.mjs`,
+      );
       failed = true;
     }
     for (const chain of lazyReaches(file, { srcRoot, lazyRoot })) {
-      console.error(`static import of lazy code: ${chain.map((f) => path.relative(APP_ROOT, f)).join(' -> ')}`);
+      console.error(
+        `static import of lazy code: ${chain.map((f) => path.relative(APP_ROOT, f)).join(' -> ')}`,
+      );
       failed = true;
     }
   }
   if (failed) process.exitCode = 1;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2));
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+  main(process.argv.slice(2));

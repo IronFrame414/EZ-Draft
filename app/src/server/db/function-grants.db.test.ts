@@ -7,6 +7,8 @@ import { adminSql, withRollback, type Sql } from '../../../test-harness/rls/db';
 
 // AC-EZD-1932-2: the intended signed-out set, sorted.
 const SIGNED_OUT_DEFINERS = [
+  // EZD-1208: the client's selection choice (S18 Selections rows; S18b Choose).
+  'choose_selection',
   // EZD-1202: the signed-out client page's fields (S18; Q-0700).
   'client_page',
   // EZD-2032: the storage policy check for a live client link's sheet images.
@@ -21,6 +23,8 @@ const SIGNED_OUT_DEFINERS = [
   'resolve_share_link',
   'sign_in_throttle_settle',
   'sign_in_throttle_take',
+  // EZD-1210: the client's email check before signing (S18 Signature card; R24 #32).
+  'verify_client_email',
 ];
 
 describe('EZD-1932 public functions fail closed', () => {

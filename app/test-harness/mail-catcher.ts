@@ -3,7 +3,8 @@
 // (CLAUDE.md rule 6). Base URL: SUPABASE_MAIL_URL if set, else MAILPIT_URL from `supabase status -o json`
 // (pinned CLI 2.121.0, app/src/server/db/local-services.test.ts), read once. Mailpit HTTP API (v1.31.3 on
 // the pinned stack, read 2026-10-20): GET /api/v1/search?query=, GET /api/v1/message/<id>,
-// DELETE /api/v1/search?query=. A message's `Created` (milliseconds) is the time it was received.
+// DELETE /api/v1/search?query=. A message's `Created` (milliseconds) is the time it was received, by the
+// catcher's clock; it only orders messages, never decides which are new (EZD-2048).
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
@@ -54,15 +55,40 @@ function mailUrl(): string {
 
 const query = (to: string) => encodeURIComponent(`to:"${to}"`);
 
-async function messagesTo(to: string, after?: Date): Promise<Summary[]> {
+async function messagesTo(to: string): Promise<Summary[]> {
   const res = await fetch(`${mailUrl()}/api/v1/search?query=${query(to)}&limit=200`);
   if (!res.ok) throw new Error(`mail-catcher: search answered ${res.status}`);
   const body = (await res.json()) as { messages?: Summary[] };
   const wanted = to.toLowerCase();
   return (body.messages ?? [])
     .filter((m) => (m.To ?? []).some((a) => a.Address.toLowerCase() === wanted))
-    .filter((m) => !after || new Date(m.Created).getTime() >= after.getTime())
     .sort((a, b) => new Date(b.Created).getTime() - new Date(a.Created).getTime());
+}
+
+// EZD-2048 (AC-EZD-2048-1): "the emails sent after this point" by message id, never by time. A test takes a
+// mark of an address before the send (markEmails), then passes it as `since`: only messages whose id was
+// not there at the mark count. Comparing this machine's clock with Mailpit's `Created` (the removed `after`
+// option) failed whenever Docker's clock was behind: a fresh email looked old and was never found. Ids need
+// no clock. Without `since`, every message to the address counts, as before.
+export type MailMark = { readonly to: string; readonly ids: ReadonlySet<string> };
+type Since = { since?: MailMark };
+
+export async function markEmails(to: string): Promise<MailMark> {
+  return { to: to.toLowerCase(), ids: new Set((await messagesTo(to)).map((m) => m.ID)) };
+}
+
+// Newest first, only those not in the mark. A mark taken for another address would make every message
+// look new, and an `after` passed past the types would be ignored; both fail loudly instead.
+async function newMessagesTo(to: string, opts: object): Promise<Summary[]> {
+  if ('after' in opts) {
+    throw new Error('mail-catcher: the time-based `after` option was removed (EZD-2048); use markEmails');
+  }
+  const since = (opts as Since).since;
+  if (since && since.to !== to.toLowerCase()) {
+    throw new Error(`mail-catcher: mark taken for ${since.to}, used for ${to}`);
+  }
+  const found = await messagesTo(to);
+  return since ? found.filter((m) => !since.ids.has(m.ID)) : found;
 }
 
 const decodeEntities = (s: string) =>
@@ -106,12 +132,12 @@ function parse(detail: Detail): AuthEmail {
 
 export async function waitForAuthEmail(
   to: string,
-  opts: { after?: Date; timeoutMs?: number } = {},
+  opts: Since & { timeoutMs?: number } = {},
 ): Promise<AuthEmail> {
   const timeoutMs = opts.timeoutMs ?? 10000;
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    const [newest] = await messagesTo(to, opts.after);
+    const [newest] = await newMessagesTo(to, opts);
     if (newest) {
       const res = await fetch(`${mailUrl()}/api/v1/message/${newest.ID}`);
       if (!res.ok) throw new Error(`mail-catcher: message answered ${res.status}`);
@@ -146,8 +172,8 @@ export async function mailFence(
   }
 }
 
-export async function countAuthEmails(to: string, opts: { after?: Date } = {}): Promise<number> {
-  return (await messagesTo(to, opts.after)).length;
+export async function countAuthEmails(to: string, opts: Since = {}): Promise<number> {
+  return (await newMessagesTo(to, opts)).length;
 }
 
 export async function clearAuthEmails(to: string): Promise<void> {
@@ -163,12 +189,12 @@ export type RawEmail = { subject: string; text: string; html: string };
 
 export async function waitForRawEmail(
   to: string,
-  opts: { after?: Date; timeoutMs?: number } = {},
+  opts: Since & { timeoutMs?: number } = {},
 ): Promise<RawEmail> {
   const timeoutMs = opts.timeoutMs ?? 10000;
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    const [newest] = await messagesTo(to, opts.after);
+    const [newest] = await newMessagesTo(to, opts);
     if (newest) {
       const res = await fetch(`${mailUrl()}/api/v1/message/${newest.ID}`);
       if (!res.ok) throw new Error(`mail-catcher: message answered ${res.status}`);
@@ -182,8 +208,8 @@ export async function waitForRawEmail(
   }
 }
 
-export async function emailSubjects(to: string, opts: { after?: Date } = {}): Promise<string[]> {
-  const found = await messagesTo(to, opts.after);
+export async function emailSubjects(to: string, opts: Since = {}): Promise<string[]> {
+  const found = await newMessagesTo(to, opts);
   const subjects: string[] = [];
   for (const m of found) {
     if (typeof m.Subject === 'string') {
@@ -198,9 +224,9 @@ export async function emailSubjects(to: string, opts: { after?: Date } = {}): Pr
 }
 
 // EZD-2014 (flaky-test audit 2026-11-27 row 7): the first email to an address that arrives after `send`
-// began, found by message id as mailFence does, not by time. waitForRawEmail's `after` compares this
-// machine's clock with the mail catcher's clock inside Docker (`Created`); when Docker's clock is behind,
-// a fresh email looks old and is never found. Ids need no clock: every message already there is noted,
+// began, found by message id as mailFence does, not by time. waitForRawEmail's old `after` (removed by
+// EZD-2048) compared this machine's clock with the mail catcher's clock inside Docker (`Created`); when
+// Docker's clock was behind, a fresh email looked old and was never found. Ids need no clock: every message already there is noted,
 // `send` runs, and the first message whose id was not there is returned. The limit (10 s by default)
 // counts from the moment `send` has returned.
 export async function waitForNewRawEmail(

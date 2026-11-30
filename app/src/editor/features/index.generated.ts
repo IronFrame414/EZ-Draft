@@ -9,6 +9,7 @@ import { feature as countertops } from './countertops';
 import { feature as electrical } from './electrical';
 import { feature as help } from './help';
 import { feature as lock } from './lock';
+import { feature as reference } from './reference';
 import { feature as scene3d } from './scene-3d';
 import { feature as send } from './send';
 import { feature as sheets } from './sheets';
@@ -24,6 +25,7 @@ export const features: readonly EditorFeature[] = [
   electrical,
   help,
   lock,
+  reference,
   scene3d,
   send,
   sheets,

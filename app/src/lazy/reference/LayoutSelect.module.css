@@ -1,0 +1,17 @@
+/* EZD-905 (S11 "Paper-space layout selector"; vault/build/assumptions/EZD-905.md Settled "Where the selector is"):
+   the layout select at the top of the canvas, in the style of the editor's other selects. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.select {
+  padding: 4px 6px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  background: transparent;
+}

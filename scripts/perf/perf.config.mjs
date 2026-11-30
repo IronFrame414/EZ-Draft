@@ -42,6 +42,8 @@ export const PROFILES = {
   },
 };
 
+// EZD-901b: the benchmark page with its reference drawing.
+const BENCHMARK_WITH_REFERENCE = '/dev/benchmark-plan?reference=benchmark';
 // EZD-2000: the office session rows open with (run.mjs --office-storage-state).
 const OFFICE = { session: 'office' };
 // EZD-2000: every Settings section page (app/src/lib/settings/sections.ts slugs, each with its own page.tsx).
@@ -96,6 +98,13 @@ export default {
     { id: 'entry-contents:field-measure', url: '/projects/{project}/field-measure' },
     { id: 'entry-contents:client-link', url: '/c/not-a-token' },
     { id: 'entry-contents:sign-in', url: '/sign-in' },
+    // EZD-901b (AC-EZD-901b-3): the pan rows over the benchmark with its 150,000-entity reference drawing.
+    ...[
+      'react-commits-during-pan:reference',
+      'long-tasks-during-pan:reference',
+      'long-tasks-during-pan:reference-ipad',
+      'frame-times-during-pan:reference',
+    ].map((id) => ({ id, url: BENCHMARK_WITH_REFERENCE })),
     // EZD-235b Build step 10: the worker check runs on the perf probe page (no new page).
     { id: 'long-tasks-worker-job', url: '/dev/perf-probe?inject=worker-job' },
     { id: 'long-tasks-worker-job:ipad', url: '/dev/perf-probe?inject=worker-job' },

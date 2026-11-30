@@ -25,7 +25,8 @@ import {
   sendAuthEmail,
   type Clock,
 } from '../../../test-harness/auth-send-clock';
-import { countAuthEmails, mailFence, waitForAuthEmail } from '../../../test-harness/mail-catcher';
+// AC-EZD-2048-2: the email sent after this point is found by a markEmails id mark, not a clock time.
+import { countAuthEmails, mailFence, markEmails, waitForAuthEmail } from '../../../test-harness/mail-catcher';
 import { adminSql } from '../../../test-harness/rls/db';
 import { auditRls } from '../../../test-harness/rls/audit';
 import {
@@ -235,13 +236,13 @@ describe('EZD-033 sign-in throttle', () => {
     expect(await throttleRows('password', throttleKey('email', w.email))).toBe(5);
 
     // The code stays open while passwords are throttled.
-    const before = new Date();
+    const before = await markEmails(w.email);
     expect(
       await spaced(w.email, gap(), () => run(store, () => requestSignIn(form({ email: w.email })))),
     ).toEqual({
       resolved: { step: 'code' },
     });
-    const mail = await waitForAuthEmail(w.email, { after: before });
+    const mail = await waitForAuthEmail(w.email, { since: before });
     expect(await run(store, () => verifySignInCode(form({ code: mail.code })))).toEqual({
       redirect: '/',
     });
@@ -267,13 +268,13 @@ describe('EZD-033 sign-in throttle', () => {
   it.concurrent('EZD-033 T12 wrong codes are throttled per email; the password stays open', async () => {
     const k = await createPasswordMember({ tenantId: tenant });
     const store = newStore();
-    const before = new Date();
+    const before = await markEmails(k.email);
     expect(
       await spaced(k.email, gap(), () => run(store, () => requestSignIn(form({ email: k.email })))),
     ).toEqual({
       resolved: { step: 'code' },
     });
-    const { code } = await waitForAuthEmail(k.email, { after: before });
+    const { code } = await waitForAuthEmail(k.email, { since: before });
     const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0');
     for (let i = 1; i <= 10; i += 1) {
       expect(

@@ -65,3 +65,20 @@ describe('EZD-715 export file names', () => {
     ]);
   });
 });
+
+// EZD-727 (08 Boca Raton "names by sheet number (A-101)"; assumptions EZD-727 Settled "Boca: ... named by sheet
+// number (\"A1.0.pdf\")"): a "{sheet}" profile names each per-sheet file by its number alone; a file of more than one
+// sheet still gets the address.
+describe('EZD-727 sheet-number names', () => {
+  const boca = { ...DEFAULT_PLAN_PROFILE, namingTemplate: '{sheet}', revisionNaming: 'same_name' as const };
+
+  it('one PDF per sheet named "A1.0.pdf"', () => {
+    const files = exportFiles({ ...boca, fileSplit: 'per_sheet' }, sheets, values);
+    expect(files.map((f) => f.name)).toEqual(sheets.map((s) => `${s.number}.pdf`));
+  });
+
+  it('the one-PDF-per-set download of the same profile is named by the address', () => {
+    const [f] = exportFiles({ ...boca, fileSplit: 'per_sheet' }, sheets, values, 'set');
+    expect(f!.name).toBe('336 Golfview Rd.pdf');
+  });
+});

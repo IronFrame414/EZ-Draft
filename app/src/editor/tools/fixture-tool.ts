@@ -16,13 +16,22 @@
 // EZD-731 (AC-EZD-731-1; phase-07 EZD-731; vault/research/R-012.md recommendation 5; vault/build/assumptions.md
 // EZD-731): mechanical equipment and registers are an eighth choice: an air handler, a condenser, a supply or a return
 // register (all `hvac`). A click places it at its starting size centred on the click, with the View's status.
+// EZD-2044 (Q-0921, Q-0923; AC-EZD-2044-1, -5): a shower head or a shower handle is a fixture kind that a click places
+// only on the nearest wall within the capture, on the side clicked, at its mounting height (80" and 48" to start,
+// editable); a click in open floor places nothing.
 import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_PAN_SLOPE_IN_PER_FT,
   type AccessKind,
+  type CeilingHvacKind,
   type DeviceKind,
+  parseLength,
   parseStoredObject,
+  type DuctSize,
   type FixtureKind,
+  isWallFixtureKind,
+  placeWallFixture,
+  WALL_FIXTURE_HEIGHTS_IN,
   type HvacKind,
   type ModelObject,
   type ObjectStatus,
@@ -43,7 +52,15 @@ import {
 } from './fixture-geometry';
 
 export type FixtureChoice =
-  | { type: 'fixture'; kind: FixtureKind; width: number; depth: number; facing: FixtureFacing }
+  | {
+      type: 'fixture';
+      kind: FixtureKind;
+      width: number;
+      depth: number;
+      facing: FixtureFacing;
+      // EZD-2044: a wall fixture's mounting height in inches (null: not a valid number typed).
+      height?: number | null;
+    }
   | { type: 'utility'; kind: UtilityKind; volts: 120 | 240; amps: number }
   | {
       type: 'tile_shower';
@@ -63,7 +80,9 @@ export type FixtureChoice =
   | { type: 'saved_group'; id: string; name: string; payload: SavedGroupPayload }
   | { type: 'pin'; kind: PinKind }
   | { type: 'existing_detail'; detail: ExistingDetail }
-  | { type: 'mechanical'; kind: HvacKind };
+  | { type: 'mechanical'; kind: HvacKind }
+  // EZD-743: a duct run; choosing it turns on the Duct run tool (drawing-controller), so a click never places it here.
+  | { type: 'duct'; size: DuctSize };
 
 // EZD-229: the existing details, each named by the object type and kind it places.
 export const EXISTING_DETAILS = [
@@ -88,6 +107,23 @@ export const EXISTING_DETAIL_SIZES = {
 } as const;
 export const SOFFIT_DROP_START_IN = 12;
 
+// EZD-743: a duct run choice from the panel.
+export function ductChoice(size: DuctSize): FixtureChoice {
+  return { type: 'duct', size };
+}
+
+// EZD-743: the duct size typed in the panel: one length is a round duct's diameter (8"), two lengths joined by x are a
+// rectangular duct's width and height (14" x 8"), parsed as length fields (Q-0561); null for anything else.
+export function parseDuctSize(text: string): DuctSize | null {
+  const parts = text.trim().split(/\s*[x×]\s*/i);
+  const lengths = parts.map((p) => parseLength(p, 'positive'));
+  if (lengths.some((l) => !l.ok)) return null;
+  const n = lengths.map((l) => (l.ok ? l.inches : 0));
+  if (n.length === 1) return { shape: 'round', diameter: n[0]! };
+  if (n.length === 2) return { shape: 'rectangular', width: n[0]!, height: n[1]! };
+  return null;
+}
+
 // EZD-731: the mechanical kinds in panel order, equipment first, and their starting sizes, width x depth in inches
 // (registers as the existing ones; vault/build/assumptions.md EZD-731).
 export const MECHANICAL_KINDS = [
@@ -101,6 +137,8 @@ export const MECHANICAL_SIZES: Readonly<Record<HvacKind, { width: number; depth:
   condenser: { width: 30, depth: 30 },
   supply: EXISTING_DETAIL_SIZES.supply,
   return: EXISTING_DETAIL_SIZES.return,
+  // EZD-512: the exhaust fan is placed by the ceiling's HVAC tool, not the Fixtures panel (not in MECHANICAL_KINDS).
+  exhaust_fan: { width: 10, depth: 10 },
 };
 
 export function mechanicalChoice(kind: HvacKind): FixtureChoice {
@@ -146,7 +184,8 @@ export const NEW_OBJECT_STATUS: ObjectStatus = 'existing';
 // A fixture kind starts at its default size, facing down.
 export function fixtureChoice(kind: FixtureKind): FixtureChoice {
   const size = FIXTURE_DEFAULT_SIZES[kind];
-  return { type: 'fixture', kind, width: size.width, depth: size.depth, facing: 'down' };
+  const base = { type: 'fixture', kind, width: size.width, depth: size.depth, facing: 'down' } as const;
+  return isWallFixtureKind(kind) ? { ...base, height: WALL_FIXTURE_HEIGHTS_IN[kind] } : base;
 }
 
 // EZD-220: a pin of one kind.
@@ -178,6 +217,8 @@ export function placeFixture(
   if (choice.type === 'pin') return placePin(choice.kind, at, ctx);
   if (choice.type === 'existing_detail') return placeExistingDetail(choice.detail, at, ctx);
   if (choice.type === 'mechanical') return placeMechanical(choice.kind, at, ctx);
+  if (choice.type === 'duct') return null;
+  if (choice.type === 'fixture' && isWallFixtureKind(choice.kind)) return placeWallFixtureChange(choice, at, ctx);
   const status = ctx.status ?? NEW_OBJECT_STATUS;
   const id = ctx.newId();
   const type =
@@ -228,6 +269,51 @@ export function placeFixture(
     id,
     value: {
       type,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      data: parsed.object.data as unknown as Record<string, unknown>,
+    },
+  };
+}
+
+// EZD-2044: the shower head or handle a click places on the nearest wall within the capture, or null when no wall is
+// near or its size or height is not above 0.
+function placeWallFixtureChange(
+  choice: Extract<FixtureChoice, { type: 'fixture' }>,
+  at: Point,
+  ctx: {
+    level: string;
+    objects: readonly ModelObject[];
+    newId: () => string;
+    captureIn?: number;
+    status?: ObjectStatus;
+  },
+): Change | null {
+  if (!isWallFixtureKind(choice.kind)) return null;
+  const height = choice.height === undefined ? WALL_FIXTURE_HEIGHTS_IN[choice.kind] : choice.height;
+  if (height === null || !(height > 0)) return null;
+  const base = newFixtureData({
+    kind: choice.kind,
+    center: at,
+    facing: choice.facing,
+    width: choice.width,
+    depth: choice.depth,
+    status: ctx.status ?? NEW_OBJECT_STATUS,
+    level: ctx.level,
+  });
+  const data = placeWallFixture({
+    data: { ...base, attributes: { ...base.attributes, height } },
+    at,
+    objects: ctx.objects,
+    captureIn: ctx.captureIn ?? 0,
+  });
+  if (data === null) return null;
+  const id = ctx.newId();
+  const parsed = parseStoredObject({ id, type: 'fixture', schema_version: CURRENT_SCHEMA_VERSION, data });
+  if (!parsed.ok) return null;
+  return {
+    id,
+    value: {
+      type: 'fixture',
       schemaVersion: CURRENT_SCHEMA_VERSION,
       data: parsed.object.data as unknown as Record<string, unknown>,
     },
@@ -426,8 +512,21 @@ function placeMechanical(
   };
 }
 
-// EZD-507: the ceiling devices, each a device kind or an access kind.
-export type CeilingDeviceKind = DeviceKind | AccessKind;
+// EZD-507: the ceiling devices, each a device kind or an access kind. EZD-512: or a ceiling hvac kind (the HVAC
+// diffuser or return tool).
+export type CeilingDeviceKind = DeviceKind | AccessKind | CeilingHvacKind;
+
+// EZD-512 (vault/build/assumptions/EZD-512.md "HVAC kinds, sizes, RCP versus plan"): the starting size of each ceiling
+// hvac kind, width x depth in inches: supply 10" x 4" and return 20" x 20" (EZD-229 values), exhaust fan 10" x 10".
+export const CEILING_HVAC_SIZES: Readonly<Record<CeilingHvacKind, { width: number; depth: number }>> =
+  {
+    supply: EXISTING_DETAIL_SIZES.supply,
+    return: EXISTING_DETAIL_SIZES.return,
+    exhaust_fan: MECHANICAL_SIZES.exhaust_fan,
+  };
+
+export const isCeilingHvacKind = (kind: CeilingDeviceKind): kind is CeilingHvacKind =>
+  Object.hasOwn(CEILING_HVAC_SIZES, kind);
 
 // EZD-507: an access panel's starting size, width x depth in inches (vault/build/assumptions.md EZD-507); an attic
 // hatch starts as the existing one.
@@ -446,8 +545,19 @@ export function ceilingDeviceData(
   at: Point,
   level: string,
   status: ObjectStatus,
-): { type: 'device' | 'access'; data: Record<string, unknown> } {
+): { type: 'device' | 'access' | 'hvac'; data: Record<string, unknown> } {
   const center = { x: at.x, y: at.y };
+  // EZD-512: a ceiling hvac item is mounted in the ceiling, at its starting size, with the given status.
+  if (isCeilingHvacKind(kind))
+    return {
+      type: 'hvac',
+      data: {
+        geometry: { center, axis: { x: 1, y: 0 } },
+        status,
+        level,
+        attributes: { kind, ...CEILING_HVAC_SIZES[kind], mount: 'ceiling' },
+      },
+    };
   if (isAccessKind(kind))
     return {
       type: 'access',

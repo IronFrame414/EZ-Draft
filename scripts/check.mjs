@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build v3 gate (2026-11-13). Usage: node scripts/check.mjs [dir] [--fast | --part=checks|e2e]
 // Runs: install, Docker check (EZD-1966), database up, typecheck, lint, unit and database tests, live scripts tests, then (heavy lock) build, database again,
-// freeing the lane web port (EZD-1970), e2e.
+// freeing the lane web port (EZD-1970), e2e (once more after db:up when it lost the lane database, EZD-2047).
 // --fast skips build and e2e (for the builder's inner loop; the loop always runs the full check).
 // --part=checks|e2e runs one part of the full check (EZD-1993: GitHub CI runs the parts in parallel jobs; the step
 // list is in scripts/loop/check-steps.mjs).
@@ -16,6 +16,7 @@ import { waitForDocker } from './loop/docker-wait.mjs';
 import { freePort, listenerGroups, portConfig } from './loop/free-port.mjs';
 import { sendSignal, signalLogPath } from './loop/signal-log.mjs';
 import { partArg, selectPart } from './loop/check-steps.mjs';
+import { LANE_DOWN_PREFIX, LANE_RETRY_LINE, STACK_DOWN, laneDatabaseCause } from './e2e/lane-database.mjs';
 
 const args = process.argv.slice(2);
 const fast = args.includes('--fast');
@@ -83,6 +84,8 @@ function run(name, cmd, argv) {
     log.write(`\n===== ${name}: ${cmd} ${argv.join(' ')}\n`);
     const tail = [];
     const keyLines = [];
+    // EZD-2047: the first line carrying the Playwright config's "Local Supabase is not running" error, from any line.
+    let laneCause = null;
     // EZD-1965: each step runs in its own process group, so a stopped check can kill the step's whole tree.
     const p = spawn(cmd, argv, { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     if (p.pid) groups.add(p.pid);
@@ -91,6 +94,7 @@ function run(name, cmd, argv) {
       for (const raw of d.toString().split('\n')) {
         const line = raw.replace(/\x1b\[[0-9;]*m/g, '');
         if (!line.trim() || /^\s*✓/.test(line)) continue;
+        if (laneCause === null && line.includes(STACK_DOWN)) laneCause = laneDatabaseCause(line);
         tail.push(line); if (tail.length > 400) tail.shift();
         // node:test TAP: a passing `ok N - ...` line or a `# Subtest:` header can name a failure case; skip both.
         if (/^\s*(ok \d|# Subtest:)/.test(line)) continue;
@@ -103,9 +107,9 @@ function run(name, cmd, argv) {
       // An ended step whose group is empty is forgotten: the OS may reuse its id for a process this check does not
       // own. A group with a leftover process stays recorded (its id cannot be reused while it lives) and is killed.
       if (p.pid && !groupAlive(p.pid)) groups.delete(p.pid);
-      resolve({ code, secs: Math.round((Date.now() - started) / 1000), tail, keyLines });
+      resolve({ code, secs: Math.round((Date.now() - started) / 1000), tail, keyLines, laneCause });
     });
-    p.on('error', (e) => resolve({ code: 1, secs: 0, tail: [String(e)] }));
+    p.on('error', (e) => resolve({ code: 1, secs: 0, tail: [String(e)], keyLines: [], laneCause: null }));
   });
 }
 
@@ -182,6 +186,43 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
   });
 }
 
+// EZD-2047: e2e failed because the Playwright config could not read the lane database ("Local Supabase is not
+// running"), though the database again step had just passed. Run db:up once more (after the Docker check, as the
+// database steps do) and e2e once more; any other e2e failure is not retried. Resolves the rerun's result, or one with
+// `down` set (the LANE DATABASE DOWN line) when db:up fails or the rerun loses the database again.
+async function laneRetry(first, cmd, argv) {
+  // No FAIL word here: the first failure line of a check that stays red is the LANE DATABASE DOWN line.
+  const said = `e2e (${first.secs}s) could not read the lane database; running db:up and e2e once more`;
+  console.log(said); log.write(`\n${said}\n`);
+  const cause = first.laneCause;
+  const d = await waitForDocker({ env, track: (g) => groups.add(g), untrack: (g) => { if (!groupAlive(g)) groups.delete(g); } });
+  if (d.line) { console.log(d.line); log.write(`\n${d.line}\n`); }
+  if (!d.ok) return { ...first, down: `${LANE_DOWN_PREFIX}${cause}; ${d.line}` };
+  const up = await run('database retry', 'pnpm', ['run', 'db:up']);
+  if (up.code !== 0) {
+    const last = (up.keyLines.length ? up.keyLines : up.tail).slice(-1)[0] || 'no output';
+    return { ...up, down: `${LANE_DOWN_PREFIX}${cause}; db:up failed again (exit ${up.code}: ${last.trim()})` };
+  }
+  console.log(`ok   database retry (${up.secs}s)`);
+  const f = await freePort(webPort, (l) => { console.log(l); log.write(`\n${l}\n`); });
+  if (!f.ok) return { ...first, code: 1, keyLines: [f.lines[f.lines.length - 1]], tail: f.lines };
+  const again = await run('e2e', cmd, argv);
+  console.log(LANE_RETRY_LINE); log.write(`\n${LANE_RETRY_LINE}\n`);
+  if (again.code !== 0 && again.laneCause) return { ...again, down: `${LANE_DOWN_PREFIX}${again.laneCause}` };
+  return { ...again, secs: first.secs + up.secs + again.secs };
+}
+
+// The lane database stayed down: the DOWN line is the first failure line on stdout and in check-failures.log.
+function failDown(line, r) {
+  dropHeavy();
+  console.log(line);
+  log.write(`\n${line}\n`);
+  writeFileSync(failPath, `${line}\nstep: e2e\nfull log: ${logPath}\n\n== failure lines ==\n${line}\n\n== last lines ==\n${(r.tail || []).slice(-200).join('\n')}\n`);
+  log.end();
+  console.log(`CHECK FAIL at e2e after ${Math.round((Date.now() - t0) / 1000)}s; details: ${failPath}`);
+  process.exit(1);
+}
+
 if (!existsSync(path.join(dir, 'package.json'))) { console.log(`CHECK FAIL: no package.json in ${dir}`); process.exit(1); }
 const t0 = Date.now();
 for (const [name, cmd, argv] of steps) {
@@ -210,7 +251,9 @@ for (const [name, cmd, argv] of steps) {
       process.exit(1);
     }
   }
-  const r = await run(name, cmd, argv);
+  let r = await run(name, cmd, argv);
+  if (name === 'e2e' && r.code !== 0 && r.laneCause) r = await laneRetry(r, cmd, argv);
+  if (r.down) failDown(r.down, r);
   if (name === 'database' && r.code === 0) {
     // Next.js bakes NEXT_PUBLIC_* into the build, so the build and the e2e server need this lane's stack values.
     const e = spawnSync(process.execPath, [path.join(dir, 'scripts/db/local.mjs'), 'env'], { cwd: dir, env, encoding: 'utf8', timeout: 150000, killSignal: 'SIGKILL' });

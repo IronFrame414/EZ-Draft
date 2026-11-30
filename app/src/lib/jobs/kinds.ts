@@ -5,6 +5,7 @@
 // EZD-1408 adds field_task_draft (AI drafts of a project's field tasks, S22).
 // EZD-901a adds reference_convert (an architect DXF converted once into layer buffers, S11).
 // EZD-2032 adds client_sheet_images (the sheet images of a set sent to the client, S18 Plans tab).
+// EZD-1712 adds billing_seat_sync (the Stripe extra office seat quantity of a billed company, Q-0237).
 export const JOB_KINDS = [
   'import',
   'export',
@@ -19,6 +20,7 @@ export const JOB_KINDS = [
   'field_task_draft',
   'reference_convert',
   'client_sheet_images',
+  'billing_seat_sync',
 ] as const;
 
 export const JOB_STATUSES = ['queued', 'running', 'done', 'failed'] as const;

@@ -18,7 +18,7 @@ import {
 } from '../../../lib/users/scope';
 import touch from '../../../styles/touch.module.css';
 import { Icon } from '../../icon/Icon';
-import { InlineError, Skeleton } from '../../states';
+import { EmptyState, InlineError, Skeleton } from '../../states';
 import styles from './ProjectAccess.module.css';
 import userStyles from './Users.module.css';
 
@@ -136,11 +136,11 @@ function ProjectPicker({
           </div>
         ) : null}
         {status === 'ready' && items.length === 0 ? (
-          <p className={styles.note} data-testid={`${idPrefix}-empty`}>
+          <EmptyState className={styles.note} data-testid={`${idPrefix}-empty`}>
             {q.trim() === ''
               ? t('office.users.access.empty')
               : t('office.users.access.no_match', { query: q.trim() })}
-          </p>
+          </EmptyState>
         ) : null}
         {status === 'ready' && more ? (
           <p className={styles.note} data-testid={`${idPrefix}-more`}>

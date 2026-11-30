@@ -7,6 +7,7 @@
 import { Fragment, useMemo, useState, type DragEvent, type ReactElement } from 'react';
 import { useStore } from 'zustand';
 import { Icon } from '../../components/icon/Icon';
+import { Tab, Tabs } from '../../components/panel/Tabs';
 import { useT } from '../../lib/messages';
 import { inchText } from '../../editor/shared/inch-text';
 import type { ModelStore } from '../../editor/model/model-store';
@@ -35,6 +36,7 @@ import { useCabinetModel } from './CabinetRunView';
 import type { CatalogItem } from '../../lib/catalog/catalog';
 import type { MessageKey } from '../../server/messages/catalog';
 import styles from './CabinetLibrary.module.css';
+import { EmptyState } from '../../components/panel/PanelParts';
 
 export type CabinetLibraryProps = {
   store: ModelStore;
@@ -101,9 +103,9 @@ export function CabinetLibrary({
   } else {
     // No company library of saved groups exists yet (assumptions.md EZD-403).
     body = (
-      <p className={styles.empty} data-testid="cabinet-library-saved-empty">
+      <EmptyState size="list" className={styles.empty} data-testid="cabinet-library-saved-empty">
         {t('office.cabinets.library.saved_empty')}
-      </p>
+      </EmptyState>
     );
   }
   return (
@@ -114,21 +116,18 @@ export function CabinetLibrary({
       aria-label={t('office.cabinets.library.title')}
       role="region"
     >
-      <div className={styles.tabs} role="tablist" aria-label={t('office.cabinets.library.tabs')}>
+      <Tabs look="tabs" label={t('office.cabinets.library.tabs')}>
         {TABS.map((id) => (
-          <button
+          <Tab
             key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={`${styles.seg} ${tab === id ? styles.segOn : ''}`}
+            selected={tab === id}
             data-testid={`cabinet-library-tab-${id}`}
             onClick={() => setTab(id)}
           >
             {t(tabLabel[id])}
-          </button>
+          </Tab>
         ))}
-      </div>
+      </Tabs>
       <div className={styles.body} role="tabpanel">
         {body}
       </div>
@@ -320,9 +319,9 @@ function BoxesTab({
         ) : null}
       </div>
       {boxes.length + others.length + found.trims.length === 0 ? (
-        <p className={styles.empty} data-testid="cabinet-library-no-match">
+        <EmptyState size="list" className={styles.empty} data-testid="cabinet-library-no-match">
           {t('office.cabinets.library.no_match')}
-        </p>
+        </EmptyState>
       ) : null}
       {boxes.length > 0 ? (
         <ul className={styles.rows} data-testid="cabinet-library-boxes">
@@ -388,9 +387,9 @@ export function CabinetLibraryRuns({
   const runs = cabinetRuns(parsed, floorId);
   if (runs.length === 0) {
     return (
-      <p className={styles.empty} data-testid="cabinet-library-no-runs">
+      <EmptyState size="list" className={styles.empty} data-testid="cabinet-library-no-runs">
         {t('office.cabinets.library.no_runs')}
-      </p>
+      </EmptyState>
     );
   }
   return (

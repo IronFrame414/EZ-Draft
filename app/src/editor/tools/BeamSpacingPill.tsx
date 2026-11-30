@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
   type ReactElement,
 } from 'react';
+import { LengthInput } from '../../components/panel/LengthInput';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { ModelStore } from '../model/model-store';
@@ -47,8 +48,7 @@ export function BeamSpacingPill({
   const view = useMemo(() => (id === null ? null : beamView(objects, id)), [objects, id]);
   const anchor = useMemo(() => (id === null ? null : beamPillAnchor(objects, id)), [objects, id]);
   const ref = useRef<HTMLDivElement>(null);
-  const [draft, setDraft] = useState<{ id: string; text: string } | null>(null);
-  const [error, setError] = useState<MessageKey | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
 
   const place = useCallback(() => {
     const el = ref.current;
@@ -62,25 +62,21 @@ export function BeamSpacingPill({
   }, [handle, place]);
 
   if (id === null || view === null || anchor === null || view.count === 0) return null;
-  const editing = draft !== null && draft.id === id && canEdit;
+  const editing = open === id && canEdit;
   const shown = t('office.beam.on_center', { spacing: view.spacing });
 
-  const commit = () => {
-    if (draft === null) return;
-    const r = beamEdit(store.getState().objects, id, { field: 'spacing', text: draft.text });
-    if (!r.ok) {
-      setError(r.messageKey);
-      return;
-    }
+  const onText = (text: string): MessageKey | null => {
+    const r = beamEdit(store.getState().objects, id, { field: 'spacing', text });
+    if (!r.ok) return r.messageKey;
     store.applyEdit([r.change]);
-    setDraft(null);
-    setError(null);
+    setOpen(null);
+    return null;
   };
 
   return (
     <div ref={ref} className={styles.anchor} data-testid="beam-spacing">
       {editing ? (
-        <input
+        <LengthInput
           className={styles.input}
           type="text"
           autoFocus
@@ -88,25 +84,16 @@ export function BeamSpacingPill({
           spellCheck={false}
           maxLength={32}
           aria-label={t('office.beam.spacing')}
-          aria-invalid={error !== null}
           data-testid="beam-spacing-input"
-          value={draft.text}
-          onChange={(e) => setDraft({ id, text: e.target.value })}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              commit();
-            } else if (e.key === 'Escape') {
-              e.preventDefault();
-              e.stopPropagation();
-              setDraft(null);
-              setError(null);
-            }
-          }}
-          onBlur={() => {
-            setDraft(null);
-            setError(null);
-          }}
+          value={view.spacing}
+          onText={onText}
+          blur="cancel"
+          skipUnchanged="never"
+          resync={false}
+          stopEscape
+          onCancel={() => setOpen(null)}
+          errorClassName={styles.error}
+          errorTestId="beam-spacing-error"
         />
       ) : (
         <button
@@ -114,19 +101,11 @@ export function BeamSpacingPill({
           className={styles.pill}
           data-testid="beam-spacing-pill"
           disabled={!canEdit}
-          onClick={() => {
-            setDraft({ id, text: view.spacing });
-            setError(null);
-          }}
+          onClick={() => setOpen(id)}
         >
           {shown}
         </button>
       )}
-      {editing && error !== null ? (
-        <p className={styles.error} role="alert" data-testid="beam-spacing-error">
-          {t(error)}
-        </p>
-      ) : null}
     </div>
   );
 }

@@ -3,6 +3,8 @@
 // EZD-227 Build (AC-EZD-227-1): a lone blocking drags along its wall as a lone opening does (slideBlocking).
 // EZD-505 (S05 Controls "Canvas drag on object: Moves the object; live dimensions show. Beams in a set move as a
 // set"): a selected beam set moves whole (moveBeamSet); the other selected objects move as before.
+// EZD-743 (AC-EZD-743-2): selected equipment and registers (hvac) move by the delta, and so do selected duct runs
+// (every corner); model-changes.ts makes the ends of other runs follow a moved hvac object.
 import {
   beamSetPickShape,
   moveBeamSet,
@@ -200,6 +202,26 @@ export function dragTo(
   return { ...drag, slide: next };
 }
 
+type Mechanical = Extract<ModelObject, { type: 'hvac' | 'duct_run' }>;
+
+// EZD-743: an hvac object or a duct run moved by `d`.
+function moveMechanical(o: Mechanical, d: Point): ModelObject {
+  if (o.type === 'hvac') {
+    const c = o.data.geometry.center;
+    return {
+      ...o,
+      data: { ...o.data, geometry: { ...o.data.geometry, center: { x: c.x + d.x, y: c.y + d.y } } },
+    };
+  }
+  return {
+    ...o,
+    data: {
+      ...o.data,
+      geometry: { points: o.data.geometry.points.map((p) => ({ x: p.x + d.x, y: p.y + d.y })) },
+    },
+  };
+}
+
 export function clickOutcome(
   objects: readonly ModelObject[],
   ids: readonly string[],
@@ -210,16 +232,22 @@ export function clickOutcome(
     (o): o is Extract<ModelObject, { type: 'beam' }> =>
       o.type === 'beam' && wanted.has(idKey(o.id)),
   );
-  const beamIds = new Set(beams.map((b) => idKey(b.id)));
-  const rest = ids.filter((id) => !beamIds.has(idKey(id)));
-  if (beams.length > 0 && (!Number.isFinite(delta.x) || !Number.isFinite(delta.y)))
+  const mechanical = objects.filter(
+    (o): o is Mechanical => (o.type === 'hvac' || o.type === 'duct_run') && wanted.has(idKey(o.id)),
+  );
+  const ownIds = new Set([...beams, ...mechanical].map((b) => idKey(b.id)));
+  const rest = ids.filter((id) => !ownIds.has(idKey(id)));
+  if (ownIds.size > 0 && (!Number.isFinite(delta.x) || !Number.isFinite(delta.y)))
     return { ok: false, message: MOVE_REFUSALS.invalid_delta };
   const r = moveSelection(objects, rest, delta);
   if (!r.ok) return { ok: false, message: MOVE_REFUSALS[r.reason] };
-  if (beams.length === 0 || pointsEqual(delta, { x: 0, y: 0 }))
+  if (ownIds.size === 0 || pointsEqual(delta, { x: 0, y: 0 }))
     return { ok: true, changed: r.changed };
   const moved = beams.map((b) => ({ ...b, data: moveBeamSet(b.data, delta) }));
-  return { ok: true, changed: [...r.changed, ...moved] };
+  return {
+    ok: true,
+    changed: [...r.changed, ...moved, ...mechanical.map((o) => moveMechanical(o, delta))],
+  };
 }
 
 export function dragOutcome(

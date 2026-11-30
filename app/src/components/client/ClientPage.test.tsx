@@ -17,6 +17,9 @@ const PAGE: ClientPageView = {
   expiresAt: '2026-10-26T16:00:00Z',
   reminderLeadDays: 7,
   sharesSheets: false,
+  offers: [],
+  selections: {},
+  selectionsLocked: false,
 };
 
 const render = (initial: ClientPageResult | null) =>

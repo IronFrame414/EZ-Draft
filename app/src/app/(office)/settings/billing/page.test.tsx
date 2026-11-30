@@ -26,9 +26,12 @@ vi.mock('../../../../server/settings/shell-data', async (orig) => ({
   settingsPermissionContext: vi.fn(),
 }));
 vi.mock('../../../../server/billing/state', () => ({ getBillingState: vi.fn() }));
+// EZD-1712: the seats meter's counts (none unless a test sets them).
+vi.mock('../../../../server/billing/seats', () => ({ getSeatCounts: vi.fn(async () => null) }));
 
 import { MessagesProvider } from '../../../../lib/messages';
 import { StateHost } from '../../../../components/states/StateHost';
+import { getSeatCounts } from '../../../../server/billing/seats';
 import { getBillingState } from '../../../../server/billing/state';
 import { catalogFor } from '../../../../server/messages/catalog';
 import { settingsPermissionContext } from '../../../../server/settings/shell-data';
@@ -36,6 +39,7 @@ import Page from './page';
 
 const ctx = vi.mocked(settingsPermissionContext);
 const billing = vi.mocked(getBillingState);
+const seatCounts = vi.mocked(getSeatCounts);
 
 const ctxWith = (keys: readonly PermissionKey[]): PermissionContext => ({
   appUserId: 'u1',
@@ -130,5 +134,47 @@ describe('EZD-1711 Settings > Billing page', () => {
     expect(html).toContain('Subscription active');
     expect(html).not.toContain('Pay now');
     expect(html).not.toContain('Add a card');
+  });
+});
+
+// EZD-1712 (AC-EZD-1712-1; Q-0237; vault/build/assumptions/EZD-1712.md Settled "Where it shows", wording rows):
+// the seats meter below the panel for members who also hold the Users switch; amounts only with See company costs.
+describe('EZD-1712 Settings > Billing seats meter', () => {
+  afterEach(() => {
+    ctx.mockReset();
+    billing.mockReset();
+    seatCounts.mockReset();
+    seatCounts.mockResolvedValue(null);
+  });
+
+  it('P7 AC-EZD-1712-1: 6 office users shows 6 of 5 and 1 extra at $10 a month', async () => {
+    ctx.mockResolvedValue(ctxWith(['settings_company', 'settings_users', 'see_company_costs']));
+    billing.mockResolvedValue(billed({ status: 'active' }));
+    seatCounts.mockResolvedValue({ office: 6, field: 1 });
+    const html = (await render()).replace(/<!-- -->/g, '');
+    expect(html).toContain('data-testid="seats-meter"');
+    expect(html).toContain('>6 of 5<');
+    expect(html).toContain('1 extra at $10 a month');
+    expect(html).toContain('Field and crew users: 1 (no charge)');
+  });
+
+  it('P8 no meter without the Users switch, or when there are no counts', async () => {
+    ctx.mockResolvedValue(ctxWith(['settings_company', 'see_company_costs']));
+    billing.mockResolvedValue(billed({ status: 'active' }));
+    seatCounts.mockResolvedValue({ office: 6, field: 1 });
+    expect(await render()).not.toContain('seats-meter');
+    ctx.mockResolvedValue(ctxWith(['settings_company', 'settings_users']));
+    seatCounts.mockResolvedValue(null);
+    expect(await render()).not.toContain('seats-meter');
+  });
+
+  it('P9 R2: without See company costs the meter has no dollar amount', async () => {
+    ctx.mockResolvedValue(ctxWith(['settings_company', 'settings_users']));
+    billing.mockResolvedValue(billed({ status: 'active' }));
+    seatCounts.mockResolvedValue({ office: 6, field: 0 });
+    const html = (await render()).replace(/<!-- -->/g, '');
+    expect(html).toContain('>6 of 5<');
+    expect(html).toContain('>1 extra<');
+    expect(html).not.toContain('$');
   });
 });

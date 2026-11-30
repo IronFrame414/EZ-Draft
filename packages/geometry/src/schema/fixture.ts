@@ -1,6 +1,11 @@
 // EZD-234 Build (Q-0704 03-data-model row 1 "fixture"; 03f Fixtures and appliances; S03 Fixtures; AC-EZD-234-2):
 // a plumbing fixture or appliance placed from the Fixtures panel. `center` is the middle of its outline; `axis` is
 // the unit direction its width runs along, and its depth runs to the left of `axis` (the front faces the other way).
+// EZD-2044 (Q-0921, Q-0923; AC-EZD-2044-1, -4, -5; vault/build/assumptions/EZD-2044.md): two wall fixtures, the
+// shower head and the shower handle, each placed on its own on a wall. `geometry.hostWallId` names the wall it hangs
+// on (null: its wall was deleted, flagged "Not on a wall" as an opening is) and `attributes.height` its mounting
+// height above the floor in inches (absent: WALL_FIXTURE_HEIGHTS_IN). Both are optional and the other kinds never
+// carry a host, so every stored fixture stays valid and unchanged and the version stays.
 import * as z from 'zod/mini';
 import { levelSchema, objectStatusSchema, pointSchema, unitVectorSchema } from './common';
 
@@ -19,17 +24,44 @@ export const FIXTURE_KINDS = [
   'washer',
   'dryer',
   'water_heater',
+  'shower_head',
+  'shower_handle',
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 
-export const fixtureDataSchema = z.strictObject({
-  geometry: z.strictObject({ center: pointSchema, axis: unitVectorSchema }),
-  status: objectStatusSchema,
-  level: levelSchema,
-  attributes: z.strictObject({
-    kind: z.enum(FIXTURE_KINDS),
-    width: z.number().check(z.positive()),
-    depth: z.number().check(z.positive()),
-  }),
-});
+// EZD-2044: the kinds that hang on a wall, and their starting mounting heights in inches above the floor.
+export const WALL_FIXTURE_KINDS = ['shower_head', 'shower_handle'] as const;
+export type WallFixtureKind = (typeof WALL_FIXTURE_KINDS)[number];
+export const WALL_FIXTURE_HEIGHTS_IN: Readonly<Record<WallFixtureKind, number>> = {
+  shower_head: 80,
+  shower_handle: 48,
+};
+export const isWallFixtureKind = (kind: string): kind is WallFixtureKind =>
+  (WALL_FIXTURE_KINDS as readonly string[]).includes(kind);
+
+export const fixtureDataSchema = z
+  .strictObject({
+    geometry: z.strictObject({
+      center: pointSchema,
+      axis: unitVectorSchema,
+      hostWallId: z.optional(z.nullable(z.uuid())),
+    }),
+    status: objectStatusSchema,
+    level: levelSchema,
+    attributes: z.strictObject({
+      kind: z.enum(FIXTURE_KINDS),
+      width: z.number().check(z.positive()),
+      depth: z.number().check(z.positive()),
+      height: z.optional(z.number().check(z.positive())),
+    }),
+  })
+  .check(
+    z.refine((d) => {
+      const wall = isWallFixtureKind(d.attributes.kind);
+      // A wall fixture always names its host (null when flagged); the other kinds have neither field.
+      return wall
+        ? d.geometry.hostWallId !== undefined
+        : d.geometry.hostWallId === undefined && d.attributes.height === undefined;
+    }),
+  );
 export type FixtureData = z.infer<typeof fixtureDataSchema>;

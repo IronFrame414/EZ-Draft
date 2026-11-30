@@ -4,12 +4,14 @@
 // ceiling item alone (detector, low voltage, access panel, register) shows its flag above its inspector (S05
 // Validation "Hosted ceiling item left off any ceiling surface: red flag"; Q-0630 "the words show in the inspector
 // on click"). EZD-1915: moved out of InspectorPanel.tsx unchanged; InspectorPanel.tsx re-exports InspectorContent.
+// EZD-2044: one shower head or handle alone shows its height (and its "Not on a wall" flag) above it the same way.
 import type { ReactElement } from 'react';
 import { InspectorEmpty } from '../InspectorEmpty';
 import { BulkPanel } from './BulkPanel';
 import { CeilingFlags } from './DevicePanel';
 import { OpeningPanel } from './OpeningPanel';
 import type { InspectorContentProps, InspectorKind, InspectorKindProps } from './types';
+import { WallFixtureSection } from './wall-fixture';
 import { WallPanel } from './WallPanel';
 
 export function InspectorContent(props: InspectorContentProps): ReactElement {
@@ -31,6 +33,7 @@ function Panel({ ctx, content }: InspectorKindProps) {
         canEdit={ctx.canEdit}
         fanClearance={ctx.fanClearance}
       />
+      <WallFixtureSection ctx={ctx} id={ctx.ids[0]!} />
       {shown}
     </>
   );

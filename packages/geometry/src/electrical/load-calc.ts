@@ -7,7 +7,10 @@
 //
 // Rounding (assumptions EZD-607): every line is whole VA, half up, before it is summed; amps are VA x 10 / 240 half
 // up to 0.1 A; percent of service is whole, half up. All of it in integer arithmetic, so 149.45 never lands on 149.4.
-// The optional method (220.83), the five cases and the further Table 220.55 rows are EZD-615 (09r; Q-0761).
+// EZD-615 (09a "Methods", "the five cases"; 09r; Q-0761; vault/build/assumptions/EZD-615.md): the optional method for
+// an existing dwelling (220.83, `optionalLoadCalc`), the further Table 220.55 rows (column C by count, Note 1, Note 4),
+// the EV charger by NEC edition, and pass/fail on exact VA (09r "Rounding (all methods)"). The cases are in
+// load-calc-cases.ts.
 
 /** 09a "Inputs": the kinds of load the standard method places on its lines. */
 export const LOAD_CALC_KINDS = [
@@ -31,7 +34,14 @@ export type LoadCalcLoad = {
   va: number | null;
   /** A motor load, for the 25% largest-motor line. */
   motor?: boolean;
+  /** EZD-615: the room a cooking appliance is in (Table 220.55 Note 4 groups a cooktop and ovens in one room). */
+  room?: string;
+  /** EZD-615: new heating or cooling puts 220.83 under (B); absent means existing (09r). */
+  newLoad?: boolean;
 };
+
+/** EZD-615: the NEC edition the calc follows; 2023 when not given (the EV charger line differs, NE4-008). */
+export type NecEdition = 'nec2023' | 'nec2020';
 
 export type LoadCalcInput = {
   /** Dwelling floor area, sq ft; null gives the calc error naming it. */
@@ -50,6 +60,8 @@ export type LoadCalcInput = {
   largestMotorId?: string | null;
   /** Service rating, amps; null: no comparison. */
   serviceAmps: number | null;
+  /** EZD-615: absent is the 2023 NEC. */
+  edition?: NecEdition;
 };
 
 export type LoadCalcLineKey =
@@ -65,6 +77,10 @@ export type LoadCalcLineKey =
   | 'largest_motor'
   | 'ev_charger'
   | 'other'
+  | 'appliances'
+  | 'pool'
+  | 'pool_first'
+  | 'pool_rest'
   | 'total';
 
 /** One printed line: the NEC section, the numbers that went in, and its VA. */
@@ -117,6 +133,94 @@ export const ONE_RANGE_COLUMN_C_VA = 8000;
 export const FIXED_APPLIANCE_MIN_VA = 500;
 /** 220.57 under the 2023 NEC: the larger of nameplate or 7,200 VA (09a case 4; Q-0761). */
 export const EV_CHARGER_MIN_VA = 7200;
+/** Table 220.55 column C, 1 to 5 appliances over 1 3/4 kW (09r; Q-0761). */
+export const RANGE_COLUMN_C_VA = [8000, 11000, 14000, 17000, 20000] as const;
+/** Table 220.55: a cooking appliance of 1 3/4 kW or less counts at nameplate. */
+export const COOKING_NAMEPLATE_MAX_VA = 1750;
+/** Table 220.55 Note 1 runs from 12 kW to 27 kW. */
+export const RANGE_NOTE_1_FROM_VA = 12000;
+export const RANGE_MAX_VA = 27000;
+/** 220.83: the first 8,000 VA of all other load at 100%, the rest at 40%. */
+export const OPTIONAL_FIRST_VA = 8000;
+export const OPTIONAL_REST_PERCENT = 40;
+
+/** The EV charger's VA: the larger of nameplate or 7,200 under the 2023 NEC, nameplate under 2020 (NE4-008). */
+export function evChargerVa(nameplate: number, edition: NecEdition = 'nec2023'): number {
+  return edition === 'nec2020' ? nameplate : Math.max(nameplate, EV_CHARGER_MIN_VA);
+}
+
+/** 220.83 pool demand as whole VA: the first 8,000 at 100% plus the rest at 40%, half up. */
+export function optionalPoolDemand(pool: number): { first: number; rest: number; restVa: number } {
+  const p = wholeVa(pool);
+  const first = Math.min(p, OPTIONAL_FIRST_VA);
+  const rest = Math.max(p - OPTIONAL_FIRST_VA, 0);
+  return { first, rest, restVa: divHalfUp(rest * OPTIONAL_REST_PERCENT, 100) };
+}
+
+type CookingItem = { va: number; ids: string[]; lone: boolean };
+
+/**
+ * Table 220.55 as 09r orders it: a cooktop and up to two wall ovens in one room become one range (Note 4); a lone
+ * wall oven or cooktop, when it is the only cooking item, counts at nameplate; otherwise every item over 1 3/4 kW
+ * takes column C by the count of items, with Note 1 (5% per kW over 12, half up) when one range is over 12 kW. Items
+ * of 1 3/4 kW or less count at nameplate. More than 5 items, or a range over 27 kW: null (the calc error).
+ */
+export function cookingDemand(
+  loads: readonly { id: string; va: number; applianceType?: string; room?: string }[],
+): {
+  va: number;
+  nameplate: number;
+  count: number;
+  column: 'C' | 'nameplate';
+  percent: number;
+  kwOver: number;
+} | null {
+  const items: CookingItem[] = [];
+  const used = new Set<string>();
+  const rooms = new Set(loads.flatMap((l) => (l.room === undefined ? [] : [l.room])));
+  for (const room of rooms) {
+    const inRoom = loads.filter((l) => l.room === room);
+    const cooktops = inRoom.filter((l) => l.applianceType === 'cooktop');
+    const ovens = inRoom.filter((l) => l.applianceType === 'wall_oven');
+    for (const c of cooktops) {
+      const free = ovens.filter((o) => !used.has(o.id)).slice(0, 2);
+      if (free.length === 0) break;
+      const set = [c, ...free];
+      for (const l of set) used.add(l.id);
+      items.push({ va: set.reduce((a, l) => a + l.va, 0), ids: set.map((l) => l.id), lone: false });
+    }
+  }
+  for (const l of loads)
+    if (!used.has(l.id))
+      items.push({
+        va: l.va,
+        ids: [l.id],
+        lone: l.applianceType === 'cooktop' || l.applianceType === 'wall_oven',
+      });
+  const nameplate = loads.reduce((a, l) => a + l.va, 0);
+  if (items.some((i) => i.va > RANGE_MAX_VA)) return null;
+  if (items.length === 1 && (items[0]!.lone || items[0]!.va <= COOKING_NAMEPLATE_MAX_VA))
+    return { va: items[0]!.va, nameplate, count: 1, column: 'nameplate', percent: 100, kwOver: 0 };
+  const big = items.filter((i) => i.va > COOKING_NAMEPLATE_MAX_VA);
+  const small = items.filter((i) => i.va <= COOKING_NAMEPLATE_MAX_VA);
+  if (big.length > RANGE_COLUMN_C_VA.length) return null;
+  let percent = 100;
+  let kwOver = 0;
+  if (big.length === 1 && big[0]!.va > RANGE_NOTE_1_FROM_VA) {
+    kwOver = divHalfUp(big[0]!.va - RANGE_NOTE_1_FROM_VA, 1000);
+    percent = 100 + 5 * kwOver;
+  }
+  const columnC =
+    big.length === 0 ? 0 : divHalfUp(RANGE_COLUMN_C_VA[big.length - 1]! * percent, 100);
+  return {
+    va: columnC + small.reduce((a, i) => a + i.va, 0),
+    nameplate,
+    count: items.length,
+    column: 'C',
+    percent,
+    kwOver,
+  };
+}
 
 /** n / d rounded half up, for n >= 0 and d > 0 (integers). */
 function divHalfUp(n: number, d: number): number {
@@ -163,10 +267,19 @@ export function standardLoadCalc(input: LoadCalcInput): LoadCalcResult {
   const ids = (rs: { load: LoadCalcLoad }[]) => rs.map((r) => r.load.id);
 
   const ranges = of('range');
-  // One range not over 12 kW is the only Table 220.55 row here; a lone cooking item of 1 3/4 kW or less counts at
-  // nameplate (09r; Q-0761). Any other setup is EZD-615's rows, and until then the calc error naming the range line.
-  const rangeVa = sum(ranges);
-  if (ranges.length > 1 || rangeVa > 12000)
+  // EZD-615: the Table 220.55 rows of 09r; more than 5 items or a range over 27 kW is the calc error naming the line.
+  const cooking =
+    ranges.length === 0 || ranges.some((r) => r.va === null)
+      ? null
+      : cookingDemand(
+          ranges.map((r) => ({
+            id: r.load.id,
+            va: r.va as number,
+            ...(r.load.applianceType === undefined ? {} : { applianceType: r.load.applianceType }),
+            ...(r.load.room === undefined ? {} : { room: r.load.room }),
+          })),
+        );
+  if (ranges.length > 0 && cooking === null && ranges.every((r) => r.va !== null))
     errors.push({ code: 'range_unsupported', loadIds: ids(ranges) });
 
   const motors = rated.filter((r) => r.load.motor === true);
@@ -249,13 +362,18 @@ export function standardLoadCalc(input: LoadCalcInput): LoadCalcResult {
     });
   }
 
-  if (ranges.length === 1) {
-    const va = rangeVa > 1750 ? ONE_RANGE_COLUMN_C_VA : rangeVa;
+  if (cooking !== null) {
     lines.push({
       key: 'range',
-      ref: rangeVa > 1750 ? 'Table 220.55' : '220.55',
-      va,
-      detail: { nameplate: rangeVa, column: rangeVa > 1750 ? 'C' : 'nameplate', count: 1 },
+      ref: cooking.column === 'C' ? 'Table 220.55' : '220.55',
+      va: cooking.va,
+      detail: {
+        nameplate: cooking.nameplate,
+        column: cooking.column,
+        count: cooking.count,
+        percent: cooking.percent,
+        kwOver: cooking.kwOver,
+      },
       loads: ids(ranges),
     });
   }
@@ -291,8 +409,12 @@ export function standardLoadCalc(input: LoadCalcInput): LoadCalcResult {
     lines.push({
       key: 'ev_charger',
       ref: '220.57',
-      va: ev.reduce((a, r) => a + Math.max(r.va ?? 0, EV_CHARGER_MIN_VA), 0),
-      detail: { count: ev.length, minimum: EV_CHARGER_MIN_VA, nameplate: sum(ev) },
+      va: ev.reduce((a, r) => a + evChargerVa(r.va ?? 0, input.edition), 0),
+      detail: {
+        count: ev.length,
+        minimum: input.edition === 'nec2020' ? 0 : EV_CHARGER_MIN_VA,
+        nameplate: sum(ev),
+      },
       loads: ids(ev),
     });
   }
@@ -312,19 +434,155 @@ export function standardLoadCalc(input: LoadCalcInput): LoadCalcResult {
     .slice(lines.findIndex((l) => l.key === 'demand'))
     .reduce((a, l) => a + l.va, 0);
   lines.push({ key: 'total', ref: '', va: totalVa, detail: {} });
+  return finish(lines, totalVa, input.serviceAmps);
+}
 
+/** Total, amps and the service comparison; pass on exact VA, total VA ≤ service × 240 (09r "Rounding"). */
+function finish(
+  lines: LoadCalcLine[],
+  totalVa: number,
+  serviceAmps: number | null,
+): Extract<LoadCalcResult, { ok: true }> {
   const ampsTenths = ampsTenthsAt240(totalVa);
   let service: Extract<LoadCalcResult, { ok: true }>['service'] = null;
-  if (input.serviceAmps !== null && input.serviceAmps > 0) {
-    const s = input.serviceAmps;
+  if (serviceAmps !== null && serviceAmps > 0) {
+    const s = serviceAmps;
     const spareTenths = s * 10 - ampsTenths;
     service = {
       amps: s,
       percent: divHalfUp(ampsTenths * 10, s),
       spareTenths,
       spareAmps: spareTenths / 10,
-      pass: ampsTenths <= s * 10,
+      pass: totalVa <= s * LOAD_CALC_VOLTS,
     };
   }
   return { ok: true, lines, totalVa, ampsTenths, amps: ampsTenths / 10, service };
+}
+
+/**
+ * EZD-615: the optional method for an existing dwelling, 220.83 (09r; Q-0761). The pool ("all other load") is
+ * general lighting at 3 VA per sq ft, 1,500 VA per small-appliance and laundry circuit and the nameplate of every
+ * appliance, with no 220.45, 220.53, 220.54 or 220.55 demand and no 25% motor line; the first 8,000 VA at 100% and the
+ * rest at 40%. (A) with no new heating or cooling, existing heating and cooling both go in the pool; (B) with new
+ * heating or cooling, the larger of heating or cooling at 100% outside the pool. The EV charger is at 100% outside
+ * the pool. The largest-motor choice is not used.
+ */
+export function optionalLoadCalc(input: LoadCalcInput): LoadCalcResult {
+  const errors: LoadCalcError[] = [];
+  const rating = (l: LoadCalcLoad): number | null => {
+    const v =
+      input.overrides?.[l.id] ??
+      l.va ??
+      (l.applianceType === undefined ? undefined : input.defaults?.[l.applianceType]);
+    if (v === undefined || v === null) {
+      errors.push({ code: 'missing_rating', loadId: l.id, name: l.name });
+      return null;
+    }
+    return wholeVa(v);
+  };
+  if (input.floorAreaSqFt === null) errors.push({ code: 'missing_floor_area' });
+  const rated = input.loads.map((l) => ({ load: l, va: rating(l) }));
+  if (errors.length > 0) return { ok: false, errors };
+
+  const sum = (rs: { va: number | null }[]) => rs.reduce((a, r) => a + (r.va ?? 0), 0);
+  const ids = (rs: { load: LoadCalcLoad }[]) => rs.map((r) => r.load.id);
+  const hvac = (r: (typeof rated)[number]) =>
+    r.load.kind === 'heating' || r.load.kind === 'cooling';
+  const appliances = rated.filter((r) => !hvac(r) && r.load.kind !== 'ev_charger');
+  const heating = rated.filter((r) => r.load.kind === 'heating');
+  const cooling = rated.filter((r) => r.load.kind === 'cooling');
+  const ev = rated.filter((r) => r.load.kind === 'ev_charger');
+  const newHvac = rated.some((r) => hvac(r) && r.load.newLoad === true);
+
+  const area = input.floorAreaSqFt as number;
+  const lines: LoadCalcLine[] = [];
+  const lighting = wholeVa(area * GENERAL_LIGHTING_VA_PER_SQFT);
+  lines.push({
+    key: 'general_lighting',
+    ref: '220.83',
+    va: lighting,
+    detail: { sqft: area, vaPerSqft: GENERAL_LIGHTING_VA_PER_SQFT },
+  });
+  const small = input.smallApplianceCircuits * BRANCH_CIRCUIT_VA;
+  lines.push({
+    key: 'small_appliance',
+    ref: '220.83',
+    va: small,
+    detail: { circuits: input.smallApplianceCircuits, vaEach: BRANCH_CIRCUIT_VA },
+  });
+  const laundry = input.laundryCircuits * BRANCH_CIRCUIT_VA;
+  lines.push({
+    key: 'laundry',
+    ref: '220.83',
+    va: laundry,
+    detail: { circuits: input.laundryCircuits, vaEach: BRANCH_CIRCUIT_VA },
+  });
+  let pool = lighting + small + laundry;
+  if (appliances.length > 0) {
+    const va = sum(appliances);
+    pool += va;
+    lines.push({
+      key: 'appliances',
+      ref: '220.83',
+      va,
+      detail: { count: appliances.length },
+      loads: ids(appliances),
+    });
+  }
+  const h = sum(heating);
+  const c = sum(cooling);
+  if (!newHvac && (heating.length > 0 || cooling.length > 0)) {
+    pool += h + c;
+    lines.push({
+      key: 'heating_cooling',
+      ref: '220.83(A)',
+      va: h + c,
+      detail: { heating: h, cooling: c, used: 'both' },
+      loads: ids([...heating, ...cooling]),
+    });
+  }
+  lines.push({ key: 'pool', ref: '220.83', va: pool, detail: {} });
+  const d = optionalPoolDemand(pool);
+  lines.push({
+    key: 'pool_first',
+    ref: '220.83',
+    va: d.first,
+    detail: { first: OPTIONAL_FIRST_VA, percent: 100 },
+  });
+  lines.push({
+    key: 'pool_rest',
+    ref: '220.83',
+    va: d.restVa,
+    detail: { rest: d.rest, percent: OPTIONAL_REST_PERCENT },
+  });
+  let totalVa = d.first + d.restVa;
+  if (newHvac) {
+    const heatingWins = h >= c;
+    const va = Math.max(h, c);
+    totalVa += va;
+    lines.push({
+      key: 'heating_cooling',
+      ref: '220.83(B)',
+      va,
+      detail: { heating: h, cooling: c, used: heatingWins ? 'heating' : 'cooling' },
+      loads: ids(heatingWins ? heating : cooling),
+    });
+  }
+  if (ev.length > 0) {
+    const va = ev.reduce((a, r) => a + evChargerVa(r.va ?? 0, input.edition), 0);
+    totalVa += va;
+    lines.push({
+      key: 'ev_charger',
+      ref: '220.57',
+      va,
+      detail: {
+        count: ev.length,
+        minimum: input.edition === 'nec2020' ? 0 : EV_CHARGER_MIN_VA,
+        nameplate: sum(ev),
+      },
+      loads: ids(ev),
+    });
+  }
+  lines.push({ key: 'total', ref: '', va: totalVa, detail: {} });
+  return finish(lines, totalVa, input.serviceAmps);
 }

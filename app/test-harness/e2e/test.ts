@@ -84,6 +84,8 @@ export {
 } from '../auth-users';
 export { signInWithCode } from '../sign-in';
 export { countAuthEmails, emailSubjects, waitForAuthEmail, waitForRawEmail } from '../mail-catcher';
+// EZD-2048: the id mark that replaced the clock-based `after` option.
+export { markEmails, type MailMark } from '../mail-catcher';
 // EZD-102 section 4: set a membership's 37 switches directly, so specs still import only from this file.
 export { setPermissions } from '../permissions/grant';
 // EZD-133 section 3 (vault/plans/EZD-133.md): the money page harness and registry for e2e/money-pages.spec.ts.

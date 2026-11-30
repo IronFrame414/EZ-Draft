@@ -86,6 +86,9 @@ export const TAKEOFF_FIXTURE_KINDS = [
   'washer',
   'dryer',
   'water_heater',
+  // EZD-2044 (AC-EZD-2044-4).
+  'shower_head',
+  'shower_handle',
 ] as const satisfies readonly FixtureKind[];
 export const TAKEOFF_DEVICE_KINDS = [
   'smoke_detector',

@@ -208,3 +208,23 @@ describe('EZD-713 AC-EZD-713-2 resubmittal with Same name as original', () => {
     ]);
   });
 });
+
+// EZD-727 (08 West Palm Beach "resubmittal keeps original name ... revisions upload changed sheets only"; assumptions
+// EZD-727 Settled "WPB: per consultant, ALL CAPS ≤ 30, changed sheets only"): a WPB resubmittal holds only the changed
+// sheet, in its consultant's file, under the original name.
+describe('EZD-727 West Palm Beach resubmittal', () => {
+  const wpb: PlanProfile = {
+    fileSplit: 'per_discipline',
+    namingTemplate: '{address} {discipline}',
+    namingMaxLength: 30,
+    namingUpper: true,
+    revisionNaming: 'same_name',
+    resubmittalMode: 'changed_sheets',
+  };
+  it('only the changed sheet, under the original name', () => {
+    const original = planFiles(wpb, SET, REV1);
+    const again = planFiles(wpb, SET, { ...REV1, rev: 'Rev 2' }, { original, changed: ['A3.0'] });
+    expect(again).toEqual([{ key: 'Architectural', name: original[0]!.name, sheets: ['A3.0'] }]);
+    expect(again[0]!.name.length).toBeLessThanOrEqual(30);
+  });
+});

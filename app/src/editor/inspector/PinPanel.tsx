@@ -23,6 +23,7 @@ import { pinUploadOf, type PinUploadState as Upload } from './pin-uploads';
 import styles from './InspectorPanel.module.css';
 import own from './PinPanel.module.css';
 import { sameId } from '../shared/ids';
+import { PanelButton } from '../../components/panel/PanelParts';
 
 const kindKey = (kind: PinKind) => `office.pin.kind.${kind}` as MessageKey;
 
@@ -205,14 +206,14 @@ export function PinPanel({
               )}
             </span>
             {mayAttach && upload.code === 'upload_failed' ? (
-              <button
-                type="button"
+              <PanelButton
+                size="panel"
                 className={own.button}
                 data-testid="pin-photo-retry"
                 onClick={() => void send()}
               >
                 {t('office.pin.retry')}
-              </button>
+              </PanelButton>
             ) : null}
           </div>
         ) : null}
@@ -240,8 +241,8 @@ export function PinPanel({
                 e.target.value = '';
               }}
             />
-            <button
-              type="button"
+            <PanelButton
+              size="panel"
               className={own.button}
               data-testid="pin-photo-attach"
               disabled={upload.kind === 'uploading'}
@@ -249,7 +250,7 @@ export function PinPanel({
             >
               <Icon name="add_photo_alternate" size={16} />
               {t(data.attributes.photoFileId === null ? 'office.pin.attach' : 'office.pin.replace')}
-            </button>
+            </PanelButton>
           </>
         ) : null}
       </div>
