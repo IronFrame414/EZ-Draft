@@ -644,7 +644,8 @@
     "EZD-704",
     "EZD-727",
     "EZD-905",
-    "EZD-2048"
+    "EZD-2048",
+    "EZD-2050"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3178,6 +3179,14 @@
       "ts": "2026-11-30T17:26:26Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2050",
+      "title": "Fix: the Plan screen's reference-drawing check no longer adds frames or slows the benchmark tests",
+      "commit": "673d4c526",
+      "ts": "2026-11-30T21:38:59Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {
@@ -3239,7 +3248,7 @@
     }
   },
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3672,11 +3681,11 @@
     }
   },
   "running": {
-    "EZD-2050": {
-      "lane": 1,
-      "title": "Fix: the Plan screen's reference-drawing check no longer adds frames or slows the benchmark tests",
-      "started": "2026-11-30T19:20:01Z",
-      "develop": "332f49ac4"
+    "EZD-620": {
+      "lane": 2,
+      "title": "Code data fields",
+      "started": "2026-11-30T19:54:11Z",
+      "develop": "eb70f836a"
     }
   },
   "advisories_checked_at": "2026-11-30T17:21:09Z",
