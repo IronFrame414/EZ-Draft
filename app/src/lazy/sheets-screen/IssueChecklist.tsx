@@ -97,7 +97,17 @@ type Review = {
 
 // Review: the code check results list (EZD-612) over the sheet canvas, as Check opens it over the plan. Accepting a
 // warning with a note, or running the check again, reads the checklist again.
-export function ChecklistReview({ screen, onClose }: { screen: SheetsScreen; onClose: () => void }): ReactElement {
+// EZD-704 (S13 Rail: Check "Runs the code check; results list opens in the inspector"): with `runFirst` (Check on the
+// sheet rail) the check is run when the list opens, if the member may run it; otherwise the last run is read.
+export function ChecklistReview({
+  screen,
+  onClose,
+  runFirst = false,
+}: {
+  screen: SheetsScreen;
+  onClose: () => void;
+  runFirst?: boolean;
+}): ReactElement {
   const [review, setReview] = useState<Review>({
     status: 'loading',
     run: null,
@@ -120,12 +130,20 @@ export function ChecklistReview({ screen, onClose }: { screen: SheetsScreen; onC
   useEffect(() => {
     let on = true;
     void readCodeCheck(screen.projectId).then((out) => {
-      if (on) took(out);
+      if (!on) return;
+      took(out);
+      if (!runFirst || !out.ok || !out.answer.canRun) return;
+      setReview((r) => ({ ...r, status: 'running' }));
+      void runCodeCheckNow(screen.projectId).then((ran) => {
+        if (!on) return;
+        took(ran);
+        void screen.reloadChecklist();
+      });
     });
     return () => {
       on = false;
     };
-  }, [screen.projectId]);
+  }, [screen.projectId, runFirst, screen]);
   return (
     <CheckResultsPanel
       status={review.status}

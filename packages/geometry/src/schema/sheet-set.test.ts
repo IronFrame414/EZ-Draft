@@ -131,3 +131,70 @@ describe('EZD-707 sheet_set elevation walls', () => {
     expect(ok({ ...permit(), viewports: [vp({ walls: ['Wall 4'] })] })).toBe(false);
   });
 });
+
+// EZD-704 (S13 Rail controls Revision cloud, Keynote, Text, Callout; vault/build/assumptions/EZD-704.md Settled): the
+// notes placed on a sheet ride the set, each on one sheet by number, in paper inches.
+describe('EZD-704 sheet annotations on the set', () => {
+  const A = '55555555-5555-4555-8555-555555555555';
+  const B = '66666666-6666-4666-8666-666666666666';
+  const keynote = (id: string, number: number, sheet = 'A3.0') => ({
+    id,
+    sheet,
+    kind: 'keynote',
+    at: { x: 10, y: 8 },
+    number,
+    text: 'Undermount sink, new faucet.',
+  });
+  const withNotes = (annotations: unknown[]) => ok({ ...permit(), annotations });
+
+  it('a set without annotations stays valid (the field is optional)', () => {
+    expect(ok(permit())).toBe(true);
+    expect(withNotes([])).toBe(true);
+  });
+
+  it('holds a text, a keynote, a callout and a cloud', () => {
+    expect(
+      withNotes([
+        { id: A, sheet: 'A3.0', kind: 'text', at: { x: 4, y: 5 }, text: 'OPEN TO FAMILY ROOM' },
+        keynote(B, 1),
+        {
+          id: SHEET_A,
+          sheet: 'A3.0',
+          kind: 'callout',
+          at: { x: 6, y: 6 },
+          callout: 'section',
+          label: '1',
+          target: 'A5.0',
+        },
+        {
+          id: SHEET_B,
+          sheet: 'A3.0',
+          kind: 'cloud',
+          boundary: [
+            { x: 1, y: 1 },
+            { x: 3, y: 1 },
+            { x: 3, y: 2 },
+            { x: 1, y: 2 },
+          ],
+        },
+      ]),
+    ).toBe(true);
+  });
+
+  it('each keynote number once per sheet; the same number on another sheet is fine', () => {
+    expect(withNotes([keynote(A, 1), keynote(B, 1)])).toBe(false);
+    expect(withNotes([keynote(A, 1), keynote(B, 1, 'A2.0')])).toBe(true);
+    expect(withNotes([keynote(A, 1), keynote(B, 2)])).toBe(true);
+    expect(withNotes([keynote(A, 0)])).toBe(false);
+  });
+
+  it('ids are unique; a keynote needs one line of text; a cloud needs three corners; kinds are known', () => {
+    expect(withNotes([keynote(A, 1), { ...keynote(A, 2) }])).toBe(false);
+    expect(withNotes([{ ...keynote(A, 1), text: '   ' }])).toBe(false);
+    expect(withNotes([{ ...keynote(A, 1), text: 'two\nlines' }])).toBe(false);
+    expect(withNotes([{ id: A, sheet: 'A3.0', kind: 'cloud', boundary: [{ x: 1, y: 1 }, { x: 2, y: 2 }] }])).toBe(false);
+    expect(withNotes([{ ...keynote(A, 1), kind: 'stamp' }])).toBe(false);
+    expect(withNotes([{ id: A, sheet: 'A3.0', kind: 'callout', at: { x: 1, y: 1 }, callout: 'plan', label: '1', target: 'A5.0' }])).toBe(false);
+    expect(withNotes([{ ...keynote(A, 1), sheet: '' }])).toBe(false);
+  });
+});

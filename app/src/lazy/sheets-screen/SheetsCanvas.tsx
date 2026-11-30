@@ -13,7 +13,19 @@
 // EZD-728 (AC-EZD-728-1): the cover (A0.0) draws its project block, scope of work, sheet index from the set and notes
 // (CoverSheet); the notes start under the key when the cover carries it.
 // EZD-703: the drawing is the open sheet's viewports (sheets-screen-store); the title block prints their scale.
-import { useEffect, useRef, type ReactElement } from 'react';
+// EZD-704 (S13 Rail controls; AC-EZD-704-1): the sheet's notes over the drawing and its KEYNOTES box at the foot of the
+// notes column (SheetAnnotations). The rail's tool decides what a press on the sheet does: Select picks a note (Delete
+// or Backspace removes it, with Edit model and the lock), Pan drags the sheet, Revision cloud drags a cloud's box, and
+// Text, Keynote and Callout open a small form at the press that places the note (PlaceForm).
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactElement,
+  type Ref,
+} from 'react';
+import type { Point, SheetAnnotation } from '@ezdraft/geometry';
 import { Icon } from '../../components/icon/Icon';
 import { SheetTitleBlock } from '../../components/sheets/SheetTitleBlock';
 import type { ProjectTitleBlock } from '../../lib/title-block/sheet-title-block';
@@ -38,11 +50,19 @@ import type { SetNotes } from '../../lib/sheets/sheet-set';
 import { sheetMarks } from './sheet-labels';
 import { sheetScaleLabel } from '../../lib/sheets/viewport';
 import { SymbolKey } from './SymbolKey';
+import { KeynotesBlock, SheetAnnotationsLayer } from './SheetAnnotations';
+import { PlaceForm, type PlaceRequest } from './PlaceForm';
+import { cloudFromDrag, paperPoint } from './sheet-annotations';
 import type { SheetsScreen } from './sheets-screen-store';
 import { useSheetsScreen } from './use-sheets-screen';
 import styles from './SheetsScreen.module.css';
 
-export type SheetsCanvasProps = { screen: SheetsScreen };
+export type SheetsCanvasProps = { screen: SheetsScreen; canEdit?: boolean };
+
+// EZD-704: the placing form's width (SheetsScreen.module.css .placeForm) and its tallest height (the callout form on
+// a touch screen), CSS pixels.
+const PLACE_FORM_W = 262;
+const PLACE_FORM_H = 260;
 
 // CSS pixels per printed inch: a zoom of 100% shows the sheet at its printed size.
 const PX_PER_IN = 96;
@@ -61,7 +81,17 @@ function SheetPage({
   symbolKey,
   setNotes,
   scale,
+  annotations,
+  selected,
+  draft,
+  svgRef,
+  pan,
 }: {
+  annotations: readonly SheetAnnotation[];
+  selected: string | null;
+  draft: Point[] | null;
+  svgRef: Ref<SVGSVGElement>;
+  pan: { x: number; y: number };
   sheet: Sheet;
   set: SheetSetSummary;
   size: SheetSize;
@@ -78,6 +108,8 @@ function SheetPage({
   const { margin: m, titleBlock: tb } = sheetFrame(size);
   return (
     <svg
+      ref={svgRef}
+      style={pan.x !== 0 || pan.y !== 0 ? { transform: `translate(${pan.x}px, ${pan.y}px)` } : undefined}
       className={styles.page}
       viewBox={`0 0 ${w} ${h}`}
       preserveAspectRatio="xMidYMid meet"
@@ -104,6 +136,15 @@ function SheetPage({
         />
       ) : null}
       {symbolKey !== null ? <SymbolKey sheetKey={symbolKey} x={notes.x} y={notes.y} width={notes.width} /> : null}
+      <KeynotesBlock annotations={annotations} size={size} />
+      <SheetAnnotationsLayer annotations={annotations} selected={selected} />
+      {draft !== null ? (
+        <polygon
+          points={draft.map((p) => `${p.x},${p.y}`).join(' ')}
+          className={styles.noteDraft}
+          data-testid="sheet-cloud-draft"
+        />
+      ) : null}
       {watermark !== null ? (
         <text x={m * 2} y={m * 2.6} className={styles.watermark} fontSize={h / 90} data-testid="sheet-watermark">
           {watermark}
@@ -131,7 +172,11 @@ function SheetPage({
   );
 }
 
-export function SheetsCanvas({ screen }: SheetsCanvasProps): ReactElement {
+type Drag =
+  | { kind: 'pan'; pointer: number; x: number; y: number; from: { x: number; y: number } }
+  | { kind: 'cloud'; pointer: number; from: Point; to: Point };
+
+export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): ReactElement {
   const t = useT();
   const state = useSheetsScreen(screen);
   const set = state.sets.find((s) => s.kind === state.kind) ?? null;
@@ -161,6 +206,89 @@ export function SheetsCanvas({ screen }: SheetsCanvasProps): ReactElement {
   }, [screen, size]);
 
   const watermark = set === null ? null : draftWatermark(draftRevision(set));
+
+  // EZD-704: what a press on the sheet does with the rail's tool.
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [place, setPlace] = useState<PlaceRequest | null>(null);
+  const tool = state.tool;
+  // A new tool, sheet or edit right drops a form or drag in progress (set while rendering, as React advises).
+  const resetKey = `${tool}|${state.open ?? ''}|${canEdit}`;
+  const [seenKey, setSeenKey] = useState(resetKey);
+  if (seenKey !== resetKey) {
+    setSeenKey(resetKey);
+    setPlace(null);
+    setDrag(null);
+  }
+  const selected = state.selected;
+  useEffect(() => {
+    if (selected === null || !canEdit) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
+      const t = e.target as HTMLElement | null;
+      if (t !== null && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable))
+        return;
+      e.preventDefault();
+      screen.removeAnnotation(selected);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected, canEdit, screen]);
+  const pointOf = (e: { clientX: number; clientY: number }): Point | null => {
+    const el = svgRef.current;
+    if (el === null || size === null) return null;
+    const r = el.getBoundingClientRect();
+    return paperPoint(e.clientX, e.clientY, r, size);
+  };
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || sheet === null || size === null) return;
+    if ((e.target as Element).closest?.('[data-place-form]')) return;
+    if (tool === 'pan') {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      setDrag({ kind: 'pan', pointer: e.pointerId, x: e.clientX, y: e.clientY, from: state.pan });
+      return;
+    }
+    if (tool === 'select') {
+      const hit = (e.target as Element).closest?.('[data-annotation-id]');
+      screen.selectAnnotation(hit?.getAttribute('data-annotation-id') ?? null);
+      return;
+    }
+    if (!canEdit) return;
+    const at = pointOf(e);
+    if (at === null) return;
+    if (tool === 'cloud') {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      setDrag({ kind: 'cloud', pointer: e.pointerId, from: at, to: at });
+      return;
+    }
+    const area = areaRef.current?.getBoundingClientRect();
+    // The form opens at the press, kept inside the canvas so Place is never cut off near its right or bottom edge.
+    const clamp = (v: number, room: number, size: number) => Math.max(0, Math.min(v, room - size));
+    setPlace({
+      kind: tool,
+      at,
+      left: area === undefined ? 0 : clamp(e.clientX - area.left, area.width, PLACE_FORM_W),
+      top: area === undefined ? 0 : clamp(e.clientY - area.top, area.height, PLACE_FORM_H),
+    });
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (drag === null || e.pointerId !== drag.pointer) return;
+    if (drag.kind === 'pan') {
+      screen.setPan({ x: drag.from.x + e.clientX - drag.x, y: drag.from.y + e.clientY - drag.y });
+      return;
+    }
+    const to = pointOf(e);
+    if (to !== null) setDrag({ ...drag, to });
+  };
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (drag === null || e.pointerId !== drag.pointer) return;
+    setDrag(null);
+    if (drag.kind !== 'cloud') return;
+    const to = pointOf(e) ?? drag.to;
+    const boundary = cloudFromDrag(drag.from, to);
+    if (boundary !== null) screen.placeAnnotation({ kind: 'cloud', boundary });
+  };
+  const draft = drag?.kind === 'cloud' ? cloudFromDrag(drag.from, drag.to) : null;
 
   return (
     <div className={styles.canvas} data-testid="sheets-canvas" data-sheet-renders={state.renders}>
@@ -204,9 +332,23 @@ export function SheetsCanvas({ screen }: SheetsCanvasProps): ReactElement {
           </button>
         </div>
       </div>
-      <div className={styles.area} ref={areaRef}>
+      <div
+        className={styles.area}
+        ref={areaRef}
+        data-testid="sheet-area"
+        data-tool={tool}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => setDrag(null)}
+      >
         {sheet !== null && set !== null && size !== null ? (
           <SheetPage
+            svgRef={svgRef}
+            pan={state.pan}
+            annotations={state.annotations}
+            selected={state.selected}
+            draft={draft}
             sheet={sheet}
             set={set}
             size={size}
@@ -226,6 +368,17 @@ export function SheetsCanvas({ screen }: SheetsCanvasProps): ReactElement {
                 ? state.drawing.markup
                 : null
             }
+          />
+        ) : null}
+        {place !== null && set !== null && sheet !== null ? (
+          <PlaceForm
+            request={place}
+            sheets={set.sheets}
+            sheet={sheet.number}
+            onCancel={() => setPlace(null)}
+            onPlace={(input) => {
+              if (screen.placeAnnotation(input)) setPlace(null);
+            }}
           />
         ) : null}
       </div>

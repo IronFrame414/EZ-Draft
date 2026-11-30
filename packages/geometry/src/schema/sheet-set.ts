@@ -3,6 +3,8 @@
 // project, so, like a floor, it names no level. The permit set is always 24x36 (stamped permit sets export ARCH D);
 // the client set is 11x17 or 24x36.
 import * as z from 'zod/mini';
+import { pointSchema, polygonSchema } from './common';
+import { noteTextSchema, textCharsOk } from './text';
 
 export const SHEET_SET_KINDS = ['permit', 'client'] as const;
 export type SheetSetKind = (typeof SHEET_SET_KINDS)[number];
@@ -81,6 +83,76 @@ export type PanelSheetEntry = z.infer<typeof panelSheetEntrySchema>;
 // stays (migrate.ts rule).
 export const ACKNOWLEDGED_DIMENSIONS_MAX = 5000;
 
+// EZD-704 (S13 Rail controls "Revision cloud | Manual cloud", "Keynote | Places keynote", "Text (T) | Places text",
+// "Callout | Places a section / elevation / detail callout"; S13 Permissions "Edit sheets (... clouds, keynotes, text,
+// callouts ...)"; 03b rule 3; vault/build/assumptions/EZD-704.md Settled): the notes placed on a sheet with the sheet
+// rail, held on the set like its viewports (sheets are not stored objects yet), each on one sheet of the set by its
+// number. Places are paper inches from the sheet's top-left corner (y down), so a note prints at its paper size at any
+// viewport scale (S13 Validation "Text and symbols print at fixed paper size at any scale").
+// - text: a note (one or more lines).
+// - keynote: its number on the sheet (1, 2, 3 ... ; each number once per sheet) and its one-line text, which the
+//   sheet's KEYNOTES block lists.
+// - callout: a section, elevation or detail marker with its number and the sheet of the set it points to.
+// - cloud: a manual revision cloud's outline (the cloud shape only; EZD-718 adds the delta and revision number).
+// Optional, so every stored set stays valid and the schema version stays (migrate.ts rule).
+export const SHEET_ANNOTATION_KINDS = ['text', 'keynote', 'callout', 'cloud'] as const;
+export type SheetAnnotationKind = (typeof SHEET_ANNOTATION_KINDS)[number];
+export const CALLOUT_KINDS = ['section', 'elevation', 'detail'] as const;
+export type CalloutKind = (typeof CALLOUT_KINDS)[number];
+export const SHEET_ANNOTATIONS_MAX = 2000;
+export const KEYNOTE_TEXT_MAX = 200;
+export const KEYNOTE_NUMBER_MAX = 999;
+export const CALLOUT_LABEL_MAX = 4;
+const CLOUD_CORNERS_MAX = 200;
+
+const hasInk = (s: string) => /[^\s]/.test(s);
+export const keynoteTextSchema = z
+  .string()
+  .check(
+    z.minLength(1),
+    z.refine((s) => [...s].length <= KEYNOTE_TEXT_MAX),
+    z.refine((s) => textCharsOk(s, false) && hasInk(s)),
+  );
+const sheetNumberSchema = z.string().check(z.minLength(1), z.maxLength(SHEET_NUMBER_MAX));
+const base = { id: z.uuid(), sheet: sheetNumberSchema };
+
+export const sheetAnnotationSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ ...base, kind: z.literal('text'), at: pointSchema, text: noteTextSchema }),
+  z.strictObject({
+    ...base,
+    kind: z.literal('keynote'),
+    at: pointSchema,
+    number: z.int().check(z.minimum(1), z.maximum(KEYNOTE_NUMBER_MAX)),
+    text: keynoteTextSchema,
+  }),
+  z.strictObject({
+    ...base,
+    kind: z.literal('callout'),
+    at: pointSchema,
+    callout: z.enum(CALLOUT_KINDS),
+    label: z.string().check(z.minLength(1), z.maxLength(CALLOUT_LABEL_MAX), z.refine((s) => textCharsOk(s, false) && hasInk(s))),
+    target: sheetNumberSchema,
+  }),
+  z.strictObject({
+    ...base,
+    kind: z.literal('cloud'),
+    boundary: polygonSchema.check(z.maxLength(CLOUD_CORNERS_MAX)),
+  }),
+]);
+export type SheetAnnotation = z.infer<typeof sheetAnnotationSchema>;
+
+// Each keynote number once per sheet.
+function keynotesUnique(list: readonly SheetAnnotation[]): boolean {
+  const seen = new Set<string>();
+  for (const a of list) {
+    if (a.kind !== 'keynote') continue;
+    const k = `${a.sheet}\u0000${a.number}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+  }
+  return true;
+}
+
 export const sheetSetDataSchema = z
   .strictObject({
     kind: z.enum(SHEET_SET_KINDS),
@@ -100,6 +172,7 @@ export const sheetSetDataSchema = z
     ),
     panelSheets: z.optional(z.array(panelSheetEntrySchema).check(z.maxLength(PANEL_SHEET_ENTRIES_MAX))),
     acknowledgedDimensions: z.optional(z.array(z.uuid()).check(z.maxLength(ACKNOWLEDGED_DIMENSIONS_MAX))),
+    annotations: z.optional(z.array(sheetAnnotationSchema).check(z.maxLength(SHEET_ANNOTATIONS_MAX))),
   })
   .check(
     z.refine((d) => d.kind !== 'permit' || d.size === '24x36'),
@@ -114,6 +187,12 @@ export const sheetSetDataSchema = z
       (d) =>
         d.panelSheets === undefined ||
         new Set(d.panelSheets.map((p) => p.panelId.toLowerCase())).size === d.panelSheets.length,
+    ),
+    z.refine(
+      (d) =>
+        d.annotations === undefined ||
+        (new Set(d.annotations.map((a) => a.id.toLowerCase())).size === d.annotations.length &&
+          keynotesUnique(d.annotations)),
     ),
   );
 export type SheetSetData = z.infer<typeof sheetSetDataSchema>;

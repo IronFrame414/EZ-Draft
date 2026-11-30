@@ -696,3 +696,133 @@
   color: var(--ez-cobalt-text);
   overflow-wrap: anywhere;
 }
+
+/* EZD-704 (S13 Rail controls; board S13Sheets): the sheet rail's notes on the sheet (ink strokes at paper size, the
+   picked note in the accent), the cloud being dragged, the area's tool cursor, and the placing form at a press. */
+.area {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.area[data-tool='pan'] {
+  cursor: grab;
+}
+
+.area[data-tool='cloud'],
+.area[data-tool='keynote'],
+.area[data-tool='text'],
+.area[data-tool='callout'] {
+  cursor: crosshair;
+}
+
+.note {
+  cursor: default;
+}
+
+.noteMark {
+  fill: none;
+  stroke: var(--ez-ink);
+  stroke-width: 0.012;
+}
+
+.noteText {
+  fill: var(--ez-ink);
+  font-family: var(--ez-font-mono);
+}
+
+.noteCloud {
+  fill: none;
+  stroke: var(--ez-ink);
+  stroke-width: 0.015;
+}
+
+.noteSelected .noteMark,
+.noteSelected .noteCloud {
+  stroke: var(--ez-cobalt);
+}
+
+.noteSelected .noteText {
+  fill: var(--ez-cobalt);
+}
+
+.noteHit {
+  fill: transparent;
+}
+
+.noteDraft {
+  fill: none;
+  stroke: var(--ez-cobalt);
+  stroke-width: 0.015;
+  stroke-dasharray: 0.08 0.05;
+}
+
+.placeForm {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 260px;
+  padding: 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-popover);
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.placeTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.placeForm textarea,
+.placeForm input {
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  min-height: 32px;
+}
+
+.placeError {
+  margin: 0;
+  color: var(--ez-red);
+}
+
+.placeActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.placeOk,
+.placeCancel {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.placeOk {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+}
+
+.placeOk:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (any-pointer: coarse) {
+  .placeOk,
+  .placeCancel,
+  .placeForm textarea,
+  .placeForm input {
+    min-height: var(--ez-touch-target);
+  }
+}
