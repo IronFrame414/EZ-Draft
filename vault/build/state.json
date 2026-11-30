@@ -636,7 +636,8 @@
     "EZD-1916",
     "EZD-1920",
     "EZD-1956",
-    "EZD-1917"
+    "EZD-1917",
+    "EZD-1712"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3106,6 +3107,14 @@
       "ts": "2026-11-30T01:15:50Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1712",
+      "title": "Seats meter",
+      "commit": "4d9dc1bf3",
+      "ts": "2026-11-30T01:57:16Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {
@@ -3527,12 +3536,6 @@
       "title": "Reference drawing in Plan",
       "started": "2026-11-29T23:04:41Z",
       "develop": "e5784207f"
-    },
-    "EZD-1712": {
-      "lane": 2,
-      "title": "Seats meter",
-      "started": "2026-11-30T00:45:36Z",
-      "develop": "b3374b1c6"
     }
   },
   "advisories_checked_at": "2026-11-29T23:19:39Z",
@@ -3543,13 +3546,6 @@
       ],
       "ts": "2026-11-29T01:16:12Z",
       "why": "needs a file held by EZD-727"
-    },
-    "EZD-1712": {
-      "holders": [
-        "EZD-1956"
-      ],
-      "ts": "2026-11-30T00:05:57Z",
-      "why": "needs a file held by EZD-1956"
     }
   },
   "perf_trend_at": "2026-11-29T10:34:29Z",
