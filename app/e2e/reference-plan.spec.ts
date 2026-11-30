@@ -1,0 +1,229 @@
+// EZD-901b (AC-EZD-901b-1, AC-EZD-901b-2; S11 Canvas; 11 rules 3, 5, 7; vault/build/assumptions/EZD-901b.md Settled
+// "Test numbers", "One draw call per layer", "Units readout"). Untagged, so desktop 1600 x 1000. Fixture S in its own
+// company with a View projects member; P1 gets the fixture architect DXF as a ready reference (the conversion job's
+// own output, test-harness/reference/seed.ts), P2 has none.
+// - AC-1: from the plan's ready state until the "Loading layers" readout is gone, the page is traced; no top-level
+//   main-thread task in the trace takes over 50 ms of CPU (the AC's 50 ms; scripts/perf/trace-tasks.mjs categories).
+// - AC-2: every script the page asks for is read; on P2 none holds the reference chunk's mark or the reference worker,
+//   on P1 (the control) both are asked for.
+// - Drawn: 11 reference objects at 100% and 7 below 25% (counted by hand in app/src/editor/plan/reference.test.ts from
+//   the fixture generator's declarations), and the Units readout "inches · 1 unit = 1"" (board S11).
+// No import.meta or __dirname (L-017).
+import type { Page } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import {
+  adminDb,
+  cleanup,
+  closeHarness,
+  createMember,
+  createTenant,
+  expect,
+  setPermissions,
+  test,
+} from '../test-harness/e2e/test';
+import { seedFixtureS } from '../test-harness/projects-fixture';
+import {
+  removeSeededReference,
+  seedReadyReference,
+  type SeededReference,
+} from '../test-harness/reference/seed';
+
+const TASK_LIMIT_MS = 50;
+const CHUNK_MARK = 'ezd-reference-chunk';
+
+type TraceEvent = {
+  name?: string;
+  ph?: string;
+  cat?: string;
+  ts: number;
+  dur?: number;
+  tdur?: number;
+  pid: number;
+  tid: number;
+};
+type RefStats = { layers: number; drawCalls: number; detail: boolean };
+type Win = {
+  __ezdraftReference?: { stats(): RefStats };
+  __ezdraftPlan: { handle: { setZoomPercent(p: number): void } };
+};
+
+function findRepoRoot(): string {
+  let dir = process.cwd();
+  for (;;) {
+    if (existsSync(path.join(dir, 'pnpm-workspace.yaml'))) return dir;
+    const up = path.dirname(dir);
+    if (up === dir) throw new Error('no pnpm-workspace.yaml above ' + process.cwd());
+    dir = up;
+  }
+}
+
+async function traceTools(): Promise<{
+  TRACE_CATEGORIES: string[];
+  PAN_START_MARK: string;
+  readTraceEvents(buf: Buffer): TraceEvent[];
+}> {
+  return import(pathToFileURL(path.join(findRepoRoot(), 'scripts/perf/trace-tasks.mjs')).href);
+}
+
+const id = (page: Page, testId: string) => page.getByTestId(testId);
+
+async function setup() {
+  const tenant = await createTenant();
+  const ids = await seedFixtureS(tenant);
+  const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
+  await setPermissions(tenant, user.membershipId, ['view_projects'] as never);
+  const seeded = await seedReadyReference(adminDb(), { tenantId: tenant, projectId: ids.P1 });
+  return { ids, user, seeded };
+}
+
+// Every script the page asks for, with its body.
+function recordScripts(page: Page): { urls: string[]; bodies: Promise<string>[] } {
+  const urls: string[] = [];
+  const bodies: Promise<string>[] = [];
+  page.on('response', (res) => {
+    const type = res.request().resourceType();
+    const url = res.url();
+    if (type !== 'script' && !/\.(m?js)(\?|$)/.test(new URL(url).pathname)) return;
+    urls.push(url);
+    bodies.push(res.text().catch(() => ''));
+  });
+  return { urls, bodies };
+}
+
+test.describe('EZD-901b reference drawing in Plan', () => {
+  let seeded: SeededReference | null = null;
+
+  test.afterAll(async () => {
+    try {
+      if (seeded) await removeSeededReference(adminDb(), seeded);
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-901b-1 the plan stays interactive while the reference layers load: no main-thread task over 50 ms', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const s = await setup();
+    seeded = s.seeded;
+    await signInAs(s.user.email);
+    const { TRACE_CATEGORIES, PAN_START_MARK, readTraceEvents } = await traceTools();
+    // The reference list waits until the trace runs, so the whole load is inside it.
+    let releaseList: () => void = () => {};
+    const listHeld = new Promise<void>((r) => (releaseList = r));
+    await page.route(`**/api/projects/${s.ids.P1}/references`, async (route) => {
+      await listHeld;
+      await route.continue();
+    });
+    await page.goto(`/projects/${s.ids.P1}`);
+    await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', {
+      timeout: 30_000,
+    });
+    const browser = page.context().browser()!;
+    await browser.startTracing(page, { categories: TRACE_CATEGORIES });
+    await page.evaluate((mark) => performance.mark(mark), PAN_START_MARK);
+    releaseList();
+    await expect(
+      page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
+    ).toBeAttached({
+      timeout: 60_000,
+    });
+    await expect(id(page, 'status-reference-loading')).toHaveCount(0);
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
+    const events = readTraceEvents(await browser.stopTracing());
+
+    const anchor = events.find((e) => e.name === PAN_START_MARK);
+    expect(anchor, 'the trace holds the start mark').toBeDefined();
+    const main = events.filter(
+      (e) =>
+        e.pid === anchor!.pid &&
+        e.tid === anchor!.tid &&
+        e.ph === 'X' &&
+        (e.cat ?? '').split(',').includes('toplevel'),
+    );
+    expect(main.length).toBeGreaterThan(0);
+    const long = main
+      .filter((e) => e.ts >= anchor!.ts)
+      .map((e) => ({
+        name: e.name,
+        ms: Math.round((typeof e.tdur === 'number' ? e.tdur : (e.dur ?? 0)) / 1000),
+      }))
+      .filter((t) => t.ms > TASK_LIMIT_MS);
+    expect(long, JSON.stringify(long)).toEqual([]);
+    // The plan answered input the whole time: the reference arrived through the worker.
+    expect(
+      await page.evaluate(() => (window as unknown as Win).__ezdraftReference?.stats().layers),
+    ).toBe(8);
+  });
+
+  test('AC-EZD-901b-2 the reference chunk is not requested on a project with no reference (P1 is the control)', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const s = await setup();
+    seeded = s.seeded;
+    await signInAs(s.user.email);
+
+    const without = recordScripts(page);
+    const listed = page.waitForResponse((r) =>
+      r.url().endsWith(`/api/projects/${s.ids.P2}/references`),
+    );
+    await page.goto(`/projects/${s.ids.P2}`);
+    await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', {
+      timeout: 30_000,
+    });
+    expect((await listed).status()).toBe(200);
+    await page.waitForTimeout(1500);
+    const bodies2 = await Promise.all(without.bodies);
+    expect(without.urls.length).toBeGreaterThan(0);
+    expect(without.urls.filter((u) => u.includes('reference.worker'))).toEqual([]);
+    expect(bodies2.filter((b) => b.includes(CHUNK_MARK))).toHaveLength(0);
+    await expect(id(page, 'reference-drawing')).toHaveCount(0);
+    await expect(id(page, 'status-reference-units')).toHaveCount(0);
+
+    const page1 = await page.context().newPage();
+    const withRef = recordScripts(page1);
+    await page1.goto(`/projects/${s.ids.P1}`);
+    await expect(
+      page1.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
+    ).toBeAttached({
+      timeout: 60_000,
+    });
+    const bodies1 = await Promise.all(withRef.bodies);
+    expect(bodies1.filter((b) => b.includes(CHUNK_MARK)).length).toBeGreaterThan(0);
+    // The worker is a module script of its own (pool worker).
+    expect(withRef.urls.length).toBeGreaterThan(without.urls.length);
+    await page1.close();
+  });
+
+  test('EZD-901b the fixture draws one object per visible layer and kind, text and hatches hidden below 25%, with its units', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const s = await setup();
+    seeded = s.seeded;
+    await signInAs(s.user.email);
+    await page.goto(`/projects/${s.ids.P1}`);
+    await expect(
+      page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
+    ).toBeAttached({
+      timeout: 60_000,
+    });
+    // en.ts office.reference.units_value '{unit} · 1 unit = {length}' (board S11 "inches · 1 unit = 1"").
+    await expect(id(page, 'status-reference-units')).toHaveText('inches · 1 unit = 1"');
+    const stats = () => page.evaluate(() => (window as unknown as Win).__ezdraftReference!.stats());
+    await page.evaluate(() => (window as unknown as Win).__ezdraftPlan.handle.setZoomPercent(100));
+    expect(await stats()).toEqual({ layers: 8, drawCalls: 11, detail: true });
+    await page.evaluate(() => (window as unknown as Win).__ezdraftPlan.handle.setZoomPercent(20));
+    expect(await stats()).toEqual({ layers: 8, drawCalls: 7, detail: false });
+  });
+});

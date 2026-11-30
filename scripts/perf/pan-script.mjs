@@ -5,6 +5,8 @@
 // EZD-372: each counted pan task with no CPU time carries its trace evidence (panMisses).
 // EZD-388: a profile with cpuCountScale counts the trace's top-level tasks by CPU time × cpuCountScale (countByCpu); no trace is trace_missing.
 // EZD-235b Build step 11: HOOKS_PATH, stopTrace and twoFrames are exported for the worker-job collector.
+// EZD-901b (AC-EZD-901b-3): a page marked data-perf-wait-reference pans only once its reference drawing has every
+// visible layer drawn (`reference_not_ready` otherwise), so the pan and zoom run over the 150,000-entity reference.
 import os from 'node:os';
 import path from 'node:path';
 import { settlePage } from './js-size.mjs';
@@ -22,6 +24,9 @@ export const GESTURE_MS = (4 * STEPS + 2 * WHEEL_STEPS) * STEP_WAIT_MS;
 export const PLAN_READY_MS = 30000;
 export const PLAN_POLL_MS = 100;
 export const PLAN_READY_SELECTOR = '[data-testid="plan-canvas"][data-plan-state="ready"]';
+// EZD-901b: the first conversion of the benchmark DXF on a fresh server and its layer downloads.
+export const REFERENCE_READY_MS = 120000;
+export const REFERENCE_READY_SELECTOR = '[data-testid="reference-drawing"][data-reference-state="ready"]';
 
 /** EZD-207c D-Throttle: slows the page's CPU by `rate` (1 = none); the session lives until the page closes. */
 export async function applyCpuThrottle(context, page, rate) {
@@ -139,6 +144,15 @@ export async function runPan(context, baseUrl, panUrl, profile) {
       } catch {
         const renderers = await page.evaluate(() => window.__EZD_PERF__.renderers);
         return { error: 'plan_not_ready', status: 200, reactDetected: renderers >= 1 };
+      }
+    }
+    if ((await page.$('[data-perf-wait-reference]')) !== null) {
+      try {
+        await page.waitForSelector(REFERENCE_READY_SELECTOR, { state: 'attached', timeout: REFERENCE_READY_MS });
+        await twoFrames(page);
+      } catch {
+        const renderers = await page.evaluate(() => window.__EZD_PERF__.renderers);
+        return { error: 'reference_not_ready', status: 200, reactDetected: renderers >= 1 };
       }
     }
     const canvas = await page.$('[data-shell-region="canvas"]');

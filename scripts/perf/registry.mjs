@@ -2,6 +2,8 @@
 // A later ticket adds its collector in scripts/perf/ and switches its row from pending to active. Owner text is
 // guidance for later planners, not a contract.
 // EZD-235b Build step 9: the two worker-job long-task rows.
+// EZD-901b (AC-EZD-901b-3; 11 Budgets "a 150,000-entity reference DXF"): the pan and zoom over the benchmark with its
+// reference drawing (perf.config.mjs gives these rows their page), on the pan budgets.
 
 const row = (id, budget, status, collector, owner, profile = null) =>
   Object.freeze({ id, budget, status, owner, collector, profile });
@@ -43,6 +45,38 @@ export const MEASUREMENTS = Object.freeze([
   ),
   row('frame-times-during-pan', 'frame.desktop', 'active', 'pan', 'EZD-017; EZD-207c', 'desktop'),
   row('frame-times-during-pan:ipad', 'frame.ipad', 'active', 'pan', 'EZD-207c', 'ipad'),
+  row(
+    'react-commits-during-pan:reference',
+    'react-commits.pan',
+    'active',
+    'pan',
+    'EZD-901b (AC-EZD-901b-3): the benchmark with its 150,000-entity reference',
+    'desktop',
+  ),
+  row(
+    'long-tasks-during-pan:reference',
+    'long-tasks.pan',
+    'active',
+    'pan',
+    'EZD-901b (AC-EZD-901b-3): the benchmark with its 150,000-entity reference',
+    'desktop',
+  ),
+  row(
+    'long-tasks-during-pan:reference-ipad',
+    'long-tasks.pan',
+    'active',
+    'pan',
+    'EZD-901b (AC-EZD-901b-3): as long-tasks-during-pan:ipad, with the reference',
+    'ipad-cpu',
+  ),
+  row(
+    'frame-times-during-pan:reference',
+    'frame.desktop',
+    'active',
+    'pan',
+    'EZD-901b (AC-EZD-901b-3): a trend, as frame-times-during-pan',
+    'desktop',
+  ),
   row('long-tasks-worker-job', 'long-tasks.worker-job', 'active', 'worker-job', 'EZD-235b (Q-0664)', 'desktop'),
   row(
     'long-tasks-worker-job:ipad',

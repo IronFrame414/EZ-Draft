@@ -344,7 +344,7 @@ describe('EZD-1913b useFeaturePages', () => {
       return null;
     }
     renderToStaticMarkup(<Host />);
-    expect(spy).toHaveBeenCalledWith(['ceiling', 'electrical']);
+    expect(spy).toHaveBeenCalledWith(['ceiling', 'electrical', 'reference']);
   });
 });
 

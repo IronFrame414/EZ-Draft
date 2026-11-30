@@ -1,6 +1,7 @@
 // EZD-207c E1-E3 (vault/plans/EZD-207c.md section 4; AC-EZD-207-5). Untagged, so Playwright project `perf`.
 // E1 and E2 run the perf CLI against the harness server (copy of app/e2e/perf-check.spec.ts runPerf, latestOf,
 // rowOf). E3 opens the benchmark page signed out and records every request. No import.meta or __dirname (L-017).
+// EZD-901b adds the reference pan rows (AC-EZD-901b-3).
 import type { Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
@@ -187,6 +188,68 @@ test.describe('EZD-207c benchmark pan', () => {
     expect(await page.locator('canvas').count()).toBe(1);
 
     expect(urls.length).toBeGreaterThan(0);
+    for (const u of urls) {
+      expect(u.startsWith(baseURL), u).toBe(true);
+      expect(new URL(u).pathname.startsWith('/api/'), u).toBe(false);
+    }
+  });
+});
+
+// EZD-901b (AC-EZD-901b-3; 11 Budgets "a 150,000-entity reference DXF"): the reference pan rows pan and zoom the
+// benchmark page with its reference drawing (perf.config.mjs gives them /dev/benchmark-plan?reference=benchmark; the
+// pan waits for every visible layer to be drawn). The gate budgets are the pan's: 0 React commits, 0 long tasks.
+test.describe('EZD-901b benchmark pan over the reference', () => {
+  const REF_IDS = [
+    'react-commits-during-pan:reference',
+    'long-tasks-during-pan:reference',
+    'long-tasks-during-pan:reference-ipad',
+    'frame-times-during-pan:reference',
+  ];
+
+  test('AC-EZD-901b-3 pan and zoom over the benchmark DXF stay inside the performance check', async () => {
+    test.setTimeout(400000);
+    const r = runPerf(['--only', REF_IDS.join(',')]);
+    expect(r.status, r.stdout).toBe(0);
+    expect(r.stdout).toContain('PERF PASS');
+    const res = latestOf(r.out);
+    const commits = rowOf(res, 'react-commits-during-pan:reference');
+    expect(commits.status).toBe('pass');
+    expect(commits.value).toBe(0);
+    expect(commits.budget).toBe(0);
+    expect(commits.details.reactDetected).toBe(true);
+    expect(commits.details.pointerMoves).toBe(180);
+    expect(commits.details.wheelSteps).toBe(8);
+    for (const id of ['long-tasks-during-pan:reference', 'long-tasks-during-pan:reference-ipad']) {
+      const row = rowOf(res, id);
+      expect(row.status, id).toBe('pass');
+      expect(row.value, id).toBe(0);
+      expect(row.budget, id).toBe(0);
+    }
+    expect(rowOf(res, 'long-tasks-during-pan:reference-ipad').details.profile).toBe('ipad-cpu');
+    const frames = rowOf(res, 'frame-times-during-pan:reference');
+    expect(frames.status).toBe('trend');
+    expect((frames.details.stats as { count: number }).count).toBeGreaterThanOrEqual(1);
+  });
+
+  test('EZD-901b the benchmark page draws the 150,000-entity reference under the model with no /api/ request', async ({
+    page,
+  }) => {
+    test.setTimeout(180000);
+    const baseURL = String(test.info().project.use.baseURL);
+    const urls: string[] = [];
+    page.on('request', (req) => urls.push(req.url()));
+    await page.goto('/dev/benchmark-plan?reference=benchmark');
+    await expect(
+      page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
+    ).toBeAttached({ timeout: 150000 });
+    const stats = await page.evaluate(() =>
+      (
+        window as unknown as { __ezdraftReference: { stats(): { layers: number; drawCalls: number } } }
+      ).__ezdraftReference.stats(),
+    );
+    // benchmark-dxf.ts: model-space entities on the ten layers EZD-L0 to EZD-L9.
+    expect(stats.layers).toBe(10);
+    expect(stats.drawCalls).toBeGreaterThanOrEqual(10);
     for (const u of urls) {
       expect(u.startsWith(baseURL), u).toBe(true);
       expect(new URL(u).pathname.startsWith('/api/'), u).toBe(false);

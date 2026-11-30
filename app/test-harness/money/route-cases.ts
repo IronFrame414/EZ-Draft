@@ -381,6 +381,33 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 200,
     note: 'EZD-304: the project PDFs with their scale (no money)',
   },
+  // EZD-901b: the project's references (none in the money project) and the files of a reference that is not there
+  // (404). Answers are ids, statuses, units, layer names and colours, and signed links (no money).
+  {
+    file: `${API}projects/[id]/references/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/references/route'),
+    request: async (env) => ({
+      ...(await get(`/api/projects/${env.projectId}/references`)()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 200,
+    note: 'EZD-901b: reference rows and running conversions (no money)',
+  },
+  {
+    file: `${API}projects/[id]/references/[refId]/files/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/references/[refId]/files/route'),
+    request: async (env) => {
+      const refId = randomUUID();
+      return {
+        ...(await get(`/api/projects/${env.projectId}/references/${refId}/files`)()),
+        params: { id: env.projectId, refId },
+      };
+    },
+    expectStatus: 404,
+    note: 'EZD-901b: no reference in the money project, so not found (no money)',
+  },
   // EZD-914: the Supplier files panel. Supplier files are cost files, so a member without See company costs is refused
   // (403, no body). The answers are source_file ids, names, kinds, sizes, supplier name and email, and a signed
   // upload (no money). The complete case makes its own unfinished row and object, so it runs for both members.
@@ -1401,6 +1428,18 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
       }),
     }),
     expectStatus: 200,
+  },
+  // EZD-901b: the benchmark page's reference files; a name that is no file is refused before any conversion.
+  {
+    file: 'app/src/app/dev/benchmark-plan/reference/[file]/route.ts',
+    method: 'GET',
+    load: () => import('../../src/app/dev/benchmark-plan/reference/[file]/route'),
+    request: async () => ({
+      ...(await get('/dev/benchmark-plan/reference/nope')()),
+      params: { file: 'nope' },
+    }),
+    expectStatus: 404,
+    note: 'EZD-901b: dev only, layer geometry of a generated drawing (no money)',
   },
   {
     file: 'app/src/app/dev/sw-offline/worker/route.ts',

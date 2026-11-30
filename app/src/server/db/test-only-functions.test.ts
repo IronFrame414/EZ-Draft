@@ -217,6 +217,8 @@ describe('EZD-323 test-only database functions', () => {
       // EZD-1711: the Stripe webhook runs billing_apply_subscription, granted to service_role only (it has no member session).
       'app/src/app/api/billing/stripe-webhook/route.ts',
       'app/src/app/api/dev/notifications/route.ts',
+      // EZD-901b: the reference files route reads the manifest and signs the layer files in the jobs bucket (no member policy; docs/architecture.md Architect references), after the member's own client has read the reference_drawing row.
+      'app/src/app/api/projects/[id]/references/[refId]/files/route.ts',
       // EZD-370: the sweep's AI key rewrap (ai-key-rewrap.ts line 26, called from api/jobs/sweep/route.ts line 35) reads every tenant's user_ai_key rows, granted to service_role only (EZD-5601; Q-0638).
       'app/src/server/jobs/ai-key-rewrap.ts',
       // EZD-606: the panel label and directory reads read the panel_photo from the sources bucket inside the job (S06 Existing panel).

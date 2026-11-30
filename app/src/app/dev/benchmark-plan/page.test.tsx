@@ -34,6 +34,18 @@ describe('EZD-207c benchmark plan page', () => {
     expect(html).toContain('data-testid="benchmark-plan-stub"');
   });
 
+  it('EZD-901b ?reference=benchmark marks the page so the pan waits for the reference', async () => {
+    vi.stubEnv('VERCEL_ENV', '');
+    delete process.env.VERCEL_ENV;
+    const plain = renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }));
+    expect(plain).not.toContain('data-perf-wait-reference');
+    const html = renderToStaticMarkup(
+      await Page({ searchParams: Promise.resolve({ reference: 'benchmark' }) }),
+    );
+    expect(html).toContain('data-perf-wait-reference=""');
+    expect(html).toContain('data-testid="benchmark-plan-stub"');
+  });
+
   it('EZD-207c V3 not found in production', async () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     let digest: string | undefined;

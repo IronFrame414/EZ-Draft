@@ -70,7 +70,12 @@ import {
   type PlanInput,
   type PlanPointerReceiver,
 } from './input';
-import { createPlanScene, type PlanScene, type PlanUnderlay } from './scene';
+import {
+  createPlanScene,
+  type PlanScene,
+  type PlanUnderlay,
+  type ReferenceLayerDraw,
+} from './scene';
 import {
   MAX_ZOOM_PERCENT,
   MIN_ZOOM_PERCENT,
@@ -98,6 +103,9 @@ export type PlanStats = {
   selectionUploads: number;
 };
 export const ZOOM_STEP_FACTOR = 1.25;
+// EZD-901b (11 rule 5 "Text and hatches are hidden below a zoom threshold"; no number in the spec): reference text
+// and pattern-hatch lines show from this zoom up (vault/build/assumptions/EZD-901b.md Settled "Zoom threshold").
+export const REFERENCE_DETAIL_MIN_ZOOM_PERCENT = 25;
 // EZD-1001a (11 rule 4): another scene drawn into the plan's one renderer, with its own camera; it asks for a frame
 // through the function it is given while shown.
 export type SceneView = {
@@ -168,6 +176,10 @@ export type PlanController = {
   // EZD-304: the calibrated PDF page under the plan for tracing; null removes it.
   setUnderlay(u: PlanUnderlay | null): void;
   underlay(): PlanUnderlay['corners'] | null;
+  // EZD-901b: the architect reference drawing under the model; layers arrive one at a time; null removes it.
+  setReference(origin: { x: number; y: number } | null): void;
+  addReferenceLayer(layer: ReferenceLayerDraw): void;
+  referenceStats(): { layers: number; drawCalls: number; detail: boolean };
   // EZD-502: the surface drawn; `view` builds a ceiling surface's drawing (the lazy RCP module), null for Floor.
   setSurface(surface: PlanSurface, view: SurfaceViewBuilder | null): void;
   drawn(): {
@@ -404,11 +416,19 @@ export function createPlanController(
     if (root !== null && ready) root.invalidate();
   };
 
+  // EZD-901b: reference text and hatch lines follow the zoom; only a crossing of the threshold changes anything.
+  let referenceLayers = 0;
+  const referenceDetail = () => zoomPercent(view.ppi, zoom100()) >= REFERENCE_DETAIL_MIN_ZOOM_PERCENT;
+  const referenceDetailStep = () => {
+    if (referenceLayers > 0) scene.setReferenceDetail(referenceDetail());
+  };
+
   const setView = (next: PlanView) => {
     if (!Number.isFinite(next.x) || !Number.isFinite(next.y) || !Number.isFinite(next.ppi)) return;
     const ppi = clampPpi(next.ppi, zoom100());
     if (next.x === view.x && next.y === view.y && ppi === view.ppi) return;
     view = { x: next.x, y: next.y, ppi };
+    referenceDetailStep();
     updateCamera();
     updateHover(false);
     redraw();
@@ -769,6 +789,24 @@ export function createPlanController(
       redraw();
     },
     underlay: () => (underlayCorners === null ? null : underlayCorners.map((c) => ({ ...c }))),
+    setReference(origin) {
+      if (disposed) return;
+      scene.setReferenceOrigin(origin);
+      referenceLayers = 0;
+      redraw();
+    },
+    addReferenceLayer(layer) {
+      if (disposed) return;
+      scene.setReferenceDetail(referenceDetail());
+      scene.addReferenceLayer(layer);
+      referenceLayers += 1;
+      redraw();
+    },
+    referenceStats: () => ({
+      layers: referenceLayers,
+      drawCalls: scene.referenceDrawCalls(),
+      detail: referenceDetail(),
+    }),
     setSurface(next, build) {
       const view = next === 'floor' ? null : build;
       if (next === surface && view === surfaceView) return;
