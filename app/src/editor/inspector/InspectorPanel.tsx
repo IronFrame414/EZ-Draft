@@ -49,6 +49,7 @@ import './kinds/ActGridPanel';
 import './EngineerNoteForm';
 import './FramingKnown';
 import { inspectorKinds } from './kinds/registry';
+import { CodeSection } from './CodeSection';
 import type { InspectorContentProps, InspectorKindContext } from './kinds/types';
 
 export { InspectorContent } from './kinds/objects';
@@ -210,7 +211,16 @@ export function InspectorPanel({
   // Today's order (editor plan 2.5): the first kind that names an object is shown; the last always does.
   for (const kind of inspectorKinds) {
     const id = kind.match(ctx);
-    if (id !== null) return <kind.Panel key={kind.id} ctx={ctx} id={id} content={content} />;
+    if (id === null) continue;
+    const panel = <kind.Panel key={kind.id} ctx={ctx} id={id} content={content} />;
+    // EZD-620: the Code section of one selected object a rule asks about, under its panel (rooms: the Rooms tab).
+    if (ctx.ids.length !== 1) return panel;
+    return (
+      <>
+        {panel}
+        <CodeSection key={`code-${ctx.ids[0]}`} store={store} objects={objects} id={ctx.ids[0]!} canEdit={canEdit} />
+      </>
+    );
   }
   throw new Error('no inspector kind matched');
 }

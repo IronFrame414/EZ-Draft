@@ -2,7 +2,8 @@
 // AC-EZD-130-1..6): Project settings. Order as the defaults and plan-scale routes: 401, 403, 404 (a malformed id
 // or a project out of scope), 400 (bad JSON or body), then the session client.
 // GET (View projects): 200 ProjectSettings, the client's email and phone only to holders of Company settings,
-// Create projects or Send to client.
+// Create projects or Send to client. EZD-620: with the project code fields (the money ones only to those who see
+// them) and the alteration level of the current plan; PATCH also takes `codeFields`.
 // PATCH (Edit model, Company settings or Create projects): body ProjectSettingsPatch; 400 invalid_input (with
 // `fields` for a value the dialog shows on its row) or customer_unavailable; 403; 404; 409 stale_lock_epoch when
 // type or defaults change without this caller holding the lock at that epoch; 200 ProjectSettings after the
@@ -19,6 +20,8 @@ import {
   loadProjectSettings,
   parseProjectSettingsPatch,
   saveProjectSettings,
+  loadAlteration,
+  withAlteration,
 } from '../../../../../server/projects/project-settings';
 
 export const dynamic = 'force-dynamic';
@@ -39,9 +42,14 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
     if (!z.uuid().safeParse(id).success) return fail(404, 'project_not_found');
     const denied = requirePermission(p.ctx, 'view_projects', { projectId: id });
     if (denied) return denied;
-    const loaded = await loadProjectSettings(createSessionClient(), p.ctx, id);
+    const client = createSessionClient();
+    // EZD-620: with the alteration level of the current plan, read alongside.
+    const [loaded, alteration] = await Promise.all([
+      loadProjectSettings(client, p.ctx, id),
+      loadAlteration(client, p.ctx, id),
+    ]);
     if (loaded === null) return fail(404, 'project_not_found');
-    return Response.json(loaded.settings, { status: 200, headers });
+    return Response.json(withAlteration(loaded.settings, alteration), { status: 200, headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);
     if (ended) return ended;
@@ -67,7 +75,12 @@ export async function PATCH(request: Request, { params }: Ctx): Promise<Response
     }
     const parsed = parseProjectSettingsPatch(raw);
     if (!parsed.ok) {
-      return fail(400, 'invalid_input', 'error.invalid_input', parsed.fields ? { fields: parsed.fields } : undefined);
+      return fail(
+        400,
+        'invalid_input',
+        'error.invalid_input',
+        parsed.fields ? { fields: parsed.fields } : undefined,
+      );
     }
     const patch = parsed.patch;
 
@@ -101,9 +114,12 @@ export async function PATCH(request: Request, { params }: Ctx): Promise<Response
         // The save is committed; a failed emit does not fail it.
       }
     }
-    const after = await loadProjectSettings(client, p.ctx, id);
+    const [after, alteration] = await Promise.all([
+      loadProjectSettings(client, p.ctx, id),
+      loadAlteration(client, p.ctx, id),
+    ]);
     if (after === null) return fail(404, 'project_not_found');
-    return Response.json(after.settings, { status: 200, headers });
+    return Response.json(withAlteration(after.settings, alteration), { status: 200, headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);
     if (ended) return ended;

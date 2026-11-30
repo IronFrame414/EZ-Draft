@@ -73,7 +73,8 @@ test.describe('EZD-131 libraries', () => {
     // EZD-1408: Field task templates is never empty: one template per room type from the default sequence.
     await tab(page, 'task_templates').click();
     await expect(tab(page, 'task_templates')).toHaveText('Field task templates');
-    await expect(tid(page, 'template-room')).toHaveCount(4);
+    // EZD-620 (Q-0762): nine room types.
+    await expect(tid(page, 'template-room')).toHaveCount(9);
 
     await tab(page, 'symbols').click();
     await tid(page, 'libraries-add').click();
@@ -112,9 +113,9 @@ test.describe('EZD-131 libraries', () => {
     await tab(page, 'symbols').click();
     await expect(page.locator('[data-testid="libraries-empty"][data-tab="symbols"]')).toBeVisible();
     await expect(tid(page, 'system-symbols')).toContainText('System symbols');
-    await expect(page.locator('[data-testid="system-symbol"][data-symbol="device.receptacle_duplex"]')).toHaveText(
-      'Duplex receptacle',
-    );
+    await expect(
+      page.locator('[data-testid="system-symbol"][data-symbol="device.receptacle_duplex"]'),
+    ).toHaveText('Duplex receptacle');
     await expect(tid(page, 'system-abbreviation').first()).toHaveText('AFFAbove finished floor');
     // Read-only: a system row opens nothing in the inspector.
     await page.locator('[data-testid="system-symbol"][data-symbol="wall.new"]').click();
@@ -251,7 +252,8 @@ test.describe('EZD-131 libraries', () => {
 
   // EZD-1408 (S15h Tab: Field task templates; Drag handle on phase row "Reorders phases"; Permissions "Edit field
   // tasks may also edit field task templates"; AC-EZD-1408-1 "A Kitchen template with reordered phases saves").
-  // Expected values: the room types Kitchen, Bath, Laundry, Other and the default sequence Demo, Rough-in,
+  // Expected values: the room types Kitchen, Bath, Laundry, Other (EZD-620, Q-0762: with Bedroom, Living, Hallway,
+  // Garage and Closet or storage before Other) and the default sequence Demo, Rough-in,
   // Inspection, Drywall, Finish (S15h; board S15hLibraries).
   test('AC-EZD-1408-1: a Kitchen template with reordered phases saves', async ({
     page,
@@ -266,6 +268,11 @@ test.describe('EZD-131 libraries', () => {
       'Kitchen',
       'Bath',
       'Laundry',
+      'Bedroom',
+      'Living',
+      'Hallway',
+      'Garage',
+      'Closet or storage',
       'Other',
     ]);
     await expect(tid(page, 'template-room-summary').first()).toHaveText('5 phases · 0 tasks');
@@ -371,7 +378,8 @@ test.describe('EZD-131 libraries', () => {
     await page.keyboard.press('ArrowDown');
     // The save must be answered before the reload, or the reload cancels it and the default order comes back.
     const saved = page.waitForResponse(
-      (r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/settings/libraries',
+      (r) =>
+        r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/settings/libraries',
     );
     await tid(page, 'template-save').click();
     expect((await saved).ok()).toBe(true);

@@ -64,7 +64,18 @@ describe('EZD-218 room fields', () => {
   });
 
   it('AC-4 the type lists are the spec lists', () => {
-    expect(ROOM_TYPES).toEqual(['kitchen', 'bath', 'laundry', 'other']);
+    // EZD-620: Q-0762 adds Bedroom, Living, Hallway, Garage and Closet or storage.
+    expect(ROOM_TYPES).toEqual([
+      'kitchen',
+      'bath',
+      'laundry',
+      'bedroom',
+      'living',
+      'hallway',
+      'garage',
+      'closet',
+      'other',
+    ]);
     expect(CEILING_TYPES).toEqual(['flat', 'single_slope', 'vaulted', 'tray', 'coffered']);
     expect(newRoomAttributes('Kitchen')).toEqual({
       name: 'Kitchen',
@@ -95,7 +106,7 @@ describe('EZD-218 room fields', () => {
         c,
       ).toBe(true);
     expect(withAttrs((a) => (a.floorFinish = 'Porcelain tile'))).toBe(true);
-    expect(withAttrs((a) => (a.roomType = 'garage'))).toBe(false);
+    expect(withAttrs((a) => (a.roomType = 'sunroom'))).toBe(false);
     expect(withAttrs((a) => (a.ceilingType = 'cathedral'))).toBe(false);
     expect(withAttrs((a) => delete a.roomType)).toBe(false);
     expect(withAttrs((a) => delete a.floorFinish)).toBe(false);

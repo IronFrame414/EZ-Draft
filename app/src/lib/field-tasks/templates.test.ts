@@ -19,7 +19,18 @@ const names = (ps: readonly TemplatePhase[]) => ps.map((p) => p.name);
 
 describe('EZD-1408 field task templates', () => {
   it('one template per room type, each from the default trade sequence', () => {
-    expect([...ROOM_TYPES]).toEqual(['kitchen', 'bath', 'laundry', 'other']);
+    // EZD-620: Q-0762 adds Bedroom, Living, Hallway, Garage and Closet or storage to the room types.
+    expect([...ROOM_TYPES]).toEqual([
+      'kitchen',
+      'bath',
+      'laundry',
+      'bedroom',
+      'living',
+      'hallway',
+      'garage',
+      'closet',
+      'other',
+    ]);
     expect(names(defaultPhases())).toEqual(['Demo', 'Rough-in', 'Inspection', 'Drywall', 'Finish']);
     expect(defaultTemplate('bath').roomType).toBe('bath');
   });
@@ -93,7 +104,8 @@ describe('EZD-1408 field task templates', () => {
       phases: [{ id: 'p1', name: 'Demo', tasks: ['Pull the dryer'] }],
     };
     expect(templateOf(data)).toEqual(data);
-    expect(templateOf({ roomType: 'garage', phases: data.phases })).toBeNull();
+    // EZD-620: garage is a room type now (Q-0762); sunroom is not.
+    expect(templateOf({ roomType: 'sunroom', phases: data.phases })).toBeNull();
     expect(templateOf({ roomType: 'laundry', phases: [] })).toBeNull();
     expect(templateOf({ roomType: 'laundry', phases: [{ id: 1, name: 'x' }] })).toBeNull();
     expect(templateOf(null)).toBeNull();

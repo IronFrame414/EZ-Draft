@@ -31,6 +31,12 @@ const ROOM_ICON: Record<RoomType, IconName> = {
   kitchen: 'kitchen',
   bath: 'wash',
   laundry: 'mode_fan',
+  // EZD-620 (Q-0762): the five new room types, from the icons the app already has.
+  bedroom: 'person',
+  living: 'group',
+  hallway: 'straighten',
+  garage: 'door_front',
+  closet: 'inventory_2',
   other: 'category',
 };
 

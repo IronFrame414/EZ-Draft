@@ -38,7 +38,9 @@ export function fixtureScheduleRows(objects: Objects, floorId: string | null): F
   const untagged = new Map<string, FixtureScheduleRow>();
   for (const [id, v] of objects) {
     if (v.type !== 'device') continue;
-    const parsed = deviceDataSchema.safeParse(v.data);
+    // EZD-620: the device's code data values (`data.code`) are read beside its schema, not by it.
+    const { code: _code, ...data } = v.data;
+    const parsed = deviceDataSchema.safeParse(data);
     if (!parsed.success) continue;
     const d = parsed.data;
     const kind = d.attributes.kind;

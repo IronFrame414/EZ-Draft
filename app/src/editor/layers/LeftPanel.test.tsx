@@ -147,7 +147,10 @@ describe('EZD-218 left panel', () => {
     expect(textOf(one(html, 'room-area').inner)).toBe('165 sf');
     const type = one(html, 'room-type');
     expect(type.tag).toBe('select');
-    expect(textOf(type.inner)).toBe('Not setKitchenBathLaundryOther');
+    // EZD-620: Q-0762's five more room types.
+    expect(textOf(type.inner)).toBe(
+      'Not setKitchenBathLaundryBedroomLivingHallwayGarageCloset or storageOther',
+    );
     const ceiling = one(html, 'room-ceiling-type');
     expect(textOf(ceiling.inner)).toBe('Not setFlatSingle slopeVaulted/cathedralTrayCoffered');
     expect(one(html, 'room-floor-finish').tag).toBe('input');

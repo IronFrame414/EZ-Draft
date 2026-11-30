@@ -87,7 +87,8 @@ export async function POST(request: Request): Promise<Response> {
     }
     const values = parseNewProject(raw);
     if (values === null) return fail(400, 'invalid_input');
-    if (propertyRecord !== null) {
+    // EZD-620 (vault/build/assumptions/EZD-620.md Settled row 5): code fields are set with Edit model, like the record.
+    if (propertyRecord !== null || values.codeFields !== undefined) {
       const denied = requirePermission(p.ctx, 'edit_model');
       if (denied) return denied;
     }

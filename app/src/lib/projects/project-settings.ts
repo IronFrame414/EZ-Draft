@@ -6,6 +6,15 @@
 import type { MessageKey } from '../../server/messages/catalog';
 import type { Customer } from '../customers/customers';
 import {
+  MONEY_CODE_FIELDS,
+  PROJECT_CODE_FIELDS,
+  codeChangesOf,
+  codeDraftOf,
+  type CodeFieldChanges,
+  type CodeFieldValues,
+  type CodeFieldsDraft,
+} from './code-fields';
+import {
   BY_PERMIT_DATE,
   isPermitDate,
   type CodeEdition,
@@ -59,7 +68,12 @@ export type ProjectSettings = {
   codeEdition: { own: CodeEdition | null; effective: CodeEdition; auto?: boolean };
   // What this member may change. `typeAndDefaults` is Edit model on the project; the dialog also needs this tab
   // to hold the edit lock (the database checks the epoch).
-  can: { details: boolean; client: boolean; typeAndDefaults: boolean };
+  // EZD-620: the project code fields (the money ones only to members who see them), and who may change them.
+  codeFields?: CodeFieldValues;
+  // EZD-620: the alteration level from the plan (the work area as a share of the building area); absent when the
+  // read did not work it out.
+  alteration?: { level: 1 | 2 | 3; workAreaSqFt: number; buildingAreaSqFt: number };
+  can: { details: boolean; client: boolean; typeAndDefaults: boolean; codeFields?: boolean };
 };
 
 export type ProjectSettingsPatch = {
@@ -74,6 +88,8 @@ export type ProjectSettingsPatch = {
   codeEdition?: CompanyEditionDefault;
   permitApplicationDate?: string | null;
   lockEpoch?: number;
+  // EZD-620: project code field changes, null to clear.
+  codeFields?: CodeFieldChanges;
 };
 
 // The keys the save reports as changed (project.updated `keys`): field names and per-project default keys.
@@ -86,6 +102,8 @@ export const PROJECT_FIELD_KEYS = [
   'code_edition',
   'scope_trades',
   'permit_application_date',
+  // EZD-620: any project code field.
+  'code_fields',
 ] as const;
 
 export type ProjectSettingsDraft = {
@@ -99,6 +117,8 @@ export type ProjectSettingsDraft = {
   codeEdition: CompanyEditionDefault;
   // EZD-643: '' is no date.
   permitApplicationDate: string;
+  // EZD-620: the project code fields as form text.
+  code?: CodeFieldsDraft;
 };
 
 export function draftOf(s: ProjectSettings): ProjectSettingsDraft {
@@ -127,7 +147,19 @@ export function draftOf(s: ProjectSettings): ProjectSettingsDraft {
     defaults,
     codeEdition: codeEditionChoiceOf(s),
     permitApplicationDate: s.project.permitApplicationDate ?? '',
+    code: codeDraftOf(s.codeFields ?? {}),
   };
+}
+
+// EZD-620: the code fields this member sees: the money ones only when the read carried them or this member may
+// change them.
+export function shownCodeFields(s: ProjectSettings) {
+  return PROJECT_CODE_FIELDS.filter(
+    (f) =>
+      !MONEY_CODE_FIELDS.includes(f.key) ||
+      s.can.codeFields === true ||
+      (s.codeFields !== undefined && f.key in s.codeFields),
+  );
 }
 
 // EZD-643 (Q-0765): what the Code edition select shows: By permit date for an automatic project, else the
@@ -148,8 +180,8 @@ export function editableFor(s: ProjectSettings, holding: boolean): Editable {
   };
 }
 
-export function canSaveAny(e: Editable): boolean {
-  return e.details || e.client || e.locked;
+export function canSaveAny(e: Editable, s?: ProjectSettings): boolean {
+  return e.details || e.client || e.locked || s?.can.codeFields === true;
 }
 
 export type FieldErrors = Partial<Record<'name' | 'address' | string, MessageKey>>;
@@ -222,6 +254,13 @@ export function toPatchBody(
     }
     if (Object.keys(defaults).length > 0) body.defaults = defaults;
     if (lockEpoch !== null) body.lockEpoch = lockEpoch;
+  }
+  // EZD-620: the code fields that changed, with Edit model.
+  if (s.can.codeFields === true && d.code !== undefined) {
+    const code = codeChangesOf(s.codeFields ?? {}, d.code, shownCodeFields(s));
+    // A value that does not fit: the shared invalid-input message on its row.
+    if (!code.ok) for (const key of Object.keys(code.fields)) fields[key] = 'error.invalid_input';
+    else if (Object.keys(code.changes).length > 0) body.codeFields = code.changes;
   }
   if (Object.keys(fields).length > 0) return { ok: false, fields };
   return { ok: true, body };

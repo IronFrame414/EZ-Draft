@@ -37,6 +37,7 @@ import {
 } from '../inspector/pin-photo';
 import { pinUploadOf, type PinUploadState as Upload } from '../inspector/pin-uploads';
 import type { ModelStore } from '../model/model-store';
+import { CodeSection } from '../inspector/CodeSection';
 import {
   floorTileAddChange,
   floorTileChange,
@@ -617,6 +618,8 @@ export function RoomFields({
         ceilingText(row.ceilingType),
       )}
       <FloorTile row={row} canEdit={canEdit} store={store} />
+      {/* EZD-620: the room's code data values. */}
+      <CodeSection store={store} objects={store.getState().objects} id={row.id} canEdit={canEdit} />
       <RoomPhotos
         row={row}
         photos={photos}

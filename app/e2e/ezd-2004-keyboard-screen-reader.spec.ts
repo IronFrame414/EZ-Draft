@@ -433,6 +433,8 @@ test.describe('EZD-2004 keyboard and screen-reader fixes', () => {
     ] as const) {
       const open = tid(page, opener);
       await expect(open).toBeVisible();
+      // Edit offered edges is disabled until the edge profiles load; a disabled button takes no focus.
+      await expect(open).toBeEnabled();
       await open.focus();
       await page.keyboard.press('Enter');
       const dialog = tid(page, layer);

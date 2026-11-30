@@ -3,6 +3,7 @@
 // draft and its request body, shared by the browser and the server. No React, no zod, no Supabase.
 import type { Customer } from '../customers/customers';
 import type { TemplateBody } from './templates';
+import { newProjectCodeFields, type CodeFieldValues, type CodeFieldsDraft } from './code-fields';
 
 export const PROJECT_TYPES = ['kitchen', 'bath', 'whole_home_interior'] as const;
 export type ProjectType = (typeof PROJECT_TYPES)[number];
@@ -52,6 +53,8 @@ export type NewProjectBody = {
   // EZD-643 (Q-0765): the optional permit application date, 'YYYY-MM-DD'; absent is none.
   permitApplicationDate?: string;
   template?: TemplateBody | null;
+  // EZD-620: the project code fields set in the wizard; absent when none is set.
+  codeFields?: CodeFieldValues;
   // EZD-301: present only for a project started from a file. EZD-1422: `field_measure` with a foremanId.
   source?: 'file' | 'field_measure';
 };
@@ -66,6 +69,8 @@ export type NewProjectDraft = {
   scopeTrades: ScopeTrade[];
   // EZD-643: absent or '' is no date.
   permitApplicationDate?: string;
+  // EZD-620: the Code section's fields as form text; absent is none set.
+  code?: CodeFieldsDraft;
 };
 
 export const EMPTY_NEW_PROJECT: NewProjectDraft = {
@@ -102,6 +107,7 @@ export function isDraftEdited(d: NewProjectDraft): boolean {
     d.scopeOfWork !== '' ||
     d.scopeTrades.length > 0 ||
     (d.permitApplicationDate ?? '') !== '' ||
+    Object.values(d.code ?? {}).some((v) => v !== '') ||
     d.type !== null ||
     d.customer !== null
   );
@@ -117,5 +123,12 @@ export function toCreateBody(d: NewProjectDraft): NewProjectBody | null {
     scopeOfWork: d.scopeOfWork.trim(),
     scopeTrades: normalizeScopeTrades(d.scopeTrades),
     ...(d.permitApplicationDate ? { permitApplicationDate: d.permitApplicationDate } : {}),
+    ...codeFieldsOf(d),
   };
+}
+
+// EZD-620: the set code fields, when they all fit (the dialog shows the ones that do not and does not create).
+function codeFieldsOf(d: NewProjectDraft): { codeFields?: CodeFieldValues } {
+  const r = newProjectCodeFields(d.code);
+  return r.ok && Object.keys(r.values).length > 0 ? { codeFields: r.values } : {};
 }

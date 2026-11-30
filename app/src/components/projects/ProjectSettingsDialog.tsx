@@ -28,6 +28,7 @@ import {
   draftOf,
   editableFor,
   saveFailure,
+  shownCodeFields,
   toPatchBody,
   type FieldErrors,
   type ProjectSettings,
@@ -40,6 +41,7 @@ import { Icon } from '../icon/Icon';
 import { InlineError } from '../states/InlineError';
 import { Skeleton, SkeletonGroup } from '../states/Skeleton';
 import { StateButton } from '../states/StateButton';
+import { LazyCodeFields } from './code-fields-module';
 import { CustomerPicker } from './CustomerPicker';
 import { SCOPE_TRADE_LABELS, ScopeTrades } from './ScopeTrades';
 import styles from './NewProject.module.css';
@@ -255,7 +257,7 @@ export function ProjectSettingsContent({
   const t = useT();
   const settings = load.status === 'ready' ? load.settings : null;
   const editable = settings ? editableFor(settings, holding) : null;
-  const canSave = editable !== null && canSaveAny(editable) && draft !== null;
+  const canSave = editable !== null && settings !== null && canSaveAny(editable, settings) && draft !== null;
   const fieldError = (key: string) =>
     fields[key] ? (
       <p className={styles.error} data-testid="project-settings-field-error" data-key={key}>
@@ -460,6 +462,16 @@ export function ProjectSettingsContent({
             ) : null}
           </div>
         ) : null}
+        {/* EZD-620: the project code fields, with Edit model. */}
+        <LazyCodeFields
+          idPrefix="project-settings"
+          fields={shownCodeFields(settings)}
+          draft={draft.code ?? {}}
+          readOnly={settings.can.codeFields !== true}
+          errors={fields}
+          alterationLevel={settings.alteration?.level ?? null}
+          onChange={(key, value) => set({ code: { ...(draft.code ?? {}), [key]: value } })}
+        />
         <section className={styles.block} data-testid="project-settings-defaults">
           <div className={styles.blockHead}>
             <span className={styles.blockTitle}>{t('office.project_settings.defaults_title')}</span>

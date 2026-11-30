@@ -12,7 +12,20 @@
 import * as z from 'zod/mini';
 import { levelSchema, objectStatusSchema, pointSchema } from './common';
 
-export const ROOM_TYPES = ['kitchen', 'bath', 'laundry', 'other'] as const;
+// EZD-620 (03 Q-0762: Kitchen, Bath, Laundry, Bedroom, Living (living, family, dining, den), Hallway, Garage, Closet or
+// storage, Other; "Other means not known"): five more types the code rules read. Added enum values only, so every
+// stored room stays valid and the version stays.
+export const ROOM_TYPES = [
+  'kitchen',
+  'bath',
+  'laundry',
+  'bedroom',
+  'living',
+  'hallway',
+  'garage',
+  'closet',
+  'other',
+] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
 
 export const CEILING_TYPES = ['flat', 'single_slope', 'vaulted', 'tray', 'coffered'] as const;

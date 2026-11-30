@@ -11,6 +11,10 @@ export const SCREEN_MESSAGES = {
   'cabinet-run': [
     'office.cabinets.',
   ],
+  'code-fields': [
+    'office.code.',
+    'office.code_project.',
+  ],
   'conflict-panel': [
     'office.conflicts.',
   ],
@@ -34,6 +38,10 @@ export const SCREEN_MESSAGES = {
   ],
   'help-panel': [
     'office.help.',
+  ],
+  'inspector-panel': [
+    'office.code.',
+    'office.code_object.',
   ],
   'lock-ui': [
     'office.customers.',
@@ -73,6 +81,10 @@ export const SCREEN_MESSAGES = {
   ],
   'reference': [
     'office.reference.',
+  ],
+  'room-fields': [
+    'office.code.',
+    'office.code_object.',
   ],
   'send-dialog': [
     'office.customers.',
