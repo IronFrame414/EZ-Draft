@@ -152,6 +152,8 @@ const HVAC_LABEL: Record<(typeof HVAC_KINDS)[number], string> = {
   return: 'Return register',
   air_handler: 'Air handler',
   condenser: 'Condenser',
+  // EZD-512 (vault/build/assumptions/EZD-512.md "Exhaust fan").
+  exhaust_fan: 'Exhaust fan',
 };
 
 const ACCESS_LABEL: Record<(typeof ACCESS_KINDS)[number], string> = {

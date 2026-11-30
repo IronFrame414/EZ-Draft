@@ -3316,6 +3316,8 @@ export const en = {
   'office.fixtures.detail.access_panel': 'Access panel',
   'office.ceiling.device.place_failed': 'The device could not be placed',
   'office.ceiling.device.chooser': 'Kind to place',
+  // EZD-512: the HVAC diffuser or return tool's third kind (wording for Josh, vault/build/assumptions/EZD-512.md).
+  'office.fixtures.detail.exhaust_fan': 'Exhaust fan',
   'office.device.type.heading': 'Fixture type',
   'office.device.type.tag': 'Type tag',
   'office.device.type.lumens': 'Lumens',

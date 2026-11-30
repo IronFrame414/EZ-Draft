@@ -114,7 +114,8 @@ const SUPPLY_REGISTER = stored(SUPPLY, 'hvac', {
   geometry: { center: P(72, 40), axis: P(1, 0) },
   status: 'new',
   level: F1,
-  attributes: { kind: 'supply', width: 10, depth: 10 },
+  // EZD-512: placed on the RCP, so mounted in the ceiling (a register with no mount is a plan register).
+  attributes: { kind: 'supply', width: 10, depth: 10, mount: 'ceiling' },
 });
 
 const objectsMap = (list: readonly StoredObject[]): Map<string, ObjectValue> =>

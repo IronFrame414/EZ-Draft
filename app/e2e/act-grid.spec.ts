@@ -212,4 +212,52 @@ test.describe('EZD-511 ACT grid', () => {
     await clickModel(page, { x: 21, y: 23 });
     await expect(id(page, 'inspector')).toHaveAttribute('data-inspector-kind', 'act_grid');
   });
+
+  // EZD-512 (AC-EZD-512-1 "A diffuser in an ACT area snaps into a tile."; S05 Controls "HVAC diffuser or return ...
+  // Places supply diffuser, return or exhaust fan. In ACT, snaps into a tile."; vault/build/assumptions/EZD-512.md:
+  // supply 10" x 4", exhaust fan 10" x 10", mounted in the ceiling, size kept). Clicks at (50, 50) and (60, 65) are both
+  // in the tile [45, 69] x [47, 71], centre (57, 59).
+  test('AC-EZD-512-1: a diffuser and an exhaust fan clicked in an ACT area snap into the tile', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await fixtureS(['view_projects', 'edit_model']);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await seedRoom(page);
+    await id(page, 'surface-ceiling').click();
+    await expect.poll(async () => (await drawn(page)).surface).toBe('ceiling');
+    await tool(page, 'act-grid').click();
+    await clickModel(page, { x: 57, y: 47 });
+    await expect.poll(async () => (await grids(page)).length).toBe(1);
+
+    const hvacs = async () =>
+      (await objects(page))
+        .filter((o) => o.type === 'hvac')
+        .map((o) => {
+          const d = o.data as { geometry: { center: Point }; attributes: Record<string, unknown> };
+          return { center: d.geometry.center, attributes: d.attributes };
+        });
+    await tool(page, 'hvac').click();
+    await expect(tool(page, 'hvac')).toHaveAttribute('aria-pressed', 'true');
+    await expect(id(page, 'ceiling-device-supply')).toHaveAttribute('aria-pressed', 'true');
+    await clickModel(page, { x: 50, y: 50 });
+    await expect
+      .poll(hvacs)
+      .toEqual([
+        { center: { x: 57, y: 59 }, attributes: { kind: 'supply', width: 10, depth: 4, mount: 'ceiling' } },
+      ]);
+    await id(page, 'ceiling-device-exhaust_fan').click();
+    await expect(id(page, 'ceiling-device-exhaust_fan')).toHaveText('Exhaust fan');
+    await clickModel(page, { x: 60, y: 65 });
+    await expect.poll(async () => (await hvacs()).map((h) => h.attributes.kind).sort()).toEqual([
+      'exhaust_fan',
+      'supply',
+    ]);
+    const fan = (await hvacs()).find((h) => h.attributes.kind === 'exhaust_fan')!;
+    expect(fan).toEqual({
+      center: { x: 57, y: 59 },
+      attributes: { kind: 'exhaust_fan', width: 10, depth: 10, mount: 'ceiling' },
+    });
+  });
 });

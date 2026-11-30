@@ -25,8 +25,18 @@ import { circuitProtectionSchema } from './electrical';
 
 const rectGeometry = z.strictObject({ center: pointSchema, axis: unitVectorSchema });
 
-export const HVAC_KINDS = ['supply', 'return', 'air_handler', 'condenser'] as const;
+// EZD-512 (S05 Controls "HVAC diffuser or return: Places supply diffuser, return or exhaust fan"; Q-0780; vault/build/
+// assumptions/EZD-512.md "HVAC kinds, sizes, RCP versus plan"): the exhaust fan joins as a kind, and `mount` says
+// whether the item sits in the ceiling (placed on the RCP, drawn there and on A6.0) or on the plan (a floor or wall
+// register of the mechanical plan). `mount` is optional and a missing one reads as `plan`, so every stored register
+// keeps its meaning (it migrates to `plan`) and the version stays.
+export const HVAC_KINDS = ['supply', 'return', 'air_handler', 'condenser', 'exhaust_fan'] as const;
 export type HvacKind = (typeof HVAC_KINDS)[number];
+export const HVAC_MOUNTS = ['ceiling', 'plan'] as const;
+export type HvacMount = (typeof HVAC_MOUNTS)[number];
+/** EZD-512: the HVAC kinds the ceiling's HVAC tool places. */
+export const CEILING_HVAC_KINDS = ['supply', 'return', 'exhaust_fan'] as const;
+export type CeilingHvacKind = (typeof CEILING_HVAC_KINDS)[number];
 export const hvacDataSchema = z.strictObject({
   geometry: rectGeometry,
   status: objectStatusSchema,
@@ -35,6 +45,7 @@ export const hvacDataSchema = z.strictObject({
     kind: z.enum(HVAC_KINDS),
     width: z.number().check(z.positive()),
     depth: z.number().check(z.positive()),
+    mount: z.optional(z.enum(HVAC_MOUNTS)),
   }),
 });
 export type HvacData = z.infer<typeof hvacDataSchema>;
@@ -150,3 +161,13 @@ export const switchZoneDataSchema = z.strictObject({
   attributes: z.strictObject({ dimmer: z.boolean() }),
 });
 export type SwitchZoneData = z.infer<typeof switchZoneDataSchema>;
+
+/** EZD-512: whether an hvac object sits in the ceiling: mounted `ceiling` and a diffuser, return or exhaust fan. */
+export function isCeilingHvac(data: unknown): boolean {
+  const a = (data as { attributes?: { kind?: unknown; mount?: unknown } } | null)?.attributes;
+  return (
+    a?.mount === 'ceiling' &&
+    typeof a.kind === 'string' &&
+    (CEILING_HVAC_KINDS as readonly string[]).includes(a.kind)
+  );
+}

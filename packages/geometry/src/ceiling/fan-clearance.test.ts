@@ -144,6 +144,7 @@ describe('EZD-515 hosted ceiling item off any ceiling (S05 Validation)', () => {
         attributes: { kind: 'smoke_detector' },
       },
     }) as ModelObject;
+  // EZD-512: an hvac item is a ceiling item only when mounted in the ceiling.
   const rect = (type: 'access' | 'hvac', kind: string, at: Point): ModelObject =>
     ({
       id: uid(601),
@@ -152,7 +153,7 @@ describe('EZD-515 hosted ceiling item off any ceiling (S05 Validation)', () => {
         geometry: { center: at, axis: { x: 1, y: 0 } },
         status: 'new',
         level: LEVEL,
-        attributes: { kind, width: 24, depth: 24 },
+        attributes: { kind, width: 24, depth: 24, ...(type === 'hvac' ? { mount: 'ceiling' } : {}) },
       },
     }) as ModelObject;
 

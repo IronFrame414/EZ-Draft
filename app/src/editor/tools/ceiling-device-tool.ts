@@ -15,7 +15,7 @@ export type CeilingDeviceKind = import('./fixture-tool').CeilingDeviceKind;
 
 export type CeilingDeviceToolId = Extract<
   CeilingToolId,
-  'recessed-light' | 'ceiling-fan' | 'detector' | 'low-voltage' | 'access-panel'
+  'recessed-light' | 'ceiling-fan' | 'detector' | 'low-voltage' | 'access-panel' | 'hvac'
 >;
 
 /** Each device tool's kinds, the first its starting choice (vault/build/assumptions.md EZD-507). */
@@ -27,6 +27,9 @@ export const DEVICE_TOOL_KINDS: Readonly<
   detector: ['smoke_detector', 'co_detector', 'smoke_co_detector'],
   'low-voltage': ['speaker', 'camera', 'wifi_ap'],
   'access-panel': ['access_panel', 'attic_hatch'],
+  // EZD-512 (S05 Controls "HVAC diffuser or return: Places supply diffuser, return or exhaust fan"): an hvac object
+  // mounted in the ceiling; the supply first.
+  hvac: ['supply', 'return', 'exhaust_fan'],
 };
 export const CEILING_DEVICE_TOOL_IDS = Object.keys(DEVICE_TOOL_KINDS) as CeilingDeviceToolId[];
 

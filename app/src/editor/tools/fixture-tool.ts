@@ -23,6 +23,7 @@ import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_PAN_SLOPE_IN_PER_FT,
   type AccessKind,
+  type CeilingHvacKind,
   type DeviceKind,
   parseLength,
   parseStoredObject,
@@ -136,6 +137,8 @@ export const MECHANICAL_SIZES: Readonly<Record<HvacKind, { width: number; depth:
   condenser: { width: 30, depth: 30 },
   supply: EXISTING_DETAIL_SIZES.supply,
   return: EXISTING_DETAIL_SIZES.return,
+  // EZD-512: the exhaust fan is placed by the ceiling's HVAC tool, not the Fixtures panel (not in MECHANICAL_KINDS).
+  exhaust_fan: { width: 10, depth: 10 },
 };
 
 export function mechanicalChoice(kind: HvacKind): FixtureChoice {
@@ -509,8 +512,21 @@ function placeMechanical(
   };
 }
 
-// EZD-507: the ceiling devices, each a device kind or an access kind.
-export type CeilingDeviceKind = DeviceKind | AccessKind;
+// EZD-507: the ceiling devices, each a device kind or an access kind. EZD-512: or a ceiling hvac kind (the HVAC
+// diffuser or return tool).
+export type CeilingDeviceKind = DeviceKind | AccessKind | CeilingHvacKind;
+
+// EZD-512 (vault/build/assumptions/EZD-512.md "HVAC kinds, sizes, RCP versus plan"): the starting size of each ceiling
+// hvac kind, width x depth in inches: supply 10" x 4" and return 20" x 20" (EZD-229 values), exhaust fan 10" x 10".
+export const CEILING_HVAC_SIZES: Readonly<Record<CeilingHvacKind, { width: number; depth: number }>> =
+  {
+    supply: EXISTING_DETAIL_SIZES.supply,
+    return: EXISTING_DETAIL_SIZES.return,
+    exhaust_fan: MECHANICAL_SIZES.exhaust_fan,
+  };
+
+export const isCeilingHvacKind = (kind: CeilingDeviceKind): kind is CeilingHvacKind =>
+  Object.hasOwn(CEILING_HVAC_SIZES, kind);
 
 // EZD-507: an access panel's starting size, width x depth in inches (vault/build/assumptions.md EZD-507); an attic
 // hatch starts as the existing one.
@@ -529,8 +545,19 @@ export function ceilingDeviceData(
   at: Point,
   level: string,
   status: ObjectStatus,
-): { type: 'device' | 'access'; data: Record<string, unknown> } {
+): { type: 'device' | 'access' | 'hvac'; data: Record<string, unknown> } {
   const center = { x: at.x, y: at.y };
+  // EZD-512: a ceiling hvac item is mounted in the ceiling, at its starting size, with the given status.
+  if (isCeilingHvacKind(kind))
+    return {
+      type: 'hvac',
+      data: {
+        geometry: { center, axis: { x: 1, y: 0 } },
+        status,
+        level,
+        attributes: { kind, ...CEILING_HVAC_SIZES[kind], mount: 'ceiling' },
+      },
+    };
   if (isAccessKind(kind))
     return {
       type: 'access',

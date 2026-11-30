@@ -140,7 +140,8 @@ describe('EZD-708a A6.0 in the permit PDF', () => {
           geometry: { center: { x: 72, y: 40 }, axis: { x: 1, y: 0 } },
           status: 'new',
           level,
-          attributes: { kind: 'supply', width: 10, depth: 10 },
+          // EZD-512: placed on the RCP, so mounted in the ceiling.
+          attributes: { kind: 'supply', width: 10, depth: 10, mount: 'ceiling' },
         }),
       ],
     });
