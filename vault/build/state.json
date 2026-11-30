@@ -3169,6 +3169,14 @@
       "detail": "cripts/release/__tests__/scratch-check-local.test.mjs scripts/release/__tests__/scratch-check.test.mjs scripts/release/__tests__/scratch-start-notes.test.mjs scripts/release/__tests__/sql-scan.test.mjs scripts/release/__tests__/stack-ports.test.mjs scripts/release/__tests__/tags.test.mjs scripts/release/__tests__/vercel-api.test.mjs scripts/release/__tests__/workflow.test.mjs scripts/test-harness/db-lock.test.mjs\nfull log: /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-516/check.log\n\n== failure lines ==\nnot ok 9 - scripts/backup/__tests__/restore-drill.test.mjs\n  location: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-516/scripts/backup/__tests__/restore-drill.test.mjs:1:1'\n  error: 'test timed out after 300000ms'\n  code: 'ERR_TEST_FAILURE'\nnot ok 52 - scripts/db/__tests__/types-check.test.mjs\n  location: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-516/scripts/db/__tests__/types-check.test.mjs:1:1'\n  error: 'test timed out after 300000ms'\n  code: 'ERR_TEST_FAILURE'\n\n== last lines ==\n      type: 'test'\n      ...\n    # Subtest: EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)\n    ok 5 - EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)\n      ---\n      duration_ms: 0.468916\n      type: 'test'\n      ...\n    1..5\nok 603 - EZD-023a sql scan\n  ---\n  duration_ms: 5.042\n  type: 'suite'\n  ...\n# Subtest: EZD-325 scratch stack ports\n    # Subtest: EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared\n    ok 1 - EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared\n      ---\n      duration_ms: 7.767417\n      type: 'test'\n      ...\n    1..1\nok 604 - EZD-325 scratch stack ports\n  ---\n  duration_ms: 8.820583\n  type: 'suite'\n  ...\n# Subtest: EZD-023a release tags\n    # Subtest: EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names\n    ok 1 - EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names\n      ---\n      duration_ms: 3.994417\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)\n    ok 2 - EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)\n      ---\n      duration_ms: 1.569542\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)\n    ok 3 - EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)\n      ---\n      duration_ms: 3.911375\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)\n    ok 4 - EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)\n      ---\n      duration_ms: 0.213375\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T9 a Phase 56 pull request after phase-6 is not_newer (AC-EZD-360-3)\n    ok 5 - EZD-360 T9 a Phase 56 pull request after phase-6 is not_newer (AC-EZD-360-3",
       "branch": "t/EZD-516",
       "worktree": ".claude/worktrees/EZD-516"
+    },
+    "EZD-641": {
+      "title": "Scope of work match check",
+      "ts": "2026-11-30T13:28:39Z",
+      "reason": "check red after merging newer develop (first try: check still red after 2 fix rounds)",
+      "detail": "cripts/release/__tests__/scratch-check-local.test.mjs scripts/release/__tests__/scratch-check.test.mjs scripts/release/__tests__/scratch-start-notes.test.mjs scripts/release/__tests__/sql-scan.test.mjs scripts/release/__tests__/stack-ports.test.mjs scripts/release/__tests__/tags.test.mjs scripts/release/__tests__/vercel-api.test.mjs scripts/release/__tests__/workflow.test.mjs scripts/test-harness/db-lock.test.mjs\nfull log: /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-641/check.log\n\n== failure lines ==\nnot ok 52 - scripts/db/__tests__/types-check.test.mjs\n  location: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-641/scripts/db/__tests__/types-check.test.mjs:1:1'\n  error: 'test timed out after 300000ms'\n  code: 'ERR_TEST_FAILURE'\n\n== last lines ==\n      type: 'test'\n      ...\n    # Subtest: EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)\n    ok 5 - EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)\n      ---\n      duration_ms: 0.436583\n      type: 'test'\n      ...\n    1..5\nok 603 - EZD-023a sql scan\n  ---\n  duration_ms: 10.455\n  type: 'suite'\n  ...\n# Subtest: EZD-325 scratch stack ports\n    # Subtest: EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared\n    ok 1 - EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared\n      ---\n      duration_ms: 10.74275\n      type: 'test'\n      ...\n    1..1\nok 604 - EZD-325 scratch stack ports\n  ---\n  duration_ms: 11.961291\n  type: 'suite'\n  ...\n# Subtest: EZD-023a release tags\n    # Subtest: EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names\n    ok 1 - EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names\n      ---\n      duration_ms: 2.263791\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)\n    ok 2 - EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)\n      ---\n      duration_ms: 0.197709\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)\n    ok 3 - EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)\n      ---\n      duration_ms: 1.249709\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)\n    ok 4 - EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)\n      ---\n      duration_ms: 0.126292\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T9 a Phase 56 pull request after phase-6 is not_newer (AC-EZD-360-3)\n    ok 5 - EZD-360 T9 a Phase 56 pull request after phase-6 is not_newer (AC-EZD-360-3)\n      ---\n      duration_ms: 0.156292\n      type: 'test'\n      ...\n    1..5\nok 605 - EZD-023a release tags\n  ---\n  duration_ms: 5.439\n  type: 'suite'\n  ...\n# Subtest: EZD-023c Vercel client requests\n    # Subtest: EZD-023c T23 (a)-(g) requests ",
+      "branch": "t/EZD-641",
+      "worktree": ".claude/worktrees/EZD-641"
     }
   },
   "red_streak": 1,
@@ -3590,12 +3598,6 @@
     }
   },
   "running": {
-    "EZD-641": {
-      "lane": 2,
-      "title": "Scope of work match check",
-      "started": "2026-11-30T10:52:57Z",
-      "develop": "bbc864011"
-    },
     "EZD-2048": {
       "lane": 3,
       "title": "Fix: tests find their emails by message id, not by comparing this Mac's clock with Docker's",
@@ -3607,6 +3609,12 @@
       "title": "Loop: the builder names every acceptance criterion in a test before the first check, not after review",
       "started": "2026-11-30T11:30:20Z",
       "develop": "21f4c22fe"
+    },
+    "EZD-721": {
+      "lane": 1,
+      "title": "Export menu",
+      "started": "2026-11-30T13:09:38Z",
+      "develop": "3fc66c868"
     }
   },
   "advisories_checked_at": "2026-11-30T11:20:58Z",
