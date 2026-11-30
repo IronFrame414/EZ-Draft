@@ -3,32 +3,6 @@
 Tickets that failed twice (a first failure is retried automatically). These need Josh. Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-## EZD-727 · Submittal profile enforcement at issue
-- When: 2026-11-29T23:36:01Z
-- Reason: check red after merging newer develop (first try: check red after merging newer develop)
-- Branch: t/EZD-727 · worktree: .claude/worktrees/EZD-727
-- Last output:
-```
-h one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. S
-```
-
 ## EZD-1713 · Onboarding a new company
 - When: 2026-11-30T07:42:34Z
 - Reason: check red after merging newer develop (first try: check still red after 2 fix rounds)
@@ -61,10 +35,75 @@ ZD-1996-2 the same screens reached by moving around the app without a reload @de
           |                  
 ```
 
+## EZD-516 · Beam finish, More menu, canvas
+- When: 2026-11-30T13:09:38Z
+- Reason: check still red after 2 fix rounds (first try: check red after merging newer develop)
+- Branch: t/EZD-516 · worktree: .claude/worktrees/EZD-516
+- Last output:
+```
+cripts/release/__tests__/scratch-check-local.test.mjs scripts/release/__tests__/scratch-check.test.mjs scripts/release/__tests__/scratch-start-notes.test.mjs scripts/release/__tests__/sql-scan.test.mjs scripts/release/__tests__/stack-ports.test.mjs scripts/release/__tests__/tags.test.mjs scripts/release/__tests__/vercel-api.test.mjs scripts/release/__tests__/workflow.test.mjs scripts/test-harness/db-lock.test.mjs
+full log: /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-516/check.log
+
+== failure lines ==
+not ok 9 - scripts/backup/__tests__/restore-drill.test.mjs
+  location: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-516/scripts/backup/__tests__/restore-drill.test.mjs:1:1'
+  error: 'test timed out after 300000ms'
+  code: 'ERR_TEST_FAILURE'
+not ok 52 - scripts/db/__tests__/types-check.test.mjs
+  location: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-516/scripts/db/__tests__/types-check.test.mjs:1:1'
+  error: 'test timed out after 300000ms'
+  code: 'ERR_TEST_FAILURE'
+
+== last lines ==
+      type: 'test'
+      ...
+    # Subtest: EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)
+    ok 5 - EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)
+      ---
+      duration_ms: 0.468916
+      type: 'test'
+      ...
+    1..5
+ok 603 - EZD-023a sql scan
+  ---
+  duration_ms: 5.042
+  type: 'suite'
+  ...
+# Subtest: EZD-325 scratch stack ports
+    # Subtest: EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared
+    ok 1 - EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared
+      ---
+      duration_ms: 7.767417
+      type: 'test'
+      ...
+    1..1
+ok 604 - EZD-325 scratch stack ports
+  ---
+  duration_ms: 8.820583
+  type: 'suite'
+  ...
+# Subtest: EZD-023a release tags
+    # Subtest: EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names
+    ok 1 - EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names
+      ---
+      duration_ms: 3.994417
+      type: 'test'
+      ...
+    # Subtest: EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)
+    ok 2 - EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)
+      ---
+      duration_ms: 1.569542
+      type: 'test'
+      ...
+    # Subtest: EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)
+    ok 3 - EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-3
+```
+
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
 | --- | --- | --- | --- | --- |
+| EZD-727 | 2026-11-29T23:36:01Z | 2026-11-30T11:24:33Z | josh | check red after merging newer develop (first try: check red after merging newer develop) |
 | EZD-727 | 2026-11-29T13:55:13Z | 2026-11-29T22:02:56Z | josh | regenerating app/src/server/db/database.types.ts after the merge failed (db:up) (first try: check red after merging newer develop) |
 | EZD-721 | 2026-11-29T11:22:25Z | 2026-11-29T22:02:56Z | josh | check still red after 2 fix rounds (first try: check still red after 2 fix rounds) |
 | EZD-1917 | 2026-11-29T12:00:29Z | 2026-11-29T22:02:56Z | josh | check red after merging newer develop (first try: check red after a review fix) |

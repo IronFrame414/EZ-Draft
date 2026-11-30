@@ -3154,14 +3154,6 @@
     }
   ],
   "set_aside": {
-    "EZD-727": {
-      "title": "Submittal profile enforcement at issue",
-      "ts": "2026-11-29T23:36:01Z",
-      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
-      "detail": "h one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryP",
-      "branch": "t/EZD-727",
-      "worktree": ".claude/worktrees/EZD-727"
-    },
     "EZD-1713": {
       "title": "Onboarding a new company",
       "ts": "2026-11-30T07:42:34Z",
@@ -3169,10 +3161,18 @@
       "detail": "ZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n  ✘  665 [desktop] › e2e/status-bar.spec.ts:264:7 › EZD-219 status bar popovers › EZD-219 B4 the live cursor readout makes no React commit (3.0s)\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] Error: aborted\n[WebServer]     at ignore-listed frames {\n[WebServer]   code: 'ECONNRESET'\n[WebServer] }\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n  -  754 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure narrow-1023x768 looks as before @ipad\n  -  755 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure portrait-820x1180 looks as before @ipad\n  -  795 [ipad-landscape] › e2e/style-split-screens.spec.ts:101:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 sign-in @desktop @ipad\n  -  796 [ipad-landscape] › e2e/style-split-screens.spec.ts:107:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 Projects, editor Plan, Settings and field pack @desktop @ipad\n  -  797 [ipad-landscape] › e2e/style-split-screens.spec.ts:149:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n  -  832 [phone] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure phone-390x844 looks as before @phone\n  1) [desktop] › e2e/status-bar.spec.ts:264:7 › EZD-219 status bar popovers › EZD-219 B4 the live cursor readout makes no React commit \n    Error: expect(received).toBe(expected) // Object.is equality\n    Expected: 185\n    Received: 187\n      297 |     const before = await stable();\n      298 |     for (let i = 1; i <= 4; i++) await moveTo(page, 98 + i, 55.5);\n    > 299 |     expect(await stable()).toBe(before);\n          |                            ^\n      300 |\n      301 |     await page.locator('header').first().hover();\n      302 |     await expect(id(page, 'status-cursor')).toHaveText('—');\n        at /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-1713/app/e2e/status-bar.spec.ts:299:28\n    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────\n    test-results/status-bar-EZD-219-status--ae958-adout-makes-no-React-commit-desktop/test-failed-1.png\n    ───────────────────────────────",
       "branch": "t/EZD-1713",
       "worktree": ".claude/worktrees/EZD-1713"
+    },
+    "EZD-516": {
+      "title": "Beam finish, More menu, canvas",
+      "ts": "2026-11-30T13:09:38Z",
+      "reason": "check still red after 2 fix rounds (first try: check red after merging newer develop)",
+      "detail": "cripts/release/__tests__/scratch-check-local.test.mjs scripts/release/__tests__/scratch-check.test.mjs scripts/release/__tests__/scratch-start-notes.test.mjs scripts/release/__tests__/sql-scan.test.mjs scripts/release/__tests__/stack-ports.test.mjs scripts/release/__tests__/tags.test.mjs scripts/release/__tests__/vercel-api.test.mjs scripts/release/__tests__/workflow.test.mjs scripts/test-harness/db-lock.test.mjs\nfull log: /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-516/check.log\n\n== failure lines ==\nnot ok 9 - scripts/backup/__tests__/restore-drill.test.mjs\n  location: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-516/scripts/backup/__tests__/restore-drill.test.mjs:1:1'\n  error: 'test timed out after 300000ms'\n  code: 'ERR_TEST_FAILURE'\nnot ok 52 - scripts/db/__tests__/types-check.test.mjs\n  location: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-516/scripts/db/__tests__/types-check.test.mjs:1:1'\n  error: 'test timed out after 300000ms'\n  code: 'ERR_TEST_FAILURE'\n\n== last lines ==\n      type: 'test'\n      ...\n    # Subtest: EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)\n    ok 5 - EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)\n      ---\n      duration_ms: 0.468916\n      type: 'test'\n      ...\n    1..5\nok 603 - EZD-023a sql scan\n  ---\n  duration_ms: 5.042\n  type: 'suite'\n  ...\n# Subtest: EZD-325 scratch stack ports\n    # Subtest: EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared\n    ok 1 - EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared\n      ---\n      duration_ms: 7.767417\n      type: 'test'\n      ...\n    1..1\nok 604 - EZD-325 scratch stack ports\n  ---\n  duration_ms: 8.820583\n  type: 'suite'\n  ...\n# Subtest: EZD-023a release tags\n    # Subtest: EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names\n    ok 1 - EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names\n      ---\n      duration_ms: 3.994417\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)\n    ok 2 - EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)\n      ---\n      duration_ms: 1.569542\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)\n    ok 3 - EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)\n      ---\n      duration_ms: 3.911375\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)\n    ok 4 - EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)\n      ---\n      duration_ms: 0.213375\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T9 a Phase 56 pull request after phase-6 is not_newer (AC-EZD-360-3)\n    ok 5 - EZD-360 T9 a Phase 56 pull request after phase-6 is not_newer (AC-EZD-360-3",
+      "branch": "t/EZD-516",
+      "worktree": ".claude/worktrees/EZD-516"
     }
   },
-  "red_streak": 0,
-  "push_pending": true,
+  "red_streak": 1,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3589,8 +3589,27 @@
       "reason": "check still red after 2 fix rounds"
     }
   },
-  "running": {},
-  "advisories_checked_at": "2026-11-30T05:20:17Z",
+  "running": {
+    "EZD-641": {
+      "lane": 2,
+      "title": "Scope of work match check",
+      "started": "2026-11-30T10:52:57Z",
+      "develop": "bbc864011"
+    },
+    "EZD-2048": {
+      "lane": 3,
+      "title": "Fix: tests find their emails by message id, not by comparing this Mac's clock with Docker's",
+      "started": "2026-11-30T11:25:25Z",
+      "develop": "048d99b5f"
+    },
+    "EZD-2049": {
+      "lane": 4,
+      "title": "Loop: the builder names every acceptance criterion in a test before the first check, not after review",
+      "started": "2026-11-30T11:30:20Z",
+      "develop": "21f4c22fe"
+    }
+  },
+  "advisories_checked_at": "2026-11-30T11:20:58Z",
   "hold": {
     "EZD-1403": {
       "holders": [
@@ -3719,6 +3738,13 @@
       "reason": "regenerating app/src/server/db/database.types.ts after the merge failed (db:up) (first try: check red after merging newer develop)",
       "set_aside_ts": "2026-11-29T13:55:13Z",
       "retried_ts": "2026-11-29T22:02:56Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-727",
+      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
+      "set_aside_ts": "2026-11-29T23:36:01Z",
+      "retried_ts": "2026-11-30T11:24:33Z",
       "by": "josh"
     }
   ],
