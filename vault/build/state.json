@@ -638,7 +638,8 @@
     "EZD-1956",
     "EZD-1917",
     "EZD-1712",
-    "EZD-901b"
+    "EZD-901b",
+    "EZD-1922"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3124,6 +3125,14 @@
       "ts": "2026-11-30T02:18:16Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-1922",
+      "title": "Editor panels take one look: length boxes, empty messages, panel buttons, tabs (Q-0796 to Q-0799)",
+      "commit": "d5592b3a0",
+      "ts": "2026-11-30T07:02:14Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {
@@ -3137,7 +3146,7 @@
     }
   },
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3552,7 +3561,7 @@
       "develop": "6df46eec4"
     }
   },
-  "advisories_checked_at": "2026-11-29T23:19:39Z",
+  "advisories_checked_at": "2026-11-30T05:20:17Z",
   "hold": {
     "EZD-1403": {
       "holders": [
