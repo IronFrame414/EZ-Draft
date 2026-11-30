@@ -32,7 +32,13 @@ import {
   type TestMember,
 } from '../../../test-harness/auth-users';
 import { authSendClock, sendAuthEmail } from '../../../test-harness/auth-send-clock';
-import { countAuthEmails, mailFence, waitForAuthEmail } from '../../../test-harness/mail-catcher';
+import {
+  countAuthEmails,
+  mailFence,
+  markEmails,
+  waitForAuthEmail,
+  type MailMark,
+} from '../../../test-harness/mail-catcher';
 import { JOSH_USER_ID } from '../../../test-utils/seed-ids';
 import type { Database } from '../db/database.types';
 import { emit } from '../events';
@@ -171,9 +177,10 @@ async function spaced(email: string) {
 }
 const sent = (email: string) => lastSend.set(email, authSendClock(email).now());
 
-async function request(store: Store, email: string): Promise<{ result: unknown; before: Date }> {
+// AC-EZD-2048-2: the email sent after this point is found by a markEmails id mark, not a clock time.
+async function request(store: Store, email: string): Promise<{ result: unknown; before: MailMark }> {
   await spaced(email);
-  const before = new Date();
+  const before = await markEmails(email);
   const out = await run(store, () => requestSignIn(form({ email })));
   sent(email);
   expect(out).toHaveProperty('resolved');
@@ -184,7 +191,7 @@ async function request(store: Store, email: string): Promise<{ result: unknown; 
 async function signInByCode(store: Store, email: string): Promise<Outcome> {
   const { result, before } = await request(store, email);
   expect(result).toEqual({ step: 'code' });
-  const mail = await waitForAuthEmail(email, { after: before });
+  const mail = await waitForAuthEmail(email, { since: before });
   return run(store, () => verifySignInCode(form({ code: mail.code })));
 }
 
@@ -289,9 +296,9 @@ describe('EZD-007d sign-in actions and invite acceptance', () => {
     const m = await createTestMember({ tenantId: tenantA, status: 'active' });
     const { result, before } = await request(newStore(), m.email);
     expect(result).toEqual({ step: 'code' });
-    const mail = await waitForAuthEmail(m.email, { after: before });
+    const mail = await waitForAuthEmail(m.email, { since: before });
     await fence();
-    expect(await countAuthEmails(m.email, { after: before })).toBe(1);
+    expect(await countAuthEmails(m.email, { since: before })).toBe(1);
 
     const decoded = mail.html.replace(/&amp;/g, '&');
     const confirm = /https?:\/\/[^\s"'<>()]*\/auth\/confirm\?[^\s"'<>()]*/g;
@@ -374,12 +381,12 @@ describe('EZD-007d sign-in actions and invite acceptance', () => {
     // (b) real Auth, back to back, no 1,100 ms wait
     const member = await createTestMember({ tenantId: tenantA, status: 'active' });
     const unknown2 = `nobody-${randomUUID().slice(0, 12)}@example.test`;
-    const before = new Date();
+    const before = await markEmails(member.email);
     const answers: unknown[] = [];
     // EZD-2021: every answer now waits the minimum answer time (X9), longer than Auth's 1 s send spacing, so
     // the second member request starts as soon as the first email has arrived, while the first still waits.
     const first = run(newStore(), () => requestSignIn(form({ email: member.email })));
-    await waitForAuthEmail(member.email, { after: before });
+    await waitForAuthEmail(member.email, { since: before });
     const second = run(newStore(), () => requestSignIn(form({ email: member.email })));
     for (const out of await Promise.all([first, second])) {
       answers.push((out as { resolved?: unknown }).resolved);
@@ -391,7 +398,7 @@ describe('EZD-007d sign-in actions and invite acceptance', () => {
     sent(member.email);
     for (const a of answers) expect(a).toEqual({ step: 'code' });
     await fence();
-    expect(await countAuthEmails(member.email, { after: before })).toBe(1);
+    expect(await countAuthEmails(member.email, { since: before })).toBe(1);
     expect(await countAuthEmails(unknown2)).toBe(0);
   }, 60000);
 
@@ -412,7 +419,7 @@ describe('EZD-007d sign-in actions and invite acceptance', () => {
       invitedAt: new Date(now - 7 * DAY - 60_000),
     });
     const e = await createTestMember({ tenantId: tenantA, status: 'invited', invitedAt: null });
-    const refused: { m: TestMember; before: Date }[] = [];
+    const refused: { m: TestMember; before: MailMark }[] = [];
     for (const m of [b, d, e]) {
       const { result, before } = await request(newStore(), m.email);
       expect(result).toEqual({ step: 'code' });
@@ -420,7 +427,7 @@ describe('EZD-007d sign-in actions and invite acceptance', () => {
     }
     await fence();
     for (const { m, before } of refused) {
-      expect(await countAuthEmails(m.email, { after: before })).toBe(0);
+      expect(await countAuthEmails(m.email, { since: before })).toBe(0);
       expect(await authUsersWithEmail(m.email)).toBe(0);
     }
     expect((await membershipRow(d.membershipId)).status).toBe('invited');
@@ -508,7 +515,7 @@ describe('EZD-007d sign-in actions and invite acceptance', () => {
     const storeH = newStore();
     const { result, before } = await request(storeH, h.email);
     expect(result).toEqual({ step: 'code' });
-    const mail = await waitForAuthEmail(h.email, { after: before });
+    const mail = await waitForAuthEmail(h.email, { since: before });
     const out = await run(storeH, () => verifySignInCode(form({ code: mail.code })));
     expect(out).toEqual({ resolved: { error: 'no_access' } });
     expect([...storeH.map].filter(([n, v]) => n.startsWith('sb-') && v !== '')).toEqual([]);
@@ -535,7 +542,7 @@ describe('EZD-007d sign-in actions and invite acceptance', () => {
       expect(set.options.maxAge).toBe(900);
       expect(set.options.secure).toBe(secure);
 
-      const mail = await waitForAuthEmail(m.email, { after: before });
+      const mail = await waitForAuthEmail(m.email, { since: before });
       const mark = store.writes.length;
       const out = await run(store, () => verifySignInCode(form({ code: mail.code })));
       expect(out).toEqual({ redirect: '/' });
@@ -677,7 +684,7 @@ describe('EZD-007d sign-in actions and invite acceptance', () => {
       const storeA = newStore();
       const { result, before } = await request(storeA, member.email);
       expect(result).toEqual({ step: 'code' });
-      const { code } = await waitForAuthEmail(member.email, { after: before });
+      const { code } = await waitForAuthEmail(member.email, { since: before });
       const wrong = String((Number(code) + 1) % 100000000).padStart(8, '0');
       expect(await run(storeA, () => verifySignInCode(form({ code: wrong })))).toEqual({
         resolved: { error: 'code_invalid' },
@@ -834,7 +841,7 @@ describe('EZD-342 sign-in cookies on https', () => {
     expect(emailWrite[0].options.path).toBe('/');
     expect('domain' in emailWrite[0].options).toBe(false);
 
-    const mail = await waitForAuthEmail(m.email, { after: before });
+    const mail = await waitForAuthEmail(m.email, { since: before });
     const mark = store.writes.length;
     const out = await run(store, () => verifySignInCode(form({ code: mail.code })));
     expect(out).toEqual({ redirect: '/' });
@@ -872,7 +879,7 @@ describe('EZD-342 sign-in cookies on https', () => {
     const store = newStore();
     const { result, before } = await request(store, m.email);
     expect(result).toEqual({ step: 'code' });
-    const mail = await waitForAuthEmail(m.email, { after: before });
+    const mail = await waitForAuthEmail(m.email, { since: before });
 
     const store2 = newStore([['ezd_sign_in_email', m.email.toLowerCase()]]);
     expect(await run(store2, () => verifySignInCode(form({ code: mail.code })))).toEqual({

@@ -15,7 +15,8 @@ import {
   createPasswordMember,
   createTestMember,
 } from '../../../test-harness/auth-users';
-import { waitForAuthEmail } from '../../../test-harness/mail-catcher';
+// AC-EZD-2048-2: the email sent after this point is found by a markEmails id mark, not a clock time.
+import { markEmails, waitForAuthEmail } from '../../../test-harness/mail-catcher';
 import {
   cleanup,
   closeHarness,
@@ -421,10 +422,10 @@ describe('EZD-034 captcha on the sign-in actions', () => {
 
     const m = await createTestMember({ tenantId: tenant, status: 'active' });
     const b = client();
-    const before = new Date();
+    const before = await markEmails(m.email);
     const sent = await b.auth.signInWithOtp({ email: m.email });
     expect(sent.error).toBeNull();
-    const { code } = await waitForAuthEmail(m.email, { after: before });
+    const { code } = await waitForAuthEmail(m.email, { since: before });
     const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, '0');
     const r = await b.auth.verifyOtp({ email: m.email, token: wrong, type: 'email' });
 
