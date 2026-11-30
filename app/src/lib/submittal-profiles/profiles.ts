@@ -15,8 +15,8 @@ export type Signer = (typeof SIGNERS)[number] | 'engineer';
 export const STAMP_POSITIONS = ['bottom_right', 'bottom_left', 'top_right', 'top_left'] as const;
 export type StampPosition = (typeof STAMP_POSITIONS)[number];
 
-// The naming tokens EZD-712 offers (S15c Decision 3 lists six; {sheet} and {discipline} come with EZD-727).
-export const NAMING_TOKENS = ['{address}', '{description}', '{rev}', '{date}'] as const;
+// The naming tokens (S15c Decision 3): EZD-712's four, and {sheet} and {discipline} from EZD-727.
+export const NAMING_TOKENS = ['{address}', '{description}', '{rev}', '{date}', '{sheet}', '{discipline}'] as const;
 // S15c File naming pattern: characters a file name may not hold.
 export const FORBIDDEN_NAME_CHARS = [
   '/',
@@ -248,6 +248,9 @@ const EXAMPLE: Record<string, string> = {
   '{description}': 'buildingplans',
   '{rev}': 'Rev 1',
   '{date}': '2026-11-19',
+  // EZD-727: the sheet and discipline of the example (08 Boca "A1.0.pdf"; S13 groups).
+  '{sheet}': 'A1.0',
+  '{discipline}': 'Architectural',
 };
 
 // EZD-713: the example follows the profile's letter case and length limit, as the export names files.
@@ -308,6 +311,8 @@ export type NamingCheck = {
 };
 
 // S15c Validation: the pattern must include {address}, use only the known tokens and give a valid file name.
+// EZD-727 (08 Boca Raton "names by sheet number"; assumptions EZD-727): a pattern with {sheet} may leave {address}
+// out; a file that holds more than one sheet still gets the address (file-name.ts exportProfile).
 export function checkNamingTemplate(
   template: string,
   revisionNaming: SubmittalProfile['revisionNaming'] = 'version_in_name',
@@ -316,7 +321,8 @@ export function checkNamingTemplate(
   let error: MessageKey | null = null;
   if (t.length === 0 || t.length > NAMING_TEMPLATE_MAX)
     error = 'office.sheet_presets.naming_required';
-  else if (!t.includes('{address}')) error = 'office.sheet_presets.naming_needs_address';
+  else if (!t.includes('{address}') && !t.includes('{sheet}'))
+    error = 'office.sheet_presets.naming_needs_address';
   else {
     const tokens = t.match(/\{[^{}]*\}/g) ?? [];
     const literal = t.replace(/\{[^{}]*\}/g, '');

@@ -7,6 +7,7 @@ import {
   changedFields,
   checkFields,
   checkNamingTemplate,
+  NAMING_TOKENS,
   exampleName,
   fieldsOf,
   parseCreateBody,
@@ -188,5 +189,20 @@ describe('EZD-712 profile rows and bodies', () => {
       expect(parsePatchBody({ fields: { requiredNotes: ['nope'] } })).toBeNull();
       expect(parsePatchBody({ fields: { requiredNotes: N1 } })).toBeNull();
     });
+  });
+});
+
+// EZD-727 (S15c Decision 3 "Naming tokens are {address}, {description}, {rev}, {date}, {sheet}, {discipline}"; 08 Boca
+// Raton "names by sheet number"; assumptions EZD-727): {sheet} and {discipline} are offered, and a pattern with {sheet}
+// may leave {address} out.
+describe('EZD-727 naming tokens', () => {
+  it('offers the six S15c tokens', () => {
+    expect(NAMING_TOKENS).toEqual(['{address}', '{description}', '{rev}', '{date}', '{sheet}', '{discipline}']);
+  });
+
+  it('a {sheet} pattern may leave {address} out; any other pattern still needs it', () => {
+    expect(checkNamingTemplate('{sheet}', 'same_name')).toEqual({ error: null, warnRev: false });
+    expect(checkNamingTemplate('{address} {discipline}').error).toBeNull();
+    expect(checkNamingTemplate('{discipline} {rev}').error).toBe('office.sheet_presets.naming_needs_address');
   });
 });

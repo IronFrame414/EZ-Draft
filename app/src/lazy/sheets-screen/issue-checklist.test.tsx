@@ -9,7 +9,8 @@ import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
 import { attr, elements, textOf } from '../../../test-harness/projects-markup';
 import { issueChecklist, type IssueFacts } from '../../lib/sheets/issue-checklist';
-import { createSheetsScreen } from './sheets-screen-store';
+import { createSheetsScreen, liveScaleFacts } from './sheets-screen-store';
+import { defaultSheetSet, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import { SheetsInspector } from './SheetsInspector';
 
 const html = (ui: ReactElement) =>
@@ -103,5 +104,57 @@ describe('EZD-716 issue checklist in the Sheets inspector', () => {
     expect(status(h, 'issue-check-load_calc')).toBe('gate');
     expect(text(h, 'issue-check-load_calc')).toContain('E2.0 · no load calc yet');
     expect(screen.get().checklist?.blocked).toBe(true);
+  });
+});
+
+// EZD-727 (Q-0771; S15c Minimum scale check, Max file size; assumptions EZD-727 Settled wording "Plan scale" ("{sheet}:
+// {scale} is below {profile}'s {minimum}") and "File size" ("{file} is {size} MB; {profile} allows {limit} MB per
+// file"); 08 Broward minimum 3/16" = 1'-0").
+describe('EZD-727 Plan scale and File size rows in the Sheets inspector', () => {
+  it('AC-EZD-727-2: a Broward profile warns on a 1/8" plan viewport, amber, and does not block', async () => {
+    const f: IssueFacts = {
+      ...facts,
+      orphans: [],
+      scale: { profile: 'Broward County', minimum: 0.1875, below: [{ sheet: 'A3.0', scale: '1/8' }] },
+      fileSize: [{ file: '336 Golfview Rd buildingplans A1.0.pdf', mb: 12.3, limitMb: 10, profile: 'Palm Beach County' }],
+    };
+    const screen = createSheetsScreen(PROJECT, stubFetch(answer(f)));
+    await screen.reloadChecklist();
+    const h = html(<SheetsInspector screen={screen} reviewing={false} onReview={() => {}} />);
+    expect(status(h, 'issue-check-plan_scale')).toBe('warning');
+    expect(text(h, 'issue-check-plan_scale')).toContain('Plan scale');
+    expect(text(h, 'issue-check-plan_scale')).toContain(
+      'A3.0: 1/8" = 1\'-0" is below Broward County\'s 3/16" = 1\'-0"',
+    );
+    expect(status(h, 'issue-check-file_size')).toBe('warning');
+    expect(text(h, 'issue-check-file_size')).toContain('File size');
+    expect(text(h, 'issue-check-file_size')).toContain(
+      '336 Golfview Rd buildingplans A1.0.pdf is 12.3 MB; Palm Beach County allows 10 MB per file',
+    );
+    expect(text(h, 'issue-checklist-block')).toBe('Warnings will not block issue.');
+  });
+
+  it('the Plan scale facts follow the live permit set: a viewport changed to 1/8" warns, back to 1/4" clears', () => {
+    const base: SheetSetSummary = {
+      id: null,
+      kind: 'permit',
+      size: '24x36',
+      keyPlacement: 'every_sheet',
+      lastIssuedVersionId: null,
+      sheets: defaultSheetSet([]),
+    };
+    const saved = { profile: 'Broward County', minimum: 0.1875, below: [] };
+    const vp = (scale: '1/8' | '1/4') => ({
+      ...base,
+      viewports: [
+        { id: '00000000-0000-4000-8000-000000000727', sheet: 'A3.0', kind: 'plan' as const, level: null, view: 'proposed' as const, scale },
+      ],
+      viewportSheets: ['A3.0'],
+    });
+    expect(liveScaleFacts(null, saved, vp('1/8'), [])?.below).toEqual([{ sheet: 'A3.0', scale: '1/8' }]);
+    expect(liveScaleFacts(null, saved, vp('1/4'), [])?.below).toEqual([]);
+    // The default plan viewports are 1/4" (S13 "Plans 1/4\""): none below 3/16".
+    expect(liveScaleFacts(null, saved, base, [])?.below).toEqual([]);
+    expect(liveScaleFacts(null, undefined, vp('1/8'), [])).toBeUndefined();
   });
 });

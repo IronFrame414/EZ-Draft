@@ -92,7 +92,7 @@ describe('EZD-712 Sheet presets page markup', () => {
     const tokens = [...html.matchAll(/data-testid="sheet-presets-token"[^>]*>([^<]*)</g)].map(
       (m) => m[1],
     );
-    expect(tokens).toEqual(['{address}', '{description}', '{rev}', '{date}']);
+    expect(tokens).toEqual(['{address}', '{description}', '{rev}', '{date}', '{sheet}', '{discipline}']);
     expect(plain).toContain('336 Golfview Rd buildingplans.pdf');
     expect(plain).toContain('Vector PDF, not password-locked; markup and stamping allowed');
     expect(openTag(html, 'sheet-presets-stamp-width')).toContain('value="3"');

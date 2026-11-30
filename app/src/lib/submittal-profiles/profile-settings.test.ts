@@ -176,3 +176,11 @@ describe('EZD-713 profile settings', () => {
     expect(scaleLabel(1.5)).toBe(`1 1/2" = 1'-0"`);
   });
 });
+
+// EZD-727: the Example line fills {sheet} and {discipline} (08 Boca "A1.0.pdf").
+describe('EZD-727 example name with {sheet} and {discipline}', () => {
+  it('names the example sheet and discipline', () => {
+    expect(exampleName('{sheet}')).toBe('A1.0.pdf');
+    expect(exampleName('{address} {discipline}')).toBe('336 Golfview Rd Architectural.pdf');
+  });
+});

@@ -81,6 +81,7 @@ import {
   setAnnotations,
   viewportEditChange,
 } from './viewport-edit';
+import { belowMinimumScale } from '../../lib/submittal-profiles/enforcement';
 import {
   nextCalloutLabel,
   nextKeynoteNumber,
@@ -98,6 +99,7 @@ import {
   type IssueChecklist,
   type LoadCalcFacts,
   type ProjectIssueFacts,
+  type ScaleFacts,
 } from '../../lib/sheets/issue-checklist';
 import { panelRows } from '../../editor/electrical/electrical';
 import { panelLoadCalc } from '../../editor/electrical/existing-panel';
@@ -243,6 +245,21 @@ export function liveDimensionFacts(
   const set = liveSheetSet(objects, 'permit');
   const acknowledged = set === null ? (saved?.acknowledged ?? []) : (set.data.acknowledgedDimensions ?? []);
   return { drawnOnly: drawnOnlyDimensions(plain), acknowledged: [...acknowledged, ...issued] };
+}
+
+// EZD-727: the "Plan scale" facts on the live permit set: its plan viewports below the profile's minimum (the server's
+// answer gives the profile and the minimum; none while it sets no minimum).
+export function liveScaleFacts(
+  objects: Objects | null,
+  saved: ScaleFacts | undefined,
+  set: SheetSetSummary | null,
+  floors: readonly SheetFloor[],
+): ScaleFacts | undefined {
+  if (saved === undefined || set === null) return saved;
+  const vps = set.sheets.flatMap((s) =>
+    openSheetViewports(objects, set, s.number, floors).map((v) => ({ sheet: s.number, kind: v.kind, scale: v.scale })),
+  );
+  return { ...saved, below: belowMinimumScale(saved.minimum, vps) };
 }
 
 export type SheetsScreenDeps = {
@@ -497,6 +514,7 @@ export function createSheetsScreen(
       ...facts.facts,
       loadCalc: liveLoadCalc(objects, facts.facts.edition, applianceDefaults.get()),
       dimensions: liveDimensionFacts(objects, facts.facts.dimensions, issuedDimensions),
+      scale: liveScaleFacts(objects, facts.facts.scale, setOf('permit'), state.floors),
     });
     if (force || JSON.stringify(next) !== JSON.stringify(state.checklist))
       update({ checklist: next, checklistLoad: 'ready' });

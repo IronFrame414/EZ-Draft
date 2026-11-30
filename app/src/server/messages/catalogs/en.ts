@@ -3709,6 +3709,11 @@ export const en = {
     one: '{count} drawn-only dimension · warning only',
     other: '{count} drawn-only dimensions · warning only',
   },
+  // EZD-727 (Q-0771; S15c Minimum scale check, Max file size): wording for Josh (assumptions EZD-727).
+  'office.issue_checklist.row.plan_scale': 'Plan scale',
+  'office.issue_checklist.plan_scale.item': "{sheet}: {scale} is below {profile}'s {minimum}",
+  'office.issue_checklist.row.file_size': 'File size',
+  'office.issue_checklist.file_size.item': '{file} is {size} MB; {profile} allows {limit} MB per file',
   'office.issue_checklist.show': 'Show',
   'office.issue_checklist.dismiss': 'Dismiss',
   'office.issue_checklist.blocked': 'Red items block issue until they are fixed.',
