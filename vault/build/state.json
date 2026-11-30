@@ -641,7 +641,8 @@
     "EZD-901b",
     "EZD-1922",
     "EZD-512",
-    "EZD-704"
+    "EZD-704",
+    "EZD-727"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3151,6 +3152,14 @@
       "ts": "2026-11-30T10:52:12Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-727",
+      "title": "Submittal profile enforcement at issue",
+      "commit": "2e9814e9c",
+      "ts": "2026-11-30T15:33:17Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {
@@ -3195,8 +3204,8 @@
       "worktree": ".claude/worktrees/EZD-721"
     }
   },
-  "red_streak": 4,
-  "push_pending": false,
+  "red_streak": 0,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3624,12 +3633,6 @@
     }
   },
   "running": {
-    "EZD-727": {
-      "lane": 2,
-      "title": "Submittal profile enforcement at issue",
-      "started": "2026-11-30T13:28:39Z",
-      "develop": "f18c3ed7e"
-    },
     "EZD-2048": {
       "lane": 3,
       "title": "Fix: tests find their emails by message id, not by comparing this Mac's clock with Docker's",
