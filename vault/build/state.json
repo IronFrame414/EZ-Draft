@@ -642,7 +642,8 @@
     "EZD-1922",
     "EZD-512",
     "EZD-704",
-    "EZD-727"
+    "EZD-727",
+    "EZD-905"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3160,6 +3161,14 @@
       "ts": "2026-11-30T15:33:17Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-905",
+      "title": "Paper-space layouts",
+      "commit": "b7efbca0d",
+      "ts": "2026-11-30T16:46:47Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {
@@ -3638,6 +3647,12 @@
       "title": "Fix: tests find their emails by message id, not by comparing this Mac's clock with Docker's",
       "started": "2026-11-30T14:25:58Z",
       "develop": "4f7736435"
+    },
+    "EZD-801": {
+      "lane": 1,
+      "title": "Detail data and editor shell",
+      "started": "2026-11-30T15:34:08Z",
+      "develop": "b77915145"
     }
   },
   "advisories_checked_at": "2026-11-30T11:20:58Z",
