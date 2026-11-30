@@ -643,7 +643,8 @@
     "EZD-512",
     "EZD-704",
     "EZD-727",
-    "EZD-905"
+    "EZD-905",
+    "EZD-2048"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3169,6 +3170,14 @@
       "ts": "2026-11-30T16:46:47Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2048",
+      "title": "Fix: tests find their emails by message id, not by comparing this Mac's clock with Docker's",
+      "commit": "7124cee54",
+      "ts": "2026-11-30T17:26:26Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {
@@ -3642,20 +3651,20 @@
     }
   },
   "running": {
-    "EZD-2048": {
-      "lane": 3,
-      "title": "Fix: tests find their emails by message id, not by comparing this Mac's clock with Docker's",
-      "started": "2026-11-30T14:25:58Z",
-      "develop": "4f7736435"
-    },
     "EZD-801": {
       "lane": 1,
       "title": "Detail data and editor shell",
       "started": "2026-11-30T15:34:08Z",
       "develop": "b77915145"
+    },
+    "EZD-738": {
+      "lane": 2,
+      "title": "Plumbing, mechanical and tile sheets",
+      "started": "2026-11-30T16:47:05Z",
+      "develop": "a5f6811ec"
     }
   },
-  "advisories_checked_at": "2026-11-30T11:20:58Z",
+  "advisories_checked_at": "2026-11-30T17:21:09Z",
   "hold": {
     "EZD-1403": {
       "holders": [
