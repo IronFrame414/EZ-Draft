@@ -7,22 +7,25 @@ import { layerGeometry, type ReferenceLayerGeometry } from './layer-geometry';
 
 export const REFERENCE_LAYER_JOB = 'reference-layer';
 
-export type ReferenceLayerInput = { url: string; key: string };
+// EZD-905: `space` is the space the file draws (0 model space; a layout's own and view files carry its number).
+export type ReferenceLayerInput = { url: string; key: string; space?: number };
 
 function inputOf(v: unknown): ReferenceLayerInput {
   const o = (typeof v === 'object' && v !== null ? v : {}) as Partial<ReferenceLayerInput>;
   if (typeof o.url !== 'string' || typeof o.key !== 'string')
     throw new Error('reference.layer_input');
-  return { url: o.url, key: o.key };
+  const space = o.space === undefined ? 0 : o.space;
+  if (!Number.isInteger(space) || space < 0) throw new Error('reference.layer_input');
+  return { url: o.url, key: o.key, space };
 }
 
 export async function runReferenceLayer(
   input: unknown,
   read: typeof readLayerFile = readLayerFile,
 ): Promise<{ output: ReferenceLayerGeometry; transfer: ArrayBuffer[] }> {
-  const { url, key } = inputOf(input);
+  const { url, key, space } = inputOf(input);
   const bytes = await read({ url, key });
-  const geometry = layerGeometry(decodeLayerBuffer(new Uint8Array(bytes)));
+  const geometry = layerGeometry(decodeLayerBuffer(new Uint8Array(bytes)), space);
   const transfer = [geometry.lines, geometry.fills, geometry.textPositions, geometry.textUvs].map(
     (a) => a.buffer as ArrayBuffer,
   );

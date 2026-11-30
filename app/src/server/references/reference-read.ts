@@ -6,6 +6,10 @@
 // - referenceFiles: one ready reference's manifest and a 900 s signed link per model-space layer file. The row is
 //   read with the member's client first (RLS decides who may see it); only then the secret-key client reads the
 //   manifest and signs files the manifest names, inside the manifest's own folder.
+// - EZD-905 (S11 "Paper-space layout selector"; vault/build/assumptions/EZD-905.md Settled "Where the selector is"):
+//   the files of one space, model space (0) by default or one paper-space layout, with the list the selector shows
+//   (Model, then each layout in tab order). For a layout, a layer's own sheet file and its view file (model space
+//   seen through the layout's viewports) are both signed.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { readObject, SIGNED_DOWNLOAD_SECONDS } from '../storage/objects';
@@ -23,10 +27,21 @@ export type ReferenceRow = {
 };
 export type ReferenceList = { references: ReferenceRow[]; converting: Array<{ jobId: string }> };
 
-export type ReferenceFileLayer = ReferenceLayerRow & { file: string | null; url: string | null };
+export type ReferenceFileLayer = ReferenceLayerRow & {
+  file: string | null;
+  url: string | null;
+  // EZD-905: the layer's model space seen through the layout's viewports (null for model space or none).
+  viewFile: string | null;
+  viewUrl: string | null;
+};
+// EZD-905: one choice of the layout selector: Model (space 0), then each layout in tab order with its count.
+export type ReferenceSpaceChoice = { space: number; name: string; count: number };
 export type ReferenceFiles = {
   id: string;
   units: { name: string; inchesPerUnit: number };
+  // The space these files draw, and the choices.
+  space: number;
+  spaces: ReferenceSpaceChoice[];
   origin: { x: number; y: number };
   layers: ReferenceFileLayer[];
 };
@@ -85,7 +100,7 @@ export async function listProjectReferences(db: Db, projectId: string): Promise<
 }
 
 // A manifest file name as the job writes it (layer-<n>-<space>.bin); anything else is never signed.
-const FILE_NAME = /^layer-\d{1,6}-\d{1,4}\.bin$/;
+const FILE_NAME = /^layer-\d{1,6}-\d{1,4}(-view)?\.bin$/;
 const MANIFEST_FILE = '/manifest.json';
 
 type ManifestLayer = {
@@ -93,15 +108,39 @@ type ManifestLayer = {
   color?: unknown;
   visible?: unknown;
   entityCount?: unknown;
+  bySpace?: unknown;
   files?: unknown;
 };
+
+// EZD-905: the selector's choices from a manifest: Model (its count is the model-space entities of every layer),
+// then each layout in tab order. A manifest written before EZD-905 has no layouts.
+export function spaceChoices(manifest: {
+  layers?: ManifestLayer[];
+  layouts?: Array<{ space?: unknown; name?: unknown; count?: unknown }>;
+}): ReferenceSpaceChoice[] {
+  const layers = Array.isArray(manifest.layers) ? manifest.layers : [];
+  return [
+    {
+      space: 0,
+      name: 'Model',
+      count: layers.reduce((n, l) => n + (Array.isArray(l.bySpace) ? num(l.bySpace[0]) : 0), 0),
+    },
+    ...(Array.isArray(manifest.layouts) ? manifest.layouts : []).flatMap((l) =>
+      typeof l.space === 'number' && Number.isInteger(l.space) && l.space > 0
+        ? [{ space: l.space, name: str(l.name), count: num(l.count) }]
+        : [],
+    ),
+  ];
+}
 
 export async function referenceFiles(
   memberDb: Db,
   secretDb: Db,
   projectId: string,
   referenceId: string,
+  space = 0,
 ): Promise<ReferenceFiles> {
+  if (!Number.isInteger(space) || space < 0) throw new ReferenceReadFailure('reference_not_found');
   const { data: row, error } = await memberDb
     .from('reference_drawing')
     .select('id, tenant_id, project_id, status, manifest_path')
@@ -126,6 +165,7 @@ export async function referenceFiles(
   let manifest: {
     units?: { name?: unknown; inchesPerUnit?: unknown };
     spaces?: Array<{ origin?: { x?: unknown; y?: unknown } }>;
+    layouts?: Array<{ space?: unknown; name?: unknown; count?: unknown }>;
     layers?: ManifestLayer[];
   };
   try {
@@ -133,22 +173,33 @@ export async function referenceFiles(
   } catch {
     throw new ReferenceReadFailure('storage_unavailable');
   }
-  const layers = (Array.isArray(manifest.layers) ? manifest.layers : []).map((l) => {
+  const manifestLayers = Array.isArray(manifest.layers) ? manifest.layers : [];
+  const spaces = spaceChoices(manifest);
+  if (!spaces.some((c) => c.space === space)) throw new ReferenceReadFailure('reference_not_found');
+  const layers = manifestLayers.map((l) => {
     const files = Array.isArray(l.files)
-      ? (l.files as Array<{ space?: unknown; file?: unknown }>)
+      ? (l.files as Array<{ space?: unknown; file?: unknown; view?: unknown }>)
       : [];
-    const model = files.find(
-      (f) => f.space === 0 && typeof f.file === 'string' && FILE_NAME.test(f.file),
-    );
+    const pick = (view: boolean) =>
+      files.find(
+        (f) =>
+          f.space === space &&
+          (f.view === true) === view &&
+          typeof f.file === 'string' &&
+          FILE_NAME.test(f.file),
+      );
+    const own = pick(false);
+    const view = space === 0 ? undefined : pick(true);
     return {
       name: str(l.name),
       color: str(l.color, '#ffffff'),
       visible: l.visible !== false,
       count: num(l.entityCount),
-      file: model ? (model.file as string) : null,
+      file: own ? (own.file as string) : null,
+      viewFile: view ? (view.file as string) : null,
     };
   });
-  const paths = layers.flatMap((l) => (l.file ? [`${dir}/${l.file}`] : []));
+  const paths = layers.flatMap((l) => [l.file, l.viewFile].flatMap((f) => (f ? [`${dir}/${f}`] : [])));
   const urls = new Map<string, string>();
   if (paths.length > 0) {
     const signed = await secretDb.storage
@@ -159,17 +210,25 @@ export async function referenceFiles(
       if (s.path && s.signedUrl && !s.error) urls.set(s.path, s.signedUrl);
     }
   }
-  const origin = manifest.spaces?.[0]?.origin;
+  const origin = manifest.spaces?.[space]?.origin;
   return {
     id: row.id,
     units: {
       name: str(manifest.units?.name, 'unitless'),
       inchesPerUnit: num(manifest.units?.inchesPerUnit) || 1,
     },
+    space,
+    spaces,
     origin: { x: num(origin?.x), y: num(origin?.y) },
     layers: layers.map((l) => ({
-      ...l,
+      name: l.name,
+      color: l.color,
+      visible: l.visible,
+      count: l.count,
+      file: l.file,
       url: l.file ? (urls.get(`${dir}/${l.file}`) ?? null) : null,
+      viewFile: l.viewFile,
+      viewUrl: l.viewFile ? (urls.get(`${dir}/${l.viewFile}`) ?? null) : null,
     })),
   };
 }

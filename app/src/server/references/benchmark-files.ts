@@ -4,7 +4,7 @@
 // ReferenceFiles), with links to the dev route that serves its layer files.
 import { convertReferenceDxf, type ConvertedReference } from '../jobs/reference-dxf/convert';
 import { generateBenchmarkDxf } from './benchmark-dxf';
-import type { ReferenceFiles } from './reference-read';
+import { spaceChoices, type ReferenceFiles } from './reference-read';
 
 export const BENCHMARK_REFERENCE_ID = 'benchmark';
 export const BENCHMARK_REFERENCE_PATH = '/dev/benchmark-plan/reference';
@@ -28,6 +28,9 @@ export function benchmarkFiles(c: ConvertedReference): Omit<ReferenceFiles, 'id'
   return {
     id: BENCHMARK_REFERENCE_ID,
     units: { name: m.units.name, inchesPerUnit: m.units.inchesPerUnit },
+    // EZD-905: model space only; the selector lists the layouts the file has.
+    space: 0,
+    spaces: spaceChoices(m),
     origin: { x: m.spaces[0]?.origin.x ?? 0, y: m.spaces[0]?.origin.y ?? 0 },
     layers: m.layers.map((l) => {
       const file = l.files.find((f) => f.space === 0)?.file ?? null;
@@ -38,6 +41,8 @@ export function benchmarkFiles(c: ConvertedReference): Omit<ReferenceFiles, 'id'
         count: l.entityCount,
         file,
         url: file === null ? null : `${BENCHMARK_REFERENCE_PATH}/${file}`,
+        viewFile: null,
+        viewUrl: null,
       };
     }),
   };

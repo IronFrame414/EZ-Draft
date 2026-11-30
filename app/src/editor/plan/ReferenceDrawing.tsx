@@ -86,7 +86,10 @@ const planHookUp = () => typeof window !== 'undefined' && '__ezdraftPlan' in win
 
 export function useReferenceDrawing(o: {
   projectId: string;
-  plan: Pick<PlanController, 'setReference' | 'addReferenceLayer' | 'referenceStats'> | null;
+  plan: Pick<
+    PlanController,
+    'setReference' | 'addReferenceLayer' | 'referenceStats' | 'setModelHidden'
+  > | null;
 }): { part: ReactElement | null; status: ReferenceStatusStore; statusItems: ReactElement | null } {
   const { projectId, plan } = o;
   const status = useMemo(() => createReferenceStatus(), []);

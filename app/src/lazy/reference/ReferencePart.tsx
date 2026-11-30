@@ -5,6 +5,10 @@
 // job over the project channel (watchJob; push, never poll) and reads the list again when the job ends. A failure
 // shows "The drawing couldn't be shown. Try again." with Retry. Renders one hidden marker for tests and the perf
 // check (`data-reference-state`).
+// EZD-905 (S11 "Paper-space layout selector"; vault/build/assumptions/EZD-905.md Settled "Where the selector is",
+// "As drawn layouts and viewports"): above the canvas, the layout select (Model, then each layout); choosing a
+// layout reads that layout's files and draws it as drawn, with the model's own objects hidden (paper space is not
+// aligned to the model); Model brings them back. Model is the default.
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { InlineError } from '../../components/states/InlineError';
 import type { PlanController } from '../../editor/plan/controller';
@@ -15,6 +19,7 @@ import { getRealtimeHub } from '../../lib/realtime';
 import { referenceCacheKey, trimReferenceCache } from '../../lib/reference/reference-cache';
 import type { ReferenceLayerGeometry } from '../../lib/reference/layer-geometry';
 import { REFERENCE_LAYER_JOB } from '../../lib/reference/layer-job';
+import { LayoutSelect, type LayoutChoice } from './LayoutSelect';
 import { loadReference, type ReferenceFilesBody } from './load-reference';
 
 /** Marks the reference chunk, so a test can tell it among the page's scripts (AC-EZD-901b-2). */
@@ -27,7 +32,8 @@ export type ReferenceListing = {
 
 /** Where a reference's files come from: the signed-link route in the editor, a dev route on the benchmark page. */
 export type ReferenceSource = {
-  files(referenceId: string): Promise<ReferenceFilesBody>;
+  // `space`: 0 (model space) by default, or a layout's (EZD-905).
+  files(referenceId: string, space?: number): Promise<ReferenceFilesBody>;
   key(referenceId: string, file: string): string;
   // After the files are stored on the device.
   stored?(): void;
@@ -35,8 +41,9 @@ export type ReferenceSource = {
 
 export function routeSource(projectId: string): ReferenceSource {
   return {
-    async files(referenceId) {
-      const res = await fetch(`/api/projects/${projectId}/references/${referenceId}/files`, {
+    async files(referenceId, space = 0) {
+      const query = space === 0 ? '' : `?space=${space}`;
+      const res = await fetch(`/api/projects/${projectId}/references/${referenceId}/files${query}`, {
         credentials: 'same-origin',
         cache: 'no-store',
       });
@@ -66,7 +73,10 @@ type DevWindow = { __ezdraftReference?: { stats(): ReturnType<PlanController['re
 export type ReferencePartProps = {
   projectId: string;
   listing: ReferenceListing;
-  plan: Pick<PlanController, 'setReference' | 'addReferenceLayer' | 'referenceStats'>;
+  plan: Pick<
+    PlanController,
+    'setReference' | 'addReferenceLayer' | 'referenceStats' | 'setModelHidden'
+  >;
   status: ReferenceStatusStore;
   devHooks: boolean;
   onConverted?: () => void;
@@ -82,6 +92,13 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
   const [state, setState] = useState<State>('loading');
   const [layers, setLayers] = useState(0);
   const [attempt, setAttempt] = useState(0);
+  // The chosen space, for the reference it was chosen on (a new reference starts on Model).
+  const [chosen, setChosen] = useState<{ referenceId: string | null; space: number }>({
+    referenceId: null,
+    space: 0,
+  });
+  const space = chosen.referenceId === referenceId ? chosen.space : 0;
+  const [choices, setChoices] = useState<LayoutChoice[]>([]);
 
   // The drawing: the newest ready reference (the list is newest first).
   useEffect(() => {
@@ -90,8 +107,10 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
     const pool = createReferencePool();
     void (async () => {
       try {
-        const files = await source.files(referenceId);
+        const files = await source.files(referenceId, space);
         if (!live) return;
+        setChoices(files.spaces ?? []);
+        plan.setModelHidden(space !== 0);
         const n = await loadReference({
           files,
           plan,
@@ -107,6 +126,7 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
       } catch {
         if (!live) return;
         plan.setReference(null);
+        plan.setModelHidden(false);
         status.set(null);
         setState('failed');
       }
@@ -115,9 +135,10 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
       live = false;
       pool.dispose();
       plan.setReference(null);
+      plan.setModelHidden(false);
       status.set(null);
     };
-  }, [referenceId, source, plan, status, attempt]);
+  }, [referenceId, space, source, plan, status, attempt]);
 
   // A conversion still running: its end reads the list again.
   const jobIds = listing.converting.map((j) => j.jobId).join(',');
@@ -160,8 +181,19 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
         data-testid="reference-drawing"
         data-reference-state={referenceId === null ? 'converting' : state}
         data-reference-layers={layers}
+        data-reference-space={space}
         data-chunk-mark={REFERENCE_CHUNK_MARK}
       />
+      {referenceId !== null ? (
+        <LayoutSelect
+          choices={choices}
+          space={space}
+          onChange={(next) => {
+            setState('loading');
+            setChosen({ referenceId, space: next });
+          }}
+        />
+      ) : null}
       {state === 'failed' && referenceId !== null ? (
         <div data-testid="reference-failed-banner">
           <InlineError

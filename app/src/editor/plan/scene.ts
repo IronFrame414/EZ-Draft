@@ -25,6 +25,7 @@ import {
   LineSegments,
   Mesh,
   MeshBasicMaterial,
+  type Object3D,
   CustomBlending,
   LinearFilter,
   OneFactor,
@@ -59,6 +60,9 @@ export const UNDERLAY_OPACITY = 0.5;
 export const REFERENCE_FILL_RENDER_ORDER = 0.6;
 export const REFERENCE_LINE_RENDER_ORDER = 0.7;
 export const REFERENCE_TEXT_RENDER_ORDER = 0.8;
+/** EZD-905: the layer model objects move to while a reference layout is shown; cameras draw layer 0 only. */
+export const MODEL_HIDDEN_LAYER = 31;
+
 /** Board S11 "Reference 60%". */
 export const REFERENCE_OPACITY = 0.6;
 
@@ -96,6 +100,10 @@ export type PlanScene = {
   addReferenceLayer(layer: ReferenceLayerDraw): void;
   setReferenceDetail(show: boolean): void;
   referenceDrawCalls(): number;
+  // EZD-905: while a reference layout (paper space) is shown, every object but the grid and the reference is hidden
+  // (paper space is not aligned to the model).
+  setModelHidden(hidden: boolean): void;
+  modelHidden(): boolean;
   objectCount(): number;
   dispose(): void;
 };
@@ -488,8 +496,23 @@ export function createPlanScene(): PlanScene {
     return o;
   };
 
+  // EZD-905: hidden objects move to a layer no camera draws (and no raycaster picks), so the visibility other code
+  // sets on them is never touched; an object added while hidden is hidden as it arrives.
+  let hideModel = false;
+  const applyHidden = (o: Object3D) => {
+    if (o === gridMesh || o === composite) return;
+    o.layers.set(hideModel ? MODEL_HIDDEN_LAYER : 0);
+  };
+  group.addEventListener('childadded', (e) => applyHidden(e.child));
+
   return {
     group,
+    setModelHidden(hidden) {
+      if (hidden === hideModel) return;
+      hideModel = hidden;
+      for (const child of group.children) applyHidden(child);
+    },
+    modelHidden: () => hideModel,
     setReferenceOrigin(origin) {
       clearReference();
       reference.visible = origin !== null;

@@ -60,30 +60,35 @@
       "id": "model",
       "kind": "model",
       "block": "*Model_Space",
-      "name": "Model"
+      "name": "Model",
+      "tabOrder": 0
     },
     {
       "id": "layout1",
       "kind": "paper",
       "block": "*Paper_Space",
-      "name": "A1.0 Floor plan"
+      "name": "A1.0 Floor plan",
+      "tabOrder": 1
     },
     {
       "id": "layout2",
       "kind": "paper",
       "block": "*Paper_Space0",
-      "name": "A2.0 Notes"
+      "name": "A2.0 Notes",
+      "tabOrder": 2
     }
   ],
   "layouts": [
     {
       "block": "*Paper_Space",
       "name": "A1.0 Floor plan",
+      "tabOrder": 1,
       "entities": 6
     },
     {
       "block": "*Paper_Space0",
       "name": "A2.0 Notes",
+      "tabOrder": 2,
       "entities": 5
     }
   ],

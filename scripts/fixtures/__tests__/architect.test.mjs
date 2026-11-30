@@ -94,13 +94,17 @@ describe('EZD-901a architect fixtures', () => {
     assert.equal(text(r.get('118')), "15'-6\"");
   });
 
-  it('the no-handles copy is the revision with every group 5 removed', () => {
+  // EZD-905: the owner pointers (group 330) are handles too, so the no-handles copy leaves them out as well.
+  it('the no-handles copy is the revision with every group 5 (and owner handle 330) removed', () => {
     const withHandles = readFileSync(path.join(synthetic, ARCHITECT_REV_FILE), 'latin1');
     const without = readFileSync(path.join(synthetic, ARCHITECT_REV_NOHANDLES_FILE), 'latin1');
     const lines = without.split('\n');
-    for (let i = 0; i + 1 < lines.length; i += 2) assert.notEqual(lines[i].trim(), '5', `group 5 at line ${i + 1}`);
+    for (let i = 0; i + 1 < lines.length; i += 2) {
+      assert.notEqual(lines[i].trim(), '5', `group 5 at line ${i + 1}`);
+      assert.notEqual(lines[i].trim(), '330', `group 330 at line ${i + 1}`);
+    }
     const strip = (t) =>
-      entities(t).map((e) => ({ type: e.type, groups: e.groups.filter(([c]) => c !== 5) }));
+      entities(t).map((e) => ({ type: e.type, groups: e.groups.filter(([c]) => c !== 5 && c !== 330) }));
     assert.deepEqual(strip(without), strip(withHandles));
   });
 });

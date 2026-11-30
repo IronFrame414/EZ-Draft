@@ -180,6 +180,9 @@ export type PlanController = {
   setReference(origin: { x: number; y: number } | null): void;
   addReferenceLayer(layer: ReferenceLayerDraw): void;
   referenceStats(): { layers: number; drawCalls: number; detail: boolean };
+  // EZD-905: hides every model object while a reference layout (paper space) is shown; while hidden, no tool gets
+  // the pointer, nothing is hovered and no context menu opens (pan and zoom still work), so nothing unseen is edited.
+  setModelHidden(hidden: boolean): void;
   // EZD-502: the surface drawn; `view` builds a ceiling surface's drawing (the lazy RCP module), null for Floor.
   setSurface(surface: PlanSurface, view: SurfaceViewBuilder | null): void;
   drawn(): {
@@ -359,7 +362,7 @@ export function createPlanController(
   const updateHover = (force: boolean): boolean => {
     let id: string | null = null;
     let fromWall = false;
-    if (mode !== 'off' && hoverScreen !== null) {
+    if (mode !== 'off' && hoverScreen !== null && !scene.modelHidden()) {
       if (mode === 'select' && picker !== null) {
         id = picker(hoverScreen);
       } else {
@@ -715,7 +718,7 @@ export function createPlanController(
         keys: deps.keys ?? window,
         getView: () => view,
         setView,
-        getReceiver: () => receiver,
+        getReceiver: () => (scene.modelHidden() ? null : receiver),
         onHover(screen) {
           hoverScreen = screen;
           if (updateHover(false)) redraw();
@@ -729,6 +732,7 @@ export function createPlanController(
           for (const l of [...spaceTapListeners]) l.fn();
         },
         onContextMenu(screen, client) {
+          if (scene.modelHidden()) return false;
           let opened = false;
           for (const l of [...contextMenuListeners]) opened = l.fn(screen, client) || opened;
           return opened;
@@ -800,6 +804,12 @@ export function createPlanController(
       scene.setReferenceDetail(referenceDetail());
       scene.addReferenceLayer(layer);
       referenceLayers += 1;
+      redraw();
+    },
+    setModelHidden(hidden) {
+      if (disposed || hidden === scene.modelHidden()) return;
+      scene.setModelHidden(hidden);
+      updateHover(true);
       redraw();
     },
     referenceStats: () => ({

@@ -458,6 +458,9 @@ export const en = {
   'office.reference.length_unitless': '1"',
   'office.reference.loading': 'Loading layers {n} of {m}',
   'office.reference.failed': "The drawing couldn't be shown. Try again.",
+  // EZD-905: the paper-space layout selector (S11; wording for Josh, vault/build/assumptions/EZD-905.md).
+  'office.reference.layout': 'Layout',
+  'office.reference.layout_model': 'Model',
   'office.phase.view': 'View',
   'office.phase.group': 'Phase view',
   'office.phase.existing': 'Existing',

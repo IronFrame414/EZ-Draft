@@ -159,3 +159,75 @@ describe('EZD-901b the reference worker job', () => {
     expect(posted[0]!.transfer).toBe(transfer);
   });
 });
+
+// EZD-905 (Settled "As drawn layouts and viewports"): a layout's files: each visible layer's own sheet file and its
+// view file (model space through the layout's viewports) load in the layout's space and draw as one layer.
+describe('EZD-905 loading a layout', () => {
+  it("EZD-905 a layout's own and view files load in its space; the layer counts once", async () => {
+    const status = createReferenceStatus();
+    const seen: ReferenceStatus[] = [];
+    status.subscribe(() => seen.push(status.get()));
+    const added: string[] = [];
+    const origins: Array<{ x: number; y: number } | null> = [];
+    const run = vi.fn(async () => geometry());
+    const n = await loadReference({
+      files: {
+        id: 'r1',
+        units: { name: 'inches', inchesPerUnit: 1 },
+        space: 2,
+        spaces: [
+          { space: 0, name: 'Model', count: 9 },
+          { space: 2, name: 'A1.0 Floor plan', count: 6 },
+        ],
+        origin: { x: 0, y: 0 },
+        layers: [
+          { name: 'A-WALL', color: '#ffffff', visible: true, count: 9, file: null, url: null,
+            viewFile: 'layer-1-2-view.bin', viewUrl: 'https://s/1v' },
+          { name: 'A-TTLB', color: '#ffffff', visible: true, count: 6, file: 'layer-9-2.bin', url: 'https://s/9',
+            viewFile: null, viewUrl: null },
+          { name: 'A-DOOR', color: '#ffffff', visible: true, count: 2, file: null, url: null,
+            viewFile: null, viewUrl: null },
+        ],
+      },
+      plan: {
+        setReference: (o) => origins.push(o),
+        addReferenceLayer: (l) => added.push(l.name),
+      },
+      status,
+      run,
+      keyOf: (f) => `key:${f}`,
+      nextFrame: async () => {},
+    });
+    expect(n).toBe(2);
+    expect(run.mock.calls.map((c) => (c as unknown[])[0])).toEqual([
+      { url: 'https://s/1v', key: 'key:layer-1-2-view.bin', space: 2 },
+      { url: 'https://s/9', key: 'key:layer-9-2.bin', space: 2 },
+    ]);
+    expect(added).toEqual(['A-WALL', 'A-TTLB']);
+    expect(origins).toEqual([{ x: 0, y: 0 }]);
+    expect(seen.at(0)).toEqual({ units: 'inches', loading: { n: 0, m: 2 } });
+    expect(seen.at(-1)).toEqual({ units: 'inches', loading: null });
+  });
+
+  it("EZD-905 the worker job draws the input's space from a layout file", async () => {
+    const record = { type: 'LINE' as const, segStart: 0, segCount: 1, triStart: 0, triCount: 0, glyphStart: 0, glyphCount: 0 };
+    const bytes = encodeLayerBuffer({
+      entities: [{ ...record, space: 2 }],
+      segments: new Float32Array([1, 2, 3, 4]),
+      triangles: new Float32Array(0),
+      glyphs: new Float32Array(0),
+      snapGrid: { originX: 0, originY: 0, cellSize: 1, cols: 1, rows: 1 },
+      snapCells: new Uint32Array([0, 0]),
+      snapPoints: new Float32Array(0),
+    });
+    const read = async () => bytes.slice().buffer;
+    const layout = await runReferenceLayer({ url: 'u', key: 'k', space: 2 }, read);
+    expect(Array.from(layout.output.lines)).toEqual([1, 2, 0, 3, 4, 0]);
+    // Read as model space, the same file draws nothing.
+    const model = await runReferenceLayer({ url: 'u', key: 'k' }, read);
+    expect(model.output.lines).toHaveLength(0);
+    await expect(runReferenceLayer({ url: 'u', key: 'k', space: -1 }, read)).rejects.toThrow(
+      'reference.layer_input',
+    );
+  });
+});

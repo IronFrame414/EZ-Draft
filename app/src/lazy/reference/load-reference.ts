@@ -3,6 +3,9 @@
 // (download or device cache, decode, drawable arrays, handed over); the page adds at most one finished layer per
 // animation frame, so no main-thread task grows with the drawing, and the status bar counts "Loading layers n of m".
 // Hidden layers are not loaded (EZD-904 loads them when shown).
+// EZD-905 (S11 "Paper-space layout selector"; vault/build/assumptions/EZD-905.md Settled "As drawn layouts and
+// viewports"): the files are of one space; a layout's layer may have its own sheet file and a view file (model
+// space through the layout's viewports), both drawn in the layer's colour and counted as one layer.
 import type { ReferenceLayerDraw } from '../../editor/plan/scene';
 import { tokenRgb, parseCssColor } from '../../editor/plan/color';
 import type { ReferenceStatusStore } from '../../editor/plan/ReferenceDrawing';
@@ -13,6 +16,9 @@ import { REFERENCE_LAYER_JOB, type ReferenceLayerInput } from '../../lib/referen
 export type ReferenceFilesBody = {
   id: string;
   units: { name: string; inchesPerUnit: number };
+  // EZD-905: the space these files draw (0 when absent) and the selector's choices (Model, then each layout).
+  space?: number;
+  spaces?: Array<{ space: number; name: string; count: number }>;
   origin: { x: number; y: number };
   layers: Array<{
     name: string;
@@ -21,6 +27,8 @@ export type ReferenceFilesBody = {
     count: number;
     file: string | null;
     url: string | null;
+    viewFile?: string | null;
+    viewUrl?: string | null;
   }>;
 };
 
@@ -41,9 +49,17 @@ export function layerColor(hex: string): { r: number; g: number; b: number } {
   return c;
 }
 
-/** The layers that load now: visible in the file and with a model-space file. */
+/** The files of one layer that draw this space: its own, then its view through the layout's viewports. */
+function partsOf(l: ReferenceFilesBody['layers'][number]): Array<{ file: string; url: string }> {
+  const out: Array<{ file: string; url: string }> = [];
+  if (l.file && l.url) out.push({ file: l.file, url: l.url });
+  if (l.viewFile && l.viewUrl) out.push({ file: l.viewFile, url: l.viewUrl });
+  return out;
+}
+
+/** The layers that load now: visible in the file and with a file in this space. */
 export function layersToLoad(files: ReferenceFilesBody): ReferenceFilesBody['layers'] {
-  return files.layers.filter((l) => l.visible && l.file !== null && l.url !== null);
+  return files.layers.filter((l) => l.visible && partsOf(l).length > 0);
 }
 
 export async function loadReference(o: {
@@ -64,26 +80,35 @@ export async function loadReference(o: {
   const m = layers.length;
   plan.setReference(files.origin);
   status.set({ units: files.units.name, loading: m > 0 ? { n: 0, m } : null });
-  const jobs = layers.map((l) => run({ url: l.url!, key: o.keyOf(l.file!) }));
+  const space = files.space ?? 0;
+  const jobs = layers.map((l) =>
+    Promise.all(
+      partsOf(l).map((p) =>
+        run(space === 0 ? { url: p.url, key: o.keyOf(p.file) } : { url: p.url, key: o.keyOf(p.file), space }),
+      ),
+    ),
+  );
   // A failure is met in order below; the later jobs' failures are not left unhandled.
   for (const j of jobs) j.catch(() => {});
   // Added in the file's layer order, each on its own frame, as soon as its job has finished.
   let n = 0;
   for (let i = 0; i < layers.length; i++) {
-    const g = await jobs[i]!;
+    const parts = await jobs[i]!;
     await nextFrame();
     if (!live()) return n;
     const l = layers[i]!;
-    plan.addReferenceLayer({
-      name: l.name,
-      color: layerColor(l.color),
-      lines: g.lines,
-      hatchFrom: g.hatchFrom,
-      fills: g.fills,
-      textPositions: g.textPositions,
-      textUvs: g.textUvs,
-      bounds: g.bounds,
-    });
+    for (const g of parts) {
+      plan.addReferenceLayer({
+        name: l.name,
+        color: layerColor(l.color),
+        lines: g.lines,
+        hatchFrom: g.hatchFrom,
+        fills: g.fills,
+        textPositions: g.textPositions,
+        textUvs: g.textUvs,
+        bounds: g.bounds,
+      });
+    }
     n += 1;
     status.set({ units: files.units.name, loading: n < m ? { n, m } : null });
   }

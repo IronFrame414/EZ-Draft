@@ -137,4 +137,34 @@ describe('EZD-901b reference reads', () => {
       code: 'reference_not_found',
     });
   });
+
+  // EZD-905 (AC-EZD-905-1; S11 "Paper-space layout selector"): the choices are Model, then each layout of the fixture
+  // with its count (the expected JSON's names and counts); a layout's files are its own sheet files; another company
+  // is still refused a layout, and a space the reference does not have is not found.
+  it('EZD-905 lists Model and each layout; a layout answers its own sheet files, signed', async () => {
+    const layouts = (
+      JSON.parse(
+        readFileSync(path.join(repo, 'fixtures/synthetic/architect-plan.dxf.expected.json'), 'utf8'),
+      ) as { layouts: Array<{ name: string; entities: number }> }
+    ).layouts;
+    const model = await referenceFiles(db(sA), secret(), pA, seeded.referenceId);
+    expect(model.space).toBe(0);
+    expect(model.spaces.map((c) => c.name)).toEqual(['Model', ...layouts.map((l) => l.name)]);
+    expect(model.spaces.slice(1).map((c) => c.count)).toEqual(layouts.map((l) => l.entities));
+    const sheet = await referenceFiles(db(sA), secret(), pA, seeded.referenceId, model.spaces[1]!.space);
+    expect(sheet.space).toBe(model.spaces[1]!.space);
+    // The fixture's sheets are all A-TTLB (6 on A1.0); no layout has viewports, so no view files.
+    const withFile = sheet.layers.filter((l) => l.file !== null);
+    expect(withFile.map((l) => l.name)).toEqual(['A-TTLB']);
+    expect(sheet.layers.every((l) => l.viewFile === null && l.viewUrl === null)).toBe(true);
+    const res = await fetch(withFile[0]!.url!);
+    expect(res.status).toBe(200);
+    expect(decodeLayerBuffer(new Uint8Array(await res.arrayBuffer())).entities).toHaveLength(layouts[0]!.entities);
+    await expect(
+      referenceFiles(db(sB), secret(), pA, seeded.referenceId, 1),
+    ).rejects.toBeInstanceOf(ReferenceReadFailure);
+    await expect(referenceFiles(db(sA), secret(), pA, seeded.referenceId, 9)).rejects.toMatchObject({
+      code: 'reference_not_found',
+    });
+  });
 });

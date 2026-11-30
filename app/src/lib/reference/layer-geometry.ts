@@ -3,7 +3,8 @@
 // worker: line vertices (xyz) with the pattern-hatch lines last, fill triangles (xyz) and text quads on the plan's
 // glyph atlas (positions xyz and uvs). The main thread only wraps these arrays, so no main-thread task scales with
 // the drawing. Workers may not import editor code, so the atlas cell numbers are copied here and held equal to
-// editor/plan/glyph-atlas.ts by reference.test.ts. Model space (space 0) only; layouts are EZD-905's.
+// editor/plan/glyph-atlas.ts by reference.test.ts. One space per call: model space (0) by default, or a paper-space
+// layout (EZD-905), whose own and view files hold only that space.
 import {
   ENTITY_TYPE_CODES,
   REFERENCE_GLYPH_CHARS,

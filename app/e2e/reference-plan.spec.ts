@@ -226,4 +226,46 @@ test.describe('EZD-901b reference drawing in Plan', () => {
     await page.evaluate(() => (window as unknown as Win).__ezdraftPlan.handle.setZoomPercent(20));
     expect(await stats()).toEqual({ layers: 8, drawCalls: 7, detail: false });
   });
+
+  // AC-EZD-905-1 (S11 "Paper-space layout selector"; vault/build/assumptions/EZD-905.md Settled): the select at the
+  // top of the canvas lists Model, then the fixture's two layouts by name, each with the expected JSON's count
+  // (6 and 5, counted from the generator's declarations); choosing A1.0 draws its sheet (A-TTLB only: its border
+  // lines and its two texts, 1 layer and 2 objects at 100%); Model draws the model space again.
+  test('AC-EZD-905-1 the layout select lists Model and each layout; a layout draws its own sheet', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const s = await setup();
+    seeded = s.seeded;
+    await signInAs(s.user.email);
+    await page.goto(`/projects/${s.ids.P1}`);
+    const ready = page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]');
+    await expect(ready).toBeAttached({ timeout: 60_000 });
+    const select = id(page, 'reference-layout');
+    await expect(select).toHaveAttribute('aria-label', 'Layout');
+    await expect(select).toHaveValue('0');
+    const options = select.locator('option');
+    await expect(options).toHaveText(['Model', 'A1.0 Floor plan', 'A2.0 Notes']);
+    expect(await options.evaluateAll((os) => os.slice(1).map((o) => o.getAttribute('data-count')))).toEqual([
+      '6',
+      '5',
+    ]);
+    const stats = () => page.evaluate(() => (window as unknown as Win).__ezdraftReference!.stats());
+    await select.selectOption({ label: 'A1.0 Floor plan' });
+    await expect(page.locator('[data-testid="reference-drawing"][data-reference-space="1"]')).toHaveAttribute(
+      'data-reference-state',
+      'ready',
+      { timeout: 60_000 },
+    );
+    await page.evaluate(() => (window as unknown as Win).__ezdraftPlan.handle.setZoomPercent(100));
+    expect(await stats()).toEqual({ layers: 1, drawCalls: 2, detail: true });
+    await select.selectOption({ label: 'Model' });
+    await expect(page.locator('[data-testid="reference-drawing"][data-reference-space="0"]')).toHaveAttribute(
+      'data-reference-state',
+      'ready',
+      { timeout: 60_000 },
+    );
+    expect(await stats()).toEqual({ layers: 8, drawCalls: 11, detail: true });
+  });
 });
