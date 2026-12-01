@@ -1,26 +1,27 @@
 // EZD-142 T1-T3 (vault/plans/EZD-142.md Tests; D1, D2, D14, D15): scrubText keeps today's output and runs in
 // linear time on a 262,144-byte input (the tunnel's MAX_BYTES).
+// EZD-2054 (AC-EZD-2054-2): time is CPU time, the median of interleaved runs, and linear time is proven by the growth
+// from 65,536 to 262,144 characters (under 8 times; quadratic is 16), so a busy Mac cannot fail it
+// (test-harness/timing/linear-time.ts).
 import { describe, expect, it } from 'vitest';
+import { fill, measureScaling, RATIO_BOUND } from '../../../test-harness/timing/linear-time';
 import { scrubText } from './scrub';
 
 const SIZE = 262_144;
 const LIMIT_MS = 100;
 
-// D14: one untimed warm-up call, then performance.now() around one call.
-function timed(input: string): { out: string; ms: number } {
-  scrubText('warm a@b.test http://x?y 123456');
-  const t0 = performance.now();
-  const out = scrubText(input);
-  return { out, ms: performance.now() - t0 };
-}
-
+// `make(n)` builds the same pattern at n characters; make(SIZE) is the input the test names.
 // Compared by length and a boolean, so a mismatch does not print two 262,144-character strings.
-function expectLinear(input: string, expected: string): void {
+function expectLinear(make: (n: number) => string, input: string, expected: string): void {
   expect(input.length).toBe(SIZE);
-  const { out, ms } = timed(input);
+  expect(make(SIZE) === input).toBe(true);
+  const out = scrubText(input);
   expect(out.length).toBe(expected.length);
   expect(out === expected).toBe(true);
-  expect(ms).toBeLessThan(LIMIT_MS);
+  const s = measureScaling(scrubText, make, SIZE);
+  // AC-EZD-142-1: under 100 ms at 262,144 bytes, read as the median CPU time of one call.
+  expect(s.largeMs).toBeLessThan(LIMIT_MS);
+  expect(s.ratio).toBeLessThan(RATIO_BOUND);
 }
 
 // D15: today's scrub.ts:6-18, written out because EZD-142 Step 4 changes that file.
@@ -119,40 +120,45 @@ const FIXED = [
 describe('EZD-142 scrubText runs in linear time', () => {
   it('EZD-142 T1 done when: a 262,144-byte string with no @ scrubs in under 100 ms', () => {
     const input = 'a'.repeat(262_144);
-    expectLinear(input, input);
+    expectLinear((n) => fill('a', n), input, input);
   });
 
   it("EZD-142 T2 (a) 'a@' repeated", () => {
     const input = 'a@'.repeat(131072);
-    expectLinear(input, input);
+    expectLinear((n) => fill('a@', n), input, input);
   });
 
   it("EZD-142 T2 (b) 'a@b.' repeated", () => {
     const input = 'a@b.'.repeat(65536);
-    expectLinear(input, input);
+    expectLinear((n) => fill('a@b.', n), input, input);
   });
 
   it("EZD-142 T2 (c) 'http://' repeated", () => {
     const input = 'http://'.repeat(37449) + 'x';
-    expectLinear(input, input);
+    expectLinear((n) => fill('http://', n, 'x'), input, input);
   });
 
   it("EZD-142 T2 (d) '1' repeated", () => {
     const input = '1'.repeat(262144);
-    expectLinear(input, input);
+    expectLinear((n) => fill('1', n), input, input);
   });
 
   it('EZD-142 T2 (e) 23-letter runs between spaces', () => {
     const input = ('a'.repeat(23) + ' ').repeat(10922) + 'a'.repeat(16);
-    expectLinear(input, input);
+    expectLinear((n) => fill('a'.repeat(23) + ' ', n, 'a'.repeat(16)), input, input);
   });
 
   it("EZD-142 T2 (f) 'a@b.io ' repeated", () => {
-    expectLinear('a@b.io '.repeat(37449) + 'x', '<email> '.repeat(37449) + 'x');
+    expectLinear(
+      (n) => fill('a@b.io ', n, 'x'),
+      'a@b.io '.repeat(37449) + 'x',
+      '<email> '.repeat(37449) + 'x',
+    );
   });
 
   it("EZD-142 T2 (g) 'http://h.io/p?q=1 ' repeated", () => {
     expectLinear(
+      (n) => fill('http://h.io/p?q=1 ', n, 'x'.repeat(10)),
       'http://h.io/p?q=1 '.repeat(14563) + 'x'.repeat(10),
       'http://h.io/p '.repeat(14563) + 'x'.repeat(10),
     );
