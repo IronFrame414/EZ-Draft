@@ -653,7 +653,8 @@
     "EZD-2055",
     "EZD-2054",
     "EZD-2057",
-    "EZD-2052"
+    "EZD-2052",
+    "EZD-2056"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3259,6 +3260,14 @@
       "ts": "2026-12-01T21:09:07Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2056",
+      "title": "Loop: a ticket that fails is assessed, gets a plan note, and is retried on Fable instead of being set aside after two tries",
+      "commit": "370aee6d3",
+      "ts": "2026-12-01T22:03:30Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -3727,17 +3736,17 @@
       "started": "2026-12-01T19:38:36Z",
       "develop": "0a033ab66"
     },
-    "EZD-2056": {
-      "lane": 1,
-      "title": "Loop: a ticket that fails is assessed, gets a plan note, and is retried on Fable instead of being set aside after two tries",
-      "started": "2026-12-01T19:53:03Z",
-      "develop": "a444f9a4b"
-    },
     "EZD-722": {
       "lane": 3,
       "title": "Sheets states",
       "started": "2026-12-01T20:11:28Z",
       "develop": "529cac66d"
+    },
+    "EZD-801": {
+      "lane": 2,
+      "title": "Detail data and editor shell",
+      "started": "2026-12-01T21:10:54Z",
+      "develop": "7ef412292"
     }
   },
   "advisories_checked_at": "2026-12-01T17:22:47Z",
