@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 896,
+ "count": 897,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28651,7 +28651,10 @@
    "mockups": [],
    "priority": 1,
    "phase_file": "tickets/phases/phase-10.md",
-   "depends_on": [],
+   "depends_on": [
+    "EZD-2054",
+    "EZD-2055"
+   ],
    "acs": [
     "AC-EZD-2051-1",
     "AC-EZD-2051-2",
@@ -28717,6 +28720,26 @@
     "AC-EZD-2054-2",
     "AC-EZD-2054-3",
     "AC-EZD-2054-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2055",
+   "phase": 10,
+   "title": "Fix: the types-check and restore-drill script tests time out at 5 minutes when the Mac is busy",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-01: scripts/db/__tests__/types-check.test.mjs and scripts/backup/__tests__/restore-drill.test.mjs fail as \"whole file, timed out\" (node --test --test-timeout=300000 in scripts/check.mjs, stage scripts tests) on tickets that do not touch them: types-check on EZD-2029, EZD-2030 (2026-11-27), EZD-516, EZD-641 (2026-11-30), EZD-2049 and EZD-2051 (set aside 2026-12-01T12:00Z, a loop-only change); restore-drill on EZD-516, EZD-2049 and others. None failed before 2026-11-27. They run real CLIs against the lane's local Supabase stack (types-check T2, T7 generate types from the lane database; restore-drill restores a backup), while 3 other lanes run gates and the Mac sits at load 20-37 with 6-9 GB swap.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2055-1",
+    "AC-EZD-2055-2",
+    "AC-EZD-2055-3",
+    "AC-EZD-2055-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
