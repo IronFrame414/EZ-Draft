@@ -3234,7 +3234,16 @@
       "lane": 2
     }
   ],
-  "set_aside": {},
+  "set_aside": {
+    "EZD-2052": {
+      "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
+      "ts": "2026-12-01T16:26:13Z",
+      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
+      "detail": "l change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T22 a failed usage write is reported and the answer stands\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/server/jobs/handlers/pdf-export-submittal.db.test.ts > EZD-727 submittal profile enforcement at export > Coral Springs: one flattened file per discipline\nWarning: buildFontPaths - ignoring g_d25_f2_path_ glyph: \"TypeError: Cannot read properties of undefined (reading 'flags')\".\nWarning: buildFontPaths - ignoring g_d25_f2_path_ glyph: \"TypeError: Cannot read properties of undefined (reading 'flags')\".\nWarning: buildFontPaths - ignoring g_d25_f2_path_ glyph: \"TypeError: Cannot read properties of undefined (reading '",
+      "branch": "t/EZD-2052",
+      "worktree": ".claude/worktrees/EZD-2052"
+    }
+  },
   "red_streak": 0,
   "push_pending": false,
   "trial_report_written": true,
@@ -3700,17 +3709,17 @@
       "started": "2026-12-01T14:57:26Z",
       "develop": "f6fbbbf62"
     },
-    "EZD-2052": {
-      "lane": 2,
-      "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
-      "started": "2026-12-01T14:57:27Z",
-      "develop": "f6fbbbf62"
-    },
     "EZD-611b": {
       "lane": 3,
       "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
       "started": "2026-12-01T14:57:31Z",
       "develop": "f6fbbbf62"
+    },
+    "EZD-722": {
+      "lane": 4,
+      "title": "Sheets states",
+      "started": "2026-12-01T15:43:00Z",
+      "develop": "f31168f6a"
     }
   },
   "advisories_checked_at": "2026-12-01T11:22:18Z",
