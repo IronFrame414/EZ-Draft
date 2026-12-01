@@ -9,9 +9,7 @@ import {
   roomLabelText,
   type Point,
 } from '@ezdraft/geometry';
-import type { Locator, Page } from '@playwright/test';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
+import type { Locator, Page, Request } from '@playwright/test';
 import {
   cleanup,
   closeHarness,
@@ -22,6 +20,7 @@ import {
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
+import { commitsAfter, stableCommits, traceCommits } from '../test-harness/e2e/commits';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 
 const EDITOR = ['view_projects', 'edit_model'];
@@ -49,11 +48,6 @@ type Window2 = {
     stats(): { glyphs: number };
   };
   __ezdraftEditor: { objects(): Obj[]; edit(changes: unknown[]): string[] };
-  __EZD_PERF__: {
-    commits: number;
-    traceCommits: boolean;
-    commitLog: { n: number; t: number; first?: unknown[]; error?: string }[];
-  };
 };
 
 const editorState = (page: Page) => page.getByTestId('editor-state');
@@ -106,40 +100,8 @@ const clickAt = async (page: Page, x: number, y: number) => {
 // commits when its download ends, on network time; Stop editing shows from that commit for the tab holding the lock.
 const lockUiSettled = (page: Page) => expect(id(page, 'stop-editing')).toBeVisible();
 
-// EZD-1976: the commit count hook with its commit trace on, and the reads the EZD-1976 tests share.
-async function traceCommits(page: Page) {
-  await page.addInitScript({
-    path: path.join(repoRoot(), 'scripts', 'perf', 'page-hooks.browser.js'),
-  });
-  await page.addInitScript(() => {
-    (window as unknown as Window2).__EZD_PERF__.traceCommits = true;
-  });
-}
-// The same stable read as B9: two reads in a row equal, polled every 100 ms for up to 5000 ms.
-async function stableCommits(page: Page): Promise<number> {
-  let last = -1;
-  await expect
-    .poll(
-      async () => {
-        const now = await page.evaluate(() => (window as unknown as Window2).__EZD_PERF__.commits);
-        const same = now === last;
-        last = now;
-        return same;
-      },
-      { intervals: [100], timeout: 5000 },
-    )
-    .toBe(true);
-  return last;
-}
-// Who committed after commit number n: one line per commit, naming the components that rendered first.
-const commitsAfter = (page: Page, n: number) =>
-  page.evaluate(
-    (from) =>
-      (window as unknown as Window2).__EZD_PERF__.commitLog
-        .filter((c) => c.n > from)
-        .map((c) => JSON.stringify(c)),
-    n,
-  );
+// EZD-1976, EZD-2052: the commit count hook with its commit trace on, its settle read and the trace read come from
+// test-harness/e2e/commits.ts.
 
 const objects = (page: Page): Promise<Obj[]> =>
   page.evaluate(() => (window as unknown as Window2).__ezdraftEditor.objects());
@@ -201,17 +163,6 @@ async function addGap(page: Page) {
 
 const saved = (page: Page) =>
   expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
-
-// Repo root: nearest folder upward from the working directory holding pnpm-workspace.yaml.
-function repoRoot(): string {
-  let dir = process.cwd();
-  for (;;) {
-    if (existsSync(path.join(dir, 'pnpm-workspace.yaml'))) return dir;
-    const up = path.dirname(dir);
-    if (up === dir) throw new Error('no pnpm-workspace.yaml above ' + process.cwd());
-    dir = up;
-  }
-}
 
 // The typed chain of B5 and B7 up to the fourth wall's length, which each test types itself.
 async function typedChainStart(page: Page) {
@@ -536,9 +487,7 @@ test.describe('EZD-210b drawing tools', () => {
     signInAs,
   }) => {
     test.setTimeout(60_000);
-    await page.addInitScript({
-      path: path.join(repoRoot(), 'scripts', 'perf', 'page-hooks.browser.js'),
-    });
+    await traceCommits(page);
     const { ids, user } = await fixtureS();
     await signInAs(user.email);
     await openReady(page, ids.P1);
@@ -546,27 +495,12 @@ test.describe('EZD-210b drawing tools', () => {
     await page.keyboard.press('w');
     await clickAt(page, 0, 0);
     await lockUiSettled(page);
-    const commits = () => page.evaluate(() => (window as unknown as Window2).__EZD_PERF__.commits);
-    // Stable read: two reads in a row equal, polled every 100 ms for up to 5000 ms.
-    const stable = async (): Promise<number> => {
-      let last = -1;
-      await expect
-        .poll(
-          async () => {
-            const now = await commits();
-            const same = now === last;
-            last = now;
-            return same;
-          },
-          { intervals: [100], timeout: 5000 },
-        )
-        .toBe(true);
-      return last;
-    };
-    const before = await stable();
+    const before = await stableCommits(page);
     for (let i = 0; i < 50; i++) await moveTo(page, i % 2 === 0 ? 60 : 96, i % 2 === 0 ? 30 : 72);
     await expect(id(page, 'tool-band')).toHaveAttribute('d', 'M 128 384 L 384 192');
-    expect(await stable()).toBe(before);
+    const after = await stableCommits(page);
+    expect(await commitsAfter(page, before)).toEqual([]);
+    expect(after).toBe(before);
   });
 
   // EZD-1976 (AC-EZD-1976-1, -2): B9 on a slower machine. The CPU is slowed 4 times from before the page loads
@@ -626,7 +560,9 @@ test.describe('EZD-210b drawing tools', () => {
     await clickAt(page, 0, 0);
     await lockUiSettled(page);
     await expect.poll(() => held).toBeGreaterThan(0);
-    const before = await stableCommits(page);
+    // EZD-2052: the settle waits for every request but the lock read held here on purpose.
+    const heldRead = (q: Request) => isRead(q.method(), q.url());
+    const before = await stableCommits(page, { except: heldRead });
     for (let i = 0; i < 50; i++) await moveTo(page, i % 2 === 0 ? 60 : 96, i % 2 === 0 ? 30 : 72);
     await expect(id(page, 'tool-band')).toHaveAttribute('d', 'M 128 384 L 384 192');
     const answered = page.waitForResponse((r) => isRead(r.request().method(), r.url()));
