@@ -3,59 +3,77 @@
 Tickets that failed twice (a first failure is retried automatically). These need Josh. Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-## EZD-2052 · Fix: the "no React commit" pointer tests stop catching one stray late commit when the Mac is busy
-- When: 2026-12-01T12:34:43Z
-- Reason: check still red after 2 fix rounds (first try: check red after merging newer develop)
-- Branch: t/EZD-2052 · worktree: .claude/worktrees/EZD-2052
+## EZD-641 · Scope of work match check
+- When: 2026-12-01T13:22:17Z
+- Reason: check red after merging newer develop (first try: check still red after 2 fix rounds)
+- Branch: t/EZD-641 · worktree: .claude/worktrees/EZD-641
 - Last output:
 ```
-arness/e2e/seeded-users.ts:33:11)
-    at restoreSeededUsers (/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-2052/app/test-harness/e2e/seeded-users.ts:55:5)
-    at globalTeardown (/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-2052/app/test-harness/e2e/global-teardown.ts:13:5)
-  1) [desktop] › e2e/editor-contract.spec.ts:48:7 › EZD-1901 editor feature contract › AC-EZD-1901-1 a plain plan keeps its rail tools, status items, left panel tabs and dev hooks 
-    Error: expect(received).toEqual(expected) // deep equality
-    - Expected  - 0
-    + Received  + 1
-    @@ -7,10 +7,11 @@
-        ],
-        "__ezdraftPlan": Array [
-          "drawn",
-          "drawnTexts",
-          "handle",
-    +     "lazyLoadsPending",
-          "phase",
-          "stats",
-          "underlay",
-        ],
-        "__ezdraftSelection": Array [
-    Call Log:
-    - Timeout 5000ms exceeded while waiting on the predicate
-      84 |         }, Object.keys(HOOKS)),
-      85 |       )
-    > 86 |       .toEqual(HOOKS);
-         |        ^
-      87 |
-      88 |     // Section 2.6: the 3D hook arrives once the 3D view has opened.
-      89 |     await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: '3D', exact: true }).click();
-        at /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-2052/app/e2e/editor-contract.spec.ts:86:8
-    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
-    test-results/editor-contract-EZD-1901-e-6e957-ft-panel-tabs-and-dev-hooks-desktop/test-failed-1.png
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-    Error Context: test-results/editor-contract-EZD-1901-e-6e957-ft-panel-tabs-and-dev-hooks-desktop/error-context.md
-    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
-    test-results/editor-contract-EZD-1901-e-6e957-ft-panel-tabs-and-dev-hooks-desktop/trace.zip
-    Usage:
-        pnpm exec playwright show-trace test-results/editor-contract-EZD-1901-e-6e957-ft-panel-tabs-and-dev-hooks-desktop/trace.zip
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-  2) [desktop] › e2e/run-inspector.spec.ts:167:7 › EZD-419 Plan inspector: run selection › a view-only user reads the run inspector without opening a picker 
-    PostgresError: could not extend file "base/5/19144": No space left on device
-      36 |   const user = await createMember({
+ripts/release/__tests__/scratch-check-lanes.test.mjs scripts/release/__tests__/scratch-check-local.test.mjs scripts/release/__tests__/scratch-check.test.mjs scripts/release/__tests__/scratch-start-notes.test.mjs scripts/release/__tests__/sql-scan.test.mjs scripts/release/__tests__/stack-ports.test.mjs scripts/release/__tests__/tags.test.mjs scripts/release/__tests__/vercel-api.test.mjs scripts/release/__tests__/workflow.test.mjs scripts/test-harness/db-lock.test.mjs
+full log: /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-641/check.log
+
+== failure lines ==
+not ok 52 - scripts/db/__tests__/types-check.test.mjs
+  location: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-641/scripts/db/__tests__/types-check.test.mjs:1:1'
+  error: 'test timed out after 300000ms'
+  code: 'ERR_TEST_FAILURE'
+
+== last lines ==
+      type: 'test'
+      ...
+    # Subtest: EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)
+    ok 5 - EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)
+      ---
+      duration_ms: 1.105375
+      type: 'test'
+      ...
+    1..5
+ok 609 - EZD-023a sql scan
+  ---
+  duration_ms: 13.567083
+  type: 'suite'
+  ...
+# Subtest: EZD-325 scratch stack ports
+    # Subtest: EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared
+    ok 1 - EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared
+      ---
+      duration_ms: 29.800667
+      type: 'test'
+      ...
+    1..1
+ok 610 - EZD-325 scratch stack ports
+  ---
+  duration_ms: 30.726375
+  type: 'suite'
+  ...
+# Subtest: EZD-023a release tags
+    # Subtest: EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names
+    ok 1 - EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names
+      ---
+      duration_ms: 1.366042
+      type: 'test'
+      ...
+    # Subtest: EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)
+    ok 2 - EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)
+      ---
+      duration_ms: 0.150334
+      type: 'test'
+      ...
+    # Subtest: EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)
+    ok 3 - EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)
+      ---
+      duration_ms: 1.745917
+      type: 'test'
+      ...
+    # Subtest: EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)
+    ok 4 - EZD-360 T8 
 ```
 
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
 | --- | --- | --- | --- | --- |
+| EZD-2052 | 2026-12-01T12:34:43Z | 2026-12-01T13:00:14Z | josh | check still red after 2 fix rounds (first try: check red after merging newer develop) |
 | EZD-2051 | 2026-12-01T12:00:34Z | 2026-12-01T12:30:32Z | josh | check still red after 2 fix rounds (first try: check red after a review fix) |
 | EZD-611b | 2026-12-01T10:14:28Z | 2026-12-01T10:15:31Z | josh | check red after a review fix (first try: check red after a review fix) |
 | EZD-2051 | 2026-12-01T05:56:45Z | 2026-12-01T06:00:22Z | josh | check red after a review fix (first try: check red after a review fix) |
@@ -75,4 +93,3 @@ arness/e2e/seeded-users.ts:33:11)
 | EZD-721 | 2026-11-29T11:22:25Z | 2026-11-29T22:02:56Z | josh | check still red after 2 fix rounds (first try: check still red after 2 fix rounds) |
 | EZD-1917 | 2026-11-29T12:00:29Z | 2026-11-29T22:02:56Z | josh | check red after merging newer develop (first try: check red after a review fix) |
 | EZD-608 | 2026-11-29T02:18:03Z | 2026-11-29T10:44:14Z | josh | BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the inspector needs ~40 office.electrical.load_calc.* keys; +1 key typechecks, +10 fail. Work saved on local branches wip/EZD-608-ui (UI) and wip/EZD-608-core (key-free logic and tests). (first try: check still red after 2 fix rounds) |
-| EZD-640 | 2026-11-28T23:07:05Z | 2026-11-29T10:44:14Z | josh | check red after merging newer develop (first try: check red after merging newer develop) |
