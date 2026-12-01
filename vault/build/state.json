@@ -654,7 +654,8 @@
     "EZD-2054",
     "EZD-2057",
     "EZD-2052",
-    "EZD-2056"
+    "EZD-2056",
+    "EZD-722"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3268,6 +3269,14 @@
       "ts": "2026-12-01T22:03:30Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-722",
+      "title": "Sheets states",
+      "commit": "62d9d5fc7",
+      "ts": "2026-12-01T22:42:30Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -3735,12 +3744,6 @@
       "title": "Code rules: Plumbing (1 of 3)",
       "started": "2026-12-01T19:38:36Z",
       "develop": "0a033ab66"
-    },
-    "EZD-722": {
-      "lane": 3,
-      "title": "Sheets states",
-      "started": "2026-12-01T20:11:28Z",
-      "develop": "529cac66d"
     },
     "EZD-801": {
       "lane": 2,
