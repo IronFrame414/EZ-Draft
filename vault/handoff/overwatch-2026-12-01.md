@@ -22,3 +22,7 @@ Josh restarted the Mac on 2026-12-01 around 14:40Z (9:40 am ET) and left. The bu
 - A test failing on 3+ unrelated tickets: write a fix ticket (tickets.json, acceptance-criteria.md, plan note, config priority; commit only those files), put it first, and make the tickets it blocks depend on it.
 - Release PRs: open when due, `gh pr update-branch` when BEHIND, merge on green with `gh api -X PUT repos/IronFrame414/EZ-Draft/pulls/<n>/merge -f merge_method=merge`, confirm the Vercel deploy and `/api/health` 200.
 - Never loosen safeguards (claims, drift wait, recheck); never restart `com.ezdraft.build` or switch accounts without Josh.
+
+## Josh's rule on setting aside (2026-12-01, chat)
+"the only things that justify being set aside are issues that cannot be resolved based on the information already at hand and design items that cannot be answered with the available info."
+So a ticket that fails on its own code, on a flaky or unrelated test, on load, or on anything an agent can fix or work around is never left set aside: it is assessed, noted, fixed (or its blocker fixed) and retried until it is built. Only a missing fact nobody in the repo can supply, or a design question for Josh, keeps a ticket set aside; those go to Josh.
