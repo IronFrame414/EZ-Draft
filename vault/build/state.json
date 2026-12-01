@@ -3206,6 +3206,14 @@
       "detail": "request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: ",
       "branch": "t/EZD-641",
       "worktree": ".claude/worktrees/EZD-641"
+    },
+    "EZD-1713": {
+      "title": "Onboarding a new company",
+      "ts": "2026-12-01T02:14:36Z",
+      "reason": "check red after merging newer develop (first try: check still red after 2 fix rounds)",
+      "detail": "AC-EZD-1996-2 Projects, editor Plan, Settings and field pack @desktop @ipad\n  -  669 [desktop] › e2e/style-split-screens.spec.ts:149:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n  -  762 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure narrow-1023x768 looks as before @ipad\n  -  763 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure portrait-820x1180 looks as before @ipad\n[WebServer] Error: aborted\n[WebServer]     at ignore-listed frames {\n[WebServer]   code: 'ECONNRESET'\n[WebServer] }\n  -  802 [ipad-landscape] › e2e/style-split-screens.spec.ts:101:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 sign-in @desktop @ipad\n  -  803 [ipad-landscape] › e2e/style-split-screens.spec.ts:107:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 Projects, editor Plan, Settings and field pack @desktop @ipad\n  -  804 [ipad-landscape] › e2e/style-split-screens.spec.ts:149:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n  -  839 [phone] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure phone-390x844 looks as before @phone\n  1) [desktop] › e2e/plan-thumbnail-capture.spec.ts:138:7 › EZD-224b plan thumbnail capture › EZD-224b T-B1 a benchmark checkpoint saves one 440 x 256 WebP with one extra frame \n    Error: expect(received).toBe(expected) // Object.is equality\n    Expected: true\n    Received: false\n    Call Log:\n    - Timeout 10000ms exceeded while waiting on the predicate\n      85 |       { intervals: [100], timeout: 10_000 },\n      86 |     )\n    > 87 |     .toBe(true);\n         |      ^\n      88 | }\n      89 |\n      90 | function watchThumbnailRequests(page: Page) {\n        at waitIdle (/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-1713/app/e2e/plan-thumbnail-capture.spec.ts:87:6)\n        at /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-1713/app/e2e/plan-thumbnail-capture.spec.ts:159:11\n    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────\n    t",
+      "branch": "t/EZD-1713",
+      "worktree": ".claude/worktrees/EZD-1713"
     }
   },
   "red_streak": 0,
@@ -3648,17 +3656,17 @@
       "started": "2026-11-30T23:24:21Z",
       "develop": "e9dd36799"
     },
-    "EZD-1713": {
-      "lane": 4,
-      "title": "Onboarding a new company",
-      "started": "2026-11-30T23:24:29Z",
-      "develop": "e9dd36799"
-    },
     "EZD-2052": {
       "lane": 1,
       "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
       "started": "2026-12-01T02:00:23Z",
       "develop": "ba9655256"
+    },
+    "EZD-2051": {
+      "lane": 3,
+      "title": "Loop: the generated wording-for-josh.md never holds a lane",
+      "started": "2026-12-01T02:08:57Z",
+      "develop": "94f7676a9"
     }
   },
   "advisories_checked_at": "2026-11-30T23:21:24Z",
