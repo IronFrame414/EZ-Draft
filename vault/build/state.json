@@ -648,7 +648,8 @@
     "EZD-2050",
     "EZD-620",
     "EZD-2049",
-    "EZD-2053"
+    "EZD-2053",
+    "EZD-721"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3214,6 +3215,14 @@
       "ts": "2026-12-01T09:08:17Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-721",
+      "title": "Export menu",
+      "commit": "86bb53e35",
+      "ts": "2026-12-01T09:50:02Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -3666,12 +3675,6 @@
     }
   },
   "running": {
-    "EZD-721": {
-      "lane": 2,
-      "title": "Export menu",
-      "started": "2026-12-01T04:46:14Z",
-      "develop": "e288545d3"
-    },
     "EZD-611b": {
       "lane": 4,
       "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
