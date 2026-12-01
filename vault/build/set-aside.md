@@ -3,36 +3,39 @@
 Tickets that failed twice (a first failure is retried automatically). These need Josh. Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-## EZD-722 · Sheets states
-- When: 2026-12-01T17:38:57Z
-- Reason: check red after merging newer develop (first try: check red after merging newer develop)
-- Branch: t/EZD-722 · worktree: .claude/worktrees/EZD-722
+## EZD-611b · Code rules: Florida Residential Ch. 3 (1 of 4)
+- When: 2026-12-01T18:11:09Z
+- Reason: review still failing after 2 fix rounds (first try: check red after a review fix)
+- Branch: t/EZD-611b · worktree: .claude/worktrees/EZD-611b
 - Last output:
 ```
-s > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not
-SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
-stderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call
-SentryPropagator: Injecting trace 
+[
+ {
+  "file": "app/src/lib/code-check/fbc-residential-ch3-rules.ts",
+  "line": 545,
+  "problem": "R3-011 (lotLine) reports a missing Fire separation distance on the opening, and R3-035 (recessedInsulation, line 626) reports a missing Ceiling is insulated on the recessed light. Those fields exist only on the wall and the room (needs-fields.ts places WALL and ROOM), so the Check list says \"Fire separation distance not set in {window}\" / \"Ceiling is insulated not set in {light}\" and Go to selects an object whose Code section does not show the field; the user cannot clear the row. Same defect already fixed here for R3-037 to R3-040.",
+  "fix": "Report the missing value on the object that holds the field, as roomVerdictRule does: R3-011 cannot-check on the host wall (once per wall with a new outer opening), fail stays on the opening; R3-035 cannot-check for Ceiling is insulated on the room holding the light (once per room), IC-rated and Airtight stay on the light. Add tests asserting objectId."
+ },
+ {
+  "file": "app/src/lib/code-check/fbc-residential-ch3-rules.ts",
+  "line": 468,
+  "problem": "R3-012 and R3-013 need dwelling_type (RULE_NEEDS in needs-fields.ts), but when the project's Dwelling type is not set separationWallWhen is false and the rules give no result for an unflagged wall: a missing needed value passes silently instead of cannot-check naming it (AC-EZD-611b-2; 09c \"says so instead of passing\"). No test covers Dwelling type not set.",
+  "fix": "When dwelling_type is not set, have R3-012 and R3-013 return cannot-check naming the Dwelling type field label (once, on the anchor room like R3-007, or on the outer walls in the work); add a test for each."
+ },
+ {
+  "file": "app/src/lib/code-check/fbc-residential-ch3-rules.ts",
+  "line": 404,
+  "problem": "R3-022's garage ceiling check runs only when attic_present === true; with Attic present not set the ceiling half of the rule gives no result, so missing data reads as a pass (09c; Settled row 2: an Automatic rule whose value is not held behaves like Needs data, cannot-check naming the value).",
+  "fix": "For a garage room, when attic_present is not set return cannot-check naming the Attic present field label; keep true -> check Ceiling board and false -> no result. Add a test."
+ }
+]
 ```
 
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
 | --- | --- | --- | --- | --- |
+| EZD-722 | 2026-12-01T17:38:57Z | 2026-12-01T18:00:15Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
 | EZD-2052 | 2026-12-01T16:26:13Z | 2026-12-01T16:29:24Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
 | EZD-641 | 2026-12-01T13:22:17Z | 2026-12-01T13:30:14Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |
 | EZD-2052 | 2026-12-01T12:34:43Z | 2026-12-01T13:00:14Z | josh | check still red after 2 fix rounds (first try: check red after merging newer develop) |
@@ -52,4 +55,3 @@ SentryPropagator: Injecting trace
 | EZD-516 | 2026-11-30T13:09:38Z | 2026-11-30T22:26:21Z | josh | check still red after 2 fix rounds (first try: check red after merging newer develop) |
 | EZD-727 | 2026-11-29T23:36:01Z | 2026-11-30T11:24:33Z | josh | check red after merging newer develop (first try: check red after merging newer develop) |
 | EZD-727 | 2026-11-29T13:55:13Z | 2026-11-29T22:02:56Z | josh | regenerating app/src/server/db/database.types.ts after the merge failed (db:up) (first try: check red after merging newer develop) |
-| EZD-721 | 2026-11-29T11:22:25Z | 2026-11-29T22:02:56Z | josh | check still red after 2 fix rounds (first try: check still red after 2 fix rounds) |
