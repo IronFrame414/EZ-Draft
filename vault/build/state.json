@@ -3226,16 +3226,16 @@
     }
   ],
   "set_aside": {
-    "EZD-2051": {
-      "title": "Loop: the generated wording-for-josh.md never holds a lane",
-      "ts": "2026-12-01T12:00:34Z",
-      "reason": "check still red after 2 fix rounds (first try: check red after a review fix)",
-      "detail": "ripts/release/__tests__/scratch-check-lanes.test.mjs scripts/release/__tests__/scratch-check-local.test.mjs scripts/release/__tests__/scratch-check.test.mjs scripts/release/__tests__/scratch-start-notes.test.mjs scripts/release/__tests__/sql-scan.test.mjs scripts/release/__tests__/stack-ports.test.mjs scripts/release/__tests__/tags.test.mjs scripts/release/__tests__/vercel-api.test.mjs scripts/release/__tests__/workflow.test.mjs scripts/test-harness/db-lock.test.mjs\nfull log: /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-2051/check.log\n\n== failure lines ==\nnot ok 52 - scripts/db/__tests__/types-check.test.mjs\n  location: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-2051/scripts/db/__tests__/types-check.test.mjs:1:1'\n  error: 'test timed out after 300000ms'\n  code: 'ERR_TEST_FAILURE'\n\n== last lines ==\n      type: 'test'\n      ...\n    # Subtest: EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)\n    ok 5 - EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)\n      ---\n      duration_ms: 0.977083\n      type: 'test'\n      ...\n    1..5\nok 619 - EZD-023a sql scan\n  ---\n  duration_ms: 6.533375\n  type: 'suite'\n  ...\n# Subtest: EZD-325 scratch stack ports\n    # Subtest: EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared\n    ok 1 - EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared\n      ---\n      duration_ms: 15.684292\n      type: 'test'\n      ...\n    1..1\nok 620 - EZD-325 scratch stack ports\n  ---\n  duration_ms: 17.1155\n  type: 'suite'\n  ...\n# Subtest: EZD-023a release tags\n    # Subtest: EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names\n    ok 1 - EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names\n      ---\n      duration_ms: 3.762167\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)\n    ok 2 - EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)\n      ---\n      duration_ms: 0.32375\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)\n    ok 3 - EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)\n      ---\n      duration_ms: 2.500625\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)\n    ok 4 - EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)\n      ---\n      duration_ms: 0.522792\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T9 a Phase 56 pull request after phase-6 is not_newer (AC-EZD-360-3)\n    ok 5 - EZD-360 T9 a Phase 56 pull request after phase-6 is not_newer (AC-EZD-360-3)\n      ---\n      duration_ms: 0.121875\n      type: 'test'\n      ...\n    1..5\nok 621 - EZD-023a release tags\n  ---\n  duration_ms: 7.894167\n  type: 'suite'\n  ...\n# Subtest: EZD-023c Vercel cl",
-      "branch": "t/EZD-2051",
-      "worktree": ".claude/worktrees/EZD-2051"
+    "EZD-2052": {
+      "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
+      "ts": "2026-12-01T12:34:43Z",
+      "reason": "check still red after 2 fix rounds (first try: check red after merging newer develop)",
+      "detail": "arness/e2e/seeded-users.ts:33:11)\n    at restoreSeededUsers (/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-2052/app/test-harness/e2e/seeded-users.ts:55:5)\n    at globalTeardown (/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-2052/app/test-harness/e2e/global-teardown.ts:13:5)\n  1) [desktop] › e2e/editor-contract.spec.ts:48:7 › EZD-1901 editor feature contract › AC-EZD-1901-1 a plain plan keeps its rail tools, status items, left panel tabs and dev hooks \n    Error: expect(received).toEqual(expected) // deep equality\n    - Expected  - 0\n    + Received  + 1\n    @@ -7,10 +7,11 @@\n        ],\n        \"__ezdraftPlan\": Array [\n          \"drawn\",\n          \"drawnTexts\",\n          \"handle\",\n    +     \"lazyLoadsPending\",\n          \"phase\",\n          \"stats\",\n          \"underlay\",\n        ],\n        \"__ezdraftSelection\": Array [\n    Call Log:\n    - Timeout 5000ms exceeded while waiting on the predicate\n      84 |         }, Object.keys(HOOKS)),\n      85 |       )\n    > 86 |       .toEqual(HOOKS);\n         |        ^\n      87 |\n      88 |     // Section 2.6: the 3D hook arrives once the 3D view has opened.\n      89 |     await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: '3D', exact: true }).click();\n        at /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-2052/app/e2e/editor-contract.spec.ts:86:8\n    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────\n    test-results/editor-contract-EZD-1901-e-6e957-ft-panel-tabs-and-dev-hooks-desktop/test-failed-1.png\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n    Error Context: test-results/editor-contract-EZD-1901-e-6e957-ft-panel-tabs-and-dev-hooks-desktop/error-context.md\n    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────\n    test-results/editor-contract-EZD-1901-e-6e957-ft-panel-tabs-and-dev-hooks-desktop/trace.zip\n    Usage:\n        pnpm exec playwright show-trace test-results/editor-contract-EZD-1901-e-6e957-ft-panel-tabs-and-dev-hooks-desktop/trace.zip\n    ────────────────────────────────────────────────────────────────────────────────────────────────\n  2) [desktop] › e2e/run-inspector.spec.ts:167:7 › EZD-419 Plan inspector: run selection › a view-only user reads the run inspector without opening a picker \n    PostgresError: could not extend file \"base/5/19144\": No space left on device\n      36 |   const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });\n      37 |   await setPermissions(tenant, user.membershipId, permissions as never);\n    > 38 |   await harnessSql()`select private.seed_catalog_generic_line(${tenant}::uuid)`;\n         |                     ^\n      39 |   await harnessSql()`insert into public.catalog_item\n      40 |     (tenant_id, category, subcategory, line, name, brand, model, width, depth, height, finish)\n      41 |     values (${tenant}::uuid, 'cabinets', 'base', 'Shaker', 'Ba",
+      "branch": "t/EZD-2052",
+      "worktree": ".claude/worktrees/EZD-2052"
     }
   },
-  "red_streak": 1,
+  "red_streak": 2,
   "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
@@ -3690,17 +3690,17 @@
       "started": "2026-12-01T10:14:58Z",
       "develop": "a7b90f4e7"
     },
-    "EZD-2052": {
-      "lane": 2,
-      "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
-      "started": "2026-12-01T10:14:59Z",
-      "develop": "a7b90f4e7"
-    },
     "EZD-641": {
       "lane": 4,
       "title": "Scope of work match check",
       "started": "2026-12-01T10:15:03Z",
       "develop": "a7b90f4e7"
+    },
+    "EZD-611b": {
+      "lane": 3,
+      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
+      "started": "2026-12-01T12:02:46Z",
+      "develop": "076210f56"
     }
   },
   "advisories_checked_at": "2026-12-01T11:22:18Z",
@@ -3713,7 +3713,7 @@
       "why": "needs a file held by EZD-727"
     }
   },
-  "perf_trend_at": "2026-11-30T10:35:14Z",
+  "perf_trend_at": "2026-12-01T12:00:34Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -3930,6 +3930,13 @@
       "reason": "check red after a review fix (first try: check red after a review fix)",
       "set_aside_ts": "2026-12-01T10:14:28Z",
       "retried_ts": "2026-12-01T10:15:31Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2051",
+      "reason": "check still red after 2 fix rounds (first try: check red after a review fix)",
+      "set_aside_ts": "2026-12-01T12:00:34Z",
+      "retried_ts": "2026-12-01T12:30:32Z",
       "by": "josh"
     }
   ],
