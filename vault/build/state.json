@@ -3295,7 +3295,8 @@
     "EZD-2048": 1,
     "EZD-738": 1,
     "EZD-2051": 1,
-    "EZD-2052": 1
+    "EZD-2052": 1,
+    "EZD-611b": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3649,15 +3650,13 @@
     "EZD-2052": {
       "ts": "2026-12-01T05:32:38Z",
       "reason": "check red after merging newer develop"
+    },
+    "EZD-611b": {
+      "ts": "2026-12-01T05:59:08Z",
+      "reason": "check red after a review fix"
     }
   },
   "running": {
-    "EZD-611b": {
-      "lane": 4,
-      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
-      "started": "2026-12-01T02:14:36Z",
-      "develop": "a5cd48c35"
-    },
     "EZD-721": {
       "lane": 2,
       "title": "Export menu",
@@ -3669,6 +3668,12 @@
       "title": "Fix: the plan thumbnail checkpoint test still fails under load after EZD-2050",
       "started": "2026-12-01T05:33:30Z",
       "develop": "4f78ac8ba"
+    },
+    "EZD-2049": {
+      "lane": 3,
+      "title": "Loop: the builder names every acceptance criterion in a test before the first check, not after review",
+      "started": "2026-12-01T05:56:45Z",
+      "develop": "54933f092"
     }
   },
   "advisories_checked_at": "2026-12-01T05:21:27Z",
