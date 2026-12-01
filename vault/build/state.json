@@ -652,7 +652,8 @@
     "EZD-721",
     "EZD-2055",
     "EZD-2054",
-    "EZD-2057"
+    "EZD-2057",
+    "EZD-2052"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3250,20 +3251,19 @@
       "ts": "2026-12-01T19:37:59Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-2052",
+      "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
+      "commit": "ef29409c5",
+      "ts": "2026-12-01T21:09:07Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
-  "set_aside": {
-    "EZD-738": {
-      "title": "Plumbing, mechanical and tile sheets",
-      "ts": "2026-12-01T20:11:27Z",
-      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
-      "detail": "s look the same with per-page CSS › AC-EZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n  -  757 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure narrow-1023x768 looks as before @ipad\n  -  758 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure portrait-820x1180 looks as before @ipad\n  ✘  764 [ipad-landscape] › e2e/ezd-1980-ipad-touch-targets.spec.ts:278:7 › EZD-1980 touch targets of at least 44 px on iPad › EZD-1980 Cabinets tool: the library panel controls are at least 44 px @ipad (2.8s)\n[WebServer] Error: aborted\n[WebServer]     at ignore-listed frames {\n[WebServer]   code: 'ECONNRESET'\n[WebServer] }\n  -  799 [ipad-landscape] › e2e/style-split-screens.spec.ts:101:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 sign-in @desktop @ipad\n  -  800 [ipad-landscape] › e2e/style-split-screens.spec.ts:107:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 Projects, editor Plan, Settings and field pack @desktop @ipad\n  -  801 [ipad-landscape] › e2e/style-split-screens.spec.ts:149:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n  -  837 [phone] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure phone-390x844 looks as before @phone\n  1) [ipad-landscape] › e2e/ezd-1980-ipad-touch-targets.spec.ts:278:7 › EZD-1980 touch targets of at least 44 px on iPad › EZD-1980 Cabinets tool: the library panel controls are at least 44 px @ipad \n    Error: touch targets\n    expect(received).toEqual(expected) // deep equality\n    - Expected  - 1\n    + Received  + 5\n    - Array []\n    + Array [\n    +   \"BUTTON \\\"TK\\\" tap area 44x34\",\n    +   \"BUTTON \\\"LR\\\" tap area 44x34\",\n    +   \"BUTTON \\\"CM\\\" tap area 44x34\",\n    + ]\n       at ../test-harness/touch-targets.ts:82\n      80 |     return { failures, checked };\n      81 |   }, TOUCH_TARGET_SELECTOR);\n    > 82 |   expect(result.failures, 'touch targets').toEqual([]);\n         |                                            ^\n      83 |   return result.checked;\n      84 | }\n      85 |\n        at expectTouchTargets (/Users/josh/Projec",
-      "branch": "t/EZD-738",
-      "worktree": ".claude/worktrees/EZD-738"
-    }
-  },
+  "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3721,12 +3721,6 @@
     }
   },
   "running": {
-    "EZD-2052": {
-      "lane": 2,
-      "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
-      "started": "2026-12-01T18:50:35Z",
-      "develop": "348eb7146"
-    },
     "EZD-627": {
       "lane": 4,
       "title": "Code rules: Plumbing (1 of 3)",
@@ -3738,6 +3732,12 @@
       "title": "Loop: a ticket that fails is assessed, gets a plan note, and is retried on Fable instead of being set aside after two tries",
       "started": "2026-12-01T19:53:03Z",
       "develop": "a444f9a4b"
+    },
+    "EZD-722": {
+      "lane": 3,
+      "title": "Sheets states",
+      "started": "2026-12-01T20:11:28Z",
+      "develop": "529cac66d"
     }
   },
   "advisories_checked_at": "2026-12-01T17:22:47Z",
@@ -4023,6 +4023,13 @@
       "reason": "develop kept moving: 3 merge rounds (first try: check red after a review fix)",
       "set_aside_ts": "2026-12-01T19:53:03Z",
       "retried_ts": "2026-12-01T19:59:14Z",
+      "by": "overwatch"
+    },
+    {
+      "ticket": "EZD-738",
+      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
+      "set_aside_ts": "2026-12-01T20:11:27Z",
+      "retried_ts": "2026-12-01T20:29:25Z",
       "by": "overwatch"
     }
   ],
