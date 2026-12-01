@@ -17,6 +17,8 @@
 // notes column (SheetAnnotations). The rail's tool decides what a press on the sheet does: Select picks a note (Delete
 // or Backspace removes it, with Edit model and the lock), Pan drags the sheet, Revision cloud drags a cloud's box, and
 // Text, Keynote and Callout open a small form at the press that places the note (PlaceForm).
+// EZD-722 (S13 States "Empty: default set listed with blank viewports and a note to draw or import first"): with no
+// wall or room in the model the set and its sheets show as ever, with a note over the sheet.
 import {
   useEffect,
   useRef,
@@ -369,6 +371,11 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
                 : null
             }
           />
+        ) : null}
+        {state.empty && sheet !== null ? (
+          <p className={styles.emptyNote} role="status" data-testid="sheets-empty">
+            {t('office.sheets.empty')}
+          </p>
         ) : null}
         {place !== null && set !== null && sheet !== null ? (
           <PlaceForm

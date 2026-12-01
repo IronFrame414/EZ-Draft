@@ -4188,6 +4188,10 @@ export const en = {
   'office.issue.pdf_failed': 'The PDF could not be made.',
   'office.issue.failed': 'The set could not issue. Try again.',
   'office.issue.unsaved': 'Changes are still saving. Issue again once they are saved.',
+  // EZD-722 (S13 States "Blocked", "Offline", "Empty"): the blocked reason, the offline note and the empty set note.
+  'office.issue.blocked_reason': 'Blocked until done: {gates}',
+  'office.issue.needs_connection': 'Needs connection',
+  'office.sheets.empty': 'Nothing drawn yet. Draw or import the plan first; the sheets fill in from it.',
   'office.revision_log.title': 'Revision log',
   'office.revision_log.rev': 'Rev {n}',
   'office.revision_log.issued': 'Issued',

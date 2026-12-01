@@ -826,3 +826,23 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-722 (S13 States "Empty"): the note to draw or import first, over the blank sheet's top, as the 3D view's empty
+   message (Scene3dOverlay.module.css), never catching the pointer. */
+.emptyNote {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: 360px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-popover);
+  text-align: center;
+  font-size: var(--ez-text-14);
+  font-weight: 500;
+  color: var(--ez-slate-500);
+  pointer-events: none;
+}
