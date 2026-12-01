@@ -647,7 +647,8 @@
     "EZD-2048",
     "EZD-2050",
     "EZD-620",
-    "EZD-2049"
+    "EZD-2049",
+    "EZD-2053"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3205,6 +3206,14 @@
       "ts": "2026-12-01T08:14:29Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2053",
+      "title": "Fix: the plan thumbnail checkpoint test still fails under load after EZD-2050",
+      "commit": "34e8b92ce",
+      "ts": "2026-12-01T09:08:17Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -3662,12 +3671,6 @@
       "title": "Export menu",
       "started": "2026-12-01T04:46:14Z",
       "develop": "e288545d3"
-    },
-    "EZD-2053": {
-      "lane": 1,
-      "title": "Fix: the plan thumbnail checkpoint test still fails under load after EZD-2050",
-      "started": "2026-12-01T05:33:30Z",
-      "develop": "4f78ac8ba"
     },
     "EZD-611b": {
       "lane": 4,
