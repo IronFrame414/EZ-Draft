@@ -3198,16 +3198,7 @@
       "lane": 2
     }
   ],
-  "set_aside": {
-    "EZD-516": {
-      "title": "Beam finish, More menu, canvas",
-      "ts": "2026-12-01T04:46:14Z",
-      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
-      "detail": "lection › EZD-208b B9 hover shows what a click would select, with no React commit (11.4s)\n  -  665 [desktop] › e2e/style-split-screens.spec.ts:101:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 sign-in @desktop @ipad\n  -  666 [desktop] › e2e/style-split-screens.spec.ts:107:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 Projects, editor Plan, Settings and field pack @desktop @ipad\n  -  667 [desktop] › e2e/style-split-screens.spec.ts:149:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n  -  760 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure narrow-1023x768 looks as before @ipad\n  -  761 [ipad-landscape] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure portrait-820x1180 looks as before @ipad\n[WebServer] Error: aborted\n[WebServer]     at ignore-listed frames {\n[WebServer]   code: 'ECONNRESET'\n[WebServer] }\n[WebServer] Error: aborted\n[WebServer]     at ignore-listed frames {\n[WebServer]   code: 'ECONNRESET'\n[WebServer] }\n  -  801 [ipad-landscape] › e2e/style-split-screens.spec.ts:101:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 sign-in @desktop @ipad\n  -  802 [ipad-landscape] › e2e/style-split-screens.spec.ts:107:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 Projects, editor Plan, Settings and field pack @desktop @ipad\n  -  803 [ipad-landscape] › e2e/style-split-screens.spec.ts:149:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n  -  839 [phone] › e2e/ezd-2026-field-measure-wide.spec.ts:214:9 › EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2) › EZD-2026 field measure phone-390x844 looks as before @phone\n  1) [desktop] › e2e/plan-thumbnail-capture.spec.ts:138:7 › EZD-224b plan thumbnail capture › EZD-224b T-B1 a benchmark checkpoint saves one 440 x 256 WebP with one extra frame \n    Error: expect(received).toBe(expected) // Object.is equality\n    Expected: 3\n    Received: 14\n      174 |     expect(out.bytes).toBeLessThanOrEqual(40959);\n      175 |     expect([80, 70, 60, 50, 40]).toContain(out.quality);\n    > 176 |     expect(aw",
-      "branch": "t/EZD-516",
-      "worktree": ".claude/worktrees/EZD-516"
-    }
-  },
+  "set_aside": {},
   "red_streak": 0,
   "push_pending": false,
   "trial_report_written": true,
@@ -3294,7 +3285,8 @@
     "EZD-2049": 1,
     "EZD-2048": 1,
     "EZD-738": 1,
-    "EZD-2051": 1
+    "EZD-2051": 1,
+    "EZD-2052": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3644,15 +3636,13 @@
     "EZD-2051": {
       "ts": "2026-12-01T03:59:57Z",
       "reason": "check red after a review fix"
+    },
+    "EZD-2052": {
+      "ts": "2026-12-01T05:32:38Z",
+      "reason": "check red after merging newer develop"
     }
   },
   "running": {
-    "EZD-2052": {
-      "lane": 1,
-      "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
-      "started": "2026-12-01T02:00:23Z",
-      "develop": "ba9655256"
-    },
     "EZD-611b": {
       "lane": 4,
       "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
@@ -3664,9 +3654,15 @@
       "title": "Loop: the generated wording-for-josh.md never holds a lane",
       "started": "2026-12-01T04:00:24Z",
       "develop": "2d8fe7516"
+    },
+    "EZD-721": {
+      "lane": 2,
+      "title": "Export menu",
+      "started": "2026-12-01T04:46:14Z",
+      "develop": "e288545d3"
     }
   },
-  "advisories_checked_at": "2026-11-30T23:21:24Z",
+  "advisories_checked_at": "2026-12-01T05:21:27Z",
   "hold": {
     "EZD-1403": {
       "holders": [
@@ -3872,6 +3868,13 @@
       "reason": "check red after merging newer develop (first try: check still red after 2 fix rounds)",
       "set_aside_ts": "2026-12-01T02:14:36Z",
       "retried_ts": "2026-12-01T02:30:21Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-516",
+      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
+      "set_aside_ts": "2026-12-01T04:46:14Z",
+      "retried_ts": "2026-12-01T05:00:20Z",
       "by": "josh"
     }
   ],
