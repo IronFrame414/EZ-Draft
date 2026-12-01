@@ -40,6 +40,7 @@ import { PERF_TREND_ID, perfDue, runPerfTrend } from './loop/perf-trend.mjs';
 import { retryCli, setAsideMarkdown, takeInRetries } from './loop/retry.mjs';
 import { createWorktreeGuard } from './loop/worktree-config.mjs';
 import { acReviewLines, traceTicket } from './loop/ac-review.mjs';
+import { traceBeforeCheck } from './loop/ac-review.mjs';
 import { prepRowsLine } from './loop/prep-rows.mjs';
 import { checkBackups } from './loop/backup-status.mjs';
 import { traceDone } from './conventions/ac-trace.mjs';
@@ -424,7 +425,9 @@ function fixRunPrompt(kind, detail) {
   return `${fixPrompt(kind, detail)}\n\n${ASSUMPTION_ROWS_APPEND_ONLY}`;
 }
 // EZD-1948: the text lives in scripts/loop/test-scope.mjs; the types file is the one the merge step regenerates.
+// EZD-2049: the 'trace' kind's detail is the whole prompt (tracePromptBody in scripts/loop/ac-review.mjs).
 function fixPromptBody(kind, detail) {
+  if (kind === 'trace') return detail;
   return fixBody(kind, detail, TYPES_FILE);
 }
 // EZD-1955: trace = { missing, error, alreadyDone } from scripts/loop/ac-review.mjs (the ticket's ACs not named in a test).
@@ -636,6 +639,9 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   if (!git(['log', '--oneline', 'develop..HEAD'], wt).out) {
     setAside(s, t, blocked ? blocked[0] : 'builder made no commits', String(r.res?.result ?? '').slice(-2000), wt, blocked ? ticketIds(blocked[0]) : []); return 'aside';
   }
+  // EZD-2049: one round before the first check that asks the builder to name each criterion the AC trace misses.
+  const pre = await traceBeforeCheck({ id: t.id, alreadyDone: (s.done || []).includes(t.id), trace: () => traceTicket(wt, t.id), fix, commit: commitAll, log });
+  if (pre.limited) return stopForLimit(pre.f);
   let ck = await check(wt, lane);
   for (let i = 0; !ck.pass && i < c.fix_rounds; i++) {
     log(`${t.id} check red (round ${i + 1}); builder fixing\n  detail: ${ck.summary}`);

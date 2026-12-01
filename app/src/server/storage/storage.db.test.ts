@@ -58,7 +58,10 @@ const STORAGE_POLICIES = [
   'storage_media_field_photo_insert',
   'storage_exports_issued_select',
   'storage_exports_client_sheets_select',
+  'storage_exports_own_job_select',
 ];
+// EZD-721: the select of the member's own export job folder (the header Export menu's downloads).
+const OWN_EXPORT_POLICY = 'storage_exports_own_job_select';
 // EZD-2032: the one policy for anon, a select the signed-out server signs a live client link's sheet images with.
 const CLIENT_SHEETS_POLICY = 'storage_exports_client_sheets_select';
 
@@ -190,7 +193,9 @@ describe('EZD-132 file storage', () => {
     // EZD-2032 (20261128163212): nine, storage_exports_client_sheets_select added, the one policy for anon: a select
     // whose whole check is the exports bucket and client_sheet_object_readable (the server's gate header and a live
     // client link's own sheet images).
-    expect(names).toHaveLength(9);
+    // EZD-721 (20261201090000): ten, storage_exports_own_job_select added: a select of an export job folder that the
+    // member started.
+    expect(names).toHaveLength(10);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -203,7 +208,13 @@ describe('EZD-132 file storage', () => {
         for (const word of ['renders', 'jobs', 'sources', 'media']) expect(text, p.policyname).not.toContain(word);
         continue;
       }
-      const closed = p.policyname === 'storage_exports_issued_select' ? ['renders', 'jobs'] : ['renders', 'exports', 'jobs'];
+      const exportsPolicy = p.policyname === 'storage_exports_issued_select' || p.policyname === OWN_EXPORT_POLICY;
+      const closed = exportsPolicy ? ['renders', 'jobs'] : ['renders', 'exports', 'jobs'];
+      if (p.policyname === OWN_EXPORT_POLICY) {
+        expect(p.cmd).toBe('SELECT');
+        expect(text).toContain('created_by');
+        expect(text).toContain("'export'");
+      }
       if (p.policyname === 'storage_exports_issued_select') {
         expect(p.cmd).toBe('SELECT');
         expect(text).toContain('permit_revision');

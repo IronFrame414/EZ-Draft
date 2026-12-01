@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 893,
+ "count": 896,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -8181,7 +8181,9 @@
     "EZD-230",
     "EZD-233",
     "EZD-125",
-    "EZD-2046"
+    "EZD-2046",
+    "EZD-2052",
+    "EZD-2053"
    ],
    "build_position": 207,
    "acs": [
@@ -19075,7 +19077,9 @@
     "EZD-117b",
     "EZD-1707",
     "EZD-008a",
-    "EZD-401"
+    "EZD-401",
+    "EZD-2052",
+    "EZD-2053"
    ],
    "build_position": 0,
    "acs": [
@@ -28653,6 +28657,66 @@
     "AC-EZD-2051-2",
     "AC-EZD-2051-3",
     "AC-EZD-2051-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2052",
+   "phase": 10,
+   "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-01: e2e tests that assert a pointer move makes no React commit failed 15 times since 2026-11-23 on tickets that do not touch them: status-bar.spec.ts:264 (EZD-219 B4) x4, selection.spec.ts:600 (EZD-208b B9) x3, drawing-tools.spec.ts:601 x2, and selection.spec.ts:413/432/517, drawing-tools.spec.ts:485, plan-thumbnail-capture.spec.ts:329, send-dialog.spec.ts:177 once each (EZD-607, 1939, 1964, 1962, 2031, 2025, 2021, 727, 1917, 1713, 641, 2049). EZD-1713 and EZD-2049 were set aside on them. Latest (EZD-2049, 2026-12-01T01:15Z, .claude/worktrees/EZD-2049/check-failures.log): selection.spec.ts:632 'Expected: 627, Received: 628', one commit during 10 hover moves after stableCommits(page). Earlier one-test fixes: EZD-379, EZD-381, EZD-1976. The failures cluster when several lanes run gates (load 15-37 on 12 cores), so a commit from something that loads late (an async fetch or lazy module settling after stableCommits returns) lands inside the measured window.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2052-1",
+    "AC-EZD-2052-2",
+    "AC-EZD-2052-3",
+    "AC-EZD-2052-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2053",
+   "phase": 10,
+   "title": "Fix: the plan thumbnail checkpoint test still fails under load after EZD-2050",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-01: after EZD-2050 merged (673d4c526, 2026-11-30T21:39Z) e2e/plan-thumbnail-capture.spec.ts:138 (EZD-224b T-B1) still failed on unrelated tickets: EZD-1713 (set aside 2026-12-01T02:14Z) and EZD-2051, a loop-only change (requeued 04:00Z). On EZD-1713 the failure moved from the frame count to waitIdle (spec line 76-87): \"Timeout 10000ms exceeded while waiting on the predicate\" — the Plan never showed two equal frame counts 500 ms apart within 10 s, with load 30+ on 12 cores. Likely: on the benchmark project (which now carries EZD-901a's 150,000-entity reference) the reference layers keep loading or redrawing (\"Loading layers n of m\", the 150 ms sharp redraw after zoom from EZD-2050) past the test's idle window on a busy Mac. Not proven.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2053-1",
+    "AC-EZD-2053-2",
+    "AC-EZD-2053-3",
+    "AC-EZD-2053-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2054",
+   "phase": 10,
+   "title": "Fix: the linear-time scrub tests and the sources bucket size-limit test fail when the Mac is busy",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-01: two unit-test groups fail on tickets that do not touch them, when several lanes run gates (load 20-37 on 12 cores). (1) src/lib/errors/scrub-linear.test.ts:134 EZD-142 T2 (b) and src/server/errors/scrub-fingerprint.test.ts:101 EZD-142 T7 (normalizeMessage runs in linear time): EZD-1202 (2026-11-28T16:07Z), EZD-2007 (11-28T22:02Z), EZD-2051 (set aside 12-01T05:56Z, a loop-only change). (2) src/server/storage/sources-bucket.test.ts:155 T4 a direct put over the size limit is refused, a small one is accepted: EZD-2019 (set aside 11-28T02:52Z), EZD-2049 (11-30T14:38Z), EZD-2052 (requeued 12-01T05:32Z). The first group times wall-clock runs, so a busy CPU breaks the ratio; the second talks to the lane's local storage container.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2054-1",
+    "AC-EZD-2054-2",
+    "AC-EZD-2054-3",
+    "AC-EZD-2054-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }

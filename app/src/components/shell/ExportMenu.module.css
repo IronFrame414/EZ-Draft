@@ -1,0 +1,57 @@
+/* EZD-721 (04 Header card "Export | Opens export menu"; Q-0769: no board, so in the style of the nearest approved
+   menu, the rail's More tools flyout, RailMore.module.css): the list under the header's Export button. */
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  min-width: 220px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+  box-shadow: var(--ez-shadow-floating);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ez-radius-7);
+  background: transparent;
+  color: var(--ez-slate-700);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .item:hover:not(:disabled) {
+    background: var(--ez-hover);
+  }
+}
+
+.item:disabled {
+  color: var(--ez-slate-300);
+  cursor: default;
+}
+
+/* 11 Non-functional requirements "44 px minimum on touch" (EZD-2003). */
+@media (any-pointer: coarse) {
+  .item {
+    height: var(--ez-touch-target);
+  }
+}
