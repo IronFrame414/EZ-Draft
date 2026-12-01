@@ -6,10 +6,17 @@
 // project's stored one (FBC 9th ed. with NEC 2023 or FBC 8th ed. with NEC 2020), so the engine runs only that
 // edition's rule sets and reports each rule's section in that edition.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { runCodeCheck, type CheckResult, type ModelDocument, type RuleRegistry } from '@ezdraft/geometry';
+import {
+  codeProjectValues,
+  runCodeCheck,
+  type CheckResult,
+  type ModelDocument,
+  type RuleRegistry,
+} from '@ezdraft/geometry';
 import { projectEdition, type CodeEdition } from '../../lib/code-edition/editions';
 import { appRuleRegistry, verifiedRuleIdsOf } from '../../lib/code-check/registry';
 import { codeCheckDefaults } from '../../lib/defaults/check-values';
+import { codeFieldValuesOf } from '../../lib/projects/code-fields';
 import { loadTenantDefaults, projectCopyOf } from '../defaults/defaults';
 import type { Database, Json } from '../db/database.types';
 
@@ -61,7 +68,7 @@ export async function checkProject(
     project?: Readonly<Record<string, unknown>>;
   },
 ): Promise<ProjectCodeCheck | null> {
-  const project = await client.from('project').select('code_edition, permit_application_date, created_at, settings').eq('id', input.projectId).maybeSingle();
+  const project = await client.from('project').select('code_edition, permit_application_date, created_at, settings, code_fields').eq('id', input.projectId).maybeSingle();
   if (project.error) throw project.error;
   if (project.data === null) return null;
   const tenant = await client.from('tenant').select('code_edition').maybeSingle();
@@ -77,8 +84,10 @@ export async function checkProject(
     registry: input.registry ?? appRuleRegistry(),
     verifiedRuleIds: await loadVerifiedRuleIds(client),
     // EZD-228: the Defaults values the rules read (bath clearances); values the caller gives win.
+    // EZD-620: the project code fields with the climate zone, HVHZ flag and alteration level they give.
     project: {
       ...codeCheckDefaults(await loadTenantDefaults(client), projectCopyOf(project.data.settings)),
+      ...codeProjectValues(codeFieldValuesOf(project.data.code_fields), input.model),
       ...input.project,
     },
   });

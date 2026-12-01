@@ -1,0 +1,848 @@
+// EZD-620 (phase-06 EZD-620 "every per-object value named in the catalog's needs column ... shown in the inspector
+// under a Code section only for objects a rule asks about"; R26 R34; vault/build/assumptions/EZD-620.md Settled rows
+// 3 and 4; AC-EZD-620-3): the code data fields and which catalog rule needs which.
+//
+// Every field is one value a rule reads, kept in one of four places:
+// - `project`: a project field (the wizard and Project settings, Code section), stored in project.code_fields.
+// - `computed`: worked out, never typed: the climate zone and HVHZ flag from the county (./project-data.ts) and the
+//   alteration level from the plan (./alteration-level.ts).
+// - `model`: already a value of the drawing, entered in the object's own panel (an opening's impact rating, a
+//   circuit's protection); the rule reads the model.
+// - a list of object targets: a per-object value, stored in the object's `data.code` (schema/index.ts codeValuesSchema) and
+//   entered in the inspector's Code section, which shows it only on the objects listed.
+// RULE_NEEDS maps each catalog rule with a needs value to its fields, or to NOT_DRAWN when the object it asks about
+// cannot be drawn yet (a stair, a fireplace, an EV charger): that rule stays not checked until phase 57 adds the
+// object (09-calculations-and-rules.md Q-0789). needs-fields.test.ts reads the catalog and lists any needs value not
+// mapped here. The catalog itself is never imported at run time (CLAUDE.md rule 11).
+import type { ModelObject, ObjectType } from '../schema';
+import {
+  PROJECT_CODE_FIELDS,
+  type CodeField,
+  type CodeFieldInput,
+  type CodeFieldPlace,
+  type CodeFieldTarget,
+  type CodeFieldUnit,
+} from './project-fields';
+
+// Inputs.
+const YES_NO: CodeFieldInput = { kind: 'yes_no' };
+const TEXT: CodeFieldInput = { kind: 'text' };
+const num = (unit: CodeFieldUnit, integer = false): CodeFieldInput =>
+  integer ? { kind: 'number', unit, integer } : { kind: 'number', unit };
+const pick = (...options: string[]): CodeFieldInput => ({ kind: 'select', options });
+
+// Targets.
+const t = (type: ObjectType, ...kinds: string[]): CodeFieldTarget =>
+  kinds.length === 0 ? { type } : { type, kinds };
+const OPENING = t('opening');
+const DOOR = t('opening', 'door');
+const WINDOW = t('opening', 'window');
+const WALL = t('wall');
+const ROOM = t('room');
+const CIRCUIT = t('circuit');
+const PANEL = t('panel');
+const TILE_SHOWER = t('tile_shower');
+const DUCT = t('duct_run');
+const ATTIC_HATCH = t('access', 'attic_hatch');
+const TOILET = t('fixture', 'toilet');
+const LAV = t('fixture', 'lavatory');
+const TUB = t('fixture', 'tub');
+const SHOWER = t('fixture', 'shower_prefab');
+const SINK = t('fixture', 'sink');
+const HOOD = t('fixture', 'hood');
+const DISHWASHER = t('fixture', 'dishwasher');
+const DISPOSAL = t('fixture', 'disposal');
+const WASHER = t('fixture', 'washer');
+const DRYER = t('fixture', 'dryer');
+const WATER_HEATER = t('fixture', 'water_heater');
+const SHOWER_HEAD = t('fixture', 'shower_head');
+const SHOWER_HANDLE = t('fixture', 'shower_handle');
+const AIR_HANDLER = t('hvac', 'air_handler');
+const CONDENSER = t('hvac', 'condenser');
+const EXHAUST_FAN = t('hvac', 'exhaust_fan');
+const LIGHT = t('device', 'recessed_light');
+const FAN = t('device', 'ceiling_fan');
+const SMOKE = t('device', 'smoke_detector', 'smoke_co_detector');
+const RECEPTACLE = t('device', 'receptacle_duplex', 'receptacle_240v');
+const SWITCH = t('device', 'switch_single', 'switch_3way', 'switch_dimmer');
+const DIMMER = t('device', 'switch_dimmer');
+const BOX = t(
+  'device',
+  'recessed_light',
+  'ceiling_fan',
+  'smoke_detector',
+  'co_detector',
+  'smoke_co_detector',
+  'receptacle_duplex',
+  'receptacle_240v',
+  'switch_single',
+  'switch_3way',
+  'switch_dimmer',
+);
+const PLUMBING_FIXTURES = t(
+  'fixture',
+  'toilet',
+  'lavatory',
+  'tub',
+  'shower_prefab',
+  'sink',
+  'washer',
+);
+const APPLIANCES = t(
+  'fixture',
+  'cooktop',
+  'range',
+  'hood',
+  'refrigerator',
+  'dishwasher',
+  'disposal',
+  'washer',
+  'dryer',
+  'water_heater',
+);
+const GAS_APPLIANCES = t('fixture', 'cooktop', 'range', 'dryer', 'water_heater');
+const FUEL_EQUIPMENT = [GAS_APPLIANCES, AIR_HANDLER];
+const ELEVATED_EQUIPMENT = [
+  t('fixture', 'washer', 'dryer', 'water_heater'),
+  AIR_HANDLER,
+  CONDENSER,
+  PANEL,
+];
+
+const WINDOW_TYPES = [
+  'single_hung',
+  'double_hung',
+  'casement',
+  'awning',
+  'slider',
+  'fixed',
+  'jalousie',
+];
+
+export const CODE_FIELDS: readonly CodeField[] = [
+  ...PROJECT_CODE_FIELDS,
+
+  // Computed.
+  { key: 'climate_zone', place: 'computed' },
+  { key: 'hvhz', place: 'computed' },
+  { key: 'alteration_level', place: 'computed' },
+
+  // Already in the model.
+  { key: 'impact_rating', place: 'model' },
+  { key: 'wall_layers', place: 'model' },
+  { key: 'circuit_protection', place: 'model' },
+  { key: 'wire_material', place: 'model' },
+  { key: 'act_grid', place: 'model' },
+
+  // Openings.
+  { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
+  { key: 'required_design_pressure', place: [OPENING], input: num('psf') },
+  { key: 'design_pressure_rating', place: [OPENING], input: num('psf') },
+  { key: 'product_approval', place: [OPENING], input: TEXT },
+  { key: 'max_approved_size', place: [OPENING], input: TEXT },
+  { key: 'glazing_type', place: [OPENING], input: pick('annealed', 'tempered', 'laminated') },
+  { key: 'glazing_category', place: [OPENING], input: pick('category_i', 'category_ii') },
+  { key: 'glazed_area', place: [OPENING], input: num('sq_ft') },
+  { key: 'nfrc_u_factor', place: [OPENING], input: num('ratio') },
+  { key: 'nfrc_shgc', place: [OPENING], input: num('ratio') },
+  { key: 'air_infiltration_rate', place: [OPENING], input: num('cfm') },
+  { key: 'garage_door_glazed', place: [DOOR], input: YES_NO },
+  {
+    key: 'door_construction',
+    place: [DOOR],
+    input: pick('hollow_core', 'solid_core', 'solid_wood', 'steel', 'fire_rated'),
+  },
+  { key: 'door_self_closing', place: [DOOR], input: YES_NO },
+  { key: 'threshold_height_interior', place: [DOOR], input: num('in') },
+  { key: 'threshold_height_exterior', place: [DOOR], input: num('in') },
+  { key: 'landing_width', place: [DOOR], input: num('in') },
+  { key: 'landing_depth', place: [DOOR], input: num('in') },
+  {
+    key: 'window_faces',
+    place: [WINDOW],
+    input: pick('open_yard', 'roofed_porch', 'enclosed_porch', 'sunroom'),
+  },
+  { key: 'porch_open_percent', place: [WINDOW], input: num('percent') },
+  { key: 'window_type', place: [WINDOW], input: { kind: 'select', options: WINDOW_TYPES } },
+  { key: 'old_window_type', place: [WINDOW], input: { kind: 'select', options: WINDOW_TYPES } },
+  { key: 'replacement_in_existing_opening', place: [WINDOW], input: YES_NO },
+  { key: 'jalousie_slat_thickness', place: [WINDOW], input: num('in') },
+  { key: 'jalousie_slat_length', place: [WINDOW], input: num('in') },
+  { key: 'sill_height_above_grade', place: [WINDOW], input: num('in') },
+  { key: 'net_clear_opening', place: [WINDOW], input: num('sq_ft') },
+
+  // Walls.
+  { key: 'fire_separation_distance', place: [WALL], input: num('ft') },
+  { key: 'rated_separation', place: [WALL], input: pick('none', 'townhouse', 'dwelling_unit') },
+  { key: 'assembly_rating', place: [WALL], input: pick('none', 'one_hour', 'two_hour') },
+  { key: 'stud_spacing', place: [WALL], input: num('in') },
+  { key: 'framing_material', place: [WALL], input: pick('wood', 'metal') },
+  { key: 'stud_gauge', place: [WALL], input: TEXT },
+  { key: 'masonry_wall', place: [WALL], input: YES_NO },
+  { key: 'recess_depth', place: [WALL], input: num('in') },
+  { key: 'recess_width', place: [WALL], input: num('in') },
+  { key: 'paneling_thickness', place: [WALL], input: num('in') },
+  { key: 'finish_material', place: [WALL], input: TEXT },
+  { key: 'flame_spread_index', place: [WALL], input: num('count', true) },
+  { key: 'smoke_developed_index', place: [WALL], input: num('count', true) },
+  { key: 'insulation_r_value', place: [WALL, ROOM], input: num('r_value') },
+  { key: 'dryer_duct_in_wall', place: [WALL], input: YES_NO },
+  {
+    key: 'backer_type',
+    place: [WALL, TILE_SHOWER],
+    input: pick(
+      'cement_board',
+      'fiber_cement',
+      'foam_board',
+      'glass_mat_gypsum',
+      'moisture_resistant_gypsum',
+    ),
+  },
+
+  // Rooms.
+  { key: 'shared_accessory_room', place: [ROOM], input: YES_NO },
+  { key: 'ceiling_board', place: [ROOM], input: pick('half_inch_gypsum', 'five_eighths_type_x') },
+  { key: 'ceiling_board_thickness', place: [ROOM], input: num('in') },
+  { key: 'room_above_garage', place: [ROOM], input: YES_NO },
+  { key: 'floor_above', place: [ROOM], input: YES_NO },
+  { key: 'concealed_space_area', place: [ROOM], input: num('sq_ft') },
+  { key: 'ceiling_insulated', place: [ROOM], input: YES_NO },
+  { key: 'ceiling_finish', place: [ROOM], input: pick('smooth', 'textured') },
+  { key: 'ceiling_framing_spacing', place: [ROOM], input: num('in') },
+  { key: 'reduced_insulation_area', place: [ROOM], input: num('sq_ft') },
+  { key: 'floor_elevation', place: [ROOM], input: num('ft') },
+  { key: 'flood_vent_count', place: [ROOM], input: num('count', true) },
+  { key: 'flood_vent_area', place: [ROOM], input: num('sq_in') },
+  { key: 'sunroom_category', place: [ROOM], input: pick('i', 'ii', 'iii', 'iv', 'v') },
+  {
+    key: 'location_class',
+    place: [ROOM, BOX, PANEL],
+    input: pick('dry', 'damp', 'wet'),
+  },
+
+  // Tub and shower.
+  { key: 'shower_finish_material', place: [TILE_SHOWER, TUB, SHOWER], input: TEXT },
+  { key: 'shower_finish_height', place: [TILE_SHOWER, TUB, SHOWER], input: num('in') },
+  {
+    key: 'waterproofing',
+    place: [TILE_SHOWER],
+    input: pick('pvc_liner', 'cpe_liner', 'liquid_membrane', 'sheet_membrane'),
+  },
+  { key: 'shower_drain_size', place: [TILE_SHOWER, SHOWER], input: num('in') },
+  { key: 'shower_total_gpm', place: [TILE_SHOWER, SHOWER], input: num('gpm') },
+  {
+    key: 'shower_valve',
+    place: [SHOWER_HANDLE],
+    input: pick('pressure_balance', 'thermostatic', 'combination'),
+  },
+  { key: 'head_gpm', place: [SHOWER_HEAD], input: num('gpm') },
+  { key: 'tub_filler_limiter', place: [TUB], input: YES_NO },
+  { key: 'jetted_tub', place: [TUB], input: YES_NO },
+  { key: 'pump_access_size', place: [TUB], input: TEXT },
+  { key: 'pump_access_distance', place: [TUB], input: num('in') },
+
+  // Plumbing fixtures.
+  { key: 'gallons_per_flush', place: [TOILET], input: num('gpf') },
+  { key: 'toilet_mounting', place: [TOILET], input: pick('floor', 'wall_hung') },
+  { key: 'macerating', place: [TOILET], input: YES_NO },
+  { key: 'macerating_discharge_size', place: [TOILET], input: num('in') },
+  { key: 'faucet_gpm', place: [LAV, SINK], input: num('gpm') },
+  { key: 'trap_connection', place: [LAV, SINK, TUB], input: pick('slip_joint', 'solvent_welded') },
+  { key: 'trap_size', place: [PLUMBING_FIXTURES, TILE_SHOWER], input: num('in') },
+  { key: 'trap_to_vent_distance', place: [PLUMBING_FIXTURES, TILE_SHOWER], input: num('ft') },
+  {
+    key: 'vent_method',
+    place: [PLUMBING_FIXTURES, TILE_SHOWER],
+    input: pick('conventional', 'aav'),
+  },
+  { key: 'drain_run_length', place: [PLUMBING_FIXTURES, TILE_SHOWER], input: num('ft') },
+  { key: 'available_fall', place: [PLUMBING_FIXTURES, TILE_SHOWER], input: num('in') },
+  { key: 'branch_size', place: [PLUMBING_FIXTURES, TILE_SHOWER], input: num('in') },
+  {
+    key: 'hot_water_run_length',
+    place: [PLUMBING_FIXTURES, TILE_SHOWER, DISHWASHER],
+    input: num('ft'),
+  },
+  { key: 'standpipe_height', place: [WASHER], input: num('in') },
+  { key: 'trap_weir_height', place: [WASHER], input: num('in') },
+  { key: 'pan_outlet_distance', place: [WASHER, WATER_HEATER], input: num('in') },
+
+  // Water heater.
+  { key: 'water_heater_type', place: [WATER_HEATER], input: pick('tank', 'tankless', 'heat_pump') },
+  { key: 'water_heater_capacity', place: [WATER_HEATER], input: num('gal') },
+  { key: 'water_heater_uef', place: [WATER_HEATER], input: num('ratio') },
+  {
+    key: 'fuel',
+    place: [WATER_HEATER, t('fixture', 'cooktop', 'range', 'dryer')],
+    input: pick('electric', 'natural_gas', 'propane'),
+  },
+  { key: 'drain_pan', place: [WATER_HEATER], input: YES_NO },
+  { key: 'platform_height', place: [WATER_HEATER], input: num('in') },
+  { key: 'service_clearance', place: [WATER_HEATER], input: num('in') },
+
+  // Fuel-burning and mechanical equipment.
+  {
+    key: 'equipment_location',
+    place: [WATER_HEATER, AIR_HANDLER],
+    input: pick(
+      'conditioned',
+      'garage',
+      'attic',
+      'above_ceiling',
+      'crawl_space',
+      'closet',
+      'outdoors',
+    ),
+  },
+  { key: 'distance_to_access', place: [AIR_HANDLER, WATER_HEATER], input: num('ft') },
+  { key: 'equipment_elevation', place: ELEVATED_EQUIPMENT, input: num('ft') },
+  { key: 'ignition_height', place: FUEL_EQUIPMENT, input: num('in') },
+  { key: 'fvir', place: [WATER_HEATER], input: YES_NO },
+  { key: 'impact_protection', place: FUEL_EQUIPMENT, input: YES_NO },
+  { key: 'natural_draft', place: FUEL_EQUIPMENT, input: YES_NO },
+  { key: 'direct_vent', place: FUEL_EQUIPMENT, input: YES_NO },
+  { key: 'input_btuh', place: FUEL_EQUIPMENT, input: num('btuh') },
+  { key: 'combustion_air_outdoors', place: FUEL_EQUIPMENT, input: YES_NO },
+  { key: 'combustion_opening_area', place: FUEL_EQUIPMENT, input: num('sq_in') },
+  { key: 'combustion_opening_to', place: FUEL_EQUIPMENT, input: TEXT },
+  {
+    key: 'combustion_duct_direction',
+    place: FUEL_EQUIPMENT,
+    input: pick('vertical', 'horizontal'),
+  },
+  { key: 'vent_terminal_location', place: FUEL_EQUIPMENT, input: TEXT },
+  { key: 'listed_clearances', place: FUEL_EQUIPMENT, input: TEXT },
+  { key: 'household_listed', place: [APPLIANCES], input: YES_NO },
+  {
+    key: 'heating_type',
+    place: [AIR_HANDLER],
+    input: pick('heat_pump', 'electric_resistance', 'gas_furnace'),
+  },
+  { key: 'cooling_load', place: [AIR_HANDLER, CONDENSER], input: num('btuh') },
+  { key: 'latent_load', place: [AIR_HANDLER, CONDENSER], input: num('btuh') },
+  { key: 'heating_load', place: [AIR_HANDLER], input: num('btuh') },
+  { key: 'equipment_model', place: [AIR_HANDLER, CONDENSER], input: TEXT },
+  { key: 'equipment_capacity', place: [AIR_HANDLER, CONDENSER], input: num('btuh') },
+  { key: 'ahri_number', place: [AIR_HANDLER, CONDENSER], input: TEXT },
+  { key: 'listed_hvac', place: [CONDENSER], input: YES_NO },
+  { key: 'mca', place: [AIR_HANDLER, CONDENSER], input: num('amps') },
+  { key: 'mocp', place: [AIR_HANDLER, CONDENSER], input: num('amps') },
+
+  // Ducts, fans, dryer and hood.
+  {
+    key: 'duct_location',
+    place: [DUCT],
+    input: pick('conditioned', 'attic', 'garage', 'crawl_space', 'exterior_wall'),
+  },
+  { key: 'duct_r_value', place: [DUCT], input: num('r_value') },
+  { key: 'fan_cfm', place: [EXHAUST_FAN], input: num('cfm') },
+  { key: 'fan_watts', place: [EXHAUST_FAN], input: num('watts') },
+  { key: 'whole_house_ventilation', place: [EXHAUST_FAN], input: YES_NO },
+  {
+    key: 'ventilation_control',
+    place: [EXHAUST_FAN],
+    input: pick('continuous', 'timer', 'manual'),
+  },
+  { key: 'exhaust_duct_diameter', place: [EXHAUST_FAN, HOOD, DRYER], input: num('in') },
+  { key: 'exhaust_duct_type', place: [EXHAUST_FAN, HOOD, DRYER], input: pick('flex', 'smooth') },
+  { key: 'exhaust_duct_length', place: [EXHAUST_FAN, HOOD, DRYER], input: num('ft') },
+  { key: 'exhaust_elbows', place: [EXHAUST_FAN, HOOD, DRYER], input: num('count', true) },
+  {
+    key: 'exhaust_termination',
+    place: [EXHAUST_FAN, HOOD, DRYER],
+    input: pick('roof_cap', 'wall_cap', 'soffit', 'none'),
+  },
+  { key: 'termination_to_lot_line', place: [EXHAUST_FAN, HOOD, DRYER], input: num('ft') },
+  { key: 'dryer_type', place: [DRYER], input: pick('vented', 'condensing') },
+  { key: 'makeup_air_area', place: [DRYER], input: num('sq_in') },
+  { key: 'hood_type', place: [HOOD], input: pick('ducted', 'recirculating') },
+  { key: 'hood_cfm', place: [HOOD], input: num('cfm') },
+
+  // Electrical: panels and circuits.
+  { key: 'panel_role', place: [PANEL], input: pick('service', 'subpanel') },
+  { key: 'neutral_isolated', place: [PANEL], input: YES_NO },
+  { key: 'feeder_conductors', place: [PANEL], input: num('count', true) },
+  { key: 'separate_building', place: [PANEL], input: YES_NO },
+  { key: 'building_disconnect', place: [PANEL], input: YES_NO },
+  { key: 'enclosure_type', place: [PANEL], input: pick('nema_1', 'nema_3r') },
+  { key: 'available_fault_current', place: [PANEL], input: num('ka') },
+  { key: 'short_circuit_rating', place: [PANEL], input: num('ka') },
+  { key: 'spd', place: [PANEL], input: pick('none', 'type_1', 'type_2') },
+  { key: 'spd_ka', place: [PANEL], input: num('ka') },
+  { key: 'service_entry_distance', place: [PANEL], input: num('ft') },
+  { key: 'service_disconnects', place: [PANEL], input: num('count', true) },
+  { key: 'top_handle_height', place: [PANEL], input: num('in') },
+  { key: 'back_fed', place: [PANEL], input: YES_NO },
+  { key: 'shared_neutral', place: [CIRCUIT], input: YES_NO },
+  { key: 'handle_tie', place: [CIRCUIT], input: YES_NO },
+  { key: 'circuit_extended', place: [CIRCUIT], input: YES_NO },
+  { key: 'extension_length', place: [CIRCUIT], input: num('ft') },
+  { key: 'existing_three_wire', place: [CIRCUIT], input: YES_NO },
+  { key: 'runs_through_attic', place: [CIRCUIT], input: YES_NO },
+  { key: 'design_ambient_temp', place: [CIRCUIT], input: num('deg_f') },
+  { key: 'bundled_conductors', place: [CIRCUIT], input: num('count', true) },
+  {
+    key: 'wiring_method',
+    place: [CIRCUIT],
+    input: pick('nm_cable', 'mc_cable', 'emt', 'pvc_conduit'),
+  },
+  { key: 'equipment_ground', place: [CIRCUIT], input: YES_NO },
+  {
+    key: 'gfci_location',
+    place: [CIRCUIT, RECEPTACLE, DISHWASHER],
+    input: pick('breaker', 'receptacle', 'dead_front'),
+  },
+
+  // Electrical: devices and appliances.
+  { key: 'surface_type', place: [RECEPTACLE], input: pick('countertop', 'work_surface', 'none') },
+  { key: 'listed_popup', place: [RECEPTACLE], input: YES_NO },
+  { key: 'listed_work_surface', place: [RECEPTACLE], input: YES_NO },
+  { key: 'listed_bench_assembly', place: [RECEPTACLE], input: YES_NO },
+  { key: 'two_circuits', place: [RECEPTACLE], input: YES_NO },
+  { key: 'receptacle_config', place: [RECEPTACLE], input: pick('single', 'duplex') },
+  { key: 'receptacle_amps', place: [RECEPTACLE], input: pick('a15', 'a20', 'a30', 'a50') },
+  { key: 'accessible', place: [RECEPTACLE], input: YES_NO },
+  { key: 'battery_control', place: [SWITCH], input: YES_NO },
+  {
+    key: 'control_type',
+    place: [SWITCH],
+    input: pick('switch', 'occupancy_sensor', 'vacancy_sensor'),
+  },
+  { key: 'dimmer_type', place: [DIMMER], input: pick('led', 'incandescent', 'fan', 'universal') },
+  { key: 'switched_load_amps', place: [SWITCH], input: num('amps') },
+  { key: 'switch_rating', place: [SWITCH], input: num('amps') },
+  {
+    key: 'finish_at_device',
+    place: [RECEPTACLE, SWITCH],
+    input: pick('combustible', 'noncombustible'),
+  },
+  { key: 'added_finish_thickness', place: [RECEPTACLE, SWITCH], input: num('in') },
+  { key: 'box_volume', place: [BOX], input: num('cu_in') },
+  { key: 'box_conductors', place: [BOX], input: num('count', true) },
+  { key: 'box_devices', place: [BOX], input: num('count', true) },
+  { key: 'box_clamps', place: [BOX], input: YES_NO },
+  { key: 'box_grounds', place: [BOX], input: num('count', true) },
+  { key: 'abandoned_box', place: [BOX], input: pick('removed', 'blank_cover') },
+  { key: 'ic_rated', place: [LIGHT], input: YES_NO },
+  { key: 'airtight', place: [LIGHT], input: YES_NO },
+  { key: 'luminaire_rating', place: [LIGHT], input: pick('dry', 'damp', 'wet') },
+  { key: 'luminaire_type', place: [LIGHT], input: pick('enclosed', 'open_lamp', 'pendant') },
+  { key: 'lamp_type', place: [LIGHT], input: pick('led', 'cfl', 'incandescent', 'halogen') },
+  { key: 'efficacy', place: [LIGHT], input: num('lm_per_w') },
+  { key: 'luminaire_weight', place: [LIGHT, FAN], input: num('lb') },
+  { key: 'fan_rated_box', place: [FAN], input: YES_NO },
+  {
+    key: 'alarm_sensing',
+    place: [SMOKE],
+    input: pick('ionization', 'photoelectric', 'cooking_listed'),
+  },
+  { key: 'alarm_interconnect', place: [SMOKE], input: pick('wired', 'wireless', 'none') },
+  {
+    key: 'alarm_power',
+    place: [SMOKE],
+    input: pick('hardwired_battery_backup', 'sealed_10_year_battery'),
+  },
+  {
+    key: 'attic_access_type',
+    place: [ATTIC_HATCH],
+    input: pick('scuttle', 'pull_down_stair', 'permanent_stair'),
+  },
+  { key: 'nameplate_amps', place: [APPLIANCES], input: num('amps') },
+  { key: 'nameplate_watts', place: [APPLIANCES], input: num('watts') },
+  { key: 'nameplate_volts', place: [APPLIANCES], input: num('volts', true) },
+  { key: 'max_breaker', place: [APPLIANCES], input: num('amps', true) },
+  { key: 'cord_connected', place: [DISPOSAL, DISHWASHER], input: YES_NO },
+  {
+    key: 'disconnect_method',
+    place: [APPLIANCES, AIR_HANDLER, CONDENSER],
+    input: pick('local_switch', 'in_sight_panel', 'breaker_lock', 'cord_and_plug'),
+  },
+];
+
+/** A rule whose object cannot be drawn yet: not checked until phase 57 adds the object (Q-0789). */
+export const NOT_DRAWN = 'not_drawn' as const;
+
+// Catalog rule id → the fields its needs value names. Every rule with a needs value is listed (needs-fields.test.ts).
+export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_DRAWN>> = {
+  // Florida Residential, building planning (Ch. 3).
+  'R3-002': [
+    'vult',
+    'exposure_category',
+    'mean_roof_height',
+    'wall_zone',
+    'design_pressure_rating',
+    'product_approval',
+  ],
+  'R3-003': ['wind_borne_debris', 'hvhz', 'county', 'impact_rating'],
+  'R3-004': ['garage_door_glazed', 'impact_rating', 'product_approval'],
+  'R3-007': ['flood_zone', 'base_flood_elevation', 'renovation_cost', 'assessed_value'],
+  'R3-008': ['seaward_of_cccl'],
+  'R3-011': ['fire_separation_distance'],
+  'R3-012': ['rated_separation', 'dwelling_type'],
+  'R3-013': ['rated_separation', 'assembly_rating', 'dwelling_type'],
+  'R3-014': ['shared_accessory_room'],
+  'R3-016': ['rated_separation'],
+  'R3-018': ['door_construction'],
+  'R3-023': ['ceiling_board', 'ceiling_board_thickness', 'room_above_garage'],
+  'R3-025': NOT_DRAWN, // under-stair space: no stair object
+  'R3-026': ['finish_material', 'flame_spread_index', 'smoke_developed_index'],
+  'R3-033': ['floor_above', 'concealed_space_area'],
+  'R3-035': ['ic_rated', 'airtight', 'ceiling_insulated'],
+  'R3-047': ['window_faces', 'porch_open_percent'],
+  'R3-059': ['sewer_or_septic'],
+  'R3-062': ['shower_finish_material', 'shower_finish_height'],
+  'R3-064': ['window_type', 'jalousie_slat_thickness', 'jalousie_slat_length'],
+  'R3-065': ['glazing_type', 'glazing_category'],
+  'R3-069': NOT_DRAWN, // guard infill: no guard object
+  'R3-074': NOT_DRAWN, // skylight: no skylight object
+  'R3-076': NOT_DRAWN, // carport: no carport object
+  'R3-077': ['flood_zone', 'base_flood_elevation', 'floor_elevation'],
+  'R3-086': ['replacement_in_existing_opening', 'old_window_type', 'window_type'],
+  'R3-091': ['landing_width', 'landing_depth'],
+  'R3-092': ['threshold_height_interior', 'threshold_height_exterior'],
+  'R3-093': ['threshold_height_exterior'],
+  'R3-102': NOT_DRAWN, // stair nosing
+  'R3-106': NOT_DRAWN, // handrail
+  'R3-108': NOT_DRAWN, // handrail
+  'R3-111': NOT_DRAWN, // ramp
+  'R3-112': NOT_DRAWN, // guard: walking surface edges
+  'R3-113': NOT_DRAWN, // guard
+  'R3-114': NOT_DRAWN, // guard infill
+  'R3-115': ['sill_height_above_grade'],
+  'R3-122': ['alarm_sensing'],
+  'R3-124': ['alarm_interconnect'],
+  'R3-125': ['alarm_power', 'alteration_level'],
+  'R3-139': [
+    'flood_zone',
+    'base_flood_elevation',
+    'lowest_floor_elevation',
+    'renovation_cost',
+    'assessed_value',
+  ],
+  'R3-140': ['equipment_elevation', 'base_flood_elevation'],
+  'R3-141': ['floor_elevation', 'base_flood_elevation'],
+  'R3-142': ['base_flood_elevation', 'design_flood_elevation', 'lowest_floor_elevation'],
+  'R3-143': ['floor_elevation', 'design_flood_elevation', 'flood_vent_count', 'flood_vent_area'],
+  'R3-144': ['flood_zone', 'lowest_member_elevation'],
+  'R3-147': NOT_DRAWN, // energy storage system
+  'R3-148': NOT_DRAWN, // energy storage system
+  'R3-150': ['distance_to_saltwater'],
+
+  // Florida Existing Building.
+  'EB-003': ['renovation_cost', 'assessed_value', 'flood_zone'],
+  'EB-010': ['flood_zone', 'renovation_cost', 'assessed_value'],
+  'EB-012': ['alarm_power'],
+  'EB-016': ['gallons_per_flush'],
+  'EB-023': ['flood_zone', 'renovation_cost', 'assessed_value'],
+  'EB-025': ['sill_height_above_grade', 'replacement_in_existing_opening'],
+  'EB-026': ['replacement_in_existing_opening', 'old_window_type', 'window_type'],
+  'EB-031': ['required_design_pressure', 'design_pressure_rating', 'product_approval'],
+  'EB-032': [
+    'year_built',
+    'wind_borne_debris',
+    'glazed_area',
+    'replacement_in_existing_opening',
+    'glazing_replaced_prior_12_months',
+  ],
+  'EB-033': ['county', 'year_built', 'glazed_area'],
+  'EB-039': NOT_DRAWN, // existing guard
+  'EB-041': NOT_DRAWN, // existing stair handrail
+  'EB-042': NOT_DRAWN, // existing guard
+  'EB-060': ['net_clear_opening'],
+
+  // Florida Residential, construction chapters.
+  'RC-001': ['county', 'hvhz'],
+  'RC-016': ['wall_layers', 'stud_spacing'],
+  'RC-025': ['framing_material', 'stud_gauge'],
+  'RC-026': ['masonry_wall', 'recess_depth', 'recess_width'],
+  'RC-030': NOT_DRAWN, // glass block
+  'RC-032': ['required_design_pressure'],
+  'RC-036': [
+    'vult',
+    'exposure_category',
+    'mean_roof_height',
+    'wall_zone',
+    'design_pressure_rating',
+  ],
+  'RC-037': ['product_approval'],
+  'RC-038': ['max_approved_size'],
+  'RC-040': ['design_pressure_rating', 'product_approval'],
+  'RC-042': ['wind_borne_debris'],
+  'RC-054': ['stud_spacing', 'ceiling_framing_spacing'],
+  'RC-056': ['ceiling_finish', 'ceiling_framing_spacing'],
+  'RC-057': ['room_above_garage'],
+  'RC-065': ['paneling_thickness', 'stud_spacing'],
+  'RC-075': ['attic_area', 'attic_vent_area_existing', 'attic_vent_area_new'],
+  'RC-079': ['attic_present'],
+  'RC-084': NOT_DRAWN, // fireplace
+  'RC-087': NOT_DRAWN, // fireplace
+  'RC-088': NOT_DRAWN, // fireplace
+  'RC-089': NOT_DRAWN, // fireplace
+  'RC-092': NOT_DRAWN, // fireplace
+  'RC-093': NOT_DRAWN, // fireplace
+  'RC-100': NOT_DRAWN, // factory-built fireplace
+
+  // Florida Energy Conservation.
+  'EN-001': ['renovation_cost', 'assessed_value', 'adds_conditioned_space'],
+  'EN-002': ['renovation_cost', 'assessed_value'],
+  'EN-006': ['nfrc_u_factor', 'nfrc_shgc'],
+  'EN-007': ['climate_zone', 'county', 'insulation_r_value'],
+  'EN-008': ['reduced_insulation_area'],
+  'EN-015': ['air_infiltration_rate'],
+  'EN-016': ['ic_rated', 'airtight'],
+  'EN-021': ['duct_location', 'duct_r_value'],
+  'EN-023': ['duct_location', 'duct_leakage_test'],
+  'EN-024': ['duct_location'],
+  'EN-026': ['equipment_location', 'distance_to_access', 'energy_compliance_path'],
+  'EN-032': ['water_heater_type', 'water_heater_capacity', 'water_heater_uef'],
+  'EN-034': ['fan_cfm', 'fan_watts', 'whole_house_ventilation'],
+  'EN-037': ['cooling_load', 'heating_load', 'equipment_model', 'equipment_capacity'],
+  'EN-038': ['cooling_load', 'latent_load', 'equipment_capacity'],
+  'EN-039': ['heating_load', 'cooling_load', 'equipment_capacity'],
+  'EN-041': ['efficacy', 'lamp_type'],
+  'EN-045': ['historic_designation'],
+  'EN-047': ['ahri_number'],
+  'EN-049': ['duct_r_value'],
+  'EN-051': ['county', 'climate_zone', 'heating_type'],
+  'EN-056': ['nfrc_u_factor', 'climate_zone'],
+  'EN-057': ['nfrc_shgc'],
+  'EN-058': NOT_DRAWN, // skylight
+
+  // Florida Residential, mechanical.
+  'M-001': ['flood_zone', 'design_flood_elevation', 'equipment_elevation'],
+  'M-008': ['equipment_location', 'distance_to_access'],
+  'M-009': ['equipment_location'],
+  'M-016': ['ignition_height', 'fvir'],
+  'M-017': ['impact_protection'],
+  'M-044': ['exhaust_termination'],
+  'M-045': ['dryer_type'],
+  'M-046': ['exhaust_termination'],
+  'M-050': ['dryer_duct_in_wall'],
+  'M-053': ['exhaust_duct_length', 'exhaust_elbows'],
+  'M-058': ['makeup_air_area'],
+  'M-059': ['hood_type', 'exhaust_termination'],
+  'M-061': ['hood_cfm'],
+  'M-062': ['hood_cfm', 'natural_draft_appliance_inside'],
+  'M-066': [
+    'fan_cfm',
+    'exhaust_duct_diameter',
+    'exhaust_duct_type',
+    'exhaust_duct_length',
+    'exhaust_elbows',
+  ],
+  'M-067': ['exhaust_termination', 'termination_to_lot_line'],
+  'M-068': ['exhaust_termination'],
+  'M-070': ['fan_cfm', 'ventilation_control', 'whole_house_ventilation'],
+  'M-086': ['natural_draft'],
+  'M-098': ['vent_terminal_location'],
+  'M-101': ['household_listed'],
+  'M-106': ['fuel', 'direct_vent'],
+
+  // Florida Residential, fuel gas.
+  'G-003': ['flood_zone', 'design_flood_elevation', 'equipment_elevation'],
+  'G-006': ['direct_vent', 'natural_draft', 'input_btuh'],
+  'G-007': NOT_DRAWN, // unvented room heater
+  'G-008': ['door_self_closing', 'door_construction', 'combustion_air_outdoors'],
+  'G-009': ['combustion_opening_area', 'combustion_opening_to'],
+  'G-013': ['input_btuh'],
+  'G-014': ['input_btuh', 'combustion_opening_area'],
+  'G-015': ['input_btuh', 'combustion_opening_area', 'combustion_duct_direction'],
+  'G-016': ['input_btuh', 'combustion_opening_area'],
+  'G-021': ['ignition_height', 'fvir'],
+  'G-022': ['impact_protection', 'ignition_height'],
+  'G-024': ['listed_clearances'],
+  'G-029': ['gas_piping'],
+  'G-063': ['vent_terminal_location'],
+  'G-067': ['vent_terminal_location', 'input_btuh', 'direct_vent'],
+  'G-078': ['makeup_air_area'],
+  'G-081': ['exhaust_duct_length', 'exhaust_elbows'],
+  'G-087': NOT_DRAWN, // unvented gas appliance
+  'G-088': ['household_listed'],
+
+  // Florida Residential, plumbing.
+  'P-011': ['flood_zone', 'design_flood_elevation', 'floor_elevation'],
+  'P-023': ['trap_connection'],
+  'P-031': ['standpipe_height', 'trap_weir_height'],
+  'P-032': ['standpipe_height', 'pan_outlet_distance'],
+  'P-037': ['backer_type'],
+  'P-039': ['shower_drain_size', 'shower_total_gpm'],
+  'P-041': ['shower_valve', 'head_gpm'],
+  'P-046': ['waterproofing'],
+  'P-052': ['gallons_per_flush'],
+  'P-055': ['toilet_mounting'],
+  'P-058': ['tub_filler_limiter'],
+  'P-067': ['jetted_tub', 'pump_access_size', 'pump_access_distance'],
+  'P-071': NOT_DRAWN, // bidet
+  'P-075': ['macerating', 'macerating_discharge_size'],
+  'P-079': ['service_clearance'],
+  'P-081': ['equipment_location', 'drain_pan'],
+  'P-084': ['fuel', 'water_heater_type', 'fvir', 'platform_height'],
+  'P-101': ['faucet_gpm'],
+  'P-102': ['head_gpm'],
+  'P-103': ['faucet_gpm'],
+  'P-104': ['gallons_per_flush'],
+  'P-105': ['static_water_pressure'],
+  'P-106': ['closed_water_system'],
+  'P-114': ['hot_water_run_length'],
+  'P-116': ['water_pipe_material'],
+  'P-122': ['fire_sprinklers'],
+  'P-136': NOT_DRAWN, // drain piping and cleanouts
+  'P-139': ['drain_run_length', 'available_fall'],
+  'P-140': ['branch_size'],
+  'P-141': ['building_drain_size', 'building_drain_slope'],
+  'P-150': NOT_DRAWN, // plumbing vent terminal
+  'P-152': ['trap_to_vent_distance', 'trap_size'],
+  'P-164': ['vent_method'],
+  'P-174': ['trap_size', 'shower_total_gpm'],
+
+  // NEC, wiring and protection.
+  'NE2-003': ['listed_hvac'],
+  'NE2-005': ['sunroom_category'],
+  'NE2-011': ['surface_type'],
+  'NE2-012': ['gfci_location'],
+  'NE2-014': ['available_fault_current', 'short_circuit_rating'],
+  'NE2-023': ['equipment_location'],
+  'NE2-032': ['location_class', 'enclosure_type'],
+  'NE2-037': ['shared_neutral', 'handle_tie'],
+  'NE2-041': ['two_circuits'],
+  'NE2-042': ['gfci_location'],
+  'NE2-056': ['location_class'],
+  'NE2-061': ['listed_hvac'],
+  'NE2-067': ['circuit_protection'],
+  'NE2-069': ['circuit_extended', 'extension_length'],
+  'NE2-078': ['receptacle_config', 'receptacle_amps'],
+  'NE2-079': ['nameplate_amps'],
+  'NE2-085': ['nameplate_amps'],
+  'NE2-086': ['nameplate_amps'],
+  'NE2-118': ['battery_control'],
+  'NE2-121': ['control_type'],
+  'NE2-125': ['dimmer_type'],
+  'NE2-129': ['feeder_conductors', 'neutral_isolated'],
+  'NE2-131': ['spd', 'spd_ka'],
+  'NE2-133': ['nameplate_amps', 'nameplate_watts'],
+  'NE2-137': ['separate_building', 'building_disconnect'],
+  'NE2-142': ['feeder_supplied', 'emergency_disconnect'],
+  'NE2-143': ['spd'],
+  'NE2-150': ['spd', 'spd_ka'],
+  'NE2-151': ['service_entry_distance'],
+  'NE2-154': ['service_disconnects'],
+  'NE2-159': ['emergency_disconnect'],
+
+  // NEC, wiring methods and materials.
+  'NE3-005': ['shared_neutral'],
+  'NE3-007': ['top_handle_height'],
+  'NE3-016': ['panel_role', 'neutral_isolated'],
+  'NE3-018': ['separate_building'],
+  'NE3-027': ['water_pipe_material'],
+  'NE3-034': ['existing_three_wire'],
+  'NE3-041': ['framing_material'],
+  'NE3-047': ['act_grid'],
+  'NE3-056': ['runs_through_attic', 'design_ambient_temp'],
+  'NE3-057': ['bundled_conductors'],
+  'NE3-059': ['location_class'],
+  'NE3-066': ['location_class'],
+  'NE3-067': ['box_volume', 'box_conductors', 'box_devices', 'box_clamps'],
+  'NE3-069': ['box_conductors'],
+  'NE3-070': ['box_clamps'],
+  'NE3-071': ['box_devices'],
+  'NE3-072': ['box_grounds'],
+  'NE3-074': ['finish_at_device', 'added_finish_thickness'],
+  'NE3-080': ['luminaire_weight'],
+  'NE3-086': ['abandoned_box'],
+  'NE3-090': ['wiring_method', 'masonry_wall'],
+  'NE3-094': ['attic_access_type'],
+  'NE3-118': ['location_class'],
+  'NE3-127': ['switched_load_amps', 'switch_rating'],
+  'NE3-129': ['dimmer_type'],
+  'NE3-133': ['wire_material', 'year_built'],
+  'NE3-137': ['equipment_ground', 'year_built'],
+  'NE3-144': ['listed_popup'],
+  'NE3-145': ['listed_work_surface'],
+  'NE3-148': ['listed_bench_assembly'],
+  'NE3-162': ['back_fed'],
+  'NE3-164': ['panel_role'],
+  'NE3-170': ['luminaire_rating'],
+  'NE3-172': ['luminaire_rating'],
+  'NE3-175': ['luminaire_type', 'lamp_type'],
+  'NE3-180': ['luminaire_weight'],
+  'NE3-181': ['act_grid'],
+  'NE3-188': ['ic_rated'],
+  'NE3-189': ['ic_rated'],
+  'NE3-193': NOT_DRAWN, // lighting track
+
+  // NEC, equipment.
+  'NE4-012': ['gfci_location'],
+  'NE4-014': ['nameplate_amps', 'nameplate_watts'],
+  'NE4-015': ['nameplate_amps'],
+  'NE4-016': ['max_breaker'],
+  'NE4-018': ['nameplate_amps'],
+  'NE4-021': ['nameplate_watts', 'nameplate_volts'],
+  'NE4-022': NOT_DRAWN, // central vacuum
+  'NE4-024': ['cord_connected'],
+  'NE4-026': NOT_DRAWN, // trash compactor
+  'NE4-029': ['fan_rated_box'],
+  'NE4-037': ['disconnect_method'],
+  'NE4-038': ['disconnect_method'],
+  'NE4-039': ['accessible'],
+  'NE4-043': ['nameplate_amps', 'nameplate_watts'],
+  'NE4-045': NOT_DRAWN, // fixed electric space heater
+  'NE4-047': NOT_DRAWN, // fixed electric space heater
+  'NE4-048': ['disconnect_method'],
+  'NE4-057': NOT_DRAWN, // hard-wired motors (attic fan, pumps)
+  'NE4-061': ['mca', 'mocp'],
+  'NE4-070': NOT_DRAWN, // room air conditioner
+  'NE4-076': NOT_DRAWN, // generator
+  'NE4-085': NOT_DRAWN, // energy storage system
+  'NE4-088': NOT_DRAWN, // EV charger
+  'NE4-089': NOT_DRAWN, // EV charger
+  'NE4-091': NOT_DRAWN, // EV charger
+  'NE4-110': NOT_DRAWN, // spa
+  'NE4-121': ['alarm_power'],
+};
+
+const FIELD_BY_KEY: ReadonlyMap<string, CodeField> = new Map(CODE_FIELDS.map((f) => [f.key, f]));
+
+export function codeField(key: string): CodeField | undefined {
+  return FIELD_BY_KEY.get(key);
+}
+
+/** The fields a rule needs; [] for a rule with no needs value or one whose object is not drawn yet. */
+export function fieldsForRule(ruleId: string): CodeField[] {
+  const keys = RULE_NEEDS[ruleId];
+  if (keys === undefined || keys === NOT_DRAWN) return [];
+  return keys.map((k) => FIELD_BY_KEY.get(k)).filter((f): f is CodeField => f !== undefined);
+}
+
+export const isObjectPlace = (place: CodeFieldPlace): place is readonly CodeFieldTarget[] =>
+  Array.isArray(place);
+
+function kindOf(object: ModelObject): string | null {
+  const a = (object.data as { attributes?: unknown }).attributes;
+  if (typeof a !== 'object' || a === null) return null;
+  const kind = (a as { kind?: unknown }).kind;
+  return typeof kind === 'string' ? kind : null;
+}
+
+export function targetMatches(target: CodeFieldTarget, object: ModelObject): boolean {
+  if (target.type !== object.type) return false;
+  if (target.kinds === undefined) return true;
+  const kind = kindOf(object);
+  return kind !== null && target.kinds.includes(kind);
+}
+
+const USED_KEYS: ReadonlySet<string> = new Set(
+  Object.values(RULE_NEEDS).flatMap((v) => (v === NOT_DRAWN ? [] : v)),
+);
+
+/**
+ * The per-object fields the inspector's Code section shows for one object, in registry order: only fields some rule
+ * asks about on this object's type and kind. An object no rule asks about gets none, so it shows no Code section.
+ */
+export function objectCodeFields(object: ModelObject): CodeField[] {
+  return CODE_FIELDS.filter(
+    (f) =>
+      isObjectPlace(f.place) &&
+      USED_KEYS.has(f.key) &&
+      f.place.some((t) => targetMatches(t, object)),
+  );
+}

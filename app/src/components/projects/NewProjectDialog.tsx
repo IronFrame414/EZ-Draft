@@ -61,6 +61,8 @@ import styles from './NewProject.module.css';
 import { NewProjectStep2, type InputSource } from './NewProjectStep2';
 import type { FieldMeasureRequestSent } from '../../lib/projects/field-measure-request';
 import { ScopeTrades } from './ScopeTrades';
+import { LazyCodeFields } from './code-fields-module';
+import { PROJECT_CODE_FIELDS, newProjectCodeFields } from '../../lib/projects/code-fields';
 import { templateModule } from './template-module';
 
 export type NewProjectDialogProps = {
@@ -131,7 +133,10 @@ export function NewProjectDialog({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fieldMeasure = source === 'field_measure';
   const fromFile = source !== 'blank' && !fieldMeasure;
-  const ready = canCreateProject(draft);
+  // EZD-620: a code field that does not fit shows its message and holds Next.
+  const codeCheck = newProjectCodeFields(draft.code);
+  const codeProblems = codeCheck.ok ? {} : codeCheck.fields;
+  const ready = canCreateProject(draft) && codeCheck.ok;
   const read = template !== null ? templateModule.peek()?.readTemplate(template) : undefined;
   const canSubmit = fieldMeasure
     ? foreman !== null
@@ -439,6 +444,18 @@ export function NewProjectDialog({
                   }}
                 />
               </label>
+              {/* EZD-620: the project code fields, folded until opened; set with Edit model (Settled row 5). */}
+              {canImport ? (
+                <LazyCodeFields
+                  idPrefix="new-project"
+                  fields={PROJECT_CODE_FIELDS}
+                  draft={draft.code ?? {}}
+                  problems={codeProblems}
+                  onChange={(key, value) =>
+                    setDraft((d) => ({ ...d, code: { ...(d.code ?? {}), [key]: value } }))
+                  }
+                />
+              ) : null}
             </div>
           ) : (
             <NewProjectStep2

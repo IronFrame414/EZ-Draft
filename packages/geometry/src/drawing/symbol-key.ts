@@ -3,15 +3,12 @@
 // abbreviations "Full symbol and abbreviation library ... Read-only system set"; AC-EZD-706-1; vault/build/assumptions.md
 // EZD-706): the system symbol and abbreviation library, and the symbols a set of model objects uses, in library
 // order. Labels are sheet text, English only (S13 Decision 7), so they are not catalog messages. No DOM.
-import {
-  DEVICE_KINDS,
-  FIXTURE_KINDS,
-  HVAC_KINDS,
-  ACCESS_KINDS,
-  OBJECT_STATUSES,
-  hasLevel,
-  type ModelObject,
-} from '../schema';
+// The kind lists come from their own files, not the schema index, so a page that shows only the library (Settings,
+// Libraries) leaves the object schema registry out (CLAUDE.md rule 11).
+import type { LevelObject, ModelObject } from '../schema';
+import { OBJECT_STATUSES } from '../schema/common';
+import { ACCESS_KINDS, DEVICE_KINDS, HVAC_KINDS } from '../schema/existing-details';
+import { FIXTURE_KINDS } from '../schema/fixture';
 import {
   UTILITY_240_TAG,
   UTILITY_LETTERS,
@@ -20,6 +17,10 @@ import {
 } from '../fixtures/utility-symbol';
 import type { UtilityPointObject } from '../fixtures/fixtures';
 import { FIXTURE_LETTERS } from '../fixtures/fixture-symbol';
+
+// As schema/index.ts hasLevel: every type but these sits on a floor.
+const onLevel = (o: ModelObject): o is LevelObject =>
+  o.type !== 'floor' && o.type !== 'sheet_set' && o.type !== 'design_option';
 
 // How a key row draws its mark (the sheet draws it in a small swatch beside the label).
 export type SymbolGlyph =
@@ -141,10 +142,22 @@ const DEVICE_GROUP: Record<(typeof DEVICE_KINDS)[number], SymbolGroup> = {
 // (fixtures/utility-symbol.ts). Labels are wording for Josh (vault/build/assumptions/EZD-2043.md).
 const UTILITY_SYMBOLS: readonly { id: UtilitySymbolId; label: string; glyph: SymbolGlyph }[] = [
   { id: 'electric_120', label: 'Electric 120V utility point', glyph: { kind: 'duplex' } },
-  { id: 'electric_240', label: 'Electric 240V utility point', glyph: { kind: 'triplex', tag: UTILITY_240_TAG } },
+  {
+    id: 'electric_240',
+    label: 'Electric 240V utility point',
+    glyph: { kind: 'triplex', tag: UTILITY_240_TAG },
+  },
   { id: 'gas', label: 'Gas utility point', glyph: { kind: 'circle', text: UTILITY_LETTERS.gas } },
-  { id: 'water', label: 'Water utility point', glyph: { kind: 'circle', text: UTILITY_LETTERS.water } },
-  { id: 'drain', label: 'Drain utility point', glyph: { kind: 'circle', text: UTILITY_LETTERS.drain } },
+  {
+    id: 'water',
+    label: 'Water utility point',
+    glyph: { kind: 'circle', text: UTILITY_LETTERS.water },
+  },
+  {
+    id: 'drain',
+    label: 'Drain utility point',
+    glyph: { kind: 'circle', text: UTILITY_LETTERS.drain },
+  },
 ];
 
 const HVAC_LABEL: Record<(typeof HVAC_KINDS)[number], string> = {
@@ -177,37 +190,58 @@ const hvacGlyph = (kind: (typeof HVAC_KINDS)[number]): SymbolGlyph =>
 
 // The read-only system set, in the order a key lists it.
 export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
-  ...OBJECT_STATUSES.map(
-    (status): SystemSymbol => ({
-      id: `wall.${status}`,
-      group: 'walls',
-      label: WALL_LABEL[status],
-      glyph: { kind: 'wall', status },
-    }),
-  ),
+  ...OBJECT_STATUSES.map((status): SystemSymbol => ({
+    id: `wall.${status}`,
+    group: 'walls',
+    label: WALL_LABEL[status],
+    glyph: { kind: 'wall', status },
+  })),
   { id: 'opening.door', group: 'doors', label: 'Door', glyph: { kind: 'door' } },
   { id: 'opening.window', group: 'windows', label: 'Window', glyph: { kind: 'window' } },
-  ...FIXTURE_KINDS.map(
-    (k): SystemSymbol => ({ id: `fixture.${k}`, group: 'plumbing', label: FIXTURE_LABEL[k], glyph: fixtureGlyph(k) }),
-  ),
+  ...FIXTURE_KINDS.map((k): SystemSymbol => ({
+    id: `fixture.${k}`,
+    group: 'plumbing',
+    label: FIXTURE_LABEL[k],
+    glyph: fixtureGlyph(k),
+  })),
   { id: 'tile_shower', group: 'plumbing', label: 'Tile shower', glyph: { kind: 'outline' } },
-  ...UTILITY_SYMBOLS.map(
-    (u): SystemSymbol => ({ id: `utility_point.${u.id}`, group: 'plumbing', label: u.label, glyph: u.glyph }),
-  ),
-  { id: 'blocking', group: 'walls', label: 'Grab-bar blocking', glyph: { kind: 'register', diagonals: 2 } },
+  ...UTILITY_SYMBOLS.map((u): SystemSymbol => ({
+    id: `utility_point.${u.id}`,
+    group: 'plumbing',
+    label: u.label,
+    glyph: u.glyph,
+  })),
+  {
+    id: 'blocking',
+    group: 'walls',
+    label: 'Grab-bar blocking',
+    glyph: { kind: 'register', diagonals: 2 },
+  },
   { id: 'panel', group: 'electrical', label: 'Electrical panel', glyph: { kind: 'hatch' } },
-  ...DEVICE_KINDS.filter((k) => DEVICE_GROUP[k] !== 'ceiling').map(
-    (k): SystemSymbol => ({ id: `device.${k}`, group: DEVICE_GROUP[k], label: DEVICE_LABEL[k], glyph: deviceGlyph(k) }),
-  ),
-  ...HVAC_KINDS.map(
-    (k): SystemSymbol => ({ id: `hvac.${k}`, group: 'hvac', label: HVAC_LABEL[k], glyph: hvacGlyph(k) }),
-  ),
-  ...DEVICE_KINDS.filter((k) => DEVICE_GROUP[k] === 'ceiling').map(
-    (k): SystemSymbol => ({ id: `device.${k}`, group: 'ceiling', label: DEVICE_LABEL[k], glyph: deviceGlyph(k) }),
-  ),
-  ...ACCESS_KINDS.map(
-    (k): SystemSymbol => ({ id: `access.${k}`, group: 'ceiling', label: ACCESS_LABEL[k], glyph: { kind: 'register', diagonals: 2 } }),
-  ),
+  ...DEVICE_KINDS.filter((k) => DEVICE_GROUP[k] !== 'ceiling').map((k): SystemSymbol => ({
+    id: `device.${k}`,
+    group: DEVICE_GROUP[k],
+    label: DEVICE_LABEL[k],
+    glyph: deviceGlyph(k),
+  })),
+  ...HVAC_KINDS.map((k): SystemSymbol => ({
+    id: `hvac.${k}`,
+    group: 'hvac',
+    label: HVAC_LABEL[k],
+    glyph: hvacGlyph(k),
+  })),
+  ...DEVICE_KINDS.filter((k) => DEVICE_GROUP[k] === 'ceiling').map((k): SystemSymbol => ({
+    id: `device.${k}`,
+    group: 'ceiling',
+    label: DEVICE_LABEL[k],
+    glyph: deviceGlyph(k),
+  })),
+  ...ACCESS_KINDS.map((k): SystemSymbol => ({
+    id: `access.${k}`,
+    group: 'ceiling',
+    label: ACCESS_LABEL[k],
+    glyph: { kind: 'register', diagonals: 2 },
+  })),
   { id: 'soffit', group: 'ceiling', label: 'Soffit', glyph: { kind: 'outline' } },
   { id: 'chase', group: 'ceiling', label: 'Chase', glyph: { kind: 'outline' } },
   { id: 'beam', group: 'ceiling', label: 'Beam', glyph: { kind: 'outline' } },
@@ -262,11 +296,14 @@ export function symbolIdOf(o: ModelObject): string | null {
 
 // The symbols the objects use, once each, in library order. With `level`, only the objects on that floor (ids
 // compared without case, as the floors are).
-export function usedSymbols(objects: readonly ModelObject[], level?: string | null): SystemSymbol[] {
+export function usedSymbols(
+  objects: readonly ModelObject[],
+  level?: string | null,
+): SystemSymbol[] {
   const used = new Set<string>();
   const want = level == null ? null : level.toLowerCase();
   for (const o of objects) {
-    if (want !== null && (!hasLevel(o) || o.data.level.toLowerCase() !== want)) continue;
+    if (want !== null && (!onLevel(o) || o.data.level.toLowerCase() !== want)) continue;
     const id = symbolIdOf(o);
     if (id !== null && BY_ID.has(id)) used.add(id);
   }

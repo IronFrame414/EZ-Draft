@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import { useCoarsePointer } from '../lib/device/useDeviceLayout';
 import { lazyModule } from '../lib/lazy/lazy-module';
+import { withScreenMessages } from '../lib/messages/screen-messages';
 import type { InspectorPanelProps } from '../lazy/inspector-panel';
 import { InspectorEmpty } from './inspector/InspectorEmpty';
 import { editMenuModule } from './shared/edit-menu-module';
@@ -12,7 +13,13 @@ import { fixturesModule } from './tools/fixtures-module';
 
 // EZD-214 (11 Budgets; EZD-120c B11): the inspector panel loads on the first press or key in the editor, or when
 // something is selected; until then the empty inspector is drawn from the entry.
-const inspectorModule = lazyModule(() => import('../lazy/inspector-panel'));
+// EZD-620: with its Code section's messages (screens/inspector-panel.messages.ts), kept out of the editor page.
+const inspectorModule = lazyModule(() =>
+  withScreenMessages(
+    import('../lib/messages/screens/inspector-panel.messages'),
+    import('../lazy/inspector-panel'),
+  ),
+);
 
 function useSomethingSelected({ selection }: InspectorPanelProps) {
   return useSyncExternalStore(

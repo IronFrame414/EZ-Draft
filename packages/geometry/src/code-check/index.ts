@@ -1,3 +1,8 @@
 // EZD-611a: the code check engine, its rule registry and the alteration scope.
 export * from './engine';
 export * from './scope';
+// EZD-620: the code data fields, the project values and the alteration level.
+export * from './alteration-level';
+export * from './needs-fields';
+export * from './project-data';
+export * from './project-fields';

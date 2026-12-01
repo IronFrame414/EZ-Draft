@@ -153,12 +153,26 @@ const isWork = (object: ModelObject) => {
   return s === 'new' || s === 'demo';
 };
 
-export function alterationScope(model: ModelDocument): AlterationScope {
+function planOf(model: ModelDocument): Plan {
   const rooms = model.objects.filter((o): o is RoomObject => o.type === 'room');
   const walls = new Map(
     model.objects.filter((o): o is WallObject => o.type === 'wall').map((w) => [lower(w.id), w]),
   );
-  const plan: Plan = { rooms, walls };
+  return { rooms, walls };
+}
+
+// EZD-620: the rooms an object sits in, by the same rules as the alteration scope (the work area of
+// ./alteration-level.ts reads it, so both count the same rooms).
+export function roomLocator(
+  model: ModelDocument,
+): (object: ModelObject) => Extract<ModelObject, { type: 'room' }>[] {
+  const plan = planOf(model);
+  return (object) => roomsHolding(object, plan);
+}
+
+export function alterationScope(model: ModelDocument): AlterationScope {
+  const plan = planOf(model);
+  const { rooms } = plan;
   const alteredRooms = new Set<string>();
   for (const r of rooms) if (isWork(r)) alteredRooms.add(lower(r.id));
   for (const o of model.objects) {

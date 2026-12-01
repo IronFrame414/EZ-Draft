@@ -1,0 +1,80 @@
+/* EZD-620: the Code section of the New project wizard and Project settings. Colors, radii from tokens only (check
+   C10); sizes and spacing in px, as NewProject.module.css. */
+
+.section {
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  padding: 0 12px;
+}
+
+.summary {
+  cursor: pointer;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.hint {
+  margin: 0 0 10px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+/* The rows scroll inside the section, so opening it never pushes the dialog's buttons off the screen. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  padding-bottom: 12px;
+  max-height: min(240px, 28vh);
+  overflow-y: auto;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--ez-text-12);
+  font-weight: 500;
+  color: var(--ez-slate-500);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input {
+  font: 400 var(--ez-text-14) var(--ez-font-sans);
+  color: var(--ez-ink);
+  padding: 8px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  min-height: 38px;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--ez-surface);
+}
+
+.unit {
+  flex: none;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.facts {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-ink);
+}
+
+.error {
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}

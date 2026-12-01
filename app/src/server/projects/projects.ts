@@ -8,6 +8,7 @@
 // EZD-221a Build step 6 (vault/plans/EZD-221a.md Decided "parseNewProject", "createProject"; Q-0566): a template goes through create_project_with_objects.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { reportError } from '../errors/report';
 import {
   PROJECT_SEARCH_MAX,
   PROJECT_SORTS,
@@ -30,7 +31,9 @@ import {
 } from '../../lib/projects/new-project';
 import { isPermitDate } from '../../lib/code-edition/editions';
 import { TEMPLATE_KEYS, isTemplateSize, type TemplateBody } from '../../lib/projects/templates';
-import type { Database } from '../db/database.types';
+import type { Database, Json } from '../db/database.types';
+import { badProjectCodeField } from '@ezdraft/geometry/code-check';
+import type { CodeFieldValues } from '../../lib/projects/code-fields';
 import { buildTemplateObjects } from './template-objects';
 
 export type ProjectCursor = {
@@ -189,6 +192,8 @@ export type NewProjectValues = {
   // EZD-643 (Q-0765): the permit application date, 'YYYY-MM-DD'; absent when none is given.
   permitApplicationDate?: string;
   template: TemplateBody | null;
+  // EZD-620: the project code fields set in the wizard; absent when none is set.
+  codeFields?: CodeFieldValues;
   // EZD-129 (Q-0202; AC-EZD-129-3): the wizard's Foreman, a membership id; absent when none is picked.
   foremanId?: string;
   // EZD-301 (S01 Events emitted): `file` when the project starts from a file; absent for Standalone.
@@ -212,6 +217,8 @@ const newProjectSchema = z.strictObject({
     .optional(),
   foremanId: z.uuid().nullable().optional(),
   source: z.enum(['standalone', 'file', 'field_measure']).optional(),
+  // EZD-620: checked by badProjectCodeField below.
+  codeFields: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])).optional(),
 });
 
 export function parseNewProject(body: unknown): NewProjectValues | null {
@@ -227,6 +234,8 @@ export function parseNewProject(body: unknown): NewProjectValues | null {
   if (parsed.data.source === 'field_measure' && (!parsed.data.foremanId || parsed.data.template)) {
     return null;
   }
+  const codeFields = parsed.data.codeFields ?? {};
+  if (badProjectCodeField(codeFields) !== null) return null;
   return {
     name,
     address,
@@ -238,6 +247,7 @@ export function parseNewProject(body: unknown): NewProjectValues | null {
       ? { permitApplicationDate: parsed.data.permitApplicationDate }
       : {}),
     template: parsed.data.template ?? null,
+    ...(Object.keys(codeFields).length > 0 ? { codeFields } : {}),
     ...(parsed.data.foremanId ? { foremanId: parsed.data.foremanId } : {}),
     ...(parsed.data.source === 'file' ? { source: 'file' as const } : {}),
     ...(parsed.data.source === 'field_measure' ? { source: 'field_measure' as const } : {}),
@@ -302,5 +312,21 @@ export async function createProject(
   }
   const row = data?.[0];
   if (!row) throw new Error('create_project_no_row');
+  // EZD-620: the wizard's code fields, written once the project exists (update_project_code_fields takes Edit model;
+  // the wizard shows them only with Create projects and Edit model). The project is made either way; a save that
+  // fails is reported, and the values can be set again in Project settings.
+  if (v.codeFields !== undefined && Object.keys(v.codeFields).length > 0) {
+    const saved = await client.rpc('update_project_code_fields', {
+      p_project: row.project_id,
+      p_changes: v.codeFields as Json,
+    });
+    if (saved.error) {
+      await reportError(new Error(`project_code_fields_${saved.error.code}`), {
+        source: 'function',
+        location: 'createProject.code_fields',
+        alert: false,
+      });
+    }
+  }
   return { ok: true, projectId: row.project_id, tenantId: row.tenant_id };
 }

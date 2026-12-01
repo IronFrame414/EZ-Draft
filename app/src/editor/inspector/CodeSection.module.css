@@ -1,0 +1,70 @@
+/* EZD-620: the inspector's Code section, under the object's panel. Tokens only (C10), as InspectorPanel.module.css. */
+
+.section {
+  flex: none;
+  max-height: 50%;
+  overflow-y: auto;
+  border-top: 1px solid var(--ez-divider);
+  padding: 0 18px;
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.summary {
+  cursor: pointer;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input {
+  font: 400 var(--ez-text-14) var(--ez-font-mono);
+  color: var(--ez-ink);
+  padding: 9px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--ez-surface);
+}
+
+.unit {
+  flex: none;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.value {
+  color: var(--ez-ink);
+}
+
+.error {
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}

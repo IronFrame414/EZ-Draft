@@ -174,7 +174,8 @@ describe('EZD-130 project settings route', () => {
     expect(v.res.headers.get('cache-control')).toBe('no-store');
     const read = v.json as ProjectSettings;
     expect(read.client).toEqual({ id: customer, name: 'Ann Lee' });
-    expect(read.can).toEqual({ details: false, client: false, typeAndDefaults: false });
+    // EZD-620: `can.codeFields` (Edit model or Create projects) is added to the read.
+    expect(read.can).toEqual({ details: false, client: false, typeAndDefaults: false, codeFields: false });
     // the project's copy wins; a key it lacks reads the company value; Not set is null
     expect(read.defaults.waste_tile).toBe(10);
     expect(read.defaults.overhang_standard).toBe(1.5);
@@ -201,11 +202,11 @@ describe('EZD-130 project settings route', () => {
     state.store = new Map(holderCookies);
     const h = (await call('GET', project)).json as ProjectSettings;
     expect(h.client?.email).toBe('ann@example.com');
-    expect(h.can).toEqual({ details: true, client: true, typeAndDefaults: true });
+    expect(h.can).toEqual({ details: true, client: true, typeAndDefaults: true, codeFields: true });
     state.store = new Map(editorCookies);
     const e = (await call('GET', project)).json as ProjectSettings;
     expect(e.client).toEqual({ id: customer, name: 'Ann Lee' });
-    expect(e.can).toEqual({ details: true, client: false, typeAndDefaults: true });
+    expect(e.can).toEqual({ details: true, client: false, typeAndDefaults: true, codeFields: true });
 
     // AC-2: a project with no copy reads the company value live
     expect(((await call('GET', bare)).json as ProjectSettings).defaults.waste_tile).toBe(12);

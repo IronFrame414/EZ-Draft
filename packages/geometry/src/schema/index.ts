@@ -20,6 +20,10 @@
 // EZD-216: the `dimension` and `text` types (03 Q-0667; dimension.ts, text.ts); new types, so the version stays.
 // EZD-232: the `revision_cloud` type (revision-cloud.ts); a new type, so the version stays.
 // EZD-743: the `duct_run` type (duct-run.ts); a new type, so the version stays.
+// EZD-620 (phase-06 EZD-620 "every per-object value named in the catalog's needs column ... shown in the inspector
+// under a Code section"; code-check/needs-fields.ts): any object may carry `data.code`, its code data values by field
+// key. Read here for every type, beside the type's own schema, so no type's file changes; optional, so every stored
+// object stays valid and the version stays.
 import * as z from 'zod/mini';
 import { actGridDataSchema, type ActGridData } from './act-grid';
 import { beamDataSchema, type BeamData } from './beam';
@@ -193,8 +197,24 @@ type DataByType = {
   revision_cloud: RevisionCloudData;
   duct_run: DuctRunData;
 };
+// EZD-620: a code data value is a yes/no, a number or a short text; keys are code-check/needs-fields.ts field keys.
+export const CODE_VALUE_KEY = /^[a-z][a-z0-9_]{0,63}$/;
+export const CODE_VALUE_TEXT_MAX = 200;
+export const CODE_VALUES_MAX = 100;
+export const codeValueSchema = z.union([
+  z.boolean(),
+  z.number(),
+  z.string().check(z.maxLength(CODE_VALUE_TEXT_MAX)),
+]);
+export type CodeValue = z.infer<typeof codeValueSchema>;
+export const codeValuesSchema = z
+  .record(z.string().check(z.regex(CODE_VALUE_KEY)), codeValueSchema)
+  .check(z.refine((r) => Object.keys(r).length <= CODE_VALUES_MAX));
+export type CodeValues = Record<string, CodeValue>;
+type WithCode = { code?: CodeValues };
+
 export type ModelObject = {
-  [T in ObjectType]: { id: string; type: T; data: DataByType[T] };
+  [T in ObjectType]: { id: string; type: T; data: DataByType[T] & WithCode };
 }[ObjectType];
 
 // The types that sit on no floor: floors themselves, the project's sheet sets (EZD-726) and its design options
@@ -227,7 +247,7 @@ const patchObjectsValid = (d: DesignOptionData): boolean =>
       p.op === 'remove' ||
       (isObjectType(p.object.type) &&
         p.object.type !== 'design_option' &&
-        DATA_SCHEMAS[p.object.type].safeParse(p.object.data).success),
+        parseObjectData(p.object.type, p.object.data) !== null),
   );
 
 const DATA_SCHEMAS: { [T in ObjectType]: z.ZodMiniType<DataByType[T]> } = {
@@ -270,6 +290,19 @@ const DATA_SCHEMAS: { [T in ObjectType]: z.ZodMiniType<DataByType[T]> } = {
   revision_cloud: revisionCloudDataSchema,
   duct_run: ductRunDataSchema,
 };
+
+// EZD-620: the type's own schema reads the data without `code`; `code` is read by codeValuesSchema and put back.
+function parseObjectData(type: ObjectType, data: unknown): unknown {
+  if (data !== null && typeof data === 'object' && !Array.isArray(data) && 'code' in data) {
+    const { code, ...rest } = data as Record<string, unknown>;
+    const values = codeValuesSchema.safeParse(code);
+    if (!values.success) return null;
+    const parsed = DATA_SCHEMAS[type].safeParse(rest);
+    return parsed.success ? { ...(parsed.data as object), code: values.data } : null;
+  }
+  const parsed = DATA_SCHEMAS[type].safeParse(data);
+  return parsed.success ? parsed.data : null;
+}
 
 // A source_file id held in an object, with the source_file kinds that field accepts. An empty `kinds` refuses
 // every id. EZD-215 (Q-0704 row 3): the engineer letter takes its own kind, engineer_letter.
@@ -346,9 +379,9 @@ export function parseStoredObject(
     return { ok: false, issue: { id: obj.id, issue: 'unknown_schema_version' } };
   const type = migrated.type;
   if (!isObjectType(type)) return { ok: false, issue: { id: obj.id, issue: 'unknown_type' } };
-  const parsed = DATA_SCHEMAS[type].safeParse(migrated.data);
-  if (!parsed.success) return { ok: false, issue: { id: obj.id, issue: 'invalid_data' } };
-  return { ok: true, object: { id: obj.id, type, data: parsed.data } as ModelObject };
+  const data = parseObjectData(type, migrated.data);
+  if (data === null) return { ok: false, issue: { id: obj.id, issue: 'invalid_data' } };
+  return { ok: true, object: { id: obj.id, type, data } as ModelObject };
 }
 
 const storedShape = z.strictObject({

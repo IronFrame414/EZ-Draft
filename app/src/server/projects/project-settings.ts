@@ -35,6 +35,14 @@ import {
   isPermitDate,
   projectEdition,
 } from '../../lib/code-edition/editions';
+import { badProjectCodeField, workArea } from '@ezdraft/geometry/code-check';
+import type { ModelObject } from '@ezdraft/geometry';
+import { loadModel } from '../model/model';
+import {
+  MONEY_CODE_FIELDS,
+  codeFieldValuesOf,
+  type CodeFieldChanges,
+} from '../../lib/projects/code-fields';
 import { can, type PermissionContext } from '../permissions';
 import type { Database, Json } from '../db/database.types';
 import { loadTenantDefaults, projectCopyOf } from '../defaults/defaults';
@@ -43,9 +51,7 @@ type Client = SupabaseClient<Database>;
 
 // Who sees the client's email and phone (Q-0697 10).
 function seesContact(ctx: PermissionContext): boolean {
-  return (
-    can(ctx, 'settings_company') || can(ctx, 'create_projects') || can(ctx, 'send_to_client')
-  );
+  return can(ctx, 'settings_company') || can(ctx, 'create_projects') || can(ctx, 'send_to_client');
 }
 
 export type LoadedProject = {
@@ -53,6 +59,40 @@ export type LoadedProject = {
   stored: StoredDefaults;
   copy: StoredDefaults;
 };
+
+// EZD-620 (vault/build/assumptions/EZD-620.md Settled row 5): who sees the renovation cost and the assessed
+// structure value: those who may edit them (Edit model) and those who see money (Sell prices).
+export function seesCodeMoney(ctx: PermissionContext, projectId: string): boolean {
+  return can(ctx, 'edit_model', { projectId }) || can(ctx, 'see_sell_prices', { projectId });
+}
+
+// EZD-620 (phase-06 EZD-620 "the alteration level (1, 2 or 3) computed from the work area"): the read with the
+// alteration level of the project's current plan; unchanged when the plan cannot be read.
+export type Alteration = NonNullable<ProjectSettings['alteration']>;
+
+/** The alteration level from the saved plan; null when the plan cannot be read (the settings still load). */
+export async function loadAlteration(
+  client: Client,
+  ctx: PermissionContext,
+  id: string,
+): Promise<Alteration | null> {
+  try {
+    const loaded = await loadModel(client, id, ctx);
+    if (loaded === null) return null;
+    const objects = loaded.objects.map(
+      (o) => ({ id: o.id, type: o.type, data: o.data }) as ModelObject,
+    );
+    const w = workArea({ objects });
+    return { level: w.level, workAreaSqFt: w.workAreaSqFt, buildingAreaSqFt: w.buildingAreaSqFt };
+  } catch {
+    return null;
+  }
+}
+
+export const withAlteration = (
+  settings: ProjectSettings,
+  alteration: Alteration | null,
+): ProjectSettings => (alteration === null ? settings : { ...settings, alteration });
 
 // The read, or null when the project is not there for this member (another company's reads as none).
 export async function loadProjectSettings(
@@ -64,7 +104,7 @@ export async function loadProjectSettings(
     client
       .from('project')
       .select(
-        'id, name, address, type, scope_of_work, scope_trades, settings, code_edition, code_edition_auto, permit_application_date, created_at, customer!project_customer_fk(id, name, email, phone)',
+        'id, name, address, type, scope_of_work, scope_trades, settings, code_edition, code_edition_auto, permit_application_date, created_at, code_fields, customer!project_customer_fk(id, name, email, phone)',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -109,8 +149,15 @@ export async function loadProjectSettings(
       }),
       auto: p.code_edition_auto,
     },
+    // EZD-620: the project code fields; the money ones only to those who see them.
+    codeFields: Object.fromEntries(
+      Object.entries(codeFieldValuesOf(p.code_fields)).filter(
+        ([key]) => seesCodeMoney(ctx, id) || !MONEY_CODE_FIELDS.includes(key),
+      ),
+    ),
     can: {
       details: editModel,
+      codeFields: editModel,
       client:
         can(ctx, 'settings_company', { projectId: id }) ||
         can(ctx, 'create_projects', { projectId: id }),
@@ -133,11 +180,14 @@ const patchSchema = z.strictObject({
   codeEdition: z.enum(COMPANY_EDITION_DEFAULTS).optional(),
   permitApplicationDate: z.string().refine(isPermitDate).nullable().optional(),
   lockEpoch: z.number().int().min(0).optional(),
+  // EZD-620: project code field changes, null to clear; checked by badProjectCodeField.
+  codeFields: z
+    .record(z.string(), z.union([z.boolean(), z.number(), z.string(), z.null()]))
+    .optional(),
 });
 
 export type ParsedPatch =
-  | { ok: true; patch: ProjectSettingsPatch }
-  | { ok: false; fields?: FieldErrors };
+  { ok: true; patch: ProjectSettingsPatch } | { ok: false; fields?: FieldErrors };
 
 // The PATCH body: unknown keys (submittal profile, ...) are refused (Q-0399); the code edition is one of the
 // editions (EZD-613); name and address
@@ -186,6 +236,11 @@ export function parseProjectSettingsPatch(body: unknown): ParsedPatch {
     patch.defaults = defaults;
   }
   if (d.lockEpoch !== undefined) patch.lockEpoch = d.lockEpoch;
+  if (d.codeFields !== undefined) {
+    const bad = badProjectCodeField(d.codeFields);
+    if (bad !== null) fields[bad] = 'error.invalid_input';
+    else patch.codeFields = d.codeFields as CodeFieldChanges;
+  }
   return Object.keys(fields).length > 0 ? { ok: false, fields } : { ok: true, patch };
 }
 
@@ -253,6 +308,13 @@ export async function saveProjectSettings(
     changes.permit_application_date = patch.permitApplicationDate;
   }
   if (Object.keys(defaults).length > 0) changes.defaults = defaults;
+  const codeFields = patch.codeFields ?? {};
+  const hasCode = Object.keys(codeFields).length > 0;
+  // EZD-620: a save of code fields only does not call update_project_settings (which a member with Create
+  // projects but no Edit model may not call for the details); the code fields are written after the rest.
+  if (hasCode && Object.keys(changes).length === 0 && patch.lockEpoch === undefined) {
+    return saveProjectCodeFields(client, id, codeFields, []);
+  }
   const { data, error } = await client.rpc('update_project_settings', {
     p_project: id,
     p_changes: changes,
@@ -264,7 +326,9 @@ export async function saveProjectSettings(
     if (error.code === '22023') {
       return {
         ok: false,
-        code: error.message.includes('customer_unavailable') ? 'customer_unavailable' : 'invalid_input',
+        code: error.message.includes('customer_unavailable')
+          ? 'customer_unavailable'
+          : 'invalid_input',
       };
     }
     throw error;
@@ -274,5 +338,32 @@ export async function saveProjectSettings(
   if (r?.status !== 'saved' || typeof r.tenant_id !== 'string') {
     throw new Error('update_project_settings_no_row');
   }
+  if (hasCode) return saveProjectCodeFields(client, id, codeFields, r.changed ?? []);
   return { ok: true, tenantId: r.tenant_id, changed: r.changed ?? [] };
+}
+
+// EZD-620: writes project code fields through update_project_code_fields (Edit model). The
+// changed keys are reported as `code_fields` in project.updated (field names only, never the values).
+export async function saveProjectCodeFields(
+  client: Client,
+  id: string,
+  codeFields: CodeFieldChanges,
+  changedBefore: string[],
+): Promise<SaveSettingsResult> {
+  const { data, error } = await client.rpc('update_project_code_fields', {
+    p_project: id,
+    p_changes: codeFields as Json,
+  });
+  if (error) {
+    if (error.code === '42501') return { ok: false, code: 'permission_denied' };
+    if (error.code === 'P0002') return { ok: false, code: 'project_not_found' };
+    if (error.code === '22023') return { ok: false, code: 'invalid_input' };
+    throw error;
+  }
+  const r = data as { status?: string; tenant_id?: string; changed?: string[] } | null;
+  if (r?.status !== 'saved' || typeof r.tenant_id !== 'string') {
+    throw new Error('update_project_code_fields_no_row');
+  }
+  const changed = (r.changed ?? []).length > 0 ? [...changedBefore, 'code_fields'] : changedBefore;
+  return { ok: true, tenantId: r.tenant_id, changed };
 }
