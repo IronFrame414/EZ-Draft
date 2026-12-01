@@ -524,28 +524,7 @@
   "EZD-5603b",
   "EZD-5604a",
   "EZD-5604b",
-  "EZD-5605",
-  {
-   "id": "EZD-2056",
-   "phase": 10,
-   "title": "Loop: a ticket that fails is assessed, gets a plan note, and is retried on Fable instead of being set aside after two tries",
-   "depends_raw": "",
-   "spec_ref": "Josh 2026-12-01 (overwatch rules 4 to 6, vault/handoff/overwatch-2026-12-01.md): a ticket not built on its first try gets a second and a third try built with Fable (claude-fable-5-2); every ticket that does not finish is assessed each time it fails, with a dated 'Attempt N' note in vault/plans/<T>.md (what failed, whether the cause was its own code or an unrelated flaky test, what the next builder should do differently); and 'the only things that justify being set aside are issues that cannot be resolved based on the information already at hand and design items that cannot be answered with the available info.' Today setAside() in scripts/loop.mjs requeues once with the same builder model (builder_model, Opus) and sets aside on the second failure; nothing is written for the next builder, so each try starts blind, and overwatch retries and writes the notes by hand.",
-   "spec_files": [],
-   "decisions": [],
-   "mockups": [],
-   "priority": 1,
-   "phase_file": "tickets/phases/phase-10.md",
-   "depends_on": [],
-   "acs": [
-    "AC-EZD-2056-1",
-    "AC-EZD-2056-2",
-    "AC-EZD-2056-3",
-    "AC-EZD-2056-4",
-    "AC-EZD-2056-5"
-   ],
-   "acs_source": "overwatch-2026-11-24"
-  }
+  "EZD-5605"
  ],
  "tickets": [
   {
@@ -28764,6 +28743,27 @@
     "AC-EZD-2055-2",
     "AC-EZD-2055-3",
     "AC-EZD-2055-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2056",
+   "phase": 10,
+   "title": "Loop: a ticket that fails is assessed, gets a plan note, and is retried on Fable instead of being set aside after two tries",
+   "depends_raw": "",
+   "spec_ref": "Josh 2026-12-01 (overwatch rules 4 to 6, vault/handoff/overwatch-2026-12-01.md): a ticket not built on its first try gets a second and a third try built with Fable (claude-fable-5-2); every ticket that does not finish is assessed each time it fails, with a dated 'Attempt N' note in vault/plans/<T>.md (what failed, whether the cause was its own code or an unrelated flaky test, what the next builder should do differently); and 'the only things that justify being set aside are issues that cannot be resolved based on the information already at hand and design items that cannot be answered with the available info.' Today setAside() in scripts/loop.mjs requeues once with the same builder model (builder_model, Opus) and sets aside on the second failure; nothing is written for the next builder, so each try starts blind, and overwatch retries and writes the notes by hand.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2056-1",
+    "AC-EZD-2056-2",
+    "AC-EZD-2056-3",
+    "AC-EZD-2056-4",
+    "AC-EZD-2056-5"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
