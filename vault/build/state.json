@@ -655,7 +655,8 @@
     "EZD-2057",
     "EZD-2052",
     "EZD-2056",
-    "EZD-722"
+    "EZD-722",
+    "EZD-627"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3277,6 +3278,14 @@
       "ts": "2026-12-01T22:42:30Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-627",
+      "title": "Code rules: Plumbing (1 of 3)",
+      "commit": "0ea6788b8",
+      "ts": "2026-12-01T23:09:26Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -3739,12 +3748,6 @@
     }
   },
   "running": {
-    "EZD-627": {
-      "lane": 4,
-      "title": "Code rules: Plumbing (1 of 3)",
-      "started": "2026-12-01T19:38:36Z",
-      "develop": "0a033ab66"
-    },
     "EZD-801": {
       "lane": 2,
       "title": "Detail data and editor shell",
