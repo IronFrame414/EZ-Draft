@@ -3323,7 +3323,8 @@
     "EZD-738": 1,
     "EZD-2051": 1,
     "EZD-2052": 1,
-    "EZD-611b": 1
+    "EZD-611b": 1,
+    "EZD-2054": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3681,15 +3682,13 @@
     "EZD-611b": {
       "ts": "2026-12-01T05:59:08Z",
       "reason": "check red after a review fix"
+    },
+    "EZD-2054": {
+      "ts": "2026-12-01T12:36:49Z",
+      "reason": "check red after a review fix"
     }
   },
   "running": {
-    "EZD-2054": {
-      "lane": 1,
-      "title": "Fix: the linear-time scrub tests and the sources bucket size-limit test fail when the Mac is busy",
-      "started": "2026-12-01T10:14:58Z",
-      "develop": "a7b90f4e7"
-    },
     "EZD-641": {
       "lane": 4,
       "title": "Scope of work match check",
@@ -3701,6 +3700,12 @@
       "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
       "started": "2026-12-01T12:02:46Z",
       "develop": "076210f56"
+    },
+    "EZD-2055": {
+      "lane": 2,
+      "title": "Fix: the types-check and restore-drill script tests time out at 5 minutes when the Mac is busy",
+      "started": "2026-12-01T12:34:43Z",
+      "develop": "d883e313b"
     }
   },
   "advisories_checked_at": "2026-12-01T11:22:18Z",
