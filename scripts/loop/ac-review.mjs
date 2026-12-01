@@ -3,6 +3,7 @@
 // so the read-only reviewer does not have to run anything. Tickets merged before the one under review (already done)
 // are reported in the verdict notes, never failed.
 import { traceForTicket } from '../conventions/ac-trace.mjs';
+import { FIX_TEST_RULE } from './test-scope.mjs';
 
 // { missing, error, skipped? } for ticket id in worktree wt. error is set when the trace could not be read. skipped
 // ([{ id, reason }], only when any): ACs marked *(field check)*, *(met by EZD-xxx)* or *(not a builder task)* (EZD-2023).
@@ -36,4 +37,35 @@ export function acReviewLines(t, missing = [], { alreadyDone = false, error = ''
     `The automatic AC trace (scripts/conventions/ac-trace.mjs) found these acceptance criteria not named in any test: ${missing.join(', ')}.`,
     'Each one is a blocking finding (verdict "fail"): fix = name the id in the title or a comment of the test that proves it, adding that test if none does.',
     'Acceptance criteria of other tickets merged before this one that are not named in a test are not this ticket\'s problem: mention them in "notes" at most, never as a finding.'];
+}
+
+// EZD-2049 (overwatch 2026-11-30): the trace runs once before the first check, so a criterion not named in a test costs
+// one builder call instead of a review, a fix round and a second full check. One round only: what is still missing after
+// it goes on to the check and the reviewer as before (traceTicket, acReviewLines unchanged).
+
+// The prompt for the 'trace' fix kind: the ids the trace found not named in any test.
+export function tracePromptBody(id, missing) {
+  return `Before the full check runs, the automatic AC trace (\`node scripts/conventions/ac-trace.mjs --ticket ${id}\`) found these acceptance criteria of ${id} not named in any test: ${missing.join(', ')}. `
+    + 'Name each id in the title or a comment of the test that proves it, or add a test where none does (look the id up in vault/spec/acceptance-criteria.md). '
+    + `Do not name an id in a test that does not prove it. Commit. ${FIX_TEST_RULE}`;
+}
+
+// The log line for the round (one line, in scripts/loop/loop.log).
+export function traceRoundLine(id, missing) {
+  return `${id} AC trace before check: builder asked to name ${missing.join(', ')}`;
+}
+
+// Runs the round. trace(): { missing, error } (traceTicket on the worktree); fix(kind, detail, label): the loop's resume of
+// the builder session; commit(): the loop's commitAll; log(line). alreadyDone: the ticket was merged before (no round).
+// Returns { asked: ids } or { asked, limited: true, f } when the builder call hit a usage limit (the caller stops as for
+// any other fix call). Never calls fix more than once.
+export async function traceBeforeCheck({ id, alreadyDone = false, trace, fix, commit, log }) {
+  if (alreadyDone) return { asked: [] };
+  const tr = trace();
+  if (tr.error || !tr.missing?.length) return { asked: [] };
+  const f = await fix('trace', tracePromptBody(id, tr.missing), 'fix trace');
+  if (f?.limited) return { asked: tr.missing, limited: true, f };
+  commit();
+  log(traceRoundLine(id, tr.missing));
+  return { asked: tr.missing };
 }
