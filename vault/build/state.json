@@ -3225,9 +3225,18 @@
       "lane": 2
     }
   ],
-  "set_aside": {},
+  "set_aside": {
+    "EZD-611b": {
+      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
+      "ts": "2026-12-01T10:14:28Z",
+      "reason": "check red after a review fix (first try: check red after a review fix)",
+      "detail": "o D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T18 provider errors map to D-Map with one request, no usage row and no model change\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T19 a reply that does not parse is billed when usage came back, and free when it did not\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T20 one prompt in flight, 30 a minute, and the time budget and a closed tab end the call\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/app/api/projects/[id]/assistant/route.test.ts > EZD-5602 assistant route > T22 a failed usage write is reported and the answer stands\nSentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nstderr | src/server/jobs/handlers/pdf-export-submittal.db.test.ts > EZD-727 submittal profile enforcement at export > Coral Springs: one flattened file per discipline\nWarning: buildFontPaths - ",
+      "branch": "t/EZD-611b",
+      "worktree": ".claude/worktrees/EZD-611b"
+    }
+  },
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3674,14 +3683,7 @@
       "reason": "check red after a review fix"
     }
   },
-  "running": {
-    "EZD-611b": {
-      "lane": 4,
-      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
-      "started": "2026-12-01T05:59:32Z",
-      "develop": "e4b16577e"
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-01T05:21:27Z",
   "hold": {
     "EZD-1403": {
