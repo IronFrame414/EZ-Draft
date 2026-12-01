@@ -5,6 +5,7 @@
   "reviewer_fallback": "claude-opus-5-5",
   "trial_size": 20,
   "priority": [
+    "EZD-2053",
     "EZD-2052",
     "EZD-2051",
     "EZD-2050",

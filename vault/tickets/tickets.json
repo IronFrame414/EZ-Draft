@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 894,
+ "count": 895,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28673,6 +28673,26 @@
     "AC-EZD-2052-2",
     "AC-EZD-2052-3",
     "AC-EZD-2052-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2053",
+   "phase": 10,
+   "title": "Fix: the plan thumbnail checkpoint test still fails under load after EZD-2050",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-01: after EZD-2050 merged (673d4c526, 2026-11-30T21:39Z) e2e/plan-thumbnail-capture.spec.ts:138 (EZD-224b T-B1) still failed on unrelated tickets: EZD-1713 (set aside 2026-12-01T02:14Z) and EZD-2051, a loop-only change (requeued 04:00Z). On EZD-1713 the failure moved from the frame count to waitIdle (spec line 76-87): \"Timeout 10000ms exceeded while waiting on the predicate\" — the Plan never showed two equal frame counts 500 ms apart within 10 s, with load 30+ on 12 cores. Likely: on the benchmark project (which now carries EZD-901a's 150,000-entity reference) the reference layers keep loading or redrawing (\"Loading layers n of m\", the 150 ms sharp redraw after zoom from EZD-2050) past the test's idle window on a busy Mac. Not proven.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2053-1",
+    "AC-EZD-2053-2",
+    "AC-EZD-2053-3",
+    "AC-EZD-2053-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
