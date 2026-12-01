@@ -55,6 +55,11 @@ export type CodeRule = {
   when?: (object: ModelObject, ctx: RuleContext) => boolean;
   // The test of an Automatic or Needs data rule. A Reminder has none: it appears when its trigger object exists.
   test?: (object: ModelObject, ctx: RuleContext) => RuleOutcome;
+  // EZD-627 (assumptions EZD-228 "Double results", EZD-627 Settled row 1): the company rules this catalog rule
+  // stands in for. When it fails on an object, their results on the same object are dropped, so only the catalog
+  // result is listed; `measure`, when given, must equal the failure's `values.measure`. A pass drops nothing, so a
+  // company rule whose value is raised above the code minimum still warns on its own.
+  replaces?: readonly { ruleId: string; measure?: string }[];
 };
 
 export type RuleSet = { code: string; edition: string; rules: readonly CodeRule[] };
@@ -178,5 +183,21 @@ export function runCodeCheck(input: RunCodeCheckInput): CheckResult[] {
       }
     }
   }
-  return results;
+  return withoutReplaced(results, registry.ruleSets(edition));
+}
+
+// Drops the results a failing catalog rule replaces (CodeRule.replaces).
+function withoutReplaced(results: CheckResult[], sets: readonly RuleSet[]): CheckResult[] {
+  const replacing = new Map<string, NonNullable<CodeRule['replaces']>>();
+  for (const set of sets) for (const rule of set.rules) if (rule.replaces) replacing.set(rule.id, rule.replaces);
+  if (replacing.size === 0) return results;
+  const dropped = new Set<string>();
+  for (const r of results) {
+    if (r.status !== 'fail') continue;
+    for (const x of replacing.get(r.ruleId) ?? []) {
+      if (x.measure === undefined || r.values?.measure === x.measure) dropped.add(`${x.ruleId}\u0000${r.objectId}`);
+    }
+  }
+  if (dropped.size === 0) return results;
+  return results.filter((r) => !dropped.has(`${r.ruleId}\u0000${r.objectId}`));
 }

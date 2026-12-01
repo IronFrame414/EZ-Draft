@@ -232,8 +232,10 @@ describe('EZD-612 /api/projects/[id]/code-check', () => {
     expect(ran.body.changedSinceRun).toBe(false);
     expect(ran.body.run?.results).toEqual(
       expect.arrayContaining([
+        // EZD-627: at the 15" code minimum the bath side clearance warning is the catalog's P-025, which replaces
+        // EZD-228's BC-001 on the same toilet (assumptions EZD-228 "Double results").
         expect.objectContaining({
-          ruleId: 'BC-001',
+          ruleId: 'P-025',
           objectId: TOILET,
           status: 'fail',
           severity: 'warning',
@@ -246,6 +248,7 @@ describe('EZD-612 /api/projects/[id]/code-check', () => {
         }),
       ]),
     );
+    expect(ran.body.run?.results.filter((r) => r.ruleId === 'BC-001' && r.objectId === TOILET)).toEqual([]);
     state.store = new Map(viewer);
     expect((await call('GET', project)).body.run?.runId).toBe(ran.body.run?.runId);
   });

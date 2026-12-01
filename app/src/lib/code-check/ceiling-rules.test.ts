@@ -82,8 +82,10 @@ describe('EZD-612 ceiling rules in the app registry', () => {
     const results = run({ ...codeCheckDefaults({ fan_blade_clearance: 18 }) });
     expect(results).toEqual(
       expect.arrayContaining([
+        // EZD-627: at the 15" code minimum the bath side clearance warning is listed as the catalog's P-025, which
+        // replaces EZD-228's BC-001 on the same toilet (assumptions EZD-228 "Double results").
         expect.objectContaining({
-          ruleId: BATH_CLEARANCE_RULE_IDS.side,
+          ruleId: 'P-025',
           objectId: TOILET,
           status: 'fail',
           severity: 'warning',
@@ -97,6 +99,7 @@ describe('EZD-612 ceiling rules in the app registry', () => {
         }),
       ]),
     );
+    expect(results.filter((r) => r.ruleId === BATH_CLEARANCE_RULE_IDS.side && r.objectId === TOILET)).toEqual([]);
   });
 
   it('the Defaults fan clearance reaches the rule; Not set is cannot-check, never a pass', () => {

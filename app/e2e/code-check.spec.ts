@@ -129,6 +129,20 @@ async function seedRooms(page: Page): Promise<{ toilet: string }> {
           },
         },
       },
+      // EZD-627: the toilet's drain, so P-010 (a fixture with no drain connection) does not warn as well.
+      {
+        id: crypto.randomUUID(),
+        value: {
+          type: 'utility_point',
+          schemaVersion: CURRENT_SCHEMA_VERSION,
+          data: {
+            geometry: { point: { x: 14.5, y: 88 } },
+            status: 'new',
+            level,
+            attributes: { kind: 'drain', volts: null, amps: null, servesObjectId: toilet },
+          },
+        },
+      },
     ],
   );
   return { toilet };
@@ -172,12 +186,13 @@ test.describe('EZD-612 Check button and results', () => {
     await expect(id(page, 'check-pill')).toHaveText('Check not run');
     const { toilet } = await seedRooms(page);
 
-    // Plan tab: Check runs and lists the bath clearance warning; Go to selects the toilet and zooms to it.
+    // Plan tab: Check runs and lists the bath clearance warning; Go to selects the toilet and zooms to it. EZD-627: at
+    // the 15" code minimum it is listed as the catalog's P-025, which replaces EZD-228's BC-001 on the same toilet.
     await tool(page, 'check').click();
-    await expect(item(page, 'BC-001')).toBeVisible({ timeout: 15_000 });
+    await expect(item(page, 'P-025')).toBeVisible({ timeout: 15_000 });
     await expect(warnings(page)).toHaveCount(1);
     const before = await view(page);
-    await item(page, 'BC-001').getByTestId('check-go-to').click();
+    await item(page, 'P-025').getByTestId('check-go-to').click();
     await expect.poll(() => selected(page)).toEqual([toilet]);
     expect(await view(page)).not.toEqual(before);
     await id(page, 'check-close').click();
@@ -211,7 +226,7 @@ test.describe('EZD-612 Check button and results', () => {
     await tool(page, 'check').click();
     await expect(item(page, 'FC-001')).toBeVisible({ timeout: 15_000 });
     await expect(warnings(page)).toHaveCount(2);
-    await expect(item(page, 'BC-001')).toBeVisible();
+    await expect(item(page, 'P-025')).toBeVisible();
     await expect(id(page, 'check-open-count')).toHaveText('2');
     await expect(id(page, 'check-pill')).toContainText('2 warnings');
 

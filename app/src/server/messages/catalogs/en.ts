@@ -4107,6 +4107,8 @@ export const en = {
   'office.check.need_defaults': '{need} not set in Defaults',
   'office.check.need_object': '{need} not set in {object}',
   'office.check.measured': '{measured} measured; {required} needed',
+  // EZD-627 (Settled row 2): the detail of a P-010 warning.
+  'office.check.no_drain': 'No drain connection drawn for {fixture}',
   'office.check.not_checked':
     'Not checked by EZ Draft: structural and wind design, plumbing pipe sizing and venting, gas piping, mechanical duct sizing, energy envelope calculations and flood requirements.',
   'office.check.rule.bc_001': 'Side clearance',
