@@ -7,6 +7,7 @@ import { feature as ceiling } from './ceiling';
 import { feature as conflicts } from './conflicts';
 import { feature as countertops } from './countertops';
 import { feature as electrical } from './electrical';
+import { feature as exportMenu } from './export-menu';
 import { feature as help } from './help';
 import { feature as lock } from './lock';
 import { feature as reference } from './reference';
@@ -23,6 +24,7 @@ export const features: readonly EditorFeature[] = [
   conflicts,
   countertops,
   electrical,
+  exportMenu,
   help,
   lock,
   reference,

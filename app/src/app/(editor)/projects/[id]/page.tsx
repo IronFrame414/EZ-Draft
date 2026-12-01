@@ -3,6 +3,8 @@
 // the project through the model route, which checks the permission. The test hook is off in production.
 // EZD-111 (vault/plans/EZD-111.md D-Can send; Q-0700): Share shows only with Send to client for this project; a
 // failed permission load hides it and is reported (the send route decides again).
+// EZD-721 (AC-EZD-721-1): the header's Export menu shows only with Export for this project, from the same permission
+// read (no read of its own); a failed load hides it (the export route decides again).
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactElement } from 'react';
@@ -96,6 +98,10 @@ export default async function EditorPage({
     ctx !== null && ctx !== 'failed' && can(ctx, 'send_to_client', { projectId: id })
       ? { canSend: true }
       : {};
+  const exportMenu =
+    ctx !== null && ctx !== 'failed' && can(ctx, 'export', { projectId: id })
+      ? { canExport: true }
+      : {};
   // EZD-416: Settings → Defaults decides the countertop panel's "Change in company settings" link.
   const defaultsLink =
     ctx !== null && ctx !== 'failed' && can(ctx, 'settings_defaults')
@@ -113,6 +119,7 @@ export default async function EditorPage({
           {...open}
           {...bench}
           {...send}
+          {...exportMenu}
           {...defaultsLink}
           {...view}
         />

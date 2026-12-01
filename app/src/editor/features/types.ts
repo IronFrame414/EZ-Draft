@@ -37,11 +37,13 @@ export type FeatureReady = {
  * EZD-1913c: the editor page's props that only features read (the page decides them; the routes check again):
  * - EZD-299 (Q-0511 a): `?conflicts=open` opens the conflict list at start;
  * - EZD-111: the viewer holds Send to client for this project;
- * - EZD-1991 (Q-0813; Settings > Title block "Open Sheets"): `?view=sheets` opens the editor on its Sheets screen.
+ * - EZD-1991 (Q-0813; Settings > Title block "Open Sheets"): `?view=sheets` opens the editor on its Sheets screen;
+ * - EZD-721: the viewer holds Export for this project (the header's Export menu).
  */
 export type FeatureProps = {
   readonly conflictsOpen?: boolean;
   readonly canSend?: boolean;
+  readonly canExport?: boolean;
   readonly initialView?: 'sheets';
 };
 
@@ -93,7 +95,7 @@ export type FeatureScreen = {
 
 /** EZD-1913c: the header props a feature fills. */
 export type FeatureHeaderProps = Partial<
-  Pick<EditorHeaderProps, 'onProjectMenu' | 'presence' | 'stopEditing' | 'share'>
+  Pick<EditorHeaderProps, 'onProjectMenu' | 'presence' | 'stopEditing' | 'share' | 'export'>
 >;
 
 /** EZD-1913c: the rail props a feature fills (the Assistant toggle, Help). */

@@ -33,6 +33,10 @@ export const SCREEN_MESSAGES = {
     'office.render_models.tier.',
     'office.render_models.tier_hint.',
   ],
+  // EZD-721: the header Export menu's entries and what a press says, loaded on the first press of Export.
+  'export-menu': [
+    'office.export_menu.',
+  ],
   'fixtures-panel': [
     'office.fixtures.',
   ],

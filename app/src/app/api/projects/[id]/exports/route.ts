@@ -5,6 +5,12 @@
 // without Export, 404 for a malformed project id, 403 outside the caller's scope, 400 for an unreadable body, 404 for
 // a project RLS hides; any other failure is 500 after reportRouteFailure. The Q-0209 responsibility tick before an
 // export is EZD-736's; the Export menu entry is EZD-721's.
+// EZD-721 (header Export menu; assumptions EZD-721 "Permit set (PDF) ... hidden without Export"): GET ?job=<id> answers
+// { files: [{ name, url }] }, a signed link per file of a finished export job of this project, so the menu can
+// download them. Order: 401, 403 without Export, 404 for a malformed project or job id, 403 outside the caller's scope,
+// 404 for a job RLS hides, of another kind or project, started by another member, not done, or with a file outside
+// its own folder (tenant/project/job); any other failure is 500 after reportRouteFailure. Storage opens the folder only
+// to the member who started the export (storage_exports_own_job_select).
 import { z } from 'zod';
 import { SHEET_SET_KINDS } from '@ezdraft/geometry';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -13,6 +19,7 @@ import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { enqueueJob } from '../../../../../server/jobs/enqueue';
 import { EXPORT_SPLITS } from '../../../../../server/jobs/pdf-export/file-name';
 import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
+import { signedDownloadUrl } from '../../../../../server/storage/objects';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +53,65 @@ export async function POST(
     if (project.data === null) return fail(404, 'project_not_found');
     const job = await enqueueJob(client, { kind: 'export', projectId: id, payload: body.data });
     return Response.json({ jobId: job.id }, { status: 202, headers });
+  } catch (e) {
+    const ended = await endedSessionResponse(e);
+    if (ended) return ended;
+    await reportRouteFailure(e, ROUTE);
+    return fail(500, 'db_unavailable');
+  }
+}
+
+const fileSchema = z.object({ name: z.string().min(1), bucket: z.literal('exports'), path: z.string().min(1) });
+const resultSchema = z.object({ files: z.array(fileSchema) });
+
+// Storage serves a signed link as an attachment with this file name when the link carries `download` (as storage-js's
+// own `download` option does), so the browser saves "336 Golfview Rd buildingplans.pdf", not the stored key.
+function withDownloadName(url: string, name: string): string {
+  const u = new URL(url);
+  u.searchParams.set('download', name);
+  return u.toString();
+}
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+): Promise<Response> {
+  try {
+    const { id } = await params;
+    const p = await requireApiPermission('export');
+    if (p instanceof Response) return p;
+    const jobId = new URL(request.url).searchParams.get('job') ?? '';
+    if (!z.uuid().safeParse(id).success) return fail(404, 'project_not_found');
+    if (!z.uuid().safeParse(jobId).success) return fail(404, 'job_not_found');
+    const denied = requirePermission(p.ctx, 'export', { projectId: id });
+    if (denied) return denied;
+    const client = createSessionClient();
+    const job = await client
+      .from('job')
+      .select('id, tenant_id, project_id, kind, status, result, created_by')
+      .eq('id', jobId)
+      .maybeSingle();
+    if (job.error) throw job.error;
+    const row = job.data;
+    if (
+      row === null ||
+      row.kind !== 'export' ||
+      row.project_id !== id ||
+      row.created_by !== p.session.appUserId ||
+      row.status !== 'done'
+    )
+      return fail(404, 'job_not_found');
+    const result = resultSchema.safeParse(row.result);
+    const dir = `${row.tenant_id}/${id}/${row.id}/`;
+    if (!result.success || result.data.files.some((f) => !f.path.startsWith(dir) || f.path.includes('..')))
+      return fail(404, 'job_not_found');
+    const files = await Promise.all(
+      result.data.files.map(async (f) => ({
+        name: f.name,
+        url: withDownloadName(await signedDownloadUrl(client, { bucket: 'exports', path: f.path }), f.name),
+      })),
+    );
+    return Response.json({ files }, { headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);
     if (ended) return ended;

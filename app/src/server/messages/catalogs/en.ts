@@ -797,6 +797,12 @@ export const en = {
   'office.editor.not_saved': 'Not saved',
   'office.editor.save_failed': 'Changes not saved',
   'office.editor.load_failed': "Couldn't load this project.",
+  // EZD-721: the header's Export menu entries and what a press says (screen slice export-menu, loaded on first press).
+  'office.export_menu.permit_pdf': 'Permit set (PDF)',
+  'office.export_menu.cabinet_csv': 'Cabinet schedule (CSV)',
+  'office.export_menu.generating': 'Generating PDF…',
+  'office.export_menu.unsaved': 'Changes not saved yet. Export again once they are.',
+  'office.export_menu.failed': "Couldn't export. Try again.",
   'office.editor.offline': 'Offline. Changes are saved on this device and will sync.',
   // EZD-1401 (S17 Offline status icon; vault/build/assumptions.md EZD-1401 wording).
   'office.offline_icon.cached': 'Saved on this device for offline use',
