@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { scrubEvent, scrubText } from '../../lib/errors/scrub';
+import { fill, measureScaling, RATIO_BOUND } from '../../../test-harness/timing/linear-time';
 import { errorFingerprint, errorTitle, normalizeLocation, normalizeMessage } from './fingerprint';
 
 const FAKE_KEY = 'sk_' + 'live_' + 'ABCdef1234567890ABCdef12';
@@ -82,26 +83,30 @@ describe('EZD-024 scrubbing and fingerprints', () => {
 describe('EZD-142 fingerprint helpers stay linear and scrub the type', () => {
   const EMAIL = 'a@b.test';
 
-  // vault/plans/EZD-142.md D14: one untimed warm-up call, then performance.now() around one call.
-  const expectLinear = (input: string, expected: string): void => {
+  // vault/plans/EZD-142.md D14, changed by EZD-2054 (AC-EZD-2054-2): median CPU time of interleaved runs, and the
+  // growth from 65,536 to 262,144 characters under 8 times (quadratic is 16), so a busy Mac cannot fail it
+  // (test-harness/timing/linear-time.ts). `make(n)` builds the same pattern at n characters.
+  const expectLinear = (make: (n: number) => string, expected: string): void => {
+    const input = make(262_144);
     expect(input.length).toBe(262_144);
-    normalizeMessage('warm a@b.test http://x?y 123456');
-    const t0 = performance.now();
-    const out = normalizeMessage(input);
-    const ms = performance.now() - t0;
-    expect(out).toBe(expected);
-    expect(ms).toBeLessThan(100);
+    expect(normalizeMessage(input)).toBe(expected);
+    const s = measureScaling(normalizeMessage, make, 262_144);
+    expect(s.largeMs).toBeLessThan(100);
+    expect(s.ratio).toBeLessThan(RATIO_BOUND);
   };
 
   it('EZD-142 T7 normalizeMessage runs in linear time', () => {
-    expectLinear('a'.repeat(262144), '<hex>');
-    expectLinear('1'.repeat(262144), '<hex>');
-    expectLinear('a'.repeat(262143) + 'g', 'a'.repeat(300));
+    expect(fill('a', 262144, 'g')).toBe('a'.repeat(262143) + 'g');
+    expect(fill('http://', 262144, 'x')).toBe('http://'.repeat(37449) + 'x');
+    expect(fill('a@b.io ', 262144, 'x')).toBe('a@b.io '.repeat(37449) + 'x');
+    expectLinear((n) => fill('a', n), '<hex>');
+    expectLinear((n) => fill('1', n), '<hex>');
+    expectLinear((n) => fill('a', n, 'g'), 'a'.repeat(300));
     const ats = 'a@'.repeat(131072);
-    expectLinear(ats, ats.slice(0, 300));
+    expectLinear((n) => fill('a@', n), ats.slice(0, 300));
     const urls = 'http://'.repeat(37449) + 'x';
-    expectLinear(urls, urls.slice(0, 300));
-    expectLinear('a@b.io '.repeat(37449) + 'x', '<email> '.repeat(38).slice(0, 300));
+    expectLinear((n) => fill('http://', n, 'x'), urls.slice(0, 300));
+    expectLinear((n) => fill('a@b.io ', n, 'x'), '<email> '.repeat(38).slice(0, 300));
   });
 
   it('EZD-142 T8 errorTitle scrubs the type', () => {

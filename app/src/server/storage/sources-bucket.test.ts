@@ -155,6 +155,8 @@ describe('EZD-296 sources bucket limits', () => {
   it('T4 a direct put over the size limit is refused, a small one is accepted', async () => {
     const { sourceFile } = await pending();
     const path = sourceFile.storagePath;
+    // AC-EZD-2054-3: T4 keeps every assertion (refused over the limit and no object left, the small put stored)
+    // with no wait or retry and no raised limit.
     // EZD-2017: the over-limit file goes out as a stream that stops once Storage has answered, not as 50 MB held
     // in memory; same size (one byte over), same request, same assertion.
     const body = overLimitBody(N + 1);
@@ -162,6 +164,10 @@ describe('EZD-296 sources bucket limits', () => {
       directPut(path, stream, 'application/pdf'),
     );
     expect(big.error).not.toBeNull();
+    // AC-EZD-2054-1 cause: Storage refuses on the declared length, but the lane's API gateway (Kong, request
+    // buffering on) takes in every byte before passing the request on, so the stream is never cut short and all
+    // 52,428,801 bytes cross Docker on every run.
+    expect(body.sent()).toBe(52428801);
     expect(await objectExists(path)).toBe(false);
 
     const control = await directPut(path, new Uint8Array(100).fill(0x61), 'application/pdf');

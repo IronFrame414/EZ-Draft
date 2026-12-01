@@ -1,0 +1,45 @@
+// EZD-2054: the cause of the linear-time failures (AC-EZD-2054-1) and the new checks holding while the Mac is busy
+// (AC-EZD-2054-4). Expected values: the EZD-142 limits (100 ms, ratio bound 8, test-harness/timing/linear-time.ts)
+// and a 200 ms wait, which costs no CPU.
+import { spawn, type ChildProcess } from 'node:child_process';
+import { cpus } from 'node:os';
+import { describe, expect, it } from 'vitest';
+import { scrubText } from '../../src/lib/errors/scrub';
+import { normalizeMessage } from '../../src/server/errors/fingerprint';
+import { cpuMs, fill, measureScaling, RATIO_BOUND } from './linear-time';
+
+const sleepBlocking = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+describe('EZD-2054 linear-time checks under load', () => {
+  it('AC-EZD-2054-1 cause: wall-clock time counts time spent not running, CPU time does not', () => {
+    // A process waiting for a core is, to the clock, the same as this blocked wait: time passes, no work is done.
+    const t0 = performance.now();
+    const cpu = cpuMs(() => sleepBlocking(200));
+    const wall = performance.now() - t0;
+    expect(wall).toBeGreaterThanOrEqual(200);
+    // The old tests' 100 ms limit would fail on the wall figure; the CPU figure stays far under it.
+    expect(wall).toBeGreaterThan(100);
+    expect(cpu).toBeLessThan(100);
+  });
+
+  it('AC-EZD-2054-4 the scrubText and normalizeMessage checks pass 10 times in a row with every core busy', async () => {
+    // Busy processes, one per core, stand in for other lanes' gates; they are separate processes, so their CPU time
+    // is not counted in this process's. Each is stopped by its own pid.
+    const hogs: ChildProcess[] = [];
+    for (let i = 0; i < cpus().length; i++) {
+      hogs.push(spawn(process.execPath, ['-e', 'for(;;){}'], { stdio: 'ignore' }));
+    }
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      for (let round = 0; round < 10; round++) {
+        for (const run of [scrubText, normalizeMessage]) {
+          const s = measureScaling(run, (n) => fill('a@b.', n), 262_144);
+          expect(s.largeMs, `${run.name} round ${round + 1}`).toBeLessThan(100);
+          expect(s.ratio, `${run.name} round ${round + 1}`).toBeLessThan(RATIO_BOUND);
+        }
+      }
+    } finally {
+      for (const hog of hogs) hog.kill();
+    }
+  }, 60000);
+});

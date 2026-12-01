@@ -649,7 +649,9 @@
     "EZD-620",
     "EZD-2049",
     "EZD-2053",
-    "EZD-721"
+    "EZD-721",
+    "EZD-2055",
+    "EZD-2054"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3223,6 +3225,22 @@
       "ts": "2026-12-01T09:50:02Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2055",
+      "title": "Fix: the types-check and restore-drill script tests time out at 5 minutes when the Mac is busy",
+      "commit": "09418ea8d",
+      "ts": "2026-12-01T14:44:53Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2054",
+      "title": "Fix: the linear-time scrub tests and the sources bucket size-limit test fail when the Mac is busy",
+      "commit": "147d30ef0",
+      "ts": "2026-12-01T17:21:13Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -3314,7 +3332,9 @@
     "EZD-738": 1,
     "EZD-2051": 1,
     "EZD-2052": 1,
-    "EZD-611b": 1
+    "EZD-611b": 1,
+    "EZD-2054": 1,
+    "EZD-722": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3672,17 +3692,37 @@
     "EZD-611b": {
       "ts": "2026-12-01T05:59:08Z",
       "reason": "check red after a review fix"
+    },
+    "EZD-2054": {
+      "ts": "2026-12-01T12:36:49Z",
+      "reason": "check red after a review fix"
+    },
+    "EZD-722": {
+      "ts": "2026-12-01T15:42:16Z",
+      "reason": "check red after merging newer develop"
     }
   },
   "running": {
     "EZD-611b": {
-      "lane": 4,
+      "lane": 3,
       "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
-      "started": "2026-12-01T05:59:32Z",
-      "develop": "e4b16577e"
+      "started": "2026-12-01T14:57:31Z",
+      "develop": "f6fbbbf62"
+    },
+    "EZD-722": {
+      "lane": 4,
+      "title": "Sheets states",
+      "started": "2026-12-01T15:43:00Z",
+      "develop": "f31168f6a"
+    },
+    "EZD-801": {
+      "lane": 2,
+      "title": "Detail data and editor shell",
+      "started": "2026-12-01T16:26:14Z",
+      "develop": "cee0ac26b"
     }
   },
-  "advisories_checked_at": "2026-12-01T05:21:27Z",
+  "advisories_checked_at": "2026-12-01T11:22:18Z",
   "hold": {
     "EZD-1403": {
       "holders": [
@@ -3692,7 +3732,7 @@
       "why": "needs a file held by EZD-727"
     }
   },
-  "perf_trend_at": "2026-11-30T10:35:14Z",
+  "perf_trend_at": "2026-12-01T12:00:34Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -3903,7 +3943,42 @@
       "set_aside_ts": "2026-12-01T05:56:45Z",
       "retried_ts": "2026-12-01T06:00:22Z",
       "by": "josh"
+    },
+    {
+      "ticket": "EZD-611b",
+      "reason": "check red after a review fix (first try: check red after a review fix)",
+      "set_aside_ts": "2026-12-01T10:14:28Z",
+      "retried_ts": "2026-12-01T10:15:31Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2051",
+      "reason": "check still red after 2 fix rounds (first try: check red after a review fix)",
+      "set_aside_ts": "2026-12-01T12:00:34Z",
+      "retried_ts": "2026-12-01T12:30:32Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2052",
+      "reason": "check still red after 2 fix rounds (first try: check red after merging newer develop)",
+      "set_aside_ts": "2026-12-01T12:34:43Z",
+      "retried_ts": "2026-12-01T13:00:14Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-641",
+      "reason": "check red after merging newer develop (first try: check still red after 2 fix rounds)",
+      "set_aside_ts": "2026-12-01T13:22:17Z",
+      "retried_ts": "2026-12-01T13:30:14Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2052",
+      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
+      "set_aside_ts": "2026-12-01T16:26:13Z",
+      "retried_ts": "2026-12-01T16:29:24Z",
+      "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-11-30T10:35:05Z"
+  "backups_checked_at": "2026-12-01T10:35:06Z"
 }
