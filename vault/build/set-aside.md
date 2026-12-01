@@ -3,38 +3,70 @@
 Tickets that failed twice (a first failure is retried automatically). These need Josh. Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-## EZD-611b · Code rules: Florida Residential Ch. 3 (1 of 4)
-- When: 2026-12-01T18:11:09Z
-- Reason: review still failing after 2 fix rounds (first try: check red after a review fix)
-- Branch: t/EZD-611b · worktree: .claude/worktrees/EZD-611b
+## EZD-801 · Detail data and editor shell
+- When: 2026-12-01T18:50:35Z
+- Reason: check red after a review fix (first try: BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the detail editor shell needs ~80 office.editor.detail.* keys and adding them alone to develop fails typecheck; schema, migration, route and DB tests pass; all work is on local branch wip/EZD-801.)
+- Branch: t/EZD-801 · worktree: .claude/worktrees/EZD-801
 - Last output:
 ```
-[
- {
-  "file": "app/src/lib/code-check/fbc-residential-ch3-rules.ts",
-  "line": 545,
-  "problem": "R3-011 (lotLine) reports a missing Fire separation distance on the opening, and R3-035 (recessedInsulation, line 626) reports a missing Ceiling is insulated on the recessed light. Those fields exist only on the wall and the room (needs-fields.ts places WALL and ROOM), so the Check list says \"Fire separation distance not set in {window}\" / \"Ceiling is insulated not set in {light}\" and Go to selects an object whose Code section does not show the field; the user cannot clear the row. Same defect already fixed here for R3-037 to R3-040.",
-  "fix": "Report the missing value on the object that holds the field, as roomVerdictRule does: R3-011 cannot-check on the host wall (once per wall with a new outer opening), fail stays on the opening; R3-035 cannot-check for Ceiling is insulated on the room holding the light (once per room), IC-rated and Airtight stay on the light. Add tests asserting objectId."
- },
- {
-  "file": "app/src/lib/code-check/fbc-residential-ch3-rules.ts",
-  "line": 468,
-  "problem": "R3-012 and R3-013 need dwelling_type (RULE_NEEDS in needs-fields.ts), but when the project's Dwelling type is not set separationWallWhen is false and the rules give no result for an unflagged wall: a missing needed value passes silently instead of cannot-check naming it (AC-EZD-611b-2; 09c \"says so instead of passing\"). No test covers Dwelling type not set.",
-  "fix": "When dwelling_type is not set, have R3-012 and R3-013 return cannot-check naming the Dwelling type field label (once, on the anchor room like R3-007, or on the outer walls in the work); add a test for each."
- },
- {
-  "file": "app/src/lib/code-check/fbc-residential-ch3-rules.ts",
-  "line": 404,
-  "problem": "R3-022's garage ceiling check runs only when attic_present === true; with Attic present not set the ceiling half of the rule gives no result, so missing data reads as a pass (09c; Settled row 2: an Automatic rule whose value is not held behaves like Needs data, cannot-check naming the value).",
-  "fix": "For a garage room, when attic_present is not set return cannot-check naming the Attic present field label; keep true -> check Ceiling board and false -> no result. Add a test."
- }
-]
+ pass
+    - compressed total: 171763 bytes (budget 188542, js-size:terms)
+    - files: 9
+    Largest groups (bytes):
+    - pkg:react-dom: 207485
+    - pkg:next: 199447
+    - pkg:@sentry/core: 57458
+    - pkg:react-server-dom-turbopack: 24174
+    - pkg:react: 8305
+    - pkg:@sentry/browser: 7534
+    - app:lib/errors: 5450
+    - other:turbopack:///[turbopack]/shared/runtime/runtime-utils.ts: 4993
+    - pkg:@sentry/conventions: 3603
+    - pkg:scheduler: 3570
+    - app:lib/pwa: 3262
+    - pkg:@sentry/browser-utils: 2752
+    - other:turbopack:///[turbopack]/browser/runtime/dom/runtime-backend-dom.ts: 2405
+    - pkg:process: 2050
+    - other:turbopack:///[turbopack]/browser/runtime/base/runtime-base.ts: 1954
+    - (rest): 6682
+    Watched packages:
+    - @sentry/: 71347
+    - @supabase/realtime-js: absent
+    - @radix-ui/: absent
+    - radix-ui: absent
+    Findings:
+    - none
+    PERF FAIL: js-size:settings-libraries
+    expect(received).toBe(expected) // Object.is equality
+    Expected: 0
+    Received: 1
+      92 |     const r = runPerf(field.args);
+      93 |     // (a)
+    > 94 |     expect(r.status, r.stdout).toBe(0);
+         |                                ^
+      95 |     expect(r.stdout).toContain('PERF PASS');
+      96 |
+      97 |     // (b)
+        at /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-801/app/e2e/perf-check.spec.ts:94:32
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/perf-check-EZD-017-perform-17f1f-sses-on-the-empty-shell-T1--perf/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/perf-check-EZD-017-perform-17f1f-sses-on-the-empty-shell-T1--perf/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: test-results/perf-check-EZD-017-perform-17f1f-sses-on-the-empty-shell-T1--perf/error-context.md
+    Error Context: test-results/perf-check-EZD-017-perform-17f1f-sses-on-the-empty-shell-T1--perf/error-context.md
+    attachment #5: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/perf-check-EZD-017-perform-17f1f-sses-on-the-empty-shell-T1--perf/trace.zip
+    Usage:
+        pnpm exec playwright show-trace test-results/perf-check-EZD-017-perform-17f1f-sses-o
 ```
 
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
 | --- | --- | --- | --- | --- |
+| EZD-611b | 2026-12-01T18:11:09Z | 2026-12-01T18:29:29Z | overwatch | review still failing after 2 fix rounds (first try: check red after a review fix) |
 | EZD-722 | 2026-12-01T17:38:57Z | 2026-12-01T18:00:15Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
 | EZD-2052 | 2026-12-01T16:26:13Z | 2026-12-01T16:29:24Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
 | EZD-641 | 2026-12-01T13:22:17Z | 2026-12-01T13:30:14Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |
@@ -54,4 +86,3 @@ To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up
 | EZD-641 | 2026-11-30T13:28:39Z | 2026-11-30T22:26:21Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |
 | EZD-516 | 2026-11-30T13:09:38Z | 2026-11-30T22:26:21Z | josh | check still red after 2 fix rounds (first try: check red after merging newer develop) |
 | EZD-727 | 2026-11-29T23:36:01Z | 2026-11-30T11:24:33Z | josh | check red after merging newer develop (first try: check red after merging newer develop) |
-| EZD-727 | 2026-11-29T13:55:13Z | 2026-11-29T22:02:56Z | josh | regenerating app/src/server/db/database.types.ts after the merge failed (db:up) (first try: check red after merging newer develop) |
