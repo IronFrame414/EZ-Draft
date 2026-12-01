@@ -3252,9 +3252,18 @@
       "lane": 4
     }
   ],
-  "set_aside": {},
+  "set_aside": {
+    "EZD-2051": {
+      "title": "Loop: the generated wording-for-josh.md never holds a lane",
+      "ts": "2026-12-01T19:53:03Z",
+      "reason": "develop kept moving: 3 merge rounds (first try: check red after a review fix)",
+      "detail": "",
+      "branch": "t/EZD-2051",
+      "worktree": ".claude/worktrees/EZD-2051"
+    }
+  },
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3712,12 +3721,6 @@
     }
   },
   "running": {
-    "EZD-2051": {
-      "lane": 1,
-      "title": "Loop: the generated wording-for-josh.md never holds a lane",
-      "started": "2026-12-01T17:21:39Z",
-      "develop": "e8347697a"
-    },
     "EZD-738": {
       "lane": 3,
       "title": "Plumbing, mechanical and tile sheets",
@@ -3729,6 +3732,12 @@
       "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
       "started": "2026-12-01T18:50:35Z",
       "develop": "348eb7146"
+    },
+    "EZD-627": {
+      "lane": 4,
+      "title": "Code rules: Plumbing (1 of 3)",
+      "started": "2026-12-01T19:38:36Z",
+      "develop": "0a033ab66"
     }
   },
   "advisories_checked_at": "2026-12-01T17:22:47Z",

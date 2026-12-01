@@ -3,7 +3,10 @@
 Tickets that failed twice (a first failure is retried automatically). These need Josh. Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-None.
+## EZD-2051 · Loop: the generated wording-for-josh.md never holds a lane
+- When: 2026-12-01T19:53:03Z
+- Reason: develop kept moving: 3 merge rounds (first try: check red after a review fix)
+- Branch: t/EZD-2051 · worktree: .claude/worktrees/EZD-2051
 
 ## History (last 20 retries)
 
