@@ -3996,5 +3996,7 @@
       "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-01T10:35:06Z"
+  "backups_checked_at": "2026-12-01T10:35:06Z",
+  "sleep_until": "2026-12-01T18:48:41.767Z",
+  "next_probe": "2026-12-01T18:23:41.767Z"
 }
