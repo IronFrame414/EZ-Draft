@@ -3236,7 +3236,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3324,7 +3324,8 @@
     "EZD-2051": 1,
     "EZD-2052": 1,
     "EZD-611b": 1,
-    "EZD-2054": 1
+    "EZD-2054": 1,
+    "EZD-722": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3686,20 +3687,30 @@
     "EZD-2054": {
       "ts": "2026-12-01T12:36:49Z",
       "reason": "check red after a review fix"
+    },
+    "EZD-722": {
+      "ts": "2026-12-01T15:42:16Z",
+      "reason": "check red after merging newer develop"
     }
   },
   "running": {
-    "EZD-611b": {
-      "lane": 3,
-      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
-      "started": "2026-12-01T12:02:46Z",
-      "develop": "076210f56"
-    },
     "EZD-2054": {
       "lane": 1,
       "title": "Fix: the linear-time scrub tests and the sources bucket size-limit test fail when the Mac is busy",
-      "started": "2026-12-01T12:37:13Z",
-      "develop": "7a6d69b2a"
+      "started": "2026-12-01T14:57:26Z",
+      "develop": "f6fbbbf62"
+    },
+    "EZD-2052": {
+      "lane": 2,
+      "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
+      "started": "2026-12-01T14:57:27Z",
+      "develop": "f6fbbbf62"
+    },
+    "EZD-611b": {
+      "lane": 3,
+      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
+      "started": "2026-12-01T14:57:31Z",
+      "develop": "f6fbbbf62"
     }
   },
   "advisories_checked_at": "2026-12-01T11:22:18Z",
