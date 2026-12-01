@@ -649,7 +649,8 @@
     "EZD-620",
     "EZD-2049",
     "EZD-2053",
-    "EZD-721"
+    "EZD-721",
+    "EZD-2055"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3223,20 +3224,19 @@
       "ts": "2026-12-01T09:50:02Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2055",
+      "title": "Fix: the types-check and restore-drill script tests time out at 5 minutes when the Mac is busy",
+      "commit": "09418ea8d",
+      "ts": "2026-12-01T14:44:53Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
-  "set_aside": {
-    "EZD-641": {
-      "title": "Scope of work match check",
-      "ts": "2026-12-01T13:22:17Z",
-      "reason": "check red after merging newer develop (first try: check still red after 2 fix rounds)",
-      "detail": "ripts/release/__tests__/scratch-check-lanes.test.mjs scripts/release/__tests__/scratch-check-local.test.mjs scripts/release/__tests__/scratch-check.test.mjs scripts/release/__tests__/scratch-start-notes.test.mjs scripts/release/__tests__/sql-scan.test.mjs scripts/release/__tests__/stack-ports.test.mjs scripts/release/__tests__/tags.test.mjs scripts/release/__tests__/vercel-api.test.mjs scripts/release/__tests__/workflow.test.mjs scripts/test-harness/db-lock.test.mjs\nfull log: /Users/josh/Projects/ezdraft/.claude/worktrees/EZD-641/check.log\n\n== failure lines ==\nnot ok 52 - scripts/db/__tests__/types-check.test.mjs\n  location: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-641/scripts/db/__tests__/types-check.test.mjs:1:1'\n  error: 'test timed out after 300000ms'\n  code: 'ERR_TEST_FAILURE'\n\n== last lines ==\n      type: 'test'\n      ...\n    # Subtest: EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)\n    ok 5 - EZD-023a T10 findUnverifiable: cascade and dynamic text (Step 3)\n      ---\n      duration_ms: 1.105375\n      type: 'test'\n      ...\n    1..5\nok 609 - EZD-023a sql scan\n  ---\n  duration_ms: 13.567083\n  type: 'suite'\n  ...\n# Subtest: EZD-325 scratch stack ports\n    # Subtest: EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared\n    ok 1 - EZD-325 T1 scratch stack ports are bare integers below 32768 and not shared\n      ---\n      duration_ms: 29.800667\n      type: 'test'\n      ...\n    1..1\nok 610 - EZD-325 scratch stack ports\n  ---\n  duration_ms: 30.726375\n  type: 'suite'\n  ...\n# Subtest: EZD-023a release tags\n    # Subtest: EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names\n    ok 1 - EZD-023a T13 Tag order: listReleaseTags sorts by phase then patch and ignores other names\n      ---\n      duration_ms: 1.366042\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)\n    ok 2 - EZD-360 T6 compareReleaseTags orders phase-56 after phase-5.3 and before phase-6 (AC-EZD-360-3)\n      ---\n      duration_ms: 0.150334\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)\n    ok 3 - EZD-360 T7 a Phase 6 pull request after phase-56 gets phase-6 (AC-EZD-360-3)\n      ---\n      duration_ms: 1.745917\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)\n    ok 4 - EZD-360 T8 a Phase 56 pull request after phase-5 gets phase-56 (AC-EZD-360-3)\n      ---\n      duration_ms: 0.228583\n      type: 'test'\n      ...\n    # Subtest: EZD-360 T9 a Phase 56 pull request after phase-6 is not_newer (AC-EZD-360-3)\n    ok 5 - EZD-360 T9 a Phase 56 pull request after phase-6 is not_newer (AC-EZD-360-3)\n      ---\n      duration_ms: 0.1605\n      type: 'test'\n      ...\n    1..5\nok 611 - EZD-023a release tags\n  ---\n  duration_ms: 4.2155\n  type: 'suite'\n  ...\n# Subtest: EZD-023c Vercel clie",
-      "branch": "t/EZD-641",
-      "worktree": ".claude/worktrees/EZD-641"
-    }
-  },
-  "red_streak": 2,
-  "push_pending": false,
+  "set_aside": {},
+  "red_streak": 0,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -3695,12 +3695,6 @@
       "started": "2026-12-01T12:02:46Z",
       "develop": "076210f56"
     },
-    "EZD-2055": {
-      "lane": 2,
-      "title": "Fix: the types-check and restore-drill script tests time out at 5 minutes when the Mac is busy",
-      "started": "2026-12-01T12:34:43Z",
-      "develop": "d883e313b"
-    },
     "EZD-2054": {
       "lane": 1,
       "title": "Fix: the linear-time scrub tests and the sources bucket size-limit test fail when the Mac is busy",
@@ -3949,6 +3943,13 @@
       "reason": "check still red after 2 fix rounds (first try: check red after merging newer develop)",
       "set_aside_ts": "2026-12-01T12:34:43Z",
       "retried_ts": "2026-12-01T13:00:14Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-641",
+      "reason": "check red after merging newer develop (first try: check still red after 2 fix rounds)",
+      "set_aside_ts": "2026-12-01T13:22:17Z",
+      "retried_ts": "2026-12-01T13:30:14Z",
       "by": "josh"
     }
   ],
