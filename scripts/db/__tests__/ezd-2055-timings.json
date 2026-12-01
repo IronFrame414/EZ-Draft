@@ -1,0 +1,40 @@
+{
+  "ticket": "EZD-2055",
+  "measured": "2026-12-01, lane 2, by the EZD-2055 builder; also in the EZD-2055 commit message",
+  "limit_s": 300,
+  "before_fix": {
+    "types-check.test.mjs": {
+      "file_s": 229, "load": "17.7-19.9", "other_lane_gate": "lane 4 build/e2e",
+      "tests_s": { "T1": 0.7, "T3": 3.4, "T4": 0.8, "T4b": 3.5, "T4c": 0.1, "T4d": 0.5, "T5": 0.4, "T5b": 0.3, "T6": 0.03, "T2": 2.7, "T7": 213.9 },
+      "slowest_child": { "command": "supabase gen types typescript --local --schema public", "s": 2.5, "times_in_file": 81 }
+    },
+    "restore-drill.test.mjs": {
+      "file_s": 203, "load": "10.3-26.8", "other_lane_gate": "lane 4 build/e2e",
+      "tests_s": { "EZD-025 done when": 81.4, "EZD-025 T12": 0.0, "EZD-1704 done when": 91.0, "EZD-1704 D-2": 0.0 },
+      "slowest_child": { "command": "supabase start (scratch stack)", "s": [53.0, 56.5], "times_in_file": 2 },
+      "children_s": { "files.mjs": [2.8, 2.9], "db.mjs": [12.8, 13.3], "check.mjs": [2.8], "restore.mjs": [65.4, 71.3], "supabase stop": [3.2, 3.5], "supabase status": [2.7, 3.1], "data load": [0.4, 0.7] }
+    }
+  },
+  "after_fix": {
+    "types-check.test.mjs": {
+      "alone": { "file_s": 69, "load": "20.8-27.5", "other_lane_gate": "lane 4 build/e2e", "T7_s": 53.9, "T2_s": 3.5 },
+      "in_gate": { "suite_s": 72.2, "T7_s": 49.2, "gate": "node scripts/check.mjs, scripts tests step, 3 other lanes' checks running" }
+    },
+    "restore-drill.test.mjs": {
+      "alone": { "file_s": 90, "load": "13.6-18.2", "other_lane_gate": "lane 4 build/e2e", "EZD-025 done when_s": 75.9, "slowest_child": "supabase start (scratch stack), once" },
+      "in_gate": { "suite_s": 74.2, "EZD-025 done when_s": 61.9, "gate": "node scripts/check.mjs, scripts tests step, 3 other lanes' checks running" }
+    }
+  },
+  "five_runs": [
+    { "run": 1, "file": "types-check.test.mjs", "exit": 0, "s": 66, "other_checks": 3, "heavy": "lane 4", "load": "17.45-26.51" },
+    { "run": 1, "file": "restore-drill.test.mjs", "exit": 0, "s": 83, "other_checks": 3, "heavy": "lane 4", "load": "26.51-27.02" },
+    { "run": 2, "file": "types-check.test.mjs", "exit": 0, "s": 61, "other_checks": 4, "heavy": "lane 4", "load": "27.02-16.16" },
+    { "run": 2, "file": "restore-drill.test.mjs", "exit": 0, "s": 75, "other_checks": 4, "heavy": "lane 4", "load": "16.16-12.74" },
+    { "run": 3, "file": "types-check.test.mjs", "exit": 0, "s": 61, "other_checks": 3, "heavy": "lane 4", "load": "12.74-8.69" },
+    { "run": 3, "file": "restore-drill.test.mjs", "exit": 0, "s": 71, "other_checks": 4, "heavy": "", "load": "8.69-8.87" },
+    { "run": 4, "file": "types-check.test.mjs", "exit": 0, "s": 64, "other_checks": 5, "heavy": "lane 3", "load": "9.20-9.04" },
+    { "run": 4, "file": "restore-drill.test.mjs", "exit": 0, "s": 112, "other_checks": 5, "heavy": "lane 3", "load": "9.04-28.32" },
+    { "run": 5, "file": "types-check.test.mjs", "exit": 0, "s": 85, "other_checks": 5, "heavy": "lane 3", "load": "29.09-32.62" },
+    { "run": 5, "file": "restore-drill.test.mjs", "exit": 0, "s": 136, "other_checks": 5, "heavy": "lane 3", "load": "32.62-28.88" }
+  ]
+}

@@ -1,3 +1,5 @@
+// EZD-2055 (AC-EZD-2055-2, AC-EZD-2055-4): T7's checks share CLI runs (gen-types.mjs shared runs), so the file fits its
+// 300 s limit on a busy Mac and passes in the gate; no test, round or timeout here changed.
 // EZD-200 T1-T7 (vault/plans/EZD-200.md sections 3 and 4; the Decided rows of section 1 are cited by both).
 // node:test, Node 22 built-ins only. The CLI module is never imported into this process: it runs its
 // command at import time, so every call to runGenTypes, withTypesLock and firstDifference goes through a

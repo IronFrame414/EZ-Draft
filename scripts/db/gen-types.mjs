@@ -244,9 +244,38 @@ function checkoutVersion() {
   return versions.at(-1) ?? 'none';
 }
 
+// EZD-2055: shared runs. Concurrent checks take turns on the CLI (EZD-200), so eight at once cost eight CLI runs in a
+// row (about 2.5 s each on a busy Mac). With `share`, a check that waited for the lock reuses the output of a CLI run
+// that STARTED AFTER the check asked: that run read the database no earlier than the check's own run would have, so
+// the answer is the same one the check would get. A run that started before the ask, or that failed, is never reused.
+// Order comes from a run number, not a clock: `<lockDir>.shared.json` holds { seq, key, done, stdout }; the holder
+// writes the next seq (done false) before it spawns and the output (done true) after a clean exit. A check notes the
+// seq it sees when it asks and, holding the lock, reuses only a done run with a higher seq and the same key (CLI
+// binary, checkout, stack folder). Every write is a whole file renamed into place.
+export const sharedRunPath = (lockDir) => `${lockDir}.shared.json`;
+
+function readSharedRun(lockDir) {
+  try {
+    const v = JSON.parse(readFileSync(sharedRunPath(lockDir), 'utf8'));
+    return Number.isInteger(v?.seq) && v.seq >= 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSharedRun(lockDir, value) {
+  const file = sharedRunPath(lockDir);
+  const tmp = `${file}.${process.pid}-${randomBytes(6).toString('hex')}`;
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(tmp, JSON.stringify(value));
+  renameSync(tmp, file);
+}
+
+const sharedKey = (bin) => JSON.stringify([bin, repo, process.env.SUPABASE_WORKDIR ?? '', GEN_TYPES_ARGS]);
+
 /**
  * Runs the type check or the write. Resolves 0 or 1; writes through out/err.
- * @param {{ check: boolean, file?: string, bin?: string, lockDir?: string, waitMs?: number, out?: (s: string) => void, err?: (s: string) => void }} opts
+ * @param {{ check: boolean, file?: string, bin?: string, lockDir?: string, waitMs?: number, share?: boolean, out?: (s: string) => void, err?: (s: string) => void }} opts
  * @returns {Promise<number>}
  */
 export async function runGenTypes(opts) {
@@ -254,15 +283,30 @@ export async function runGenTypes(opts) {
   const err = opts.err ?? ((s) => process.stderr.write(s));
   const bin = opts.bin ?? supabaseBin;
   const target = opts.file ? path.resolve(opts.file) : defaultFile;
+  const lockDir = opts.lockDir ?? defaultLockDir();
+  const key = sharedKey(bin);
+  const askedSeq = opts.share ? (readSharedRun(lockDir)?.seq ?? 0) : 0;
+  const spawnCli = () =>
+    spawnSync(bin, GEN_TYPES_ARGS, {
+      cwd: repo,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
   const locked = withTypesLock(
-    () =>
-      spawnSync(bin, GEN_TYPES_ARGS, {
-        cwd: repo,
-        encoding: 'utf8',
-        maxBuffer: 64 * 1024 * 1024,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      }),
-    { lockDir: opts.lockDir, waitMs: opts.waitMs },
+    () => {
+      if (!opts.share) return spawnCli();
+      const last = readSharedRun(lockDir);
+      if (last !== null && last.done === true && last.seq > askedSeq && last.key === key && typeof last.stdout === 'string') {
+        return { status: 0, signal: null, stdout: last.stdout, stderr: '' };
+      }
+      const seq = (last?.seq ?? 0) + 1;
+      writeSharedRun(lockDir, { seq, key, done: false });
+      const r = spawnCli();
+      if (!r.error && r.status === 0) writeSharedRun(lockDir, { seq, key, done: true, stdout: r.stdout });
+      return r;
+    },
+    { lockDir, waitMs: opts.waitMs },
   );
   if (!locked.ok) {
     err(`${locked.message}\n`);
@@ -308,6 +352,6 @@ if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.a
     process.exitCode = 1;
   } else {
     const file = fileIdx >= 0 && args[fileIdx + 1] ? args[fileIdx + 1] : undefined;
-    process.exitCode = await runGenTypes({ check, file });
+    process.exitCode = await runGenTypes({ check, file, share: true });
   }
 }
