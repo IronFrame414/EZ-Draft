@@ -4,6 +4,7 @@
 // change in at its next scheduling pass (adoptHandEdits in scripts/loop.mjs); vault/build/set-aside.md is rewritten.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
+import { JOSH_MARK, OVERWATCH_MARK } from './attempts.mjs';
 
 export const HISTORY_SHOWN = 20;
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -34,11 +35,16 @@ export function takeInRetries(mem, disk) {
 // vault/build/set-aside.md: the open set-asides, then the last HISTORY_SHOWN retries (newest first) with their reasons.
 export function setAsideMarkdown(s) {
   const rows = Object.entries(s.set_aside || {});
-  const out = ['# Set-aside tickets', '', 'Tickets that failed twice (a first failure is retried automatically). These need Josh. Each keeps its branch and worktree.',
+  // EZD-2056: a ticket is set aside only when its assessment says it needs a fact or a design decision only Josh has
+  // ("needs Josh"), or after its third failed try ("for overwatch: fix the blocker and retry").
+  const out = ['# Set-aside tickets', '', `Tickets set aside after a failed try. A failed try is assessed and retried on Fable; a ticket is set aside only when its assessment says it needs a fact nobody in the repo can supply or a design decision only Josh can make (${JOSH_MARK}), or after its third failed try (${OVERWATCH_MARK}). Each keeps its branch and worktree.`,
     'To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).', ''];
   if (!rows.length) out.push('None.', '');
   for (const [id, r] of rows) {
-    out.push(`## ${id} · ${r.title}`, `- When: ${r.ts}`, `- Reason: ${r.reason}`, `- Branch: ${r.branch} · worktree: ${r.worktree}`);
+    out.push(`## ${id} · ${r.title}`, `- When: ${r.ts}`, `- Reason: ${r.reason}`);
+    if (r.for) out.push(`- For: ${r.for === 'josh' ? `${JOSH_MARK}: ${r.assessment || 'see the Attempt note'}` : OVERWATCH_MARK}`);
+    if (r.for) out.push(`- Assessment (needs a fact or a design decision only Josh has?): ${r.assessment ? `yes: ${r.assessment}` : r.assessed === false ? 'not assessed (the assessment failed)' : 'no'}${r.attempt ? ` · vault/plans/${id}.md, Attempt ${r.attempt}` : ''}`);
+    out.push(`- Branch: ${r.branch} · worktree: ${r.worktree}`);
     if (r.detail) out.push('- Last output:', '```', r.detail.slice(0, 2500), '```');
     out.push('');
   }
@@ -67,6 +73,6 @@ export function retryCli(argv, paths, { ts, print = console.log, printErr = cons
   writeFileSync(tmp, JSON.stringify(r.state, null, 2) + '\n');
   renameSync(tmp, paths.state);
   writeFileSync(paths.setAside, setAsideMarkdown(r.state));
-  print(`${id} is back in the queue (set aside ${r.entry.set_aside_ts}: ${r.entry.reason}); the running loop takes it in at its next pass.`);
+  print(`${id} is back in the queue (set aside ${r.entry.set_aside_ts}: ${r.entry.reason}); the running loop takes it in at its next pass, and its next try builds with retry_model (EZD-2056).`);
   return 0;
 }
