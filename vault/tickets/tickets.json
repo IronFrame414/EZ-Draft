@@ -28674,7 +28674,9 @@
    "mockups": [],
    "priority": 1,
    "phase_file": "tickets/phases/phase-10.md",
-   "depends_on": [],
+   "depends_on": [
+    "EZD-2055"
+   ],
    "acs": [
     "AC-EZD-2052-1",
     "AC-EZD-2052-2",
