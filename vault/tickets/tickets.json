@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 902,
+ "count": 903,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28849,6 +28849,26 @@
     "AC-EZD-2059-1",
     "AC-EZD-2059-2",
     "AC-EZD-2059-3"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2060",
+   "phase": 10,
+   "title": "Loop: a ticket that passed check and review gets a merge turn instead of losing every merge round to other lanes",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-02: 'develop kept moving: 3 merge rounds' (scripts/loop.mjs merge step, merge_rounds 3) set aside or requeued finished, reviewed work again and again: EZD-611b on tries 2 and 3 (2026-12-02 02:59Z and 06:37Z; develop moved 4 times during each 20 to 30 min re-check), EZD-2051 (2026-12-01 19:53Z), and earlier EZD-2003, EZD-2014, EZD-1919. With 4 lanes merging, a ticket whose full re-check takes longer than the gap between other merges can never land, and each lost try costs a whole rebuild. Josh 2026-12-02: all lanes running at all times; Josh 2026-11-17: never loosen claims, the drift wait or the recheck.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2060-1",
+    "AC-EZD-2060-2",
+    "AC-EZD-2060-3",
+    "AC-EZD-2060-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
