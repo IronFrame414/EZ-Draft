@@ -3560,7 +3560,8 @@
     "EZD-611b": 3,
     "EZD-2054": 1,
     "EZD-722": 1,
-    "EZD-903": 1
+    "EZD-903": 1,
+    "EZD-718": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -3936,34 +3937,15 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-718": {
+      "ts": "2026-12-02T16:47:07Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-718": {
-      "lane": 3,
-      "title": "Revision clouds and log",
-      "started": "2026-12-02T13:47:40Z",
-      "develop": "d470289f9",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 18962,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 28299,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 24254,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 25219,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2061": {
       "lane": 1,
       "title": "Build speed: each remaining code rule ticket fills its own rule set file, so rule tickets can run side by side",
@@ -3973,6 +3955,23 @@
       "groups": [
         {
           "pgid": 25441,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 30609,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1420": {
+      "lane": 2,
+      "title": "Field tasks screen",
+      "started": "2026-12-02T16:21:56Z",
+      "develop": "96f4f7bdb",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 23241,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
