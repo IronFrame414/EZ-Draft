@@ -5,8 +5,12 @@
 // approved menu): the dialog the Scope PDF entry opens under the Export button. The Version select lists the working
 // copy first, then each sent version and revision, newest first; Download runs the export of the picked one and stays
 // disabled while it runs. The words come from the caller (the export-menu messages load with the entry).
+// EZD-736 (Q-0209 "Before every PDF export ... the user ticks"; AC-EZD-736-1; assumptions EZD-737 "The Scope PDF dialog
+// keeps EZD-736's box"): the responsibility box above the buttons; Download stays disabled until it is ticked. It starts
+// unticked each time the dialog opens.
 import { useState } from 'react';
 import type { ReactElement } from 'react';
+import { ResponsibilityBox } from './ResponsibilityBox';
 import styles from './ScopePdfDialog.module.css';
 
 export type ScopePdfOption = { readonly value: string; readonly label: string };
@@ -16,6 +20,8 @@ export type ScopePdfDialogProps = {
   readonly versionLabel: string;
   readonly downloadLabel: string;
   readonly cancelLabel: string;
+  /** The Q-0209 sentence beside the responsibility box. */
+  readonly acknowledgeLabel: string;
   /** The working copy first (value ''), then the sent versions and revisions. */
   readonly options: readonly ScopePdfOption[];
   /** Runs the export of the picked version ('' the working copy); answers true when the dialog should close. */
@@ -26,6 +32,7 @@ export type ScopePdfDialogProps = {
 export function ScopePdfDialog(props: ScopePdfDialogProps): ReactElement {
   const [value, setValue] = useState(props.options[0]?.value ?? '');
   const [busy, setBusy] = useState(false);
+  const [ticked, setTicked] = useState(false);
   const download = () => {
     setBusy(true);
     props.onDownload(value).then(
@@ -42,7 +49,7 @@ export function ScopePdfDialog(props: ScopePdfDialogProps): ReactElement {
       data-testid="scope-pdf-dialog"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!busy) download();
+        if (!busy && ticked) download();
       }}
     >
       <p className={styles.title}>{props.title}</p>
@@ -62,6 +69,15 @@ export function ScopePdfDialog(props: ScopePdfDialogProps): ReactElement {
           ))}
         </select>
       </label>
+      <div className={styles.field}>
+        <ResponsibilityBox
+          label={props.acknowledgeLabel}
+          checked={ticked}
+          disabled={busy}
+          onChange={setTicked}
+          testId="scope-pdf-acknowledge"
+        />
+      </div>
       <div className={styles.actions}>
         <button type="button" className={styles.button} onClick={props.onClose}>
           {props.cancelLabel}
@@ -70,7 +86,7 @@ export function ScopePdfDialog(props: ScopePdfDialogProps): ReactElement {
           type="submit"
           className={`${styles.button} ${styles.primary}`}
           data-testid="scope-pdf-download"
-          disabled={busy}
+          disabled={busy || !ticked}
         >
           {props.downloadLabel}
         </button>

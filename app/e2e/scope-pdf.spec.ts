@@ -91,10 +91,15 @@ test.describe('EZD-735 Scope PDF', () => {
     await expect(select).toHaveValue('');
     await select.selectOption({ label: 'Rev 0' });
 
+    // EZD-736 (AC-EZD-736-1): Download stays disabled until the responsibility box is ticked; the export says it was.
+    const downloadButton = dialog.getByRole('button', { name: 'Download' });
+    await expect(downloadButton).toBeDisabled();
+    await dialog.getByRole('checkbox').check();
+    await expect(downloadButton).toBeEnabled();
     const download = page.waitForEvent('download');
-    await dialog.getByRole('button', { name: 'Download' }).click();
+    await downloadButton.click();
     expect((await download).suggestedFilename()).toBe(NAME);
-    expect(bodies).toEqual([{ scope: { versionId: rev0 } }]);
+    expect(bodies).toEqual([{ acknowledged: true, scope: { versionId: rev0 } }]);
     await expect(dialog).toHaveCount(0);
   });
 });

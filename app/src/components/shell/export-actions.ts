@@ -10,6 +10,9 @@
 // the profile's split (readOutputDefault, GET /api/projects/[id]/exports). runPermitExport answers the files with
 // their signed links; an export of more than one file lists them with "Download all" (downloadAll, one after another,
 // no zip) instead of handing the browser many files at once.
+// EZD-736 (Q-0209; AC-EZD-736-1): runPermitExport and runScopeExport are called only once the responsibility box is
+// ticked (the Permit set and Scope PDF dialogs), and every export POST says so with acknowledged: true; the route
+// refuses one without it.
 
 /** The editor's outbox; null when there is none. */
 export type ExportSync = { flush(): Promise<void>; getState(): { status: string } };
@@ -120,7 +123,7 @@ async function runExportJob(
     const start = await deps.fetch(base, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ acknowledged: true, ...body }),
     });
     const jobId = start.status === 202 ? (await json<{ jobId?: unknown }>(start))?.jobId : undefined;
     if (typeof jobId !== 'string') return failed;

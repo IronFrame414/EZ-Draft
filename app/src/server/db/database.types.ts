@@ -1187,17 +1187,23 @@ isOneToOne: false
                   ]
                 },"permit_revision": {
                   Row: {
-                    "delta_object_ids": (string)[],"description": string | null,"export_job_id": string | null,"id": string,"issued_at": string,"issued_by": string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to": string,"tenant_id": string
+                    "acknowledged_at": string | null,"acknowledged_by": string | null,"acknowledged_name": string | null,"delta_object_ids": (string)[],"description": string | null,"export_job_id": string | null,"id": string,"issued_at": string,"issued_by": string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to": string,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to"?: string,"tenant_id": string
+                    "acknowledged_at"?: string | null,"acknowledged_by"?: string | null,"acknowledged_name"?: string | null,"delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to"?: string,"tenant_id": string
                   }
                   Update: {
-                    "delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id"?: string,"project_id"?: string,"rev_no"?: number,"sent_to"?: string,"tenant_id"?: string
+                    "acknowledged_at"?: string | null,"acknowledged_by"?: string | null,"acknowledged_name"?: string | null,"delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id"?: string,"project_id"?: string,"rev_no"?: number,"sent_to"?: string,"tenant_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "permit_revision_acknowledged_by_fkey"
+      columns: ["acknowledged_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "permit_revision_issued_by_fkey"
       columns: ["issued_by"]
 isOneToOne: false
@@ -1953,7 +1959,7 @@ isOneToOne: false
 { Args: { "p_token_sha256": string }; Returns: Json
                            },
 "issue_permit_set":
-{ Args: { "p_description"?: string,"p_electrical"?: Json,"p_ip"?: unknown,"p_project": string,"p_sheet_set"?: Json }; Returns: Json
+{ Args: { "p_acknowledged"?: boolean,"p_description"?: string,"p_electrical"?: Json,"p_ip"?: unknown,"p_project": string,"p_sheet_set"?: Json }; Returns: Json
                            },
 "job_claim":
 { Args: { "p_lease_seconds": number,"p_only_tenant"?: string,"p_run_id": string }; Returns: {

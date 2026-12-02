@@ -25,6 +25,35 @@ const inputWith = (over: Partial<ExportEntriesInput> = {}) => {
   return { input, toasts };
 };
 
+// EZD-736: the Permit set entry opens its dialog; pressing its Export (the box ticked) runs the export. Answers what the
+// dialog asked of the menu: the files to list (`shown`), or whether it closed.
+type PermitDialogProps = {
+  title: string;
+  acknowledgeLabel: string;
+  exportLabel: string;
+  cancelLabel: string;
+  onExport: () => Promise<boolean>;
+};
+const permitDialogOf = async (input: ExportEntriesInput) => {
+  const result = (await exportEntries(input)[0]!.run()) as unknown as {
+    title: string;
+    panel: (close: () => void, show: (files: unknown) => void) => { props: PermitDialogProps };
+  };
+  const seen: { shown: unknown } = { shown: undefined };
+  const props = result.panel(
+    () => {},
+    (files) => {
+      seen.shown = files;
+    },
+  ).props;
+  return { title: result.title, props, seen };
+};
+const exportPermit = async (input: ExportEntriesInput) => {
+  const { props, seen } = await permitDialogOf(input);
+  const closed = await props.onExport();
+  return { closed, shown: seen.shown };
+};
+
 describe('EZD-721 Export menu entries', () => {
   it('lists Permit set (PDF), then Scope PDF (EZD-735), then Cabinet schedule (CSV)', () => {
     expect(exportEntries(inputWith().input).map((e) => e.label)).toEqual([
@@ -43,7 +72,7 @@ describe('EZD-721 Export menu entries', () => {
     const unsaved = inputWith({
       sync: () => ({ flush: async () => {}, getState: () => ({ status: 'error' }) }),
     });
-    await exportEntries(unsaved.input)[0]!.run();
+    expect(await exportPermit(unsaved.input)).toEqual({ closed: false, shown: undefined });
     expect(unsaved.toasts).toEqual(['Generating PDF…', 'Changes not saved yet. Export again once they are.']);
 
     const refused = inputWith({
@@ -53,7 +82,7 @@ describe('EZD-721 Export menu entries', () => {
         download: () => {},
       },
     });
-    await exportEntries(refused.input)[0]!.run();
+    await exportPermit(refused.input);
     expect(refused.toasts).toEqual(['Generating PDF…', "Couldn't export. Try again."]);
   });
 });
@@ -94,8 +123,8 @@ describe('EZD-723 Permit set uses the Output choice', () => {
     outputChoice.choose(P, 'sheet');
     const names = SHEETS.map((n) => `336 Golfview Rd buildingplans ${n} Rev 0.pdf`);
     const d = depsFor(files(names));
-    const result = await exportEntries(inputWith({ deps: d.deps }).input)[0]!.run();
-    expect(d.bodies).toEqual([{ set: 'permit', split: 'sheet' }]);
+    const result = (await exportPermit(inputWith({ deps: d.deps }).input)).shown;
+    expect(d.bodies).toEqual([{ acknowledged: true, set: 'permit', split: 'sheet' }]);
     expect(d.downloads).toEqual([]);
     expect(result).toMatchObject({ title: '10 files', downloadAllLabel: 'Download all', files: files(names) });
     (result as { downloadAll: () => void }).downloadAll();
@@ -108,10 +137,11 @@ describe('EZD-723 Permit set uses the Output choice', () => {
     outputChoice.reset();
     outputChoice.setDefault(P, 'set');
     const d = depsFor(files(['336 Golfview Rd buildingplans Rev 0.pdf']));
-    const result = await exportEntries(inputWith({ deps: d.deps }).input)[0]!.run();
-    expect(d.bodies).toEqual([{ set: 'permit' }]);
+    const { closed, shown } = await exportPermit(inputWith({ deps: d.deps }).input);
+    expect(d.bodies).toEqual([{ acknowledged: true, set: 'permit' }]);
     expect(d.downloads).toEqual(['336 Golfview Rd buildingplans Rev 0.pdf']);
-    expect(result).toBeUndefined();
+    expect(shown).toBeUndefined();
+    expect(closed).toBe(true);
   });
 
   it('its words come with its own slice', () => {
@@ -166,11 +196,11 @@ describe('EZD-735 Scope PDF entry', () => {
     onDownload: (value: string) => Promise<boolean>;
   };
   const dialogOf = async (input: ExportEntriesInput) => {
-    const result = (await exportEntries(input)[1]!.run()) as {
+    const result = (await exportEntries(input)[1]!.run()) as unknown as {
       title: string;
-      panel: (close: () => void) => { props: DialogProps };
+      panel: (close: () => void, show: () => void) => { props: DialogProps };
     };
-    return { title: result.title, props: result.panel(() => {}).props };
+    return { title: result.title, props: result.panel(() => {}, () => {}).props };
   };
 
   it('AC-EZD-735-1 opens the dialog with the working copy, then each version newest first', async () => {
@@ -196,14 +226,14 @@ describe('EZD-735 Scope PDF entry', () => {
     });
     const { props } = await dialogOf(input);
     expect(await props.onDownload(R1)).toBe(true);
-    expect(d.bodies).toEqual([{ scope: { versionId: R1 } }]);
+    expect(d.bodies).toEqual([{ acknowledged: true, scope: { versionId: R1 } }]);
     expect(d.downloads).toEqual(['336 Golfview Rd Scope Rev 1.pdf']);
     expect(toasts).toEqual(['Generating PDF…']);
     // A sent revision is frozen: nothing to drain.
     expect(flushed).toBe(0);
     // The working copy drains the outbox first.
     expect(await props.onDownload('')).toBe(true);
-    expect(d.bodies.at(-1)).toEqual({ scope: { versionId: null } });
+    expect(d.bodies.at(-1)).toEqual({ acknowledged: true, scope: { versionId: null } });
     expect(flushed).toBe(1);
   });
 
@@ -226,5 +256,44 @@ describe('EZD-735 Scope PDF entry', () => {
     expect(exportMenuSlice['office.export_menu.scope_version']).toBe('Version');
     expect(exportMenuSlice['office.export_menu.scope_working_copy']).toBe('Working copy');
     expect(exportMenuSlice['office.export_menu.scope_download']).toBe('Download');
+  });
+});
+
+// EZD-736 (Q-0209 "Before every PDF export ... the user ticks: '...'"; AC-EZD-736-1; assumptions EZD-736 Settled
+// "Export: a PDF entry opens a short dialog with the box and an Export button"; wording "Export"): Permit set (PDF)
+// opens its dialog with the Q-0209 sentence word for word and runs nothing until Export is pressed; the Scope PDF dialog
+// carries the same sentence; Cabinet schedule (CSV) is not a PDF and opens no dialog.
+describe('EZD-736 responsibility box on the PDF entries', () => {
+  const SENTENCE =
+    'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.';
+
+  it('AC-EZD-736-1 Permit set (PDF) opens the dialog with the box and runs no export until Export', async () => {
+    const fetchFn = vi.fn(async () => Response.json({}, { status: 500 }));
+    const { input, toasts } = inputWith({
+      deps: { fetch: fetchFn as unknown as typeof fetch, wait: async () => {}, download: () => {} },
+    });
+    const { title, props } = await permitDialogOf(input);
+    expect(title).toBe('Permit set (PDF)');
+    expect(props.acknowledgeLabel).toBe(SENTENCE);
+    expect(props.exportLabel).toBe('Export');
+    expect(props.cancelLabel).toBe('Cancel');
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(toasts).toEqual([]);
+  });
+
+  it('the Scope PDF dialog carries the same sentence', async () => {
+    const fetchFn = vi.fn(async () => Response.json({ versions: [] }));
+    const { input } = inputWith({
+      deps: { fetch: fetchFn as unknown as typeof fetch, wait: async () => {}, download: () => {} },
+    });
+    const result = (await exportEntries(input)[1]!.run()) as unknown as {
+      panel: (close: () => void, show: () => void) => { props: { acknowledgeLabel: string } };
+    };
+    expect(result.panel(() => {}, () => {}).props.acknowledgeLabel).toBe(SENTENCE);
+  });
+
+  it('the sentence comes with the export menu slice', () => {
+    expect(exportMenuSlice['office.export_menu.acknowledge']).toBe(SENTENCE);
+    expect(exportMenuSlice['office.export_menu.permit_export']).toBe('Export');
   });
 });

@@ -78,13 +78,15 @@ const button = (h: string) => elements(h, 'issue-button')[0];
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 describe('EZD-717 Issue button and revision log', () => {
-  it('reads "Issue Rev 0" before any issue and is enabled once the checklist passes', async () => {
+  it('reads "Issue Rev 0" before any issue and, the checklist passing, waits only on the responsibility box', async () => {
     const screen = createSheetsScreen(PROJECT, stubApi({}));
     await screen.load();
     await settle();
     const h = view(screen);
     expect(text(h, 'issue-button')).toBe('Issue Rev 0');
-    expect(attr(button(h)!.attrs, 'disabled')).toBeNull();
+    // EZD-736: the box starts unticked, so Issue is disabled until it is ticked.
+    expect(attr(button(h)!.attrs, 'disabled')).toBe('');
+    expect(elements(h, 'issue-blocked-reason')).toHaveLength(0);
     expect(text(h, 'revision-log')).toContain('No revisions issued yet.');
   });
 

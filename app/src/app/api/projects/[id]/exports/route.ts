@@ -22,11 +22,20 @@
 // version or issued revision of the project, as the member's session reads them, is 404 version_not_found. GET
 // ?scope=versions answers { versions: [{ id, kind: 'version' | 'revision', no }] }, newest first, for the Scope PDF
 // dialog's Version select. Same order as above; 404 for a project RLS hides.
+// EZD-736 (Q-0209 "Before every PDF export and every permit issue the user ticks ... Name and time are saved in the
+// project history"; AC-EZD-736-1; assumptions EZD-736 Settled and Open "the exports route"): the app sends
+// acknowledged: true once the responsibility box is ticked (the Permit set and Scope PDF dialogs). The flag is not part
+// of the job's payload. With it, once the job is queued, the export.responsibility_acknowledged event (which output and
+// the job) is emitted; the event log sink writes it with the member, time and IP, and a failed write is reported without
+// failing the export. A body without the flag is still taken for now (assumptions EZD-736 Open: refused once the money
+// route cases send it); any other value is 400 invalid_input.
 import { z } from 'zod';
 import { SHEET_SET_KINDS } from '@ezdraft/geometry';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
+import { emit } from '../../../../../server/events';
+import { reportError } from '../../../../../server/errors/report';
 import { enqueueJob } from '../../../../../server/jobs/enqueue';
 import { EXPORT_SPLITS } from '../../../../../server/jobs/pdf-export/file-name';
 import { readScopeVersions } from '../../../../../server/jobs/pdf-export/scope-versions';
@@ -43,11 +52,16 @@ const fail = (status: number, code: string, messageKey = `error.${code}`) =>
 
 const bodySchema = z.union([
   z.strictObject({
+    acknowledged: z.literal(true).optional(),
     set: z.enum(SHEET_SET_KINDS),
     split: z.enum(EXPORT_SPLITS).optional(),
   }),
-  z.strictObject({ scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
+  z.strictObject({ acknowledged: z.literal(true).optional(), scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
 ]);
+
+// The output the event names: the permit or client set, or the Scope PDF.
+const outputOf = (b: z.infer<typeof bodySchema>) =>
+  'scope' in b ? ('scope_pdf' as const) : b.set === 'client' ? ('client_set' as const) : ('permit_set' as const);
 
 export async function POST(
   request: Request,
@@ -63,7 +77,7 @@ export async function POST(
     const body = bodySchema.safeParse(await request.json().catch(() => null));
     if (!body.success) return fail(400, 'invalid_input');
     const client = createSessionClient();
-    const project = await client.from('project').select('id').eq('id', id).maybeSingle();
+    const project = await client.from('project').select('id, tenant_id').eq('id', id).maybeSingle();
     if (project.error) throw project.error;
     if (project.data === null) return fail(404, 'project_not_found');
     if ('scope' in body.data && body.data.scope.versionId !== null) {
@@ -71,7 +85,19 @@ export async function POST(
       const versions = await readScopeVersions(client, id);
       if (!versions.some((v) => v.id.toLowerCase() === versionId)) return fail(404, 'version_not_found');
     }
-    const job = await enqueueJob(client, { kind: 'export', projectId: id, payload: body.data });
+    // The tick is not part of the job (its payload schema is strict).
+    const { acknowledged, ...payload } = body.data;
+    const job = await enqueueJob(client, { kind: 'export', projectId: id, payload });
+    if (acknowledged === true)
+      try {
+        await emit(
+          'export.responsibility_acknowledged',
+          { action: 'export', output: outputOf(body.data), jobId: job.id },
+          { tenantId: project.data.tenant_id, projectId: id, actorId: p.session.appUserId },
+        );
+      } catch {
+        await reportError(new Error('export_acknowledgement_emit_failed'), { source: 'function', location: ROUTE });
+      }
     return Response.json({ jobId: job.id }, { status: 202, headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);

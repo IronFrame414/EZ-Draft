@@ -11,6 +11,10 @@
 //   20261128200000_issue_acknowledges_dimensions.sql).
 // - EZD-724: loadPermitSet: the project's stored permit sheet_set object (the lowest live id, as the set selector reads
 //   it), or null while the set is the default.
+// - EZD-736 (Q-0209; assumptions EZD-736 Settled "For an issue it is also kept on permit_revision"): issuePermitSet's
+//   acknowledged, when true, has the function keep who ticked the responsibility box and when on the new
+//   permit_revision row and write the plan_set.responsibility_acknowledged event_log row in the issue's transaction
+//   (migration 20261202140000_issue_responsibility_acknowledgement.sql); loadPermitRevisions reads them back.
 // - attachRevisionExport: records the issue's PDF export job once.
 // - issuedPdf: the issued revision's export job and, once it is done, a signed link to its first file (the exports
 //   bucket lets a member read only an issued revision's files, storage_exports_issued_select).
@@ -37,7 +41,7 @@ export type IssueResult =
 export async function loadPermitRevisions(client: Client, projectId: string): Promise<IssuedRevision[]> {
   const { data, error } = await client
     .from('permit_revision')
-    .select('id, rev_no, issued_at, description, model_version_id, export_job_id')
+    .select('id, rev_no, issued_at, description, model_version_id, export_job_id, acknowledged_name, acknowledged_at')
     .eq('project_id', projectId)
     .order('rev_no');
   if (error) throw error;
@@ -48,6 +52,8 @@ export async function loadPermitRevisions(client: Client, projectId: string): Pr
     description: r.description,
     modelVersionId: r.model_version_id,
     exportJobId: r.export_job_id,
+    acknowledgedBy: r.acknowledged_name,
+    acknowledgedAt: r.acknowledged_at,
   }));
 }
 
@@ -85,6 +91,7 @@ export async function issuePermitSet(
     electrical: ElectricalCalcInput | null;
     ip: string | null;
     sheetSet?: { id: string; data: SheetSetData } | null;
+    acknowledged?: boolean;
   },
 ): Promise<IssueResult> {
   const { data, error } = await client.rpc('issue_permit_set', {
@@ -92,6 +99,7 @@ export async function issuePermitSet(
     p_description: input.description as string,
     p_electrical: input.electrical as Json,
     p_ip: input.ip as string,
+    ...(input.acknowledged === true ? { p_acknowledged: true } : {}),
     ...(input.sheetSet
       ? {
           p_sheet_set: {

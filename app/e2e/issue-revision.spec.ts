@@ -62,6 +62,8 @@ async function issuedProject(s: Session): Promise<string> {
     p_description: null as never,
     p_electrical: null as never,
     p_ip: null as never,
+    // EZD-736: issued with the responsibility box ticked, as the route issues.
+    p_acknowledged: true,
   });
   if (issued.error) throw new Error(issued.error.message);
   return project;
@@ -100,6 +102,12 @@ test.describe('EZD-717 Issue Rev 0 and Rev N', () => {
     await expect(id(page, 'revision-0')).toContainText('Rev 0');
     await expect(id(page, 'revision-0')).toContainText('Permit set');
     await expect(id(page, 'revision-0')).toContainText('Issued');
+    // EZD-736 (AC-EZD-736-2 "The project history shows the name and time."): the Revision log row names who ticked the
+    // responsibility box at issue and when (the member has no name set, so it is their email, as the event log copies it).
+    const who = issuer.email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await expect(id(page, 'revision-0-acknowledged')).toHaveText(
+      new RegExp(`^Acknowledged by ${who} · \\d{2}/\\d{2}/\\d{2} \\d{1,2}:\\d{2} (AM|PM)$`),
+    );
     await expect(id(page, 'issue-button')).toHaveText('Issue Rev 1');
     await expect(id(page, 'status-sheet-revision')).toHaveText('Rev 1 draft');
 

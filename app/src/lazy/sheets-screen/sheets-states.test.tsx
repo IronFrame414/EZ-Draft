@@ -124,10 +124,11 @@ describe('EZD-722 Sheets states', () => {
     expect(text(h, 'issue-blocked')).toBe('Red items block issue until they are fixed.');
   });
 
-  it('a set that passes every gate shows no reason and an enabled button', async () => {
+  it('a set that passes every gate shows no reason, and the button waits only on the responsibility box', async () => {
     const { screen } = await loaded(passing);
     const h = footer(screen, true);
-    expect(disabled(h)).toBeNull();
+    // EZD-736: the box starts unticked, so the button is disabled until it is ticked.
+    expect(disabled(h)).toBe('');
     expect(elements(h, 'issue-blocked-reason')).toHaveLength(0);
     expect(elements(h, 'issue-offline')).toHaveLength(0);
   });

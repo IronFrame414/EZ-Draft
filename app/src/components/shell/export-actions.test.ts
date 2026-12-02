@@ -54,7 +54,7 @@ describe('EZD-721 exportPermitSet', () => {
     expect(s.flush).toHaveBeenCalledTimes(1);
     expect(calls[0]!.url).toBe(`/api/projects/${P}/exports`);
     expect(calls[0]!.init?.method).toBe('POST');
-    expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({ set: 'permit' });
+    expect(JSON.parse(String(calls[0]!.init?.body))).toEqual({ acknowledged: true, set: 'permit' });
     expect(calls.slice(1, 4).map((c) => c.url)).toEqual([`/api/jobs/${J}`, `/api/jobs/${J}`, `/api/jobs/${J}`]);
     expect(calls[4]!.url).toBe(`/api/projects/${P}/exports?job=${J}`);
     expect(downloads).toEqual([['https://st.example/a', '336 Golfview Rd buildingplans.pdf']]);
@@ -95,9 +95,9 @@ describe('EZD-723 one page at a time', () => {
   it('sends split "sheet" when chosen, "set" when chosen, nothing when not', async () => {
     const files = names.map((name, i) => ({ name, url: `https://st.example/${i}` }));
     for (const [split, body] of [
-      ['sheet', { set: 'permit', split: 'sheet' }],
-      ['set', { set: 'permit', split: 'set' }],
-      [undefined, { set: 'permit' }],
+      ['sheet', { acknowledged: true, set: 'permit', split: 'sheet' }],
+      ['set', { acknowledged: true, set: 'permit', split: 'set' }],
+      [undefined, { acknowledged: true, set: 'permit' }],
     ] as const) {
       const { deps, calls, downloads } = depsWith(doneWith(files));
       expect(await runPermitExport(P, null, deps, split)).toEqual({ outcome: 'done', files });

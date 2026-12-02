@@ -650,6 +650,13 @@
   color: var(--ez-green);
 }
 
+/* EZD-736: "Acknowledged by {name} · {date and time}" under the revision, across the row. */
+.revisionAcknowledged {
+  grid-column: 1 / -1;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
 .issue {
   display: flex;
   flex-direction: column;

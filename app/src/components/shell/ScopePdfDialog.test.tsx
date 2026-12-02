@@ -13,6 +13,7 @@ describe('EZD-735 ScopePdfDialog', () => {
         versionLabel="Version"
         downloadLabel="Download"
         cancelLabel="Cancel"
+        acknowledgeLabel="I understand."
         options={[
           { value: '', label: 'Working copy' },
           { value: 'r1', label: 'Rev 1' },

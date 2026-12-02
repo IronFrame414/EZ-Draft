@@ -13,8 +13,14 @@
 // permission: a small dialog with a Version select and Download; the EZD-715 job builds it"): Scope PDF, after the
 // permit set (the two PDFs together). Its press reads the project's sent versions and revisions and opens the dialog
 // (components/shell/ScopePdfDialog); Download runs the job for the picked one and downloads its one file.
+// EZD-736 (Q-0209 "Before every PDF export ... the user ticks"; AC-EZD-736-1; assumptions EZD-736 Settled "Export: a PDF
+// entry opens a short dialog with the box and an Export button"): Permit set (PDF) opens its dialog
+// (components/shell/PermitPdfDialog); Export, enabled once the box is ticked, runs the export as before. The Scope PDF
+// dialog carries the same box. Both send acknowledged: true with the export (export-actions). Cabinet schedule (CSV) is
+// not a PDF and has no box.
 import { createElement } from 'react';
 import type { ExportEntry, ExportFilesResult, ExportPanelResult } from '../../components/shell/ExportMenu';
+import { PermitPdfDialog } from '../../components/shell/PermitPdfDialog';
 import { ScopePdfDialog } from '../../components/shell/ScopePdfDialog';
 import {
   browserExportDeps,
@@ -54,23 +60,45 @@ export type ExportEntriesInput = {
 export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
   const { projectId, t, toast } = input;
   const deps = input.deps ?? browserExportDeps;
-  const permitSet = async (): Promise<ExportFilesResult | void> => {
+  // Answers the files to list when there is more than one; null when the dialog should simply close.
+  const permitExport = async (): Promise<ExportFilesResult | null | false> => {
     toast('office.export_menu.generating');
     const run = await runPermitExport(projectId, input.sync(), deps, outputChoice.chosen(projectId));
     if (run.outcome !== 'done') {
       toast(run.outcome === 'unsaved' ? 'office.export_menu.unsaved' : 'office.export_menu.failed');
-      return;
+      return false;
     }
     const files = run.files;
     if (files.length === 1) {
       deps.download(files[0]!.url, files[0]!.name);
-      return;
+      return null;
     }
     return {
       title: t('office.export_menu.files', { n: files.length }),
       downloadAllLabel: t('office.export_menu.download_all'),
       files,
       downloadAll: () => void downloadAll(files, deps),
+    };
+  };
+  const permitSet = (): ExportPanelResult => {
+    const title = t('office.export_menu.permit_pdf');
+    return {
+      title,
+      panel: (close, show) =>
+        createElement(PermitPdfDialog, {
+          title,
+          acknowledgeLabel: t('office.export_menu.acknowledge'),
+          exportLabel: t('office.export_menu.permit_export'),
+          cancelLabel: t('office.export_menu.permit_cancel'),
+          onExport: async () => {
+            const files = await permitExport();
+            if (files === false) return false;
+            if (files === null) return true;
+            show(files);
+            return false;
+          },
+          onClose: close,
+        }),
     };
   };
   const scopePdf = async (): Promise<ExportPanelResult | void> => {
@@ -108,6 +136,7 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
           versionLabel: t('office.export_menu.scope_version'),
           downloadLabel: t('office.export_menu.scope_download'),
           cancelLabel: t('office.export_menu.scope_cancel'),
+          acknowledgeLabel: t('office.export_menu.acknowledge'),
           options,
           onDownload,
           onClose: close,

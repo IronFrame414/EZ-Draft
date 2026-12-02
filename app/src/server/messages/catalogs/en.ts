@@ -816,6 +816,10 @@ export const en = {
   'office.export_menu.scope_rev': 'Rev {n}',
   'office.export_menu.scope_download': 'Download',
   'office.export_menu.scope_cancel': 'Cancel',
+  // EZD-736 (Q-0209): the responsibility box before every PDF export, and the Permit set dialog's buttons.
+  'office.export_menu.acknowledge': 'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.',
+  'office.export_menu.permit_export': 'Export',
+  'office.export_menu.permit_cancel': 'Cancel',
   'office.editor.offline': 'Offline. Changes are saved on this device and will sync.',
   // EZD-1401 (S17 Offline status icon; vault/build/assumptions.md EZD-1401 wording).
   'office.offline_icon.cached': 'Saved on this device for offline use',
@@ -4285,11 +4289,15 @@ export const en = {
   // EZD-722 (S13 States "Blocked", "Offline", "Empty"): the blocked reason, the offline note and the empty set note.
   'office.issue.blocked_reason': 'Blocked until done: {gates}',
   'office.issue.needs_connection': 'Needs connection',
+  // EZD-736 (Q-0209): the responsibility box above Issue.
+  'office.issue.acknowledge': 'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.',
   'office.sheets.empty': 'Nothing drawn yet. Draw or import the plan first; the sheets fill in from it.',
   'office.revision_log.title': 'Revision log',
   'office.revision_log.rev': 'Rev {n}',
   'office.revision_log.issued': 'Issued',
   'office.revision_log.empty': 'No revisions issued yet.',
+  // EZD-736: who ticked the responsibility box at issue, and when.
+  'office.revision_log.acknowledged': 'Acknowledged by {name} · {at}',
   'office.sheets.output.label': 'Output',
   'office.sheets.output.set': '1 PDF per set',
   'office.sheets.output.sheet': 'One page at a time',

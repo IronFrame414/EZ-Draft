@@ -93,9 +93,13 @@ test.describe('EZD-723 Download one page at a time', () => {
     // Export, Permit set (PDF): one export with split "sheet", its 10 files listed under their names.
     await id(page, 'header-export').click();
     await page.getByRole('menuitem', { name: 'Permit set (PDF)' }).click();
+    // EZD-736: the Permit set dialog's responsibility box is ticked before Export.
+    const dialog = id(page, 'permit-pdf-dialog');
+    await dialog.getByRole('checkbox').check();
+    await id(page, 'permit-pdf-export').click();
     const list = id(page, 'export-files');
     await expect(list).toBeVisible({ timeout: 15000 });
-    expect(bodies).toEqual([{ set: 'permit', split: 'sheet' }]);
+    expect(bodies).toEqual([{ acknowledged: true, set: 'permit', split: 'sheet' }]);
     await expect(list).toContainText('10 files');
     const links = list.getByTestId('export-file');
     await expect(links).toHaveText(NAMES);

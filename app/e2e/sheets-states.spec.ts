@@ -82,6 +82,8 @@ test.describe('EZD-722 Sheets states', () => {
     await page.route(`**/api/projects/${project}/issue`, (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
       posts++;
+      // EZD-736: the issue says the responsibility box was ticked.
+      expect(route.request().postDataJSON()).toEqual({ acknowledged: true });
       return fulfil(
         route,
         { revNo: 0, jobId: 'job-722', modelVersionId: '00000000-0000-4000-8000-0000000007a0' },
@@ -115,6 +117,10 @@ test.describe('EZD-722 Sheets states', () => {
 
     const button = id(page, 'issue-button');
     await expect(button).toHaveText('Issue Rev 0');
+    // EZD-736 (AC-EZD-736-1): Issue waits on the responsibility box; ticked, it is enabled.
+    const box = id(page, 'issue-acknowledge').getByRole('checkbox');
+    await expect(button).toBeDisabled();
+    await box.check();
     await expect(button).toBeEnabled();
 
     // Offline: Issue disabled with "Needs connection"; back online it is enabled again.
@@ -137,5 +143,7 @@ test.describe('EZD-722 Sheets states', () => {
     finished = true;
     await expect(id(page, 'issue-pdf-link')).toHaveText('336 Golfview Rd buildingplans Rev 0.pdf');
     await expect(progress).toHaveCount(0);
+    // EZD-736: the box starts unticked for the next issue.
+    await expect(box).not.toBeChecked();
   });
 });

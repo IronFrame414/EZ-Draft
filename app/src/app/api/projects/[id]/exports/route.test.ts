@@ -19,11 +19,22 @@ vi.mock('../../../../../server/errors/route-failure', () => ({
 vi.mock('../../../../../server/jobs/enqueue', () => ({
   enqueueJob: vi.fn(async () => ({ id: 'job-1' })),
 }));
+// EZD-736: the export's responsibility tick is emitted to the event log once the job is queued.
+vi.mock('../../../../../server/events', () => ({
+  emit: vi.fn(async () => ({})),
+}));
 
+import { emit } from '../../../../../server/events';
 import { enqueueJob } from '../../../../../server/jobs/enqueue';
 import { requireApiPermission } from '../../../../../server/permissions';
 import { POST } from './route';
 
+
+// EZD-736: the body with acknowledged: true added, unless it is not an object or already says.
+const ticked = (body: unknown): unknown =>
+  typeof body === 'object' && body !== null && !Array.isArray(body) && !('acknowledged' in body)
+    ? { acknowledged: true, ...body }
+    : body;
 const P = '11111111-1111-4111-8111-111111111111';
 const U = '55555555-5555-4555-8555-555555555555';
 
@@ -32,7 +43,8 @@ const call = (body: unknown, id = P) =>
     new Request(`http://localhost/api/projects/${id}/exports`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      // EZD-736: every export carries the responsibility tick; ticked() leaves a body that is not an object as it is.
+      body: JSON.stringify(ticked(body)),
     }),
     { params: Promise.resolve({ id }) },
   );
@@ -82,5 +94,79 @@ describe('EZD-715 export route', () => {
     project.mockResolvedValueOnce({ data: null, error: null });
     expect((await call({ set: 'permit' })).status).toBe(404);
     expect(enqueueJob).not.toHaveBeenCalled();
+  });
+});
+
+// EZD-736 (Q-0209 "Before every PDF export ... the user ticks ... Name and time are saved in the project history";
+// assumptions EZD-736 Settled "an event_log row per tick (actor, time, IP, issue or export, which output)"): with the
+// tick the job's payload is unchanged (the tick is not part of it) and the tick is emitted with the output and the job;
+// a value other than true is refused; a body without the tick is still taken for now and emits nothing (assumptions
+// EZD-736 Open "the exports route"). The dialogs keep Export disabled until the box is ticked (AC-EZD-736-1).
+describe('EZD-736 export responsibility tick', () => {
+  const T = '22222222-2222-4222-8222-222222222222';
+  const raw = (body: unknown) =>
+    POST(
+      new Request(`http://localhost/api/projects/${P}/exports`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ id: P }) },
+    );
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('a tick other than true is 400 and queues nothing', async () => {
+    for (const body of [
+      { acknowledged: false, set: 'permit' },
+      { acknowledged: 'yes', set: 'permit' },
+      { acknowledged: 1, scope: { versionId: null } },
+    ]) {
+      signedIn();
+      const res = await raw(body);
+      expect(res.status).toBe(400);
+    }
+    expect(enqueueJob).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('with the tick the job payload is the export alone, and the tick is emitted with the output and job', async () => {
+    for (const [body, output, payload] of [
+      [{ acknowledged: true, set: 'permit' }, 'permit_set', { set: 'permit' }],
+      [{ acknowledged: true, set: 'client', split: 'set' }, 'client_set', { set: 'client', split: 'set' }],
+      [{ acknowledged: true, scope: { versionId: null } }, 'scope_pdf', { scope: { versionId: null } }],
+    ] as const) {
+      vi.clearAllMocks();
+      signedIn();
+      project.mockResolvedValueOnce({ data: { id: P, tenant_id: T }, error: null });
+      const res = await raw(body);
+      expect(res.status).toBe(202);
+      expect(enqueueJob).toHaveBeenCalledWith(expect.anything(), { kind: 'export', projectId: P, payload });
+      expect(emit).toHaveBeenCalledTimes(1);
+      expect(emit).toHaveBeenCalledWith(
+        'export.responsibility_acknowledged',
+        { action: 'export', output, jobId: 'job-1' },
+        { tenantId: T, projectId: P, actorId: U },
+      );
+    }
+  });
+
+  it('a body without the tick emits nothing', async () => {
+    signedIn();
+    project.mockResolvedValueOnce({ data: { id: P, tenant_id: T }, error: null });
+    const res = await raw({ set: 'permit' });
+    expect(res.status).toBe(202);
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('a failed event write does not fail the export', async () => {
+    signedIn();
+    project.mockResolvedValueOnce({ data: { id: P, tenant_id: T }, error: null });
+    vi.mocked(emit).mockRejectedValueOnce(new Error('sink'));
+    const res = await raw({ acknowledged: true, set: 'permit' });
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ jobId: 'job-1' });
   });
 });

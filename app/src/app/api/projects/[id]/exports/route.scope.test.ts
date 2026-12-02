@@ -30,6 +30,12 @@ import { readScopeVersions } from '../../../../../server/jobs/pdf-export/scope-v
 import { requireApiPermission } from '../../../../../server/permissions';
 import { GET, POST } from './route';
 
+
+// EZD-736: the body with acknowledged: true added, unless it is not an object or already says.
+const ticked = (body: unknown): unknown =>
+  typeof body === 'object' && body !== null && !Array.isArray(body) && !('acknowledged' in body)
+    ? { acknowledged: true, ...body }
+    : body;
 const P = '11111111-1111-4111-8111-111111111111';
 const U = '55555555-5555-4555-8555-555555555555';
 const V1 = '22222222-2222-4222-8222-222222222222';
@@ -47,7 +53,8 @@ const post = (body: unknown, id = P) =>
     new Request(`http://localhost/api/projects/${id}/exports`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      // EZD-736: every export carries the responsibility tick; ticked() leaves a body that is not an object as it is.
+      body: JSON.stringify(ticked(body)),
     }),
     { params: Promise.resolve({ id }) },
   );
