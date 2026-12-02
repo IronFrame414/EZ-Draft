@@ -14,114 +14,67 @@
 // cannot be drawn yet (a stair, a fireplace, an EV charger): that rule stays not checked until phase 57 adds the
 // object (09-calculations-and-rules.md Q-0789). needs-fields.test.ts reads the catalog and lists any needs value not
 // mapped here. The catalog itself is never imported at run time (CLAUDE.md rule 11).
-import type { ModelObject, ObjectType } from '../schema';
+// EZD-2061: a code rule ticket from EZD-616 on declares its new fields and Automatic rule reads in its own
+// ./fields/<slot>.ts, never here; CODE_FIELDS and AUTOMATIC_RULE_READS take them in.
+import type { ModelObject } from '../schema';
 import {
   PROJECT_CODE_FIELDS,
   type CodeField,
-  type CodeFieldInput,
   type CodeFieldPlace,
   type CodeFieldTarget,
-  type CodeFieldUnit,
 } from './project-fields';
-
-// Inputs.
-const YES_NO: CodeFieldInput = { kind: 'yes_no' };
-const TEXT: CodeFieldInput = { kind: 'text' };
-const num = (unit: CodeFieldUnit, integer = false): CodeFieldInput =>
-  integer ? { kind: 'number', unit, integer } : { kind: 'number', unit };
-const pick = (...options: string[]): CodeFieldInput => ({ kind: 'select', options });
-
-// Targets.
-const t = (type: ObjectType, ...kinds: string[]): CodeFieldTarget =>
-  kinds.length === 0 ? { type } : { type, kinds };
-const OPENING = t('opening');
-const DOOR = t('opening', 'door');
-const WINDOW = t('opening', 'window');
-const WALL = t('wall');
-const ROOM = t('room');
-const CIRCUIT = t('circuit');
-const PANEL = t('panel');
-const TILE_SHOWER = t('tile_shower');
-const DUCT = t('duct_run');
-const ATTIC_HATCH = t('access', 'attic_hatch');
-const TOILET = t('fixture', 'toilet');
-const LAV = t('fixture', 'lavatory');
-const TUB = t('fixture', 'tub');
-const SHOWER = t('fixture', 'shower_prefab');
-const SINK = t('fixture', 'sink');
-const HOOD = t('fixture', 'hood');
-const DISHWASHER = t('fixture', 'dishwasher');
-const DISPOSAL = t('fixture', 'disposal');
-const WASHER = t('fixture', 'washer');
-const DRYER = t('fixture', 'dryer');
-const WATER_HEATER = t('fixture', 'water_heater');
-const SHOWER_HEAD = t('fixture', 'shower_head');
-const SHOWER_HANDLE = t('fixture', 'shower_handle');
-// EZD-611c (assumptions EZD-611b Settled row 2): the hot or cold supply on a water utility point (R3-060).
-const WATER_POINT = t('utility_point', 'water');
-const AIR_HANDLER = t('hvac', 'air_handler');
-const CONDENSER = t('hvac', 'condenser');
-const EXHAUST_FAN = t('hvac', 'exhaust_fan');
-const LIGHT = t('device', 'recessed_light');
-const FAN = t('device', 'ceiling_fan');
-const SMOKE = t('device', 'smoke_detector', 'smoke_co_detector');
-const RECEPTACLE = t('device', 'receptacle_duplex', 'receptacle_240v');
-const SWITCH = t('device', 'switch_single', 'switch_3way', 'switch_dimmer');
-const DIMMER = t('device', 'switch_dimmer');
-const BOX = t(
-  'device',
-  'recessed_light',
-  'ceiling_fan',
-  'smoke_detector',
-  'co_detector',
-  'smoke_co_detector',
-  'receptacle_duplex',
-  'receptacle_240v',
-  'switch_single',
-  'switch_3way',
-  'switch_dimmer',
-);
-const PLUMBING_FIXTURES = t(
-  'fixture',
-  'toilet',
-  'lavatory',
-  'tub',
-  'shower_prefab',
-  'sink',
-  'washer',
-);
-const APPLIANCES = t(
-  'fixture',
-  'cooktop',
-  'range',
-  'hood',
-  'refrigerator',
-  'dishwasher',
-  'disposal',
-  'washer',
-  'dryer',
-  'water_heater',
-);
-const GAS_APPLIANCES = t('fixture', 'cooktop', 'range', 'dryer', 'water_heater');
-const FUEL_EQUIPMENT = [GAS_APPLIANCES, AIR_HANDLER];
-const ELEVATED_EQUIPMENT = [
-  t('fixture', 'washer', 'dryer', 'water_heater'),
+// EZD-2061: the fields and reads each remaining code rule ticket declares in its own file under ./fields/.
+import { withSlotFields, withSlotReads } from './fields';
+import {
+  YES_NO,
+  TEXT,
+  num,
+  pick,
+  t,
+  OPENING,
+  DOOR,
+  WINDOW,
+  WALL,
+  ROOM,
+  CIRCUIT,
+  PANEL,
+  TILE_SHOWER,
+  DUCT,
+  ATTIC_HATCH,
+  TOILET,
+  LAV,
+  TUB,
+  SHOWER,
+  SINK,
+  HOOD,
+  DISHWASHER,
+  DISPOSAL,
+  WASHER,
+  DRYER,
+  WATER_HEATER,
+  SHOWER_HEAD,
+  SHOWER_HANDLE,
+  WATER_POINT,
   AIR_HANDLER,
   CONDENSER,
-  PANEL,
-];
+  EXHAUST_FAN,
+  LIGHT,
+  FAN,
+  SMOKE,
+  RECEPTACLE,
+  SWITCH,
+  DIMMER,
+  BOX,
+  PLUMBING_FIXTURES,
+  APPLIANCES,
+  FUEL_EQUIPMENT,
+  ELEVATED_EQUIPMENT,
+  WINDOW_TYPES,
+} from './fields/helpers';
 
-const WINDOW_TYPES = [
-  'single_hung',
-  'double_hung',
-  'casement',
-  'awning',
-  'slider',
-  'fixed',
-  'jalousie',
-];
 
-export const CODE_FIELDS: readonly CodeField[] = [
+// EZD-2061: the code rule tickets' own fields (./fields/<slot>.ts) follow every field below.
+export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   ...PROJECT_CODE_FIELDS,
 
   // Computed.
@@ -462,7 +415,7 @@ export const CODE_FIELDS: readonly CodeField[] = [
     place: [APPLIANCES, AIR_HANDLER, CONDENSER],
     input: pick('local_switch', 'in_sight_panel', 'breaker_lock', 'cord_and_plug'),
   },
-];
+]);
 
 /** A rule whose object cannot be drawn yet: not checked until phase 57 adds the object (Q-0789). */
 export const NOT_DRAWN = 'not_drawn' as const;
@@ -807,7 +760,8 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
 
 // EZD-611b (assumptions EZD-611b Settled row 2): an Automatic rule whose catalog needs column is empty but whose value
 // the model does not hold yet reads these fields; until one is filled it reports cannot-check naming it.
-export const AUTOMATIC_RULE_READS: Readonly<Record<string, readonly string[]>> = {
+// EZD-2061: the code rule tickets' own reads (./fields/<slot>.ts) join these; a rule id given twice throws.
+export const AUTOMATIC_RULE_READS: Readonly<Record<string, readonly string[]>> = withSlotReads({
   'R3-022': ['attic_present', 'ceiling_board'],
   'R3-037': ['glazed_area'],
   'R3-038': ['openable_area', 'whole_house_ventilation', 'hood_type'],
@@ -819,7 +773,7 @@ export const AUTOMATIC_RULE_READS: Readonly<Record<string, readonly string[]>> =
   'R3-067': ['glazed_area', 'glazing_type'],
   'R3-068': ['glazed_area', 'glazing_type'],
   'R3-070': ['glazing_type'],
-};
+});
 
 const FIELD_BY_KEY: ReadonlyMap<string, CodeField> = new Map(CODE_FIELDS.map((f) => [f.key, f]));
 
