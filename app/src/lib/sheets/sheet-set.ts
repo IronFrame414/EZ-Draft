@@ -8,8 +8,9 @@ import type { KeyPlacement, SheetSetData, SheetSetKind, SheetSize, Viewport } fr
 import type { ScopeTrade } from '../projects/new-project';
 import { nextRevision, type IssuedRevision } from './revisions';
 
-// The sheet list's groups (S13 Layout: Architectural / Electrical / Renderings).
-export const SHEET_GROUPS = ['architectural', 'electrical', 'renderings'] as const;
+// The sheet list's groups (S13 Layout: Architectural / Electrical / Renderings). EZD-738: Plumbing and Mechanical
+// follow Electrical (vault/build/assumptions/EZD-738.md Settled; lib/sheets/trade-sheets.ts).
+export const SHEET_GROUPS = ['architectural', 'electrical', 'plumbing', 'mechanical', 'renderings'] as const;
 export type SheetGroup = (typeof SHEET_GROUPS)[number];
 
 export type Sheet = {

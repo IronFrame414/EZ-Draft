@@ -3909,6 +3909,9 @@ export const en = {
   'office.sheets.group.architectural': 'Architectural',
   'office.sheets.group.electrical': 'Electrical',
   'office.sheets.group.renderings': 'Renderings',
+  // EZD-738: the plumbing and mechanical sheets' groups.
+  'office.sheets.group.plumbing': 'Plumbing',
+  'office.sheets.group.mechanical': 'Mechanical',
   'office.sheets.open_items': '{count} open',
   'office.sheets.add_sheet': 'Add sheet',
   'office.sheets.add_title': 'Sheet type',

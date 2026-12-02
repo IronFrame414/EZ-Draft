@@ -1,0 +1,185 @@
+// EZD-738 (phase-07 EZD-738; Q-0179; Q-0763 "Plumbing (P1.0 fixture layout and on, then the riser diagram and
+// fixture-unit table) and mechanical (M1.0 equipment and duct layout and on, then the equipment schedule and
+// calculations) follow the same pattern"; Q-0780 "v1 mechanical sheets show equipment, registers and duct runs (M1.0)
+// and the equipment schedule (M2.0), with no load or sizing calculation"; AC-EZD-738-1, -2;
+// vault/build/assumptions/EZD-738.md Settled): the plumbing, mechanical and tile sheets of the permit set.
+//
+// A trade's sheets join the permit set only while the model has that trade's data and leave with the last of it:
+// - Plumbing: a plumbing fixture (a fixture on the riser diagram, EZD-730, or one with supply and drain locations,
+//   EZD-729). P1.0 Plumbing is the lowest floor's layout, P2.0 ... one per further floor ("Plumbing · <floor>"), and
+//   the riser diagram + fixture units sheet follows the last layout (P2.0 with one floor).
+// - Mechanical: an hvac object (air handler, condenser, register, exhaust fan; EZD-731, EZD-512) or a duct run
+//   (EZD-743). M1.0 Mechanical and on per floor as plumbing; the equipment schedule follows the last layout.
+// - Tile: a tile layout (EZD-733). A7.0 Tile layout under Architectural, with A7.1 ... for further floors
+//   (architectural sheets keep decimals, Q-0763).
+// Plumbing and Mechanical follow Electrical in the sheet list; A7.0 follows the last architectural sheet. The client
+// set never holds them. Pure; no DOM.
+import {
+  parseStoredObject,
+  plumbingDiagram,
+  plumbingLocations,
+  type FixtureObject,
+  type SheetSetKind,
+  type StoredObject,
+} from '@ezdraft/geometry';
+import type { Sheet, SheetFloor } from './sheet-set';
+
+export type TradeFacts = { plumbing: boolean; mechanical: boolean; tile: boolean };
+export const NO_TRADES: TradeFacts = { plumbing: false, mechanical: false, tile: false };
+
+export type Trade = 'plumbing' | 'mechanical';
+
+// Josh's wording (vault/build/assumptions/EZD-738.md Settled "Wording for Josh to confirm"). English only, like
+// everything printed on a permit sheet (S13 Decision 7).
+export const PLUMBING_SHEET_TITLE = 'Plumbing';
+export const RISER_SHEET_TITLE = 'Riser diagram + fixture units';
+export const MECHANICAL_SHEET_TITLE = 'Mechanical';
+export const EQUIPMENT_SCHEDULE_TITLE = 'Equipment schedule';
+export const TILE_SHEET = 'A7.0';
+export const TILE_SHEET_TITLE = 'Tile layout';
+
+const PREFIX: Readonly<Record<Trade, string>> = { plumbing: 'P', mechanical: 'M' };
+const LAYOUT_TITLE: Readonly<Record<Trade, string>> = {
+  plumbing: PLUMBING_SHEET_TITLE,
+  mechanical: MECHANICAL_SHEET_TITLE,
+};
+const LAST_TITLE: Readonly<Record<Trade, string>> = {
+  plumbing: RISER_SHEET_TITLE,
+  mechanical: EQUIPMENT_SCHEDULE_TITLE,
+};
+
+/** The trade's first layout sheet: P1.0 or M1.0. */
+export const tradePlanSheet = (trade: Trade): string => `${PREFIX[trade]}1.0`;
+
+/** The sheet after the trade's last layout sheet (the riser or the equipment schedule): P2.0 with one floor. */
+export function tradeLastSheet(trade: Trade, floorCount: number): string {
+  return `${PREFIX[trade]}${Math.max(1, floorCount) + 1}.0`;
+}
+
+const TRADE_NUMBER = /^([PM])([1-9]\d*)\.0$/;
+const TILE_NUMBER = /^A7\.(\d+)$/;
+
+function tradeOf(number: string): { trade: Trade; k: number } | null {
+  const m = TRADE_NUMBER.exec(number);
+  if (m === null) return null;
+  return { trade: m[1] === 'P' ? 'plumbing' : 'mechanical', k: Number(m[2]) };
+}
+
+/** Whether a sheet number is one of this ticket's sheets (P*, M*, A7.x). */
+export function isTradeSheet(number: string | undefined): boolean {
+  return number !== undefined && (TRADE_NUMBER.test(number) || TILE_NUMBER.test(number));
+}
+
+/**
+ * The trade and floor (0 for the lowest) a plumbing or mechanical layout sheet draws, or null when the number is not
+ * a layout sheet of a model with this many floors.
+ */
+export function tradeLayoutFloor(
+  number: string | undefined,
+  floorCount: number,
+): { trade: Trade; floor: number } | null {
+  const t = number === undefined ? null : tradeOf(number);
+  if (t === null || t.k > Math.max(1, floorCount)) return null;
+  return { trade: t.trade, floor: t.k - 1 };
+}
+
+/** Whether the sheet is the riser diagram + fixture units sheet of a model with this many floors. */
+export const isRiserSheet = (number: string | undefined, floorCount: number): boolean =>
+  number !== undefined && number === tradeLastSheet('plumbing', floorCount);
+
+/** Whether the sheet is the equipment schedule sheet of a model with this many floors. */
+export const isEquipmentScheduleSheet = (number: string | undefined, floorCount: number): boolean =>
+  number !== undefined && number === tradeLastSheet('mechanical', floorCount);
+
+/** The floor (0 for the lowest) a tile layout sheet draws (A7.0, A7.1 ...), or null for any other sheet. */
+export function tileSheetFloor(number: string | undefined): number | null {
+  const m = number === undefined ? null : TILE_NUMBER.exec(number);
+  return m === null || m === undefined ? null : Number(m[1]);
+}
+
+// The objects as the facts read them: a stored object or the editor's value (type, schemaVersion, data).
+type FactObject = { id: string; type: string; schema_version: number; data: unknown };
+
+/** What the model holds of each trade (vault/build/assumptions/EZD-738.md Settled "When the sheets exist"). */
+export function tradeFacts(objects: Iterable<FactObject>): TradeFacts {
+  let mechanical = false;
+  let tile = false;
+  let plumbingFixture = false;
+  const plumbingCandidates: { id: string; type: string; data: unknown }[] = [];
+  for (const o of objects) {
+    if (o.type === 'hvac' || o.type === 'duct_run') {
+      if (parseStoredObject(o as StoredObject).ok) mechanical = true;
+    } else if (o.type === 'tile_layout') {
+      if (parseStoredObject(o as StoredObject).ok) tile = true;
+    } else if (o.type === 'fixture' || o.type === 'tile_shower') {
+      const r = parseStoredObject(o as StoredObject);
+      if (!r.ok) continue;
+      if (r.object.type === 'fixture' && plumbingLocations(r.object as FixtureObject).length > 0)
+        plumbingFixture = true;
+      plumbingCandidates.push(r.object);
+    }
+  }
+  const plumbing = plumbingFixture || plumbingDiagram(plumbingCandidates).rows.length > 0;
+  return { plumbing, mechanical, tile };
+}
+
+/** The editor's objects (id → type, schemaVersion, data) as fact objects. */
+export function* factObjectsOf(
+  objects: Iterable<[string, { type: string; schemaVersion: number; data: unknown }]>,
+): Iterable<FactObject> {
+  for (const [id, v] of objects) yield { id, type: v.type, schema_version: v.schemaVersion, data: v.data };
+}
+
+function tradeSheets(trade: Trade, floors: readonly SheetFloor[]): Sheet[] {
+  const p = PREFIX[trade];
+  const title = LAYOUT_TITLE[trade];
+  const out: Sheet[] = [{ number: `${p}1.0`, title, group: trade, viewports: [] }];
+  floors.slice(1).forEach((f, i) =>
+    out.push({ number: `${p}${i + 2}.0`, title: `${title} · ${f.name}`, group: trade, viewports: [] }),
+  );
+  out.push({ number: tradeLastSheet(trade, floors.length), title: LAST_TITLE[trade], group: trade, viewports: [] });
+  return out;
+}
+
+function tileSheets(floors: readonly SheetFloor[]): Sheet[] {
+  const out: Sheet[] = [{ number: TILE_SHEET, title: TILE_SHEET_TITLE, group: 'architectural', viewports: [] }];
+  floors.slice(1).forEach((f, i) =>
+    out.push({
+      number: `A7.${i + 1}`,
+      title: `${TILE_SHEET_TITLE} · ${f.name}`,
+      group: 'architectural',
+      viewports: [],
+    }),
+  );
+  return out;
+}
+
+/**
+ * The set's sheets with the trade sheets the model calls for. Any trade sheet already in `sheets` is dropped first,
+ * so the result is the same however often it is applied; the client set never holds them.
+ */
+export function withTradeSheets(
+  sheets: readonly Sheet[],
+  kind: SheetSetKind,
+  facts: TradeFacts,
+  floors: readonly SheetFloor[],
+): Sheet[] {
+  const out = sheets.filter((s) => !isTradeSheet(s.number));
+  if (kind !== 'permit') return out;
+  if (facts.tile) {
+    let at = -1;
+    out.forEach((s, i) => {
+      if (s.group === 'architectural') at = i;
+    });
+    out.splice(at + 1, 0, ...tileSheets(floors));
+  }
+  const trades: Sheet[] = [
+    ...(facts.plumbing ? tradeSheets('plumbing', floors) : []),
+    ...(facts.mechanical ? tradeSheets('mechanical', floors) : []),
+  ];
+  if (trades.length > 0) {
+    const at = out.findIndex((s) => s.group === 'renderings');
+    out.splice(at < 0 ? out.length : at, 0, ...trades);
+  }
+  return out;
+}

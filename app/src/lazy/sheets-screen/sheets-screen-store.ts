@@ -63,6 +63,14 @@ import {
   withCountertopSheets,
 } from '../../lib/sheets/sheet-set';
 import { NO_COUNTERTOP_NAMES, type CountertopSheetNames } from '../../lib/sheets/countertop-sheet';
+import {
+  factObjectsOf,
+  isEquipmentScheduleSheet,
+  isRiserSheet,
+  tradeFacts,
+  withTradeSheets,
+  type TradeFacts,
+} from '../../lib/sheets/trade-sheets';
 import { withFloorSheets, type SetNotes, type SheetFloor, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import {
   addElevationChange,
@@ -384,11 +392,22 @@ export function createSheetsScreen(
     }
     return pieceCount.count;
   };
+  // EZD-738: what the live model holds of each trade (for the permit set's trade sheets); null with no model.
+  let factsOf: { objects: Objects; facts: TradeFacts } | null = null;
+  const liveTradeFacts = (): TradeFacts | null => {
+    if (source === null) return null;
+    const objects = source.getState().objects;
+    if (factsOf === null || factsOf.objects !== objects) factsOf = { objects, facts: tradeFacts(factObjectsOf(objects)) };
+    return factsOf.facts;
+  };
   const withFloors = (sets: SheetSetSummary[], floors: SheetFloor[]) => {
     const rows = scheduleRows();
     const pieces = countertopPieces();
+    const facts = liveTradeFacts();
     return sets.map((s) => {
-      const sheets = withFloorSheets(s.sheets, floors);
+      const floored = withFloorSheets(s.sheets, floors);
+      // With no model the server's trade sheets stay.
+      const sheets = facts === null ? floored : withTradeSheets(floored, s.kind, facts, floors);
       const scheduled = rows === null ? sheets : withScheduleSheets(sheets, s.size, rows);
       // With no model the server's countertop sheets stay (the permit set's are dropped all the same).
       const counted =
@@ -400,7 +419,7 @@ export function createSheetsScreen(
   const refreshFloors = () => {
     if (state.load !== 'ready' || source === null) return;
     const floors = floorsOf();
-    const key = JSON.stringify([floors, scheduleRows(), countertopPieces()]);
+    const key = JSON.stringify([floors, scheduleRows(), countertopPieces(), liveTradeFacts()]);
     if (key === floorsKey) return;
     floorsKey = key;
     const sets = withFloors(loaded, floors);
@@ -734,11 +753,15 @@ export function createSheetsScreen(
     // EZD-708b: an electrical sheet always draws, for its EC note, as the PDF prints it (R7).
     const countertop = isCountertopSheet(sheet.number);
     if (countertop && !namesAsked) void loadNames();
+    // EZD-738: the riser sheet and the equipment schedule always draw, from the model, as the PDF prints them.
+    const floorCount = listFloors(source.getState().objects).length;
+    const tradeTable = isRiserSheet(sheet.number, floorCount) || isEquipmentScheduleSheet(sheet.number, floorCount);
     if (
       !sheetDrawsModel(state.viewports) &&
       schedulePage(sheet.number) === null &&
       !isElectricalSheet(sheet.number) &&
-      !countertop
+      !countertop &&
+      !tradeTable
     ) {
       // No plan or elevation viewport left on the open sheet: its old drawing goes.
       drawn = null;

@@ -27,7 +27,14 @@
 // their own (`panelSheet`, lib/sheets/panel-sheet-table.ts).
 // EZD-720 (AC-EZD-720-1): the client set's countertop sheets (A8.0 Countertop plan with the top schedule, A9.0 Edge
 // details) are a job of their own (`countertops`, lib/sheets/countertop-sheet.ts), from the model's pieces.
+// EZD-738 (AC-EZD-738-1, -2): a plan viewport on a plumbing or mechanical layout sheet (`plumbing`, `mechanical` set)
+// draws that trade's layout through its lazy module (lazy/plumbing-sheet, lazy/mechanical-sheet), loaded by import()
+// from `runSheetJob` as the RCP is; the riser sheet's diagram and d.f.u. table (`riser`) and the equipment schedule
+// (`equipment`) are jobs of their own (lib/sheets/trade-tables.ts); a tile sheet's tiled wall elevations (`tileWalls`)
+// are drawn by lazy/tile-sheet.
 import { countertopSheetFor, type CountertopSheetNames, type CountertopSheetPiece } from '../lib/sheets/countertop-sheet';
+import { equipmentSheetFor, riserSheetFor } from '../lib/sheets/trade-tables';
+import type { SheetFloor } from '../lib/sheets/sheet-set';
 import { viewDrawsAs, viewShows } from '../lib/sheets/viewport';
 import { fixtureTableFor } from '../lib/sheets/fixture-schedule-table';
 import { ecNoteFor } from '../lib/sheets/electrical-kinds';
@@ -79,6 +86,20 @@ export type SheetJobInput = {
   rcp?: boolean;
   // EZD-708b: a plan viewport on an electrical sheet draws the electrical plan.
   electrical?: boolean;
+  // EZD-738: a plan viewport on a plumbing or a mechanical layout sheet draws that trade's layout.
+  plumbing?: boolean;
+  mechanical?: boolean;
+};
+
+// EZD-738: the riser sheet's diagram and d.f.u. table, or the equipment schedule, from the model and its floors.
+export type SheetTradeTableJobInput = {
+  riser?: { sheet: string; size: SheetSize; objects: StoredObject[]; floors: SheetFloor[] };
+  equipment?: { sheet: string; size: SheetSize; objects: StoredObject[]; floors: SheetFloor[] };
+};
+
+// EZD-738: a tile sheet's tiled wall elevations of its floor (lazy/tile-sheet).
+export type SheetTileWallsJobInput = {
+  tileWalls: { sheet: string; size: SheetSize; level: string; objects: StoredObject[] };
 };
 
 // EZD-708b: the EC verification note of an electrical sheet.
@@ -123,6 +144,8 @@ export function readInput(input: unknown): SheetJobInput {
     (i.view !== undefined && !(SHEET_VIEWS as readonly unknown[]).includes(i.view)) ||
     (i.rcp !== undefined && typeof i.rcp !== 'boolean') ||
     (i.electrical !== undefined && typeof i.electrical !== 'boolean') ||
+    (i.plumbing !== undefined && typeof i.plumbing !== 'boolean') ||
+    (i.mechanical !== undefined && typeof i.mechanical !== 'boolean') ||
     (i.elevation !== undefined &&
       (typeof i.elevation !== 'object' ||
         i.elevation === null ||
@@ -264,7 +287,36 @@ function countertopsJob(input: SheetCountertopsJobInput['countertops']): SheetSv
   return { markup: svgs.map((s) => s.markup).join(''), shown: [] };
 }
 
+const floorsOk = (f: unknown): f is SheetFloor[] =>
+  Array.isArray(f) && f.every((x) => typeof x?.id === 'string' && typeof x.name === 'string');
+
+// EZD-738: the riser sheet or the equipment schedule, each table at scale 1 in its own rectangle.
+function tradeTableJob(kind: 'riser' | 'equipment', input: NonNullable<SheetTradeTableJobInput['riser']>): SheetSvg {
+  if (
+    typeof input !== 'object' ||
+    input === null ||
+    typeof input.sheet !== 'string' ||
+    !SHEET_SIZES.includes(input.size) ||
+    !Array.isArray(input.objects) ||
+    !floorsOk(input.floors)
+  )
+    throw new Error('sheet_input');
+  const drawn = (kind === 'riser' ? riserSheetFor : equipmentSheetFor)(input.sheet, input.size, input.objects, input.floors);
+  return {
+    markup: drawn.map((d) => sheetSvg(d.list, { scale: d.scale, area: d.area }).markup).join(''),
+    shown: [],
+  };
+}
+
 export function sheetJob(input: unknown): SheetSvg {
+  if (typeof input === 'object' && input !== null && ('riser' in input || 'equipment' in input)) {
+    const i = input as SheetTradeTableJobInput;
+    const kind = 'riser' in input ? 'riser' : 'equipment';
+    const t = i[kind];
+    if (typeof t !== 'object' || t === null) throw new Error('sheet_input');
+    return tradeTableJob(kind, t);
+  }
+  if (typeof input === 'object' && input !== null && 'tileWalls' in input) throw new Error('sheet_tile_lazy');
   if (typeof input === 'object' && input !== null && 'countertops' in input) {
     const countertops = (input as Partial<SheetCountertopsJobInput>).countertops;
     if (typeof countertops !== 'object' || countertops === null) throw new Error('sheet_input');
@@ -290,11 +342,14 @@ export function sheetJob(input: unknown): SheetSvg {
     if (typeof ecNote !== 'object' || ecNote === null) throw new Error('sheet_input');
     return ecNoteJob(ecNote);
   }
-  const { objects, level, scale, area, view, elevation, rcp, electrical } = readInput(input);
+  const { objects, level, scale, area, view, elevation, rcp, electrical, plumbing, mechanical } = readInput(input);
   // EZD-708a: an RCP viewport is drawn by the lazy RCP module (runSheetJob).
   if (rcp === true) throw new Error('sheet_rcp_lazy');
   // EZD-708b: an electrical viewport is drawn by the lazy electrical module (runSheetJob).
   if (electrical === true) throw new Error('sheet_electrical_lazy');
+  // EZD-738: a plumbing or mechanical viewport is drawn by its lazy module (runSheetJob).
+  if (plumbing === true) throw new Error('sheet_plumbing_lazy');
+  if (mechanical === true) throw new Error('sheet_mechanical_lazy');
   if (elevation === undefined) return drawInArea(viewportDrawingList(objects, level, view), scale, area);
   const svgs = elevationViewportLists(objects, level, view, elevation.walls, area).map((c) =>
     drawInArea(c.list, scale, c.area),
@@ -312,6 +367,19 @@ export async function runSheetJob(input: unknown): Promise<SheetSvg> {
   if (typeof input === 'object' && input !== null && (input as { electrical?: unknown }).electrical === true) {
     const { electricalSheetJob } = await import('../lazy/electrical-sheet');
     return electricalSheetJob(input);
+  }
+  // EZD-738: the plumbing and mechanical layouts and the tiled wall elevations through their lazy modules.
+  if (typeof input === 'object' && input !== null && (input as { plumbing?: unknown }).plumbing === true) {
+    const { plumbingSheetJob } = await import('../lazy/plumbing-sheet');
+    return plumbingSheetJob(input);
+  }
+  if (typeof input === 'object' && input !== null && (input as { mechanical?: unknown }).mechanical === true) {
+    const { mechanicalSheetJob } = await import('../lazy/mechanical-sheet');
+    return mechanicalSheetJob(input);
+  }
+  if (typeof input === 'object' && input !== null && 'tileWalls' in input) {
+    const { tileWallsSheetJob } = await import('../lazy/tile-sheet');
+    return tileWallsSheetJob((input as SheetTileWallsJobInput).tileWalls);
   }
   return sheetJob(input);
 }

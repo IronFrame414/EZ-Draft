@@ -35,6 +35,11 @@ const KINDS: Readonly<Partial<Record<PlumbingDiagramKind, KindRow>>> = {
   water_heater: { label: 'Water heater', dfu: null, trap: null },
 };
 
+// EZD-738: a diagram row's fixture name, as the riser labels it (the riser sheet's d.f.u. table prints it too).
+export function plumbingKindLabel(kind: PlumbingDiagramKind): string {
+  return KINDS[kind]?.label ?? kind;
+}
+
 // P-140 (FBC-R P3005.4.1) "Maximum d.f.u.: 1-1/2 in. branch 3 ...; 2 in. branch 6 ...; 2-1/2 in. branch 12 ...;
 // 3 in. branch 20 ...; 4 in. branch 160".
 const BRANCH_LIMITS: readonly [number, number][] = [
