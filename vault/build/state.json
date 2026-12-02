@@ -680,7 +680,8 @@
     "EZD-2061",
     "EZD-2062",
     "EZD-903",
-    "EZD-808"
+    "EZD-808",
+    "EZD-621"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3502,6 +3503,14 @@
       "ts": "2026-12-02T21:45:37Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-621",
+      "title": "Code rules: Florida construction chapters (1 of 2)",
+      "commit": "653218cf8",
+      "ts": "2026-12-02T22:06:56Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -3982,23 +3991,6 @@
     }
   },
   "running": {
-    "EZD-621": {
-      "lane": 4,
-      "title": "Code rules: Florida construction chapters (1 of 2)",
-      "started": "2026-12-02T19:23:48Z",
-      "develop": "f460e3249",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 71454,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 43617,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-736": {
       "lane": 1,
       "title": "Export and issue acknowledgement",
@@ -4012,6 +4004,23 @@
         },
         {
           "pgid": 8475,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 61922,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-804": {
+      "lane": 2,
+      "title": "Line roles and hatches",
+      "started": "2026-12-02T21:45:47Z",
+      "develop": "e405b2791",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 34008,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
