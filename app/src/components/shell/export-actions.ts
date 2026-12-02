@@ -3,6 +3,13 @@
 // and Send do, EZD-717), starts the export job (POST /api/projects/[id]/exports), waits for it (GET /api/jobs/[id]),
 // then downloads each file through its signed link (GET /api/projects/[id]/exports?job=). The Q-0209 tick before a PDF
 // export is EZD-736's; the progress bar on the Sheets screen is EZD-722's.
+// EZD-723 (08 Submittal profile settings 2 "Download options: one PDF per set (default) or one page at a time"; S13
+// Data shown "Output readout ... A Download one page at a time option is also offered"; assumptions EZD-723 Settled):
+// the Sheets inspector's Output choice (`outputChoice`, per project, held for the page's life) is what the permit set
+// export sends as its `split`; with no choice made nothing is sent, so the profile's file split applies. Its default is
+// the profile's split (readOutputDefault, GET /api/projects/[id]/exports). runPermitExport answers the files with
+// their signed links; an export of more than one file lists them with "Download all" (downloadAll, one after another,
+// no zip) instead of handing the browser many files at once.
 
 /** The editor's outbox; null when there is none. */
 export type ExportSync = { flush(): Promise<void>; getState(): { status: string } };
@@ -16,6 +23,19 @@ export type ExportDeps = {
 };
 
 export type ExportOutcome = 'done' | 'unsaved' | 'failed';
+
+/** One PDF per set or one page (sheet) at a time (server/jobs/pdf-export/file-name.ts EXPORT_SPLITS). */
+export type OutputSplit = 'set' | 'sheet';
+
+/** One file of a finished export: the name it saves as and its signed link. */
+export type ExportFileLink = { readonly name: string; readonly url: string };
+
+export type ExportRun =
+  | { readonly outcome: 'done'; readonly files: readonly ExportFileLink[] }
+  | { readonly outcome: 'unsaved' | 'failed' };
+
+/** The pause between two files of Download all. */
+export const DOWNLOAD_GAP_MS = 400;
 
 /** Time between two reads of the export job, and how many reads before giving up (10 minutes). */
 export const POLL_MS = 1000;
@@ -31,42 +51,123 @@ async function json<T>(res: Response): Promise<T | null> {
   }
 }
 
-export async function exportPermitSet(
+/** Drains the outbox, runs one permit export (with `split` when given) and answers its files. */
+export async function runPermitExport(
   projectId: string,
   sync: ExportSync | null,
   deps: ExportDeps,
-): Promise<ExportOutcome> {
+  split?: OutputSplit,
+): Promise<ExportRun> {
   if (sync !== null) {
     await sync.flush();
     const status = sync.getState().status;
-    if (status !== 'idle' && status !== 'saved') return 'unsaved';
+    if (status !== 'idle' && status !== 'saved') return { outcome: 'unsaved' };
   }
+  const failed = { outcome: 'failed' } as const;
   const base = `/api/projects/${encodeURIComponent(projectId)}/exports`;
   try {
     const start = await deps.fetch(base, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ set: 'permit' }),
+      body: JSON.stringify(split === undefined ? { set: 'permit' } : { set: 'permit', split }),
     });
     const jobId = start.status === 202 ? (await json<{ jobId?: unknown }>(start))?.jobId : undefined;
-    if (typeof jobId !== 'string') return 'failed';
+    if (typeof jobId !== 'string') return failed;
     let status: JobStatus = 'queued';
     for (let i = 0; i < POLL_LIMIT; i++) {
       await deps.wait(POLL_MS);
       const res = await deps.fetch(`/api/jobs/${encodeURIComponent(jobId)}`, { cache: 'no-store' });
-      if (!res.ok) return 'failed';
+      if (!res.ok) return failed;
       status = (await json<{ job?: { status?: JobStatus } }>(res))?.job?.status ?? 'failed';
       if (status === 'done' || status === 'failed') break;
     }
-    if (status !== 'done') return 'failed';
+    if (status !== 'done') return failed;
     const filesRes = await deps.fetch(`${base}?job=${encodeURIComponent(jobId)}`, { cache: 'no-store' });
-    if (!filesRes.ok) return 'failed';
-    const files = (await json<{ files?: { name: string; url: string }[] }>(filesRes))?.files;
-    if (!Array.isArray(files) || files.length === 0) return 'failed';
-    for (const f of files) deps.download(f.url, f.name);
-    return 'done';
+    if (!filesRes.ok) return failed;
+    const files = (await json<{ files?: ExportFileLink[] }>(filesRes))?.files;
+    if (!Array.isArray(files) || files.length === 0) return failed;
+    return { outcome: 'done', files };
   } catch {
-    return 'failed';
+    return failed;
+  }
+}
+
+/** Runs the permit export and downloads each of its files. */
+export async function exportPermitSet(
+  projectId: string,
+  sync: ExportSync | null,
+  deps: ExportDeps,
+  split?: OutputSplit,
+): Promise<ExportOutcome> {
+  const run = await runPermitExport(projectId, sync, deps, split);
+  if (run.outcome !== 'done') return run.outcome;
+  for (const f of run.files) deps.download(f.url, f.name);
+  return 'done';
+}
+
+/** Download all: each file in turn, a short pause between two. */
+export async function downloadAll(files: readonly ExportFileLink[], deps: ExportDeps): Promise<void> {
+  for (const [i, f] of files.entries()) {
+    if (i > 0) await deps.wait(DOWNLOAD_GAP_MS);
+    deps.download(f.url, f.name);
+  }
+}
+
+// The Output choice of each project, held for the page's life and read by the Export menu at press time. `chosen` is
+// what the member picked (absent: the profile's split applies); `byDefault` the profile's split, read once.
+const outputs = new Map<string, { chosen?: OutputSplit; byDefault?: OutputSplit; tried?: boolean }>();
+const outputListeners = new Set<() => void>();
+const changed = () => {
+  for (const l of outputListeners) l();
+};
+
+export const outputChoice = {
+  /** The member's choice for the project; undefined when none was made. */
+  chosen(projectId: string): OutputSplit | undefined {
+    return outputs.get(projectId)?.chosen;
+  },
+  /** What the Output row shows: the choice, else the profile's split; undefined before the default is read. */
+  shown(projectId: string): OutputSplit | undefined {
+    const o = outputs.get(projectId);
+    return o?.chosen ?? o?.byDefault;
+  },
+  choose(projectId: string, split: OutputSplit): void {
+    outputs.set(projectId, { ...outputs.get(projectId), chosen: split });
+    changed();
+  },
+  setDefault(projectId: string, split: OutputSplit): void {
+    outputs.set(projectId, { ...outputs.get(projectId), byDefault: split });
+    changed();
+  },
+  /** True once the default read was started for the project, so it is read at most once per page. */
+  tried(projectId: string): boolean {
+    return outputs.get(projectId)?.tried === true;
+  },
+  markTried(projectId: string): void {
+    outputs.set(projectId, { ...outputs.get(projectId), tried: true });
+  },
+  subscribe(listener: () => void): () => void {
+    outputListeners.add(listener);
+    return () => {
+      outputListeners.delete(listener);
+    };
+  },
+  /** Tests: forget every choice. */
+  reset(): void {
+    outputs.clear();
+    changed();
+  },
+};
+
+/** Reads the profile's split (GET /api/projects/[id]/exports); null when it cannot be read (no Export, offline). */
+export async function readOutputDefault(projectId: string, fetchFn: typeof fetch): Promise<OutputSplit | null> {
+  try {
+    const res = await fetchFn(`/api/projects/${encodeURIComponent(projectId)}/exports`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const split = (await json<{ split?: unknown }>(res))?.split;
+    return split === 'set' || split === 'sheet' ? split : null;
+  } catch {
+    return null;
   }
 }
 

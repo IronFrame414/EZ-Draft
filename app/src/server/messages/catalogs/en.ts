@@ -803,6 +803,8 @@ export const en = {
   'office.export_menu.generating': 'Generating PDF…',
   'office.export_menu.unsaved': 'Changes not saved yet. Export again once they are.',
   'office.export_menu.failed': "Couldn't export. Try again.",
+  'office.export_menu.files': '{n} files',
+  'office.export_menu.download_all': 'Download all',
   'office.editor.offline': 'Offline. Changes are saved on this device and will sync.',
   // EZD-1401 (S17 Offline status icon; vault/build/assumptions.md EZD-1401 wording).
   'office.offline_icon.cached': 'Saved on this device for offline use',
@@ -4206,6 +4208,9 @@ export const en = {
   'office.revision_log.rev': 'Rev {n}',
   'office.revision_log.issued': 'Issued',
   'office.revision_log.empty': 'No revisions issued yet.',
+  'office.sheets.output.label': 'Output',
+  'office.sheets.output.set': '1 PDF per set',
+  'office.sheets.output.sheet': 'One page at a time',
   // EZD-509: Defaults CU, LLF and the light target popover; the Auto-layout cans panel.
   'office.defaults.row.light_cu': 'Coefficient of utilization (CU)',
   'office.defaults.row.light_llf': 'Light loss factor (LLF)',

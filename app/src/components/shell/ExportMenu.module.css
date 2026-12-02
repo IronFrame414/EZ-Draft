@@ -55,3 +55,52 @@
     height: var(--ez-touch-target);
   }
 }
+
+/* EZD-723 (Q-0771 the per-sheet file list, in this menu's style): the files of an export of more than one file, each a
+   link under its name, then Download all. */
+.filesTitle {
+  margin: 4px 10px 2px;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.files {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--ez-radius-7);
+  color: var(--ez-cobalt-text);
+  font-size: var(--ez-text-13);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .file:hover {
+    background: var(--ez-hover);
+  }
+}
+
+.downloadAll {
+  justify-content: center;
+  font-weight: 600;
+  color: var(--ez-cobalt-text);
+}
+
+@media (any-pointer: coarse) {
+  .file {
+    min-height: var(--ez-touch-target);
+  }
+}

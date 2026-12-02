@@ -6,11 +6,16 @@
 // - Permit set (PDF): drains the outbox, runs the export job and downloads its files (components/shell/export-actions).
 // - Cabinet schedule (CSV): the schedule of every floor of the open model, as the schedule's own Export CSV (EZD-409);
 //   its code and the cabinet messages load on its first press.
-import type { ExportEntry } from '../../components/shell/ExportMenu';
+// EZD-723 (assumptions EZD-723 Settled "the Export menu's Permit set entry uses the choice"; "The result lists each PDF
+// with its own link plus 'Download all'"): the permit set sends the Sheets inspector's Output choice as its split (none
+// chosen: the profile's split). One file downloads at once; more than one are listed with "{n} files" and Download all.
+import type { ExportEntry, ExportFilesResult } from '../../components/shell/ExportMenu';
 import {
   browserExportDeps,
+  downloadAll,
   downloadCsv,
-  exportPermitSet,
+  outputChoice,
+  runPermitExport,
   type ExportDeps,
   type ExportSync,
 } from '../../components/shell/export-actions';
@@ -41,11 +46,24 @@ export type ExportEntriesInput = {
 export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
   const { projectId, t, toast } = input;
   const deps = input.deps ?? browserExportDeps;
-  const permitSet = async () => {
+  const permitSet = async (): Promise<ExportFilesResult | void> => {
     toast('office.export_menu.generating');
-    const outcome = await exportPermitSet(projectId, input.sync(), deps);
-    if (outcome === 'unsaved') toast('office.export_menu.unsaved');
-    else if (outcome === 'failed') toast('office.export_menu.failed');
+    const run = await runPermitExport(projectId, input.sync(), deps, outputChoice.chosen(projectId));
+    if (run.outcome !== 'done') {
+      toast(run.outcome === 'unsaved' ? 'office.export_menu.unsaved' : 'office.export_menu.failed');
+      return;
+    }
+    const files = run.files;
+    if (files.length === 1) {
+      deps.download(files[0]!.url, files[0]!.name);
+      return;
+    }
+    return {
+      title: t('office.export_menu.files', { n: files.length }),
+      downloadAllLabel: t('office.export_menu.download_all'),
+      files,
+      downloadAll: () => void downloadAll(files, deps),
+    };
   };
   const cabinetCsv = async () => {
     const objects = input.objects();

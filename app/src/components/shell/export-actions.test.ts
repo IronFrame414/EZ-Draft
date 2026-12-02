@@ -3,7 +3,16 @@
 // it is done, then downloads each file under its name; an unsaved outbox starts nothing; a refused start, a failed job
 // or a failed file read downloads nothing.
 import { describe, expect, it, vi } from 'vitest';
-import { exportPermitSet, type ExportDeps, type ExportSync } from './export-actions';
+import {
+  DOWNLOAD_GAP_MS,
+  downloadAll,
+  exportPermitSet,
+  outputChoice,
+  readOutputDefault,
+  runPermitExport,
+  type ExportDeps,
+  type ExportSync,
+} from './export-actions';
 
 const P = '11111111-1111-4111-8111-111111111111';
 const J = '44444444-4444-4444-8444-444444444444';
@@ -69,5 +78,71 @@ describe('EZD-721 exportPermitSet', () => {
       expect(await exportPermitSet(P, null, deps)).toBe('failed');
       expect(downloads).toEqual([]);
     }
+  });
+});
+
+// EZD-723 (08 Submittal profile settings 2 "Download options: one PDF per set (default) or one page at a time";
+// assumptions EZD-723 Settled rows): the Output choice is sent as the export's split only when one was made; the run
+// answers every file; Download all hands them over one after another; the profile's split is the Output default.
+describe('EZD-723 one page at a time', () => {
+  const names = ['A0.0', 'A1.0'].map((n) => `336 Golfview Rd buildingplans ${n} Rev 0.pdf`);
+  const doneWith = (files: { name: string; url: string }[]) => [
+    json({ jobId: J }, 202),
+    json({ job: { id: J, status: 'done' } }),
+    json({ files }),
+  ];
+
+  it('sends split "sheet" when chosen, "set" when chosen, nothing when not', async () => {
+    const files = names.map((name, i) => ({ name, url: `https://st.example/${i}` }));
+    for (const [split, body] of [
+      ['sheet', { set: 'permit', split: 'sheet' }],
+      ['set', { set: 'permit', split: 'set' }],
+      [undefined, { set: 'permit' }],
+    ] as const) {
+      const { deps, calls, downloads } = depsWith(doneWith(files));
+      expect(await runPermitExport(P, null, deps, split)).toEqual({ outcome: 'done', files });
+      expect(JSON.parse(String(calls[0]!.init?.body))).toEqual(body);
+      expect(downloads).toEqual([]);
+    }
+  });
+
+  it('Download all hands each file over in turn with a pause between two', async () => {
+    const order: string[] = [];
+    const deps: ExportDeps = {
+      fetch: vi.fn() as unknown as typeof fetch,
+      wait: vi.fn(async (ms: number) => {
+        order.push(`wait ${ms}`);
+      }),
+      download: (_url, name) => order.push(name),
+    };
+    await downloadAll(
+      names.map((name, i) => ({ name, url: `https://st.example/${i}` })),
+      deps,
+    );
+    expect(order).toEqual([names[0], `wait ${DOWNLOAD_GAP_MS}`, names[1]]);
+  });
+
+  it('the Output choice is kept per project; shown is the choice, else the profile default', () => {
+    outputChoice.reset();
+    const Q = '22222222-2222-4222-8222-222222222222';
+    expect(outputChoice.shown(P)).toBeUndefined();
+    outputChoice.setDefault(P, 'set');
+    expect([outputChoice.shown(P), outputChoice.chosen(P)]).toEqual(['set', undefined]);
+    outputChoice.choose(P, 'sheet');
+    expect([outputChoice.shown(P), outputChoice.chosen(P)]).toEqual(['sheet', 'sheet']);
+    expect(outputChoice.shown(Q)).toBeUndefined();
+    expect(outputChoice.tried(Q)).toBe(false);
+    outputChoice.markTried(Q);
+    expect([outputChoice.tried(Q), outputChoice.shown(Q)]).toEqual([true, undefined]);
+    outputChoice.reset();
+    expect(outputChoice.tried(Q)).toBe(false);
+  });
+
+  it('reads the profile split as the default; null when it cannot be read', async () => {
+    const ok = depsWith([json({ split: 'sheet' })]);
+    expect(await readOutputDefault(P, ok.deps.fetch)).toBe('sheet');
+    expect(ok.calls[0]!.url).toBe(`/api/projects/${P}/exports`);
+    expect(await readOutputDefault(P, depsWith([json({ error: {} }, 403)]).deps.fetch)).toBeNull();
+    expect(await readOutputDefault(P, depsWith([json({ split: 'nope' })]).deps.fetch)).toBeNull();
   });
 });

@@ -846,3 +846,46 @@
   color: var(--ez-slate-500);
   pointer-events: none;
 }
+
+/* EZD-723 (board S13Sheets inspector "Output  1 PDF per set · One page at a time"): the Output row, its label at the
+   left as the Sheet size rows', the choice in force in plain text and the other in link blue. */
+.outputRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  font-size: var(--ez-text-13);
+}
+
+.outputLabel {
+  color: var(--ez-slate-500);
+}
+
+.outputChoices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.outputChoice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.outputCurrent {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ez-slate-700);
+  font: inherit;
+  cursor: default;
+}
+
+.outputOption {
+  padding: 0;
+  font-size: var(--ez-text-13);
+}

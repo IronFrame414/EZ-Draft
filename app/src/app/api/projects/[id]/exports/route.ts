@@ -11,6 +11,11 @@
 // 404 for a job RLS hides, of another kind or project, started by another member, not done, or with a file outside
 // its own folder (tenant/project/job); any other failure is 500 after reportRouteFailure. Storage opens the folder only
 // to the member who started the export (storage_exports_own_job_select).
+// EZD-723 (08 Submittal profile settings 2 "Download options: one PDF per set (default) or one page at a time";
+// assumptions EZD-723 Settled "Default follows the profile's file split"): GET with no `job` answers { split }, the
+// Sheets inspector's Output default: 'sheet' when the project's submittal profile (its own, else the company default)
+// splits one PDF per sheet, else 'set' (no profile: the S15c combined default). Same order as above; 404 for a
+// project RLS hides.
 import { z } from 'zod';
 import { SHEET_SET_KINDS } from '@ezdraft/geometry';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -72,6 +77,23 @@ function withDownloadName(url: string, name: string): string {
   return u.toString();
 }
 
+async function outputDefault(ctx: Parameters<typeof requirePermission>[0], id: string): Promise<Response> {
+  if (!z.uuid().safeParse(id).success) return fail(404, 'project_not_found');
+  const denied = requirePermission(ctx, 'export', { projectId: id });
+  if (denied) return denied;
+  const client = createSessionClient();
+  const project = await client.from('project').select('submittal_profile_id').eq('id', id).maybeSingle();
+  if (project.error) throw project.error;
+  if (project.data === null) return fail(404, 'project_not_found');
+  const profileId = project.data.submittal_profile_id;
+  let q = client.from('submittal_profile').select('file_split');
+  q = profileId === null ? q.eq('is_default', true).is('archived_at', null) : q.eq('id', profileId);
+  const profile = await q.order('id').limit(1);
+  if (profile.error) throw profile.error;
+  const split = profile.data[0]?.file_split === 'per_sheet' ? 'sheet' : 'set';
+  return Response.json({ split }, { headers });
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -80,7 +102,9 @@ export async function GET(
     const { id } = await params;
     const p = await requireApiPermission('export');
     if (p instanceof Response) return p;
-    const jobId = new URL(request.url).searchParams.get('job') ?? '';
+    const jobParam = new URL(request.url).searchParams.get('job');
+    if (jobParam === null) return await outputDefault(p.ctx, id);
+    const jobId = jobParam;
     if (!z.uuid().safeParse(id).success) return fail(404, 'project_not_found');
     if (!z.uuid().safeParse(jobId).success) return fail(404, 'job_not_found');
     const denied = requirePermission(p.ctx, 'export', { projectId: id });
