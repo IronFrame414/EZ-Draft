@@ -3428,7 +3428,7 @@
     "EZD-641": 1,
     "EZD-2049": 1,
     "EZD-2048": 1,
-    "EZD-738": 1,
+    "EZD-738": 2,
     "EZD-2051": 1,
     "EZD-2052": 1,
     "EZD-611b": 2,
@@ -3777,8 +3777,10 @@
       "reason": "check red after merging newer develop"
     },
     "EZD-738": {
-      "ts": "2026-11-30T17:58:28Z",
-      "reason": "check red after merging newer develop"
+      "ts": "2026-12-02T04:52:15Z",
+      "reason": "check red after merging newer develop",
+      "try": 2,
+      "model": "claude-fable-5-2"
     },
     "EZD-2051": {
       "ts": "2026-12-01T03:59:57Z",
@@ -3818,12 +3820,12 @@
       "develop": "fd7932fb3",
       "model": "claude-fable-5-2"
     },
-    "EZD-738": {
-      "lane": 3,
-      "title": "Plumbing, mechanical and tile sheets",
-      "started": "2026-12-02T03:33:34Z",
-      "develop": "fd7932fb3",
-      "model": "claude-fable-5-2"
+    "EZD-803": {
+      "lane": 4,
+      "title": "Drawing tools",
+      "started": "2026-12-02T04:25:56Z",
+      "develop": "8aeca8962",
+      "model": "claude-opus-5-5"
     }
   },
   "advisories_checked_at": "2026-12-02T00:15:19Z",
