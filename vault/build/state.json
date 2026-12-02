@@ -675,7 +675,8 @@
     "EZD-904",
     "EZD-641",
     "EZD-611b",
-    "EZD-611c"
+    "EZD-611c",
+    "EZD-921"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3457,6 +3458,14 @@
       "ts": "2026-12-02T15:47:38Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-921",
+      "title": "Architect revision labels",
+      "commit": "d07314502",
+      "ts": "2026-12-02T16:21:49Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -3948,22 +3957,22 @@
         {
           "pgid": 24254,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 25219,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-921": {
-      "lane": 2,
-      "title": "Architect revision labels",
-      "started": "2026-12-02T14:20:30Z",
-      "develop": "5d5fc4b11",
+    "EZD-2061": {
+      "lane": 1,
+      "title": "Build speed: each remaining code rule ticket fills its own rule set file, so rule tickets can run side by side",
+      "started": "2026-12-02T15:48:32Z",
+      "develop": "1baa42b1c",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 91523,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 41837,
+          "pgid": 25441,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
