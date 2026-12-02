@@ -664,7 +664,8 @@
     "EZD-1713",
     "EZD-802",
     "EZD-2058",
-    "EZD-738"
+    "EZD-738",
+    "EZD-803"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3358,23 +3359,17 @@
       "ts": "2026-12-02T06:28:46Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-803",
+      "title": "Drawing tools",
+      "commit": "1f92ac86e",
+      "ts": "2026-12-02T07:39:34Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
-  "set_aside": {
-    "EZD-611b": {
-      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
-      "ts": "2026-12-02T06:37:05Z",
-      "reason": "develop kept moving: 3 merge rounds (try 3 of 3, claude-fable-5-2; earlier: develop kept moving: 3 merge rounds; for overwatch: fix the blocker and retry)",
-      "detail": "",
-      "branch": "t/EZD-611b",
-      "worktree": ".claude/worktrees/EZD-611b",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": true,
-      "attempt": 3,
-      "tries": 3
-    }
-  },
+  "set_aside": {},
   "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
@@ -3837,15 +3832,7 @@
       "reason": "check red after merging newer develop"
     }
   },
-  "running": {
-    "EZD-803": {
-      "lane": 4,
-      "title": "Drawing tools",
-      "started": "2026-12-02T04:25:56Z",
-      "develop": "8aeca8962",
-      "model": "claude-opus-5-5"
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-02T00:15:19Z",
   "hold": {
     "EZD-1403": {
@@ -4136,6 +4123,13 @@
       "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
       "set_aside_ts": "2026-12-01T20:11:27Z",
       "retried_ts": "2026-12-01T20:29:25Z",
+      "by": "overwatch"
+    },
+    {
+      "ticket": "EZD-611b",
+      "reason": "develop kept moving: 3 merge rounds (try 3 of 3, claude-fable-5-2; earlier: develop kept moving: 3 merge rounds; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-02T06:37:05Z",
+      "retried_ts": "2026-12-02T06:55:05Z",
       "by": "overwatch"
     }
   ],
