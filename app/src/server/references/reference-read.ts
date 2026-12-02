@@ -13,6 +13,8 @@
 // - EZD-904 (S11 Data shown "reference_drawing: file name ... layer state (... converted)"; board S11 status bar
 //   "File", "Converted" badge): the files also carry the uploaded file's name and, per layer, whether its layer_state
 //   entry is converted. Read only; nothing here writes.
+// - EZD-903 (S11 Decisions 2; S11 "Aligned readout"): the files also carry the reference's alignment (null: not
+//   aligned) and the floor it draws on (null: any floor); set_reference_alignment (reference-align.ts) writes them.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { readObject, SIGNED_DOWNLOAD_SECONDS } from '../storage/objects';
@@ -54,6 +56,9 @@ export type ReferenceFiles = {
   // file was received (source_file.uploaded_at), for the Files tab row.
   revLabel?: string | null;
   receivedAt?: string | null;
+  // EZD-903: reference_drawing.alignment and floor_id as stored.
+  alignment?: unknown;
+  floorId?: string | null;
   layers: ReferenceFileLayer[];
 };
 
@@ -155,7 +160,7 @@ export async function referenceFiles(
   const { data: row, error } = await memberDb
     .from('reference_drawing')
     .select(
-      'id, tenant_id, project_id, status, manifest_path, layer_state, rev_label, source_file(original_name, uploaded_at)',
+      'id, tenant_id, project_id, status, manifest_path, layer_state, rev_label, alignment, floor_id, source_file(original_name, uploaded_at)',
     )
     .eq('id', referenceId)
     .eq('project_id', projectId)
@@ -212,7 +217,9 @@ export async function referenceFiles(
       viewFile: view ? (view.file as string) : null,
     };
   });
-  const paths = layers.flatMap((l) => [l.file, l.viewFile].flatMap((f) => (f ? [`${dir}/${f}`] : [])));
+  const paths = layers.flatMap((l) =>
+    [l.file, l.viewFile].flatMap((f) => (f ? [`${dir}/${f}`] : [])),
+  );
   const urls = new Map<string, string>();
   if (paths.length > 0) {
     const signed = await secretDb.storage
@@ -225,9 +232,10 @@ export async function referenceFiles(
   }
   const origin = manifest.spaces?.[space]?.origin;
   const converted = new Set(
-    (Array.isArray(row.layer_state) ? (row.layer_state as Array<Record<string, unknown>>) : []).flatMap(
-      (l) => (l?.converted === true && typeof l.name === 'string' ? [l.name] : []),
-    ),
+    (Array.isArray(row.layer_state)
+      ? (row.layer_state as Array<Record<string, unknown>>)
+      : []
+    ).flatMap((l) => (l?.converted === true && typeof l.name === 'string' ? [l.name] : [])),
   );
   const source = row.source_file as { original_name?: unknown; uploaded_at?: unknown } | null;
   return {
@@ -242,6 +250,8 @@ export async function referenceFiles(
     fileName: str(source?.original_name),
     revLabel: row.rev_label ?? null,
     receivedAt: typeof source?.uploaded_at === 'string' ? source.uploaded_at : null,
+    alignment: row.alignment ?? null,
+    floorId: row.floor_id ?? null,
     layers: layers.map((l) => ({
       name: l.name,
       color: l.color,

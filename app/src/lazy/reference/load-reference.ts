@@ -28,6 +28,9 @@ export type ReferenceFilesBody = {
   // EZD-921: the architect's revision letter (null when none) and when the file was received (Files tab row).
   revLabel?: string | null;
   receivedAt?: string | null;
+  // EZD-903: reference_drawing.alignment and floor_id as stored (read with alignmentOf).
+  alignment?: unknown;
+  floorId?: string | null;
   layers: Array<{
     name: string;
     color: string;
@@ -60,7 +63,9 @@ export function layerColor(hex: string): { r: number; g: number; b: number } {
 }
 
 /** The files of one layer that draw this space: its own, then its view through the layout's viewports. */
-export function partsOf(l: ReferenceFilesBody['layers'][number]): Array<{ file: string; url: string }> {
+export function partsOf(
+  l: ReferenceFilesBody['layers'][number],
+): Array<{ file: string; url: string }> {
   const out: Array<{ file: string; url: string }> = [];
   if (l.file && l.url) out.push({ file: l.file, url: l.url });
   if (l.viewFile && l.viewUrl) out.push({ file: l.viewFile, url: l.viewUrl });
@@ -91,7 +96,11 @@ export async function loadReferenceLayer(o: {
   const space = o.files.space ?? 0;
   const parts = await Promise.all(
     partsOf(o.layer).map((p) =>
-      o.run(space === 0 ? { url: p.url, key: o.keyOf(p.file) } : { url: p.url, key: o.keyOf(p.file), space }),
+      o.run(
+        space === 0
+          ? { url: p.url, key: o.keyOf(p.file) }
+          : { url: p.url, key: o.keyOf(p.file), space },
+      ),
     ),
   );
   if (o.live && !o.live()) return;
@@ -147,7 +156,11 @@ export async function loadReference(o: {
   const jobs = layers.map((l) =>
     Promise.all(
       partsOf(l).map((p) =>
-        run(space === 0 ? { url: p.url, key: o.keyOf(p.file) } : { url: p.url, key: o.keyOf(p.file), space }),
+        run(
+          space === 0
+            ? { url: p.url, key: o.keyOf(p.file) }
+            : { url: p.url, key: o.keyOf(p.file), space },
+        ),
       ),
     ),
   );

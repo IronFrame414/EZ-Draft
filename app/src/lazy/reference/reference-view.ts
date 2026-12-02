@@ -5,6 +5,10 @@
 // reference row or its file. Each layer starts as the file has it (shown or not, its own colour, snap on); the
 // reference at 60% opacity; the EZ model shown. A new list for the same reference (a layout switch, Retry) keeps what
 // the user set on each layer by name; a new reference starts again from the file.
+// EZD-903 (S11 Decisions 2; S11 "Aligned readout"; vault/build/assumptions/EZD-903.md Settled): the view also holds
+// the reference's alignment and floor as the server has them (not view state: the Files tab saves them through the
+// alignment route and then sets them here), and the alignment pick under way. A new reference starts not aligned.
+import type { ReferenceAlignment } from './alignment';
 import type { RecolorToken } from './reference-color';
 
 export const REFERENCE_OPACITY_MIN = 10;
@@ -35,6 +39,9 @@ export type ReferenceViewState = Readonly<{
   // Percent, REFERENCE_OPACITY_MIN to MAX in steps of REFERENCE_OPACITY_STEP.
   opacity: number;
   modelEye: boolean;
+  // EZD-903: the saved alignment (null: not aligned) and floor (null: any floor).
+  alignment: ReferenceAlignment | null;
+  floorId: string | null;
 }>;
 
 export type ReferenceFileLayer = {
@@ -64,6 +71,8 @@ export type ReferenceView = {
   setOpacity(percent: number): void;
   setModelEye(on: boolean): void;
   select(name: string | null): void;
+  // EZD-903: the alignment and floor as saved.
+  setAlignment(alignment: ReferenceAlignment | null, floorId: string | null): void;
 };
 
 /** The opacity a slider value stands for: clamped to 10..100 and on a 5 step. */
@@ -95,6 +104,8 @@ export function createReferenceView(): ReferenceView {
     selected: null,
     opacity: REFERENCE_OPACITY_DEFAULT,
     modelEye: true,
+    alignment: null,
+    floorId: null,
   });
   const listeners = new Set<() => void>();
   const change = (next: Partial<ReferenceViewState>) => {
@@ -148,6 +159,7 @@ export function createReferenceView(): ReferenceView {
         receivedAt: file?.receivedAt ?? null,
         layers,
         selected,
+        ...(same ? {} : { alignment: null, floorId: null }),
       });
     },
     setEye: (name, on) => edit(name, { visible: on }),
@@ -168,6 +180,9 @@ export function createReferenceView(): ReferenceView {
     },
     select(name) {
       if (name !== state.selected) change({ selected: name });
+    },
+    setAlignment(alignment, floorId) {
+      change({ alignment, floorId });
     },
   };
 }

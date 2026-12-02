@@ -6,12 +6,16 @@
 // EZD-904 (S11 Layout "status bar adds File, Units, Layers"; board S11 status bar "File A-101_FloorPlan_RevC.dxf",
 // "Layers 24 · 10 shown · 4 converted"; vault/build/assumptions/EZD-904.md Settled "Layer list"): in reference mode
 // (`view` given) File before Units and Layers after it.
+// EZD-903 (S11 Layout "status bar adds File, Units, Layers, Aligned"; vault/build/assumptions/EZD-903.md Settled
+// "Aligned readout"): in reference mode Aligned after Layers: "Not aligned", "2 points · {residual} offset" or
+// "1 point · {rotation}° · {residual} offset".
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { StatusItem } from '../../components/shell/StatusBar';
 import styles from '../../editor/status/PlanStatus.module.css';
 import { REFERENCE_UNITS, type ReferenceStatusStore } from '../../editor/plan/ReferenceDrawing';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
+import { alignedReadout } from './alignment';
 import { layerCounts, type ReferenceView } from './reference-view';
 
 const noView = () => () => {};
@@ -31,6 +35,7 @@ export function ReferenceStatusItems(props: {
   );
   if (s === null) return null;
   const counts = v === null ? null : layerCounts(v);
+  const aligned = v === null ? null : alignedReadout(v.alignment);
   const unit = (REFERENCE_UNITS as readonly string[]).includes(s.units) ? s.units : 'unitless';
   return (
     <>
@@ -61,6 +66,15 @@ export function ReferenceStatusItems(props: {
         <StatusItem label="office.reference.layers">
           <span data-testid="status-reference-layers">
             {t('office.reference.layers_status', counts)}
+          </span>
+        </StatusItem>
+      ) : null}
+      {aligned !== null ? (
+        <StatusItem label="office.reference.aligned">
+          <span data-testid="status-reference-aligned">
+            {aligned.key === 'office.reference.not_aligned'
+              ? t(aligned.key)
+              : t(aligned.key, aligned.params)}
           </span>
         </StatusItem>
       ) : null}

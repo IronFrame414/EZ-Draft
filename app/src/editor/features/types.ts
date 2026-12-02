@@ -38,12 +38,14 @@ export type FeatureReady = {
  * - EZD-299 (Q-0511 a): `?conflicts=open` opens the conflict list at start;
  * - EZD-111: the viewer holds Send to client for this project;
  * - EZD-1991 (Q-0813; Settings > Title block "Open Sheets"): `?view=sheets` opens the editor on its Sheets screen;
- * - EZD-721: the viewer holds Export for this project (the header's Export menu).
+ * - EZD-721: the viewer holds Export for this project (the header's Export menu);
+ * - EZD-903: the viewer holds Upload references for this project (the reference Files tab's alignment).
  */
 export type FeatureProps = {
   readonly conflictsOpen?: boolean;
   readonly canSend?: boolean;
   readonly canExport?: boolean;
+  readonly canUploadReferences?: boolean;
   readonly initialView?: 'sheets';
 };
 

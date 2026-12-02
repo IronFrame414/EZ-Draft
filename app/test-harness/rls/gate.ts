@@ -419,4 +419,9 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-717: Issue Rev 0 and Rev N, and the issue's export job record, authenticated only.
   { fn: 'issue_permit_set', args: { p_project: null, p_description: null, p_electrical: null, p_ip: null } },
   { fn: 'attach_permit_revision_export', args: { p_revision: null, p_job: null } },
+  // EZD-903: the reference's alignment and floor, authenticated only.
+  {
+    fn: 'set_reference_alignment',
+    args: { p_project: null, p_reference: null, p_alignment: null, p_floor: null },
+  },
 ];

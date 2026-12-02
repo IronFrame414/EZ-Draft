@@ -20,6 +20,8 @@
 // EZD-904.md Settled "View state"): each reference layer can be hidden (its objects draw nothing, so its draw calls
 // go) and recoloured, and the reference opacity set. The hidden names outlive a removal of the drawing, so a layer
 // added again (a layout switch, Retry) stays hidden. Each change draws the cache again; the opacity is the quad's.
+// EZD-903 (S11 Decisions 2; vault/build/assumptions/EZD-903.md Settled "What two-point align is"): the reference group
+// is placed by its alignment (a rotation about the file's (0, 0), then an offset); the cache clips to the placed box.
 import {
   BufferAttribute,
   BufferGeometry,
@@ -73,6 +75,39 @@ export const MODEL_HIDDEN_LAYER = 31;
 /** Board S11 "Reference 60%". */
 export const REFERENCE_OPACITY = 0.6;
 
+/**
+ * EZD-903 (S11 Decisions 2; vault/build/assumptions/EZD-903.md Settled "What two-point align is"): a rigid placement
+ * of the reference's file inches on the plan: rotate by `rotationDeg` (counter-clockwise) about the file's (0, 0),
+ * then move by (x, y).
+ */
+export type ReferencePlacement = { x: number; y: number; rotationDeg: number };
+
+/** EZD-903: a file point placed on the plan. */
+export function placeReferencePoint(
+  placement: ReferencePlacement | null,
+  p: { x: number; y: number },
+): { x: number; y: number } {
+  if (placement === null) return { x: p.x, y: p.y };
+  const t = (placement.rotationDeg * Math.PI) / 180;
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  return { x: c * p.x - s * p.y + placement.x, y: s * p.x + c * p.y + placement.y };
+}
+
+/** EZD-903: a plan point back in the file's inches (the inverse of placeReferencePoint). */
+export function unplaceReferencePoint(
+  placement: ReferencePlacement | null,
+  p: { x: number; y: number },
+): { x: number; y: number } {
+  if (placement === null) return { x: p.x, y: p.y };
+  const t = (placement.rotationDeg * Math.PI) / 180;
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  const dx = p.x - placement.x;
+  const dy = p.y - placement.y;
+  return { x: c * dx + s * dy, y: -s * dx + c * dy };
+}
+
 /** One reference layer as the worker built it (lazy/reference/layer-geometry.ts), in the layer's file colour. */
 export type ReferenceLayerDraw = {
   name: string;
@@ -106,6 +141,9 @@ export type PlanScene = {
   setUnderlay(u: PlanUnderlay | null): void;
   // EZD-901b: the reference drawing. `setReferenceOrigin(null)` removes it; layers are added one at a time.
   setReferenceOrigin(origin: { x: number; y: number } | null): void;
+  // EZD-903: where the file's inches sit on the plan (R(rotationDeg) * p + (x, y)); null is not aligned (the file's
+  // inches are plan inches). Kept across setReferenceOrigin; moving it never reloads a layer.
+  setReferencePlacement(placement: ReferencePlacement | null): void;
   addReferenceLayer(layer: ReferenceLayerDraw): void;
   setReferenceDetail(show: boolean): void;
   referenceDrawCalls(): number;
@@ -118,7 +156,10 @@ export type PlanScene = {
   setReferenceOpacity(opacity: number): void;
   referenceOpacity(): number;
   // EZD-904: what one layer draws now: its visible objects and its colour (null when no object of it is added).
-  referenceLayerDrawn(name: string): { drawCalls: number; color: { r: number; g: number; b: number } | null };
+  referenceLayerDrawn(name: string): {
+    drawCalls: number;
+    color: { r: number; g: number; b: number } | null;
+  };
   // EZD-2050: while a zoom is moving, a cache drawn within REFERENCE_ZOOM_BAND of the view's scale is reused
   // (stretched) rather than drawn again; turning it off answers whether the cache needs drawing at the view's scale.
   setReferenceZooming(on: boolean): boolean;
@@ -385,6 +426,34 @@ export function createPlanScene(): PlanScene {
   // What the cache holds: the layers' version, the scale and buffer size it was drawn at, and the plan rect it covers.
   let refVersion = 0;
   let refBounds: Rect | null = null;
+  // EZD-903: the layers' bounds in their own coordinates, the space's origin and the placement; refBounds is the
+  // plan box of the placed local box.
+  let refLocal: Rect | null = null;
+  let refOrigin = { x: 0, y: 0 };
+  let refPlacement: ReferencePlacement | null = null;
+  const placeReference = () => {
+    const at = placeReferencePoint(refPlacement, refOrigin);
+    reference.position.set(at.x, at.y, 0);
+    reference.rotation.set(0, 0, ((refPlacement?.rotationDeg ?? 0) * Math.PI) / 180);
+    reference.updateMatrixWorld();
+    if (refLocal === null) {
+      refBounds = null;
+      return;
+    }
+    const l = refLocal;
+    const corners = [
+      { x: l.minX, y: l.minY },
+      { x: l.maxX, y: l.minY },
+      { x: l.minX, y: l.maxY },
+      { x: l.maxX, y: l.maxY },
+    ].map((q) => placeReferencePoint(refPlacement, { x: q.x + refOrigin.x, y: q.y + refOrigin.y }));
+    refBounds = {
+      minX: Math.min(...corners.map((q) => q.x)),
+      minY: Math.min(...corners.map((q) => q.y)),
+      maxX: Math.max(...corners.map((q) => q.x)),
+      maxY: Math.max(...corners.map((q) => q.y)),
+    };
+  };
   let cached: { version: number; scale: number; w: number; h: number; rect: Rect } | null = null;
   // EZD-2050: a zoom in motion, and the scale the plan last drew at (to know whether the cache is stretched).
   let zooming = false;
@@ -524,6 +593,7 @@ export function createPlanScene(): PlanScene {
     refTexts = [];
     layerOf.clear();
     refBounds = null;
+    refLocal = null;
     composite.visible = false;
     group.remove(composite);
     cached = null;
@@ -566,7 +636,19 @@ export function createPlanScene(): PlanScene {
       clearReference();
       refPlaced = origin !== null;
       reference.visible = refPlaced && refShown;
-      if (origin !== null) reference.position.set(origin.x, origin.y, 0);
+      if (origin !== null) {
+        refOrigin = { x: origin.x, y: origin.y };
+        placeReference();
+      }
+    },
+    setReferencePlacement(placement) {
+      refPlacement =
+        placement === null
+          ? null
+          : { x: placement.x, y: placement.y, rotationDeg: placement.rotationDeg };
+      placeReference();
+      cached = null;
+      dirty();
     },
     setReferenceShown(shown) {
       if (shown === refShown) return;
@@ -578,22 +660,17 @@ export function createPlanScene(): PlanScene {
     addReferenceLayer(layer) {
       dirty();
       if (layer.bounds !== null && refPlaced) {
-        const { x, y } = reference.position;
-        const b = {
-          minX: layer.bounds.minX + x,
-          minY: layer.bounds.minY + y,
-          maxX: layer.bounds.maxX + x,
-          maxY: layer.bounds.maxY + y,
-        };
-        refBounds =
-          refBounds === null
-            ? b
+        const b = layer.bounds;
+        refLocal =
+          refLocal === null
+            ? { minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY }
             : {
-                minX: Math.min(refBounds.minX, b.minX),
-                minY: Math.min(refBounds.minY, b.minY),
-                maxX: Math.max(refBounds.maxX, b.maxX),
-                maxY: Math.max(refBounds.maxY, b.maxY),
+                minX: Math.min(refLocal.minX, b.minX),
+                minY: Math.min(refLocal.minY, b.minY),
+                maxX: Math.max(refLocal.maxX, b.maxX),
+                maxY: Math.max(refLocal.maxY, b.maxY),
               };
+        placeReference();
         composite.visible = refShown;
         if (composite.parent !== group) group.add(composite);
       }
@@ -671,7 +748,8 @@ export function createPlanScene(): PlanScene {
       let changed = false;
       for (const [o, layer] of layerOf) {
         if (layer !== name) continue;
-        const material = (o as LineSegments | Mesh).material as LineBasicMaterial | MeshBasicMaterial;
+        const material = (o as LineSegments | Mesh).material as
+          LineBasicMaterial | MeshBasicMaterial;
         material.color.setRGB(c.r, c.g, c.b, SRGBColorSpace);
         changed = true;
       }

@@ -102,6 +102,11 @@ export default async function EditorPage({
     ctx !== null && ctx !== 'failed' && can(ctx, 'export', { projectId: id })
       ? { canExport: true }
       : {};
+  // EZD-903: Upload references shows the reference Files tab's alignment (S11 Permissions; Decisions 2).
+  const references =
+    ctx !== null && ctx !== 'failed' && can(ctx, 'upload_references', { projectId: id })
+      ? { canUploadReferences: true }
+      : {};
   // EZD-416: Settings → Defaults decides the countertop panel's "Change in company settings" link.
   const defaultsLink =
     ctx !== null && ctx !== 'failed' && can(ctx, 'settings_defaults')
@@ -118,6 +123,7 @@ export default async function EditorPage({
           devHooks={process.env.VERCEL_ENV !== 'production'}
           {...open}
           {...bench}
+          {...references}
           {...send}
           {...exportMenu}
           {...defaultsLink}

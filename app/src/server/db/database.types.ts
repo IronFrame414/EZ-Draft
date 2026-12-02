@@ -1315,14 +1315,14 @@ isOneToOne: false
                   ]
                 },"reference_drawing": {
                   Row: {
-                    "convert_status": NonNullable<Json>,"created_at": string,"error": string | null,"id": string,"job_id": string | null,"layer_state": NonNullable<Json>,"manifest_path": string | null,"not_read": NonNullable<Json>,"project_id": string,"rev_label": string | null,"source_file_id": string,"status": string,"tenant_id": string,"units": string | null,"updated_at": string,"version_no": number
+                    "alignment": Json | null,"convert_status": NonNullable<Json>,"created_at": string,"error": string | null,"floor_id": string | null,"id": string,"job_id": string | null,"layer_state": NonNullable<Json>,"manifest_path": string | null,"not_read": NonNullable<Json>,"project_id": string,"rev_label": string | null,"source_file_id": string,"status": string,"tenant_id": string,"units": string | null,"updated_at": string,"version_no": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "convert_status"?: NonNullable<Json>,"created_at"?: string,"error"?: string | null,"id"?: string,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id": string,"rev_label"?: string | null,"source_file_id": string,"status": string,"tenant_id": string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
+                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id": string,"rev_label"?: string | null,"source_file_id": string,"status": string,"tenant_id": string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
                   }
                   Update: {
-                    "convert_status"?: NonNullable<Json>,"created_at"?: string,"error"?: string | null,"id"?: string,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id"?: string,"rev_label"?: string | null,"source_file_id"?: string,"status"?: string,"tenant_id"?: string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
+                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id"?: string,"rev_label"?: string | null,"source_file_id"?: string,"status"?: string,"tenant_id"?: string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
                   }
                   Relationships: [
                     {
@@ -2260,6 +2260,9 @@ isOneToOne: false
                            },
 "set_property_record":
 { Args: { "p_legal_description": string,"p_living_area": number,"p_owner": string,"p_parcel_no": string,"p_project": string,"p_source_url": string,"p_year_built": number }; Returns: string
+                           },
+"set_reference_alignment":
+{ Args: { "p_alignment": Json,"p_floor": string,"p_project": string,"p_reference": string }; Returns: undefined
                            },
 "sign_in_throttle_settle":
 { Args: { "p_attempt_id": string,"p_ip_attempt_id": string }; Returns: undefined

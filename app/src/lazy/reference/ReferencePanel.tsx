@@ -11,6 +11,8 @@
 // words (screen "reference") reach only pages with a reference.
 // EZD-921 (S11 Decisions 9; vault/build/assumptions/EZD-921.md Settled "One label"): the Files tab row reads
 // "{file name} · Arch rev {X} · {received date}"; a reference with no letter shows no revision text.
+// EZD-903 (S11 Decisions 2; S11 Files tab): the Files tab also has the alignment (AlignmentSection.tsx): the readout
+// for everyone; with Upload references (`align`) the pick, the offset and rotation fields and the floor.
 import { useState, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { Menu, MenuItem } from '../../components/menu/Menu';
@@ -38,6 +40,7 @@ import {
   type ReferenceViewState,
 } from './reference-view';
 import styles from './ReferencePanel.module.css';
+import { AlignmentSection, type ReferenceAlign } from './AlignmentSection';
 
 /** Rows drawn past this many are virtualized (11 rule 9). */
 export const REFERENCE_LIST_VIRTUAL_AFTER = 50;
@@ -85,6 +88,8 @@ const noCount = () => 0;
 export function ReferencePanel(props: {
   view: ReferenceView;
   store: Pick<ModelStore, 'getState' | 'subscribe'> | null;
+  // EZD-903: given only with Upload references.
+  align?: ReferenceAlign | null;
 }): ReactElement {
   const t = useT();
   const { view, store } = props;
@@ -119,6 +124,7 @@ export function ReferencePanel(props: {
         <div className={styles.body} role="tabpanel" data-testid="reference-files">
           <span className={styles.lbl}>{t('office.reference.files_current')}</span>
           <ReferenceFileRow state={s} />
+          <AlignmentSection view={view} align={props.align ?? null} store={store} />
         </div>
       ) : (
         <>
