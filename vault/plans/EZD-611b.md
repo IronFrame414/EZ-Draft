@@ -19,3 +19,11 @@ Attempt notes (overwatch, Josh 2026-12-01 rule: every failed try is assessed). N
 - Next try: Do not rebuild. In the fresh worktree run `git cat-file -t 9e4b66bae`; if present, `git merge --squash 9e4b66bae` (or `git diff develop...9e4b66bae | git apply --3way`) to restore the 13 reviewed files, run only the targeted vitest files (ch3 rules, registry, needs-fields, CheckResultsPanel), commit as feat(EZD-611b) with the changed-test reasons from 0f1684521, and finish fast so the merge window is short. Rebuild from the plan only if the commit is gone.
 - Needs Josh: no
 - Model for the next try: claude-fable-5-2.
+
+## Attempt 3 (2026-12-02, claude-fable-5-2)
+- Try: try 3 of 3, claude-fable-5-2. Written by the build loop.
+- What failed: Try 3 passed check and review, then hit merge_rounds=3 at the merge step: develop moved 4 times (EZD-802, docs commit ef08c578b, EZD-2058, EZD-738) while each full re-check ran. No test failed at the end; the round-1 red on e2e/perf-check.spec.ts:89 did not recur.
+- Cause: other: Timing race at the loop's merge step (scripts/loop.mjs:802) with 4 lanes and overwatch docs commits moving develop during each 20-30 min re-check; same as try 2. Not the ticket's code. Reviewed work is at branch tip 9ebd7d48d, 3 commits (EZD-738 only) behind develop; the only shared file is app/src/server/messages/catalogs/en.ts.
+- Next try: Do not rebuild. Restore the reviewed work from 9ebd7d48d onto current develop (git merge --squash 9ebd7d48d; keep both sides' keys if en.ts conflicts), run only the targeted vitest files (fbc-residential-ch3-rules, registry, needs-fields, CheckResultsPanel, code-field-labels, ceiling-hvac), commit as feat(EZD-611b) with the changed-test reasons from 19316a230, and reach the merge step fast. If perf-check.spec.ts:89 goes red, re-run it alone before changing code. Overwatch: start the retry when other lanes are mid-build, and open a loop ticket so vault-docs-only develop moves do not use a …
+- Needs Josh: no
+- Model for the next try: claude-fable-5-2.
