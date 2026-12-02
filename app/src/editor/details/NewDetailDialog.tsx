@@ -3,17 +3,23 @@
 // Copy saved detail), plus Title and Scale, and a Create button"; S10 Title "Required"; S10 Scale "Set at creation";
 // Q-0771 no board: built in the style of the board's inspector). What each start puts in the detail comes with its
 // ticket (Cut from model EZD-811, Parts EZD-80x, Underlay, Copy EZD-814); each starts with an empty drawing here.
+// EZD-802 (AC-EZD-802-1 "Blank and Parts starts create a detail."; vault/build/assumptions/EZD-802.md Settled rows):
+// the tiles are Blank and Parts (NEW_DETAIL_STARTS; the other three are hidden until their tickets ship); Scale offers
+// the company's "Detail scales offered" and starts on 1 1/2" = 1'-0" when offered, else the first offered scale.
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { DETAIL_STARTS, type DetailScale, type DetailStart } from '@ezdraft/geometry';
+import type { DetailScale, DetailStart } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
-import { BOARD_SCALES, scaleKey } from './detail-model';
+import { NEW_DETAIL_STARTS, newDetailScale, scaleKey } from './detail-model';
 import styles from './DetailEditor.module.css';
 
 export function NewDetailDialog({
   onCreate,
   onCancel,
+  scales,
 }: {
+  /** The scales the company offers (detail-model.ts offeredScales). */
+  scales: readonly DetailScale[];
   onCreate: (o: { title: string; scale: DetailScale; start: DetailStart }) => void;
   onCancel: () => void;
 }) {
@@ -21,7 +27,7 @@ export function NewDetailDialog({
   const titleId = useId();
   const [start, setStart] = useState<DetailStart>('blank');
   const [title, setTitle] = useState('');
-  const [scale, setScale] = useState<DetailScale>('nts');
+  const [scale, setScale] = useState<DetailScale>(() => newDetailScale(scales));
   const [error, setError] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
@@ -52,7 +58,7 @@ export function NewDetailDialog({
           {t('office.detail.new.title')}
         </h2>
         <div className={styles.tiles} role="radiogroup" aria-labelledby={titleId}>
-          {DETAIL_STARTS.map((s) => (
+          {NEW_DETAIL_STARTS.map((s) => (
             <button
               key={s}
               type="button"
@@ -91,7 +97,7 @@ export function NewDetailDialog({
             {t('office.detail.scale')}
           </span>
           <div className={styles.segment} role="radiogroup" aria-labelledby={`${titleId}-scale`}>
-            {BOARD_SCALES.map((s) => (
+            {scales.map((s) => (
               <button
                 key={s}
                 type="button"

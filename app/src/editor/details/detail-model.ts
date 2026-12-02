@@ -149,3 +149,41 @@ export const scaleKey = (s: DetailScale): MessageKey =>
 
 /** S10 Inspector Sheet select (A5.0, A4.0); default A5.0. */
 export const DETAIL_SHEETS: readonly string[] = ['A5.0', 'A4.0'];
+
+// EZD-802 (S10 Decision 10; vault/build/assumptions/EZD-802.md Settled "Start tiles", "Scale default"): the New detail
+// dialog's choices. Cut from model (EZD-811), Underlay (EZD-812) and Copy saved detail (EZD-814) stay hidden until
+// their tickets ship; a later ticket adds its start here.
+export const NEW_DETAIL_STARTS: readonly DetailStart[] = ['blank', 'parts'];
+
+// The Defaults row "Detail scales offered" (detail_scales) keeps its scales as the registry writes them
+// (lib/defaults/registry.ts DETAIL_SCALES: '1 1/2'); a detail keeps them as the detail schema writes them ('1-1/2').
+const SCALE_OF_SETTING: Readonly<Record<string, DetailScale>> = {
+  '3/4': '3/4',
+  '1': '1',
+  '1 1/2': '1-1/2',
+  '3': '3',
+  '6': '6',
+  full: 'full',
+  nts: 'nts',
+};
+const SCALE_ORDER: readonly DetailScale[] = ['3/4', '1', '1-1/2', '3', '6', 'full', 'nts'];
+
+/**
+ * The scales the company offers (S10 Scale "Options list is a setting under Defaults"; S10 Decision 2), smallest
+ * first with NTS last. A Default not read yet, or one that offers none, gives every scale (the row's default).
+ */
+export function offeredScales(values: Readonly<Record<string, unknown>>): DetailScale[] {
+  const v = values['detail_scales'];
+  const picked = new Set<DetailScale>();
+  if (Array.isArray(v))
+    for (const s of v) {
+      const scale = typeof s === 'string' ? SCALE_OF_SETTING[s] : undefined;
+      if (scale !== undefined) picked.add(scale);
+    }
+  return picked.size === 0 ? [...SCALE_ORDER] : SCALE_ORDER.filter((s) => picked.has(s));
+}
+
+/** The New detail Scale picked at first: 1 1/2" = 1'-0" when offered, else the first offered scale. */
+export function newDetailScale(offered: readonly DetailScale[]): DetailScale {
+  return offered.includes('1-1/2') ? '1-1/2' : (offered[0] ?? '1-1/2');
+}

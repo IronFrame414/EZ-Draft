@@ -125,7 +125,10 @@ test.describe('EZD-801 Detail data and editor shell', () => {
   });
 
   // Board S10Detail rail: Check above Help at the bottom; a press returns to the Plan tab, which opens Help there.
-  test('the detail rail has Check above Help, and Help opens Help on the plan', async ({ page, signInAs }) => {
+  test('the detail rail has Check above Help, and Help opens Help on the plan', async ({
+    page,
+    signInAs,
+  }) => {
     const tenant = await createTenant();
     const ids = await seedFixtureS(tenant);
     const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
@@ -145,5 +148,69 @@ test.describe('EZD-801 Detail data and editor shell', () => {
     await help.click();
     await expect(page.getByTestId('help-panel')).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/projects/${ids.P1}$`));
+  });
+
+  // EZD-802 (AC-EZD-802-1 "Blank and Parts starts create a detail."; vault/build/assumptions/EZD-802.md Settled rows):
+  // New detail from the Library tab offers Blank and Parts only; Scale starts on 1 1/2" (offered by default); a Blank
+  // start and a Parts start each save a detail with that start, and the Parts start opens on the Parts tab.
+  test('AC-EZD-802-1 Blank and Parts starts create a detail', async ({ page, signInAs }) => {
+    const tenant = await createTenant();
+    const ids = await seedFixtureS(tenant);
+    const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
+    await setPermissions(tenant, user.membershipId, EDITOR as never);
+    await signInAs(user.email);
+
+    await page.goto(`/projects/${ids.P1}/details/new`);
+    await expect(page.getByTestId('detail-empty')).toBeVisible();
+    const panel = page.getByTestId('detail-left-panel');
+    const dialog = page.getByRole('dialog', { name: 'New detail' });
+
+    // Blank, from the Empty state.
+    await page.getByTestId('detail-empty').getByRole('button', { name: '+ New detail' }).click();
+    await expect(dialog.getByRole('radio', { name: 'Blank' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    for (const hidden of ['Cut from model', 'Underlay', 'Copy saved detail'])
+      await expect(dialog.getByRole('radio', { name: hidden })).toHaveCount(0);
+    await expect(dialog.getByRole('radio', { name: '1 1/2"' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await page.getByTestId('new-detail-title').fill('Blocking at grab bar');
+    await dialog.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByTestId('detail-title')).toHaveValue('Blocking at grab bar');
+
+    // Parts, from "+ New detail" in the Library tab: the new detail opens on the Parts tab.
+    await panel.getByRole('tab', { name: 'Library' }).click();
+    await panel.getByRole('button', { name: '+ New detail' }).click();
+    await dialog.getByRole('radio', { name: 'Parts' }).click();
+    await page.getByTestId('new-detail-title').fill(TITLE);
+    await dialog.getByRole('button', { name: 'Create' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId('detail-title')).toHaveValue(TITLE);
+    await expect(panel.getByRole('tab', { name: 'Parts' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(panel.getByRole('region', { name: 'Parts list' })).toBeVisible();
+
+    await expect
+      .poll(
+        async () =>
+          (await savedDetails(ids.P1))
+            .map((r) => ({
+              number: r.data.number,
+              title: r.data.title,
+              scale: r.data.scale,
+              start: r.data.start,
+            }))
+            .sort((a, b) => a.number - b.number),
+        { timeout: 15_000 },
+      )
+      .toEqual([
+        { number: 1, title: 'Blocking at grab bar', scale: '1-1/2', start: 'blank' },
+        { number: 2, title: TITLE, scale: '1-1/2', start: 'parts' },
+      ]);
   });
 });

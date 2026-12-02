@@ -353,20 +353,15 @@ describe('EZD-801 detail editor markup', () => {
     );
   });
 
-  it('New detail has the five start tiles, Title, Scale and Create', () => {
-    const all = text(render(<NewDetailDialog onCreate={() => {}} onCancel={() => {}} />));
-    for (const w of [
-      'New detail',
-      'Blank',
-      'Cut from model',
-      'Parts',
-      'Underlay',
-      'Copy saved detail',
-      'Title',
-      'Scale',
-      'Create',
-      'Cancel',
-    ])
+  it('New detail has the Blank and Parts start tiles, Title, Scale and Create', () => {
+    const all = text(
+      render(
+        <NewDetailDialog scales={['1-1/2', '3', 'nts']} onCreate={() => {}} onCancel={() => {}} />,
+      ),
+    );
+    for (const w of ['Cut from model', 'Underlay', 'Copy saved detail'])
+      expect(all).not.toContain(w);
+    for (const w of ['New detail', 'Blank', 'Parts', 'Title', 'Scale', 'Create', 'Cancel'])
       expect(all).toContain(w);
   });
 });

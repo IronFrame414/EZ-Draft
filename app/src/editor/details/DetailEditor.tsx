@@ -33,7 +33,14 @@ import {
 } from './detail-rail';
 import { shortcutText } from '../help/rail-keys';
 import { editorDefaults, useDefault } from '../shared/use-default';
-import { createDetail, detailEdit, detailOf, detailsOf, nextDetailNumber } from './detail-model';
+import {
+  createDetail,
+  detailEdit,
+  detailOf,
+  detailsOf,
+  nextDetailNumber,
+  offeredScales,
+} from './detail-model';
 import { DetailCanvas } from './DetailCanvas';
 import { DetailInspector } from './DetailInspector';
 import { DetailLeftPanel, type LeftTab } from './DetailLeftPanel';
@@ -169,6 +176,8 @@ export function DetailEditor({
       if (change === null) return;
       store.applyEdit([change]);
       setCreating(false);
+      // EZD-802 Settled "Start tiles": the Parts start opens the detail on the Parts tab.
+      if (o.start === 'parts') setTab('parts');
       show(id);
     },
     [store, mayEdit, lists, show, t],
@@ -193,6 +202,8 @@ export function DetailEditor({
 
   // Check and Help at the bottom with the company's keys, as the plan rail shows them (EZD-222, EZD-612).
   const bindings = useDefault(session?.defaults ?? null, editorDefaults.keyboardShortcuts);
+  // EZD-802: the New detail Scale choices are the company's "Detail scales offered" (S10 Scale toggle).
+  const scales = useDefault(session?.defaults ?? null, offeredScales);
   const rail = (
     <ToolRail
       top={detailRailTools()}
@@ -293,7 +304,9 @@ export function DetailEditor({
         inspectorLabel={detail === null ? undefined : 'office.detail.inspector'}
         statusBar={<DetailStatusBar detail={detail} role={role} />}
       />
-      {creating ? <NewDetailDialog onCreate={create} onCancel={() => setCreating(false)} /> : null}
+      {creating ? (
+        <NewDetailDialog scales={scales} onCreate={create} onCancel={() => setCreating(false)} />
+      ) : null}
     </div>
   );
 }
