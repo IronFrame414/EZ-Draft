@@ -669,7 +669,8 @@
     "EZD-723",
     "EZD-2059",
     "EZD-735",
-    "EZD-902"
+    "EZD-902",
+    "EZD-2060"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3403,6 +3404,14 @@
       "ts": "2026-12-02T11:21:49Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2060",
+      "title": "Loop: a ticket that passed check and review gets a merge turn instead of losing every merge round to other lanes",
+      "commit": "c62ba7760",
+      "ts": "2026-12-02T11:58:40Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -3869,27 +3878,6 @@
     }
   },
   "running": {
-    "EZD-2060": {
-      "lane": 1,
-      "title": "Loop: a ticket that passed check and review gets a merge turn instead of losing every merge round to other lanes",
-      "started": "2026-12-02T09:39:16Z",
-      "develop": "61fcd9812",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 1547,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 47241,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 64988,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-641": {
       "lane": 2,
       "title": "Scope of work match check",
@@ -3916,6 +3904,23 @@
       "groups": [
         {
           "pgid": 26714,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 4792,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-904": {
+      "lane": 3,
+      "title": "Reference layers panel",
+      "started": "2026-12-02T11:22:20Z",
+      "develop": "b843ea171",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 35783,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
