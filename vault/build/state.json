@@ -672,7 +672,8 @@
     "EZD-902",
     "EZD-2060",
     "EZD-816",
-    "EZD-904"
+    "EZD-904",
+    "EZD-641"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3430,6 +3431,14 @@
       "ts": "2026-12-02T13:28:34Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-641",
+      "title": "Scope of work match check",
+      "commit": "927796a9f",
+      "ts": "2026-12-02T13:47:29Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -3896,19 +3905,15 @@
     }
   },
   "running": {
-    "EZD-641": {
-      "lane": 1,
-      "title": "Scope of work match check",
-      "started": "2026-12-02T11:58:53Z",
-      "develop": "3038f6905",
-      "model": "claude-fable-5-2",
+    "EZD-903": {
+      "lane": 2,
+      "title": "Alignment",
+      "started": "2026-12-02T13:29:11Z",
+      "develop": "88793b4b8",
+      "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 68270,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 88870,
+          "pgid": 82159,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
