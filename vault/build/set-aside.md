@@ -3,7 +3,12 @@
 Tickets set aside after a failed try. A failed try is assessed and retried on Fable; a ticket is set aside only when its assessment says it needs a fact nobody in the repo can supply or a design decision only Josh can make (needs Josh), or after its third failed try (for overwatch: fix the blocker and retry). Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-None.
+## EZD-611b · Code rules: Florida Residential Ch. 3 (1 of 4)
+- When: 2026-12-02T06:37:05Z
+- Reason: develop kept moving: 3 merge rounds (try 3 of 3, claude-fable-5-2; earlier: develop kept moving: 3 merge rounds; for overwatch: fix the blocker and retry)
+- For: for overwatch: fix the blocker and retry
+- Assessment (needs a fact or a design decision only Josh has?): no · vault/plans/EZD-611b.md, Attempt 3
+- Branch: t/EZD-611b · worktree: .claude/worktrees/EZD-611b
 
 ## History (last 20 retries)
 

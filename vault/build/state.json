@@ -3360,7 +3360,21 @@
       "lane": 3
     }
   ],
-  "set_aside": {},
+  "set_aside": {
+    "EZD-611b": {
+      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
+      "ts": "2026-12-02T06:37:05Z",
+      "reason": "develop kept moving: 3 merge rounds (try 3 of 3, claude-fable-5-2; earlier: develop kept moving: 3 merge rounds; for overwatch: fix the blocker and retry)",
+      "detail": "",
+      "branch": "t/EZD-611b",
+      "worktree": ".claude/worktrees/EZD-611b",
+      "for": "overwatch",
+      "assessment": "",
+      "assessed": true,
+      "attempt": 3,
+      "tries": 3
+    }
+  },
   "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
@@ -3449,7 +3463,7 @@
     "EZD-738": 2,
     "EZD-2051": 1,
     "EZD-2052": 1,
-    "EZD-611b": 2,
+    "EZD-611b": 3,
     "EZD-2054": 1,
     "EZD-722": 1
   },
@@ -3809,9 +3823,9 @@
       "reason": "check red after merging newer develop"
     },
     "EZD-611b": {
-      "ts": "2026-12-02T02:58:47Z",
+      "ts": "2026-12-02T06:36:26Z",
       "reason": "develop kept moving: 3 merge rounds",
-      "try": 2,
+      "try": 3,
       "model": "claude-fable-5-2"
     },
     "EZD-2054": {
@@ -3824,13 +3838,6 @@
     }
   },
   "running": {
-    "EZD-611b": {
-      "lane": 2,
-      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
-      "started": "2026-12-02T03:33:33Z",
-      "develop": "fd7932fb3",
-      "model": "claude-fable-5-2"
-    },
     "EZD-803": {
       "lane": 4,
       "title": "Drawing tools",
