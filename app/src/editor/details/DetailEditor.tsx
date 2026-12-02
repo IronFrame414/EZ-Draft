@@ -9,6 +9,7 @@
 // - States: Loading (skeleton), Error (banner with Retry), no access, not found, Empty ("+ New detail"), View-only
 //   (no Edit model, or the lock held elsewhere: tools off, fields read-only, Library and Layers browsable).
 // Drawing on the canvas comes with the detail tools (EZD-802 on); the tool bar, left panel and inspector take them.
+// EZD-803: the five shape tools draw on the canvas in the active line role; each shape is one undo step.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { EditorFrame } from '../../components/shell/EditorFrame';
 import { EditorHeader } from '../../components/shell/EditorHeader';
@@ -294,6 +295,8 @@ export function DetailEditor({
             tool={tool}
             onTool={mayEdit ? setTool : undefined}
             onNew={mayEdit ? () => setCreating(true) : undefined}
+            role={role}
+            edit={mayEdit ? save : undefined}
           />
         }
         inspector={

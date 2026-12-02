@@ -4482,6 +4482,10 @@ export const en = {
   'office.detail.new.start.copy': 'Copy saved detail',
   'office.detail.new.create': 'Create',
   'office.detail.load_failed': "Couldn't load the details.",
+  // EZD-803: the shape tools' typed fields and the drawing area (wording for Josh, vault/build/assumptions/EZD-803.md).
+  'office.detail.field.height': 'Height',
+  'office.detail.field.radius': 'Radius',
+  'office.detail.drawing': 'Detail drawing',
 } as const satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

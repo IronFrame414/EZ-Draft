@@ -1,0 +1,453 @@
+'use client';
+// EZD-803 (S10 Controls: Tool: Line, Tools: Polyline, Rectangle, Circle, Arc; "Mirror, copy, align ... Canvas / context
+// menu ... Same as plan editor"; Canvas click "Selects the smallest object; repeat clicks cycle outward"; Keyboard
+// "Esc, Delete, Undo/redo"; vault/build/assumptions/EZD-803.md Settled rows): the detail's drawing area in the canvas
+// card. It draws the detail through the shared renderer (detail-render.ts, loaded on first show), takes clicks for
+// the shape tools (detail-draw.ts) with the plan's typed bar (EZD-209), and, with no tool on, selects shapes and opens
+// the shape menu (detail-arrange.ts). Every change is one `edit` (one store edit, one undo step). View only: it draws
+// and nothing else.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import type { DetailData, DetailShape, LineRole, Point } from '@ezdraft/geometry';
+import { useT } from '../../lib/messages';
+import { TypedEntryLayer } from '../typed-entry/TypedEntryLayer';
+import { isTypingTarget, type TypedValues } from '../typed-entry/typed-entry';
+import { boxOfShapes } from '@ezdraft/geometry';
+import {
+  fitView,
+  wheelZoomFactor,
+  zoom100Ppi,
+  zoomAt,
+  type PlanView,
+  type Size,
+} from '../plan/view';
+import {
+  ALIGN_EDGES,
+  alignShapes,
+  clickPick,
+  shiftPick,
+  copyShapes,
+  deleteShapes,
+  drawLayer,
+  mirrorShapes,
+  pasteShapes,
+  withShape,
+  type AlignEdge,
+} from './detail-arrange';
+import {
+  DETAIL_TYPED_TOOLS,
+  isShapeTool,
+  previewShape,
+  reduceDraw,
+  snapDetail,
+  startDraw,
+  type DrawEvent,
+  type DrawState,
+} from './detail-draw';
+import type { DetailRenderer } from './detail-render';
+import styles from './DetailEditor.module.css';
+
+export type DetailDrawingProps = {
+  detail: DetailData;
+  tool: string | null;
+  role: LineRole;
+  /** Saves a changed detail; absent in view only. */
+  edit?: (next: DetailData) => void;
+  /** Turns the tool off (Esc with nothing started). */
+  onToolOff?: () => void;
+};
+
+// The pick reach around a line, in screen px (the snap capture's 10 px would grab neighbours at a detail's scale).
+const PICK_PX = 6;
+
+type Menu = { at: Point; model: Point };
+
+export function DetailDrawing({
+  detail,
+  tool,
+  role,
+  edit,
+  onToolOff,
+}: DetailDrawingProps): ReactElement {
+  const t = useT();
+  const hostRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const rendererRef = useRef<DetailRenderer | null>(null);
+  const [ready, setReady] = useState(false);
+  const viewRef = useRef<PlanView | null>(null);
+  const sizeRef = useRef({ width: 0, height: 0 });
+  const cursorRef = useRef<{ screen: Point; model: Point } | null>(null);
+  const [selected, setSelectedState] = useState<readonly string[]>([]);
+  const selectedRef = useRef<readonly string[]>([]);
+  const setSelected = useCallback((ids: readonly string[]) => {
+    selectedRef.current = ids;
+    setSelectedState(ids);
+  }, []);
+  const [menu, setMenu] = useState<Menu | null>(null);
+  const clipRef = useRef<readonly DetailShape[]>([]);
+  const shapeTool = edit !== undefined && isShapeTool(tool) ? tool : null;
+  const [draw, setDraw] = useState<DrawState | null>(null);
+  // A tool change (another tool, or the tool turned off) drops the shape in progress, so returning to a tool never
+  // finishes a shape from a point clicked before (React's "adjust state when a prop changes" pattern).
+  const [drawTool, setDrawTool] = useState<string | null>(shapeTool);
+  if (drawTool !== shapeTool) {
+    setDrawTool(shapeTool);
+    setDraw(null);
+  }
+  const drawRef = useRef<DrawState | null>(null);
+  drawRef.current =
+    draw !== null && drawTool === shapeTool && draw.tool === shapeTool
+      ? draw
+      : shapeTool === null
+        ? null
+        : startDraw(shapeTool);
+
+  // The latest detail and callbacks for the listeners set once.
+  const live = useRef({ detail, edit, role, onToolOff });
+  live.current = { detail, edit, role, onToolOff };
+
+  const shown = useMemo(
+    () => new Set(detail.layers.filter((l) => l.visible).map((l) => l.id)),
+    [detail.layers],
+  );
+  const selectedShapes = useMemo(
+    // While a tool is on nothing shows as selected (the plan's rule: a tool clears the selection).
+    () =>
+      shapeTool !== null
+        ? []
+        : detail.shapes.filter((s) => selected.includes(s.id) && shown.has(s.layer)),
+    [detail.shapes, selected, shown, shapeTool],
+  );
+
+  // The renderer: loaded with import() and started once the area has a size.
+  useEffect(() => {
+    const host = hostRef.current;
+    const canvas = canvasRef.current;
+    if (host === null || canvas === null) return;
+    let disposed = false;
+    const measure = () => ({ width: host.clientWidth, height: host.clientHeight });
+    const apply = () => {
+      const size = measure();
+      if (size.width === 0 || size.height === 0) return;
+      sizeRef.current = size;
+      viewRef.current ??= fitDetailView(live.current.detail, size);
+      rendererRef.current?.setView(viewRef.current, size);
+    };
+    apply();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(apply);
+    observer?.observe(host);
+    void import('./detail-render')
+      .then((m) => m.createDetailRenderer(canvas, sizeRef.current))
+      .then((r) => {
+        if (disposed) {
+          r.dispose();
+          return;
+        }
+        rendererRef.current = r;
+        apply();
+        setReady(true);
+      })
+      .catch(() => {
+        /* no WebGL: the detail keeps its title bubble and fields */
+      });
+    return () => {
+      disposed = true;
+      observer?.disconnect();
+      rendererRef.current?.dispose();
+      rendererRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (ready) rendererRef.current?.draw(detail.shapes, shown);
+  }, [ready, detail.shapes, shown]);
+  useEffect(() => {
+    if (ready) rendererRef.current?.select(selectedShapes);
+  }, [ready, selectedShapes]);
+
+  const toModel = useCallback((screen: Point): Point => {
+    const v = viewRef.current ?? { x: 0, y: 0, ppi: 1 };
+    return { x: v.x + screen.x / v.ppi, y: v.y - screen.y / v.ppi };
+  }, []);
+  const screenOf = (e: { clientX: number; clientY: number }): Point => {
+    const r = hostRef.current?.getBoundingClientRect();
+    return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) };
+  };
+  const ppi = () => viewRef.current?.ppi ?? 1;
+  const snapped = (model: Point): Point => {
+    const d = drawRef.current;
+    const anchor = d === null ? null : (d.points[d.points.length - 1] ?? null);
+    return snapDetail(live.current.detail.shapes, model, ppi(), anchor);
+  };
+
+  const showPreview = useCallback(() => {
+    const d = drawRef.current;
+    const c = cursorRef.current;
+    const layer = drawLayer(live.current.detail);
+    const shape =
+      d === null || c === null || layer === null
+        ? null
+        : previewShape(
+            d,
+            snapDetail(live.current.detail.shapes, c.model, ppi(), d.points.at(-1) ?? null),
+            live.current.role,
+            layer,
+          );
+    rendererRef.current?.preview(shape);
+  }, []);
+
+  const runDraw = useCallback(
+    (event: DrawEvent): boolean => {
+      const d = drawRef.current;
+      const { detail: current, edit: save, role: r } = live.current;
+      const layer = drawLayer(current);
+      if (d === null || save === undefined || layer === null) return false;
+      const step = reduceDraw(d, event, { newId: () => crypto.randomUUID(), role: r, layer });
+      drawRef.current = step.state;
+      setDraw(step.state);
+      if (step.shape !== null) save(withShape(current, step.shape));
+      showPreview();
+      return step.handled;
+    },
+    [showPreview],
+  );
+
+  // A new tool starts fresh (the draw state is reset above), with no rubber band.
+  useEffect(() => {
+    rendererRef.current?.preview(null);
+  }, [shapeTool]);
+
+  const applyEdit = (next: DetailData | null) => {
+    if (next !== null) live.current.edit?.(next);
+  };
+
+  const onClick = (e: React.MouseEvent) => {
+    setMenu(null);
+    const screen = screenOf(e);
+    const model = toModel(screen);
+    if (shapeTool !== null) {
+      if (selectedRef.current.length > 0) setSelected([]);
+      runDraw({ type: 'click', at: snapped(model), ppi: ppi() });
+      return;
+    }
+    // Shift+click adds a shape to the selection or takes it out (the plan's rule), so Align has two to line up.
+    if (e.shiftKey) {
+      setSelected(shiftPick(live.current.detail, model, PICK_PX / ppi(), selected));
+      return;
+    }
+    const hit = clickPick(live.current.detail, model, PICK_PX / ppi(), selected);
+    setSelected(hit === null ? [] : [hit]);
+  };
+
+  const onDoubleClick = () => {
+    if (shapeTool === 'polyline') runDraw({ type: 'finish' });
+  };
+
+  const onMove = (e: React.PointerEvent) => {
+    const screen = screenOf(e);
+    cursorRef.current = { screen, model: toModel(screen) };
+    if (shapeTool !== null) showPreview();
+  };
+
+  const onContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (edit === undefined || shapeTool !== null) return;
+    const screen = screenOf(e);
+    const model = toModel(screen);
+    // An object under the point that is not selected is selected first (the plan's rule).
+    const hit = clickPick(live.current.detail, model, PICK_PX / ppi(), []);
+    if (hit !== null && !selected.includes(hit)) setSelected([hit]);
+    setMenu({ at: screen, model });
+  };
+
+  const onWheel = (e: React.WheelEvent) => {
+    const v = viewRef.current;
+    if (v === null) return;
+    viewRef.current = zoomAt(
+      v,
+      screenOf(e),
+      wheelZoomFactor(e.deltaY, e.deltaMode, e.ctrlKey),
+      detailZoom100(live.current.detail),
+    );
+    rendererRef.current?.setView(viewRef.current, sizeRef.current);
+  };
+
+  // The cursor after snapping (Q-0570 "where the cursor points"): a cursor that has not moved from the last point
+  // snaps onto it, so a rectangle grows right and down and a line points along +x.
+  const typedCommit = (values: TypedValues) => {
+    const c = cursorRef.current;
+    const last = drawRef.current?.points.at(-1) ?? null;
+    const cursor = c === null ? (last ?? { x: 0, y: 0 }) : snapped(c.model);
+    runDraw({ type: 'typed', values, cursor });
+  };
+
+  // Keys: Esc cancels the shape in progress, then the tool, then the selection; Delete; Copy and Paste.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTypingTarget(e.target)) return;
+      if (e.key === 'Escape') {
+        setMenu(null);
+        if (drawRef.current !== null) {
+          if (!runDraw({ type: 'cancel' })) live.current.onToolOff?.();
+        } else setSelected([]);
+        return;
+      }
+      if (drawRef.current !== null && e.key === 'Enter') {
+        if (runDraw({ type: 'finish' })) e.preventDefault();
+        return;
+      }
+      if (live.current.edit === undefined || drawRef.current !== null) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        applyEdit(deleteShapes(live.current.detail, selectedRef.current));
+        setSelected([]);
+      } else if (mod && e.key.toLowerCase() === 'c') {
+        const clip = copyShapes(live.current.detail, selectedRef.current);
+        if (clip.length > 0) clipRef.current = clip;
+      } else if (mod && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        paste(cursorRef.current?.model ?? centre());
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // Set once; reads the latest through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [runDraw]);
+
+  const centre = (): Point => {
+    const s = sizeRef.current;
+    return toModel({ x: s.width / 2, y: s.height / 2 });
+  };
+
+  function paste(at: Point) {
+    const r = pasteShapes(live.current.detail, clipRef.current, at, () => crypto.randomUUID());
+    if (r === null) return;
+    live.current.edit?.(r.data);
+    setSelected(r.ids);
+  }
+
+  const act = (fn: () => void) => () => {
+    fn();
+    setMenu(null);
+  };
+
+  return (
+    <div
+      ref={hostRef}
+      className={styles.drawing}
+      data-testid="detail-drawing"
+      data-ready={ready ? '' : undefined}
+      data-tool={shapeTool ?? undefined}
+      data-selected={selected.length}
+      role="application"
+      aria-label={t('office.detail.drawing')}
+      onClick={onClick}
+      onDoubleClick={onDoubleClick}
+      onPointerMove={onMove}
+      onContextMenu={onContextMenu}
+      onWheel={onWheel}
+    >
+      <canvas ref={canvasRef} className={styles.drawingCanvas} />
+      {shapeTool !== null ? (
+        <div className={styles.typedHost} onClick={(e) => e.stopPropagation()}>
+          <TypedEntryLayer
+            tool={DETAIL_TYPED_TOOLS[shapeTool]}
+            canEdit
+            lastValues={{}}
+            getCursor={() => cursorRef.current?.screen ?? null}
+            onCommit={typedCommit}
+          />
+        </div>
+      ) : null}
+      {menu !== null && shapeTool === null ? (
+        <div
+          className={styles.shapeMenu}
+          role="menu"
+          aria-label={t('office.edit.menu')}
+          style={{ left: menu.at.x, top: menu.at.y }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <MenuItem
+            disabled={selected.length === 0}
+            onClick={act(() => applyEdit(mirrorShapes(detail, selected)))}
+          >
+            {t('office.edit.mirror')}
+          </MenuItem>
+          <MenuItem
+            disabled={selected.length === 0}
+            onClick={act(() => {
+              clipRef.current = copyShapes(detail, selected);
+            })}
+          >
+            {t('office.selection.copy')}
+          </MenuItem>
+          <MenuItem disabled={clipRef.current.length === 0} onClick={act(() => paste(menu.model))}>
+            {t('office.selection.paste')}
+          </MenuItem>
+          {ALIGN_EDGES.map((edge: AlignEdge) => (
+            <MenuItem
+              key={edge}
+              disabled={selected.length < 2}
+              onClick={act(() => applyEdit(alignShapes(detail, selected, edge)))}
+            >
+              {t(`office.edit.align.${edge}`)}
+            </MenuItem>
+          ))}
+          <MenuItem
+            disabled={selected.length === 0}
+            onClick={act(() => {
+              applyEdit(deleteShapes(detail, selected));
+              setSelected([]);
+            })}
+          >
+            {t('office.selection.delete')}
+          </MenuItem>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function MenuItem({
+  disabled,
+  onClick,
+  children,
+}: {
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      className={styles.shapeMenuItem}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Paper inches per foot of each detail scale; NTS shows as 1 1/2" (Settled scale default). */
+const SCALE_IN_PER_FT: Readonly<Record<DetailData['scale'], number>> = {
+  '3/4': 0.75,
+  '1': 1,
+  '1-1/2': 1.5,
+  '3': 3,
+  '6': 6,
+  full: 12,
+  nts: 1.5,
+};
+
+/** 100% zoom: the detail's scale at 96 CSS px per paper inch (the plan's rule, Q-0664). */
+export const detailZoom100 = (d: DetailData): number => zoom100Ppi(SCALE_IN_PER_FT[d.scale]);
+
+/** The first view: the detail's shapes fitted, or its origin in the middle at 100%. */
+export function fitDetailView(d: DetailData, size: Size): PlanView {
+  const box = boxOfShapes(d.shapes);
+  const zoom100 = detailZoom100(d);
+  return box === null ? fitView(null, size, zoom100) : fitView(box, size, zoom100);
+}
