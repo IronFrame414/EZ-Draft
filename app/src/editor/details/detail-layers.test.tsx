@@ -51,7 +51,7 @@ const tab = (d: DetailData, o: { edit?: boolean; active?: string | null } = {}) 
       onOpen={() => {}}
       role="cut"
       onRole={() => {}}
-      hatch="wood"
+      hatch={{ pattern: 'wood', libraryHatchId: null }}
       onHatch={() => {}}
       edit={o.edit === false ? undefined : () => {}}
       activeLayer={o.active ?? null}

@@ -12,6 +12,7 @@ import type { DetailData, LineRole } from '@ezdraft/geometry';
 import type { IpadDrawing } from '../../lib/profile/profile';
 import { useT } from '../../lib/messages';
 import { scaleKey } from './detail-model';
+import type { HatchPick } from './detail-arrange';
 import { DETAIL_TOOLS } from './detail-tools';
 import { DetailDrawing } from './DetailDrawing';
 import styles from './DetailEditor.module.css';
@@ -31,6 +32,9 @@ export type DetailCanvasProps = {
   ipadDrawing?: IpadDrawing;
   /** EZD-808: the layer picked in the Layers tab (new shapes go on it). */
   activeLayer?: string | null;
+  /** EZD-804: the hatch the Hatch tool fills with, and the selection reported up. */
+  hatch?: HatchPick;
+  onSelection?: (ids: readonly string[]) => void;
 };
 
 export function DetailCanvas({
@@ -42,6 +46,8 @@ export function DetailCanvas({
   edit,
   ipadDrawing,
   activeLayer = null,
+  hatch,
+  onSelection,
 }: DetailCanvasProps) {
   const t = useT();
   const [keepRaw, setKeepRaw] = useState(false);
@@ -110,6 +116,8 @@ export function DetailCanvas({
           keepRaw={keepRaw}
           ipadDrawing={ipadDrawing}
           activeLayer={activeLayer}
+          hatch={hatch}
+          onSelection={onSelection}
           onToolOff={onTool === undefined ? undefined : () => onTool(null)}
         />
         <div className={styles.titleBubble} data-testid="detail-title-bubble">

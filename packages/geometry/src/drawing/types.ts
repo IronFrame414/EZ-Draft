@@ -6,7 +6,8 @@
 import * as z from 'zod/mini';
 import { pointSchema, type Point } from '../schema';
 
-export type LineWeightRole = 'cut' | 'beyond' | 'hidden' | 'dimension';
+// EZD-804 (vault/build/assumptions/EZD-804.md Settled "Pen widths"): the `center` role (0.18 mm, long-short dashes).
+export type LineWeightRole = 'cut' | 'beyond' | 'hidden' | 'center' | 'dimension';
 export type DrawingLayer = 'existing' | 'demo' | 'new' | 'rooms' | 'dimensions' | 'flagged';
 export type Segment = { from: Point; to: Point };
 

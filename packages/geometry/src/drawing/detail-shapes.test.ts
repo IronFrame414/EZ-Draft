@@ -167,8 +167,9 @@ describe('EZD-803 AC-EZD-803-2 each of the five tools draws its shape', () => {
     ];
     const items = detailShapeItems(shapes, new Set([LAYER]));
     expect(items.filter((i) => i.kind === 'line')).toHaveLength(4);
+    // EZD-804 Settled "Pen widths": the drawing list has its own center role.
     expect(items.find((i) => i.kind === 'arc')).toMatchObject({
-      role: 'beyond',
+      role: 'center',
       radius: 2,
       startAngle: 0,
       endAngle: 360,

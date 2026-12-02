@@ -31,7 +31,7 @@ const n = (v: number): string => {
 type State = {
   lineWidth: number;
   lineCap: string;
-  dash: [number, number] | null;
+  dash: number[] | null;
   strokeColor: string;
   fillColor: string;
   font: FontName;
@@ -61,7 +61,7 @@ export class SvgDoc implements SheetDoc {
 
   private strokeAttrs(color: string): string {
     const s = this.state;
-    const dash = s.dash === null ? '' : ` stroke-dasharray="${n(s.dash[0])} ${n(s.dash[1])}"`;
+    const dash = s.dash === null ? '' : ` stroke-dasharray="${s.dash.map(n).join(' ')}"`;
     return `stroke="${color}" stroke-width="${n(s.lineWidth)}" stroke-linecap="${s.lineCap}"${dash}`;
   }
 
@@ -138,8 +138,9 @@ export class SvgDoc implements SheetDoc {
     this.state.lineCap = c;
     return this;
   }
-  dash(length: number, options?: { space?: number }): this {
-    this.state.dash = [length, options?.space ?? length];
+  // EZD-804: an array is the whole pattern (the center role's long and short dashes), as PDFKit takes it.
+  dash(length: number | number[], options?: { space?: number }): this {
+    this.state.dash = Array.isArray(length) ? [...length] : [length, options?.space ?? length];
     return this;
   }
   undash(): this {

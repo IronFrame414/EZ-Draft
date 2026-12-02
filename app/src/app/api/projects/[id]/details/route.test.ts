@@ -212,4 +212,26 @@ describe('EZD-801 /api/projects/[id]/details', () => {
     expect((await get('not-a-uuid')).res.status).toBe(404);
     expect((await get(otherProject)).res.status).toBe(404);
   });
+
+  // EZD-804 (Settled "Custom hatches": read from library_item kind `hatch`): the company's own hatches by name; another
+  // company's and other kinds are not listed.
+  it("lists the company's custom hatches by name, its own only", async () => {
+    const ins = await adminDb()
+      .from('library_item')
+      .insert([
+        { tenant_id: tenant, kind: 'hatch', name: 'Stone veneer', data: {} },
+        { tenant_id: tenant, kind: 'hatch', name: 'Cork', data: {} },
+        { tenant_id: tenant, kind: 'note', name: 'Not a hatch', data: {} },
+        { tenant_id: tenantB, kind: 'hatch', name: 'Other company hatch', data: {} },
+      ]);
+    if (ins.error) throw new Error(ins.error.message);
+    state.store = viewerCookies;
+    const a = await get(project);
+    expect(a.res.status).toBe(200);
+    expect(a.json.hatches.map((h) => h.name)).toEqual(['Cork', 'Stone veneer']);
+    state.store = otherCompanyCookies;
+    expect((await get(otherProject)).json.hatches.map((h) => h.name)).toEqual([
+      'Other company hatch',
+    ]);
+  });
 });

@@ -10,12 +10,16 @@
 // steps, its hold and Pencil only); on lift it is cleaned to a line, arc, circle or rectangle, or kept raw when the
 // Keep raw switch is on or the pen was held (detail-pen.ts). One stroke is one edit. No snapping: the pen is freehand.
 // EZD-808 (Settled "Layers"): new shapes go on the active layer picked in the Layers tab (activeLayerFor).
+// EZD-804 (S10 Tool: Hatch "Click a closed region to fill with the active hatch"; Settled "Closed region for Hatch and
+// Extrude"): with Hatch on, a click fills the smallest closed region holding the point with the active hatch (one
+// edit); the canvas draws the hatches under the shapes. The selection is reported up, so the left panel's Line role
+// and Hatch swatches apply to it.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { DetailData, DetailShape, LineRole, Point } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
 import { TypedEntryLayer } from '../typed-entry/TypedEntryLayer';
 import { isTypingTarget, type TypedValues } from '../typed-entry/typed-entry';
-import { boxOfShapes } from '@ezdraft/geometry';
+import { DETAIL_SCALE_IN_PER_FT, boxOfShapes } from '@ezdraft/geometry';
 import {
   fitView,
   wheelZoomFactor,
@@ -27,6 +31,8 @@ import {
 import {
   ALIGN_EDGES,
   alignShapes,
+  hatchAt,
+  type HatchPick,
   clickPick,
   shiftPick,
   copyShapes,
@@ -73,7 +79,13 @@ export type DetailDrawingProps = {
   ipadDrawing?: IpadDrawing;
   /** EZD-808: the layer picked in the Layers tab; new shapes go on it while it is shown and unlocked. */
   activeLayer?: string | null;
+  /** EZD-804: the hatch the Hatch tool fills with. */
+  hatch?: HatchPick;
+  /** EZD-804: the selected shapes, each time they change. */
+  onSelection?: (ids: readonly string[]) => void;
 };
+
+const WOOD: HatchPick = { pattern: 'wood', libraryHatchId: null };
 
 // The pick reach around a line, in screen px (the snap capture's 10 px would grab neighbours at a detail's scale).
 const PICK_PX = 6;
@@ -89,6 +101,8 @@ export function DetailDrawing({
   keepRaw = false,
   ipadDrawing = 'finger',
   activeLayer = null,
+  hatch = WOOD,
+  onSelection,
 }: DetailDrawingProps): ReactElement {
   const t = useT();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -100,9 +114,12 @@ export function DetailDrawing({
   const cursorRef = useRef<{ screen: Point; model: Point } | null>(null);
   const [selected, setSelectedState] = useState<readonly string[]>([]);
   const selectedRef = useRef<readonly string[]>([]);
+  const onSelectionRef = useRef(onSelection);
+  onSelectionRef.current = onSelection;
   const setSelected = useCallback((ids: readonly string[]) => {
     selectedRef.current = ids;
     setSelectedState(ids);
+    onSelectionRef.current?.(ids);
   }, []);
   const [menu, setMenu] = useState<Menu | null>(null);
   const clipRef = useRef<readonly DetailShape[]>([]);
@@ -125,11 +142,33 @@ export function DetailDrawing({
 
   // EZD-816: the Pen's stroke in progress (a ref: pointer moves do not re-render).
   const penOn = edit !== undefined && tool === 'pen';
+  // EZD-804: the Hatch tool.
+  const hatchOn = edit !== undefined && tool === 'hatch';
   const penRef = useRef<SketchState>(initialSketchState());
 
   // The latest detail and callbacks for the listeners set once.
-  const live = useRef({ detail, edit, role, onToolOff, keepRaw, ipadDrawing, penOn, activeLayer });
-  live.current = { detail, edit, role, onToolOff, keepRaw, ipadDrawing, penOn, activeLayer };
+  const live = useRef({
+    detail,
+    edit,
+    role,
+    onToolOff,
+    keepRaw,
+    ipadDrawing,
+    penOn,
+    activeLayer,
+    hatchOn,
+  });
+  live.current = {
+    detail,
+    edit,
+    role,
+    onToolOff,
+    keepRaw,
+    ipadDrawing,
+    penOn,
+    activeLayer,
+    hatchOn,
+  };
 
   const shown = useMemo(
     () => new Set(detail.layers.filter((l) => l.visible).map((l) => l.id)),
@@ -184,8 +223,8 @@ export function DetailDrawing({
   }, []);
 
   useEffect(() => {
-    if (ready) rendererRef.current?.draw(detail.shapes, shown);
-  }, [ready, detail.shapes, shown]);
+    if (ready) rendererRef.current?.draw(detail, shown);
+  }, [ready, detail, shown]);
   useEffect(() => {
     if (ready) rendererRef.current?.select(selectedShapes);
   }, [ready, selectedShapes]);
@@ -241,6 +280,13 @@ export function DetailDrawing({
   useEffect(() => {
     rendererRef.current?.preview(null);
   }, [shapeTool]);
+
+  // EZD-804: a tool turning on clears the selection (the plan's rule) and reports it, so a Line role or Hatch pick made
+  // while a tool is on never changes shapes that no longer show as selected.
+  const anyTool = shapeTool !== null || penOn || hatchOn;
+  useEffect(() => {
+    if (anyTool && selectedRef.current.length > 0) setSelected([]);
+  }, [anyTool, setSelected]);
 
   // EZD-816: the Pen drops any stroke in progress when it turns on or off, and loads the clean-up when it turns on.
   useEffect(() => {
@@ -311,6 +357,11 @@ export function DetailDrawing({
     if (penOn) return;
     const screen = screenOf(e);
     const model = toModel(screen);
+    if (hatchOn) {
+      if (selectedRef.current.length > 0) setSelected([]);
+      applyEdit(hatchAt(live.current.detail, model, hatch, () => crypto.randomUUID()));
+      return;
+    }
     if (shapeTool !== null) {
       if (selectedRef.current.length > 0) setSelected([]);
       runDraw({ type: 'click', at: snapped(model), ppi: ppi() });
@@ -338,7 +389,7 @@ export function DetailDrawing({
 
   const onContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (edit === undefined || shapeTool !== null || penOn) return;
+    if (edit === undefined || shapeTool !== null || penOn || hatchOn) return;
     const screen = screenOf(e);
     const model = toModel(screen);
     // An object under the point that is not selected is selected first (the plan's rule).
@@ -380,6 +431,11 @@ export function DetailDrawing({
             penRef.current = initialSketchState();
             rendererRef.current?.preview(null);
           } else live.current.onToolOff?.();
+          return;
+        }
+        // EZD-804: Esc ends the Hatch tool.
+        if (live.current.hatchOn) {
+          live.current.onToolOff?.();
           return;
         }
         if (drawRef.current !== null) {
@@ -434,7 +490,8 @@ export function DetailDrawing({
       className={styles.drawing}
       data-testid="detail-drawing"
       data-ready={ready ? '' : undefined}
-      data-tool={shapeTool ?? (penOn ? 'pen' : undefined)}
+      data-tool={shapeTool ?? (penOn ? 'pen' : hatchOn ? 'hatch' : undefined)}
+      data-hatches={detail.hatches.length}
       data-selected={selected.length}
       role="application"
       aria-label={t('office.detail.drawing')}
@@ -530,19 +587,8 @@ function MenuItem({
   );
 }
 
-/** Paper inches per foot of each detail scale; NTS shows as 1 1/2" (Settled scale default). */
-const SCALE_IN_PER_FT: Readonly<Record<DetailData['scale'], number>> = {
-  '3/4': 0.75,
-  '1': 1,
-  '1-1/2': 1.5,
-  '3': 3,
-  '6': 6,
-  full: 12,
-  nts: 1.5,
-};
-
 /** 100% zoom: the detail's scale at 96 CSS px per paper inch (the plan's rule, Q-0664). */
-export const detailZoom100 = (d: DetailData): number => zoom100Ppi(SCALE_IN_PER_FT[d.scale]);
+export const detailZoom100 = (d: DetailData): number => zoom100Ppi(DETAIL_SCALE_IN_PER_FT[d.scale]);
 
 /** The first view: the detail's shapes fitted, or its origin in the middle at 100%. */
 export function fitDetailView(d: DetailData, size: Size): PlanView {

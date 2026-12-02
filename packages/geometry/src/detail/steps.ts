@@ -5,6 +5,7 @@
 // heading and one numbered line per step with text. Text keeps its paper size at any
 // scale, so the block's gap, line pitch and wrap width are paper inches turned into model inches by the scale the
 // detail prints at (paper inches per model inch; the preview, EZD-810, picks it, NTS included). Pure; no DOM.
+import { detailHatchItems } from '../drawing/detail-hatch';
 import { boxOfShapes, detailShapeItems } from '../drawing/detail-shapes';
 import { DRAWING_FONTS, measureTextPt } from '../drawing/text';
 import type { DrawingItem } from '../drawing/types';
@@ -99,8 +100,16 @@ export function detailStepItems(d: DetailData, paperPerModelIn: number): Drawing
   return items;
 }
 
-/** The detail's printed drawing list: shapes on shown layers (hidden layers do not print), then the STEPS block. */
+/**
+ * The detail's printed drawing list: hatches and shapes on shown layers (hidden layers do not print), then the STEPS
+ * block. EZD-804: the hatches come first, so the linework prints over them; their patterns are at paper size for the
+ * scale the detail prints at.
+ */
 export function detailPrintItems(d: DetailData, paperPerModelIn: number): DrawingItem[] {
   const shown = new Set(d.layers.filter((l) => l.visible).map((l) => l.id));
-  return [...detailShapeItems(d.shapes, shown), ...detailStepItems(d, paperPerModelIn)];
+  return [
+    ...detailHatchItems(d, shown, paperPerModelIn),
+    ...detailShapeItems(d.shapes, shown),
+    ...detailStepItems(d, paperPerModelIn),
+  ];
 }

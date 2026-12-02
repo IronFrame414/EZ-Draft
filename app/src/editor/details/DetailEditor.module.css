@@ -213,6 +213,48 @@
     repeating-linear-gradient(-45deg, var(--ez-slate-300) 0 1px, transparent 1px 8px);
 }
 
+/* EZD-804: the six standard hatches not on the board, and a custom hatch (Settled "The ten standard hatches"). */
+.swatchTile[data-hatch='plywood'] {
+  background: repeating-linear-gradient(0deg, var(--ez-slate-300) 0 1px, transparent 1px 4px);
+}
+
+.swatchTile[data-hatch='mdf'] {
+  background: radial-gradient(var(--ez-slate-400) 1px, transparent 1px) 0 0 / 4px 4px;
+}
+
+.swatchTile[data-hatch='concrete'] {
+  background:
+    radial-gradient(var(--ez-slate-400) 1px, transparent 1px) 0 0 / 7px 7px,
+    linear-gradient(60deg, transparent 45%, var(--ez-slate-400) 45% 55%, transparent 55%) 3px 3px /
+      12px 12px;
+}
+
+.swatchTile[data-hatch='insulation'] {
+  background: radial-gradient(circle, transparent 5px, var(--ez-slate-400) 5px 6px, transparent 6px)
+    0 0 / 12px 30px repeat-x;
+}
+
+.swatchTile[data-hatch='tile'] {
+  background:
+    repeating-linear-gradient(0deg, var(--ez-slate-300) 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(90deg, var(--ez-slate-300) 0 1px, transparent 1px 8px);
+}
+
+.swatchTile[data-hatch='epoxy_grout'] {
+  background: var(--ez-ink);
+}
+
+.swatchTile[data-hatch='custom'] {
+  background: repeating-linear-gradient(45deg, var(--ez-slate-300) 0 1px, transparent 1px 9px);
+}
+
+.swatchName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .swatchOn .swatchTile {
   border: 2px solid var(--ez-cobalt);
 }

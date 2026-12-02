@@ -10,10 +10,14 @@
 //   renames the layer (saved on blur or Enter; a blank name goes back) and picks the active layer, the one new shapes
 //   go on (editor state, not saved). A new layer becomes the active one. Steps as layers: the user shows and hides
 //   layers; a hidden layer does not print.
+// - EZD-804 (S10 Hatch swatch; Settled "The ten standard hatches", "Custom hatches"): the swatch row holds the ten
+//   standard hatches (the board's four first), then the company's custom hatches by name. A Line role or Hatch pick
+//   also applies to the canvas's selection (DetailEditor.tsx).
 // - Library: "In this project" (newest first; a click opens it) with "+ New detail", then "Company library"
 //   (EZD-814 fills it and copies from it).
-import type { DetailData, DetailHatch, LineRole } from '@ezdraft/geometry';
-import { DETAIL_LAYERS_MAX, LINE_ROLES } from '@ezdraft/geometry';
+import type { DetailData, LineRole } from '@ezdraft/geometry';
+import { DETAIL_HATCHES, DETAIL_LAYERS_MAX, LINE_ROLES } from '@ezdraft/geometry';
+import type { HatchPick } from './detail-arrange';
 import { useState, type ReactElement } from 'react';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -29,7 +33,8 @@ import { commitOnEnter } from './inspector-sections';
 import styles from './DetailEditor.module.css';
 
 export type LeftTab = 'parts' | 'layers' | 'library';
-const BOARD_HATCHES: readonly DetailHatch[] = ['wood', 'steel', 'gypsum', 'cmu'];
+/** The ten standard hatches in schema order (the board's four first); `custom` is a company library hatch. */
+const STANDARD_HATCHES = DETAIL_HATCHES.filter((h) => h !== 'custom');
 
 export type DetailLeftPanelProps = {
   tab: LeftTab;
@@ -43,8 +48,10 @@ export type DetailLeftPanelProps = {
   onNew?: () => void;
   role: LineRole;
   onRole: (role: LineRole) => void;
-  hatch: DetailHatch;
-  onHatch: (hatch: DetailHatch) => void;
+  hatch: HatchPick;
+  onHatch: (hatch: HatchPick) => void;
+  /** EZD-804: the company's custom hatches (library_item kind `hatch`), by name. */
+  customHatches?: readonly { id: string; name: string }[];
   /** Saves the detail; absent in view only. */
   edit?: (next: DetailData) => void;
   /** EZD-808: the layer picked as active (new shapes go on it), and the pick. */
@@ -52,7 +59,15 @@ export type DetailLeftPanelProps = {
   onActiveLayer?: (id: string) => void;
 };
 
-function PartsTab({ detail, role, onRole, hatch, onHatch, edit }: DetailLeftPanelProps) {
+function PartsTab({
+  detail,
+  role,
+  onRole,
+  hatch,
+  onHatch,
+  edit,
+  customHatches = [],
+}: DetailLeftPanelProps) {
   const t = useT();
   return (
     <>
@@ -102,20 +117,40 @@ function PartsTab({ detail, role, onRole, hatch, onHatch, edit }: DetailLeftPane
       <section aria-label={t('office.detail.hatch')}>
         <span className={styles.lbl}>{t('office.detail.hatch')}</span>
         <div className={styles.swatches} role="radiogroup" aria-label={t('office.detail.hatch')}>
-          {BOARD_HATCHES.map((h) => (
-            <button
-              key={h}
-              type="button"
-              role="radio"
-              aria-checked={hatch === h}
-              disabled={edit === undefined}
-              className={hatch === h ? `${styles.swatch} ${styles.swatchOn}` : styles.swatch}
-              onClick={() => onHatch(h)}
-            >
-              <span className={styles.swatchTile} data-hatch={h} aria-hidden="true" />
-              <span>{t(`office.detail.hatch.${h}` as MessageKey)}</span>
-            </button>
-          ))}
+          {STANDARD_HATCHES.map((h) => {
+            const on = hatch.pattern === h;
+            return (
+              <button
+                key={h}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={edit === undefined}
+                className={on ? `${styles.swatch} ${styles.swatchOn}` : styles.swatch}
+                onClick={() => onHatch({ pattern: h, libraryHatchId: null })}
+              >
+                <span className={styles.swatchTile} data-hatch={h} aria-hidden="true" />
+                <span>{t(`office.detail.hatch.${h}` as MessageKey)}</span>
+              </button>
+            );
+          })}
+          {customHatches.map((c) => {
+            const on = hatch.pattern === 'custom' && hatch.libraryHatchId === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={edit === undefined}
+                className={on ? `${styles.swatch} ${styles.swatchOn}` : styles.swatch}
+                onClick={() => onHatch({ pattern: 'custom', libraryHatchId: c.id })}
+              >
+                <span className={styles.swatchTile} data-hatch="custom" aria-hidden="true" />
+                <span className={styles.swatchName}>{c.name}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
     </>
