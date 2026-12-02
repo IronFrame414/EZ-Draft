@@ -144,6 +144,8 @@ export interface ReferenceSnapIndex {
   addLayer(name: string, layer: ReferenceSnapLayer): void;
   /** EZD-904's Snap on/off per layer; on by default. */
   setLayerSnap(name: string, on: boolean): void;
+  /** EZD-904: a hidden layer (its eye off) neither snaps nor is hit; shown by default; kept for layers added later. */
+  setLayerShown(name: string, shown: boolean): void;
   clear(): void;
   layerCount(): number;
   candidates(cursor: Point, radius: number, kinds: ReferenceSnapKinds): ReferenceCandidates;
@@ -151,7 +153,7 @@ export interface ReferenceSnapIndex {
   hit(p: Point, tolerance: number): boolean;
 }
 
-type Entry = { name: string; layer: ReferenceSnapLayer; on: boolean };
+type Entry = { name: string; layer: ReferenceSnapLayer; on: boolean; shown: boolean };
 
 function better(best: ReferenceCandidate | null, x: number, y: number, c: Point): ReferenceCandidate | null {
   const dist = Math.hypot(x - c.x, y - c.y);
@@ -197,6 +199,8 @@ function crossing(
 }
 
 export function createReferenceSnapIndex(): ReferenceSnapIndex {
+  // EZD-904: the hidden layers' names, kept across clear (a layout switch adds the layers again).
+  const hidden = new Set<string>();
   let origin: Point = { x: 0, y: 0 };
   let entries: Entry[] = [];
 
@@ -246,8 +250,8 @@ export function createReferenceSnapIndex(): ReferenceSnapIndex {
     const maxY = c.y + radius;
     // Intersections: the snapped segments near the cursor, across every snapped layer.
     const crossings: Array<[Float32Array, number]> = [];
-    for (const { layer: l, on } of entries) {
-      if (!on && !everyLayer) continue;
+    for (const { layer: l, on, shown } of entries) {
+      if (!shown || (!on && !everyLayer)) continue;
       if (kinds.endpoints && touches(l.pointGrid, minX, minY, maxX, maxY)) {
         const g = l.pointGrid;
         const [c0, r0, c1, r1] = cellRange(g, minX, minY, maxX, maxY);
@@ -313,10 +317,15 @@ export function createReferenceSnapIndex(): ReferenceSnapIndex {
     },
     addLayer(name, layer) {
       const on = entries.find((e) => e.name === name)?.on ?? true;
-      entries.push({ name, layer, on });
+      entries.push({ name, layer, on, shown: !hidden.has(name) });
     },
     setLayerSnap(name, on) {
       for (const e of entries) if (e.name === name) e.on = on;
+    },
+    setLayerShown(name, shown) {
+      if (shown) hidden.delete(name);
+      else hidden.add(name);
+      for (const e of entries) if (e.name === name) e.shown = shown;
     },
     clear() {
       entries = [];

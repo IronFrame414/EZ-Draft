@@ -16,6 +16,10 @@
 // every layer again; a new zoom, size, layer, detail or atlas, or a view past the cache, draws the layers again.
 // EZD-2050: except while a zoom is moving: then a cache within 2x of the view's scale is stretched, and the layers
 // are drawn sharp once the zoom stops (controller.ts), so the benchmark zoom does not draw 150,000 entities a frame.
+// EZD-904 (S11 "Layer eye icon", "Layer swatch", "Reference opacity slider"; AC-EZD-904-1; vault/build/assumptions/
+// EZD-904.md Settled "View state"): each reference layer can be hidden (its objects draw nothing, so its draw calls
+// go) and recoloured, and the reference opacity set. The hidden names outlive a removal of the drawing, so a layer
+// added again (a layout switch, Retry) stays hidden. Each change draws the cache again; the opacity is the quad's.
 import {
   BufferAttribute,
   BufferGeometry,
@@ -107,6 +111,14 @@ export type PlanScene = {
   referenceDrawCalls(): number;
   // EZD-902 (S03 "Overlay: Architect DXF" eye): a hidden reference keeps its layers and draws nothing.
   setReferenceShown(shown: boolean): void;
+  // EZD-904: one layer shown or hidden (by name; also for layers not added yet), its colour, and the reference opacity
+  // (0..1, REFERENCE_OPACITY by default).
+  setReferenceLayerShown(name: string, shown: boolean): void;
+  setReferenceLayerColor(name: string, color: { r: number; g: number; b: number }): void;
+  setReferenceOpacity(opacity: number): void;
+  referenceOpacity(): number;
+  // EZD-904: what one layer draws now: its visible objects and its colour (null when no object of it is added).
+  referenceLayerDrawn(name: string): { drawCalls: number; color: { r: number; g: number; b: number } | null };
   // EZD-2050: while a zoom is moving, a cache drawn within REFERENCE_ZOOM_BAND of the view's scale is reused
   // (stretched) rather than drawn again; turning it off answers whether the cache needs drawing at the view's scale.
   setReferenceZooming(on: boolean): boolean;
@@ -477,10 +489,14 @@ export function createPlanScene(): PlanScene {
     renderer.info.render.frame = frame;
     cached = { version: refVersion, scale, w: bufferSize.x, h: bufferSize.y, rect: r };
   };
-  type RefLines = { object: LineSegments; vertices: number; hatchFrom: number };
+  type RefLines = { object: LineSegments; vertices: number; hatchFrom: number; name: string };
   let refLines: RefLines[] = [];
   let refTexts: Mesh[] = [];
   let refDetail = true;
+  // EZD-904: the hidden layers' names, kept while the drawing is removed and added again; each object's layer.
+  const refHidden = new Set<string>();
+  const layerOf = new Map<Object3D, string>();
+  const refHiddenObject = (o: Object3D) => refHidden.has(layerOf.get(o) ?? '');
   // Drawn whole into the cache; the quad applies the reference opacity once. Text keeps its atlas coverage.
   const refMaterial = (c: { r: number; g: number; b: number }, transparent = false) => ({
     color: new Color().setRGB(c.r, c.g, c.b, SRGBColorSpace),
@@ -492,7 +508,10 @@ export function createPlanScene(): PlanScene {
   const applyLineRange = (l: RefLines) => {
     const count = refDetail ? l.vertices : l.hatchFrom;
     l.object.geometry.setDrawRange(0, count);
-    l.object.visible = count > 0;
+    l.object.visible = count > 0 && !refHidden.has(l.name);
+  };
+  const applyTextVisible = (t: Mesh) => {
+    t.visible = refDetail && atlas !== null && !refHiddenObject(t);
   };
   const clearReference = () => {
     for (const child of [...reference.children]) {
@@ -503,15 +522,23 @@ export function createPlanScene(): PlanScene {
     }
     refLines = [];
     refTexts = [];
+    layerOf.clear();
     refBounds = null;
     composite.visible = false;
     group.remove(composite);
     cached = null;
     dirty();
   };
-  const refObject = <T extends LineSegments | Mesh>(o: T, order: number, name: string): T => {
+  const refObject = <T extends LineSegments | Mesh>(
+    o: T,
+    order: number,
+    name: string,
+    layer: string,
+  ): T => {
     o.renderOrder = order;
     o.name = name;
+    layerOf.set(o, layer);
+    o.visible = !refHidden.has(layer);
     o.frustumCulled = false;
     o.raycast = () => {};
     reference.add(o);
@@ -578,8 +605,14 @@ export function createPlanScene(): PlanScene {
           ),
           REFERENCE_LINE_RENDER_ORDER,
           `reference-lines:${layer.name}`,
+          layer.name,
         );
-        const l = { object: o, vertices: layer.lines.length / 3, hatchFrom: layer.hatchFrom };
+        const l = {
+          object: o,
+          vertices: layer.lines.length / 3,
+          hatchFrom: layer.hatchFrom,
+          name: layer.name,
+        };
         applyLineRange(l);
         refLines.push(l);
       }
@@ -591,6 +624,7 @@ export function createPlanScene(): PlanScene {
           ),
           REFERENCE_FILL_RENDER_ORDER,
           `reference-fills:${layer.name}`,
+          layer.name,
         );
       }
       if (layer.textPositions.length > 0) {
@@ -608,8 +642,9 @@ export function createPlanScene(): PlanScene {
           ),
           REFERENCE_TEXT_RENDER_ORDER,
           `reference-text:${layer.name}`,
+          layer.name,
         );
-        mesh.visible = refDetail && atlas !== null;
+        applyTextVisible(mesh);
         refTexts.push(mesh);
       }
     },
@@ -618,7 +653,47 @@ export function createPlanScene(): PlanScene {
       refDetail = show;
       dirty();
       for (const l of refLines) applyLineRange(l);
-      for (const t of refTexts) t.visible = show && atlas !== null;
+      for (const t of refTexts) applyTextVisible(t);
+    },
+    setReferenceLayerShown(name, shown) {
+      if (shown === !refHidden.has(name)) return;
+      if (shown) refHidden.delete(name);
+      else refHidden.add(name);
+      dirty();
+      for (const l of refLines) if (l.name === name) applyLineRange(l);
+      for (const t of refTexts) if (layerOf.get(t) === name) applyTextVisible(t);
+      for (const [o, layer] of layerOf) {
+        if (layer === name && !(o instanceof LineSegments) && !refTexts.includes(o as Mesh))
+          o.visible = shown;
+      }
+    },
+    setReferenceLayerColor(name, c) {
+      let changed = false;
+      for (const [o, layer] of layerOf) {
+        if (layer !== name) continue;
+        const material = (o as LineSegments | Mesh).material as LineBasicMaterial | MeshBasicMaterial;
+        material.color.setRGB(c.r, c.g, c.b, SRGBColorSpace);
+        changed = true;
+      }
+      if (changed) dirty();
+    },
+    setReferenceOpacity(opacity) {
+      compositeMaterial.uniforms.uOpacity!.value = Math.min(1, Math.max(0, opacity));
+    },
+    referenceOpacity: () => compositeMaterial.uniforms.uOpacity!.value as number,
+    referenceLayerDrawn(name) {
+      let drawCalls = 0;
+      let color: { r: number; g: number; b: number } | null = null;
+      for (const [o, layer] of layerOf) {
+        if (layer !== name) continue;
+        if (o.visible && reference.visible) drawCalls += 1;
+        if (color === null) {
+          const m = (o as LineSegments | Mesh).material as LineBasicMaterial | MeshBasicMaterial;
+          const srgb = m.color.clone().convertLinearToSRGB();
+          color = { r: srgb.r, g: srgb.g, b: srgb.b };
+        }
+      }
+      return { drawCalls, color };
     },
     referenceDrawCalls() {
       if (!reference.visible) return 0;
@@ -719,8 +794,8 @@ export function createPlanScene(): PlanScene {
         const material = t.material as MeshBasicMaterial;
         material.alphaMap = texture;
         material.needsUpdate = true;
-        t.visible = refDetail;
       }
+      for (const t of refTexts) applyTextVisible(t);
       if (text !== null) {
         const material = text.mesh.material as MeshBasicMaterial;
         material.alphaMap = texture;

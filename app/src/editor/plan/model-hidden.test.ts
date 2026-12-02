@@ -158,4 +158,32 @@ describe('EZD-905 the hidden model takes no input', () => {
     expect(received).toContain('down');
     controller.dispose();
   });
+
+  // EZD-904 (S11 "Layer row: EZ model | Eye toggles model visibility"; vault/build/assumptions/EZD-904.md Settled
+  // "View state"): the EZ model eye hides the model the same way; the model shows only when neither the eye nor a
+  // layout hides it, so going back to Model from a layout keeps an EZ model eye that is off.
+  it('EZD-904 the EZ model eye hides the model too; only with the eye on and Model shown does it take input', async () => {
+    const { controller, surface } = setup();
+    expect(await controller.attachCanvas({} as HTMLCanvasElement)).toBe('ready');
+    const { handle } = controller;
+    handle.setHoverMode('wall');
+    const onWall = handle.modelToScreen({ x: 60, y: 0 });
+    const hovered = (dx: number) => {
+      pointer(surface, 'pointermove', { x: onWall.x + dx, y: onWall.y });
+      return handle.getHoveredWallId();
+    };
+    expect(hovered(0)).toBe(W1);
+    controller.setModelEye(false);
+    expect(hovered(1)).toBeNull();
+    controller.setModelHidden(true);
+    controller.setModelHidden(false);
+    expect(hovered(0)).toBeNull();
+    controller.setModelEye(true);
+    expect(hovered(1)).toBe(W1);
+    controller.setModelHidden(true);
+    expect(hovered(0)).toBeNull();
+    controller.setModelHidden(false);
+    expect(hovered(1)).toBe(W1);
+    controller.dispose();
+  });
 });

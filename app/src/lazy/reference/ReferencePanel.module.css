@@ -1,0 +1,264 @@
+/* EZD-904: the reference mode's left panel (board S11 left panel: This project, DXF layers, the action box). */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.body {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  padding-bottom: 12px;
+}
+
+.lbl {
+  display: block;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+  padding: 14px 14px 6px;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 1px solid var(--ez-divider);
+  margin: 8px 6px 0;
+  padding: 12px 8px 6px;
+}
+
+.lblInline {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  padding: 0 6px;
+}
+
+/* Past 50 rows the list scrolls on its own and draws only its window. */
+.virtual {
+  display: block;
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+.item {
+  display: block;
+}
+
+/* One row is REFERENCE_ROW_PX (28px) high. */
+.layer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 28px;
+  padding: 0 8px;
+  margin: 0 6px;
+  border-radius: var(--ez-radius-8);
+}
+
+.list .layer {
+  margin: 0;
+}
+
+.layer:hover {
+  background: var(--ez-hover);
+}
+
+.selected,
+.selected:hover {
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+}
+
+/* A hidden row is dimmed, as the board's hidden layer rows. */
+.off {
+  color: var(--ez-slate-300);
+}
+
+.off .swatch {
+  opacity: 0.45;
+}
+
+.icon,
+.swatchButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  flex: none;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--ez-radius-5);
+  border: 1px solid var(--ez-border);
+  flex: none;
+}
+
+.name {
+  flex: 1;
+}
+
+.layerName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 400 var(--ez-text-13) var(--ez-font-mono);
+  text-align: left;
+  cursor: pointer;
+}
+
+.count {
+  font: 400 var(--ez-text-12) var(--ez-font-mono);
+  color: var(--ez-slate-400);
+  flex: none;
+}
+
+.converted {
+  font-size: var(--ez-text-12);
+  font-weight: 500;
+  color: var(--ez-green);
+  background: var(--ez-green-tint);
+  border-radius: var(--ez-radius-999);
+  padding: 1px 8px;
+  flex: none;
+}
+
+/* The recolour choices under the row. */
+.colors {
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px 6px 36px;
+}
+
+.colorChoice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--ez-radius-5);
+  background: transparent;
+  cursor: pointer;
+}
+
+.colorChoice[aria-pressed='true'] {
+  border-color: var(--ez-cobalt);
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  font: 400 var(--ez-text-13) var(--ez-font-mono);
+}
+
+/* The selected layer's action box, at the panel's foot. */
+.action {
+  border-top: 1px solid var(--ez-divider);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.actionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.actionTitle {
+  font-weight: 600;
+}
+
+.options {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  padding: 4px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  box-shadow: var(--ez-shadow-floating);
+  z-index: 50;
+}
+
+.menuItem {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--ez-radius-5);
+  background: transparent;
+  font: 400 var(--ez-text-14) var(--ez-font-sans);
+  color: var(--ez-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--ez-hover);
+}
+
+.opacity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.action .opacity {
+  padding: 0;
+}
+
+.slider {
+  flex: 1;
+  accent-color: var(--ez-cobalt);
+}
+
+.percent {
+  font: 400 var(--ez-text-12) var(--ez-font-mono);
+  color: var(--ez-ink);
+  min-width: 36px;
+  text-align: right;
+}

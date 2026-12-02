@@ -167,4 +167,36 @@ describe('EZD-901b reference reads', () => {
       code: 'reference_not_found',
     });
   });
+
+  // EZD-904 (S11 Data shown "reference_drawing: file name ... layer state (... converted)"; board S11 status bar "File",
+  // "Converted" badge): the files carry the uploaded file's name and each layer's converted flag from layer_state.
+  // The seed names the upload after the fixture file and marks no layer converted; one layer marked converted (as
+  // EZD-906 will) is reported converted, the rest not.
+  it('EZD-904 the files carry the file name and which layers are converted', async () => {
+    const before = await referenceFiles(db(sA), secret(), pA, seeded.referenceId);
+    expect(before.fileName).toBe('architect-plan.dxf');
+    expect(before.layers.every((l) => l.converted === false)).toBe(true);
+    const { data: row, error } = await adminDb()
+      .from('reference_drawing')
+      .select('layer_state')
+      .eq('id', seeded.referenceId)
+      .single();
+    if (error) throw error;
+    const state = (row as { layer_state: Array<Record<string, unknown>> }).layer_state;
+    const marked = state.map((l) => (l.name === 'A-DOOR' ? { ...l, converted: true } : l));
+    const up = await adminDb()
+      .from('reference_drawing')
+      .update({ layer_state: marked })
+      .eq('id', seeded.referenceId);
+    if (up.error) throw up.error;
+    try {
+      const after = await referenceFiles(db(sA), secret(), pA, seeded.referenceId);
+      expect(after.layers.filter((l) => l.converted).map((l) => l.name)).toEqual(['A-DOOR']);
+    } finally {
+      await adminDb()
+        .from('reference_drawing')
+        .update({ layer_state: state as never })
+        .eq('id', seeded.referenceId);
+    }
+  });
 });

@@ -6,6 +6,7 @@ export {
   ReferencePart,
   routeSource,
   type ReferenceListing,
+  type ReferencePartPlan,
   type ReferencePartProps,
   type ReferenceSource,
 } from './ReferencePart';
@@ -13,3 +14,6 @@ export { loadReference, layerColor, layersToLoad, type ReferenceFilesBody } from
 export { ReferenceStatusItems } from './ReferenceStatusItems';
 // EZD-902: the Overlays section's Architect DXF row.
 export { ReferenceOverlayRow } from './ReferenceOverlayRow';
+// EZD-904: the reference mode's view state and left panel.
+export { createReferenceView, type ReferenceView } from './reference-view';
+export { ReferencePanel } from './ReferencePanel';

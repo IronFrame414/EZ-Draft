@@ -203,6 +203,20 @@ export type PlanController = {
   // EZD-905: hides every model object while a reference layout (paper space) is shown; while hidden, no tool gets
   // the pointer, nothing is hovered and no context menu opens (pan and zoom still work), so nothing unseen is edited.
   setModelHidden(hidden: boolean): void;
+  // EZD-904 (S11 "Layer row: EZ model", "Layer eye icon", "Layer swatch", "Reference opacity slider", Decisions 7 "Snap
+  // on/off"): the reference mode's view state. The EZ model eye hides the model as a layout does (both must be off for
+  // the model to show); a layer's eye hides its objects, snaps and hits; its colour; its snap; the reference opacity
+  // (0..1). Layer settings hold for layers added later (a layout switch adds them again).
+  setModelEye(on: boolean): void;
+  setReferenceLayerShown(name: string, shown: boolean): void;
+  setReferenceLayerColor(name: string, color: { r: number; g: number; b: number }): void;
+  setReferenceLayerSnap(name: string, on: boolean): void;
+  setReferenceOpacity(opacity: number): void;
+  referenceLayerDrawn(name: string): {
+    drawCalls: number;
+    color: { r: number; g: number; b: number } | null;
+    opacity: number;
+  };
   // EZD-502: the surface drawn; `view` builds a ceiling surface's drawing (the lazy RCP module), null for Floor.
   setSurface(surface: PlanSurface, view: SurfaceViewBuilder | null): void;
   drawn(): {
@@ -446,6 +460,17 @@ export function createPlanController(
   let referencePlaced = false;
   let referenceShown = true;
   let referenceNotice = false;
+  // EZD-904: the layout's hiding of the model (EZD-905) and the EZ model eye, and the layers whose snap is off.
+  let layoutHidden = false;
+  let modelEyeOff = false;
+  const snapOff = new Set<string>();
+  const applyModelHidden = () => {
+    const hidden = layoutHidden || modelEyeOff;
+    if (disposed || hidden === scene.modelHidden()) return;
+    scene.setModelHidden(hidden);
+    updateHover(true);
+    redraw();
+  };
   const noticeListeners = new Set<() => void>();
   const setNotice = (shown: boolean) => {
     if (shown === referenceNotice) return;
@@ -453,7 +478,7 @@ export function createPlanController(
     for (const l of [...noticeListeners]) l();
   };
   const referenceLive = () =>
-    referencePlaced && referenceShown && !scene.modelHidden() && referenceIndex.layerCount() > 0;
+    referencePlaced && referenceShown && !layoutHidden && referenceIndex.layerCount() > 0;
   const referenceDetail = () => zoomPercent(view.ppi, zoom100()) >= REFERENCE_DETAIL_MIN_ZOOM_PERCENT;
   const referenceDetailStep = () => {
     if (referenceLayers > 0) scene.setReferenceDetail(referenceDetail());
@@ -857,7 +882,10 @@ export function createPlanController(
       if (disposed) return;
       scene.setReferenceDetail(referenceDetail());
       scene.addReferenceLayer(layer);
-      if (layer.snap !== undefined) referenceIndex.addLayer(layer.name, layer.snap);
+      if (layer.snap !== undefined) {
+        referenceIndex.addLayer(layer.name, layer.snap);
+        referenceIndex.setLayerSnap(layer.name, !snapOff.has(layer.name));
+      }
       referenceLayers += 1;
       redraw();
     },
@@ -875,11 +903,39 @@ export function createPlanController(
       return () => noticeListeners.delete(listener);
     },
     setModelHidden(hidden) {
-      if (disposed || hidden === scene.modelHidden()) return;
-      scene.setModelHidden(hidden);
-      updateHover(true);
+      layoutHidden = hidden;
+      applyModelHidden();
+    },
+    setModelEye(on) {
+      modelEyeOff = !on;
+      applyModelHidden();
+    },
+    setReferenceLayerShown(name, shown) {
+      if (disposed) return;
+      scene.setReferenceLayerShown(name, shown);
+      referenceIndex.setLayerShown(name, shown);
+      if (!shown) setNotice(false);
       redraw();
     },
+    setReferenceLayerColor(name, color) {
+      if (disposed) return;
+      scene.setReferenceLayerColor(name, color);
+      redraw();
+    },
+    setReferenceLayerSnap(name, on) {
+      if (on) snapOff.delete(name);
+      else snapOff.add(name);
+      referenceIndex.setLayerSnap(name, on);
+    },
+    setReferenceOpacity(opacity) {
+      if (disposed) return;
+      scene.setReferenceOpacity(opacity);
+      redraw();
+    },
+    referenceLayerDrawn: (name) => ({
+      ...scene.referenceLayerDrawn(name),
+      opacity: scene.referenceOpacity(),
+    }),
     referenceStats: () => ({
       layers: referenceLayers,
       drawCalls: scene.referenceDrawCalls(),

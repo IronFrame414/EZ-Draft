@@ -6,10 +6,16 @@
 // tiny status store the status bar reads.
 // EZD-902 (S03 "Overlay: Architect DXF"; vault/build/assumptions/EZD-902.md Settled "S03 Overlay row"): while a
 // ready reference is drawn, the left panel's Overlays section shows its Architect DXF row (`layers.setReference`).
+// EZD-904 (S11 Entry points "Left rail Reference tool (Shift+R)", Layout, Controls; vault/build/assumptions/EZD-904.md
+// Settled "Reference mode shell", "View state"): while a reference is drawn the rail shows the Reference button, which
+// turns reference mode on and off; in the mode the left panel is the reference panel (the lazy module's) and the
+// status bar adds File and Layers. The mode's view state (layer eyes, colours, snaps, opacity, EZ model eye) is made
+// once the module is in and lives as long as the editor page (the device session).
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
-import type { ReferenceListing } from '../../lazy/reference';
+import type { ReferenceListing, ReferencePartPlan } from '../../lazy/reference';
+import type { ModelStore } from '../model/model-store';
 import type { LayerSetting } from '../layers/layer-setting';
 import type { PlanController } from './controller';
 
@@ -87,25 +93,34 @@ export function needsReferenceModule(l: ReferenceListing | null): boolean {
 // The reference's test hook goes up with the plan's (`__ezdraftPlan`, put up only where the page turns dev hooks on).
 const planHookUp = () => typeof window !== 'undefined' && '__ezdraftPlan' in window;
 
+export type ReferenceDrawing = {
+  part: ReactElement | null;
+  status: ReferenceStatusStore;
+  statusItems: ReactElement | null;
+  // EZD-904: a ready reference is drawn (the rail shows Reference); reference mode is on, and its turn on or off.
+  drawn: boolean;
+  mode: boolean;
+  setMode: (on: boolean) => void;
+  // EZD-904: the reference panel, in the left panel's place while the mode is on.
+  panel: ReactElement | null;
+};
+
 export function useReferenceDrawing(o: {
   projectId: string;
-  plan: Pick<
-    PlanController,
-    | 'setReference'
-    | 'addReferenceLayer'
-    | 'referenceStats'
-    | 'setModelHidden'
-    | 'referenceNotice'
-    | 'subscribeReferenceNotice'
-  > | null;
+  plan: (ReferencePartPlan & Pick<PlanController, 'referenceStats'>) | null;
   layers?: Pick<LayerSetting, 'setReference'> | null;
-}): { part: ReactElement | null; status: ReferenceStatusStore; statusItems: ReactElement | null } {
+  // EZD-904: the model whose objects the EZ model row counts.
+  store?: Pick<ModelStore, 'getState' | 'subscribe'> | null;
+}): ReferenceDrawing {
   const { projectId, plan } = o;
   const status = useMemo(() => createReferenceStatus(), []);
   const [listing, setListing] = useState<ReferenceListing | null>(null);
   const [reads, setReads] = useState(0);
   const [mod, setMod] = useState(() => referenceModule.peek());
   const refresh = useCallback(() => setReads((n) => n + 1), []);
+  const [modeOn, setModeOn] = useState(false);
+  // EZD-904: the view state, made once the module is in.
+  const view = useMemo(() => (mod ? mod.createReferenceView() : null), [mod]);
 
   useEffect(() => {
     if (plan === null) return;
@@ -155,9 +170,19 @@ export function useReferenceDrawing(o: {
         status={status}
         devHooks={planHookUp()}
         onConverted={refresh}
+        {...(view ? { view } : {})}
       />
     ) : null;
-  // The status bar's Units and loading items, once the module (and its messages) are in.
-  const statusItems = mod ? <mod.ReferenceStatusItems status={status} /> : null;
-  return { part, status, statusItems };
+  // EZD-904: the mode only while a reference is drawn.
+  const mode = modeOn && drawn;
+  const setMode = useCallback((on: boolean) => setModeOn(on), []);
+  // The status bar's Units and loading items, once the module (and its messages) are in; EZD-904: File and Layers in
+  // reference mode.
+  const statusItems = mod ? (
+    <mod.ReferenceStatusItems status={status} {...(mode && view ? { view } : {})} />
+  ) : null;
+  const store = o.store ?? null;
+  const panel =
+    mode && mod && view ? <mod.ReferencePanel view={view} store={store} /> : null;
+  return { part, status, statusItems, drawn, mode, setMode, panel };
 }

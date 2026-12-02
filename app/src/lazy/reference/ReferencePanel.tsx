@@ -1,0 +1,363 @@
+'use client';
+// EZD-904 (S11 Controls, left panel; board S11 left panel; AC-EZD-904-1, -2; vault/build/assumptions/EZD-904.md
+// Settled "Reference mode shell", "Which tabs and rows now", "View state", "Layer list", "Options and opacity",
+// "Default colour and recolor"): the reference mode's left panel. Tabs Layers (default) and Files (the Markup tab
+// comes with EZD-907). Layers: "This project" with the EZ model row (eye, object count); "DXF layers" with
+// "{total} · {shown} shown" and one row per file layer in file order (eye, swatch, name, count or "Converted"; a
+// hidden row dimmed with visibility_off), virtualized past 50 rows; a row click selects it and shows the action box:
+// "{name} · {count} objects", the options menu (Isolate layer, Show all, Reset color, Snap on/off) and the reference
+// opacity slider (10–100% in steps of 5). The swatch shows the drawn colour and opens a row of palette colours. Every
+// change is view state only (reference-view.ts); nothing is written. It is part of the lazy reference module, so its
+// words (screen "reference") reach only pages with a reference.
+import { useState, useSyncExternalStore, type ReactElement } from 'react';
+import { Icon } from '../../components/icon/Icon';
+import { Menu, MenuItem } from '../../components/menu/Menu';
+import { Tab, Tabs } from '../../components/panel/Tabs';
+import type { ModelStore } from '../../editor/model/model-store';
+import { tokenRgb } from '../../editor/plan/color';
+import { useT } from '../../lib/messages';
+import type { MessageKey } from '../../server/messages/catalog';
+import touch from '../../styles/touch.module.css';
+import {
+  RECOLOR_TOKENS,
+  drawnLayerColor,
+  readableShade,
+  rgbHex,
+  type RecolorToken,
+} from './reference-color';
+import {
+  REFERENCE_OPACITY_MAX,
+  REFERENCE_OPACITY_MIN,
+  REFERENCE_OPACITY_STEP,
+  layerCounts,
+  type ReferenceView,
+  type ReferenceViewLayer,
+} from './reference-view';
+import styles from './ReferencePanel.module.css';
+
+/** Rows drawn past this many are virtualized (11 rule 9). */
+export const REFERENCE_LIST_VIRTUAL_AFTER = 50;
+/** One layer row's height (px), as the CSS's .layer. */
+export const REFERENCE_ROW_PX = 28;
+// Rows drawn past each edge of the visible window.
+const OVERSCAN = 8;
+
+const TOKEN_NAME: Record<RecolorToken, MessageKey> = {
+  '--ez-ink': 'office.reference.color_ink',
+  '--ez-slate-500': 'office.reference.color_slate',
+  '--ez-cobalt': 'office.reference.color_cobalt',
+  '--ez-red': 'office.reference.color_red',
+  '--ez-amber': 'office.reference.color_amber',
+  '--ez-green': 'office.reference.color_green',
+};
+
+type Tabbed = 'layers' | 'files';
+
+const noStore = () => () => {};
+const noCount = () => 0;
+
+export function ReferencePanel(props: {
+  view: ReferenceView;
+  store: Pick<ModelStore, 'getState' | 'subscribe'> | null;
+}): ReactElement {
+  const t = useT();
+  const { view, store } = props;
+  const s = useSyncExternalStore(view.subscribe, view.get, view.get);
+  const objects = useSyncExternalStore(
+    store?.subscribe ?? noStore,
+    store ? () => store.getState().objects.size : noCount,
+    store ? () => store.getState().objects.size : noCount,
+  );
+  const [tab, setTab] = useState<Tabbed>('layers');
+  const tabButton = (id: Tabbed, key: MessageKey) => (
+    <Tab
+      selected={tab === id}
+      className={touch.target}
+      data-testid={`reference-tab-${id}`}
+      onClick={() => setTab(id)}
+    >
+      {t(key)}
+    </Tab>
+  );
+  const selected = s.layers.find((l) => l.name === s.selected) ?? null;
+  const counts = layerCounts(s);
+  const modelName = t('office.reference.ez_model');
+
+  return (
+    <div className={styles.panel} data-testid="reference-panel" data-tab={tab}>
+      <Tabs look="tabs" label={t('office.reference.tabs')}>
+        {tabButton('layers', 'office.reference.tab_layers')}
+        {tabButton('files', 'office.reference.tab_files')}
+      </Tabs>
+      {tab === 'files' ? (
+        <div className={styles.body} role="tabpanel" data-testid="reference-files">
+          <span className={styles.lbl}>{t('office.reference.files_current')}</span>
+          <div className={styles.fileRow} data-testid="reference-file-row">
+            <Icon name="description" size={18} />
+            <span className={styles.name}>{s.fileName ?? ''}</span>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className={styles.body} role="tabpanel" data-testid="reference-layers">
+            <span className={styles.lbl}>{t('office.reference.this_project')}</span>
+            <div
+              className={`${styles.layer} ${s.modelEye ? '' : styles.off}`}
+              data-testid="reference-row-model"
+            >
+              <EyeButton
+                on={s.modelEye}
+                name={modelName}
+                testId="reference-eye-model"
+                onClick={() => view.setModelEye(!s.modelEye)}
+              />
+              <span className={styles.swatch} style={{ background: 'var(--ez-ink)' }} />
+              <span className={styles.name}>{modelName}</span>
+              <span className={styles.count} data-testid="reference-model-count">
+                {objects}
+              </span>
+            </div>
+            <div className={styles.header}>
+              <span className={styles.lblInline}>{t('office.reference.dxf_layers')}</span>
+              <span className={styles.count} data-testid="reference-layer-counts">
+                {t('office.reference.layers_header', { total: counts.total, shown: counts.shown })}
+              </span>
+            </div>
+            <LayerList view={view} layers={s.layers} selected={s.selected} />
+          </div>
+          {selected !== null ? (
+            <ActionBox view={view} layer={selected} opacity={s.opacity} />
+          ) : null}
+          {selected === null ? <Opacity view={view} opacity={s.opacity} /> : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+function EyeButton(props: { on: boolean; name: string; testId: string; onClick: () => void }) {
+  const t = useT();
+  const { on, name } = props;
+  return (
+    <button
+      type="button"
+      className={`${styles.icon} ${touch.target}`}
+      data-testid={props.testId}
+      data-on={on ? 'true' : 'false'}
+      aria-pressed={on}
+      aria-label={t(on ? 'office.left_panel.hide' : 'office.left_panel.show', { layer: name })}
+      onClick={props.onClick}
+    >
+      <Icon name={on ? 'visibility' : 'visibility_off'} size={18} />
+    </button>
+  );
+}
+
+function LayerList(props: {
+  view: ReferenceView;
+  layers: readonly ReferenceViewLayer[];
+  selected: string | null;
+}) {
+  const { view, layers, selected } = props;
+  const [picking, setPicking] = useState<string | null>(null);
+  // The scroller's window: its scroll and height (20 rows, the CSS's max-height, until it first scrolls).
+  const [win, setWin] = useState({ top: 0, height: 20 * REFERENCE_ROW_PX });
+  const row = (l: ReferenceViewLayer) => (
+    <LayerRow
+      key={l.name}
+      view={view}
+      layer={l}
+      selected={l.name === selected}
+      picking={picking === l.name}
+      onPick={(on) => setPicking(on ? l.name : null)}
+    />
+  );
+  if (layers.length <= REFERENCE_LIST_VIRTUAL_AFTER) {
+    return (
+      <div className={styles.list} role="list" data-testid="reference-layer-list">
+        {layers.map(row)}
+      </div>
+    );
+  }
+  // Virtualized: only the rows in the scroller's window (and a few past it) are drawn; each row is one height.
+  const first = Math.max(0, Math.floor(win.top / REFERENCE_ROW_PX) - OVERSCAN);
+  const last = Math.min(
+    layers.length,
+    Math.ceil((win.top + win.height) / REFERENCE_ROW_PX) + OVERSCAN,
+  );
+  return (
+    <div
+      className={`${styles.list} ${styles.virtual}`}
+      role="list"
+      data-testid="reference-layer-list"
+      data-virtual="true"
+      onScroll={(e) =>
+        setWin({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })
+      }
+    >
+      <div style={{ height: first * REFERENCE_ROW_PX }} />
+      {layers.slice(first, last).map(row)}
+      <div style={{ height: (layers.length - last) * REFERENCE_ROW_PX }} />
+    </div>
+  );
+}
+
+function LayerRow(props: {
+  view: ReferenceView;
+  layer: ReferenceViewLayer;
+  selected: boolean;
+  picking: boolean;
+  onPick: (on: boolean) => void;
+}) {
+  const t = useT();
+  const { view, layer: l, selected, picking } = props;
+  const color = rgbHex(drawnLayerColor(l.fileColor, l.recolor));
+  return (
+    <div role="listitem" className={styles.item}>
+      <div
+        className={[styles.layer, l.visible ? '' : styles.off, selected ? styles.selected : '']
+          .filter(Boolean)
+          .join(' ')}
+        data-testid={`reference-layer-${l.name}`}
+        data-visible={l.visible ? 'true' : 'false'}
+        data-selected={selected ? 'true' : 'false'}
+      >
+        <EyeButton
+          on={l.visible}
+          name={l.name}
+          testId={`reference-eye-${l.name}`}
+          onClick={() => view.setEye(l.name, !l.visible)}
+        />
+        <button
+          type="button"
+          className={`${styles.swatchButton} ${touch.target}`}
+          data-testid={`reference-swatch-${l.name}`}
+          data-color={color}
+          aria-expanded={picking}
+          aria-label={t('office.reference.recolor', { layer: l.name })}
+          onClick={() => props.onPick(!picking)}
+        >
+          <span className={styles.swatch} style={{ background: color }} />
+        </button>
+        <button
+          type="button"
+          className={styles.layerName}
+          data-testid={`reference-select-${l.name}`}
+          aria-pressed={selected}
+          onClick={() => view.select(l.name)}
+        >
+          {l.name}
+        </button>
+        {l.converted ? (
+          <span className={styles.converted}>{t('office.reference.converted')}</span>
+        ) : (
+          <span className={styles.count}>{l.count}</span>
+        )}
+      </div>
+      {picking ? (
+        <div
+          className={styles.colors}
+          role="group"
+          aria-label={t('office.reference.recolor', { layer: l.name })}
+          data-testid={`reference-colors-${l.name}`}
+        >
+          {RECOLOR_TOKENS.map((token) => (
+            <button
+              key={token}
+              type="button"
+              className={`${styles.colorChoice} ${touch.target}`}
+              data-testid={`reference-color-${token.slice(5)}`}
+              aria-pressed={l.recolor === token}
+              aria-label={t(TOKEN_NAME[token])}
+              onClick={() => {
+                view.setColor(l.name, token);
+                props.onPick(false);
+              }}
+            >
+              <span
+                className={styles.swatch}
+                style={{ background: rgbHex(readableShade(tokenRgb(token))) }}
+              />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ActionBox(props: { view: ReferenceView; layer: ReferenceViewLayer; opacity: number }) {
+  const t = useT();
+  const { view, layer: l } = props;
+  return (
+    <div className={styles.action} data-testid="reference-action-box">
+      <div className={styles.actionHead}>
+        <span className={styles.actionTitle} data-testid="reference-action-title">
+          {t('office.reference.action_title', { layer: l.name, count: l.count })}
+        </span>
+        <Menu
+          label={t('office.reference.options', { layer: l.name })}
+          trigger={<Icon name="more_horiz" size={18} />}
+          triggerClassName={`${styles.options} ${touch.target}`}
+          triggerTestId="reference-options"
+          contentClassName={styles.menu}
+          contentTestId="reference-options-menu"
+        >
+          <MenuItem
+            className={styles.menuItem}
+            testId="reference-isolate"
+            onSelect={() => view.isolate(l.name)}
+          >
+            {t('office.reference.isolate')}
+          </MenuItem>
+          <MenuItem
+            className={styles.menuItem}
+            testId="reference-show-all"
+            onSelect={() => view.showAll()}
+          >
+            {t('office.reference.show_all')}
+          </MenuItem>
+          <MenuItem
+            className={styles.menuItem}
+            testId="reference-reset-color"
+            onSelect={() => view.resetColor(l.name)}
+          >
+            {t('office.reference.reset_color')}
+          </MenuItem>
+          <MenuItem
+            className={styles.menuItem}
+            testId="reference-snap"
+            onSelect={() => view.setSnap(l.name, !l.snap)}
+          >
+            {t(l.snap ? 'office.reference.snap_off' : 'office.reference.snap_on')}
+          </MenuItem>
+        </Menu>
+      </div>
+      <Opacity view={view} opacity={props.opacity} />
+    </div>
+  );
+}
+
+function Opacity(props: { view: ReferenceView; opacity: number }) {
+  const t = useT();
+  const label = t('office.reference.opacity');
+  return (
+    <label className={styles.opacity}>
+      <span>{label}</span>
+      <input
+        type="range"
+        className={styles.slider}
+        data-testid="reference-opacity"
+        min={REFERENCE_OPACITY_MIN}
+        max={REFERENCE_OPACITY_MAX}
+        step={REFERENCE_OPACITY_STEP}
+        value={props.opacity}
+        aria-label={label}
+        onChange={(e) => props.view.setOpacity(Number(e.currentTarget.value))}
+      />
+      <span className={styles.percent} data-testid="reference-opacity-value">
+        {t('office.reference.opacity_value', { percent: props.opacity })}
+      </span>
+    </label>
+  );
+}

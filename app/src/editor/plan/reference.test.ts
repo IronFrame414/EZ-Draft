@@ -265,3 +265,75 @@ describe('EZD-902 reference snap index from the worker', () => {
     expect([...items].sort()).toEqual([0, 1, 2]);
   });
 });
+
+// EZD-904 (S11 "Layer eye icon", "Layer swatch", "Reference opacity slider"; AC-EZD-904-1; vault/build/assumptions/
+// EZD-904.md Settled "Test for AC-1/-2"): hiding one layer removes exactly its objects, counted by hand in this file's
+// header: A-DOOR draws lines only (1 object), A-ANNO-DIMS lines, fills and text (3). Of the 7 objects below the detail
+// zoom A-ANNO-DIMS keeps its lines and fills (2); its text stays hidden there even when the layer is shown again.
+describe('EZD-904 reference layers shown, hidden and recoloured', () => {
+  it('EZD-904 hiding a layer removes its objects from the drawing; showing it brings them back', async () => {
+    const scene = createPlanScene();
+    scene.setAtlas({ width: 1024, height: 1024 } as unknown as HTMLCanvasElement);
+    scene.setReferenceOrigin({ x: 0, y: 0 });
+    for (const l of await fixtureLayers()) scene.addReferenceLayer(l);
+    expect(scene.referenceDrawCalls()).toBe(11);
+    scene.setReferenceLayerShown('A-DOOR', false);
+    expect(scene.referenceDrawCalls()).toBe(10);
+    expect(scene.referenceLayerDrawn('A-DOOR').drawCalls).toBe(0);
+    scene.setReferenceLayerShown('A-ANNO-DIMS', false);
+    expect(scene.referenceDrawCalls()).toBe(7);
+    scene.setReferenceDetail(false);
+    // 7 below the detail zoom, less A-DOOR's lines and A-ANNO-DIMS's lines and fills.
+    expect(scene.referenceDrawCalls()).toBe(4);
+    scene.setReferenceLayerShown('A-ANNO-DIMS', true);
+    expect(scene.referenceDrawCalls()).toBe(6);
+    scene.setReferenceDetail(true);
+    expect(scene.referenceDrawCalls()).toBe(10);
+    scene.setReferenceLayerShown('A-DOOR', true);
+    expect(scene.referenceDrawCalls()).toBe(11);
+    expect(scene.referenceLayerDrawn('A-DOOR').drawCalls).toBe(1);
+    expect(scene.referenceLayerDrawn('A-ANNO-DIMS').drawCalls).toBe(3);
+    scene.dispose();
+  });
+
+  it('EZD-904 a layer hidden before it arrives, or added again after the drawing is removed, stays hidden', async () => {
+    const scene = createPlanScene();
+    scene.setAtlas({ width: 1024, height: 1024 } as unknown as HTMLCanvasElement);
+    scene.setReferenceLayerShown('A-DOOR', false);
+    scene.setReferenceOrigin({ x: 0, y: 0 });
+    for (const l of await fixtureLayers()) scene.addReferenceLayer(l);
+    expect(scene.referenceDrawCalls()).toBe(10);
+    scene.setReferenceOrigin(null);
+    scene.setReferenceOrigin({ x: 0, y: 0 });
+    for (const l of await fixtureLayers()) scene.addReferenceLayer(l);
+    expect(scene.referenceDrawCalls()).toBe(10);
+    scene.dispose();
+  });
+
+  // Colours go through three.js's linear working space and back, so they are compared to 4 places.
+  it('EZD-904 a layer takes a new colour, and the reference a new opacity', async () => {
+    const scene = createPlanScene();
+    scene.setReferenceOrigin({ x: 0, y: 0 });
+    for (const l of await fixtureLayers()) scene.addReferenceLayer(l);
+    const gray = scene.referenceLayerDrawn('A-DOOR').color!;
+    expect(gray.r).toBeCloseTo(GRAY.r, 4);
+    expect(gray.g).toBeCloseTo(GRAY.g, 4);
+    scene.setReferenceLayerColor('A-DOOR', { r: 0, g: 0.5, b: 0 });
+    const green = scene.referenceLayerDrawn('A-DOOR').color!;
+    expect(green.r).toBeCloseTo(0, 4);
+    expect(green.g).toBeCloseTo(0.5, 4);
+    expect(green.b).toBeCloseTo(0, 4);
+    // Other layers keep theirs.
+    expect(scene.referenceLayerDrawn('A-WALL').color!.r).toBeCloseTo(GRAY.r, 4);
+    expect(scene.referenceOpacity()).toBe(REFERENCE_OPACITY);
+    scene.setReferenceOpacity(0.35);
+    expect(scene.referenceOpacity()).toBe(0.35);
+    const quad = scene.group.children.find((c) => c.name === 'reference')!;
+    expect(
+      (quad as unknown as { material: { uniforms: { uOpacity: { value: number } } } }).material
+        .uniforms.uOpacity.value,
+    ).toBe(0.35);
+    expect(scene.referenceLayerDrawn('NO-SUCH')).toEqual({ drawCalls: 0, color: null });
+    scene.dispose();
+  });
+});

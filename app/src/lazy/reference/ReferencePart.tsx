@@ -9,7 +9,12 @@
 // "As drawn layouts and viewports"): above the canvas, the layout select (Model, then each layout); choosing a
 // layout reads that layout's files and draws it as drawn, with the model's own objects hidden (paper space is not
 // aligned to the model); Model brings them back. Model is the default.
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+// EZD-904 (S11 Controls, left panel; AC-EZD-904-1, -2; vault/build/assumptions/EZD-904.md Settled "View state",
+// "Default colour and recolor"): with the reference mode's view state (`view`), the files' layers fill it, the drawing
+// follows it (each layer's eye, colour and snap, the opacity, the EZ model eye), and a layer shown that was not loaded
+// (hidden in the file) is loaded then through the same worker pool. Every layer draws at its readable shade. Nothing
+// is written back: the view state is the device session's.
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { InlineError } from '../../components/states/InlineError';
 import type { PlanController } from '../../editor/plan/controller';
 import type { ReferenceStatusStore } from '../../editor/plan/ReferenceDrawing';
@@ -21,7 +26,9 @@ import type { ReferenceLayerGeometry } from '../../lib/reference/layer-geometry'
 import { REFERENCE_LAYER_JOB } from '../../lib/reference/layer-job';
 import { LayoutSelect, type LayoutChoice } from './LayoutSelect';
 import { ReadOnlyNotice } from './ReadOnlyNotice';
-import { loadReference, type ReferenceFilesBody } from './load-reference';
+import { layersToLoad, loadReference, loadReferenceLayer, partsOf, type ReferenceFilesBody } from './load-reference';
+import { drawnLayerColor } from './reference-color';
+import type { ReferenceView } from './reference-view';
 
 /** Marks the reference chunk, so a test can tell it among the page's scripts (AC-EZD-901b-2). */
 export const REFERENCE_CHUNK_MARK = 'ezd-reference-chunk';
@@ -69,21 +76,37 @@ function createReferencePool(): WorkerPool {
   });
 }
 
-type DevWindow = { __ezdraftReference?: { stats(): ReturnType<PlanController['referenceStats']> } };
+type DevWindow = {
+  __ezdraftReference?: {
+    stats(): ReturnType<PlanController['referenceStats']>;
+    // EZD-904: what one layer draws now (its draw calls, colour and the opacity).
+    layer(name: string): ReturnType<PlanController['referenceLayerDrawn']>;
+  };
+};
+
+export type ReferencePartPlan = Pick<
+  PlanController,
+  | 'setReference'
+  | 'addReferenceLayer'
+  | 'referenceStats'
+  | 'setModelHidden'
+  | 'referenceNotice'
+  | 'subscribeReferenceNotice'
+  | 'setModelEye'
+  | 'setReferenceLayerShown'
+  | 'setReferenceLayerColor'
+  | 'setReferenceLayerSnap'
+  | 'setReferenceOpacity'
+  | 'referenceLayerDrawn'
+>;
 
 export type ReferencePartProps = {
   projectId: string;
   listing: ReferenceListing;
-  plan: Pick<
-    PlanController,
-    | 'setReference'
-    | 'addReferenceLayer'
-    | 'referenceStats'
-    | 'setModelHidden'
-    | 'referenceNotice'
-    | 'subscribeReferenceNotice'
-  >;
+  plan: ReferencePartPlan;
   status: ReferenceStatusStore;
+  // EZD-904: the reference mode's view state; without it the file's layers and colours.
+  view?: ReferenceView;
   devHooks: boolean;
   onConverted?: () => void;
   source?: ReferenceSource;
@@ -105,6 +128,17 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
   });
   const space = chosen.referenceId === referenceId ? chosen.space : 0;
   const [choices, setChoices] = useState<LayoutChoice[]>([]);
+  const view = props.view;
+  // EZD-904: the files drawn now, their pool, the layers loaded or loading, and what was last applied to the plan.
+  const drawnRef = useRef<{
+    files: ReferenceFilesBody;
+    pool: WorkerPool;
+    loaded: Set<string>;
+    live: () => boolean;
+  } | null>(null);
+  const appliedRef = useRef<Map<string, string>>(new Map());
+  const colorOf = (l: { name: string; color: string }) =>
+    drawnLayerColor(l.color, view?.get().layers.find((v) => v.name === l.name)?.recolor ?? null);
 
   // The drawing: the newest ready reference (the list is newest first).
   useEffect(() => {
@@ -117,6 +151,13 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
         if (!live) return;
         setChoices(files.spaces ?? []);
         plan.setModelHidden(space !== 0);
+        const shown = (name: string) =>
+          view ? view.get().layers.find((l) => l.name === name)?.visible === true : true;
+        view?.setFiles(referenceId, files.fileName ?? null, files.layers);
+        // The layers loading now count as loaded, so a view change does not load them twice.
+        const loaded = new Set(layersToLoad(files, view ? shown : undefined).map((l) => l.name));
+        drawnRef.current = { files, pool, loaded, live: () => live };
+        appliedRef.current = new Map();
         const n = await loadReference({
           files,
           plan,
@@ -124,6 +165,8 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
           run: (input) => pool.run<ReferenceLayerGeometry>(REFERENCE_LAYER_JOB, input),
           keyOf: (file) => source.key(referenceId, file),
           live: () => live,
+          ...(view ? { shown } : {}),
+          colorOf,
         });
         if (!live) return;
         setLayers(n);
@@ -139,12 +182,65 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
     })();
     return () => {
       live = false;
+      drawnRef.current = null;
       pool.dispose();
       plan.setReference(null);
       plan.setModelHidden(false);
       status.set(null);
     };
-  }, [referenceId, space, source, plan, status, attempt]);
+    // `colorOf` reads the view when called; the drawing restarts only for a new reference, space or retry.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [referenceId, space, source, plan, status, attempt, view]);
+
+  // EZD-904: the view state applied to the drawing on every change; a shown layer not loaded is loaded now.
+  useEffect(() => {
+    if (!view || referenceId === null) return;
+    const apply = () => {
+      const s = view.get();
+      const applied = appliedRef.current;
+      const once = (key: string, value: string, run: () => void) => {
+        if (applied.get(key) === value) return;
+        applied.set(key, value);
+        run();
+      };
+      once('model', String(s.modelEye), () => plan.setModelEye(s.modelEye));
+      once('opacity', String(s.opacity), () => plan.setReferenceOpacity(s.opacity / 100));
+      for (const l of s.layers) {
+        once(`eye:${l.name}`, String(l.visible), () => plan.setReferenceLayerShown(l.name, l.visible));
+        once(`snap:${l.name}`, String(l.snap), () => plan.setReferenceLayerSnap(l.name, l.snap));
+        once(`color:${l.name}`, l.recolor ?? '', () =>
+          plan.setReferenceLayerColor(l.name, drawnLayerColor(l.fileColor, l.recolor)),
+        );
+      }
+      const drawn = drawnRef.current;
+      if (drawn === null) return;
+      for (const l of s.layers) {
+        if (!l.visible || drawn.loaded.has(l.name)) continue;
+        const fileLayer = drawn.files.layers.find((f) => f.name === l.name);
+        if (fileLayer === undefined || partsOf(fileLayer).length === 0) continue;
+        drawn.loaded.add(l.name);
+        loadReferenceLayer({
+          files: drawn.files,
+          layer: fileLayer,
+          plan,
+          run: (input) => drawn.pool.run<ReferenceLayerGeometry>(REFERENCE_LAYER_JOB, input),
+          keyOf: (file) => source.key(referenceId, file),
+          colorOf,
+          live: drawn.live,
+        }).catch(() => {
+          // Not drawn: the next time it is shown it is tried again.
+          drawn.loaded.delete(l.name);
+        });
+      }
+    };
+    apply();
+    const off = view.subscribe(apply);
+    return () => {
+      off();
+      plan.setModelEye(true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, plan, referenceId, source]);
 
   // A conversion still running: its end reads the list again.
   const jobIds = listing.converting.map((j) => j.jobId).join(',');
@@ -174,7 +270,10 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
   useEffect(() => {
     if (!devHooks) return;
     const w = window as unknown as DevWindow;
-    w.__ezdraftReference = { stats: () => plan.referenceStats() };
+    w.__ezdraftReference = {
+      stats: () => plan.referenceStats(),
+      layer: (name) => plan.referenceLayerDrawn(name),
+    };
     return () => {
       delete w.__ezdraftReference;
     };
