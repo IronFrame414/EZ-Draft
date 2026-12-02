@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 905,
+ "count": 906,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -8796,7 +8796,8 @@
     "EZD-620",
     "EZD-501",
     "EZD-234",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 391,
    "acs": [
@@ -8840,7 +8841,8 @@
     "EZD-620",
     "EZD-501",
     "EZD-234",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 392,
    "acs": [
@@ -8883,7 +8885,8 @@
     "EZD-620",
     "EZD-611b",
     "EZD-611c",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 393,
    "acs": [
@@ -9048,7 +9051,8 @@
     "EZD-620",
     "EZD-501",
     "EZD-402",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 395,
    "acs": [
@@ -9092,7 +9096,8 @@
     "EZD-507",
     "EZD-731",
     "EZD-743",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 396,
    "acs": [
@@ -9136,7 +9141,8 @@
     "EZD-234",
     "EZD-731",
     "EZD-402",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 397,
    "acs": [
@@ -9181,7 +9187,8 @@
     "EZD-731",
     "EZD-743",
     "EZD-402",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 398,
    "acs": [
@@ -9224,7 +9231,8 @@
     "EZD-620",
     "EZD-234",
     "EZD-402",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 399,
    "acs": [
@@ -9313,7 +9321,8 @@
     "EZD-226",
     "EZD-729",
     "EZD-625",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 401,
    "acs": [
@@ -9356,7 +9365,8 @@
     "EZD-234",
     "EZD-226",
     "EZD-730",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 402,
    "acs": [
@@ -9402,7 +9412,8 @@
     "EZD-605",
     "EZD-610",
     "EZD-731",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 403,
    "acs": [
@@ -9451,7 +9462,8 @@
     "EZD-610",
     "EZD-731",
     "EZD-630",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 404,
    "acs": [
@@ -9499,7 +9511,8 @@
     "EZD-731",
     "EZD-402",
     "EZD-630",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 405,
    "acs": [
@@ -9547,7 +9560,8 @@
     "EZD-615",
     "EZD-610",
     "EZD-630",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 406,
    "acs": [
@@ -9592,7 +9606,8 @@
     "EZD-604",
     "EZD-610",
     "EZD-630",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 407,
    "acs": [
@@ -9635,7 +9650,8 @@
     "EZD-620",
     "EZD-604",
     "EZD-610",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 408,
    "acs": [
@@ -9678,7 +9694,8 @@
     "EZD-610",
     "EZD-603",
     "EZD-605",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 409,
    "acs": [
@@ -9721,7 +9738,8 @@
     "EZD-610",
     "EZD-630",
     "EZD-603",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 410,
    "acs": [
@@ -9765,7 +9783,8 @@
     "EZD-234",
     "EZD-731",
     "EZD-630",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 411,
    "acs": [
@@ -9812,7 +9831,8 @@
     "EZD-617",
     "EZD-610",
     "EZD-630",
-    "EZD-2061"
+    "EZD-2061",
+    "EZD-2063"
    ],
    "build_position": 412,
    "acs": [
@@ -28931,6 +28951,26 @@
     "AC-EZD-2062-2",
     "AC-EZD-2062-3",
     "AC-EZD-2062-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2063",
+   "phase": 10,
+   "title": "Build speed: a code rule ticket fills its slot without editing the shared slot tests or the not-checked list",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-02 21:25Z, follow-up to EZD-2061 (Josh's go-ahead 2026-12-02 on the build-speed splits). After EZD-2061, rule tickets still overlap: app/src/lib/code-check/rule-sets.test.ts (AC-EZD-2061-4: \"an empty slot adds no rules\" and \"the registry holds exactly the rules registered before\") and packages/geometry/src/code-check/fields/fields-slots.test.ts (\"every slot is empty until its ticket fills it\") fail as soon as any slot is filled, so every rule ticket must edit them (EZD-630, EZD-636 footprints 17:32Z and 17:54Z say so), and app/src/lib/code-check/not-checked.ts is still one list that each rule ticket appends to (EZD-611b, EZD-611c, EZD-618 footprint 19:24Z). Result: EZD-635 waited on EZD-621 at 21:14Z and a lane sat idle. Claims, the drift wait and the recheck stay as they are.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2063-1",
+    "AC-EZD-2063-2",
+    "AC-EZD-2063-3",
+    "AC-EZD-2063-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
