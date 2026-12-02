@@ -126,7 +126,15 @@ export function createControllers({
     phase: ceilingAware(layers.selectable, surface),
     floors,
     keys: shortcutKeys,
+    // EZD-902 (S11 States "Read-only reference"): a Select click that picks nothing but lands on a reference line
+    // shows the read-only notice; any other click takes it away.
+    onClick: (model, toleranceIn, picked) =>
+      plan.setReferenceNotice(!picked && plan.handle.referenceAt?.(model, toleranceIn) === true),
   });
+  // EZD-902 (S03 "Overlay: Architect DXF"): the overlay eye shows and hides the reference and its snaps.
+  const unsubscribeReferenceEye = layers.subscribe(() =>
+    plan.setReferenceShown(layers.get().referenceEye),
+  );
   drawing.attachSelection(selection);
   const edit = createEditController({
     store: routed,
@@ -183,6 +191,7 @@ export function createControllers({
     edit.dispose();
     selection.dispose();
     unsubscribeScale();
+    unsubscribeReferenceEye();
     scale.dispose();
     phase.dispose();
     drawing.dispose();

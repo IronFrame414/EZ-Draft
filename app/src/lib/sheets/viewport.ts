@@ -18,6 +18,7 @@ import type {
 } from '@ezdraft/geometry';
 import type { SheetArea } from '@ezdraft/geometry';
 import { ELECTRICAL_PLAN_SHEET, electricalLayoutFloor, floorCopyOf, type SheetFloor } from './sheet-set';
+import { TILE_SHEET, tileSheetFloor, tradeLayoutFloor, tradePlanSheet } from './trade-sheets';
 
 // A viewport as the screen shows it: a default one has no id until the set is first changed.
 export type SheetViewport = Omit<Viewport, 'id'> & { id: string | null };
@@ -97,6 +98,11 @@ const DEFAULTS: Readonly<Record<string, readonly { kind: ViewportKind; view: She
   'A4.0': [{ kind: 'elevation', view: 'proposed' }],
   'A6.0': [{ kind: 'plan', view: 'proposed' }],
   'E1.0': [{ kind: 'plan', view: 'proposed' }],
+  // EZD-738 (Q-0763): P1.0 and M1.0 draw the proposed plan as the plumbing and mechanical layouts, and A7.0 the
+  // proposed plan with the floor tile cuts; each further floor's copy has the same on its own floor.
+  'P1.0': [{ kind: 'plan', view: 'proposed' }],
+  'M1.0': [{ kind: 'plan', view: 'proposed' }],
+  'A7.0': [{ kind: 'plan', view: 'proposed' }],
 };
 
 // A floor copy (A1.1) has its plan sheet's defaults on its own floor (Q-0509); the lowest floor's sheets name none.
@@ -106,9 +112,18 @@ export function defaultViewports(sheet: string, floors: readonly SheetFloor[] = 
   // EZD-708b (Q-0763): E2.0 ... are the further floors' electrical layouts when the model has them; the panel sheet
   // after the last layout has no default viewport.
   const layout = electricalLayoutFloor(sheet, floors.length);
+  // EZD-738: the plumbing and mechanical layouts (P1.0, P2.0 ... before the riser sheet) and the tile sheets (A7.x).
+  const trade = tradeLayoutFloor(sheet, floors.length);
+  const tile = tileSheetFloor(sheet);
   if (layout !== null) {
     base = ELECTRICAL_PLAN_SHEET;
     floor = layout;
+  } else if (trade !== null) {
+    base = tradePlanSheet(trade.trade);
+    floor = trade.floor;
+  } else if (tile !== null) {
+    base = TILE_SHEET;
+    floor = tile;
   } else {
     const copy = floorCopyOf(sheet);
     base = copy?.base ?? sheet;

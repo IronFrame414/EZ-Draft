@@ -107,6 +107,7 @@ export async function loadReference(o: {
         textPositions: g.textPositions,
         textUvs: g.textUvs,
         bounds: g.bounds,
+        ...(g.snap === undefined ? {} : { snap: g.snap }),
       });
     }
     n += 1;

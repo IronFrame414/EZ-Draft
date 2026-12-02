@@ -20,6 +20,7 @@ import { referenceCacheKey, trimReferenceCache } from '../../lib/reference/refer
 import type { ReferenceLayerGeometry } from '../../lib/reference/layer-geometry';
 import { REFERENCE_LAYER_JOB } from '../../lib/reference/layer-job';
 import { LayoutSelect, type LayoutChoice } from './LayoutSelect';
+import { ReadOnlyNotice } from './ReadOnlyNotice';
 import { loadReference, type ReferenceFilesBody } from './load-reference';
 
 /** Marks the reference chunk, so a test can tell it among the page's scripts (AC-EZD-901b-2). */
@@ -75,7 +76,12 @@ export type ReferencePartProps = {
   listing: ReferenceListing;
   plan: Pick<
     PlanController,
-    'setReference' | 'addReferenceLayer' | 'referenceStats' | 'setModelHidden'
+    | 'setReference'
+    | 'addReferenceLayer'
+    | 'referenceStats'
+    | 'setModelHidden'
+    | 'referenceNotice'
+    | 'subscribeReferenceNotice'
   >;
   status: ReferenceStatusStore;
   devHooks: boolean;
@@ -184,6 +190,8 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
         data-reference-space={space}
         data-chunk-mark={REFERENCE_CHUNK_MARK}
       />
+      {/* EZD-902: the read-only notice after a Select click on reference geometry only. */}
+      <ReadOnlyNotice plan={plan} />
       {referenceId !== null ? (
         <LayoutSelect
           choices={choices}

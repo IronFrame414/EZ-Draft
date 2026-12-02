@@ -1,11 +1,16 @@
 // EZD-729 (AC-EZD-729-1; S03 "Layers tab sections: Phase, Overlays, Rooms"; board S03Plan Overlays rows): the
 // Overlays section, its icon left of the name as the board's overlay rows: Plumbing, Mechanical, then Dimensions
 // (EZD-216, AC-EZD-216-6: its eye hides and shows every dimension). EZD-1916: a registered section, after Phase.
+// EZD-902 (S03 "Overlay: Architect DXF (REF, eye)"; vault/build/assumptions/EZD-902.md Settled "S03 Overlay row"):
+// with a drawn reference, an "Architect DXF" row with its REF tag and an eye (no lock: the reference is always read
+// only). The eye hides the reference drawing and its snaps. Its words are the lazy reference module's (screen
+// "reference"), so the editor's first load carries none of them; the row shows once that module is in.
 import type { IconName } from '../../../components/icon/icon-names.generated';
 import { Icon } from '../../../components/icon/Icon';
 import { useT } from '../../../lib/messages';
 import styles from '../LeftPanel.module.css';
 import type { LayerSetting, LayerState } from '../layer-setting';
+import { referenceModule } from '../../plan/ReferenceDrawing';
 import { LayerControls } from './parts/LayerControls';
 import type { LeftPanelSection, SectionContext } from './types';
 
@@ -66,9 +71,17 @@ function OverlaysSection({ layers, layerState }: SectionContext) {
             </div>
           );
         })}
+        <ReferenceRow layers={layers} reference={layerState.reference} on={layerState.referenceEye} />
       </div>
     </>
   );
+}
+
+// The row is the reference module's; `reference` is set only once that module is in (plan/ReferenceDrawing.tsx).
+function ReferenceRow(props: { layers: SectionContext['layers']; reference: boolean; on: boolean }) {
+  const mod = referenceModule.peek();
+  if (!props.reference || mod === undefined) return null;
+  return <mod.ReferenceOverlayRow layers={props.layers} on={props.on} />;
 }
 
 export const section: LeftPanelSection = { id: 'overlays', order: 200, Section: OverlaysSection };

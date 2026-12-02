@@ -803,6 +803,15 @@ export const en = {
   'office.export_menu.generating': 'Generating PDF…',
   'office.export_menu.unsaved': 'Changes not saved yet. Export again once they are.',
   'office.export_menu.failed': "Couldn't export. Try again.",
+  'office.export_menu.files': '{n} files',
+  'office.export_menu.download_all': 'Download all',
+  'office.export_menu.scope_pdf': 'Scope PDF',
+  'office.export_menu.scope_version': 'Version',
+  'office.export_menu.scope_working_copy': 'Working copy',
+  'office.export_menu.scope_version_no': 'Version {n}',
+  'office.export_menu.scope_rev': 'Rev {n}',
+  'office.export_menu.scope_download': 'Download',
+  'office.export_menu.scope_cancel': 'Cancel',
   'office.editor.offline': 'Offline. Changes are saved on this device and will sync.',
   // EZD-1401 (S17 Offline status icon; vault/build/assumptions.md EZD-1401 wording).
   'office.offline_icon.cached': 'Saved on this device for offline use',
@@ -918,6 +927,10 @@ export const en = {
   // EZD-905: the paper-space layout selector (S11; wording for Josh, vault/build/assumptions/EZD-905.md).
   'office.reference.layout': 'Layout',
   'office.reference.layout_model': 'Model',
+  // EZD-902: the read-only notice (board S11 text) and the Architect DXF overlay row (S03 text).
+  'office.reference.read_only': 'Reference is read only. Convert a layer to edit it.',
+  'office.reference.overlay': 'Architect DXF',
+  'office.reference.ref_tag': 'REF',
   'office.phase.view': 'View',
   'office.phase.group': 'Phase view',
   'office.phase.existing': 'Existing',
@@ -3909,6 +3922,9 @@ export const en = {
   'office.sheets.group.architectural': 'Architectural',
   'office.sheets.group.electrical': 'Electrical',
   'office.sheets.group.renderings': 'Renderings',
+  // EZD-738: the plumbing and mechanical sheets' groups.
+  'office.sheets.group.plumbing': 'Plumbing',
+  'office.sheets.group.mechanical': 'Mechanical',
   'office.sheets.open_items': '{count} open',
   'office.sheets.add_sheet': 'Add sheet',
   'office.sheets.add_title': 'Sheet type',
@@ -4203,6 +4219,9 @@ export const en = {
   'office.revision_log.rev': 'Rev {n}',
   'office.revision_log.issued': 'Issued',
   'office.revision_log.empty': 'No revisions issued yet.',
+  'office.sheets.output.label': 'Output',
+  'office.sheets.output.set': '1 PDF per set',
+  'office.sheets.output.sheet': 'One page at a time',
   // EZD-509: Defaults CU, LLF and the light target popover; the Auto-layout cans panel.
   'office.defaults.row.light_cu': 'Coefficient of utilization (CU)',
   'office.defaults.row.light_llf': 'Light loss factor (LLF)',
@@ -4479,6 +4498,10 @@ export const en = {
   'office.detail.new.start.copy': 'Copy saved detail',
   'office.detail.new.create': 'Create',
   'office.detail.load_failed': "Couldn't load the details.",
+  // EZD-803: the shape tools' typed fields and the drawing area (wording for Josh, vault/build/assumptions/EZD-803.md).
+  'office.detail.field.height': 'Height',
+  'office.detail.field.radius': 'Radius',
+  'office.detail.drawing': 'Detail drawing',
 } as const satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

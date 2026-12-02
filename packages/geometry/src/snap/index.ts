@@ -2,3 +2,5 @@
 export * from './spatial-index';
 export * from './wall-snap-index';
 export * from './snap';
+// EZD-902: the architect reference's snap index.
+export * from './reference-snap';

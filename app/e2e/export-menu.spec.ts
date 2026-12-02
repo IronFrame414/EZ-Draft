@@ -58,7 +58,7 @@ test.describe('EZD-721 Export menu', () => {
     await expect(button).toHaveAccessibleName('Export');
     await button.click();
     const menu = page.getByRole('menu', { name: 'Export' });
-    await expect(menu.getByRole('menuitem')).toHaveText(['Permit set (PDF)', 'Cabinet schedule (CSV)']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['Permit set (PDF)', 'Scope PDF', 'Cabinet schedule (CSV)']);
     // Escape closes the menu.
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);

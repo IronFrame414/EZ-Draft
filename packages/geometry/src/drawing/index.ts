@@ -14,3 +14,5 @@ export * from './title-block';
 export * from '../dimensions';
 // EZD-232: a revision cloud's scallops and delta tag.
 export * from './revision-cloud';
+// EZD-803: the detail shape tools' geometry (on the 1/16" grain), mirror, move and their drawing items.
+export * from './detail-shapes';

@@ -1,0 +1,78 @@
+/* EZD-735 (assumptions EZD-735 Settled "a small dialog with a Version select and Download"; Q-0771 the Scope PDF window,
+   no board, in the style of the nearest approved menu, ExportMenu.module.css): the Scope PDF dialog under the Export
+   button. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 4px 2px;
+  min-width: 240px;
+}
+
+.title {
+  margin: 0 6px;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 6px;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-7);
+  background: var(--ez-surface);
+  color: var(--ez-slate-700);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  font-weight: 400;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0 6px 4px;
+}
+
+.button {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-7);
+  background: var(--ez-surface);
+  color: var(--ez-slate-700);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  cursor: pointer;
+}
+
+.primary {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font-weight: 600;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 11 Non-functional requirements "44 px minimum on touch" (EZD-2003). */
+@media (any-pointer: coarse) {
+  .select,
+  .button {
+    height: var(--ez-touch-target);
+  }
+}

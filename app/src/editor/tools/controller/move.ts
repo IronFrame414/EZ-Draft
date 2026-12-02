@@ -27,6 +27,7 @@ import {
   markerWallDirection,
   moveModels,
   newStatus,
+  referenceSnap,
   type DrawingCore,
 } from './core';
 import type { ToolDriver } from './driver';
@@ -49,6 +50,8 @@ export function moveSnap(
     referenceDirection: null,
     excludeIds,
     settings: c.snapSettings(),
+    // EZD-902: the shown architect reference joins the snap.
+    reference: referenceSnap(c),
   });
   c.lastSnap = result;
   c.lastContext = { anchor, referenceDirection: null };

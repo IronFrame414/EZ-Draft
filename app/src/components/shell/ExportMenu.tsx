@@ -5,17 +5,46 @@
 // and the list of outputs under it. The caller draws it only for a member who may export (AC-EZD-721-1). The entries
 // load on the first press (`load`, with their messages, so the page sends none of them); the list opens once they are
 // there, and an empty list draws no menu. An entry is pressed once at a time: it stays disabled while its export runs.
+// EZD-723 (assumptions EZD-723 Settled "The result lists each PDF with its own link plus 'Download all'"; Q-0771 the
+// per-sheet file list, no board, in the style of this menu): an entry that answers more than one file shows them in a
+// panel under the button, each a link saved under its name, with "{n} files" and Download all. The entry gives the
+// panel its words (its messages load with it). It closes as the menu does (outside press, Escape) or on the next
+// press of Export.
+// EZD-735 (assumptions EZD-735 Settled "A 'Scope PDF' entry in the Export menu ...: a small dialog with a Version select
+// and Download"; Q-0771 the Scope PDF window, no board, in the style of the nearest approved board): an entry may answer
+// a panel instead of files; it opens under the button as a dialog, in this menu's style, and closes as the file list
+// does or when the panel calls `close`.
 import { useEffect, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useT } from '../../lib/messages';
 import { HeaderButton } from './HeaderButton';
 import styles from './ExportMenu.module.css';
 
+/** The files an export made, listed under the button. */
+export type ExportFilesResult = {
+  /** "{n} files". */
+  readonly title: string;
+  readonly downloadAllLabel: string;
+  readonly files: readonly { readonly name: string; readonly url: string }[];
+  readonly downloadAll: () => void;
+};
+
+/** EZD-735: a small dialog an entry opens under the button (the Scope PDF's Version select). */
+export type ExportPanelResult = {
+  /** The dialog's accessible name. */
+  readonly title: string;
+  readonly panel: (close: () => void) => ReactNode;
+};
+
 export type ExportEntry = {
   readonly id: string;
   readonly label: string;
-  /** Runs the export; the entry is disabled until the promise settles. */
-  readonly run: () => Promise<void> | void;
+  /** Runs the export; the entry is disabled until the promise settles. Files answered are listed. */
+  readonly run: () =>
+    | Promise<ExportFilesResult | ExportPanelResult | void>
+    | ExportFilesResult
+    | ExportPanelResult
+    | void;
 };
 
 /** Loads the entries' code and messages; answers a reader of the entries, called while the menu is open. */
@@ -26,17 +55,23 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
   const [open, setOpen] = useState(false);
   const [entriesOf, setEntriesOf] = useState<(() => readonly ExportEntry[]) | null>(null);
   const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
+  const [result, setResult] = useState<ExportFilesResult | ExportPanelResult | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
+  const shown = open || result !== null;
   useEffect(() => {
-    if (!open) return;
+    if (!shown) return;
     const onDown = (e: PointerEvent) => {
-      if (wrap.current !== null && !wrap.current.contains(e.target as Node)) setOpen(false);
+      if (wrap.current !== null && !wrap.current.contains(e.target as Node)) {
+        setOpen(false);
+        setResult(null);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       setOpen(false);
+      setResult(null);
       button.current?.focus();
     };
     document.addEventListener('pointerdown', onDown);
@@ -45,9 +80,10 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open]);
+  }, [shown]);
 
   const toggle = () => {
+    setResult(null);
     if (open) {
       setOpen(false);
       return;
@@ -78,7 +114,10 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
       });
     Promise.resolve()
       .then(() => entry.run())
-      .then(done, done);
+      .then((r) => {
+        if (r) setResult(r);
+        done();
+      }, done);
   };
 
   return (
@@ -109,6 +148,33 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
             </button>
           ))}
         </div>
+      ) : null}
+      {result !== null && !open && 'panel' in result ? (
+        <section className={styles.menu} role="dialog" aria-label={result.title} data-testid="export-panel">
+          {result.panel(() => setResult(null))}
+        </section>
+      ) : null}
+      {result !== null && !open && !('panel' in result) ? (
+        <section className={styles.menu} aria-label={result.title} data-testid="export-files">
+          <p className={styles.filesTitle}>{result.title}</p>
+          <ul className={styles.files}>
+            {result.files.map((f) => (
+              <li key={f.url}>
+                <a className={styles.file} href={f.url} download={f.name} data-testid="export-file">
+                  {f.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className={`${styles.item} ${styles.downloadAll}`}
+            data-testid="export-download-all"
+            onClick={() => result.downloadAll()}
+          >
+            {result.downloadAllLabel}
+          </button>
+        </section>
       ) : null}
     </div>
   );

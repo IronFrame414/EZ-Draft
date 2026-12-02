@@ -50,6 +50,8 @@ import {
 } from '../../../lib/sheets/cabinet-schedule-table';
 import { clearOfStamp, stampBoxArea, type StampProfile } from '../../../lib/submittal-profiles/enforcement';
 import type { Database } from '../../db/database.types';
+import { isTradeSheet, tradeFacts, tradeLayoutFloor, withTradeSheets } from '../../../lib/sheets/trade-sheets';
+import { equipmentSheetFor, riserSheetFor, tileSheetLevel, tileSheetPlan } from '../../../lib/sheets/trade-tables';
 import type { PdfSheet, PdfViewport } from './write-pdf';
 
 type Db = SupabaseClient<Database>;
@@ -140,8 +142,15 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     if (parsed.ok && parsed.object.type === 'countertop_piece')
       pieces.push({ id: parsed.object.id, data: parsed.object.data });
   }
+  // EZD-738 (AC-EZD-738-1): the permit set prints the plumbing, mechanical and tile sheets while the model has that
+  // trade's data, as the Sheets screen lists them.
   const sheets = withCountertopSheets(
-    withScheduleSheets(withFloorSheets(sheetsForSet(data.kind, trades), floors), data.size, scheduleRows.length),
+    withTradeSheets(
+      withScheduleSheets(withFloorSheets(sheetsForSet(data.kind, trades), floors), data.size, scheduleRows.length),
+      data.kind,
+      tradeFacts(input.objects),
+      floors,
+    ),
     data.kind,
     pieces.length,
   );
@@ -155,6 +164,14 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   // EZD-708b: the electrical plan drawing is a lazy module too, loaded only when the set has an electrical sheet.
   const electricalSheet = sheets.some((s) => isElectricalSheet(s.number))
     ? await import('../../../lazy/electrical-sheet')
+    : null;
+  // EZD-738: the plumbing, mechanical and tile drawings are lazy modules too, loaded only when the set has their sheets.
+  const hasLayout = (trade: 'plumbing' | 'mechanical') =>
+    sheets.some((s) => tradeLayoutFloor(s.number, floors.length)?.trade === trade);
+  const plumbingSheet = hasLayout('plumbing') ? await import('../../../lazy/plumbing-sheet') : null;
+  const mechanicalSheet = hasLayout('mechanical') ? await import('../../../lazy/mechanical-sheet') : null;
+  const tileSheet = sheets.some((s) => tileSheetLevel(s.number, floors) !== null)
+    ? await import('../../../lazy/tile-sheet')
     : null;
   // EZD-727: a stamp box other than the default is drawn in its corner of the drawing area on every permit sheet, and
   // the drawings move clear of it.
@@ -175,13 +192,21 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     const fixtureRows = rcpFloor === undefined ? [] : fixtureRowsOf(input.objects, rcpFloor);
     // EZD-708b: an electrical sheet prints its plans as the electrical plan, and the EC verification note.
     const electrical = isElectricalSheet(sheet.number);
+    // EZD-738: a plumbing or mechanical layout sheet prints its plans as that trade's layout; a tile sheet prints its
+    // floor's tiled wall elevations under its plans.
+    const trade = isTradeSheet(sheet.number) ? tradeLayoutFloor(sheet.number, floors.length)?.trade : undefined;
+    const tileLevel = tileSheetLevel(sheet.number, floors);
+    const tileWalls =
+      tileLevel === null || tileSheet === null ? [] : tileSheet.tileWallDrawings(input.objects, tileLevel, data.size);
     const areas = viewportAreas(
       clearOfStamp(
         sheet.number === SCHEDULE_SHEET
           ? schedulePlan(data.size, scheduleRows.length).elevations
           : fixtureRows.length > 0
             ? fixtureTablePlan(data.size, fixtureRows.length).drawing
-            : sheetDrawingArea(data.size),
+            : tileLevel !== null
+              ? tileSheetPlan(data.size, tileWalls.length).drawing
+              : sheetDrawingArea(data.size),
         stampBox,
       ),
       vps.length,
@@ -204,7 +229,11 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
             ? rcpSheet.rcpViewportDrawingList(input.objects, level, vp.view)
             : electrical && electricalSheet !== null
               ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view)
-              : viewportDrawingList(input.objects, level, vp.view),
+              : trade === 'plumbing' && plumbingSheet !== null
+                ? plumbingSheet.plumbingViewportDrawingList(input.objects, level, vp.view)
+                : trade === 'mechanical' && mechanicalSheet !== null
+                  ? mechanicalSheet.mechanicalViewportDrawingList(input.objects, level, vp.view)
+                  : viewportDrawingList(input.objects, level, vp.view),
         scale: viewportScaleFactor(vp.scale),
         area: areas[i]!,
       });
@@ -214,6 +243,14 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     const fixtureTable = fixtureTableFor(sheet.number, data.size, fixtureRows);
     if (fixtureTable !== null)
       viewports.push({ list: fixtureTable.list, scale: 1, area: fixtureTable.area, marks: false });
+    // EZD-738 (AC-EZD-738-1, -2): the tiled wall elevations, the riser diagram with its d.f.u. table and the equipment
+    // schedule, as the preview draws them.
+    for (const w of tileWalls) viewports.push({ list: w.list, scale: w.scale, area: w.area });
+    for (const t of [
+      ...riserSheetFor(sheet.number, data.size, input.objects, floors),
+      ...equipmentSheetFor(sheet.number, data.size, input.objects, floors),
+    ])
+      viewports.push({ list: t.list, scale: t.scale, area: t.area, marks: false });
     for (const line of ecNoteFor(sheet.number, data.size) ?? [])
       viewports.push({ list: line.list, scale: 1, area: line.area, marks: false });
     // EZD-708c (AC-EZD-708c-1): the panel sheet prints what Add to E2.0 placed on the set, as the preview: only

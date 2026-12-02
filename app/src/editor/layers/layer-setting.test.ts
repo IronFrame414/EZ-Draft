@@ -83,6 +83,8 @@ describe('EZD-218 layer store', () => {
       plumbingEye: true,
       mechanicalEye: true,
       dimensionsEye: true, // EZD-216: the Dimensions eye starts on
+      reference: false, // EZD-902: no reference until the editor draws one
+      referenceEye: true, // EZD-902: the Architect DXF eye starts on
       locks: UNLOCKED,
     });
     expect(layers.eyes()).toEqual({ existing: true, demo: true, new: false });
@@ -120,5 +122,32 @@ describe('EZD-218 layer store', () => {
     expect(layers.selectable.shown('existing')).toBe(false);
     expect(layers.selectable.shown('demo')).toBe(true);
     expect(layers.selectable.version()).toBe(layers.version());
+  });
+});
+
+// EZD-902 (S03 "Overlay: Architect DXF (REF, eye)"; vault/build/assumptions/EZD-902.md Settled "S03 Overlay row"):
+// the reference's row is there only while a reference is drawn; its eye starts on and is device-session state.
+describe('EZD-902 Architect DXF overlay', () => {
+  it('the reference and its eye are layer state; a change tells the listeners once', () => {
+    const layers = createLayerSetting(fakePhase());
+    let told = 0;
+    layers.subscribe(() => (told += 1));
+    layers.setReference(true);
+    expect(layers.get()).toMatchObject({ reference: true, referenceEye: true });
+    layers.setReferenceEye(false);
+    expect(layers.get().referenceEye).toBe(false);
+    layers.setReferenceEye(false);
+    layers.setReference(true);
+    expect(told).toBe(2);
+    // A new store (a reload) starts on again.
+    expect(createLayerSetting(fakePhase()).get().referenceEye).toBe(true);
+  });
+
+  it('the reference eye hides no model object', () => {
+    const layers = createLayerSetting(fakePhase());
+    layers.setReference(true);
+    layers.setReferenceEye(false);
+    expect(layers.shownObject?.('wall', 'existing')).toBe(true);
+    expect(layers.shownObject?.('dimension', 'existing')).toBe(true);
   });
 });

@@ -11,3 +11,5 @@ export {
 } from './ReferencePart';
 export { loadReference, layerColor, layersToLoad, type ReferenceFilesBody } from './load-reference';
 export { ReferenceStatusItems } from './ReferenceStatusItems';
+// EZD-902: the Overlays section's Architect DXF row.
+export { ReferenceOverlayRow } from './ReferenceOverlayRow';

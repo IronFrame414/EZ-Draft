@@ -15,6 +15,10 @@
 // EZD-708b (AC-EZD-708b-1): on an electrical sheet (E1.0, E2.0 ...) each plan viewport draws the electrical plan
 // (`electrical`), and the EC verification note is one more job, the sheet's general notes block at the bottom of the
 // notes column (lib/sheets/electrical-kinds.ts).
+// EZD-738 (AC-EZD-738-1, -2): on a plumbing or mechanical layout sheet (P1.0, M1.0 ...) each plan viewport draws that
+// trade's layout (`plumbing`, `mechanical`); the riser sheet's diagram and d.f.u. table and the equipment schedule are
+// one more job each; on a tile sheet (A7.0 ...) the floor's tiled wall elevations are one more job, under the plan
+// viewports (lib/sheets/trade-tables.ts tileSheetPlan).
 // EZD-720 (AC-EZD-720-1): a countertop sheet of the client set (A8.0, A9.0) is one job, the model's pieces with the
 // names it prints (lib/sheets/countertop-sheet.ts).
 import type { SheetSize, SheetSvg, StoredObject } from '@ezdraft/geometry';
@@ -39,6 +43,9 @@ import { fixtureRowsOf, fixtureTablePlan, isRcpSheet } from '../../lib/sheets/fi
 import { isElectricalSheet, panelSheetNumber } from '../../lib/sheets/electrical-kinds';
 import { placedPanelSheets } from '../../lib/sheets/panel-sheet-table';
 import { listFloors } from '../../editor/floors/floors';
+import { isEquipmentScheduleSheet, isRiserSheet, tradeLayoutFloor } from '../../lib/sheets/trade-sheets';
+import { tileSheetLevel, tileSheetPlan, wallTileFaces } from '../../lib/sheets/trade-tables';
+import type { SheetTileWallsJobInput, SheetTradeTableJobInput } from '../../workers/sheet-job';
 
 export type SheetRenderRequest = {
   objects: Objects;
@@ -63,7 +70,9 @@ type AnyJobInput =
   | SheetFixturesJobInput
   | SheetEcNoteJobInput
   | SheetPanelJobInput
-  | SheetCountertopsJobInput;
+  | SheetCountertopsJobInput
+  | SheetTradeTableJobInput
+  | SheetTileWallsJobInput;
 export type RunSheetJob = (input: AnyJobInput) => Promise<SheetSvg>;
 
 // EZD-708b: the EC verification note job of an electrical sheet, or null on any other sheet.
@@ -90,6 +99,34 @@ export function sheetCountertopsJobInput(request: SheetRenderRequest): SheetCoun
   if (pieces.length === 0) return null;
   const names = request.names ?? { materials: [], profiles: [], open: [] };
   return { countertops: { sheet: request.sheet, size: request.size, pieces, names } };
+}
+
+// EZD-738: the model's floors, lowest first, as the sheets name them.
+function sheetFloors(objects: Objects): { id: string; name: string }[] {
+  return listFloors(objects).map(({ id, name }) => ({ id, name }));
+}
+
+// EZD-738: the floor a tile sheet draws and its tiled wall faces; null on any other sheet or with no floor.
+function tileSheetOf(request: SheetRenderRequest): { level: string; faces: number } | null {
+  if (request.sheet === undefined) return null;
+  const level = tileSheetLevel(request.sheet, sheetFloors(request.objects));
+  if (level === null) return null;
+  return { level, faces: wallTileFaces(storedOf(request.objects), level).length };
+}
+
+// EZD-738: the riser sheet's or the equipment schedule's job, or the tile sheet's tiled wall elevations; none on any
+// other sheet.
+export function sheetTradeJobInputs(request: SheetRenderRequest): (SheetTradeTableJobInput | SheetTileWallsJobInput)[] {
+  if (request.sheet === undefined) return [];
+  const floors = sheetFloors(request.objects);
+  const job = () => ({ sheet: request.sheet!, size: request.size, objects: [...storedOf(request.objects)], floors });
+  if (isRiserSheet(request.sheet, floors.length)) return [{ riser: job() }];
+  if (isEquipmentScheduleSheet(request.sheet, floors.length)) return [{ equipment: job() }];
+  const tile = tileSheetOf(request);
+  if (tile === null || tile.faces === 0) return [];
+  return [
+    { tileWalls: { sheet: request.sheet, size: request.size, level: tile.level, objects: [...storedOf(request.objects)] } },
+  ];
 }
 
 // EZD-708a: the floor an RCP sheet's schedule lists: its first plan viewport's floor (the lowest when that names none
@@ -138,12 +175,17 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
   const fixtures = sheetFixturesJobInput(request);
   const rcp = isRcpSheet(request.sheet);
   const electrical = isElectricalSheet(request.sheet);
+  // EZD-738: a plumbing or mechanical layout sheet, and a tile sheet's plans above its tiled wall elevations.
+  const trade = tradeLayoutFloor(request.sheet, listFloors(request.objects).length)?.trade;
+  const tile = tileSheetOf(request);
   const area =
     table !== null && request.sheet !== undefined && schedulePage(request.sheet) === 0
       ? schedulePlan(request.size, table.table.rows.length).elevations
       : fixtures !== null
         ? fixtureTablePlan(request.size, fixtures.fixtures.rows.length).drawing
-        : sheetDrawingArea(request.size);
+        : tile !== null
+          ? tileSheetPlan(request.size, tile.faces).drawing
+          : sheetDrawingArea(request.size);
   const areas = viewportAreas(area, request.viewports.length);
   const out: SheetJobInput[] = [];
   request.viewports.forEach((vp, i) => {
@@ -154,6 +196,8 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
     if (vp.kind === 'elevation') input.elevation = { walls: [...(vp.walls ?? [])] };
     else if (rcp) input.rcp = true;
     else if (electrical) input.electrical = true;
+    else if (trade === 'plumbing') input.plumbing = true;
+    else if (trade === 'mechanical') input.mechanical = true;
     out.push(input);
   });
   return out;
@@ -184,6 +228,7 @@ export function createSheetRenderer(run?: RunSheetJob): SheetRenderer {
       if (panelSheet !== null) inputs.push(panelSheet);
       const countertops = sheetCountertopsJobInput(request);
       if (countertops !== null) inputs.push(countertops);
+      inputs.push(...sheetTradeJobInputs(request));
       if (inputs.length === 0) return null;
       made ??= poolRun();
       const run = made.run;

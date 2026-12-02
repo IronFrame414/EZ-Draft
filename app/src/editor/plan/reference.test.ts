@@ -224,3 +224,44 @@ describe('EZD-901b reference objects in the plan scene', () => {
     controller.dispose();
   });
 });
+
+// EZD-902 (S11 "Snap to reference"; vault/build/assumptions/EZD-902.md Settled "Snap, measure, dimension"): the worker
+// also builds each layer's snap index: the linework only (pattern-hatch lines are never snapped), a middle snap only
+// on straight entities (a LINE or polyline, not an ARC's chords), and the buffer's own snap points and grid.
+describe('EZD-902 reference snap index from the worker', () => {
+  it('EZD-902 the snap index covers the linework, marks straight segments and keeps the buffer snap points', () => {
+    const rec = (type: 'LINE' | 'ARC' | 'HATCH', segStart: number, segCount: number) => ({
+      type,
+      space: 0,
+      segStart,
+      segCount,
+      triStart: 0,
+      triCount: 0,
+      glyphStart: 0,
+      glyphCount: 0,
+    });
+    // A HATCH (one pattern segment), a LINE (one segment) and an ARC drawn as two chords.
+    const bytes = encodeLayerBuffer({
+      entities: [rec('HATCH', 0, 1), rec('LINE', 1, 1), rec('ARC', 2, 2)],
+      segments: new Float32Array([0, 50, 240, 50, 0, 0, 240, 0, 10, 0, 7, 7, 7, 7, 0, 10]),
+      triangles: new Float32Array(0),
+      glyphs: new Float32Array(0),
+      snapGrid: { originX: 0, originY: 0, cellSize: 240, cols: 1, rows: 1 },
+      snapCells: new Uint32Array([0, 3]),
+      snapPoints: new Float32Array([0, 0, 240, 0, 0, 0]),
+    });
+    const g = layerGeometry(decodeLayerBuffer(bytes));
+    const snap = g.snap!;
+    expect(snap.lines).toBe(g.lines);
+    // The LINE and the two chords are snapped (3 = hatchFrom / 2); the hatch segment comes after them.
+    expect(snap.segments).toBe(3);
+    expect(g.hatchFrom).toBe(6);
+    expect(Array.from(snap.straight)).toEqual([1, 0, 0]);
+    expect(Array.from(snap.points)).toEqual([0, 0, 240, 0, 0, 0]);
+    expect(Array.from(snap.pointCells)).toEqual([0, 3]);
+    expect(snap.pointGrid).toEqual({ originX: 0, originY: 0, cellSize: 240, cols: 1, rows: 1 });
+    // Every snapped segment is in the segment grid, the hatch segment (number 3) in none of its cells.
+    const items = new Set(snap.segmentGrid.items);
+    expect([...items].sort()).toEqual([0, 1, 2]);
+  });
+});

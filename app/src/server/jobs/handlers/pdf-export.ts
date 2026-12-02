@@ -55,10 +55,14 @@ import {
 import { buildSetPages } from '../pdf-export/set-pages';
 import { writePdf } from '../pdf-export/write-pdf';
 import type { JobHandler } from '../registry';
+import { writeScopeFile, type ScopePdfPayload } from './scope-pdf';
 
 type Db = SupabaseClient<Database>;
 
-export type PdfExportPayload = {
+// EZD-735: a Scope PDF run is `{ scope: { versionId } }` (handlers/scope-pdf.ts); every other run prints a set.
+export type PdfExportPayload = SetExportPayload | { scope: ScopePdfPayload };
+
+export type SetExportPayload = {
   set: SheetSetKind;
   // One PDF per set or one per sheet; absent, the submittal profile's file split.
   split?: ExportSplit;
@@ -94,7 +98,7 @@ export function pdfExportDir(job: { tenant_id: string; project_id: string; id: s
   return `${job.tenant_id}/${job.project_id}/${job.id}`;
 }
 
-async function readObjects(db: Db, tenantId: string, projectId: string): Promise<StoredObject[]> {
+export async function readObjects(db: Db, tenantId: string, projectId: string): Promise<StoredObject[]> {
   const out: StoredObject[] = [];
   for (let from = 0; ; from += PAGE_ROWS) {
     const { data, error } = await db
@@ -163,12 +167,15 @@ async function readProfile(
 
 export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResult> = {
   kind: 'export',
-  payload: z.strictObject({
-    set: z.enum(SHEET_SET_KINDS),
-    split: z.enum(EXPORT_SPLITS).optional(),
-    revision: z.number().int().min(0).max(999).optional(),
-    modelVersionId: z.uuid().optional(),
-  }),
+  payload: z.union([
+    z.strictObject({
+      set: z.enum(SHEET_SET_KINDS),
+      split: z.enum(EXPORT_SPLITS).optional(),
+      revision: z.number().int().min(0).max(999).optional(),
+      modelVersionId: z.uuid().optional(),
+    }),
+    z.strictObject({ scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
+  ]),
   result: z.object({
     files: z.array(
       z.object({
@@ -189,6 +196,20 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
     if (!projectId) throw new JobError('invalid_payload', { retry: false });
     const tenantId = ctx.job.tenant_id;
     const db = createJobsDbClient();
+    const created = typeof ctx.job.created_at === 'string' ? ctx.job.created_at : new Date().toISOString();
+    const dir = pdfExportDir({ tenant_id: tenantId, project_id: projectId, id: ctx.job.id });
+    const payload = ctx.payload;
+
+    // EZD-735: the Scope PDF, one file.
+    if ('scope' in payload) {
+      const file = await writeScopeFile(
+        db,
+        { tenantId, projectId, dir, createdAt: created, versionId: payload.scope.versionId },
+        { readObjects, readVersionObjects },
+      );
+      await ctx.progress(100);
+      return { done: { files: [file] } };
+    }
 
     const project = await db
       .from('project')
@@ -200,9 +221,9 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
     if (project.data === null) throw new JobError('project_not_found', { retry: false });
     const profile = await readProfile(db, tenantId, project.data.submittal_profile_id);
     const objects =
-      ctx.payload.modelVersionId === undefined
+      payload.modelVersionId === undefined
         ? await readObjects(db, tenantId, projectId)
-        : await readVersionObjects(db, tenantId, projectId, ctx.payload.modelVersionId);
+        : await readVersionObjects(db, tenantId, projectId, payload.modelVersionId);
 
     // EZD-2032: the set's pages, built in pdf-export/set-pages.ts (shared with the client sheet images).
     const { data, sheets, pages } = await buildSetPages(db, {
@@ -210,14 +231,13 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
       projectId,
       objects,
       scopeTrades: project.data.scope_trades,
-      kind: ctx.payload.set,
+      kind: payload.set,
       stamp: profile,
     });
 
     const rev =
-      ctx.payload.revision ??
+      payload.revision ??
       (data.kind === 'permit' ? await nextPermitRevision(db, tenantId, projectId) : (draftRevision(data) ?? 0));
-    const created = typeof ctx.job.created_at === 'string' ? ctx.job.created_at : new Date().toISOString();
     const files = exportFiles(
       profile,
       sheets.map((s) => ({ number: s.number, discipline: DISCIPLINE[s.group] })),
@@ -227,10 +247,9 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
         rev: revisionToken(rev),
         date: created.slice(0, 10),
       },
-      ctx.payload.split,
+      payload.split,
     );
 
-    const dir = pdfExportDir({ tenant_id: tenantId, project_id: projectId, id: ctx.job.id });
     const storage = db.storage.from('exports');
     const out: PdfExportFile[] = [];
     const warnings: FileSizeWarning[] = [];

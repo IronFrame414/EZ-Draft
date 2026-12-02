@@ -48,6 +48,9 @@ export const revisionToken = (rev: number): string => `Rev ${rev}`;
 export const DISCIPLINE: Readonly<Record<SheetGroup, string>> = {
   architectural: 'Architectural',
   electrical: 'Electrical',
+  // EZD-738: the plumbing and mechanical sheets' disciplines.
+  plumbing: 'Plumbing',
+  mechanical: 'Mechanical',
   renderings: 'Renderings',
 };
 

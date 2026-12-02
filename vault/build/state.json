@@ -663,7 +663,14 @@
     "EZD-516",
     "EZD-1713",
     "EZD-802",
-    "EZD-2058"
+    "EZD-2058",
+    "EZD-738",
+    "EZD-803",
+    "EZD-723",
+    "EZD-2059",
+    "EZD-735",
+    "EZD-902",
+    "EZD-2060"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3349,6 +3356,62 @@
       "ts": "2026-12-02T05:58:30Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-738",
+      "title": "Plumbing, mechanical and tile sheets",
+      "commit": "cb6d2afb6",
+      "ts": "2026-12-02T06:28:46Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-803",
+      "title": "Drawing tools",
+      "commit": "1f92ac86e",
+      "ts": "2026-12-02T07:39:34Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-723",
+      "title": "Download one page at a time",
+      "commit": "aab6e8f10",
+      "ts": "2026-12-02T08:59:37Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2059",
+      "title": "Fix: a footprint whose notes contain a } is read as no footprint, and the ticket runs alone",
+      "commit": "510876235",
+      "ts": "2026-12-02T09:39:06Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-735",
+      "title": "Scope PDF",
+      "commit": "1fa9fa2df",
+      "ts": "2026-12-02T10:49:16Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-902",
+      "title": "Reference under the model",
+      "commit": "d5eeae6c8",
+      "ts": "2026-12-02T11:21:49Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2060",
+      "title": "Loop: a ticket that passed check and review gets a merge turn instead of losing every merge round to other lanes",
+      "commit": "c62ba7760",
+      "ts": "2026-12-02T11:58:40Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -3440,7 +3503,7 @@
     "EZD-738": 2,
     "EZD-2051": 1,
     "EZD-2052": 1,
-    "EZD-611b": 2,
+    "EZD-611b": 3,
     "EZD-2054": 1,
     "EZD-722": 1
   },
@@ -3800,9 +3863,9 @@
       "reason": "check red after merging newer develop"
     },
     "EZD-611b": {
-      "ts": "2026-12-02T02:58:47Z",
+      "ts": "2026-12-02T06:36:26Z",
       "reason": "develop kept moving: 3 merge rounds",
-      "try": 2,
+      "try": 3,
       "model": "claude-fable-5-2"
     },
     "EZD-2054": {
@@ -3815,29 +3878,55 @@
     }
   },
   "running": {
-    "EZD-611b": {
+    "EZD-641": {
       "lane": 2,
-      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
-      "started": "2026-12-02T03:33:33Z",
-      "develop": "fd7932fb3",
-      "model": "claude-fable-5-2"
+      "title": "Scope of work match check",
+      "started": "2026-12-02T09:39:16Z",
+      "develop": "61fcd9812",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 1549,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 68625,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
     },
-    "EZD-803": {
+    "EZD-816": {
       "lane": 4,
-      "title": "Drawing tools",
-      "started": "2026-12-02T04:25:56Z",
-      "develop": "8aeca8962",
-      "model": "claude-opus-5-5"
+      "title": "Freehand pen",
+      "started": "2026-12-02T10:50:13Z",
+      "develop": "56bdaf402",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 26714,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 4792,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
     },
-    "EZD-738": {
+    "EZD-904": {
       "lane": 3,
-      "title": "Plumbing, mechanical and tile sheets",
-      "started": "2026-12-02T04:53:07Z",
-      "develop": "6eadc9566",
-      "model": "claude-fable-5-2"
+      "title": "Reference layers panel",
+      "started": "2026-12-02T11:22:20Z",
+      "develop": "b843ea171",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 35783,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
     }
   },
-  "advisories_checked_at": "2026-12-02T00:15:19Z",
+  "advisories_checked_at": "2026-12-02T07:39:41Z",
   "hold": {
     "EZD-1403": {
       "holders": [
@@ -4128,7 +4217,15 @@
       "set_aside_ts": "2026-12-01T20:11:27Z",
       "retried_ts": "2026-12-01T20:29:25Z",
       "by": "overwatch"
+    },
+    {
+      "ticket": "EZD-611b",
+      "reason": "develop kept moving: 3 merge rounds (try 3 of 3, claude-fable-5-2; earlier: develop kept moving: 3 merge rounds; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-02T06:37:05Z",
+      "retried_ts": "2026-12-02T06:55:05Z",
+      "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-01T10:35:06Z"
+  "backups_checked_at": "2026-12-02T10:35:53Z",
+  "interrupted": {}
 }

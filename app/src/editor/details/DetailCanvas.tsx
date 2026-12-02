@@ -4,10 +4,12 @@
 // title, scale. Generated."; S10 States Empty; board S10Detail): the detail canvas card. The drawing itself is drawn
 // by the detail tools (EZD-802 on) through the editor's one renderer (Settled "How the detail canvas draws"); until
 // then a detail shows its title bubble only. Without a detail it is the Empty state with "+ New detail".
-import type { DetailData } from '@ezdraft/geometry';
+// EZD-803: the card holds the detail's drawing (DetailDrawing.tsx); the shape tools draw there.
+import type { DetailData, LineRole } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
 import { scaleKey } from './detail-model';
 import { DETAIL_TOOLS } from './detail-tools';
+import { DetailDrawing } from './DetailDrawing';
 import styles from './DetailEditor.module.css';
 
 export type DetailCanvasProps = {
@@ -17,9 +19,20 @@ export type DetailCanvasProps = {
   onTool?: (id: string | null) => void;
   /** "+ New detail" in the Empty state; absent in view only. */
   onNew?: () => void;
+  /** EZD-803: the line role new shapes take (the left panel's Line role row). */
+  role?: LineRole;
+  /** EZD-803: saves a drawn or edited detail; absent in view only. */
+  edit?: (next: DetailData) => void;
 };
 
-export function DetailCanvas({ detail, tool, onTool, onNew }: DetailCanvasProps) {
+export function DetailCanvas({
+  detail,
+  tool,
+  onTool,
+  onNew,
+  role = 'cut',
+  edit,
+}: DetailCanvasProps) {
   const t = useT();
   if (detail === null) {
     return (
@@ -63,6 +76,13 @@ export function DetailCanvas({ detail, tool, onTool, onNew }: DetailCanvasProps)
         />
       </div>
       <div className={styles.canvasCard}>
+        <DetailDrawing
+          detail={detail}
+          tool={tool}
+          role={role}
+          edit={edit}
+          onToolOff={onTool === undefined ? undefined : () => onTool(null)}
+        />
         <div className={styles.titleBubble} data-testid="detail-title-bubble">
           <span className={styles.callout} aria-hidden="true">
             <span>{detail.number}</span>

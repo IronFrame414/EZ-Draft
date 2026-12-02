@@ -1,0 +1,11 @@
+/* EZD-902 (S11 States "Read-only reference"; board S11 canvas bar): the read-only notice, small grey text at the top
+   of the canvas as the board shows it, never catching the pointer. */
+/* Doubled class: the editor's state column gives its direct children pointer events (.state[...] > *); the notice
+   must let clicks through to the canvas. */
+.notice.notice {
+  margin: 0;
+  padding: 4px 0;
+  font: 400 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+  pointer-events: none;
+}

@@ -20,6 +20,7 @@ import {
   type SheetSetSummary,
 } from '../../lib/sheets/sheet-set';
 import type { Database } from '../db/database.types';
+import { tradeFacts, withTradeSheets } from '../../lib/sheets/trade-sheets';
 import { latestRevision } from '../../lib/sheets/revisions';
 import { loadPermitRevisions } from './issue-revision';
 
@@ -46,6 +47,8 @@ export async function loadProjectSheets(
 // returns its stored viewports and changed-viewport sheets (null while it has none).
 // EZD-720 (AC-EZD-720-1, -2): the client set holds the countertop sheets (A8.0, A9.0) while the project has a live
 // countertop piece; the permit set never does (withCountertopSheets).
+// EZD-738 (AC-EZD-738-1): the permit set holds the plumbing, mechanical and tile sheets while the model has that
+// trade's data (withTradeSheets).
 // EZD-717: the permit set carries its issued revisions (permit_revision, oldest first) and its last issued version.
 export async function loadProjectSheetSets(
   client: SupabaseClient<Database>,
@@ -63,7 +66,18 @@ export async function loadProjectSheetSets(
     .from('model_object')
     .select('object_id, type, schema_version, data')
     .eq('project_id', projectId)
-    .in('type', ['sheet_set', 'floor', 'countertop_piece', ...SCHEDULE_OBJECT_TYPES])
+    .in('type', [
+      'sheet_set',
+      'floor',
+      'countertop_piece',
+      ...SCHEDULE_OBJECT_TYPES,
+      // EZD-738: the objects that bring the trade sheets.
+      'fixture',
+      'tile_shower',
+      'hvac',
+      'duct_run',
+      'tile_layout',
+    ])
     .eq('deleted', false)
     .order('object_id');
   if (rows.error) throw rows.error;
@@ -75,6 +89,10 @@ export async function loadProjectSheetSets(
   const scheduleRows = scheduleRowsOf(
     rows.data.map((row) => ({ id: row.object_id, type: row.type, schema_version: row.schema_version, data: row.data })),
   ).length;
+  // EZD-738: what the model holds of each trade.
+  const facts = tradeFacts(
+    rows.data.map((row) => ({ id: row.object_id, type: row.type, schema_version: row.schema_version, data: row.data })),
+  );
   let pieces = 0;
   for (const row of rows.data) {
     if (row.type === 'countertop_piece') {
@@ -113,7 +131,12 @@ export async function loadProjectSheetSets(
         kind === 'permit' ? (latestRevision(revisions)?.modelVersionId ?? d.lastIssuedVersionId) : d.lastIssuedVersionId,
       revisions: kind === 'permit' ? revisions : [],
       sheets: withCountertopSheets(
-        withScheduleSheets(withFloorSheets(sheetsForSet(kind, trades), floors), d.size, scheduleRows),
+        withTradeSheets(
+          withScheduleSheets(withFloorSheets(sheetsForSet(kind, trades), floors), d.size, scheduleRows),
+          kind,
+          facts,
+          floors,
+        ),
         kind,
         pieces,
       ),

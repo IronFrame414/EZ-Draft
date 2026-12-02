@@ -158,9 +158,14 @@ function tagged(doc: Doc, tag: string, draw: () => void): void {
   doc.addContent('EMC');
 }
 
-function pen(doc: Doc, role: LineWeightRole, layer?: DrawingLayer): void {
-  doc.lineWidth(pt(SHEET_PEN_IN[role])).lineCap('round').strokeColor(INK);
-  if (role === 'hidden' || layer === 'demo')
+// EZD-735: a colour (and dashing) laid over one item of a drawing, as the Scope PDF's After drawing marks what is
+// removed (red dashed) and what is new or changed. Absent, items print in black as on every sheet.
+export type ItemTint = { color: string; dashed: boolean };
+export type TintOf = (item: DrawingItem) => ItemTint | null;
+
+function pen(doc: Doc, role: LineWeightRole, layer?: DrawingLayer, tint?: ItemTint | null): void {
+  doc.lineWidth(pt(SHEET_PEN_IN[role])).lineCap('round').strokeColor(tint?.color ?? INK);
+  if (role === 'hidden' || layer === 'demo' || tint?.dashed)
     doc.dash(pt(SHEET_HIDDEN_DASH_IN[0]), { space: pt(SHEET_HIDDEN_DASH_IN[1]) });
   else doc.undash();
 }
@@ -170,9 +175,16 @@ function centredText(
   doc: Doc,
   text: string,
   at: Xy,
-  o: { font: FontName; sizePt: number; baseline: 'middle' | 'bottom'; spacingPt?: number; rotationDeg?: number },
+  o: {
+    font: FontName;
+    sizePt: number;
+    baseline: 'middle' | 'bottom';
+    spacingPt?: number;
+    rotationDeg?: number;
+    color?: string;
+  },
 ): void {
-  doc.font(o.font).fontSize(o.sizePt).fillColor(INK);
+  doc.font(o.font).fontSize(o.sizePt).fillColor(o.color ?? INK);
   const opts = { ...TEXT, baseline: o.baseline, characterSpacing: o.spacingPt ?? 0 } as const;
   const w = doc.widthOfString(text, opts);
   const rotate = (o.rotationDeg ?? 0) !== 0;
@@ -181,7 +193,7 @@ function centredText(
   if (rotate) doc.restore();
 }
 
-function drawList(doc: Doc, list: DrawingList, scale: number, area: SheetArea): void {
+function drawList(doc: Doc, list: DrawingList, scale: number, area: SheetArea, tintOf?: TintOf): void {
   const b = drawingListBounds(list);
   if (b === null) return;
   // As sheetSvg: the drawing's centre goes to the area's centre; model y up becomes paper y down.
@@ -192,23 +204,24 @@ function drawList(doc: Doc, list: DrawingList, scale: number, area: SheetArea): 
   const P = (p: Point): Xy => [pt(cx + (p.x - mx) * scale), pt(cy - (p.y - my) * scale)];
 
   for (const item of list.items) {
-    tagged(doc, item.layer, () => drawItem(doc, item, P));
+    tagged(doc, item.layer, () => drawItem(doc, item, P, tintOf?.(item) ?? null));
   }
 }
 
-function drawItem(doc: Doc, item: DrawingItem, P: (p: Point) => Xy): void {
+function drawItem(doc: Doc, item: DrawingItem, P: (p: Point) => Xy, tint: ItemTint | null): void {
   switch (item.kind) {
     case 'line':
-      pen(doc, item.role, item.layer);
+      pen(doc, item.role, item.layer, tint);
       doc.moveTo(...P(item.from)).lineTo(...P(item.to)).stroke();
       return;
     case 'arc':
-      pen(doc, item.role, item.layer);
+      pen(doc, item.role, item.layer, tint);
       drawArc(doc, item, P);
       doc.stroke();
       return;
     case 'fill': {
-      if (!FILLED.has(item.layer) || item.points.length < 3) return;
+      // A dashed (removed) item is drawn as an outline only, with no poché, as demo is.
+      if (!FILLED.has(item.layer) || item.points.length < 3 || tint?.dashed) return;
       const [first, ...rest] = item.points;
       doc.moveTo(...P(first!));
       for (const p of rest) doc.lineTo(...P(p));
@@ -217,7 +230,7 @@ function drawItem(doc: Doc, item: DrawingItem, P: (p: Point) => Xy): void {
     }
     case 'hatch':
       if (item.segments.length === 0) return;
-      pen(doc, item.role, item.layer);
+      pen(doc, item.role, item.layer, tint);
       for (const s of item.segments) doc.moveTo(...P(s.from)).lineTo(...P(s.to));
       doc.stroke();
       return;
@@ -229,6 +242,7 @@ function drawItem(doc: Doc, item: DrawingItem, P: (p: Point) => Xy): void {
         baseline: item.layer === 'dimensions' ? 'bottom' : 'middle',
         spacingPt: item.font === 'instrument-sans-600' ? item.letterSpacingPt : 0,
         rotationDeg: item.rotationDeg,
+        color: tint?.color,
       });
       return;
   }
@@ -350,16 +364,20 @@ function drawFrame(doc: Doc, size: SheetSize, sheet: PdfSheet): void {
 // sheet images.
 export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void {
   drawFrame(doc, size, sheet);
-  for (const vp of sheet.viewports) {
-    if (vp.list.items.length === 0) continue;
-    if (vp.marks === false) {
-      drawList(doc, vp.list, vp.scale ?? 1, vp.area);
-      continue;
-    }
-    const { drawing } = splitPrintMarkBand(vp.area);
-    drawList(doc, vp.list, vp.scale ?? ntsScale(vp.list, drawing), drawing);
-    drawPrintMarks(doc, printMarks(vp.scale, vp.area));
+  for (const vp of sheet.viewports) drawViewport(doc, vp);
+}
+
+// One viewport: its drawing list at its scale above its print marks (none for a table). EZD-735: shared with the Scope
+// PDF, whose After drawing passes `tintOf`.
+export function drawViewport(doc: SheetDoc, vp: PdfViewport, tintOf?: TintOf): void {
+  if (vp.list.items.length === 0) return;
+  if (vp.marks === false) {
+    drawList(doc, vp.list, vp.scale ?? 1, vp.area, tintOf);
+    return;
   }
+  const { drawing } = splitPrintMarkBand(vp.area);
+  drawList(doc, vp.list, vp.scale ?? ntsScale(vp.list, drawing), drawing, tintOf);
+  drawPrintMarks(doc, printMarks(vp.scale, vp.area));
 }
 
 // EZD-727: the sheet index page: the border, the heading, and one line per sheet (number and title) in file order.

@@ -4,14 +4,17 @@
 // or converting does the reference lazy module (the worker pool, the job watch, the drawing) load and do its part.
 // A project with no reference loads nothing more (11 Budgets editor download). This file stays small: one read, one
 // tiny status store the status bar reads.
+// EZD-902 (S03 "Overlay: Architect DXF"; vault/build/assumptions/EZD-902.md Settled "S03 Overlay row"): while a
+// ready reference is drawn, the left panel's Overlays section shows its Architect DXF row (`layers.setReference`).
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { ReferenceListing } from '../../lazy/reference';
+import type { LayerSetting } from '../layers/layer-setting';
 import type { PlanController } from './controller';
 
 // The module brings its own messages (screen "reference"), so a page without a reference sends none of them.
-const referenceModule = lazyModule(() =>
+export const referenceModule = lazyModule(() =>
   withScreenMessages(
     import('../../lib/messages/screens/reference.messages'),
     import('../../lazy/reference'),
@@ -88,8 +91,14 @@ export function useReferenceDrawing(o: {
   projectId: string;
   plan: Pick<
     PlanController,
-    'setReference' | 'addReferenceLayer' | 'referenceStats' | 'setModelHidden'
+    | 'setReference'
+    | 'addReferenceLayer'
+    | 'referenceStats'
+    | 'setModelHidden'
+    | 'referenceNotice'
+    | 'subscribeReferenceNotice'
   > | null;
+  layers?: Pick<LayerSetting, 'setReference'> | null;
 }): { part: ReactElement | null; status: ReferenceStatusStore; statusItems: ReactElement | null } {
   const { projectId, plan } = o;
   const status = useMemo(() => createReferenceStatus(), []);
@@ -113,6 +122,16 @@ export function useReferenceDrawing(o: {
   }, [projectId, plan, reads]);
 
   const needed = needsReferenceModule(listing);
+  // EZD-902: the Architect DXF overlay row, while a ready reference is drawn and the reference module (which brings
+  // the row's words) is in.
+  const drawn =
+    plan !== null && listing !== null && listing.references.some((r) => r.status === 'ready') && !!mod;
+  const layers = o.layers ?? null;
+  useEffect(() => {
+    if (layers === null) return;
+    layers.setReference(drawn);
+    return () => layers.setReference(false);
+  }, [layers, drawn]);
   useEffect(() => {
     if (!needed || mod) return;
     let live = true;

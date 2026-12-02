@@ -17,7 +17,12 @@ export const feature: EditorFeature = {
   order: 450,
   active: (ctx) => ctx.ready !== undefined,
   usePage: (ctx) =>
-    useReferenceDrawing({ projectId: ctx.projectId, plan: ctx.ready?.controllers.plan ?? null }),
+    useReferenceDrawing({
+      projectId: ctx.projectId,
+      plan: ctx.ready?.controllers.plan ?? null,
+      // EZD-902: the Architect DXF overlay row.
+      layers: ctx.ready?.controllers.layers ?? null,
+    }),
   stateRow: (ctx) => ownOf(ctx)?.part ?? null,
   statusEnd: (ctx) => ownOf(ctx)?.statusItems ?? null,
 };

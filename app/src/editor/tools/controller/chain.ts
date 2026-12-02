@@ -14,6 +14,7 @@ import {
 import {
   markerWallDirection,
   newStatus,
+  referenceSnap,
   refreshDrawingIds,
   type DrawingCore,
   type SnapContext,
@@ -41,6 +42,8 @@ export function chainPointer(
     anchor: context.anchor,
     referenceDirection: context.referenceDirection,
     settings: c.snapSettings(),
+    // EZD-902: the shown architect reference joins the snap.
+    reference: referenceSnap(c),
   });
   c.lastSnap = result;
   c.lastContext = context;

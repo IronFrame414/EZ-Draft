@@ -26,8 +26,16 @@ export async function runReferenceLayer(
   const { url, key, space } = inputOf(input);
   const bytes = await read({ url, key });
   const geometry = layerGeometry(decodeLayerBuffer(new Uint8Array(bytes)), space);
-  const transfer = [geometry.lines, geometry.fills, geometry.textPositions, geometry.textUvs].map(
-    (a) => a.buffer as ArrayBuffer,
-  );
+  // EZD-902: the snap index's arrays go over too (its `lines` is the drawing's own).
+  const { snap } = geometry;
+  const transfer = [
+    geometry.lines,
+    geometry.fills,
+    geometry.textPositions,
+    geometry.textUvs,
+    ...(snap === undefined
+      ? []
+      : [snap.straight, snap.segmentGrid.cells, snap.segmentGrid.items, snap.points, snap.pointCells]),
+  ].map((a) => a.buffer as ArrayBuffer);
   return { output: geometry, transfer: [...new Set(transfer)] };
 }

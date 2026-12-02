@@ -36,6 +36,8 @@ export type SheetsPanelProps = { screen: SheetsScreen; canEdit: boolean };
 const GROUP_KEYS: Record<SheetGroup, MessageKey> = {
   architectural: 'office.sheets.group.architectural',
   electrical: 'office.sheets.group.electrical',
+  plumbing: 'office.sheets.group.plumbing',
+  mechanical: 'office.sheets.group.mechanical',
   renderings: 'office.sheets.group.renderings',
 };
 
