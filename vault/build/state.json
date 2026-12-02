@@ -668,7 +668,8 @@
     "EZD-803",
     "EZD-723",
     "EZD-2059",
-    "EZD-735"
+    "EZD-735",
+    "EZD-902"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3394,6 +3395,14 @@
       "ts": "2026-12-02T10:49:16Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-902",
+      "title": "Reference under the model",
+      "commit": "d5eeae6c8",
+      "ts": "2026-12-02T11:21:49Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -3898,19 +3907,15 @@
         }
       ]
     },
-    "EZD-902": {
-      "lane": 3,
-      "title": "Reference under the model",
-      "started": "2026-12-02T09:39:16Z",
-      "develop": "61fcd9812",
+    "EZD-816": {
+      "lane": 4,
+      "title": "Freehand pen",
+      "started": "2026-12-02T10:50:13Z",
+      "develop": "56bdaf402",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 1551,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 9469,
+          "pgid": 26714,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
