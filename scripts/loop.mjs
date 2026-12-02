@@ -47,6 +47,7 @@ import { acReviewLines, traceTicket } from './loop/ac-review.mjs';
 import { traceBeforeCheck } from './loop/ac-review.mjs';
 import { prepRowsLine } from './loop/prep-rows.mjs';
 import { checkBackups } from './loop/backup-status.mjs';
+import { advisoryWaits, awaitTurn, endTurn, flushHeld, holdCommit, holding, planHeldFor, takeTurn, turnEnd, turnOf, vaultGit } from './loop/merge-turn.mjs';
 import { createAloneNote, interruptedFirst, interruptedPrompt, leftoverGroups, predictWithRetry, psList, recoverAll, resumeFiles, resumeWorktree, STOP_GRACE_MS, stopGroups } from './loop/recovery.mjs';
 import { traceDone } from './conventions/ac-trace.mjs';
 
@@ -90,6 +91,9 @@ const DEFAULTS = {
   // run and fix rounds. Each failed try is assessed with retry_model within assess_timeout_min (scripts/loop/attempts.mjs).
   retry_model: 'claude-fable-5-2',
   assess_timeout_min: 15,
+  // EZD-2060 (overwatch 2026-12-02): a ticket that lost a merge round holds the merge turn for at most this long
+  // (scripts/loop/merge-turn.mjs).
+  merge_turn_max_min: 60,
 };
 const SECURITY_PATHS = /(supabase\/migrations|\/server\/|rls|auth|permission|share|price|money|cost|webhook|invite|role)/i;
 
@@ -528,7 +532,7 @@ function addDeps(id, ids) {
   t.depends_on = [...(t.depends_on || []), ...added];
   const indent = (raw.match(/^[\[{]\n( +)/) || [])[1]?.length || 2;
   writeFileSync(f, JSON.stringify(j, null, indent) + '\n');
-  git(['commit', '-q', '-m', `chore(tickets): ${id} depends on ${added.join(', ')} (build loop: named as needed first)`, '--', 'vault/tickets/tickets.json']);
+  loopGit(loadState(), id)(['commit', '-q', '-m', `chore(tickets): ${id} depends on ${added.join(', ')} (build loop: named as needed first)`, '--', 'vault/tickets/tickets.json']);
   return added;
 }
 // EZD-2056 (Josh 2026-12-01, overwatch rules 4 to 6): every failed try is counted (state.json `retries`), assessed
@@ -553,8 +557,11 @@ async function setAside(s, t, reason, detail, wt, needs = [], line = '') {
   if (s.running?.[t.id]) s.running[t.id].counted = true;
   saveState(s);
   let a;
+  let heldBy = '';
   try {
     const lane = s.running?.[t.id]?.lane ?? 0;
+    // EZD-2060: the Attempt note commit is held back while another ticket holds the merge turn.
+    const git = vaultGit(s, rootGit, t.id, { onHold: (h, holder) => { noteHeld(s)(h, holder); heldBy = holder; } });
     a = await assessFailure({ root: ROOT, t, wt: existsSync(wt) ? wt : null, tryN, model, nextModel, reason, detail, line, git, log,
       date: now().slice(0, 10), timeoutMin: c.assess_timeout_min, logPath: P.log,
       runClaude: async (o) => {
@@ -563,7 +570,8 @@ async function setAside(s, t, reason, detail, wt, needs = [], line = '') {
         return r;
       } });
   } catch (e) { a = { n: null, needsJosh: false, fallback: true, committed: false, error: String(e?.message || e).slice(0, 200) }; }
-  if (a.committed) { s.push_pending = true; log(`${t.id} Attempt ${a.n} note committed on develop (${a.file})`); }
+  if (a.committed && heldBy) log(`${t.id} Attempt ${a.n} note held until ${heldBy}'s merge turn ends (${a.file}); ${t.id} starts again after it is committed`);
+  else if (a.committed) { s.push_pending = true; log(`${t.id} Attempt ${a.n} note committed on develop (${a.file})`); }
   else log(`${t.id} Attempt ${a.n ?? '?'} note not committed: ${a.error || 'unknown'}`);
   let added = [];
   try { added = addDeps(t.id, needs); } catch (e) { log(`could not add ${needs.join(', ')} to ${t.id} depends_on: ${e?.message || e}`); }
@@ -587,11 +595,36 @@ function asideNow(s, t, reason, detail, wt, shown, extra = {}) {
   log(`SET ASIDE ${t.id}: ${reason}${shown ? `\n  detail: ${shown}` : ''}`);
   saveState(s);
 }
-// A ticket stops building: it leaves `running` and gives up its claim.
+// A ticket stops building: it leaves `running` and gives up its claim. EZD-2060: a merge turn it holds ends here, on
+// its merge, requeue or set-aside, and the loop commits held back during the turn are committed.
 function endRun(s, id) {
   delete s.running?.[id];
   try { withClaims(ROOT, (c) => { delete c[id]; }); } catch (e) { log(`could not release the claim of ${id}: ${e.message}`); }
+  if (turnOf(s)?.ticket === id) finishTurn(s, (s.done || []).includes(id) ? 'merged' : s.set_aside?.[id] ? 'set aside' : 'requeued or stopped');
 }
+// ---------- merge turn (EZD-2060, scripts/loop/merge-turn.mjs) ----------
+// Ends the turn and commits the loop's vault commits held back during it, in order, on develop.
+function finishTurn(s, why) {
+  const e = endTurn(s);
+  if (!e) return;
+  let tail = '';
+  if (e.held.length) {
+    const f = flushHeld(e.held, { git, root: ROOT });
+    if (f.committed) s.push_pending = true;
+    tail = `; held loop commits: ${f.committed} committed${f.skipped ? `, ${f.skipped} with nothing left to commit` : ''}${f.failed.length ? `, ${f.failed.length} failed (${f.failed[0].err})` : ''}`;
+  }
+  log(`MERGE TURN of ${e.ticket} ended (${why})${tail}`);
+  saveState(s);
+}
+// Ends a turn whose holder left `running` or that ran past merge_turn_max_min (each main-loop pass and at start).
+function tickTurn(s) {
+  const why = turnEnd(s, { maxMin: cfg().merge_turn_max_min });
+  if (why) finishTurn(s, why);
+}
+const noteHeld = (s) => (h, holder) => { log(`held until ${holder}'s merge turn ends: ${String(h.msg).split('\n')[0]}`); saveState(s); };
+// git for the loop's own vault commits on develop made for `owner`: held back while another ticket holds the turn.
+function loopGit(s, owner) { return vaultGit(s, git, owner, { onHold: noteHeld(s) }); }
+function rootGit(args, cwd) { return git(args, cwd); }
 // The builder stopped because a file it needs is held by another running ticket. That is a wait, not a failure: the
 // ticket goes back in line without spending its retry and starts again once every holder has finished.
 function waitForHolders(s, t, holders, why) {
@@ -785,6 +818,9 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   // last ancestor test and the squash.
   let typesOk = false;
   for (let round = 0; ; round++) {
+    // EZD-2060: while another ticket holds the merge turn this ticket waits here, before the ancestor test and before
+    // taking in develop. The wait is not a merge round. Only synchronous steps follow up to the squash.
+    await awaitTurn(s, t.id, { maxMin: cfg().merge_turn_max_min, sleep, log, finish: (why) => finishTurn(s, why) });
     // EZD-2051: the generated wording checklist is develop's alone. The branch's copy is set back to develop's before
     // every ancestor test (synchronous, and a commit on the branch keeps develop an ancestor), so the squash never
     // carries a branch copy of it into develop.
@@ -800,6 +836,8 @@ async function doTicket(t, s, lane, kind = 'ticket') {
     }
     typesOk = false;
     if (round >= c.merge_rounds) { await setAside(s, t, `develop kept moving: ${c.merge_rounds} merge rounds`, '', wt); return 'aside'; }
+    // EZD-2060: develop moved during this ticket's re-check (a lost round): it takes the merge turn if free.
+    if (takeTurn(s, t.id, round)) { log(`MERGE TURN ${t.id}: lost merge round ${round} (develop moved during its re-check); other tickets wait before taking in develop`); saveState(s); }
     const m = git(['merge', '-q', '--no-edit', 'develop'], wt);
     if (!m.ok) {
       const all = git(['diff', '--name-only', '--diff-filter=U'], wt).out;
@@ -871,8 +909,11 @@ function push(s) {
   const p = git(['push', '-q', 'origin', 'develop']);
   if (p.ok) { s.push_pending = false; saveState(s); log('pushed develop'); } else log(`push failed (will retry): ${p.err.slice(0, 200)}`);
 }
-function commitBuildFiles(msg) {
+function commitBuildFiles(msg, owner = '') {
   const files = BUILD_FILES.filter((f) => existsSync(path.join(ROOT, f)));
+  // EZD-2060: held back (nothing staged) while another ticket holds the merge turn.
+  const st = loadState();
+  if (holding(st, owner)) { holdCommit(st, owner, `docs(build): ${msg}`, files, noteHeld(st)); return; }
   git(['add', '--', ...files]);
   if (git(['diff', '--cached', '--quiet', '--', ...files]).ok) return;
   const cm = git(['commit', '-q', '-m', `docs(build): ${msg}`, '--', ...files]);
@@ -884,6 +925,9 @@ function commitBuildFiles(msg) {
 function checkAdvisories(s, c) {
   const due = Date.parse(s.advisories_checked_at || 0) + Number(c.advisory_check_hours || 6) * 3600000;
   if (Date.now() < due) return;
+  // EZD-2060: no advisory check while a ticket holds the merge turn. Its fix-ticket commit would be held, yet the ticket
+  // would start at once from a develop without its record and AC rows. It runs on the first pass after the turn ends.
+  if (advisoryWaits(s)) return;
   s.advisories_checked_at = now(); saveState(s);
   const a = runAudit(ROOT);
   if (!a.ok) { log(`advisory check failed (will try again in ${c.advisory_check_hours} h): ${a.error}`); return; }
@@ -966,7 +1010,7 @@ function afterTicket(t, res) {
   }
   const handled = mergedTickets + Object.keys(s.set_aside).length;
   if (!s.trial_report_written && handled >= cfg().trial_size) writeTrialReport(s);
-  commitBuildFiles(`${t.id} ${res}`);
+  commitBuildFiles(`${t.id} ${res}`, t.id);
   if (res === 'merged') commitAssumptionsIndex(t.id);
   push(s);
 }
@@ -977,8 +1021,10 @@ function commitAssumptionsIndex(id) {
   try {
     const r = rebuildAssumptions(ROOT);
     if (!r.changed.length) return;
-    git(['add', '--', ...r.changed]);
-    const cm = git(['commit', '-q', '-m', `docs(build): assumptions index after ${id}`, '--', ...r.changed]);
+    const g = loopGit(loadState(), id);
+    g(['add', '--', ...r.changed]);
+    const cm = g(['commit', '-q', '-m', `docs(build): assumptions index after ${id}`, '--', ...r.changed]);
+    if (cm.held) return;
     if (!cm.ok) { git(['reset', '-q', '--', ...r.changed]); log(`assumptions index not committed (${cm.err.slice(0, 160)}); next merge`); return; }
     log(`assumptions index rebuilt after ${id}: ${r.moved} rows moved in, ${r.confirmed} confirmed`);
   } catch (e) { log(`assumptions index rebuild failed (${String(e.message).slice(0, 160)}); next merge`); }
@@ -1038,6 +1084,8 @@ async function main() {
   };
   recoverAll({ s, root: ROOT, git, log, known: (id) => known.has(id) && !(s.done || []).includes(id), claims: readClaims(ROOT), stopLeftovers });
   withClaims(ROOT, (cl) => { for (const k of Object.keys(cl)) delete cl[k]; });
+  // EZD-2060: a merge turn left by the last run ends now (its holder is no longer running); held commits are committed.
+  tickTurn(s);
   saveState(s);
 
   const active = new Map(); // ticket id -> promise
@@ -1048,6 +1096,7 @@ async function main() {
   for (;;) {
     const c = cfg();
     adoptHandEdits(s);
+    tickTurn(s);
     const lanes = laneList(c);
     // Drain (STOP file or a merged loop change): no new starts; running tickets finish first.
     if (existsSync(P.stop) || SELF.draining()) {
@@ -1094,7 +1143,8 @@ async function main() {
     if (alone.length) { aloneNote(alone, free.length); await idle(60000); continue; }
     if (free.length && !s.running[PERF_TREND_ID] && perfDue(s.perf_trend_at)) startPerfTrend(s, free.shift(), active);
     // EZD-2058: tickets interrupted by a restart start first.
-    const list = interruptedFirst(eligible(s), s.interrupted);
+    // EZD-2060: a ticket whose Attempt note is held for a merge turn starts only after the note is on develop.
+    const list = interruptedFirst(eligible(s), s.interrupted).filter((t) => !planHeldFor(s, t.id));
     if (!free.length) {
       // Every lane is busy: predict the next footprints now, so a lane that frees up starts without waiting for one.
       if (list.length && (await ensureFootprints(s, list)) === 'one') continue;
