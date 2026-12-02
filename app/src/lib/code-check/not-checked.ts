@@ -34,10 +34,31 @@ export const FBC_R_CH3_2_NOT_CHECKED: readonly string[] = [
   'R3-078',
 ];
 
+// EZD-621 (vault/build/assumptions/EZD-621.md): Florida Residential construction chapters, RC-001 to RC-054. Floor framing
+// and trusses (RC-003, RC-005, RC-006), glass block (RC-030 to RC-034), garage doors (RC-040), one-of-a-kind or
+// substituted-component exterior doors and other assemblies (RC-039, RC-041, RC-048), mulled units (RC-046) and interior
+// masonry veneer (RC-051) cannot be drawn or are not in the model.
+export const FBC_R_CONSTRUCTION_1_NOT_CHECKED: readonly string[] = [
+  'RC-003',
+  'RC-005',
+  'RC-006',
+  'RC-030',
+  'RC-031',
+  'RC-032',
+  'RC-033',
+  'RC-034',
+  'RC-039',
+  'RC-040',
+  'RC-041',
+  'RC-046',
+  'RC-048',
+  'RC-051',
+];
+
 // Rules with a section in the 9th Edition only (catalog section_now empty): not registered for the 8th.
 const NINTH_EDITION_ONLY: ReadonlySet<string> = new Set(['R3-036']);
 
 /** The never-run rule ids registered for an edition, in catalog order. */
 export function notCheckedRuleIds(edition: string): string[] {
-  return [...FBC_R_CH3_NOT_CHECKED, ...FBC_R_CH3_2_NOT_CHECKED].filter((id) => edition === 'fbc9_nec2023' || !NINTH_EDITION_ONLY.has(id));
+  return [...FBC_R_CH3_NOT_CHECKED, ...FBC_R_CH3_2_NOT_CHECKED, ...FBC_R_CONSTRUCTION_1_NOT_CHECKED].filter((id) => edition === 'fbc9_nec2023' || !NINTH_EDITION_ONLY.has(id));
 }

@@ -33,9 +33,12 @@ describe('EZD-2061 AC-EZD-2061-2 field slots', () => {
   });
 
   it('every slot is empty until its ticket fills it, so the fields and reads are unchanged', () => {
-    for (const slot of FIELD_SLOTS) expect(slot, slot.ticket).toMatchObject({ fields: [], reads: {} });
+    // EZD-621 filled its slot with two reads and no fields.
+    for (const slot of FIELD_SLOTS.filter((s) => s.ticket !== 'EZD-621')) {
+      expect(slot, slot.ticket).toMatchObject({ fields: [], reads: {} });
+    }
     expect(withSlotFields([])).toEqual([]);
-    expect(withSlotReads({})).toEqual({});
+    expect(withSlotReads({})).toEqual({ 'RC-027': ['masonry_wall'], 'RC-047': ['masonry_wall'] });
   });
 
   it('the current answers stand: EZD-611b and EZD-611c reads, and every field key once', () => {

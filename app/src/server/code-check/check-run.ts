@@ -16,6 +16,7 @@ import {
   type RuleRegistry,
 } from '@ezdraft/geometry';
 import { projectEdition, type CodeEdition } from '../../lib/code-edition/editions';
+import { acceptAllowed } from '../../lib/code-check/no-accept';
 import { appRuleRegistry, verifiedRuleIdsOf } from '../../lib/code-check/registry';
 import { codeCheckDefaults } from '../../lib/defaults/check-values';
 import { codeFieldValuesOf } from '../../lib/projects/code-fields';
@@ -179,6 +180,8 @@ export async function acceptCodeWarning(
   client: Client,
   input: { runId: string; ruleId: string; objectId: string; note: string },
 ): Promise<AcceptOutcome> {
+  // EZD-621 (Q-0704): RC-015 is cleared only by its engineer note, never by a stored acceptance.
+  if (!acceptAllowed(input.ruleId)) return { ok: false, code: 'invalid_input' };
   const { data, error } = await client.rpc('accept_code_warning', {
     p_run: input.runId,
     p_rule: input.ruleId,

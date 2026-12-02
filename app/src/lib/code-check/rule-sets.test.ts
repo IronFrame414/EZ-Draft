@@ -12,6 +12,7 @@ import { bathClearanceRuleSets } from '@ezdraft/geometry/checks';
 import { describe, expect, it } from 'vitest';
 import { CODE_EDITIONS } from '../code-edition/editions';
 import { ceilingRuleSets } from './ceiling-rules';
+import { fbcConstruction1RuleSets } from './fbc-construction-rules';
 import { fbcResidentialCh3RuleSets } from './fbc-residential-ch3-rules';
 import { fbcResidentialCh3bRuleSets } from './fbc-residential-ch3b-rules';
 import { appRuleRegistry, CODE_RULE_SETS } from './registry';
@@ -42,6 +43,9 @@ const SLOTS: ReadonlyArray<[ticket: string, code: string, part: string]> = [
   ['EZD-638', 'NEC', 'Art. 422-820 (1 of 2)'],
   ['EZD-639', 'NEC', 'Art. 422-820 (2 of 2)'],
 ];
+
+// The slots their tickets have filled; every other slot is still empty.
+const FILLED: ReadonlySet<string> = new Set(['EZD-611c', 'EZD-621']);
 
 const DIR = path.join(__dirname, 'rule-sets');
 const GEOMETRY_RULES = path.resolve(__dirname, '../../../../packages/geometry/src/code-check/rules');
@@ -80,7 +84,7 @@ describe('EZD-2061 rule set slots', () => {
   });
 
   it('AC-EZD-2061-4: an empty slot adds no rules; EZD-611c\'s slot gives its rules unchanged', () => {
-    for (const slot of RULE_SET_SLOTS.filter((s) => s.ticket !== 'EZD-611c')) {
+    for (const slot of RULE_SET_SLOTS.filter((s) => !FILLED.has(s.ticket))) {
       expect(slot.ruleSets(CODE_EDITIONS), slot.ticket).toEqual([]);
     }
     const ch3b = RULE_SET_SLOTS.find((s) => s.ticket === 'EZD-611c');
@@ -94,6 +98,8 @@ describe('EZD-2061 rule set slots', () => {
       ...plumbingRuleSets1(CODE_EDITIONS),
       ...fbcResidentialCh3RuleSets(CODE_EDITIONS),
       ...fbcResidentialCh3bRuleSets(CODE_EDITIONS),
+      // EZD-621: the first slot filled after EZD-2061.
+      ...fbcConstruction1RuleSets(CODE_EDITIONS),
     ];
     const registry = appRuleRegistry();
     for (const edition of CODE_EDITIONS) {
