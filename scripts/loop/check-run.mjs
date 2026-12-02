@@ -29,9 +29,11 @@ export function killAfter(p, ms, graceMs = KILL_GRACE_MS) {
 }
 
 // Runs cmd and resolves { code, signal, out, timedOut } once, with stdout and stderr joined.
-export function runCheck({ cmd, args, cwd, env, timeoutMs, graceMs = KILL_GRACE_MS, pipeWaitMs = 2000 }) {
+// onSpawn(p): EZD-2058, the loop records the check so a loop-code restart can stop it (scripts/loop/recovery.mjs).
+export function runCheck({ cmd, args, cwd, env, timeoutMs, graceMs = KILL_GRACE_MS, pipeWaitMs = 2000, onSpawn }) {
   return new Promise((resolve) => {
     const p = spawn(cmd, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    if (onSpawn) { try { onSpawn(p); } catch { /* recording must not stop the check */ } }
     let out = '';
     let settled = false;
     p.stdout.on('data', (d) => { out += d; });

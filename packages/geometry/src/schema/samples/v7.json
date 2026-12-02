@@ -1476,6 +1476,87 @@
       }
     },
     {
+      "id": "8d4f2a6c-1e3b-4f7a-9c52-6b0e3d1a7f29",
+      "type": "detail",
+      "schema_version": 7,
+      "data": {
+        "number": 3,
+        "title": "Floating shelf at range wall",
+        "scale": "nts",
+        "sheet": "A5.0",
+        "start": "blank",
+        "layers": [
+          {
+            "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+            "name": "Layer 1",
+            "visible": true,
+            "locked": false
+          }
+        ],
+        "shapes": [
+          {
+            "id": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+            "kind": "rectangle",
+            "role": "cut",
+            "layer": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+            "a": {
+              "x": 0,
+              "y": 0
+            },
+            "b": {
+              "x": 10,
+              "y": 1.75
+            }
+          }
+        ],
+        "hatches": [
+          {
+            "id": "3c4d5e6f-7a8b-4c9d-8e0f-2a3b4c5d6e7f",
+            "pattern": "wood",
+            "libraryHatchId": null,
+            "shapeId": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+            "layer": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+          }
+        ],
+        "parts": [
+          {
+            "id": "4d5e6f7a-8b9c-4d0e-9f1a-3b4c5d6e7f80",
+            "name": "White oak shelf",
+            "size": "1 3/4 x 10 x 48",
+            "qty": 1,
+            "existing": false,
+            "libraryPartId": null,
+            "shapeIds": [
+              "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e"
+            ]
+          }
+        ],
+        "keynotes": [
+          {
+            "id": "5e6f7a8b-9c0d-4e1f-8a2b-4c5d6e7f8091",
+            "number": 1,
+            "text": "White oak shelf, 1 3/4\", finish to match cabinets",
+            "bubble": null
+          }
+        ],
+        "leaders": [],
+        "texts": [],
+        "dimensions": [],
+        "breaks": [],
+        "steps": [
+          {
+            "id": "6f7a8b9c-0d1e-4f2a-9b3c-5d6e7f8091a2",
+            "text": "Open wall, add 2x8 blocking, notch 3/16\" for plate",
+            "layer": null
+          }
+        ],
+        "librarySourceId": null,
+        "placement": null,
+        "extrusions": [],
+        "underlay": null
+      }
+    },
+    {
       "id": "b7e2c4a1-5d3f-4e8a-9c61-2f0a7d5e9b13",
       "type": "room",
       "schema_version": 7,

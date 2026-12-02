@@ -20,7 +20,9 @@
 // design option, in change order: `design_option.created` for a new object (base seq 0, the save's own new-object
 // rule), else `design_option.updated` (a status change included). The three-per-group limit is the database's
 // deferred check (20261121183700), answered 400 invalid_input like any refused save.
-import type { DesignOptionData } from '@ezdraft/geometry';
+// EZD-801 (S10 Events emitted; vault/build/assumptions/EZD-801.md "detail.created / detail.updated"): last, one event
+// per saved detail, in change order: `detail.created` for a new object (base seq 0), else `detail.updated`.
+import type { DesignOptionData, DetailData } from '@ezdraft/geometry';
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { errorType } from '../../../../../server/errors/fingerprint';
@@ -47,6 +49,7 @@ const AI_EMIT_FAILED = 'model_ai_change_accepted_event_failed';
 const ENGINEER_EMIT_FAILED = 'wall_engineer_event_failed';
 const CABINET_EMIT_FAILED = 'cabinet_schedule_updated_event_failed';
 const OPTION_EMIT_FAILED = 'design_option_event_failed';
+const DETAIL_EMIT_FAILED = 'detail_event_failed';
 
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>
   Response.json({ error: { code, message_key: messageKey } }, { status, headers });
@@ -242,6 +245,32 @@ export async function POST(
       } catch (e) {
         try {
           await reportError(new Error(OPTION_EMIT_FAILED), {
+            source: 'function',
+            location: ROUTE,
+            tags: { 'ezd.cause': errorType(e), 'ezd.event': name },
+          });
+        } catch {
+          /* reportError never throws; guarded as route-failure.ts does */
+        }
+      }
+    }
+
+    // EZD-801: the saved details (removes carry no type and are left out); the data passed the schema in saveObjects.
+    for (const c of req.changes) {
+      if (c.deleted || c.type !== 'detail') continue;
+      const { name } =
+        c.baseSeq === 0
+          ? { name: 'detail.created' as const }
+          : { name: 'detail.updated' as const };
+      try {
+        await emit(
+          name,
+          { detailId: c.id, number: (c.data as DetailData).number },
+          { tenantId: result.tenantId, projectId: id, actorId: p.session.appUserId },
+        );
+      } catch (e) {
+        try {
+          await reportError(new Error(DETAIL_EMIT_FAILED), {
             source: 'function',
             location: ROUTE,
             tags: { 'ezd.cause': errorType(e), 'ezd.event': name },

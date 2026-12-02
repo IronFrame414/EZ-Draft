@@ -60,3 +60,21 @@ describe('EZD-505 beam schema', () => {
     expect(parse((d) => (d.geometry.shift = { x: 12 }))).toBe(false);
   });
 });
+
+// EZD-516 (S05 Controls "Beam finish (client selection)"; AC-EZD-516-1 "A finish picked from the catalog picker is
+// stored on the beam set"): the picked catalog item's id, optional so sets stored before it still read.
+describe('EZD-516 beam finish', () => {
+  it('a set stored without a finish still reads; a catalog item id or null is taken', () => {
+    expect('finishItemId' in (sample().data.attributes as Rec)).toBe(false);
+    expect(parse(() => {})).toBe(true);
+    expect(
+      parse((d) => (d.attributes.finishItemId = '0b8f6a52-6d3c-4d0e-9a51-3f3f0c7b9a10')),
+    ).toBe(true);
+    expect(parse((d) => (d.attributes.finishItemId = null))).toBe(true);
+  });
+
+  it('anything that is not a catalog item id is refused', () => {
+    expect(parse((d) => (d.attributes.finishItemId = 'Faux walnut, hand-hewn'))).toBe(false);
+    expect(parse((d) => (d.attributes.finishItemId = 7))).toBe(false);
+  });
+});

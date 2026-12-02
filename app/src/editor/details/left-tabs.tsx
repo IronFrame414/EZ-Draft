@@ -1,0 +1,206 @@
+'use client';
+// EZD-801 (S10 Layout "Left panel: Parts / Layers / Library tabs"; S10 Controls Tab: Parts (default), Tab: Layers,
+// Tab: Library, Part row, Line role row, Hatch swatch; board S10Detail; vault/build/assumptions/EZD-801.md Settled
+// "How the detail canvas draws": the left panel is a slot registry): the detail editor's left panel tabs, in order.
+// A later ticket fills a tab (or adds one) here; DetailLeftPanel.tsx only draws the tab row and the open tab.
+// - Parts: the parts list (name, size note, qty, "ex." for existing), the line roles with their pen widths, and the
+//   board's four hatch swatches. The role and hatch picked are the ones the detail tools (EZD-802 on) draw with.
+// - Layers: the detail's layers, each shown or hidden; Add layer (Edit model).
+// - Library: "In this project" (newest first; a click opens it) with "+ New detail", then "Company library"
+//   (EZD-814 fills it and copies from it).
+import type { DetailData, DetailHatch, LineRole } from '@ezdraft/geometry';
+import { DETAIL_LAYERS_MAX, LINE_ROLES } from '@ezdraft/geometry';
+import type { ReactElement } from 'react';
+import { useT } from '../../lib/messages';
+import type { MessageKey } from '../../server/messages/catalog';
+import type { DetailEntry } from './detail-model';
+import { PEN_WIDTH_MM, withLayerVisible, withNewLayer } from './detail-model';
+import styles from './DetailEditor.module.css';
+
+export type LeftTab = 'parts' | 'layers' | 'library';
+const BOARD_HATCHES: readonly DetailHatch[] = ['wood', 'steel', 'gypsum', 'cmu'];
+
+export type DetailLeftPanelProps = {
+  tab: LeftTab;
+  onTab: (tab: LeftTab) => void;
+  detail: DetailData | null;
+  details: readonly DetailEntry[];
+  library: readonly { id: string; title: string; scale: string }[];
+  currentId: string | null;
+  onOpen: (id: string) => void;
+  /** "+ New detail"; absent in view only. */
+  onNew?: () => void;
+  role: LineRole;
+  onRole: (role: LineRole) => void;
+  hatch: DetailHatch;
+  onHatch: (hatch: DetailHatch) => void;
+  /** Saves the detail; absent in view only. */
+  edit?: (next: DetailData) => void;
+};
+
+function PartsTab({ detail, role, onRole, hatch, onHatch, edit }: DetailLeftPanelProps) {
+  const t = useT();
+  return (
+    <>
+      {detail === null ? null : (
+        <section aria-label={t('office.detail.parts_list')}>
+          <div className={styles.lblRow}>
+            <span className={styles.lbl}>{t('office.detail.parts_list')}</span>
+            <span className={styles.lblEnd}>{t('office.detail.qty')}</span>
+          </div>
+          <ul className={styles.list} data-testid="detail-parts">
+            {detail.parts.map((part) => (
+              <li key={part.id} className={styles.partRow}>
+                <span className={styles.partText}>
+                  <span className={styles.partName}>{part.name}</span>
+                  <span className={styles.partSize}>{part.size}</span>
+                </span>
+                <span className={styles.partQty}>
+                  {part.existing ? t('office.detail.existing_qty') : part.qty}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section aria-label={t('office.detail.line_role')}>
+        <span className={styles.lbl}>{t('office.detail.line_role')}</span>
+        <div className={styles.list} role="radiogroup" aria-label={t('office.detail.line_role')}>
+          {LINE_ROLES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              role="radio"
+              aria-checked={role === r}
+              disabled={edit === undefined}
+              className={role === r ? `${styles.roleRow} ${styles.rowOn}` : styles.roleRow}
+              onClick={() => onRole(r)}
+            >
+              <span className={styles.roleLine} data-role={r} aria-hidden="true" />
+              <span className={styles.roleName}>{t(`office.detail.role.${r}` as MessageKey)}</span>
+              <span className={styles.roleWidth}>
+                {t('office.detail.pen_mm', { width: PEN_WIDTH_MM[r] })}
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section aria-label={t('office.detail.hatch')}>
+        <span className={styles.lbl}>{t('office.detail.hatch')}</span>
+        <div className={styles.swatches} role="radiogroup" aria-label={t('office.detail.hatch')}>
+          {BOARD_HATCHES.map((h) => (
+            <button
+              key={h}
+              type="button"
+              role="radio"
+              aria-checked={hatch === h}
+              disabled={edit === undefined}
+              className={hatch === h ? `${styles.swatch} ${styles.swatchOn}` : styles.swatch}
+              onClick={() => onHatch(h)}
+            >
+              <span className={styles.swatchTile} data-hatch={h} aria-hidden="true" />
+              <span>{t(`office.detail.hatch.${h}` as MessageKey)}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function LayersTab({ detail, edit }: DetailLeftPanelProps) {
+  const t = useT();
+  if (detail === null) return null;
+  return (
+    <section aria-label={t('office.detail.tab.layers')}>
+      <ul className={styles.list} data-testid="detail-layers">
+        {detail.layers.map((l) => (
+          <li key={l.id} className={styles.layerRow}>
+            <label className={styles.layerLabel}>
+              <input
+                type="checkbox"
+                checked={l.visible}
+                disabled={edit === undefined}
+                aria-label={t('office.detail.layer_show', { name: l.name })}
+                onChange={(e) => edit?.(withLayerVisible(detail, l.id, e.target.checked))}
+              />
+              <span>{l.name}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {/* No Add layer past the detail schema's cap (DETAIL_LAYERS_MAX). */}
+      {edit === undefined || detail.layers.length >= DETAIL_LAYERS_MAX ? null : (
+        <button
+          type="button"
+          className={styles.linkButton}
+          onClick={() =>
+            edit(
+              withNewLayer(
+                detail,
+                crypto.randomUUID(),
+                t('office.detail.layer_name', { n: detail.layers.length + 1 }),
+              ),
+            )
+          }
+        >
+          {t('office.detail.add_layer')}
+        </button>
+      )}
+    </section>
+  );
+}
+
+function LibraryTab({ details, library, currentId, onOpen, onNew }: DetailLeftPanelProps) {
+  const t = useT();
+  return (
+    <>
+      {onNew === undefined ? null : (
+        <button type="button" className={styles.newButton} onClick={onNew}>
+          {t('office.detail.new_detail_button')}
+        </button>
+      )}
+      <section aria-label={t('office.detail.in_project')}>
+        <span className={styles.lbl}>{t('office.detail.in_project')}</span>
+        <ul className={styles.list} data-testid="detail-project-list">
+          {details.map((d) => (
+            <li key={d.id}>
+              <button
+                type="button"
+                className={d.id === currentId ? `${styles.libRow} ${styles.rowOn}` : styles.libRow}
+                aria-current={d.id === currentId ? 'true' : undefined}
+                onClick={() => onOpen(d.id)}
+              >
+                <span className={styles.libNumber}>
+                  {t('office.detail.label', { n: d.data.number })}
+                </span>
+                <span className={styles.libTitle}>{d.data.title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section aria-label={t('office.detail.company_library')}>
+        <span className={styles.lbl}>{t('office.detail.company_library')}</span>
+        <ul className={styles.list} data-testid="detail-company-library">
+          {library.map((l) => (
+            <li key={l.id} className={styles.libRow}>
+              <span className={styles.libTitle}>{l.title}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+/** The tabs in order (Parts is the default). */
+export const LEFT_TABS: readonly {
+  id: LeftTab;
+  label: MessageKey;
+  Panel: (p: DetailLeftPanelProps) => ReactElement | null;
+}[] = [
+  { id: 'parts', label: 'office.detail.tab.parts', Panel: PartsTab },
+  { id: 'layers', label: 'office.detail.tab.layers', Panel: LayersTab },
+  { id: 'library', label: 'office.detail.tab.library', Panel: LibraryTab },
+];

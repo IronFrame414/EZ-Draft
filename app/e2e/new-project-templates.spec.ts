@@ -336,11 +336,10 @@ test.describe('EZD-221b New project wizard: template step', () => {
     await expect(tid(page, 'save-state')).toHaveCount(0);
     await expect(page.locator('[data-shell-region="rail"]')).toHaveCount(1);
     // EZD-601: plus Electrical, on every viewer's rail. EZD-412: and Countertops.
-    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]')).toHaveCount(7); // EZD-222: plus Help
-    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]').first()).toHaveAttribute(
-      'data-rail-tool',
-      'select',
-    );
+    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]')).toHaveCount(8); // EZD-222: plus Help; EZD-801: plus Detail
+    await expect(
+      page.locator('[data-shell-region="rail"] [data-rail-tool]').first(),
+    ).toHaveAttribute('data-rail-tool', 'select');
     await expect(page.locator('[data-rail-tool="wall"]')).toHaveCount(0);
     await expect(page.locator('[data-rail-tool="room-rect"]')).toHaveCount(0);
     await expect(tid(page, 'plan-empty-hint')).toHaveCount(0);
@@ -364,11 +363,10 @@ test.describe('EZD-221b New project wizard: template step', () => {
     await expect(tid(page, 'save-state')).toHaveCount(0);
     await expect(page.locator('[data-shell-region="rail"]')).toHaveCount(1);
     // EZD-601: plus Electrical, on every viewer's rail. EZD-412: and Countertops.
-    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]')).toHaveCount(7); // EZD-222: plus Help
-    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]').first()).toHaveAttribute(
-      'data-rail-tool',
-      'select',
-    );
+    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]')).toHaveCount(8); // EZD-222: plus Help; EZD-801: plus Detail
+    await expect(
+      page.locator('[data-shell-region="rail"] [data-rail-tool]').first(),
+    ).toHaveAttribute('data-rail-tool', 'select');
     await expect(page.locator('[data-rail-tool="wall"]')).toHaveCount(0);
     await expect(page.locator('[data-rail-tool="room-rect"]')).toHaveCount(0);
     await expect(tid(page, 'plan-empty-hint')).toHaveCount(0);

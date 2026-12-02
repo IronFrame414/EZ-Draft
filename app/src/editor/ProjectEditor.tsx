@@ -268,8 +268,8 @@ export function ProjectEditor({
   });
 
   // EZD-233: the context menu and the More menu (edit/use-canvas-menu.ts).
-  const menuDeps = { plan, selection, drawing, session, canEdit: mayEdit, limited };
-  const { menu, setMenu, closeMenu } = useCanvasMenu(menuDeps);
+  const menuDeps = { plan, selection, drawing, session, canEdit: mayEdit, limited, page };
+  const { menu, openMore, closeMenu } = useCanvasMenu(menuDeps);
 
   const clientName = session?.model.project.clientName ?? null;
   // The header subtitle: the client, a feature's middle item, the save state.
@@ -418,6 +418,7 @@ export function ProjectEditor({
           surface={page.surface}
           {...railProps(active, featureCtx)}
           check={checkKeyOn ? { shortcut: shortcutText(bindings, 'check'), onRun: runCheck } : null}
+          detail={{ projectId }}
           bindings={bindings}
           order={railOrder}
           onReorder={onRailReorder}
@@ -511,7 +512,7 @@ export function ProjectEditor({
               <InspectorMore
                 selection={selection}
                 canEdit={canEdit}
-                onOpen={(at) => setMenu({ kind: 'more', at })}
+                onOpen={openMore}
               />
             </InspectorStack>
           )

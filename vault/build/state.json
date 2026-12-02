@@ -656,7 +656,14 @@
     "EZD-2052",
     "EZD-2056",
     "EZD-722",
-    "EZD-627"
+    "EZD-627",
+    "EZD-801",
+    "EZD-428",
+    "EZD-2051",
+    "EZD-516",
+    "EZD-1713",
+    "EZD-802",
+    "EZD-2058"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3286,6 +3293,62 @@
       "ts": "2026-12-01T23:09:26Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-801",
+      "title": "Detail data and editor shell",
+      "commit": "bcb455f50",
+      "ts": "2026-12-02T00:15:12Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-428",
+      "title": "Fix: security advisories in terser; move to the patched versions",
+      "commit": "17941b56b",
+      "ts": "2026-12-02T01:42:21Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2051",
+      "title": "Loop: the generated wording-for-josh.md never holds a lane",
+      "commit": "65a7796c0",
+      "ts": "2026-12-02T02:16:27Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-516",
+      "title": "Beam finish, More menu, canvas",
+      "commit": "f02fdea64",
+      "ts": "2026-12-02T02:48:16Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-1713",
+      "title": "Onboarding a new company",
+      "commit": "f0a7b9376",
+      "ts": "2026-12-02T03:33:16Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-802",
+      "title": "New detail dialog",
+      "commit": "3bdf5aac9",
+      "ts": "2026-12-02T04:25:26Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-2058",
+      "title": "Loop: lanes never drain for a loop-code restart, and an interrupted ticket keeps its work",
+      "commit": "f0325a38e",
+      "ts": "2026-12-02T05:58:30Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -3374,10 +3437,10 @@
     "EZD-641": 1,
     "EZD-2049": 1,
     "EZD-2048": 1,
-    "EZD-738": 1,
+    "EZD-738": 2,
     "EZD-2051": 1,
     "EZD-2052": 1,
-    "EZD-611b": 1,
+    "EZD-611b": 2,
     "EZD-2054": 1,
     "EZD-722": 1
   },
@@ -3723,8 +3786,10 @@
       "reason": "check red after merging newer develop"
     },
     "EZD-738": {
-      "ts": "2026-11-30T17:58:28Z",
-      "reason": "check red after merging newer develop"
+      "ts": "2026-12-02T04:52:15Z",
+      "reason": "check red after merging newer develop",
+      "try": 2,
+      "model": "claude-fable-5-2"
     },
     "EZD-2051": {
       "ts": "2026-12-01T03:59:57Z",
@@ -3735,8 +3800,10 @@
       "reason": "check red after merging newer develop"
     },
     "EZD-611b": {
-      "ts": "2026-12-01T05:59:08Z",
-      "reason": "check red after a review fix"
+      "ts": "2026-12-02T02:58:47Z",
+      "reason": "develop kept moving: 3 merge rounds",
+      "try": 2,
+      "model": "claude-fable-5-2"
     },
     "EZD-2054": {
       "ts": "2026-12-01T12:36:49Z",
@@ -3748,14 +3815,29 @@
     }
   },
   "running": {
-    "EZD-801": {
+    "EZD-611b": {
       "lane": 2,
-      "title": "Detail data and editor shell",
-      "started": "2026-12-01T21:10:54Z",
-      "develop": "7ef412292"
+      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
+      "started": "2026-12-02T03:33:33Z",
+      "develop": "fd7932fb3",
+      "model": "claude-fable-5-2"
+    },
+    "EZD-803": {
+      "lane": 4,
+      "title": "Drawing tools",
+      "started": "2026-12-02T04:25:56Z",
+      "develop": "8aeca8962",
+      "model": "claude-opus-5-5"
+    },
+    "EZD-738": {
+      "lane": 3,
+      "title": "Plumbing, mechanical and tile sheets",
+      "started": "2026-12-02T04:53:07Z",
+      "develop": "6eadc9566",
+      "model": "claude-fable-5-2"
     }
   },
-  "advisories_checked_at": "2026-12-01T17:22:47Z",
+  "advisories_checked_at": "2026-12-02T00:15:19Z",
   "hold": {
     "EZD-1403": {
       "holders": [

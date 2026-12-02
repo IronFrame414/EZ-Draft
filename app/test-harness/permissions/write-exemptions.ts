@@ -11,6 +11,11 @@ export const WRITE_PERMISSION_EXEMPTIONS: ReadonlyArray<{ path: string; reason: 
     reason: 'sign-in, before a member session (EZD-007d, EZD-033)',
   },
   {
+    path: 'app/src/server/onboarding/actions.ts',
+    reason:
+      'a new company signing up, before any member session: the sign-up form writes only a company_signup row (signup_request) and Finish on the emailed link makes the company (finish_company_signup), both service_role only (EZD-1713)',
+  },
+  {
     path: 'app/src/app/api/profile/route.ts',
     reason: 'own profile; every signed-in user, S15 Permissions (EZD-108)',
   },

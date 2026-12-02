@@ -1,6 +1,6 @@
 # Set-aside tickets
 
-Tickets that failed twice (a first failure is retried automatically). These need Josh. Each keeps its branch and worktree.
+Tickets set aside after a failed try. A failed try is assessed and retried on Fable; a ticket is set aside only when its assessment says it needs a fact nobody in the repo can supply or a design decision only Josh can make (needs Josh), or after its third failed try (for overwatch: fix the blocker and retry). Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
 None.

@@ -4,8 +4,10 @@
 // A ticket that does not finish is assessed, gets an Attempt note in vault/plans/<T>.md and is retried on retry_model;
 // it is set aside (vault/build/set-aside.md) only when it needs Josh or after its third try (EZD-2056).
 // Pause: touch vault/build/STOP (running tickets finish first). State: vault/build/state.json.
-// Self-restart (EZD-1967): a merge that changes the loop's own code drains like STOP, dry-runs the new code and exits 75
-// so launchd relaunches it (scripts/loop/self-restart.mjs).
+// Self-restart (EZD-1967): a merge that changes the loop's own code starts no new ticket, dry-runs the new code and
+// exits 75 so launchd relaunches it (scripts/loop/self-restart.mjs). EZD-2058: it stops running tickets at once instead
+// of waiting for them; recovery keeps an interrupted ticket's branch and worktree and resumes it first, without counting
+// a failed try (scripts/loop/recovery.mjs). The STOP file still lets running tickets finish first.
 // Build order (EZD-1940): security fixes, the config.json `priority` list, retried tickets, then phase, build position
 // and id (scripts/loop/order.mjs). A ticket that failed once is requeued at the front, so the priority list is no longer
 // needed to bring a retry forward.
@@ -13,7 +15,7 @@
 // tickets may edit the same file: each ticket first predicts the files it will change (its footprint, cached in
 // vault/build/footprints.json), starts only when no running ticket holds any of them, claims files it finds it needs
 // later with scripts/loop/claim.mjs, and is checked for unclaimed changes before it merges (scripts/loop/lanes.mjs).
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,7 +38,7 @@ import { buildOrder, phaseRank } from './loop/order.mjs';
 import { withinMaxPhase } from './loop/order.mjs';
 import { rebuild as rebuildAssumptions } from '../vault/tools/assumptions-index.mjs';
 import { configLanes, drift, impliedFiles, overlaps, ownAssumptions, parseFootprint, readClaims, schedule, sharedSet, withClaims } from './loop/lanes.mjs';
-import { TYPES_FILE, orderMigrations, regenerateTypes, settleGeneratedConflicts, touchesSchema } from './loop/merge-files.mjs';
+import { DEVELOP_OWNED, TYPES_FILE, keepDevelopOwned, orderMigrations, regenerateTypes, settleGeneratedConflicts, touchesSchema } from './loop/merge-files.mjs';
 import { PERF_TREND_ID, perfDue, runPerfTrend } from './loop/perf-trend.mjs';
 import { retryCli, setAsideMarkdown, takeInRetries } from './loop/retry.mjs';
 import { OVERWATCH_MARK, assessFailure, decide, fixRoundModel, retryPromptLine, tryLabel, tryModel, tryNumber } from './loop/attempts.mjs';
@@ -45,6 +47,7 @@ import { acReviewLines, traceTicket } from './loop/ac-review.mjs';
 import { traceBeforeCheck } from './loop/ac-review.mjs';
 import { prepRowsLine } from './loop/prep-rows.mjs';
 import { checkBackups } from './loop/backup-status.mjs';
+import { createAloneNote, interruptedFirst, interruptedPrompt, leftoverGroups, predictWithRetry, psList, recoverAll, resumeFiles, resumeWorktree, STOP_GRACE_MS, stopGroups } from './loop/recovery.mjs';
 import { traceDone } from './conventions/ac-trace.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -65,7 +68,7 @@ const DEFAULTS = {
   builder_model: 'claude-opus-5-5', builder_effort: 'medium',
   reviewer_model: 'claude-fable-5-2', reviewer_fallback: 'claude-opus-5-5', reviewer_effort: 'medium',
   builder_timeout_min: 90, reviewer_timeout_min: 30, fix_rounds: 2, review_rounds: 2,
-  trial_size: 20, lanes: [0, 1, 2], footprint_effort: 'low', footprint_timeout_min: 15, footprint_lookahead: 6,
+  trial_size: 20, lanes: [0, 1, 2], footprint_effort: 'low', footprint_timeout_min: 15, footprint_retry_timeout_min: 30, footprint_lookahead: 6,
   merge_rounds: 3, holder_wait_min: 240, idle_minutes: 30, limit_sleep_minutes: 30, limit_probe_minutes: 5, red_streak_guard: 3,
   skip_tracks: ['tooling'], skip_statuses: ['blocked'],
   // Tickets built first when eligible (after security fixes). Not needed for retries: a retried ticket already goes
@@ -99,6 +102,29 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // the other lanes' events in the same second (EZD-1939, audit 2026-11-23 W5).
 const events = createEvents();
 function log(msg) { const at = new Date(); const line = `[${secondOf(at)}] ${msg}`; events.note(msg, at); console.log(line); appendFileSync(P.log, line + '\n'); }
+// EZD-2058: every claude run and check the loop starts, so a loop-code restart can stop them at once. A claude run gets
+// its own process group (detached), so its whole tree (a builder's own check, a vitest) is stopped with it; its group is
+// also kept on s.running[T].groups with the boot time, so recovery after a crash stops one a dead loop left running.
+// A check is stopped with SIGTERM to its pid, as a STOP of a check is: scripts/check.mjs stops its step groups itself.
+const CHILDREN = new Map(); // pid -> { ticket, group }
+let BOOT = null;
+function track(p, ticket, group) {
+  if (!p?.pid) return;
+  CHILDREN.set(p.pid, { ticket, group });
+  p.once('exit', () => CHILDREN.delete(p.pid));
+  if (!group || !ticket || !STATE?.running?.[ticket]) return;
+  const run = STATE.running[ticket];
+  run.groups = [...(run.groups || []).slice(-4), { pgid: p.pid, boot: BOOT }];
+  saveState(STATE);
+}
+const groupSpawn = (ticket) => (cmd, args, opts) => { const p = spawn(cmd, args, { ...opts, detached: true }); track(p, ticket, true); return p; };
+// Synchronous from the first signal to the exit, so no run's end handler can resume it, set it aside or delete its branch.
+function stopForRestart(s) {
+  const targets = [...CHILDREN.entries()].map(([pid, c]) => (c.group ? -pid : pid));
+  const r = stopGroups(targets, { by: 'loop restart stop (scripts/loop.mjs stopForRestart)' });
+  log(`stopped ${Object.keys(s.running).length} running ticket(s) for the restart (${r.termed.length} process(es) signalled${r.killed.length ? `, ${r.killed.length} killed after ${STOP_GRACE_MS / 1000} s` : ''}); their branches and worktrees are kept`);
+  saveState(s);
+}
 // EZD-1945: while extensions.worktreeConfig is on in the shared .git/config, trusted-git refuses every git call. The
 // loop then logs WORKTREE CONFIG ON once, starts no gate and no builder, and waits; it never unsets the setting.
 const WTC = createWorktreeGuard({ root: ROOT, log });
@@ -289,7 +315,7 @@ function timerKill(p, signal) {
 function runClaudeOnce({ cwd, prompt, model, effort, name, resume, sessionId, timeoutMin, readOnly, lane = 0, ticket }) {
   return new Promise((resolve) => {
     const started = Date.now();
-    const p = startClaude({ prompt, cwd, env: laneEnv(lane, cwd, ticket), model, effort, name, resume, sessionId, readOnly });
+    const p = startClaude({ prompt, cwd, env: laneEnv(lane, cwd, ticket), model, effort, name, resume, sessionId, readOnly, spawnFn: groupSpawn(ticket) });
     let out = ''; let err = '';
     p.stdout.on('data', (d) => { out += d; });
     p.stderr.on('data', (d) => { err += d; });
@@ -339,7 +365,7 @@ function recordUsage(ticket, role, requested, r, extra = {}) {
 // this check's check-failures.log (EZD-1939). A check-failures.log older than this check is an earlier run's, not read.
 // The files a branch changes against develop, and an async runner on the lane's database (EZD-1941).
 const branchChanges = (wt) => git(['diff', '--name-only', 'develop...HEAD'], wt).out.split('\n').filter(Boolean);
-const laneRun = (wt, lane) => (cmd, args) => runCheck({ cmd, args, cwd: wt, env: laneEnv(lane, wt), timeoutMs: 25 * 60000 });
+const laneRun = (wt, lane) => (cmd, args) => runCheck({ cmd, args, cwd: wt, env: laneEnv(lane, wt), timeoutMs: 25 * 60000, onSpawn: (p) => track(p, path.basename(wt), false) });
 
 // EZD-1945: every gate waits while worktree config is on, and a red check caused by a TrustedGitError is run again
 // after the wait instead of reaching the caller, so it never costs a fix round, a requeue or a set-aside.
@@ -349,7 +375,7 @@ function check(cwd, lane = 0) {
 function checkOnce(cwd, lane = 0) {
   const started = Date.now();
   // Past 90 min: SIGTERM, then SIGKILL 10 s later if the check is still running (audit 2026-11-23 W6).
-  return runCheck({ cmd: 'node', args: [path.join(ROOT, 'scripts/check.mjs'), cwd], cwd, env: laneEnv(lane, cwd), timeoutMs: 90 * 60000 })
+  return runCheck({ cmd: 'node', args: [path.join(ROOT, 'scripts/check.mjs'), cwd], cwd, env: laneEnv(lane, cwd), timeoutMs: 90 * 60000, onSpawn: (p) => track(p, path.basename(cwd), false) })
     .then(({ code, out, timedOut }) => {
       const pass = code === 0 && /CHECK PASS/.test(out);
       events.note(`lane ${lane} check ended (${path.basename(cwd)}): ${pass ? 'pass' : 'red'}`, new Date(), path.basename(cwd));
@@ -384,7 +410,8 @@ function lanesNote(t) {
     NO_PATTERN_KILL,
     'Before you edit or create ANY file that is not in your reserved list, run `node scripts/loop/claim.mjs <file> [<file> ...]` (paths from the repo root). Exit 0 means it is yours. If it prints NOT CLAIMED, do not edit that file: find a way that stays inside your files, or commit what works and end with the BLOCKED line it prints.',
     // EZD-1953: assumptions.md stays in the shared set for old branches' merges, but builders no longer write it.
-    `Shared files (${[...sharedSet(ROOT)].filter((f) => f !== 'vault/build/assumptions.md').join(', ')}): any lane may edit these. Keep your change to them small and additive (add your own lines; never reorder, reformat or rewrite what is there), so a parallel change merges cleanly.`,
+    // EZD-2051: nor the generated wording checklist, which only develop writes.
+    `Shared files (${[...sharedSet(ROOT)].filter((f) => f !== 'vault/build/assumptions.md').filter((f) => !DEVELOP_OWNED.includes(f)).join(', ')}): any lane may edit these. Keep your change to them small and additive (add your own lines; never reorder, reformat or rewrite what is there), so a parallel change merges cleanly.`,
   ].join('\n');
 }
 function footprintPrompt(t, plan, reads) {
@@ -522,6 +549,8 @@ async function setAside(s, t, reason, detail, wt, needs = [], line = '') {
   const prev = s.retry_log?.[t.id];
   s.retries = { ...(s.retries || {}), [t.id]: tryN };
   s.retry_log = { ...(s.retry_log || {}), [t.id]: { ts: now(), reason, try: tryN, model } };
+  // EZD-2058: a restart during the assessment below must not resume this failed try; recovery requeues it fresh.
+  if (s.running?.[t.id]) s.running[t.id].counted = true;
   saveState(s);
   let a;
   try {
@@ -605,12 +634,12 @@ async function review(t, wt, s, round, lane) {
 
 // Predicts a ticket's footprint with one read-only call in the main checkout (on develop). Cached until the ticket
 // merges, is requeued or is set aside. Returns { fp } or { limited } or { error }.
-async function predictFootprint(t) {
+async function predictFootprint(t, timeoutMin = cfg().footprint_timeout_min) {
   const c = cfg();
   const plan = existsSync(path.join(ROOT, 'vault/plans', `${t.id}.md`));
   const tree = footprintTree();
   const r = await runClaude({ cwd: tree, prompt: footprintPrompt(t, plan, readingList(t.id)), model: c.builder_model,
-    effort: c.footprint_effort, name: `${t.id} footprint`, timeoutMin: c.footprint_timeout_min, readOnly: true });
+    effort: c.footprint_effort, name: `${t.id} footprint`, timeoutMin, readOnly: true });
   recordUsage(t.id, 'footprint', c.builder_model, r);
   if (r.limited) return { limited: true, r };
   const fp = parseFootprint(r.res?.result ?? '');
@@ -632,15 +661,28 @@ async function predictFootprint(t) {
 async function doTicket(t, s, lane, kind = 'ticket') {
   const c = cfg();
   const wt = path.join(ROOT, '.claude/worktrees', t.id);
-  cleanupWorktree(t.id);
-  const add = git(['worktree', 'add', '-B', `t/${t.id}`, wt, 'develop']);
-  if (!add.ok) { await setAside(s, t, 'could not create worktree', add.err, wt); return 'aside'; }
+  // EZD-2058: a ticket interrupted by a restart keeps its branch and worktree and resumes on them.
+  const mark = s.interrupted?.[t.id];
+  let resumed = null;
+  if (mark) {
+    delete s.interrupted[t.id];
+    saveState(s);
+    const rw = resumeWorktree({ root: ROOT, id: t.id, git });
+    if (rw.ok) resumed = { commits: rw.commits, wip: mark.wip };
+    else log(`${t.id} could not resume its interrupted work (${rw.error}); starting it fresh`);
+  }
+  if (!resumed) {
+    cleanupWorktree(t.id);
+    const add = git(['worktree', 'add', '-B', `t/${t.id}`, wt, 'develop']);
+    if (!add.ok) { await setAside(s, t, 'could not create worktree', add.err, wt); return 'aside'; }
+  }
   // EZD-2056: try 1 on builder_model (fix tickets fix_model), later tries on retry_model.
   const tryN = tryNumber(s.retries, t.id);
   const buildModel = tryModel(tryN, c, isFixTicket(t));
   const label = tryLabel(tryN, buildModel);
   if (s.running[t.id]) s.running[t.id].model = buildModel;
   log(`START ${t.id} · lane ${lane} · ${t.title} · ${label}`);
+  if (resumed) log(`${t.id} resumes on t/${t.id}: ${resumed.commits.length} commit(s) kept after an interruption${resumed.wip ? ' (newest is a WIP commit)' : ''}; not counted as a failed try`);
   const stopForLimit = async (r) => { await handleLimit(r, s); endRun(s, t.id); cleanupWorktree(t.id); saveState(s); return 'limit'; };
   // A BLOCKED line that names a file held by another running ticket means "wait", not "failed".
   const heldBy = (text) => {
@@ -650,7 +692,9 @@ async function doTicket(t, s, lane, kind = 'ticket') {
     return ids.length ? ids : null;
   };
   const plan = existsSync(path.join(ROOT, 'vault/plans', `${t.id}.md`));
-  const prompt = t.prompt ? `${t.prompt}\n\n${ASSUMPTION_ROWS_APPEND_ONLY}\n${lanesNote(t)}` : builderPrompt(t, plan, readingList(t.id), tryN, buildModel);
+  const prompt = t.prompt ? `${t.prompt}\n\n${ASSUMPTION_ROWS_APPEND_ONLY}\n${lanesNote(t)}` : builderPrompt(t, plan, readingList(t.id), tryN, buildModel)
+    // EZD-2058: a ticket interrupted by a restart resumes on its kept branch.
+    + (resumed ? `\n\nInterrupted earlier try: ${interruptedPrompt(t.id, resumed.commits, resumed.wip)}` : '');
   await WTC.waitOff(); // EZD-1945: no builder starts while worktree config is on
   let r = await runClaude({ cwd: wt, prompt, model: buildModel, effort: c.builder_effort, name: `${t.id} build`, timeoutMin: c.builder_timeout_min, lane, ticket: t.id });
   recordUsage(t.id, 'builder', buildModel, r, { try: tryN, try_label: label });
@@ -741,6 +785,12 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   // last ancestor test and the squash.
   let typesOk = false;
   for (let round = 0; ; round++) {
+    // EZD-2051: the generated wording checklist is develop's alone. The branch's copy is set back to develop's before
+    // every ancestor test (synchronous, and a commit on the branch keeps develop an ancestor), so the squash never
+    // carries a branch copy of it into develop.
+    const ko = keepDevelopOwned(git, wt, t.id);
+    if (!ko.ok) { await setAside(s, t, `keeping develop's ${DEVELOP_OWNED.join(', ')} failed`, ko.error, wt); return 'aside'; }
+    if (ko.restored.length) log(`${t.id} changed ${ko.restored.join(', ')}; develop's copy kept (rebuilt after the merge)`);
     if (git(['merge-base', '--is-ancestor', 'develop', 'HEAD'], wt).ok) {
       if (typesOk || !touchesSchema(branchChanges(wt))) break;
       const tc = await regenerateTypes(laneRun(wt, lane), wt, { check: true });
@@ -755,10 +805,11 @@ async function doTicket(t, s, lane, kind = 'ticket') {
       const all = git(['diff', '--name-only', '--diff-filter=U'], wt).out;
       if (!all) { git(['merge', '--abort'], wt); await setAside(s, t, 'merge with develop failed', m.err || m.out, wt); return 'aside'; }
       // EZD-1941: the generated database types are never hand-merged; they are regenerated below.
+      // EZD-2051: a conflict in the generated wording checklist is settled as develop's copy, never sent to the builder.
       const rest = settleGeneratedConflicts(all.split('\n').filter(Boolean), git, wt);
       const conflicted = rest.join('\n');
       if (!rest.length) {
-        log(`${t.id} merge conflict with develop only in ${TYPES_FILE}; regenerating it`);
+        log(`${t.id} merge conflict with develop only in generated files (${all.split('\n').filter(Boolean).join(', ')}); settled without the builder`);
         const cm = git(['commit', '-q', '--no-edit'], wt);
         if (!cm.ok) { git(['merge', '--abort'], wt); await setAside(s, t, 'merge commit failed', cm.err || cm.out, wt); return 'aside'; }
       } else {
@@ -881,7 +932,7 @@ function startPerfTrend(s, lane, active) {
   saveState(s);
   log(`perf trend: building and measuring develop on lane ${lane}`);
   const wt = path.join(ROOT, '.claude/worktrees', PERF_TREND_ID);
-  const p = runPerfTrend({ root: ROOT, env: laneEnv(lane, wt), git, run: runCheck, log })
+  const p = runPerfTrend({ root: ROOT, env: laneEnv(lane, wt), git, run: (o) => runCheck({ ...o, onSpawn: (c) => track(c, PERF_TREND_ID, false) }), log })
     .catch((e) => log(`perf trend error: ${e?.stack || e}`))
     .then(() => { delete s.running[PERF_TREND_ID]; saveState(s); active.delete(PERF_TREND_ID); });
   active.set(PERF_TREND_ID, p);
@@ -940,11 +991,12 @@ async function ensureFootprints(s, list) {
   for (const t of list.slice(0, c.footprint_lookahead)) {
     if (fps[t.id]) continue;
     if (s.sleep_until || existsSync(P.stop)) return 'stopped';
-    const r = await predictFootprint(t);
+    // EZD-2058: a failed prediction is tried once more with footprint_retry_timeout_min before the ticket builds alone.
+    const r = await predictWithRetry(t, predictFootprint, { timeoutMin: c.footprint_timeout_min, retryMin: c.footprint_retry_timeout_min, log });
     if (r.limited) { await handleLimit(r.r, s); return 'limit'; }
-    if (r.error) {
+    if (r.alone) {
       // The ticket cannot be scheduled safely beside others without a footprint; it waits until it can run alone.
-      log(`FOOTPRINT ${t.id} failed (${r.error.slice(0, 160)}); it will build only when no other lane is running`);
+      log(`FOOTPRINT ${t.id} failed again (${r.error.slice(0, 160)}); it will build only when no other lane is running`);
       saveFootprint(t.id, { files: [], alone: true, ts: now() });
     }
     return 'one'; // one call per pass, so a lane that frees up meanwhile is filled promptly
@@ -953,11 +1005,12 @@ async function ensureFootprints(s, list) {
 }
 
 // ---------- main ----------
-const SELF = createSelfRestart({ log, exit: (code) => process.exit(code), dryRun: () => runDryRun({ cwd: ROOT }) });
+const SELF = createSelfRestart({ log, exit: (code) => process.exit(code), dryRun: () => runDryRun({ cwd: ROOT }), stop: () => stopForRestart(loadState()) });
 async function main() {
   const s = loadState();
   // Heartbeat (2026-11-17): explain the gap since the last run, then record the machine's state every minute.
   const first = sample();
+  BOOT = first.boot ?? null;
   const prev = lastBeat(P.heartbeat);
   const gap = startNote(prev, { now: first.ts, boot: first.boot, reason: prev && prev.boot !== first.boot ? resetReason(prev.ts) : null });
   if (gap) log(gap);
@@ -975,10 +1028,15 @@ async function main() {
   const beat = () => { try { writeBeat(P.heartbeat, sample({ running: Object.keys(s.running), heavyLock })); } catch (e) { console.log(`heartbeat: ${e?.message || e}`); } };
   writeBeat(P.heartbeat, { ...first, running: [] });
   setInterval(beat, 60000);
-  // Recovery: anything still marked running was interrupted by a restart.
+  // Recovery: anything still marked running was interrupted by a restart. EZD-2058: its work is kept and it resumes
+  // first (scripts/loop/recovery.mjs); only a ticket with no commits starts fresh.
   if (s.current) { s.running[s.current] = { lane: 0 }; delete s.current; }
-  for (const id of Object.keys(s.running)) { log(`recovering: ${id} was interrupted; starting it fresh`); cleanupWorktree(id); }
-  s.running = {};
+  const known = new Set(tickets().map((t) => t.id));
+  const stopLeftovers = (id, run) => {
+    const left = leftoverGroups(run, BOOT, psList());
+    if (left.length) { stopGroups(left, { by: 'loop recovery (scripts/loop.mjs main)' }); log(`recovering: stopped ${left.length} process group(s) ${id} left running`); }
+  };
+  recoverAll({ s, root: ROOT, git, log, known: (id) => known.has(id) && !(s.done || []).includes(id), claims: readClaims(ROOT), stopLeftovers });
   withClaims(ROOT, (cl) => { for (const k of Object.keys(cl)) delete cl[k]; });
   saveState(s);
 
@@ -986,15 +1044,19 @@ async function main() {
   let lastNote = '';
   const note = (m) => { if (m !== lastNote) { log(m); lastNote = m; } };
   const idle = (ms) => Promise.race([sleep(ms), ...active.values()]);
+  const aloneNote = createAloneNote({ log });
   for (;;) {
     const c = cfg();
     adoptHandEdits(s);
     const lanes = laneList(c);
     // Drain (STOP file or a merged loop change): no new starts; running tickets finish first.
     if (existsSync(P.stop) || SELF.draining()) {
-      if (SELF.draining() && !active.size) {
+      // EZD-2058: a merged loop change stops running tickets at once (they resume after the restart); the STOP file
+      // still lets them finish first.
+      const stopFile = existsSync(P.stop);
+      if (SELF.draining() && (!stopFile || !active.size)) {
         saveState(s); push(s);
-        if (SELF.tryRestart(active.size) === 'not-loaded') continue;
+        if (SELF.tryRestart(active.size, { waitForRunning: stopFile }) === 'not-loaded') continue;
       }
       const why = SELF.draining() ? `loop change ${SELF.pending()} merged` : 'STOP file present';
       note(`${why}; ${active.size ? `${active.size} running ticket(s) finish first` : 'waiting'}`); await idle(60000); continue;
@@ -1027,10 +1089,12 @@ async function main() {
     const used = new Set(Object.values(s.running).map((r) => r.lane));
     const free = lanes.filter((l) => !used.has(l));
     // A ticket whose footprint could not be predicted runs only alone.
-    const alone = Object.keys(s.running).some((id) => readFootprints()[id]?.alone);
-    if (alone) { await idle(60000); continue; }
+    const alone = Object.keys(s.running).filter((id) => readFootprints()[id]?.alone);
+    // EZD-2058: one line an hour while it keeps other lanes idle.
+    if (alone.length) { aloneNote(alone, free.length); await idle(60000); continue; }
     if (free.length && !s.running[PERF_TREND_ID] && perfDue(s.perf_trend_at)) startPerfTrend(s, free.shift(), active);
-    const list = eligible(s);
+    // EZD-2058: tickets interrupted by a restart start first.
+    const list = interruptedFirst(eligible(s), s.interrupted);
     if (!free.length) {
       // Every lane is busy: predict the next footprints now, so a lane that frees up starts without waiting for one.
       if (list.length && (await ensureFootprints(s, list)) === 'one') continue;
@@ -1048,7 +1112,7 @@ async function main() {
     for (const t of start) {
       if (fps[t.id].alone && (active.size || start.length > 1)) continue;
       const lane = free[0];
-      if (!beginRun(s, t, lane, fps[t.id].files)) continue;
+      if (!beginRun(s, t, lane, resumeFiles(fps[t.id].files, s.interrupted?.[t.id]))) continue;
       free.shift();
       lastNote = '';
       const p = doTicket(t, s, lane)

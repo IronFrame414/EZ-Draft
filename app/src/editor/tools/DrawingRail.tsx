@@ -9,6 +9,9 @@
 // EZD-225 (S06:48; Q-0697 decisions 05): the rail's paused tools for a viewer with Edit model but not the lock.
 // EZD-502 (S05 Entry points; S05 Layout; AC-EZD-502-1): the Ceiling tool ends the standard rail's top group for every
 // viewer and switches to Ceiling; on Ceiling or Both the rail is the ceiling rail, whose tool is the surface's own.
+// EZD-801 (S10 Entry points "Left rail Detail tool (icon frame_inspect)"; vault/build/assumptions/EZD-801.md Settled
+// "How the editor is reached"): with `detail`, the Detail tool ends the top group (after Ceiling) and its press, or the
+// company's Detail callout key (X), opens the detail editor.
 import { useEffect } from 'react';
 import { orderRailTools, type RailTool } from '../../components/shell/rail-types';
 import { commandForKey, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
@@ -25,6 +28,8 @@ import {
 import type { SelectionController } from '../selection/selection-controller';
 import type { DrawingController, DrawingUi } from './drawing-controller';
 import type { DrawingToolId } from './tool-defs';
+import { DETAIL_RAIL_TOOL } from '../details/detail-rail';
+import { useDetailTool } from '../details/use-detail-tool';
 import { useStoreValue } from '../shared/use-store-value';
 
 export type DrawingRailProps = {
@@ -43,6 +48,8 @@ export type DrawingRailProps = {
   help?: { shortcut: string | undefined; onOpen: () => void } | null;
   // EZD-612: the code Check button (Run code check) and its key; without it there is no Check button.
   check?: { shortcut: string | undefined; onRun: () => void } | null;
+  // EZD-801: the project the Detail tool opens the detail editor of; without it there is no Detail tool.
+  detail?: { projectId: string } | null;
   // EZD-230: the company key map (the Ceiling tool's key and tooltip), and the user's tool order with its change.
   bindings?: ShortcutBindings;
   order?: readonly string[];
@@ -69,6 +76,7 @@ export function DrawingRail({
   surface,
   help,
   check,
+  detail,
   bindings,
   order,
   onReorder,
@@ -83,7 +91,11 @@ export function DrawingRail({
   const pressedIds = assistant ? (assistant.open ? ['assistant'] : []) : undefined;
   const select = rail.tools.find((t) => t.id === 'select');
   // EZD-230 (04 Tool rail "Ceiling | G"; Q-0038): the standard rail with every tool's company key, in the user's order.
-  const floorTools = surface ? [...rail.tools, CEILING_RAIL_TOOL] : [...rail.tools];
+  const floorTools = [
+    ...rail.tools,
+    ...(surface ? [CEILING_RAIL_TOOL] : []),
+    ...(detail ? [DETAIL_RAIL_TOOL] : []),
+  ];
   const floorTop = orderRailTools(
     bindings ? railToolsWithKeys(floorTools, bindings) : floorTools,
     order ?? [],
@@ -106,8 +118,26 @@ export function DrawingRail({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [ceilingOn, surface, bindings, selection]);
+  // EZD-801: the Detail key does what its button does, while the rail is on.
+  const detailOn =
+    detail !== undefined && detail !== null && !rail.disabled && rail.only === undefined;
+  const openDetail = useDetailTool(detail?.projectId ?? null, drawing, rail.tools, {
+    check: check?.onRun,
+    help: help?.onOpen,
+  });
+  useEffect(() => {
+    if (!detailOn || !openDetail || !bindings) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTypingTarget(e.target)) return;
+      if (commandForKey(bindings, e) !== 'detail-callout') return;
+      e.preventDefault();
+      openDetail();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [detailOn, openDetail, bindings]);
   if (surface && shown !== null && shown.surface !== 'floor' && select !== undefined) {
-    const ceiling = ceilingRail(select, rail);
+    const ceiling = ceilingRail(select, rail, bindings);
     return (
       <ToolRail
         top={ceiling.top}
@@ -140,6 +170,7 @@ export function DrawingRail({
         if (assistant && id === 'assistant') assistant.onToggle();
         else if (help && id === 'help') help.onOpen();
         else if (check && id === 'check') check.onRun();
+        else if (openDetail && id === DETAIL_RAIL_TOOL.id) openDetail();
         else if (surface && id === CEILING_RAIL_TOOL.id) {
           selection?.selectTool();
           surface.setSurface('ceiling');

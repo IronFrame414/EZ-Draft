@@ -876,6 +876,18 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 200,
     note: 'EZD-726: the sets and their sheets; 200 { sets } (no money)',
   },
+  // EZD-801: the detail editor's lists (the project's details, the next number, the company detail library).
+  {
+    file: `${API}projects/[id]/details/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/details/route'),
+    request: async (env) => ({
+      ...(await get(`/api/projects/${env.projectId}/details`)()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 200,
+    note: 'EZD-801: the detail lists; 200 { details, nextNumber, library } (no money)',
+  },
   // EZD-714: the notes the project's set prints (general notes for its type and its profile's required notes).
   {
     file: `${API}projects/[id]/notes/route.ts`,
@@ -1379,6 +1391,15 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     load: () => import('../../src/app/api/settings/company/route'),
     request: sendJson('PATCH', '/api/settings/company', COMPANY),
     expectStatus: 200,
+  },
+  // EZD-1713: finishing an onboarding step for a company that has none changes nothing; the answer is the step only.
+  {
+    file: `${API}onboarding/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/onboarding/route'),
+    request: sendJson('POST', '/api/onboarding', { step: 'company' }),
+    expectStatus: 200,
+    note: 'EZD-1713: { step } only (no money)',
   },
   // EZD-1711: billing is off in this run (no Stripe env), so every billing route is 404 and sends no body; the plan
   // amounts (See company costs only, 13b R2) are checked in app/src/app/api/settings/billing/route.test.ts.

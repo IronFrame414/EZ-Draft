@@ -70,6 +70,7 @@ const EXPECTED_ICONS = [
   'expand_less',
   'expand_more',
   'fit_screen',
+  'frame_inspect', // EZD-801
   'front_hand',
   'gavel',
   'grid_on',

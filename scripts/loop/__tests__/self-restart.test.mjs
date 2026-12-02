@@ -27,9 +27,10 @@ test('AC-EZD-1967-1/2/4: a merge touching scripts/loop/heavy-lock.mjs drains, th
   const h = harness([{ ok: true }]);
   assert.equal(h.r.onMerge('abc1234', ['scripts/loop/heavy-lock.mjs']), true);
   assert.equal(h.r.draining(), true);
-  // Running tickets finish first: no dry run, no exit while one is active.
-  assert.equal(h.r.tryRestart(2), 'waiting');
-  assert.equal(h.r.tryRestart(1), 'waiting');
+  // With the STOP file (waitForRunning) running tickets finish first: no dry run, no exit while one is active.
+  // EZD-2058: without it, running tickets no longer hold the restart (scripts/loop/__tests__/recovery.test.mjs).
+  assert.equal(h.r.tryRestart(2, { waitForRunning: true }), 'waiting');
+  assert.equal(h.r.tryRestart(1, { waitForRunning: true }), 'waiting');
   assert.equal(h.dryRuns(), 0);
   assert.deepEqual(h.exits, []);
   assert.equal(h.r.tryRestart(0), 'restarting');

@@ -46,11 +46,55 @@ export const DEFAULT_KEYS = {
   save: 'Mod+S',
 } as const;
 
+// EZD-516 (S05 Controls "Keyboard shortcuts: V for Select; other ceiling tool shortcuts as set in company settings
+// under Defaults"; S05 Decision 9; 04 Tool rail "every rail tool has a default key";
+// vault/build/assumptions/EZD-516.md Settled "Ceiling tool keys"): the ceiling rail's tools, by tool id, in rail order.
+// They run only on the Ceiling and Both views, where the floor tools' keys do nothing, so C, F, D, L, S, P and T are
+// free there. Kept apart from DEFAULT_KEYS so `commandForKey` (the floor plan's reader) never returns one.
+export const CEILING_DEFAULT_KEYS = {
+  'ceiling-type': 'C',
+  beam: 'B',
+  'recessed-light': 'L',
+  'ceiling-fan': 'F',
+  'act-grid': 'A',
+  hvac: 'H',
+  detector: 'D',
+  'low-voltage': 'S',
+  'access-panel': 'P',
+  soffit: 'O',
+  tag: 'T',
+} as const;
+export type CeilingKeyId = keyof typeof CEILING_DEFAULT_KEYS;
+const CEILING_KEY_IDS = Object.keys(CEILING_DEFAULT_KEYS) as CeilingKeyId[];
+
+// The commands whose keys still run on the Ceiling and Both views (ceiling/surface.ts isFloorToolKey): a ceiling
+// tool's key may not be one of theirs.
+export const CEILING_KEPT_COMMANDS: ReadonlySet<string> = new Set([
+  'select',
+  'help',
+  'undo',
+  'redo',
+  'copy',
+  'paste',
+  'ceiling',
+  'check',
+  'pan',
+  'look-up',
+  'tab-plan',
+  'tab-3d',
+  'tab-sheets',
+  'tab-render',
+  'save',
+]);
+
 export type ShortcutId = string;
 // Every command to its key in force ('' when cleared).
 export type ShortcutBindings = Readonly<Record<string, string>>;
 
-export const DEFAULT_BINDINGS: ShortcutBindings = Object.freeze({ ...DEFAULT_KEYS });
+export const DEFAULT_BINDINGS: ShortcutBindings = Object.freeze({
+  ...DEFAULT_KEYS,
+  ...CEILING_DEFAULT_KEYS,
+});
 
 export type KeyEventLike = {
   key: string;
@@ -82,8 +126,8 @@ export function keyLabel(key: string): string {
 // The editor's map from the effective value (already checked by the server): its keys over the defaults.
 export function bindingsOf(effective: unknown): ShortcutBindings {
   const own = typeof effective === 'object' && effective !== null && !Array.isArray(effective) ? effective : {};
-  const out: Record<string, string> = { ...DEFAULT_KEYS };
-  for (const id of Object.keys(DEFAULT_KEYS)) {
+  const out: Record<string, string> = { ...DEFAULT_KEYS, ...CEILING_DEFAULT_KEYS };
+  for (const id of Object.keys(out)) {
     const v = (own as Record<string, unknown>)[id];
     if (typeof v === 'string') out[id] = v;
   }
@@ -105,4 +149,17 @@ export function commandForKey(bindings: ShortcutBindings, e: KeyEventLike): stri
   if (exact !== null) return exact;
   const m = /^Shift\+([A-Z])$/.exec(key);
   return m ? commandBound(bindings, m[1]) : null;
+}
+
+// EZD-516: the ceiling tool a key event turns on, on the Ceiling and Both views, or null. An exact key wins; a
+// shifted letter no command has runs the plain letter's tool, as on the floor plan (Shift+C stays Check).
+export function ceilingToolForKey(bindings: ShortcutBindings, e: KeyEventLike): CeilingKeyId | null {
+  const key = keyOfEvent(e);
+  if (key === null) return null;
+  const bound = (k: string) => CEILING_KEY_IDS.find((id) => bindings[id] === k) ?? null;
+  const exact = bound(key);
+  if (exact !== null) return exact;
+  if (commandBound(bindings, key) !== null) return null;
+  const m = /^Shift\+([A-Z])$/.exec(key);
+  return m ? bound(m[1]) : null;
 }

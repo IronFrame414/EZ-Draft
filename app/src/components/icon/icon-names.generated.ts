@@ -42,6 +42,7 @@ export const ICON_NAMES = [
   'expand_less',
   'expand_more',
   'fit_screen',
+  'frame_inspect',
   'front_hand',
   'gavel',
   'grid_on',

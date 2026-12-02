@@ -89,7 +89,9 @@ describe('EZD-222 Help', () => {
     // EZD-230: the full key map (04 rail table, Pan, Look up, tabs 1 to 4, the edit keys and Save).
     expect(rows).toContainEqual(['reference', 'Reference', 'Shift+R']);
     expect(rows).toContainEqual(['tab-3d', '3D tab', '2']);
-    expect(rows).toHaveLength(34);
+    // EZD-516 (S05 Decision 9): and the eleven ceiling rail tools, 34 + 11.
+    expect(rows).toContainEqual(['beam', 'Beam', 'B']);
+    expect(rows).toHaveLength(45);
   });
 });
 

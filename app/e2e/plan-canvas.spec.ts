@@ -328,11 +328,10 @@ test.describe('EZD-207a plan canvas', () => {
     await openReady(page, ids.P1);
     await expect(page.locator('[data-shell-region="rail"]')).toHaveCount(1);
     // EZD-601: plus Electrical, on every viewer's rail. EZD-412: and Countertops.
-    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]')).toHaveCount(7); // EZD-222: plus Help
-    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]').first()).toHaveAttribute(
-      'data-rail-tool',
-      'select',
-    );
+    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]')).toHaveCount(8); // EZD-222: plus Help; EZD-801: plus Detail
+    await expect(
+      page.locator('[data-shell-region="rail"] [data-rail-tool]').first(),
+    ).toHaveAttribute('data-rail-tool', 'select');
     expect(await page.evaluate(() => '__ezdraftEditor' in window)).toBe(false);
 
     const start = await getView(page);
@@ -367,7 +366,7 @@ test.describe('EZD-207a plan canvas', () => {
     await expect(page.getByTestId('plan-input')).toHaveCount(0);
     await expect(page.locator('[data-shell-region="rail"]')).toHaveCount(1);
     const tools = page.locator('[data-shell-region="rail"] [data-rail-tool]');
-    await expect(tools).toHaveCount(16); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud
+    await expect(tools).toHaveCount(17); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud; EZD-801: plus Detail
     await expect(tools.first()).toBeDisabled();
     await expect(tools.last()).toBeDisabled();
     release();
@@ -428,7 +427,7 @@ test.describe('EZD-207a plan canvas', () => {
     await expect(page.locator('[data-shell-region="rail"]')).toHaveCount(1);
     await expect(
       page.locator('[data-shell-region="rail"] [data-rail="top"] [data-rail-tool]'),
-    ).toHaveCount(16); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud
+    ).toHaveCount(17); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud; EZD-801: plus Detail
     await expect(
       page.locator('[data-shell-region="rail"] [data-rail="bottom"] [data-rail-tool]'),
     ).toHaveCount(2); // EZD-222: Assistant, then Help

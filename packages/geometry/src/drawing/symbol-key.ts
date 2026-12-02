@@ -18,9 +18,10 @@ import {
 import type { UtilityPointObject } from '../fixtures/fixtures';
 import { FIXTURE_LETTERS } from '../fixtures/fixture-symbol';
 
-// As schema/index.ts hasLevel: every type but these sits on a floor.
+// As schema/index.ts hasLevel: every type but these sits on a floor (EZD-801: a detail names no floor). A copy, not
+// an import, so this file keeps the object schema registry out of the Libraries page (see the header).
 const onLevel = (o: ModelObject): o is LevelObject =>
-  o.type !== 'floor' && o.type !== 'sheet_set' && o.type !== 'design_option';
+  o.type !== 'floor' && o.type !== 'sheet_set' && o.type !== 'design_option' && o.type !== 'detail';
 
 // How a key row draws its mark (the sheet draws it in a small swatch beside the label).
 export type SymbolGlyph =

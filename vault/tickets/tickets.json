@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 899,
+ "count": 902,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -11187,7 +11187,8 @@
    "phase_file": "tickets/phases/phase-08.md",
    "depends_on": [
     "EZD-802",
-    "EZD-304"
+    "EZD-304",
+    "EZD-2059"
    ],
    "build_position": 280,
    "acs": [
@@ -28784,6 +28785,70 @@
     "AC-EZD-2057-1",
     "AC-EZD-2057-2",
     "AC-EZD-2057-3"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-428",
+   "phase": 1,
+   "track": "security",
+   "title": "Fix: security advisories in terser; move to the patched versions",
+   "depends_raw": "",
+   "spec_ref": "Security advisories found by the build loop's pnpm audit on 2026-12-02: GHSA-6jpm-p5cq-9q44 moderate terser >=5.0.0 <5.51.3 -> >=5.51.3 (installed 5.51.2): Terser: Input sourcemap sourcesContent leaks, revealing input source code",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-02.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-428-1",
+    "AC-EZD-428-2",
+    "AC-EZD-428-3"
+   ],
+   "acs_source": "loop-advisories-2026-12-02"
+  },
+  {
+   "id": "EZD-2058",
+   "phase": 10,
+   "title": "Loop: lanes never drain for a loop-code restart, and an interrupted ticket keeps its work",
+   "depends_raw": "",
+   "spec_ref": "Josh 2026-12-02 (chat): \"all lanes should be running at all times.\" Since 2026-11-28 about a third of lane time was idle (97 of 293 lane-hours by vault/build/heartbeat.jsonl). One avoidable cause: after a loop-code merge (EZD-1967 self-restart) the loop starts nothing and waits for every running ticket to finish; after EZD-2056 merged on 2026-12-01 at 22:03Z one lane sat idle for 2 h 12 min and three lanes for about 1 h 05 min to 2 h, waiting on EZD-801. The wait exists because a restart throws work away: on start, the loop's recovery logs 'recovering: <T> was interrupted; starting it fresh' and cleanupWorktree() deletes the worktree and branch t/<T> (git branch -D), so a Mac restart or crash also loses every running ticket's commits. Josh 2026-11-17 still holds: never loosen claims, the drift wait or the recheck; idle lanes caused by a real file hold are a kept safeguard.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2058-1",
+    "AC-EZD-2058-2",
+    "AC-EZD-2058-3",
+    "AC-EZD-2058-4",
+    "AC-EZD-2058-5"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2059",
+   "phase": 10,
+   "title": "Fix: a footprint whose notes contain a } is read as no footprint, and the ticket runs alone",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-02: EZD-812's footprint failed twice (04:25Z, 04:53Z, 'no footprint: ...\"notes\":\"No migration: ... the underlay {sourceFileId,page,calibr...'), so it was marked alone and would idle every other lane (Josh 2026-12-02: all lanes running at all times). parseFootprint() in scripts/loop/lanes.mjs ends the JSON at the first '}' after the first ']' (s.indexOf('}', s.indexOf(']', i))), so a '}' inside the notes string (or a ']' inside a file path or note) cuts the object mid-string and JSON.parse fails. Better prediction parsing, not a looser safeguard.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2058"
+   ],
+   "acs": [
+    "AC-EZD-2059-1",
+    "AC-EZD-2059-2",
+    "AC-EZD-2059-3"
    ],
    "acs_source": "overwatch-2026-11-24"
   }

@@ -15,6 +15,8 @@ export const CATALOG_CATEGORIES = [
   'hardware',
   'paint',
   'windows_doors',
+  // EZD-516 (Q-0768 "a tenth group, Trim and beams, at the end of the list"): faux beam finishes, crown and trim.
+  'trim_beams',
 ] as const;
 export type CatalogCategory = (typeof CATALOG_CATEGORIES)[number];
 
@@ -28,6 +30,7 @@ export const CATEGORY_LABELS: Readonly<Record<CatalogCategory, MessageKey>> = {
   hardware: 'office.catalog.category.hardware',
   paint: 'office.catalog.category.paint',
   windows_doors: 'office.catalog.category.windows_doors',
+  trim_beams: 'office.catalog.category.trim_beams',
 };
 
 export function isCatalogCategory(v: string): v is CatalogCategory {

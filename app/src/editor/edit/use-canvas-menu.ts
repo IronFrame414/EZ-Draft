@@ -2,7 +2,11 @@
 // EZD-233 (S03 Context menu; Inspector More; vault/build/assumptions.md EZD-233): for an editor, a right-click or long
 // press on the plan with no drawing tool on opens the context menu (an object under it that is not selected is
 // selected first, with its group); the inspector footer's More opens the More menu.
+// EZD-516 (S05 Controls "More (…)"; AC-EZD-516-2): on the Ceiling and Both views More opens the ceiling plan's menu
+// (Duplicate, Save as group, Delete).
 import { useCallback, useEffect, useState } from 'react';
+import type { Point } from '@ezdraft/geometry';
+import type { FeaturePage } from '../shared/feature-page';
 import type { EditMenuRequest } from '../../lazy/edit-menu';
 import type { EditorSession } from '../editor-session';
 import { expandGroups } from '../selection/groups';
@@ -16,6 +20,8 @@ export type CanvasMenuDeps = {
   readonly canEdit: boolean;
   /** EZD-5605 (vault/build/assumptions.md): no edit menu while the tools are limited. */
   readonly limited: boolean;
+  /** EZD-516: the page's shared state; its plan surface decides which More menu opens. */
+  readonly page?: Pick<FeaturePage, 'surface'>;
 };
 
 export function useCanvasMenu({
@@ -25,6 +31,7 @@ export function useCanvasMenu({
   session,
   canEdit,
   limited,
+  page,
 }: CanvasMenuDeps) {
   const [menu, setMenu] = useState<EditMenuRequest | null>(null);
   useEffect(() => {
@@ -44,5 +51,14 @@ export function useCanvasMenu({
     });
   }, [plan, selection, drawing, session, canEdit, limited]);
   const closeMenu = useCallback(() => setMenu(null), []);
-  return { menu, setMenu, closeMenu };
+  const surface = page?.surface;
+  const openMore = useCallback(
+    (at: Point) =>
+      setMenu({
+        kind: surface !== undefined && surface.get().surface !== 'floor' ? 'ceiling-more' : 'more',
+        at,
+      }),
+    [surface],
+  );
+  return { menu, setMenu, openMore, closeMenu };
 }

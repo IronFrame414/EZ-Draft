@@ -24,6 +24,12 @@
       "module": "next",
       "severity": "moderate",
       "since": "2026-11-19"
+    },
+    "GHSA-6jpm-p5cq-9q44": {
+      "ticket": "EZD-428",
+      "module": "terser",
+      "severity": "moderate",
+      "since": "2026-12-02"
     }
   }
 }

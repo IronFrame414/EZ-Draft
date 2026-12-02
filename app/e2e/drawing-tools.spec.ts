@@ -203,7 +203,7 @@ test.describe('EZD-210b drawing tools', () => {
     await expect(rail(page)).toHaveCount(1);
     const tools = rail(page).locator('[data-rail="top"] [data-rail-tool]');
     const bottom = rail(page).locator('[data-rail="bottom"] [data-rail-tool]');
-    await expect(tools).toHaveCount(16); // EZD-601: plus Electrical, after Cabinets; EZD-412: plus Countertops; EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud
+    await expect(tools).toHaveCount(17); // EZD-601: plus Electrical, after Cabinets; EZD-412: plus Countertops; EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud; EZD-801: plus Detail
     await expect(bottom).toHaveCount(2); // EZD-222: Assistant, then Help
     await expect(bottom.nth(0)).toHaveAttribute('data-rail-tool', 'assistant');
     await expect(bottom.nth(1)).toHaveAttribute('data-rail-tool', 'help');
@@ -290,7 +290,7 @@ test.describe('EZD-210b drawing tools', () => {
     await openReady(page, ids.P1);
     await page.keyboard.press('w');
     await expect(rail(page)).toHaveCount(1);
-    await expect(rail(page).locator('[data-rail-tool]')).toHaveCount(7); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help
+    await expect(rail(page).locator('[data-rail-tool]')).toHaveCount(8); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help; EZD-801: plus Detail
     await expect(tool(page, 'wall')).toHaveCount(0);
     await expect(id(page, 'typed-bar')).toHaveCount(0);
     await expect(id(page, 'gap-box')).toHaveCount(1);

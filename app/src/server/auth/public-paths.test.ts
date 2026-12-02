@@ -11,7 +11,7 @@ describe('EZD-007d public paths', () => {
     for (const p of ['/', '/projects', '/sign-in-x', '/auth', '/devx', '/settings/users']) {
       expect(isPublicPath(p), p).toBe(false);
     }
-    expect(PUBLIC_PATHS).toEqual(['/sign-in', '/auth/confirm', '/api', '/dev', '/terms', '/invite', '/c']);
+    expect(PUBLIC_PATHS).toEqual(['/sign-in', '/auth/confirm', '/api', '/dev', '/terms', '/invite', '/c', '/sign-up']);
   });
 });
 
@@ -22,7 +22,7 @@ describe('EZD-1707 public paths', () => {
     expect(isPublicPath('/terms/')).toBe(true);
     expect(isPublicPath('/termsx')).toBe(false);
     expect(isPublicPath('/term')).toBe(false);
-    expect(PUBLIC_PATHS).toEqual(['/sign-in', '/auth/confirm', '/api', '/dev', '/terms', '/invite', '/c']);
+    expect(PUBLIC_PATHS).toEqual(['/sign-in', '/auth/confirm', '/api', '/dev', '/terms', '/invite', '/c', '/sign-up']);
   });
 });
 
@@ -47,5 +47,17 @@ describe('EZD-2007 public paths', () => {
     expect(isPublicPath('/c/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde')).toBe(true);
     expect(isPublicPath('/c/x/sheets')).toBe(true);
     expect(isPublicPath('/c-x')).toBe(false);
+  });
+});
+
+// EZD-1713 (vault/build/assumptions/EZD-1713.md Settled "Sign-up against the invite-only hook"): the sign-up form
+// and the emailed link's page are public; their prefix-only neighbours and the onboarding steps are not.
+describe('EZD-1713 public paths', () => {
+  it('/sign-up and /sign-up/<token> are public; look-alikes and /onboarding are not', () => {
+    expect(isPublicPath('/sign-up')).toBe(true);
+    expect(isPublicPath('/sign-up/some-token')).toBe(true);
+    expect(isPublicPath('/sign-upx')).toBe(false);
+    expect(isPublicPath('/sign')).toBe(false);
+    expect(isPublicPath('/onboarding')).toBe(false);
   });
 });

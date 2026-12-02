@@ -44,6 +44,8 @@ export const SCREEN_MESSAGES = {
     'office.help.',
   ],
   'inspector-panel': [
+    // EZD-516: the beam inspector's Client selections section.
+    'office.beam_finish.',
     'office.code.',
     'office.code_object.',
   ],

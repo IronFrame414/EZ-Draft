@@ -22,15 +22,21 @@ type ViewProps = {
   items: readonly CatalogItem[];
   onPick?: (item: CatalogItem) => void;
   initialCategory?: CatalogCategory;
+  // EZD-516 (S05 "Opens catalog picker filtered to beam finishes"): only these groups are listed; absent, all.
+  categories?: readonly CatalogCategory[];
 };
 
-export function CatalogPickerView({ items, onPick, initialCategory }: ViewProps) {
+export function CatalogPickerView({ items, onPick, initialCategory, categories }: ViewProps) {
   const t = useT();
-  const groups = useMemo(() => groupCatalog(items), [items]);
+  const groups = useMemo(() => {
+    const all = groupCatalog(items);
+    const only = categories === undefined ? all : all.filter((g) => categories.includes(g.category));
+    return only.length === 0 ? all : only;
+  }, [items, categories]);
   const [active, setActive] = useState<CatalogCategory>(
     initialCategory ?? groups.find((g) => g.count > 0)?.category ?? groups[0]!.category,
   );
-  const group = groups.find((g) => g.category === active)!;
+  const group = groups.find((g) => g.category === active) ?? groups[0]!;
 
   return (
     <div className={styles.picker} data-testid="catalog-picker">
@@ -39,8 +45,8 @@ export function CatalogPickerView({ items, onPick, initialCategory }: ViewProps)
           <button
             key={g.category}
             type="button"
-            className={g.category === active ? `${styles.category} ${styles.on}` : styles.category}
-            aria-pressed={g.category === active}
+            className={g.category === group.category ? `${styles.category} ${styles.on}` : styles.category}
+            aria-pressed={g.category === group.category}
             data-testid={`catalog-category-${g.category}`}
             onClick={() => setActive(g.category)}
           >

@@ -6,14 +6,27 @@
 // above the wall plate; warn otherwise", "Typed heights: invalid format shows inline error, value not applied";
 // board S05Ceiling "Faux beams", "5 beams · family room"; AC-EZD-505-1): the inspector for one selected beam set.
 // Without Edit model every field is read only. Each change is one edit (one undo step).
-import { useState, useSyncExternalStore, type ReactElement, type KeyboardEvent } from 'react';
+// EZD-516 (S05 Controls "Beam finish (client selection): Inspector, Client selections. Opens catalog picker filtered
+// to beam finishes ... Edit model"; S05 Decision 10; Q-0768 "Trim and beams"; board S05Ceiling "Client selections",
+// "Beam finish", "Faux walnut, hand-hewn"; AC-EZD-516-1): the Client selections section with the Beam finish tile.
+// A press opens the catalog picker on the Trim and beams group; the picked item is stored on the set and its name
+// shows on the tile. Making it the selection item of an option is EZD-1011 (AC-EZD-516-4).
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type KeyboardEvent,
+} from 'react';
 import {
   BEAM_DIRECTIONS,
   BEAM_END_DETAILS,
   BEAM_MATCHES,
   BEAM_PLACEMENTS,
 } from '@ezdraft/geometry';
+import { CatalogPicker } from '../../../components/catalog/CatalogPicker';
 import { Icon } from '../../../components/icon/Icon';
+import type { CatalogCategory, CatalogItem } from '../../../lib/catalog/catalog';
 import { useT } from '../../../lib/messages';
 import type { MessageKey } from '../../../server/messages/catalog';
 import type { ModelStore } from '../../model/model-store';
@@ -26,7 +39,18 @@ export type BeamPanelProps = {
   store: Pick<ModelStore, 'getState' | 'subscribe' | 'applyEdit'>;
   beamId: string;
   canEdit: boolean;
+  // Tests pass their own; the page reads GET /api/catalog.
+  loadCatalog?: () => Promise<CatalogItem[]>;
 };
+
+// Q-0768: faux beam finishes pick from the Trim and beams group.
+const FINISH_GROUPS: readonly CatalogCategory[] = ['trim_beams'];
+
+async function fetchCatalogItems(): Promise<CatalogItem[]> {
+  const res = await fetch('/api/catalog', { cache: 'no-store', credentials: 'same-origin' });
+  if (res.status !== 200) throw new Error('catalog_load_failed');
+  return ((await res.json()) as { items: CatalogItem[] }).items;
+}
 
 type TextField = Extract<BeamEdit, { text: string }>['field'];
 
@@ -157,7 +181,12 @@ const WARNING_KEYS: Record<BeamView['warnings'][number], { title: MessageKey; hi
     },
   };
 
-export function BeamPanel({ store, beamId, canEdit }: BeamPanelProps): ReactElement | null {
+export function BeamPanel({
+  store,
+  beamId,
+  canEdit,
+  loadCatalog = fetchCatalogItems,
+}: BeamPanelProps): ReactElement | null {
   const t = useT();
   const objects = useSyncExternalStore(
     store.subscribe,
@@ -165,7 +194,23 @@ export function BeamPanel({ store, beamId, canEdit }: BeamPanelProps): ReactElem
     () => store.getState().objects,
   );
   const [refusal, setRefusal] = useState<MessageKey | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   const view = beamView(objects, beamId);
+  // The picked finish's name is read from the catalog once, when it is not known yet (DevicePanel precedent).
+  const finishId = view?.finishItemId ?? null;
+  const known = finishId === null || names.has(finishId);
+  useEffect(() => {
+    if (known) return;
+    let live = true;
+    loadCatalog().then(
+      (items) => live && setNames(new Map(items.map((i) => [i.id, i.name]))),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [known, loadCatalog]);
   if (view === null) return null;
 
   const apply = (edit: BeamEdit): MessageKey | null => {
@@ -176,6 +221,23 @@ export function BeamPanel({ store, beamId, canEdit }: BeamPanelProps): ReactElem
   };
   const pick = (edit: BeamEdit) => setRefusal(apply(edit));
   const onText = (field: TextField, text: string) => apply({ field, text });
+  const pickFinish = (item: CatalogItem) => {
+    setNames((m) => new Map(m).set(item.id, item.name));
+    setRefusal(apply({ field: 'finishItemId', value: item.id }));
+    setPicking(false);
+  };
+  const finishText = finishId === null ? t('office.beam_finish.pick') : (names.get(finishId) ?? '');
+  const finishTile = (
+    <>
+      <span className={styles.swatch} aria-hidden="true" data-picked={finishId !== null} />
+      <span className={styles.selectionText}>
+        <span className={styles.selectionName}>{t('office.beam_finish.title')}</span>
+        <span className={styles.selectionValue} data-testid="beam-finish-name">
+          {finishText}
+        </span>
+      </span>
+    </>
+  );
   const level = view.placement === 'level_in_vault';
   const subtitle =
     view.roomName === null
@@ -305,6 +367,31 @@ export function BeamPanel({ store, beamId, canEdit }: BeamPanelProps): ReactElem
       </div>
       {/* EZD-506: Section A-A, read only, re-drawn from the same snapshot on every edit. */}
       <BeamSection objects={objects} beamId={beamId} />
+      <div className={styles.section} data-testid="beam-selections">
+        <span className={styles.head}>{t('office.beam_finish.selections')}</span>
+        {canEdit ? (
+          <button
+            type="button"
+            className={styles.selection}
+            data-testid="beam-finish"
+            aria-expanded={picking}
+            onClick={() => setPicking((p) => !p)}
+          >
+            {finishTile}
+          </button>
+        ) : (
+          <div className={styles.selection} data-testid="beam-finish">
+            {finishTile}
+          </div>
+        )}
+        {picking && canEdit ? (
+          <CatalogPicker
+            initialCategory="trim_beams"
+            categories={FINISH_GROUPS}
+            onPick={pickFinish}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

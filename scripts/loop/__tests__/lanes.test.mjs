@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { claimFiles, drift, impliedFiles, overlaps, parseFootprint, placeholderCovers, readClaims, schedule, withClaims } from '../lanes.mjs';
+import { SHARED_OK, WORDING_FILE, claimFiles, drift, impliedFiles, overlaps, parseFootprint, placeholderCovers, readClaims, schedule, sharedSet, withClaims } from '../lanes.mjs';
+import { WORDING } from '../../../vault/tools/assumptions-index.mjs';
 
 const T = (id) => ({ id });
 
@@ -150,4 +151,56 @@ test('EZD-1953 a ticket\'s own assumptions file is never drift; another ticket\'
   const d = drift(['a.ts', 'vault/build/assumptions/A.md', 'vault/build/assumptions/B.md'], claims, 'A', undefined, ['vault/build/assumptions/A.md', 'vault/build/assumptions/B.md']);
   assert.deepEqual(d.unclaimed, ['vault/build/assumptions/B.md']);
   assert.deepEqual(d.clashes, []);
+});
+
+// ---------- EZD-2051: the generated wording-for-josh.md never holds a lane ----------
+const W = 'vault/build/wording-for-josh.md';
+
+test('EZD-2051 wording-for-josh.md is exempt like assumptions.md, in the built-in set and the repo\'s shared set (AC-EZD-2051-1)', () => {
+  assert.equal(WORDING_FILE, W);
+  assert.equal(WORDING, W, 'the file the assumptions index generates');
+  assert.ok(SHARED_OK.has(W));
+  assert.ok(SHARED_OK.has('vault/build/assumptions.md'));
+  assert.ok(sharedSet(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')).has(W));
+  assert.deepEqual(impliedFiles([W, 'a.ts']), ['a.ts']);
+  assert.deepEqual(overlaps([W], { B: { files: [W] } }, 'A'), []);
+});
+
+test('EZD-2051 two footprints that both list wording-for-josh.md both start; neither waits (AC-EZD-2051-1)', () => {
+  // The 2026-11-30 case: EZD-721 waited only because EZD-620's claim named the file.
+  const footprints = { 'EZD-721': { files: [W, 'app/a.ts'] }, 'EZD-1420': { files: [W, 'app/b.ts'] } };
+  const held = { 'EZD-620': { files: [W, 'app/c.ts'] } };
+  const r = schedule({ candidates: [T('EZD-721'), T('EZD-1420')], footprints, claims: held, free: 2 });
+  assert.deepEqual(r.start.map((t) => t.id), ['EZD-721', 'EZD-1420']);
+  assert.deepEqual(r.waiting, []);
+});
+
+test('EZD-2051 a claim on wording-for-josh.md holds nothing: two tickets both claim it (AC-EZD-2051-1)', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'lanes-'));
+  mkdirSync(path.join(root, 'vault/build'), { recursive: true });
+  try {
+    withClaims(root, (c) => { c.A = { lane: 1, files: [] }; c.B = { lane: 2, files: [] }; });
+    assert.deepEqual(claimFiles(root, 'A', [W, 'a.ts']), { ok: true, added: ['a.ts'], clashes: [] });
+    assert.deepEqual(claimFiles(root, 'B', [W, 'b.ts']), { ok: true, added: ['b.ts'], clashes: [] });
+    assert.deepEqual(readClaims(root), { A: { lane: 1, files: ['a.ts'] }, B: { lane: 2, files: ['b.ts'] } });
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('EZD-2051 a branch that changed wording-for-josh.md is not drift and no clash, even against an old claim that lists it (AC-EZD-2051-1)', () => {
+  const claims = { A: { files: ['a.ts'] }, B: { files: ['b.ts', W] } };
+  const d = drift(['a.ts', W], claims, 'A');
+  assert.deepEqual(d, { unclaimed: [], placed: [], clashes: [] });
+});
+
+test('EZD-2051 every other claim still holds: a file next to wording-for-josh.md clashes, waits and is drift (AC-EZD-2051-3)', () => {
+  const other = 'vault/build/progress.md';
+  assert.deepEqual(overlaps([W, other, 'a.ts'], { B: { files: [W, other] } }, 'A'), [{ file: other, holder: 'B' }]);
+  const r = schedule({ candidates: [T('A'), T('C')], footprints: { A: { files: [W, 'a.ts'] }, C: { files: [W, 'a.ts'] } }, claims: {}, free: 2 });
+  assert.deepEqual(r.start.map((t) => t.id), ['A']);
+  assert.deepEqual(r.waiting, [{ id: 'C', reason: 'needs a.ts (A)' }]);
+  const d = drift(['a.ts', 'b.ts', 'c.ts', W], { A: { files: ['a.ts'] }, B: { files: ['b.ts'] } }, 'A');
+  assert.deepEqual(d.unclaimed, ['b.ts', 'c.ts']);
+  assert.deepEqual(d.clashes, [{ file: 'b.ts', holder: 'B' }]);
+  // A ticket's own assumptions file is still its own; another ticket's is still drift.
+  assert.deepEqual(drift(['vault/build/assumptions/B.md', W], { A: { files: [] } }, 'A').unclaimed, ['vault/build/assumptions/B.md']);
 });

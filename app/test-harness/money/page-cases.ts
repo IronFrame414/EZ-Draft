@@ -11,6 +11,7 @@ const PAGE_FILES = [
   'app/src/app/(client)/dev/entry/client/page.tsx',
   'app/src/app/(editor)/dev/entry/editor/page.tsx',
   'app/src/app/(editor)/dev/saves/[id]/page.tsx',
+  'app/src/app/(editor)/projects/[id]/details/[detailId]/page.tsx',
   'app/src/app/(editor)/projects/[id]/import/[jobId]/page.tsx',
   'app/src/app/(editor)/projects/[id]/page.tsx',
   'app/src/app/(editor)/projects/[id]/supplier/page.tsx',
@@ -19,6 +20,8 @@ const PAGE_FILES = [
   'app/src/app/(field)/projects/[id]/field/page.tsx',
   'app/src/app/(office)/dev/entry/office/page.tsx',
   'app/src/app/(office)/dev/settings/page.tsx',
+  // EZD-1713: the onboarding steps (a company with no step left is sent on to Projects).
+  'app/src/app/(office)/onboarding/page.tsx',
   'app/src/app/(office)/settings/[section]/page.tsx',
   'app/src/app/(office)/settings/billing/page.tsx',
   'app/src/app/(office)/settings/catalog/page.tsx',
@@ -59,6 +62,9 @@ const PAGE_FILES = [
   'app/src/app/dev/typed-bar/page.tsx',
   'app/src/app/invite/[token]/page.tsx',
   'app/src/app/sign-in/page.tsx',
+  // EZD-1713: the emailed sign-up link's page and the public sign-up form.
+  'app/src/app/sign-up/[token]/page.tsx',
+  'app/src/app/sign-up/page.tsx',
   'app/src/app/terms/page.tsx',
 ] as const;
 
@@ -111,7 +117,9 @@ function pathsFor(file: string, env: { projectId: string }): string[] {
     return [
       base
         .replace('[id]', env.projectId)
-        .replace('[jobId]', '00000000-0000-4000-8000-000000000000'),
+        .replace('[jobId]', '00000000-0000-4000-8000-000000000000')
+        // EZD-801: the detail editor's Empty state.
+        .replace('[detailId]', 'new'),
     ];
   // EZD-105: a token of the wrong shape, so the page shows its refusal and reads nothing.
   if (base.includes('[token]')) return [base.replace('[token]', 'not-a-token')];

@@ -310,6 +310,16 @@ Josh installs it, from the main checkout (`/Users/josh/Projects/ezdraft`, not a 
 
 The loop builds eligible tickets in this order: security fix tickets, then the `priority` list in `vault/build/config.json`, then retried tickets (a ticket that failed once and was requeued), then phase, build position and ticket id (`scripts/loop/order.mjs`). A retried ticket goes before every fresh ticket of the same priority rank, so the config.json priority list is no longer needed for retries; use it only to bring a fresh ticket forward. The running loop uses the new order only after a restart: its own self-restart after it merges a change under `scripts/loop/` (EZD-1967), or Josh or the overseer restarting `com.ezdraft.build`. The ticket itself never restarts it.
 
+## Loop restarts keep running work (EZD-2058)
+
+When the loop merges a change to its own code (`scripts/loop.mjs` or `scripts/loop/`), it no longer waits for running tickets to finish. Once the dry run of the new code passes, it stops the running builders and checks at once (each claude run has its own process group; a check gets SIGTERM and stops its own steps), writes `vault/build/state.json` and exits 75; launchd starts it again. A failed dry run still logs `LOOP CHANGE NOT LOADED` and building goes on. With `vault/build/STOP` present the old drain stays: running tickets finish first, then the loop restarts.
+
+On every start (a self-restart, a watchdog restart, a crash or a Mac restart), each ticket left running keeps its work. Uncommitted edits in its worktree become a commit `wip(<T>): uncommitted work kept after the build loop was interrupted` (an unfinished merge is aborted first). If branch `t/<T>` has commits beyond develop, loop.log says `recovering: <T> was interrupted; its work is kept (...); it resumes first`, the ticket starts again before other tickets on that branch, takes its claim again (its footprint plus the files it held or changed), and its builder is told to continue, not start over. The interruption does not count as a failed try. A branch with no commits starts fresh, as before (`... before it made a commit; starting it fresh`). Repair builds and the perf trend always start fresh.
+
+A ticket whose footprint could not be predicted is tried once more with `footprint_retry_timeout_min` (config, default 30) before it builds alone. While an alone ticket keeps other lanes idle, loop.log gets one `ALONE <T>: ...` line an hour.
+
+Each builder (claude run) now has its own process group, so stopping the loop without a restart (launchctl bootout or unload) does not stop running builders: they run until they finish. After a crash or `launchctl kickstart -k`, the next loop start stops any builder left from the same boot before it keeps that ticket's work.
+
 ## Base local database for live UI checks (EZD-1959)
 
 The build lanes use stacks 1-4 (lane 4 since EZD-2001), so the base stack (lane 0, port 54321) falls behind. Before checking signed-in screens against it, run `pnpm db:base` in Terminal from the repo (any checkout). It ends with "Base local database (lane 0, port 54321) is up to date" and exit 0. If it says a lane-0 gate or database reset holds the base stack, wait for that run to end and try again. If it says Docker is not running, start Docker Desktop first. It wipes local data on lane 0 only; lanes 1-4 are never touched.

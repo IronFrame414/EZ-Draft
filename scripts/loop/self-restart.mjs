@@ -1,8 +1,12 @@
 // Self-restart (EZD-1967, Josh 2026-11-23): the running loop keeps the code it started with, and agents cannot restart
 // com.ezdraft.build. So after the loop merges a commit that changes its own code (scripts/loop.mjs or scripts/loop/,
-// tests under __tests__ excluded), it starts no new ticket, lets running tickets finish (the same drain as the STOP
-// file), dry-runs the new code with `node scripts/loop.mjs --plan 1` from the main checkout (2 min limit), and exits
-// with code 75. launchd's KeepAlive {SuccessfulExit: false} relaunches any non-zero exit; exit 0 would leave it down.
+// tests under __tests__ excluded), it starts no new ticket, dry-runs the new code with `node scripts/loop.mjs --plan 1`
+// from the main checkout (2 min limit), and exits with code 75. launchd's KeepAlive {SuccessfulExit: false} relaunches
+// any non-zero exit; exit 0 would leave it down.
+// EZD-2058 (Josh 2026-12-02: all lanes running at all times): the loop no longer waits for running tickets to finish.
+// Once the dry run passes it stops them at once (`stop`, scripts/loop/recovery.mjs stopGroups), keeping their branches
+// and worktrees, and the restarted loop resumes them. With the STOP file present the drain is kept: tryRestart is
+// called with waitForRunning and waits for running tickets first, as before.
 // A failed dry run logs LOOP CHANGE NOT LOADED and the loop keeps building on its running code until the next loop merge.
 import { spawnSync as realSpawnSync } from 'node:child_process';
 
@@ -40,7 +44,8 @@ export function runDryRun({ cwd, spawnSync = realSpawnSync, node = process.execP
 }
 
 // One per loop process. `pending` is the short sha of the newest merged loop change not yet loaded.
-export function createSelfRestart({ log, exit, dryRun }) {
+// stop(active): stops the running tickets and writes state, synchronously, before the exit.
+export function createSelfRestart({ log, exit, dryRun, stop = () => {} }) {
   let pending = null;
   return {
     onMerge(sha, files) {
@@ -50,13 +55,15 @@ export function createSelfRestart({ log, exit, dryRun }) {
     },
     draining: () => pending != null,
     pending: () => pending,
-    // Called by the loop's drain branch on every pass. Does nothing while tickets are running.
-    tryRestart(active) {
-      if (pending == null || active > 0) return 'waiting';
+    // Called by the loop's drain branch on every pass. With waitForRunning (the STOP file) it does nothing while
+    // tickets are running; otherwise running tickets are stopped once the dry run passes.
+    tryRestart(active, { waitForRunning = false } = {}) {
+      if (pending == null || (waitForRunning && active > 0)) return 'waiting';
       const sha = pending;
       const r = dryRun();
       if (r.ok) {
-        log(`RESTARTING for loop change ${sha}`);
+        log(`RESTARTING for loop change ${sha}${active > 0 ? `; stopping ${active} running ticket(s), their work is kept and they resume after the restart` : ''}`);
+        stop(active);
         exit(RESTART_EXIT);
         return 'restarting';
       }
