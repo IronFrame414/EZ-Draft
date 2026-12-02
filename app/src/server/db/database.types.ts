@@ -365,6 +365,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"detail": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"data": NonNullable<Json>,"id": string,"scale": string,"tenant_id": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"data": NonNullable<Json>,"id"?: string,"scale": string,"tenant_id": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"data"?: NonNullable<Json>,"id"?: string,"scale"?: string,"tenant_id"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "detail_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "detail_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"edge_profile": {
                   Row: {
                     "created_at": string,"id": string,"key": string,"name": string,"position": number,"section_svg": string,"tenant_id": string,"updated_at": string

@@ -418,6 +418,7 @@ export function ProjectEditor({
           surface={page.surface}
           {...railProps(active, featureCtx)}
           check={checkKeyOn ? { shortcut: shortcutText(bindings, 'check'), onRun: runCheck } : null}
+          detail={{ projectId }}
           bindings={bindings}
           order={railOrder}
           onReorder={onRailReorder}

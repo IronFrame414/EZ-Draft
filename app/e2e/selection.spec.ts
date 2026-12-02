@@ -329,7 +329,7 @@ test.describe('EZD-208b selection', () => {
     const bottomTools = page.locator(
       '[data-shell-region="rail"] [data-rail="bottom"] [data-rail-tool]',
     );
-    await expect(topTools).toHaveCount(16); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud
+    await expect(topTools).toHaveCount(17); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud; EZD-801: plus Detail
     await expect(bottomTools).toHaveCount(2); // EZD-222: Assistant, then Help
     await expect(bottomTools.nth(0)).toHaveAttribute('data-rail-tool', 'assistant');
     await expect(bottomTools.nth(1)).toHaveAttribute('data-rail-tool', 'help');
@@ -701,12 +701,12 @@ test.describe('EZD-208b selection', () => {
     await page.reload();
     await openReady(page, pids.P1);
     await view(page);
-    await expect(railTools(page)).toHaveCount(7); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help
+    await expect(railTools(page)).toHaveCount(8); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help; EZD-801: plus Detail
     await expect(railTools(page).first()).toHaveAttribute('data-rail-tool', 'select');
     await expect(tool(page, 'select')).toHaveAttribute('aria-pressed', 'true');
     await expect(tool(page, 'select')).toBeEnabled();
     await page.keyboard.press('w');
-    await expect(railTools(page)).toHaveCount(7); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help
+    await expect(railTools(page)).toHaveCount(8); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help; EZD-801: plus Detail
     await expect(tool(page, 'select')).toHaveAttribute('aria-pressed', 'true');
     await clickModel(page, DOOR);
     await expectIds(page, [d1]);

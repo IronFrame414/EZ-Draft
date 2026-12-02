@@ -137,6 +137,9 @@ export const EVENT_LOG: EventLogRules = {
   },
   'catalog_item.created': SINK,
   'detail.placed': SINK,
+  // EZD-801: the row's object is the detail (a model object).
+  'detail.created': { mode: 'sink', object: (e) => ({ type: 'model_object', id: e.payload.detailId }) },
+  'detail.updated': { mode: 'sink', object: (e) => ({ type: 'model_object', id: e.payload.detailId }) },
   // Written by link_app_user and accept_invite in the acceptance transaction.
   'user.joined': TRANSACTION,
   'tenant.updated': { mode: 'sink', object: (e) => ({ type: 'tenant', id: e.tenantId }) },

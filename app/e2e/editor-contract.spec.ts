@@ -4,13 +4,7 @@
 // bottom rail, the six plain-plan status items, the left panel tabs and the dev hooks' names and members (many e2e
 // specs read them). Rail order is not pinned (section 2.2 is a list; the order is per user, EZD-230).
 import type { Page } from '@playwright/test';
-import {
-  createMember,
-  createTenant,
-  expect,
-  setPermissions,
-  test,
-} from '../test-harness/e2e/test';
+import { createMember, createTenant, expect, setPermissions, test } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 
 // Section 2.2 floor rail, 13 top tools (Ceiling is added when the plan has a surface).
@@ -31,6 +25,7 @@ const FLOOR_RAIL = [
   'countertops',
   'electrical',
   'ceiling',
+  'detail-callout', // EZD-801
 ];
 // Section 2.6 dev hooks and their members.
 const HOOKS: Record<string, string[]> = {
@@ -58,7 +53,7 @@ test.describe('EZD-1901 editor feature contract', () => {
     await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 
-    await expect(rail(page, 'top')).toHaveCount(16); // EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud
+    await expect(rail(page, 'top')).toHaveCount(17); // EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud; EZD-801: plus Detail
     const top = await rail(page, 'top').evaluateAll((els) =>
       els.map((e) => e.getAttribute('data-rail-tool') ?? ''),
     );
@@ -70,7 +65,14 @@ test.describe('EZD-1901 editor feature contract', () => {
     expect(bottom).toEqual(['assistant', 'help']);
 
     await expect(page.locator('[data-status-item]')).toHaveCount(6);
-    for (const id of ['floor-control', 'status-phase', 'status-scale', 'status-snap', 'status-cursor', 'status-zoom'])
+    for (const id of [
+      'floor-control',
+      'status-phase',
+      'status-scale',
+      'status-snap',
+      'status-cursor',
+      'status-zoom',
+    ])
       await expect(tid(page, id), id).toHaveCount(1);
 
     for (const tab of ['layers', 'rooms', 'versions'])
@@ -86,7 +88,10 @@ test.describe('EZD-1901 editor feature contract', () => {
       .toEqual(HOOKS);
 
     // Section 2.6: the 3D hook arrives once the 3D view has opened.
-    await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: '3D', exact: true }).click();
+    await page
+      .getByRole('navigation', { name: 'Views' })
+      .getByRole('button', { name: '3D', exact: true })
+      .click();
     await expect
       .poll(() =>
         page.evaluate(() => {

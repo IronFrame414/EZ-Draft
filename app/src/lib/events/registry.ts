@@ -95,6 +95,10 @@ export const EVENTS = {
   // Canonical names: screen events that write the event log only (07 Hooks)
   'catalog_item.created': { kind: 'log_only', later: 'EZD-1606' },
   'detail.placed': { kind: 'log_only', later: 'EZD-810' },
+  // EZD-801 (S10 Events emitted; vault/build/assumptions/EZD-801.md "detail.created / detail.updated"): the objects
+  // route saved a new detail, or a change to one; event log only.
+  'detail.created': { kind: 'log_only' },
+  'detail.updated': { kind: 'log_only' },
   'user.joined': { kind: 'log_only' },
   'tenant.updated': { kind: 'log_only' },
   // EZD-116 (S15d Events emitted): Settings > Defaults saved; the keys whose stored value changed.
@@ -302,6 +306,8 @@ export interface EventPayloads {
   'wall.engineer_note_attached': { wallId: string; noteId: string; fileId: string | null };
   'catalog_item.created': Record<string, unknown>;
   'detail.placed': Record<string, unknown>;
+  'detail.created': { detailId: string; number: number };
+  'detail.updated': { detailId: string; number: number };
   'user.joined': { membershipId: string; appUserId: string; via: 'sign_in' | 'invite_link' };
   'tenant.updated': { fields: TenantField[] };
   'tenant.defaults_updated': { keys: string[] };

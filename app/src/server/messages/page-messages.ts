@@ -231,6 +231,21 @@ export const PAGE_MESSAGES = {
     'office.supplier.',
     'office.upload.',
   ],
+  // EZD-801: the detail editor at /projects/[id]/details/[detailId].
+  detail: [
+    ...EVERY_PAGE,
+    ...USER_DATES,
+    ...SUBMITTAL_CHECKS,
+    ...TITLE_BLOCK_FIELDS,
+    ...DEFAULTS_ANSWERS,
+    'office.conflicts.object.',
+    'office.detail.',
+    'office.editor.',
+    'office.notifications.',
+    'office.rail.',
+    'office.shell.',
+    'office.typed.',
+  ],
   // The not-found page's signed-in header.
   not_found: [
     ...EVERY_PAGE,

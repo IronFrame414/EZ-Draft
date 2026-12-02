@@ -1,0 +1,81 @@
+'use client';
+// EZD-801 (S10 Layout "Canvas: detail drawing; floating tool bar top left; NTS indicator card top right"; S10 Controls
+// NTS indicator card "Indicator only; mirrors the inspector Scale", Callout bubble "Detail title bubble: number, sheet,
+// title, scale. Generated."; S10 States Empty; board S10Detail): the detail canvas card. The drawing itself is drawn
+// by the detail tools (EZD-802 on) through the editor's one renderer (Settled "How the detail canvas draws"); until
+// then a detail shows its title bubble only. Without a detail it is the Empty state with "+ New detail".
+import type { DetailData } from '@ezdraft/geometry';
+import { useT } from '../../lib/messages';
+import { scaleKey } from './detail-model';
+import { DETAIL_TOOLS } from './detail-tools';
+import styles from './DetailEditor.module.css';
+
+export type DetailCanvasProps = {
+  detail: DetailData | null;
+  tool: string | null;
+  /** Picks a tool; absent in view only (the tools show off). */
+  onTool?: (id: string | null) => void;
+  /** "+ New detail" in the Empty state; absent in view only. */
+  onNew?: () => void;
+};
+
+export function DetailCanvas({ detail, tool, onTool, onNew }: DetailCanvasProps) {
+  const t = useT();
+  if (detail === null) {
+    return (
+      <div className={styles.canvasCard} data-testid="detail-empty">
+        <div className={styles.empty}>
+          <p>{t('office.detail.empty')}</p>
+          {onNew === undefined ? null : (
+            <button type="button" className={styles.primary} onClick={onNew}>
+              {t('office.detail.new_detail_button')}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+  const nts = detail.scale === 'nts';
+  return (
+    <div className={styles.canvasArea} data-testid="detail-canvas">
+      <div className={styles.toolbar} role="toolbar" aria-label={t('office.detail.tools')}>
+        {DETAIL_TOOLS.map((d) => (
+          <button
+            key={d.id}
+            type="button"
+            className={tool === d.id ? `${styles.toolBtn} ${styles.toolOn}` : styles.toolBtn}
+            aria-pressed={tool === d.id}
+            disabled={onTool === undefined}
+            onClick={() => onTool?.(tool === d.id ? null : d.id)}
+          >
+            {t(d.label)}
+          </button>
+        ))}
+      </div>
+      <div className={styles.ntsCard} data-testid="detail-nts">
+        <span>{t('office.detail.nts')}</span>
+        <span
+          className={nts ? `${styles.switch} ${styles.switchOn}` : styles.switch}
+          role="switch"
+          aria-checked={nts}
+          aria-readonly="true"
+          aria-label={t('office.detail.nts')}
+        />
+      </div>
+      <div className={styles.canvasCard}>
+        <div className={styles.titleBubble} data-testid="detail-title-bubble">
+          <span className={styles.callout} aria-hidden="true">
+            <span>{detail.number}</span>
+            <span className={styles.calloutSheet}>{detail.sheet}</span>
+          </span>
+          <span className={styles.bubbleText}>
+            <span className={styles.bubbleTitle}>{detail.title}</span>
+            <span className={styles.bubbleScale}>
+              {t('office.detail.scale_line', { scale: t(scaleKey(detail.scale)) })}
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

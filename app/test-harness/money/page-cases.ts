@@ -11,6 +11,7 @@ const PAGE_FILES = [
   'app/src/app/(client)/dev/entry/client/page.tsx',
   'app/src/app/(editor)/dev/entry/editor/page.tsx',
   'app/src/app/(editor)/dev/saves/[id]/page.tsx',
+  'app/src/app/(editor)/projects/[id]/details/[detailId]/page.tsx',
   'app/src/app/(editor)/projects/[id]/import/[jobId]/page.tsx',
   'app/src/app/(editor)/projects/[id]/page.tsx',
   'app/src/app/(editor)/projects/[id]/supplier/page.tsx',
@@ -111,7 +112,9 @@ function pathsFor(file: string, env: { projectId: string }): string[] {
     return [
       base
         .replace('[id]', env.projectId)
-        .replace('[jobId]', '00000000-0000-4000-8000-000000000000'),
+        .replace('[jobId]', '00000000-0000-4000-8000-000000000000')
+        // EZD-801: the detail editor's Empty state.
+        .replace('[detailId]', 'new'),
     ];
   // EZD-105: a token of the wrong shape, so the page shows its refusal and reads nothing.
   if (base.includes('[token]')) return [base.replace('[token]', 'not-a-token')];

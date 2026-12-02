@@ -24,6 +24,8 @@
 // under a Code section"; code-check/needs-fields.ts): any object may carry `data.code`, its code data values by field
 // key. Read here for every type, beside the type's own schema, so no type's file changes; optional, so every stored
 // object stays valid and the version stays.
+// EZD-801: the `detail` type (detail.ts); a new type, so the version stays. Like a sheet set it names no level; its
+// underlay names a source file.
 import * as z from 'zod/mini';
 import { actGridDataSchema, type ActGridData } from './act-grid';
 import { beamDataSchema, type BeamData } from './beam';
@@ -47,6 +49,7 @@ import {
 import { circuitDataSchema, panelDataSchema, type CircuitData, type PanelData } from './electrical';
 import { countertopPieceDataSchema, type CountertopPieceData } from './countertop';
 import { designOptionDataSchema, type DesignOptionData } from './design-option';
+import { DETAIL_UNDERLAY_KINDS, detailDataSchema, type DetailData } from './detail';
 import { dimensionDataSchema, type DimensionData } from './dimension';
 import { ductRunDataSchema, type DuctRunData } from './duct-run';
 import { engineerNoteDataSchema, type EngineerNoteData } from './engineer-note';
@@ -93,6 +96,7 @@ export * from './ceiling-shapes';
 export * from './common';
 export * from './countertop';
 export * from './design-option';
+export * from './detail';
 export * from './dimension';
 export * from './duct-run';
 export * from './electrical';
@@ -152,6 +156,7 @@ export const OBJECT_TYPES = [
   'text',
   'revision_cloud',
   'duct_run',
+  'detail',
 ] as const;
 export type ObjectType = (typeof OBJECT_TYPES)[number];
 
@@ -196,6 +201,7 @@ type DataByType = {
   text: TextData;
   revision_cloud: RevisionCloudData;
   duct_run: DuctRunData;
+  detail: DetailData;
 };
 // EZD-620: a code data value is a yes/no, a number or a short text; keys are code-check/needs-fields.ts field keys.
 export const CODE_VALUE_KEY = /^[a-z][a-z0-9_]{0,63}$/;
@@ -217,11 +223,17 @@ export type ModelObject = {
   [T in ObjectType]: { id: string; type: T; data: DataByType[T] & WithCode };
 }[ObjectType];
 
-// The types that sit on no floor: floors themselves, the project's sheet sets (EZD-726) and its design options
-// (EZD-1009). Every other object names its floor in `data.level`.
-export type LevelObject = Exclude<ModelObject, { type: 'floor' | 'sheet_set' | 'design_option' }>;
+// The types that sit on no floor: floors themselves, the project's sheet sets (EZD-726), its design options
+// (EZD-1009) and its details (EZD-801). Every other object names its floor in `data.level`.
+export type LevelObject = Exclude<
+  ModelObject,
+  { type: 'floor' | 'sheet_set' | 'design_option' | 'detail' }
+>;
 export const hasLevel = (o: ModelObject): o is LevelObject =>
-  o.type !== 'floor' && o.type !== 'sheet_set' && o.type !== 'design_option';
+  o.type !== 'floor' &&
+  o.type !== 'sheet_set' &&
+  o.type !== 'design_option' &&
+  o.type !== 'detail';
 
 export type ObjectIssueCode =
   | 'invalid_document'
@@ -289,6 +301,7 @@ const DATA_SCHEMAS: { [T in ObjectType]: z.ZodMiniType<DataByType[T]> } = {
   text: textDataSchema,
   revision_cloud: revisionCloudDataSchema,
   duct_run: ductRunDataSchema,
+  detail: detailDataSchema,
 };
 
 // EZD-620: the type's own schema reads the data without `code`; `code` is read by codeValuesSchema and put back.
@@ -364,6 +377,9 @@ const FILE_REFS: { [T in ObjectType]: (data: DataByType[T]) => FileRef[] } = {
   text: none,
   revision_cloud: none,
   duct_run: none,
+  // EZD-801: a photo or PDF underlay's source file.
+  detail: (d) =>
+    d.underlay === null ? [] : [{ fileId: d.underlay.sourceFileId, kinds: DETAIL_UNDERLAY_KINDS }],
 };
 
 export function fileRefs(object: ModelObject): FileRef[] {

@@ -1,0 +1,151 @@
+// EZD-801 (S10 Data shown; S10 Controls; vault/build/assumptions/EZD-801.md Settled "Detail number", "Status bar",
+// "detail.created / detail.updated"): the detail editor's pure model helpers. A detail is a `detail` model object in
+// the editor's model store; every change is one store edit, so it saves through the model outbox, offline too, and
+// undoes as one step. Pure; no React.
+import {
+  CURRENT_SCHEMA_VERSION,
+  detailDataSchema,
+  newDetailData,
+  parseStoredObject,
+  type DetailData,
+  type DetailScale,
+  type DetailStart,
+  type LineRole,
+} from '@ezdraft/geometry';
+import type { ObjectValue } from '../../lib/outbox/model-api';
+import type { Change, Objects } from '../model/patches';
+import type { MessageKey } from '../../server/messages/catalog';
+
+export type DetailEntry = { id: string; data: DetailData };
+
+/** The detail stored under `id`, parsed; null when there is none or it does not parse. */
+export function detailOf(objects: Objects, id: string | null): DetailData | null {
+  if (id === null) return null;
+  const v = objects.get(id);
+  if (v === undefined || v.type !== 'detail') return null;
+  const parsed = parseStoredObject({
+    id,
+    type: v.type,
+    schema_version: v.schemaVersion,
+    data: v.data,
+  });
+  return parsed.ok && parsed.object.type === 'detail' ? parsed.object.data : null;
+}
+
+/** The project's live details in the store, newest (highest number) first. */
+export function detailsOf(objects: Objects): DetailEntry[] {
+  const out: DetailEntry[] = [];
+  for (const [id, v] of objects) {
+    if (v.type !== 'detail') continue;
+    const data = detailOf(objects, id);
+    if (data !== null) out.push({ id, data });
+  }
+  return out.sort((a, b) => b.data.number - a.data.number);
+}
+
+/**
+ * The number a new detail takes: past every number the server has seen (deleted details included) and every number
+ * in the store (details made on this device and not yet saved).
+ */
+export function nextDetailNumber(serverNext: number, objects: Objects): number {
+  let next = Math.max(1, serverNext);
+  for (const d of detailsOf(objects)) next = Math.max(next, d.data.number + 1);
+  return next;
+}
+
+const valueOf = (data: DetailData): ObjectValue => ({
+  type: 'detail',
+  schemaVersion: CURRENT_SCHEMA_VERSION,
+  data: data as unknown as Record<string, unknown>,
+});
+
+/** The store change that writes `data` as detail `id`. */
+export const detailChange = (id: string, data: DetailData): Change => ({
+  id,
+  value: valueOf(data),
+});
+
+/**
+ * The store change that writes `data` as detail `id`, or null when the detail schema refuses it (a title over
+ * DETAIL_TITLE_MAX, a control character, a list past its cap). A refused edit is never applied: the detail would stop
+ * parsing, leave the editor and the Library list, and the server would refuse the save.
+ */
+export function detailEdit(id: string, data: DetailData): Change | null {
+  return detailDataSchema.safeParse(data).success ? detailChange(id, data) : null;
+}
+
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f]+/g;
+
+/** One-line text as typed or pasted: each run of control characters (a tab, a line break) becomes one space. */
+export const oneLine = (s: string): string => s.replace(CONTROL, ' ');
+
+export function createDetail(o: {
+  id: string;
+  number: number;
+  title: string;
+  scale: DetailScale;
+  start: DetailStart;
+  layerId: string;
+  layerName: string;
+}): Change | null {
+  return detailEdit(o.id, newDetailData({ ...o, title: oneLine(o.title).trim() }));
+}
+
+/** The inspector's Keynotes "+ Add": a row numbered after the highest (S10 "Numbers sequential"). */
+export function withNewKeynote(d: DetailData, id: string): DetailData {
+  const n = d.keynotes.reduce((m, k) => Math.max(m, k.number), 0) + 1;
+  return { ...d, keynotes: [...d.keynotes, { id, number: n, text: '', bubble: null }] };
+}
+
+export function withKeynoteText(d: DetailData, id: string, text: string): DetailData {
+  const clean = oneLine(text);
+  return { ...d, keynotes: d.keynotes.map((k) => (k.id === id ? { ...k, text: clean } : k)) };
+}
+
+export function withNewStep(d: DetailData, id: string): DetailData {
+  return { ...d, steps: [...d.steps, { id, text: '', layer: null }] };
+}
+
+export function withStepText(d: DetailData, id: string, text: string): DetailData {
+  const clean = oneLine(text);
+  return { ...d, steps: d.steps.map((s) => (s.id === id ? { ...s, text: clean } : s)) };
+}
+
+export function withNewLayer(d: DetailData, id: string, name: string): DetailData {
+  return { ...d, layers: [...d.layers, { id, name, visible: true, locked: false }] };
+}
+
+export function withLayerVisible(d: DetailData, id: string, visible: boolean): DetailData {
+  return { ...d, layers: d.layers.map((l) => (l.id === id ? { ...l, visible } : l)) };
+}
+
+/** S10 Data shown "source badge": Custom (Blank, Parts, Underlay), From model (Cut) or Library copy. */
+export function badgeKey(d: DetailData): MessageKey {
+  if (d.librarySourceId !== null || d.start === 'copy') return 'office.detail.badge.library';
+  if (d.start === 'cut') return 'office.detail.badge.model';
+  return 'office.detail.badge.custom';
+}
+
+/** S10 Line role row: the pen width of each role, in mm (0.50, 0.18, 0.25, 0.18). */
+export const PEN_WIDTH_MM: Readonly<Record<LineRole, string>> = {
+  cut: '0.50',
+  beyond: '0.18',
+  hidden: '0.25',
+  center: '0.18',
+};
+
+/** S10 Inspector Scale toggle (board: 1 1/2", 3", NTS), plus the detail's own scale when it is another. */
+export const BOARD_SCALES: readonly DetailScale[] = ['1-1/2', '3', 'nts'];
+export function scaleChoices(current: DetailScale | null): DetailScale[] {
+  return current === null || BOARD_SCALES.includes(current)
+    ? [...BOARD_SCALES]
+    : [...BOARD_SCALES, current];
+}
+
+// Message keys take no '/' or '-': 3/4 reads scale.3_4, 1-1/2 reads scale.1_1_2.
+export const scaleKey = (s: DetailScale): MessageKey =>
+  `office.detail.scale.${s.replace(/[/-]/g, '_')}` as MessageKey;
+
+/** S10 Inspector Sheet select (A5.0, A4.0); default A5.0. */
+export const DETAIL_SHEETS: readonly string[] = ['A5.0', 'A4.0'];
