@@ -46,6 +46,10 @@ export const beamDataSchema = z.strictObject({
     length: z.nullable(positive),
     direction: z.enum(BEAM_DIRECTIONS),
     endDetail: z.enum(BEAM_END_DETAILS),
+    // EZD-516 (S05 Controls "Beam finish (client selection)"; S05 Decision 10; AC-EZD-516-1): the catalog item
+    // picked as the set's finish, from the "Trim and beams" group (Q-0768). Absent or null: none picked. Optional, so
+    // sets stored before it still read and the version stays (existing-details.ts catalogItemId precedent).
+    finishItemId: z.optional(z.nullable(z.uuid())),
   }),
 });
 export type BeamData = z.infer<typeof beamDataSchema>;

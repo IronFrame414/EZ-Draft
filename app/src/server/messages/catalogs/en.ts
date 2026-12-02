@@ -2990,6 +2990,7 @@ export const en = {
   'office.catalog.category.hardware': 'Hardware',
   'office.catalog.category.paint': 'Paint',
   'office.catalog.category.windows_doors': 'Windows and doors',
+  'office.catalog.category.trim_beams': 'Trim and beams',
   'office.catalog.line': 'Line: {line}',
   'office.catalog.empty': 'No items in this category yet.',
   'office.catalog.load_failed': "Couldn't load the catalog. Try again.",
@@ -3273,6 +3274,10 @@ export const en = {
   'office.beam.section.beams': 'beams {height}',
   'office.beam.section.ridge': 'ridge {height}',
   'office.beam.section.ceiling': 'clg {height}',
+  // EZD-516: loaded with the inspector (screen-prefixes.ts 'inspector-panel'), not with the editor's first messages.
+  'office.beam_finish.selections': 'Client selections',
+  'office.beam_finish.title': 'Beam finish',
+  'office.beam_finish.pick': 'Pick a finish',
   // EZD-601: the electrical mode and its left panel (board S06Electrical; S06 Controls; assumptions EZD-601).
   'office.tool.electrical': 'Electrical',
   'office.electrical.tabs': 'Electrical panel tabs',

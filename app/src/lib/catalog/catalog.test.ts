@@ -27,7 +27,8 @@ const item = (over: Partial<CatalogItem>): CatalogItem => ({
 });
 
 describe('EZD-401 catalog grouping', () => {
-  it('lists the nine S09 categories in Decision 1 order', () => {
+  // EZD-516 (Q-0768): a tenth group, Trim and beams, at the end of the list.
+  it('lists the nine S09 categories in Decision 1 order, then Trim and beams', () => {
     expect(CATALOG_CATEGORIES).toEqual([
       'cabinets',
       'countertops',
@@ -38,6 +39,7 @@ describe('EZD-401 catalog grouping', () => {
       'hardware',
       'paint',
       'windows_doors',
+      'trim_beams',
     ]);
   });
 
@@ -53,6 +55,7 @@ describe('EZD-401 catalog grouping', () => {
       ['hardware', 0],
       ['paint', 0],
       ['windows_doors', 0],
+      ['trim_beams', 0],
     ]);
     expect(groups[0]!.lines).toEqual([]);
   });

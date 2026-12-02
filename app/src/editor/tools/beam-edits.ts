@@ -91,6 +91,8 @@ export type BeamView = {
   direction: BeamData['attributes']['direction'];
   endDetail: BeamData['attributes']['endDetail'];
   warnings: BeamWarning[];
+  /** EZD-516: the catalog item picked as the finish; null when none is picked. */
+  finishItemId: string | null;
 };
 
 function context(objects: Objects, beam: BeamObject) {
@@ -125,6 +127,7 @@ export function beamView(objects: Objects, id: string): BeamView | null {
     direction: a.direction,
     endDetail: a.endDetail,
     warnings: beamSetWarnings(beam.data, all),
+    finishItemId: a.finishItemId ?? null,
   };
 }
 
@@ -133,7 +136,9 @@ export type BeamEdit =
   | { field: 'match'; value: BeamData['attributes']['match'] }
   | { field: 'direction'; value: BeamData['attributes']['direction'] }
   | { field: 'endDetail'; value: BeamData['attributes']['endDetail'] }
-  | { field: 'heightAff' | 'size' | 'spacing' | 'count' | 'length'; text: string };
+  | { field: 'heightAff' | 'size' | 'spacing' | 'count' | 'length'; text: string }
+  // EZD-516 (S05 "Beam finish"; AC-EZD-516-1): the catalog item picked in the catalog picker.
+  | { field: 'finishItemId'; value: string | null };
 
 export type BeamEditResult = { ok: true; change: Change } | { ok: false; messageKey: MessageKey };
 
@@ -191,6 +196,9 @@ export function beamEdit(objects: Objects, id: string, edit: BeamEdit): BeamEdit
       next = { ...a, layout: { by: 'count', count: n } };
       break;
     }
+    case 'finishItemId':
+      next = { ...a, finishItemId: edit.value };
+      break;
     case 'length': {
       if (edit.text.trim() === '') {
         next = { ...a, length: null };

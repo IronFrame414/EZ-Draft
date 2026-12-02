@@ -133,7 +133,8 @@ function useCeilingPage(ctx: EditorFeatureContext): CeilingOwn {
   const ceilingSelect = useCallback(() => selection?.selectTool(), [selection]);
   // EZD-222: the Ceiling view swallows the company's floor tool keys.
   const ceilingKeys = useCallback(() => bindings ?? DEFAULT_BINDINGS, [bindings]);
-  useCeilingKeys(surface, ceilingSelect, ceilingKeys);
+  // EZD-516: and the ceiling tools' own keys turn them on for a user who may edit now.
+  useCeilingKeys(surface, ceilingSelect, ceilingKeys, mayEdit);
 
   const deviceChoice = page?.deviceChoice ?? null;
   const deviceSlot = page?.deviceSlot ?? null;

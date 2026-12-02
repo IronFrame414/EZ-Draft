@@ -10,7 +10,15 @@
 // EZD-216 (S03 rail Dimension, Text; Q-0685 (a) "Delete skips auto dimensions"): Delete removes selected notes and
 // drawn dimensions; an auto dimension stays (it is moved, or hidden with the Dimensions eye). A wall's wall-face
 // dimensions go with it through the model store (auto-dimensions.ts, Q-0686 case 2 (a)).
+// EZD-516 (S05 Controls "More (…): Duplicate ... Delete"; S05 "Keyboard shortcuts: copy/paste, delete ... as in the
+// standard editor"; AC-EZD-516-2; vault/build/assumptions/EZD-516.md Settled "Duplicate (paste rule, one undo step)"):
+// a beam set is copied, pasted and deleted too. A pasted set stays on its room's ceiling and is shifted by the paste
+// offset, as Move shifts it (moveBeamSet); its centre for the paste rule is the middle of the box around its beams. A
+// set whose room is not on the paste floor is skipped.
 import {
+  CURRENT_SCHEMA_VERSION,
+  beamSetPickShape,
+  moveBeamSet,
   blockingHostUpdates,
   numberNewObjects,
   wallFixtureHostUpdates,
@@ -18,6 +26,7 @@ import {
   parseStoredObject,
   reconcileRooms,
   type ModelObject,
+  type RoomObject,
   type NumberHighs,
   type OpeningObject,
   type Point,
@@ -55,7 +64,7 @@ function parse(id: string, value: ObjectValue): ModelObject | null {
 const wallsIn = (models: readonly ModelObject[]): WallObject[] =>
   models.filter((o): o is WallObject => o.type === 'wall');
 
-const COPY_TYPES: ReadonlySet<string> = new Set(['wall', 'opening']);
+const COPY_TYPES: ReadonlySet<string> = new Set(['wall', 'opening', 'beam']);
 const DELETE_TYPES: ReadonlySet<string> = new Set([
   'wall',
   'opening',
@@ -67,6 +76,7 @@ const DELETE_TYPES: ReadonlySet<string> = new Set([
   'dimension', // EZD-216: drawn ones only (isAutoDimension)
   'text', // EZD-216
   'revision_cloud', // EZD-232 (Q-0200 "clouds can also be added or removed by hand")
+  'beam', // EZD-516
 ]);
 
 // EZD-216 (Q-0685 (a)): an auto dimension is never deleted by Delete.
@@ -105,7 +115,21 @@ function itemsOf(
   return out;
 }
 
-export function clipCenter(clip: readonly ClipItem[]): Point | null {
+type BeamObject = Extract<ModelObject, { type: 'beam' }>;
+
+// EZD-516: the room a beam set sits on, among `objects`; null when it is not there.
+function beamRoom(objects: Objects, beam: BeamObject): RoomObject | null {
+  const want = beam.data.geometry.roomId.toLowerCase();
+  for (const [id, value] of objects) {
+    if (id.toLowerCase() !== want || value.type !== 'room') continue;
+    const o = parse(id, value);
+    return o !== null && o.type === 'room' ? o : null;
+  }
+  return null;
+}
+
+// `objects`, when given, lets a beam set count through its room (EZD-516).
+export function clipCenter(clip: readonly ClipItem[], objects?: Objects): Point | null {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -124,6 +148,10 @@ export function clipCenter(clip: readonly ClipItem[]): Point | null {
       add(o.data.geometry.end);
     } else if (o.type === 'opening') {
       add(o.data.geometry.center);
+    } else if (o.type === 'beam' && objects !== undefined) {
+      const room = beamRoom(objects, o);
+      const shape = room === null ? null : beamSetPickShape(o.data, room.data);
+      if (shape !== null && shape.kind === 'quad') shape.points.forEach(add);
     }
   }
   if (minX === Infinity) return null;
@@ -203,7 +231,7 @@ export function pasteChanges(
 ): { changes: Change[]; ids: string[] } {
   const none = { changes: [], ids: [] };
   if (clip.length === 0 || !Number.isFinite(at.x) || !Number.isFinite(at.y)) return none;
-  const center = clipCenter(clip);
+  const center = clipCenter(clip, objects);
   if (center === null) return none;
   const delta = { x: at.x - center.x, y: at.y - center.y };
   const newIds = clip.map(() => newId());
@@ -253,7 +281,21 @@ export function pasteChanges(
     pasted.filter((o): o is OpeningObject => o !== null && o.type === 'opening'),
     highs,
   ).objects;
-  if (walls.length === 0 && openings.length === 0) return none;
+  // EZD-516: the beam sets, each on its own room when that room is on this floor.
+  const beams: BeamObject[] = [];
+  clip.forEach((item, i) => {
+    if (item.value.type !== 'beam') return;
+    const o = parse(item.id, item.value);
+    if (o === null || o.type !== 'beam') return;
+    const room = beamRoom(objects, o);
+    if (room === null || room.data.level.toLowerCase() !== level.toLowerCase()) return;
+    const next = parse(newIds[i]!, {
+      ...item.value,
+      data: { ...moveBeamSet(o.data, delta), level } as unknown as Record<string, unknown>,
+    });
+    if (next !== null && next.type === 'beam') beams.push(next);
+  });
+  if (walls.length === 0 && openings.length === 0 && beams.length === 0) return none;
 
   const temp = new Map(objects);
   for (const o of openings) temp.set(o.id, openingChange(o).value!);
@@ -274,6 +316,15 @@ export function pasteChanges(
   for (const o of openings) {
     if (!inResult.has(o.id.toLowerCase())) changes.push(openingChange(o));
   }
-  const kept = new Set([...walls, ...openings].map((o) => o.id));
+  for (const b of beams)
+    changes.push({
+      id: b.id,
+      value: {
+        type: 'beam',
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        data: b.data as unknown as Record<string, unknown>,
+      },
+    });
+  const kept = new Set([...walls, ...openings, ...beams].map((o) => o.id));
   return { changes, ids: newIds.filter((id) => kept.has(id)) };
 }

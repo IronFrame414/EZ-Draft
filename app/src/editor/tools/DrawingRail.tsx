@@ -137,7 +137,7 @@ export function DrawingRail({
     return () => window.removeEventListener('keydown', onKey);
   }, [detailOn, openDetail, bindings]);
   if (surface && shown !== null && shown.surface !== 'floor' && select !== undefined) {
-    const ceiling = ceilingRail(select, rail);
+    const ceiling = ceilingRail(select, rail, bindings);
     return (
       <ToolRail
         top={ceiling.top}

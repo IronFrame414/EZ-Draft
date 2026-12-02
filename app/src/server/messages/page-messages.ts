@@ -52,6 +52,8 @@ const TITLE_BLOCK_FIELDS = [
 /** Defaults, shortcuts and edit refusals that the defaults and model answers can name. */
 const DEFAULTS_ANSWERS = [
   'office.beam.',
+  // EZD-516: the ceiling tools' rows in the Keyboard shortcuts table.
+  'office.ceiling.tool.',
   'office.conflicts.object.',
   'office.defaults.',
   'office.device.',
@@ -188,6 +190,8 @@ export const PAGE_MESSAGES = {
     ...TITLE_BLOCK_FIELDS,
     'office.beam.',
     'office.catalog.',
+    // EZD-516: the ceiling tools' rows of the key map (lib/defaults/shortcuts.ts).
+    'office.ceiling.tool.',
     'office.code_edition.',
     'office.company.',
     'office.customers.',

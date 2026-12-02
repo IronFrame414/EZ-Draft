@@ -6,7 +6,14 @@
 import type { RailEntry, RailTool } from '../../components/shell/rail-types';
 import type { ToolKeyEvent } from '../tools/drawing-controller';
 import { isTypingTarget } from '../typed-entry/typed-entry';
-import { DEFAULT_BINDINGS, commandForKey, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
+import {
+  CEILING_KEPT_COMMANDS,
+  DEFAULT_BINDINGS,
+  ceilingToolForKey,
+  commandForKey,
+  keyLabel,
+  type ShortcutBindings,
+} from '../../lib/defaults/shortcut-keys';
 
 export const PLAN_SURFACES = ['floor', 'ceiling', 'both'] as const;
 export type PlanSurface = (typeof PLAN_SURFACES)[number];
@@ -120,8 +127,17 @@ export function ceilingRail(
     only?: string;
     paused?: readonly string[];
   },
+  bindings?: ShortcutBindings,
 ): CeilingRail {
-  const top: RailEntry[] = [select, { kind: 'separator' }, ...CEILING_TOOLS];
+  // EZD-516 (04 Tool rail "hovering shows a dark tooltip with name and shortcut"): each tool with the company's key.
+  const tools =
+    bindings === undefined
+      ? CEILING_TOOLS
+      : CEILING_TOOLS.map((t) => {
+          const key = bindings[t.id];
+          return key ? { ...t, shortcut: keyLabel(key) } : t;
+        });
+  const top: RailEntry[] = [select, { kind: 'separator' }, ...tools];
   const mayDraw = standard.tools.some((t) => t.id === 'wall');
   if (!mayDraw) return { top, disabled: standard.disabled, only: 'select' };
   if (standard.paused !== undefined)
@@ -135,23 +151,8 @@ export function ceilingRail(
 // letter is not.
 // EZD-230: the tab keys (digits, which also open the typed boxes), Save, Check (on every mode rail, 04), Pan, Look up
 // and Ceiling itself are not floor tool keys either.
-const KEPT_COMMANDS: ReadonlySet<string> = new Set([
-  'select',
-  'help',
-  'undo',
-  'redo',
-  'copy',
-  'paste',
-  'ceiling',
-  'check',
-  'pan',
-  'look-up',
-  'tab-plan',
-  'tab-3d',
-  'tab-sheets',
-  'tab-render',
-  'save',
-]);
+// EZD-516: the list is in shortcut-keys.ts, where the ceiling tools' key check reads it too.
+const KEPT_COMMANDS = CEILING_KEPT_COMMANDS;
 export function isFloorToolKey(e: ToolKeyEvent, bindings: ShortcutBindings = DEFAULT_BINDINGS): boolean {
   if (e.defaultPrevented || isTypingTarget(e.target)) return false;
   const command = commandForKey(bindings, e);
@@ -161,4 +162,13 @@ export function isFloorToolKey(e: ToolKeyEvent, bindings: ShortcutBindings = DEF
 /** EZD-222: whether the key is the company's Select key, which ends the ceiling tool as Esc does. */
 export function isSelectKey(e: ToolKeyEvent, bindings: ShortcutBindings = DEFAULT_BINDINGS): boolean {
   return !e.defaultPrevented && !isTypingTarget(e.target) && commandForKey(bindings, e) === 'select';
+}
+
+/** EZD-516 (S05 Decision 9): the ceiling tool the key turns on, by the company's keys; null for any other key. */
+export function ceilingToolKey(
+  e: ToolKeyEvent,
+  bindings: ShortcutBindings = DEFAULT_BINDINGS,
+): CeilingToolId | null {
+  if (e.defaultPrevented || isTypingTarget(e.target)) return null;
+  return ceilingToolForKey(bindings, e);
 }

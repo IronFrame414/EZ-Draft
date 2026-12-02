@@ -417,3 +417,58 @@
     height: var(--ez-touch-target);
   }
 }
+
+/* EZD-516 (board S05Ceiling "Client selections", "Beam finish"): the selection tile, a swatch beside two lines. */
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  text-align: left;
+}
+
+button.selection {
+  cursor: pointer;
+}
+
+.swatch {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ez-radius-8);
+  border: 1px dashed var(--ez-border);
+  box-sizing: border-box;
+}
+
+.swatch[data-picked='true'] {
+  border-style: solid;
+  background: var(--ez-slate-400);
+}
+
+.selectionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.selectionName {
+  font-size: var(--ez-text-14);
+  font-weight: 500;
+}
+
+.selectionValue {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

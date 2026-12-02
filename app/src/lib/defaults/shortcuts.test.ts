@@ -65,6 +65,18 @@ describe('EZD-222 default key map', () => {
       copy: 'Mod+C',
       paste: 'Mod+V',
       save: 'Mod+S',
+      // EZD-516 (vault/build/assumptions/EZD-516.md Settled "Ceiling tool keys"): the ceiling rail's tools.
+      'ceiling-type': 'C',
+      beam: 'B',
+      'recessed-light': 'L',
+      'ceiling-fan': 'F',
+      'act-grid': 'A',
+      hvac: 'H',
+      detector: 'D',
+      'low-voltage': 'S',
+      'access-panel': 'P',
+      soffit: 'O',
+      tag: 'T',
     });
     expect(checkOverrides({})).toBeNull();
   });

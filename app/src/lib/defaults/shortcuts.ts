@@ -10,8 +10,11 @@
 // the ones built so far; each later command's ticket adds its row (vault/build/assumptions.md EZD-222).
 import type { MessageKey } from '../../server/messages/catalog';
 import {
+  CEILING_DEFAULT_KEYS,
+  CEILING_KEPT_COMMANDS,
   DEFAULT_BINDINGS,
   DEFAULT_KEYS,
+  type CeilingKeyId,
   type ShortcutBindings,
 } from './shortcut-keys';
 
@@ -36,6 +39,8 @@ export type ShortcutCommand = {
   label: MessageKey;
   defaultKey: string;
   views: readonly ShortcutView[];
+  // EZD-516: 'ceiling' for a ceiling rail tool, whose key runs only on the Plan tab's Ceiling and Both views.
+  scope?: 'ceiling';
 };
 
 // 04 Tool rail table order; default keys from 04 and S15d Reset to default map.
@@ -57,6 +62,15 @@ const cmd = (
 const CATALOG_VIEWS: readonly ShortcutView[] = ['plan', '3d', 'render'];
 const PLAN_SHEETS: readonly ShortcutView[] = ['plan', 'sheets'];
 const PLAN: readonly ShortcutView[] = ['plan'];
+// EZD-516 (S05 Decision 9 "Keyboard shortcuts for ceiling tools are company settings under Defaults"): one row per
+// ceiling rail tool, named as the rail names it.
+const ceilingCmd = (id: CeilingKeyId): ShortcutCommand => ({
+  id,
+  label: `office.ceiling.tool.${id.replace(/-/g, '_')}` as MessageKey,
+  defaultKey: CEILING_DEFAULT_KEYS[id],
+  views: PLAN,
+  scope: 'ceiling',
+});
 export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   cmd('select', 'office.tool.select', EVERY_TAB),
   cmd('move', 'office.tool.move', PLAN_3D),
@@ -95,6 +109,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   cmd('copy', 'office.shortcuts.cmd.copy', EVERY_TAB),
   cmd('paste', 'office.shortcuts.cmd.paste', EVERY_TAB),
   cmd('save', 'office.shortcuts.cmd.save', EVERY_TAB),
+  // EZD-516: the ceiling rail's tools, in rail order.
+  ...(Object.keys(CEILING_DEFAULT_KEYS) as CeilingKeyId[]).map(ceilingCmd),
 ];
 
 // What is stored: the owner's changes only.
@@ -161,7 +177,15 @@ export function effectiveBindings(stored: unknown): ShortcutBindings {
   return out;
 }
 
-const shareView = (a: ShortcutCommand, b: ShortcutCommand) => a.views.some((v) => b.views.includes(v));
+// Two commands can clash when a view shows both. EZD-516: a ceiling tool's key runs only on the Ceiling and Both
+// views, where the floor tools' keys do nothing, so it clashes with the other ceiling tools and with the commands
+// kept there (Select, Help, Check, the edit keys), never with a floor tool.
+const shareView = (a: ShortcutCommand, b: ShortcutCommand) => {
+  if (!a.views.some((v) => b.views.includes(v))) return false;
+  if (a.scope === b.scope) return true;
+  const other = a.scope === 'ceiling' ? b : a;
+  return CEILING_KEPT_COMMANDS.has(other.id);
+};
 
 // The command already using `key` in a view `id` is shown on, or null.
 export function usedBy(bindings: ShortcutBindings, id: string, key: string): ShortcutCommand | null {

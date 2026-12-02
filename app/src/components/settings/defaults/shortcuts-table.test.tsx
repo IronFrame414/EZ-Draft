@@ -69,6 +69,18 @@ describe('EZD-222 Keyboard shortcuts table', () => {
       'copy',
       'paste',
       'save',
+      // EZD-516 (S05 Decision 9): the ceiling rail's tools, in rail order.
+      'ceiling-type',
+      'beam',
+      'recessed-light',
+      'ceiling-fan',
+      'act-grid',
+      'hvac',
+      'detector',
+      'low-voltage',
+      'access-panel',
+      'soffit',
+      'tag',
     ]);
     expect(keyCell(html, 'undo')).toBe('Ctrl+Z');
     expect(keyCell(html, 'wall')).toBe('B');
@@ -81,7 +93,7 @@ describe('EZD-222 Keyboard shortcuts table', () => {
     expect(keyCell(html, 'tab-3d')).toBe('2');
     expect(keyCell(html, 'save')).toBe('Ctrl+S');
     // Board S15dDefaults: subtitle with the command count, the view filter, the note.
-    expect(html).toContain('Click a key, then press the new one · 34 commands');
+    expect(html).toContain('Click a key, then press the new one · 45 commands');
     const filter = [...html.matchAll(/data-testid="shortcuts-filter-([a-z0-9]+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
     expect(filter).toEqual([
       ['all', 'All'],

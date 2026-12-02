@@ -114,7 +114,8 @@ test.describe('EZD-222 Keyboard shortcuts and Help', () => {
     await page.goto('/settings/defaults');
     // Board S15dDefaults: the view filter. Sketch is a Plan tool (04 "Shown on"); Select is on every tab.
     // EZD-230: the full key map (04 rail tools, Pan, Look up, tabs 1 to 4, Undo, Redo, Copy, Paste, Save).
-    await expect(page.locator('[data-testid="shortcut-row"]')).toHaveCount(34);
+    // EZD-516 (S05 Decision 9): and the eleven ceiling rail tools, 34 + 11.
+    await expect(page.locator('[data-testid="shortcut-row"]')).toHaveCount(45);
     await tid(page, 'shortcuts-filter-sheets').click();
     await expect(page.locator('[data-testid="shortcut-row"][data-command="sketch"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="shortcut-row"][data-command="wall"]')).toHaveCount(0);

@@ -41,7 +41,8 @@ const categories = (markup: string) =>
   );
 
 describe('EZD-401 CatalogPickerView markup', () => {
-  it('lists the nine categories with counts and opens the first with items', () => {
+  // EZD-516 (Q-0768): the tenth group, Trim and beams, is last.
+  it('lists the ten categories with counts and opens the first with items', () => {
     const c = categories(html());
     expect(c.map((x) => [x.label, x.count])).toEqual([
       ['Cabinets', 3],
@@ -53,6 +54,7 @@ describe('EZD-401 CatalogPickerView markup', () => {
       ['Hardware', 0],
       ['Paint', 0],
       ['Windows and doors', 0],
+      ['Trim and beams', 0],
     ]);
     expect(c.filter((x) => x.on).map((x) => x.label)).toEqual(['Cabinets']);
   });
@@ -75,5 +77,40 @@ describe('EZD-401 CatalogPickerView markup', () => {
 
   it('shows the empty line for a category with no items', () => {
     expect(html('tile')).toContain('No items in this category yet.');
+  });
+});
+
+// EZD-516 (S05 Controls "Beam finish: Opens catalog picker filtered to beam finishes"; Q-0768 "Faux beam finishes pick
+// from it"): with `categories` only those groups are listed.
+describe('EZD-516 picker filtered to groups', () => {
+  const walnut: CatalogItem = {
+    id: 'id-walnut',
+    category: 'trim_beams',
+    subcategory: null,
+    line: null,
+    name: 'Faux walnut, hand-hewn',
+    brand: null,
+    model: null,
+    width: null,
+    depth: null,
+    height: null,
+    finish: null,
+  };
+  const markup = renderToStaticMarkup(
+    <MessagesProvider language="en" messages={catalogFor('office', 'en')}>
+      <CatalogPickerView
+        items={[...ITEMS, walnut]}
+        initialCategory="trim_beams"
+        categories={['trim_beams']}
+        onPick={() => {}}
+      />
+    </MessagesProvider>,
+  );
+
+  it('lists only Trim and beams, open, with its item as a button', () => {
+    expect(categories(markup)).toEqual([{ on: true, label: 'Trim and beams', count: 1 }]);
+    expect(markup).toContain('Faux walnut, hand-hewn');
+    expect(markup).not.toContain('Base cabinet');
+    expect(markup).toMatch(/<button[^>]*data-testid="catalog-item"/);
   });
 });

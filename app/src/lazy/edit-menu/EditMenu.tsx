@@ -5,6 +5,10 @@
 // waits for EZD-233"; Q-0664 Set status in the context menu; vault/build/assumptions.md EZD-233): the context menu, the
 // inspector More menu and the Save as group dialog. Align and Set status open their choices in place. Every command is
 // one edit (one undo step).
+// EZD-516 (S05 Controls "More (…): Inspector, bottom. Menu: Duplicate, Save as group, Show in 3D, Delete. Edit model
+// for Duplicate, Save as group, Delete; hidden without it"; S05 Decision 7; AC-EZD-516-2;
+// vault/build/assumptions/EZD-516.md Settled "More menu"): on the Ceiling and Both views the More menu ('ceiling-more')
+// holds Duplicate, Save as group and Delete. Show in 3D stays hidden until the 3D view (EZD-1001a-c).
 import { chosenFloor, type FloorChoice } from '../../editor/floors/floors';
 import {
   useEffect,
@@ -38,7 +42,7 @@ import type { SelectionController } from '../../editor/selection/selection-contr
 import styles from './EditMenu.module.css';
 import { PanelButton } from '../../components/panel/PanelParts';
 
-export type EditMenuRequest = { kind: 'canvas' | 'more'; at: Point };
+export type EditMenuRequest = { kind: 'canvas' | 'more' | 'ceiling-more'; at: Point };
 
 export type EditMenusProps = {
   request: EditMenuRequest | null;
@@ -240,6 +244,29 @@ function EditMenu({
     const top = Math.max(8, Math.min(request.at.y, window.innerHeight - 8 - el.offsetHeight));
     setTouchTop((was) => (was === top ? was : top));
   }, [request.at.y, open]);
+
+  if (request.kind === 'ceiling-more')
+    return createPortal(
+      <div
+        ref={ref}
+        role="menu"
+        aria-label={t('office.edit.menu')}
+        data-testid="more-menu"
+        data-menu-kind="ceiling"
+        className={styles.menu}
+        style={style}
+        onKeyDown={onKeyDown}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {item('duplicate', 'office.selection.duplicate', some, () =>
+          done(() => edit.duplicate('center')),
+        )}
+        {item('save-group', 'office.edit.save_group', some, onSaveGroup)}
+        {separator('s1')}
+        {item('delete', 'office.selection.delete', some, () => done(() => edit.deleteSelection()))}
+      </div>,
+      document.body,
+    );
 
   return createPortal(
     <div
