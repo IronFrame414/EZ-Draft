@@ -4,8 +4,6 @@
 // and driven through the `__ezdraftPlan` and `__ezdraftEditor` test hooks. No import.meta or __dirname (L-017).
 import type { Point } from '@ezdraft/geometry';
 import type { Locator, Page, Request } from '@playwright/test';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import {
   cleanup,
   closeHarness,
@@ -16,22 +14,12 @@ import {
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
+import { commitsAfter, stableCommits, traceCommits } from '../test-harness/e2e/commits';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
 const SCALE_ROUTE = '**/plan-scale';
-
-// Repo root: nearest folder upward from the working directory holding pnpm-workspace.yaml (drawing-tools.spec.ts).
-function repoRoot(): string {
-  let dir = process.cwd();
-  for (;;) {
-    if (existsSync(path.join(dir, 'pnpm-workspace.yaml'))) return dir;
-    const up = path.dirname(dir);
-    if (up === dir) throw new Error('no pnpm-workspace.yaml above ' + process.cwd());
-    dir = up;
-  }
-}
 
 async function member(tenant: string, permissions: string[]) {
   const m = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
@@ -56,7 +44,6 @@ type Window2 = {
     };
   };
   __ezdraftEditor: { objects(): Obj[] };
-  __EZD_PERF__: { commits: number };
 };
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
@@ -262,31 +249,11 @@ test.describe('EZD-219 status bar popovers', () => {
   });
 
   test('EZD-219 B4 the live cursor readout makes no React commit', async ({ page, signInAs }) => {
-    await page.addInitScript({
-      path: path.join(repoRoot(), 'scripts', 'perf', 'page-hooks.browser.js'),
-    });
+    await traceCommits(page);
     const { ids, user } = await fixtureS();
     await signInAs(user.email);
     await openReady(page, ids.P1);
     await setView(page, { x: -48, y: 144, ppi: 4 });
-    const commits = () => page.evaluate(() => (window as unknown as Window2).__EZD_PERF__.commits);
-    // Stable read: two reads in a row equal, polled every 100 ms for up to 5000 ms (drawing-tools.spec.ts B9).
-    const stable = async (): Promise<number> => {
-      let last = -1;
-      await expect
-        .poll(
-          async () => {
-            const now = await commits();
-            const same = now === last;
-            last = now;
-            return same;
-          },
-          { intervals: [100], timeout: 5000 },
-        )
-        .toBe(true);
-      return last;
-    };
-
     await moveTo(page, 98, 55.5);
     await expect(id(page, 'status-cursor')).toHaveText(`8' 2" , 4' 7 1/2"`);
     // EZD-1969: that move is the page's first input, which loads the lock UI (EZD-126). Its commits come later:
@@ -294,9 +261,11 @@ test.describe('EZD-219 status bar popovers', () => {
     // answer took 200 to 300 ms, the stable read below had already seen 100 ms of quiet and the commit landed
     // among the counted moves. Stop editing on screen means the first input's commits are done.
     await expect(id(page, 'stop-editing')).toBeVisible();
-    const before = await stable();
+    const before = await stableCommits(page);
     for (let i = 1; i <= 4; i++) await moveTo(page, 98 + i, 55.5);
-    expect(await stable()).toBe(before);
+    const after = await stableCommits(page);
+    expect(await commitsAfter(page, before)).toEqual([]);
+    expect(after).toBe(before);
 
     await page.locator('header').first().hover();
     await expect(id(page, 'status-cursor')).toHaveText('—');

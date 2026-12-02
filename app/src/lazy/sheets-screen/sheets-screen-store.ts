@@ -172,6 +172,9 @@ export type SheetsScreenState = {
   selected: string | null;
   pan: { x: number; y: number };
   review: { run: boolean; n: number } | null;
+  // EZD-722 (S13 States "Empty: default set listed with blank viewports and a note to draw or import first"): the
+  // model has no wall and no room yet (the rule the 3D view's empty state uses). False with no model.
+  empty: boolean;
 };
 
 // EZD-704: what the sheet rail places; the id, the sheet and the keynote or callout number are the store's.
@@ -344,6 +347,7 @@ export function createSheetsScreen(
     selected: null,
     pan: { x: 0, y: 0 },
     review: null,
+    empty: false,
   };
   const listeners = new Set<() => void>();
   const update = (next: Partial<SheetsScreenState>) => {
@@ -599,6 +603,8 @@ export function createSheetsScreen(
     if (issuing) return;
     const run = state.issue.run;
     if (run.kind === 'issuing' || run.kind === 'generating') return;
+    // EZD-722 (S13 States "Offline: Issue disabled"): no issue without a connection.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     issuing = true;
     const rev = state.issue.nextRev;
     try {
@@ -693,8 +699,29 @@ export function createSheetsScreen(
     refresh();
   };
 
+  // EZD-722: worked out once per model.
+  let emptyFor: Objects | null = null;
+  const refreshEmpty = () => {
+    if (source === null) {
+      emptyFor = null;
+      if (state.empty) update({ empty: false });
+      return;
+    }
+    const objects = source.getState().objects;
+    if (objects === emptyFor) return;
+    emptyFor = objects;
+    let empty = true;
+    for (const v of objects.values())
+      if (v.type === 'wall' || v.type === 'room') {
+        empty = false;
+        break;
+      }
+    if (empty !== state.empty) update({ empty });
+  };
+
   let busy = false;
   const refresh = () => {
+    refreshEmpty();
     refreshFloors();
     refreshChecklist();
     refreshKey();

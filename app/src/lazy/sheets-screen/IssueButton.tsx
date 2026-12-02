@@ -5,23 +5,65 @@
 // PDF: background job; Issue button shows progress until the PDF link appears"; board S13Sheets inspector footer
 // "Issue Rev 1", "Copy link", the PDF's file name): the Issue button. The state is the screen store's (issue()).
 // Wording off the board: vault/build/assumptions/EZD-717.md.
-import { useState, type ReactElement } from 'react';
+// EZD-722 (S13 States "Blocked: gate open; Issue disabled with reason", "Offline: Issue disabled with a 'Needs
+// connection' note", "Permission denied: ... hides Issue"): under the disabled button, the open gates by their
+// checklist row names, and offline the "Needs connection" note. Both are the button's description. The notes live
+// inside the footer, so a member without the permission sees none of them. Wording: assumptions EZD-722.
+import { useEffect, useId, useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
+import { useOnline } from '../../lib/network';
+import { CHECKLIST_ROWS, type ChecklistRowId } from '../../lib/sheets/issue-checklist';
+import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import { useSheetsScreen } from './use-sheets-screen';
 import type { SheetsScreen } from './sheets-screen-store';
 import styles from './SheetsScreen.module.css';
 
 export function IssueButton({ screen }: { screen: SheetsScreen }): ReactElement | null {
+  return <IssueFooter screen={screen} online={useOnline()} />;
+}
+
+// The gate rows' names, in checklist order; ids the checklist does not know are left out.
+function gateNames(t: ReturnType<typeof useT>, gates: readonly string[]): string {
+  return CHECKLIST_ROWS.filter((id: ChecklistRowId) => gates.includes(id) && id !== 'renders')
+    .map((id) => t(`office.issue_checklist.row.${id}` as MessageKey))
+    .join(', ');
+}
+
+// EZD-722: the footer with the connection given (IssueButton reads the browser's), so a test can render it offline.
+export function IssueFooter({
+  screen,
+  online,
+}: {
+  screen: SheetsScreen;
+  online: boolean;
+}): ReactElement | null {
   const t = useT();
   const state = useSheetsScreen(screen);
   const issue = state.issue;
   const [copied, setCopied] = useState(false);
+  const reasonId = useId();
+  const offlineId = useId();
+  // A read that failed while offline is tried again once the connection is back.
+  useEffect(() => {
+    if (online && screen.get().issue.load === 'failed') void screen.reloadIssue();
+  }, [online, screen]);
   if (issue.load !== 'ready' || !issue.canIssue) return null;
   const run = issue.run;
   const working = run.kind === 'issuing' || run.kind === 'generating';
   const blocked = state.checklist === null || state.checklist.blocked;
+  // The checklist's open gates; else the gates the server named when it refused the issue (a code check not run, or
+  // one run at issue that found open warnings).
+  const reason =
+    !working && state.checklist !== null && state.checklist.blocked
+      ? gateNames(t, state.checklist.gates)
+      : run.kind === 'blocked'
+        ? gateNames(t, run.gates)
+        : '';
+  const described = [reason !== '' ? reasonId : null, !online ? offlineId : null]
+    .filter(Boolean)
+    .join(' ');
   const label =
     run.kind === 'issuing'
       ? t('office.issue.issuing', { n: run.rev })
@@ -43,8 +85,9 @@ export function IssueButton({ screen }: { screen: SheetsScreen }): ReactElement 
         type="button"
         className={`${styles.issueButton} ${touch.target}`}
         data-testid="issue-button"
-        disabled={blocked || working}
+        disabled={blocked || working || !online}
         aria-busy={working}
+        aria-describedby={described === '' ? undefined : described}
         onClick={() => {
           setCopied(false);
           void screen.issue();
@@ -53,6 +96,22 @@ export function IssueButton({ screen }: { screen: SheetsScreen }): ReactElement 
         <Icon name="verified_user" size={18} />
         {label}
       </button>
+      {reason !== '' ? (
+        <p className={styles.checklistNote} id={reasonId} data-testid="issue-blocked-reason">
+          {t('office.issue.blocked_reason', { gates: reason })}
+        </p>
+      ) : null}
+      {!online ? (
+        <p
+          className={styles.checklistNote}
+          id={offlineId}
+          role="status"
+          data-testid="issue-offline"
+        >
+          <Icon name="cloud_off" size={16} />
+          {t('office.issue.needs_connection')}
+        </p>
+      ) : null}
       {run.kind === 'generating' ? (
         <progress
           className={styles.issueProgress}

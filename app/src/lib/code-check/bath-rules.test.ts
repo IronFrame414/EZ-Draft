@@ -41,7 +41,9 @@ describe('EZD-228 bath clearance rules in the app registry', () => {
     expect(codeCheckDefaults({})[BATH_CLEARANCES_PROJECT_KEY]).toMatchObject({ side: 15, front: 21 });
   });
 
-  it('a toilet 14 1/2" from the side wall warns with the Defaults values; 15" does not', () => {
+  // EZD-627: at the code minimum the catalog's P-025 fails too, and only the catalog result is listed (assumptions
+  // EZD-228 "Double results"), so the one side warning at 14 1/2" is P-025's.
+  it('a toilet 14 1/2" from the side wall warns once with the Defaults values; 15" does not', () => {
     const run = (x: number) =>
       runCodeCheck({
         model: model(x),
@@ -49,9 +51,9 @@ describe('EZD-228 bath clearance rules in the app registry', () => {
         registry: appRuleRegistry(),
         verifiedRuleIds: new Set(),
         project: codeCheckDefaults({}),
-      }).filter((r) => r.ruleId === BATH_CLEARANCE_RULE_IDS.side);
+      }).filter((r) => r.ruleId === BATH_CLEARANCE_RULE_IDS.side || r.ruleId === 'P-025');
     expect(run(14.5)).toEqual([
-      expect.objectContaining({ status: 'fail', severity: 'warning', objectId: TOILET, values: expect.objectContaining({ measured: 14.5, required: 15 }) }),
+      expect.objectContaining({ ruleId: 'P-025', status: 'fail', severity: 'warning', objectId: TOILET, values: expect.objectContaining({ measured: 14.5, required: 15 }) }),
     ]);
     expect(run(15)).toEqual([]);
   });

@@ -91,6 +91,53 @@ const CHOICES = [
   { key: 'ogee', label: 'Ogee', priceDeltaTotal: 683.33 },
 ];
 
+// EZD-2057: where the Half bullnose price shows up in a value, at any depth. A key named like money (price, total,
+// amount, cost, delta, cents) or a value that is the price in any form the code could make (427.08 or the unrounded
+// 25 × 205 / 12 as a number or string, 42708 cents, "$427.08") counts; a random uuid or timestamp that merely holds the digits 427 does not.
+const PRICE_KEY = /price|total|amount|cost|delta|cents/i;
+const PRICE_TEXT = /427\.08|^\s*\$?\s*42708\s*$/;
+function priceLeaks(value: unknown, path = '$'): string[] {
+  if (typeof value === 'number') return Math.round(value * 100) === 42708 || value === 42708 ? [path] : [];
+  if (typeof value === 'string') return PRICE_TEXT.test(value) ? [path] : [];
+  if (Array.isArray(value)) return value.flatMap((v, i) => priceLeaks(v, `${path}[${i}]`));
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => [
+      ...(PRICE_KEY.test(k) ? [`${path}.${k}`] : []),
+      ...priceLeaks(v, `${path}.${k}`),
+    ]);
+  }
+  return [];
+}
+
+// AC-EZD-2057-3: this file (these tests and the AC-EZD-1209-1 checks that use priceLeaks) runs in the gate's database
+// tests and must pass there.
+describe('EZD-2057 the no-price check', () => {
+  it('AC-EZD-2057-2 passes a payload whose uuid and timestamp hold 427', () => {
+    const payload = {
+      offerId: 'c246d1fa-bc60-4279-8427-0b4270427ab1',
+      sentPackageId: '4274274a-4270-4427-a427-427042704270',
+      choice: 'half_bullnose',
+      chosenAt: '2026-12-01T14:27:08.427+00:00',
+    };
+    expect(priceLeaks(payload)).toEqual([]);
+    expect(priceLeaks([payload])).toEqual([]);
+  });
+
+  it('AC-EZD-2057-2 fails a payload carrying the price under a new key, in any form', () => {
+    const base = { offerId: randomUUID(), choice: 'half_bullnose', chosenAt: '2026-12-01T17:38:00Z' };
+    expect(priceLeaks({ ...base, extra: 427.08 })).toEqual(['$.extra']);
+    expect(priceLeaks({ ...base, extra: '427.08' })).toEqual(['$.extra']);
+    expect(priceLeaks({ ...base, extra: '$427.08' })).toEqual(['$.extra']);
+    expect(priceLeaks({ ...base, extra: 427.083 })).toEqual(['$.extra']);
+    expect(priceLeaks({ ...base, extra: 42708 })).toEqual(['$.extra']);
+    expect(priceLeaks({ ...base, extra: (25 * 205) / 12 })).toEqual(['$.extra']);
+    expect(priceLeaks({ ...base, extra: String((25 * 205) / 12) })).toEqual(['$.extra']);
+    expect(priceLeaks({ ...base, nested: { deeper: ['427.08'] } })).toEqual(['$.nested.deeper[0]']);
+    expect(priceLeaks([{ ...base, priceDeltaTotal: 0 }])).toEqual(['$[0].priceDeltaTotal']);
+    expect(priceLeaks({ ...base, lineTotal: null })).toEqual(['$.lineTotal']);
+  });
+});
+
 describe('EZD-1209 edge choice', () => {
   let tenant = '';
   let other = '';
@@ -291,7 +338,8 @@ describe('EZD-1209 edge choice', () => {
     expect(Object.keys(pushed[0]!.payload).sort()).toEqual(
       expect.arrayContaining(['chosenAt', 'choice', 'offerId', 'sentPackageId']),
     );
-    expect(JSON.stringify(pushed[0]!.payload)).not.toContain('427');
+    // AC-EZD-2057-1: no money-named key and no price value at any depth; random ids and timestamps do not count.
+    expect(priceLeaks(pushed[0]!.payload)).toEqual([]);
 
     // The holder saves the top again under the same lock: the choice stays.
     await saveTop(objBefore!.seq, 'Sink wall run');
@@ -301,7 +349,8 @@ describe('EZD-1209 edge choice', () => {
     expect(saved!.data.attributes.edges.map((e) => e.profileId)).toEqual([null, null, null, null]);
     const read = await listProjectSelections(hs.serverDb, project);
     expect(read?.find((r) => r.offerId === offerId)?.choice).toBe('half_bullnose');
-    expect(JSON.stringify(read)).not.toContain('427');
+    // AC-EZD-2057-1: the members' read carries no price either, by the same exact check.
+    expect(priceLeaks(read)).toEqual([]);
   });
 
   it('a frozen offer without pieceId finds its top through the live offer', async () => {

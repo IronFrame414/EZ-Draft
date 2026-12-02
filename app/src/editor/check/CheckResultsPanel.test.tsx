@@ -150,3 +150,19 @@ describe('EZD-612 results list', () => {
     ).toMatch(/data-state="pass".*No warnings/);
   });
 });
+
+// EZD-627 (Settled row 2: "Otherwise it fails 'No drain connection drawn for {fixture}'"): a P-010 warning's detail
+// names the fixture as the plan names it.
+describe('EZD-627 P-010 detail', () => {
+  it('a fixture with no drain connection reads "No drain connection drawn for Toilet"', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [
+        r('P-010', 'toilet', { code: 'FBC-R', section: 'P2601.2', objectType: 'fixture', values: { fixture: 'toilet' } }),
+      ],
+    };
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(items(html, 'warnings')).toEqual(['P-010']);
+    expect(html).toMatch(/data-testid="check-item-detail"[^>]*>No drain connection drawn for Toilet</);
+  });
+});

@@ -10,8 +10,6 @@ import {
   type Point,
 } from '@ezdraft/geometry';
 import type { Locator, Page } from '@playwright/test';
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import {
   cleanup,
   closeHarness,
@@ -22,6 +20,12 @@ import {
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
+import {
+  commitCount,
+  commitsAfter,
+  stableCommits,
+  traceCommits,
+} from '../test-harness/e2e/commits';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 
 const EDITOR = ['view_projects', 'edit_model'];
@@ -44,7 +48,6 @@ type Window2 = {
   };
   __ezdraftEditor: { objects(): Obj[]; edit(changes: unknown[]): string[] };
   __ezdraftSelection: { ids(): string[]; hoveredId(): string | null };
-  __EZD_PERF__: { commits: number };
 };
 
 const editorState = (page: Page) => page.getByTestId('editor-state');
@@ -87,20 +90,6 @@ async function at(page: Page, x: number, y: number): Promise<Point> {
 
 const saved = (page: Page) =>
   expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
-
-// Repo root: nearest folder upward from the working directory holding pnpm-workspace.yaml.
-function repoRoot(): string {
-  let dir = process.cwd();
-  for (;;) {
-    if (existsSync(path.join(dir, 'pnpm-workspace.yaml'))) return dir;
-    const up = path.dirname(dir);
-    if (up === dir) throw new Error('no pnpm-workspace.yaml above ' + process.cwd());
-    dir = up;
-  }
-}
-const hooksInit = () => ({
-  path: path.join(repoRoot(), 'scripts', 'perf', 'page-hooks.browser.js'),
-});
 
 // Copy of shell-frame.spec.ts `pixel`: the colour of one pixel of a page screenshot, as #rrggbb.
 async function pixel(page: Page, png: Buffer, x: number, y: number): Promise<string> {
@@ -188,31 +177,17 @@ async function expectAllIds(page: Page, want: string[]) {
   await expect
     .poll(async () => {
       const got = await ids(page);
-      return { model: got.filter((i) => !dims.includes(i)), dims: dims.every((d) => got.includes(d)) };
+      return {
+        model: got.filter((i) => !dims.includes(i)),
+        dims: dims.every((d) => got.includes(d)),
+      };
     })
     .toEqual({ model: want, dims: true });
 }
-const commits = (page: Page) =>
-  page.evaluate(() => (window as unknown as Window2).__EZD_PERF__.commits);
 const stat = (page: Page, name: 'frames' | 'selectionUploads') =>
   page.evaluate((n) => (window as unknown as Window2).__ezdraftPlan.stats()[n], name);
 
-// Stable read of the React commit count: two reads in a row equal, every 100 ms for up to 5000 ms.
-async function stableCommits(page: Page): Promise<number> {
-  let last = -1;
-  await expect
-    .poll(
-      async () => {
-        const now = await commits(page);
-        const same = now === last;
-        last = now;
-        return same;
-      },
-      { intervals: [100], timeout: 5000 },
-    )
-    .toBe(true);
-  return last;
-}
+// EZD-2052: the commit count, its settle read and the commit trace come from test-harness/e2e/commits.ts.
 
 async function waitForFrameAbove(page: Page, before: number) {
   await expect
@@ -434,7 +409,7 @@ test.describe('EZD-208b selection', () => {
     signInAs,
   }) => {
     test.setTimeout(60_000);
-    await page.addInitScript(hooksInit());
+    await traceCommits(page);
     const { ids: pids, user } = await fixtureS();
     await signInAs(user.email);
     await openReady(page, pids.P1);
@@ -450,7 +425,8 @@ test.describe('EZD-208b selection', () => {
     const probe = (prop: string, token: string) =>
       page.evaluate(
         ([p, t]) => {
-          if (!getComputedStyle(document.documentElement).getPropertyValue(t).trim()) return `undefined ${t}`;
+          if (!getComputedStyle(document.documentElement).getPropertyValue(t).trim())
+            return `undefined ${t}`;
           const el = document.createElement('div');
           el.style.setProperty(p, `var(${t})`);
           document.body.appendChild(el);
@@ -491,7 +467,7 @@ test.describe('EZD-208b selection', () => {
     expect(await css('stroke-dasharray')).toBe('none');
     expect(await css('stroke-width')).toBe('1.5px');
     expect(await css('fill-opacity')).toBe('0.08');
-    expect(await commits(page)).toBe(before);
+    expect(await commitCount(page)).toBe(before);
     await page.mouse.up();
     await expect(boxEl(page)).toHaveAttribute('display', 'none');
     await expect(boxEl(page)).not.toHaveAttribute('data-box-mode');
@@ -509,7 +485,7 @@ test.describe('EZD-208b selection', () => {
     expect(await css('fill')).toBe(await probe('fill', '--ez-box-touch-fill'));
     await expectSamePixels(await probe('fill', '--ez-box-touch-fill'), 'oklch(0.72 0.12 160)');
     expect(await css('fill-opacity')).toBe('0.12');
-    expect(await commits(page)).toBe(before2);
+    expect(await commitCount(page)).toBe(before2);
     await page.mouse.up();
     await expect(boxEl(page)).toHaveAttribute('display', 'none');
   });
@@ -602,7 +578,7 @@ test.describe('EZD-208b selection', () => {
     signInAs,
   }) => {
     test.setTimeout(60_000);
-    await page.addInitScript(hooksInit());
+    await traceCommits(page);
     const { ids: pids, user } = await fixtureS();
     await signInAs(user.email);
     await openReady(page, pids.P1);
@@ -629,7 +605,86 @@ test.describe('EZD-208b selection', () => {
 
     const before = await stableCommits(page);
     for (let i = 0; i < 10; i++) await moveModel(page, i % 2 === 0 ? WALL1 : EMPTY);
-    expect(await stableCommits(page)).toBe(before);
+    const after = await stableCommits(page);
+    expect(await commitsAfter(page, before)).toEqual([]);
+    expect(after).toBe(before);
+  });
+
+  // EZD-2052 (AC-EZD-2052-3): B9's stray commit made on purpose. The click on the door asks for the inspector's
+  // chunk; here every chunk asked for from the click on is held, as a busy machine holds it. The old settle read (two
+  // equal counts 100 ms apart) is met while it is held, with the empty inspector still drawn. The download is let go
+  // 500 ms into the shared settle read, which waits for it: its commit (the door's inspector) is counted before the
+  // hover moves, and the moves make none.
+  // AC-EZD-2052-1: the source named in the commit message, the inspector download, is the commit this test makes late
+  // (empty inspector at the old settle, the door's inspector after it). AC-EZD-2052-2: the shared settle helper
+  // (test-harness/e2e/commits.ts stableCommits) waits for it, and the count after the moves equals before exactly.
+  // AC-EZD-2052-4: this test and the converted B5, B9, EZD-219 B4, EZD-210b B9 and EZD-1976 tests run in the gate's
+  // e2e step.
+  test('EZD-2052 an inspector download that lands after the old settle read commits before the hover moves, not among them', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(60_000);
+    await traceCommits(page);
+    let armed = false;
+    let held = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/_next/static/chunks/**', async (route) => {
+      if (armed) {
+        held++;
+        await gate;
+      }
+      await route.fallback();
+    });
+    const { ids: pids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, pids.P1);
+    const { w1, d1 } = await addSel(page);
+    await saved(page);
+    await view(page);
+    await moveModel(page, WALL1);
+    await expect.poll(() => hovered(page)).toBe(w1);
+    // The first input's lock UI is in (EZD-1969), so what is held below is what the click asks for.
+    await expect(id(page, 'stop-editing')).toBeVisible();
+    const inspector = id(page, 'inspector');
+    await expect(inspector).toHaveAttribute('data-inspector-kind', 'empty');
+
+    armed = true;
+    await clickModel(page, DOOR);
+    await expectIds(page, [d1]);
+    await moveModel(page, EMPTY);
+    await expect.poll(() => hovered(page)).toBeNull();
+    await expect.poll(() => held).toBeGreaterThan(0);
+
+    // The old settle read, as B9 had it: met while the inspector's download is still held.
+    let last = -1;
+    await expect
+      .poll(
+        async () => {
+          const now = await commitCount(page);
+          const same = now === last;
+          last = now;
+          return same;
+        },
+        { intervals: [100], timeout: 5000 },
+      )
+      .toBe(true);
+    const oldSettled = last;
+    await expect(inspector).toHaveAttribute('data-inspector-kind', 'empty');
+
+    const letGo = setTimeout(release, 500);
+    const before = await stableCommits(page);
+    clearTimeout(letGo);
+    expect(before).toBeGreaterThan(oldSettled);
+    await expect(inspector).toHaveAttribute('data-inspector-kind', 'opening');
+
+    for (let i = 0; i < 10; i++) await moveModel(page, i % 2 === 0 ? WALL1 : EMPTY);
+    const after = await stableCommits(page);
+    expect(await commitsAfter(page, before)).toEqual([]);
+    expect(after).toBe(before);
   });
 
   test('EZD-208b B10 a view-only member has Select on the rail and can select and box select', async ({

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Build v3 loop (2026-11-13, Josh): one Opus builder per ticket, one fresh reviewer (Fable), scripts/check.mjs as the
 // gate, squash merge to develop, push. Runs unattended as the launchd agent com.ezdraft.build (scripts/launchd/build.mjs).
-// A ticket that does not finish for any reason is set aside (vault/build/set-aside.md) and the loop moves on.
+// A ticket that does not finish is assessed, gets an Attempt note in vault/plans/<T>.md and is retried on retry_model;
+// it is set aside (vault/build/set-aside.md) only when it needs Josh or after its third try (EZD-2056).
 // Pause: touch vault/build/STOP (running tickets finish first). State: vault/build/state.json.
 // Self-restart (EZD-1967): a merge that changes the loop's own code drains like STOP, dry-runs the new code and exits 75
 // so launchd relaunches it (scripts/loop/self-restart.mjs).
@@ -38,6 +39,7 @@ import { configLanes, drift, impliedFiles, overlaps, ownAssumptions, parseFootpr
 import { TYPES_FILE, orderMigrations, regenerateTypes, settleGeneratedConflicts, touchesSchema } from './loop/merge-files.mjs';
 import { PERF_TREND_ID, perfDue, runPerfTrend } from './loop/perf-trend.mjs';
 import { retryCli, setAsideMarkdown, takeInRetries } from './loop/retry.mjs';
+import { OVERWATCH_MARK, assessFailure, decide, fixRoundModel, retryPromptLine, tryLabel, tryModel, tryNumber } from './loop/attempts.mjs';
 import { createWorktreeGuard } from './loop/worktree-config.mjs';
 import { acReviewLines, traceTicket } from './loop/ac-review.mjs';
 import { traceBeforeCheck } from './loop/ac-review.mjs';
@@ -81,6 +83,10 @@ const DEFAULTS = {
   // ticket (a title starting "Fix:" or the security track) is built with fix_model; a fix_model run that gives no
   // result at all falls back to builder_model once.
   fix_model: 'claude-fable-5-2',
+  // EZD-2056 (Josh 2026-12-01): tries 2 and 3 of a ticket (and any try after a --retry) build with retry_model, builder
+  // run and fix rounds. Each failed try is assessed with retry_model within assess_timeout_min (scripts/loop/attempts.mjs).
+  retry_model: 'claude-fable-5-2',
+  assess_timeout_min: 15,
 };
 const SECURITY_PATHS = /(supabase\/migrations|\/server\/|rls|auth|permission|share|price|money|cost|webhook|invite|role)/i;
 
@@ -309,14 +315,14 @@ function parseResult(stdout) {
   for (const l of stdout.trim().split('\n').reverse()) { try { const o = JSON.parse(l); if (o && typeof o === 'object') return o; } catch {} }
   return null;
 }
-function recordUsage(ticket, role, requested, r) {
+function recordUsage(ticket, role, requested, r, extra = {}) {
   const mu = r.res?.modelUsage || {};
   const row = { ts: now(), ticket, role, requested_model: requested, models: Object.keys(mu),
     cost_usd: Number(r.res?.total_cost_usd ?? 0) || 0, fable_usd: 0, opus_usd: 0, sonnet_usd: 0, haiku_usd: 0,
     input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, fable_tokens: 0,
     turns: r.res?.num_turns ?? null, duration_s: r.secs, session_id: r.res?.session_id ?? null,
     exit_code: r.code ?? null, signal: r.signal ?? null, died: r.died ?? undefined, recovered: r.recovered ?? undefined,
-    outcome: r.limited ? 'limit' : r.timedOut ? 'timeout' : (r.res?.is_error || r.code !== 0) ? 'error' : 'ok' };
+    outcome: r.limited ? 'limit' : r.timedOut ? 'timeout' : (r.res?.is_error || r.code !== 0) ? 'error' : 'ok', ...extra };
   for (const [m, v] of Object.entries(mu)) {
     const usd = Number(v?.costUSD ?? 0) || 0;
     const tok = (v?.inputTokens || 0) + (v?.outputTokens || 0) + (v?.cacheReadInputTokens || 0) + (v?.cacheCreationInputTokens || 0);
@@ -393,7 +399,7 @@ function footprintPrompt(t, plan, reads) {
     '{"files":["app/src/...","supabase/migrations/<new>.sql"],"notes":"one line"}',
   ].filter(Boolean).join('\n');
 }
-function builderPrompt(t, plan, reads) {
+function builderPrompt(t, plan, reads, tryN = 1, model = '') {
   return [
     `You are the builder for ticket ${t.id}: ${t.title}`,
     `Work only in the current directory (a git worktree on branch t/${t.id}, cut from develop). Read CLAUDE.md first and follow it.`,
@@ -402,6 +408,8 @@ function builderPrompt(t, plan, reads) {
     prepRowsLine(t.id, 'builder'),
     reads ? `Reading list (spec, decisions, architecture sections):\n${reads}` : 'Read the spec_files and decisions listed in the record.',
     plan ? `An earlier plan exists at vault/plans/${t.id}.md. Use it as input; where it disagrees with the spec or decisions, they win. Ignore its process steps (worktree, gate.mjs, STATUS, reviewers): this process replaces them.` : 'There is no plan; plan the work yourself briefly before coding.',
+    // EZD-2056: a retried try reads the Attempt notes the loop wrote after each failed try.
+    ...(tryN > 1 ? [retryPromptLine(t.id, tryN, model)] : []),
     '', 'Steps:',
     '1. Read only what you need, then plan.',
     '2. Write tests from the acceptance criteria, then the code. Expected values come from the spec, never from running the code.',
@@ -496,23 +504,55 @@ function addDeps(id, ids) {
   git(['commit', '-q', '-m', `chore(tickets): ${id} depends on ${added.join(', ')} (build loop: named as needed first)`, '--', 'vault/tickets/tickets.json']);
   return added;
 }
-// First failure: back in line (at the front: retried tickets go first, EZD-1940), with any ticket named as needed first added to depends_on.
-// Second failure: set aside for Josh (Josh 2026-11-13).
+// EZD-2056 (Josh 2026-12-01, overwatch rules 4 to 6): every failed try is counted (state.json `retries`), assessed
+// before its worktree is removed, and noted as a dated "## Attempt N" section in vault/plans/<T>.md, committed on
+// develop (scripts/loop/attempts.mjs). The ticket goes back in line at the front (retried tickets go first, EZD-1940),
+// with any ticket named as needed first added to depends_on (it then waits for it), and its next try builds with
+// retry_model. It is set aside only when the assessment says it needs a fact nobody in the repo can supply or a design
+// decision only Josh can make, or after its third failed try (then for overwatch, not Josh). A repair build is set
+// aside at once, as before. Never throws: a failed assessment still leaves a note and never blocks the requeue.
 // line: the one-line detail for loop.log (a red check's summary); without it, the detail's head in whole words.
-function setAside(s, t, reason, detail, wt, needs = [], line = '') {
+async function setAside(s, t, reason, detail, wt, needs = [], line = '') {
   const shown = line || (detail ? oneLine(detail) : '');
-  if (!(s.retries?.[t.id]) && !String(t.id).startsWith('EZD-REPAIR')) {
-    s.retries = { ...(s.retries || {}), [t.id]: 1 };
-    s.retry_log = { ...(s.retry_log || {}), [t.id]: { ts: now(), reason } };
-    const added = addDeps(t.id, needs);
+  if (String(t.id).startsWith('EZD-REPAIR')) return asideNow(s, t, reason, detail, wt, shown);
+  const c = cfg();
+  const tryN = tryNumber(s.retries, t.id);
+  const model = s.running?.[t.id]?.model || tryModel(tryN, c, isFixTicket(t));
+  const nextModel = tryModel(tryN + 1, c, isFixTicket(t));
+  const prev = s.retry_log?.[t.id];
+  s.retries = { ...(s.retries || {}), [t.id]: tryN };
+  s.retry_log = { ...(s.retry_log || {}), [t.id]: { ts: now(), reason, try: tryN, model } };
+  saveState(s);
+  let a;
+  try {
+    const lane = s.running?.[t.id]?.lane ?? 0;
+    a = await assessFailure({ root: ROOT, t, wt: existsSync(wt) ? wt : null, tryN, model, nextModel, reason, detail, line, git, log,
+      date: now().slice(0, 10), timeoutMin: c.assess_timeout_min, logPath: P.log,
+      runClaude: async (o) => {
+        const r = await runClaude({ ...o, effort: c.builder_effort, name: `${t.id} assess ${tryN}`, readOnly: true, lane, ticket: t.id });
+        recordUsage(t.id, 'assess', o.model, r, { try: tryN });
+        return r;
+      } });
+  } catch (e) { a = { n: null, needsJosh: false, fallback: true, committed: false, error: String(e?.message || e).slice(0, 200) }; }
+  if (a.committed) { s.push_pending = true; log(`${t.id} Attempt ${a.n} note committed on develop (${a.file})`); }
+  else log(`${t.id} Attempt ${a.n ?? '?'} note not committed: ${a.error || 'unknown'}`);
+  let added = [];
+  try { added = addDeps(t.id, needs); } catch (e) { log(`could not add ${needs.join(', ')} to ${t.id} depends_on: ${e?.message || e}`); }
+  const d = decide({ tryN, needsJosh: a.needsJosh, depsAdded: added.length });
+  if (d === 'requeue') {
     endRun(s, t.id);
     saveFootprint(t.id, null);
     cleanupWorktree(t.id);
-    log(`REQUEUED ${t.id} (first failure: ${reason})${added.length ? `; now waits for ${added.join(', ')}` : ''}${shown ? `\n  detail: ${shown}` : ''}`);
+    log(`REQUEUED ${t.id} (${tryLabel(tryN, model)} failed: ${reason}; next: ${tryLabel(tryN + 1, nextModel)})${added.length ? `; now waits for ${added.join(', ')}` : ''}${shown ? `\n  detail: ${shown}` : ''}`);
     saveState(s);
     return;
   }
-  s.set_aside[t.id] = { title: t.title, ts: now(), reason: s.retry_log?.[t.id] ? `${reason} (first try: ${s.retry_log[t.id].reason})` : reason, detail: detail || '', branch: `t/${t.id}`, worktree: path.relative(ROOT, wt) };
+  const mark = d === 'aside-josh' ? `needs Josh: ${a.why || 'see the Attempt note'}` : OVERWATCH_MARK;
+  return asideNow(s, t, `${reason} (${tryLabel(tryN, model)}${prev ? `; earlier: ${prev.reason}` : ''}; ${mark})`, detail, wt, shown,
+    { for: d === 'aside-josh' ? 'josh' : 'overwatch', assessment: a.needsJosh ? (a.why || 'see the Attempt note') : '', assessed: !a.fallback, attempt: a.n, tries: tryN });
+}
+function asideNow(s, t, reason, detail, wt, shown, extra = {}) {
+  s.set_aside[t.id] = { title: t.title, ts: now(), reason, detail: detail || '', branch: `t/${t.id}`, worktree: path.relative(ROOT, wt), ...extra };
   endRun(s, t.id);
   saveFootprint(t.id, null);
   log(`SET ASIDE ${t.id}: ${reason}${shown ? `\n  detail: ${shown}` : ''}`);
@@ -594,8 +634,13 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   const wt = path.join(ROOT, '.claude/worktrees', t.id);
   cleanupWorktree(t.id);
   const add = git(['worktree', 'add', '-B', `t/${t.id}`, wt, 'develop']);
-  if (!add.ok) { setAside(s, t, 'could not create worktree', add.err, wt); return 'aside'; }
-  log(`START ${t.id} · lane ${lane} · ${t.title}`);
+  if (!add.ok) { await setAside(s, t, 'could not create worktree', add.err, wt); return 'aside'; }
+  // EZD-2056: try 1 on builder_model (fix tickets fix_model), later tries on retry_model.
+  const tryN = tryNumber(s.retries, t.id);
+  const buildModel = tryModel(tryN, c, isFixTicket(t));
+  const label = tryLabel(tryN, buildModel);
+  if (s.running[t.id]) s.running[t.id].model = buildModel;
+  log(`START ${t.id} · lane ${lane} · ${t.title} · ${label}`);
   const stopForLimit = async (r) => { await handleLimit(r, s); endRun(s, t.id); cleanupWorktree(t.id); saveState(s); return 'limit'; };
   // A BLOCKED line that names a file held by another running ticket means "wait", not "failed".
   const heldBy = (text) => {
@@ -605,30 +650,29 @@ async function doTicket(t, s, lane, kind = 'ticket') {
     return ids.length ? ids : null;
   };
   const plan = existsSync(path.join(ROOT, 'vault/plans', `${t.id}.md`));
-  const prompt = t.prompt ? `${t.prompt}\n\n${ASSUMPTION_ROWS_APPEND_ONLY}\n${lanesNote(t)}` : builderPrompt(t, plan, readingList(t.id));
-  const buildModel = isFixTicket(t) ? (c.fix_model || c.builder_model) : c.builder_model;
+  const prompt = t.prompt ? `${t.prompt}\n\n${ASSUMPTION_ROWS_APPEND_ONLY}\n${lanesNote(t)}` : builderPrompt(t, plan, readingList(t.id), tryN, buildModel);
   await WTC.waitOff(); // EZD-1945: no builder starts while worktree config is on
   let r = await runClaude({ cwd: wt, prompt, model: buildModel, effort: c.builder_effort, name: `${t.id} build`, timeoutMin: c.builder_timeout_min, lane, ticket: t.id });
-  recordUsage(t.id, 'builder', buildModel, r);
+  recordUsage(t.id, 'builder', buildModel, r, { try: tryN, try_label: label });
   if (r.limited) return stopForLimit(r);
   let session = r.res?.session_id;
   const held = heldBy(r.res?.result);
   if (held && held.some((h) => s.running[h])) { waitForHolders(s, t, held, `needs a file held by ${held.join(', ')}`); return 'wait'; }
-  if (r.timedOut && !git(['log', '--oneline', 'develop..HEAD'], wt).out) { setAside(s, t, `builder timed out after ${c.builder_timeout_min} min with no commits`, r.text.slice(-2000), wt); return 'aside'; }
+  if (r.timedOut && !git(['log', '--oneline', 'develop..HEAD'], wt).out) { await setAside(s, t, `builder timed out after ${c.builder_timeout_min} min with no commits`, r.text.slice(-2000), wt); return 'aside'; }
   if (r.timedOut) log(`${t.id} builder timed out after ${c.builder_timeout_min} min but committed work; checking it`);
   const blocked = /^BLOCKED:.*$/m.exec(String(r.res?.result ?? ''));
-  if (!session && !r.timedOut) { setAside(s, t, 'builder crashed (no result)', r.text.slice(-2000), wt); return 'aside'; }
+  if (!session && !r.timedOut) { await setAside(s, t, 'builder crashed (no result)', r.text.slice(-2000), wt); return 'aside'; }
 
   const commitAll = () => { if (git(['status', '--porcelain'], wt).out) { git(['add', '-A'], wt); git(['commit', '-q', '-m', `feat(${t.id}): uncommitted builder work`], wt); } };
   const fix = async (kindOf, detail, label) => {
-    const fixModel = c.fix_model || c.builder_model;
+    const fixModel = fixRoundModel(tryN, c);
     await WTC.waitOff(); // EZD-1945
     let f = await runClaude({ cwd: wt, prompt: fixRunPrompt(kindOf, detail), model: fixModel, effort: c.builder_effort, name: `${t.id} ${label}`, resume: session, timeoutMin: c.builder_timeout_min, lane, ticket: t.id });
-    recordUsage(t.id, `builder-fix-${kindOf}`, fixModel, f);
+    recordUsage(t.id, `builder-fix-${kindOf}`, fixModel, f, { try: tryN });
     if (fixModel !== c.builder_model && !f.res && !f.timedOut && !f.limited) {
       log(`${t.id} ${label}: ${fixModel} gave no result; trying ${c.builder_model}`);
       f = await runClaude({ cwd: wt, prompt: fixRunPrompt(kindOf, detail), model: c.builder_model, effort: c.builder_effort, name: `${t.id} ${label} (fallback)`, resume: session, timeoutMin: c.builder_timeout_min, lane, ticket: t.id });
-      recordUsage(t.id, `builder-fix-${kindOf}`, c.builder_model, f);
+      recordUsage(t.id, `builder-fix-${kindOf}`, c.builder_model, f, { try: tryN });
     }
     if (f.res?.session_id) session = f.res.session_id;
     return f;
@@ -637,7 +681,7 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   // check, with fix rounds
   commitAll();
   if (!git(['log', '--oneline', 'develop..HEAD'], wt).out) {
-    setAside(s, t, blocked ? blocked[0] : 'builder made no commits', String(r.res?.result ?? '').slice(-2000), wt, blocked ? ticketIds(blocked[0]) : []); return 'aside';
+    await setAside(s, t, blocked ? blocked[0] : 'builder made no commits', String(r.res?.result ?? '').slice(-2000), wt, blocked ? ticketIds(blocked[0]) : []); return 'aside';
   }
   // EZD-2049: one round before the first check that asks the builder to name each criterion the AC trace misses.
   const pre = await traceBeforeCheck({ id: t.id, alreadyDone: (s.done || []).includes(t.id), trace: () => traceTicket(wt, t.id), fix, commit: commitAll, log });
@@ -650,22 +694,22 @@ async function doTicket(t, s, lane, kind = 'ticket') {
     commitAll();
     ck = await check(wt, lane);
   }
-  if (!ck.pass) { setAside(s, t, `check still red after ${c.fix_rounds} fix rounds`, ck.detail.slice(-3000), wt, [], ck.summary); s.red_streak++; saveState(s); return 'red'; }
+  if (!ck.pass) { await setAside(s, t, `check still red after ${c.fix_rounds} fix rounds`, ck.detail.slice(-3000), wt, [], ck.summary); s.red_streak++; saveState(s); return 'red'; }
 
   // review, with fix rounds
   let rv = await review(t, wt, s, 1, lane);
-  if (rv.verdict === 'fail' && rv.blockedBy?.length) { setAside(s, t, `review: needs ${rv.blockedBy.join(', ')} first`, rv.detail, wt, rv.blockedBy); return 'aside'; }
+  if (rv.verdict === 'fail' && rv.blockedBy?.length) { await setAside(s, t, `review: needs ${rv.blockedBy.join(', ')} first`, rv.detail, wt, rv.blockedBy); return 'aside'; }
   for (let i = 0; i < c.review_rounds && (rv.verdict === 'fail'); i++) {
     log(`${t.id} review fail (${rv.findings.length} findings); builder fixing`);
     const f = await fix('review', rv.detail, `fix review ${i + 1}`);
     if (f.limited) return stopForLimit(f);
     commitAll();
     ck = await check(wt, lane);
-    if (!ck.pass) { setAside(s, t, 'check red after a review fix', ck.detail.slice(-3000), wt, [], ck.summary); return 'aside'; }
+    if (!ck.pass) { await setAside(s, t, 'check red after a review fix', ck.detail.slice(-3000), wt, [], ck.summary); return 'aside'; }
     rv = await review(t, wt, s, i + 2, lane);
   }
   if (rv.limited) return stopForLimit(rv.r);
-  if (rv.verdict !== 'pass') { setAside(s, t, rv.verdict === 'fail' ? `review still failing after ${c.review_rounds} fix rounds` : 'reviewer error', rv.detail, wt, rv.blockedBy || []); return 'aside'; }
+  if (rv.verdict !== 'pass') { await setAside(s, t, rv.verdict === 'fail' ? `review still failing after ${c.review_rounds} fix rounds` : 'reviewer error', rv.detail, wt, rv.blockedBy || []); return 'aside'; }
 
   // Oversight before the merge: every file the branch changed must be in its claim. A file it changed without a claim
   // is claimed now if free; if another running ticket holds it, this ticket waits for that one to merge first, then
@@ -682,7 +726,7 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   const waitStart = Date.now();
   while (d.clashes.length) {
     const holders = [...new Set(d.clashes.map((x) => x.holder))];
-    if (Date.now() - waitStart > c.holder_wait_min * 60000) { setAside(s, t, `changed files held by ${holders.join(', ')} for over ${c.holder_wait_min} min`, JSON.stringify(d.clashes), wt); return 'aside'; }
+    if (Date.now() - waitStart > c.holder_wait_min * 60000) { await setAside(s, t, `changed files held by ${holders.join(', ')} for over ${c.holder_wait_min} min`, JSON.stringify(d.clashes), wt); return 'aside'; }
     if (Date.now() - waitStart < 1000) log(`${t.id} changed files ${d.clashes.map((x) => x.file).join(', ')} held by ${holders.join(', ')}; waits for them to finish before merging`);
     await sleep(60000);
     d = drift(changed, readClaims(ROOT), t.id, sharedSet(ROOT), added);
@@ -700,29 +744,29 @@ async function doTicket(t, s, lane, kind = 'ticket') {
     if (git(['merge-base', '--is-ancestor', 'develop', 'HEAD'], wt).ok) {
       if (typesOk || !touchesSchema(branchChanges(wt))) break;
       const tc = await regenerateTypes(laneRun(wt, lane), wt, { check: true });
-      if (!tc.ok) { setAside(s, t, `${TYPES_FILE} differs from the regenerated types (${tc.step})`, tc.out.slice(-3000), wt); return 'aside'; }
+      if (!tc.ok) { await setAside(s, t, `${TYPES_FILE} differs from the regenerated types (${tc.step})`, tc.out.slice(-3000), wt); return 'aside'; }
       typesOk = true; round--;
       continue;
     }
     typesOk = false;
-    if (round >= c.merge_rounds) { setAside(s, t, `develop kept moving: ${c.merge_rounds} merge rounds`, '', wt); return 'aside'; }
+    if (round >= c.merge_rounds) { await setAside(s, t, `develop kept moving: ${c.merge_rounds} merge rounds`, '', wt); return 'aside'; }
     const m = git(['merge', '-q', '--no-edit', 'develop'], wt);
     if (!m.ok) {
       const all = git(['diff', '--name-only', '--diff-filter=U'], wt).out;
-      if (!all) { git(['merge', '--abort'], wt); setAside(s, t, 'merge with develop failed', m.err || m.out, wt); return 'aside'; }
+      if (!all) { git(['merge', '--abort'], wt); await setAside(s, t, 'merge with develop failed', m.err || m.out, wt); return 'aside'; }
       // EZD-1941: the generated database types are never hand-merged; they are regenerated below.
       const rest = settleGeneratedConflicts(all.split('\n').filter(Boolean), git, wt);
       const conflicted = rest.join('\n');
       if (!rest.length) {
         log(`${t.id} merge conflict with develop only in ${TYPES_FILE}; regenerating it`);
         const cm = git(['commit', '-q', '--no-edit'], wt);
-        if (!cm.ok) { git(['merge', '--abort'], wt); setAside(s, t, 'merge commit failed', cm.err || cm.out, wt); return 'aside'; }
+        if (!cm.ok) { git(['merge', '--abort'], wt); await setAside(s, t, 'merge commit failed', cm.err || cm.out, wt); return 'aside'; }
       } else {
         log(`${t.id} merge conflict with develop in ${rest.join(', ')}; builder resolving`);
         const f = await fix('merge', `${conflicted}\n\n${m.out}\n${m.err}`, `resolve merge ${round + 1}`);
         if (f.limited) { git(['merge', '--abort'], wt); return stopForLimit(f); }
         if (git(['diff', '--name-only', '--diff-filter=U'], wt).out || existsSync(path.join(wt, '.git')) && git(['rev-parse', '-q', '--verify', 'MERGE_HEAD'], wt).ok) {
-          git(['merge', '--abort'], wt); setAside(s, t, 'merge clash with develop not resolved', conflicted, wt); return 'aside';
+          git(['merge', '--abort'], wt); await setAside(s, t, 'merge clash with develop not resolved', conflicted, wt); return 'aside';
         }
       }
     }
@@ -730,32 +774,33 @@ async function doTicket(t, s, lane, kind = 'ticket') {
     // EZD-1941: the branch's migrations apply after develop's newest; the types are regenerated from the merged
     // migrations and committed (the check below and the types check before the squash compare them).
     const om = orderMigrations(git, wt, t.id);
-    if (!om.ok) { setAside(s, t, 'renaming migrations after develop failed', om.error, wt); return 'aside'; }
+    if (!om.ok) { await setAside(s, t, 'renaming migrations after develop failed', om.error, wt); return 'aside'; }
     if (om.renames.length) log(`${t.id} migrations renamed to apply after develop's newest: ${om.renames.map((r) => `${path.basename(r.from)} -> ${path.basename(r.to)}`).join(', ')}`);
     if (touchesSchema(branchChanges(wt))) {
       const rg = await regenerateTypes(laneRun(wt, lane), wt);
-      if (!rg.ok) { setAside(s, t, `regenerating ${TYPES_FILE} after the merge failed (${rg.step})`, rg.out.slice(-3000), wt); return 'aside'; }
+      if (!rg.ok) { await setAside(s, t, `regenerating ${TYPES_FILE} after the merge failed (${rg.step})`, rg.out.slice(-3000), wt); return 'aside'; }
       if (git(['status', '--porcelain', '--', TYPES_FILE], wt).out) git(['commit', '-q', '-m', `chore(${t.id}): ${TYPES_FILE} regenerated after merging develop`, '--', TYPES_FILE], wt);
       // Just generated from these migrations and committed: equal by construction, no second database reset.
       typesOk = !git(['status', '--porcelain', '--', TYPES_FILE], wt).out;
     }
     ck = await check(wt, lane);
-    if (!ck.pass) { setAside(s, t, 'check red after merging newer develop', ck.detail.slice(-3000), wt, [], ck.summary); return 'aside'; }
+    if (!ck.pass) { await setAside(s, t, 'check red after merging newer develop', ck.detail.slice(-3000), wt, [], ck.summary); return 'aside'; }
   }
 
-  // end of the merge rounds: only synchronous steps from here to the squash commit (EZD-1941)
+  // end of the merge rounds: only synchronous steps from here to the squash commit (EZD-1941); a failure here returns
+  // the set-aside's promise (EZD-2056) and never reaches the squash.
   // squash merge into develop in the main checkout
-  if (git(['rev-parse', '--abbrev-ref', 'HEAD']).out !== 'develop') { setAside(s, t, 'main checkout is not on develop', '', wt); return 'aside'; }
+  if (git(['rev-parse', '--abbrev-ref', 'HEAD']).out !== 'develop') { return setAside(s, t, 'main checkout is not on develop', '', wt).then(() => 'aside'); }
   // The squash commit must hold the ticket's change only: unstage the loop's own build files first. Anything else
   // staged in the main checkout is someone's work in progress, so the merge waits for it instead of taking it in.
   git(['reset', '-q', '--', ...BUILD_FILES]);
   const staged = git(['diff', '--cached', '--name-only']).out;
-  if (staged) { setAside(s, t, 'files are staged in the main checkout; not merging over them', staged, wt); return 'aside'; }
+  if (staged) { return setAside(s, t, 'files are staged in the main checkout; not merging over them', staged, wt).then(() => 'aside'); }
   const sq = git(['merge', '--squash', `t/${t.id}`]);
-  if (!sq.ok) { git(['reset', '--merge']); setAside(s, t, 'squash merge failed', sq.err || sq.out, wt); return 'aside'; }
-  const msg = `feat(${t.id}): ${t.title.slice(0, 90)}\n\nBuild v3 loop: Opus builder, ${rv.model} review pass${rv.notes ? ` (${rv.notes.slice(0, 200)})` : ''}.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
+  if (!sq.ok) { git(['reset', '--merge']); return setAside(s, t, 'squash merge failed', sq.err || sq.out, wt).then(() => 'aside'); }
+  const msg = `feat(${t.id}): ${t.title.slice(0, 90)}\n\nBuild v3 loop: ${buildModel} builder (${label}), ${rv.model} review pass${rv.notes ? ` (${rv.notes.slice(0, 200)})` : ''}.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
   const cm = git(['commit', '-q', '-m', msg]);
-  if (!cm.ok) { git(['reset', '--merge']); setAside(s, t, 'commit on develop failed', cm.err || cm.out, wt); return 'aside'; }
+  if (!cm.ok) { git(['reset', '--merge']); await setAside(s, t, 'commit on develop failed', cm.err || cm.out, wt); return 'aside'; }
   const sha = git(['rev-parse', '--short', 'HEAD']).out;
   s.done.push(t.id);
   s.merged.push({ id: t.id, title: t.title, commit: sha, ts: now(), kind, lane });
@@ -1007,7 +1052,7 @@ async function main() {
       free.shift();
       lastNote = '';
       const p = doTicket(t, s, lane)
-        .catch((e) => { log(`${t.id} crashed: ${e?.stack || e}`); try { setAside(s, t, 'loop error', String(e?.stack || e), path.join(ROOT, '.claude/worktrees', t.id)); } catch {} return 'aside'; })
+        .catch(async (e) => { log(`${t.id} crashed: ${e?.stack || e}`); try { await setAside(s, t, 'loop error', String(e?.stack || e), path.join(ROOT, '.claude/worktrees', t.id)); } catch {} return 'aside'; })
         .then((res) => { endRun(s, t.id); saveState(s); active.delete(t.id); try { afterTicket(t, res); } catch (e) { log(`after ${t.id}: ${e?.message || e}`); } });
       active.set(t.id, p);
       if (fps[t.id].alone) break;

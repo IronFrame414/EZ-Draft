@@ -80,6 +80,9 @@ function Item({
       r.code === 'company'
         ? t('office.check.need_defaults', { need: r.need })
         : t('office.check.need_object', { need: r.need, object });
+  // EZD-627 (Settled row 2): a fixture with no drain connection names the fixture.
+  else if (r.status === 'fail' && r.ruleId === 'P-010')
+    detail = t('office.check.no_drain', { fixture: object });
   else if (r.status === 'fail') {
     const measured = inches(r.values?.measured);
     const required = inches(r.values?.required);

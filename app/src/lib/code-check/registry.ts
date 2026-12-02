@@ -1,7 +1,7 @@
 // EZD-611a (09c Code check engine; R26 R34): the app's rule sets. Each code rule ticket (EZD-611b to EZD-639) adds its
 // rule set for its code and edition to CODE_RULE_SETS; the engine itself (packages/geometry/src/code-check) never
 // changes for a new code or edition. Browser and server.
-import { createRuleRegistry, type RuleRegistry, type RuleSet } from '@ezdraft/geometry';
+import { createRuleRegistry, plumbingRuleSets1, type RuleRegistry, type RuleSet } from '@ezdraft/geometry';
 import { bathClearanceRuleSets } from '@ezdraft/geometry/checks';
 import { CODE_EDITIONS } from '../code-edition/editions';
 import { ceilingRuleSets } from './ceiling-rules';
@@ -11,6 +11,8 @@ export const CODE_RULE_SETS: readonly RuleSet[] = [
   ...bathClearanceRuleSets(CODE_EDITIONS),
   // EZD-612: the ceiling checks of EZD-514 and EZD-515 (fan clearance, keep-clear, off the ceiling).
   ...ceilingRuleSets(CODE_EDITIONS),
+  // EZD-627: Florida Residential plumbing, P-001 to P-052.
+  ...plumbingRuleSets1(CODE_EDITIONS),
 ];
 
 export function appRuleRegistry(sets: readonly RuleSet[] = CODE_RULE_SETS): RuleRegistry {

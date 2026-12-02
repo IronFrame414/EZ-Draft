@@ -651,7 +651,12 @@
     "EZD-2053",
     "EZD-721",
     "EZD-2055",
-    "EZD-2054"
+    "EZD-2054",
+    "EZD-2057",
+    "EZD-2052",
+    "EZD-2056",
+    "EZD-722",
+    "EZD-627"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3241,6 +3246,46 @@
       "ts": "2026-12-01T17:21:13Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2057",
+      "title": "Fix: the edge-choice no-price checks fail when a random id or timestamp contains 427",
+      "commit": "ce90ae741",
+      "ts": "2026-12-01T19:37:59Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-2052",
+      "title": "Fix: the \"no React commit\" pointer tests stop catching one stray late commit when the Mac is busy",
+      "commit": "ef29409c5",
+      "ts": "2026-12-01T21:09:07Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2056",
+      "title": "Loop: a ticket that fails is assessed, gets a plan note, and is retried on Fable instead of being set aside after two tries",
+      "commit": "370aee6d3",
+      "ts": "2026-12-01T22:03:30Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-722",
+      "title": "Sheets states",
+      "commit": "62d9d5fc7",
+      "ts": "2026-12-01T22:42:30Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-627",
+      "title": "Code rules: Plumbing (1 of 3)",
+      "commit": "0ea6788b8",
+      "ts": "2026-12-01T23:09:26Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -3703,26 +3748,14 @@
     }
   },
   "running": {
-    "EZD-611b": {
-      "lane": 3,
-      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
-      "started": "2026-12-01T14:57:31Z",
-      "develop": "f6fbbbf62"
-    },
-    "EZD-722": {
-      "lane": 4,
-      "title": "Sheets states",
-      "started": "2026-12-01T15:43:00Z",
-      "develop": "f31168f6a"
-    },
     "EZD-801": {
       "lane": 2,
       "title": "Detail data and editor shell",
-      "started": "2026-12-01T16:26:14Z",
-      "develop": "cee0ac26b"
+      "started": "2026-12-01T21:10:54Z",
+      "develop": "7ef412292"
     }
   },
-  "advisories_checked_at": "2026-12-01T11:22:18Z",
+  "advisories_checked_at": "2026-12-01T17:22:47Z",
   "hold": {
     "EZD-1403": {
       "holders": [
@@ -3977,6 +4010,41 @@
       "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
       "set_aside_ts": "2026-12-01T16:26:13Z",
       "retried_ts": "2026-12-01T16:29:24Z",
+      "by": "overwatch"
+    },
+    {
+      "ticket": "EZD-722",
+      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
+      "set_aside_ts": "2026-12-01T17:38:57Z",
+      "retried_ts": "2026-12-01T18:00:15Z",
+      "by": "overwatch"
+    },
+    {
+      "ticket": "EZD-611b",
+      "reason": "review still failing after 2 fix rounds (first try: check red after a review fix)",
+      "set_aside_ts": "2026-12-01T18:11:09Z",
+      "retried_ts": "2026-12-01T18:29:29Z",
+      "by": "overwatch"
+    },
+    {
+      "ticket": "EZD-801",
+      "reason": "check red after a review fix (first try: BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the detail editor shell needs ~80 office.editor.detail.* keys and adding them alone to develop fails typecheck; schema, migration, route and DB tests pass; all work is on local branch wip/EZD-801.)",
+      "set_aside_ts": "2026-12-01T18:50:35Z",
+      "retried_ts": "2026-12-01T18:59:35Z",
+      "by": "overwatch"
+    },
+    {
+      "ticket": "EZD-2051",
+      "reason": "develop kept moving: 3 merge rounds (first try: check red after a review fix)",
+      "set_aside_ts": "2026-12-01T19:53:03Z",
+      "retried_ts": "2026-12-01T19:59:14Z",
+      "by": "overwatch"
+    },
+    {
+      "ticket": "EZD-738",
+      "reason": "check red after merging newer develop (first try: check red after merging newer develop)",
+      "set_aside_ts": "2026-12-01T20:11:27Z",
+      "retried_ts": "2026-12-01T20:29:25Z",
       "by": "overwatch"
     }
   ],

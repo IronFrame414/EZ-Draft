@@ -6,3 +6,5 @@ export * from './alteration-level';
 export * from './needs-fields';
 export * from './project-data';
 export * from './project-fields';
+// EZD-627: Florida Residential plumbing rules P-001 to P-052.
+export * from './rules/plumbing-1';
