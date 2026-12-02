@@ -671,7 +671,8 @@
     "EZD-735",
     "EZD-902",
     "EZD-2060",
-    "EZD-816"
+    "EZD-816",
+    "EZD-904"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3421,6 +3422,14 @@
       "ts": "2026-12-02T13:00:47Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-904",
+      "title": "Reference layers panel",
+      "commit": "4d1e3fb11",
+      "ts": "2026-12-02T13:28:34Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -3900,23 +3909,6 @@
         },
         {
           "pgid": 88870,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-904": {
-      "lane": 3,
-      "title": "Reference layers panel",
-      "started": "2026-12-02T11:58:53Z",
-      "develop": "3038f6905",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 68277,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 87580,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
