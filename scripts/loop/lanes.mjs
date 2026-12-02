@@ -126,18 +126,46 @@ export function drift(changed, claims, self, shared = SHARED_OK, added = []) {
   return { unclaimed, placed, clashes: overlaps([...unclaimed, ...placed], claims, self, shared) };
 }
 
-// Parses the footprint answer: the last JSON object with a "files" array.
+// Parses the footprint answer: the last JSON object with a "files" array. Strings inside the object (notes, paths)
+// may hold '{', '}', '[', ']' or escaped quotes, so the end of the object is found by string-aware brace matching;
+// if that does not parse, each later '}' is tried in turn. Returns null only when no such object parses.
 export function parseFootprint(text) {
   const s = String(text || '');
-  for (let i = s.lastIndexOf('{"files"'); i >= 0; i = s.lastIndexOf('{"files"', i - 1)) {
-    const end = s.indexOf('}', s.indexOf(']', i));
-    try {
-      const o = JSON.parse(s.slice(i, end + 1));
-      if (Array.isArray(o.files)) return { files: impliedFiles(o.files, new Set()), notes: String(o.notes || '').slice(0, 300) };
-    } catch {}
-    if (i === 0) break;
+  const starts = [...s.matchAll(/\{\s*"files"\s*:/g)].map((m) => m.index).reverse();
+  for (const i of starts) {
+    const o = footprintObject(s, i);
+    if (o) return { files: impliedFiles(o.files, new Set()), notes: String(o.notes || '').slice(0, 300) };
   }
   return null;
+}
+
+function footprintObject(s, i) {
+  const tryParse = (end) => {
+    try { const o = JSON.parse(s.slice(i, end + 1)); return o && Array.isArray(o.files) ? o : null; } catch { return null; }
+  };
+  const end = matchingBrace(s, i);
+  const o = end >= 0 ? tryParse(end) : null;
+  if (o) return o;
+  for (let e = s.indexOf('}', i); e >= 0; e = s.indexOf('}', e + 1)) {
+    const r = tryParse(e);
+    if (r) return r;
+  }
+  return null;
+}
+
+// Index of the '}' that closes the '{' at i, skipping braces inside JSON strings; -1 when it never closes.
+function matchingBrace(s, i) {
+  let depth = 0, inStr = false;
+  for (let k = i; k < s.length; k++) {
+    const c = s[k];
+    if (inStr) {
+      if (c === '\\') k++;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return k;
+  }
+  return -1;
 }
 
 // ---------- the claims file, shared by the loop and claim.mjs ----------

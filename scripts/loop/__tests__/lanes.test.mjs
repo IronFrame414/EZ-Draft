@@ -71,6 +71,55 @@ test('parseFootprint reads the last files object', () => {
   assert.equal(parseFootprint('no json here'), null);
 });
 
+test('EZD-2059 parseFootprint: notes holding {a,b}, the EZD-812 answer from loop.log 2026-12-02 (AC-EZD-2059-1, AC-EZD-2059-2)', () => {
+  const answer = 'I read the plan and the spec.\n{"files":["app/src/editor/plan/underlay.ts","app/e2e/detail-editor.spec.ts","vault/build/assumptions/EZD-812.md","vault/build/wording-for-josh.md"],"notes":"No migration: per the settled EZD-812 assumption, the underlay {sourceFileId,page,calibration} is kept in the page JSON."}';
+  const fp = parseFootprint(answer);
+  assert.ok(fp);
+  assert.deepEqual(fp.files, ['app/e2e/detail-editor.spec.ts', 'app/src/editor/plan/underlay.ts', 'vault/build/assumptions/EZD-812.md', 'vault/build/wording-for-josh.md']);
+  assert.equal(fp.notes, 'No migration: per the settled EZD-812 assumption, the underlay {sourceFileId,page,calibration} is kept in the page JSON.');
+});
+
+test('EZD-2059 parseFootprint: notes holding ] and } and escaped quotes (AC-EZD-2059-1, AC-EZD-2059-2)', () => {
+  const fp = parseFootprint('{"files":["a.ts"],"notes":"keeps arr[0]} and \\"quoted {x\\" text"}');
+  assert.deepEqual(fp.files, ['a.ts']);
+  assert.equal(fp.notes, 'keeps arr[0]} and "quoted {x" text');
+});
+
+test('EZD-2059 parseFootprint: a files entry with brackets (AC-EZD-2059-1, AC-EZD-2059-2)', () => {
+  const fp = parseFootprint('{"files":["app/src/app/api/projects/[id]/route.ts","app/src/app/[slug]/page.tsx"],"notes":"routes"}');
+  assert.deepEqual(fp.files, ['app/src/app/[slug]/page.tsx', 'app/src/app/api/projects/[id]/route.ts']);
+  assert.equal(fp.notes, 'routes');
+});
+
+test('EZD-2059 parseFootprint: text after the object, and the last of two objects wins (AC-EZD-2059-1, AC-EZD-2059-2)', () => {
+  const fp = parseFootprint('Draft: {"files":["old.ts"],"notes":"draft {x}"}\nFinal:\n{"files":["new.ts"],"notes":"final {y}"}\nThat is all } done.');
+  assert.deepEqual(fp.files, ['new.ts']);
+  assert.equal(fp.notes, 'final {y}');
+});
+
+test('EZD-2059 parseFootprint: null when no object parses (AC-EZD-2059-1, AC-EZD-2059-2)', () => {
+  assert.equal(parseFootprint(''), null);
+  assert.equal(parseFootprint('no json here { } ]'), null);
+  assert.equal(parseFootprint('{"files":["a.ts"],"notes":"cut off {sourceFileId,page'), null);
+  assert.equal(parseFootprint('{"files":"a.ts"}'), null);
+});
+
+// AC-EZD-2059-3: the safeguards around a footprint are unchanged. An answer with no complete object is still no
+// footprint (the loop then runs the ticket alone), a ticket with no footprint is still not scheduled beside others,
+// and a parsed footprint still feeds the same claims and drift checks.
+test('EZD-2059 no footprint still means not scheduled; claims and drift unchanged (AC-EZD-2059-3)', () => {
+  const cut = '{"files":["app/e2e/detail-editor.spec.ts"],"notes":"No migration: underlay {sourceFileId,page,calibr';
+  assert.equal(parseFootprint(cut), null);
+  const fp = parseFootprint('{"files":["x.ts"],"notes":"holds {x}"}');
+  const r = schedule({ candidates: [T('A'), T('B')], footprints: { A: fp }, claims: {}, free: 2 });
+  assert.deepEqual(r.start.map((t) => t.id), ['A']);
+  assert.deepEqual(r.waiting.map((w) => w.id), ['B']);
+  const held = schedule({ candidates: [T('A')], footprints: { A: fp }, claims: { R: { files: ['x.ts'] } }, free: 2 });
+  assert.deepEqual(held.start, []);
+  const d = drift(['x.ts', 'y.ts'], { A: { files: fp.files } }, 'A');
+  assert.deepEqual(d.unclaimed, ['y.ts']);
+});
+
 test('claimFiles takes free files and refuses held ones', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'lanes-'));
   mkdirSync(path.join(root, 'vault/build'), { recursive: true });
