@@ -178,7 +178,10 @@ describe('EZD-512 vents are optional (Q-0780)', () => {
       verifiedRuleIds: new Set(),
       project: {},
     });
-    expect(results).toEqual([]);
+    // EZD-611b: the Florida Residential rules add checklist items and values to enter for the room; the ceiling
+    // checks (company rules) still give nothing, and no rule gives a warning.
+    expect(results.filter((r) => r.code === 'company')).toEqual([]);
+    expect(results.filter((r) => r.status === 'fail')).toEqual([]);
     expect(orphanFlags(all)).toEqual([]);
     expect(flaggedCeilingIds(objects, F1).size).toBe(0);
     const list = rcpList(floorList(objects), objects);

@@ -440,6 +440,7 @@ export const en = {
   'office.code_object.field.glazing_type': 'Glazing type',
   'office.code_object.field.glazing_category': 'Glazing category',
   'office.code_object.field.glazed_area': 'Glazed area',
+  'office.code_object.field.openable_area': 'Openable area',
   'office.code_object.field.nfrc_u_factor': 'NFRC U-factor',
   'office.code_object.field.nfrc_shgc': 'NFRC SHGC',
   'office.code_object.field.air_infiltration_rate': 'Air infiltration rate',
@@ -4163,6 +4164,8 @@ export const en = {
   'office.check.measured': '{measured} measured; {required} needed',
   // EZD-627 (Settled row 2): the detail of a P-010 warning.
   'office.check.no_drain': 'No drain connection drawn for {fixture}',
+  // EZD-611b: the catalog rules registered but never run (assumptions EZD-611b).
+  'office.check_panel.not_checked_rules': 'Also not checked: {rules}.',
   'office.check.not_checked':
     'Not checked by EZ Draft: structural and wind design, plumbing pipe sizing and venting, gas piping, mechanical duct sizing, energy envelope calculations and flood requirements.',
   'office.check.rule.bc_001': 'Side clearance',

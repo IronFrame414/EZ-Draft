@@ -143,6 +143,8 @@ export const CODE_FIELDS: readonly CodeField[] = [
   { key: 'glazing_type', place: [OPENING], input: pick('annealed', 'tempered', 'laminated') },
   { key: 'glazing_category', place: [OPENING], input: pick('category_i', 'category_ii') },
   { key: 'glazed_area', place: [OPENING], input: num('sq_ft') },
+  // EZD-611b (assumptions EZD-611b Settled row 2): the openable area R3-038 and R3-040 read.
+  { key: 'openable_area', place: [OPENING], input: num('sq_ft') },
   { key: 'nfrc_u_factor', place: [OPENING], input: num('ratio') },
   { key: 'nfrc_shgc', place: [OPENING], input: num('ratio') },
   { key: 'air_infiltration_rate', place: [OPENING], input: num('cfm') },
@@ -800,6 +802,16 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'NE4-121': ['alarm_power'],
 };
 
+// EZD-611b (assumptions EZD-611b Settled row 2): an Automatic rule whose catalog needs column is empty but whose value
+// the model does not hold yet reads these fields; until one is filled it reports cannot-check naming it.
+export const AUTOMATIC_RULE_READS: Readonly<Record<string, readonly string[]>> = {
+  'R3-022': ['attic_present', 'ceiling_board'],
+  'R3-037': ['glazed_area'],
+  'R3-038': ['openable_area', 'whole_house_ventilation', 'hood_type'],
+  'R3-039': ['glazed_area', 'openable_area'],
+  'R3-040': ['glazed_area', 'openable_area'],
+};
+
 const FIELD_BY_KEY: ReadonlyMap<string, CodeField> = new Map(CODE_FIELDS.map((f) => [f.key, f]));
 
 export function codeField(key: string): CodeField | undefined {
@@ -808,7 +820,7 @@ export function codeField(key: string): CodeField | undefined {
 
 /** The fields a rule needs; [] for a rule with no needs value or one whose object is not drawn yet. */
 export function fieldsForRule(ruleId: string): CodeField[] {
-  const keys = RULE_NEEDS[ruleId];
+  const keys = RULE_NEEDS[ruleId] ?? AUTOMATIC_RULE_READS[ruleId];
   if (keys === undefined || keys === NOT_DRAWN) return [];
   return keys.map((k) => FIELD_BY_KEY.get(k)).filter((f): f is CodeField => f !== undefined);
 }
@@ -830,9 +842,10 @@ export function targetMatches(target: CodeFieldTarget, object: ModelObject): boo
   return kind !== null && target.kinds.includes(kind);
 }
 
-const USED_KEYS: ReadonlySet<string> = new Set(
-  Object.values(RULE_NEEDS).flatMap((v) => (v === NOT_DRAWN ? [] : v)),
-);
+const USED_KEYS: ReadonlySet<string> = new Set([
+  ...Object.values(RULE_NEEDS).flatMap((v) => (v === NOT_DRAWN ? [] : v)),
+  ...Object.values(AUTOMATIC_RULE_READS).flat(),
+]);
 
 /**
  * The per-object fields the inspector's Code section shows for one object, in registry order: only fields some rule

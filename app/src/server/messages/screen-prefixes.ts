@@ -12,7 +12,9 @@ export const SCREEN_MESSAGES = {
     'office.cabinets.',
   ],
   // EZD-641: the scope of work match lines of the code check list, loaded when the list first opens.
+  // EZD-611b: and the list's line naming the never-run rules (office.check_panel.*).
   'check-panel': [
+    'office.check_panel.',
     'office.scope_match.',
   ],
   'code-fields': [
@@ -117,6 +119,8 @@ export const SCREEN_MESSAGES = {
     'office.sheets.set.permit',
   ],
   'sheets-screen': [
+    // EZD-611b: the Issue checklist shows the code check list.
+    'office.check_panel.',
     'office.issue.',
     'office.issue_checklist.',
     'office.property_record.',

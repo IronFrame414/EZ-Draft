@@ -7,6 +7,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ModelObject } from '../schema';
 import {
+  AUTOMATIC_RULE_READS,
   CODE_FIELDS,
   NOT_DRAWN,
   PROJECT_CODE_FIELDS,
@@ -58,11 +59,23 @@ describe('EZD-620 AC-EZD-620-3: needs column → fields', () => {
 
   it('every field is used by some rule (change of use by the trigger column), and keys are unique', () => {
     const used = new Set(Object.values(RULE_NEEDS).flatMap((v) => (v === NOT_DRAWN ? [] : v)));
+    // EZD-611b: and the fields Automatic rules read that the needs column does not name (openable area).
+    for (const keys of Object.values(AUTOMATIC_RULE_READS)) for (const k of keys) used.add(k);
     // Settled row 3: change of use is the catalog's change-of-use trigger (20 rules), not a needs value.
     expect(catalog.filter((r) => (r as { trigger?: string }).trigger === 'change-of-use').length).toBe(20);
     used.add('change_of_use');
     expect(CODE_FIELDS.map((f) => f.key).filter((k) => !used.has(k))).toEqual([]);
     expect(fieldKeys.size).toBe(CODE_FIELDS.length);
+  });
+
+  it('EZD-611b: the fields Automatic rules read belong to Automatic catalog rules with no needs value', () => {
+    const byId = new Map(catalog.map((r) => [r.id, r]));
+    for (const [id, keys] of Object.entries(AUTOMATIC_RULE_READS)) {
+      expect(byId.get(id)?.type, id).toBe('Automatic');
+      expect(byId.get(id)?.needs.trim(), id).toBe('');
+      expect(keys.filter((k) => !fieldKeys.has(k)), id).toEqual([]);
+    }
+    expect(fieldsForRule('R3-038').map((f) => f.key)).toContain('openable_area');
   });
 
   it('every typed field (project or object) has an input; computed and model fields have none', () => {

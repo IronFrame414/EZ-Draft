@@ -105,6 +105,16 @@ describe('EZD-612 results list', () => {
     );
   });
 
+  it('EZD-611b the closing lines name the catalog rules registered but never run, per edition', () => {
+    const html = render(<CheckResultsPanel {...props()} />);
+    expect(html).toContain(
+      'Also not checked: R3-004, R3-005, R3-006, R3-024, R3-025, R3-027, R3-030, R3-034, R3-036, R3-041, R3-042, R3-045.',
+    );
+    const eighth = render(<CheckResultsPanel {...props({ run: { ...RUN, edition: 'fbc8_nec2020' } })} />);
+    expect(eighth).toContain('R3-034, R3-041');
+    expect(render(<CheckResultsPanel {...props({ run: null })} />)).not.toContain('check-not-checked-rules');
+  });
+
   it('Accept with note is offered on open warnings with Edit model only', () => {
     expect(
       render(<CheckResultsPanel {...props()} />).match(/data-testid="check-accept"/g),

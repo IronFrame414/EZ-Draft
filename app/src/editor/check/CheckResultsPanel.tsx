@@ -8,6 +8,7 @@ import { formatLength, type CheckResult } from '@ezdraft/geometry';
 import { useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
+import { notCheckedRuleIds } from '../../lib/code-check/not-checked';
 import { editionLabel, CODE_EDITIONS, type CodeEdition } from '../../lib/code-edition/editions';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
@@ -315,6 +316,12 @@ export function CheckResultsPanel(props: CheckResultsPanelProps): ReactElement {
               </div>
             ))}
         {run !== null ? <p className={styles.closing}>{t('office.check.not_checked')}</p> : null}
+        {run !== null && notCheckedRuleIds(run.edition).length > 0 ? (
+          // EZD-611b (Settled rows 5 and 6): the catalog rules registered but never run, by id.
+          <p className={styles.closing} data-testid="check-not-checked-rules">
+            {t('office.check_panel.not_checked_rules', { rules: notCheckedRuleIds(run.edition).join(', ') })}
+          </p>
+        ) : null}
       </div>
     </section>
   );
