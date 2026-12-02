@@ -666,7 +666,8 @@
     "EZD-2058",
     "EZD-738",
     "EZD-803",
-    "EZD-723"
+    "EZD-723",
+    "EZD-2059"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3376,6 +3377,14 @@
       "ts": "2026-12-02T08:59:37Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2059",
+      "title": "Fix: a footprint whose notes contain a } is read as no footprint, and the ticket runs alone",
+      "commit": "510876235",
+      "ts": "2026-12-02T09:39:06Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -3872,6 +3881,10 @@
       "groups": [
         {
           "pgid": 44914,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 93323,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
