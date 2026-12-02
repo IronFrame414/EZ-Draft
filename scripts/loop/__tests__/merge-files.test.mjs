@@ -8,7 +8,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { claimFiles, drift, schedule, sharedSet, withClaims } from '../lanes.mjs';
-import { TYPES_FILE, addSeconds, migrationRenames, orderMigrations, regenerateTypes, settleGeneratedConflicts, touchesSchema } from '../merge-files.mjs';
+import { DEVELOP_OWNED, TYPES_FILE, addSeconds, keepDevelopOwned, migrationRenames, orderMigrations, regenerateTypes, settleGeneratedConflicts, touchesSchema } from '../merge-files.mjs';
+import { INDEX, WORDING, rebuild } from '../../../vault/tools/assumptions-index.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../..');
@@ -195,4 +196,198 @@ test('no await sits between the last ancestor test and the squash', () => {
   const commit = src.indexOf("git(['commit', '-q', '-m', msg])", squash);
   assert.ok(commit > squash);
   assert.ok(!/\bawait\b/.test(src.slice(end, commit)), 'no await between the rounds and the squash commit');
+});
+
+// ---------- EZD-2051: the generated wording-for-josh.md is develop's alone at the merge ----------
+const HEAD_ROW = '| Ticket | Question or text | Choice made | Source |\n| --- | --- | --- | --- |';
+const ticketFile = (id, row) => `# Assumptions: ${id}\n\n## Open\n\n${HEAD_ROW}\n${row}\n`;
+const ROW_A = '| EZD-A | Wording for Josh: save button | "Save plan" | rule 6 |';
+const ROW_B = '| EZD-B | Wording for Josh: close button | "Close plan" | rule 6 |';
+const ROW_0 = '| EZD-0 | Wording for Josh: title | "Plans" | rule 6 |';
+
+// develop with one ticket file and the generated index and checklist, as the loop leaves it after a merge.
+function wordingRepo() {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'merge-wording-'));
+  git(['init', '-q', '-b', 'develop'], root);
+  write(root, 'vault/tickets/tickets.json', '[]');
+  // As in the repo's .gitattributes: the index keeps its union merge (EZD-1953); the wording checklist has none.
+  write(root, '.gitattributes', 'vault/build/assumptions.md merge=union\n');
+  write(root, 'vault/build/assumptions/EZD-0.md', ticketFile('EZD-0', ROW_0));
+  rebuild(root);
+  git(['add', '-A'], root); git(['commit', '-q', '-m', 'base'], root);
+  return root;
+}
+// A stub ticket branch cut from the current develop: its own ticket file with one wording row, and a changed
+// wording-for-josh.md (the builder ran the index tool in its worktree, then also wrote in the file by hand).
+function stubBranch(root, id, row) {
+  git(['checkout', '-q', '-b', `t/${id}`, 'develop'], root);
+  write(root, `vault/build/assumptions/${id}.md`, ticketFile(id, row));
+  write(root, `app/${id}.ts`, `${id}\n`);
+  rebuild(root);
+  writeFileSync(path.join(root, WORDING), readFileSync(path.join(root, WORDING), 'utf8').replace('# Wording for Josh, by screen', `# Wording for Josh, by screen (${id} was here)`));
+  git(['add', '-A'], root); git(['commit', '-q', '-m', id], root);
+  git(['checkout', '-q', 'develop'], root);
+}
+// The loop's merge of one ticket, with its own helpers, the branch in its own worktree as in the loop: keep develop's
+// copy of the develop-owned files, take in develop when it moved (conflicts in generated files settled without a
+// builder), squash in the main checkout, then rebuild the index on develop.
+function loopMerge(main, id) {
+  const root = `${main}-wt-${id}`;
+  assert.equal(git(['worktree', 'add', '-q', root, `t/${id}`], main).ok, true);
+  try { return mergeIn(main, root, id); } finally { rmSync(root, { recursive: true, force: true }); git(['worktree', 'prune'], main); }
+}
+function mergeIn(main, wt, id) {
+  let root = wt;
+  const log = { conflicted: [], rest: [], restored: [] };
+  for (let round = 0; round < 3; round++) {
+    const ko = keepDevelopOwned(git, root, id);
+    assert.equal(ko.ok, true, ko.error);
+    log.restored.push(...ko.restored);
+    if (git(['merge-base', '--is-ancestor', 'develop', 'HEAD'], root).ok) break;
+    const m = git(['merge', '-q', '--no-edit', 'develop'], root);
+    if (!m.ok) {
+      log.conflicted = git(['diff', '--name-only', '--diff-filter=U'], root).out.split('\n').filter(Boolean);
+      log.rest = settleGeneratedConflicts(log.conflicted, git, root);
+      if (log.rest.length) return log;
+      assert.equal(git(['commit', '-q', '--no-edit'], root).ok, true);
+    }
+  }
+  assert.equal(git(['merge-base', '--is-ancestor', 'develop', 'HEAD'], root).ok, true);
+  root = main;
+  log.squash = git(['merge', '--squash', `t/${id}`], root);
+  log.squashed = git(['diff', '--cached', '--name-only'], root).out.split('\n').filter(Boolean).sort();
+  log.commit = git(['commit', '-q', '-m', `feat(${id})`], root);
+  const r = rebuild(root);
+  if (r.changed.length) { git(['add', '--', ...r.changed], root); git(['commit', '-q', '-m', `docs(build): assumptions index after ${id}`, '--', ...r.changed], root); }
+  return log;
+}
+
+test('EZD-2051 the develop-owned list is the generated wording checklist, not the union-merged index (AC-EZD-2051-2, AC-EZD-2051-3)', () => {
+  assert.deepEqual(DEVELOP_OWNED, ['vault/build/wording-for-josh.md']);
+  assert.equal(WORDING, 'vault/build/wording-for-josh.md');
+  assert.ok(!DEVELOP_OWNED.includes(INDEX));
+  assert.ok(!DEVELOP_OWNED.includes(TYPES_FILE));
+});
+
+test('EZD-2051 two branches both changed wording-for-josh.md: both merge, no branch copy reaches develop, and the rebuilt file lists both tickets\' open wording rows (AC-EZD-2051-2)', () => {
+  const root = wordingRepo();
+  try {
+    stubBranch(root, 'EZD-A', ROW_A);
+    stubBranch(root, 'EZD-B', ROW_B);
+    const a = loopMerge(root, 'EZD-A');
+    assert.deepEqual(a.restored, [WORDING]);
+    assert.equal(a.squash.ok, true, a.squash.err);
+    assert.deepEqual(a.squashed, ['app/EZD-A.ts', INDEX, 'vault/build/assumptions/EZD-A.md']);
+    assert.equal(a.commit.ok, true);
+    // develop moved under EZD-B, and both sides changed the file: a plain merge of develop conflicts in it.
+    git(['checkout', '-q', 't/EZD-B'], root);
+    assert.equal(git(['merge', '-q', '--no-edit', 'develop'], root).ok, false);
+    assert.deepEqual(git(['diff', '--name-only', '--diff-filter=U'], root).out.split('\n'), [WORDING]);
+    git(['merge', '--abort'], root); git(['checkout', '-q', 'develop'], root);
+    const b = loopMerge(root, 'EZD-B');
+    assert.deepEqual(b.restored, [WORDING]);
+    assert.deepEqual(b.conflicted, [], 'develop\'s copy was put back first, so taking in develop cannot conflict in it');
+    assert.equal(b.squash.ok, true, b.squash.err);
+    assert.ok(!b.squashed.includes(WORDING));
+    assert.ok(b.squashed.includes('app/EZD-B.ts') && b.squashed.includes('vault/build/assumptions/EZD-B.md'));
+    assert.equal(b.commit.ok, true);
+    assert.equal(git(['status', '--porcelain'], root).out, '');
+    const w = readFileSync(path.join(root, WORDING), 'utf8');
+    assert.ok(w.startsWith('# Wording for Josh, by screen\n'), 'no branch\'s hand edit reached develop');
+    assert.match(w, /3 open "Wording for Josh" rows\./);
+    assert.match(w, /\| EZD-0 \| Wording for Josh: title \| "Plans" \|/);
+    assert.match(w, /\| EZD-A \| Wording for Josh: save button \| "Save plan" \|/);
+    assert.match(w, /\| EZD-B \| Wording for Josh: close button \| "Close plan" \|/);
+    // The squash commits themselves never changed the file; only the rebuild commits did.
+    const touching = git(['log', '--format=%s', '--', WORDING], root).out.split('\n');
+    assert.deepEqual(touching, ['docs(build): assumptions index after EZD-B', 'docs(build): assumptions index after EZD-A', 'base']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('EZD-2051 Josh\'s uncommitted mark on develop\'s checklist does not stop the squash and is read by the rebuild (AC-EZD-2051-2)', () => {
+  const root = wordingRepo();
+  try {
+    stubBranch(root, 'EZD-A', ROW_A);
+    const marked = readFileSync(path.join(root, WORDING), 'utf8').replace(/(\| EZD-0 \| Wording for Josh: title \| "Plans" \|)  \|/, '$1 Confirm |');
+    assert.match(marked, /"Plans" \| Confirm \|/);
+    writeFileSync(path.join(root, WORDING), marked);
+    const a = loopMerge(root, 'EZD-A');
+    assert.equal(a.squash.ok, true, a.squash.err);
+    assert.equal(a.commit.ok, true);
+    const w = readFileSync(path.join(root, WORDING), 'utf8');
+    assert.doesNotMatch(w, /EZD-0/, 'the confirmed row left the list');
+    assert.match(w, /\| EZD-A \| Wording for Josh: save button \| "Save plan" \|/);
+    assert.match(readFileSync(path.join(root, 'vault/build/assumptions/EZD-0.md'), 'utf8'), /## Settled[\s\S]*"Plans"[\s\S]*## Open/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('EZD-2051 keepDevelopOwned: nothing to do on an unchanged branch; a branch that deleted the file gets it back; a file develop lacks is removed (AC-EZD-2051-2)', () => {
+  const root = wordingRepo();
+  try {
+    git(['checkout', '-q', '-b', 't/X'], root);
+    write(root, 'app/x.ts', 'x\n'); git(['add', '-A'], root); git(['commit', '-q', '-m', 'x'], root);
+    const head = git(['rev-parse', 'HEAD'], root).out;
+    assert.deepEqual(keepDevelopOwned(git, root, 'X'), { ok: true, restored: [] });
+    assert.equal(git(['rev-parse', 'HEAD'], root).out, head, 'no commit when the file equals develop\'s');
+    git(['rm', '-q', '--', WORDING], root); git(['commit', '-q', '-m', 'gone'], root);
+    assert.deepEqual(keepDevelopOwned(git, root, 'X'), { ok: true, restored: [WORDING] });
+    assert.equal(git(['diff', '--quiet', 'develop', 'HEAD', '--', WORDING], root).ok, true);
+    assert.equal(git(['log', '-1', '--format=%s'], root).out, `chore(X): ${WORDING} kept as on develop (generated there after the merge)`);
+    assert.deepEqual(git(['diff', '--name-only', 'develop...HEAD'], root).out.split('\n'), ['app/x.ts']);
+    // develop without the file (before EZD-1953): the branch's copy goes.
+    git(['checkout', '-q', 'develop'], root); git(['rm', '-q', '--', WORDING], root); git(['commit', '-q', '-m', 'none'], root);
+    git(['checkout', '-q', 't/X'], root);
+    assert.deepEqual(keepDevelopOwned(git, root, 'X'), { ok: true, restored: [WORDING] });
+    assert.equal(git(['cat-file', '-e', `HEAD:${WORDING}`], root).ok, false);
+    assert.equal(git(['status', '--porcelain'], root).out, '');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('EZD-2051 a conflict in another file next to the wording checklist still goes to the builder (AC-EZD-2051-3)', () => {
+  const root = wordingRepo();
+  try {
+    write(root, 'app/x.ts', 'base\n'); git(['add', '-A'], root); git(['commit', '-q', '-m', 'x'], root);
+    git(['checkout', '-q', '-b', 't/B'], root);
+    write(root, 'app/x.ts', 'b\n'); write(root, WORDING, 'branch\n');
+    git(['add', '-A'], root); git(['commit', '-q', '-m', 'B'], root);
+    git(['checkout', '-q', 'develop'], root);
+    write(root, 'app/x.ts', 'a\n'); write(root, WORDING, 'develop\n');
+    git(['add', '-A'], root); git(['commit', '-q', '-m', 'A'], root);
+    git(['checkout', '-q', 't/B'], root);
+    assert.equal(git(['merge', '-q', '--no-edit', 'develop'], root).ok, false);
+    const conflicted = git(['diff', '--name-only', '--diff-filter=U'], root).out.split('\n').sort();
+    assert.deepEqual(conflicted, ['app/x.ts', WORDING]);
+    assert.deepEqual(settleGeneratedConflicts(conflicted, git, root), ['app/x.ts']);
+    assert.equal(git(['diff', '--name-only', '--diff-filter=U'], root).out, 'app/x.ts');
+    assert.equal(readFileSync(path.join(root, WORDING), 'utf8'), 'develop\n');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('EZD-2051 the loop keeps develop\'s copy before every ancestor test, with no await up to the squash (AC-EZD-2051-2, AC-EZD-2051-3)', () => {
+  const src = readFileSync(path.join(repo, 'scripts/loop.mjs'), 'utf8');
+  const rounds = src.indexOf('for (let round = 0; ; round++) {');
+  const keep = src.indexOf('const ko = keepDevelopOwned(git, wt, t.id);', rounds);
+  const ancestor = src.indexOf("if (git(['merge-base', '--is-ancestor', 'develop', 'HEAD'], wt).ok) {", rounds);
+  assert.ok(rounds > 0 && keep > rounds && ancestor > keep);
+  assert.equal(src.indexOf('for (let round = 0; ; round++) {', rounds + 1), -1, 'one merge loop');
+  // Between the keep and the ancestor test the only await is the set-aside that returns.
+  const between = src.slice(keep, ancestor);
+  assert.equal(between.split('await').length - 1, 1);
+  assert.match(between, /if \(!ko\.ok\) \{ await setAside\([^\n]*\); return 'aside'; \}/);
+  // The wait for a holder and the recheck after taking in develop are as before.
+  assert.ok(src.includes("d = drift(changed, readClaims(ROOT), t.id, sharedSet(ROOT), added);"));
+  assert.ok(src.includes("if (!ck.pass) { await setAside(s, t, 'check red after merging newer develop', ck.detail.slice(-3000), wt, [], ck.summary); return 'aside'; }"));
+  // Builders are not offered the generated file as a shared file to edit.
+  assert.match(src, /\.filter\(\(f\) => !DEVELOP_OWNED\.includes\(f\)\)\.join\(', '\)\}\): any lane may edit these\./);
+});
+
+// AC-EZD-2051-4: the gate (node scripts/check.mjs) passes with this change; its "scripts tests" step runs every
+// scripts/**/*.test.mjs it does not skip, so the EZD-2051 cases here and in lanes.test.mjs are part of that pass.
+test('EZD-2051 the gate runs the lane and merge tests of this ticket; neither file is on its skip list (AC-EZD-2051-4)', () => {
+  const src = readFileSync(path.join(repo, 'scripts/check.mjs'), 'utf8');
+  const skip = src.match(/const SKIP_SCRIPT_TESTS = new Set\(\[([^\]]*)\]\);/);
+  assert.ok(skip, 'the skip list');
+  for (const f of ['loop/__tests__/lanes.test.mjs', 'loop/__tests__/merge-files.test.mjs']) assert.ok(!skip[1].includes(f), f);
+  assert.match(src, /e\.name\.endsWith\('\.test\.mjs'\) && !SKIP_SCRIPT_TESTS\.has\(r\)\) out\.push\(`scripts\/\$\{r\}`\)/);
+  assert.match(src, /\['scripts tests', process\.execPath, \[[^\n]*'--test',\n[^\n]*\.\.\.liveScriptTests\(\)\]\]/);
 });

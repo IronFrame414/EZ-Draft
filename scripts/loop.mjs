@@ -36,7 +36,7 @@ import { buildOrder, phaseRank } from './loop/order.mjs';
 import { withinMaxPhase } from './loop/order.mjs';
 import { rebuild as rebuildAssumptions } from '../vault/tools/assumptions-index.mjs';
 import { configLanes, drift, impliedFiles, overlaps, ownAssumptions, parseFootprint, readClaims, schedule, sharedSet, withClaims } from './loop/lanes.mjs';
-import { TYPES_FILE, orderMigrations, regenerateTypes, settleGeneratedConflicts, touchesSchema } from './loop/merge-files.mjs';
+import { DEVELOP_OWNED, TYPES_FILE, keepDevelopOwned, orderMigrations, regenerateTypes, settleGeneratedConflicts, touchesSchema } from './loop/merge-files.mjs';
 import { PERF_TREND_ID, perfDue, runPerfTrend } from './loop/perf-trend.mjs';
 import { retryCli, setAsideMarkdown, takeInRetries } from './loop/retry.mjs';
 import { OVERWATCH_MARK, assessFailure, decide, fixRoundModel, retryPromptLine, tryLabel, tryModel, tryNumber } from './loop/attempts.mjs';
@@ -384,7 +384,8 @@ function lanesNote(t) {
     NO_PATTERN_KILL,
     'Before you edit or create ANY file that is not in your reserved list, run `node scripts/loop/claim.mjs <file> [<file> ...]` (paths from the repo root). Exit 0 means it is yours. If it prints NOT CLAIMED, do not edit that file: find a way that stays inside your files, or commit what works and end with the BLOCKED line it prints.',
     // EZD-1953: assumptions.md stays in the shared set for old branches' merges, but builders no longer write it.
-    `Shared files (${[...sharedSet(ROOT)].filter((f) => f !== 'vault/build/assumptions.md').join(', ')}): any lane may edit these. Keep your change to them small and additive (add your own lines; never reorder, reformat or rewrite what is there), so a parallel change merges cleanly.`,
+    // EZD-2051: nor the generated wording checklist, which only develop writes.
+    `Shared files (${[...sharedSet(ROOT)].filter((f) => f !== 'vault/build/assumptions.md').filter((f) => !DEVELOP_OWNED.includes(f)).join(', ')}): any lane may edit these. Keep your change to them small and additive (add your own lines; never reorder, reformat or rewrite what is there), so a parallel change merges cleanly.`,
   ].join('\n');
 }
 function footprintPrompt(t, plan, reads) {
@@ -741,6 +742,12 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   // last ancestor test and the squash.
   let typesOk = false;
   for (let round = 0; ; round++) {
+    // EZD-2051: the generated wording checklist is develop's alone. The branch's copy is set back to develop's before
+    // every ancestor test (synchronous, and a commit on the branch keeps develop an ancestor), so the squash never
+    // carries a branch copy of it into develop.
+    const ko = keepDevelopOwned(git, wt, t.id);
+    if (!ko.ok) { await setAside(s, t, `keeping develop's ${DEVELOP_OWNED.join(', ')} failed`, ko.error, wt); return 'aside'; }
+    if (ko.restored.length) log(`${t.id} changed ${ko.restored.join(', ')}; develop's copy kept (rebuilt after the merge)`);
     if (git(['merge-base', '--is-ancestor', 'develop', 'HEAD'], wt).ok) {
       if (typesOk || !touchesSchema(branchChanges(wt))) break;
       const tc = await regenerateTypes(laneRun(wt, lane), wt, { check: true });
@@ -755,10 +762,11 @@ async function doTicket(t, s, lane, kind = 'ticket') {
       const all = git(['diff', '--name-only', '--diff-filter=U'], wt).out;
       if (!all) { git(['merge', '--abort'], wt); await setAside(s, t, 'merge with develop failed', m.err || m.out, wt); return 'aside'; }
       // EZD-1941: the generated database types are never hand-merged; they are regenerated below.
+      // EZD-2051: a conflict in the generated wording checklist is settled as develop's copy, never sent to the builder.
       const rest = settleGeneratedConflicts(all.split('\n').filter(Boolean), git, wt);
       const conflicted = rest.join('\n');
       if (!rest.length) {
-        log(`${t.id} merge conflict with develop only in ${TYPES_FILE}; regenerating it`);
+        log(`${t.id} merge conflict with develop only in generated files (${all.split('\n').filter(Boolean).join(', ')}); settled without the builder`);
         const cm = git(['commit', '-q', '--no-edit'], wt);
         if (!cm.ok) { git(['merge', '--abort'], wt); await setAside(s, t, 'merge commit failed', cm.err || cm.out, wt); return 'aside'; }
       } else {
