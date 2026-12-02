@@ -3413,7 +3413,7 @@
     "EZD-738": 1,
     "EZD-2051": 1,
     "EZD-2052": 1,
-    "EZD-611b": 1,
+    "EZD-611b": 2,
     "EZD-2054": 1,
     "EZD-722": 1
   },
@@ -3771,8 +3771,10 @@
       "reason": "check red after merging newer develop"
     },
     "EZD-611b": {
-      "ts": "2026-12-01T05:59:08Z",
-      "reason": "check red after a review fix"
+      "ts": "2026-12-02T02:58:47Z",
+      "reason": "develop kept moving: 3 merge rounds",
+      "try": 2,
+      "model": "claude-fable-5-2"
     },
     "EZD-2054": {
       "ts": "2026-12-01T12:36:49Z",
@@ -3784,13 +3786,6 @@
     }
   },
   "running": {
-    "EZD-611b": {
-      "lane": 4,
-      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
-      "started": "2026-12-02T00:15:43Z",
-      "develop": "502baa733",
-      "model": "claude-fable-5-2"
-    },
     "EZD-1713": {
       "lane": 1,
       "title": "Onboarding a new company",
