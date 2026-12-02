@@ -11,3 +11,11 @@ Attempt notes (overwatch, Josh 2026-12-01 rule: every failed try is assessed). N
   3. R3-022 (~404): garage ceiling check runs only when attic_present === true. When not set, cannot-check naming Attic present; true checks Ceiling board, false gives no result. Test it.
 - Next try: before the first check, go through EVERY rule in the file against two questions, not only the three above: (a) for each value in RULE_NEEDS, what happens when it is not set? It must be cannot-check naming the field label (AC-EZD-611b-2, 09c, Settled row 2), never a silent pass. (b) Is the cannot-check row on the object whose Code section shows that field (needs-fields.ts)? Add one test per rule for "not set". This is what three review rounds kept finding one at a time.
 - Model for the next try: claude-fable-5-2 (Josh's rule; the loop builds it on Opus until EZD-2056 merges).
+
+## Attempt 2 (2026-12-02, claude-fable-5-2)
+- Try: try 2 of 3, claude-fable-5-2. Written by the build loop.
+- What failed: Try 2 passed check and review, then lost the merge race: develop moved 4 times (EZD-801, EZD-428, EZD-2051, EZD-516) while each ~30 min re-check ran, hitting merge_rounds=3 (loop.mjs:759). No test failed.
+- Cause: other: Timing race at the merge step with 4 lanes merging; not the ticket's code and not a flaky test. Reviewed work is at commit 9e4b66bae, 3 commits (EZD-516 only) behind develop; no conflict expected (en.ts hunks far apart).
+- Next try: Do not rebuild. In the fresh worktree run `git cat-file -t 9e4b66bae`; if present, `git merge --squash 9e4b66bae` (or `git diff develop...9e4b66bae | git apply --3way`) to restore the 13 reviewed files, run only the targeted vitest files (ch3 rules, registry, needs-fields, CheckResultsPanel), commit as feat(EZD-611b) with the changed-test reasons from 0f1684521, and finish fast so the merge window is short. Rebuild from the plan only if the commit is gone.
+- Needs Josh: no
+- Model for the next try: claude-fable-5-2.
