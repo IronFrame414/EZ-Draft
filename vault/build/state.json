@@ -670,7 +670,8 @@
     "EZD-2059",
     "EZD-735",
     "EZD-902",
-    "EZD-2060"
+    "EZD-2060",
+    "EZD-816"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3412,6 +3413,14 @@
       "ts": "2026-12-02T11:58:40Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-816",
+      "title": "Freehand pen",
+      "commit": "a6076ba7e",
+      "ts": "2026-12-02T13:00:47Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -3879,35 +3888,18 @@
   },
   "running": {
     "EZD-641": {
-      "lane": 2,
+      "lane": 1,
       "title": "Scope of work match check",
-      "started": "2026-12-02T09:39:16Z",
-      "develop": "61fcd9812",
+      "started": "2026-12-02T11:58:53Z",
+      "develop": "3038f6905",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 1549,
+          "pgid": 68270,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 68625,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-816": {
-      "lane": 4,
-      "title": "Freehand pen",
-      "started": "2026-12-02T10:50:13Z",
-      "develop": "56bdaf402",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 26714,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 4792,
+          "pgid": 88870,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -3915,12 +3907,16 @@
     "EZD-904": {
       "lane": 3,
       "title": "Reference layers panel",
-      "started": "2026-12-02T11:22:20Z",
-      "develop": "b843ea171",
+      "started": "2026-12-02T11:58:53Z",
+      "develop": "3038f6905",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 35783,
+          "pgid": 68277,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 87580,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -3936,7 +3932,7 @@
       "why": "needs a file held by EZD-727"
     }
   },
-  "perf_trend_at": "2026-12-01T12:00:34Z",
+  "perf_trend_at": "2026-12-02T12:00:53Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
