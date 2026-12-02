@@ -41,6 +41,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import type { ReferenceSnapLayer } from '@ezdraft/geometry';
 import type { PlanBatch } from './batches';
 import { tokenRgb } from './color';
 import type { PlanTextBatch } from './glyph-atlas';
@@ -79,6 +80,8 @@ export type ReferenceLayerDraw = {
   textUvs: Float32Array;
   // The box around the layer's vertices (the worker's layerGeometry), or null when it draws nothing.
   bounds: { minX: number; minY: number; maxX: number; maxY: number } | null;
+  // EZD-902: the layer's snap index (lib/reference/layer-geometry.ts); the plan controller snaps to it.
+  snap?: ReferenceSnapLayer;
 };
 
 /** A drawn page and the plan positions of its corners: top-left, top-right, bottom-right, bottom-left. */
@@ -102,6 +105,8 @@ export type PlanScene = {
   addReferenceLayer(layer: ReferenceLayerDraw): void;
   setReferenceDetail(show: boolean): void;
   referenceDrawCalls(): number;
+  // EZD-902 (S03 "Overlay: Architect DXF" eye): a hidden reference keeps its layers and draws nothing.
+  setReferenceShown(shown: boolean): void;
   // EZD-2050: while a zoom is moving, a cache drawn within REFERENCE_ZOOM_BAND of the view's scale is reused
   // (stretched) rather than drawn again; turning it off answers whether the cache needs drawing at the view's scale.
   setReferenceZooming(on: boolean): boolean;
@@ -362,6 +367,9 @@ export function createPlanScene(): PlanScene {
   composite.raycast = () => {};
   // In the plan only while a reference has something to draw.
   composite.visible = false;
+  // EZD-902: whether a reference is placed (it has an origin) and whether its overlay eye is on.
+  let refPlaced = false;
+  let refShown = true;
   // What the cache holds: the layers' version, the scale and buffer size it was drawn at, and the plan rect it covers.
   let refVersion = 0;
   let refBounds: Rect | null = null;
@@ -529,12 +537,20 @@ export function createPlanScene(): PlanScene {
     modelHidden: () => hideModel,
     setReferenceOrigin(origin) {
       clearReference();
-      reference.visible = origin !== null;
+      refPlaced = origin !== null;
+      reference.visible = refPlaced && refShown;
       if (origin !== null) reference.position.set(origin.x, origin.y, 0);
+    },
+    setReferenceShown(shown) {
+      if (shown === refShown) return;
+      refShown = shown;
+      reference.visible = refPlaced && shown;
+      composite.visible = shown && refBounds !== null;
+      dirty();
     },
     addReferenceLayer(layer) {
       dirty();
-      if (layer.bounds !== null && reference.visible) {
+      if (layer.bounds !== null && refPlaced) {
         const { x, y } = reference.position;
         const b = {
           minX: layer.bounds.minX + x,
@@ -551,7 +567,7 @@ export function createPlanScene(): PlanScene {
                 maxX: Math.max(refBounds.maxX, b.maxX),
                 maxY: Math.max(refBounds.maxY, b.maxY),
               };
-        composite.visible = true;
+        composite.visible = refShown;
         if (composite.parent !== group) group.add(composite);
       }
       if (layer.lines.length > 0) {

@@ -621,6 +621,11 @@ export function architectExpected(variant, { handles, file }) {
     // Entities the parser cannot read, by type and by layer (never in a buffer).
     notRead,
     notReadByLayer,
+    // EZD-902 (AC-EZD-902-3): hand-worked measures between reference endpoints. LINE 102 runs (240, 180) to (0, 180):
+    // its ends are 240" apart, which reads 20' 0" (240 / 12 = 20 feet, 0 inches). The same in every variant.
+    measures: [
+      { handle: '102', layer: 'A-WALL', from: [0, 180], to: [240, 180], inches: 240, reads: "20' 0\"" },
+    ],
     ...(variant === 'rev'
       ? {
           revisionOf: ARCHITECT_FILE,

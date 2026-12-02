@@ -33,7 +33,8 @@ vi.mock('../model/routed-store', () => ({
 vi.mock('../layers/layer-setting', () => ({
   createLayerSetting: () => {
     log.push('build layers');
-    return { selectable: () => true };
+    // EZD-902: the Architect DXF eye is wired to the plan through the layer setting's subscribe.
+    return { selectable: () => true, subscribe: () => () => {}, get: () => ({ referenceEye: true }) };
   },
 }));
 vi.mock('../derived/model-derived', () => ({

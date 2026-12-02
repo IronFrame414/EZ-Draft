@@ -88,6 +88,9 @@ export type SelectionDeps = {
   floors?: FloorChoice;
   // EZD-222 (S15d Keyboard shortcuts): the company key map in force; the default map without it.
   keys?: () => ShortcutBindings;
+  // EZD-902 (S11 States "Read-only reference"): every Select click, with the model point, the pick tolerance (plan
+  // inches) and whether it picked anything; the editor shows the read-only notice when it hit only the reference.
+  onClick?: (model: Point, toleranceIn: number, picked: boolean) => void;
 };
 
 export type ReceiverSlots = {
@@ -177,6 +180,7 @@ export function createSelectionController(deps: SelectionDeps): SelectionControl
     expandGroups(store.getState().objects, ids).filter((id) => index.has(id));
 
   const click = (p: Press, shiftKey: boolean) => {
+    deps.onClick?.(p.model, tolerance(), p.candidates.length > 0);
     const c = p.candidates;
     if (shiftKey || ui.selectMore) {
       cycle = null;

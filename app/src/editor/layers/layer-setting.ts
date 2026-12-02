@@ -16,6 +16,10 @@
 // S03Plan Overlays "Dimensions"; Q-0674 (b); AC-EZD-216-6): the Dimensions layer. Every dimension (auto ones included)
 // is in it, as well as in its Phase layer; its eye starts on and resets on reload, and its lock keeps dimensions from
 // being picked. Notes are in their Phase layer only.
+// EZD-902 (S03 "Overlay: Architect DXF (REF, eye)"; vault/build/assumptions/EZD-902.md Settled "S03 Overlay row"):
+// the architect reference's overlay row. `reference` is whether the project has a drawn reference (the editor's
+// reference part sets it); its eye starts on, belongs to the device session as the other overlay eyes and hides the
+// reference drawing and its snaps. No model object is in it, and the reference has no lock (it is always read only).
 import { PLUMBING_LOCATION_TYPE, type ObjectStatus } from '@ezdraft/geometry';
 import type { PhaseEyes, PhaseFilter, PhaseView } from '../../lib/plan/phase-view';
 import { viewShowsType } from '../plan/phase-filter';
@@ -39,6 +43,8 @@ export type LayerState = Readonly<{
   plumbingEye: boolean;
   mechanicalEye: boolean;
   dimensionsEye: boolean;
+  reference: boolean;
+  referenceEye: boolean;
   locks: LayerLocks;
 }>;
 
@@ -110,6 +116,8 @@ export type LayerSetting = PhaseFilter &
     setPlumbingEye(on: boolean): void;
     setMechanicalEye(on: boolean): void;
     setDimensionsEye(on: boolean): void;
+    setReference(present: boolean): void;
+    setReferenceEye(on: boolean): void;
     setLock(layer: LayerId, on: boolean): void;
     // What selection reads: shown and not locked.
     readonly selectable: PhaseFilter & Listenable;
@@ -131,6 +139,8 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
     plumbingEye: true,
     mechanicalEye: true,
     dimensionsEye: true,
+    reference: false,
+    referenceEye: true,
     locks: UNLOCKED,
   });
   let own = 0;
@@ -190,6 +200,14 @@ export function createLayerSetting(phase: LayerPhase): LayerSetting {
     setDimensionsEye(on) {
       if (state.dimensionsEye === on) return;
       change({ ...state, dimensionsEye: on });
+    },
+    setReference(present) {
+      if (state.reference === present) return;
+      change({ ...state, reference: present });
+    },
+    setReferenceEye(on) {
+      if (state.referenceEye === on) return;
+      change({ ...state, referenceEye: on });
     },
     setLock(layer, on) {
       if (state.locks[layer] === undefined || state.locks[layer] === on) return;

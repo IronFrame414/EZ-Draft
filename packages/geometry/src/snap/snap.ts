@@ -3,6 +3,7 @@
 import type { Point } from '../schema';
 import { pointsEqual } from '../tolerance';
 import { wallFaceLines, type WallLine } from '../walls/wall';
+import type { ReferenceSnapIndex } from './reference-snap';
 import type { WallSnapIndex } from './wall-snap-index';
 
 export const SNAP_KINDS = ['endpoint', 'midpoint', 'face', 'angle', 'increment'] as const;
@@ -37,11 +38,15 @@ export type SnapRequest = {
   referenceDirection: Point | null;
   excludeIds?: readonly string[];
   settings?: SnapSettings;
+  // EZD-902 (S11 "Snap to reference"): the shown architect reference. Its endpoints and line crossings rank with the
+  // wall endpoints, its line middles with the wall middles and the nearest point on its lines with the wall faces;
+  // the nearer of the two wins each rank. A reference snap has no wall.
+  reference?: ReferenceSnapIndex | null;
 };
 
 export type SnapResult = { point: Point; kind: SnapKind | null; wallId: string | null };
 
-type Candidate = { point: Point; dist: number; wallId: string };
+type Candidate = { point: Point; dist: number; wallId: string | null };
 
 const finitePoint = (p: Point | null | undefined): p is Point =>
   !!p && Number.isFinite(p.x) && Number.isFinite(p.y);
@@ -116,6 +121,19 @@ export function snap(index: WallSnapIndex, request: SnapRequest): SnapResult {
       face = better(face, nearestOnSegment(faces.left, cursor), id, cursor);
       face = better(face, nearestOnSegment(faces.right, cursor), id, cursor);
     }
+  }
+  if (request.reference) {
+    const ref = request.reference.candidates(cursor, r, {
+      endpoints: settings.endpoints,
+      midpoints: settings.midpoints,
+      faces: settings.faces,
+    });
+    // A wall at the same distance keeps the snap (the model is drawn over the reference).
+    const join = (best: Candidate | null, k: { point: Point; dist: number } | null) =>
+      k !== null && (best === null || k.dist < best.dist) ? { ...k, wallId: null } : best;
+    endpoint = join(endpoint, ref.endpoint);
+    midpoint = join(midpoint, ref.midpoint);
+    face = join(face, ref.nearest);
   }
   const ranked: Array<[Candidate | null, SnapKind]> = [
     [endpoint, 'endpoint'],

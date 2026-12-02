@@ -20,6 +20,7 @@ import {
   type TextObject,
   type WallObject,
   type WallSnapIndex,
+  type ReferenceSnapIndex,
 } from '@ezdraft/geometry';
 import { objectShownBy, shownBy, type PhaseSource } from '../../../lib/plan/phase-view';
 import type { IpadDrawing } from '../../../lib/profile/profile';
@@ -308,7 +309,13 @@ export const findWall = (c: DrawingCore, id: string | null): WallObject | null =
 
 export const captureIn = (c: DrawingCore) => SNAP_CAPTURE_PX / c.handle.getPixelsPerInch();
 
-// A snap with no anchor (Measure, Dimension, Fixtures).
+// EZD-902 (S11 "Snap to reference"; vault/build/assumptions/EZD-902.md Settled "Snap, measure, dimension"): the
+// shown architect reference, which joins every tool snap; null with none shown.
+export const referenceSnap = (c: DrawingCore): ReferenceSnapIndex | null =>
+  c.handle.referenceSnap?.() ?? null;
+
+// A snap with no anchor (Measure, Dimension, Fixtures). EZD-902: a reference point is taken as fixed coordinates
+// (its result has no wall), so a dimension to it never links to the reference.
 export const freeSnap = (c: DrawingCore, cursor: Point): SnapResult =>
   snap(c.index, {
     cursor,
@@ -316,6 +323,7 @@ export const freeSnap = (c: DrawingCore, cursor: Point): SnapResult =>
     anchor: null,
     referenceDirection: null,
     settings: c.snapSettings(),
+    reference: referenceSnap(c),
   });
 
 // The wall direction under the snap marker.

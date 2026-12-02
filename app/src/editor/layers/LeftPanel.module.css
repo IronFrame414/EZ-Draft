@@ -200,3 +200,15 @@
   color: var(--ez-ink);
   font-family: var(--ez-font-mono);
 }
+
+/* EZD-902 (S03 "Overlay: Architect DXF (REF, eye)"): the REF tag after the reference row's name, in the mono label
+   type the board's small counts use. */
+.tag {
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-11);
+  letter-spacing: 0.04em;
+  color: var(--ez-slate-500);
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-4);
+  padding: 0 4px;
+}

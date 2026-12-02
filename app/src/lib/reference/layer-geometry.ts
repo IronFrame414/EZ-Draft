@@ -5,6 +5,10 @@
 // the drawing. Workers may not import editor code, so the atlas cell numbers are copied here and held equal to
 // editor/plan/glyph-atlas.ts by reference.test.ts. One space per call: model space (0) by default, or a paper-space
 // layout (EZD-905), whose own and view files hold only that space.
+// EZD-902 (S11 "Snap to reference"; vault/build/assumptions/EZD-902.md Settled "Snap, measure, dimension"): the layer's
+// snap index is built here too: the buffer's own snap points and grid, which linework segments are straight (a
+// middle snap), and a grid over the linework (referenceSegmentGrid), so the page only looks cells up.
+import { referenceSegmentGrid, type ReferenceSnapLayer } from '@ezdraft/geometry';
 import {
   ENTITY_TYPE_CODES,
   REFERENCE_GLYPH_CHARS,
@@ -34,6 +38,9 @@ export type ReferenceLayerGeometry = {
   // The box around every drawn vertex (lines, fills, text quads), in the layer's own coordinates; null when nothing
   // is drawn. Built here so the page never walks the arrays (the plan's reference cache clips to it).
   bounds: ReferenceBounds | null;
+  // EZD-902: the snap index over `lines` (its first hatchFrom / 2 segments, the linework); layerGeometry always
+  // builds it (optional for layers made elsewhere, which then draw without snaps).
+  snap?: ReferenceSnapLayer;
 };
 
 export type ReferenceBounds = { minX: number; minY: number; maxX: number; maxY: number };
@@ -82,10 +89,17 @@ export function referenceGlyphCell(
 }
 
 const HATCH = ENTITY_TYPE_CODES.HATCH;
+// Entities drawn as straight segments, whose segment middles are snaps (an arc's chords are not).
+const STRAIGHT = new Set<number>([
+  ENTITY_TYPE_CODES.LINE,
+  ENTITY_TYPE_CODES.LWPOLYLINE,
+  ENTITY_TYPE_CODES.POLYLINE,
+]);
 
 export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry {
   // Segment ranges of this space, split into linework and pattern-hatch lines (11 rule 5).
   const plain: Array<[number, number]> = [];
+  const plainStraight: boolean[] = [];
   const hatch: Array<[number, number]> = [];
   const tris: Array<[number, number]> = [];
   const glyphRanges: Array<[number, number]> = [];
@@ -101,6 +115,7 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
         hatchSegs += e.segCount;
       } else {
         plain.push([e.segStart, e.segCount]);
+        plainStraight.push(STRAIGHT.has(ENTITY_TYPE_CODES[e.type]));
         plainSegs += e.segCount;
       }
     }
@@ -200,6 +215,12 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
   }
 
   const texts = glyphs === glyphCount ? textPositions : textPositions.slice(0, p);
+  const straight = new Uint8Array(plainSegs);
+  let k = 0;
+  plain.forEach(([, count], i) => {
+    straight.fill(plainStraight[i] ? 1 : 0, k, k + count);
+    k += count;
+  });
   return {
     lines,
     hatchFrom: plainSegs * 2,
@@ -208,5 +229,14 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
     textUvs: glyphs === glyphCount ? textUvs : textUvs.slice(0, u),
     glyphs,
     bounds: boundsOf([lines, fills, texts]),
+    snap: {
+      lines,
+      segments: plainSegs,
+      straight,
+      segmentGrid: referenceSegmentGrid(lines, plainSegs),
+      points: b.snapPoints.slice(),
+      pointGrid: { ...b.snapGrid },
+      pointCells: b.snapCells.slice(),
+    },
   };
 }

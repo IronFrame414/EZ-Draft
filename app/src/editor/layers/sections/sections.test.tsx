@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Point } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { eyeDefaults, type PhaseEyes } from '../../../lib/plan/phase-view';
 import { MessagesProvider } from '../../../lib/messages';
 import { catalogFor } from '../../../server/messages/catalog';
@@ -15,6 +15,7 @@ import { feature as ceiling } from '../../features/ceiling';
 import { feature as electrical } from '../../features/electrical';
 import { feature as versions } from '../../features/versions';
 import { createModelStore } from '../../model/model-store';
+import { referenceModule } from '../../plan/ReferenceDrawing';
 import { baseObjects, roomValue, uid } from '../../tools/test-utils/fixtures';
 import { createLayerSetting, type LayerPhase } from '../layer-setting';
 import { LeftPanel } from '../LeftPanel';
@@ -116,5 +117,55 @@ describe('EZD-1916 left panel registered sections', () => {
       'room-row',
     ])
       expect(html, id).toContain(`data-testid="${id}"`);
+  });
+});
+
+// EZD-902 (S03 "Overlay: Architect DXF (REF, eye)"; vault/build/assumptions/EZD-902.md Settled "S03 Overlay row"):
+// with a drawn reference, the Overlays section ends with the Architect DXF row: its name, the REF tag and an eye, no
+// lock (the reference is always read only). The row is the lazy reference module's, drawn once it is in.
+describe('EZD-902 Architect DXF overlay row', () => {
+  beforeAll(async () => {
+    await referenceModule.load();
+  });
+
+  function render(layers: ReturnType<typeof createLayerSetting>): string {
+    const ui = { ids: [], selectMore: false };
+    return renderToStaticMarkup(
+      <MessagesProvider language="en" messages={catalogFor('office', 'en') as never}>
+        <LeftPanel
+          store={createModelStore({ objects: baseObjects() })}
+          layers={layers}
+          selection={{ getUi: () => ui, subscribe: () => () => {}, select: () => {} }}
+          showObject={() => true}
+          canEdit
+        />
+      </MessagesProvider>,
+    );
+  }
+
+  it('has no row without a reference', () => {
+    expect(render(createLayerSetting(phase()))).not.toContain('layer-row-reference');
+  });
+
+  it('shows "Architect DXF", REF and an eye after Dimensions, with no lock', () => {
+    const layers = createLayerSetting(phase());
+    layers.setReference(true);
+    const html = render(layers);
+    const row = html.slice(html.indexOf('data-testid="layer-row-reference"'));
+    expect(html.indexOf('layer-row-dimensions')).toBeLessThan(html.indexOf('layer-row-reference'));
+    expect(row).toContain('Architect DXF');
+    expect(row).toContain('>REF<');
+    expect(row).toContain('data-testid="layer-eye-reference" data-on="true"');
+    expect(row).toContain('aria-label="Hide Architect DXF"');
+    expect(html).not.toContain('layer-lock-reference');
+  });
+
+  it('the eye off greys the row and shows Show', () => {
+    const layers = createLayerSetting(phase());
+    layers.setReference(true);
+    layers.setReferenceEye(false);
+    const html = render(layers);
+    expect(html).toContain('data-testid="layer-eye-reference" data-on="false"');
+    expect(html).toContain('aria-label="Show Architect DXF"');
   });
 });

@@ -927,6 +927,10 @@ export const en = {
   // EZD-905: the paper-space layout selector (S11; wording for Josh, vault/build/assumptions/EZD-905.md).
   'office.reference.layout': 'Layout',
   'office.reference.layout_model': 'Model',
+  // EZD-902: the read-only notice (board S11 text) and the Architect DXF overlay row (S03 text).
+  'office.reference.read_only': 'Reference is read only. Convert a layer to edit it.',
+  'office.reference.overlay': 'Architect DXF',
+  'office.reference.ref_tag': 'REF',
   'office.phase.view': 'View',
   'office.phase.group': 'Phase view',
   'office.phase.existing': 'Existing',

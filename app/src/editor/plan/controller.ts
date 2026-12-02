@@ -24,9 +24,16 @@
 // does. Bounds stay the floor plan's, so Fit is the same on every surface. `drawn()` reports the surface and batches.
 // EZD-216 (09-calculations Q-0664 "Text paper sizes"; 09m Text rows 1 to 5): dimension and note text at its paper size
 // for the plan scale, and the auto dimensions' boxes from the derived cache; a scale change redraws the text.
+// EZD-902 (S11 "Snap to reference", "Place objects on top", States "Read-only reference"; S03 "Overlay: Architect
+// DXF"; vault/build/assumptions/EZD-902.md Settled): the reference's layers also fill a snap index the tools snap to
+// (`handle.referenceSnap`) while the reference is shown in model space; `handle.referenceAt` is a click's hit on its
+// lines; the Architect DXF eye hides and shows it (`setReferenceShown`); the read-only notice is a flag here, set by a
+// Select click that hits only the reference.
 import {
+  createReferenceSnapIndex,
   FLOOR_WALL_BOX,
   ROOM_INSIDE_BOX,
+  type ReferenceSnapIndex,
   type DerivedStats,
   type DrawingList,
   type ObjectStatus,
@@ -160,6 +167,10 @@ export type PlanCanvasHandle = {
   onSpaceTap(listener: () => void): () => void;
   // EZD-233: a right-click or long press on the canvas, at its region point.
   onContextMenu(listener: (screen: Point, client: Point) => boolean): () => void;
+  // EZD-902: the shown reference's snap index (null with no reference, its eye off or a layout shown), and whether a
+  // reference line passes within `toleranceIn` of a model point. Optional so stand-in handles need not have them.
+  referenceSnap?(): ReferenceSnapIndex | null;
+  referenceAt?(model: Point, toleranceIn: number): boolean;
 };
 
 export type PlanController = {
@@ -183,6 +194,12 @@ export type PlanController = {
   setReference(origin: { x: number; y: number } | null): void;
   addReferenceLayer(layer: ReferenceLayerDraw): void;
   referenceStats(): { layers: number; drawCalls: number; detail: boolean };
+  // EZD-902: the Architect DXF overlay eye; on by default.
+  setReferenceShown(shown: boolean): void;
+  // EZD-902: the read-only notice (S11 States), shown after a Select click on reference geometry only.
+  referenceNotice(): boolean;
+  setReferenceNotice(shown: boolean): void;
+  subscribeReferenceNotice(listener: () => void): () => void;
   // EZD-905: hides every model object while a reference layout (paper space) is shown; while hidden, no tool gets
   // the pointer, nothing is hovered and no context menu opens (pan and zoom still work), so nothing unseen is edited.
   setModelHidden(hidden: boolean): void;
@@ -424,6 +441,19 @@ export function createPlanController(
 
   // EZD-901b: reference text and hatch lines follow the zoom; only a crossing of the threshold changes anything.
   let referenceLayers = 0;
+  // EZD-902: the reference snap index, its eye and the read-only notice.
+  const referenceIndex = createReferenceSnapIndex();
+  let referencePlaced = false;
+  let referenceShown = true;
+  let referenceNotice = false;
+  const noticeListeners = new Set<() => void>();
+  const setNotice = (shown: boolean) => {
+    if (shown === referenceNotice) return;
+    referenceNotice = shown;
+    for (const l of [...noticeListeners]) l();
+  };
+  const referenceLive = () =>
+    referencePlaced && referenceShown && !scene.modelHidden() && referenceIndex.layerCount() > 0;
   const referenceDetail = () => zoomPercent(view.ppi, zoom100()) >= REFERENCE_DETAIL_MIN_ZOOM_PERCENT;
   const referenceDetailStep = () => {
     if (referenceLayers > 0) scene.setReferenceDetail(referenceDetail());
@@ -557,6 +587,8 @@ export function createPlanController(
         if (i >= 0) listeners.splice(i, 1);
       };
     },
+    referenceSnap: () => (referenceLive() ? referenceIndex : null),
+    referenceAt: (model, toleranceIn) => referenceLive() && referenceIndex.hit(model, toleranceIn),
     onContextMenu(fn) {
       const entry = { fn };
       contextMenuListeners.push(entry);
@@ -815,14 +847,32 @@ export function createPlanController(
       if (disposed) return;
       scene.setReferenceOrigin(origin);
       referenceLayers = 0;
+      referenceIndex.clear();
+      referencePlaced = origin !== null;
+      if (origin !== null) referenceIndex.setOrigin(origin);
+      else setNotice(false);
       redraw();
     },
     addReferenceLayer(layer) {
       if (disposed) return;
       scene.setReferenceDetail(referenceDetail());
       scene.addReferenceLayer(layer);
+      if (layer.snap !== undefined) referenceIndex.addLayer(layer.name, layer.snap);
       referenceLayers += 1;
       redraw();
+    },
+    setReferenceShown(shown) {
+      if (disposed || shown === referenceShown) return;
+      referenceShown = shown;
+      scene.setReferenceShown(shown);
+      if (!shown) setNotice(false);
+      redraw();
+    },
+    referenceNotice: () => referenceNotice,
+    setReferenceNotice: (shown) => setNotice(shown && referenceLive()),
+    subscribeReferenceNotice(listener) {
+      noticeListeners.add(listener);
+      return () => noticeListeners.delete(listener);
     },
     setModelHidden(hidden) {
       if (disposed || hidden === scene.modelHidden()) return;
@@ -886,6 +936,8 @@ export function createPlanController(
       disposed = true;
       if (zoomSettle !== null) clearTimeout(zoomSettle);
       zoomSettle = null;
+      noticeListeners.clear();
+      referenceIndex.clear();
       unsubscribe();
       unsubscribePhase();
       unsubscribeFloors();

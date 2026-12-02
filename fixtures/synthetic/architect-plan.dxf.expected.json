@@ -176,5 +176,21 @@
   },
   "notReadByLayer": {
     "A-ANNO-NOTE": 1
-  }
+  },
+  "measures": [
+    {
+      "handle": "102",
+      "layer": "A-WALL",
+      "from": [
+        0,
+        180
+      ],
+      "to": [
+        240,
+        180
+      ],
+      "inches": 240,
+      "reads": "20' 0\""
+    }
+  ]
 }

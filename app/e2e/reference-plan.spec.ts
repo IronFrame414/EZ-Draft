@@ -8,9 +8,13 @@
 //   on P1 (the control) both are asked for.
 // - Drawn: 11 reference objects at 100% and 7 below 25% (counted by hand in app/src/editor/plan/reference.test.ts from
 //   the fixture generator's declarations), and the Units readout "inches · 1 unit = 1"" (board S11).
+// EZD-902 (AC-EZD-902-1 to -4; S11 "Snap to reference", States "Read-only reference"; S03 "Overlay: Architect DXF";
+// vault/build/assumptions/EZD-902.md Settled): an editor (View projects, Edit model) on P1, which has no walls, so
+// every snap is the reference's. The measure is the fixture's expected JSON `measures` entry (A-WALL LINE 102's ends,
+// hand-worked in scripts/fixtures/generate-architect.mjs).
 // No import.meta or __dirname (L-017).
 import type { Page } from '@playwright/test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
@@ -46,7 +50,14 @@ type TraceEvent = {
 type RefStats = { layers: number; drawCalls: number; detail: boolean };
 type Win = {
   __ezdraftReference?: { stats(): RefStats };
-  __ezdraftPlan: { handle: { setZoomPercent(p: number): void } };
+  __ezdraftPlan: {
+    handle: {
+      setZoomPercent(p: number): void;
+      setView(v: { x: number; y: number; ppi: number }): void;
+      modelToScreen(p: { x: number; y: number }): { x: number; y: number };
+    };
+  };
+  __ezdraftEditor: { objects(): Array<{ id: string; type: string; data: Record<string, unknown> }> };
 };
 
 function findRepoRoot(): string {
@@ -69,11 +80,11 @@ async function traceTools(): Promise<{
 
 const id = (page: Page, testId: string) => page.getByTestId(testId);
 
-async function setup() {
+async function setup(permissions: string[] = ['view_projects']) {
   const tenant = await createTenant();
   const ids = await seedFixtureS(tenant);
   const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
-  await setPermissions(tenant, user.membershipId, ['view_projects'] as never);
+  await setPermissions(tenant, user.membershipId, permissions as never);
   const seeded = await seedReadyReference(adminDb(), { tenantId: tenant, projectId: ids.P1 });
   return { ids, user, seeded };
 }
@@ -267,5 +278,104 @@ test.describe('EZD-901b reference drawing in Plan', () => {
       { timeout: 60_000 },
     );
     expect(await stats()).toEqual({ layers: 8, drawCalls: 11, detail: true });
+  });
+  test('AC-EZD-902-1 to -4 snap, measure and dimension on the reference; Select leaves it alone; its eye hides it', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const s = await setup(['view_projects', 'edit_model']);
+    seeded = s.seeded;
+    await signInAs(s.user.email);
+    await page.goto(`/projects/${s.ids.P1}`);
+    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
+      timeout: 30_000,
+    });
+    await expect(
+      page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
+    ).toBeAttached({ timeout: 60_000 });
+    // Model (0, 0) at region px (200, 700), 8/3 px per inch: the drawing (x -24 to 240, y -24 to 180) is in view.
+    await page.evaluate(() =>
+      (window as unknown as Win).__ezdraftPlan.handle.setView({ x: -75, y: 262.5, ppi: 8 / 3 }),
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as Win).__ezdraftPlan.handle.modelToScreen({ x: 0, y: 0 })),
+      )
+      .toEqual({ x: 200, y: 700 });
+    const region = page.locator('[data-shell-region="canvas"]');
+    const clickAt = async (x: number, y: number) => {
+      const box = await region.boundingBox();
+      if (!box) throw new Error('canvas region has no box');
+      const p = await page.evaluate(
+        (m) => (window as unknown as Win).__ezdraftPlan.handle.modelToScreen(m),
+        { x, y },
+      );
+      await page.mouse.move(box.x + p.x, box.y + p.y);
+      await page.mouse.click(box.x + p.x, box.y + p.y);
+    };
+
+    const expected = JSON.parse(
+      readFileSync(path.join(findRepoRoot(), 'fixtures/synthetic/architect-plan.dxf.expected.json'), 'utf8'),
+    ) as { measures: Array<{ from: [number, number]; to: [number, number]; reads: string }> };
+    const m = expected.measures[0]!;
+    const [fx, fy] = m.from;
+    const [tx, ty] = m.to;
+
+    // AC-3: Measure between the measure's two reference ends, each pressed about a pixel off.
+    await page.locator('[data-rail-tool="measure"]').click();
+    await clickAt(fx + 0.4, fy - 0.3);
+    await clickAt(tx - 0.4, ty + 0.3);
+    await expect(id(page, 'measure-readout')).toHaveText(m.reads);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+
+    // AC-1: the Dimension tool snaps both points to the reference ends and keeps them as fixed points.
+    await page.keyboard.press('l');
+    await expect(page.locator('[data-rail-tool="dimension"]')).toHaveAttribute('aria-pressed', 'true');
+    await clickAt(fx + 0.4, fy - 0.3);
+    await clickAt(tx - 0.4, ty + 0.3);
+    await clickAt((fx + tx) / 2, fy + 24);
+    const dims = () =>
+      page.evaluate(() =>
+        (window as unknown as Win).__ezdraftEditor
+          .objects()
+          .filter(
+            (o) => o.type === 'dimension' && (o.data.attributes as { auto?: unknown }).auto == null,
+          ),
+      );
+    await expect.poll(async () => (await dims()).length).toBe(1);
+    expect((await dims())[0]!.data.geometry).toEqual({
+      kind: 'points',
+      from: { x: fx, y: fy },
+      to: { x: tx, y: ty },
+    });
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+
+    // AC-2: a Select click on A-WALL LINE 100 (y = 0) selects nothing and shows the read-only notice (board S11),
+    // over the canvas: the canvas region keeps its box.
+    const boxBefore = await region.boundingBox();
+    await clickAt(150, 0);
+    await expect(id(page, 'reference-read-only')).toHaveText(
+      'Reference is read only. Convert a layer to edit it.',
+    );
+    expect(await region.boundingBox()).toEqual(boxBefore);
+    await expect(id(page, 'reference-read-only')).toHaveCSS('pointer-events', 'none');
+    await expect(id(page, 'inspector-empty')).toBeAttached();
+
+    // AC-4: the Architect DXF overlay row's eye removes the reference's draw calls and the notice; on again, back.
+    const stats = () => page.evaluate(() => (window as unknown as Win).__ezdraftReference!.stats());
+    const row = id(page, 'layer-row-reference');
+    await expect(row).toContainText('Architect DXF');
+    await expect(row).toContainText('REF');
+    const before = (await stats()).drawCalls;
+    expect(before).toBeGreaterThan(0);
+    await id(page, 'layer-eye-reference').click();
+    await expect(id(page, 'layer-eye-reference')).toHaveAttribute('data-on', 'false');
+    await expect.poll(async () => (await stats()).drawCalls).toBe(0);
+    await expect(id(page, 'reference-read-only')).toHaveCount(0);
+    await id(page, 'layer-eye-reference').click();
+    await expect.poll(async () => (await stats()).drawCalls).toBe(before);
   });
 });

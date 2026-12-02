@@ -118,6 +118,8 @@ export type DrawingHandle = Pick<
   | 'setHoverMode'
   | 'getHoveredWallId'
   | 'wallAt'
+  // EZD-902: the shown architect reference, which every tool snap joins.
+  | 'referenceSnap'
 >;
 
 export type DrawingDeps = {
