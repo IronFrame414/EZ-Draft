@@ -661,7 +661,8 @@
     "EZD-428",
     "EZD-2051",
     "EZD-516",
-    "EZD-1713"
+    "EZD-1713",
+    "EZD-802"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3331,6 +3332,14 @@
       "ts": "2026-12-02T03:33:16Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-802",
+      "title": "New detail dialog",
+      "commit": "3bdf5aac9",
+      "ts": "2026-12-02T04:25:26Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -3794,7 +3803,29 @@
       "reason": "check red after merging newer develop"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-2058": {
+      "lane": 1,
+      "title": "Loop: lanes never drain for a loop-code restart, and an interrupted ticket keeps its work",
+      "started": "2026-12-02T03:33:33Z",
+      "develop": "fd7932fb3",
+      "model": "claude-opus-5-5"
+    },
+    "EZD-611b": {
+      "lane": 2,
+      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
+      "started": "2026-12-02T03:33:33Z",
+      "develop": "fd7932fb3",
+      "model": "claude-fable-5-2"
+    },
+    "EZD-738": {
+      "lane": 3,
+      "title": "Plumbing, mechanical and tile sheets",
+      "started": "2026-12-02T03:33:34Z",
+      "develop": "fd7932fb3",
+      "model": "claude-fable-5-2"
+    }
+  },
   "advisories_checked_at": "2026-12-02T00:15:19Z",
   "hold": {
     "EZD-1403": {
