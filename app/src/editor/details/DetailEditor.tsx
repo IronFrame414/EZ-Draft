@@ -297,6 +297,7 @@ export function DetailEditor({
             onNew={mayEdit ? () => setCreating(true) : undefined}
             role={role}
             edit={mayEdit ? save : undefined}
+            ipadDrawing={session?.model.viewer.ipadDrawing}
           />
         }
         inspector={

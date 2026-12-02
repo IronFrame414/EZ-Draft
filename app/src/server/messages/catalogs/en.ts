@@ -4474,6 +4474,7 @@ export const en = {
   'office.detail.tool.circle': 'Circle',
   'office.detail.tool.arc': 'Arc',
   'office.detail.tool.pen': 'Pen',
+  'office.detail.pen.keep_raw': 'Keep raw',
   'office.detail.tool.hatch': 'Hatch',
   'office.detail.tool.text': 'Text',
   'office.detail.tool.keynote': 'Keynote',

@@ -6,6 +6,9 @@
 // the shape tools (detail-draw.ts) with the plan's typed bar (EZD-209), and, with no tool on, selects shapes and opens
 // the shape menu (detail-arrange.ts). Every change is one `edit` (one store edit, one undo step). View only: it draws
 // and nothing else.
+// EZD-816 (S10 Tool: Freehand pen): with the Pen on, a press-drag-lift draws one stroke (the plan Sketch's pointer
+// steps, its hold and Pencil only); on lift it is cleaned to a line, arc, circle or rectangle, or kept raw when the
+// Keep raw switch is on or the pen was held (detail-pen.ts). One stroke is one edit. No snapping: the pen is freehand.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { DetailData, DetailShape, LineRole, Point } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
@@ -44,6 +47,15 @@ import {
   type DrawState,
 } from './detail-draw';
 import type { DetailRenderer } from './detail-render';
+import { penShape, rawStrokeShape } from './detail-pen';
+import type { IpadDrawing } from '../../lib/profile/profile';
+import { sketchModule } from '../tools/sketch-module';
+import {
+  initialSketchState,
+  reduceSketch,
+  type SketchEvent,
+  type SketchState,
+} from '../tools/sketch-tool';
 import styles from './DetailEditor.module.css';
 
 export type DetailDrawingProps = {
@@ -54,6 +66,10 @@ export type DetailDrawingProps = {
   edit?: (next: DetailData) => void;
   /** Turns the tool off (Esc with nothing started). */
   onToolOff?: () => void;
+  /** EZD-816: the Pen's Keep raw switch (on: every stroke stays as drawn). */
+  keepRaw?: boolean;
+  /** EZD-816: the viewer's iPad drawing setting; under Pencil only a touch never draws with the Pen. */
+  ipadDrawing?: IpadDrawing;
 };
 
 // The pick reach around a line, in screen px (the snap capture's 10 px would grab neighbours at a detail's scale).
@@ -67,6 +83,8 @@ export function DetailDrawing({
   role,
   edit,
   onToolOff,
+  keepRaw = false,
+  ipadDrawing = 'finger',
 }: DetailDrawingProps): ReactElement {
   const t = useT();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -101,9 +119,13 @@ export function DetailDrawing({
         ? null
         : startDraw(shapeTool);
 
+  // EZD-816: the Pen's stroke in progress (a ref: pointer moves do not re-render).
+  const penOn = edit !== undefined && tool === 'pen';
+  const penRef = useRef<SketchState>(initialSketchState());
+
   // The latest detail and callbacks for the listeners set once.
-  const live = useRef({ detail, edit, role, onToolOff });
-  live.current = { detail, edit, role, onToolOff };
+  const live = useRef({ detail, edit, role, onToolOff, keepRaw, ipadDrawing, penOn });
+  live.current = { detail, edit, role, onToolOff, keepRaw, ipadDrawing, penOn };
 
   const shown = useMemo(
     () => new Set(detail.layers.filter((l) => l.visible).map((l) => l.id)),
@@ -216,12 +238,73 @@ export function DetailDrawing({
     rendererRef.current?.preview(null);
   }, [shapeTool]);
 
+  // EZD-816: the Pen drops any stroke in progress when it turns on or off, and loads the clean-up when it turns on.
+  useEffect(() => {
+    penRef.current = initialSketchState();
+    rendererRef.current?.preview(null);
+    if (penOn) sketchModule.preload();
+  }, [penOn]);
+
+  // One finished stroke: raw (Keep raw, or held) or cleaned, as one edit on the detail as it is when the shape is made.
+  const finishPen = useCallback((points: readonly Point[], held: boolean) => {
+    const add = (clean: Parameters<typeof penShape>[3] | null) => {
+      const { detail: current, edit: save, role: r, keepRaw: raw } = live.current;
+      const layer = drawLayer(current);
+      if (save === undefined || layer === null) return;
+      const o = { id: crypto.randomUUID(), role: r, layer };
+      const shape =
+        clean === null ? rawStrokeShape(o, points) : penShape(o, points, raw || held, clean);
+      if (shape !== null) save(withShape(current, shape));
+    };
+    if (live.current.keepRaw || held) return add(null);
+    const mod = sketchModule.peek();
+    if (mod !== undefined) return add(mod.cleanStroke);
+    // The clean-up not loaded yet: wait for it; if it cannot load, the stroke stays raw.
+    sketchModule.load().then(
+      (m) => add(m.cleanStroke),
+      () => add(null),
+    );
+  }, []);
+
+  const penPointer = (kind: SketchEvent['kind'], e: React.PointerEvent): boolean => {
+    if (!penOn) return false;
+    const screen = screenOf(e);
+    const step = reduceSketch(
+      penRef.current,
+      { kind, model: toModel(screen), screen, pointerType: e.pointerType, time: e.timeStamp },
+      live.current.ipadDrawing,
+    );
+    penRef.current = step.state;
+    const stroke = step.state.stroke;
+    const layer = drawLayer(live.current.detail);
+    rendererRef.current?.preview(
+      stroke === null || layer === null
+        ? null
+        : rawStrokeShape({ id: 'preview', role: live.current.role, layer }, stroke.points),
+    );
+    if (step.done !== null) finishPen(step.done.points, step.done.held);
+    return true;
+  };
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0 || !penPointer('down', e)) return;
+    if (penRef.current.stroke !== null) hostRef.current?.setPointerCapture?.(e.pointerId);
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    penPointer('up', e);
+  };
+  const onPointerCancel = (e: React.PointerEvent) => {
+    penPointer('cancel', e);
+  };
+
   const applyEdit = (next: DetailData | null) => {
     if (next !== null) live.current.edit?.(next);
   };
 
   const onClick = (e: React.MouseEvent) => {
     setMenu(null);
+    // The Pen draws on press and lift; the click after a lift neither selects nor draws.
+    if (penOn) return;
     const screen = screenOf(e);
     const model = toModel(screen);
     if (shapeTool !== null) {
@@ -246,11 +329,12 @@ export function DetailDrawing({
     const screen = screenOf(e);
     cursorRef.current = { screen, model: toModel(screen) };
     if (shapeTool !== null) showPreview();
+    penPointer('move', e);
   };
 
   const onContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (edit === undefined || shapeTool !== null) return;
+    if (edit === undefined || shapeTool !== null || penOn) return;
     const screen = screenOf(e);
     const model = toModel(screen);
     // An object under the point that is not selected is selected first (the plan's rule).
@@ -286,6 +370,14 @@ export function DetailDrawing({
       if (e.defaultPrevented || isTypingTarget(e.target)) return;
       if (e.key === 'Escape') {
         setMenu(null);
+        // The Pen: Esc drops the stroke being drawn, a second Esc ends the tool (the plan Sketch's rule).
+        if (live.current.penOn) {
+          if (penRef.current.stroke !== null) {
+            penRef.current = initialSketchState();
+            rendererRef.current?.preview(null);
+          } else live.current.onToolOff?.();
+          return;
+        }
         if (drawRef.current !== null) {
           if (!runDraw({ type: 'cancel' })) live.current.onToolOff?.();
         } else setSelected([]);
@@ -295,7 +387,7 @@ export function DetailDrawing({
         if (runDraw({ type: 'finish' })) e.preventDefault();
         return;
       }
-      if (live.current.edit === undefined || drawRef.current !== null) return;
+      if (live.current.edit === undefined || drawRef.current !== null || live.current.penOn) return;
       const mod = e.metaKey || e.ctrlKey;
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
@@ -338,13 +430,16 @@ export function DetailDrawing({
       className={styles.drawing}
       data-testid="detail-drawing"
       data-ready={ready ? '' : undefined}
-      data-tool={shapeTool ?? undefined}
+      data-tool={shapeTool ?? (penOn ? 'pen' : undefined)}
       data-selected={selected.length}
       role="application"
       aria-label={t('office.detail.drawing')}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       onPointerMove={onMove}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
       onContextMenu={onContextMenu}
       onWheel={onWheel}
     >
