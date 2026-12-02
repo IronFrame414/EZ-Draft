@@ -10,6 +10,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
 
 const lock = readFileSync(fileURLToPath(new URL('../../pnpm-lock.yaml', import.meta.url)), 'utf8');
 const appPkg = JSON.parse(readFileSync(fileURLToPath(new URL('../../app/package.json', import.meta.url)), 'utf8'));
@@ -73,4 +75,59 @@ test('no glob or minimatch in an advisory range is locked or depended on anywher
     );
     for (const v of [...packages, ...deps, ...imports]) assert.ok(!isAffected(v), `${name} ${v} in pnpm-lock.yaml`);
   }
+});
+
+// EZD-428: GHSA-6jpm-p5cq-9q44, terser affected >=5.0.0 <5.51.3, fixed in 5.51.3 (ticket spec_ref, 2026-12-02).
+// terser comes in only through @rollup/plugin-terser (workbox-build) and as vite's optional peer; held by the
+// pnpm-workspace.yaml override.
+// AC-EZD-428-1: what pnpm audit reads, the lockfile, holds no terser in GHSA-6jpm-p5cq-9q44's range.
+test('AC-EZD-428-1 no terser in the advisory range is locked or depended on anywhere in the workspace', () => {
+  const isAffected = (v) => cmp(v, '5.0.0') >= 0 && cmp(v, '5.51.3') < 0;
+  const packages = lockedVersions('terser');
+  assert.ok(packages.length > 0, 'terser is in pnpm-lock.yaml');
+  const deps = [...lock.matchAll(/^ +terser: '?(\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const peers = [...lock.matchAll(/\(terser@(\d+\.\d+\.\d+)\)/g)].map((m) => m[1]);
+  for (const v of [...packages, ...deps, ...peers]) assert.ok(!isAffected(v), `terser ${v} in pnpm-lock.yaml`);
+});
+
+const workspaceYaml = readFileSync(fileURLToPath(new URL('../../pnpm-workspace.yaml', import.meta.url)), 'utf8');
+const architecture = readFileSync(fileURLToPath(new URL('../../docs/architecture.md', import.meta.url)), 'utf8');
+
+// AC-EZD-428-1: terser is not in any package.json, so it moves by a pnpm override to a patched version.
+test('AC-EZD-428-1 terser is held by an override to a patched version', () => {
+  const m = /^  terser@>=5\.0\.0 <5\.51\.3: (\d+\.\d+\.\d+)$/m.exec(workspaceYaml);
+  assert.ok(m, 'pnpm-workspace.yaml overrides terser@>=5.0.0 <5.51.3');
+  assert.ok(cmp(m[1], '5.51.3') >= 0, `override target ${m[1]}`);
+  assert.equal(appPkg.dependencies?.terser, undefined);
+  assert.equal(appPkg.devDependencies?.terser, undefined);
+});
+
+// AC-EZD-428-3: the Dependencies table lists the override with the advisory it answers, at the overridden version.
+test('AC-EZD-428-3 docs/architecture.md Dependencies lists the terser override and its advisory', () => {
+  const target = /^  terser@>=5\.0\.0 <5\.51\.3: (\d+\.\d+\.\d+)$/m.exec(workspaceYaml)[1];
+  const row = architecture.split('\n').find((l) => l.startsWith('| `terser` |'));
+  assert.ok(row, 'terser row in Dependencies');
+  assert.ok(row.includes(`| \`${target}\` |`), `row version is ${target}`);
+  assert.ok(row.includes('terser@>=5.0.0 <5.51.3'), 'row names the override');
+  assert.ok(row.includes('GHSA-6jpm-p5cq-9q44'), 'row names the advisory');
+});
+
+// AC-EZD-428-2: the terser the PWA service worker build uses (workbox-build -> @rollup/plugin-terser) is the
+// patched one and still minifies to code that behaves the same (add(2, 3) is 5).
+test('AC-EZD-428-2 the build path terser is patched and keeps behaviour', async () => {
+  const fromApp = createRequire(fileURLToPath(new URL('../../app/package.json', import.meta.url)));
+  const fromWorkbox = createRequire(fromApp.resolve('workbox-build/package.json'));
+  const fromPlugin = createRequire(fromWorkbox.resolve('@rollup/plugin-terser'));
+  const entry = fromPlugin.resolve('terser');
+  const v = /terser@(\d+\.\d+\.\d+)/.exec(entry);
+  assert.ok(v, entry);
+  assert.ok(cmp(v[1], '5.51.3') >= 0, `terser ${v[1]} on the build path`);
+  const { minify } = await import(entry);
+  const source = 'function add(first, second) { return first + second; } globalThis.r = add(2, 3);';
+  const { code } = await minify(source);
+  assert.ok(code.length < source.length);
+  const ctx = vm.createContext({});
+  ctx.globalThis = ctx;
+  vm.runInContext(code, ctx);
+  assert.equal(ctx.r, 5);
 });

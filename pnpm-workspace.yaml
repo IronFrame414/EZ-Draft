@@ -9,6 +9,7 @@ overrides:
   wasm-feature-detect: 1.9.0
   glob@>=9.0.0 <14.0.2: 14.0.6
   minimatch@>=7.0.0 <11.0.1: 11.0.9
+  terser@>=5.0.0 <5.51.3: 5.51.4
 allowBuilds:
   unrs-resolver: false
   esbuild: false
