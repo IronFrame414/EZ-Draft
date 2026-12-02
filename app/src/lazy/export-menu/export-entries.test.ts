@@ -26,9 +26,10 @@ const inputWith = (over: Partial<ExportEntriesInput> = {}) => {
 };
 
 describe('EZD-721 Export menu entries', () => {
-  it('lists Permit set (PDF), then Cabinet schedule (CSV)', () => {
+  it('lists Permit set (PDF), then Scope PDF (EZD-735), then Cabinet schedule (CSV)', () => {
     expect(exportEntries(inputWith().input).map((e) => e.label)).toEqual([
       'Permit set (PDF)',
+      'Scope PDF',
       'Cabinet schedule (CSV)',
     ]);
   });
@@ -116,5 +117,114 @@ describe('EZD-723 Permit set uses the Output choice', () => {
   it('its words come with its own slice', () => {
     expect(exportMenuSlice['office.export_menu.download_all']).toBe('Download all');
     expect(exportMenuSlice['office.export_menu.files']).toBe('{n} files');
+  });
+});
+
+// EZD-735 (AC-EZD-735-1; assumptions EZD-735 Settled "A 'Scope PDF' entry in the Export menu ...: a small dialog with a
+// Version select and Download"; wording "Scope PDF", "Version", "Working copy", "Download"): the entry reads the
+// project's sent versions and revisions and answers the dialog, its Version select listing the working copy, then each
+// one newest first as "Version N" or "Rev N"; Download runs the Scope PDF job for the picked one (the working copy's
+// outbox drained first) and downloads its one file.
+describe('EZD-735 Scope PDF entry', () => {
+  const P = '11111111-1111-4111-8111-111111111111';
+  const J = '44444444-4444-4444-8444-444444444444';
+  const R1 = '33333333-3333-4333-8333-333333333333';
+  const V1 = '22222222-2222-4222-8222-222222222222';
+  const FILE = { name: '336 Golfview Rd Scope Rev 1.pdf', url: 'https://st.example/scope' };
+  const depsFor = (versionsStatus = 200) => {
+    const bodies: unknown[] = [];
+    const downloads: string[] = [];
+    const deps = {
+      fetch: vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          bodies.push(JSON.parse(String(init.body)));
+          return Response.json({ jobId: J }, { status: 202 });
+        }
+        if (url.endsWith('?scope=versions'))
+          return Response.json(
+            {
+              versions: [
+                { id: R1, kind: 'revision', no: 1 },
+                { id: V1, kind: 'version', no: 1 },
+              ],
+            },
+            { status: versionsStatus },
+          );
+        if (url.startsWith('/api/jobs/')) return Response.json({ job: { id: J, status: 'done' } });
+        return Response.json({ files: [FILE] });
+      }) as unknown as typeof fetch,
+      wait: async () => {},
+      download: (_url: string, name: string) => downloads.push(name),
+    };
+    return { deps, bodies, downloads };
+  };
+  type DialogProps = {
+    title: string;
+    versionLabel: string;
+    downloadLabel: string;
+    options: { value: string; label: string }[];
+    onDownload: (value: string) => Promise<boolean>;
+  };
+  const dialogOf = async (input: ExportEntriesInput) => {
+    const result = (await exportEntries(input)[1]!.run()) as {
+      title: string;
+      panel: (close: () => void) => { props: DialogProps };
+    };
+    return { title: result.title, props: result.panel(() => {}).props };
+  };
+
+  it('AC-EZD-735-1 opens the dialog with the working copy, then each version newest first', async () => {
+    const d = depsFor();
+    const { title, props } = await dialogOf(inputWith({ deps: d.deps }).input);
+    expect(title).toBe('Scope PDF');
+    expect(props.versionLabel).toBe('Version');
+    expect(props.downloadLabel).toBe('Download');
+    expect(props.options).toEqual([
+      { value: '', label: 'Working copy' },
+      { value: R1, label: 'Rev 1' },
+      { value: V1, label: 'Version 1' },
+    ]);
+    expect(d.deps.fetch).toHaveBeenCalledWith(`/api/projects/${P}/exports?scope=versions`, { cache: 'no-store' });
+  });
+
+  it('AC-EZD-735-1 Download runs the Scope PDF of the picked revision and downloads its one file', async () => {
+    const d = depsFor();
+    let flushed = 0;
+    const { input, toasts } = inputWith({
+      deps: d.deps,
+      sync: () => ({ flush: async () => void flushed++, getState: () => ({ status: 'saved' }) }),
+    });
+    const { props } = await dialogOf(input);
+    expect(await props.onDownload(R1)).toBe(true);
+    expect(d.bodies).toEqual([{ scope: { versionId: R1 } }]);
+    expect(d.downloads).toEqual(['336 Golfview Rd Scope Rev 1.pdf']);
+    expect(toasts).toEqual(['Generating PDF…']);
+    // A sent revision is frozen: nothing to drain.
+    expect(flushed).toBe(0);
+    // The working copy drains the outbox first.
+    expect(await props.onDownload('')).toBe(true);
+    expect(d.bodies.at(-1)).toEqual({ scope: { versionId: null } });
+    expect(flushed).toBe(1);
+  });
+
+  it('says why when the versions cannot be read or the export fails', async () => {
+    const unreadable = inputWith({ deps: depsFor(403).deps });
+    expect(await exportEntries(unreadable.input)[1]!.run()).toBeUndefined();
+    expect(unreadable.toasts).toEqual(["Couldn't export. Try again."]);
+
+    const unsaved = inputWith({
+      deps: depsFor().deps,
+      sync: () => ({ flush: async () => {}, getState: () => ({ status: 'error' }) }),
+    });
+    const { props } = await dialogOf(unsaved.input);
+    expect(await props.onDownload('')).toBe(false);
+    expect(unsaved.toasts).toEqual(['Generating PDF…', 'Changes not saved yet. Export again once they are.']);
+  });
+
+  it('its words come with its own slice', () => {
+    expect(exportMenuSlice['office.export_menu.scope_pdf']).toBe('Scope PDF');
+    expect(exportMenuSlice['office.export_menu.scope_version']).toBe('Version');
+    expect(exportMenuSlice['office.export_menu.scope_working_copy']).toBe('Working copy');
+    expect(exportMenuSlice['office.export_menu.scope_download']).toBe('Download');
   });
 });

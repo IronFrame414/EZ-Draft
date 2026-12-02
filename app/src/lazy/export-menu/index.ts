@@ -9,13 +9,21 @@
 // EZD-723 (assumptions EZD-723 Settled "the Export menu's Permit set entry uses the choice"; "The result lists each PDF
 // with its own link plus 'Download all'"): the permit set sends the Sheets inspector's Output choice as its split (none
 // chosen: the profile's split). One file downloads at once; more than one are listed with "{n} files" and Download all.
-import type { ExportEntry, ExportFilesResult } from '../../components/shell/ExportMenu';
+// EZD-735 (AC-EZD-735-1; assumptions EZD-735 Settled "A 'Scope PDF' entry in the Export menu ..., needing Export
+// permission: a small dialog with a Version select and Download; the EZD-715 job builds it"): Scope PDF, after the
+// permit set (the two PDFs together). Its press reads the project's sent versions and revisions and opens the dialog
+// (components/shell/ScopePdfDialog); Download runs the job for the picked one and downloads its one file.
+import { createElement } from 'react';
+import type { ExportEntry, ExportFilesResult, ExportPanelResult } from '../../components/shell/ExportMenu';
+import { ScopePdfDialog } from '../../components/shell/ScopePdfDialog';
 import {
   browserExportDeps,
   downloadAll,
   downloadCsv,
   outputChoice,
+  readScopeVersionOptions,
   runPermitExport,
+  runScopeExport,
   type ExportDeps,
   type ExportSync,
 } from '../../components/shell/export-actions';
@@ -65,6 +73,47 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
       downloadAll: () => void downloadAll(files, deps),
     };
   };
+  const scopePdf = async (): Promise<ExportPanelResult | void> => {
+    const versions = await readScopeVersionOptions(projectId, deps.fetch);
+    if (versions === null) {
+      toast('office.export_menu.failed');
+      return;
+    }
+    const options = [
+      { value: '', label: t('office.export_menu.scope_working_copy') },
+      ...versions.map((v) => ({
+        value: v.id,
+        label:
+          v.kind === 'revision'
+            ? t('office.export_menu.scope_rev', { n: v.no })
+            : t('office.export_menu.scope_version_no', { n: v.no }),
+      })),
+    ];
+    const onDownload = async (value: string): Promise<boolean> => {
+      toast('office.export_menu.generating');
+      const run = await runScopeExport(projectId, input.sync(), deps, value === '' ? null : value);
+      if (run.outcome !== 'done') {
+        toast(run.outcome === 'unsaved' ? 'office.export_menu.unsaved' : 'office.export_menu.failed');
+        return false;
+      }
+      for (const f of run.files) deps.download(f.url, f.name);
+      return true;
+    };
+    const title = t('office.export_menu.scope_pdf');
+    return {
+      title,
+      panel: (close) =>
+        createElement(ScopePdfDialog, {
+          title,
+          versionLabel: t('office.export_menu.scope_version'),
+          downloadLabel: t('office.export_menu.scope_download'),
+          cancelLabel: t('office.export_menu.scope_cancel'),
+          options,
+          onDownload,
+          onClose: close,
+        }),
+    };
+  };
   const cabinetCsv = async () => {
     const objects = input.objects();
     if (objects === null) return;
@@ -78,6 +127,7 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
   };
   return [
     { id: 'permit_pdf', label: t('office.export_menu.permit_pdf'), run: permitSet },
+    { id: 'scope_pdf', label: t('office.export_menu.scope_pdf'), run: scopePdf },
     { id: 'cabinet_csv', label: t('office.export_menu.cabinet_csv'), run: cabinetCsv },
   ];
 }

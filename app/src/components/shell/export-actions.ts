@@ -58,6 +58,57 @@ export async function runPermitExport(
   deps: ExportDeps,
   split?: OutputSplit,
 ): Promise<ExportRun> {
+  return runExportJob(projectId, sync, deps, split === undefined ? { set: 'permit' } : { set: 'permit', split });
+}
+
+/**
+ * EZD-735: runs the Scope PDF of one version (null: the working copy, whose outbox is drained first so the PDF holds
+ * the latest edits; a sent version is frozen, so nothing is drained) and answers its file.
+ */
+export async function runScopeExport(
+  projectId: string,
+  sync: ExportSync | null,
+  deps: ExportDeps,
+  versionId: string | null,
+): Promise<ExportRun> {
+  return runExportJob(projectId, versionId === null ? sync : null, deps, { scope: { versionId } });
+}
+
+/** EZD-735: one version a Scope PDF can be made from (GET /api/projects/[id]/exports?scope=versions). */
+export type ScopeVersionOption = { readonly id: string; readonly kind: 'version' | 'revision'; readonly no: number };
+
+/** The project's sent versions and revisions, newest first; null when they cannot be read. */
+export async function readScopeVersionOptions(
+  projectId: string,
+  fetchFn: typeof fetch,
+): Promise<ScopeVersionOption[] | null> {
+  try {
+    const res = await fetchFn(`/api/projects/${encodeURIComponent(projectId)}/exports?scope=versions`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const list = (await json<{ versions?: unknown }>(res))?.versions;
+    if (!Array.isArray(list)) return null;
+    return list.filter(
+      (v): v is ScopeVersionOption =>
+        typeof v === 'object' &&
+        v !== null &&
+        typeof (v as ScopeVersionOption).id === 'string' &&
+        ((v as ScopeVersionOption).kind === 'version' || (v as ScopeVersionOption).kind === 'revision') &&
+        typeof (v as ScopeVersionOption).no === 'number',
+    );
+  } catch {
+    return null;
+  }
+}
+
+// Drains the outbox (when given), starts one export job with `body`, waits for it and answers its files.
+async function runExportJob(
+  projectId: string,
+  sync: ExportSync | null,
+  deps: ExportDeps,
+  body: Record<string, unknown>,
+): Promise<ExportRun> {
   if (sync !== null) {
     await sync.flush();
     const status = sync.getState().status;
@@ -69,7 +120,7 @@ export async function runPermitExport(
     const start = await deps.fetch(base, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(split === undefined ? { set: 'permit' } : { set: 'permit', split }),
+      body: JSON.stringify(body),
     });
     const jobId = start.status === 202 ? (await json<{ jobId?: unknown }>(start))?.jobId : undefined;
     if (typeof jobId !== 'string') return failed;

@@ -10,8 +10,12 @@
 // panel under the button, each a link saved under its name, with "{n} files" and Download all. The entry gives the
 // panel its words (its messages load with it). It closes as the menu does (outside press, Escape) or on the next
 // press of Export.
+// EZD-735 (assumptions EZD-735 Settled "A 'Scope PDF' entry in the Export menu ...: a small dialog with a Version select
+// and Download"; Q-0771 the Scope PDF window, no board, in the style of the nearest approved board): an entry may answer
+// a panel instead of files; it opens under the button as a dialog, in this menu's style, and closes as the file list
+// does or when the panel calls `close`.
 import { useEffect, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useT } from '../../lib/messages';
 import { HeaderButton } from './HeaderButton';
 import styles from './ExportMenu.module.css';
@@ -25,11 +29,22 @@ export type ExportFilesResult = {
   readonly downloadAll: () => void;
 };
 
+/** EZD-735: a small dialog an entry opens under the button (the Scope PDF's Version select). */
+export type ExportPanelResult = {
+  /** The dialog's accessible name. */
+  readonly title: string;
+  readonly panel: (close: () => void) => ReactNode;
+};
+
 export type ExportEntry = {
   readonly id: string;
   readonly label: string;
   /** Runs the export; the entry is disabled until the promise settles. Files answered are listed. */
-  readonly run: () => Promise<ExportFilesResult | void> | ExportFilesResult | void;
+  readonly run: () =>
+    | Promise<ExportFilesResult | ExportPanelResult | void>
+    | ExportFilesResult
+    | ExportPanelResult
+    | void;
 };
 
 /** Loads the entries' code and messages; answers a reader of the entries, called while the menu is open. */
@@ -40,7 +55,7 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
   const [open, setOpen] = useState(false);
   const [entriesOf, setEntriesOf] = useState<(() => readonly ExportEntry[]) | null>(null);
   const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
-  const [result, setResult] = useState<ExportFilesResult | null>(null);
+  const [result, setResult] = useState<ExportFilesResult | ExportPanelResult | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -134,7 +149,12 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
           ))}
         </div>
       ) : null}
-      {result !== null && !open ? (
+      {result !== null && !open && 'panel' in result ? (
+        <section className={styles.menu} role="dialog" aria-label={result.title} data-testid="export-panel">
+          {result.panel(() => setResult(null))}
+        </section>
+      ) : null}
+      {result !== null && !open && !('panel' in result) ? (
         <section className={styles.menu} aria-label={result.title} data-testid="export-files">
           <p className={styles.filesTitle}>{result.title}</p>
           <ul className={styles.files}>

@@ -805,6 +805,13 @@ export const en = {
   'office.export_menu.failed': "Couldn't export. Try again.",
   'office.export_menu.files': '{n} files',
   'office.export_menu.download_all': 'Download all',
+  'office.export_menu.scope_pdf': 'Scope PDF',
+  'office.export_menu.scope_version': 'Version',
+  'office.export_menu.scope_working_copy': 'Working copy',
+  'office.export_menu.scope_version_no': 'Version {n}',
+  'office.export_menu.scope_rev': 'Rev {n}',
+  'office.export_menu.scope_download': 'Download',
+  'office.export_menu.scope_cancel': 'Cancel',
   'office.editor.offline': 'Offline. Changes are saved on this device and will sync.',
   // EZD-1401 (S17 Offline status icon; vault/build/assumptions.md EZD-1401 wording).
   'office.offline_icon.cached': 'Saved on this device for offline use',

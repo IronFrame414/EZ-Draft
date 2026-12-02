@@ -16,6 +16,12 @@
 // Sheets inspector's Output default: 'sheet' when the project's submittal profile (its own, else the company default)
 // splits one PDF per sheet, else 'set' (no profile: the S15c combined default). Same order as above; 404 for a
 // project RLS hides.
+// EZD-735 (AC-EZD-735-1; Q-0190; vault/build/assumptions/EZD-735.md Settled "Pick the working copy or any sent Version N
+// or Rev N"; "A 'Scope PDF' entry in the Export menu ..., needing Export permission"): POST { scope: { versionId } }
+// queues the Scope PDF run of the export job (versionId null: the working copy); a versionId that is not a sent
+// version or issued revision of the project, as the member's session reads them, is 404 version_not_found. GET
+// ?scope=versions answers { versions: [{ id, kind: 'version' | 'revision', no }] }, newest first, for the Scope PDF
+// dialog's Version select. Same order as above; 404 for a project RLS hides.
 import { z } from 'zod';
 import { SHEET_SET_KINDS } from '@ezdraft/geometry';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -23,6 +29,7 @@ import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { enqueueJob } from '../../../../../server/jobs/enqueue';
 import { EXPORT_SPLITS } from '../../../../../server/jobs/pdf-export/file-name';
+import { readScopeVersions } from '../../../../../server/jobs/pdf-export/scope-versions';
 import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
 import { signedDownloadUrl } from '../../../../../server/storage/objects';
 
@@ -34,10 +41,13 @@ const ROUTE = '/api/projects/[id]/exports';
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>
   Response.json({ error: { code, message_key: messageKey } }, { status, headers });
 
-const bodySchema = z.strictObject({
-  set: z.enum(SHEET_SET_KINDS),
-  split: z.enum(EXPORT_SPLITS).optional(),
-});
+const bodySchema = z.union([
+  z.strictObject({
+    set: z.enum(SHEET_SET_KINDS),
+    split: z.enum(EXPORT_SPLITS).optional(),
+  }),
+  z.strictObject({ scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
+]);
 
 export async function POST(
   request: Request,
@@ -56,6 +66,11 @@ export async function POST(
     const project = await client.from('project').select('id').eq('id', id).maybeSingle();
     if (project.error) throw project.error;
     if (project.data === null) return fail(404, 'project_not_found');
+    if ('scope' in body.data && body.data.scope.versionId !== null) {
+      const versionId = body.data.scope.versionId.toLowerCase();
+      const versions = await readScopeVersions(client, id);
+      if (!versions.some((v) => v.id.toLowerCase() === versionId)) return fail(404, 'version_not_found');
+    }
     const job = await enqueueJob(client, { kind: 'export', projectId: id, payload: body.data });
     return Response.json({ jobId: job.id }, { status: 202, headers });
   } catch (e) {
@@ -94,6 +109,22 @@ async function outputDefault(ctx: Parameters<typeof requirePermission>[0], id: s
   return Response.json({ split }, { headers });
 }
 
+// EZD-735: the versions a Scope PDF can be made from, newest first.
+async function scopeVersions(ctx: Parameters<typeof requirePermission>[0], id: string): Promise<Response> {
+  if (!z.uuid().safeParse(id).success) return fail(404, 'project_not_found');
+  const denied = requirePermission(ctx, 'export', { projectId: id });
+  if (denied) return denied;
+  const client = createSessionClient();
+  const project = await client.from('project').select('id').eq('id', id).maybeSingle();
+  if (project.error) throw project.error;
+  if (project.data === null) return fail(404, 'project_not_found');
+  const versions = await readScopeVersions(client, id);
+  return Response.json(
+    { versions: versions.reverse().map((v) => ({ id: v.id, kind: v.kind, no: v.no })) },
+    { headers },
+  );
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -102,7 +133,9 @@ export async function GET(
     const { id } = await params;
     const p = await requireApiPermission('export');
     if (p instanceof Response) return p;
-    const jobParam = new URL(request.url).searchParams.get('job');
+    const query = new URL(request.url).searchParams;
+    if (query.get('scope') === 'versions') return await scopeVersions(p.ctx, id);
+    const jobParam = query.get('job');
     if (jobParam === null) return await outputDefault(p.ctx, id);
     const jobId = jobParam;
     if (!z.uuid().safeParse(id).success) return fail(404, 'project_not_found');
