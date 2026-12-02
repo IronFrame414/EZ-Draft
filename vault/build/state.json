@@ -3988,19 +3988,6 @@
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
-    },
-    "EZD-635": {
-      "lane": 2,
-      "title": "Code rules: NEC Art. 240-410 (2 of 4)",
-      "started": "2026-12-02T17:53:20Z",
-      "develop": "6d3d21061",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 99796,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
     }
   },
   "advisories_checked_at": "2026-12-02T13:47:35Z",
@@ -4319,6 +4306,6 @@
   ],
   "backups_checked_at": "2026-12-02T10:35:53Z",
   "interrupted": {},
-  "sleep_until": "2026-12-02T18:33:47.665Z",
-  "next_probe": "2026-12-02T18:08:47.665Z"
+  "sleep_until": "2026-12-02T18:34:14.441Z",
+  "next_probe": "2026-12-02T18:09:14.441Z"
 }
