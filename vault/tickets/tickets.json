@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 900,
+ "count": 901,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28808,6 +28808,27 @@
     "AC-EZD-428-3"
    ],
    "acs_source": "loop-advisories-2026-12-02"
+  },
+  {
+   "id": "EZD-2058",
+   "phase": 10,
+   "title": "Loop: lanes never drain for a loop-code restart, and an interrupted ticket keeps its work",
+   "depends_raw": "",
+   "spec_ref": "Josh 2026-12-02 (chat): \"all lanes should be running at all times.\" Since 2026-11-28 about a third of lane time was idle (97 of 293 lane-hours by vault/build/heartbeat.jsonl). One avoidable cause: after a loop-code merge (EZD-1967 self-restart) the loop starts nothing and waits for every running ticket to finish; after EZD-2056 merged on 2026-12-01 at 22:03Z one lane sat idle for 2 h 12 min and three lanes for about 1 h 05 min to 2 h, waiting on EZD-801. The wait exists because a restart throws work away: on start, the loop's recovery logs 'recovering: <T> was interrupted; starting it fresh' and cleanupWorktree() deletes the worktree and branch t/<T> (git branch -D), so a Mac restart or crash also loses every running ticket's commits. Josh 2026-11-17 still holds: never loosen claims, the drift wait or the recheck; idle lanes caused by a real file hold are a kept safeguard.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2058-1",
+    "AC-EZD-2058-2",
+    "AC-EZD-2058-3",
+    "AC-EZD-2058-4",
+    "AC-EZD-2058-5"
+   ],
+   "acs_source": "overwatch-2026-11-24"
   }
  ],
  "recut_applied": "2026-10-20"
