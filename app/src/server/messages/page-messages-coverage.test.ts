@@ -1,5 +1,6 @@
 // EZD-1995 (AC-EZD-1995-2; Q-0814): a missing message can never crash a screen. For every page list in
-// page-messages.ts this reads the page's source (message-usage.test-helpers.ts) and fails, naming the key or prefix,
+// page-messages.ts (each in its own pages/<page>.ts since EZD-2062) this reads the page's source
+// (message-usage.test-helpers.ts) and fails, naming the key or prefix and the page's file,
 // when the page or anything it imports can use a message its list leaves out. It also checks the /api/ answers the
 // page reads, which can carry message keys. A lazy screen that loads its own messages (screen-prefixes.ts) is
 // checked the same way against its own list plus the list of each page that can open it.
@@ -120,6 +121,9 @@ function missingForScreen(
 
 const PAGES = Object.keys(PAGE_MESSAGES) as MessagePage[];
 
+/** EZD-2062: the file that holds a page's prefix list. */
+const pageFile = (page: MessagePage): string => `app/src/server/messages/pages/${page.replace(/_/g, '-')}.ts`;
+
 describe('EZD-1995 AC-2: every page list holds every message its page can use', () => {
   for (const page of PAGES) {
     it(`${page}: a page renders with pageMessages('${page}')`, () => {
@@ -127,7 +131,7 @@ describe('EZD-1995 AC-2: every page list holds every message its page can use', 
     });
 
     it(`${page}: no message the page or its imports use is left out`, () => {
-      expect(missingFor(page), `add these prefixes to PAGE_MESSAGES.${page}`).toEqual([]);
+      expect(missingFor(page), `add these prefixes to ${pageFile(page)} (PAGE_MESSAGES.${page})`).toEqual([]);
     });
   }
 

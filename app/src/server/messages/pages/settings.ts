@@ -1,0 +1,29 @@
+// EZD-2062: the settings page's message prefix list (PAGE_MESSAGES.settings in ../page-messages.ts, EZD-1995). A ticket
+// that adds a prefix for this page edits only this file. page-messages-coverage.test.ts names this file when the
+// page can use a message its list leaves out.
+import { EVERY_PAGE, DEFAULTS_ANSWERS, ACCOUNT_MENU } from './shared';
+
+// The Settings shell and every Settings page (server/settings/settings-root.tsx).
+export const SETTINGS = [
+  ...EVERY_PAGE,
+  ...DEFAULTS_ANSWERS,
+  ...ACCOUNT_MENU,
+  'office.appliance_ratings.',
+  // EZD-1711: Settings > Billing and its nav entry.
+  'office.billing.',
+  'office.benchmark.',
+  'office.code_edition.',
+  'office.company.',
+  'office.customers.',
+  'office.field_measure_request.',
+  'office.left_panel.room_type.',
+  'office.libraries.',
+  'office.new_project.type_',
+  'office.profile.email_link',
+  'office.render_models.',
+  'office.roles.',
+  'office.sheet_presets.',
+  'office.system_status.',
+  'office.title_block.',
+  'office.users.',
+] as const;
