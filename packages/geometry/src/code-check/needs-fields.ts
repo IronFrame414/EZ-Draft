@@ -57,6 +57,8 @@ const DRYER = t('fixture', 'dryer');
 const WATER_HEATER = t('fixture', 'water_heater');
 const SHOWER_HEAD = t('fixture', 'shower_head');
 const SHOWER_HANDLE = t('fixture', 'shower_handle');
+// EZD-611c (assumptions EZD-611b Settled row 2): the hot or cold supply on a water utility point (R3-060).
+const WATER_POINT = t('utility_point', 'water');
 const AIR_HANDLER = t('hvac', 'air_handler');
 const CONDENSER = t('hvac', 'condenser');
 const EXHAUST_FAN = t('hvac', 'exhaust_fan');
@@ -265,6 +267,7 @@ export const CODE_FIELDS: readonly CodeField[] = [
     place: [PLUMBING_FIXTURES, TILE_SHOWER, DISHWASHER],
     input: num('ft'),
   },
+  { key: 'water_supply', place: [WATER_POINT], input: pick('hot', 'cold') },
   { key: 'standpipe_height', place: [WASHER], input: num('in') },
   { key: 'trap_weir_height', place: [WASHER], input: num('in') },
   { key: 'pan_outlet_distance', place: [WASHER, WATER_HEATER], input: num('in') },
@@ -810,6 +813,12 @@ export const AUTOMATIC_RULE_READS: Readonly<Record<string, readonly string[]>> =
   'R3-038': ['openable_area', 'whole_house_ventilation', 'hood_type'],
   'R3-039': ['glazed_area', 'openable_area'],
   'R3-040': ['glazed_area', 'openable_area'],
+  // EZD-611c (Settled row 2): hot or cold supply, door glazing and its type.
+  'R3-060': ['water_supply'],
+  'R3-066': ['glazed_area', 'glazing_type'],
+  'R3-067': ['glazed_area', 'glazing_type'],
+  'R3-068': ['glazed_area', 'glazing_type'],
+  'R3-070': ['glazing_type'],
 };
 
 const FIELD_BY_KEY: ReadonlyMap<string, CodeField> = new Map(CODE_FIELDS.map((f) => [f.key, f]));

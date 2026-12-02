@@ -19,10 +19,25 @@ export const FBC_R_CH3_NOT_CHECKED: readonly string[] = [
   'R3-045',
 ];
 
+// EZD-611c (vault/build/assumptions/EZD-611b.md Settled rows 5 and 6): Florida Residential Ch. 3, R3-046 to R3-078.
+// Stairs (R3-046, R3-071, R3-072), guards (R3-069), skylights (R3-074), carports (R3-076) and garage doors (R3-078)
+// cannot be drawn yet (phase 57, Q-0789); site-built windows (R3-073) and a garage floor (R3-075) are not in the model.
+export const FBC_R_CH3_2_NOT_CHECKED: readonly string[] = [
+  'R3-046',
+  'R3-069',
+  'R3-071',
+  'R3-072',
+  'R3-073',
+  'R3-074',
+  'R3-075',
+  'R3-076',
+  'R3-078',
+];
+
 // Rules with a section in the 9th Edition only (catalog section_now empty): not registered for the 8th.
 const NINTH_EDITION_ONLY: ReadonlySet<string> = new Set(['R3-036']);
 
 /** The never-run rule ids registered for an edition, in catalog order. */
 export function notCheckedRuleIds(edition: string): string[] {
-  return FBC_R_CH3_NOT_CHECKED.filter((id) => edition === 'fbc9_nec2023' || !NINTH_EDITION_ONLY.has(id));
+  return [...FBC_R_CH3_NOT_CHECKED, ...FBC_R_CH3_2_NOT_CHECKED].filter((id) => edition === 'fbc9_nec2023' || !NINTH_EDITION_ONLY.has(id));
 }

@@ -108,7 +108,8 @@ describe('EZD-612 results list', () => {
   it('EZD-611b the closing lines name the catalog rules registered but never run, per edition', () => {
     const html = render(<CheckResultsPanel {...props()} />);
     expect(html).toContain(
-      'Also not checked: R3-004, R3-005, R3-006, R3-024, R3-025, R3-027, R3-030, R3-034, R3-036, R3-041, R3-042, R3-045.',
+      // EZD-611c: and the never-run rules of R3-046 to R3-078.
+      'Also not checked: R3-004, R3-005, R3-006, R3-024, R3-025, R3-027, R3-030, R3-034, R3-036, R3-041, R3-042, R3-045, R3-046, R3-069, R3-071, R3-072, R3-073, R3-074, R3-075, R3-076, R3-078.',
     );
     const eighth = render(<CheckResultsPanel {...props({ run: { ...RUN, edition: 'fbc8_nec2020' } })} />);
     expect(eighth).toContain('R3-034, R3-041');

@@ -153,17 +153,17 @@ export const FBC_R_CH3_NEED = {
 } as const;
 const NEED = FBC_R_CH3_NEED;
 
-type RuleBody = Pick<CodeRule, 'appliesTo' | 'when' | 'test'>;
+export type RuleBody = Pick<CodeRule, 'appliesTo' | 'when' | 'test'>;
 
 // What a rule answers for one object it checks (its subject). A missing value may name the object that holds the
 // field (`at`): the result is then listed on that object, once, and the subject itself gives none.
-type Outcome = RuleOutcome | { status: 'missing'; need: string; at: ModelObject };
+export type Outcome = RuleOutcome | { status: 'missing'; need: string; at: ModelObject };
 
-const PASS: RuleOutcome = { status: 'pass' };
-const missing = (need: string): RuleOutcome => ({ status: 'missing', need });
-const missingAt = (need: string, at: ModelObject | undefined): Outcome =>
+export const PASS: RuleOutcome = { status: 'pass' };
+export const missing = (need: string): RuleOutcome => ({ status: 'missing', need });
+export const missingAt = (need: string, at: ModelObject | undefined): Outcome =>
   at === undefined ? missing(need) : { status: 'missing', need, at };
-const fail = (values?: Record<string, string | number | boolean>): RuleOutcome =>
+export const fail = (values?: Record<string, string | number | boolean>): RuleOutcome =>
   values === undefined ? { status: 'fail' } : { status: 'fail', values };
 
 // Numbers from the catalog's check text.
@@ -182,26 +182,26 @@ const DRAFTSTOP_SQ_FT = 1000; // R3-033: no concealed area over 1,000 sq ft
 const FIVE_EIGHTHS_IN = 0.625; // R3-023: not less than 5/8 in. Type X gypsum board
 
 const lower = (id: string) => id.toLowerCase();
-const sameId = (a: ModelObject, b: ModelObject) => lower(a.id) === lower(b.id);
-const roundTo = (n: number, places: number) => Math.round(n * 10 ** places) / 10 ** places;
-const ix = (ctx: RuleContext) => modelIndex(ctx.model);
-const hasType = (rooms: readonly RoomObject[], type: string) => rooms.some((r) => roomTypeOf(r) === type);
+export const sameId = (a: ModelObject, b: ModelObject) => lower(a.id) === lower(b.id);
+export const roundTo = (n: number, places: number) => Math.round(n * 10 ** places) / 10 ** places;
+export const ix = (ctx: RuleContext) => modelIndex(ctx.model);
+export const hasType = (rooms: readonly RoomObject[], type: string) => rooms.some((r) => roomTypeOf(r) === type);
 
-const isWindow = (o: ModelObject): o is OpeningObject => o.type === 'opening' && kindOf(o) === 'window';
-const isDoor = (o: ModelObject): o is OpeningObject => o.type === 'opening' && kindOf(o) === 'door';
+export const isWindow = (o: ModelObject): o is OpeningObject => o.type === 'opening' && kindOf(o) === 'window';
+export const isDoor = (o: ModelObject): o is OpeningObject => o.type === 'opening' && kindOf(o) === 'door';
 
 // A project value that is not set is reported once, on the anchor room (the project's fields have no object of their
 // own); with no room drawn, on the subject.
-const projectMissing = (ctx: RuleContext, need: string): Outcome => missingAt(need, ix(ctx).anchorRoom);
-const projectNumber = (ctx: RuleContext, key: string): number | undefined => {
+export const projectMissing = (ctx: RuleContext, need: string): Outcome => missingAt(need, ix(ctx).anchorRoom);
+export const projectNumber = (ctx: RuleContext, key: string): number | undefined => {
   const v = projectValue(ctx, key);
   return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
 };
-const projectText = (ctx: RuleContext, key: string): string | undefined => {
+export const projectText = (ctx: RuleContext, key: string): string | undefined => {
   const v = projectValue(ctx, key);
   return typeof v === 'string' && v.trim() !== '' ? v : undefined;
 };
-const projectYesNo = (ctx: RuleContext, key: string): boolean | undefined => {
+export const projectYesNo = (ctx: RuleContext, key: string): boolean | undefined => {
   const v = projectValue(ctx, key);
   return typeof v === 'boolean' ? v : undefined;
 };
@@ -215,7 +215,7 @@ const projectYesNo = (ctx: RuleContext, key: string): boolean | undefined => {
 // subject gives no result. `appliesTo` names the subjects' types and the types of the objects a value may be on.
 const TABLES = new WeakMap<RuleContext, Map<string, Map<string, RuleOutcome>>>();
 
-function located(
+export function located(
   id: string,
   appliesTo: CodeRule['appliesTo'],
   applies: (o: ModelObject, ctx: RuleContext) => boolean,
@@ -791,9 +791,9 @@ const newExhaust = (o: ModelObject, withDryer: boolean) =>
   ((o.type === 'hvac' && kindOf(o) === 'exhaust_fan') ||
     (o.type === 'fixture' && (kindOf(o) === 'hood' || (withDryer && kindOf(o) === 'dryer'))));
 
-const NEVER: RuleBody = { appliesTo: [] };
-const NEVER_TESTED: RuleBody = { appliesTo: [], test: () => PASS };
-const once = (id: string, appliesTo: CodeRule['appliesTo'], trigger: Parameters<typeof firstMatch>[1]): RuleBody => ({
+export const NEVER: RuleBody = { appliesTo: [] };
+export const NEVER_TESTED: RuleBody = { appliesTo: [], test: () => PASS };
+export const once = (id: string, appliesTo: CodeRule['appliesTo'], trigger: Parameters<typeof firstMatch>[1]): RuleBody => ({
   appliesTo,
   when: firstMatch(id, trigger),
 });

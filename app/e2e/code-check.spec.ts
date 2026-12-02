@@ -198,7 +198,10 @@ test.describe('EZD-612 Check button and results', () => {
     // the 15" code minimum it is listed as the catalog's P-025, which replaces EZD-228's BC-001 on the same toilet.
     await tool(page, 'check').click();
     await expect(item(page, 'P-025')).toBeVisible({ timeout: 15_000 });
-    await expect(warnings(page)).toHaveCount(1);
+    // EZD-611c: the catalog's R3-061 (R307.1, 15" side) is listed beside P-025 (P2705.1): each cites its own section
+    // (assumptions EZD-612 "Two catalog rules that test the same thing").
+    await expect(item(page, 'R3-061')).toBeVisible();
+    await expect(warnings(page)).toHaveCount(2);
     const before = await view(page);
     await item(page, 'P-025').getByTestId('check-go-to').click();
     await expect.poll(() => selected(page)).toEqual([toilet]);
@@ -234,10 +237,10 @@ test.describe('EZD-612 Check button and results', () => {
     await tickScope(ids.P1, ['electrical', 'plumbing', 'rcp']);
     await tool(page, 'check').click();
     await expect(item(page, 'FC-001')).toBeVisible({ timeout: 15_000 });
-    await expect(warnings(page)).toHaveCount(2);
+    await expect(warnings(page)).toHaveCount(3);
     await expect(item(page, 'P-025')).toBeVisible();
-    await expect(id(page, 'check-open-count')).toHaveText('2');
-    await expect(id(page, 'check-pill')).toContainText('2 warnings');
+    await expect(id(page, 'check-open-count')).toHaveText('3');
+    await expect(id(page, 'check-pill')).toContainText('3 warnings');
 
     // Go to on the RCP zooms to the fan.
     await page.evaluate(() => {
@@ -257,12 +260,12 @@ test.describe('EZD-612 Check button and results', () => {
     await id(page, 'check-accept-save').click();
     await expect(item(page, 'FC-001')).toHaveAttribute('data-accepted', 'true');
     await expect(item(page, 'FC-001').getByTestId('check-accepted-note')).toHaveText(note);
-    await expect(id(page, 'check-open-count')).toHaveText('1');
-    await expect(id(page, 'check-pill')).toContainText('1 warning');
+    await expect(id(page, 'check-open-count')).toHaveText('2');
+    await expect(id(page, 'check-pill')).toContainText('2 warnings');
 
     await page.reload();
     await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
-    await expect(id(page, 'check-pill')).toContainText('1 warning');
+    await expect(id(page, 'check-pill')).toContainText('2 warnings');
     await id(page, 'check-pill').click();
     await expect(item(page, 'FC-001').getByTestId('check-accepted-note')).toHaveText(note);
     const [row] = await harnessSql()`

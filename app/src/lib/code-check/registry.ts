@@ -6,6 +6,7 @@ import { bathClearanceRuleSets } from '@ezdraft/geometry/checks';
 import { CODE_EDITIONS } from '../code-edition/editions';
 import { ceilingRuleSets } from './ceiling-rules';
 import { fbcResidentialCh3RuleSets } from './fbc-residential-ch3-rules';
+import { fbcResidentialCh3bRuleSets } from './fbc-residential-ch3b-rules';
 
 export const CODE_RULE_SETS: readonly RuleSet[] = [
   // EZD-228: the bath clearance check, company rules run on every edition (assumptions EZD-611a, EZD-228).
@@ -16,6 +17,8 @@ export const CODE_RULE_SETS: readonly RuleSet[] = [
   ...plumbingRuleSets1(CODE_EDITIONS),
   // EZD-611b: Florida Residential Ch. 3, R3-001 to R3-045.
   ...fbcResidentialCh3RuleSets(CODE_EDITIONS),
+  // EZD-611c: Florida Residential Ch. 3, R3-046 to R3-078.
+  ...fbcResidentialCh3bRuleSets(CODE_EDITIONS),
 ];
 
 export function appRuleRegistry(sets: readonly RuleSet[] = CODE_RULE_SETS): RuleRegistry {
