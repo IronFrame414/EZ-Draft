@@ -5,6 +5,7 @@
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { commandForKey, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { lazyModule } from '../../lib/lazy/lazy-module';
+import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { EditorSession } from '../editor-session';
 import type { EditorControllers } from '../session/create-controllers';
 import { lazyPart } from '../shared/lazy-part';
@@ -13,7 +14,13 @@ import { CheckPill } from './CheckPill';
 import { useCodeCheck } from './use-code-check';
 
 // EZD-612 (11 Budgets): the code check list loads when it is first opened.
-const checkPanelModule = lazyModule(() => import('./CheckResultsPanel'));
+// EZD-641: its scope of work match lines load with it (screen "check-panel").
+const checkPanelModule = lazyModule(() =>
+  withScreenMessages(
+    import('../../lib/messages/screens/check-panel.messages'),
+    import('./CheckResultsPanel'),
+  ),
+);
 
 const LazyCheckPanel = lazyPart(checkPanelModule, 'CheckResultsPanel');
 

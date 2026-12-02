@@ -69,7 +69,12 @@ function Item({
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
-  const key = ruleKey(r.ruleId);
+  // EZD-641: a scope of work mismatch is about the project, so it names no object and has no Go to. Its words
+  // load with this list (office.scope_match.*), not with the page.
+  const onProject = r.objectType === 'project';
+  const key = onProject
+    ? `office.scope_match.${r.ruleId.toLowerCase().replace(/-/g, '_')}`
+    : ruleKey(r.ruleId);
   const title = t.has(key) ? t(key as MessageKey) : r.ruleId;
   const object = objectName(r.objectId) ?? r.objectType;
   const reference =
@@ -111,15 +116,19 @@ function Item({
         <span className={styles.itemTitle} data-testid="check-item-title">
           {title}
         </span>
-        <span className={styles.object}>· {object}</span>
-        <PanelButton
-          size="panel"
-          className={button}
-          data-testid="check-go-to"
-          onClick={() => onGoTo(r.objectId)}
-        >
-          {t('office.check.go_to')}
-        </PanelButton>
+        {onProject ? null : (
+          <>
+            <span className={styles.object}>· {object}</span>
+            <PanelButton
+              size="panel"
+              className={button}
+              data-testid="check-go-to"
+              onClick={() => onGoTo(r.objectId)}
+            >
+              {t('office.check.go_to')}
+            </PanelButton>
+          </>
+        )}
       </div>
       <div className={styles.meta}>
         {r.url ? (

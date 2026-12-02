@@ -76,8 +76,10 @@ export type CheckResult = {
   type: RuleType;
   status: CheckResultStatus;
   severity: CheckSeverity;
+  // EZD-641: a result about the whole project (the scope of work match) has objectType 'project' and the
+  // project's id as objectId.
   objectId: string;
-  objectType: ObjectType;
+  objectType: ObjectType | 'project';
   // cannot_check: the value the rule needs.
   need?: string;
   // fail: the values the rule's test reports.

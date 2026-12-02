@@ -166,3 +166,45 @@ describe('EZD-627 P-010 detail', () => {
     expect(html).toMatch(/data-testid="check-item-detail"[^>]*>No drain connection drawn for Toilet</);
   });
 });
+
+// EZD-641 (AC-EZD-641-1..3; Q-0764 "a mismatch is a Check warning that can be accepted with a note"; wording:
+// vault/build/assumptions/EZD-641.md, the Reflected ceiling plan lines are its Settled row 4).
+describe('EZD-641 scope of work match in the results list', () => {
+  const PROJECT = '00000000-0000-4000-8000-0000000a6410';
+  const scope = (ruleId: string): CheckResult =>
+    r(ruleId, PROJECT, { objectType: 'project', unverified: false });
+  const run: CodeCheckRun = {
+    ...RUN,
+    results: [scope('SW-001'), scope('SW-002'), scope('SW-007'), scope('SW-008')],
+  };
+
+  it('lists each mismatch as a warning in its own words', () => {
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(items(html, 'warnings')).toEqual(['SW-001', 'SW-002', 'SW-007', 'SW-008']);
+    expect(html).toContain('Electrical is ticked but no electrical work is drawn.');
+    expect(html).toContain('Electrical work is drawn but Electrical is not ticked.');
+    expect(html).toContain('Reflected ceiling plan is ticked but no ceiling work is drawn.');
+    expect(html).toContain('Ceiling work is drawn but Reflected ceiling plan is not ticked.');
+    expect(html).toMatch(/data-testid="check-open-count"[^>]*>4</);
+  });
+
+  it('a mismatch is about the project: no object name, no Go to, no not-yet-verified tag, and it can be accepted', () => {
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(html).not.toContain('data-testid="check-go-to"');
+    expect(html).not.toContain('· project');
+    expect(html).not.toContain('data-testid="check-unverified"');
+    expect(html.match(/data-testid="check-accept"/g)).toHaveLength(4);
+  });
+
+  it('Plumbing and Mechanical have their words too', () => {
+    const html = render(
+      <CheckResultsPanel
+        {...props({ run: { ...RUN, results: ['SW-003', 'SW-004', 'SW-005', 'SW-006'].map(scope) } })}
+      />,
+    );
+    expect(html).toContain('Plumbing is ticked but no plumbing work is drawn.');
+    expect(html).toContain('Plumbing work is drawn but Plumbing is not ticked.');
+    expect(html).toContain('Mechanical is ticked but no mechanical work is drawn.');
+    expect(html).toContain('Mechanical work is drawn but Mechanical is not ticked.');
+  });
+});
