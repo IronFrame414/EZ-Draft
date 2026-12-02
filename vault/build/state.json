@@ -656,7 +656,8 @@
     "EZD-2052",
     "EZD-2056",
     "EZD-722",
-    "EZD-627"
+    "EZD-627",
+    "EZD-801"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3286,6 +3287,14 @@
       "ts": "2026-12-01T23:09:26Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-801",
+      "title": "Detail data and editor shell",
+      "commit": "bcb455f50",
+      "ts": "2026-12-02T00:15:12Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -3747,14 +3756,7 @@
       "reason": "check red after merging newer develop"
     }
   },
-  "running": {
-    "EZD-801": {
-      "lane": 2,
-      "title": "Detail data and editor shell",
-      "started": "2026-12-01T21:10:54Z",
-      "develop": "7ef412292"
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-01T17:22:47Z",
   "hold": {
     "EZD-1403": {
