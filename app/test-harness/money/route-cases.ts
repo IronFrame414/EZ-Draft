@@ -1392,6 +1392,15 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     request: sendJson('PATCH', '/api/settings/company', COMPANY),
     expectStatus: 200,
   },
+  // EZD-1713: finishing an onboarding step for a company that has none changes nothing; the answer is the step only.
+  {
+    file: `${API}onboarding/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/onboarding/route'),
+    request: sendJson('POST', '/api/onboarding', { step: 'company' }),
+    expectStatus: 200,
+    note: 'EZD-1713: { step } only (no money)',
+  },
   // EZD-1711: billing is off in this run (no Stripe env), so every billing route is 404 and sends no body; the plan
   // amounts (See company costs only, 13b R2) are checked in app/src/app/api/settings/billing/route.test.ts.
   {

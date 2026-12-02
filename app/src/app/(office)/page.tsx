@@ -7,6 +7,10 @@
 // Permissions): the header replaces both stand-ins (the settings gear and the avatar menu, which signs out);
 // the page passes the account and Create projects to the views.
 // EZD-335 (vault/plans/EZD-335.md Build step 2; Q-0229; AC-EZD-335-1): the disclaimer sits in a sticky footer so it stays in view over a long list.
+// EZD-1713 (AC-EZD-1713-1; Settled "Onboarding steps"): a new company's owner (Company settings switch) whose
+// company still has an onboarding step is sent to /onboarding. The step is read only when billing is on (sign-up is
+// closed otherwise, so no company can be in onboarding), together with the other two reads.
+import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactElement } from 'react';
 import { Disclaimer } from '../../components/disclaimer/Disclaimer';
@@ -16,8 +20,10 @@ import { MessagesProvider } from '../../lib/messages';
 import { mayOpenSettings } from '../../lib/settings/sections';
 import { requireSession } from '../../server/auth/session';
 import { createSessionClient } from '../../server/auth/supabase-server';
+import { billingEnabled } from '../../server/billing/config';
 import { reportError } from '../../server/errors/report';
 import { pageMessages } from '../../server/messages/page-messages';
+import { loadOnboardingStep } from '../../server/onboarding/onboarding';
 import { can } from '../../server/permissions';
 import { loadProjectsAccount } from '../../server/projects/account';
 import { settingsPermissionContext } from '../../server/settings/shell-data';
@@ -32,11 +38,24 @@ export default async function ProjectsPage(): Promise<ReactElement> {
   // EZD-1994 (performance audit 2026-11-26, Q-0814): the permissions and the account do not depend on each other,
   // so both reads start together and the page waits for the slower one, not for their sum. The answers are taken in
   // the old order (server/settled.ts), so a failed permission load is still reported when the account read fails.
-  const [ctxRead, accountRead] = await Promise.allSettled([
+  const client = createSessionClient();
+  const [ctxRead, accountRead, stepRead] = await Promise.allSettled([
     settingsPermissionContext(),
-    loadProjectsAccount(createSessionClient(), session),
+    loadProjectsAccount(client, session),
+    billingEnabled() ? loadOnboardingStep(client) : Promise.resolve(null),
   ]);
   const ctx = valueOf(ctxRead);
+  // A failed step read shows Projects (reported below); it never blocks the page.
+  const onboardingStep = stepRead.status === 'fulfilled' ? stepRead.value : null;
+  if (stepRead.status === 'rejected') {
+    await reportError(new Error('onboarding_step_load_failed'), {
+      source: 'function',
+      location: 'home.onboarding',
+    });
+  }
+  if (onboardingStep !== null && ctx !== 'failed' && can(ctx, 'settings_company')) {
+    redirect('/onboarding');
+  }
   if (ctx === 'failed') {
     await reportError(new Error('home_permissions_load_failed'), {
       source: 'function',

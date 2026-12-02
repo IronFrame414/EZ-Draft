@@ -136,6 +136,10 @@ export default {
     // Q-0072 (a): the invite page is a sign-in page; a token that is no invite opens it signed out.
     ...realPage('invite', '/invite/not-a-token', 'download.sign-in', 'contents.sign-in'),
     ...realPage('terms', '/terms', 'download.terms', 'contents.sign-in'),
+    // EZD-1713: the public sign-up form, and the emailed link's page (a token that is no sign-up opens it signed out
+    // with the same page code). Both are sign-in cards.
+    ...realPage('sign-up', '/sign-up', 'download.sign-in', 'contents.sign-in'),
+    ...realPage('sign-up-finish', '/sign-up/not-a-token', 'download.sign-in', 'contents.sign-in'),
     // EZD-1995 cap on the real Projects and editor pages: the screen messages inside their HTML.
     { id: 'inline-messages:projects', url: '/', budget: 'inline-messages.projects-page', ...OFFICE },
     {
@@ -161,6 +165,11 @@ export default {
       route: '/settings/billing',
       reason:
         'EZD-1711: the gate measures pages with the office session, which is Worth Properties (billing exempt, Q-0372), and for it this page answers not found (AC-EZD-1711-2), so there is no real page to measure; for a billed company it is the same Settings shell as the measured section pages plus one small panel (components/settings/billing), with no heavy library',
+    },
+    {
+      route: '/onboarding',
+      reason:
+        'EZD-1713: the gate measures pages with the office session, which is Worth Properties, a company with no onboarding step, and for it this page sends the owner on to Projects, so there is no real page to measure; for a new company it is two small forms (components/onboarding) built from the Settings Company and Users code the measured section pages already load, with no heavy library',
     },
   ],
 };

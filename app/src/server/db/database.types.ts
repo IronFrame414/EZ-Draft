@@ -319,6 +319,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"company_signup": {
+                  Row: {
+                    "company_name": string,"consumed_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"ip_key_hash": string | null,"person_name": string,"tenant_id": string | null,"terms_accepted_at": string,"token_sha256": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company_name": string,"consumed_at"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"ip_key_hash"?: string | null,"person_name": string,"tenant_id"?: string | null,"terms_accepted_at"?: string,"token_sha256": string
+                  }
+                  Update: {
+                    "company_name"?: string,"consumed_at"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"ip_key_hash"?: string | null,"person_name"?: string,"tenant_id"?: string | null,"terms_accepted_at"?: string,"token_sha256"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "company_signup_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"customer": {
                   Row: {
                     "address": string | null,"archived_at": string | null,"created_at": string,"email": string,"id": string,"name": string,"phone": string | null,"tenant_id": string,"updated_at": string
@@ -1619,14 +1639,14 @@ isOneToOne: false
                   ]
                 },"tenant": {
                   Row: {
-                    "billing_exempt": boolean,"code_edition": string | null,"contact": NonNullable<Json>,"created_at": string,"defaults": NonNullable<Json>,"id": string,"license_no": string | null,"logo_path": string | null,"name": string,"title_block": NonNullable<Json>,"updated_at": string
+                    "billing_exempt": boolean,"code_edition": string | null,"contact": NonNullable<Json>,"created_at": string,"defaults": NonNullable<Json>,"id": string,"license_no": string | null,"logo_path": string | null,"name": string,"onboarding_step": string | null,"terms_accepted_at": string | null,"title_block": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "billing_exempt"?: boolean,"code_edition"?: string | null,"contact"?: NonNullable<Json>,"created_at"?: string,"defaults"?: NonNullable<Json>,"id"?: string,"license_no"?: string | null,"logo_path"?: string | null,"name": string,"title_block"?: NonNullable<Json>,"updated_at"?: string
+                    "billing_exempt"?: boolean,"code_edition"?: string | null,"contact"?: NonNullable<Json>,"created_at"?: string,"defaults"?: NonNullable<Json>,"id"?: string,"license_no"?: string | null,"logo_path"?: string | null,"name": string,"onboarding_step"?: string | null,"terms_accepted_at"?: string | null,"title_block"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "billing_exempt"?: boolean,"code_edition"?: string | null,"contact"?: NonNullable<Json>,"created_at"?: string,"defaults"?: NonNullable<Json>,"id"?: string,"license_no"?: string | null,"logo_path"?: string | null,"name"?: string,"title_block"?: NonNullable<Json>,"updated_at"?: string
+                    "billing_exempt"?: boolean,"code_edition"?: string | null,"contact"?: NonNullable<Json>,"created_at"?: string,"defaults"?: NonNullable<Json>,"id"?: string,"license_no"?: string | null,"logo_path"?: string | null,"name"?: string,"onboarding_step"?: string | null,"terms_accepted_at"?: string | null,"title_block"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1904,6 +1924,9 @@ isOneToOne: false
 "error_tunnel_take":
 { Args: { "p_events": number,"p_ip_key": string }; Returns: boolean
                            },
+"finish_company_signup":
+{ Args: { "p_customer": string,"p_subscription": string,"p_token_sha256": string,"p_trial_ends_at": string }; Returns: Json
+                           },
 "finish_import":
 { Args: { "p_job": string,"p_objects": Json,"p_project": string }; Returns: Json
                            },
@@ -2059,6 +2082,9 @@ isOneToOne: false
                            },
 "name_snapshot":
 { Args: { "p_name": string,"p_project": string,"p_version": string }; Returns: Json
+                           },
+"onboarding_advance":
+{ Args: { "p_step": string }; Returns: Json
                            },
 "open_notification":
 { Args: { "p_id": string }; Returns: {
@@ -2242,6 +2268,15 @@ isOneToOne: false
 { Args: { "p_email_key": string,"p_ip_key": string,"p_kind": string }; Returns: {
               "allowed": boolean,"attempt_id": string,"ip_attempt_id": string,"limited_by": string
             }[]
+                           },
+"signup_discard":
+{ Args: { "p_signup_id": string }; Returns: boolean
+                           },
+"signup_request":
+{ Args: { "p_company_name": string,"p_email": string,"p_ip_key_hash": string,"p_person_name": string,"p_token_sha256": string }; Returns: Json
+                           },
+"signup_status":
+{ Args: { "p_token_sha256": string }; Returns: Json
                            },
 "start_checkpoint_thumbnail":
 { Args: { "p_project": string,"p_version": string }; Returns: string

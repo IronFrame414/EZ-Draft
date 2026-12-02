@@ -20,6 +20,8 @@ const PAGE_FILES = [
   'app/src/app/(field)/projects/[id]/field/page.tsx',
   'app/src/app/(office)/dev/entry/office/page.tsx',
   'app/src/app/(office)/dev/settings/page.tsx',
+  // EZD-1713: the onboarding steps (a company with no step left is sent on to Projects).
+  'app/src/app/(office)/onboarding/page.tsx',
   'app/src/app/(office)/settings/[section]/page.tsx',
   'app/src/app/(office)/settings/billing/page.tsx',
   'app/src/app/(office)/settings/catalog/page.tsx',
@@ -60,6 +62,9 @@ const PAGE_FILES = [
   'app/src/app/dev/typed-bar/page.tsx',
   'app/src/app/invite/[token]/page.tsx',
   'app/src/app/sign-in/page.tsx',
+  // EZD-1713: the emailed sign-up link's page and the public sign-up form.
+  'app/src/app/sign-up/[token]/page.tsx',
+  'app/src/app/sign-up/page.tsx',
   'app/src/app/terms/page.tsx',
 ] as const;
 

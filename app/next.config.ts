@@ -84,6 +84,8 @@ const nextConfig: NextConfig = {
       { source: '/auth/confirm', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
       // EZD-105: the invite token is in the path; never sent on as a referrer.
       { source: '/invite/:token', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+      // EZD-1713: the sign-up token is in the path; never sent on as a referrer.
+      { source: '/sign-up/:token', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
       // EZD-2022 (AC-EZD-2022-2): a client link's token is in the path too. A later rule wins over the site-wide one.
       { source: '/c', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/c/:path*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },

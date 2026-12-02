@@ -19,6 +19,22 @@ export const DISCLAIMER_PAGES: readonly DisclaimerPage[] = [
     placement: 'page',
   },
   { file: 'src/app/terms/page.tsx', path: '/terms', signedIn: false, placement: 'page' },
+  // EZD-1713: the public sign-up form, and the emailed link's page with a token that is no sign-up.
+  { file: 'src/app/sign-up/page.tsx', path: '/sign-up', signedIn: false, placement: 'page' },
+  {
+    file: 'src/app/sign-up/[token]/page.tsx',
+    path: '/sign-up/not-a-token',
+    signedIn: false,
+    placement: 'page',
+  },
+  // EZD-1713: the browser test signs in as Worth Properties, a company with no onboarding step, which the page
+  // sends on to Projects, so the line is the Projects page's. The steps' own line is checked in e2e/onboarding.spec.ts.
+  {
+    file: 'src/app/(office)/onboarding/page.tsx',
+    path: '/onboarding',
+    signedIn: true,
+    placement: 'page',
+  },
   {
     file: 'src/app/invite/[token]/page.tsx',
     path: '/invite/not-a-token',

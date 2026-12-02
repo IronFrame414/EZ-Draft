@@ -3,6 +3,7 @@
 // paying; the Stripe customer portal changes the card, cancels and shows invoices. STRIPE_MODE=stub (tests) answers
 // without any network call; live mode uses the official `stripe` package with STRIPE_SECRET_KEY. Server only.
 import 'server-only';
+import { createHash } from 'node:crypto';
 import Stripe from 'stripe';
 import type { BillingConfig } from './config';
 
@@ -25,7 +26,19 @@ export type StripeBilling = {
    * seat price, with Stripe's usual part-month charge. Absolute, so a repeat with the same key changes nothing.
    */
   setExtraSeats(input: { subscription: string; quantity: number; idempotencyKey: string }): Promise<void>;
+  /**
+   * EZD-1713 (Q-0237 "Free trial: 14 days, no card"): the new company's Stripe customer and its subscription to
+   * the base price on a 14-day trial with no card; a trial that ends with no card pauses the subscription
+   * (EZD-1711 starts the 14 days of view and export from then). `key` (the sign-up row id) makes a repeat of the
+   * same sign-up answer the same customer and subscription.
+   */
+  startTrial(input: { company: string; email: string; key: string }): Promise<TrialStart>;
 };
+
+export type TrialStart = { customer: string; subscription: string | null; trialEndsAt: Date };
+
+/** Q-0237: the free trial is 14 days. */
+export const TRIAL_DAYS = 14;
 
 export type StubSeatCall = { subscription: string; quantity: number; idempotencyKey: string };
 
@@ -44,6 +57,15 @@ export function stubStripeBilling(seatCalls?: StubSeatCall[]): StripeBilling {
     useSetupCard: async () => {},
     setExtraSeats: async (input) => {
       seatCalls?.push({ ...input });
+    },
+    // Ids in Stripe's own shape, worked out from the key alone, so a repeat answers the same ones.
+    startTrial: async ({ key }) => {
+      const id = createHash('sha256').update(key, 'utf8').digest('hex').slice(0, 24);
+      return {
+        customer: `cus_stub${id}`,
+        subscription: `sub_stub${id}`,
+        trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000),
+      };
     },
   };
 }
@@ -101,6 +123,25 @@ function liveStripeBilling(config: BillingConfig): StripeBilling {
         { subscription, price: config.seatPriceId, quantity },
         { idempotencyKey },
       );
+    },
+    async startTrial({ company, email, key }) {
+      if (config.basePriceId === null) throw new Error('stripe_price_not_set');
+      const customer = await stripe.customers.create(
+        { name: company, email },
+        { idempotencyKey: `signup-customer-${key}` },
+      );
+      const sub = await stripe.subscriptions.create(
+        {
+          customer: customer.id,
+          items: [{ price: config.basePriceId, quantity: 1 }],
+          trial_period_days: TRIAL_DAYS,
+          trial_settings: { end_behavior: { missing_payment_method: 'pause' } },
+          payment_settings: { save_default_payment_method: 'on_subscription' },
+        },
+        { idempotencyKey: `signup-subscription-${key}` },
+      );
+      const end = sub.trial_end ?? Math.floor(Date.now() / 1000) + TRIAL_DAYS * 24 * 60 * 60;
+      return { customer: customer.id, subscription: sub.id, trialEndsAt: new Date(end * 1000) };
     },
   };
 }

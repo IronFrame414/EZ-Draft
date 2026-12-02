@@ -1,6 +1,6 @@
 // EZD-105 (Q-0695 decisions 10 row 61; architecture "Auth and session (EZD-007)", Allowed Supabase client
 // files): the one narrow server-only file that uses the secret key for the invitee, who has no session yet.
-// It holds five calls and nothing else:
+// It holds five calls for invites and three for a new company's sign-up (EZD-1713), and nothing else:
 // - inviteStatusByHash: invite_status, so the /invite page can show Accept or the refusal on GET (nothing changes);
 // - acceptInviteByHash: accept_invite, the one database step that accepts the invite (service_role only);
 // - inviteCodeTake (EZD-138): invite_code_take, the live unlocked invites for an email typed with an invite code,
@@ -13,6 +13,9 @@
 // - setMemberPassword (EZD-105b, Q-0096 P3; Q-0695 decisions 10 row 65): Auth admin updateUserById for the
 //   Owner-set password, called only after public.owner_password_target has allowed it. The password is never
 //   logged or put in an error.
+// - signupRequest, signupStatusByHash, discardSignup, finishCompanySignup (EZD-1713; vault/build/assumptions/EZD-1713.md Settled
+//   "Sign-up against the invite-only hook"): signup_request, signup_status, signup_discard and finish_company_signup, for the
+//   person signing a new company up, who has no session yet (service_role only).
 // The action link and its hashed token are never logged or returned to a browser. Both values are read per
 // call; a missing key throws a fixed code, never the value.
 // EZD-1932 (audit S8): a client import of this file fails the build (server-only) and lint (ezdraft/no-client-server-only).
@@ -110,4 +113,92 @@ export async function setMemberPassword(authUserId: string, password: string): P
     failed = true;
   }
   if (failed) throw new Error('admin_password_failed');
+}
+
+// EZD-1713: the sign-up form's write. `ipKeyHash` is the keyed hash of the caller's address (throttleKey), or
+// null when there is none to count.
+const signupRequestSchema = z.union([
+  z.object({ status: z.literal('created'), signupId: z.string() }),
+  z.object({ status: z.enum(['throttled', 'open_exists', 'unavailable']) }),
+]);
+
+export type SignupRequestResult = z.infer<typeof signupRequestSchema>;
+
+export async function signupRequest(input: {
+  email: string;
+  companyName: string;
+  personName: string;
+  tokenHash: string;
+  ipKeyHash: string | null;
+}): Promise<SignupRequestResult> {
+  const { data, error } = await adminClient().rpc('signup_request', {
+    p_email: input.email,
+    p_company_name: input.companyName,
+    p_person_name: input.personName,
+    p_token_sha256: input.tokenHash,
+    p_ip_key_hash: input.ipKeyHash as string,
+  });
+  if (error) throw new Error('signup_request_failed');
+  const parsed = signupRequestSchema.safeParse(data);
+  if (!parsed.success) throw new Error('signup_request_bad_result');
+  return parsed.data;
+}
+
+// EZD-1713: removes a sign-up row whose email could not be sent, so the same email can sign up again at once.
+export async function discardSignup(signupId: string): Promise<void> {
+  const { error } = await adminClient().rpc('signup_discard', { p_signup_id: signupId });
+  if (error) throw new Error('signup_discard_failed');
+}
+
+const signupStatusSchema = z.union([
+  z.object({
+    live: z.literal(true),
+    signupId: z.string(),
+    companyName: z.string(),
+    personName: z.string(),
+    email: z.string(),
+  }),
+  z.object({ live: z.literal(false) }),
+]);
+
+export type SignupStatus = z.infer<typeof signupStatusSchema>;
+
+export async function signupStatusByHash(tokenHash: string): Promise<SignupStatus> {
+  const { data, error } = await adminClient().rpc('signup_status', { p_token_sha256: tokenHash });
+  if (error) throw new Error('signup_status_failed');
+  const parsed = signupStatusSchema.safeParse(data);
+  if (!parsed.success) throw new Error('signup_status_bad_result');
+  return parsed.data;
+}
+
+const finishSignupSchema = z.union([
+  z.object({
+    status: z.literal('created'),
+    tenantId: z.string(),
+    appUserId: z.string(),
+    membershipId: z.string(),
+    email: z.string(),
+  }),
+  z.object({ status: z.literal('refused') }),
+]);
+
+export type FinishSignupResult = z.infer<typeof finishSignupSchema>;
+
+// EZD-1713: the one database step that uses a sign-up link: the company, its owner, the seeds and the trial.
+export async function finishCompanySignup(input: {
+  tokenHash: string;
+  customer: string;
+  subscription: string | null;
+  trialEndsAt: string;
+}): Promise<FinishSignupResult> {
+  const { data, error } = await adminClient().rpc('finish_company_signup', {
+    p_token_sha256: input.tokenHash,
+    p_customer: input.customer,
+    p_subscription: input.subscription as string,
+    p_trial_ends_at: input.trialEndsAt,
+  });
+  if (error) throw new Error('finish_company_signup_failed');
+  const parsed = finishSignupSchema.safeParse(data);
+  if (!parsed.success) throw new Error('finish_company_signup_bad_result');
+  return parsed.data;
 }

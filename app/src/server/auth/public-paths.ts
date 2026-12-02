@@ -11,6 +11,8 @@ export const PUBLIC_PATHS: readonly string[] = [
   '/invite',
   // EZD-1202: the client link page (signed out; the link is the only key).
   '/c',
+  // EZD-1713: the public sign-up form and the emailed link's page (GET shows Finish; only its POST makes the company).
+  '/sign-up',
 ];
 
 export function isPublicPath(pathname: string): boolean {
