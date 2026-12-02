@@ -682,7 +682,8 @@
     "EZD-903",
     "EZD-808",
     "EZD-621",
-    "EZD-736"
+    "EZD-736",
+    "EZD-804"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3520,6 +3521,14 @@
       "ts": "2026-12-02T22:30:14Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-804",
+      "title": "Line roles and hatches",
+      "commit": "1ce5ef736",
+      "ts": "2026-12-02T22:56:15Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4000,19 +4009,6 @@
     }
   },
   "running": {
-    "EZD-804": {
-      "lane": 2,
-      "title": "Line roles and hatches",
-      "started": "2026-12-02T21:45:47Z",
-      "develop": "e405b2791",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 34008,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2063": {
       "lane": 3,
       "title": "Build speed: a code rule ticket fills its slot without editing the shared slot tests or the not-checked list",
@@ -4022,6 +4018,23 @@
       "groups": [
         {
           "pgid": 69176,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 88856,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-908": {
+      "lane": 1,
+      "title": "Reference versions",
+      "started": "2026-12-02T22:31:01Z",
+      "develop": "dc1ada39d",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 53143,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
