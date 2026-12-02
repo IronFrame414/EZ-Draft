@@ -657,7 +657,8 @@
     "EZD-2056",
     "EZD-722",
     "EZD-627",
-    "EZD-801"
+    "EZD-801",
+    "EZD-428"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3295,6 +3296,14 @@
       "ts": "2026-12-02T00:15:12Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-428",
+      "title": "Fix: security advisories in terser; move to the patched versions",
+      "commit": "17941b56b",
+      "ts": "2026-12-02T01:42:21Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -3756,8 +3765,30 @@
       "reason": "check red after merging newer develop"
     }
   },
-  "running": {},
-  "advisories_checked_at": "2026-12-01T17:22:47Z",
+  "running": {
+    "EZD-2051": {
+      "lane": 2,
+      "title": "Loop: the generated wording-for-josh.md never holds a lane",
+      "started": "2026-12-02T00:15:35Z",
+      "develop": "502baa733",
+      "model": "claude-fable-5-2"
+    },
+    "EZD-516": {
+      "lane": 3,
+      "title": "Beam finish, More menu, canvas",
+      "started": "2026-12-02T00:15:39Z",
+      "develop": "502baa733",
+      "model": "claude-fable-5-2"
+    },
+    "EZD-611b": {
+      "lane": 4,
+      "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
+      "started": "2026-12-02T00:15:43Z",
+      "develop": "502baa733",
+      "model": "claude-fable-5-2"
+    }
+  },
+  "advisories_checked_at": "2026-12-02T00:15:19Z",
   "hold": {
     "EZD-1403": {
       "holders": [
