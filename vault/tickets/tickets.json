@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 901,
+ "count": 902,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -11187,7 +11187,8 @@
    "phase_file": "tickets/phases/phase-08.md",
    "depends_on": [
     "EZD-802",
-    "EZD-304"
+    "EZD-304",
+    "EZD-2059"
    ],
    "build_position": 280,
    "acs": [
@@ -28827,6 +28828,27 @@
     "AC-EZD-2058-3",
     "AC-EZD-2058-4",
     "AC-EZD-2058-5"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2059",
+   "phase": 10,
+   "title": "Fix: a footprint whose notes contain a } is read as no footprint, and the ticket runs alone",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-02: EZD-812's footprint failed twice (04:25Z, 04:53Z, 'no footprint: ...\"notes\":\"No migration: ... the underlay {sourceFileId,page,calibr...'), so it was marked alone and would idle every other lane (Josh 2026-12-02: all lanes running at all times). parseFootprint() in scripts/loop/lanes.mjs ends the JSON at the first '}' after the first ']' (s.indexOf('}', s.indexOf(']', i))), so a '}' inside the notes string (or a ']' inside a file path or note) cuts the object mid-string and JSON.parse fails. Better prediction parsing, not a looser safeguard.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2058"
+   ],
+   "acs": [
+    "AC-EZD-2059-1",
+    "AC-EZD-2059-2",
+    "AC-EZD-2059-3"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
