@@ -80,6 +80,8 @@ export function DetailEditor({
   const [tab, setTab] = useState<LeftTab>('parts');
   const [role, setRole] = useState<LineRole>('cut');
   const [hatch, setHatch] = useState<DetailHatch>('wood');
+  // EZD-808: the layer picked as active in the Layers tab (editor state; new shapes go on it).
+  const [activeLayer, setActiveLayer] = useState<string | null>(null);
   const [tool, setTool] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -286,6 +288,8 @@ export function DetailEditor({
             hatch={hatch}
             onHatch={setHatch}
             edit={mayEdit ? save : undefined}
+            activeLayer={activeLayer}
+            onActiveLayer={setActiveLayer}
           />
         }
         leftPanelLabel="office.detail.left_panel"
@@ -298,6 +302,7 @@ export function DetailEditor({
             role={role}
             edit={mayEdit ? save : undefined}
             ipadDrawing={session?.model.viewer.ipadDrawing}
+            activeLayer={activeLayer}
           />
         }
         inspector={

@@ -9,6 +9,7 @@
 // EZD-816 (S10 Tool: Freehand pen): with the Pen on, a press-drag-lift draws one stroke (the plan Sketch's pointer
 // steps, its hold and Pencil only); on lift it is cleaned to a line, arc, circle or rectangle, or kept raw when the
 // Keep raw switch is on or the pen was held (detail-pen.ts). One stroke is one edit. No snapping: the pen is freehand.
+// EZD-808 (Settled "Layers"): new shapes go on the active layer picked in the Layers tab (activeLayerFor).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { DetailData, DetailShape, LineRole, Point } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
@@ -30,7 +31,6 @@ import {
   shiftPick,
   copyShapes,
   deleteShapes,
-  drawLayer,
   mirrorShapes,
   pasteShapes,
   withShape,
@@ -47,6 +47,7 @@ import {
   type DrawState,
 } from './detail-draw';
 import type { DetailRenderer } from './detail-render';
+import { activeLayerFor } from './detail-model';
 import { penShape, rawStrokeShape } from './detail-pen';
 import type { IpadDrawing } from '../../lib/profile/profile';
 import { sketchModule } from '../tools/sketch-module';
@@ -70,6 +71,8 @@ export type DetailDrawingProps = {
   keepRaw?: boolean;
   /** EZD-816: the viewer's iPad drawing setting; under Pencil only a touch never draws with the Pen. */
   ipadDrawing?: IpadDrawing;
+  /** EZD-808: the layer picked in the Layers tab; new shapes go on it while it is shown and unlocked. */
+  activeLayer?: string | null;
 };
 
 // The pick reach around a line, in screen px (the snap capture's 10 px would grab neighbours at a detail's scale).
@@ -85,6 +88,7 @@ export function DetailDrawing({
   onToolOff,
   keepRaw = false,
   ipadDrawing = 'finger',
+  activeLayer = null,
 }: DetailDrawingProps): ReactElement {
   const t = useT();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -124,8 +128,8 @@ export function DetailDrawing({
   const penRef = useRef<SketchState>(initialSketchState());
 
   // The latest detail and callbacks for the listeners set once.
-  const live = useRef({ detail, edit, role, onToolOff, keepRaw, ipadDrawing, penOn });
-  live.current = { detail, edit, role, onToolOff, keepRaw, ipadDrawing, penOn };
+  const live = useRef({ detail, edit, role, onToolOff, keepRaw, ipadDrawing, penOn, activeLayer });
+  live.current = { detail, edit, role, onToolOff, keepRaw, ipadDrawing, penOn, activeLayer };
 
   const shown = useMemo(
     () => new Set(detail.layers.filter((l) => l.visible).map((l) => l.id)),
@@ -204,7 +208,7 @@ export function DetailDrawing({
   const showPreview = useCallback(() => {
     const d = drawRef.current;
     const c = cursorRef.current;
-    const layer = drawLayer(live.current.detail);
+    const layer = activeLayerFor(live.current.detail, live.current.activeLayer);
     const shape =
       d === null || c === null || layer === null
         ? null
@@ -221,7 +225,7 @@ export function DetailDrawing({
     (event: DrawEvent): boolean => {
       const d = drawRef.current;
       const { detail: current, edit: save, role: r } = live.current;
-      const layer = drawLayer(current);
+      const layer = activeLayerFor(current, live.current.activeLayer);
       if (d === null || save === undefined || layer === null) return false;
       const step = reduceDraw(d, event, { newId: () => crypto.randomUUID(), role: r, layer });
       drawRef.current = step.state;
@@ -249,7 +253,7 @@ export function DetailDrawing({
   const finishPen = useCallback((points: readonly Point[], held: boolean) => {
     const add = (clean: Parameters<typeof penShape>[3] | null) => {
       const { detail: current, edit: save, role: r, keepRaw: raw } = live.current;
-      const layer = drawLayer(current);
+      const layer = activeLayerFor(current, live.current.activeLayer);
       if (save === undefined || layer === null) return;
       const o = { id: crypto.randomUUID(), role: r, layer };
       const shape =
@@ -276,7 +280,7 @@ export function DetailDrawing({
     );
     penRef.current = step.state;
     const stroke = step.state.stroke;
-    const layer = drawLayer(live.current.detail);
+    const layer = activeLayerFor(live.current.detail, live.current.activeLayer);
     rendererRef.current?.preview(
       stroke === null || layer === null
         ? null

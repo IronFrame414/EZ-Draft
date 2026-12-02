@@ -221,10 +221,26 @@
   color: var(--ez-cobalt-text);
 }
 
-.layerLabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+/* EZD-808: a layer row's name field, quiet until focused; the active layer's row is tinted. */
+.layerName {
+  flex: 1;
+  min-width: 0;
+  font: var(--ez-text-14) var(--ez-font-sans);
+  color: var(--ez-ink);
+  border: 1px solid transparent;
+  border-radius: var(--ez-radius-8);
+  padding: 4px 6px;
+  background: transparent;
+}
+
+.layerName:focus,
+.layerName:hover:not([readonly]) {
+  border-color: var(--ez-border);
+  background: var(--ez-surface);
+}
+
+.layerRow[data-active] {
+  background: var(--ez-cobalt-tint);
 }
 
 .linkButton,

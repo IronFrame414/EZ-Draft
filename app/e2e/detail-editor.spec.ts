@@ -30,6 +30,7 @@ type DetailRow = {
     start: string;
     keynotes: { number: number; text: string }[];
     steps: { text: string }[];
+    layers: { name: string; visible: boolean }[];
   };
 };
 
@@ -122,6 +123,55 @@ test.describe('EZD-801 Detail data and editor shell', () => {
     await expect(inspector.getByRole('textbox', { name: 'Keynote 1' })).toHaveValue(KEYNOTE);
     await expect(inspector.getByRole('textbox', { name: 'Step 1' })).toHaveValue(STEP);
     await expect(page.getByTestId('detail-title-bubble')).toContainText(TITLE);
+  });
+
+  // EZD-808 (S10 Tab: Layers; vault/build/assumptions/EZD-808.md Settled "Layers"): add a layer, rename it, hide it;
+  // the detail saves the layers and a reload shows them as left.
+  test('EZD-808 layers: add, rename and hide save with the detail', async ({ page, signInAs }) => {
+    const tenant = await createTenant();
+    const ids = await seedFixtureS(tenant);
+    const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
+    await setPermissions(tenant, user.membershipId, EDITOR as never);
+    await signInAs(user.email);
+
+    await page.goto(`/projects/${ids.P1}/details/new`);
+    await page.getByRole('button', { name: '+ New detail' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New detail' });
+    await page.getByTestId('new-detail-title').fill(TITLE);
+    await dialog.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByTestId('detail-inspector')).toBeVisible();
+
+    await page.getByRole('tab', { name: 'Layers' }).click();
+    const layers = page.getByTestId('detail-layers');
+    await expect(layers.getByRole('textbox', { name: 'Name of Layer 1' })).toHaveValue('Layer 1');
+    await page.getByRole('button', { name: 'Add layer' }).click();
+    // The new layer is the one new shapes go on.
+    await expect(layers.getByRole('radio', { name: 'Draw on Layer 2' })).toBeChecked();
+    const name = layers.getByRole('textbox', { name: 'Name of Layer 2' });
+    await name.fill('Step 2 blocking');
+    await name.press('Enter');
+    await layers.getByRole('checkbox', { name: 'Show Step 2 blocking' }).uncheck();
+    // Hidden: drawing goes back to Layer 1.
+    await expect(layers.getByRole('radio', { name: 'Draw on Layer 1' })).toBeChecked();
+
+    const want = [
+      { name: 'Layer 1', visible: true },
+      { name: 'Step 2 blocking', visible: false },
+    ];
+    await expect
+      .poll(
+        async () =>
+          (await savedDetails(ids.P1)).map((r) =>
+            r.data.layers.map((l) => ({ name: l.name, visible: l.visible })),
+          ),
+        { timeout: 15_000 },
+      )
+      .toEqual([want]);
+
+    await page.reload();
+    await page.getByRole('tab', { name: 'Layers' }).click();
+    await expect(layers.getByRole('checkbox', { name: 'Show Step 2 blocking' })).not.toBeChecked();
+    await expect(layers.getByRole('checkbox', { name: 'Show Layer 1' })).toBeChecked();
   });
 
   // Board S10Detail rail: Check above Help at the bottom; a press returns to the Plan tab, which opens Help there.

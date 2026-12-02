@@ -29,6 +29,8 @@ export type DetailCanvasProps = {
   edit?: (next: DetailData) => void;
   /** EZD-816: the viewer's iPad drawing setting (Pencil only: a touch never draws with the Pen). */
   ipadDrawing?: IpadDrawing;
+  /** EZD-808: the layer picked in the Layers tab (new shapes go on it). */
+  activeLayer?: string | null;
 };
 
 export function DetailCanvas({
@@ -39,6 +41,7 @@ export function DetailCanvas({
   role = 'cut',
   edit,
   ipadDrawing,
+  activeLayer = null,
 }: DetailCanvasProps) {
   const t = useT();
   const [keepRaw, setKeepRaw] = useState(false);
@@ -106,6 +109,7 @@ export function DetailCanvas({
           edit={edit}
           keepRaw={keepRaw}
           ipadDrawing={ipadDrawing}
+          activeLayer={activeLayer}
           onToolOff={onTool === undefined ? undefined : () => onTool(null)}
         />
         <div className={styles.titleBubble} data-testid="detail-title-bubble">

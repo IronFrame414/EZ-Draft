@@ -4508,6 +4508,8 @@ export const en = {
   'office.detail.layer_name': 'Layer {n}',
   'office.detail.add_layer': 'Add layer',
   'office.detail.layer_show': 'Show {name}',
+  'office.detail.layer_rename': 'Name of {name}',
+  'office.detail.layer_active': 'Draw on {name}',
   'office.detail.new_detail_button': '+ New detail',
   'office.detail.in_project': 'In this project',
   'office.detail.company_library': 'Company library',
