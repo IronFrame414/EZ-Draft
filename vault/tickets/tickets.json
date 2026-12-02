@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 899,
+ "count": 900,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28786,6 +28786,28 @@
     "AC-EZD-2057-3"
    ],
    "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-428",
+   "phase": 1,
+   "track": "security",
+   "title": "Fix: security advisories in terser; move to the patched versions",
+   "depends_raw": "",
+   "spec_ref": "Security advisories found by the build loop's pnpm audit on 2026-12-02: GHSA-6jpm-p5cq-9q44 moderate terser >=5.0.0 <5.51.3 -> >=5.51.3 (installed 5.51.2): Terser: Input sourcemap sourcesContent leaks, revealing input source code",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-02.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-428-1",
+    "AC-EZD-428-2",
+    "AC-EZD-428-3"
+   ],
+   "acs_source": "loop-advisories-2026-12-02"
   }
  ],
  "recut_applied": "2026-10-20"
