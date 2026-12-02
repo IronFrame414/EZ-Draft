@@ -660,7 +660,8 @@
     "EZD-801",
     "EZD-428",
     "EZD-2051",
-    "EZD-516"
+    "EZD-516",
+    "EZD-1713"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3322,6 +3323,14 @@
       "ts": "2026-12-02T02:48:16Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-1713",
+      "title": "Onboarding a new company",
+      "commit": "f0a7b9376",
+      "ts": "2026-12-02T03:33:16Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -3785,15 +3794,7 @@
       "reason": "check red after merging newer develop"
     }
   },
-  "running": {
-    "EZD-1713": {
-      "lane": 1,
-      "title": "Onboarding a new company",
-      "started": "2026-12-02T01:42:32Z",
-      "develop": "fb12a0f91",
-      "model": "claude-fable-5-2"
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-02T00:15:19Z",
   "hold": {
     "EZD-1403": {
