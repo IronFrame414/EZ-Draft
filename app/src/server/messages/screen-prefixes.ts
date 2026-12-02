@@ -11,6 +11,12 @@ export const SCREEN_MESSAGES = {
   'cabinet-run': [
     'office.cabinets.',
   ],
+  // EZD-641: the scope of work match lines of the code check list, loaded when the list first opens.
+  // EZD-611b: and the list's line naming the never-run rules (office.check_panel.*).
+  'check-panel': [
+    'office.check_panel.',
+    'office.scope_match.',
+  ],
   'code-fields': [
     'office.code.',
     'office.code_project.',
@@ -113,10 +119,14 @@ export const SCREEN_MESSAGES = {
     'office.sheets.set.permit',
   ],
   'sheets-screen': [
+    // EZD-611b: the Issue checklist shows the code check list.
+    'office.check_panel.',
     'office.issue.',
     'office.issue_checklist.',
     'office.property_record.',
     'office.revision_log.',
+    // EZD-641: the issue checklist's Review list shows the scope of work match lines.
+    'office.scope_match.',
     'office.sheets.',
   ],
 } as const satisfies Record<string, readonly string[]>;

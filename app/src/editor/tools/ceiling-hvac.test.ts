@@ -11,12 +11,18 @@
 import {
   isOffCeiling,
   parseStoredObject,
+  plumbingRuleSets1,
   runCodeCheck,
   type ModelObject,
   type Point,
 } from '@ezdraft/geometry';
 import { describe, expect, it } from 'vitest';
 import type { ObjectValue } from '../../lib/outbox/model-api';
+import { bathClearanceRuleSets } from '@ezdraft/geometry/checks';
+import { CODE_EDITIONS } from '../../lib/code-edition/editions';
+import { ceilingRuleSets } from '../../lib/code-check/ceiling-rules';
+import { fbcResidentialCh3RuleSets } from '../../lib/code-check/fbc-residential-ch3-rules';
+import { fbcResidentialCh3bRuleSets } from '../../lib/code-check/fbc-residential-ch3b-rules';
 import { appRuleRegistry } from '../../lib/code-check/registry';
 import { onRcp } from '../../lib/sheets/rcp-kinds';
 import { orphanFlags } from '../../lib/sheets/issue-checklist';
@@ -178,7 +184,21 @@ describe('EZD-512 vents are optional (Q-0780)', () => {
       verifiedRuleIds: new Set(),
       project: {},
     });
-    expect(results).toEqual([]);
+    // EZD-611b: the Florida Residential rules add checklist items and values to enter for the room; the ceiling
+    // checks (company rules) still give nothing, and no rule gives a warning. EZD-2061: "no rule" is the rule sets
+    // registered here (company, plumbing 1, Florida Residential Ch. 3 parts 1 and 2), so a rule set added later
+    // tests itself and does not change this one.
+    const underTest = new Set(
+      [
+        ...bathClearanceRuleSets(CODE_EDITIONS),
+        ...ceilingRuleSets(CODE_EDITIONS),
+        ...plumbingRuleSets1(CODE_EDITIONS),
+        ...fbcResidentialCh3RuleSets(CODE_EDITIONS),
+        ...fbcResidentialCh3bRuleSets(CODE_EDITIONS),
+      ].flatMap((set) => set.rules.map((r) => r.id)),
+    );
+    expect(results.filter((r) => r.code === 'company')).toEqual([]);
+    expect(results.filter((r) => underTest.has(r.ruleId) && r.status === 'fail')).toEqual([]);
     expect(orphanFlags(all)).toEqual([]);
     expect(flaggedCeilingIds(objects, F1).size).toBe(0);
     const list = rcpList(floorList(objects), objects);

@@ -8,3 +8,5 @@ export * from './project-data';
 export * from './project-fields';
 // EZD-627: Florida Residential plumbing rules P-001 to P-052.
 export * from './rules/plumbing-1';
+// EZD-641: the scope of work match check.
+export * from './scope-match';

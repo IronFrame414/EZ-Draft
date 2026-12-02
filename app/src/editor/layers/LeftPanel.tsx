@@ -22,6 +22,8 @@
 // EZD-1916 (editor plan 5.3 "layers/sections/"; AC-EZD-1916-1): the Layers tab maps the registered sections
 // (sections/index.generated.ts: Phase, Overlays, Rooms); the ceiling, electrical and versions content and the
 // segment's setting arrive from their features (features/ceiling.tsx, electrical.tsx, versions.tsx leftPanelProps).
+// EZD-904 (S11 Layout; EZD-904.md Settled "Reference mode shell"): in reference mode the reference panel takes the
+// floor tabs' place, after electrical mode.
 import type { FloorChoice } from '../floors/floors';
 import { useChosenFloor } from '../floors/use-chosen-floor';
 import type { RoomObject } from '@ezdraft/geometry';
@@ -66,6 +68,7 @@ export type LeftPanelProps = {
   electrical?: ReactNode;
   // EZD-508: the ceiling sections shown on Ceiling or Both (the fixture schedule).
   ceiling?: ReactNode;
+  reference?: ReactNode; // EZD-904: the reference panel, in reference mode.
 };
 
 export type Tab = 'layers' | 'rooms' | 'versions';
@@ -90,6 +93,7 @@ export function LeftPanel({
   surface,
   electrical,
   ceiling,
+  reference,
 }: LeftPanelProps): ReactElement {
   const chosen = useChosenFloor(floors);
   const t = useT();
@@ -147,16 +151,16 @@ export function LeftPanel({
       </div>
     );
 
-  if (electrical !== undefined)
+  if (electrical !== undefined || reference)
     return (
       <div
         className={styles.panel}
         data-testid="left-panel"
         data-surface="floor"
-        data-mode="electrical"
+        data-mode={electrical !== undefined ? 'electrical' : 'reference'}
       >
         {segment}
-        {electrical}
+        {electrical ?? reference}
       </div>
     );
 

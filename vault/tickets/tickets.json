@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 903,
+ "count": 905,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -8795,7 +8795,8 @@
     "EZD-611a",
     "EZD-620",
     "EZD-501",
-    "EZD-234"
+    "EZD-234",
+    "EZD-2061"
    ],
    "build_position": 391,
    "acs": [
@@ -8838,7 +8839,8 @@
     "EZD-611a",
     "EZD-620",
     "EZD-501",
-    "EZD-234"
+    "EZD-234",
+    "EZD-2061"
    ],
    "build_position": 392,
    "acs": [
@@ -8880,7 +8882,8 @@
     "EZD-611a",
     "EZD-620",
     "EZD-611b",
-    "EZD-611c"
+    "EZD-611c",
+    "EZD-2061"
    ],
    "build_position": 393,
    "acs": [
@@ -8998,7 +9001,8 @@
     "EZD-611a",
     "EZD-620",
     "EZD-501",
-    "EZD-215"
+    "EZD-215",
+    "EZD-2061"
    ],
    "build_position": 394,
    "acs": [
@@ -9043,7 +9047,8 @@
     "EZD-611a",
     "EZD-620",
     "EZD-501",
-    "EZD-402"
+    "EZD-402",
+    "EZD-2061"
    ],
    "build_position": 395,
    "acs": [
@@ -9086,7 +9091,8 @@
     "EZD-620",
     "EZD-507",
     "EZD-731",
-    "EZD-743"
+    "EZD-743",
+    "EZD-2061"
    ],
    "build_position": 396,
    "acs": [
@@ -9129,7 +9135,8 @@
     "EZD-620",
     "EZD-234",
     "EZD-731",
-    "EZD-402"
+    "EZD-402",
+    "EZD-2061"
    ],
    "build_position": 397,
    "acs": [
@@ -9173,7 +9180,8 @@
     "EZD-234",
     "EZD-731",
     "EZD-743",
-    "EZD-402"
+    "EZD-402",
+    "EZD-2061"
    ],
    "build_position": 398,
    "acs": [
@@ -9215,7 +9223,8 @@
     "EZD-611a",
     "EZD-620",
     "EZD-234",
-    "EZD-402"
+    "EZD-402",
+    "EZD-2061"
    ],
    "build_position": 399,
    "acs": [
@@ -9303,7 +9312,8 @@
     "EZD-234",
     "EZD-226",
     "EZD-729",
-    "EZD-625"
+    "EZD-625",
+    "EZD-2061"
    ],
    "build_position": 401,
    "acs": [
@@ -9345,7 +9355,8 @@
     "EZD-620",
     "EZD-234",
     "EZD-226",
-    "EZD-730"
+    "EZD-730",
+    "EZD-2061"
    ],
    "build_position": 402,
    "acs": [
@@ -9390,7 +9401,8 @@
     "EZD-402",
     "EZD-605",
     "EZD-610",
-    "EZD-731"
+    "EZD-731",
+    "EZD-2061"
    ],
    "build_position": 403,
    "acs": [
@@ -9438,7 +9450,8 @@
     "EZD-411",
     "EZD-610",
     "EZD-731",
-    "EZD-630"
+    "EZD-630",
+    "EZD-2061"
    ],
    "build_position": 404,
    "acs": [
@@ -9485,7 +9498,8 @@
     "EZD-610",
     "EZD-731",
     "EZD-402",
-    "EZD-630"
+    "EZD-630",
+    "EZD-2061"
    ],
    "build_position": 405,
    "acs": [
@@ -9532,7 +9546,8 @@
     "EZD-607",
     "EZD-615",
     "EZD-610",
-    "EZD-630"
+    "EZD-630",
+    "EZD-2061"
    ],
    "build_position": 406,
    "acs": [
@@ -9576,7 +9591,8 @@
     "EZD-620",
     "EZD-604",
     "EZD-610",
-    "EZD-630"
+    "EZD-630",
+    "EZD-2061"
    ],
    "build_position": 407,
    "acs": [
@@ -9618,7 +9634,8 @@
     "EZD-611a",
     "EZD-620",
     "EZD-604",
-    "EZD-610"
+    "EZD-610",
+    "EZD-2061"
    ],
    "build_position": 408,
    "acs": [
@@ -9660,7 +9677,8 @@
     "EZD-604",
     "EZD-610",
     "EZD-603",
-    "EZD-605"
+    "EZD-605",
+    "EZD-2061"
    ],
    "build_position": 409,
    "acs": [
@@ -9702,7 +9720,8 @@
     "EZD-604",
     "EZD-610",
     "EZD-630",
-    "EZD-603"
+    "EZD-603",
+    "EZD-2061"
    ],
    "build_position": 410,
    "acs": [
@@ -9745,7 +9764,8 @@
     "EZD-604",
     "EZD-234",
     "EZD-731",
-    "EZD-630"
+    "EZD-630",
+    "EZD-2061"
    ],
    "build_position": 411,
    "acs": [
@@ -9791,7 +9811,8 @@
     "EZD-234",
     "EZD-617",
     "EZD-610",
-    "EZD-630"
+    "EZD-630",
+    "EZD-2061"
    ],
    "build_position": 412,
    "acs": [
@@ -28869,6 +28890,47 @@
     "AC-EZD-2060-2",
     "AC-EZD-2060-3",
     "AC-EZD-2060-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2061",
+   "phase": 10,
+   "title": "Build speed: each remaining code rule ticket fills its own rule set file, so rule tickets can run side by side",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-02 (Josh: get back to about 30 tickets a day; all lanes running at all times). 22 code rule tickets are left (EZD-611c running, then EZD-616, EZD-617, EZD-618, EZD-621, EZD-622, EZD-623, EZD-624, EZD-625, EZD-626, EZD-628, EZD-629, EZD-630, EZD-631, EZD-632, EZD-633, EZD-634, EZD-635, EZD-636, EZD-637, EZD-638, EZD-639). Each one edits the same files: it adds one line to CODE_RULE_SETS in app/src/lib/code-check/registry.ts, its fields and reads to packages/geometry/src/code-check/needs-fields.ts (CODE_FIELDS, AUTOMATIC_RULE_READS), an export to packages/geometry/src/code-check/index.ts, and it loosens other rule sets' tests (bath-rules.test.ts, ceiling-rules.test.ts, editor/tools/ceiling-hvac.test.ts, the code-check route test and e2e) that expect an exact result list (EZD-611b f9e15ea54, EZD-627 0ea6788b8). So the loop can run only one rule ticket at a time: in the open footprints these files are the most shared after the message catalogs (10 of 25 tickets), and from 2026-11-29 to 2026-12-02 the idle lane waited on them most. Spec 09c Code check engine: \"a registry of rule sets ... a new code or edition is added as data plus check functions without touching the engine\". Claims, the drift wait and the recheck stay as they are; this changes the code so the tickets stop overlapping.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2061-1",
+    "AC-EZD-2061-2",
+    "AC-EZD-2061-3",
+    "AC-EZD-2061-4",
+    "AC-EZD-2061-5"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2062",
+   "phase": 10,
+   "title": "Build speed: each page's message list in its own file, so tickets for different pages stop holding the same files",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-02 (Josh: get back to about 30 tickets a day; all lanes running at all times). app/src/server/messages/page-messages.ts holds the message prefix list of every page (projects, settings, editor, supplier, detail and the shared lists) in one PAGE_MESSAGES object. Any ticket that adds a message prefix to any page edits it, and the loop then also holds page-messages.test.ts and page-messages-coverage.test.ts, which import it. 7 to 8 of the 25 open footprints hold these three files (EZD-718, EZD-804, EZD-805, EZD-808 and others); from 2026-11-29 to 2026-12-02 they held the idle lane 40 times. Rule 11 (Q-0814) \"a page sends only its own messages\" and EZD-1995 stay exactly as they are.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2062-1",
+    "AC-EZD-2062-2",
+    "AC-EZD-2062-3",
+    "AC-EZD-2062-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }

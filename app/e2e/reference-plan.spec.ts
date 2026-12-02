@@ -379,3 +379,178 @@ test.describe('EZD-901b reference drawing in Plan', () => {
     await expect.poll(async () => (await stats()).drawCalls).toBe(before);
   });
 });
+
+// EZD-904 (AC-EZD-904-1, AC-EZD-904-2; S11 Controls, left panel; vault/build/assumptions/EZD-904.md Settled "Test for
+// AC-1/-2", "Layer colours under the model", "Reference mode shell"): a View projects member on P1. The Reference rail
+// button opens reference mode. Expected numbers: the fixture's 10 layers (fixtures/synthetic/architect-plan.dxf
+// .expected.json `layers`, every one on in the file) and the draw calls counted by hand in
+// app/src/editor/plan/reference.test.ts: 11 objects at 100%, A-DOOR lines only (1), A-ANNO-DIMS lines, fills and text
+// (3). A-DOOR is ACI 3 (green) and draws at its readable shade, 0.655 green (reference-color.test.ts).
+// AC-2: the uploaded DXF's bytes (sha-256), the converted files' bytes, the reference_drawing and source_file rows
+// are the same after every change, and the page sends nothing but reads to the reference routes.
+test.describe('EZD-904 reference layers panel', () => {
+  let own: SeededReference | null = null;
+
+  test.afterAll(async () => {
+    try {
+      if (own) await removeSeededReference(adminDb(), own);
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-904-1 and -2 hiding a layer dims its row and removes it from the canvas; the file is unchanged', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { createHash } = await import('node:crypto');
+    const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+    const s = await setup(['view_projects']);
+    own = s.seeded;
+    const admin = adminDb();
+    const fixtureBytes = new Uint8Array(
+      readFileSync(path.join(findRepoRoot(), 'fixtures/synthetic/architect-plan.dxf')),
+    );
+    const expected = JSON.parse(
+      readFileSync(path.join(findRepoRoot(), 'fixtures/synthetic/architect-plan.dxf.expected.json'), 'utf8'),
+    ) as { layers: Array<{ name: string }> };
+    const total = expected.layers.length;
+    // The upload's own bytes, where the upload keeps them.
+    const sf = await admin.from('source_file').select('*').eq('id', s.seeded.sourceFileId).single();
+    if (sf.error) throw sf.error;
+    const storagePath = (sf.data as { storage_path: string }).storage_path;
+    const up = await admin.storage
+      .from('sources')
+      .upload(storagePath, fixtureBytes, { contentType: 'image/vnd.dxf', upsert: true });
+    if (up.error) throw up.error;
+    const snapshot = async () => {
+      const ref = await admin.from('reference_drawing').select('*').eq('id', s.seeded.referenceId).single();
+      if (ref.error) throw ref.error;
+      const src = await admin.from('source_file').select('*').eq('id', s.seeded.sourceFileId).single();
+      if (src.error) throw src.error;
+      const hashes: Record<string, string> = {};
+      for (const [bucket, p] of [
+        ['sources', storagePath] as const,
+        ...s.seeded.files.map((f) => ['jobs', f] as const),
+      ]) {
+        const d = await admin.storage.from(bucket).download(p);
+        if (d.error) throw d.error;
+        hashes[`${bucket}/${p}`] = sha(new Uint8Array(await d.data.arrayBuffer()));
+      }
+      return { ref: ref.data, src: src.data, hashes };
+    };
+    const before = await snapshot();
+    expect(before.hashes[`sources/${storagePath}`]).toBe(sha(fixtureBytes));
+    const writes: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() !== 'GET' && /\/references(\/|\?|$)/.test(new URL(r.url()).pathname)) {
+        writes.push(`${r.method()} ${r.url()}`);
+      }
+    });
+
+    await signInAs(s.user.email);
+    await page.goto(`/projects/${s.ids.P1}`);
+    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
+      timeout: 30_000,
+    });
+    await expect(
+      page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
+    ).toBeAttached({ timeout: 60_000 });
+    const stats = () => page.evaluate(() => (window as unknown as Win).__ezdraftReference!.stats());
+    const layer = (name: string) =>
+      page.evaluate(
+        (n) =>
+          (
+            window as unknown as {
+              __ezdraftReference: {
+                layer(n: string): {
+                  drawCalls: number;
+                  color: { r: number; g: number; b: number } | null;
+                  opacity: number;
+                };
+              };
+            }
+          ).__ezdraftReference.layer(n),
+        name,
+      );
+    await expect.poll(async () => (await stats()).drawCalls, { timeout: 30_000 }).toBe(11);
+
+    // The Reference rail button (Shift+R) opens reference mode: the S11 tabs and the status bar's File and Layers.
+    const button = page.locator('[data-rail-tool="reference"]');
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(id(page, 'left-panel')).toHaveAttribute('data-mode', 'reference');
+    await expect(id(page, 'reference-tab-layers')).toHaveText('Layers');
+    await expect(id(page, 'reference-tab-files')).toHaveText('Files');
+    await expect(id(page, 'reference-layer-counts')).toHaveText(`${total} · ${total} shown`);
+    await expect(id(page, 'status-reference-file')).toHaveText('architect-plan.dxf');
+    await expect(id(page, 'status-reference-layers')).toHaveText(
+      `${total} · ${total} shown · 0 converted`,
+    );
+
+    // ACI 3 draws green (no red, no blue) at its readable shade.
+    const green = (await layer('A-DOOR')).color!;
+    expect(green.r).toBeCloseTo(0, 2);
+    expect(green.b).toBeCloseTo(0, 2);
+    expect(green.g).toBeCloseTo(0.655, 2);
+
+    // AC-1: the eye dims the row (visibility_off) and takes the layer's objects off the canvas.
+    const row = id(page, 'reference-layer-A-DOOR');
+    await id(page, 'reference-eye-A-DOOR').click();
+    await expect(row).toHaveAttribute('data-visible', 'false');
+    await expect(row).toHaveClass(/off/);
+    await expect(id(page, 'reference-eye-A-DOOR')).toHaveAttribute('data-on', 'false');
+    await expect(id(page, 'reference-eye-A-DOOR').locator('use')).toHaveAttribute(
+      'href',
+      /visibility_off$/,
+    );
+    await expect.poll(async () => (await stats()).drawCalls).toBe(10);
+    expect((await layer('A-DOOR')).drawCalls).toBe(0);
+    await expect(id(page, 'reference-layer-counts')).toHaveText(`${total} · ${total - 1} shown`);
+    await id(page, 'reference-eye-A-ANNO-DIMS').click();
+    await expect.poll(async () => (await stats()).drawCalls).toBe(7);
+    await id(page, 'reference-eye-A-ANNO-DIMS').click();
+    await id(page, 'reference-eye-A-DOOR').click();
+    await expect(row).toHaveAttribute('data-visible', 'true');
+    await expect.poll(async () => (await stats()).drawCalls).toBe(11);
+
+    // Recolour, then Reset color: green again.
+    await id(page, 'reference-swatch-A-DOOR').click();
+    await id(page, 'reference-color-red').click();
+    await expect.poll(async () => (await layer('A-DOOR')).color!.r).toBeGreaterThan(0.5);
+    await id(page, 'reference-select-A-DOOR').click();
+    await expect(id(page, 'reference-action-title')).toHaveText('A-DOOR · 2 objects');
+    await id(page, 'reference-options').click();
+    await id(page, 'reference-reset-color').click();
+    await expect.poll(async () => (await layer('A-DOOR')).color!.g).toBeCloseTo(0.655, 2);
+    expect((await layer('A-DOOR')).color!.r).toBeCloseTo(0, 2);
+
+    // Isolate layer leaves A-DOOR's 1 object; Show all brings back 11.
+    await id(page, 'reference-options').click();
+    await id(page, 'reference-isolate').click();
+    await expect.poll(async () => (await stats()).drawCalls).toBe(1);
+    await expect(id(page, 'reference-layer-counts')).toHaveText(`${total} · 1 shown`);
+    await id(page, 'reference-options').click();
+    await id(page, 'reference-show-all').click();
+    await expect.poll(async () => (await stats()).drawCalls).toBe(11);
+
+    // Opacity: 35%.
+    await expect(id(page, 'reference-opacity-value')).toHaveText('60%');
+    await id(page, 'reference-opacity').fill('35');
+    await expect(id(page, 'reference-opacity-value')).toHaveText('35%');
+    await expect.poll(async () => (await layer('A-DOOR')).opacity).toBeCloseTo(0.35, 5);
+
+    // Shift+R closes the mode: the floor tabs again (away from the slider, where keys type).
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Shift+R');
+    await expect(id(page, 'left-panel')).not.toHaveAttribute('data-mode', 'reference');
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+
+    // AC-2: nothing was written.
+    expect(writes).toEqual([]);
+    expect(await snapshot()).toEqual(before);
+  });
+});

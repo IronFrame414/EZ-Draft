@@ -18,6 +18,9 @@
 // EZD-915 (S12 Supplier PDF import; Q-0323 "EZD-132 keeps See company costs on supplier files"): a supplier PDF
 // (kind supplier_pdf) is detected too, and starting an import from one also needs See company costs (403).
 // EZD-916 (S12 Order report import; Q-0323): an order report (kind order_report) is read too, with the same check.
+// EZD-921 (R31; S11 Decisions 9): dxfRevLabels carries the architect's revision letter typed for each DXF drawing
+// (1–3 of A–Z and 0–9); its reference_convert job stores it as reference_drawing.rev_label. An entry for a file that
+// is not one of this import's dxf drawings is 400.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
@@ -32,6 +35,7 @@ import {
   importDxfFileSchema,
   type ImportPayload,
 } from '../../../../../server/jobs/handlers/import';
+import { ARCH_REV_PATTERN } from '../../../../../lib/reference/arch-rev';
 import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
 
 export const dynamic = 'force-dynamic';
@@ -54,6 +58,11 @@ const bodySchema = z.strictObject({
     .refine(
       (d) => new Set(d.map((f) => f.sourceFileId.toLowerCase())).size === d.length,
     )
+    .optional(),
+  dxfRevLabels: z
+    .array(z.strictObject({ sourceFileId: z.uuid(), revLabel: z.string().regex(ARCH_REV_PATTERN) }))
+    .max(IMPORT_MAX_FILES)
+    .refine((d) => new Set(d.map((f) => f.sourceFileId.toLowerCase())).size === d.length)
     .optional(),
 });
 
@@ -85,7 +94,13 @@ export async function POST(
       if (noCosts) return noCosts;
     }
     const dxfIds = new Set((checked.dxfIds ?? []).map((i) => i.toLowerCase()));
-    if (dxfLayers.some((d) => !dxfIds.has(d.sourceFileId.toLowerCase()))) {
+    const revLabels = new Map(
+      (body.data.dxfRevLabels ?? []).map((d) => [d.sourceFileId.toLowerCase(), d.revLabel]),
+    );
+    if (
+      dxfLayers.some((d) => !dxfIds.has(d.sourceFileId.toLowerCase())) ||
+      [...revLabels.keys()].some((fileId) => !dxfIds.has(fileId))
+    ) {
       return fail(400, 'invalid_input');
     }
     // EZD-305: a PDF drawing is detected too (S01 PDF: detect type).
@@ -118,7 +133,12 @@ export async function POST(
       await enqueueJob(createSessionClient(), {
         kind: 'reference_convert',
         projectId: id,
-        payload: { sourceFileId },
+        payload: {
+          sourceFileId,
+          ...(revLabels.has(sourceFileId.toLowerCase())
+            ? { revLabel: revLabels.get(sourceFileId.toLowerCase()) }
+            : {}),
+        },
       });
     }
     return Response.json({ projectId: id, sourceFileIds, jobId }, { status: 202, headers });

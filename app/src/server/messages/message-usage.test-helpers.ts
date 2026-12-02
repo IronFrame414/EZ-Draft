@@ -22,6 +22,7 @@ const TEST_FILE = /\.(test|spec)\.|\.test-helpers\./;
 const NOT_USES = [
   'server/messages/catalogs/',
   'server/messages/page-messages.ts',
+  'server/messages/pages/',
   'server/messages/screen-prefixes.ts',
   'server/messages/message-usage.test-helpers.ts',
 ];

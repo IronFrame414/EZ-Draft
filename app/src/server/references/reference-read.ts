@@ -10,6 +10,9 @@
 //   the files of one space, model space (0) by default or one paper-space layout, with the list the selector shows
 //   (Model, then each layout in tab order). For a layout, a layer's own sheet file and its view file (model space
 //   seen through the layout's viewports) are both signed.
+// - EZD-904 (S11 Data shown "reference_drawing: file name ... layer state (... converted)"; board S11 status bar
+//   "File", "Converted" badge): the files also carry the uploaded file's name and, per layer, whether its layer_state
+//   entry is converted. Read only; nothing here writes.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { readObject, SIGNED_DOWNLOAD_SECONDS } from '../storage/objects';
@@ -28,6 +31,8 @@ export type ReferenceRow = {
 export type ReferenceList = { references: ReferenceRow[]; converting: Array<{ jobId: string }> };
 
 export type ReferenceFileLayer = ReferenceLayerRow & {
+  // EZD-904: the layer's layer_state entry says it was converted (EZD-906 sets it).
+  converted?: boolean;
   file: string | null;
   url: string | null;
   // EZD-905: the layer's model space seen through the layout's viewports (null for model space or none).
@@ -43,6 +48,12 @@ export type ReferenceFiles = {
   space: number;
   spaces: ReferenceSpaceChoice[];
   origin: { x: number; y: number };
+  // EZD-904: the uploaded file's name (source_file.original_name).
+  fileName?: string;
+  // EZD-921: the architect's revision letter (reference_drawing.rev_label; null when none was typed) and when the
+  // file was received (source_file.uploaded_at), for the Files tab row.
+  revLabel?: string | null;
+  receivedAt?: string | null;
   layers: ReferenceFileLayer[];
 };
 
@@ -143,7 +154,9 @@ export async function referenceFiles(
   if (!Number.isInteger(space) || space < 0) throw new ReferenceReadFailure('reference_not_found');
   const { data: row, error } = await memberDb
     .from('reference_drawing')
-    .select('id, tenant_id, project_id, status, manifest_path')
+    .select(
+      'id, tenant_id, project_id, status, manifest_path, layer_state, rev_label, source_file(original_name, uploaded_at)',
+    )
     .eq('id', referenceId)
     .eq('project_id', projectId)
     .maybeSingle();
@@ -211,6 +224,12 @@ export async function referenceFiles(
     }
   }
   const origin = manifest.spaces?.[space]?.origin;
+  const converted = new Set(
+    (Array.isArray(row.layer_state) ? (row.layer_state as Array<Record<string, unknown>>) : []).flatMap(
+      (l) => (l?.converted === true && typeof l.name === 'string' ? [l.name] : []),
+    ),
+  );
+  const source = row.source_file as { original_name?: unknown; uploaded_at?: unknown } | null;
   return {
     id: row.id,
     units: {
@@ -220,11 +239,15 @@ export async function referenceFiles(
     space,
     spaces,
     origin: { x: num(origin?.x), y: num(origin?.y) },
+    fileName: str(source?.original_name),
+    revLabel: row.rev_label ?? null,
+    receivedAt: typeof source?.uploaded_at === 'string' ? source.uploaded_at : null,
     layers: layers.map((l) => ({
       name: l.name,
       color: l.color,
       visible: l.visible,
       count: l.count,
+      converted: converted.has(l.name),
       file: l.file,
       url: l.file ? (urls.get(`${dir}/${l.file}`) ?? null) : null,
       viewFile: l.viewFile,

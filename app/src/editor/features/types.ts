@@ -99,7 +99,8 @@ export type FeatureHeaderProps = Partial<
 >;
 
 /** EZD-1913c: the rail props a feature fills (the Assistant toggle, Help). */
-export type FeatureRailProps = Partial<Pick<DrawingRailProps, 'assistant' | 'help'>>;
+// EZD-904: and the Reference button (features/reference.tsx).
+export type FeatureRailProps = Partial<Pick<DrawingRailProps, 'assistant' | 'help' | 'reference'>>;
 
 /** EZD-1913c: what a feature gives the dev and test hooks (dev-hooks.ts installs them; their names stay). */
 export type FeatureDevParts = Partial<Pick<DevHookParts, 'scene3d' | 'show3d' | 'scene3dLoaded'>>;
@@ -109,7 +110,10 @@ export type FeatureItem = { readonly order: number; readonly part: Slot };
 
 /** EZD-1913b: the left panel props a feature fills (the Floor / Ceiling / Both segment, the ceiling and electrical sections). */
 export type FeatureLeftPanelProps = Partial<
-  Pick<LeftPanelProps, 'surface' | 'ceiling' | 'electrical' | 'tab' | 'onTab' | 'versions'>
+  Pick<
+    LeftPanelProps,
+    'surface' | 'ceiling' | 'electrical' | 'tab' | 'onTab' | 'versions' | 'reference'
+  >
 >;
 
 /** EZD-1913b: the selection inspector props a feature fills. */

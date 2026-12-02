@@ -1,0 +1,63 @@
+// EZD-2062: the editor page's message prefix list (PAGE_MESSAGES.editor in ../page-messages.ts, EZD-1995). A ticket
+// that adds a prefix for this page edits only this file. page-messages-coverage.test.ts names this file when the
+// page can use a message its list leaves out.
+import { EVERY_PAGE, USER_DATES, SUBMITTAL_CHECKS, TITLE_BLOCK_FIELDS, DEFAULTS_ANSWERS } from './shared';
+
+// The editor at /projects/[id], and the dev pages that show it.
+export const EDITOR = [
+  ...EVERY_PAGE,
+  ...USER_DATES,
+  ...SUBMITTAL_CHECKS,
+  ...TITLE_BLOCK_FIELDS,
+  ...DEFAULTS_ANSWERS,
+  'field.device.',
+  'office.assistant.title',
+  // EZD-1995: the room fields load on a plain open of a project with existing details, so theirs stay here.
+  'office.cabinets.tile.pattern.',
+  'office.catalog.',
+  'office.ceiling.',
+  'office.check.',
+  'office.code_edition.',
+  'office.company.',
+  'office.conflicts.banner.',
+  'office.dxf.',
+  'office.edit.',
+  'office.editor.',
+  'office.electrical.',
+  'office.engineer.',
+  // EZD-1995: the offline banner icon (components/phone/OfflineStatusIcon.tsx, `${labels}.offline_icon.*`).
+  'field.offline_icon.',
+  'office.offline_icon.',
+  'office.fixtures.blocking_invalid',
+  'office.fixtures.detail.',
+  'office.fixtures.invalid',
+  // EZD-2044: the shower head and handle inspector field and the off-wall click.
+  'office.fixtures.mount_height',
+  'office.fixtures.wall_fixture_invalid',
+  'office.floors.',
+  'office.inspector.',
+  'office.left_panel.',
+  'office.libraries.empty.',
+  'office.libraries.search.',
+  'office.libraries.tab.',
+  'office.lock.',
+  'office.new_project.continue_review',
+  'office.notifications.',
+  'office.pdf_scale.',
+  'office.phase.',
+  'office.pin.',
+  'office.plan.',
+  'office.rail.',
+  'office.review.gap_back',
+  'office.review_list.',
+  'office.saved_groups.',
+  'office.scene3d.',
+  'office.selection.',
+  'office.shell.',
+  'office.status.',
+  'office.supplier.',
+  'office.tools.',
+  'office.typed.',
+  'office.upload.',
+  'office.versions.',
+] as const;

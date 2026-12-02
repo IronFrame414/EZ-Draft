@@ -52,7 +52,8 @@ describe('EZD-306 DXF conversion choice dialog', () => {
   it('offers the three choices, Convert all first and chosen', () => {
     const html = render(['WALLS', 'DOORS']);
     expect(textOf(elements(html, 'dxf-conversion')[0].inner)).toContain('Convert plan.dxf');
-    const labels = [...html.matchAll(/<label[^>]*>(.*?)<\/label>/g)].map((m) => textOf(m[1]));
+    const choices = html.slice(html.indexOf('<fieldset'), html.indexOf('</fieldset>'));
+    const labels = [...choices.matchAll(/<label[^>]*>(.*?)<\/label>/g)].map((m) => textOf(m[1]));
     expect(labels).toEqual(['Convert all', 'Convert some layers', 'Keep as reference only']);
     expect(inputs(html, 'dxf-conversion-all')[0]).toContain('checked');
     expect(inputs(html, 'dxf-conversion-some')[0]).not.toContain('checked');
@@ -77,5 +78,27 @@ describe('EZD-306 DXF conversion choice dialog', () => {
     }
     expect(elements(html, 'dxf-conversion-hint')).toHaveLength(0);
     expect(textOf(elements(html, 'dxf-conversion-continue')[0].inner)).toBe('Continue');
+  });
+});
+
+// EZD-921 (R31 "The architect's revision letter is typed at upload, prefilled with the next letter";
+// vault/build/assumptions/EZD-921.md Settled "Where the letter is typed": "Each DXF drawing row gains an "Architect
+// revision" field, prefilled "A" for a new reference"). Shown under every choice, Keep as reference only included.
+describe('EZD-921 Architect revision field', () => {
+  it('asks the Architect revision, prefilled A, valid and with Continue allowed', () => {
+    const html = render(['WALLS', 'DOORS']);
+    expect(textOf(elements(html, 'dxf-conversion')[0].inner)).toContain('Architect revision');
+    const field = inputs(html, 'dxf-rev-label')[0];
+    expect(field).toContain('value="A"');
+    expect(field).toContain('maxLength="3"');
+    expect(field).toContain('aria-invalid="false"');
+    expect(html).not.toMatch(/<button[^>]*data-testid="dxf-conversion-continue"[^>]*disabled/);
+  });
+
+  it('the field sits outside the conversion choices, so a reference-only drawing has it too', () => {
+    const html = render(['WALLS']);
+    const choices = html.slice(html.indexOf('<fieldset'), html.indexOf('</fieldset>'));
+    expect(choices).not.toContain('dxf-rev-label');
+    expect(html.indexOf('dxf-rev-label')).toBeLessThan(html.indexOf('<fieldset'));
   });
 });

@@ -13,6 +13,10 @@
 // "How the editor is reached"): with `detail`, the Detail tool ends the top group (after Ceiling) and its press, or the
 // company's Detail callout key (X), opens the detail editor.
 import { useEffect } from 'react';
+// EZD-904 (S11 Entry points "Left rail Reference tool (Shift+R) (icon layers)"; vault/build/assumptions/EZD-904.md Settled
+// "Reference mode shell"): with `reference` (a project with a drawn reference), the Reference button ends the top group
+// (after Detail); its press, or the company's Reference key (Shift+R), turns reference mode on or off, and it shows
+// pressed while the mode is on.
 import { orderRailTools, type RailTool } from '../../components/shell/rail-types';
 import { commandForKey, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { railToolsWithKeys } from '../help/rail-keys';
@@ -50,6 +54,8 @@ export type DrawingRailProps = {
   check?: { shortcut: string | undefined; onRun: () => void } | null;
   // EZD-801: the project the Detail tool opens the detail editor of; without it there is no Detail tool.
   detail?: { projectId: string } | null;
+  // EZD-904: reference mode, while the project has a drawn reference; without it there is no Reference button.
+  reference?: { on: boolean; onToggle: () => void } | null;
   // EZD-230: the company key map (the Ceiling tool's key and tooltip), and the user's tool order with its change.
   bindings?: ShortcutBindings;
   order?: readonly string[];
@@ -68,6 +74,15 @@ export function checkRailTool(shortcut: string | undefined): RailTool {
   return { kind: 'tool', id: 'check', icon: 'rule', label: 'office.tool.check', shortcut };
 }
 
+/** EZD-904 (S11 Entry points; 04 Tool rail "Reference | Shift+R"): the Reference button. */
+export const REFERENCE_RAIL_TOOL: RailTool = {
+  kind: 'tool',
+  id: 'reference',
+  icon: 'layers',
+  label: 'office.tool.reference',
+  shortcut: 'Shift+R',
+};
+
 export function DrawingRail({
   drawing,
   selection,
@@ -77,6 +92,7 @@ export function DrawingRail({
   help,
   check,
   detail,
+  reference,
   bindings,
   order,
   onReorder,
@@ -88,13 +104,18 @@ export function DrawingRail({
     ...(check ? [checkRailTool(check.shortcut)] : []),
     ...(help ? [helpRailTool(help.shortcut)] : []),
   ];
-  const pressedIds = assistant ? (assistant.open ? ['assistant'] : []) : undefined;
+  const pressed = [
+    ...(assistant?.open ? ['assistant'] : []),
+    ...(reference?.on ? [REFERENCE_RAIL_TOOL.id] : []),
+  ];
+  const pressedIds = assistant || reference ? pressed : undefined;
   const select = rail.tools.find((t) => t.id === 'select');
   // EZD-230 (04 Tool rail "Ceiling | G"; Q-0038): the standard rail with every tool's company key, in the user's order.
   const floorTools = [
     ...rail.tools,
     ...(surface ? [CEILING_RAIL_TOOL] : []),
     ...(detail ? [DETAIL_RAIL_TOOL] : []),
+    ...(reference ? [REFERENCE_RAIL_TOOL] : []),
   ];
   const floorTop = orderRailTools(
     bindings ? railToolsWithKeys(floorTools, bindings) : floorTools,
@@ -136,6 +157,21 @@ export function DrawingRail({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [detailOn, openDetail, bindings]);
+  // EZD-904: the Reference key does what its button does, while the rail is on.
+  const referenceOn =
+    reference !== undefined && reference !== null && !rail.disabled && rail.only === undefined;
+  const toggleReference = reference?.onToggle;
+  useEffect(() => {
+    if (!referenceOn || !toggleReference || !bindings) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || isTypingTarget(e.target)) return;
+      if (commandForKey(bindings, e) !== 'reference') return;
+      e.preventDefault();
+      toggleReference();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [referenceOn, toggleReference, bindings]);
   if (surface && shown !== null && shown.surface !== 'floor' && select !== undefined) {
     const ceiling = ceilingRail(select, rail, bindings);
     return (
@@ -171,6 +207,7 @@ export function DrawingRail({
         else if (help && id === 'help') help.onOpen();
         else if (check && id === 'check') check.onRun();
         else if (openDetail && id === DETAIL_RAIL_TOOL.id) openDetail();
+        else if (reference && id === REFERENCE_RAIL_TOOL.id) reference.onToggle();
         else if (surface && id === CEILING_RAIL_TOOL.id) {
           selection?.selectTool();
           surface.setSurface('ceiling');

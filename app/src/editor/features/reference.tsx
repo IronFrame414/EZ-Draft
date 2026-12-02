@@ -3,6 +3,9 @@
 // up it reads the project's references (plan/ReferenceDrawing.tsx); its part (the drawing's state, the failed note)
 // is the plan's state row, and its Units and "Loading layers {n} of {m}" items come before Cursor in the status bar.
 // Both load with the reference module, only for a project that has a reference.
+// EZD-904 (S11 Entry points, Layout; vault/build/assumptions/EZD-904.md Settled "Reference mode shell"): while a
+// reference is drawn the rail shows the Reference button (Shift+R), which turns reference mode on and off; in the mode
+// the reference panel takes the left panel's floor tabs' place and the status bar adds File and Layers.
 import { useReferenceDrawing } from '../plan/ReferenceDrawing';
 import type { EditorFeature, EditorFeatureContext } from './types';
 
@@ -22,7 +25,18 @@ export const feature: EditorFeature = {
       plan: ctx.ready?.controllers.plan ?? null,
       // EZD-902: the Architect DXF overlay row.
       layers: ctx.ready?.controllers.layers ?? null,
+      // EZD-904: the EZ model row's object count.
+      store: ctx.store,
     }),
+  railProps: (ctx) => {
+    const own = ownOf(ctx);
+    if (own === undefined || !own.drawn) return {};
+    return { reference: { on: own.mode, onToggle: () => own.setMode(!own.mode) } };
+  },
+  leftPanelProps: (ctx) => {
+    const panel = ownOf(ctx)?.panel ?? null;
+    return panel === null ? {} : { reference: panel };
+  },
   stateRow: (ctx) => ownOf(ctx)?.part ?? null,
   statusEnd: (ctx) => ownOf(ctx)?.statusItems ?? null,
 };

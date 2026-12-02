@@ -4,11 +4,13 @@
 // record_code_check_run (Run code check and sight of the project; 20261123100050_create_code_check_run.sql). It never
 // changes the model. EZD-612 calls it from the Check button. EZD-643 (AC-EZD-643-1; Q-0765): the edition is the
 // project's stored one (FBC 9th ed. with NEC 2023 or FBC 8th ed. with NEC 2020), so the engine runs only that
-// edition's rule sets and reports each rule's section in that edition.
+// edition's rule sets and reports each rule's section in that edition. EZD-641 (AC-EZD-641-1..3): every run also
+// compares the project's ticked scope boxes with the work drawn (scopeMatchResults).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   codeProjectValues,
   runCodeCheck,
+  scopeMatchResults,
   type CheckResult,
   type ModelDocument,
   type RuleRegistry,
@@ -68,7 +70,7 @@ export async function checkProject(
     project?: Readonly<Record<string, unknown>>;
   },
 ): Promise<ProjectCodeCheck | null> {
-  const project = await client.from('project').select('code_edition, permit_application_date, created_at, settings, code_fields').eq('id', input.projectId).maybeSingle();
+  const project = await client.from('project').select('code_edition, permit_application_date, created_at, settings, code_fields, scope_trades').eq('id', input.projectId).maybeSingle();
   if (project.error) throw project.error;
   if (project.data === null) return null;
   const tenant = await client.from('tenant').select('code_edition').maybeSingle();
@@ -78,7 +80,7 @@ export async function checkProject(
     permitDate: project.data.permit_application_date,
     createdAt: project.data.created_at,
   });
-  const results = runCodeCheck({
+  const ruleResults = runCodeCheck({
     model: input.model,
     edition,
     registry: input.registry ?? appRuleRegistry(),
@@ -91,6 +93,16 @@ export async function checkProject(
       ...input.project,
     },
   });
+  // EZD-641 (Q-0764; Q-0779): the ticked scope boxes against the work drawn, both ways.
+  const results = [
+    ...ruleResults,
+    ...scopeMatchResults({
+      model: input.model,
+      projectId: input.projectId,
+      edition,
+      ticked: project.data.scope_trades,
+    }),
+  ];
   const runId = await recordCodeCheckRun(client, {
     projectId: input.projectId,
     modelVersionId: input.modelVersionId ?? null,

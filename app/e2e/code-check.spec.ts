@@ -50,6 +50,11 @@ const view = (page: Page) =>
 const item = (page: Page, ruleId: string) =>
   id(page, 'check-item').and(page.locator(`[data-rule-id="${ruleId}"]`));
 const warnings = (page: Page) => id(page, 'check-group-warnings').getByTestId('check-item');
+// EZD-2061 (AC-EZD-2061-3): the tests assert on the rules they test, not the whole list, so a rule set added later
+// does not change them. Counts are read from the panel and checked against the pill and the list.
+const scopeWarnings = (page: Page) => warnings(page).and(page.locator('[data-rule-id^="SW-"]'));
+const openCount = async (page: Page) => Number(await id(page, 'check-open-count').textContent());
+const pillText = (n: number) => (n === 1 ? '1 warning' : `${n} warnings`);
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
@@ -157,6 +162,11 @@ const floorId = (page: Page) =>
     return floor.id;
   });
 
+// EZD-641: the project's ticked scope boxes (project.scope_trades, EZD-739), set as fixture input.
+const tickScope = async (projectId: string, trades: string[]) => {
+  await harnessSql()`update public.project set scope_trades = ${trades}::text[] where id = ${projectId}::uuid`;
+};
+
 test.describe('EZD-612 Check button and results', () => {
   test.afterAll(async () => {
     try {
@@ -185,12 +195,19 @@ test.describe('EZD-612 Check button and results', () => {
     await openReady(page, ids.P1);
     await expect(id(page, 'check-pill')).toHaveText('Check not run');
     const { toilet } = await seedRooms(page);
+    // EZD-641: the scope boxes are ticked to match the work drawn at each step, so this list holds the clearance
+    // warnings only (the scope of work match has its own test below).
+    await tickScope(ids.P1, ['plumbing']);
 
     // Plan tab: Check runs and lists the bath clearance warning; Go to selects the toilet and zooms to it. EZD-627: at
     // the 15" code minimum it is listed as the catalog's P-025, which replaces EZD-228's BC-001 on the same toilet.
     await tool(page, 'check').click();
     await expect(item(page, 'P-025')).toBeVisible({ timeout: 15_000 });
-    await expect(warnings(page)).toHaveCount(1);
+    // EZD-611c: the catalog's R3-061 (R307.1, 15" side) is listed beside P-025 (P2705.1): each cites its own section
+    // (assumptions EZD-612 "Two catalog rules that test the same thing").
+    await expect(item(page, 'R3-061')).toBeVisible();
+    // EZD-2061: scoped to the bath clearance rules; EZD-228's BC-001 is not listed beside them ("Double results").
+    await expect(item(page, 'BC-001')).toHaveCount(0);
     const before = await view(page);
     await item(page, 'P-025').getByTestId('check-go-to').click();
     await expect.poll(() => selected(page)).toEqual([toilet]);
@@ -223,12 +240,17 @@ test.describe('EZD-612 Check button and results', () => {
       { fan, level: await floorId(page), version: CURRENT_SCHEMA_VERSION },
     );
     await expect(id(page, 'check-pill')).toHaveText('Check not run');
+    await tickScope(ids.P1, ['electrical', 'plumbing', 'rcp']);
     await tool(page, 'check').click();
     await expect(item(page, 'FC-001')).toBeVisible({ timeout: 15_000 });
-    await expect(warnings(page)).toHaveCount(2);
     await expect(item(page, 'P-025')).toBeVisible();
-    await expect(id(page, 'check-open-count')).toHaveText('2');
-    await expect(id(page, 'check-pill')).toContainText('2 warnings');
+    await expect(item(page, 'R3-061')).toBeVisible();
+    await expect(item(page, 'BC-001')).toHaveCount(0);
+    // EZD-2061: the open count is every warning listed (three of them the ones above), and the pill says the same.
+    const open = await openCount(page);
+    expect(open).toBeGreaterThanOrEqual(3);
+    await expect(warnings(page)).toHaveCount(open);
+    await expect(id(page, 'check-pill')).toContainText(pillText(open));
 
     // Go to on the RCP zooms to the fan.
     await page.evaluate(() => {
@@ -248,12 +270,12 @@ test.describe('EZD-612 Check button and results', () => {
     await id(page, 'check-accept-save').click();
     await expect(item(page, 'FC-001')).toHaveAttribute('data-accepted', 'true');
     await expect(item(page, 'FC-001').getByTestId('check-accepted-note')).toHaveText(note);
-    await expect(id(page, 'check-open-count')).toHaveText('1');
-    await expect(id(page, 'check-pill')).toContainText('1 warning');
+    await expect(id(page, 'check-open-count')).toHaveText(String(open - 1));
+    await expect(id(page, 'check-pill')).toContainText(pillText(open - 1));
 
     await page.reload();
     await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
-    await expect(id(page, 'check-pill')).toContainText('1 warning');
+    await expect(id(page, 'check-pill')).toContainText(pillText(open - 1));
     await id(page, 'check-pill').click();
     await expect(item(page, 'FC-001').getByTestId('check-accepted-note')).toHaveText(note);
     const [row] = await harnessSql()`
@@ -261,6 +283,85 @@ test.describe('EZD-612 Check button and results', () => {
       order by created_at desc limit 1`;
     expect(row?.accepted_notes).toEqual([
       expect.objectContaining({ ruleId: 'FC-001', objectId: fan, note }),
+    ]);
+  });
+
+  // EZD-641 (AC-EZD-641-1..3; Q-0764 "a mismatch is a Check warning that can be accepted with a note"; wording:
+  // vault/build/assumptions/EZD-641.md). Fixture S has no New or Demo trade work and no box ticked.
+  test('EZD-641: the scope boxes and the work drawn are compared both ways, and a mismatch is accepted with a note', async ({
+    page,
+    signInAs,
+  }) => {
+    const tenant = await createTenant();
+    const ids = await seedFixtureS(tenant);
+    const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
+    await setPermissions(tenant, user.membershipId, [
+      'view_projects',
+      'edit_model',
+      'run_code_check',
+    ] as never);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+
+    // Nothing ticked and nothing drawn: no scope of work warning (EZD-2061: scoped to the SW- rules).
+    await tool(page, 'check').click();
+    await expect(id(page, 'check-open-count')).toBeVisible({ timeout: 15_000 });
+    await expect(scopeWarnings(page)).toHaveCount(0);
+
+    // AC-EZD-641-2: a new receptacle with Electrical unticked.
+    const receptacle = crypto.randomUUID();
+    await page.evaluate(
+      ({ receptacle, level, version }) =>
+        (window as unknown as Window2).__ezdraftEditor.edit([
+          {
+            id: receptacle,
+            value: {
+              type: 'device',
+              schemaVersion: version,
+              data: {
+                geometry: { point: { x: 40, y: 40 } },
+                status: 'new',
+                level,
+                attributes: { kind: 'receptacle_duplex' },
+              },
+            },
+          },
+        ]),
+      { receptacle, level: await floorId(page), version: CURRENT_SCHEMA_VERSION },
+    );
+    await expect(id(page, 'check-pill')).toHaveText('Check not run');
+    await id(page, 'check-run-again').click();
+    await expect(item(page, 'SW-002')).toBeVisible({ timeout: 15_000 });
+    await expect(item(page, 'SW-002').getByTestId('check-item-title')).toHaveText(
+      'Electrical work is drawn but Electrical is not ticked.',
+    );
+    await expect(item(page, 'SW-002').getByTestId('check-go-to')).toHaveCount(0);
+    await expect(scopeWarnings(page)).toHaveCount(1);
+    await expect(id(page, 'check-pill')).toContainText(pillText(await openCount(page)));
+
+    // Ticked to match, the warning is gone. AC-EZD-641-3: Reflected ceiling plan ticked with no ceiling work drawn.
+    await tickScope(ids.P1, ['electrical', 'rcp']);
+    await id(page, 'check-run-again').click();
+    await expect(item(page, 'SW-007')).toBeVisible({ timeout: 15_000 });
+    await expect(item(page, 'SW-007').getByTestId('check-item-title')).toHaveText(
+      'Reflected ceiling plan is ticked but no ceiling work is drawn.',
+    );
+    await expect(item(page, 'SW-002')).toHaveCount(0);
+    await expect(scopeWarnings(page)).toHaveCount(1);
+
+    // Accepted with a note, the mismatch leaves the open count.
+    const open = await openCount(page);
+    const note = 'RCP sheet kept for the inspector; no ceiling work in this permit.';
+    await item(page, 'SW-007').getByTestId('check-accept').click();
+    await id(page, 'check-note').fill(note);
+    await id(page, 'check-accept-save').click();
+    await expect(item(page, 'SW-007')).toHaveAttribute('data-accepted', 'true');
+    await expect(id(page, 'check-open-count')).toHaveText(String(open - 1));
+    const [row] = await harnessSql()`
+      select accepted_notes from public.code_check_run where project_id = ${ids.P1}::uuid
+      order by created_at desc limit 1`;
+    expect(row?.accepted_notes).toEqual([
+      expect.objectContaining({ ruleId: 'SW-007', objectId: ids.P1, note }),
     ]);
   });
 

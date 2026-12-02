@@ -105,6 +105,17 @@ describe('EZD-612 results list', () => {
     );
   });
 
+  it('EZD-611b the closing lines name the catalog rules registered but never run, per edition', () => {
+    const html = render(<CheckResultsPanel {...props()} />);
+    expect(html).toContain(
+      // EZD-611c: and the never-run rules of R3-046 to R3-078.
+      'Also not checked: R3-004, R3-005, R3-006, R3-024, R3-025, R3-027, R3-030, R3-034, R3-036, R3-041, R3-042, R3-045, R3-046, R3-069, R3-071, R3-072, R3-073, R3-074, R3-075, R3-076, R3-078.',
+    );
+    const eighth = render(<CheckResultsPanel {...props({ run: { ...RUN, edition: 'fbc8_nec2020' } })} />);
+    expect(eighth).toContain('R3-034, R3-041');
+    expect(render(<CheckResultsPanel {...props({ run: null })} />)).not.toContain('check-not-checked-rules');
+  });
+
   it('Accept with note is offered on open warnings with Edit model only', () => {
     expect(
       render(<CheckResultsPanel {...props()} />).match(/data-testid="check-accept"/g),
@@ -164,5 +175,47 @@ describe('EZD-627 P-010 detail', () => {
     const html = render(<CheckResultsPanel {...props({ run })} />);
     expect(items(html, 'warnings')).toEqual(['P-010']);
     expect(html).toMatch(/data-testid="check-item-detail"[^>]*>No drain connection drawn for Toilet</);
+  });
+});
+
+// EZD-641 (AC-EZD-641-1..3; Q-0764 "a mismatch is a Check warning that can be accepted with a note"; wording:
+// vault/build/assumptions/EZD-641.md, the Reflected ceiling plan lines are its Settled row 4).
+describe('EZD-641 scope of work match in the results list', () => {
+  const PROJECT = '00000000-0000-4000-8000-0000000a6410';
+  const scope = (ruleId: string): CheckResult =>
+    r(ruleId, PROJECT, { objectType: 'project', unverified: false });
+  const run: CodeCheckRun = {
+    ...RUN,
+    results: [scope('SW-001'), scope('SW-002'), scope('SW-007'), scope('SW-008')],
+  };
+
+  it('lists each mismatch as a warning in its own words', () => {
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(items(html, 'warnings')).toEqual(['SW-001', 'SW-002', 'SW-007', 'SW-008']);
+    expect(html).toContain('Electrical is ticked but no electrical work is drawn.');
+    expect(html).toContain('Electrical work is drawn but Electrical is not ticked.');
+    expect(html).toContain('Reflected ceiling plan is ticked but no ceiling work is drawn.');
+    expect(html).toContain('Ceiling work is drawn but Reflected ceiling plan is not ticked.');
+    expect(html).toMatch(/data-testid="check-open-count"[^>]*>4</);
+  });
+
+  it('a mismatch is about the project: no object name, no Go to, no not-yet-verified tag, and it can be accepted', () => {
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(html).not.toContain('data-testid="check-go-to"');
+    expect(html).not.toContain('· project');
+    expect(html).not.toContain('data-testid="check-unverified"');
+    expect(html.match(/data-testid="check-accept"/g)).toHaveLength(4);
+  });
+
+  it('Plumbing and Mechanical have their words too', () => {
+    const html = render(
+      <CheckResultsPanel
+        {...props({ run: { ...RUN, results: ['SW-003', 'SW-004', 'SW-005', 'SW-006'].map(scope) } })}
+      />,
+    );
+    expect(html).toContain('Plumbing is ticked but no plumbing work is drawn.');
+    expect(html).toContain('Plumbing work is drawn but Plumbing is not ticked.');
+    expect(html).toContain('Mechanical is ticked but no mechanical work is drawn.');
+    expect(html).toContain('Mechanical work is drawn but Mechanical is not ticked.');
   });
 });

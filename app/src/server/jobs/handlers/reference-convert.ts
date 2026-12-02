@@ -9,11 +9,14 @@
 // reference_drawing row: ready with the layer state, units and not-read counts, or failed with a stable code.
 // Runs with the secret key, so every query is filtered by the job's tenant and project. Safe to run twice: the
 // objects are written with upsert at fixed paths and the row is keyed by source_file_id.
+// EZD-921 (R31; S11 Decisions 9): the payload may carry the architect's revision letter typed at upload; it is stored
+// as rev_label. A payload without one never clears a letter already stored.
 import { z } from 'zod';
 import type { Json as DbJson } from '../../db/database.types';
 import { readObject } from '../../storage/objects';
 import { readJobSourceFiles } from '../../storage/source-files';
 import { createJobsDbClient } from '../db';
+import { ARCH_REV_PATTERN } from '../../../lib/reference/arch-rev';
 import { JobError } from '../errors';
 import type { JobHandler } from '../registry';
 import { convertReferenceDxf, type ReferenceManifest, ReferenceReadError } from '../reference-dxf/convert';
@@ -21,7 +24,7 @@ import { convertReferenceDxf, type ReferenceManifest, ReferenceReadError } from 
 // Column values that are never SQL null.
 type Json = NonNullable<DbJson>;
 
-export type ReferenceConvertPayload = { sourceFileId: string };
+export type ReferenceConvertPayload = { sourceFileId: string; revLabel?: string };
 export type ReferenceConvertResult = { referenceDrawingId: string; status: 'ready' | 'failed' };
 
 export const REFERENCE_MANIFEST_FILE = 'manifest.json';
@@ -48,7 +51,7 @@ export const referenceConvertHandler: JobHandler<
   ReferenceConvertResult
 > = {
   kind: 'reference_convert',
-  payload: z.object({ sourceFileId: z.uuid() }),
+  payload: z.object({ sourceFileId: z.uuid(), revLabel: z.string().regex(ARCH_REV_PATTERN).optional() }),
   result: z.object({
     referenceDrawingId: z.uuid(),
     status: z.enum(['ready', 'failed']),
@@ -121,6 +124,7 @@ export const referenceConvertHandler: JobHandler<
           source_file_id: file.id,
           job_id: ctx.job.id,
           ...row,
+          ...(ctx.payload.revLabel !== undefined ? { rev_label: ctx.payload.revLabel } : {}),
         },
         { onConflict: 'source_file_id' },
       )

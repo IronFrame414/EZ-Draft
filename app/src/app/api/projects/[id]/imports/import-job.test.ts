@@ -197,3 +197,60 @@ describe('EZD-306 import route carries the DXF layer choice', () => {
     expect(emit).not.toHaveBeenCalled();
   });
 });
+
+// EZD-921 (R31 "The architect's revision letter is typed at upload"; vault/build/assumptions/EZD-921.md Settled "Where
+// the letter is typed" "1–3 characters, A–Z and 0–9, upper-cased; blank is refused"): the letter typed for each DXF
+// drawing goes to its reference conversion, converted or reference only; a bad letter or another file is 400.
+describe('EZD-921 architect revision letter on import', () => {
+  const layers = [{ name: 'WALLS', role: 'walls' }];
+  const signedIn = () =>
+    vi.mocked(requireApiPermission).mockResolvedValueOnce({
+      session: { appUserId: U },
+      ctx: {},
+    } as never);
+  afterEach(() => vi.clearAllMocks());
+  const dxfOnly = () =>
+    vi.mocked(checkImportFiles).mockResolvedValueOnce({ ok: true, tenantId: T, scanIds: [], dxfIds: [F2] });
+
+  it('a reference-only drawing typed C queues its conversion with revLabel C', async () => {
+    signedIn();
+    dxfOnly();
+    const res = await call({ sourceFileIds: [F2], dxfRevLabels: [{ sourceFileId: F2, revLabel: 'C' }] });
+    expect(res.status).toBe(202);
+    expect(enqueueJob).toHaveBeenCalledWith(
+      {},
+      { kind: 'reference_convert', projectId: P, payload: { sourceFileId: F2, revLabel: 'C' } },
+    );
+  });
+
+  it('a converted drawing carries its letter to the reference conversion, not the import job', async () => {
+    signedIn();
+    dxfOnly();
+    await call({
+      sourceFileIds: [F2],
+      dxfLayers: [{ sourceFileId: F2, layers }],
+      dxfRevLabels: [{ sourceFileId: F2, revLabel: 'B' }],
+    });
+    expect(vi.mocked(enqueueJob).mock.calls.map((c) => c[1])).toEqual([
+      { kind: 'import', projectId: P, payload: { sourceFileIds: [F2], dxfFiles: [{ sourceFileId: F2, layers }] } },
+      { kind: 'reference_convert', projectId: P, payload: { sourceFileId: F2, revLabel: 'B' } },
+    ]);
+  });
+
+  it('a blank, lower-case or too-long letter is 400 before anything is read', async () => {
+    for (const revLabel of ['', 'c', 'ABCD', 'C-1']) {
+      signedIn();
+      const res = await call({ sourceFileIds: [F2], dxfRevLabels: [{ sourceFileId: F2, revLabel }] });
+      expect(res.status).toBe(400);
+    }
+    expect(checkImportFiles).not.toHaveBeenCalled();
+  });
+
+  it('a letter for a file that is not one of the import’s drawings is 400 and queues nothing', async () => {
+    signedIn();
+    dxfOnly();
+    const res = await call({ sourceFileIds: [F2], dxfRevLabels: [{ sourceFileId: F1, revLabel: 'C' }] });
+    expect(res.status).toBe(400);
+    expect(enqueueJob).not.toHaveBeenCalled();
+  });
+});

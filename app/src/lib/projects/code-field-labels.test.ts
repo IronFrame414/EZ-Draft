@@ -3,6 +3,7 @@
 // unitless units (count, year, ratio) show no unit word, so they need none.
 import { describe, expect, it } from 'vitest';
 import {
+  AUTOMATIC_RULE_READS,
   CODE_FIELDS,
   NOT_DRAWN,
   PROJECT_CODE_FIELDS,
@@ -16,7 +17,11 @@ const has = (key: string) => Object.hasOwn(en, key);
 
 describe('EZD-620 code field labels', () => {
   it('every per-object field a rule asks about has its label, choices and unit', () => {
-    const used = new Set(Object.values(RULE_NEEDS).flatMap((v) => (v === NOT_DRAWN ? [] : v)));
+    const used = new Set([
+      ...Object.values(RULE_NEEDS).flatMap((v) => (v === NOT_DRAWN ? [] : v)),
+      // EZD-611b: and the fields Automatic rules read (openable area).
+      ...Object.values(AUTOMATIC_RULE_READS).flat(),
+    ]);
     const missing: string[] = [];
     for (const f of CODE_FIELDS) {
       if (!isObjectPlace(f.place) || !used.has(f.key)) continue;

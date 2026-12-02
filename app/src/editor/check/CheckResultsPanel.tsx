@@ -8,6 +8,7 @@ import { formatLength, type CheckResult } from '@ezdraft/geometry';
 import { useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
+import { notCheckedRuleIds } from '../../lib/code-check/not-checked';
 import { editionLabel, CODE_EDITIONS, type CodeEdition } from '../../lib/code-edition/editions';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
@@ -69,7 +70,12 @@ function Item({
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
-  const key = ruleKey(r.ruleId);
+  // EZD-641: a scope of work mismatch is about the project, so it names no object and has no Go to. Its words
+  // load with this list (office.scope_match.*), not with the page.
+  const onProject = r.objectType === 'project';
+  const key = onProject
+    ? `office.scope_match.${r.ruleId.toLowerCase().replace(/-/g, '_')}`
+    : ruleKey(r.ruleId);
   const title = t.has(key) ? t(key as MessageKey) : r.ruleId;
   const object = objectName(r.objectId) ?? r.objectType;
   const reference =
@@ -111,15 +117,19 @@ function Item({
         <span className={styles.itemTitle} data-testid="check-item-title">
           {title}
         </span>
-        <span className={styles.object}>· {object}</span>
-        <PanelButton
-          size="panel"
-          className={button}
-          data-testid="check-go-to"
-          onClick={() => onGoTo(r.objectId)}
-        >
-          {t('office.check.go_to')}
-        </PanelButton>
+        {onProject ? null : (
+          <>
+            <span className={styles.object}>· {object}</span>
+            <PanelButton
+              size="panel"
+              className={button}
+              data-testid="check-go-to"
+              onClick={() => onGoTo(r.objectId)}
+            >
+              {t('office.check.go_to')}
+            </PanelButton>
+          </>
+        )}
       </div>
       <div className={styles.meta}>
         {r.url ? (
@@ -306,6 +316,12 @@ export function CheckResultsPanel(props: CheckResultsPanelProps): ReactElement {
               </div>
             ))}
         {run !== null ? <p className={styles.closing}>{t('office.check.not_checked')}</p> : null}
+        {run !== null && notCheckedRuleIds(run.edition).length > 0 ? (
+          // EZD-611b (Settled rows 5 and 6): the catalog rules registered but never run, by id.
+          <p className={styles.closing} data-testid="check-not-checked-rules">
+            {t('office.check_panel.not_checked_rules', { rules: notCheckedRuleIds(run.edition).join(', ') })}
+          </p>
+        ) : null}
       </div>
     </section>
   );

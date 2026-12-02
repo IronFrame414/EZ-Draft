@@ -9,8 +9,13 @@
 // EZD-304 (S01 PDF: scale calibration "After upload, PDF only"; Q-0203 never blocks): once the files are sent, each
 // PDF (kind pdf) gets the set-scale step through setScale, from its local bytes. Whatever it answers, or a failure,
 // the import goes on; the scale can be set later.
+// EZD-921 (R31; vault/build/assumptions/EZD-921.md Settled "Where the letter is typed"): chooseLayers also answers the
+// drawing's architect revision letter, converted or reference only; the letters go with the import (dxfRevLabels).
 import { uploadFile, type SignedUpload } from '../storage/upload';
 import type { DxfLayerChoice } from './dxf-layers';
+
+/** EZD-921: the conversion choice of one DXF drawing: layers to convert ([] = reference only) and its letter. */
+export type DxfImportChoice = { layers: DxfLayerChoice[]; revLabel: string };
 import type { UploadItem } from './upload-files';
 
 export type UploadFailure = 'not_authorized' | 'upload_failed' | 'layers_failed' | 'import_failed';
@@ -35,8 +40,9 @@ export type UploadRunOptions = {
   retryDelaysMs?: readonly number[];
   // EZD-307: called once the import has started, with the queued detection job (null when none was queued).
   onStarted?: (jobId: string | null) => void;
-  // EZD-306: asks the conversion choice of one DXF drawing; answers the layers to convert ([] = reference only).
-  chooseLayers?: (file: { name: string; layers: string[] }) => Promise<DxfLayerChoice[]>;
+  // EZD-306: asks the conversion choice of one DXF drawing; answers the layers to convert ([] = reference only)
+  // and (EZD-921) the architect's revision letter.
+  chooseLayers?: (file: { name: string; layers: string[] }) => Promise<DxfImportChoice>;
   // EZD-304: the set-scale step of one PDF; its answer never stops the import.
   setScale?: (file: { name: string; sourceFileId: string; source: Blob }) => Promise<unknown>;
 };
@@ -103,19 +109,25 @@ export async function uploadAndStartImport(
     await opts.setScale({ name: item.name, sourceFileId, source: item.file }).catch(() => null);
   }
   const dxfLayers: { sourceFileId: string; layers: DxfLayerChoice[] }[] = [];
+  const dxfRevLabels: { sourceFileId: string; revLabel: string }[] = [];
   for (const item of items) {
     if (item.kind !== 'dxf' || !opts.chooseLayers) continue;
     const sourceFileId = opts.done.get(item.id) as string;
     const layers = await readLayers(fetchImpl, projectId, sourceFileId, item.name);
     if (layers.length === 0) continue;
     const chosen = await opts.chooseLayers({ name: item.name, layers });
-    if (chosen.length > 0) dxfLayers.push({ sourceFileId, layers: chosen });
+    if (chosen.layers.length > 0) dxfLayers.push({ sourceFileId, layers: chosen.layers });
+    dxfRevLabels.push({ sourceFileId, revLabel: chosen.revLabel });
   }
   let res: Response;
   try {
     res = await fetchImpl(
       `/api/projects/${projectId}/imports`,
-      json(dxfLayers.length > 0 ? { sourceFileIds, dxfLayers } : { sourceFileIds }),
+      json({
+        sourceFileIds,
+        ...(dxfLayers.length > 0 ? { dxfLayers } : {}),
+        ...(dxfRevLabels.length > 0 ? { dxfRevLabels } : {}),
+      }),
     );
   } catch {
     throw new ImportUploadError('import_failed', null);
