@@ -184,6 +184,47 @@ describe('EZD-901a reference conversion job', () => {
     expect(data).toEqual({ status: 'failed', error: 'binary_dxf', manifest_path: null, layer_state: [] });
   });
 
+  // EZD-921 (R31 "The architect's revision letter is typed at upload"; S11 Decisions 9 reference_drawing.rev_label;
+  // vault/build/assumptions/EZD-921.md Settled "AC-EZD-921-1 is pointer only" proposed AC-2 "importing a DXF with letter
+  // C stores rev_label "C""): the letter the import's payload carries is stored; a later run without one keeps it.
+  it('EZD-921 stores the architect letter C as rev_label, and a run without a letter keeps it', async () => {
+    const revC = await send('arch-rev-c.dxf', new Uint8Array(readFileSync(FIXTURE)));
+    const jobId = await newJob(tA, pA, revC.id);
+    await expectSafeToRunTwice('reference_convert', {
+      payload: { sourceFileId: revC.id, revLabel: 'C' },
+      job: jobFields(jobId),
+    });
+    const read = async () =>
+      (
+        await adminDb()
+          .from('reference_drawing')
+          .select('status, rev_label')
+          .eq('source_file_id', revC.id)
+          .single()
+      ).data;
+    expect(await read()).toEqual({ status: 'ready', rev_label: 'C' });
+
+    const again = await newJob(tA, pA, revC.id);
+    await getHandlers().reference_convert!.run({
+      job: { ...jobFields(again), attempts: 1 } as never,
+      payload: { sourceFileId: revC.id },
+      state: null,
+      progress: async () => {},
+      timeLeft: () => Number.MAX_SAFE_INTEGER,
+      sleep: async () => {},
+      signal: new AbortController().signal,
+    });
+    expect(await read()).toEqual({ status: 'ready', rev_label: 'C' });
+  });
+
+  it('EZD-921 a letter that is not 1–3 of A–Z and 0–9 is refused by the job payload', () => {
+    const schema = getHandlers().reference_convert!.payload;
+    expect(schema.safeParse({ sourceFileId: randomUUID(), revLabel: 'C' }).success).toBe(true);
+    expect(schema.safeParse({ sourceFileId: randomUUID(), revLabel: 'c' }).success).toBe(false);
+    expect(schema.safeParse({ sourceFileId: randomUUID(), revLabel: '' }).success).toBe(false);
+    expect(schema.safeParse({ sourceFileId: randomUUID(), revLabel: 'ABCD' }).success).toBe(false);
+  });
+
   it("a member reads their company's references and cannot write them", async () => {
     const { data, error } = await sA.serverDb.from('reference_drawing').select('id, tenant_id');
     expect(error).toBeNull();

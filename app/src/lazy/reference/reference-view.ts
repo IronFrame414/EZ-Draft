@@ -26,6 +26,9 @@ export type ReferenceViewLayer = Readonly<{
 export type ReferenceViewState = Readonly<{
   referenceId: string | null;
   fileName: string | null;
+  // EZD-921: the architect's revision letter (rev_label) and the received time of the file, for the Files tab.
+  revLabel: string | null;
+  receivedAt: string | null;
   layers: readonly ReferenceViewLayer[];
   // The layer whose action box shows.
   selected: string | null;
@@ -49,6 +52,7 @@ export type ReferenceView = {
     referenceId: string,
     fileName: string | null,
     layers: readonly ReferenceFileLayer[],
+    file?: { revLabel?: string | null; receivedAt?: string | null },
   ): void;
   setEye(name: string, on: boolean): void;
   // Shows this layer and hides every other DXF layer (not the model).
@@ -85,6 +89,8 @@ export function createReferenceView(): ReferenceView {
   let state: ReferenceViewState = Object.freeze({
     referenceId: null,
     fileName: null,
+    revLabel: null,
+    receivedAt: null,
     layers: [],
     selected: null,
     opacity: REFERENCE_OPACITY_DEFAULT,
@@ -118,7 +124,7 @@ export function createReferenceView(): ReferenceView {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    setFiles(referenceId, fileName, files) {
+    setFiles(referenceId, fileName, files, file) {
       const same = state.referenceId === referenceId;
       const before = new Map(same ? state.layers.map((l) => [l.name, l]) : []);
       const layers = files.map((f) => {
@@ -135,7 +141,14 @@ export function createReferenceView(): ReferenceView {
       });
       const selected =
         same && layers.some((l) => l.name === state.selected) ? state.selected : null;
-      change({ referenceId, fileName, layers, selected });
+      change({
+        referenceId,
+        fileName,
+        revLabel: file?.revLabel ?? null,
+        receivedAt: file?.receivedAt ?? null,
+        layers,
+        selected,
+      });
     },
     setEye: (name, on) => edit(name, { visible: on }),
     isolate: (name) =>

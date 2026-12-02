@@ -95,3 +95,19 @@ describe('EZD-904 reference view state', () => {
     expect(v.get().selected).toBeNull();
   });
 });
+
+// EZD-921 (vault/build/assumptions/EZD-921.md Settled "One label"): the view keeps the reference's architect letter and
+// received time for the Files tab; a list without them (or a new reference) has none.
+describe('EZD-921 reference view keeps the architect letter', () => {
+  it('stores the letter and received time with the files, and clears them for a list without', () => {
+    const v = createReferenceView();
+    expect(v.get().revLabel).toBeNull();
+    expect(v.get().receivedAt).toBeNull();
+    v.setFiles('r1', 'a.dxf', FILES, { revLabel: 'C', receivedAt: '2026-11-21T15:00:00Z' });
+    expect(v.get().revLabel).toBe('C');
+    expect(v.get().receivedAt).toBe('2026-11-21T15:00:00Z');
+    v.setFiles('r2', 'b.dxf', FILES);
+    expect(v.get().revLabel).toBeNull();
+    expect(v.get().receivedAt).toBeNull();
+  });
+});

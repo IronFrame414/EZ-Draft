@@ -189,10 +189,13 @@ describe('EZD-306 DXF conversion choice in the upload run', () => {
       retryDelaysMs: [],
       chooseLayers: async (file) => {
         asked.push(file);
-        return [
-          { name: 'WALLS', role: 'walls' },
-          { name: 'DOORS', role: 'doors' },
-        ];
+        return {
+          layers: [
+            { name: 'WALLS', role: 'walls' },
+            { name: 'DOORS', role: 'doors' },
+          ],
+          revLabel: 'A',
+        };
       },
     });
     expect(asked).toEqual([{ name: 'plan.dxf', layers: ['DOORS', 'WALLS', 'WINDOWS'] }]);
@@ -213,6 +216,7 @@ describe('EZD-306 DXF conversion choice in the upload run', () => {
           ],
         },
       ],
+      dxfRevLabels: [{ sourceFileId: ID, revLabel: 'A' }],
     });
   });
 
@@ -222,9 +226,28 @@ describe('EZD-306 DXF conversion choice in the upload run', () => {
       done: new Map(),
       fetchImpl: h.fetchImpl,
       retryDelaysMs: [],
-      chooseLayers: async () => [],
+      chooseLayers: async () => ({ layers: [], revLabel: 'A' }),
     });
-    expect(h.calls.at(-1)?.body).toEqual({ sourceFileIds: [ID] });
+    expect(h.calls.at(-1)?.body).toEqual({
+      sourceFileIds: [ID],
+      dxfRevLabels: [{ sourceFileId: ID, revLabel: 'A' }],
+    });
+  });
+
+  // EZD-921 (R31; vault/build/assumptions/EZD-921.md Settled "Where the letter is typed"): the letter typed for a
+  // reference-only drawing still goes with the import, so its reference is stored as Arch rev C.
+  it('EZD-921: a reference-only drawing typed C sends revLabel C with the import', async () => {
+    const h = withLayers();
+    await uploadAndStartImport(P, drawing(new Uint8Array(randomBytes(30))), {
+      done: new Map(),
+      fetchImpl: h.fetchImpl,
+      retryDelaysMs: [],
+      chooseLayers: async () => ({ layers: [], revLabel: 'C' }),
+    });
+    expect(h.calls.at(-1)?.body).toEqual({
+      sourceFileIds: [ID],
+      dxfRevLabels: [{ sourceFileId: ID, revLabel: 'C' }],
+    });
   });
 
   it('a failed layers read is layers_failed with the file name, and the import is not started', async () => {
@@ -234,7 +257,7 @@ describe('EZD-306 DXF conversion choice in the upload run', () => {
         done: new Map(),
         fetchImpl: h.fetchImpl,
         retryDelaysMs: [],
-        chooseLayers: async () => [],
+        chooseLayers: async () => ({ layers: [], revLabel: 'A' }),
       }),
     ).rejects.toMatchObject({ code: 'layers_failed', fileName: 'plan.dxf' });
     expect(h.calls.some((c) => c.path.endsWith('/imports'))).toBe(false);

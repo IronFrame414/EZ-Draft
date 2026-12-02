@@ -153,7 +153,10 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
         plan.setModelHidden(space !== 0);
         const shown = (name: string) =>
           view ? view.get().layers.find((l) => l.name === name)?.visible === true : true;
-        view?.setFiles(referenceId, files.fileName ?? null, files.layers);
+        view?.setFiles(referenceId, files.fileName ?? null, files.layers, {
+          revLabel: files.revLabel ?? null,
+          receivedAt: files.receivedAt ?? null,
+        });
         // The layers loading now count as loaded, so a view change does not load them twice.
         const loaded = new Set(layersToLoad(files, view ? shown : undefined).map((l) => l.name));
         drawnRef.current = { files, pool, loaded, live: () => live };

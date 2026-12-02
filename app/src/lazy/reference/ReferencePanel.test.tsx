@@ -10,7 +10,7 @@ import { catalogFor } from '../../server/messages/catalog';
 import type { ReferenceStatusStore } from '../../editor/plan/ReferenceDrawing';
 import { createModelStore } from '../../editor/model/model-store';
 import { baseObjects } from '../../editor/tools/test-utils/fixtures';
-import { ReferencePanel } from './ReferencePanel';
+import { ReferenceFileRow, ReferencePanel } from './ReferencePanel';
 import { ReferenceStatusItems } from './ReferenceStatusItems';
 import { createReferenceView } from './reference-view';
 
@@ -121,5 +121,35 @@ describe('EZD-904 reference panel', () => {
     const plain = render(<ReferenceStatusItems status={status} />);
     expect(plain).not.toContain('A-101_FloorPlan_RevC.dxf');
     expect(plain).not.toContain('shown');
+  });
+});
+
+// EZD-921 (S11 Decisions 9 "Architect versions are labeled "Arch rev" plus the architect's letter ... so they never
+// read like permit "Rev N""; vault/build/assumptions/EZD-921.md Settled "One label" Files tab row "{file name} · Arch
+// rev {X} · {received date}", "A row with a null letter shows no revision text"; proposed AC-3 "no app text ... matches
+// "Rev C" without "Arch " before it").
+describe('EZD-921 Files tab row', () => {
+  const text = (html: string) => html.replace(/<[^>]*>/g, '');
+
+  it('reads "{file name} · Arch rev C · {received date}" from the reference view', () => {
+    const view = createReferenceView();
+    view.setFiles('r1', 'A-101.dxf', FILES, { revLabel: 'C', receivedAt: '2026-11-21T15:00:00Z' });
+    const html = render(<ReferenceFileRow state={view.get()} timeZone="UTC" />);
+    expect(text(html)).toBe('A-101.dxf · Arch rev C · Nov 21, 2026');
+    expect(text(html)).not.toMatch(/(?<!Arch )Rev C/);
+  });
+
+  it('a reference with no letter shows no revision text', () => {
+    const view = createReferenceView();
+    view.setFiles('r1', 'A-101.dxf', FILES, { revLabel: null, receivedAt: '2026-11-21T15:00:00Z' });
+    const html = render(<ReferenceFileRow state={view.get()} timeZone="UTC" />);
+    expect(text(html)).toBe('A-101.dxf · Nov 21, 2026');
+    expect(text(html)).not.toMatch(/rev/i);
+  });
+
+  it('the panel itself shows no "Rev {X}" text without "Arch " before it', () => {
+    const view = createReferenceView();
+    view.setFiles('r1', 'A-101.dxf', FILES, { revLabel: 'C', receivedAt: '2026-11-21T15:00:00Z' });
+    expect(text(render(<ReferencePanel view={view} store={null} />))).not.toMatch(/(?<!Arch )Rev [A-Z0-9]/);
   });
 });

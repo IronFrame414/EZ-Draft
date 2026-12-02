@@ -168,6 +168,30 @@ describe('EZD-901b reference reads', () => {
     });
   });
 
+  // EZD-921 (S11 Decisions 9 reference_drawing.rev_label; vault/build/assumptions/EZD-921.md Settled "One label" Files
+  // tab row "{file name} · Arch rev {X} · {received date}"): the files carry the stored letter (null when none was
+  // typed, as the seed leaves it) and the upload's received time (source_file.uploaded_at).
+  it('EZD-921 the files carry the architect letter and the received time', async () => {
+    const before = await referenceFiles(db(sA), secret(), pA, seeded.referenceId);
+    expect(before.revLabel).toBeNull();
+    const { data: sf, error: sfError } = await adminDb()
+      .from('source_file')
+      .select('uploaded_at')
+      .eq('id', seeded.sourceFileId)
+      .single();
+    if (sfError) throw sfError;
+    expect(before.receivedAt).not.toBeNull();
+    expect(Date.parse(before.receivedAt!)).toBe(Date.parse((sf as { uploaded_at: string }).uploaded_at));
+    const up = await adminDb().from('reference_drawing').update({ rev_label: 'C' }).eq('id', seeded.referenceId);
+    if (up.error) throw up.error;
+    try {
+      const after = await referenceFiles(db(sA), secret(), pA, seeded.referenceId);
+      expect(after.revLabel).toBe('C');
+    } finally {
+      await adminDb().from('reference_drawing').update({ rev_label: null }).eq('id', seeded.referenceId);
+    }
+  });
+
   // EZD-904 (S11 Data shown "reference_drawing: file name ... layer state (... converted)"; board S11 status bar "File",
   // "Converted" badge): the files carry the uploaded file's name and each layer's converted flag from layer_state.
   // The seed names the upload after the fixture file and marks no layer converted; one layer marked converted (as

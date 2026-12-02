@@ -25,6 +25,9 @@ export type ReferenceFilesBody = {
   origin: { x: number; y: number };
   // EZD-904: the uploaded file's name (S11 status bar "File").
   fileName?: string;
+  // EZD-921: the architect's revision letter (null when none) and when the file was received (Files tab row).
+  revLabel?: string | null;
+  receivedAt?: string | null;
   layers: Array<{
     name: string;
     color: string;

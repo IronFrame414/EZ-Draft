@@ -965,6 +965,7 @@ export const en = {
   'office.reference.opacity': 'Reference',
   'office.reference.opacity_value': '{percent}%',
   'office.reference.files_current': 'Current file',
+  'office.reference.arch_rev': 'Arch rev {rev}',
   'office.reference.file': 'File',
   'office.reference.layers': 'Layers',
   'office.reference.layers_status': '{total} · {shown} shown · {converted} converted',
@@ -2241,6 +2242,7 @@ export const en = {
   'office.dxf.role_rooms': 'Rooms',
   'office.dxf.pick_layer': 'Choose at least one layer.',
   'office.dxf.continue': 'Continue',
+  'office.dxf.rev_label': 'Architect revision',
   // EZD-304: PDF set-scale step and the plan's no-scale banner (wording for Josh, vault/build/assumptions.md).
   'office.pdf_scale.title': 'Set the scale of {name}',
   'office.pdf_scale.sub': 'Click two points on the page, then type the real distance between them.',

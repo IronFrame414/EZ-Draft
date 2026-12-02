@@ -9,6 +9,8 @@
 // opacity slider (10–100% in steps of 5). The swatch shows the drawn colour and opens a row of palette colours. Every
 // change is view state only (reference-view.ts); nothing is written. It is part of the lazy reference module, so its
 // words (screen "reference") reach only pages with a reference.
+// EZD-921 (S11 Decisions 9; vault/build/assumptions/EZD-921.md Settled "One label"): the Files tab row reads
+// "{file name} · Arch rev {X} · {received date}"; a reference with no letter shows no revision text.
 import { useState, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { Menu, MenuItem } from '../../components/menu/Menu';
@@ -16,6 +18,7 @@ import { Tab, Tabs } from '../../components/panel/Tabs';
 import type { ModelStore } from '../../editor/model/model-store';
 import { tokenRgb } from '../../editor/plan/color';
 import { useT } from '../../lib/messages';
+import { archRevLabel, receivedDate } from '../../lib/reference/arch-rev-label';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import {
@@ -32,6 +35,7 @@ import {
   layerCounts,
   type ReferenceView,
   type ReferenceViewLayer,
+  type ReferenceViewState,
 } from './reference-view';
 import styles from './ReferencePanel.module.css';
 
@@ -52,6 +56,28 @@ const TOKEN_NAME: Record<RecolorToken, MessageKey> = {
 };
 
 type Tabbed = 'layers' | 'files';
+
+/**
+ * EZD-921: the Files tab's current file row, "{file name} · Arch rev {X} · {received date}"; a part that is unknown
+ * (no letter typed, no received time) is left out with its separator.
+ */
+export function ReferenceFileRow(props: {
+  state: Pick<ReferenceViewState, 'fileName' | 'revLabel' | 'receivedAt'>;
+  timeZone?: string;
+}): ReactElement {
+  const t = useT();
+  const s = props.state;
+  return (
+    <div className={styles.fileRow} data-testid="reference-file-row">
+      <Icon name="description" size={18} />
+      <span className={styles.name}>
+        {[s.fileName || null, archRevLabel(s.revLabel, t), receivedDate(s.receivedAt, props.timeZone)]
+          .filter((part): part is string => part !== null)
+          .join(' · ')}
+      </span>
+    </div>
+  );
+}
 
 const noStore = () => () => {};
 const noCount = () => 0;
@@ -92,10 +118,7 @@ export function ReferencePanel(props: {
       {tab === 'files' ? (
         <div className={styles.body} role="tabpanel" data-testid="reference-files">
           <span className={styles.lbl}>{t('office.reference.files_current')}</span>
-          <div className={styles.fileRow} data-testid="reference-file-row">
-            <Icon name="description" size={18} />
-            <span className={styles.name}>{s.fileName ?? ''}</span>
-          </div>
+          <ReferenceFileRow state={s} />
         </div>
       ) : (
         <>

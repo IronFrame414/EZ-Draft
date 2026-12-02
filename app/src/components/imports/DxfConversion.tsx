@@ -6,6 +6,12 @@
 // the role the detector reads it as; under "Convert some layers" only the checked layers are converted. Continue
 // answers the layers to convert, none for "Keep as reference only". useDxfConversion gives the Upload step's hosts
 // a chooseLayers for uploadAndStartImport and the dialog to render while it waits.
+// EZD-921 (R31 "The architect's revision letter is typed at upload, prefilled with the next letter";
+// vault/build/assumptions/EZD-921.md Settled "Where the letter is typed"): the dialog also asks the drawing's
+// "Architect revision", prefilled "A" for a new reference, under every choice (a reference-only drawing has a letter
+// too). The field takes only A–Z and 0–9 (typed letters upper-cased, anything else dropped, at most 3), so blank is
+// the one refused answer: Continue is off and the field is marked invalid. No hint text: the editor page's message
+// budget (Q-0814) has no room for one (vault/build/assumptions/EZD-921.md).
 import { Dialog } from 'radix-ui';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import {
@@ -18,6 +24,7 @@ import {
   type DxfLayerChoice,
   type DxfLayerRole,
 } from '../../lib/imports/dxf-layers';
+import { ARCH_REV_FIRST, normalizeArchRev, revInput } from '../../lib/reference/arch-rev';
 import { useT } from '../../lib/messages';
 import shell from '../projects/NewProject.module.css';
 import { StateButton } from '../states/StateButton';
@@ -27,12 +34,17 @@ import styles from './DxfConversion.module.css';
 export type DxfConversionProps = {
   name: string;
   layers: readonly string[];
-  onDone: (layers: DxfLayerChoice[]) => void;
+  onDone: (choice: DxfChoice) => void;
 };
+
+/** The answer of the dialog: the layers to convert ([] = reference only) and the architect's letter. */
+export type DxfChoice = { layers: DxfLayerChoice[]; revLabel: string };
 
 export function DxfConversionDialog({ name, layers, onDone }: DxfConversionProps): ReactElement {
   const t = useT();
   const [state, setState] = useState<DxfChoiceState>(() => initialChoice(layers));
+  const [rev, setRev] = useState(ARCH_REV_FIRST);
+  const revLabel = normalizeArchRev(rev);
   const complete = choiceComplete(state);
 
   const setRow = (index: number, patch: { checked?: boolean; role?: DxfLayerRole }) =>
@@ -59,6 +71,19 @@ export function DxfConversionDialog({ name, layers, onDone }: DxfConversionProps
             </div>
           </div>
           <div className={shell.body}>
+            <label className={styles.rev}>
+              <span className={styles.legend}>{t('office.dxf.rev_label')}</span>
+              <input
+                type="text"
+                data-testid="dxf-rev-label"
+                className={styles.revInput}
+                value={rev}
+                maxLength={3}
+                autoComplete="off"
+                aria-invalid={revLabel === null}
+                onChange={(e) => setRev(revInput(e.target.value))}
+              />
+            </label>
             <fieldset className={styles.choices}>
               <legend className={styles.legend}>{t('office.dxf.choice_label')}</legend>
               {DXF_CONVERSIONS.map((c) => (
@@ -133,8 +158,10 @@ export function DxfConversionDialog({ name, layers, onDone }: DxfConversionProps
               data-testid="dxf-conversion-continue"
               variant="primary"
               className={shell.createButton}
-              disabled={!complete}
-              onClick={() => onDone(chosenLayers(state))}
+              disabled={!complete || revLabel === null}
+              onClick={() => {
+                if (revLabel !== null) onDone({ layers: chosenLayers(state), revLabel });
+              }}
             >
               {t('office.dxf.continue')}
             </StateButton>
@@ -145,17 +172,17 @@ export function DxfConversionDialog({ name, layers, onDone }: DxfConversionProps
   );
 }
 
-type Pending = { seq: number; name: string; layers: string[]; resolve: (layers: DxfLayerChoice[]) => void };
+type Pending = { seq: number; name: string; layers: string[]; resolve: (choice: DxfChoice) => void };
 
 export function useDxfConversion(): {
-  chooseLayers: (file: { name: string; layers: string[] }) => Promise<DxfLayerChoice[]>;
+  chooseLayers: (file: { name: string; layers: string[] }) => Promise<DxfChoice>;
   dialog: ReactElement | null;
 } {
   const [pending, setPending] = useState<Pending | null>(null);
   const seq = useRef(0);
   const chooseLayers = useCallback(
     (file: { name: string; layers: string[] }) =>
-      new Promise<DxfLayerChoice[]>((resolve) => {
+      new Promise<DxfChoice>((resolve) => {
         seq.current += 1;
         setPending({ ...file, seq: seq.current, resolve });
       }),
@@ -166,9 +193,9 @@ export function useDxfConversion(): {
       key={pending.seq}
       name={pending.name}
       layers={pending.layers}
-      onDone={(layers) => {
+      onDone={(choice) => {
         setPending(null);
-        pending.resolve(layers);
+        pending.resolve(choice);
       }}
     />
   ) : null;
