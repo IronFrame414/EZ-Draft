@@ -658,7 +658,8 @@
     "EZD-722",
     "EZD-627",
     "EZD-801",
-    "EZD-428"
+    "EZD-428",
+    "EZD-2051"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3304,6 +3305,14 @@
       "ts": "2026-12-02T01:42:21Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2051",
+      "title": "Loop: the generated wording-for-josh.md never holds a lane",
+      "commit": "65a7796c0",
+      "ts": "2026-12-02T02:16:27Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -3766,13 +3775,6 @@
     }
   },
   "running": {
-    "EZD-2051": {
-      "lane": 2,
-      "title": "Loop: the generated wording-for-josh.md never holds a lane",
-      "started": "2026-12-02T00:15:35Z",
-      "develop": "502baa733",
-      "model": "claude-fable-5-2"
-    },
     "EZD-516": {
       "lane": 3,
       "title": "Beam finish, More menu, canvas",
@@ -3785,6 +3787,13 @@
       "title": "Code rules: Florida Residential Ch. 3 (1 of 4)",
       "started": "2026-12-02T00:15:43Z",
       "develop": "502baa733",
+      "model": "claude-fable-5-2"
+    },
+    "EZD-1713": {
+      "lane": 1,
+      "title": "Onboarding a new company",
+      "started": "2026-12-02T01:42:32Z",
+      "develop": "fb12a0f91",
       "model": "claude-fable-5-2"
     }
   },
