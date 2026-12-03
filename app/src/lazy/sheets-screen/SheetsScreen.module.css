@@ -416,6 +416,19 @@
   font-family: var(--ez-font-mono);
 }
 
+/* EZD-619: the cover's work-area plan: room outlines, and the work-area hatch at the plan's room-hatch pen (its width
+   is the element's stroke-width, so no width here). */
+.workAreaRoom {
+  fill: none;
+  stroke: var(--ez-ink);
+  stroke-width: 0.01;
+}
+
+.workAreaHatch {
+  stroke: var(--ez-ink);
+  stroke-linecap: round;
+}
+
 .keyMark line,
 .keyMark path,
 .keyMark rect,

@@ -12,12 +12,19 @@ import {
   type TaskTemplate,
 } from '../../lib/field-tasks/templates';
 import {
+  HATCH_FAMILIES,
   NOTE_GROUPS,
   NOTE_PROJECT_TYPES,
+  checkHatchDraft,
   checkLibraryDraft,
   checkNoteDraft,
+  checkPartDraft,
+  hatchDataOf,
   isLibraryKind,
   noteDataOf,
+  partDataOf,
+  type HatchData,
+  type PartData,
   type LibraryCode,
   type LibraryItem,
   type LibraryKind,
@@ -52,6 +59,8 @@ export function toLibraryItem(row: Row): LibraryItem {
     updatedAt: row.updated_at,
   };
   if (kind === 'note') item.note = noteDataOf(data);
+  if (kind === 'part') item.part = partDataOf(data);
+  if (kind === 'hatch') item.hatch = hatchDataOf(data);
   if (kind === 'task_template') {
     const template = templateOf(data);
     if (template !== null) item.template = template;
@@ -87,6 +96,8 @@ export type LibraryValues = {
   meaning: string | null;
   note?: NoteData;
   template?: TaskTemplate;
+  part?: PartData;
+  hatch?: HatchData;
 };
 
 const text = z.string().max(1000);
@@ -121,6 +132,44 @@ const templateCreateSchema = z.strictObject({
   ...templateFields,
 });
 const templatePatchSchema = z.strictObject(templateFields);
+
+// EZD-817 (S15h Parts, Hatches; Settled "Custom hatch fields"): a part is a name and a size note; a custom hatch a
+// name, a family, an angle and a spacing on paper.
+const partFields = { name: text, size: text };
+const partCreateSchema = z.strictObject({ kind: z.literal('part'), ...partFields });
+const partPatchSchema = z.strictObject(partFields);
+const hatchFields = {
+  name: text,
+  family: z.enum(HATCH_FAMILIES),
+  angle: z.number(),
+  spacing: z.number(),
+};
+const hatchCreateSchema = z.strictObject({ kind: z.literal('hatch'), ...hatchFields });
+const hatchPatchSchema = z.strictObject(hatchFields);
+
+function checkedPart(name: string, size: string): Parsed<LibraryValues> {
+  const code = checkPartDraft(name, size);
+  if (code !== null) return { ok: false, code };
+  return { ok: true, value: { name: name.trim(), meaning: null, part: { size: size.trim() } } };
+}
+
+function checkedHatch(h: {
+  name: string;
+  family: HatchData['family'];
+  angle: number;
+  spacing: number;
+}): Parsed<LibraryValues> {
+  const code = checkHatchDraft(h.name, h.angle, h.spacing);
+  if (code !== null) return { ok: false, code };
+  return {
+    ok: true,
+    value: {
+      name: h.name.trim(),
+      meaning: null,
+      hatch: { family: h.family, angle: h.angle, spacing: h.spacing },
+    },
+  };
+}
 
 function checkedTemplate(
   name: string,
@@ -168,7 +217,17 @@ function checked(name: string, meaning: string | null): Parsed<LibraryValues> {
 // Abbreviations (S15h Symbols + abbreviations) and notes (EZD-714, S15h Notes) are added from this page.
 export function parseLibraryCreate(
   body: unknown,
-): Parsed<LibraryValues & { kind: 'abbreviation' | 'note' | 'task_template' }> {
+): Parsed<LibraryValues & { kind: 'abbreviation' | 'note' | 'task_template' | 'part' | 'hatch' }> {
+  const part = partCreateSchema.safeParse(body);
+  if (part.success) {
+    const r = checkedPart(part.data.name, part.data.size);
+    return r.ok ? { ok: true, value: { ...r.value, kind: 'part' } } : r;
+  }
+  const hatch = hatchCreateSchema.safeParse(body);
+  if (hatch.success) {
+    const r = checkedHatch(hatch.data);
+    return r.ok ? { ok: true, value: { ...r.value, kind: 'hatch' } } : r;
+  }
   const template = templateCreateSchema.safeParse(body);
   if (template.success) {
     const { name, roomType, phases } = template.data;
@@ -199,6 +258,16 @@ export function parseLibraryPatch(
     if (!parsed.success || roomType === undefined) return { ok: false, code: 'invalid_input' };
     return checkedTemplate(parsed.data.name, roomType, parsed.data.phases);
   }
+  if (kind === 'part') {
+    const part = partPatchSchema.safeParse(body);
+    return part.success
+      ? checkedPart(part.data.name, part.data.size)
+      : { ok: false, code: 'invalid_input' };
+  }
+  if (kind === 'hatch') {
+    const hatch = hatchPatchSchema.safeParse(body);
+    return hatch.success ? checkedHatch(hatch.data) : { ok: false, code: 'invalid_input' };
+  }
   if (kind === 'note') {
     const note = notePatchSchema.safeParse(body);
     return note.success ? checkedNote(note.data) : { ok: false, code: 'invalid_input' };
@@ -211,6 +280,14 @@ export function parseLibraryPatch(
 }
 
 export function dataFor(values: LibraryValues): { [key: string]: Json } {
+  if (values.part !== undefined) return { size: values.part.size };
+  if (values.hatch !== undefined) {
+    return {
+      family: values.hatch.family,
+      angle: values.hatch.angle,
+      spacing: values.hatch.spacing,
+    };
+  }
   if (values.template !== undefined) {
     return {
       roomType: values.template.roomType,
@@ -266,4 +343,17 @@ export function isAbbreviationTaken(error: { code?: string; message?: string } |
     error.code === '23505' &&
     (error.message ?? '').includes('library_item_abbreviation_key')
   );
+}
+
+// EZD-817: what a part or hatch edit changed (the name, or the size or look as data).
+export function partOrHatchFieldsChanged(
+  before: LibraryItem,
+  after: LibraryValues,
+): ('name' | 'data')[] {
+  const fields: ('name' | 'data')[] = [];
+  if (after.name !== before.name) fields.push('name');
+  const a = after.part ?? after.hatch;
+  const b = before.kind === 'part' ? before.part : before.hatch;
+  if (JSON.stringify(a) !== JSON.stringify(b)) fields.push('data');
+  return fields;
 }

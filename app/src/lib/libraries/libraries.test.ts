@@ -54,8 +54,16 @@ describe('EZD-131 library tabs and items', () => {
     expect(isLibraryKind('saved_group')).toBe(true);
     expect(isLibraryKind('detail')).toBe(false);
     // EZD-1408 (S15h Field task templates: editable, one per room type): templates are added and changed.
-    expect([...CREATABLE_KINDS]).toEqual(['note', 'abbreviation', 'task_template']);
-    expect([...EDITABLE_KINDS]).toEqual(['note', 'abbreviation', 'saved_group', 'task_template']);
+    // EZD-817 (S15h Hatches "custom editable", Parts "Editable"): custom hatches and parts are added and changed too.
+    expect([...CREATABLE_KINDS]).toEqual(['note', 'abbreviation', 'task_template', 'hatch', 'part']);
+    expect([...EDITABLE_KINDS]).toEqual([
+      'note',
+      'abbreviation',
+      'saved_group',
+      'task_template',
+      'hatch',
+      'part',
+    ]);
   });
 
   it('checkLibraryDraft names the first problem in field order', () => {
@@ -88,5 +96,47 @@ describe('EZD-131 library tabs and items', () => {
     expect(matchesSearch(item, 'gfc')).toBe(true);
     expect(matchesSearch(item, 'CIRCUIT')).toBe(true);
     expect(matchesSearch(item, 'AFCI')).toBe(false);
+  });
+});
+
+// EZD-817 (S15h Parts "name and size", Hatches; Settled "Custom hatch fields"; vault/build/assumptions/EZD-817.md:
+// angle whole degrees 0 to 179, spacing 0.5 to 25 mm on paper, new hatch lines at 45° every 2 mm).
+describe('EZD-817 parts and custom hatches', () => {
+  it('a part needs a name; its size is free text up to 120 characters, blank allowed', async () => {
+    const { checkPartDraft, partDataOf } = await import('./libraries');
+    expect(checkPartDraft('Steel bracket', '')).toBeNull();
+    expect(checkPartDraft(' ', '1/2"')).toBe('library_name_required');
+    expect(checkPartDraft('Rod', 'x'.repeat(120))).toBeNull();
+    expect(checkPartDraft('Rod', 'x'.repeat(121))).toBe('library_part_size_too_long');
+    expect(partDataOf({ size: '1/2" dia' })).toEqual({ size: '1/2" dia' });
+    expect(partDataOf(null)).toEqual({ size: '' });
+  });
+
+  it('a hatch angle is 0 to 179 whole degrees and its spacing 0.5 to 25 mm', async () => {
+    const { checkHatchDraft, hatchDataOf, NEW_HATCH } = await import('./libraries');
+    expect(checkHatchDraft('Cork', 0, 0.5)).toBeNull();
+    expect(checkHatchDraft('Cork', 179, 25)).toBeNull();
+    expect(checkHatchDraft('Cork', 180, 2)).toBe('library_hatch_angle_invalid');
+    expect(checkHatchDraft('Cork', -1, 2)).toBe('library_hatch_angle_invalid');
+    expect(checkHatchDraft('Cork', 22.5, 2)).toBe('library_hatch_angle_invalid');
+    expect(checkHatchDraft('Cork', 45, 0.4)).toBe('library_hatch_spacing_invalid');
+    expect(checkHatchDraft('Cork', 45, Number.NaN)).toBe('library_hatch_spacing_invalid');
+    expect(checkHatchDraft('', 45, 2)).toBe('library_name_required');
+    expect(NEW_HATCH).toEqual({ family: 'lines', angle: 45, spacing: 2 });
+    expect(hatchDataOf({ family: 'dots', angle: 30, spacing: 3 })).toEqual({
+      family: 'dots',
+      angle: 30,
+      spacing: 3,
+    });
+    expect(hatchDataOf({ family: 'waves', angle: 400 })).toEqual(NEW_HATCH);
+  });
+});
+
+describe('EZD-817 standard hatches', () => {
+  it('match the detail schema hatches without custom, in order; library titles share the detail title limit', async () => {
+    const { DETAIL_HATCHES, DETAIL_TITLE_MAX } = await import('@ezdraft/geometry');
+    const { STANDARD_HATCHES, LIBRARY_NAME_MAX } = await import('./libraries');
+    expect([...STANDARD_HATCHES]).toEqual(DETAIL_HATCHES.filter((h) => h !== 'custom'));
+    expect(LIBRARY_NAME_MAX).toBe(DETAIL_TITLE_MAX);
   });
 });

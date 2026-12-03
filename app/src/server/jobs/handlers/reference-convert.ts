@@ -15,6 +15,10 @@
 // of a reference of the job's project) writes the file as that reference's next version through
 // public.save_reference_version (numbered, not current, alignment and layer state carried over, review item and
 // event in one transaction), with the optional From name (sourceName).
+// EZD-909a (phase-09 EZD-909a "in the upload background job, build the diff between the new version and the current
+// one"; vault/build/assumptions/EZD-909a.md Settled "When it runs"): a ready new version is then compared with the
+// reference's current version in this same job (reference-diff/build.ts), stored as the pair (current, new). A diff
+// that cannot be built is stored failed and never fails the conversion; the pair can be queued again on request.
 import { z } from 'zod';
 import type { Json as DbJson } from '../../db/database.types';
 import { readObject } from '../../storage/objects';
@@ -25,6 +29,7 @@ import { JobError } from '../errors';
 import type { JobHandler } from '../registry';
 import { convertReferenceDxf, type ReferenceManifest, ReferenceReadError } from '../reference-dxf/convert';
 import { saveReferenceVersion } from '../../references/reference-versions';
+import { buildReferenceDiff, markReferenceDiffFailed } from '../reference-diff/build';
 
 // Column values that are never SQL null.
 type Json = NonNullable<DbJson>;
@@ -146,6 +151,7 @@ export const referenceConvertHandler: JobHandler<
         if (isNotFound(e)) throw new JobError('reference_not_found', { retry: false });
         throw e;
       });
+      if (row.status === 'ready') await diffWithCurrent(db, { tenantId, projectId, newVersionId: id });
       return { done: { referenceDrawingId: id, status: row.status } };
     }
 
@@ -168,6 +174,35 @@ export const referenceConvertHandler: JobHandler<
     return { done: { referenceDrawingId: saved.id, status: saved.status as 'ready' | 'failed' } };
   },
 };
+
+// EZD-909a: the new version against the reference's current one. Never throws: a failure is stored on the pair.
+async function diffWithCurrent(
+  db: ReturnType<typeof createJobsDbClient>,
+  o: { tenantId: string; projectId: string; newVersionId: string },
+): Promise<void> {
+  const { data: version } = await db
+    .from('reference_drawing')
+    .select('reference_id')
+    .eq('id', o.newVersionId)
+    .eq('tenant_id', o.tenantId)
+    .maybeSingle();
+  if (!version?.reference_id) return;
+  const { data: current } = await db
+    .from('reference_drawing')
+    .select('id')
+    .eq('reference_id', version.reference_id)
+    .eq('tenant_id', o.tenantId)
+    .eq('project_id', o.projectId)
+    .eq('is_current', true)
+    .maybeSingle();
+  if (!current || current.id === o.newVersionId) return;
+  const pair = { tenantId: o.tenantId, projectId: o.projectId, fromVersionId: current.id, toVersionId: o.newVersionId };
+  try {
+    await buildReferenceDiff(db, pair);
+  } catch (e) {
+    await markReferenceDiffFailed(db, pair, e instanceof JobError ? e.code : 'diff_failed').catch(() => undefined);
+  }
+}
 
 // public.save_reference_version's "not this job's reference" (P0002).
 function isNotFound(e: unknown): boolean {

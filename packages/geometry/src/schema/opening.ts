@@ -5,9 +5,15 @@
 // EZD-204a Build step 1 (vault/plans/EZD-204a.md section 1, Decided "Opening v4"; Q-0630 rows 4, 14, 38; Q-0633
 // G11; Q-0640 rows 2, 7; Q-0508): version 4 adds `axis`, `swing`, `hand`, `impactRating`, `shutterType` and
 // `roughOpeningMode`, with one refine over doors, shutters and the flagged axis.
+// EZD-644 (Q-0789; R3-004, RC-040, RC-030 to RC-032; vault/build/assumptions/EZD-644.md): the garage door joins as a
+// kind; like a window it has no swing and no hand. Code data joins as optional fields, absent reading as not given:
+// `glazed`, `designPressure` (psf), `productApproval` and `opener` (an automatic opener) for a garage door, `infill`
+// and `glassBlockUnit` for a glass block window. An added enum value and optional fields only, so every stored
+// opening stays valid and the version stays.
 import * as z from 'zod/mini';
 import { NUMBER_MAX } from '../numbers';
 import { levelSchema, objectStatusSchema, pointSchema } from './common';
+import { glassBlockUnitSchema } from './wall';
 
 export const DOOR_SWINGS = ['left', 'right'] as const;
 export const DOOR_HANDS = ['left', 'right'] as const;
@@ -21,6 +27,10 @@ export const SHUTTER_TYPES = [
 ] as const;
 export const ROUGH_OPENING_MODES = ['auto', 'typed'] as const;
 export const AXIS_UNIT_TOLERANCE = 1e-9;
+export const OPENING_KINDS = ['door', 'window', 'garage_door'] as const;
+export type OpeningKind = (typeof OPENING_KINDS)[number];
+export const OPENING_INFILLS = ['glass_block'] as const;
+export type OpeningInfill = (typeof OPENING_INFILLS)[number];
 
 export type DoorSwing = (typeof DOOR_SWINGS)[number];
 export type DoorHand = (typeof DOOR_HANDS)[number];
@@ -37,7 +47,7 @@ export const openingDataShape = z.strictObject({
   status: objectStatusSchema,
   level: levelSchema,
   attributes: z.strictObject({
-    kind: z.enum(['door', 'window']),
+    kind: z.enum(OPENING_KINDS),
     width: z.number().check(z.positive()),
     height: z.number().check(z.positive()),
     roughOpening: z.strictObject({
@@ -52,6 +62,14 @@ export const openingDataShape = z.strictObject({
     impactRating: z.enum(IMPACT_RATINGS),
     shutterType: z.nullable(z.enum(SHUTTER_TYPES)),
     roughOpeningMode: z.enum(ROUGH_OPENING_MODES),
+    glazed: z.optional(z.nullable(z.boolean())),
+    designPressure: z.optional(z.nullable(z.number().check(z.positive()))),
+    productApproval: z.optional(
+      z.nullable(z.string().check(z.trim(), z.minLength(1), z.maxLength(200))),
+    ),
+    opener: z.optional(z.nullable(z.boolean())),
+    infill: z.optional(z.nullable(z.enum(OPENING_INFILLS))),
+    glassBlockUnit: z.optional(z.nullable(glassBlockUnitSchema)),
   }),
 });
 

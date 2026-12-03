@@ -4,7 +4,7 @@
 //   model load with the same title, scale, sheet, keynotes, steps and parts;
 // - the next number never reuses a deleted detail's number;
 // - public.detail, the company detail library: one company never reads or changes another company's rows, and no
-//   member writes a row directly (EZD-814 adds Save to company library).
+//   member writes another company's row (EZD-817 adds own-company writes for Settings > Libraries).
 // Expected values are the fixture's own (the board S10Detail's text) and the Settled rows.
 import { randomUUID } from 'node:crypto';
 import { CURRENT_SCHEMA_VERSION, newDetailData, type DetailData } from '@ezdraft/geometry';
@@ -199,8 +199,11 @@ describe('EZD-801 detail (database)', () => {
     expect((await loadLibraryDetails(db(sb))).map((r) => r.id)).not.toContain(lib.data!.id);
   });
 
-  it('no member writes a library row directly, even in their own company', async () => {
-    const ins = await db(sa).from('detail').insert({ tenant_id: tenant, title: 'Direct', scale: 'nts', data: {} });
+  // EZD-817: members now write their own company's library rows (Settings > Libraries; the routes check the
+  // Libraries switch, as library_item's do). Another company's rows stay out of reach.
+  it("a member writes only their own company's library rows", async () => {
+    const other = await createTenant();
+    const ins = await db(sa).from('detail').insert({ tenant_id: other, title: 'Direct', scale: 'nts', data: {} });
     expect(ins.error).not.toBeNull();
     const rows = await harnessSql()`select 1 from public.detail where title = 'Direct'`;
     expect(rows).toHaveLength(0);

@@ -38,6 +38,9 @@ const ROOM_ICON: Record<RoomType, IconName> = {
   garage: 'door_front',
   closet: 'inventory_2',
   other: 'category',
+  // EZD-644 (Q-0789): carport and sauna, from the icons the app already has.
+  carport: 'roofing',
+  sauna: 'hvac',
 };
 
 const roomTypeLabel = (r: RoomType): MessageKey => `office.left_panel.room_type.${r}`;

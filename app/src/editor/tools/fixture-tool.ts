@@ -139,6 +139,20 @@ export const MECHANICAL_SIZES: Readonly<Record<HvacKind, { width: number; depth:
   return: EXISTING_DETAIL_SIZES.return,
   // EZD-512: the exhaust fan is placed by the ceiling's HVAC tool, not the Fixtures panel (not in MECHANICAL_KINDS).
   exhaust_fan: { width: 10, depth: 10 },
+  // EZD-644 (Q-0789): starting sizes of the fuel-burning kinds, typical cabinet sizes (vault/build/assumptions/
+  // EZD-644.md). Their panel rows are EZD-655's, so none is in MECHANICAL_KINDS yet.
+  gas_furnace: { width: 22, depth: 30 },
+  oil_furnace: { width: 22, depth: 30 },
+  boiler: { width: 24, depth: 30 },
+  gas_wall_furnace: { width: 16, depth: 8 },
+  oil_wall_furnace: { width: 16, depth: 8 },
+  unvented_gas_heater: { width: 24, depth: 8 },
+  gas_unit_heater: { width: 24, depth: 24 },
+  infrared_heater: { width: 48, depth: 12 },
+  solid_fuel_stove: { width: 28, depth: 24 },
+  fireplace_stove: { width: 28, depth: 24 },
+  sauna_heater: { width: 16, depth: 12 },
+  generator: { width: 48, depth: 26 },
 };
 
 export function mechanicalChoice(kind: HvacKind): FixtureChoice {

@@ -537,3 +537,10 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-817: the standard hatches' read-only note (a note, not an empty message). */
+.readOnlyNote {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}

@@ -86,3 +86,7 @@ select private.seed_general_notes(id) from public.tenant;
 -- EZD-640 (Q-0181; Q-0770; 09s): the common loads (appliance rating defaults) for every seeded company (the migration
 -- seeds only companies that exist when it runs).
 select private.seed_common_loads(id) from public.tenant;
+
+-- EZD-817 (S15h Parts; board S10 parts): the starting parts for every seeded company (the migration seeds only
+-- companies that exist when it runs).
+select private.seed_library_parts(id) from public.tenant;

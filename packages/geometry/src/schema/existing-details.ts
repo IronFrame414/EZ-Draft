@@ -30,24 +30,88 @@ const rectGeometry = z.strictObject({ center: pointSchema, axis: unitVectorSchem
 // whether the item sits in the ceiling (placed on the RCP, drawn there and on A6.0) or on the plan (a floor or wall
 // register of the mechanical plan). `mount` is optional and a missing one reads as `plan`, so every stored register
 // keeps its meaning (it migrates to `plan`) and the version stays.
-export const HVAC_KINDS = ['supply', 'return', 'air_handler', 'condenser', 'exhaust_fan'] as const;
+// EZD-644 (Q-0789; G-007, G-087, M-098, NE4-076; vault/build/assumptions/EZD-644.md "hvac fuel values"): the
+// fuel-burning appliances, heaters, the sauna heater and the standby generator join as kinds, with their code data as
+// optional fields, absent reading as not given: `fuel`, `inputBtuh`, `condensing`, `outdoor`, `directVent`, a
+// generator's `kw` and `transfer`, and `ventTerminal`, a point on an exterior wall (`hostWallId` null: its wall was
+// deleted). Added enum values and optional fields only, so every stored object stays valid and the version stays.
+export const HVAC_KINDS = [
+  'supply',
+  'return',
+  'air_handler',
+  'condenser',
+  'exhaust_fan',
+  'gas_furnace',
+  'oil_furnace',
+  'boiler',
+  'gas_wall_furnace',
+  'oil_wall_furnace',
+  'unvented_gas_heater',
+  'gas_unit_heater',
+  'infrared_heater',
+  'solid_fuel_stove',
+  'fireplace_stove',
+  'sauna_heater',
+  'generator',
+] as const;
 export type HvacKind = (typeof HVAC_KINDS)[number];
 export const HVAC_MOUNTS = ['ceiling', 'plan'] as const;
 export type HvacMount = (typeof HVAC_MOUNTS)[number];
 /** EZD-512: the HVAC kinds the ceiling's HVAC tool places. */
 export const CEILING_HVAC_KINDS = ['supply', 'return', 'exhaust_fan'] as const;
 export type CeilingHvacKind = (typeof CEILING_HVAC_KINDS)[number];
-export const hvacDataSchema = z.strictObject({
-  geometry: rectGeometry,
-  status: objectStatusSchema,
-  level: levelSchema,
-  attributes: z.strictObject({
-    kind: z.enum(HVAC_KINDS),
-    width: z.number().check(z.positive()),
-    depth: z.number().check(z.positive()),
-    mount: z.optional(z.enum(HVAC_MOUNTS)),
-  }),
-});
+export const HVAC_FUELS = [
+  'natural_gas',
+  'lp',
+  'oil',
+  'wood',
+  'pellet',
+  'electric',
+  'diesel',
+] as const;
+export type HvacFuel = (typeof HVAC_FUELS)[number];
+const GAS_FUELS = ['natural_gas', 'lp'] as const satisfies readonly HvacFuel[];
+/** EZD-644: the fuels a kind takes; a kind not listed takes any fuel. */
+export const HVAC_KIND_FUELS: Readonly<Partial<Record<HvacKind, readonly HvacFuel[]>>> = {
+  gas_furnace: GAS_FUELS,
+  gas_wall_furnace: GAS_FUELS,
+  unvented_gas_heater: GAS_FUELS,
+  gas_unit_heater: GAS_FUELS,
+  sauna_heater: ['electric', 'natural_gas', 'lp'],
+  solid_fuel_stove: ['wood', 'pellet'],
+  generator: ['natural_gas', 'lp', 'diesel'],
+};
+export const GENERATOR_TRANSFERS = ['manual', 'automatic'] as const;
+export type GeneratorTransfer = (typeof GENERATOR_TRANSFERS)[number];
+export const hvacDataSchema = z
+  .strictObject({
+    geometry: rectGeometry,
+    status: objectStatusSchema,
+    level: levelSchema,
+    attributes: z.strictObject({
+      kind: z.enum(HVAC_KINDS),
+      width: z.number().check(z.positive()),
+      depth: z.number().check(z.positive()),
+      mount: z.optional(z.enum(HVAC_MOUNTS)),
+      fuel: z.optional(z.nullable(z.enum(HVAC_FUELS))),
+      inputBtuh: z.optional(z.nullable(z.number().check(z.positive()))),
+      condensing: z.optional(z.nullable(z.boolean())),
+      outdoor: z.optional(z.nullable(z.boolean())),
+      directVent: z.optional(z.nullable(z.boolean())),
+      kw: z.optional(z.nullable(z.number().check(z.positive()))),
+      transfer: z.optional(z.nullable(z.enum(GENERATOR_TRANSFERS))),
+      ventTerminal: z.optional(
+        z.nullable(z.strictObject({ point: pointSchema, hostWallId: z.nullable(z.uuid()) })),
+      ),
+    }),
+  })
+  .check(
+    z.refine((d) => {
+      const fuel = d.attributes.fuel;
+      const allowed = HVAC_KIND_FUELS[d.attributes.kind];
+      return fuel === undefined || fuel === null || allowed === undefined || allowed.includes(fuel);
+    }),
+  );
 export type HvacData = z.infer<typeof hvacDataSchema>;
 
 export const DEVICE_KINDS = [

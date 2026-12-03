@@ -1236,3 +1236,168 @@ function packLayer(b: LayerBuild, origin: P): Uint8Array<ArrayBuffer> {
     snapPoints: sorted,
   });
 }
+
+// EZD-909a (phase-09 EZD-909a; S11 Decisions 9; vault/build/assumptions/EZD-909a.md): each drawn entity of a file,
+// for the reference diff, read by the same parser, spaces and drawing as convertReferenceDxf (conversion itself is
+// unchanged). An entity that is not drawn (not read, or a VIEWPORT) is left out, as it is left out of the buffers.
+// - index: the entity's record position in its layer's buffer for its space (records are in file order).
+// - points and shape: what the entity is, per type, in inches: `points` move with the entity, `shape` does not
+//   (radii, angles, scales, bulges, heights); `name` is a block or pattern name. A moved copy has equal shape and
+//   name and the same points shifted by one vector.
+// - value: a TEXT or MTEXT string, or a DIMENSION's value (its text, `<>` read as the measurement; the measurement
+//   when the text is empty). Null for every other type.
+// - segs (x0, y0, x1, y1) and marks (x, y): the drawn segments and the snap points and glyph origins, absolute
+//   inches, for "which markups and model objects sit on changed areas".
+export type ReferenceEntity = {
+  space: number;
+  layer: string;
+  type: EntityTypeName;
+  index: number;
+  handle: string | null;
+  value: string | null;
+  name: string | null;
+  points: P[];
+  shape: number[];
+  segs: number[];
+  marks: number[];
+};
+
+export async function readReferenceEntities(
+  bytes: Uint8Array,
+): Promise<{ inchesPerUnit: number; entities: ReferenceEntity[] }> {
+  const text = decodeReferenceDxf(bytes);
+  const parsed = parseReferenceDxf(text);
+  const raw = rawScan(text);
+  const insUnits = num(parsed.header?.['$INSUNITS']) ?? 0;
+  const k = (UNITS[insUnits] ?? UNITS[0]).k;
+  const ctx = new Ctx(new Map<string, RawBlock>(Object.entries(parsed.blocks ?? {})), await import('three'));
+  const root = scale(k, k);
+  const { entities } = referenceSpaces(parsed, raw.layouts);
+  const next = new Map<string, number>();
+  const out: ReferenceEntity[] = [];
+  for (const { entity, space } of entities) {
+    const type = typeof entity.type === 'string' ? entity.type : '';
+    if (!(type in ENTITY_TYPE_CODES)) continue;
+    const layer = typeof entity.layer === 'string' ? entity.layer : '0';
+    const b = new LayerBuild(space);
+    if (!draw(new Pen(b, root, ctx), entity, 0)) continue;
+    const key = `${space}\u0000${layer}`;
+    const index = next.get(key) ?? 0;
+    next.set(key, index + 1);
+    const sig = entitySignature(entity, k);
+    const marks = [...b.snaps];
+    for (let i = 0; i < b.glyphs.length; i += 5) marks.push(b.glyphs[i], b.glyphs[i + 1]);
+    for (let i = 0; i < b.tris.length; i += 2) marks.push(b.tris[i], b.tris[i + 1]);
+    out.push({
+      space,
+      layer,
+      type: type as EntityTypeName,
+      index,
+      handle: typeof entity.handle === 'string' && entity.handle !== '' ? entity.handle.toUpperCase() : null,
+      value: entityValue(entity),
+      name: sig.name,
+      points: sig.points,
+      shape: sig.shape,
+      segs: b.segs,
+      marks,
+    });
+  }
+  return { inchesPerUnit: k, entities: out };
+}
+
+function entityValue(e: RawEntity): string | null {
+  const type = e.type;
+  if (type === 'TEXT' || type === 'MTEXT') return typeof e.text === 'string' ? e.text : null;
+  if (type !== 'DIMENSION') return null;
+  const m = num(e.actualMeasurement);
+  const measured = m === null ? null : String(m);
+  if (typeof e.text === 'string' && e.text !== '') {
+    if (!e.text.includes('<>')) return e.text;
+    return measured === null ? e.text : e.text.split('<>').join(measured);
+  }
+  return measured;
+}
+
+function entitySignature(e: RawEntity, k: number): { points: P[]; shape: number[]; name: string | null } {
+  const pts = (list: unknown): P[] =>
+    (Array.isArray(list) ? list : []).map(point).filter((q): q is P => q !== null).map((q) => ({ x: q.x * k, y: q.y * k }));
+  const one = (v: unknown): P[] => pts([v]);
+  const n = (v: unknown, d = 0) => num(v) ?? d;
+  const mirror = entityMirror(e) ? 1 : 0;
+  switch (e.type) {
+    case 'LINE':
+      return { points: pts(e.vertices), shape: [], name: null };
+    case 'ARC':
+      return { points: one(e.center), shape: [mirror, n(e.radius) * k, n(e.startAngle), n(e.endAngle)], name: null };
+    case 'CIRCLE':
+      return { points: one(e.center), shape: [mirror, n(e.radius) * k], name: null };
+    case 'ELLIPSE': {
+      const m = point(e.majorAxisEndPoint) ?? { x: 0, y: 0 };
+      return {
+        points: one(e.center),
+        shape: [m.x * k, m.y * k, n(e.axisRatio), n(e.startAngle), n(e.endAngle, 2 * Math.PI)],
+        name: null,
+      };
+    }
+    case 'LWPOLYLINE':
+    case 'POLYLINE': {
+      const vs = Array.isArray(e.vertices) ? (e.vertices as unknown[]) : [];
+      return {
+        points: pts(vs),
+        shape: [mirror, e.shape === true ? 1 : 0, ...vs.map((v) => n((v as { bulge?: unknown } | null)?.bulge))],
+        name: null,
+      };
+    }
+    case 'SPLINE': {
+      const ctrl = pts(e.controlPoints);
+      const knots = (Array.isArray(e.knotValues) ? (e.knotValues as unknown[]) : []).map((v) => n(v));
+      return { points: ctrl.length > 0 ? ctrl : pts(e.fitPoints), shape: [n(e.degreeOfSplineCurve, 3), ...knots], name: null };
+    }
+    case 'TEXT':
+      return {
+        points: one(e.startPoint),
+        shape: [mirror, n(e.textHeight) * k, n(e.rotation), n(e.xScale, 1), n(e.halign), n(e.valign)],
+        name: null,
+      };
+    case 'MTEXT':
+      return { points: one(e.position), shape: [n(e.height) * k, n(e.rotation), n(e.attachmentPoint, 1)], name: null };
+    case 'INSERT':
+      return {
+        points: one(e.position),
+        shape: [
+          mirror,
+          n(e.xScale, 1),
+          n(e.yScale, 1),
+          n(e.rotation),
+          n(e.columnCount, 1),
+          n(e.rowCount, 1),
+          n(e.columnSpacing) * k,
+          n(e.rowSpacing) * k,
+        ],
+        name: String(e.name ?? ''),
+      };
+    case 'DIMENSION':
+      return {
+        points: [...one(e.linearOrAngularPoint1), ...one(e.linearOrAngularPoint2), ...one(e.anchorPoint)],
+        shape: [n(e.dimensionType)],
+        name: null,
+      };
+    case 'HATCH': {
+      const h = e as unknown as HatchEntity;
+      const loops = (h.loops ?? []).map(loopPoints);
+      return {
+        points: loops.flat().map((q) => ({ x: q.x * k, y: q.y * k })),
+        shape: [mirror, h.solid ? 1 : 0, ...loops.map((l) => l.length)],
+        name: h.patternName ?? null,
+      };
+    }
+    case 'SOLID':
+      return { points: pts(e.points), shape: [mirror], name: null };
+    case '3DFACE':
+      return { points: pts(e.vertices), shape: [], name: null };
+    case 'POINT':
+      return { points: one(e.position), shape: [], name: null };
+    default:
+      return { points: [], shape: [], name: null };
+  }
+}

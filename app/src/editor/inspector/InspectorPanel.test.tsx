@@ -371,6 +371,8 @@ describe('EZD-213b inspector panel', () => {
         ['stud', 'Stud'],
         ['drywall', 'Drywall'],
         ['tile_backer', 'Tile backer'],
+        // EZD-644 (Q-0789): the glass block layer material.
+        ['glass_block', 'Glass block'],
       ]);
       expect(opts.find((o) => o.selected)?.value, `selected ${i}`).toBe(selectedNow[i]);
     }

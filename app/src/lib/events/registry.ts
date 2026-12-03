@@ -1,5 +1,5 @@
 import type { CustomerEventField } from '../customers/customers';
-import type { LibraryKind } from '../libraries/libraries';
+import type { LibraryEventKind } from '../libraries/libraries';
 import type { Language } from '../profile/profile';
 import type { PermissionKey } from '../permissions/catalog';
 
@@ -394,9 +394,9 @@ export interface EventPayloads {
     removed: string[];
   };
   // EZD-131: the library item and what changed.
-  'library.item_created': { itemId: string; kind: LibraryKind };
-  'library.item_updated': { itemId: string; kind: LibraryKind; fields: ('name' | 'data')[] };
-  'library.item_deleted': { itemId: string; kind: LibraryKind; name: string };
+  'library.item_created': { itemId: string; kind: LibraryEventKind };
+  'library.item_updated': { itemId: string; kind: LibraryEventKind; fields: ('name' | 'data')[] };
+  'library.item_deleted': { itemId: string; kind: LibraryEventKind; name: string };
   // EZD-313 (S02 Events emitted import.cancelled): the import whose review was discarded.
   'import.cancelled': { projectId: string; jobId: string };
   // EZD-409: the cabinet runs and members (boxes, fillers, panels, corners, shelves, trim) the save wrote.

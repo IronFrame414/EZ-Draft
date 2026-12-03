@@ -35,6 +35,11 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
       fn: 'private.field_photo_upload_allowed(text)',
       reason: 'Called by the media field photo insert policy as the signing member (EZD-1402).',
     },
+    {
+      fn: 'private.library_usage_counts()',
+      reason:
+        'Read through the security-invoker view public.library_usage as the member: per library id, a count of the company projects holding a copy, nothing else (EZD-817).',
+    },
     { fn: 'private.listed_project_ids()', reason: POLICY_HELPER },
     {
       fn: 'private.owner_password_refusal(uuid)',

@@ -646,6 +646,12 @@ const R3_086 = ruleOf(FBC_R_CH3_3_RULES, 'R3-086');
 
 const workAreaShown = (ctx: RuleContext) => workOf(ctx.model).roomIds.length > 0;
 
+// EZD-619 (Q-0787; AC-EZD-619-3; vault/build/assumptions/EZD-619.md Settled row 2): the project value the check run
+// sets when the permit set holds the cover A0.0, which prints the work-area plan whenever there is a work area. Not set
+// (a run that did not read the set) is never a pass: EB-017 stays a Checklist item.
+export const WORK_AREA_PLAN_PRINTED = 'work_area_plan_printed';
+const workAreaPrinted = (ctx: RuleContext) => ctx.project[WORK_AREA_PLAN_PRINTED] === true;
+
 const BODIES: Readonly<Record<string, RuleBody>> = {
   'EB-001': onProject(anyAltered),
   'EB-002': { appliesTo: ['room'], when: firstUnaltered },
@@ -674,8 +680,9 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     return circuit !== undefined && statusOf(circuit) === 'existing';
   }),
   'EB-016': { appliesTo: ['fixture'], when: (o) => isKind(o, 'fixture', 'toilet') && isNew(o), test: flushVolume },
-  // Checklist item "Show the work area on the drawings" until EZD-619 prints the work-area plan (Settled row 6).
-  'EB-017': onProject(workAreaShown),
+  // Checklist item "Show the work area on the drawings" while the set does not print the work-area plan; passes
+  // (no result) when A0.0 is in the permit set and prints it (EZD-619; EZD-616 Settled row 6).
+  'EB-017': onProject((ctx) => workAreaShown(ctx) && !workAreaPrinted(ctx)),
   // Information notes: the alteration level.
   'EB-018': onProject((ctx) => anyAltered(ctx) && levelOf(ctx.model) === 1),
   'EB-019': onProject((ctx) => levelOf(ctx.model) === 2),

@@ -701,7 +701,14 @@
     "EZD-2065",
     "EZD-622",
     "EZD-2064",
-    "EZD-907"
+    "EZD-907",
+    "EZD-619",
+    "EZD-2066",
+    "EZD-817",
+    "EZD-623",
+    "EZD-909a",
+    "EZD-644",
+    "EZD-624"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3691,6 +3698,62 @@
       "ts": "2026-12-03T14:06:59Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-619",
+      "title": "Work-area plan on the cover sheet",
+      "commit": "68f9f1d20",
+      "ts": "2026-12-03T15:08:34Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2066",
+      "title": "Fix: the Settings pages' first download is at its 300 KB cap, so tickets that touch shared settings code fail the perf check",
+      "commit": "51a08b63e",
+      "ts": "2026-12-03T16:04:53Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-817",
+      "title": "Detail libraries in Settings",
+      "commit": "de2f34283",
+      "ts": "2026-12-03T16:41:04Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-623",
+      "title": "Code rules: Energy Conservation",
+      "commit": "1c6610fb2",
+      "ts": "2026-12-03T17:24:20Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-909a",
+      "title": "Reference diff job",
+      "commit": "7dcdab594",
+      "ts": "2026-12-03T17:46:33Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-644",
+      "title": "Code-rule object types",
+      "commit": "8979b9fb7",
+      "ts": "2026-12-03T18:06:53Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-624",
+      "title": "Code rules: Mechanical (1 of 2)",
+      "commit": "9ff157c55",
+      "ts": "2026-12-03T19:17:32Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4192,21 +4255,59 @@
     }
   },
   "running": {
-    "EZD-619": {
-      "lane": 1,
-      "title": "Work-area plan on the cover sheet",
-      "started": "2026-12-03T13:39:20Z",
-      "develop": "4fc6b093a",
+    "EZD-1603": {
+      "lane": 3,
+      "title": "Add product: link",
+      "started": "2026-12-03T17:47:06Z",
+      "develop": "1eeff038e",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 3457,
+          "pgid": 50314,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 46707,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-806": {
+      "lane": 2,
+      "title": "Parts",
+      "started": "2026-12-03T18:08:00Z",
+      "develop": "285cfa412",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 8809,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 95229,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 95748,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1420": {
+      "lane": 4,
+      "title": "Field tasks screen",
+      "started": "2026-12-03T18:08:02Z",
+      "develop": "285cfa412",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 8811,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-03T07:49:43Z",
+  "advisories_checked_at": "2026-12-03T14:07:07Z",
   "hold": {
     "EZD-1403": {
       "holders": [

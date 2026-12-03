@@ -26,6 +26,8 @@
 // object stays valid and the version stays.
 // EZD-801: the `detail` type (detail.ts); a new type, so the version stays. Like a sheet set it names no level; its
 // underlay names a source file.
+// EZD-644 (Q-0789): the code-rule object types `stair`, `guard`, `ramp`, `loft`, `skylight`, `fireplace`, `pool` and
+// `valve`, one file each; new types holding no file ids, so the version stays.
 import * as z from 'zod/mini';
 import { actGridDataSchema, type ActGridData } from './act-grid';
 import { beamDataSchema, type BeamData } from './beam';
@@ -87,6 +89,14 @@ import { roomDataSchema, type RoomData } from './room';
 import { sheetSetDataSchema, type SheetSetData } from './sheet-set';
 import { textDataSchema, type TextData } from './text';
 import { wallDataSchema, type WallData } from './wall';
+import { stairDataSchema, type StairData } from './stair';
+import { guardDataSchema, type GuardData } from './guard';
+import { rampDataSchema, type RampData } from './ramp';
+import { loftDataSchema, type LoftData } from './loft';
+import { skylightDataSchema, type SkylightData } from './skylight';
+import { fireplaceDataSchema, type FireplaceData } from './fireplace';
+import { poolDataSchema, type PoolData } from './pool';
+import { valveDataSchema, type ValveData } from './valve';
 
 export * from './act-grid';
 export * from './beam';
@@ -116,6 +126,14 @@ export * from './room';
 export * from './sheet-set';
 export * from './text';
 export * from './wall';
+export * from './stair';
+export * from './guard';
+export * from './ramp';
+export * from './loft';
+export * from './skylight';
+export * from './fireplace';
+export * from './pool';
+export * from './valve';
 
 export const OBJECT_TYPES = [
   'floor',
@@ -157,6 +175,14 @@ export const OBJECT_TYPES = [
   'revision_cloud',
   'duct_run',
   'detail',
+  'stair',
+  'guard',
+  'ramp',
+  'loft',
+  'skylight',
+  'fireplace',
+  'pool',
+  'valve',
 ] as const;
 export type ObjectType = (typeof OBJECT_TYPES)[number];
 
@@ -202,6 +228,14 @@ type DataByType = {
   revision_cloud: RevisionCloudData;
   duct_run: DuctRunData;
   detail: DetailData;
+  stair: StairData;
+  guard: GuardData;
+  ramp: RampData;
+  loft: LoftData;
+  skylight: SkylightData;
+  fireplace: FireplaceData;
+  pool: PoolData;
+  valve: ValveData;
 };
 // EZD-620: a code data value is a yes/no, a number or a short text; keys are code-check/needs-fields.ts field keys.
 export const CODE_VALUE_KEY = /^[a-z][a-z0-9_]{0,63}$/;
@@ -302,6 +336,14 @@ const DATA_SCHEMAS: { [T in ObjectType]: z.ZodMiniType<DataByType[T]> } = {
   revision_cloud: revisionCloudDataSchema,
   duct_run: ductRunDataSchema,
   detail: detailDataSchema,
+  stair: stairDataSchema,
+  guard: guardDataSchema,
+  ramp: rampDataSchema,
+  loft: loftDataSchema,
+  skylight: skylightDataSchema,
+  fireplace: fireplaceDataSchema,
+  pool: poolDataSchema,
+  valve: valveDataSchema,
 };
 
 // EZD-620: the type's own schema reads the data without `code`; `code` is read by codeValuesSchema and put back.
@@ -380,7 +422,19 @@ const FILE_REFS: { [T in ObjectType]: (data: DataByType[T]) => FileRef[] } = {
   // EZD-801: a photo or PDF underlay's source file.
   detail: (d) =>
     d.underlay === null ? [] : [{ fileId: d.underlay.sourceFileId, kinds: DETAIL_UNDERLAY_KINDS }],
+  // EZD-644: the code-rule object types hold no file ids.
+  stair: none,
+  guard: none,
+  ramp: none,
+  loft: none,
+  skylight: none,
+  fireplace: none,
+  pool: none,
+  valve: none,
 };
+
+/** EZD-644 (AC-EZD-644-4): the types FILE_REFS covers, for the test that it covers every type in OBJECT_TYPES. */
+export const FILE_REFS_TYPES: readonly string[] = Object.keys(FILE_REFS);
 
 export function fileRefs(object: ModelObject): FileRef[] {
   return (FILE_REFS[object.type] as (data: unknown) => FileRef[])(object.data);

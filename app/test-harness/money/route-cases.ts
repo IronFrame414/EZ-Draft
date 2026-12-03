@@ -897,6 +897,66 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     },
     expectStatus: 200,
   },
+  // EZD-817: Settings > Libraries usage count and the company detail library (Details tab). POST duplicates a library
+  // detail the case inserts; PATCH renames the copy and DELETE removes it.
+  {
+    file: `${API}settings/libraries/usage/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/settings/libraries/usage/route'),
+    request: get(`/api/settings/libraries/usage?kind=part&id=${randomUUID()}`),
+    expectStatus: 200,
+    note: 'EZD-817: projects holding a copy; 200 { count } (no money)',
+  },
+  {
+    file: `${API}settings/libraries/details/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/settings/libraries/details/route'),
+    request: get('/api/settings/libraries/details'),
+    expectStatus: 200,
+    note: 'EZD-817: the company detail library; 200 { details } (no money)',
+  },
+  {
+    file: `${API}settings/libraries/details/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/settings/libraries/details/route'),
+    request: async (env) => {
+      const [row] = await harnessSql()<{ id: string }[]>`
+        insert into public.detail (tenant_id, title, scale, data)
+        values (${env.tenantId}::uuid, 'Shower curb', 'full', '{"title":"Shower curb"}'::jsonb)
+        returning id`;
+      return sendJson('POST', '/api/settings/libraries/details', { duplicateOf: row.id })();
+    },
+    expectStatus: 201,
+    after: (body, env) => env.created.set('libraryDetailId', field(body, 'detail', 'id')),
+  },
+  {
+    file: `${API}settings/libraries/details/[id]/route.ts`,
+    method: 'PATCH',
+    load: () => import('../../src/app/api/settings/libraries/details/[id]/route'),
+    request: async (env) => {
+      const id = made(env, 'libraryDetailId');
+      return {
+        ...(await sendJson('PATCH', `/api/settings/libraries/details/${id}`, {
+          title: 'Shower curb 2',
+        })()),
+        params: { id },
+      };
+    },
+    expectStatus: 200,
+  },
+  {
+    file: `${API}settings/libraries/details/[id]/route.ts`,
+    method: 'DELETE',
+    load: () => import('../../src/app/api/settings/libraries/details/[id]/route'),
+    request: async (env) => {
+      const id = made(env, 'libraryDetailId');
+      return {
+        request: new Request(`${BASE}/api/settings/libraries/details/${id}`, { method: 'DELETE' }),
+        params: { id },
+      };
+    },
+    expectStatus: 200,
+  },
   // EZD-712: Settings > Sheet presets. The case company has no profile, so POST makes its first one, the
   // default; PATCH renames it; DELETE of the default is refused (409 profile_is_default).
   {

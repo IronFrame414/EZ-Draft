@@ -74,6 +74,8 @@ const FIXTURE_LABEL: Record<(typeof FIXTURE_KINDS)[number], string> = {
   water_heater: 'Water heater',
   shower_head: 'Shower head',
   shower_handle: 'Shower handle',
+  // EZD-644 (Q-0789; phase-57 EZD-661 "Floor drain").
+  floor_drain: 'Floor drain',
 };
 
 // EZD-2044 (Q-0921): the shower head and handle draw a lettered circle, as the plan does; the other fixtures their
@@ -168,6 +170,19 @@ const HVAC_LABEL: Record<(typeof HVAC_KINDS)[number], string> = {
   condenser: 'Condenser',
   // EZD-512 (vault/build/assumptions/EZD-512.md "Exhaust fan").
   exhaust_fan: 'Exhaust fan',
+  // EZD-644 (Q-0789; phase-57 EZD-655 names).
+  gas_furnace: 'Gas furnace',
+  oil_furnace: 'Oil furnace',
+  boiler: 'Boiler',
+  gas_wall_furnace: 'Gas wall furnace',
+  oil_wall_furnace: 'Oil wall furnace',
+  unvented_gas_heater: 'Unvented gas heater',
+  gas_unit_heater: 'Gas unit heater',
+  infrared_heater: 'Infrared heater',
+  solid_fuel_stove: 'Wood or pellet stove',
+  fireplace_stove: 'Fireplace stove',
+  sauna_heater: 'Sauna heater',
+  generator: 'Standby generator',
 };
 
 const ACCESS_LABEL: Record<(typeof ACCESS_KINDS)[number], string> = {

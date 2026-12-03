@@ -29,6 +29,8 @@ export const FIXTURE_LETTERS: Partial<Record<FixtureKind, string>> = {
   // EZD-2044 (Q-0921, Q-0920 lettered-circle style): the shower head and the shower handle (valve).
   shower_head: 'SH',
   shower_handle: 'V',
+  // EZD-644 (phase-57 EZD-661 "FD"): the floor drain's letters; its cross grate is EZD-661's.
+  floor_drain: 'FD',
 };
 
 // u runs along the width (+ is along `axis`), v along the depth (+ is the back, - the front), both from the center.
@@ -195,6 +197,7 @@ export function fixtureSymbolItems(o: FixtureObject, textPt: number): DrawingIte
     case 'disposal':
     case 'washer':
     case 'dryer':
+    case 'floor_drain':
       outline();
       letters(FIXTURE_LETTERS[kind]!);
       break;

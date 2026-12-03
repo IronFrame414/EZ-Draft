@@ -1351,6 +1351,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reference_diff": {
+                  Row: {
+                    "affected_markup_ids": (string)[],"affected_object_ids": (string)[],"built_at": string | null,"changes": NonNullable<Json>,"created_at": string,"error": string | null,"from_version_id": string,"id": string,"project_id": string,"reference_id": string,"status": string,"tenant_id": string,"to_version_id": string,"tolerance_used": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "affected_markup_ids"?: (string)[],"affected_object_ids"?: (string)[],"built_at"?: string | null,"changes"?: NonNullable<Json>,"created_at"?: string,"error"?: string | null,"from_version_id": string,"id"?: string,"project_id": string,"reference_id": string,"status"?: string,"tenant_id": string,"to_version_id": string,"tolerance_used"?: number | null
+                  }
+                  Update: {
+                    "affected_markup_ids"?: (string)[],"affected_object_ids"?: (string)[],"built_at"?: string | null,"changes"?: NonNullable<Json>,"created_at"?: string,"error"?: string | null,"from_version_id"?: string,"id"?: string,"project_id"?: string,"reference_id"?: string,"status"?: string,"tenant_id"?: string,"to_version_id"?: string,"tolerance_used"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reference_diff_from_version_id_fkey"
+      columns: ["from_version_id"]
+isOneToOne: false
+      referencedRelation: "reference_drawing"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reference_diff_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "reference_diff_reference_id_fkey"
+      columns: ["reference_id"]
+isOneToOne: false
+      referencedRelation: "reference_drawing"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reference_diff_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reference_diff_to_version_id_fkey"
+      columns: ["to_version_id"]
+isOneToOne: false
+      referencedRelation: "reference_drawing"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"reference_drawing": {
                   Row: {
                     "alignment": Json | null,"convert_status": NonNullable<Json>,"created_at": string,"decided_at": string | null,"decision": string | null,"error": string | null,"floor_id": string | null,"id": string,"is_current": boolean,"job_id": string | null,"last_comment_number": number,"layer_state": NonNullable<Json>,"manifest_path": string | null,"not_read": NonNullable<Json>,"project_id": string,"reference_id": string | null,"rev_label": string | null,"source_file_id": string,"source_name": string | null,"status": string,"tenant_id": string,"units": string | null,"updated_at": string,"version_no": number
@@ -1796,7 +1840,15 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "library_usage": {
+                  Row: {
+                    "kind": string | null,"library_id": string | null,"projects": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
             "accept_code_warning":
@@ -2242,6 +2294,11 @@ isOneToOne: false
                            },
 "request_field_measure":
 { Args: { "p_membership": string,"p_project": string }; Returns: Json
+                           },
+"request_reference_diff":
+{ Args: { "p_from": string,"p_project": string,"p_to": string }; Returns: {
+              "diff_id": string,"queued": boolean,"status": string
+            }[]
                            },
 "resend_field_measure_request":
 { Args: { "p_project": string }; Returns: Json

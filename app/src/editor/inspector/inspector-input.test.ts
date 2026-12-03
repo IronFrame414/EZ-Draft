@@ -223,6 +223,7 @@ describe('EZD-213b inspector input', () => {
       'material.drywall': 'Drywall',
       'material.stud': 'Stud',
       'material.tile_backer': 'Tile backer',
+      'material.glass_block': 'Glass block',
       auto: 'Auto',
       'impact.not_rated': 'Not rated',
       'impact.impact_rated': 'Impact rated',

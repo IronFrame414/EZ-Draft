@@ -553,8 +553,9 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'EN-015': ['air_infiltration_rate'],
   'EN-016': ['ic_rated', 'airtight'],
   'EN-021': ['duct_location', 'duct_r_value'],
-  'EN-023': ['duct_location', 'duct_leakage_test'],
-  'EN-024': ['duct_location'],
+  // EZD-623 (assumptions EZD-623 Settled "Duct triggers"): the typed length of each New run (./fields/fbc-energy.ts).
+  'EN-023': ['duct_location', 'duct_leakage_test', 'duct_length'],
+  'EN-024': ['duct_location', 'duct_length'],
   'EN-026': ['equipment_location', 'distance_to_access', 'energy_compliance_path'],
   'EN-032': ['water_heater_type', 'water_heater_capacity', 'water_heater_uef'],
   'EN-034': ['fan_cfm', 'fan_watts', 'whole_house_ventilation'],

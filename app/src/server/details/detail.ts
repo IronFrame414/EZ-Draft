@@ -6,6 +6,8 @@
 // - The company library ("Company library"), by title. It starts empty (Q-0773); EZD-814 fills it.
 // - EZD-804 (Settled "Custom hatches"): the company's custom hatches (library_item kind `hatch`), by name, shown after
 //   the ten standard swatches.
+// - EZD-817 (AC-EZD-817-1; S10 Add part; S15h Tab: Parts): the company's parts (library_item kind `part`), by name,
+//   for the Parts tab's Add part list.
 // A detail itself is read and saved with the rest of the model (the model and objects routes); these are lists only.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseStoredObject, type DetailScale, type DetailStart } from '@ezdraft/geometry';
@@ -99,4 +101,24 @@ export async function loadLibraryHatches(
     .order('id');
   if (error) throw error;
   return data.map((r) => ({ id: r.id, name: r.name }));
+}
+
+export type LibraryPartRow = { id: string; name: string; size: string };
+
+/** EZD-817: the company's parts (library_item kind `part`), by name then id, each with its size note. */
+export async function loadLibraryParts(
+  client: SupabaseClient<Database>,
+): Promise<LibraryPartRow[]> {
+  const { data, error } = await client
+    .from('library_item')
+    .select('id, name, data')
+    .eq('kind', 'part')
+    .order('name')
+    .order('id');
+  if (error) throw error;
+  return data.map((r) => {
+    const size =
+      r.data !== null && typeof r.data === 'object' && !Array.isArray(r.data) ? r.data.size : '';
+    return { id: r.id, name: r.name, size: typeof size === 'string' ? size : '' };
+  });
 }

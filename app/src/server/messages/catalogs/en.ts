@@ -169,6 +169,10 @@ export const en = {
   'error.library_note_required': 'Enter the note text.',
   'error.library_note_too_long': 'Use 1,000 characters or fewer.',
   'error.library_note_project_type_required': 'Pick at least one project type.',
+  // EZD-817: Settings > Libraries parts and custom hatches.
+  'error.library_part_size_too_long': 'Use 120 characters or fewer.',
+  'error.library_hatch_angle_invalid': 'Enter a whole number of degrees from 0 to 179.',
+  'error.library_hatch_spacing_invalid': 'Enter a spacing from 0.5 to 25 mm.',
   // EZD-1408 (S15h Field task templates): template errors.
   'error.task_template_phase_required': 'Add at least one phase.',
   'error.task_template_phase_name_required': 'Enter a name for each phase.',
@@ -326,6 +330,9 @@ export const en = {
   'office.left_panel.room_type.hallway': 'Hallway',
   'office.left_panel.room_type.garage': 'Garage',
   'office.left_panel.room_type.closet': 'Closet or storage',
+  // EZD-644 (Q-0789): the two room types phase 57 adds.
+  'office.left_panel.room_type.carport': 'Carport',
+  'office.left_panel.room_type.sauna': 'Sauna',
   // EZD-620: the code data fields (Code section of the wizard, Project settings, the inspector and the Rooms tab).
   'office.code.section': 'Code',
   'office.code.yes': 'Yes',
@@ -563,6 +570,8 @@ export const en = {
   'office.code_object.field.mocp': 'Maximum overcurrent protection (MOCP)',
   'office.code_object.field.duct_location': 'Duct location',
   'office.code_object.field.duct_r_value': 'Duct insulation R-value',
+  // EZD-623 (Settled "Duct triggers"): the typed length of a duct run, which EN-023 and EN-024 read.
+  'office.code_object.field.duct_length': 'Duct length',
   'office.code_object.field.fan_cfm': 'Fan airflow',
   'office.code_object.field.fan_watts': 'Fan watts',
   'office.code_object.field.whole_house_ventilation': 'Whole-house ventilation fan',
@@ -1705,6 +1714,48 @@ export const en = {
   'office.libraries.system_abbreviations': 'System abbreviations',
   'office.libraries.system_read_only': 'Read-only. Each sheet keys the symbols it uses.',
   'office.libraries.this_note': 'this note',
+  // EZD-817 (S15h Details, Hatches, Parts): the company detail library, standard and custom hatches, and parts.
+  'office.libraries.add_part': 'Add part',
+  'office.libraries.new_part': 'New part',
+  'office.libraries.field_size': 'Size',
+  'office.libraries.add_hatch': 'Add hatch',
+  'office.libraries.new_hatch': 'New hatch',
+  'office.libraries.field_family': 'Pattern',
+  'office.libraries.hatch_family.lines': 'Lines',
+  'office.libraries.hatch_family.crosshatch': 'Crosshatch',
+  'office.libraries.hatch_family.dots': 'Dots',
+  'office.libraries.field_angle': 'Angle (degrees)',
+  'office.libraries.field_spacing': 'Spacing on paper (mm)',
+  'office.libraries.hatch_look': '{family} · {angle}° · {spacing} mm',
+  'office.libraries.custom_hatches': 'Custom hatches',
+  'office.libraries.standard_hatches': 'Standard hatches',
+  'office.libraries.standard_read_only': 'Read-only. The standard set every detail can use.',
+  'office.libraries.hatch.wood': 'Wood',
+  'office.libraries.hatch.steel': 'Steel',
+  'office.libraries.hatch.gypsum': 'Gypsum',
+  'office.libraries.hatch.cmu': 'CMU',
+  'office.libraries.hatch.plywood': 'Plywood',
+  'office.libraries.hatch.mdf': 'MDF',
+  'office.libraries.hatch.concrete': 'Concrete',
+  'office.libraries.hatch.insulation': 'Insulation',
+  'office.libraries.hatch.tile': 'Tile',
+  'office.libraries.hatch.epoxy_grout': 'Epoxy/grout',
+  'office.libraries.field_title': 'Title',
+  'office.libraries.field_scale': 'Scale',
+  'office.libraries.scale.3_4': '3/4"',
+  'office.libraries.scale.1': '1"',
+  'office.libraries.scale.1_1_2': '1 1/2"',
+  'office.libraries.scale.3': '3"',
+  'office.libraries.scale.6': '6"',
+  'office.libraries.scale.full': 'Full size',
+  'office.libraries.scale.nts': 'NTS',
+  'office.libraries.kind.detail': 'Detail',
+  'office.libraries.duplicate': 'Duplicate',
+  'office.libraries.duplicate_failed': "Couldn't duplicate. Try again.",
+  'office.libraries.delete_used': {
+    one: 'Used in {count} project. Its copy stays unchanged.',
+    other: 'Used in {count} projects. Their copies stay unchanged.',
+  },
   // EZD-1408 (S15h Field task templates; board S15hLibraries). Board text, except the lines marked in
   // assumptions.md EZD-1408.
   'office.libraries.field_room_type': 'Room type',
@@ -3002,6 +3053,8 @@ export const en = {
   'office.inspector.material.drywall': 'Drywall',
   'office.inspector.material.stud': 'Stud',
   'office.inspector.material.tile_backer': 'Tile backer',
+  // EZD-644 (Q-0789): the glass block wall layer.
+  'office.inspector.material.glass_block': 'Glass block',
   'office.inspector.auto': 'Auto',
   'office.inspector.impact.not_rated': 'Not rated',
   'office.inspector.impact.impact_rated': 'Impact rated',
@@ -4332,6 +4385,12 @@ export const en = {
   'office.check_panel.rule.ne3_081': 'Listed floor box required',
   // EZD-618 (Settled row 6): EB-017's checklist item until EZD-619 prints the work-area plan (check-panel screen).
   'office.check_panel.rule.eb_017': 'Show the work area on the drawings',
+  // EZD-623 (EZD-616 Settled "Classifier and count rules"): EN-002's information note, with the list (check-panel screen).
+  'office.check_panel.rule.en_002': 'Renovated building: cost is over 30% of structure value',
+  // EZD-623 (Settled row 1, Q-0780): EN-037 to EN-039's checklist item (check-panel screen).
+  'office.check_panel.rule.en_037': 'Size equipment by Manual S from a Manual J load',
+  'office.check_panel.rule.en_038': 'Size equipment by Manual S from a Manual J load',
+  'office.check_panel.rule.en_039': 'Size equipment by Manual S from a Manual J load',
   'office.check.not_checked':
     'Not checked by EZ Draft: structural and wind design, plumbing pipe sizing and venting, gas piping, mechanical duct sizing, energy envelope calculations and flood requirements.',
   'office.check.rule.bc_001': 'Side clearance',
@@ -4701,6 +4760,9 @@ export const en = {
   'office.detail.prints_with_detail': 'Prints with detail',
   'office.detail.step_text': 'Step {n}',
   'office.detail.add_step': 'Add step',
+  // EZD-817 (AC-EZD-817-1; S10 Add part): the company parts list.
+  'office.detail.add_part': 'Add part',
+  'office.detail.add_part_empty': 'No parts in the company library yet. Add them in Settings, Libraries, Parts.',
   'office.detail.place_on_sheet': 'Place on sheet',
   'office.detail.extrude': 'Extrude to 3D',
   'office.detail.nts': 'NTS',

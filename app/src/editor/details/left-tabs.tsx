@@ -15,6 +15,9 @@
 // - EZD-804 (S10 Hatch swatch; Settled "The ten standard hatches", "Custom hatches"): the swatch row holds the ten
 //   standard hatches (the board's four first), then the company's custom hatches by name. A Line role or Hatch pick
 //   also applies to the canvas's selection (DetailEditor.tsx).
+// - EZD-817 (AC-EZD-817-1; S10 Add part; S15h Tab: Parts): under the parts list, Add part (Edit model) opens the
+//   company's parts (Settings > Libraries > Parts) by name with their sizes; a pick adds it as a parts-list row (qty 1).
+//   The row's qty, existing mark and shape link are EZD-806.
 // - Library: "In this project" (newest first; a click opens it) with "+ New detail", then "Company library"
 //   (EZD-814 fills it and copies from it).
 import type { DetailData, LineRole } from '@ezdraft/geometry';
@@ -28,6 +31,7 @@ import {
   PEN_WIDTH_MM,
   activeLayerFor,
   withLayerName,
+  withLibraryPart,
   withLayerVisible,
   withNewLayer,
 } from './detail-model';
@@ -54,6 +58,8 @@ export type DetailLeftPanelProps = {
   onHatch: (hatch: HatchPick) => void;
   /** EZD-804: the company's custom hatches (library_item kind `hatch`), by name. */
   customHatches?: readonly { id: string; name: string }[];
+  /** EZD-817: the company's parts (library_item kind `part`), by name, for Add part. */
+  libraryParts?: readonly { id: string; name: string; size: string }[];
   /** Saves the detail; absent in view only. */
   edit?: (next: DetailData) => void;
   /** EZD-808: the layer picked as active (new shapes go on it), and the pick. */
@@ -72,8 +78,10 @@ function PartsTab({
   onHatch,
   edit,
   customHatches = [],
+  libraryParts = [],
 }: DetailLeftPanelProps) {
   const t = useT();
+  const [adding, setAdding] = useState(false);
   return (
     <>
       {detail === null ? null : (
@@ -95,6 +103,47 @@ function PartsTab({
               </li>
             ))}
           </ul>
+          {edit === undefined ? null : (
+            <button
+              type="button"
+              className={styles.linkButton}
+              aria-expanded={adding}
+              data-testid="detail-add-part"
+              onClick={() => setAdding((a) => !a)}
+            >
+              {t('office.detail.add_part')}
+            </button>
+          )}
+          {edit === undefined || !adding ? null : (
+            <ul
+              className={styles.list}
+              data-testid="detail-add-part-list"
+              aria-label={t('office.detail.add_part')}
+            >
+              {libraryParts.length === 0 ? (
+                <li className={styles.partSize}>{t('office.detail.add_part_empty')}</li>
+              ) : (
+                libraryParts.map((p) => (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      className={styles.libRow}
+                      data-testid="detail-add-part-item"
+                      onClick={() => {
+                        edit(withLibraryPart(detail, crypto.randomUUID(), p));
+                        setAdding(false);
+                      }}
+                    >
+                      <span className={styles.partText}>
+                        <span className={styles.partName}>{p.name}</span>
+                        <span className={styles.partSize}>{p.size}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+          )}
         </section>
       )}
       <section aria-label={t('office.detail.line_role')}>

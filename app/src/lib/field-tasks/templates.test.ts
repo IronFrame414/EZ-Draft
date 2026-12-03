@@ -29,6 +29,9 @@ describe('EZD-1408 field task templates', () => {
       'hallway',
       'garage',
       'closet',
+      // EZD-644 (Q-0789): plus Carport and Sauna, before Other.
+      'carport',
+      'sauna',
       'other',
     ]);
     expect(names(defaultPhases())).toEqual(['Demo', 'Rough-in', 'Inspection', 'Drywall', 'Finish']);

@@ -1610,6 +1610,767 @@
         },
         "closureOverride": null
       }
+    },
+    {
+      "id": "6a44e644-0001-4e00-8a00-000000000001",
+      "type": "stair",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "point": {
+            "x": 300,
+            "y": 40
+          },
+          "axis": {
+            "x": 0,
+            "y": 1
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "shape": "straight",
+          "width": 36,
+          "riserCount": 14,
+          "riserHeight": 7.75,
+          "treadDepth": 10,
+          "solidRisers": true,
+          "handrails": "one_side",
+          "headroom": 80,
+          "topLanding": 36,
+          "bottomLanding": 36,
+          "location": "interior",
+          "nosingProjection": 1,
+          "handrailHeight": 36,
+          "handrailProfile": "type_1",
+          "underStairEnclosed": false,
+          "existingHandrailSound": null
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0002-4e00-8a00-000000000002",
+      "type": "guard",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "points": [
+            {
+              "x": 318,
+              "y": 40
+            },
+            {
+              "x": 318,
+              "y": 170
+            }
+          ]
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "height": 36,
+          "infill": "balusters",
+          "largestOpening": 3.5,
+          "dropHeight": 108.5,
+          "existingSound": null
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0003-4e00-8a00-000000000003",
+      "type": "ramp",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "boundary": [
+            {
+              "x": 400,
+              "y": -60
+            },
+            {
+              "x": 436,
+              "y": -60
+            },
+            {
+              "x": 436,
+              "y": 0
+            },
+            {
+              "x": 400,
+              "y": 0
+            }
+          ]
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "width": 36,
+          "rise": 5,
+          "run": 60,
+          "servesEgressDoor": true,
+          "handrails": "none",
+          "handrailHeight": null,
+          "topLanding": 36,
+          "bottomLanding": 36
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0004-4e00-8a00-000000000004",
+      "type": "loft",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "boundary": [
+            {
+              "x": 240,
+              "y": 0
+            },
+            {
+              "x": 360,
+              "y": 0
+            },
+            {
+              "x": 360,
+              "y": 96
+            },
+            {
+              "x": 240,
+              "y": 96
+            }
+          ]
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "roomId": null,
+          "clearHeightAbove": 84,
+          "clearHeightBelow": 84,
+          "access": "ladder",
+          "sleepingLoft": true
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0005-4e00-8a00-000000000005",
+      "type": "skylight",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 120,
+            "y": 60
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "skylight",
+          "width": 22.5,
+          "depth": 46.5,
+          "impactRating": "impact_rated",
+          "glazing": "laminated",
+          "productApproval": "FL12345",
+          "roofSlope": 4,
+          "curbHeight": 4,
+          "uFactor": 0.5,
+          "shgc": 0.25,
+          "heightAboveFloor": 120,
+          "designPressure": 50
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0006-4e00-8a00-000000000006",
+      "type": "fireplace",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 60,
+            "y": 4
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "existing",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "construction": "masonry",
+          "fuel": "wood",
+          "openingWidth": 36,
+          "openingHeight": 28,
+          "hearthFront": 20,
+          "hearthSides": 12,
+          "chimney": "masonry",
+          "surround": "masonry_veneer",
+          "glassDoors": false,
+          "exteriorAir": true,
+          "fireboxDepth": 20,
+          "rumford": false,
+          "hearthThickness": 4,
+          "extensionThickness": 2,
+          "fireboxFloorAbove": 0,
+          "mantelHeight": 12,
+          "mantelProjection": 6,
+          "nearestTrim": 12,
+          "manufacturerModel": null
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0007-4e00-8a00-000000000007",
+      "type": "pool",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "boundary": [
+            {
+              "x": 500,
+              "y": 300
+            },
+            {
+              "x": 584,
+              "y": 300
+            },
+            {
+              "x": 584,
+              "y": 384
+            },
+            {
+              "x": 500,
+              "y": 384
+            }
+          ]
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "spa",
+          "indoor": true,
+          "selfContained": true,
+          "integralGfci": true,
+          "rimHeight": 36
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0008-4e00-8a00-000000000008",
+      "type": "valve",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "point": {
+            "x": 10,
+            "y": 200
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "rpz",
+          "serves": "irrigation"
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0009-4e00-8a00-000000000009",
+      "type": "opening",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 96,
+            "y": 0
+          },
+          "hostWallId": "aaf876ba-3f51-4bdc-a79b-74af4fe95f45",
+          "axis": null
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "garage_door",
+          "width": 192,
+          "height": 84,
+          "roughOpening": {
+            "width": 192.5,
+            "height": 84.5
+          },
+          "sillHeight": 0,
+          "swing": null,
+          "hand": null,
+          "impactRating": "impact_rated",
+          "shutterType": null,
+          "roughOpeningMode": "auto",
+          "glazed": false,
+          "designPressure": 40,
+          "productApproval": "FL54321",
+          "opener": true
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0010-4e00-8a00-000000000010",
+      "type": "fixture",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 150,
+            "y": 150
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "floor_drain",
+          "width": 6,
+          "depth": 6,
+          "outletSize": 2,
+          "removableStrainer": true,
+          "trapSealProtection": "trap_primer"
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0011-4e00-8a00-000000000011",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 600,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "gas_furnace",
+          "width": 22,
+          "depth": 30,
+          "fuel": "natural_gas",
+          "inputBtuh": 80000,
+          "condensing": true,
+          "directVent": true,
+          "ventTerminal": {
+            "point": {
+              "x": 0,
+              "y": 48
+            },
+            "hostWallId": null
+          }
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0012-4e00-8a00-000000000012",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 640,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "oil_furnace",
+          "width": 22,
+          "depth": 30,
+          "fuel": "oil",
+          "inputBtuh": 100000
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0013-4e00-8a00-000000000013",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 680,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "boiler",
+          "width": 22,
+          "depth": 30,
+          "fuel": "natural_gas"
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0014-4e00-8a00-000000000014",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 720,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "gas_wall_furnace",
+          "width": 22,
+          "depth": 30,
+          "fuel": "lp",
+          "inputBtuh": 25000
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0015-4e00-8a00-000000000015",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 760,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "oil_wall_furnace",
+          "width": 22,
+          "depth": 30,
+          "fuel": "oil"
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0016-4e00-8a00-000000000016",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 800,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "unvented_gas_heater",
+          "width": 22,
+          "depth": 30,
+          "fuel": "natural_gas",
+          "inputBtuh": 6000
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0017-4e00-8a00-000000000017",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 840,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "gas_unit_heater",
+          "width": 22,
+          "depth": 30,
+          "fuel": "lp"
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0018-4e00-8a00-000000000018",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 880,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "infrared_heater",
+          "width": 22,
+          "depth": 30,
+          "fuel": "electric"
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0019-4e00-8a00-000000000019",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 920,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "solid_fuel_stove",
+          "width": 22,
+          "depth": 30,
+          "fuel": "pellet"
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0020-4e00-8a00-000000000020",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 960,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "fireplace_stove",
+          "width": 22,
+          "depth": 30,
+          "fuel": "wood"
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0021-4e00-8a00-000000000021",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 1000,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "sauna_heater",
+          "width": 22,
+          "depth": 30,
+          "fuel": "electric"
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0022-4e00-8a00-000000000022",
+      "type": "hvac",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 1040,
+            "y": 40
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "generator",
+          "width": 22,
+          "depth": 30,
+          "fuel": "lp",
+          "outdoor": true,
+          "kw": 22,
+          "transfer": "automatic"
+        }
+      }
+    },
+    {
+      "id": "6a44e644-0023-4e00-8a00-000000000023",
+      "type": "room",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "boundary": [
+            {
+              "x": 700,
+              "y": 400
+            },
+            {
+              "x": 940,
+              "y": 400
+            },
+            {
+              "x": 940,
+              "y": 640
+            },
+            {
+              "x": 700,
+              "y": 640
+            }
+          ]
+        },
+        "status": "existing",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "name": "Carport",
+          "floorLevel": 0,
+          "photos": [],
+          "roomType": "carport",
+          "floorFinish": "",
+          "ceilingType": null,
+          "ceiling": null
+        },
+        "closureOverride": null
+      }
+    },
+    {
+      "id": "6a44e644-0024-4e00-8a00-000000000024",
+      "type": "room",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "boundary": [
+            {
+              "x": 1000,
+              "y": 400
+            },
+            {
+              "x": 1240,
+              "y": 400
+            },
+            {
+              "x": 1240,
+              "y": 640
+            },
+            {
+              "x": 1000,
+              "y": 640
+            }
+          ]
+        },
+        "status": "existing",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "name": "Sauna",
+          "floorLevel": 0,
+          "photos": [],
+          "roomType": "sauna",
+          "floorFinish": "",
+          "ceilingType": null,
+          "ceiling": null
+        },
+        "closureOverride": null
+      }
+    },
+    {
+      "id": "6a44e644-0025-4e00-8a00-000000000025",
+      "type": "wall",
+      "schema_version": 7,
+      "data": {
+        "geometry": {
+          "start": {
+            "x": 1300,
+            "y": 0
+          },
+          "end": {
+            "x": 1300,
+            "y": 96
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "thickness": 3.875,
+          "thicknessSide": "center",
+          "height": 96,
+          "topCutToCeiling": false,
+          "bearing": false,
+          "layers": [
+            {
+              "material": "glass_block",
+              "thickness": 3.875
+            }
+          ],
+          "glassBlockUnit": {
+            "unitType": "standard",
+            "thickness": 3.875
+          }
+        }
+      }
     }
   ]
 }

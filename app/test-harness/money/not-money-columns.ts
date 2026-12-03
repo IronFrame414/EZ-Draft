@@ -27,6 +27,13 @@ export const NOT_MONEY_COLUMNS: ReadonlyArray<{
     column: 'allowance_category',
     reason: 'The name of the allowance an item counts toward, not an amount (03c catalog_item; S09 Field rows)',
   },
+  // EZD-909a (03c reference_diff; vault/build/assumptions/EZD-909a.md Settled "The reference_diff table").
+  {
+    schema: 'public',
+    table: 'reference_diff',
+    column: 'affected_markup_ids',
+    reason: 'Ids of reference markups (clouds, comments) on changed areas, not a price markup (S11 Change summary)',
+  },
 ];
 
 export async function unlistedMoneyColumns(

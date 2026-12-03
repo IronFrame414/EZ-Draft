@@ -164,7 +164,8 @@ function chipOf(o: Drawn, number: number): PreviewChip {
   }
   return {
     id: o.id,
-    kind: o.data.attributes.kind,
+    // EZD-644: a garage door has no swing, so it is handled as a window here until its tool (EZD-650).
+    kind: o.data.attributes.kind === 'door' ? 'door' : 'window',
     number,
     size: o.data.attributes.width,
     at: { ...o.data.geometry.center },

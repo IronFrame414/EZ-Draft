@@ -40,6 +40,11 @@ export const CAP_LOCK_READ_ONLY: readonly ReadOnlyCounter[] = [
   },
   { fn: 'public.list_benchmark_runs(integer)', reason: 'Benchmark history total; stable (EZD-237).' },
   {
+    fn: 'private.library_usage_counts()',
+    reason:
+      'Projects holding a library copy, shown in a delete confirm, not a cap; stable (EZD-817).',
+  },
+  {
     fn: 'private.billing_seat_counts(uuid)',
     reason: 'Seats meter office and field counts, not a cap; stable (EZD-1712).',
   },

@@ -84,13 +84,25 @@ export const LIBRARY_TABS: readonly LibraryTab[] = [
 // Kinds that can be added (S15h: abbreviations may be added; EZD-714 notes; EZD-1408 field task templates) and
 // changed (abbreviations, notes, templates; saved groups are renamed or deleted). The other kinds' own tickets add
 // their editors.
-export const CREATABLE_KINDS: readonly LibraryKind[] = ['note', 'abbreviation', 'task_template'];
+// EZD-817 (S15h Hatches "custom editable", Parts "Editable"): custom hatches and parts are added, changed and deleted.
+export const CREATABLE_KINDS: readonly LibraryKind[] = [
+  'note',
+  'abbreviation',
+  'task_template',
+  'hatch',
+  'part',
+];
 export const EDITABLE_KINDS: readonly LibraryKind[] = [
   'note',
   'abbreviation',
   'saved_group',
   'task_template',
+  'hatch',
+  'part',
 ];
+
+// EZD-817: the library events also name a company library detail (public.detail), which is not a library_item.
+export type LibraryEventKind = LibraryKind | 'detail';
 
 export const LIBRARY_NAME_MAX = 120;
 export const LIBRARY_MEANING_MAX = 200;
@@ -115,6 +127,10 @@ export type LibraryItem = {
   note?: NoteData;
   // EZD-1408: a field task template's room type and phases; present on task templates only.
   template?: TaskTemplate;
+  // EZD-817: a part's size note; present on parts only.
+  part?: PartData;
+  // EZD-817: a custom hatch's look; present on hatches only.
+  hatch?: HatchData;
 };
 
 export type LibraryCode =
@@ -127,7 +143,10 @@ export type LibraryCode =
   | 'library_note_too_long'
   | 'library_note_project_type_required'
   | TemplateCode
-  | 'task_template_exists';
+  | 'task_template_exists'
+  | 'library_part_size_too_long'
+  | 'library_hatch_angle_invalid'
+  | 'library_hatch_spacing_invalid';
 
 export type LibraryDraft = { name: string; meaning: string | null };
 
@@ -188,3 +207,84 @@ export function notesFor(
       (filter === 'all' || i.note.projectTypes.includes(filter)),
   );
 }
+
+// EZD-817 (S15h Tab: Parts "with name and size"; Settled "Standard hatches and seeded parts"): a part's size is a free
+// size note ("1 1/2 × 3 1/2"), blank allowed ("Steel bracket").
+export type PartData = { size: string };
+export const PART_SIZE_MAX = 120;
+
+export function partDataOf(data: unknown): PartData {
+  const obj =
+    data !== null && typeof data === 'object' && !Array.isArray(data)
+      ? (data as Record<string, unknown>)
+      : {};
+  return { size: typeof obj.size === 'string' ? obj.size : '' };
+}
+
+// The first problem with a part draft; null when it may be saved.
+export function checkPartDraft(name: string, size: string): LibraryCode | null {
+  const code = checkLibraryDraft({ name, meaning: null });
+  if (code !== null) return code;
+  if (size.trim().length > PART_SIZE_MAX) return 'library_part_size_too_long';
+  return null;
+}
+
+// EZD-817 (S15h Tab: Hatches; Settled "Custom hatch fields"): a custom hatch is a name, a family (lines, crosshatch,
+// dots), an angle in whole degrees (0 to 179: a line pattern repeats every 180) and a spacing on paper in millimetres
+// (0.5 to 25, the pen widths' unit, vault/build/assumptions/EZD-817.md).
+export const HATCH_FAMILIES = ['lines', 'crosshatch', 'dots'] as const;
+export type HatchFamily = (typeof HATCH_FAMILIES)[number];
+export type HatchData = { family: HatchFamily; angle: number; spacing: number };
+export const HATCH_ANGLE_MAX = 179;
+export const HATCH_SPACING_MIN = 0.5;
+export const HATCH_SPACING_MAX = 25;
+export const NEW_HATCH: HatchData = { family: 'lines', angle: 45, spacing: 2 };
+
+export function hatchDataOf(data: unknown): HatchData {
+  const obj =
+    data !== null && typeof data === 'object' && !Array.isArray(data)
+      ? (data as Record<string, unknown>)
+      : {};
+  const family = HATCH_FAMILIES.find((f) => f === obj.family) ?? NEW_HATCH.family;
+  const angle =
+    typeof obj.angle === 'number' &&
+    Number.isInteger(obj.angle) &&
+    obj.angle >= 0 &&
+    obj.angle <= HATCH_ANGLE_MAX
+      ? obj.angle
+      : NEW_HATCH.angle;
+  const spacing =
+    typeof obj.spacing === 'number' &&
+    obj.spacing >= HATCH_SPACING_MIN &&
+    obj.spacing <= HATCH_SPACING_MAX
+      ? obj.spacing
+      : NEW_HATCH.spacing;
+  return { family, angle, spacing };
+}
+
+// The first problem with a hatch draft (angle and spacing as numbers); null when it may be saved.
+export function checkHatchDraft(name: string, angle: number, spacing: number): LibraryCode | null {
+  const code = checkLibraryDraft({ name, meaning: null });
+  if (code !== null) return code;
+  if (!Number.isInteger(angle) || angle < 0 || angle > HATCH_ANGLE_MAX)
+    return 'library_hatch_angle_invalid';
+  if (!Number.isFinite(spacing) || spacing < HATCH_SPACING_MIN || spacing > HATCH_SPACING_MAX)
+    return 'library_hatch_spacing_invalid';
+  return null;
+}
+
+// EZD-817 (S15h Hatches "Standard set read-only"; EZD-804 Settled "The ten standard hatches"): the standard hatches in
+// the detail schema's order (DETAIL_HATCHES without `custom`), kept here so the Settings page does not load the detail
+// schema (rule 11); libraries.test.ts checks the two lists match.
+export const STANDARD_HATCHES = [
+  'wood',
+  'steel',
+  'gypsum',
+  'cmu',
+  'plywood',
+  'mdf',
+  'concrete',
+  'insulation',
+  'tile',
+  'epoxy_grout',
+] as const;

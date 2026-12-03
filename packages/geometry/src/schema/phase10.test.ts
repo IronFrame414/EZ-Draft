@@ -51,11 +51,23 @@ const PHASE_10_TYPES = [
   'chase',
 ];
 
+// EZD-644 (Q-0789): the code-rule types, new at version 7.
+const CODE_RULE_TYPES: readonly string[] = [
+  'stair',
+  'guard',
+  'ramp',
+  'loft',
+  'skylight',
+  'fireplace',
+  'pool',
+  'valve',
+];
+
 describe('EZD-234 phase 10 schema step', () => {
   it('AC-4 one step: version 5 adds every phase 10 type; v5.json parses whole', () => {
     expect(CURRENT_SCHEMA_VERSION).toBe(7);
     for (const t of PHASE_10_TYPES) expect(OBJECT_TYPES).toContain(t);
-    expect(OBJECT_TYPES).toHaveLength(39); // EZD-801: plus detail; EZD-743: plus duct_run; EZD-232: plus revision_cloud; EZD-216: plus dimension and text; EZD-233: plus group; EZD-402: plus the seven cabinet types; EZD-411: plus countertop_piece; EZD-733: plus tile_layout; EZD-505: plus beam; EZD-601: plus panel and circuit; EZD-726: plus sheet_set; EZD-1009: plus design_option; EZD-510: plus switch_zone; EZD-513: plus ceiling_shape and ceiling_tag; EZD-511: plus act_grid
+    expect(OBJECT_TYPES).toHaveLength(47); // EZD-644: plus stair, guard, ramp, loft, skylight, fireplace, pool and valve; EZD-801: plus detail; EZD-743: plus duct_run; EZD-232: plus revision_cloud; EZD-216: plus dimension and text; EZD-233: plus group; EZD-402: plus the seven cabinet types; EZD-411: plus countertop_piece; EZD-733: plus tile_layout; EZD-505: plus beam; EZD-601: plus panel and circuit; EZD-726: plus sheet_set; EZD-1009: plus design_option; EZD-510: plus switch_zone; EZD-513: plus ceiling_shape and ceiling_tag; EZD-511: plus act_grid
     // EZD-402: v5.json holds every type up to group; the cabinet types are new at version 6 (end of v6.json).
     // EZD-411: so is countertop_piece. EZD-733: and tile_layout. EZD-505: and beam. EZD-601: and panel, circuit. EZD-726: and sheet_set. EZD-1009: and design_option. EZD-510: and switch_zone. EZD-513: and ceiling_shape, ceiling_tag. EZD-511: and act_grid. EZD-216: and dimension, text. EZD-232: and revision_cloud. EZD-743: and duct_run. EZD-801: and detail.
     expect(new Set(V5.map((o) => o.type))).toEqual(
@@ -78,11 +90,16 @@ describe('EZD-234 phase 10 schema step', () => {
             t !== 'text' &&
             t !== 'revision_cloud' &&
             t !== 'duct_run' &&
-            t !== 'detail',
+            t !== 'detail' &&
+            !CODE_RULE_TYPES.includes(t),
         ),
       ),
     );
-    expect(new Set(objectsOf(v6).map((o) => o.type))).toEqual(new Set(OBJECT_TYPES));
+    // EZD-644: the code-rule types are new at version 7 (end of v7.json), so v6.json has every type but them.
+    expect(new Set(objectsOf(v6).map((o) => o.type))).toEqual(
+      new Set(OBJECT_TYPES.filter((t) => !CODE_RULE_TYPES.includes(t))),
+    );
+    expect(new Set(objectsOf(v7).map((o) => o.type))).toEqual(new Set(OBJECT_TYPES));
     expect(parseModelDocument(structuredClone(v5)).ok).toBe(true);
   });
 

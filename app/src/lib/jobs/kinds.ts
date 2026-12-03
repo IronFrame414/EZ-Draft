@@ -6,6 +6,7 @@
 // EZD-901a adds reference_convert (an architect DXF converted once into layer buffers, S11).
 // EZD-2032 adds client_sheet_images (the sheet images of a set sent to the client, S18 Plans tab).
 // EZD-1712 adds billing_seat_sync (the Stripe extra office seat quantity of a billed company, Q-0237).
+// EZD-909a gives diff its handler: the change list between two versions of an architect reference (S11).
 export const JOB_KINDS = [
   'import',
   'export',
