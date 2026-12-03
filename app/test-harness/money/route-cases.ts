@@ -56,6 +56,22 @@ const made = (env: CaseEnv, key: string): string => {
   if (v === undefined) throw new Error(`money case needs ${key} from an earlier case`);
   return v;
 };
+// EZD-1603: a finished Add product read of the case's member (a done ai_read job and its catalog_read row, with a page
+// price), as the read job writes it.
+async function catalogReadFor(env: CaseEnv): Promise<string> {
+  const [job] = await harnessSql()<{ id: string }[]>`
+    insert into public.job (tenant_id, project_id, kind, payload, status, max_attempts, created_by)
+    values (${env.tenantId}::uuid, ${env.projectId}::uuid, 'ai_read', '{}'::jsonb, 'done', 3,
+      ${env.member.appUserId}::uuid)
+    returning id`;
+  const [read] = await harnessSql()<{ id: string }[]>`
+    insert into public.catalog_read (tenant_id, project_id, created_by, job_id, mode, source_url, fields, page_cost)
+    values (${env.tenantId}::uuid, ${env.projectId}::uuid, ${env.member.appUserId}::uuid, ${job.id}::uuid, 'link',
+      'https://shop.example.com/p', ${harnessSql().json({ name: 'Faucet' })}, 289)
+    returning id`;
+  return read.id;
+}
+
 const field = (body: unknown, ...keys: string[]): string => {
   let v: unknown = body;
   for (const k of keys) v = (v as Record<string, unknown>)[k];
@@ -846,6 +862,38 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     request: get('/api/catalog?view=drawer'),
     expectStatus: 200,
     note: 'EZD-1601: the catalog drawer; 200 { items, library, recentlyAddedWindow } (unitCost, sellPrice gated)',
+  },
+  // EZD-1603: the Add product link read. POST queues the read (kick mocked); GET answers the member's own read, with
+  // pageCost only for See company costs; DELETE removes it. GET and DELETE read a row the case writes for the member.
+  {
+    file: `${API}catalog/read-link/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/catalog/read-link/route'),
+    request: (env) =>
+      sendJson('POST', '/api/catalog/read-link', {
+        projectId: env.projectId,
+        url: 'https://shop.example.com/kitchen/faucets/pull-down-kitchen-faucet',
+      })(),
+    expectStatus: 202,
+    note: 'EZD-1603: 202 { jobId } (no money)',
+  },
+  {
+    file: `${API}catalog/read-link/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/catalog/read-link/route'),
+    request: async (env) => ({ request: new Request(`${BASE}/api/catalog/read-link?id=${await catalogReadFor(env)}`) }),
+    expectStatus: 200,
+    note: 'EZD-1603: 200 { read } (pageCost with See company costs)',
+  },
+  {
+    file: `${API}catalog/read-link/route.ts`,
+    method: 'DELETE',
+    load: () => import('../../src/app/api/catalog/read-link/route'),
+    request: async (env) => ({
+      request: new Request(`${BASE}/api/catalog/read-link?id=${await catalogReadFor(env)}`, { method: 'DELETE' }),
+    }),
+    expectStatus: 204,
+    note: 'EZD-1603: 204 (no body)',
   },
   // EZD-131: the Settings > Libraries routes. POST adds one abbreviation; PATCH edits it and DELETE removes it.
   {

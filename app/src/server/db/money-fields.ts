@@ -94,6 +94,16 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     responseKeys: ['ratePerLf'],
     source: 'EZD-417; 03c selection_offer; S04b Permissions; 13b R2',
   },
+  // EZD-1603 (S09 Decision 4 "AI reads the page price into Cost"; assumptions EZD-1603 Settled "Where the read result
+  // goes"). GET /api/catalog/read-link names it pageCost.
+  {
+    schema: 'public',
+    table: 'catalog_read',
+    column: 'page_cost',
+    moneyClass: 'company_cost',
+    responseKeys: [],
+    source: 'EZD-1603; S09 Decision 4; 13b R2',
+  },
 ];
 
 export const MONEY_PERMISSIONS: Readonly<Record<MoneyClass, PermissionKey>> = {

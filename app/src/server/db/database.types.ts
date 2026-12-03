@@ -223,6 +223,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"catalog_read": {
+                  Row: {
+                    "confidence": NonNullable<Json>,"created_at": string,"created_by": string,"fields": NonNullable<Json>,"id": string,"job_id": string,"mode": string,"page_cost": number | null,"project_id": string,"source_url": string | null,"tenant_id": string,"texture_path": string | null,"thumb_path": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confidence"?: NonNullable<Json>,"created_at"?: string,"created_by": string,"fields"?: NonNullable<Json>,"id"?: string,"job_id": string,"mode": string,"page_cost"?: number | null,"project_id": string,"source_url"?: string | null,"tenant_id": string,"texture_path"?: string | null,"thumb_path"?: string | null
+                  }
+                  Update: {
+                    "confidence"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string,"fields"?: NonNullable<Json>,"id"?: string,"job_id"?: string,"mode"?: string,"page_cost"?: number | null,"project_id"?: string,"source_url"?: string | null,"tenant_id"?: string,"texture_path"?: string | null,"thumb_path"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catalog_read_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catalog_read_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: true
+      referencedRelation: "job"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catalog_read_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "catalog_read_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"client_link_attempt": {
                   Row: {
                     "action": string,"at": string,"id": string,"project_id": string,"sent_package_id": string,"tenant_id": string

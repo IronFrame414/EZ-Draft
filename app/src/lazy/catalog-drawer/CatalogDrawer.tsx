@@ -6,6 +6,8 @@
 // the dimmed canvas, opened by the rail button and P; until then /dev/catalog?view=drawer shows it. Close and Esc
 // call `onClose`. Add product shows only when the host passes `onAddProduct` (EZD-1603) and the member holds
 // Edit catalog. Drag to place is EZD-1602.
+// EZD-1603 (S09 Controls "Pending product card: Shows spinner, 'Reading [supplier] page', and the product being
+// read"): `pending` adds that card at the end of the grid while an Add product read is open.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { AsyncView } from '../../components/states/AsyncView';
@@ -29,6 +31,7 @@ import {
   type DrawerContext,
   type DrawerSource,
 } from './drawer-filter';
+import type { PendingRead } from './AddProductCard';
 import { CATEGORY_ICONS, ProductCard } from './ProductCard';
 import styles from './CatalogDrawer.module.css';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -57,6 +60,8 @@ export type CatalogDrawerProps = {
   // Today, for Recently added (tests pass a fixed day).
   now?: Date;
   initialCategory?: CatalogCategory;
+  // EZD-1603: the member's own running Add product read.
+  pending?: PendingRead | null;
 };
 
 export type CatalogDrawerViewProps = CatalogDrawerProps & { catalog: DrawerCatalog };
@@ -73,6 +78,7 @@ export function CatalogDrawerView({
   onCounts,
   now,
   initialCategory,
+  pending = null,
 }: CatalogDrawerViewProps) {
   const t = useT();
   const ctx: DrawerContext = useMemo(
@@ -265,6 +271,21 @@ export function CatalogDrawerView({
                 <ProductCard item={item} inPlan={inProject(item, ctx)} />
               </li>
             ))}
+            {pending !== null ? (
+              <li>
+                <article className={`${styles.card} ${styles.pending}`} data-testid="catalog-drawer-pending">
+                  <div className={styles.pendingSpin} aria-hidden="true">
+                    <Icon name="autorenew" size={28} />
+                  </div>
+                  <span className={styles.pendingTitle} data-testid="catalog-drawer-pending-title">
+                    {t('office.catalog_drawer.pending', { supplier: pending.supplier })}
+                  </span>
+                  <span className={styles.pendingProduct} data-testid="catalog-drawer-pending-product">
+                    {pending.product}
+                  </span>
+                </article>
+              </li>
+            ) : null}
           </ul>
           <footer className={styles.footer}>
             <span data-testid="catalog-drawer-shown">

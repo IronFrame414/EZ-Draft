@@ -3,6 +3,7 @@
 // EZD-711 adds the property appraiser reads (server/jobs/ai-purposes/property-appraiser-recording.ts).
 // EZD-606 adds the panel label and directory reads (server/jobs/ai-purposes/panel-read-recording.ts).
 // EZD-916 adds the order report read (order-report.ts).
+// EZD-1603 adds the Add product reads (product-page.ts).
 import { panelRecordings } from '../../../jobs/ai-purposes/panel-read-recording';
 import { appraiserRecordings } from '../../../jobs/ai-purposes/property-appraiser-recording';
 import { fieldTaskRecordings } from '../../../jobs/handlers/field-task-draft-recording';
@@ -12,6 +13,7 @@ import { bflRecordings } from './bfl';
 import { geminiRecordings } from './gemini';
 import { openaiRecordings } from './openai';
 import { orderReportRecordings } from './order-report';
+import { productPageRecordings } from './product-page';
 
 export const BUILT_IN_RECORDINGS: Record<string, Recording> = {
   ...anthropicRecordings,
@@ -22,4 +24,5 @@ export const BUILT_IN_RECORDINGS: Record<string, Recording> = {
   ...appraiserRecordings,
   ...panelRecordings,
   ...orderReportRecordings,
+  ...productPageRecordings,
 };
