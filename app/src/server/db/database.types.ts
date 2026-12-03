@@ -1796,7 +1796,15 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "library_usage": {
+                  Row: {
+                    "kind": string | null,"library_id": string | null,"projects": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
             "accept_code_warning":

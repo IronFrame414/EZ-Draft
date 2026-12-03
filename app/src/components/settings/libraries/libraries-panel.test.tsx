@@ -42,7 +42,8 @@ describe('EZD-131 LibrariesPanel markup', () => {
     expect(symbols).toContain('placeholder="Search abbreviations"');
     expect(symbols).toContain('data-testid="libraries-add"');
     expect(symbols).toContain('Add abbreviation');
-    for (const tab of ['details', 'hatches', 'parts', 'saved_groups', 'task_templates'] as const) {
+    // EZD-817 (S15h Hatches "custom editable", Parts "Editable"): Hatches and Parts have their own Add (below).
+    for (const tab of ['details', 'saved_groups', 'task_templates'] as const) {
       expect(html(tab), tab).not.toContain('data-testid="libraries-add"');
     }
     expect(html('task_templates')).toContain('placeholder="Search templates"');
@@ -59,6 +60,35 @@ describe('EZD-131 LibrariesPanel markup', () => {
     expect(notes).toContain('data-testid="libraries-add"');
     expect(notes).toContain('Add note');
     expect(notes).not.toContain('Add abbreviation');
+  });
+});
+
+// EZD-817 (S15h Tabs Details, Hatches, Parts; Decision 1: standard hatches read-only, custom hatches and parts
+// editable; Settled "Standard hatches and seeded parts": the ten standard hatches are code constants).
+describe('EZD-817 LibrariesPanel Hatches and Parts', () => {
+  it('Parts has Add part; Hatches has Add hatch and lists the ten standard hatches read-only', () => {
+    const parts = html('parts');
+    expect(parts).toContain('data-testid="libraries-add"');
+    expect(parts).toContain('Add part');
+    const hatches = html('hatches');
+    expect(hatches).toContain('Add hatch');
+    expect(hatches).toContain('Standard hatches');
+    const standard = [...hatches.matchAll(/data-testid="standard-hatch" data-hatch="([a-z_]+)"/g)].map(
+      (m) => m[1],
+    );
+    expect(standard).toEqual([
+      'wood',
+      'steel',
+      'gypsum',
+      'cmu',
+      'plywood',
+      'mdf',
+      'concrete',
+      'insulation',
+      'tile',
+      'epoxy_grout',
+    ]);
+    expect(hatches).toContain('Epoxy/grout');
   });
 });
 

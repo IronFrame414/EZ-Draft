@@ -13,18 +13,29 @@
 // abbreviations may be added"; Decision 1): under the company abbreviations, the system symbols and abbreviations
 // (@ezdraft/geometry SYSTEM_SYMBOLS, SYSTEM_ABBREVIATIONS), read-only, filtered by the same search. Their names are
 // sheet text, English only (S13 Decision 7).
+// EZD-817 (S15h Tabs Details, Hatches, Parts; Validation & warnings; vault/build/assumptions/EZD-817.md Settled rows):
+// Parts are added, edited (name, size) and deleted; custom hatches are added, edited (name, pattern family, angle,
+// spacing on paper) and deleted, above the read-only standard set; the Details tab is its own list (LibraryDetails).
+// Deleting a part, hatch or detail first asks how many projects hold copies and says so in the confirm; copies stay
+// unchanged.
 import { useCallback, useState, type ReactElement } from 'react';
 import { SYSTEM_ABBREVIATIONS, SYSTEM_SYMBOLS } from '@ezdraft/geometry';
 import {
   CREATABLE_KINDS,
   EDITABLE_KINDS,
+  HATCH_FAMILIES,
   LIBRARY_TABS,
+  NEW_HATCH,
+  STANDARD_HATCHES,
   NOTE_GROUPS,
   NOTE_PROJECT_TYPES,
+  checkHatchDraft,
   checkLibraryDraft,
   checkNoteDraft,
+  checkPartDraft,
   matchesSearch,
   notesFor,
+  type HatchFamily,
   type LibraryCode,
   type LibraryItem,
   type LibraryKind,
@@ -45,9 +56,26 @@ import { Skeleton, SkeletonGroup } from '../../states/Skeleton';
 import { StateButton } from '../../states/StateButton';
 import styles from './Libraries.module.css';
 import { TaskTemplates } from './TaskTemplates';
+import { LibraryDetails, usageCount } from './LibraryDetails';
 
-type Selection =
-  { mode: 'none' } | { mode: 'new'; kind: 'abbreviation' | 'note' } | { mode: 'item'; id: string };
+// EZD-817: the kinds this page adds, and each one's Add and New labels.
+type NewKind = 'abbreviation' | 'note' | 'part' | 'hatch';
+const ADD_LABEL: Record<NewKind, MessageKey> = {
+  abbreviation: 'office.libraries.add_abbreviation',
+  note: 'office.libraries.add_note',
+  part: 'office.libraries.add_part',
+  hatch: 'office.libraries.add_hatch',
+};
+const NEW_TITLE: Record<NewKind, MessageKey> = {
+  abbreviation: 'office.libraries.new_abbreviation',
+  note: 'office.libraries.new_note',
+  part: 'office.libraries.new_part',
+  hatch: 'office.libraries.new_hatch',
+};
+// A typed number; blank is not a number.
+const numberOf = (v: string): number => (v.trim() === '' ? Number.NaN : Number(v));
+
+type Selection = { mode: 'none' } | { mode: 'new'; kind: NewKind } | { mode: 'item'; id: string };
 
 const projectTypeLabel = (p: NoteProjectType): MessageKey => `office.new_project.type_${p}`;
 
@@ -61,6 +89,9 @@ const FIELD_CODES: ReadonlySet<string> = new Set<LibraryCode | 'library_abbrevia
   'library_note_required',
   'library_note_too_long',
   'library_note_project_type_required',
+  'library_part_size_too_long',
+  'library_hatch_angle_invalid',
+  'library_hatch_spacing_invalid',
 ]);
 
 export type LibrariesPanelProps = { initialTab?: LibraryTabId; onlyTemplates?: boolean };
@@ -80,6 +111,7 @@ export function LibrariesPanel({
   const tabs = onlyTemplates ? LIBRARY_TABS.filter((x) => x.id === 'task_templates') : LIBRARY_TABS;
   const tab = tabs.find((x) => x.id === tabId) ?? tabs[0];
   const isTemplates = tab.id === 'task_templates';
+  const isDetails = tab.id === 'details';
 
   const load = useCallback(
     async (signal: AbortSignal): Promise<LibraryItem[]> => {
@@ -112,9 +144,9 @@ export function LibrariesPanel({
   // Field task templates are one per room type, made by saving one (TaskTemplates); no Add button.
   const canCreate =
     tab.kind !== null && tab.kind !== 'task_template' && CREATABLE_KINDS.includes(tab.kind);
-  const newKind: 'abbreviation' | 'note' = tab.kind === 'note' ? 'note' : 'abbreviation';
-  const addLabel: MessageKey =
-    newKind === 'note' ? 'office.libraries.add_note' : 'office.libraries.add_abbreviation';
+  const newKind: NewKind =
+    tab.kind === 'note' || tab.kind === 'part' || tab.kind === 'hatch' ? tab.kind : 'abbreviation';
+  const addLabel: MessageKey = ADD_LABEL[newKind];
   const startNew = () => setSelection({ mode: 'new', kind: newKind });
 
   const row = (item: LibraryItem) => {
@@ -138,6 +170,20 @@ export function LibrariesPanel({
           {item.meaning !== null ? (
             <span data-testid="library-row-meaning" className={styles.rowMeaning}>
               {item.meaning}
+            </span>
+          ) : null}
+          {item.part !== undefined ? (
+            <span data-testid="library-row-size" className={styles.rowMeaning}>
+              {item.part.size}
+            </span>
+          ) : null}
+          {item.hatch !== undefined ? (
+            <span data-testid="library-row-look" className={styles.rowMeaning}>
+              {t('office.libraries.hatch_look', {
+                family: t(`office.libraries.hatch_family.${item.hatch.family}`),
+                angle: item.hatch.angle,
+                spacing: item.hatch.spacing,
+              })}
             </span>
           ) : null}
         </button>
@@ -233,7 +279,39 @@ export function LibrariesPanel({
     );
   };
 
+  // EZD-817: the read-only standard hatches under the company's custom ones, filtered by the same search.
+  const standardHatchesBody = (): ReactElement => {
+    const shown = STANDARD_HATCHES.filter(
+      (h) =>
+        term === '' || t(`office.libraries.hatch.${h}`).toLowerCase().includes(term.toLowerCase()),
+    );
+    return (
+      <section data-testid="standard-hatches" className={styles.group}>
+        <h3 className={styles.groupHead}>
+          {t('office.libraries.standard_hatches')}
+          <span className={styles.groupCount}>{shown.length}</span>
+        </h3>
+        <p className={styles.readOnlyNote}>{t('office.libraries.standard_read_only')}</p>
+        <ul className={styles.list}>
+          {shown.map((h) => (
+            <li key={h} data-testid="standard-hatch" data-hatch={h} className={styles.row}>
+              <span className={styles.rowName}>{t(`office.libraries.hatch.${h}`)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  };
+
   const body = (data: LibraryItem[]) => {
+    if (tab.id === 'hatches') {
+      return (
+        <>
+          <h3 className={styles.groupHead}>{t('office.libraries.custom_hatches')}</h3>
+          {companyBody(data)}
+        </>
+      );
+    }
     if (tab.id !== 'symbols') return companyBody(data);
     return (
       <>
@@ -339,6 +417,8 @@ export function LibrariesPanel({
       </div>
       {isTemplates ? (
         <TaskTemplates online={online} query={q} />
+      ) : isDetails ? (
+        <LibraryDetails online={online} query={q} />
       ) : (
         <div className={styles.columns}>
           <div data-testid="libraries-body" role="tabpanel" className={styles.body}>
@@ -354,6 +434,8 @@ export function LibrariesPanel({
             >
               {body}
             </AsyncView>
+            {/* EZD-817: the standard set is code, shown while the custom hatches load too. */}
+            {tab.id === 'hatches' ? standardHatchesBody() : null}
           </div>
           <aside data-testid="library-inspector" className={styles.inspector}>
             {selection.mode === 'new' ? (
@@ -391,7 +473,7 @@ export function LibrariesPanel({
 type ItemFormProps = {
   // null: a new item of newKind.
   item: LibraryItem | null;
-  newKind: 'abbreviation' | 'note';
+  newKind: NewKind;
   online: boolean;
   onCancel: () => void;
   onSaved: (item: LibraryItem) => void;
@@ -405,7 +487,13 @@ function ItemForm({ item, newKind, online, onCancel, onSaved, onDeleted }: ItemF
   const editable = EDITABLE_KINDS.includes(kind);
   const hasMeaning = kind === 'abbreviation';
   const isNote = kind === 'note';
+  const isPart = kind === 'part';
+  const isHatch = kind === 'hatch';
   const [name, setName] = useState(item?.name ?? '');
+  const [size, setSize] = useState(item?.part?.size ?? '');
+  const [family, setFamily] = useState<HatchFamily>(item?.hatch?.family ?? NEW_HATCH.family);
+  const [angle, setAngle] = useState(String(item?.hatch?.angle ?? NEW_HATCH.angle));
+  const [spacing, setSpacing] = useState(String(item?.hatch?.spacing ?? NEW_HATCH.spacing));
   const [meaning, setMeaning] = useState(item?.meaning ?? '');
   const [group, setGroup] = useState<NoteGroup>(item?.note?.group ?? 'general');
   const [projectTypes, setProjectTypes] = useState<NoteProjectType[]>(
@@ -417,7 +505,11 @@ function ItemForm({ item, newKind, online, onCancel, onSaved, onDeleted }: ItemF
   const save = async () => {
     const code = isNote
       ? checkNoteDraft(name, projectTypes)
-      : checkLibraryDraft({ name, meaning: hasMeaning ? meaning : null });
+      : isPart
+        ? checkPartDraft(name, size)
+        : isHatch
+          ? checkHatchDraft(name, numberOf(angle), numberOf(spacing))
+          : checkLibraryDraft({ name, meaning: hasMeaning ? meaning : null });
     if (code !== null) {
       setProblem(`error.${code}` as MessageKey);
       return;
@@ -427,9 +519,13 @@ function ItemForm({ item, newKind, online, onCancel, onSaved, onDeleted }: ItemF
     try {
       const body = isNote
         ? { text: name, group, projectTypes }
-        : hasMeaning
-          ? { name, meaning }
-          : { name };
+        : isPart
+          ? { name, size }
+          : isHatch
+            ? { name, family, angle: numberOf(angle), spacing: numberOf(spacing) }
+            : hasMeaning
+              ? { name, meaning }
+              : { name };
       const res = await fetch(
         item === null ? '/api/settings/libraries' : `/api/settings/libraries/${item.id}`,
         {
@@ -462,10 +558,20 @@ function ItemForm({ item, newKind, online, onCancel, onSaved, onDeleted }: ItemF
 
   const remove = async () => {
     if (item === null) return;
+    // EZD-817: a part or hatch placed in projects says how many hold copies (S15h Validation & warnings).
+    let count = 0;
+    if (isPart || isHatch) {
+      const n = await usageCount(kind as 'part' | 'hatch', item.id);
+      if (n === null) {
+        setProblem('office.libraries.delete_failed');
+        return;
+      }
+      count = n;
+    }
     const choice = await ask({
       title: 'office.libraries.delete_title',
-      message: 'office.libraries.delete_message',
-      params: { name: isNote ? t('office.libraries.this_note') : item.name },
+      message: count > 0 ? 'office.libraries.delete_used' : 'office.libraries.delete_message',
+      params: { name: isNote ? t('office.libraries.this_note') : item.name, count },
       confirmLabel: 'office.libraries.delete',
       tone: 'danger',
     });
@@ -491,7 +597,7 @@ function ItemForm({ item, newKind, online, onCancel, onSaved, onDeleted }: ItemF
 
   const title =
     item === null
-      ? t(isNote ? 'office.libraries.new_note' : 'office.libraries.new_abbreviation')
+      ? t(NEW_TITLE[newKind])
       : isNote
         ? t(`office.libraries.note_group.${group}`)
         : item.name;
@@ -580,6 +686,56 @@ function ItemForm({ item, newKind, online, onCancel, onSaved, onDeleted }: ItemF
           />
         </label>
       )}
+      {isPart ? (
+        <label className={styles.field}>
+          {t('office.libraries.field_size')}
+          <input
+            data-testid="library-field-size"
+            className={styles.input}
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+          />
+        </label>
+      ) : null}
+      {isHatch ? (
+        <>
+          <label className={styles.field}>
+            {t('office.libraries.field_family')}
+            <select
+              data-testid="library-field-family"
+              className={styles.input}
+              value={family}
+              onChange={(e) => setFamily(e.target.value as HatchFamily)}
+            >
+              {HATCH_FAMILIES.map((f) => (
+                <option key={f} value={f}>
+                  {t(`office.libraries.hatch_family.${f}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.field}>
+            {t('office.libraries.field_angle')}
+            <input
+              data-testid="library-field-angle"
+              className={styles.input}
+              inputMode="numeric"
+              value={angle}
+              onChange={(e) => setAngle(e.target.value)}
+            />
+          </label>
+          <label className={styles.field}>
+            {t('office.libraries.field_spacing')}
+            <input
+              data-testid="library-field-spacing"
+              className={styles.input}
+              inputMode="decimal"
+              value={spacing}
+              onChange={(e) => setSpacing(e.target.value)}
+            />
+          </label>
+        </>
+      ) : null}
       {hasMeaning ? (
         <label className={styles.field}>
           {t('office.libraries.field_meaning')}

@@ -293,9 +293,10 @@ describe('EZD-131 library routes', () => {
     expect((await rowOf(foreign))?.name).toBe('Theirs');
 
     state.store = new Map(ownerCookies);
+    // EZD-817: a part is now editable; it takes a name and a size, so a name alone is a bad body.
     const ro = await patch(part, JSON.stringify({ name: 'Bolt' }));
     expect(ro.res.status).toBe(400);
-    expect(ro.json).toEqual(err('library_item_read_only'));
+    expect(ro.json).toEqual(err('invalid_input'));
 
     // A saved group takes a name only.
     state.store = new Map(ownerCookies);
@@ -766,5 +767,237 @@ describe('EZD-131 library routes', () => {
         (await patch(foreign, JSON.stringify({ name: 'Mine', phases: DEFAULT }))).json,
       ).toEqual(err('library_item_not_found'));
     });
+  });
+});
+
+// EZD-817 (S15h Hatches "custom editable", Parts "Editable", Details row Duplicate / Delete, Validation & warnings;
+// Settled "Custom hatch fields", "Delete shows how many projects hold copies"). Expected values: a part is a name and a
+// size; a custom hatch a name, a family (lines, crosshatch, dots), an angle (whole degrees 0 to 179) and a spacing on
+// paper (0.5 to 25 mm) (vault/build/assumptions/EZD-817.md); a duplicate is titled "{title} (copy)"; each write emits
+// its library.item_* event (kind detail for a library detail).
+describe('EZD-817 parts, hatches and library details routes', () => {
+  let tenant = '';
+  let other = '';
+  let ownerCookies: Map<string, string>;
+  let plainCookies: Map<string, string>;
+
+  beforeAll(async () => {
+    tenant = await createTenant();
+    other = await createTenant();
+    const owner = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, owner.membershipId, ['settings_libraries']);
+    const plain = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, plain.membershipId, ['settings_company']);
+    ownerCookies = await cookiesFor(owner.email);
+    plainCookies = await cookiesFor(plain.email);
+  }, 180000);
+
+  afterEach(() => {
+    vi.resetModules();
+    emitMock.mockClear();
+  });
+
+  async function details(method: 'GET' | 'POST', body?: unknown) {
+    const mod = await import('./details/route');
+    const res =
+      method === 'GET'
+        ? await mod.GET()
+        : await mod.POST(
+            new Request('http://localhost/api/settings/libraries/details', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            }),
+          );
+    return { res, json: await parse(res) };
+  }
+  async function detail(method: 'PATCH' | 'DELETE', id: string, body?: unknown) {
+    const mod = await import('./details/[id]/route');
+    const req = new Request(`http://localhost/api/settings/libraries/details/${id}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const ctx = { params: Promise.resolve({ id }) };
+    const res = method === 'PATCH' ? await mod.PATCH(req, ctx) : await mod.DELETE(req, ctx);
+    return { res, json: await parse(res) };
+  }
+  async function usage(query: string) {
+    const { GET } = await import('./usage/route');
+    const res = await GET(new Request(`http://localhost/api/settings/libraries/usage${query}`));
+    return { res, json: await parse(res) };
+  }
+
+  it('adds, edits and deletes a part (name and size), emitting each event', async () => {
+    state.store = new Map(ownerCookies);
+    const made = await create(
+      JSON.stringify({ kind: 'part', name: ' Toggle bolt ', size: '1/4 × 3' }),
+    );
+    expect(made.res.status).toBe(201);
+    const item = (made.json as { item: { id: string; name: string; part: unknown } }).item;
+    expect(item.name).toBe('Toggle bolt');
+    expect(item.part).toEqual({ size: '1/4 × 3' });
+    expect(emitMock).toHaveBeenLastCalledWith(
+      'library.item_created',
+      { itemId: item.id, kind: 'part' },
+      expect.anything(),
+    );
+
+    state.store = new Map(ownerCookies);
+    const listed = (await list('?kind=part')).json as { items: { name: string; part: unknown }[] };
+    expect(listed.items).toEqual([
+      expect.objectContaining({ name: 'Toggle bolt', part: { size: '1/4 × 3' } }),
+    ]);
+
+    state.store = new Map(ownerCookies);
+    const edited = await patch(item.id, JSON.stringify({ name: 'Toggle bolt', size: '1/4 × 4' }));
+    expect(edited.res.status).toBe(200);
+    expect((await rowOf(item.id))?.data).toEqual({ size: '1/4 × 4' });
+    expect(emitMock).toHaveBeenLastCalledWith(
+      'library.item_updated',
+      { itemId: item.id, kind: 'part', fields: ['data'] },
+      expect.anything(),
+    );
+
+    state.store = new Map(ownerCookies);
+    expect((await create(JSON.stringify({ kind: 'part', name: ' ', size: '' }))).json).toEqual(
+      err('library_name_required'),
+    );
+    state.store = new Map(ownerCookies);
+    expect(
+      (await create(JSON.stringify({ kind: 'part', name: 'Rod', size: 'x'.repeat(121) }))).json,
+    ).toEqual(err('library_part_size_too_long'));
+
+    state.store = new Map(plainCookies);
+    expect((await remove(item.id)).json).toEqual(FORBIDDEN);
+    state.store = new Map(ownerCookies);
+    expect((await remove(item.id)).res.status).toBe(200);
+    expect(await rowOf(item.id)).toBeNull();
+  });
+
+  it('adds and edits a custom hatch (name, family, angle, spacing) and refuses out-of-range looks', async () => {
+    state.store = new Map(ownerCookies);
+    const made = await create(
+      JSON.stringify({ kind: 'hatch', name: 'Cork', family: 'dots', angle: 0, spacing: 1.5 }),
+    );
+    expect(made.res.status).toBe(201);
+    const id = (made.json as { item: { id: string } }).item.id;
+    expect(await rowOf(id)).toEqual(
+      expect.objectContaining({
+        kind: 'hatch',
+        name: 'Cork',
+        data: { family: 'dots', angle: 0, spacing: 1.5 },
+      }),
+    );
+
+    state.store = new Map(ownerCookies);
+    const renamed = await patch(
+      id,
+      JSON.stringify({ name: 'Cork board', family: 'crosshatch', angle: 45, spacing: 1.5 }),
+    );
+    expect(renamed.res.status).toBe(200);
+    expect(emitMock).toHaveBeenLastCalledWith(
+      'library.item_updated',
+      { itemId: id, kind: 'hatch', fields: ['name', 'data'] },
+      expect.anything(),
+    );
+
+    const bad: [Record<string, unknown>, string][] = [
+      [{ angle: 180, spacing: 2 }, 'library_hatch_angle_invalid'],
+      [{ angle: 12.5, spacing: 2 }, 'library_hatch_angle_invalid'],
+      [{ angle: 45, spacing: 0.4 }, 'library_hatch_spacing_invalid'],
+      [{ angle: 45, spacing: 25.5 }, 'library_hatch_spacing_invalid'],
+    ];
+    for (const [look, code] of bad) {
+      state.store = new Map(ownerCookies);
+      const r = await create(
+        JSON.stringify({ kind: 'hatch', name: 'Bad', family: 'lines', ...look }),
+      );
+      expect(r.json, code).toEqual(err(code));
+    }
+    state.store = new Map(ownerCookies);
+    expect(
+      (
+        await create(
+          JSON.stringify({ kind: 'hatch', name: 'Bad', family: 'waves', angle: 0, spacing: 2 }),
+        )
+      ).json,
+    ).toEqual(err('invalid_input'));
+  });
+
+  it('lists, renames, duplicates and deletes library details, own company only', async () => {
+    const insert = async (t: string, title: string) =>
+      (
+        await harnessSql()<{ id: string }[]>`
+          insert into public.detail (tenant_id, title, scale, data)
+          values (${t}::uuid, ${title}, 'nts', ${JSON.stringify({ title })}::text::jsonb)
+          returning id`
+      )[0].id;
+    const mine = await insert(tenant, 'Shower curb');
+    const theirs = await insert(other, 'Their curb');
+
+    state.store = new Map(plainCookies);
+    expect((await details('GET')).json).toEqual(FORBIDDEN);
+
+    state.store = new Map(ownerCookies);
+    const listed = (await details('GET')).json as {
+      details: { id: string; title: string; scale: string }[];
+    };
+    expect(listed.details.map((d) => [d.title, d.scale])).toEqual([['Shower curb', 'nts']]);
+
+    state.store = new Map(ownerCookies);
+    const dup = await details('POST', { duplicateOf: mine });
+    expect(dup.res.status).toBe(201);
+    const copy = (dup.json as { detail: { id: string; title: string; scale: string } }).detail;
+    expect(copy).toEqual(expect.objectContaining({ title: 'Shower curb (copy)', scale: 'nts' }));
+    expect(emitMock).toHaveBeenLastCalledWith(
+      'library.item_created',
+      { itemId: copy.id, kind: 'detail' },
+      expect.anything(),
+    );
+
+    state.store = new Map(ownerCookies);
+    expect((await details('POST', { duplicateOf: theirs })).json).toEqual(
+      err('library_item_not_found'),
+    );
+
+    state.store = new Map(ownerCookies);
+    const renamed = await detail('PATCH', copy.id, { title: 'Curb at bench' });
+    expect((renamed.json as { detail: { title: string } }).detail.title).toBe('Curb at bench');
+    expect(emitMock).toHaveBeenLastCalledWith(
+      'library.item_updated',
+      { itemId: copy.id, kind: 'detail', fields: ['name'] },
+      expect.anything(),
+    );
+    state.store = new Map(ownerCookies);
+    expect((await detail('PATCH', copy.id, { title: '  ' })).json).toEqual(
+      err('library_name_required'),
+    );
+    state.store = new Map(ownerCookies);
+    expect((await detail('PATCH', theirs, { title: 'Mine' })).json).toEqual(
+      err('library_item_not_found'),
+    );
+
+    state.store = new Map(ownerCookies);
+    expect((await detail('DELETE', theirs)).json).toEqual(err('library_item_not_found'));
+    state.store = new Map(ownerCookies);
+    expect((await detail('DELETE', copy.id)).json).toEqual({ deleted: copy.id });
+    expect(emitMock).toHaveBeenLastCalledWith(
+      'library.item_deleted',
+      { itemId: copy.id, kind: 'detail', name: 'Curb at bench' },
+      expect.anything(),
+    );
+  });
+
+  it('usage: 403 without the switch, 400 for a bad query, else the count', async () => {
+    const id = randomUUID();
+    state.store = new Map(plainCookies);
+    expect((await usage(`?kind=part&id=${id}`)).json).toEqual(FORBIDDEN);
+    state.store = new Map(ownerCookies);
+    expect((await usage(`?kind=note&id=${id}`)).json).toEqual(err('invalid_input'));
+    state.store = new Map(ownerCookies);
+    expect((await usage('?kind=part&id=nope')).json).toEqual(err('invalid_input'));
+    state.store = new Map(ownerCookies);
+    expect((await usage(`?kind=part&id=${id}`)).json).toEqual({ count: 0 });
   });
 });

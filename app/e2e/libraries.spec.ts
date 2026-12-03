@@ -14,6 +14,7 @@ import {
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
+import { seedFixtureS } from '../test-harness/projects-fixture';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 // EZD-1408: the values of a list of inputs, in order.
@@ -392,5 +393,118 @@ test.describe('EZD-131 libraries', () => {
       'Drywall',
       'Finish',
     ]);
+  });
+  // EZD-817 (AC-EZD-817-1 "A part added in S15h appears in the detail editor's Add part list."; S10 Add part; S15h Tab:
+  // Parts): a part added on Settings > Libraries > Parts is offered by Add part in the detail editor, and a pick adds it
+  // to the detail's parts list.
+  test('AC-EZD-817-1: a part added in Settings appears in the detail editor Add part list', async ({
+    page,
+    signInAs,
+  }) => {
+    const tenant = await createTenant();
+    const ids = await seedFixtureS(tenant);
+    const member = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
+    await setPermissions(tenant, member.membershipId, [
+      'settings_libraries',
+      'view_projects',
+      'edit_model',
+    ]);
+    await signInAs(member.email);
+
+    await page.goto('/settings/libraries');
+    await tab(page, 'parts').click();
+    await tid(page, 'libraries-add').click();
+    await tid(page, 'library-field-name').fill('Toggle bolt');
+    await tid(page, 'library-field-size').fill('1/4 × 3');
+    await tid(page, 'library-save').click();
+    await expect(tid(page, 'library-row-name')).toHaveText(['Toggle bolt']);
+    await expect(tid(page, 'library-row-size')).toHaveText(['1/4 × 3']);
+
+    await page.goto(`/projects/${ids.P1}/details/new`);
+    await expect(page.getByTestId('detail-empty')).toBeVisible();
+    await page.getByRole('button', { name: '+ New detail' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New detail' });
+    await page.getByTestId('new-detail-title').fill('Grab bar blocking');
+    await dialog.getByRole('radio', { name: 'NTS' }).click();
+    await dialog.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByTestId('detail-title')).toHaveValue('Grab bar blocking');
+
+    await tid(page, 'detail-add-part').click();
+    const list = tid(page, 'detail-add-part-list');
+    await expect(list).toContainText('Toggle bolt');
+    await expect(list).toContainText('1/4 × 3');
+    await list.getByRole('button', { name: /Toggle bolt/ }).click();
+    await expect(tid(page, 'detail-parts')).toContainText('Toggle bolt');
+    await expect(tid(page, 'detail-parts')).toContainText('1/4 × 3');
+  });
+
+  // EZD-817 (S15h Tab: Hatches "Standard set read-only; custom editable"; Settled "Custom hatch fields").
+  test('EZD-817: a custom hatch is added above the read-only standard set', async ({
+    page,
+    signInAs,
+  }) => {
+    await openLibraries(signInAs, page);
+    await tab(page, 'hatches').click();
+    await expect(tid(page, 'standard-hatch')).toHaveCount(10);
+    await expect(tid(page, 'standard-hatch').first()).toHaveText('Wood');
+    await tid(page, 'libraries-add').click();
+    await tid(page, 'library-field-name').fill('Cork');
+    await tid(page, 'library-field-family').selectOption('dots');
+    await tid(page, 'library-field-angle').fill('0');
+    await tid(page, 'library-field-spacing').fill('1.5');
+    await tid(page, 'library-save').click();
+    await expect(tid(page, 'library-row-name')).toHaveText(['Cork']);
+    await expect(tid(page, 'library-row-look')).toHaveText(['Dots · 0° · 1.5 mm']);
+    await page.reload();
+    await tab(page, 'hatches').click();
+    await expect(tid(page, 'library-row-name')).toHaveText(['Cork']);
+  });
+
+  // EZD-817 (S15h Detail row Duplicate / Delete; Validation & warnings; Settled "Delete shows how many projects hold
+  // copies": "Used in {n} projects. Their copies stay unchanged.").
+  test('EZD-817: a library detail is renamed, duplicated and deleted, the delete saying how many projects hold copies', async ({
+    page,
+    signInAs,
+  }) => {
+    const tenant = await openLibraries(signInAs, page);
+    const [row] = await harnessSql()<{ id: string }[]>`
+      insert into public.detail (tenant_id, title, scale, data)
+      values (${tenant}::uuid, 'Shower curb', '1-1/2', '{"title":"Shower curb"}'::jsonb)
+      returning id`;
+    const ids = await seedFixtureS(tenant);
+    for (const project of [ids.P1, ids.P2]) {
+      await harnessSql()`
+        insert into public.model_object
+          (project_id, object_id, tenant_id, type, data, schema_version, updated_seq)
+        values (${project}::uuid, gen_random_uuid(), ${tenant}::uuid, 'detail',
+          ${JSON.stringify({ librarySourceId: row.id })}::text::jsonb, 1, 1)`;
+    }
+
+    await tab(page, 'details').click();
+    await expect(tid(page, 'library-row-name')).toHaveText(['Shower curb']);
+    await expect(tid(page, 'library-row-scale')).toHaveText(['1 1/2"']);
+    await tid(page, 'library-row').click();
+    await tid(page, 'library-field-name').fill('Shower curb at bench');
+    await tid(page, 'library-save').click();
+    await expect(tid(page, 'library-row-name')).toHaveText(['Shower curb at bench']);
+
+    await tid(page, 'library-duplicate').click();
+    await expect(tid(page, 'library-row-name')).toHaveText([
+      'Shower curb at bench',
+      'Shower curb at bench (copy)',
+    ]);
+
+    await tid(page, 'library-row').first().click();
+    await tid(page, 'library-delete').click();
+    const confirm = page.locator('[data-confirm]');
+    await expect(confirm).toContainText('Delete Shower curb at bench?');
+    await expect(confirm).toContainText('Used in 2 projects. Their copies stay unchanged.');
+    await confirm.getByRole('button', { name: 'Delete' }).click();
+    await expect(tid(page, 'library-row-name')).toHaveText(['Shower curb at bench (copy)']);
+    // The projects' copies are untouched.
+    const [{ n }] = await harnessSql()<{ n: number }[]>`
+      select count(*)::int as n from public.model_object
+      where tenant_id = ${tenant}::uuid and type = 'detail' and not deleted`;
+    expect(n).toBe(2);
   });
 });

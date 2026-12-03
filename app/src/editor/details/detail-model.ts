@@ -115,6 +115,33 @@ export function withStepText(d: DetailData, id: string, text: string): DetailDat
   return { ...d, steps: d.steps.map((s) => (s.id === id ? { ...s, text: clean } : s)) };
 }
 
+/**
+ * EZD-817 (AC-EZD-817-1; S10 Add part "Inserts a reusable part"; EZD-806 Settled "Part fields": parts are copies of
+ * the library): a company library part added as a parts-list row: its name and size copied, qty 1, new (not existing),
+ * the library part's id kept, no shapes linked yet.
+ */
+export function withLibraryPart(
+  d: DetailData,
+  id: string,
+  part: { id: string; name: string; size: string },
+): DetailData {
+  return {
+    ...d,
+    parts: [
+      ...d.parts,
+      {
+        id,
+        name: oneLine(part.name).trim(),
+        size: oneLine(part.size).trim(),
+        qty: 1,
+        existing: false,
+        libraryPartId: part.id,
+        shapeIds: [],
+      },
+    ],
+  };
+}
+
 export function withNewLayer(d: DetailData, id: string, name: string): DetailData {
   return { ...d, layers: [...d.layers, { id, name, visible: true, locked: false }] };
 }
@@ -163,7 +190,10 @@ export const PEN_WIDTH_MM: Readonly<Record<LineRole, string>> = {
  * board's 1 1/2", 3", NTS are sample: EZD-807 Settled "Scale toggle options"), plus the detail's own scale when the
  * company no longer offers it, so the toggle always shows what the detail is.
  */
-export function scaleChoices(current: DetailScale | null, offered: readonly DetailScale[]): DetailScale[] {
+export function scaleChoices(
+  current: DetailScale | null,
+  offered: readonly DetailScale[],
+): DetailScale[] {
   return current === null || offered.includes(current) ? [...offered] : [...offered, current];
 }
 

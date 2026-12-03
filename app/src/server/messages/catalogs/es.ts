@@ -166,6 +166,10 @@ export const es = {
   'error.library_note_required': 'Escribe el texto de la nota.',
   'error.library_note_too_long': 'Usa 1,000 caracteres o menos.',
   'error.library_note_project_type_required': 'Elige al menos un tipo de proyecto.',
+  // EZD-817: Settings > Libraries parts and custom hatches.
+  'error.library_part_size_too_long': 'Usa 120 caracteres o menos.',
+  'error.library_hatch_angle_invalid': 'Escribe un número entero de grados de 0 a 179.',
+  'error.library_hatch_spacing_invalid': 'Escribe una separación de 0.5 a 25 mm.',
   'error.task_template_phase_required': 'Agrega al menos una fase.',
   'error.task_template_phase_name_required': 'Escribe un nombre para cada fase.',
   'error.task_template_phase_name_too_long': 'Usa 60 caracteres o menos para el nombre de una fase.',

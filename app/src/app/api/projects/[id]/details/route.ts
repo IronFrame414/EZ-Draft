@@ -3,7 +3,8 @@
 // 401, 403, 404 (a malformed id or a project out of scope), then the session client.
 // GET (View projects): 200 { details, nextNumber, library }: the project's live details newest first ("In this
 // project"), the number a new detail takes (never one a deleted detail held), and the company detail library by
-// title ("Company library"; empty until EZD-814), and (EZD-804) the company's custom hatches by name. A detail's content is read and saved with the model.
+// title ("Company library"; empty until EZD-814), and (EZD-804) the company's custom hatches by name, and (EZD-817)
+// the company's parts by name for Add part. A detail's content is read and saved with the model.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
@@ -12,7 +13,9 @@ import { requireApiPermission, requirePermission } from '../../../../../server/p
 import {
   loadLibraryDetails,
   loadLibraryHatches,
+  loadLibraryParts,
   type LibraryHatchRow,
+  type LibraryPartRow,
   loadProjectDetails,
   type LibraryDetailRow,
   type ProjectDetailRow,
@@ -28,6 +31,7 @@ export type DetailsAnswer = {
   nextNumber: number;
   library: LibraryDetailRow[];
   hatches: LibraryHatchRow[];
+  parts: LibraryPartRow[];
 };
 
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>
@@ -44,13 +48,14 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
     const denied = requirePermission(p.ctx, 'view_projects', { projectId: id });
     if (denied) return denied;
     const client = createSessionClient();
-    const [project, library, hatches] = await Promise.all([
+    const [project, library, hatches, parts] = await Promise.all([
       loadProjectDetails(client, id),
       loadLibraryDetails(client),
       loadLibraryHatches(client),
+      loadLibraryParts(client),
     ]);
     if (project === null) return fail(404, 'project_not_found');
-    const answer: DetailsAnswer = { ...project, library, hatches };
+    const answer: DetailsAnswer = { ...project, library, hatches, parts };
     return Response.json(answer, { status: 200, headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);

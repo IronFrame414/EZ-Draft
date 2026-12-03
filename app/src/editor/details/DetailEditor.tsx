@@ -477,6 +477,7 @@ export function DetailEditor({
             hatch={hatch}
             onHatch={pickHatch}
             customHatches={lists?.hatches ?? []}
+            libraryParts={lists?.parts ?? []}
             edit={mayEdit ? save : undefined}
             activeLayer={activeLayer}
             onActiveLayer={setActiveLayer}

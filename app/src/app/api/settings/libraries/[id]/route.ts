@@ -22,6 +22,7 @@ import {
   isAbbreviationTaken,
   noteFieldsChanged,
   parseLibraryPatch,
+  partOrHatchFieldsChanged,
   templateFieldsChanged,
   toLibraryItem,
 } from '../../../../../server/libraries/libraries';
@@ -88,6 +89,8 @@ export async function PATCH(
     let fields: ('name' | 'data')[] = [];
     if (before.kind === 'note') fields = noteFieldsChanged(before, parsed.value);
     else if (before.kind === 'task_template') fields = templateFieldsChanged(before, parsed.value);
+    else if (before.kind === 'part' || before.kind === 'hatch')
+      fields = partOrHatchFieldsChanged(before, parsed.value);
     else {
       if (parsed.value.name !== before.name) fields.push('name');
       if (before.kind === 'abbreviation' && parsed.value.meaning !== before.meaning)
@@ -96,7 +99,7 @@ export async function PATCH(
     if (fields.length === 0) return Response.json({ item: before }, { status: 200, headers });
 
     const update =
-      before.kind === 'abbreviation' || before.kind === 'note' || before.kind === 'task_template'
+      before.kind !== 'saved_group'
         ? { name: parsed.value.name, data: dataFor(parsed.value) }
         : { name: parsed.value.name };
     const { data, error } = await client
