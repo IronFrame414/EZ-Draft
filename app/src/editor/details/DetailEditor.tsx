@@ -13,6 +13,8 @@
 // EZD-804 (S10 Line role row "Sets role of selected or next lines"; Hatch swatch "Applies hatch to the selected closed
 // region"): a line role picked in the left panel is the one next lines take and, with shapes selected, theirs too; a
 // hatch picked is the Hatch tool's and fills the selected closed shapes. Each is one edit.
+// EZD-806 (S10 Part row; Settled "Part fields"): Add part links the canvas selection; a part row click picks the
+// part and asks the canvas to select its shapes (left-tabs.tsx).
 // EZD-812 (AC-EZD-812-1 "A new detail opens with the photo or PDF as an underlay to trace over."; S10 Entry points;
 // Settled "Underlay file and scale"): the Underlay start reads and sends the picked photo or PDF (underlay-file.ts),
 // runs the EZD-304 set-scale step on the stored image, then makes the detail with its underlay in one edit and opens
@@ -50,6 +52,7 @@ import {
   detailsOf,
   nextDetailNumber,
   offeredScales,
+  partShapes,
 } from './detail-model';
 import { DetailCanvas } from './DetailCanvas';
 import { detailRounding } from './detail-model';
@@ -115,6 +118,9 @@ export function DetailEditor({
   const [hatch, setHatch] = useState<HatchPick>({ pattern: 'wood', libraryHatchId: null });
   // EZD-804: the canvas's selected shapes (the Line role and Hatch picks apply to them).
   const [selection, setSelection] = useState<readonly string[]>([]);
+  // EZD-806: the part picked by a parts-list row click, and the selection that click asks the canvas for.
+  const [pickedPart, setPickedPart] = useState<string | null>(null);
+  const [selectRequest, setSelectRequest] = useState<{ ids: readonly string[] } | null>(null);
   // EZD-808: the layer picked as active in the Layers tab (editor state; new shapes go on it).
   const [activeLayer, setActiveLayer] = useState<string | null>(null);
   const [tool, setTool] = useState<string | null>(null);
@@ -229,6 +235,19 @@ export function DetailEditor({
       }
     },
     [detail, selection, save],
+  );
+
+  // EZD-806 (Settled "Part fields": a row click selects the part's shapes): the tool goes off so the selection shows.
+  const pickPart = useCallback(
+    (id: string) => {
+      if (detail === null) return;
+      setPickedPart(id);
+      setTool(null);
+      const ids = partShapes(detail, id);
+      setSelectRequest({ ids });
+      setSelection(ids);
+    },
+    [detail],
   );
 
   const make = useCallback(
@@ -479,6 +498,9 @@ export function DetailEditor({
             customHatches={lists?.hatches ?? []}
             libraryParts={lists?.parts ?? []}
             edit={mayEdit ? save : undefined}
+            selection={selection}
+            pickedPart={pickedPart}
+            onPickPart={pickPart}
             activeLayer={activeLayer}
             onActiveLayer={setActiveLayer}
             underlayShown={underlayShown}
@@ -498,6 +520,7 @@ export function DetailEditor({
             activeLayer={activeLayer}
             hatch={hatch}
             onSelection={setSelection}
+            selectRequest={selectRequest}
             rounding={rounding}
             underlay={shownUnderlay}
             scales={scales}

@@ -117,6 +117,42 @@
   font-size: var(--ez-text-13);
 }
 
+/* EZD-806: a part row is a button that picks the part (its shapes selected); the picked row edits qty and "ex.". */
+.partPick {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.partEdit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.partQtyInput {
+  flex: none;
+  width: 52px;
+  text-align: right;
+}
+
+.partEx {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--ez-text-13);
+}
+
 .roleRow,
 .libRow {
   display: flex;

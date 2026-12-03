@@ -45,6 +45,8 @@ export type DetailCanvasProps = {
   /** EZD-804: the hatch the Hatch tool fills with, and the selection reported up. */
   hatch?: HatchPick;
   onSelection?: (ids: readonly string[]) => void;
+  /** EZD-806: a selection asked for by a parts-list row click. */
+  selectRequest?: { ids: readonly string[] } | null;
   /** EZD-805: the Defaults' detail dimension rounding, in inches. */
   rounding?: number;
   /** EZD-812: the underlay drawn under the detail (null: none, not loaded or hidden). */
@@ -66,6 +68,7 @@ export function DetailCanvas({
   activeLayer = null,
   hatch,
   onSelection,
+  selectRequest = null,
   rounding,
   underlay = null,
   scales = ALL_SCALES,
@@ -182,6 +185,7 @@ export function DetailCanvas({
           activeLayer={activeLayer}
           hatch={hatch}
           onSelection={onSelection}
+          selectRequest={selectRequest}
           dimensionKind={dimensionKind}
           textSize={textSize}
           rounding={rounding}

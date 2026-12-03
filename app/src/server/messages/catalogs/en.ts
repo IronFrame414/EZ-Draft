@@ -4774,6 +4774,9 @@ export const en = {
   // EZD-817 (AC-EZD-817-1; S10 Add part): the company parts list.
   'office.detail.add_part': 'Add part',
   'office.detail.add_part_empty': 'No parts in the company library yet. Add them in Settings, Libraries, Parts.',
+  // EZD-806 (S10 Part row): the picked part's qty field and existing mark.
+  'office.detail.part_qty': 'Qty of {name}',
+  'office.detail.part_existing': '{name} is existing',
   'office.detail.place_on_sheet': 'Place on sheet',
   'office.detail.extrude': 'Extrude to 3D',
   'office.detail.nts': 'NTS',

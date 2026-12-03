@@ -124,7 +124,12 @@ export function withLibraryPart(
   d: DetailData,
   id: string,
   part: { id: string; name: string; size: string },
+  selection: readonly string[] = [],
 ): DetailData {
+  // EZD-806 Settled "Part fields": the selected shapes become the part's shapes (only shapes: a selected text, leader,
+  // dimension or keynote bubble is not linked; each shape once).
+  const shapes = new Set(d.shapes.map((s) => s.id));
+  const shapeIds = [...new Set(selection)].filter((s) => shapes.has(s));
   return {
     ...d,
     parts: [
@@ -136,10 +141,46 @@ export function withLibraryPart(
         qty: 1,
         existing: false,
         libraryPartId: part.id,
-        shapeIds: [],
+        shapeIds,
       },
     ],
   };
+}
+
+/** EZD-806 (S10 Part row; Settled "Part fields"): the most a part's qty may be (the detail schema's limit). */
+export const PART_QTY_MAX = 100000;
+
+/**
+ * EZD-806 (Settled "Part fields": qty is a whole number ≥ 1): a part's qty typed in its row. Anything else (blank, 0, a
+ * fraction, a negative, over PART_QTY_MAX) is refused (null) and the row goes back to its qty.
+ */
+export function withPartQty(d: DetailData, id: string, typed: string): DetailData | null {
+  const clean = typed.trim();
+  if (!/^\d+$/.test(clean)) return null;
+  const qty = Number(clean);
+  if (qty < 1 || qty > PART_QTY_MAX) return null;
+  const part = d.parts.find((p) => p.id === id);
+  if (part === undefined || part.qty === qty) return null;
+  return { ...d, parts: d.parts.map((p) => (p.id === id ? { ...p, qty } : p)) };
+}
+
+/** EZD-806 (S10 Part row "'ex.' qty means existing"): a part marked existing or new; its qty is kept for when it is new. */
+export function withPartExisting(d: DetailData, id: string, existing: boolean): DetailData | null {
+  const part = d.parts.find((p) => p.id === id);
+  if (part === undefined || part.existing === existing) return null;
+  return { ...d, parts: d.parts.map((p) => (p.id === id ? { ...p, existing } : p)) };
+}
+
+/**
+ * EZD-806 (Settled "Part fields": a row click selects the part's shapes): the part's shapes still drawn, on a shown and
+ * unlocked layer (the ones a click on the canvas could pick).
+ */
+export function partShapes(d: DetailData, id: string): string[] {
+  const part = d.parts.find((p) => p.id === id);
+  if (part === undefined) return [];
+  const open = new Set(d.layers.filter((l) => l.visible && !l.locked).map((l) => l.id));
+  const shapes = new Set(d.shapes.filter((s) => open.has(s.layer)).map((s) => s.id));
+  return part.shapeIds.filter((s) => shapes.has(s));
 }
 
 export function withNewLayer(d: DetailData, id: string, name: string): DetailData {

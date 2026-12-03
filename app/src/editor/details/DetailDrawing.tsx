@@ -110,6 +110,8 @@ export type DetailDrawingProps = {
   hatch?: HatchPick;
   /** EZD-804: the selected shapes, each time they change. */
   onSelection?: (ids: readonly string[]) => void;
+  /** EZD-806: a selection asked for from outside (a parts-list row click); each new request object selects its ids. */
+  selectRequest?: { ids: readonly string[] } | null;
   /** EZD-805: the Dimension tool's kind, the Text tool's size and the Defaults' detail dimension rounding (inches). */
   dimensionKind?: DimensionKind;
   textSize?: PaperSize;
@@ -147,6 +149,7 @@ export function DetailDrawing({
   activeLayer = null,
   hatch = WOOD,
   onSelection,
+  selectRequest = null,
   dimensionKind = 'linear',
   textSize = '3/32',
   rounding = DETAIL_DIMENSION_ROUNDING_IN,
@@ -169,6 +172,16 @@ export function DetailDrawing({
     setSelectedState(ids);
     onSelectionRef.current?.(ids);
   }, []);
+  // EZD-806: a parts-list row click selects the part's shapes (React's "adjust state when a prop changes" pattern; the
+  // editor that asked already holds the ids as its selection).
+  const [seenRequest, setSeenRequest] = useState(selectRequest);
+  if (seenRequest !== selectRequest) {
+    setSeenRequest(selectRequest);
+    if (selectRequest !== null) {
+      selectedRef.current = selectRequest.ids;
+      setSelectedState(selectRequest.ids);
+    }
+  }
   const [menu, setMenu] = useState<Menu | null>(null);
   const clipRef = useRef<readonly DetailShape[]>([]);
   const shapeTool = edit !== undefined && isShapeTool(tool) ? tool : null;
