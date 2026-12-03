@@ -705,7 +705,8 @@
     "EZD-619",
     "EZD-2066",
     "EZD-817",
-    "EZD-623"
+    "EZD-623",
+    "EZD-909a"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3727,6 +3728,14 @@
       "ts": "2026-12-03T17:24:20Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-909a",
+      "title": "Reference diff job",
+      "commit": "7dcdab594",
+      "ts": "2026-12-03T17:46:33Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -4228,31 +4237,6 @@
     }
   },
   "running": {
-    "EZD-909a": {
-      "lane": 3,
-      "title": "Reference diff job",
-      "started": "2026-12-03T14:35:39Z",
-      "develop": "5f1727197",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 40528,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 946,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 2173,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 86195,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-644": {
       "lane": 2,
       "title": "Code-rule object types",
@@ -4266,6 +4250,23 @@
         },
         {
           "pgid": 81130,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 43809,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-624": {
+      "lane": 1,
+      "title": "Code rules: Mechanical (1 of 2)",
+      "started": "2026-12-03T17:24:29Z",
+      "develop": "d6ad4fce9",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 13265,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
