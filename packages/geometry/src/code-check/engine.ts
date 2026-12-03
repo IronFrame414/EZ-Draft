@@ -60,6 +60,9 @@ export type CodeRule = {
   // result is listed; `measure`, when given, must equal the failure's `values.measure`. A pass drops nothing, so a
   // company rule whose value is raised above the code minimum still warns on its own.
   replaces?: readonly { ruleId: string; measure?: string }[];
+  // EZD-617 (assumptions EZD-616 Settled row "Classifier and count rules that have no failing case"): a classifier
+  // whose result is always an information note, never a warning (R3-117 smoke alarm upgrade trigger).
+  severity?: 'note';
 };
 
 export type RuleSet = { code: string; edition: string; rules: readonly CodeRule[] };
@@ -174,7 +177,7 @@ export function runCodeCheck(input: RunCodeCheckInput): CheckResult[] {
           url: rule.url,
           type: rule.type,
           status,
-          severity: inScope ? 'warning' : 'note',
+          severity: rule.severity ?? (inScope ? 'warning' : 'note'),
           objectId: object.id,
           objectType: object.type,
           unverified: !verifiedRuleIds.has(rule.id),

@@ -34,6 +34,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { lazyModule } from '../../../lib/lazy/lazy-module';
 import { useT } from '../../../lib/messages';
 import { useOnline } from '../../../lib/network';
 import { PERMISSION_KEYS } from '../../../lib/permissions/catalog';
@@ -88,9 +89,38 @@ import { PermissionSwitches } from './PermissionSwitches';
 import { ProjectAccess } from './ProjectAccess';
 import { RolePanel, type RoleNameError } from './RolePanel';
 import { RolesRow, type RolesState } from './RolesRow';
-import { SetPasswordDialog } from './SetPasswordDialog';
 import roleStyles from './Roles.module.css';
 import styles from './Users.module.css';
+
+// EZD-617 (CLAUDE.md rule 11, Q-0814): the Owner-set password dialog loads when it is opened, not with the Users
+// page, which had reached its download budget. As the other office dialogs (NewProjectLoader): nothing shows for the
+// moment the code downloads; a failed download shows a toast and closes, and the next open tries again.
+const setPasswordModule = lazyModule(() => import('./SetPasswordDialog'));
+
+function SetPasswordLoader(props: { row: UserRow; onClose: () => void }) {
+  const { onClose } = props;
+  const toast = useToast();
+  const [mod, setMod] = useState(() => setPasswordModule.peek());
+  useEffect(() => {
+    if (mod) return;
+    let live = true;
+    setPasswordModule.load().then(
+      (m) => {
+        if (live) setMod(m);
+      },
+      () => {
+        if (!live) return;
+        toast.show({ message: 'office.users.action_failed' });
+        onClose();
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [mod, toast, onClose]);
+  if (!mod) return null;
+  return <mod.SetPasswordDialog {...props} />;
+}
 
 export type InspectorEdit = { membershipId: string; draft: InspectorDraft };
 export type InspectorError = { message: MessageKey; retry: boolean };
@@ -1544,7 +1574,7 @@ export function UsersPanel({ seatsMeter = null }: { seatsMeter?: ReactNode } = {
         />
       ) : null}
       {passwordFor !== null ? (
-        <SetPasswordDialog row={passwordFor} onClose={() => setPasswordFor(null)} />
+        <SetPasswordLoader row={passwordFor} onClose={() => setPasswordFor(null)} />
       ) : null}
       {newRole !== null && rolesState.kind === 'ready' ? (
         <NewRoleDialog
