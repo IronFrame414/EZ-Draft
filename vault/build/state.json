@@ -3640,7 +3640,7 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 0,
+  "red_streak": 1,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -3733,7 +3733,8 @@
     "EZD-722": 1,
     "EZD-903": 1,
     "EZD-718": 1,
-    "EZD-617": 1
+    "EZD-617": 1,
+    "EZD-644": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4121,6 +4122,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-644": {
+      "ts": "2026-12-03T08:38:34Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
@@ -4133,6 +4140,14 @@
       "groups": [
         {
           "pgid": 40934,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 16050,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 75240,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4147,24 +4162,15 @@
         {
           "pgid": 13545,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-644": {
-      "lane": 4,
-      "title": "Code-rule object types",
-      "started": "2026-12-03T06:23:12Z",
-      "develop": "f9dad7735",
-      "model": "claude-opus-5-5",
-      "groups": [
+        },
         {
-          "pgid": 13547,
+          "pgid": 61900,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-03T01:49:00Z",
+  "advisories_checked_at": "2026-12-03T07:49:43Z",
   "hold": {
     "EZD-1403": {
       "holders": [
