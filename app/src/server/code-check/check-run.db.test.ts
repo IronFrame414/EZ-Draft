@@ -21,7 +21,9 @@ import {
   type Session,
 } from '../../../test-harness/rls/fixtures';
 import type { Database } from '../db/database.types';
-import { checkProject, recordCodeCheckRun } from './check-run';
+import { chain, roomObj, uid } from '../../../../packages/geometry/src/rooms/test-utils/fixtures';
+import { loadProjectSheetSets } from '../sheets/sheets';
+import { checkProject, recordCodeCheckRun, setPrintsWorkAreaPlan } from './check-run';
 
 const FBC9 = 'fbc9_nec2023';
 const LEVEL = '00000000-0000-4000-8000-00000000a611';
@@ -272,6 +274,41 @@ describe('EZD-611a code_rule, code_check_run and record_code_check_run', () => {
 
     it('a project the member cannot see reads as null', async () => {
       expect(await checkProject(db(listed), { projectId: projectA2, model, registry: registry() })).toBeNull();
+    });
+
+    // EZD-619 (Q-0787; AC-EZD-619-3; vault/build/assumptions/EZD-619.md Settled row 2): EB-017 "Show the work area on
+    // the drawings" passes when the permit set holds A0.0, which prints the work-area plan; with A0.0 out of the set it
+    // is a Checklist item (a Reminder). Room A 120" x 120" with a New wall is the work area (EZD-620).
+    it('AC-EZD-619-3 with A0.0 in the set EB-017 passes; with A0.0 removed it is a Checklist item', async () => {
+      const square = [
+        { x: 0, y: 0 },
+        { x: 120, y: 0 },
+        { x: 120, y: 120 },
+        { x: 0, y: 120 },
+      ];
+      const walls = chain(1, square, 'right', LEVEL).map((w) => ({
+        ...w,
+        data: { ...w.data, status: w.id === uid(1) ? 'new' : 'existing' },
+      })) as ModelObject[];
+      const work: ModelDocument = { objects: [...walls, roomObj(uid(100), square, 'Kitchen', LEVEL) as ModelObject] };
+      const eb017 = (out: Awaited<ReturnType<typeof checkProject>>) => out?.results.filter((r) => r.ruleId === 'EB-017');
+
+      // The project's permit set is the default set, A0.0 first.
+      const sets = await loadProjectSheetSets(db(checker), projectA);
+      const permit = sets?.find((s) => s.kind === 'permit');
+      expect(permit?.sheets[0]?.number).toBe('A0.0');
+      expect(eb017(await checkProject(db(checker), { projectId: projectA, model: work }))).toEqual([]);
+
+      // A0.0 removed from the set: the set no longer prints the work-area plan.
+      const without = (permit?.sheets ?? []).filter((s) => s.number !== 'A0.0');
+      expect(setPrintsWorkAreaPlan(without)).toBe(false);
+      expect(setPrintsWorkAreaPlan(permit?.sheets ?? [])).toBe(true);
+      const out = await checkProject(db(checker), {
+        projectId: projectA,
+        model: work,
+        project: { work_area_plan_printed: setPrintsWorkAreaPlan(without) },
+      });
+      expect(eb017(out)?.map((r) => [r.status, r.objectId])).toEqual([['reminder', uid(100)]]);
     });
   });
 

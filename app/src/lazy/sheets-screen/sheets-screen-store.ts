@@ -103,7 +103,8 @@ import {
 } from './sheet-annotations';
 import { parseSetNotes } from './cover-sheet';
 import { sameDrawing } from './same-drawing';
-import { sheetSymbolKey, type SheetKey } from './sheet-key';
+import { COVER_SHEET, sheetSymbolKey, type SheetKey } from './sheet-key';
+import { workAreaPlan, type WorkAreaPlan } from './work-area-plan';
 import type { ProjectTitleBlock } from '../../lib/title-block/sheet-title-block';
 import {
   drawnOnlyDimensions,
@@ -216,6 +217,9 @@ export type SheetsScreenState = {
   renders: number;
   // EZD-706: the open sheet's symbol key, for the set kind and sheet it was worked out for; null when it has none.
   key: { kind: SheetSetKind; sheet: string; key: SheetKey } | null;
+  // EZD-619 (Q-0787): the cover's work-area plan from the live model, worked out while A0.0 is open; null otherwise
+  // or when the project has no work area.
+  workArea: WorkAreaPlan | null;
   // EZD-703: the open sheet's viewports, in order; empty while no sheet is open. The model's floors, lowest first,
   // for the viewport tool's floor choice.
   viewports: SheetViewport[];
@@ -406,6 +410,7 @@ export function createSheetsScreen(
     drawing: null,
     renders: 0,
     key: null,
+    workArea: null,
     viewports: [],
     floors: [],
     elevationWalls: [],
@@ -535,6 +540,26 @@ export function createSheetsScreen(
     keyed = { objects, set, sheet };
     const key = sheetSymbolKey(set, sheet, objects);
     update({ key: key === null ? null : { kind: set.kind, sheet, key } });
+  };
+
+  // EZD-619: the work-area plan, worked out again only when the model changed while the cover is open.
+  let areaFor: Objects | null = null;
+  const refreshWorkArea = () => {
+    if (!shown || source === null || state.load !== 'ready' || state.open !== COVER_SHEET) {
+      areaFor = null;
+      if (state.workArea !== null) update({ workArea: null });
+      return;
+    }
+    const objects = source.getState().objects;
+    if (areaFor === objects) return;
+    areaFor = objects;
+    const parsed: ModelObject[] = [];
+    for (const [id, v] of objects) {
+      const r = parseStoredObject({ id, type: v.type, schema_version: v.schemaVersion, data: v.data });
+      if (r.ok) parsed.push(r.object);
+    }
+    const next = workAreaPlan({ objects: parsed });
+    if (JSON.stringify(next) !== JSON.stringify(state.workArea)) update({ workArea: next });
   };
 
   // EZD-703: the open sheet's viewports from the model (or the loaded set while there is no model).
@@ -926,6 +951,7 @@ export function createSheetsScreen(
     refreshFloors();
     refreshChecklist();
     refreshKey();
+    refreshWorkArea();
     if (shown) refreshViewports();
     if (shown) refreshAnnotations();
     refreshRevision();

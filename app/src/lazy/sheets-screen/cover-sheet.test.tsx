@@ -3,7 +3,8 @@
 // profile's required notes (EZD-714), the key when placement is cover only). Expected sheets and order: 09h and S13
 // Decision 1 with Q-0779 (A6.0 joins between A5.0 and E1.0 when the Reflected ceiling plan box is ticked); titles are
 // the S13 sheet list. Board S13Sheets stacks the symbol key over GENERAL NOTES in the notes column.
-import { CURRENT_SCHEMA_VERSION, type KeyPlacement } from '@ezdraft/geometry';
+import { CURRENT_SCHEMA_VERSION, type KeyPlacement, type ModelObject } from '@ezdraft/geometry';
+import { chain, roomObj, uid } from '../../../../packages/geometry/src/rooms/test-utils/fixtures';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { createModelStore } from '../../editor/model/model-store';
@@ -199,5 +200,75 @@ describe('EZD-728 cover sheet A0.0', () => {
     expect(wrapText('Verify all dimensions in field', 12)).toEqual(['Verify all', 'dimensions', 'in field']);
     expect(wrapText('  ', 12)).toEqual([]);
     expect(wrapText('Supercalifragilistic word', 5)).toEqual(['Supercalifragilistic', 'word']);
+  });
+});
+
+// EZD-619 (Q-0787; AC-EZD-619-1, -2; vault/build/assumptions/EZD-619.md Settled rows 1 and 3): the work-area plan on
+// A0.0. Room A 240" x 252" = 420 SF with a New wall (the work area, EZD-620), room B 360" x 552" = 1,380 SF:
+// 420 of 1,800 SF = 23.3 %, Level 2.
+describe('EZD-619 work-area plan on the cover sheet', () => {
+  const rect = (w: number, d: number, x = 0, y = 0) => [
+    { x, y },
+    { x: x + w, y },
+    { x: x + w, y: y + d },
+    { x, y: y + d },
+  ];
+  const value = (o: ModelObject): [string, ObjectValue] => [
+    o.id,
+    { type: o.type, schemaVersion: CURRENT_SCHEMA_VERSION, data: o.data } as ObjectValue,
+  ];
+  const model = (wall1: string) => {
+    const walls = chain(1, rect(240, 252), 'right').map((w) => ({
+      ...w,
+      data: { ...w.data, status: w.id === uid(1) ? wall1 : 'existing' },
+    })) as ModelObject[];
+    return new Map<string, ObjectValue>([
+      [FLOOR, floor],
+      ...walls.map(value),
+      value(roomObj(uid(100), rect(240, 252), 'Kitchen', FLOOR) as ModelObject),
+      value(roomObj(uid(101), rect(360, 552, 600, 0), 'Living', FLOOR) as ModelObject),
+    ]);
+  };
+  async function coverOf(wall1: string) {
+    const store = createModelStore({ objects: model(wall1) });
+    const renderer: SheetRenderer = { render: vi.fn(async () => ({ markup: '', shown: [] })), dispose: vi.fn() };
+    const screen = createSheetsScreen(PROJECT, project({ now: setOf(defaultSheetSet([])) }), {
+      loadRenderer: async () => renderer,
+    });
+    await screen.load();
+    screen.setModel(store);
+    screen.setShown(true);
+    await flush();
+    return screen;
+  }
+
+  it('AC-EZD-619-1 A0.0 prints a "Work area plan" block with the work-area room hatched and the note', async () => {
+    const screen = await coverOf('new');
+    expect(screen.get().open).toBe('A0.0');
+    const h = html(screen);
+    expect(elements(h, 'cover-work-area')).toHaveLength(1);
+    expect(textOf(elements(h, 'cover-work-area-title')[0].inner)).toBe('Work area plan');
+    expect(textOf(elements(h, 'cover-work-area-nts')[0].inner)).toBe('NTS');
+    expect(textOf(elements(h, 'cover-work-area-note')[0].inner)).toBe(
+      'Work area 420 SF of 1,800 SF (23.3%) · Alteration level 2',
+    );
+    expect(textOf(elements(h, 'cover-work-area-legend')[0].inner)).toBe('Hatched: work area');
+    expect(textOf(elements(h, 'cover-work-area-floor-name')[0].inner)).toBe('Floor 1');
+    const rooms = elements(h, 'cover-work-area-room');
+    expect(rooms.map((r) => [attr(r.attrs, 'data-room'), attr(r.attrs, 'data-work')])).toEqual([
+      [uid(100), 'true'],
+      [uid(101), 'false'],
+    ]);
+    // The hatch lines are drawn in the work-area room only.
+    expect(rooms[0].inner).toContain('data-testid="cover-work-area-hatch"');
+    expect(rooms[1].inner).not.toContain('cover-work-area-hatch');
+  });
+
+  it('AC-EZD-619-2 a project with no New or Demo wall, door or window prints no work-area block', async () => {
+    const screen = await coverOf('existing');
+    const h = html(screen);
+    expect(elements(h, 'cover-sheet')).toHaveLength(1);
+    expect(elements(h, 'cover-work-area')).toHaveLength(0);
+    expect(screen.get().workArea).toBeNull();
   });
 });

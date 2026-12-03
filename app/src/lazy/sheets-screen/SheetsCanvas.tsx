@@ -11,7 +11,7 @@
 // EZD-706 (AC-EZD-706-1; S13 Decision 8): the sheet's symbol key at the top of the notes column (sheetNotesColumn),
 // when the set's placement gives this sheet one and it uses any symbol.
 // EZD-728 (AC-EZD-728-1): the cover (A0.0) draws its project block, scope of work, sheet index from the set and notes
-// (CoverSheet); the notes start under the key when the cover carries it.
+// (CoverSheet); the notes start under the key when the cover carries it. EZD-619: and the work-area plan (Q-0787).
 // EZD-703: the drawing is the open sheet's viewports (sheets-screen-store); the title block prints their scale.
 // EZD-704 (S13 Rail controls; AC-EZD-704-1): the sheet's notes over the drawing and its KEYNOTES box at the foot of the
 // notes column (SheetAnnotations). The rail's tool decides what a press on the sheet does: Select picks a note (Delete
@@ -50,6 +50,7 @@ import type { SheetSize } from '@ezdraft/geometry';
 import { COVER_SHEET, type SheetKey } from './sheet-key';
 import { CoverSheet } from './CoverSheet';
 import { coverLayout } from './cover-sheet';
+import type { WorkAreaPlan } from './work-area-plan';
 import { symbolKeyHeight } from './SymbolKey';
 import type { SetNotes } from '../../lib/sheets/sheet-set';
 import { sheetMarks } from './sheet-labels';
@@ -86,6 +87,7 @@ function SheetPage({
   titleBlock,
   symbolKey,
   setNotes,
+  workArea,
   scale,
   annotations,
   selected,
@@ -108,6 +110,7 @@ function SheetPage({
   titleBlock: ProjectTitleBlock | null;
   symbolKey: SheetKey | null;
   setNotes: SetNotes | null;
+  workArea: WorkAreaPlan | null;
   scale: string | null;
 }): ReactElement {
   const { width: w, height: h } = paperInches(size);
@@ -139,6 +142,7 @@ function SheetPage({
             sheets: set.sheets,
             titleBlock,
             notes: setNotes,
+            workArea,
             keyHeight: symbolKey === null ? null : symbolKeyHeight(symbolKey.symbols.length),
           })}
         />
@@ -427,6 +431,7 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
             titleBlock={state.titleBlock}
             watermark={watermark}
             setNotes={state.notes}
+            workArea={state.workArea}
             scale={sheetScaleLabel(state.viewports)}
             symbolKey={
               state.key !== null && state.key.kind === set.kind && state.key.sheet === sheet.number

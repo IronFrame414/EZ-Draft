@@ -7,8 +7,12 @@
 // - Right, in the notes column (board S13Sheets): the symbol key on top when the set's placement is "On cover only"
 //   (sheet-key.ts), then GENERAL NOTES and REQUIRED NOTES, numbered and wrapped to the column.
 // Sheet text, English only (S13 Decision 7), so these are sheet words, not catalog messages.
-// The Q-0787 work-area plan on A0.0 is EZD-619 (phase 46), not this ticket.
-import type { SheetSize } from '@ezdraft/geometry';
+// EZD-619 (Q-0787; AC-EZD-619-1, -2; vault/build/assumptions/EZD-619.md Settled row 1): the "Work area plan" block
+// beside the scope of work, in the drawing area right of the left blocks: one outline per floor at a fit scale
+// (marked NTS), all floors at the same scale side by side, the work-area rooms hatched with 45° lines at the plan's
+// room-hatch pen (drawing/build.ts draws room hatches with the beyond role), the floor's name under it, then the note
+// and the legend. A project with no work area has no block.
+import { hatchSegments, SHEET_PEN_IN, type Point, type Segment, type SheetSize } from '@ezdraft/geometry';
 import type { ProjectTitleBlock } from '../../lib/title-block/sheet-title-block';
 import {
   sheetDrawingArea,
@@ -18,6 +22,7 @@ import {
   type Sheet,
 } from '../../lib/sheets/sheet-set';
 import { KEY_HEAD_IN, KEY_LABEL_PT, KEY_PAD_IN, KEY_TITLE_PT } from './SymbolKey';
+import { WORK_AREA_WORDS, type WorkAreaPlan } from './work-area-plan';
 
 export const COVER_TITLES = {
   index: 'SHEET INDEX',
@@ -76,7 +81,21 @@ export type CoverBlock = {
   rows: CoverRow[];
 };
 export type CoverName = { text: string; x: number; y: number };
-export type CoverLayout = { name: CoverName | null; blocks: CoverBlock[] };
+export type CoverText = { text: string; x: number; y: number };
+// EZD-619: the work-area plan block in paper inches (y down).
+export type CoverWorkAreaRoom = { id: string; points: Point[]; work: boolean; hatch: Segment[] };
+export type CoverWorkArea = {
+  title: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  nts: CoverText;
+  floors: { name: CoverText | null; rooms: CoverWorkAreaRoom[] }[];
+  note: CoverText;
+  legend: CoverText;
+};
+export type CoverLayout = { name: CoverName | null; blocks: CoverBlock[]; workArea: CoverWorkArea | null };
 
 export type CoverInput = {
   size: SheetSize;
@@ -85,6 +104,8 @@ export type CoverInput = {
   notes: SetNotes | null;
   // Rows of the symbol key drawn at the top of the notes column; null when the cover has no key.
   keyHeight: number | null;
+  // EZD-619: the work-area plan; null or absent when the project has no work area.
+  workArea?: WorkAreaPlan | null;
 };
 
 // The cover's sheet index: every sheet of the set, in set order.
@@ -120,7 +141,81 @@ function block(
   return { id, title, x, y, width, height: cursor - y + KEY_PAD_IN - COVER_NOTE_GAP_IN, leadX, textX, rows };
 }
 
-export function coverLayout({ size, sheets, titleBlock, notes, keyHeight }: CoverInput): CoverLayout {
+// EZD-619: hatch line spacing on paper and the plan block's height as a share of its width.
+export const WORK_AREA_HATCH_IN = 1 / 8;
+export const WORK_AREA_HATCH_DEG = 45;
+export const WORK_AREA_PEN_IN = SHEET_PEN_IN.beyond;
+const WORK_AREA_ASPECT = 0.6;
+
+function bounds(points: readonly Point[]) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of points) {
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x);
+    maxY = Math.max(maxY, p.y);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+// The work-area block at (x, y), `width` wide, no taller than `maxHeight`.
+export function workAreaBlock(plan: WorkAreaPlan, x: number, y: number, width: number, maxHeight: number): CoverWorkArea {
+  const height = Math.min(width * WORK_AREA_ASPECT, maxHeight);
+  const pad = KEY_PAD_IN;
+  const top = y + KEY_HEAD_IN + pad;
+  // Under the plans: the floor names, the note and the legend, a line each.
+  const bottom = y + height - pad - 3 * COVER_LINE_IN;
+  const floors = plan.floors.filter((f) => f.rooms.length > 0);
+  const n = Math.max(1, floors.length);
+  const cellW = (width - 2 * pad - (n - 1) * pad) / n;
+  const cellH = Math.max(0, bottom - top);
+  const boxes = floors.map((f) => bounds(f.rooms.flatMap((r) => r.boundary)));
+  // One fit scale for every floor: the largest at which each floor fits its cell.
+  let scale = Infinity;
+  for (const b of boxes) {
+    const w = b.maxX - b.minX;
+    const h = b.maxY - b.minY;
+    if (w > 0) scale = Math.min(scale, cellW / w);
+    if (h > 0) scale = Math.min(scale, cellH / h);
+  }
+  if (!Number.isFinite(scale)) scale = 0;
+  const out = floors.map((f, i) => {
+    const b = boxes[i];
+    const cx = x + pad + i * (cellW + pad) + cellW / 2;
+    const cy = top + cellH / 2;
+    const mx = (b.minX + b.maxX) / 2;
+    const my = (b.minY + b.maxY) / 2;
+    // Model y up becomes paper y down.
+    const paper = (p: Point): Point => ({ x: cx + (p.x - mx) * scale, y: cy - (p.y - my) * scale });
+    const rooms = f.rooms.map((r) => {
+      const points = r.boundary.map(paper);
+      return {
+        id: r.id,
+        points,
+        work: r.work,
+        hatch: r.work ? hatchSegments(points, WORK_AREA_HATCH_DEG, WORK_AREA_HATCH_IN) : [],
+      };
+    });
+    const name = f.name === '' ? null : { text: f.name, x: cx, y: bottom + COVER_LINE_IN / 2 };
+    return { name, rooms };
+  });
+  return {
+    title: WORK_AREA_WORDS.title,
+    x,
+    y,
+    width,
+    height,
+    nts: { text: WORK_AREA_WORDS.nts, x: x + width - pad, y: y + KEY_HEAD_IN / 2 },
+    floors: out,
+    note: { text: plan.note, x: x + pad, y: bottom + COVER_LINE_IN * 1.5 },
+    legend: { text: WORK_AREA_WORDS.legend, x: x + pad, y: bottom + COVER_LINE_IN * 2.5 },
+  };
+}
+
+export function coverLayout({ size, sheets, titleBlock, notes, keyHeight, workArea }: CoverInput): CoverLayout {
   const { margin } = sheetFrame(size);
   const area = sheetDrawingArea(size);
   const col = sheetNotesColumn(size);
@@ -167,7 +262,15 @@ export function coverLayout({ size, sheets, titleBlock, notes, keyHeight }: Cove
   if (notes !== null && notes.required.length > 0)
     blocks.push(block('required', COVER_TITLES.required, col.x, ry, col.width, 0.25, numbered(notes.required)));
 
-  return { name, blocks };
+  // EZD-619: the work-area plan beside the scope of work, right of the left blocks.
+  let wa: CoverWorkArea | null = null;
+  if (workArea !== undefined && workArea !== null) {
+    const wx = lx + lw + gap;
+    const ww = area.x + area.width - gap - wx;
+    wa = workAreaBlock(workArea, wx, col.y, ww, area.y + area.height - gap - col.y);
+  }
+
+  return { name, blocks, workArea: wa };
 }
 
 // The notes answer, or null when it is not one (a failed or foreign answer leaves the cover without notes).

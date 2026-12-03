@@ -22,6 +22,9 @@ import { codeCheckDefaults } from '../../lib/defaults/check-values';
 import { codeFieldValuesOf } from '../../lib/projects/code-fields';
 import { loadTenantDefaults, projectCopyOf } from '../defaults/defaults';
 import type { Database, Json } from '../db/database.types';
+import { WORK_AREA_PLAN_PRINTED } from '../../lib/code-check/rule-sets/fbc-existing-building';
+import type { Sheet } from '../../lib/sheets/sheet-set';
+import { loadProjectSheetSets } from '../sheets/sheets';
 
 type Client = SupabaseClient<Database>;
 
@@ -60,6 +63,13 @@ export async function recordCodeCheckRun(
 
 export type ProjectCodeCheck = { runId: string; edition: CodeEdition; results: CheckResult[] };
 
+// EZD-619 (Q-0787; AC-EZD-619-3): the cover sheet (09h Sheet set rules "A0.0 Cover + index + key") prints the
+// work-area plan whenever the project has a work area, so a permit set holding A0.0 shows the work area (EB-017).
+const COVER = 'A0.0';
+export function setPrintsWorkAreaPlan(sheets: readonly Pick<Sheet, 'number'>[]): boolean {
+  return sheets.some((s) => s.number === COVER);
+}
+
 // A project the member cannot see reads as null.
 export async function checkProject(
   client: Client,
@@ -81,6 +91,9 @@ export async function checkProject(
     permitDate: project.data.permit_application_date,
     createdAt: project.data.created_at,
   });
+  // EZD-619: whether the permit set prints the work-area plan (EB-017).
+  const sets = await loadProjectSheetSets(client, input.projectId);
+  const permit = sets?.find((set) => set.kind === 'permit') ?? null;
   const ruleResults = runCodeCheck({
     model: input.model,
     edition,
@@ -91,6 +104,7 @@ export async function checkProject(
     project: {
       ...codeCheckDefaults(await loadTenantDefaults(client), projectCopyOf(project.data.settings)),
       ...codeProjectValues(codeFieldValuesOf(project.data.code_fields), input.model),
+      [WORK_AREA_PLAN_PRINTED]: permit !== null && setPrintsWorkAreaPlan(permit.sheets),
       ...input.project,
     },
   });
