@@ -711,7 +711,8 @@
     "EZD-624",
     "EZD-659",
     "EZD-806",
-    "EZD-625"
+    "EZD-625",
+    "EZD-1603"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3781,6 +3782,14 @@
       "ts": "2026-12-03T22:53:59Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-1603",
+      "title": "Add product: link",
+      "commit": "5960d744d",
+      "ts": "2026-12-03T23:19:00Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4282,31 +4291,6 @@
     }
   },
   "running": {
-    "EZD-1603": {
-      "lane": 2,
-      "title": "Add product: link",
-      "started": "2026-12-03T20:20:52Z",
-      "develop": "fb16d7aa4",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 33870,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 70145,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 16476,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 17107,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-809": {
       "lane": 1,
       "title": "Legibility warnings",
@@ -4316,6 +4300,32 @@
       "groups": [
         {
           "pgid": 76168,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-626": {
+      "lane": 3,
+      "title": "Code rules: Fuel gas",
+      "started": "2026-12-03T22:54:20Z",
+      "develop": "c5bbc59f2",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 69309,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-628": {
+      "lane": 4,
+      "title": "Code rules: Plumbing (2 of 3)",
+      "started": "2026-12-03T22:54:20Z",
+      "develop": "c5bbc59f2",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 69311,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
