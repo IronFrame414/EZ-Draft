@@ -690,7 +690,8 @@
     "EZD-616",
     "EZD-636",
     "EZD-718",
-    "EZD-635"
+    "EZD-635",
+    "EZD-812"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3592,11 +3593,19 @@
       "ts": "2026-12-03T03:53:50Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-812",
+      "title": "Underlay start",
+      "commit": "d99662a01",
+      "ts": "2026-12-03T04:13:35Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -4079,24 +4088,6 @@
     }
   },
   "running": {
-    "EZD-812": {
-      "lane": 3,
-      "title": "Underlay start",
-      "started": "2026-12-03T02:03:02Z",
-      "develop": "534cb59ee",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 15602,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 95085,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-618": {
       "lane": 1,
       "title": "Code rules: Existing Building",
@@ -4439,31 +4430,5 @@
     }
   ],
   "backups_checked_at": "2026-12-02T10:35:53Z",
-  "interrupted": {},
-  "merge_turn": {
-    "ticket": "EZD-812",
-    "since": "2026-12-03T03:54:06Z",
-    "round": 1,
-    "held": [
-      {
-        "msg": "docs(plans): EZD-617 attempt 1 note (build loop assessment)",
-        "files": [
-          "vault/plans/EZD-617.md"
-        ],
-        "owner": "EZD-617",
-        "ts": "2026-12-03T03:58:43Z"
-      },
-      {
-        "msg": "docs(build): EZD-617 aside",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-617",
-        "ts": "2026-12-03T03:58:46Z"
-      }
-    ]
-  }
+  "interrupted": {}
 }
