@@ -339,6 +339,19 @@ export function CheckResultsPanel(props: CheckResultsPanelProps): ReactElement {
             {t('office.check_panel.attic_headroom')}
           </p>
         ) : null}
+        {run !== null ? (
+          // EZD-625 (Settled "M-089 balanced return air"): M-089 tests only that a return is there; its size needs the
+          // supply airflow, a duct design output (v2, Q-0780).
+          <p className={styles.closing} data-testid="check-not-checked-return-sizing">
+            {t('office.check_panel.return_sizing')}
+          </p>
+        ) : null}
+        {run !== null ? (
+          // EZD-625 (EZD-616 Settled M-066 row): M-066 checks only the rows of Table M1506.2 its check text lists.
+          <p className={styles.closing} data-testid="check-not-checked-fan-duct">
+            {t('office.check_panel.fan_duct_table')}
+          </p>
+        ) : null}
         {run !== null && notCheckedRuleIds(run.edition).length > 0 ? (
           // EZD-611b (Settled rows 5 and 6): the catalog rules registered but never run, by id.
           <p className={styles.closing} data-testid="check-not-checked-rules">

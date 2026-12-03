@@ -586,6 +586,8 @@ export const en = {
   'office.code_object.field.makeup_air_area': 'Closet makeup air free area',
   'office.code_object.field.hood_type': 'Hood type',
   'office.code_object.field.hood_cfm': 'Hood airflow',
+  // EZD-625: M-100's cooking surface height (wording for Josh, assumptions EZD-616 Settled "Wording for Josh").
+  'office.code_object.field.cooking_surface_height': 'Cooking surface height',
   'office.code_object.field.panel_role': 'Panel role',
   'office.code_object.field.neutral_isolated': 'Neutral isolated',
   'office.code_object.field.feeder_conductors': 'Feeder conductors',
@@ -4392,6 +4394,12 @@ export const en = {
   'office.check_detail.p_010.fail': 'No drain connection drawn for {object}',
   // EZD-622 (Settled row 1): RC-081's part the model cannot check (check-panel screen).
   'office.check_panel.attic_headroom': 'Also not checked: the 30 in. of attic headroom above an attic access.',
+  // EZD-625 (Settled "M-089 balanced return air"): M-089's sizing the model cannot check (check-panel screen; wording
+  // for Josh).
+  'office.check_panel.return_sizing':
+    'Also not checked: the size of a return path (a transfer duct 1.5 times the supply duct area, or a transfer grille of 50 sq in. per 100 cfm of supply, each with a 1 in. door undercut).',
+  // EZD-625 (EZD-616 Settled M-066 row): the bath fan ducts M-066 cannot check (check-panel screen; wording for Josh).
+  'office.check_panel.fan_duct_table': 'Also not checked: fan ducts not 3 to 6 in. across, or fans over 100 cfm.',
   // EZD-635 (Settled row 2): NE3-081's checklist item, with the list (check-panel screen).
   'office.check_panel.rule.ne3_081': 'Listed floor box required',
   // EZD-618 (Settled row 6): EB-017's checklist item until EZD-619 prints the work-area plan (check-panel screen).

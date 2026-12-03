@@ -132,6 +132,21 @@ describe('EZD-612 results list', () => {
     expect(none).not.toContain(line);
   });
 
+  it('EZD-625 the closing lines name the return sizing M-089 cannot check, whenever a run is shown', () => {
+    const html = render(<CheckResultsPanel {...props()} />);
+    expect(html).toContain('data-testid="check-not-checked-return-sizing"');
+    expect(html).toContain('a transfer duct 1.5 times the supply duct area');
+    expect(html).toContain('a transfer grille of 50 sq in. per 100 cfm of supply');
+    expect(render(<CheckResultsPanel {...props({ run: null })} />)).not.toContain('check-not-checked-return-sizing');
+  });
+
+  it('EZD-625 the closing lines name the fan ducts M-066 cannot check, whenever a run is shown', () => {
+    const html = render(<CheckResultsPanel {...props()} />);
+    expect(html).toContain('data-testid="check-not-checked-fan-duct"');
+    expect(html).toContain('Also not checked: fan ducts not 3 to 6 in. across, or fans over 100 cfm.');
+    expect(render(<CheckResultsPanel {...props({ run: null })} />)).not.toContain('check-not-checked-fan-duct');
+  });
+
   it('Accept with note is offered on open warnings with Edit model only', () => {
     expect(
       render(<CheckResultsPanel {...props()} />).match(/data-testid="check-accept"/g),
