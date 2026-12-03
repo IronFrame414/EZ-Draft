@@ -10,16 +10,21 @@
 // EZD-805 (S10 Tool: Dimension "Linear and angular dims, thickness and spacing"; Tool: Text "Fixed print sizes";
 // Settled "Text and dimension sizes", "Dimension kinds"): with Dimension on, the tool bar ends with its kinds (Linear
 // first); with Text on, with the sizes (3/32" first). Each holds for the page.
+// EZD-807 (S10 NTS indicator card "mirrors the inspector Scale"; Settled "Scale toggle options": "The NTS card's
+// switch sets NTS or returns to the last true scale"): with `edit` the card's switch is a button that sets NTS, or on
+// NTS returns to the last true scale the detail showed here (ntsSwitched); view only it stays an indicator.
+// EZD-812: the drawing gets the detail's underlay (loaded and shown or hidden by the editor).
 import { useState } from 'react';
-import type { DetailData, LineRole, PaperSize } from '@ezdraft/geometry';
+import type { DetailData, DetailScale, LineRole, PaperSize } from '@ezdraft/geometry';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { IpadDrawing } from '../../lib/profile/profile';
 import { useT } from '../../lib/messages';
-import { scaleKey } from './detail-model';
+import { ntsSwitched, offeredScales, scaleKey } from './detail-model';
 import type { HatchPick } from './detail-arrange';
 import { DETAIL_TOOLS } from './detail-tools';
 import { DIMENSION_KINDS, TEXT_SIZES, type DimensionKind } from './detail-annotate';
 import { DetailDrawing } from './DetailDrawing';
+import type { ShownUnderlay } from './detail-underlay';
 import styles from './DetailEditor.module.css';
 
 export type DetailCanvasProps = {
@@ -42,7 +47,13 @@ export type DetailCanvasProps = {
   onSelection?: (ids: readonly string[]) => void;
   /** EZD-805: the Defaults' detail dimension rounding, in inches. */
   rounding?: number;
+  /** EZD-812: the underlay drawn under the detail (null: none, not loaded or hidden). */
+  underlay?: ShownUnderlay | null;
+  /** EZD-807: the company's offered detail scales (the NTS switch's way back when no true scale was seen). */
+  scales?: readonly DetailScale[];
 };
+
+const ALL_SCALES = offeredScales({});
 
 export function DetailCanvas({
   detail,
@@ -56,8 +67,18 @@ export function DetailCanvas({
   hatch,
   onSelection,
   rounding,
+  underlay = null,
+  scales = ALL_SCALES,
 }: DetailCanvasProps) {
   const t = useT();
+  // The last true scale shown, per detail (state adjusted while rendering, React's pattern for a changed prop).
+  const [lastTrue, setLastTrue] = useState<{ number: number; scale: DetailScale } | null>(null);
+  if (
+    detail !== null &&
+    detail.scale !== 'nts' &&
+    (lastTrue?.number !== detail.number || lastTrue.scale !== detail.scale)
+  )
+    setLastTrue({ number: detail.number, scale: detail.scale });
   const [keepRaw, setKeepRaw] = useState(false);
   const [dimensionKind, setDimensionKind] = useState<DimensionKind>('linear');
   const [textSize, setTextSize] = useState<PaperSize>('3/32');
@@ -127,13 +148,28 @@ export function DetailCanvas({
       </div>
       <div className={styles.ntsCard} data-testid="detail-nts">
         <span>{t('office.detail.nts')}</span>
-        <span
-          className={nts ? `${styles.switch} ${styles.switchOn}` : styles.switch}
-          role="switch"
-          aria-checked={nts}
-          aria-readonly="true"
-          aria-label={t('office.detail.nts')}
-        />
+        {edit === undefined ? (
+          <span
+            className={nts ? `${styles.switch} ${styles.switchOn}` : styles.switch}
+            role="switch"
+            aria-checked={nts}
+            aria-readonly="true"
+            aria-label={t('office.detail.nts')}
+          />
+        ) : (
+          <button
+            type="button"
+            className={nts ? `${styles.switch} ${styles.switchOn}` : styles.switch}
+            role="switch"
+            aria-checked={nts}
+            aria-label={t('office.detail.nts')}
+            data-testid="detail-nts-switch"
+            onClick={() => {
+              const last = lastTrue?.number === detail.number ? lastTrue.scale : null;
+              edit({ ...detail, scale: ntsSwitched(detail.scale, last, scales) });
+            }}
+          />
+        )}
       </div>
       <div className={styles.canvasCard}>
         <DetailDrawing
@@ -149,6 +185,7 @@ export function DetailCanvas({
           dimensionKind={dimensionKind}
           textSize={textSize}
           rounding={rounding}
+          underlay={underlay}
           onToolOff={onTool === undefined ? undefined : () => onTool(null)}
         />
         <div className={styles.titleBubble} data-testid="detail-title-bubble">

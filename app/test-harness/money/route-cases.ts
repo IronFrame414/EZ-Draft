@@ -774,7 +774,16 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     load: () => import('../../src/app/api/catalog/route'),
     request: get('/api/catalog'),
     expectStatus: 200,
-    note: 'EZD-401: the company catalog; 200 { items } (no money)',
+    note: 'EZD-401: the company catalog; 200 { items } (unitCost with See company costs, EZD-406)',
+  },
+  // EZD-1601: the catalog drawer's read; sellPrice only with See sell prices, unitCost only with See company costs.
+  {
+    file: `${API}catalog/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/catalog/route'),
+    request: get('/api/catalog?view=drawer'),
+    expectStatus: 200,
+    note: 'EZD-1601: the catalog drawer; 200 { items, library, recentlyAddedWindow } (unitCost, sellPrice gated)',
   },
   // EZD-131: the Settings > Libraries routes. POST adds one abbreviation; PATCH edits it and DELETE removes it.
   {

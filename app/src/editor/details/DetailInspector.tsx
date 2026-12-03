@@ -5,11 +5,20 @@
 // Settled "Status bar ... and source badge", "View-only"): the detail inspector. Every field saves the detail on
 // commit (blur or Enter), one undo step each; without `edit` every field is read-only.
 // The sections below Sheet are the registry in inspector-sections.tsx.
+// EZD-807 (Settled "Scale toggle options"): the Scale toggle offers the company's detail scales (`scales`), smallest
+// first with NTS last; it and the canvas NTS card set the same scale.
 // Place on sheet (EZD-810) and Extrude to 3D (needs a closed profile, none until the shape tools) are shown off.
 import { useState } from 'react';
 import { DETAIL_TITLE_MAX, type DetailData, type DetailScale } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
-import { DETAIL_SHEETS, badgeKey, oneLine, scaleChoices, scaleKey } from './detail-model';
+import {
+  DETAIL_SHEETS,
+  badgeKey,
+  offeredScales,
+  oneLine,
+  scaleChoices,
+  scaleKey,
+} from './detail-model';
 import { INSPECTOR_SECTIONS, commitOnEnter } from './inspector-sections';
 import styles from './DetailEditor.module.css';
 
@@ -17,9 +26,13 @@ export type DetailInspectorProps = {
   detail: DetailData;
   /** Saves the detail; absent in view only. */
   edit?: (next: DetailData) => void;
+  /** EZD-807: the company's offered detail scales (Defaults detail_scales; all seven when not read yet). */
+  scales?: readonly DetailScale[];
 };
 
-export function DetailInspector({ detail, edit }: DetailInspectorProps) {
+const ALL_SCALES = offeredScales({});
+
+export function DetailInspector({ detail, edit, scales = ALL_SCALES }: DetailInspectorProps) {
   const t = useT();
   const readOnly = edit === undefined;
   const [title, setTitle] = useState(detail.title);
@@ -77,7 +90,7 @@ export function DetailInspector({ detail, edit }: DetailInspectorProps) {
               {t('office.detail.scale')}
             </span>
             <div className={styles.segment} role="radiogroup" aria-labelledby="detail-scale-label">
-              {scaleChoices(detail.scale).map((s: DetailScale) => (
+              {scaleChoices(detail.scale, scales).map((s: DetailScale) => (
                 <button
                   key={s}
                   type="button"

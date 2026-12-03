@@ -1,0 +1,342 @@
+'use client';
+
+// EZD-1601 (S09 Layout "Catalog drawer (card over the left side of the canvas): header, category nav column,
+// search + filter bar, product grid, footer line"; S09 Controls; board S09Catalog; AC-EZD-1601-1 "Search filters
+// within the active category"; assumptions EZD-1601): the catalog drawer. EZD-1616 mounts it in the editor over
+// the dimmed canvas, opened by the rail button and P; until then /dev/catalog?view=drawer shows it. Close and Esc
+// call `onClose`. Add product shows only when the host passes `onAddProduct` (EZD-1603) and the member holds
+// Edit catalog. Drag to place is EZD-1602.
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Icon } from '../../components/icon/Icon';
+import { AsyncView } from '../../components/states/AsyncView';
+import { Skeleton, SkeletonGroup } from '../../components/states/Skeleton';
+import {
+  CATALOG_CATEGORIES,
+  CATEGORY_LABELS,
+  type CatalogCategory,
+  type DrawerCatalog,
+} from '../../lib/catalog/catalog';
+import { useT } from '../../lib/messages';
+import type { MessageKey } from '../../server/messages/catalog';
+import { type CatalogCounts } from './CatalogStatusItems';
+import {
+  DRAWER_COLLECTIONS,
+  filterDrawer,
+  inProject,
+  navCounts,
+  visibleItems,
+  type DrawerCollection,
+  type DrawerContext,
+  type DrawerSource,
+} from './drawer-filter';
+import { CATEGORY_ICONS, ProductCard } from './ProductCard';
+import styles from './CatalogDrawer.module.css';
+import type { IconName } from '../../components/icon/icon-names.generated';
+
+const COLLECTION_LABELS: Readonly<Record<DrawerCollection, MessageKey>> = {
+  in_project: 'office.catalog_drawer.collection.in_project',
+  recent: 'office.catalog_drawer.collection.recent',
+  standard: 'office.catalog_drawer.collection.standard',
+};
+const COLLECTION_ICONS: Readonly<Record<DrawerCollection, IconName>> = {
+  in_project: 'home_work',
+  recent: 'schedule',
+  standard: 'star',
+};
+
+export type CatalogDrawerProps = {
+  // The open project (null on the test page).
+  projectId: string | null;
+  // Catalog items linked by a live object in the working copy (placedCatalogItemIds).
+  placedIds?: ReadonlySet<string>;
+  onClose: () => void;
+  onAddProduct?: () => void;
+  canEditCatalog?: boolean;
+  // The status bar counts, each time they change.
+  onCounts?: (counts: CatalogCounts) => void;
+  // Today, for Recently added (tests pass a fixed day).
+  now?: Date;
+  initialCategory?: CatalogCategory;
+};
+
+export type CatalogDrawerViewProps = CatalogDrawerProps & { catalog: DrawerCatalog };
+
+const NO_IDS: ReadonlySet<string> = new Set();
+
+export function CatalogDrawerView({
+  catalog,
+  projectId,
+  placedIds = NO_IDS,
+  onClose,
+  onAddProduct,
+  canEditCatalog = false,
+  onCounts,
+  now,
+  initialCategory,
+}: CatalogDrawerViewProps) {
+  const t = useT();
+  const ctx: DrawerContext = useMemo(
+    () => ({
+      projectId,
+      placedIds,
+      now: now ?? new Date(),
+      recentWindowDays: catalog.recentlyAddedWindow,
+    }),
+    [projectId, placedIds, now, catalog.recentlyAddedWindow],
+  );
+  const visible = useMemo(() => visibleItems(catalog.items, ctx), [catalog.items, ctx]);
+  const counts = useMemo(() => navCounts(visible, ctx), [visible, ctx]);
+
+  const [source, setSource] = useState<DrawerSource>(() => ({
+    kind: 'category',
+    category:
+      initialCategory ??
+      CATALOG_CATEGORIES.find((c) => counts.categories[c] > 0) ??
+      CATALOG_CATEGORIES[0],
+  }));
+  const [sub, setSub] = useState<string | null>(null);
+  const [leadTime, setLeadTime] = useState(false);
+  const [query, setQuery] = useState('');
+
+  const result = useMemo(
+    () => filterDrawer(catalog.items, { source, sub, leadTime, query }, ctx),
+    [catalog.items, source, sub, leadTime, query, ctx],
+  );
+
+  useEffect(() => {
+    onCounts?.({ products: visible.length, placed: counts.collections.in_project });
+  }, [onCounts, visible.length, counts.collections.in_project]);
+
+  // S09 "Esc also closes".
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  // A new category or collection starts with All (its chips are its own).
+  const choose = (next: DrawerSource) => {
+    setSource(next);
+    setSub(null);
+    setLeadTime(false);
+  };
+  const isActive = (s: DrawerSource) =>
+    s.kind === source.kind &&
+    (s.kind === 'category'
+      ? source.kind === 'category' && s.category === source.category
+      : source.kind === 'collection' && s.collection === source.collection);
+
+  const sourceLabel = t(
+    source.kind === 'category'
+      ? CATEGORY_LABELS[source.category]
+      : COLLECTION_LABELS[source.collection],
+  );
+  const shown = result.shown.length;
+  const allOn = sub === null && !leadTime;
+  const { name, sharedWith } = catalog.library;
+
+  return (
+    <section
+      className={styles.drawer}
+      data-testid="catalog-drawer"
+      aria-label={t('office.catalog_drawer.region')}
+    >
+      <header className={styles.header}>
+        <div className={styles.heading}>
+          <h2 className={styles.title}>{t('office.catalog_drawer.title')}</h2>
+          <p className={styles.library} data-testid="catalog-drawer-library">
+            {sharedWith === 1
+              ? t('office.catalog_drawer.library_one', { name })
+              : t('office.catalog_drawer.library', { name, count: sharedWith })}
+          </p>
+        </div>
+        {onAddProduct !== undefined && canEditCatalog ? (
+          <button
+            type="button"
+            className={styles.addProduct}
+            data-testid="catalog-drawer-add-product"
+            onClick={onAddProduct}
+          >
+            <Icon name="add_link" size={18} />
+            {t('office.catalog_drawer.add_product')}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={styles.close}
+          data-testid="catalog-drawer-close"
+          aria-label={t('office.catalog_drawer.close')}
+          title={t('office.catalog_drawer.close')}
+          onClick={onClose}
+        >
+          <Icon name="close" size={20} />
+        </button>
+      </header>
+      <div className={styles.body}>
+        <nav className={styles.nav} aria-label={t('office.catalog.categories')}>
+          {CATALOG_CATEGORIES.map((c) => {
+            const s: DrawerSource = { kind: 'category', category: c };
+            return (
+              <NavRow
+                key={c}
+                testId={`catalog-drawer-category-${c}`}
+                icon={CATEGORY_ICONS[c]}
+                label={t(CATEGORY_LABELS[c])}
+                count={counts.categories[c]}
+                on={isActive(s)}
+                onClick={() => choose(s)}
+              />
+            );
+          })}
+          <h3 className={styles.navHead}>{t('office.catalog_drawer.collections')}</h3>
+          {DRAWER_COLLECTIONS.map((c) => {
+            const s: DrawerSource = { kind: 'collection', collection: c };
+            return (
+              <NavRow
+                key={c}
+                testId={`catalog-drawer-collection-${c}`}
+                icon={COLLECTION_ICONS[c]}
+                label={t(COLLECTION_LABELS[c])}
+                count={counts.collections[c]}
+                on={isActive(s)}
+                onClick={() => choose(s)}
+              />
+            );
+          })}
+          <p className={styles.hint}>{t('office.catalog_drawer.drag_hint')}</p>
+        </nav>
+        <div className={styles.main}>
+          <div className={styles.searchRow}>
+            <Icon name="search" size={18} />
+            <input
+              type="search"
+              className={styles.search}
+              data-testid="catalog-drawer-search"
+              aria-label={t('office.catalog_drawer.search')}
+              placeholder={t('office.catalog_drawer.search')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <span
+              className={styles.results}
+              data-testid="catalog-drawer-results"
+              aria-live="polite"
+            >
+              {shown === 1
+                ? t('office.catalog_drawer.results_one')
+                : t('office.catalog_drawer.results', { count: shown })}
+            </span>
+          </div>
+          <div
+            className={styles.chips}
+            role="group"
+            aria-label={t('office.catalog_drawer.filters')}
+          >
+            <Chip
+              testId="catalog-drawer-chip-all"
+              on={allOn}
+              label={t('office.catalog_drawer.chip_all')}
+              onClick={() => {
+                setSub(null);
+                setLeadTime(false);
+              }}
+            />
+            {result.chips.map((c) => (
+              <Chip
+                key={c.key}
+                testId={`catalog-drawer-chip-${c.key}`}
+                on={sub === c.key}
+                label={c.label === null ? c.text : t(c.label)}
+                onClick={() => setSub(sub === c.key ? null : c.key)}
+              />
+            ))}
+            <Chip
+              testId="catalog-drawer-chip-lead-time"
+              on={leadTime}
+              label={t('office.catalog_drawer.chip_lead_time')}
+              onClick={() => setLeadTime(!leadTime)}
+            />
+          </div>
+          <ul className={styles.grid} data-testid="catalog-drawer-grid">
+            {result.shown.map((item) => (
+              <li key={item.id}>
+                <ProductCard item={item} inPlan={inProject(item, ctx)} />
+              </li>
+            ))}
+          </ul>
+          <footer className={styles.footer}>
+            <span data-testid="catalog-drawer-shown">
+              {t('office.catalog_drawer.shown', { label: sourceLabel, shown, total: result.total })}
+            </span>
+            <span className={styles.internal}>{t('office.catalog_drawer.prices_internal')}</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function NavRow(p: {
+  testId: string;
+  icon: IconName;
+  label: string;
+  count: number;
+  on: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={p.on ? `${styles.navRow} ${styles.on}` : styles.navRow}
+      aria-pressed={p.on}
+      data-testid={p.testId}
+      onClick={p.onClick}
+    >
+      <Icon name={p.icon} size={18} />
+      <span className={styles.navLabel}>{p.label}</span>
+      <span className={styles.count}>{p.count}</span>
+    </button>
+  );
+}
+
+function Chip(p: { testId: string; on: boolean; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={p.on ? `${styles.chip} ${styles.chipOn}` : styles.chip}
+      aria-pressed={p.on}
+      data-testid={p.testId}
+      onClick={p.onClick}
+    >
+      {p.label}
+    </button>
+  );
+}
+
+// Loads GET /api/catalog?view=drawer, then shows the drawer.
+export function CatalogDrawer(props: CatalogDrawerProps) {
+  const load = useCallback(async (signal: AbortSignal) => {
+    const res = await fetch('/api/catalog?view=drawer', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal,
+    });
+    if (res.status !== 200) throw new Error('catalog_load_failed');
+    return (await res.json()) as DrawerCatalog;
+  }, []);
+  return (
+    <AsyncView
+      load={load}
+      skeleton={
+        <SkeletonGroup count={4}>
+          <Skeleton height="32px" />
+        </SkeletonGroup>
+      }
+      errorMessage="office.catalog.load_failed"
+    >
+      {(catalog) => <CatalogDrawerView catalog={catalog} {...props} />}
+    </AsyncView>
+  );
+}

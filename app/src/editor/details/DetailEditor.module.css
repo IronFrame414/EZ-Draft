@@ -424,6 +424,14 @@
   left: 16px;
 }
 
+/* EZD-807: the NTS card's switch as a button (editable details); the indicator span stays as it was. */
+button.switch {
+  flex: none;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
 .canvasCard {
   position: relative;
   flex: 1;
@@ -584,6 +592,8 @@
 
 .segment {
   display: flex;
+  /* EZD-807: up to seven offered scales wrap inside the inspector rather than overflow it. */
+  flex-wrap: wrap;
   gap: 2px;
   padding: 3px;
   border-radius: var(--ez-radius-8);
@@ -591,7 +601,7 @@
 }
 
 .segBtn {
-  flex: 1;
+  flex: 1 0 auto;
   padding: 6px 8px;
   border: 0;
   border-radius: var(--ez-radius-6);

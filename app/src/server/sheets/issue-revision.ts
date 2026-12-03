@@ -16,13 +16,27 @@
 //   permit_revision row and write the plan_set.responsibility_acknowledged event_log row in the issue's transaction
 //   (migration 20261202140000_issue_responsibility_acknowledgement.sql); loadPermitRevisions reads them back.
 // - attachRevisionExport: records the issue's PDF export job once.
+// - EZD-718: loadPermitRevisions also reads each revision's sent_to and delta; loadClientVersions reads the client
+//   sends (Version N) for the revision log. loadRevisionDraft: the objects changed since the last sent revision, as the next send numbers them
+//   (public.revision_draft_objects, supabase/migrations/20261202180000_revision_changes.sql); empty before Rev 0.
 // - issuedPdf: the issued revision's export job and, once it is done, a signed link to its first file (the exports
 //   bucket lets a member read only an issued revision's files, storage_exports_issued_select).
+// - EZD-725 (09b "Accepted notes print in the issue log"; Q-0772; AC-EZD-725-1): loadPermitRevisions reads each
+//   revision's issue log (null when not recorded); issuePermitSet's issueLog, the checklist warnings still open and the
+//   dismissed dimension warning, goes to the function, which adds the code warnings accepted with a note on the
+//   latest code check run and freezes the log with the revision (migration 20261202190000_issue_log.sql).
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { CURRENT_SCHEMA_VERSION, parseStoredObject, type ModelObject, type SheetSetData } from '@ezdraft/geometry';
+import {
+  CURRENT_SCHEMA_VERSION,
+  parseStoredObject,
+  type ModelObject,
+  type SheetSetData,
+  type StoredObject,
+} from '@ezdraft/geometry';
 import { livePermitSet } from '../../lib/sheets/issue-checklist';
 import type { Database, Json } from '../db/database.types';
-import type { IssuedRevision } from '../../lib/sheets/revisions';
+import type { ClientVersion, IssuedRevision } from '../../lib/sheets/revisions';
+import { issueLogOf, type checklistIssueLog } from '../../lib/sheets/revision-log';
 import { signedDownloadUrl } from '../storage';
 
 type Client = SupabaseClient<Database>;
@@ -41,7 +55,9 @@ export type IssueResult =
 export async function loadPermitRevisions(client: Client, projectId: string): Promise<IssuedRevision[]> {
   const { data, error } = await client
     .from('permit_revision')
-    .select('id, rev_no, issued_at, description, model_version_id, export_job_id, acknowledged_name, acknowledged_at')
+    .select(
+      'id, rev_no, issued_at, description, model_version_id, export_job_id, acknowledged_name, acknowledged_at, sent_to, delta_object_ids, issue_log',
+    )
     .eq('project_id', projectId)
     .order('rev_no');
   if (error) throw error;
@@ -54,7 +70,48 @@ export async function loadPermitRevisions(client: Client, projectId: string): Pr
     exportJobId: r.export_job_id,
     acknowledgedBy: r.acknowledged_name,
     acknowledgedAt: r.acknowledged_at,
+    sentTo: r.sent_to === 'client' ? 'client' : 'department',
+    deltaObjectIds: (r.delta_object_ids ?? []).map((id) => id.toLowerCase()),
+    issueLog: issueLogOf(r.issue_log),
   }));
+}
+
+// EZD-718: the project's client sends (Version N), oldest first; the revision log lists those before Rev 0.
+export async function loadClientVersions(
+  client: Client,
+  projectId: string,
+): Promise<ClientVersion[]> {
+  const { data, error } = await client
+    .from('model_version')
+    .select('version_no, sent_at')
+    .eq('project_id', projectId)
+    .eq('is_sent', true)
+    .order('version_no');
+  if (error) throw error;
+  const out: ClientVersion[] = [];
+  for (const r of data)
+    if (r.version_no !== null && r.sent_at !== null)
+      out.push({ versionNo: r.version_no, sentAt: r.sent_at });
+  return out;
+}
+
+export async function loadRevisionDraft(client: Client, projectId: string): Promise<string[]> {
+  const { data, error } = await client.rpc('revision_draft_objects', { p_project: projectId });
+  if (error) throw error;
+  return (data ?? []).map((id) => id.toLowerCase());
+}
+
+// EZD-718 (Settled "Which objects count as changed": a removed object is clouded at its outline in the last sent
+// version): the draft's removed objects as stored there (public.revision_removed_objects); empty before Rev 0.
+export async function loadRevisionRemoved(client: Client, projectId: string): Promise<StoredObject[]> {
+  const { data, error } = await client.rpc('revision_removed_objects', { p_project: projectId });
+  if (error) throw error;
+  if (!Array.isArray(data)) return [];
+  const out: StoredObject[] = [];
+  for (const o of data as { id?: unknown; type?: unknown; schema_version?: unknown; data?: unknown }[])
+    if (typeof o?.id === 'string' && typeof o.type === 'string' && typeof o.schema_version === 'number')
+      out.push({ id: o.id, type: o.type, schema_version: o.schema_version, data: o.data });
+  return out;
 }
 
 export async function loadPermitSet(
@@ -92,6 +149,7 @@ export async function issuePermitSet(
     ip: string | null;
     sheetSet?: { id: string; data: SheetSetData } | null;
     acknowledged?: boolean;
+    issueLog?: ReturnType<typeof checklistIssueLog>;
   },
 ): Promise<IssueResult> {
   const { data, error } = await client.rpc('issue_permit_set', {
@@ -100,6 +158,7 @@ export async function issuePermitSet(
     p_electrical: input.electrical as Json,
     p_ip: input.ip as string,
     ...(input.acknowledged === true ? { p_acknowledged: true } : {}),
+    ...(input.issueLog !== undefined ? { p_issue_log: input.issueLog as unknown as Json } : {}),
     ...(input.sheetSet
       ? {
           p_sheet_set: {

@@ -10,6 +10,8 @@
 //   renames the layer (saved on blur or Enter; a blank name goes back) and picks the active layer, the one new shapes
 //   go on (editor state, not saved). A new layer becomes the active one. Steps as layers: the user shows and hides
 //   layers; a hidden layer does not print.
+// - EZD-812: a detail with an underlay lists it last in Layers with its own eye (not a drawing layer: it holds no
+//   shapes, cannot be active, renamed or printed).
 // - EZD-804 (S10 Hatch swatch; Settled "The ten standard hatches", "Custom hatches"): the swatch row holds the ten
 //   standard hatches (the board's four first), then the company's custom hatches by name. A Line role or Hatch pick
 //   also applies to the canvas's selection (DetailEditor.tsx).
@@ -57,6 +59,9 @@ export type DetailLeftPanelProps = {
   /** EZD-808: the layer picked as active (new shapes go on it), and the pick. */
   activeLayer?: string | null;
   onActiveLayer?: (id: string) => void;
+  /** EZD-812: the underlay's eye (editor state; the underlay never prints). */
+  underlayShown?: boolean;
+  onUnderlayShown?: (shown: boolean) => void;
 };
 
 function PartsTab({
@@ -157,7 +162,14 @@ function PartsTab({
   );
 }
 
-function LayersTab({ detail, edit, activeLayer = null, onActiveLayer }: DetailLeftPanelProps) {
+function LayersTab({
+  detail,
+  edit,
+  activeLayer = null,
+  onActiveLayer,
+  underlayShown = true,
+  onUnderlayShown,
+}: DetailLeftPanelProps) {
   const t = useT();
   if (detail === null) return null;
   const readOnly = edit === undefined;
@@ -194,6 +206,19 @@ function LayersTab({ detail, edit, activeLayer = null, onActiveLayer }: DetailLe
             />
           </li>
         ))}
+        {detail.underlay === null ? null : (
+          // EZD-812 (Settled "Underlay file and scale": "an eye in Layers hides it"): shown or hidden on this screen
+          // only, for anyone (viewing it changes nothing saved).
+          <li className={styles.layerRow} data-testid="detail-underlay-row">
+            <input
+              type="checkbox"
+              checked={underlayShown}
+              aria-label={t('office.detail.underlay_show')}
+              onChange={(e) => onUnderlayShown?.(e.target.checked)}
+            />
+            <span className={styles.layerName}>{t('office.detail.underlay')}</span>
+          </li>
+        )}
       </ul>
       {/* No Add layer past the detail schema's cap (DETAIL_LAYERS_MAX). */}
       {edit === undefined || detail.layers.length >= DETAIL_LAYERS_MAX ? null : (

@@ -369,3 +369,56 @@ describe('EZD-805 drawing items', () => {
     expect(lines[1]).toMatchObject({ from: P(11, 0) });
   });
 });
+
+// EZD-807 (AC-EZD-807-1 "Switching to NTS underlines overridden dims."; S10 Tool: Dimension "Typed overrides on NTS
+// details are underlined"; vault/build/assumptions/EZD-807.md Settled "Typed overrides when the scale is not NTS":
+// underlined only on NTS details; switching to a true scale removes the underlines, switching back restores them).
+// Worked by hand: a linear dimension from (0, 0) to (16, 0) set 4" off draws two extension lines, two dimension line
+// halves either side of its text and two ticks (6 lines); its underline is a 7th line, as wide as the text, parallel
+// to the dimension line and below the text's middle (UNDERLINE_EM of an em). A measured dimension never has one.
+describe('EZD-807 NTS underlines typed overrides', () => {
+  const scale = { paperPtPerIn: 72, modelInPerPt: 12 / (72 * 1.5) };
+  const shown = new Set([L]);
+  const dim = (n: number, override: string | null) => ({
+    id: id(n),
+    kind: 'linear' as const,
+    points: [P(0, 0), P(16, 0)] as [ReturnType<typeof P>, ReturnType<typeof P>],
+    offset: 4,
+    override,
+    layer: L,
+  });
+  const lines = (d: DetailData, oid: string) =>
+    detailAnnotationItems(d, shown, scale).filter((i) => i.kind === 'line' && i.objectId === oid);
+  const typed = (s: DetailData['scale']) =>
+    detail({ scale: s, dimensions: [dim(90, '16" o.c.'), dim(91, null)] });
+
+  it('switching to NTS underlines the overridden dimension, and only it', () => {
+    expect(lines(typed('1-1/2'), id(90))).toHaveLength(6);
+    const nts = lines(typed('nts'), id(90));
+    expect(nts).toHaveLength(7);
+    // The underline runs along x (parallel to the dimension line) under the text at y = 4.
+    const u = nts.find(
+      (i) => i.kind === 'line' && i.from.y === i.to.y && i.from.y < 4 && i.from.y > 3,
+    );
+    expect(u).toBeDefined();
+    // A measured dimension is never underlined.
+    expect(lines(typed('nts'), id(91))).toHaveLength(6);
+  });
+
+  it('switching back to a true scale removes the underline; NTS again restores it', () => {
+    for (const s of ['3/4', '1', '1-1/2', '3', '6', 'full'] as const)
+      expect(lines(typed(s), id(90))).toHaveLength(6);
+    expect(lines(typed('nts'), id(90))).toHaveLength(7);
+    // The override text itself shows at any scale.
+    const text = (d: DetailData) =>
+      detailAnnotationItems(d, shown, scale).find((i) => i.kind === 'text' && i.objectId === id(90));
+    expect(text(typed('3'))).toMatchObject({ text: '16" o.c.' });
+    expect(text(typed('nts'))).toMatchObject({ text: '16" o.c.' });
+  });
+
+  it('the printed detail carries the same underline (NTS prints as 1 1/2" = 1\'-0")', () => {
+    const count = (d: DetailData) =>
+      detailPrintItems(d, 1.5 / 12).filter((i) => i.kind === 'line' && i.objectId === id(90)).length;
+    expect(count(typed('nts'))).toBe(count(typed('1-1/2')) + 1);
+  });
+});

@@ -89,7 +89,8 @@ export type ModelIndex = {
   roomsAt: (points: readonly Point[], level: string) => RoomObject[];
   // Openings hosted on a wall.
   openingsOn: (wall: WallObject) => OpeningObject[];
-  // An opening on a wall that borders at most one drawn room: it faces outdoors (or space not drawn).
+  // An opening on a wall that borders at most one drawn room: it faces outdoors (or space not drawn). EZD-616: a host
+  // wall whose Exterior wall value is set decides instead.
   isExteriorOpening: (opening: ModelObject) => boolean;
   // The openings of a room that face outdoors.
   exteriorOpeningsOf: (room: RoomObject) => OpeningObject[];
@@ -196,7 +197,13 @@ export function modelIndex(model: ModelDocument): ModelIndex {
     }
     return b;
   };
-  const isOuterWall = (w: WallObject) => new Set(bordersOf(w).map((b) => b.side)).size <= 1;
+  // EZD-616 (assumptions EZD-616 Settled "Exterior wall"): the wall's own Exterior wall value, when set, decides;
+  // not set, the plan does (drawn rooms on one side only).
+  const exteriorFlag = (w: WallObject): boolean | undefined => {
+    const v = (w.data as { code?: Record<string, unknown> }).code?.exterior_wall;
+    return typeof v === 'boolean' ? v : undefined;
+  };
+  const isOuterWall = (w: WallObject) => exteriorFlag(w) ?? new Set(bordersOf(w).map((b) => b.side)).size <= 1;
   const alongWall = (o: OpeningObject): number | null => {
     const host = wall(o.data.geometry.hostWallId);
     if (host === undefined) return null;
@@ -221,8 +228,12 @@ export function modelIndex(model: ModelDocument): ModelIndex {
     return out;
   };
   // Exterior: hosted on a wall with drawn rooms on one side only at the opening's position.
+  // EZD-616: the host wall's Exterior wall value, when set, decides.
   const isExteriorOpening = (o: ModelObject): boolean => {
     if (o.type !== 'opening') return false;
+    const host = wall(o.data.geometry.hostWallId);
+    const flag = host === undefined ? undefined : exteriorFlag(host);
+    if (flag !== undefined) return flag;
     const at = bordersAt(o);
     return at !== null && new Set(at.map((b) => b.side)).size <= 1;
   };

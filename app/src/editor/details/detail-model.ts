@@ -88,8 +88,11 @@ export function createDetail(o: {
   start: DetailStart;
   layerId: string;
   layerName: string;
+  /** EZD-812: the Underlay start's stored image and calibration. */
+  underlay?: DetailData['underlay'];
 }): Change | null {
-  return detailEdit(o.id, newDetailData({ ...o, title: oneLine(o.title).trim() }));
+  const data = newDetailData({ ...o, title: oneLine(o.title).trim() });
+  return detailEdit(o.id, { ...data, underlay: o.underlay ?? null });
 }
 
 /** The inspector's Keynotes "+ Add": a row numbered after the highest (S10 "Numbers sequential"). */
@@ -155,12 +158,29 @@ export const PEN_WIDTH_MM: Readonly<Record<LineRole, string>> = {
   center: '0.18',
 };
 
-/** S10 Inspector Scale toggle (board: 1 1/2", 3", NTS), plus the detail's own scale when it is another. */
-export const BOARD_SCALES: readonly DetailScale[] = ['1-1/2', '3', 'nts'];
-export function scaleChoices(current: DetailScale | null): DetailScale[] {
-  return current === null || BOARD_SCALES.includes(current)
-    ? [...BOARD_SCALES]
-    : [...BOARD_SCALES, current];
+/**
+ * S10 Inspector Scale toggle: the company's offered scales (Defaults "Detail scales offered", all seven by default; the
+ * board's 1 1/2", 3", NTS are sample: EZD-807 Settled "Scale toggle options"), plus the detail's own scale when the
+ * company no longer offers it, so the toggle always shows what the detail is.
+ */
+export function scaleChoices(current: DetailScale | null, offered: readonly DetailScale[]): DetailScale[] {
+  return current === null || offered.includes(current) ? [...offered] : [...offered, current];
+}
+
+/**
+ * EZD-807 (S10 NTS indicator card; Settled "Scale toggle options": "The NTS card's switch sets NTS or returns to the
+ * last true scale"): the scale the card's switch gives. On a true scale it gives NTS; on NTS it gives the last true
+ * scale the detail had, or, when it has had none this visit, the New detail default among the offered true scales.
+ */
+export function ntsSwitched(
+  current: DetailScale,
+  lastTrue: DetailScale | null,
+  offered: readonly DetailScale[],
+): DetailScale {
+  if (current !== 'nts') return 'nts';
+  if (lastTrue !== null && lastTrue !== 'nts') return lastTrue;
+  const trueScales = offered.filter((s) => s !== 'nts');
+  return trueScales.length === 0 ? '1-1/2' : newDetailScale(trueScales);
 }
 
 // Message keys take no '/' or '-': 3/4 reads scale.3_4, 1-1/2 reads scale.1_1_2.
@@ -172,8 +192,8 @@ export const DETAIL_SHEETS: readonly string[] = ['A5.0', 'A4.0'];
 
 // EZD-802 (S10 Decision 10; vault/build/assumptions/EZD-802.md Settled "Start tiles", "Scale default"): the New detail
 // dialog's choices. Cut from model (EZD-811), Underlay (EZD-812) and Copy saved detail (EZD-814) stay hidden until
-// their tickets ship; a later ticket adds its start here.
-export const NEW_DETAIL_STARTS: readonly DetailStart[] = ['blank', 'parts'];
+// their tickets ship; a later ticket adds its start here. EZD-812 adds Underlay (Decision 10 order).
+export const NEW_DETAIL_STARTS: readonly DetailStart[] = ['blank', 'parts', 'underlay'];
 
 // The Defaults row "Detail scales offered" (detail_scales) keeps its scales as the registry writes them
 // (lib/defaults/registry.ts DETAIL_SCALES: '1 1/2'); a detail keeps them as the detail schema writes them ('1-1/2').

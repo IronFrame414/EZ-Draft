@@ -35,4 +35,13 @@ describe('EZD-616 rule set slot', () => {
       expect(listed.filter((id) => !ids.has(id))).toEqual([]);
     }
   });
+
+  // EZD-616 (Settled row "Edition sentinels": R3-079 has an empty section_now, so it is registered for the 9th only).
+  it('EZD-616 holds R3-079 to R3-112 for the 9th Edition, and all but R3-079 for the 8th', () => {
+    const range: string[] = [];
+    for (let n = 79; n <= 112; n++) range.push(`R3-${String(n).padStart(3, '0')}`);
+    expect(idsOf(sets, 'fbc9_nec2023')).toEqual(range);
+    expect(idsOf(sets, 'fbc8_nec2020')).toEqual(range.filter((id) => id !== 'R3-079'));
+    expect(NOT_CHECKED.ninthEditionOnly).toEqual(['R3-079']);
+  });
 });

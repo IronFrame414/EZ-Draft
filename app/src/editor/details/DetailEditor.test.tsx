@@ -163,8 +163,8 @@ describe('EZD-801 detail model', () => {
     expect(badgeKey(board({ start: 'underlay' }))).toBe('office.detail.badge.custom');
     expect(badgeKey(board({ start: 'cut' }))).toBe('office.detail.badge.model');
     expect(badgeKey(board({ start: 'copy' }))).toBe('office.detail.badge.library');
-    expect(scaleChoices('nts')).toEqual(['1-1/2', '3', 'nts']);
-    expect(scaleChoices('6')).toEqual(['1-1/2', '3', 'nts', '6']);
+    expect(scaleChoices('nts', ['1-1/2', '3', 'nts'])).toEqual(['1-1/2', '3', 'nts']);
+    expect(scaleChoices('6', ['1-1/2', '3', 'nts'])).toEqual(['1-1/2', '3', 'nts', '6']);
   });
 
   it('the rail is the standard rail with Detail last and pressed; other tools return to the plan', () => {
@@ -353,15 +353,24 @@ describe('EZD-801 detail editor markup', () => {
     );
   });
 
-  it('New detail has the Blank and Parts start tiles, Title, Scale and Create', () => {
+  // EZD-812 adds the Underlay start tile.
+  it('New detail has the Blank, Parts and Underlay start tiles, Title, Scale and Create', () => {
     const all = text(
       render(
         <NewDetailDialog scales={['1-1/2', '3', 'nts']} onCreate={() => {}} onCancel={() => {}} />,
       ),
     );
-    for (const w of ['Cut from model', 'Underlay', 'Copy saved detail'])
-      expect(all).not.toContain(w);
-    for (const w of ['New detail', 'Blank', 'Parts', 'Title', 'Scale', 'Create', 'Cancel'])
+    for (const w of ['Cut from model', 'Copy saved detail']) expect(all).not.toContain(w);
+    for (const w of [
+      'New detail',
+      'Blank',
+      'Parts',
+      'Underlay',
+      'Title',
+      'Scale',
+      'Create',
+      'Cancel',
+    ])
       expect(all).toContain(w);
   });
 });

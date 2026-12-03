@@ -13,6 +13,11 @@
 // EZD-804 (S10 Line role row "Sets role of selected or next lines"; Hatch swatch "Applies hatch to the selected closed
 // region"): a line role picked in the left panel is the one next lines take and, with shapes selected, theirs too; a
 // hatch picked is the Hatch tool's and fills the selected closed shapes. Each is one edit.
+// EZD-812 (AC-EZD-812-1 "A new detail opens with the photo or PDF as an underlay to trace over."; S10 Entry points;
+// Settled "Underlay file and scale"): the Underlay start reads and sends the picked photo or PDF (underlay-file.ts),
+// runs the EZD-304 set-scale step on the stored image, then makes the detail with its underlay in one edit and opens
+// it. A detail's underlay is read back through its signed link and drawn under the drawing; the Layers eye hides it
+// on this screen.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { EditorFrame } from '../../components/shell/EditorFrame';
 import { EditorHeader } from '../../components/shell/EditorHeader';
@@ -52,6 +57,17 @@ import { DetailInspector } from './DetailInspector';
 import { DetailLeftPanel, type LeftTab } from './DetailLeftPanel';
 import { DetailStatusBar } from './DetailStatusBar';
 import { NewDetailDialog } from './NewDetailDialog';
+import { calibrationOfImage, underlayCorners, type ShownUnderlay } from './detail-underlay';
+import {
+  imagePage,
+  loadUnderlayImage,
+  pdfUnderlayModule,
+  prepareUnderlay,
+  uploadUnderlay,
+  type UnderlayProblem,
+} from './underlay-file';
+import { PinPhotoError, type PhotoAttempt } from '../inspector/pin-photo';
+import type { ScaleCalibration } from '../../lib/imports/scale-calibration';
 import styles from './DetailEditor.module.css';
 
 export type DetailEditorProps = {
@@ -61,6 +77,18 @@ export type DetailEditorProps = {
   openDeps?: OpenDeps;
   /** Leaves the page (a rail tool, a header tab); the browser's own navigation by default. */
   navigate?: (href: string) => void;
+};
+
+type PdfUnderlayModule = Awaited<ReturnType<typeof pdfUnderlayModule.load>>;
+
+// EZD-812: the Underlay start between the sent file and the made detail (the set-scale step is open).
+type UnderlayStep = {
+  title: string;
+  scale: DetailScale;
+  name: string;
+  sourceFileId: string;
+  image: HTMLCanvasElement;
+  mod: PdfUnderlayModule;
 };
 
 type OpenState =
@@ -91,6 +119,18 @@ export function DetailEditor({
   const [activeLayer, setActiveLayer] = useState<string | null>(null);
   const [tool, setTool] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [underlayStep, setUnderlayStep] = useState<UnderlayStep | null>(null);
+  // EZD-812: underlay images read or made on this page, by source file id; and the Layers eye.
+  const [underlayImages, setUnderlayImages] = useState<ReadonlyMap<string, HTMLCanvasElement>>(
+    () => new Map(),
+  );
+  const [underlayShown, setUnderlayShown] = useState(true);
+  // The eye is shown again for each detail opened (React's "adjust state when a prop changes" pattern).
+  const [eyeFor, setEyeFor] = useState<string | null>(current);
+  if (eyeFor !== current) {
+    setEyeFor(current);
+    setUnderlayShown(true);
+  }
 
   useEffect(() => {
     let live = true;
@@ -191,8 +231,11 @@ export function DetailEditor({
     [detail, selection, save],
   );
 
-  const create = useCallback(
-    (o: { title: string; scale: DetailScale; start: DetailStart }) => {
+  const make = useCallback(
+    (
+      o: { title: string; scale: DetailScale; start: DetailStart },
+      underlay: NonNullable<typeof detail>['underlay'] = null,
+    ) => {
       if (store === null || !mayEdit) return;
       const id = crypto.randomUUID();
       const number = nextDetailNumber(lists?.nextNumber ?? 1, store.getState().objects);
@@ -204,6 +247,7 @@ export function DetailEditor({
         start: o.start,
         layerId: crypto.randomUUID(),
         layerName: t('office.detail.layer_name', { n: 1 }),
+        underlay,
       });
       if (change === null) return;
       store.applyEdit([change]);
@@ -213,6 +257,120 @@ export function DetailEditor({
       show(id);
     },
     [store, mayEdit, lists, show, t],
+  );
+
+  // EZD-812: one picked file, as far as it got (a retry after a failed send sends only what is left).
+  const [pending, setPending] = useState<{
+    file: File;
+    held: { current: PhotoAttempt };
+    jpeg: Blob | null;
+    image: HTMLCanvasElement | null;
+  } | null>(null);
+
+  const create = useCallback(
+    (o: {
+      title: string;
+      scale: DetailScale;
+      start: DetailStart;
+      file: File | null;
+    }): void | Promise<UnderlayProblem | null> => {
+      if (o.start !== 'underlay' || o.file === null) {
+        make(o);
+        return;
+      }
+      const file = o.file;
+      return (async (): Promise<UnderlayProblem | null> => {
+        const a =
+          pending !== null && pending.file === file
+            ? pending
+            : { file, held: { current: null as PhotoAttempt }, jpeg: null, image: null };
+        setPending(a);
+        if (a.jpeg === null || a.image === null) {
+          const prepared = await prepareUnderlay(file);
+          if (!prepared.ok) return prepared.problem;
+          a.jpeg = prepared.value.jpeg;
+          a.image = prepared.value.image;
+        }
+        let sourceFileId: string;
+        try {
+          sourceFileId = await uploadUnderlay(projectId, file.name, a.jpeg, a.held, fetchImpl);
+        } catch (e) {
+          return e instanceof PinPhotoError && e.code === 'not_authorized'
+            ? 'not_authorized'
+            : 'upload_failed';
+        }
+        let mod: PdfUnderlayModule;
+        try {
+          mod = await pdfUnderlayModule.load();
+        } catch {
+          return 'upload_failed';
+        }
+        const image = a.image;
+        setUnderlayImages((m) => new Map(m).set(sourceFileId, image));
+        setPending(null);
+        setCreating(false);
+        setUnderlayStep({
+          title: o.title,
+          scale: o.scale,
+          name: file.name,
+          sourceFileId,
+          image,
+          mod,
+        });
+        return null;
+      })();
+    },
+    [make, pending, projectId, fetchImpl],
+  );
+
+  // EZD-812: the set-scale step's answer (null: Skip for now) makes the detail with its underlay.
+  const finishUnderlay = useCallback(
+    (cal: ScaleCalibration | null) => {
+      const step = underlayStep;
+      setUnderlayStep(null);
+      if (step === null) return;
+      setUnderlayShown(true);
+      make(
+        { title: step.title, scale: step.scale, start: 'underlay' },
+        {
+          sourceFileId: step.sourceFileId,
+          page: 1,
+          calibration: cal === null ? null : calibrationOfImage(cal),
+        },
+      );
+    },
+    [underlayStep, make],
+  );
+  const underlayPage = useMemo(
+    () => (underlayStep === null ? null : imagePage(underlayStep.image)),
+    [underlayStep],
+  );
+
+  // EZD-812: the open detail's underlay image, read once per page through its signed link.
+  const underlayId = detail?.underlay?.sourceFileId ?? null;
+  const underlayImage = underlayId === null ? undefined : underlayImages.get(underlayId);
+  useEffect(() => {
+    if (underlayId === null || underlayImage !== undefined) return;
+    let live = true;
+    loadUnderlayImage(underlayId, fetchImpl).then(
+      (image) => {
+        if (live) setUnderlayImages((m) => new Map(m).set(underlayId, image));
+      },
+      () => {
+        /* offline or gone: the detail shows without its underlay */
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [underlayId, underlayImage, fetchImpl]);
+  const underlayCal = detail?.underlay?.calibration ?? null;
+  const shownUnderlay = useMemo<ShownUnderlay | null>(
+    () =>
+      underlayImage === undefined || !underlayShown
+        ? null
+        : { image: underlayImage, corners: underlayCorners(underlayCal, underlayImage) },
+    [underlayImage, underlayCal, underlayShown],
   );
 
   const changeView = useCallback(
@@ -322,6 +480,8 @@ export function DetailEditor({
             edit={mayEdit ? save : undefined}
             activeLayer={activeLayer}
             onActiveLayer={setActiveLayer}
+            underlayShown={underlayShown}
+            onUnderlayShown={setUnderlayShown}
           />
         }
         leftPanelLabel="office.detail.left_panel"
@@ -338,11 +498,18 @@ export function DetailEditor({
             hatch={hatch}
             onSelection={setSelection}
             rounding={rounding}
+            underlay={shownUnderlay}
+            scales={scales}
           />
         }
         inspector={
           detail === null ? null : (
-            <DetailInspector key={current} detail={detail} edit={mayEdit ? save : undefined} />
+            <DetailInspector
+              key={current}
+              detail={detail}
+              edit={mayEdit ? save : undefined}
+              scales={scales}
+            />
           )
         }
         inspectorLabel={detail === null ? undefined : 'office.detail.inspector'}
@@ -350,6 +517,15 @@ export function DetailEditor({
       />
       {creating ? (
         <NewDetailDialog scales={scales} onCreate={create} onCancel={() => setCreating(false)} />
+      ) : null}
+      {underlayStep !== null && underlayPage !== null ? (
+        <underlayStep.mod.ScaleCalibrationDialog
+          name={underlayStep.name}
+          sourceFileId={underlayStep.sourceFileId}
+          page={underlayPage}
+          keep
+          onDone={finishUnderlay}
+        />
       ) : null}
     </div>
   );

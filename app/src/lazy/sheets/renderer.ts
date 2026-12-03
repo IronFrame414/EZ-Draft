@@ -55,6 +55,9 @@ export type SheetRenderRequest = {
   sheet?: string;
   // EZD-720: the catalog, edge profile and open offer names a countertop sheet prints; none when absent.
   names?: CountertopSheetNames;
+  // EZD-718: objects removed since the last sent revision, as stored there; each plan viewport (not the RCP, trade or
+  // elevation ones) marks where they were, for their revision clouds.
+  removed?: readonly StoredObject[];
 };
 
 export type SheetRenderer = {
@@ -198,6 +201,7 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
     else if (electrical) input.electrical = true;
     else if (trade === 'plumbing') input.plumbing = true;
     else if (trade === 'mechanical') input.mechanical = true;
+    else if (request.removed !== undefined && request.removed.length > 0) input.removed = [...request.removed];
     out.push(input);
   });
   return out;

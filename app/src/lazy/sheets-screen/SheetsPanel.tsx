@@ -10,6 +10,8 @@
 // (vault/build/assumptions.md EZD-711).
 // EZD-703: the open sheet's viewport tool (ViewportTool) at the end of the sheet list, inside its scroll, so it never
 // covers a sheet row on a short screen (EZD-1980).
+// EZD-718 (board S13Sheets "Δ1", legend "Clouded in Rev 1"): a permit sheet carrying a cloud of the draft revision
+// shows the Δ tag with its number (sheets-screen-store revision.sheets).
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import type { SheetSetKind } from '@ezdraft/geometry';
 import { Icon } from '../../components/icon/Icon';
@@ -21,7 +23,9 @@ import {
   SHEET_GROUPS,
   draftRevision,
   sheetDot,
+  type Sheet,
   type SheetGroup,
+  type SheetMarks,
 } from '../../lib/sheets/sheet-set';
 import type { MessageKey } from '../../server/messages/catalog';
 import { sheetMarks, sizeLabel, useRevisionLabel } from './sheet-labels';
@@ -209,9 +213,20 @@ export function SheetsPanel({ screen, canEdit }: SheetsPanelProps): ReactElement
       </div>
     );
   }
-  const sheets = set?.sheets ?? [];
+  // EZD-718 (board S13Sheets "Δ1"): a permit sheet carrying a cloud of the revision being drafted shows its number.
+  const revision = state.revision;
+  const sheets: (Sheet & Partial<SheetMarks>)[] = (set?.sheets ?? []).map((s) =>
+    set?.kind === 'permit' && revision.rev !== null && revision.sheets.includes(s.number)
+      ? { ...s, delta: revision.rev }
+      : s,
+  );
   const clouded = sheets.some((s) => sheetMarks(s).delta !== null);
-  const rev = set === null ? null : draftRevision(set);
+  const rev =
+    set === null
+      ? null
+      : set.kind === 'permit' && revision.rev !== null
+        ? revision.rev
+        : draftRevision(set);
 
   return (
     <div className={styles.panel} data-testid="sheets-panel">

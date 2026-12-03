@@ -1187,14 +1187,14 @@ isOneToOne: false
                   ]
                 },"permit_revision": {
                   Row: {
-                    "acknowledged_at": string | null,"acknowledged_by": string | null,"acknowledged_name": string | null,"delta_object_ids": (string)[],"description": string | null,"export_job_id": string | null,"id": string,"issued_at": string,"issued_by": string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to": string,"tenant_id": string
+                    "acknowledged_at": string | null,"acknowledged_by": string | null,"acknowledged_name": string | null,"delta_object_ids": (string)[],"description": string | null,"export_job_id": string | null,"id": string,"issue_log": Json | null,"issued_at": string,"issued_by": string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to": string,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "acknowledged_at"?: string | null,"acknowledged_by"?: string | null,"acknowledged_name"?: string | null,"delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to"?: string,"tenant_id": string
+                    "acknowledged_at"?: string | null,"acknowledged_by"?: string | null,"acknowledged_name"?: string | null,"delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issue_log"?: Json | null,"issued_at"?: string,"issued_by"?: string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to"?: string,"tenant_id": string
                   }
                   Update: {
-                    "acknowledged_at"?: string | null,"acknowledged_by"?: string | null,"acknowledged_name"?: string | null,"delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id"?: string,"project_id"?: string,"rev_no"?: number,"sent_to"?: string,"tenant_id"?: string
+                    "acknowledged_at"?: string | null,"acknowledged_by"?: string | null,"acknowledged_name"?: string | null,"delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issue_log"?: Json | null,"issued_at"?: string,"issued_by"?: string | null,"model_version_id"?: string,"project_id"?: string,"rev_no"?: number,"sent_to"?: string,"tenant_id"?: string
                   }
                   Relationships: [
                     {
@@ -1423,6 +1423,32 @@ isOneToOne: false
       referencedColumns: ["id","tenant_id"]
     },{
       foreignKeyName: "review_item_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"revision_change": {
+                  Row: {
+                    "changed_at": string,"object_id": string,"project_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string,"object_id": string,"project_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "changed_at"?: string,"object_id"?: string,"project_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "revision_change_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "revision_change_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
       referencedRelation: "tenant"
@@ -1965,7 +1991,7 @@ isOneToOne: false
 { Args: { "p_token_sha256": string }; Returns: Json
                            },
 "issue_permit_set":
-{ Args: { "p_acknowledged"?: boolean,"p_description"?: string,"p_electrical"?: Json,"p_ip"?: unknown,"p_project": string,"p_sheet_set"?: Json }; Returns: Json
+{ Args: { "p_acknowledged"?: boolean,"p_description"?: string,"p_electrical"?: Json,"p_ip"?: unknown,"p_issue_log"?: Json,"p_project": string,"p_sheet_set"?: Json }; Returns: Json
                            },
 "job_claim":
 { Args: { "p_lease_seconds": number,"p_only_tenant"?: string,"p_run_id": string }; Returns: {
@@ -2196,6 +2222,12 @@ isOneToOne: false
                            },
 "revert_to_version":
 { Args: { "p_label": string,"p_lock_epoch": number,"p_objects": Json,"p_project": string,"p_version": string }; Returns: Json
+                           },
+"revision_draft_objects":
+{ Args: { "p_project": string }; Returns: (string)[]
+                           },
+"revision_removed_objects":
+{ Args: { "p_project": string }; Returns: Json
                            },
 "revoke_share_link":
 { Args: { "p_sent_package": string }; Returns: Json

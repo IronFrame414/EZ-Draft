@@ -56,7 +56,8 @@ export const EVENT_LOG: EventLogRules = {
   // EZD-717: public.issue_permit_set writes the row in the issue's own transaction.
   'plan_set.issued': TRANSACTION,
   'selection.approved': SINK,
-  'revision.created': SINK,
+  // EZD-718: the permit_revision insert trigger writes the row in the send's or issue's own transaction.
+  'revision.created': TRANSACTION,
   'change_order.sent': SINK,
   'takeoff.updated': SINK,
   'model.exported': SINK,

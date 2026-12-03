@@ -36,18 +36,19 @@ const radios = (html: string) =>
   ].map((m) => [m[2]!.replace(/&quot;/g, '"'), m[1] === 'true'] as const);
 
 describe('EZD-802 New detail dialog', () => {
-  it('offers the Blank and Parts starts only, Blank picked first', () => {
-    expect(NEW_DETAIL_STARTS).toEqual(['blank', 'parts']);
+  // EZD-812 adds the Underlay start (S10 Decision 10 order: after Parts).
+  it('offers the Blank, Parts and Underlay starts only, Blank picked first', () => {
+    expect(NEW_DETAIL_STARTS).toEqual(['blank', 'parts', 'underlay']);
     const html = render(
       <NewDetailDialog scales={['1-1/2', '3', 'nts']} onCreate={() => {}} onCancel={() => {}} />,
     );
     const all = text(html);
-    for (const w of ['Cut from model', 'Underlay', 'Copy saved detail'])
-      expect(all).not.toContain(w);
+    for (const w of ['Cut from model', 'Copy saved detail']) expect(all).not.toContain(w);
     const r = radios(html);
-    expect(r.slice(0, 2)).toEqual([
+    expect(r.slice(0, 3)).toEqual([
       ['Blank', true],
       ['Parts', false],
+      ['Underlay', false],
     ]);
   });
 
@@ -59,7 +60,7 @@ describe('EZD-802 New detail dialog', () => {
         onCancel={() => {}}
       />,
     );
-    expect(radios(html).slice(2)).toEqual([
+    expect(radios(html).slice(3)).toEqual([
       ['3/4"', false],
       ['1 1/2"', true],
       ['3"', false],
@@ -71,7 +72,7 @@ describe('EZD-802 New detail dialog', () => {
     const html = render(
       <NewDetailDialog scales={['3', '6', 'nts']} onCreate={() => {}} onCancel={() => {}} />,
     );
-    expect(radios(html).slice(2)).toEqual([
+    expect(radios(html).slice(3)).toEqual([
       ['3"', true],
       ['6"', false],
       ['NTS', false],

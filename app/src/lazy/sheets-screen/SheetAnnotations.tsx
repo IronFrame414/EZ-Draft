@@ -3,7 +3,11 @@
 // S13 Validation "Text and symbols print at fixed paper size at any scale"; AC-EZD-704-1): the open sheet's notes in
 // paper inches, inside the sheet preview's SVG. Text is the 3/32" note size (09h; Q-0664), the KEYNOTES title one size
 // up as the symbol key's (SymbolKey.tsx). Every text is a React text node, so it is escaped.
+// EZD-718 (09h Revision rules "Changed objects clouded with delta tag automatically"; Q-0200; board S13Sheets): the
+// draft revision's clouds (lib/sheets/revision-clouds.ts): an automatic cloud's scalloped outline, and on every cloud
+// with a number its delta tag (a triangle with the revision number inside, as a plan cloud's, EZD-232).
 import type { ReactElement } from 'react';
+import { deltaTriangle, type SheetCloud } from '../../lib/sheets/revision-clouds';
 import {
   cloudScallops,
   NOTE_PAPER_SIZE,
@@ -131,6 +135,47 @@ export function SheetAnnotationsLayer({
     <g data-testid="sheet-annotations">
       {annotations.map((a) => (
         <Note key={a.id} a={a} selected={a.id === selected} />
+      ))}
+    </g>
+  );
+}
+
+export function RevisionCloudsLayer({ clouds }: { clouds: readonly SheetCloud[] }): ReactElement {
+  return (
+    <g data-testid="sheet-revision-clouds">
+      {clouds.map((c, i) => (
+        <g
+          key={`${c.source}-${c.id}-${i}`}
+          data-testid="sheet-revision-cloud"
+          data-object-id={c.id}
+          data-source={c.source}
+          data-rev={c.rev ?? undefined}
+        >
+          {c.source === 'auto' ? (
+            <path d={cloudPath(c.boundary)} className={styles.noteCloud} />
+          ) : null}
+          {c.rev !== null ? (
+            <>
+              <polygon
+                points={deltaTriangle(c.tag)
+                  .map((p) => `${p.x},${p.y}`)
+                  .join(' ')}
+                className={styles.deltaTag}
+              />
+              <text
+                x={c.tag.x}
+                y={c.tag.y + 0.03}
+                fontSize={NOTE_IN}
+                textAnchor="middle"
+                dominantBaseline="central"
+                className={styles.noteText}
+                data-testid="sheet-delta-number"
+              >
+                {c.rev}
+              </text>
+            </>
+          ) : null}
+        </g>
       ))}
     </g>
   );

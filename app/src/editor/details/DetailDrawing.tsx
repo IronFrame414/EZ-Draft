@@ -19,6 +19,8 @@
 // open a box in place (Enter commits, Esc cancels). With no tool on, a drag on a shape moves the selection, and the
 // leaders attached to the moved shapes follow (one edit). A double-click on a dimension opens its text box: typed text
 // overrides the measure, blank text clears it.
+// EZD-812 (AC-EZD-812-1; Settled "Underlay file and scale"): the detail's underlay image lies under the drawing to
+// trace over (the renderer's underlay quad); hidden (the Layers eye) or not loaded, nothing is drawn under it.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { DetailData, DetailShape, LineRole, PaperSize, Point } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
@@ -79,6 +81,7 @@ import {
 import type { DetailRenderer } from './detail-render';
 import { activeLayerFor } from './detail-model';
 import { penShape, rawStrokeShape } from './detail-pen';
+import type { ShownUnderlay } from './detail-underlay';
 import type { IpadDrawing } from '../../lib/profile/profile';
 import { sketchModule } from '../tools/sketch-module';
 import {
@@ -111,6 +114,8 @@ export type DetailDrawingProps = {
   dimensionKind?: DimensionKind;
   textSize?: PaperSize;
   rounding?: number;
+  /** EZD-812: the underlay to draw under the detail; null or absent draws none. */
+  underlay?: ShownUnderlay | null;
 };
 
 // EZD-805: the text box open on the canvas: an annotation tool's text or a dimension's override.
@@ -145,6 +150,7 @@ export function DetailDrawing({
   dimensionKind = 'linear',
   textSize = '3/32',
   rounding = DETAIL_DIMENSION_ROUNDING_IN,
+  underlay = null,
 }: DetailDrawingProps): ReactElement {
   const t = useT();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -294,6 +300,29 @@ export function DetailDrawing({
   useEffect(() => {
     if (ready) rendererRef.current?.select(selectedShapes);
   }, [ready, selectedShapes]);
+  // EZD-812: a detail with nothing drawn yet first shows its whole underlay (once; zoom and pan stay the user's).
+  const fittedUnderlay = useRef(false);
+  useEffect(() => {
+    if (!ready) return;
+    const r = rendererRef.current;
+    r?.setUnderlay(underlay);
+    const size = sizeRef.current;
+    if (
+      underlay === null ||
+      fittedUnderlay.current ||
+      live.current.detail.shapes.length > 0 ||
+      size.width === 0
+    )
+      return;
+    fittedUnderlay.current = true;
+    const [tl, , br] = underlay.corners;
+    viewRef.current = fitView(
+      { minX: tl.x, minY: br.y, maxX: br.x, maxY: tl.y },
+      size,
+      detailZoom100(live.current.detail),
+    );
+    r?.setView(viewRef.current, size);
+  }, [ready, underlay]);
 
   const toModel = useCallback((screen: Point): Point => {
     const v = viewRef.current ?? { x: 0, y: 0, ppi: 1 };
@@ -692,6 +721,10 @@ export function DetailDrawing({
       className={styles.drawing}
       data-testid="detail-drawing"
       data-ready={ready ? '' : undefined}
+      data-underlay={ready && underlay !== null ? 'shown' : undefined}
+      data-underlay-width-in={
+        ready && underlay !== null ? underlay.corners[1].x - underlay.corners[0].x : undefined
+      }
       data-tool={shapeTool ?? annotTool ?? (penOn ? 'pen' : hatchOn ? 'hatch' : undefined)}
       data-hatches={detail.hatches.length}
       data-leaders={detail.leaders.length}

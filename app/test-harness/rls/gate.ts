@@ -424,4 +424,7 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
     fn: 'set_reference_alignment',
     args: { p_project: null, p_reference: null, p_alignment: null, p_floor: null },
   },
+  // EZD-718: the draft revision's changed objects, authenticated only.
+  { fn: 'revision_draft_objects', args: { p_project: null } },
+  { fn: 'revision_removed_objects', args: { p_project: null } },
 ];

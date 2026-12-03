@@ -237,3 +237,49 @@ describe('EZD-641 scope of work match in the results list', () => {
     expect(html).toContain('Mechanical work is drawn but Mechanical is not ticked.');
   });
 });
+
+// EZD-616 (Settled row "R3-089 egress path": "A room with no door gives cannot-check 'No door drawn in {room}'").
+describe('EZD-616 R3-089 detail', () => {
+  it('a room with no door drawn reads "No door drawn in Bath 2"', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [
+        r('R3-089', 'room', { code: 'FBC-R', section: 'R311.1', objectType: 'room', status: 'cannot_check', need: 'Door' }),
+      ],
+    };
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(html).toMatch(/data-testid="check-item-detail"[^>]*>No door drawn in Bath 2</);
+    expect(html).not.toContain('Door not set in');
+  });
+});
+
+// EZD-635 (vault/build/assumptions/EZD-635.md Settled row 2): a floor receptacle's NE3-081 warning reads "Listed floor
+// box required"; the title loads with the list (office.check_panel.*), not inline on the editor page.
+describe('EZD-635 NE3-081 title', () => {
+  it('a floor receptacle reads "Listed floor box required"', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [r('NE3-081', 'fan', { code: 'NEC', section: '314.27(B)' })],
+    };
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(items(html, 'warnings')).toEqual(['NE3-081']);
+    expect(html).toMatch(/data-testid="check-item-title"[^>]*>Listed floor box required</);
+  });
+});
+
+// EZD-618 (vault/build/assumptions/EZD-618.md Settled row 6): until EZD-619 prints the work-area plan, EB-017 is the
+// Checklist item "Show the work area on the drawings"; the title loads with the list (office.check_panel.*).
+describe('EZD-618 EB-017 title', () => {
+  it('a project with a work area lists "Show the work area on the drawings" under Checklist', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [
+        r('EB-017', 'room-1', { code: 'FBC-EB', section: '601.2', type: 'reminder', status: 'reminder', objectType: 'room' }),
+      ],
+    };
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(items(html, 'checklist')).toEqual(['EB-017']);
+    expect(items(html, 'warnings')).toEqual([]);
+    expect(html).toMatch(/data-testid="check-item-title"[^>]*>Show the work area on the drawings</);
+  });
+});

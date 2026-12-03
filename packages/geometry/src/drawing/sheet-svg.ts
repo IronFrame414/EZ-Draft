@@ -52,6 +52,11 @@ export type SheetSvgOptions = {
   // Paper inches per model inch (QUARTER_INCH_SCALE for a plan).
   scale: number;
   area: SheetArea;
+  // EZD-718 (vault/build/assumptions/EZD-718.md Settled "Which objects count as changed": "A removed object is clouded
+  // at its outline in the last sent version"): objects removed since then, drawn as they were. Each is placed as the
+  // drawing places its own items (this list's centre, not theirs) and given as one invisible box over its outline,
+  // tagged data-removed, so a revision cloud can be put around it while nothing removed is drawn.
+  removed?: DrawingList;
 };
 
 export type SheetSvg = {
@@ -182,6 +187,21 @@ export function sheetSvg(list: DrawingList, options: SheetSvgOptions): SheetSvg 
         `<text x="${X(item.at)}" y="${Y(item.at)}" font-family="${escapeXml(FONT_FAMILY[item.font] ?? 'sans-serif')}" font-size="${size}"${spacing} text-anchor="middle" dominant-baseline="${baseline}" fill="${INK}"${rotate}${tags(item, null)}>${escapeXml(item.text)}</text>`,
       );
     }
+  }
+  const gone = new Map<string, DrawingItem[]>();
+  for (const item of options.removed?.items ?? []) gone.set(item.objectId, [...(gone.get(item.objectId) ?? []), item]);
+  for (const [id, items] of [...gone].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const b = drawingListBounds({ ...list, items });
+    if (b === null) continue;
+    const corners = [
+      { x: b.minX, y: b.minY },
+      { x: b.maxX, y: b.minY },
+      { x: b.maxX, y: b.maxY },
+      { x: b.minX, y: b.maxY },
+    ];
+    out.push(
+      `<polygon points="${corners.map((p) => `${X(p)},${Y(p)}`).join(' ')}" fill="none" stroke="none" data-removed="" data-object-id="${escapeXml(id)}"/>`,
+    );
   }
   return { markup: out.join(''), shown };
 }

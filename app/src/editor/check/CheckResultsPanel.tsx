@@ -77,12 +77,18 @@ function Item({
   const key = onProject
     ? `office.scope_match.${r.ruleId.toLowerCase().replace(/-/g, '_')}`
     : ruleKey(r.ruleId);
-  const title = t.has(key) ? t(key as MessageKey) : r.ruleId;
+  // EZD-635: a catalog rule's title that loads with this list (office.check_panel.rule.*, check-panel screen) rather
+  // than inline on the editor page (office.check.rule.*), so the page stays within its message budget.
+  const listKey = `office.check_panel.rule.${r.ruleId.toLowerCase().replace(/-/g, '_')}`;
+  const title = !onProject && t.has(listKey) ? t(listKey as MessageKey) : t.has(key) ? t(key as MessageKey) : r.ruleId;
   const object = objectName(r.objectId) ?? r.objectType;
   const reference =
     r.code === 'company' ? t('office.check.company_rule') : `${r.code} ${r.section ?? ''}`.trim();
   let detail: string | null = null;
-  if (r.status === 'cannot_check' && r.need !== undefined)
+  // EZD-616 (Settled row "R3-089 egress path"): a room with no door drawn says so.
+  if (r.status === 'cannot_check' && r.ruleId === 'R3-089')
+    detail = t('office.check_panel.no_door', { room: object });
+  else if (r.status === 'cannot_check' && r.need !== undefined)
     detail =
       r.code === 'company'
         ? t('office.check.need_defaults', { need: r.need })

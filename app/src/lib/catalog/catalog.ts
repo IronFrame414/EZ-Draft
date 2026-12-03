@@ -71,7 +71,7 @@ function subRank(sub: string | null): number {
 
 const text = (a: string | null, b: string | null) => (a ?? '').localeCompare(b ?? '');
 
-function compareItems(a: CatalogItem, b: CatalogItem): number {
+export function compareItems(a: CatalogItem, b: CatalogItem): number {
   return (
     subRank(a.subcategory) - subRank(b.subcategory) ||
     text(a.subcategory, b.subcategory) ||
@@ -123,3 +123,24 @@ export function sizeText(item: Pick<CatalogItem, 'width' | 'depth' | 'height'>):
   if (width === null || depth === null || height === null) return null;
   return [width, depth, height].map(formatInches).join(' × ');
 }
+
+// EZD-1601 (S09 Data shown; Controls "Product card", "Lead time under 2 wk", "Recently added", "Standard spec",
+// "In this project"): what the catalog drawer reads of each item beyond the picker's fields. `sellPrice` is sent
+// only to a member with See sell prices (absent otherwise; null when the item has none on record).
+export type DrawerItem = CatalogItem & {
+  sku: string | null;
+  leadTimeDays: number | null;
+  createdAt: string;
+  isStandardSpec: boolean;
+  thumbPath: string | null;
+  projectId: string | null;
+  sellPrice?: number | null;
+};
+
+// EZD-1601: the drawer's GET /api/catalog?view=drawer answer: the items, the header line's library name and
+// member count, and the Recently added window in days (Defaults).
+export type DrawerCatalog = {
+  items: DrawerItem[];
+  library: { name: string; sharedWith: number };
+  recentlyAddedWindow: number;
+};

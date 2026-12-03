@@ -10,6 +10,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   parseStoredObject,
+  type DrawingList,
   type SheetSetData,
   type SheetSetKind,
   type StoredObject,
@@ -37,7 +38,7 @@ import {
   viewportScaleFactor,
 } from '../../../lib/sheets/viewport';
 import { AS_NOTED } from '../../../lib/title-block/sheet-title-block';
-import { elevationViewportLists, viewportDrawingList } from '../../../workers/sheet-job';
+import { elevationViewportLists, removedDrawingList, viewportDrawingList } from '../../../workers/sheet-job';
 import { fixtureRowsOf, fixtureTableFor, fixtureTablePlan, isRcpSheet } from '../../../lib/sheets/fixture-schedule-table';
 import { ecNoteFor, isElectricalSheet } from '../../../lib/sheets/electrical-kinds';
 import { livePanelSheets, panelSheetTables } from '../../../lib/sheets/panel-sheet-table';
@@ -68,6 +69,9 @@ export type SetPagesInput = {
   // EZD-727 (S15c Stamp box size and position): the submittal profile's stamp box; absent, the default (the title
   // block's stamp area).
   stamp?: StampProfile | null;
+  // EZD-718: objects a permit revision removed, as stored in the revision before it; each plain plan viewport carries
+  // where they were (PdfViewport `removed`) for their revision clouds.
+  removed?: readonly StoredObject[];
 };
 
 export type SetPages = {
@@ -110,6 +114,9 @@ async function readCountertopNames(
     open: offers.data.map((o) => ({ pieceId: o.subject_id, profileIds: o.choices })),
   };
 }
+
+const removedOf = (removed: DrawingList | undefined): { removed?: DrawingList } =>
+  removed === undefined ? {} : { removed };
 
 export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPages> {
   // The set and the floors, as the Sheets screen reads them (server/sheets/sheets.ts): the lowest-id live set
@@ -236,6 +243,9 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
                   : viewportDrawingList(input.objects, level, vp.view),
         scale: viewportScaleFactor(vp.scale),
         area: areas[i]!,
+        ...(rcp || electrical || trade === 'plumbing' || trade === 'mechanical'
+          ? {}
+          : removedOf(removedDrawingList(input.objects, input.removed ?? [], level, vp.view))),
       });
     });
     const table = scheduleTableFor(sheet.number, data.size, scheduleRows);

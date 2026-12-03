@@ -27,6 +27,8 @@
 // " part 1", " part 2" (keys "<key>-part-1"); a single sheet over it is written whole and named in the result's
 // `warnings`. Flatten on export needs no step of its own: the writer never writes layers (optional content) or
 // annotations, so every file is single-layer with no annotations. Permit sets are 24x36 (the sheet_set schema).
+// EZD-718 (09h Revision rules; AC-EZD-718-1): a permit revision after Rev 0 prints its revision clouds around the
+// objects it changed (permit_revision.delta_object_ids), less those removed by hand for it (write-pdf.ts drawClouds).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { SHEET_SET_KINDS, type SheetSetKind, type StoredObject } from '@ezdraft/geometry';
@@ -53,6 +55,7 @@ import {
   type ExportSplit,
 } from '../pdf-export/file-name';
 import { buildSetPages } from '../pdf-export/set-pages';
+import { revisionPrint, withRevisionClouds } from '../pdf-export/revision-print';
 import { writePdf } from '../pdf-export/write-pdf';
 import type { JobHandler } from '../registry';
 import { writeScopeFile, type ScopePdfPayload } from './scope-pdf';
@@ -225,6 +228,13 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
         ? await readObjects(db, tenantId, projectId)
         : await readVersionObjects(db, tenantId, projectId, payload.modelVersionId);
 
+    // EZD-718: a permit revision after Rev 0 clouds what it changed, its removed objects where they were.
+    // (pdf-export/revision-print.ts, shared with the client sheet images of a client send).
+    const print =
+      payload.set === 'permit' && payload.revision !== undefined && payload.revision >= 1
+        ? await revisionPrint(db, { tenantId, projectId, revNo: payload.revision, objects }, readVersionObjects)
+        : null;
+
     // EZD-2032: the set's pages, built in pdf-export/set-pages.ts (shared with the client sheet images).
     const { data, sheets, pages } = await buildSetPages(db, {
       tenantId,
@@ -233,7 +243,12 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
       scopeTrades: project.data.scope_trades,
       kind: payload.set,
       stamp: profile,
+      ...(print !== null && print.removed.length > 0 ? { removed: print.removed } : {}),
     });
+
+    // EZD-718 (09h Revision rules; AC-EZD-718-1): a permit revision after Rev 0 prints its clouds: around each object
+    // it changed (permit_revision.delta_object_ids) in every viewport that draws it, less those removed by hand for it.
+    if (print !== null && data.kind === 'permit') withRevisionClouds(pages, data, print);
 
     const rev =
       payload.revision ??

@@ -6,11 +6,15 @@
 // EZD-802 (AC-EZD-802-1 "Blank and Parts starts create a detail."; vault/build/assumptions/EZD-802.md Settled rows):
 // the tiles are Blank and Parts (NEW_DETAIL_STARTS; the other three are hidden until their tickets ship); Scale offers
 // the company's "Detail scales offered" and starts on 1 1/2" = 1'-0" when offered, else the first offered scale.
+// EZD-812 (AC-EZD-812-1; S10 Entry points "photo or PDF underlay"; Settled "Underlay file and scale"): the Underlay
+// tile adds a "Photo or PDF" file field; Create needs a file. While the file is read and sent the dialog waits; a file
+// that cannot be used shows why under the field and the dialog stays open to pick another.
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { DetailScale, DetailStart } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import { NEW_DETAIL_STARTS, newDetailScale, scaleKey } from './detail-model';
+import { UNDERLAY_ACCEPT, type UnderlayProblem } from './underlay-file';
 import styles from './DetailEditor.module.css';
 
 export function NewDetailDialog({
@@ -20,7 +24,16 @@ export function NewDetailDialog({
 }: {
   /** The scales the company offers (detail-model.ts offeredScales). */
   scales: readonly DetailScale[];
-  onCreate: (o: { title: string; scale: DetailScale; start: DetailStart }) => void;
+  /**
+   * Makes the detail. EZD-812: with the Underlay start `file` is the picked photo or PDF, and the answer is a promise
+   * of why it could not be used (null once it is on its way to the set-scale step).
+   */
+  onCreate: (o: {
+    title: string;
+    scale: DetailScale;
+    start: DetailStart;
+    file: File | null;
+  }) => void | Promise<UnderlayProblem | null>;
   onCancel: () => void;
 }) {
   const t = useT();
@@ -29,17 +42,39 @@ export function NewDetailDialog({
   const [title, setTitle] = useState('');
   const [scale, setScale] = useState<DetailScale>(() => newDetailScale(scales));
   const [error, setError] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<MessageKey | null>(null);
+  const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
+  const underlay = start === 'underlay';
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const name = title.trim();
     if (name === '') {
       setError(true);
       input.current?.focus();
       return;
     }
-    onCreate({ title: name, scale, start });
+    if (underlay && file === null) {
+      setFileError('office.detail.new.file_required');
+      return;
+    }
+    const answer = onCreate({ title: name, scale, start, file: underlay ? file : null });
+    if (answer === undefined) return;
+    setBusy(true);
+    setFileError(null);
+    void answer.then(
+      (problem) => {
+        setBusy(false);
+        if (problem !== null) setFileError(`office.detail.new.file_problem.${problem}`);
+      },
+      () => {
+        setBusy(false);
+        setFileError('office.detail.new.file_problem.upload_failed');
+      },
+    );
   };
   return (
     <div className={styles.overlay}>
@@ -50,7 +85,7 @@ export function NewDetailDialog({
         aria-labelledby={titleId}
         onSubmit={submit}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') onCancel();
+          if (e.key === 'Escape' && !busy) onCancel();
         }}
         noValidate
       >
@@ -92,6 +127,28 @@ export function NewDetailDialog({
             </span>
           ) : null}
         </label>
+        {underlay ? (
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>{t('office.detail.new.file')}</span>
+            <input
+              type="file"
+              className={styles.input}
+              accept={UNDERLAY_ACCEPT}
+              disabled={busy}
+              aria-invalid={fileError !== null || undefined}
+              data-testid="new-detail-file"
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                setFileError(null);
+              }}
+            />
+            {fileError !== null ? (
+              <span className={styles.fieldError} role="alert" data-testid="new-detail-file-error">
+                {t(fileError)}
+              </span>
+            ) : null}
+          </label>
+        ) : null}
         <div className={styles.field}>
           <span className={styles.fieldLabel} id={`${titleId}-scale`}>
             {t('office.detail.scale')}
@@ -112,10 +169,15 @@ export function NewDetailDialog({
           </div>
         </div>
         <div className={styles.dialogFoot}>
-          <button type="button" className={styles.secondary} onClick={onCancel}>
+          {busy ? (
+            <span className={styles.fieldLabel} role="status" data-testid="new-detail-busy">
+              {t('office.detail.new.preparing')}
+            </span>
+          ) : null}
+          <button type="button" className={styles.secondary} onClick={onCancel} disabled={busy}>
             {t('common.cancel')}
           </button>
-          <button type="submit" className={styles.primary}>
+          <button type="submit" className={styles.primary} disabled={busy}>
             {t('office.detail.new.create')}
           </button>
         </div>

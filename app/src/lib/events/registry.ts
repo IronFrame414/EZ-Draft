@@ -23,7 +23,9 @@ export const EVENTS = {
   // EZD-717: written to the event log by public.issue_permit_set; delivery to EZ Binder stays out of v1 (Q-0190).
   'plan_set.issued': { kind: 'webhook' },
   'selection.approved': { kind: 'webhook', later: 'EZD-1211' },
-  'revision.created': { kind: 'webhook', later: 'EZD-718' },
+  // EZD-718: written to the event log by the permit_revision insert trigger (20261202180000_revision_changes.sql) when
+  // Rev 1+ is numbered; delivery to EZ Binder stays out of v1 (Q-0190).
+  'revision.created': { kind: 'webhook' },
   'change_order.sent': { kind: 'webhook', notInV1: 'Q-0190' },
   'takeoff.updated': { kind: 'webhook', later: 'EZD-1611c' },
   'model.exported': { kind: 'webhook', later: 'EZD-1014' },

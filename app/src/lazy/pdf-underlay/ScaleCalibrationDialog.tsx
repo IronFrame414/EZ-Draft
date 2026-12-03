@@ -6,6 +6,9 @@
 // step of one uploaded PDF. Page 1 is drawn to fit; each click sets a point (a third click starts over); the typed
 // distance is read as a length (03g). Save scale stores it; Skip for now leaves the PDF without a scale. It rides in
 // the pdf-underlay lazy module with pdf.js (11 Budgets), opened by components/imports/ScaleCalibration.
+// EZD-812 (vault/build/assumptions/EZD-812.md Settled "Underlay file and scale": "The EZD-304 two-point set-scale step
+// runs before tracing"; the detail keeps its calibration on itself): with `keep`, Save scale hands the calibration to
+// the caller instead of storing it on the source file.
 import { Dialog } from 'radix-ui';
 import { useEffect, useState, type MouseEvent, type ReactElement } from 'react';
 import {
@@ -31,6 +34,8 @@ export type ScaleCalibrationProps = {
   page: PdfPage;
   onDone: (saved: ScaleCalibration | null) => void;
   fetchImpl?: typeof fetch;
+  /** EZD-812: the calibration is kept by the caller (a detail underlay); nothing is sent. */
+  keep?: boolean;
 };
 
 export function ScaleCalibrationDialog({
@@ -39,6 +44,7 @@ export function ScaleCalibrationDialog({
   page,
   onDone,
   fetchImpl,
+  keep = false,
 }: ScaleCalibrationProps): ReactElement {
   const t = useT();
   // A callback ref: the dialog's portal mounts the canvas after the first effects run.
@@ -103,6 +109,10 @@ export function ScaleCalibrationDialog({
     const cal = calibrationOf(page.pageNumber, points[0], points[1], typed.inches);
     if (cal === null) {
       setError('office.pdf_scale.too_close');
+      return;
+    }
+    if (keep) {
+      onDone(cal);
       return;
     }
     setBusy(true);
