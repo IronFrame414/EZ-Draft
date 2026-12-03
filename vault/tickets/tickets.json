@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 908,
+ "count": 909,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29011,6 +29011,25 @@
     "AC-EZD-2065-2",
     "AC-EZD-2065-3",
     "AC-EZD-2065-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2066",
+   "phase": 10,
+   "title": "Fix: the Settings pages' first download is at its 300 KB cap, so tickets that touch shared settings code fail the perf check",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-03 12:30Z. e2e/perf-check.spec.ts:89 row js-size:settings-users (budget download.projects-settings, 300 KB, Q-0586 Josh 2026-11-05) sits on its cap on develop: EZD-2065 came out 43 bytes over and had to undo a change (vault/build/assumptions/EZD-2065.md), and EZD-907 attempt 1 failed at 300,001 bytes, 1 over, with no settings change of its own (requeued 2026-12-03 11:55Z). perf-check.spec.ts has failed on more than 15 tickets (EZD-907 Attempt 1 note). CLAUDE.md rule 11 and Q-0814: never raise a budget to pass; heavy libraries (full zod and the like) stay out of first loads.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2066-1",
+    "AC-EZD-2066-2",
+    "AC-EZD-2066-3"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
