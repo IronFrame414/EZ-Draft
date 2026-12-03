@@ -83,3 +83,41 @@ describe('EZD-620 inspector Code section', () => {
     expect('code' in (store.getState().objects.get(LIGHT)?.data ?? {})).toBe(false);
   });
 });
+
+// EZD-616 (vault/build/assumptions/EZD-616.md Settled rows "Exterior wall and exterior opening" and "Wording for Josh to
+// confirm": "Exterior wall" (Yes / No / From the plan)): a wall's Exterior wall not set reads From the plan.
+describe('EZD-616 Exterior wall on a wall', () => {
+  const WALL = '00000000-0000-4000-8000-00000000e616';
+  const walls = (code?: Record<string, unknown>): Objects =>
+    new Map([
+      [
+        WALL,
+        {
+          type: 'wall',
+          schemaVersion: CURRENT_SCHEMA_VERSION,
+          data: { status: 'existing', level: LEVEL, attributes: {}, ...(code ? { code } : {}) },
+        },
+      ],
+    ]);
+
+  it('shows Exterior wall with the choices From the plan, Yes and No', () => {
+    expect(codeFieldsFor(walls(), WALL).map((f) => f.key)).toContain('exterior_wall');
+    const html = render(walls(), WALL);
+    expect(html).toContain('Exterior wall');
+    const field = elements(html, 'inspector-code-field').find((e) => attr(e.attrs, 'data-key') === 'exterior_wall');
+    expect(field?.inner.match(/<option[^>]*>([^<]*)<\/option>/g)?.map((o) => o.replace(/<[^>]+>/g, ''))).toEqual([
+      'From the plan',
+      'Yes',
+      'No',
+    ]);
+  });
+
+  it('without Edit model, not set reads From the plan; another field still reads Not set', () => {
+    const html = render(walls(), WALL, false);
+    const shown = Object.fromEntries(
+      elements(html, 'inspector-code-value').map((e) => [attr(e.attrs, 'data-key'), textOf(e.inner)]),
+    );
+    expect(shown.exterior_wall).toBe('From the plan');
+    expect(shown.masonry_wall).toBe('Not set');
+  });
+});

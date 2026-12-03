@@ -21,6 +21,9 @@ import styles from './CodeSection.module.css';
 const UNITLESS: ReadonlySet<string> = UNITLESS_UNITS;
 const codeFieldLabel = (f: CodeField) => `office.code_object.field.${f.key}` as MessageKey;
 const codeOptionLabel = (_f: CodeField, o: string) => `office.code_object.option.${o}` as MessageKey;
+// EZD-616 (Settled row "Exterior wall and exterior opening"): a wall's Exterior wall not set is decided by the plan.
+const notSetLabel = (f: CodeField): MessageKey =>
+  f.key === 'exterior_wall' ? 'office.code_object.from_plan' : 'office.code.not_set';
 
 function find(objects: Objects, id: string) {
   const key = idKey(id);
@@ -99,7 +102,7 @@ export function CodeSection({ store, objects, id, canEdit }: CodeSectionProps): 
 
   const shown = (f: CodeField): string => {
     const v = values[f.key];
-    if (v === undefined) return t('office.code.not_set');
+    if (v === undefined) return t(notSetLabel(f));
     const input = f.input;
     if (input?.kind === 'yes_no') return t(v === true ? 'office.code.yes' : 'office.code.no');
     if (input?.kind === 'select') return t(codeOptionLabel(f, String(v)));
@@ -127,7 +130,7 @@ export function CodeSection({ store, objects, id, canEdit }: CodeSectionProps): 
       const options = input.kind === 'yes_no' ? ['yes', 'no'] : input.options;
       return (
         <select {...common} value={stored} onChange={(e) => commit(f, e.target.value)}>
-          <option value="">{t('office.code.not_set')}</option>
+          <option value="">{t(notSetLabel(f))}</option>
           {options.map((o) => (
             <option key={o} value={o}>
               {input.kind === 'yes_no'

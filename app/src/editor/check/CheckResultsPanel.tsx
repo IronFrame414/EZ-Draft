@@ -82,7 +82,10 @@ function Item({
   const reference =
     r.code === 'company' ? t('office.check.company_rule') : `${r.code} ${r.section ?? ''}`.trim();
   let detail: string | null = null;
-  if (r.status === 'cannot_check' && r.need !== undefined)
+  // EZD-616 (Settled row "R3-089 egress path"): a room with no door drawn says so.
+  if (r.status === 'cannot_check' && r.ruleId === 'R3-089')
+    detail = t('office.check_panel.no_door', { room: object });
+  else if (r.status === 'cannot_check' && r.need !== undefined)
     detail =
       r.code === 'company'
         ? t('office.check.need_defaults', { need: r.need })

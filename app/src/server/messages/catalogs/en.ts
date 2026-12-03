@@ -461,6 +461,14 @@ export const en = {
   'office.code_object.field.jalousie_slat_length': 'Jalousie slat length',
   'office.code_object.field.sill_height_above_grade': 'Sill height above exterior grade',
   'office.code_object.field.net_clear_opening': 'Net clear opening',
+  'office.code_object.field.net_clear_height': 'Net clear opening height',
+  'office.code_object.field.net_clear_width': 'Net clear opening width',
+  'office.code_object.field.grade_floor_opening': 'Grade-floor opening',
+  'office.code_object.field.clear_width': 'Clear width',
+  'office.code_object.field.clear_height': 'Clear height',
+  'office.code_object.field.required_egress_door': 'Required egress door',
+  'office.code_object.field.exterior_wall': 'Exterior wall',
+  'office.code_object.from_plan': 'From the plan',
   'office.code_object.field.fire_separation_distance': 'Fire separation distance',
   'office.code_object.field.rated_separation': 'Rated separation wall',
   'office.code_object.field.assembly_rating': 'Assembly rating',
@@ -4215,6 +4223,8 @@ export const en = {
   'office.check.no_drain': 'No drain connection drawn for {fixture}',
   // EZD-611b: the catalog rules registered but never run (assumptions EZD-611b).
   'office.check_panel.not_checked_rules': 'Also not checked: {rules}.',
+  // EZD-616: with the list (check-panel screen), not inline on the editor page.
+  'office.check_panel.no_door': 'No door drawn in {room}',
   'office.check.not_checked':
     'Not checked by EZ Draft: structural and wind design, plumbing pipe sizing and venting, gas piping, mechanical duct sizing, energy envelope calculations and flood requirements.',
   'office.check.rule.bc_001': 'Side clearance',

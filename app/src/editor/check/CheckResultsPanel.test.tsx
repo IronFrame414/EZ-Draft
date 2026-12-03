@@ -237,3 +237,18 @@ describe('EZD-641 scope of work match in the results list', () => {
     expect(html).toContain('Mechanical work is drawn but Mechanical is not ticked.');
   });
 });
+
+// EZD-616 (Settled row "R3-089 egress path": "A room with no door gives cannot-check 'No door drawn in {room}'").
+describe('EZD-616 R3-089 detail', () => {
+  it('a room with no door drawn reads "No door drawn in Bath 2"', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [
+        r('R3-089', 'room', { code: 'FBC-R', section: 'R311.1', objectType: 'room', status: 'cannot_check', need: 'Door' }),
+      ],
+    };
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(html).toMatch(/data-testid="check-item-detail"[^>]*>No door drawn in Bath 2</);
+    expect(html).not.toContain('Door not set in');
+  });
+});
