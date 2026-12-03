@@ -127,6 +127,8 @@ export type ReferencePartProps = {
   devHooks: boolean;
   onConverted?: () => void;
   source?: ReferenceSource;
+  // EZD-907: the drawn file's inches per drawing unit, for the markup store (markup is saved in the DXF's units).
+  onUnits?: (inchesPerUnit: number) => void;
 };
 
 type State = 'loading' | 'ready' | 'failed';
@@ -169,6 +171,7 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
         const files = await source.files(referenceId, space);
         if (!live) return;
         setChoices(files.spaces ?? []);
+        props.onUnits?.(files.units.inchesPerUnit);
         plan.setModelHidden(space !== 0);
         const shown = (name: string) =>
           view ? view.get().layers.find((l) => l.name === name)?.visible === true : true;

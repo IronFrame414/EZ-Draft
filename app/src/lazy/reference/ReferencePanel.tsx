@@ -16,6 +16,9 @@
 // EZD-908 (S11 Upload new version; vault/build/assumptions/EZD-908.md Settled "Upload new version"): the Files tab also
 // lists the project's reference files with their versions (ReferenceVersions.tsx), with "Upload new version" for
 // Upload references (`align` is given only then).
+// EZD-907 (S11 Tab: Markup, Layer row: Markup; vault/build/assumptions/EZD-907.md Settled "Markup tab and This project
+// row"): with the markup store, the tabs are Layers, Markup, Files; This project adds the Markup row (eye, "{c} clouds
+// · {p} pins") after EZ model; the Markup tab lists the reference's markup (MarkupTab.tsx).
 import { useState, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { Menu, MenuItem } from '../../components/menu/Menu';
@@ -45,6 +48,8 @@ import {
 import styles from './ReferencePanel.module.css';
 import { AlignmentSection, type ReferenceAlign } from './AlignmentSection';
 import { ReferenceVersions } from './ReferenceVersions';
+import type { MarkupStore } from './markup-store';
+import { MarkupRow, MarkupTab } from './MarkupTab';
 
 /** Rows drawn past this many are virtualized (11 rule 9). */
 export const REFERENCE_LIST_VIRTUAL_AFTER = 50;
@@ -62,7 +67,7 @@ const TOKEN_NAME: Record<RecolorToken, MessageKey> = {
   '--ez-green': 'office.reference.color_green',
 };
 
-type Tabbed = 'layers' | 'files';
+type Tabbed = 'layers' | 'markup' | 'files';
 
 /**
  * EZD-921: the Files tab's current file row, "{file name} · Arch rev {X} · {received date}"; a part that is unknown
@@ -96,6 +101,8 @@ export function ReferencePanel(props: {
   align?: ReferenceAlign | null;
   // EZD-908: the project, for the Files tab's versions.
   projectId?: string;
+  // EZD-907: the reference's markup.
+  markup?: MarkupStore | null;
 }): ReactElement {
   const t = useT();
   const { view, store } = props;
@@ -124,9 +131,12 @@ export function ReferencePanel(props: {
     <div className={styles.panel} data-testid="reference-panel" data-tab={tab}>
       <Tabs look="tabs" label={t('office.reference.tabs')}>
         {tabButton('layers', 'office.reference.tab_layers')}
+        {props.markup ? tabButton('markup', 'office.reference.tab_markup') : null}
         {tabButton('files', 'office.reference.tab_files')}
       </Tabs>
-      {tab === 'files' ? (
+      {tab === 'markup' && props.markup ? (
+        <MarkupTab store={props.markup} view={view} />
+      ) : tab === 'files' ? (
         <div className={styles.body} role="tabpanel" data-testid="reference-files">
           <span className={styles.lbl}>{t('office.reference.files_current')}</span>
           <ReferenceFileRow state={s} />
@@ -155,6 +165,9 @@ export function ReferencePanel(props: {
                 {objects}
               </span>
             </div>
+            {props.markup ? (
+              <MarkupRow store={props.markup} eyeButton={(o) => <EyeButton {...o} />} />
+            ) : null}
             <div className={styles.header}>
               <span className={styles.lblInline}>{t('office.reference.dxf_layers')}</span>
               <span className={styles.count} data-testid="reference-layer-counts">

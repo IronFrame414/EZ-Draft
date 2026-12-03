@@ -17,3 +17,6 @@ export { ReferenceOverlayRow } from './ReferenceOverlayRow';
 // EZD-904: the reference mode's view state and left panel.
 export { createReferenceView, type ReferenceView } from './reference-view';
 export { ReferencePanel } from './ReferencePanel';
+// EZD-907: the markup layer (store, the plan layer with its tool bar, the Markup tab).
+export { createMarkupStore, type MarkupStore } from './markup-store';
+export { MarkupLayer, type MarkupLock } from './MarkupLayer';

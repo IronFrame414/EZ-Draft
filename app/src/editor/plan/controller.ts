@@ -35,6 +35,7 @@ import {
   snap as snapPoint,
   FLOOR_WALL_BOX,
   ROOM_INSIDE_BOX,
+  type ReferenceEntityHit,
   type ReferenceSnapIndex,
   type DerivedStats,
   type DrawingList,
@@ -233,8 +234,20 @@ export type PlanController = {
   // endpoints, line middles and lines; given in the file's inches) or on the model (snapped to the open floor's wall
   // corners, middles and faces; plan inches). The returned function cancels the pick.
   pickPoint(target: 'reference' | 'model', onPick: (p: Point) => void): () => void;
+  // EZD-907: one press on the canvas, picked as pickPoint does: a click gives its point and null; a press dragged
+  // past `dragPx` region pixels gives the press and lift points (the browser's click after the lift reaches no one).
+  pickPress(
+    target: 'reference' | 'model',
+    dragPx: number,
+    onPick: (a: Point, b: Point | null) => void,
+  ): () => void;
   // EZD-903: the point a pick at this plan point gives (what pickPoint hands over).
   pickAt(target: 'reference' | 'model', model: Point): Point;
+  // EZD-907 (S11 Tool: Pick): every canvas click's plan point, beside the tool that receives it (it takes nothing).
+  onPlanClick(watch: (model: Point) => void): () => void;
+  // EZD-907: the shown reference entity within `tolerancePx` of a plan point, its segments in the file's inches (as
+  // pickPoint's reference points); null when the reference is not drawn here.
+  referenceEntityAt(model: Point, tolerancePx: number): ReferenceEntityHit | null;
   // EZD-502: the surface drawn; `view` builds a ceiling surface's drawing (the lazy RCP module), null for Floor.
   setSurface(surface: PlanSurface, view: SurfaceViewBuilder | null): void;
   drawn(): {
@@ -540,9 +553,24 @@ export function createPlanController(
     },
     hit: (p, tolerance) =>
       referenceIndex.hit(unplaceReferencePoint(referencePlacement, p), tolerance),
+    entityAt(p, tolerance) {
+      const e = referenceIndex.entityAt(unplaceReferencePoint(referencePlacement, p), tolerance);
+      if (e === null || referencePlacement === null) return e;
+      const placement = referencePlacement;
+      const segments: number[] = [];
+      for (let i = 0; i < e.segments.length; i += 2) {
+        const q = placeReferencePoint(placement, { x: e.segments[i]!, y: e.segments[i + 1]! });
+        segments.push(q.x, q.y);
+      }
+      return { ...e, segments };
+    },
   };
   // EZD-903: a click that picks an alignment point, in place of the tool's receiver.
   let picking: PlanPointerReceiver | null = null;
+  // EZD-907: after a dragged pickPress, the click the browser sends after the lift is dropped (a new press clears it).
+  let dropClick = false;
+  // EZD-907: watchers of every canvas click (plan inches), beside whatever receives it.
+  const clickWatchers = new Set<(model: Point) => void>();
   const referenceDetail = () =>
     zoomPercent(view.ppi, zoom100()) >= REFERENCE_DETAIL_MIN_ZOOM_PERCENT;
   const referenceDetailStep = () => {
@@ -882,7 +910,22 @@ export function createPlanController(
         keys: deps.keys ?? window,
         getView: () => view,
         setView,
-        getReceiver: () => picking ?? (scene.modelHidden() ? null : receiver),
+        getReceiver: () => {
+          const r = picking ?? (scene.modelHidden() ? null : receiver);
+          if (r === null) {
+            dropClick = false;
+            return null;
+          }
+          if (!dropClick && clickWatchers.size === 0) return r;
+          return (e) => {
+            if (dropClick && (e.kind === 'click' || e.kind === 'down')) {
+              dropClick = false;
+              if (e.kind === 'click') return;
+            }
+            if (e.kind === 'click') for (const w of [...clickWatchers]) w(e.model);
+            r(e);
+          };
+        },
         onHover(screen) {
           hoverScreen = screen;
           if (updateHover(false)) redraw();
@@ -1048,6 +1091,41 @@ export function createPlanController(
         if (e.kind !== 'click' || picking !== mine) return;
         picking = null;
         onPick(pickAt(target, e.model));
+      };
+      picking = mine;
+      return () => {
+        if (picking === mine) picking = null;
+      };
+    },
+    onPlanClick(watch) {
+      clickWatchers.add(watch);
+      return () => clickWatchers.delete(watch);
+    },
+    referenceEntityAt(model, tolerancePx) {
+      if (!referenceLive() || !(view.ppi > 0)) return null;
+      return referenceIndex.entityAt(
+        unplaceReferencePoint(referencePlacement, model),
+        tolerancePx / view.ppi,
+      );
+    },
+    pickPress(target, dragPx, onPick) {
+      let press: { screen: Point; model: Point } | null = null;
+      const mine: PlanPointerReceiver = (e) => {
+        if (picking !== mine) return;
+        if (e.kind === 'down') press = { screen: e.screen, model: e.model };
+        else if (e.kind === 'cancel') press = null;
+        else if (e.kind === 'up' && press !== null) {
+          const p = press;
+          press = null;
+          if (Math.hypot(e.screen.x - p.screen.x, e.screen.y - p.screen.y) >= dragPx) {
+            picking = null;
+            dropClick = true;
+            onPick(pickAt(target, p.model), pickAt(target, e.model));
+          }
+        } else if (e.kind === 'click') {
+          picking = null;
+          onPick(pickAt(target, e.model), null);
+        }
       };
       picking = mine;
       return () => {

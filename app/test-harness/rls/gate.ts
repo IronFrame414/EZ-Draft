@@ -429,4 +429,18 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-718: the draft revision's changed objects, authenticated only.
   { fn: 'revision_draft_objects', args: { p_project: null } },
   { fn: 'revision_removed_objects', args: { p_project: null } },
+  // EZD-907: reference markup add, delete and comment edit, authenticated only.
+  {
+    fn: 'add_markup',
+    args: {
+      p_project: null,
+      p_reference: null,
+      p_kind: null,
+      p_geometry: null,
+      p_text: null,
+      p_lock_epoch: null,
+    },
+  },
+  { fn: 'delete_markup', args: { p_project: null, p_markup: null, p_lock_epoch: null } },
+  { fn: 'edit_markup_comment', args: { p_project: null, p_markup: null, p_text: null } },
 ];

@@ -459,6 +459,68 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 404,
     note: 'EZD-903: no reference in the money project, so not found (no money)',
   },
+  // EZD-907: the markup of a reference that is not there, and a markup that is not there (404). The answers are
+  // markup shapes, text and pin numbers (no money).
+  {
+    file: `${API}projects/[id]/markups/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/markups/route'),
+    request: async (env) => ({
+      ...(await get(`/api/projects/${env.projectId}/markups?reference=${randomUUID()}`)()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 404,
+    note: 'EZD-907: no reference in the money project, so not found (no money)',
+  },
+  {
+    file: `${API}projects/[id]/markups/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/projects/[id]/markups/route'),
+    request: async (env) => ({
+      ...(await sendJson('POST', `/api/projects/${env.projectId}/markups`, {
+        referenceId: randomUUID(),
+        kind: 'comment',
+        geometry: { at: { x: 0, y: 0 } },
+        text: 'Check',
+        lockEpoch: null,
+      })()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 404,
+    note: 'EZD-907: a comment on a reference that is not there; 404 (no money)',
+  },
+  {
+    file: `${API}projects/[id]/markups/[markupId]/route.ts`,
+    method: 'DELETE',
+    load: () => import('../../src/app/api/projects/[id]/markups/[markupId]/route'),
+    request: async (env) => {
+      const markupId = randomUUID();
+      return {
+        ...(await sendJson('DELETE', `/api/projects/${env.projectId}/markups/${markupId}`, {
+          lockEpoch: null,
+        })()),
+        params: { id: env.projectId, markupId },
+      };
+    },
+    expectStatus: 404,
+    note: 'EZD-907: a markup that is not there; 404 (no money)',
+  },
+  {
+    file: `${API}projects/[id]/markups/[markupId]/route.ts`,
+    method: 'PATCH',
+    load: () => import('../../src/app/api/projects/[id]/markups/[markupId]/route'),
+    request: async (env) => {
+      const markupId = randomUUID();
+      return {
+        ...(await sendJson('PATCH', `/api/projects/${env.projectId}/markups/${markupId}`, {
+          text: 'Check',
+        })()),
+        params: { id: env.projectId, markupId },
+      };
+    },
+    expectStatus: 404,
+    note: 'EZD-907: Edit on a markup that is not there; 404 (no money)',
+  },
   // EZD-908: a new version of a reference that is not there (404). The answer is a job id (no money).
   {
     file: `${API}projects/[id]/references/[refId]/versions/route.ts`,
