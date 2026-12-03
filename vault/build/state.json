@@ -704,7 +704,8 @@
     "EZD-907",
     "EZD-619",
     "EZD-2066",
-    "EZD-817"
+    "EZD-817",
+    "EZD-623"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3718,6 +3719,14 @@
       "ts": "2026-12-03T16:41:04Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-623",
+      "title": "Code rules: Energy Conservation",
+      "commit": "1c6610fb2",
+      "ts": "2026-12-03T17:24:20Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4237,22 +4246,26 @@
         {
           "pgid": 2173,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 86195,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-623": {
-      "lane": 1,
-      "title": "Code rules: Energy Conservation",
-      "started": "2026-12-03T15:08:43Z",
-      "develop": "74323c64e",
-      "model": "claude-opus-5-5",
+    "EZD-644": {
+      "lane": 2,
+      "title": "Code-rule object types",
+      "started": "2026-12-03T16:42:02Z",
+      "develop": "c18609a7c",
+      "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 40416,
+          "pgid": 85176,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 54944,
+          "pgid": 81130,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
