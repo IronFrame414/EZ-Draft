@@ -692,7 +692,8 @@
     "EZD-718",
     "EZD-635",
     "EZD-812",
-    "EZD-725"
+    "EZD-725",
+    "EZD-1601"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3610,6 +3611,14 @@
       "ts": "2026-12-03T04:59:54Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1601",
+      "title": "Catalog drawer",
+      "commit": "006e10814",
+      "ts": "2026-12-03T05:45:15Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -4107,18 +4116,30 @@
         {
           "pgid": 86783,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 86012,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 87033,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 80082,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-1601": {
-      "lane": 3,
-      "title": "Catalog drawer",
-      "started": "2026-12-03T04:14:02Z",
-      "develop": "7be220dfd",
+    "EZD-807": {
+      "lane": 2,
+      "title": "Scale and NTS",
+      "started": "2026-12-03T05:00:01Z",
+      "develop": "812e8549d",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 31140,
+          "pgid": 84947,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
