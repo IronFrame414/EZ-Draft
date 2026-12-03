@@ -3888,7 +3888,8 @@
     "EZD-718": 1,
     "EZD-617": 2,
     "EZD-644": 1,
-    "EZD-907": 1
+    "EZD-907": 1,
+    "EZD-809": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4288,22 +4289,15 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-809": {
+      "ts": "2026-12-03T23:48:31Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-809": {
-      "lane": 1,
-      "title": "Legibility warnings",
-      "started": "2026-12-03T22:30:31Z",
-      "develop": "d70c65f43",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 76168,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-626": {
       "lane": 3,
       "title": "Code rules: Fuel gas",
@@ -4326,6 +4320,27 @@
       "groups": [
         {
           "pgid": 69311,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 18697,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 38570,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1604": {
+      "lane": 2,
+      "title": "Add product: paste text and screenshot",
+      "started": "2026-12-03T23:19:26Z",
+      "develop": "b02443073",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 14302,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
