@@ -691,7 +691,8 @@
     "EZD-636",
     "EZD-718",
     "EZD-635",
-    "EZD-812"
+    "EZD-812",
+    "EZD-725"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3601,6 +3602,14 @@
       "ts": "2026-12-03T04:13:35Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-725",
+      "title": "Accepted warnings in the issue log",
+      "commit": "c4d0d865a",
+      "ts": "2026-12-03T04:59:54Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4101,15 +4110,15 @@
         }
       ]
     },
-    "EZD-725": {
-      "lane": 2,
-      "title": "Accepted warnings in the issue log",
-      "started": "2026-12-03T03:58:46Z",
-      "develop": "3bce32cdd",
+    "EZD-1601": {
+      "lane": 3,
+      "title": "Catalog drawer",
+      "started": "2026-12-03T04:14:02Z",
+      "develop": "7be220dfd",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 93669,
+          "pgid": 31140,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
