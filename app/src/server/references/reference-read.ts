@@ -15,6 +15,10 @@
 //   entry is converted. Read only; nothing here writes.
 // - EZD-903 (S11 Decisions 2; S11 "Aligned readout"): the files also carry the reference's alignment (null: not
 //   aligned) and the floor it draws on (null: any floor); set_reference_alignment (reference-align.ts) writes them.
+// - EZD-908 (S11 Decisions 1 "Keep Arch rev B ... leaves Arch rev B current"): a reference may have versions; each list
+//   row carries its reference, version and whether it is the current one, and current versions come first, so the
+//   plan draws the current version, never a newer one still waiting for Keep or Accept. The rows also carry the
+//   letter, the From name, the decision and the received time, for the Files tab's versions.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { readObject, SIGNED_DOWNLOAD_SECONDS } from '../storage/objects';
@@ -29,6 +33,14 @@ export type ReferenceRow = {
   units: string | null;
   layers: ReferenceLayerRow[];
   createdAt: string;
+  // EZD-908: the reference (its first version's id), this row's version and whether it is the current one.
+  referenceId: string;
+  versionNo: number;
+  isCurrent: boolean;
+  revLabel: string | null;
+  sourceName: string | null;
+  decision: 'kept' | 'accepted' | null;
+  receivedAt: string | null;
 };
 export type ReferenceList = { references: ReferenceRow[]; converting: Array<{ jobId: string }> };
 
@@ -82,12 +94,20 @@ function layerRows(v: unknown): ReferenceLayerRow[] {
   }));
 }
 
+const uploadedAt = (source: unknown): string | null => {
+  const at = (source as { uploaded_at?: unknown } | null)?.uploaded_at;
+  return typeof at === 'string' ? at : null;
+};
+
 export async function listProjectReferences(db: Db, projectId: string): Promise<ReferenceList> {
   const [rows, jobs] = await Promise.all([
     db
       .from('reference_drawing')
-      .select('id, status, error, units, layer_state, created_at')
+      .select(
+        'id, status, error, units, layer_state, created_at, reference_id, version_no, is_current, rev_label, source_name, decision, source_file(uploaded_at)',
+      )
       .eq('project_id', projectId)
+      .order('is_current', { ascending: false })
       .order('created_at', { ascending: false })
       .order('id', { ascending: true })
       .limit(50),
@@ -110,6 +130,13 @@ export async function listProjectReferences(db: Db, projectId: string): Promise<
       units: r.units,
       layers: layerRows(r.layer_state),
       createdAt: r.created_at,
+      referenceId: r.reference_id ?? r.id,
+      versionNo: r.version_no,
+      isCurrent: r.is_current,
+      revLabel: r.rev_label,
+      sourceName: r.source_name,
+      decision: (r.decision as 'kept' | 'accepted' | null) ?? null,
+      receivedAt: uploadedAt(r.source_file),
     })),
     converting: jobs.data.map((j) => ({ jobId: j.id })),
   };

@@ -254,6 +254,21 @@ const calls: Call[] = [
       );
     },
   },
+  // EZD-908: a new version of a reference.
+  {
+    route: 'POST /api/projects/<id>/references/<refId>/versions',
+    run: async () => {
+      const id = randomUUID();
+      const refId = randomUUID();
+      return (await import('./projects/[id]/references/[refId]/versions/route')).POST(
+        post(`/api/projects/${id}/references/${refId}/versions`, {
+          sourceFileId: randomUUID(),
+          revLabel: 'C',
+        }),
+        { params: Promise.resolve({ id, refId }) },
+      );
+    },
+  },
   {
     route: 'GET /api/realtime/token',
     run: async () => (await import('./realtime/token/route')).GET(),

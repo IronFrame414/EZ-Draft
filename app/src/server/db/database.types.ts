@@ -1321,14 +1321,14 @@ isOneToOne: false
                   ]
                 },"reference_drawing": {
                   Row: {
-                    "alignment": Json | null,"convert_status": NonNullable<Json>,"created_at": string,"error": string | null,"floor_id": string | null,"id": string,"job_id": string | null,"layer_state": NonNullable<Json>,"manifest_path": string | null,"not_read": NonNullable<Json>,"project_id": string,"rev_label": string | null,"source_file_id": string,"status": string,"tenant_id": string,"units": string | null,"updated_at": string,"version_no": number
+                    "alignment": Json | null,"convert_status": NonNullable<Json>,"created_at": string,"decided_at": string | null,"decision": string | null,"error": string | null,"floor_id": string | null,"id": string,"is_current": boolean,"job_id": string | null,"layer_state": NonNullable<Json>,"manifest_path": string | null,"not_read": NonNullable<Json>,"project_id": string,"reference_id": string | null,"rev_label": string | null,"source_file_id": string,"source_name": string | null,"status": string,"tenant_id": string,"units": string | null,"updated_at": string,"version_no": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id": string,"rev_label"?: string | null,"source_file_id": string,"status": string,"tenant_id": string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
+                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decision"?: string | null,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"is_current"?: boolean,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id": string,"reference_id"?: string | null,"rev_label"?: string | null,"source_file_id": string,"source_name"?: string | null,"status": string,"tenant_id": string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
                   }
                   Update: {
-                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id"?: string,"rev_label"?: string | null,"source_file_id"?: string,"status"?: string,"tenant_id"?: string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
+                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decision"?: string | null,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"is_current"?: boolean,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id"?: string,"reference_id"?: string | null,"rev_label"?: string | null,"source_file_id"?: string,"source_name"?: string | null,"status"?: string,"tenant_id"?: string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
                   }
                   Relationships: [
                     {
@@ -1343,6 +1343,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "project"
       referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "reference_drawing_reference_id_fkey"
+      columns: ["reference_id"]
+isOneToOne: false
+      referencedRelation: "reference_drawing"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "reference_drawing_source_file_id_fkey"
       columns: ["source_file_id"]
@@ -2234,6 +2240,9 @@ isOneToOne: false
                            },
 "save_objects_resolving":
 { Args: { "p_changes": Json,"p_lock_epoch": number,"p_project": string,"p_resolves": (string)[] }; Returns: Json
+                           },
+"save_reference_version":
+{ Args: { "p_convert_status": Json,"p_error": string,"p_job": string,"p_layer_state": Json,"p_manifest_path": string,"p_not_read": Json,"p_reference": string,"p_rev_label": string,"p_source_file": string,"p_source_name": string,"p_status": string,"p_units": string }; Returns: string
                            },
 "save_render_settings":
 { Args: { "p_allowance"?: Json,"p_tiers": Json }; Returns: {

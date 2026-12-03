@@ -83,7 +83,8 @@ export const EVENT_LOG: EventLogRules = {
   // EZD-302: emitted by the import job, which has no member session to write the log row with (log_event is for
   // signed-in members); the import.started row already records who started the import.
   'import.ready': { mode: 'none' },
-  'reference.version_uploaded': SINK,
+  // EZD-908: public.save_reference_version writes the row in the new version's own transaction.
+  'reference.version_uploaded': TRANSACTION,
   'render.completed': SINK,
   'render.failed': SINK,
   'render.approved': SINK,

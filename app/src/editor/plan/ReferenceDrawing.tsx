@@ -68,10 +68,18 @@ export function createReferenceStatus(): ReferenceStatusStore {
 function listingOf(body: unknown): ReferenceListing | null {
   const b = body as { references?: unknown; converting?: unknown } | null;
   if (!b || !Array.isArray(b.references) || !Array.isArray(b.converting)) return null;
-  const references = b.references.flatMap((r: { id?: unknown; status?: unknown }) =>
-    typeof r?.id === 'string' && (r.status === 'ready' || r.status === 'failed')
-      ? [{ id: r.id, status: r.status as 'ready' | 'failed' }]
-      : [],
+  // EZD-908: isCurrent kept, so the part draws the current version.
+  const references = b.references.flatMap(
+    (r: { id?: unknown; status?: unknown; isCurrent?: unknown }) =>
+      typeof r?.id === 'string' && (r.status === 'ready' || r.status === 'failed')
+        ? [
+            {
+              id: r.id,
+              status: r.status as 'ready' | 'failed',
+              ...(r.isCurrent === false ? { isCurrent: false } : {}),
+            },
+          ]
+        : [],
   );
   const converting = b.converting.flatMap((j: { jobId?: unknown }) =>
     typeof j?.jobId === 'string' ? [{ jobId: j.jobId }] : [],
@@ -197,6 +205,8 @@ export function useReferenceDrawing(o: {
     [o.canAlign, plan, projectId, floors],
   );
   const panel =
-    mode && mod && view ? <mod.ReferencePanel view={view} store={store} align={align} /> : null;
+    mode && mod && view ? (
+      <mod.ReferencePanel view={view} store={store} align={align} projectId={projectId} />
+    ) : null;
   return { part, status, statusItems, drawn, mode, setMode, panel };
 }

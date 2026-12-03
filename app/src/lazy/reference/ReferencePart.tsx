@@ -45,7 +45,8 @@ import type { ReferenceView } from './reference-view';
 export const REFERENCE_CHUNK_MARK = 'ezd-reference-chunk';
 
 export type ReferenceListing = {
-  references: Array<{ id: string; status: 'ready' | 'failed' }>;
+  // EZD-908: isCurrent false for a version that is not the reference's current one (absent: current).
+  references: Array<{ id: string; status: 'ready' | 'failed'; isCurrent?: boolean }>;
   converting: Array<{ jobId: string }>;
 };
 
@@ -133,7 +134,9 @@ type State = 'loading' | 'ready' | 'failed';
 export function ReferencePart(props: ReferencePartProps): ReactElement {
   const { projectId, listing, plan, status, devHooks, onConverted } = props;
   const source = useMemo(() => props.source ?? routeSource(projectId), [props.source, projectId]);
-  const referenceId = listing.references.find((r) => r.status === 'ready')?.id ?? null;
+  // EZD-908: the newest ready current version; a newer version waiting for Keep or Accept is not drawn.
+  const referenceId =
+    listing.references.find((r) => r.status === 'ready' && r.isCurrent !== false)?.id ?? null;
   const [state, setState] = useState<State>('loading');
   const [layers, setLayers] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -156,7 +159,7 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
   const colorOf = (l: { name: string; color: string }) =>
     drawnLayerColor(l.color, view?.get().layers.find((v) => v.name === l.name)?.recolor ?? null);
 
-  // The drawing: the newest ready reference (the list is newest first).
+  // The drawing: the newest ready current reference (the list is current first, then newest first).
   useEffect(() => {
     if (referenceId === null) return;
     let live = true;
