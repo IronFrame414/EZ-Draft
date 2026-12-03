@@ -221,6 +221,9 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
     glyph: fixtureGlyph(k),
   })),
   { id: 'tile_shower', group: 'plumbing', label: 'Tile shower', glyph: { kind: 'outline' } },
+  // EZD-659 (vault/build/assumptions/EZD-659.md Settled wording): a pool and a spa or hot tub.
+  { id: 'pool.pool', group: 'plumbing', label: 'Pool', glyph: { kind: 'outline' } },
+  { id: 'pool.spa', group: 'plumbing', label: 'Spa or hot tub', glyph: { kind: 'outline' } },
   ...UTILITY_SYMBOLS.map((u): SystemSymbol => ({
     id: `utility_point.${u.id}`,
     group: 'plumbing',
@@ -298,6 +301,8 @@ export function symbolIdOf(o: ModelObject): string | null {
       return `access.${o.data.attributes.kind}`;
     case 'utility_point':
       return `utility_point.${utilitySymbolId(o as UtilityPointObject)}`;
+    case 'pool':
+      return `pool.${o.data.attributes.kind}`;
     case 'tile_shower':
     case 'blocking':
     case 'panel':

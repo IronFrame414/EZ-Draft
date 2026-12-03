@@ -20,6 +20,7 @@ import { placeBlockingOnWall, type BlockingObject } from '../fixtures/blocking';
 import type { FixtureObject, UtilityPointObject } from '../fixtures/fixtures';
 import { isWallFixture, slideWallFixture } from '../fixtures/wall-fixtures';
 import { moveTileShower, type TileShowerObject } from '../fixtures/tile-shower';
+import { movePool, type PoolObject } from '../fixtures/pool-drawing';
 import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN, pointsEqual } from '../tolerance';
@@ -46,18 +47,21 @@ const isBlocking = (o: ModelObject): o is BlockingObject => o.type === 'blocking
 // EZD-602 (S06 Controls "Canvas drag device | Canvas | Moves device; live distances."): an electrical device moves
 // by the delta as a utility point does (both are a point).
 type DeviceObject = Extract<ModelObject, { type: 'device' }>;
-type Loose = FixtureObject | UtilityPointObject | TileShowerObject | DeviceObject;
+// EZD-659 (AC-EZD-659-3): a pool or spa moves by the delta as a tile shower does (every corner).
+type Loose = FixtureObject | UtilityPointObject | TileShowerObject | DeviceObject | PoolObject;
 
 const isLoose = (o: ModelObject): o is Loose =>
   o.type === 'fixture' ||
   o.type === 'utility_point' ||
   o.type === 'tile_shower' ||
+  o.type === 'pool' ||
   o.type === 'device';
 
 const shift = (p: Point, d: Point): Point => ({ x: p.x + d.x, y: p.y + d.y });
 
 function moveLoose(o: Loose, d: Point): ModelObject {
   if (o.type === 'tile_shower') return moveTileShower(o, d);
+  if (o.type === 'pool') return movePool(o, d);
   if (o.type === 'fixture')
     return {
       ...o,

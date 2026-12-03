@@ -39,6 +39,7 @@ import { fixtureSymbolItems } from '../fixtures/fixture-symbol';
 import { UTILITY_MARK_IN, utilitySymbolItems } from '../fixtures/utility-symbol';
 import { tileShowerItems } from '../fixtures/tile-shower-drawing';
 import type { TileShowerObject } from '../fixtures/tile-shower';
+import { poolItems, type PoolObject } from '../fixtures/pool-drawing';
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import { wallFaceOffsets } from '../walls/wall';
 import { engineerRequired } from '../rules/bearing';
@@ -419,6 +420,11 @@ export function buildDrawingList(
   for (const o of onFloor) {
     if (o.type === 'tile_shower') {
       fixtureItems.push(...tileShowerItems(o as TileShowerObject));
+      continue;
+    }
+    // EZD-659: a pool or spa, its inside wall, coping, water hatch and label, on its status layer.
+    if (o.type === 'pool') {
+      fixtureItems.push(...poolItems(o as PoolObject, v.dimensionTextPt));
       continue;
     }
     if (o.type === 'blocking') {

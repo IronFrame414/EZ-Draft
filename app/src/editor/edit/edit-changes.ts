@@ -77,6 +77,7 @@ const DELETE_TYPES: ReadonlySet<string> = new Set([
   'text', // EZD-216
   'revision_cloud', // EZD-232 (Q-0200 "clouds can also be added or removed by hand")
   'beam', // EZD-516
+  'pool', // EZD-659 (AC-EZD-659-3): deletes like a fixture
 ]);
 
 // EZD-216 (Q-0685 (a)): an auto dimension is never deleted by Delete.

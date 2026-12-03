@@ -273,6 +273,7 @@ const STATUS_TYPES: ReadonlySet<string> = new Set([
   'utility_point',
   'tile_shower',
   'blocking',
+  'pool', // EZD-659: a pool or spa has a status as a fixture does
 ]);
 
 // Set status writes one status on every selected object that has one. EZD-215 (09-calculations Q-0704): a bearing
@@ -488,7 +489,7 @@ export function placeSavedGroup(
           },
         },
       };
-    } else {
+    } else if (o.type === 'tile_shower') {
       next = {
         ...o,
         id,
@@ -498,7 +499,7 @@ export function placeSavedGroup(
           geometry: { footprint: o.data.geometry.footprint.map(shift) },
         },
       };
-    }
+    } else return; // EZD-659: a pool is not a saved group member (SAVED_GROUP_TYPES).
     const checked = parse(id, toValue(next));
     if (checked === null) return;
     changes.push({ id, value: toValue(checked) });

@@ -59,6 +59,7 @@ import {
   shapeInRect,
   shapeTouchesRect,
   tileShowerPickShape,
+  poolPickShape,
   utilityPointPickShape,
   wallPickShape,
   type FixtureObject,
@@ -108,15 +109,18 @@ type DetailObject = Extract<
   ModelObject,
   { type: 'hvac' | 'access' | 'device' | 'soffit' | 'chase' | 'ceiling_shape' | 'ceiling_tag' }
 >;
+// EZD-659 (AC-EZD-659-3): a pool or spa picks by its coping ring (poolPickShape).
+type PoolObject = Extract<ModelObject, { type: 'pool' }>;
 type LooseObject =
   | FixtureObject
   | UtilityPointObject
   | TileShowerObject
+  | PoolObject
   | PinObject
   | DetailObject
   | NoteObject;
 const isLoose = (o: ModelObject): o is LooseObject =>
-  /^(fixture|utility_point|tile_shower|pin|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
+  /^(fixture|utility_point|tile_shower|pool|pin|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
 
 /** EZD-511: the start mark's pick box half size, in model inches. */
 export const ACT_START_PICK_IN = 6;
@@ -374,6 +378,8 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
           ? notePickShape(free)
           : free.type === 'tile_shower'
           ? tileShowerPickShape(free)
+          : free.type === 'pool'
+          ? poolPickShape(free)
           : free.type === 'pin'
             ? pinPickShape(free)
             : g.boundary
