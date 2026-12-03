@@ -3695,7 +3695,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -4204,9 +4204,35 @@
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
+    },
+    "EZD-2066": {
+      "lane": 2,
+      "title": "Fix: the Settings pages' first download is at its 300 KB cap, so tickets that touch shared settings code fail the perf check",
+      "started": "2026-12-03T14:07:24Z",
+      "develop": "c8f4f2597",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 59311,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-817": {
+      "lane": 4,
+      "title": "Detail libraries in Settings",
+      "started": "2026-12-03T14:07:26Z",
+      "develop": "c8f4f2597",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 59315,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
     }
   },
-  "advisories_checked_at": "2026-12-03T07:49:43Z",
+  "advisories_checked_at": "2026-12-03T14:07:07Z",
   "hold": {
     "EZD-1403": {
       "holders": [
@@ -4221,6 +4247,13 @@
       ],
       "ts": "2026-12-02T16:52:24Z",
       "why": "needs a file held by EZD-718"
+    },
+    "EZD-644": {
+      "holders": [
+        "EZD-817"
+      ],
+      "ts": "2026-12-03T14:35:33Z",
+      "why": "needs a file held by EZD-817"
     }
   },
   "perf_trend_at": "2026-12-03T12:01:38Z",
