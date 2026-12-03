@@ -460,7 +460,12 @@ function underline(
   return line(id, add(mid, along, -widthIn / 2), add(mid, along, widthIn / 2));
 }
 
-function dimensionItems(dim: DetailDimension, scale: AnnotationScale, step: number): DrawingItem[] {
+function dimensionItems(
+  dim: DetailDimension,
+  scale: AnnotationScale,
+  step: number,
+  nts: boolean,
+): DrawingItem[] {
   const { sizePt, em } = sized(DETAIL_LABEL_SIZE, scale);
   const text = detailDimensionText(dim, step);
   const widthIn = measureTextPt(DRAWING_FONTS[FONT], text, sizePt) * scale.modelInPerPt;
@@ -487,7 +492,7 @@ function dimensionItems(dim: DetailDimension, scale: AnnotationScale, step: numb
     });
     const at = add(a.vertex, dir(a.startDeg + a.degrees / 2), a.radius + em);
     out.push(textItem(id, text, sizePt, at));
-    if (dim.override !== null) out.push(underline(id, at, 0, widthIn, em));
+    if (nts && dim.override !== null) out.push(underline(id, at, 0, widthIn, em));
     return out;
   }
   const [p, q] = dim.points as [Point, Point];
@@ -515,7 +520,7 @@ function dimensionItems(dim: DetailDimension, scale: AnnotationScale, step: numb
   for (const e of [from, to])
     out.push(line(id, add(e, normal, -TICK_HALF_EM * em), add(e, normal, TICK_HALF_EM * em)));
   out.push(textItem(id, text, sizePt, at, rotationDeg));
-  if (dim.override !== null) out.push(underline(id, at, rotationDeg, widthIn, em));
+  if (nts && dim.override !== null) out.push(underline(id, at, rotationDeg, widthIn, em));
   return out;
 }
 
@@ -534,7 +539,9 @@ function breakItems(b: DetailBreak, scale: AnnotationScale): DrawingItem[] {
 
 /**
  * A detail's annotations on shown layers as drawing items: breaks, dimensions, leaders (with keynote bubbles and
- * labels) and text, all on the thinnest pen; `step` is the dimension rounding in inches.
+ * labels) and text, all on the thinnest pen; `step` is the dimension rounding in inches. EZD-807 (S10 Tool: Dimension
+ * "Typed overrides on NTS details are underlined"; Settled "Typed overrides when the scale is not NTS"): a typed
+ * override is underlined only while the detail is NTS; at a true scale it reads plain, and switching back restores it.
  */
 export function detailAnnotationItems(
   d: DetailData,
@@ -545,7 +552,7 @@ export function detailAnnotationItems(
   const on = (x: { layer: string }) => shownLayers.has(x.layer);
   return [
     ...d.breaks.filter(on).flatMap((b) => breakItems(b, scale)),
-    ...d.dimensions.filter(on).flatMap((m) => dimensionItems(m, scale, step)),
+    ...d.dimensions.filter(on).flatMap((m) => dimensionItems(m, scale, step, d.scale === 'nts')),
     ...d.leaders.filter(on).flatMap((l) => leaderItems(d, l, scale)),
     ...d.texts.filter(on).flatMap((t) => textItems(t, scale)),
   ];

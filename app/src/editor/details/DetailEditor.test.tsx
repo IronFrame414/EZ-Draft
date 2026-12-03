@@ -163,8 +163,8 @@ describe('EZD-801 detail model', () => {
     expect(badgeKey(board({ start: 'underlay' }))).toBe('office.detail.badge.custom');
     expect(badgeKey(board({ start: 'cut' }))).toBe('office.detail.badge.model');
     expect(badgeKey(board({ start: 'copy' }))).toBe('office.detail.badge.library');
-    expect(scaleChoices('nts')).toEqual(['1-1/2', '3', 'nts']);
-    expect(scaleChoices('6')).toEqual(['1-1/2', '3', 'nts', '6']);
+    expect(scaleChoices('nts', ['1-1/2', '3', 'nts'])).toEqual(['1-1/2', '3', 'nts']);
+    expect(scaleChoices('6', ['1-1/2', '3', 'nts'])).toEqual(['1-1/2', '3', 'nts', '6']);
   });
 
   it('the rail is the standard rail with Detail last and pressed; other tools return to the plan', () => {

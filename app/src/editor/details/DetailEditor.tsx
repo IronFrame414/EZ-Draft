@@ -499,11 +499,17 @@ export function DetailEditor({
             onSelection={setSelection}
             rounding={rounding}
             underlay={shownUnderlay}
+            scales={scales}
           />
         }
         inspector={
           detail === null ? null : (
-            <DetailInspector key={current} detail={detail} edit={mayEdit ? save : undefined} />
+            <DetailInspector
+              key={current}
+              detail={detail}
+              edit={mayEdit ? save : undefined}
+              scales={scales}
+            />
           )
         }
         inspectorLabel={detail === null ? undefined : 'office.detail.inspector'}
