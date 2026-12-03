@@ -4287,12 +4287,13 @@ export const en = {
   'office.check.need_defaults': '{need} not set in Defaults',
   'office.check.need_object': '{need} not set in {object}',
   'office.check.measured': '{measured} measured; {required} needed',
-  // EZD-627 (Settled row 2): the detail of a P-010 warning.
-  'office.check.no_drain': 'No drain connection drawn for {fixture}',
   // EZD-611b: the catalog rules registered but never run (assumptions EZD-611b).
   'office.check_panel.not_checked_rules': 'Also not checked: {rules}.',
-  // EZD-616: with the list (check-panel screen), not inline on the editor page.
-  'office.check_panel.no_door': 'No door drawn in {room}',
+  // EZD-2064: a rule's own detail line, office.check_detail.<rule_id>.<status> (check-panel screen).
+  // EZD-616 (Settled row "R3-089 egress path"): a room with no door drawn says so.
+  'office.check_detail.r3_089.cannot_check': 'No door drawn in {object}',
+  // EZD-627 (Settled row 2): the detail of a P-010 warning.
+  'office.check_detail.p_010.fail': 'No drain connection drawn for {object}',
   // EZD-622 (Settled row 1): RC-081's part the model cannot check (check-panel screen).
   'office.check_panel.attic_headroom': 'Also not checked: the 30 in. of attic headroom above an attic access.',
   // EZD-635 (Settled row 2): NE3-081's checklist item, with the list (check-panel screen).

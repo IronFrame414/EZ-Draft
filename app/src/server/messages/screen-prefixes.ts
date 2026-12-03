@@ -16,8 +16,10 @@ export const SCREEN_MESSAGES = {
   // EZD-641: the scope of work match lines of the code check list, loaded when the list first opens.
   // EZD-611b: and the list's line naming the never-run rules (office.check_panel.*).
   // EZD-2065: and the list's own words (office.check.*); the editor page keeps only its pill and retry.
+  // EZD-2064: and each rule's own detail line (office.check_detail.*).
   'check-panel': [
     'office.check.',
+    'office.check_detail.',
     'office.check_panel.',
     'office.scope_match.',
   ],
@@ -155,6 +157,7 @@ export const SCREEN_MESSAGES = {
   'sheets-screen': [
     // EZD-611b: the Issue checklist shows the code check list.
     'office.check.',
+    'office.check_detail.',
     'office.check_panel.',
     'office.issue.',
     'office.issue_checklist.',

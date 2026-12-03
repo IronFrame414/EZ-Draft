@@ -52,6 +52,33 @@ const ruleKey = (ruleId: string) => `office.check.rule.${ruleId.toLowerCase().re
 const inches = (v: unknown): string | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? formatLength(v, 16) : null;
 
+// EZD-2064 (AC-EZD-2064-1): a rule's own detail line comes from the catalog, office.check_detail.<rule_id>.<status>
+// (rule id lower case, dashes as underscores), filled with { object } and, when the result has them, { need },
+// { measured } and { required } (inches). Without such a key, today's lines. A rule ticket adds catalog keys only and
+// tests them in its own test file; it does not edit this file (see app/src/lib/code-check/registry.ts).
+export const detailKey = (ruleId: string, status: string): string =>
+  `office.check_detail.${ruleId.toLowerCase().replace(/-/g, '_')}.${status}`;
+
+export function checkDetail(t: ReturnType<typeof useT>, r: CheckResult, object: string): string | null {
+  const measured = inches(r.values?.measured);
+  const required = inches(r.values?.required);
+  const key = detailKey(r.ruleId, r.status);
+  if (t.has(key))
+    return t(key as MessageKey, {
+      object,
+      ...(r.need !== undefined ? { need: r.need } : {}),
+      ...(measured !== null ? { measured } : {}),
+      ...(required !== null ? { required } : {}),
+    });
+  if (r.status === 'cannot_check' && r.need !== undefined)
+    return r.code === 'company'
+      ? t('office.check.need_defaults', { need: r.need })
+      : t('office.check.need_object', { need: r.need, object });
+  if (r.status === 'fail' && measured !== null && required !== null)
+    return t('office.check.measured', { measured, required });
+  return null;
+}
+
 function Item({
   item,
   canAccept,
@@ -84,24 +111,7 @@ function Item({
   const object = objectName(r.objectId) ?? r.objectType;
   const reference =
     r.code === 'company' ? t('office.check.company_rule') : `${r.code} ${r.section ?? ''}`.trim();
-  let detail: string | null = null;
-  // EZD-616 (Settled row "R3-089 egress path"): a room with no door drawn says so.
-  if (r.status === 'cannot_check' && r.ruleId === 'R3-089')
-    detail = t('office.check_panel.no_door', { room: object });
-  else if (r.status === 'cannot_check' && r.need !== undefined)
-    detail =
-      r.code === 'company'
-        ? t('office.check.need_defaults', { need: r.need })
-        : t('office.check.need_object', { need: r.need, object });
-  // EZD-627 (Settled row 2): a fixture with no drain connection names the fixture.
-  else if (r.status === 'fail' && r.ruleId === 'P-010')
-    detail = t('office.check.no_drain', { fixture: object });
-  else if (r.status === 'fail') {
-    const measured = inches(r.values?.measured);
-    const required = inches(r.values?.required);
-    if (measured !== null && required !== null)
-      detail = t('office.check.measured', { measured, required });
-  }
+  const detail = checkDetail(t, r, object);
   const save = async () => {
     const text = note.trim();
     if (text === '' || saving) return;
