@@ -266,3 +266,20 @@ describe('EZD-635 NE3-081 title', () => {
     expect(html).toMatch(/data-testid="check-item-title"[^>]*>Listed floor box required</);
   });
 });
+
+// EZD-618 (vault/build/assumptions/EZD-618.md Settled row 6): until EZD-619 prints the work-area plan, EB-017 is the
+// Checklist item "Show the work area on the drawings"; the title loads with the list (office.check_panel.*).
+describe('EZD-618 EB-017 title', () => {
+  it('a project with a work area lists "Show the work area on the drawings" under Checklist', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [
+        r('EB-017', 'room-1', { code: 'FBC-EB', section: '601.2', type: 'reminder', status: 'reminder', objectType: 'room' }),
+      ],
+    };
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(items(html, 'checklist')).toEqual(['EB-017']);
+    expect(items(html, 'warnings')).toEqual([]);
+    expect(html).toMatch(/data-testid="check-item-title"[^>]*>Show the work area on the drawings</);
+  });
+});

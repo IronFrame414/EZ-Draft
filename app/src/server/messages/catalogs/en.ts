@@ -4291,6 +4291,8 @@ export const en = {
   'office.check_panel.no_door': 'No door drawn in {room}',
   // EZD-635 (Settled row 2): NE3-081's checklist item, with the list (check-panel screen).
   'office.check_panel.rule.ne3_081': 'Listed floor box required',
+  // EZD-618 (Settled row 6): EB-017's checklist item until EZD-619 prints the work-area plan (check-panel screen).
+  'office.check_panel.rule.eb_017': 'Show the work area on the drawings',
   'office.check.not_checked':
     'Not checked by EZ Draft: structural and wind design, plumbing pipe sizing and venting, gas piping, mechanical duct sizing, energy envelope calculations and flood requirements.',
   'office.check.rule.bc_001': 'Side clearance',
