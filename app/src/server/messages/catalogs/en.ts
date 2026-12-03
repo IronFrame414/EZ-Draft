@@ -702,6 +702,10 @@ export const en = {
   'office.code_object.option.garage': 'Garage',
   'office.code_object.option.gas_furnace': 'Gas furnace',
   'office.code_object.option.glass_mat_gypsum': 'Glass-mat gypsum',
+  // EZD-622: RC-064's fourth listed backer (ASTM C1278).
+  'office.code_object.option.fiber_reinforced_gypsum': 'Fiber-reinforced gypsum',
+  // EZD-622: RC-062's paper-faced gypsum.
+  'office.code_object.option.regular_gypsum': 'Regular gypsum',
   'office.code_object.option.half_inch_gypsum': '1/2 in. gypsum',
   'office.code_object.option.halogen': 'Halogen',
   'office.code_object.option.hardwired_battery_backup': 'Hard-wired with battery backup',
@@ -4289,6 +4293,8 @@ export const en = {
   'office.check_panel.not_checked_rules': 'Also not checked: {rules}.',
   // EZD-616: with the list (check-panel screen), not inline on the editor page.
   'office.check_panel.no_door': 'No door drawn in {room}',
+  // EZD-622 (Settled row 1): RC-081's part the model cannot check (check-panel screen).
+  'office.check_panel.attic_headroom': 'Also not checked: the 30 in. of attic headroom above an attic access.',
   // EZD-635 (Settled row 2): NE3-081's checklist item, with the list (check-panel screen).
   'office.check_panel.rule.ne3_081': 'Listed floor box required',
   // EZD-618 (Settled row 6): EB-017's checklist item until EZD-619 prints the work-area plan (check-panel screen).

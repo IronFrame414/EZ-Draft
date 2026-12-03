@@ -323,6 +323,12 @@ export function CheckResultsPanel(props: CheckResultsPanelProps): ReactElement {
               </div>
             ))}
         {run !== null ? <p className={styles.closing}>{t('office.check.not_checked')}</p> : null}
+        {run !== null ? (
+          // EZD-622 (Settled row 1): RC-081 reads where an attic hatch is; the headroom above it is not in the model.
+          <p className={styles.closing} data-testid="check-not-checked-attic-headroom">
+            {t('office.check_panel.attic_headroom')}
+          </p>
+        ) : null}
         {run !== null && notCheckedRuleIds(run.edition).length > 0 ? (
           // EZD-611b (Settled rows 5 and 6): the catalog rules registered but never run, by id.
           <p className={styles.closing} data-testid="check-not-checked-rules">

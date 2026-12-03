@@ -121,6 +121,17 @@ describe('EZD-612 results list', () => {
     expect(render(<CheckResultsPanel {...props({ run: null })} />)).not.toContain('check-not-checked-rules');
   });
 
+  it('EZD-622 the closing lines name the attic headroom RC-081 cannot check, whenever a run is shown', () => {
+    const line = 'Also not checked: the 30 in. of attic headroom above an attic access.';
+    const html = render(<CheckResultsPanel {...props()} />);
+    expect(html).toContain('data-testid="check-not-checked-attic-headroom"');
+    expect(html).toContain(line);
+    expect(html).toContain('RC-072, RC-077, RC-078, RC-083');
+    const none = render(<CheckResultsPanel {...props({ run: null })} />);
+    expect(none).not.toContain('check-not-checked-attic-headroom');
+    expect(none).not.toContain(line);
+  });
+
   it('Accept with note is offered on open warnings with Edit model only', () => {
     expect(
       render(<CheckResultsPanel {...props()} />).match(/data-testid="check-accept"/g),
