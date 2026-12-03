@@ -695,7 +695,8 @@
     "EZD-725",
     "EZD-1601",
     "EZD-618",
-    "EZD-807"
+    "EZD-807",
+    "EZD-2036"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3637,10 +3638,18 @@
       "ts": "2026-12-03T06:47:32Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2036",
+      "title": "Project history: a read-only list of the events recorded for a project",
+      "commit": "849c99865",
+      "ts": "2026-12-03T09:28:38Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
+  "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -4131,27 +4140,6 @@
     }
   },
   "running": {
-    "EZD-2036": {
-      "lane": 3,
-      "title": "Project history: a read-only list of the events recorded for a project",
-      "started": "2026-12-03T05:46:14Z",
-      "develop": "659fd99f9",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 40934,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 16050,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 75240,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-617": {
       "lane": 1,
       "title": "Code rules: Florida Residential Ch. 3 (4 of 4)",
@@ -4165,6 +4153,23 @@
         },
         {
           "pgid": 61900,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 65566,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-907": {
+      "lane": 2,
+      "title": "Markup layer",
+      "started": "2026-12-03T08:40:23Z",
+      "develop": "befffcce1",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 9088,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
