@@ -703,7 +703,8 @@
     "EZD-2064",
     "EZD-907",
     "EZD-619",
-    "EZD-2066"
+    "EZD-2066",
+    "EZD-817"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3709,6 +3710,14 @@
       "ts": "2026-12-03T16:04:53Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-817",
+      "title": "Detail libraries in Settings",
+      "commit": "de2f34283",
+      "ts": "2026-12-03T16:41:04Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -4210,23 +4219,6 @@
     }
   },
   "running": {
-    "EZD-817": {
-      "lane": 4,
-      "title": "Detail libraries in Settings",
-      "started": "2026-12-03T14:07:26Z",
-      "develop": "c8f4f2597",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 59315,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 25400,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-909a": {
       "lane": 3,
       "title": "Reference diff job",
@@ -4257,6 +4249,10 @@
       "groups": [
         {
           "pgid": 40416,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 54944,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
