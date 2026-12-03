@@ -701,7 +701,8 @@
     "EZD-2065",
     "EZD-622",
     "EZD-2064",
-    "EZD-907"
+    "EZD-907",
+    "EZD-619"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3691,11 +3692,19 @@
       "ts": "2026-12-03T14:06:59Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-619",
+      "title": "Work-area plan on the cover sheet",
+      "commit": "68f9f1d20",
+      "ts": "2026-12-03T15:08:34Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -4192,19 +4201,6 @@
     }
   },
   "running": {
-    "EZD-619": {
-      "lane": 1,
-      "title": "Work-area plan on the cover sheet",
-      "started": "2026-12-03T13:39:20Z",
-      "develop": "4fc6b093a",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 3457,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2066": {
       "lane": 2,
       "title": "Fix: the Settings pages' first download is at its 300 KB cap, so tickets that touch shared settings code fail the perf check",
@@ -4227,6 +4223,23 @@
       "groups": [
         {
           "pgid": 59315,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 25400,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-909a": {
+      "lane": 3,
+      "title": "Reference diff job",
+      "started": "2026-12-03T14:35:39Z",
+      "develop": "5f1727197",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 40528,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
