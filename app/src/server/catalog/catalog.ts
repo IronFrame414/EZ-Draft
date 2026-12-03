@@ -6,7 +6,13 @@
 // `withCost` (the route sets it only for a member with See company costs) unit_cost is also read and returned as
 // `unitCost`; otherwise the key is absent.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { isCatalogCategory, type CatalogItem } from '../../lib/catalog/catalog';
+import {
+  isCatalogCategory,
+  type CatalogItem,
+  type DrawerCatalog,
+  type DrawerItem,
+} from '../../lib/catalog/catalog';
+import { effectiveDefaults } from '../../lib/defaults/values';
 import type { Database } from '../db/database.types';
 
 export const CATALOG_COLUMNS =
@@ -68,3 +74,82 @@ export async function listCatalogItems(
   if (error) throw error;
   return data.map(toCatalogItem).filter((i): i is CatalogItem => i !== null);
 }
+
+// EZD-1601 (S09 Data shown, Permissions; assumptions EZD-1601 rows "Where money reaches the drawer", "Header
+// line", "Recently added"): the catalog drawer's read. Three independent reads start together (CLAUDE.md rule
+// 11): the items, the company row (name and Defaults), and the count of active members holding View projects.
+// unit_cost is read only `withCost` (See company costs) and sell_price only `withSell` (See sell prices); the
+// keys are absent otherwise.
+const DRAWER_COLUMNS = `${CATALOG_COLUMNS}, sku, lead_time_days, created_at, is_standard_spec, thumb_path, project_id`;
+
+type DrawerRow = Row & {
+  sku: string | null;
+  lead_time_days: number | null;
+  created_at: string;
+  is_standard_spec: boolean;
+  thumb_path: string | null;
+  project_id: string | null;
+  sell_price?: number | string | null;
+};
+
+export function toDrawerItem(row: DrawerRow): DrawerItem | null {
+  const base = toCatalogItem(row);
+  if (base === null) return null;
+  return {
+    ...base,
+    sku: row.sku,
+    leadTimeDays: row.lead_time_days,
+    createdAt: row.created_at,
+    isStandardSpec: row.is_standard_spec,
+    thumbPath: row.thumb_path,
+    projectId: row.project_id,
+    ...(row.sell_price === undefined ? {} : { sellPrice: num(row.sell_price) }),
+  };
+}
+
+const RECENT_KEY = 'recently_added_window';
+
+export async function loadDrawerCatalog(
+  client: SupabaseClient<Database>,
+  options: { withCost: boolean; withSell: boolean },
+): Promise<DrawerCatalog> {
+  const columns = [
+    DRAWER_COLUMNS,
+    ...(options.withCost ? ['unit_cost'] : []),
+    ...(options.withSell ? ['sell_price'] : []),
+  ].join(', ');
+  const [items, tenant, members] = await Promise.all([
+    client
+      .from('catalog_item')
+      .select(columns)
+      .order('category', { ascending: true })
+      .order('line', { ascending: true })
+      .order('model', { ascending: true })
+      .order('id', { ascending: true })
+      .limit(CATALOG_LIST_MAX)
+      .overrideTypes<DrawerRow[], { merge: false }>(),
+    client.from('tenant').select('name, defaults').maybeSingle(),
+    client
+      .from('user_permission')
+      .select('membership_id, membership!inner(status)', { count: 'exact', head: true })
+      .eq('permission_key', 'view_projects')
+      .eq('granted', true)
+      .eq('membership.status', 'active'),
+  ]);
+  if (items.error) throw items.error;
+  if (tenant.error) throw tenant.error;
+  if (members.error) throw members.error;
+  const stored = effectiveDefaults(
+    typeof tenant.data?.defaults === 'object' && tenant.data.defaults !== null && !Array.isArray(tenant.data.defaults)
+      ? tenant.data.defaults
+      : {},
+  )[RECENT_KEY];
+  return {
+    items: items.data.map(toDrawerItem).filter((i): i is DrawerItem => i !== null),
+    library: { name: tenant.data?.name ?? '', sharedWith: members.count ?? 0 },
+    recentlyAddedWindow: typeof stored === 'number' ? stored : RECENTLY_ADDED_DEFAULT_DAYS,
+  };
+}
+
+// The registry default (S09 Decision 11 "Last 30 days").
+export const RECENTLY_ADDED_DEFAULT_DAYS = 30;
