@@ -74,8 +74,8 @@ test.describe('EZD-131 libraries', () => {
     // EZD-1408: Field task templates is never empty: one template per room type from the default sequence.
     await tab(page, 'task_templates').click();
     await expect(tab(page, 'task_templates')).toHaveText('Field task templates');
-    // EZD-620 (Q-0762): nine room types.
-    await expect(tid(page, 'template-room')).toHaveCount(9);
+    // EZD-620 (Q-0762): nine room types. EZD-644 (Q-0789): plus Carport and Sauna.
+    await expect(tid(page, 'template-room')).toHaveCount(11);
 
     await tab(page, 'symbols').click();
     await tid(page, 'libraries-add').click();
@@ -274,6 +274,9 @@ test.describe('EZD-131 libraries', () => {
       'Hallway',
       'Garage',
       'Closet or storage',
+      // EZD-644 (Q-0789): Carport and Sauna, before Other.
+      'Carport',
+      'Sauna',
       'Other',
     ]);
     await expect(tid(page, 'template-room-summary').first()).toHaveText('5 phases · 0 tasks');

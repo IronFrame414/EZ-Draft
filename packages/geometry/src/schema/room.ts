@@ -24,6 +24,10 @@ export const ROOM_TYPES = [
   'hallway',
   'garage',
   'closet',
+  // EZD-644 (Q-0789): carports and saunas, which code rules read (R3-076, M-102). Added enum values only; Other
+  // stays last in the lists.
+  'carport',
+  'sauna',
   'other',
 ] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];

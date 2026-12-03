@@ -64,6 +64,16 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   'wall.attributes.number': 'send',
   // EZD-724: where an imported wall's length came from; the Assistant has no use for it.
   'wall.attributes.lengthSource': 'never',
+  // EZD-644 (Q-0789): the code data of glass block and garage doors is not on the Q-0637 send list.
+  'wall.attributes.glassBlockUnit.unitType': 'never',
+  'wall.attributes.glassBlockUnit.thickness': 'never',
+  'opening.attributes.glazed': 'never',
+  'opening.attributes.designPressure': 'never',
+  'opening.attributes.productApproval': 'never',
+  'opening.attributes.opener': 'never',
+  'opening.attributes.infill': 'never',
+  'opening.attributes.glassBlockUnit.unitType': 'never',
+  'opening.attributes.glassBlockUnit.thickness': 'never',
   'opening.geometry.center.x': 'send',
   'opening.geometry.center.y': 'send',
   'opening.geometry.hostWallId': 'send',
@@ -292,6 +302,15 @@ export const PROJECTORS: {
   duct_run: notSent,
   // EZD-801: details are not sent until a ticket decides what of them the assistant reads.
   detail: notSent,
+  // EZD-644 (Q-0789): the code-rule objects are not sent until a ticket decides what the assistant reads of them.
+  stair: notSent,
+  guard: notSent,
+  ramp: notSent,
+  loft: notSent,
+  skylight: notSent,
+  fireplace: notSent,
+  pool: notSent,
+  valve: notSent,
 };
 
 const LABEL_WORDS = new Set(ROOM_LABEL_WORDS.map((w) => w.toLowerCase()));

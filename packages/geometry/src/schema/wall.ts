@@ -11,7 +11,18 @@ import { levelSchema, objectStatusSchema, pointSchema } from './common';
 
 export const THICKNESS_SIDES = ['left', 'right', 'center'] as const;
 
-export const WALL_MATERIALS = ['stud', 'drywall', 'tile_backer'] as const;
+// EZD-644 (Q-0789; RC-030 to RC-034): glass block joins as a layer material. An added enum value only.
+export const WALL_MATERIALS = ['stud', 'drywall', 'tile_backer', 'glass_block'] as const;
+
+// EZD-644 (RC-030 "Standard glass block units at least 3-7/8 in. thick; thin units at least 3-1/8 in. (hollow) or 3 in.
+// (solid)"): the unit type and its thickness in inches, on a glass block wall and on a glass block window infill.
+export const GLASS_BLOCK_UNIT_TYPES = ['standard', 'thin', 'solid_thin'] as const;
+export type GlassBlockUnitType = (typeof GLASS_BLOCK_UNIT_TYPES)[number];
+export const glassBlockUnitSchema = z.strictObject({
+  unitType: z.enum(GLASS_BLOCK_UNIT_TYPES),
+  thickness: z.number().check(z.positive()),
+});
+export type GlassBlockUnit = z.infer<typeof glassBlockUnitSchema>;
 
 // EZD-724 (13a #10 "some dimensions still come from a scan or scaled PDF rather than typed or laser entry"): where a
 // wall's length came from when it was read off a scan or a scaled PDF. An import writes it (app/src/server/imports/
@@ -41,6 +52,8 @@ export const wallDataSchema = z
       // EZD-366 Build step 2 (vault/plans/EZD-366.md; D-099): no number above NUMBER_MAX.
       number: z.optional(z.int().check(z.gte(1), z.lte(NUMBER_MAX))),
       lengthSource: z.optional(z.enum(WALL_LENGTH_SOURCES)),
+      // EZD-644: optional, absent reads as not given, so every stored wall stays valid and the version stays.
+      glassBlockUnit: z.optional(z.nullable(glassBlockUnitSchema)),
     }),
   })
   .check(

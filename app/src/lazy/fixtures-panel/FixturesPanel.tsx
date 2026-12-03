@@ -228,7 +228,8 @@ export function FixturesPanel({
       <div className={styles.section}>
         <h3 className={styles.title}>{t('office.fixtures.section_fixtures')}</h3>
         <div className={styles.kinds}>
-          {FIXTURE_KINDS.map((kind) => {
+          {/* EZD-644: the floor drain's panel row and plan symbol are EZD-661's; it is not placed from here yet. */}
+          {FIXTURE_KINDS.filter((kind) => kind !== 'floor_drain').map((kind) => {
             const on = choice.type === 'fixture' && choice.kind === kind;
             return (
               <button

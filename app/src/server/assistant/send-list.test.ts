@@ -53,6 +53,16 @@ const allLeaves = (): string[] => [
 const NEVER = [
   'floor.name',
   'wall.attributes.lengthSource',
+  // EZD-644 (Q-0789): the glass block and garage door code data, not on the Q-0637 send list.
+  'wall.attributes.glassBlockUnit.unitType',
+  'wall.attributes.glassBlockUnit.thickness',
+  'opening.attributes.glazed',
+  'opening.attributes.designPressure',
+  'opening.attributes.productApproval',
+  'opening.attributes.opener',
+  'opening.attributes.infill',
+  'opening.attributes.glassBlockUnit.unitType',
+  'opening.attributes.glassBlockUnit.thickness',
   'opening.geometry.axis.x',
   'opening.geometry.axis.y',
   'opening.attributes.roughOpeningMode',
@@ -121,14 +131,14 @@ const V4_LAYERS = [
 describe('EZD-5602 send list', () => {
   it('T2 classification: every schema leaf is classified, nothing else is, and each object type has a projector', () => {
     const leaves = allLeaves();
-    expect(leaves).toHaveLength(69);
-    expect(new Set(leaves).size).toBe(69);
+    expect(leaves).toHaveLength(78);
+    expect(new Set(leaves).size).toBe(78);
     expect(Object.keys(SEND_CLASSIFICATION).sort()).toEqual([...leaves].sort());
     const expected = Object.fromEntries(
       leaves.map((leaf) => [leaf, NEVER.includes(leaf) ? 'never' : 'send']),
     );
     expect({ ...SEND_CLASSIFICATION }).toEqual(expected);
-    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(33);
+    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(42);
     expect(leaves).toContain('wall.attributes.layers[].material');
 
     // A new stored field shows up unclassified.

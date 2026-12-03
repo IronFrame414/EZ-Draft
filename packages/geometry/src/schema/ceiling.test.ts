@@ -132,7 +132,8 @@ describe('EZD-501 ceiling data per room', () => {
     const seven = objectsOf(v7);
     expect(six.map((o) => migrateStoredObject(o))).toEqual(seven.slice(0, six.length));
     const vaulted = seven[six.length]!;
-    expect(seven.length).toBe(six.length + 1);
+    // EZD-644 (Q-0789): then one sample of each of the 8 code-rule types and of each of the 17 new kinds.
+    expect(seven.length).toBe(six.length + 1 + 8 + 17);
     expect((vaulted.data as { attributes: Rec }).attributes).toMatchObject({
       ceilingType: 'vaulted',
       ceiling: { pitch: 6, ridge: { height: 144 } },

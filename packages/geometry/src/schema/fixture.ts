@@ -6,6 +6,9 @@
 // on (null: its wall was deleted, flagged "Not on a wall" as an opening is) and `attributes.height` its mounting
 // height above the floor in inches (absent: WALL_FIXTURE_HEIGHTS_IN). Both are optional and the other kinds never
 // carry a host, so every stored fixture stays valid and unchanged and the version stays.
+// EZD-644 (Q-0789; P-066; vault/build/assumptions/EZD-644.md): the floor drain joins as a kind, with its code data as
+// optional fields, absent reading as not given: `outletSize` (inches), `removableStrainer` and `trapSealProtection`.
+// An added enum value and optional fields only, so the version stays.
 import * as z from 'zod/mini';
 import { levelSchema, objectStatusSchema, pointSchema, unitVectorSchema } from './common';
 
@@ -26,6 +29,7 @@ export const FIXTURE_KINDS = [
   'water_heater',
   'shower_head',
   'shower_handle',
+  'floor_drain',
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 
@@ -38,6 +42,9 @@ export const WALL_FIXTURE_HEIGHTS_IN: Readonly<Record<WallFixtureKind, number>> 
 };
 export const isWallFixtureKind = (kind: string): kind is WallFixtureKind =>
   (WALL_FIXTURE_KINDS as readonly string[]).includes(kind);
+
+export const TRAP_SEAL_PROTECTIONS = ['trap_primer', 'barrier_device', 'none'] as const;
+export type TrapSealProtection = (typeof TRAP_SEAL_PROTECTIONS)[number];
 
 export const fixtureDataSchema = z
   .strictObject({
@@ -53,6 +60,9 @@ export const fixtureDataSchema = z
       width: z.number().check(z.positive()),
       depth: z.number().check(z.positive()),
       height: z.optional(z.number().check(z.positive())),
+      outletSize: z.optional(z.nullable(z.number().check(z.positive()))),
+      removableStrainer: z.optional(z.nullable(z.boolean())),
+      trapSealProtection: z.optional(z.nullable(z.enum(TRAP_SEAL_PROTECTIONS))),
     }),
   })
   .check(

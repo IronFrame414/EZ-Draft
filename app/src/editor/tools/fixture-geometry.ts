@@ -51,6 +51,8 @@ export const FIXTURE_DEFAULT_SIZES: Readonly<
   // EZD-2044: a 6" circle on the wall face, the utility point's size (vault/build/assumptions/EZD-2044.md).
   shower_head: { width: 6, depth: 6 },
   shower_handle: { width: 6, depth: 6 },
+  // EZD-644 (phase-57 EZD-661 "a 6 in. square").
+  floor_drain: { width: 6, depth: 6 },
 };
 
 // Where the fixture's front faces on the plan (+y is north, up on screen).

@@ -74,6 +74,9 @@ describe('EZD-218 room fields', () => {
       'hallway',
       'garage',
       'closet',
+      // EZD-644 (Q-0789): plus Carport and Sauna, before Other.
+      'carport',
+      'sauna',
       'other',
     ]);
     expect(CEILING_TYPES).toEqual(['flat', 'single_slope', 'vaulted', 'tray', 'coffered']);

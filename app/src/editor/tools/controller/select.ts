@@ -156,7 +156,7 @@ export function startChipEntry(c: DrawingCore, side: ChipSide): void {
   const o = from.find((x) => idKey(x.id) === idKey(ids[0]!));
   if (o === undefined) return;
   const objectKind =
-    o.type === 'wall' ? 'wall' : o.type === 'opening' ? o.data.attributes.kind : null;
+    o.type === 'wall' ? 'wall' : o.type === 'opening' ? openingUiKind(o.data.attributes.kind) : null;
   if (objectKind === null) return;
   c.setUi({ entry: { kind: 'chip', id: o.id, objectKind, side } });
 }
@@ -274,7 +274,7 @@ export function claimSelectPointer(c: DrawingCore, event: PlanPointerEvent): boo
       pressed.moved = true;
       if (h !== null) {
         const objectKind =
-          one.type === 'wall' ? 'wall' : one.type === 'opening' ? one.data.attributes.kind : null;
+          one.type === 'wall' ? 'wall' : one.type === 'opening' ? openingUiKind(one.data.attributes.kind) : null;
         if (objectKind !== null) c.setUi({ entry: { kind: 'handle', id: h.id, objectKind } });
       }
     }
@@ -317,4 +317,9 @@ export function claimSelectPointer(c: DrawingCore, event: PlanPointerEvent): boo
     return true;
   }
   return true;
+}
+
+// EZD-644: a garage door has no swing, so it is handled as a window here until its tool (EZD-650).
+function openingUiKind(kind: string): 'door' | 'window' {
+  return kind === 'door' ? 'door' : 'window';
 }

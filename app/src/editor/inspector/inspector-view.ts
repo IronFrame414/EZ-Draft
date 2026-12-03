@@ -301,7 +301,8 @@ function openingView(
       };
     }
   }
-  const kind = o.data.attributes.kind;
+  // EZD-644: a garage door has no swing, so it is handled as a window here until its tool (EZD-650).
+  const kind = o.data.attributes.kind === 'door' ? 'door' : 'window';
   return {
     kind: 'opening',
     id: o.id,

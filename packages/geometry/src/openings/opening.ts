@@ -1,7 +1,14 @@
 // EZD-204a Build step 4 (vault/plans/EZD-204a.md section 1, Decided "createOpeningData", "autoRoughOpening",
 // "Flips", "isOpeningFlagged", "isVerticalLine / leftEndIsLow", "Hand meaning", "Swing meaning"; Q-0630 question 1
 // row 3, rows 4, 5, 6; Q-0633 G6; Q-0641 rows 1, 3; Q-0642 rows 2, 3; 03g): new openings, flips and the left end.
-import type { DoorSwing, ModelObject, ObjectStatus, OpeningData, Point } from '../schema';
+import type {
+  DoorSwing,
+  ModelObject,
+  ObjectStatus,
+  OpeningData,
+  OpeningKind,
+  Point,
+} from '../schema';
 import { coordsEqual } from '../tolerance';
 import type { WallLine, WallObject } from '../walls/wall';
 
@@ -15,7 +22,9 @@ export const DEFAULT_WINDOW_SIZE: Readonly<Size> = Object.freeze({ width: 36, he
 
 export const DEFAULT_WINDOW_SILL_IN = 36;
 
-export function autoRoughOpening(kind: 'door' | 'window', size: Size): Size {
+// EZD-644: a garage door takes the window allowance until its tool (EZD-650) says otherwise
+// (vault/build/assumptions/EZD-644.md).
+export function autoRoughOpening(kind: OpeningKind, size: Size): Size {
   return kind === 'door'
     ? { width: size.width + 2, height: size.height + 2.5 }
     : { width: size.width + 0.5, height: size.height + 0.5 };

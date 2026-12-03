@@ -330,6 +330,9 @@ export const en = {
   'office.left_panel.room_type.hallway': 'Hallway',
   'office.left_panel.room_type.garage': 'Garage',
   'office.left_panel.room_type.closet': 'Closet or storage',
+  // EZD-644 (Q-0789): the two room types phase 57 adds.
+  'office.left_panel.room_type.carport': 'Carport',
+  'office.left_panel.room_type.sauna': 'Sauna',
   // EZD-620: the code data fields (Code section of the wizard, Project settings, the inspector and the Rooms tab).
   'office.code.section': 'Code',
   'office.code.yes': 'Yes',
@@ -3050,6 +3053,8 @@ export const en = {
   'office.inspector.material.drywall': 'Drywall',
   'office.inspector.material.stud': 'Stud',
   'office.inspector.material.tile_backer': 'Tile backer',
+  // EZD-644 (Q-0789): the glass block wall layer.
+  'office.inspector.material.glass_block': 'Glass block',
   'office.inspector.auto': 'Auto',
   'office.inspector.impact.not_rated': 'Not rated',
   'office.inspector.impact.impact_rated': 'Impact rated',
