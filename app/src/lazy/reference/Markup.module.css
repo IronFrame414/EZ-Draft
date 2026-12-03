@@ -1,0 +1,303 @@
+/* EZD-907: the markup layer over the plan and the Markup tab (board S11: the canvas tool bar at the top left, red
+   clouds and numbered red pins, the white bubble "Josh · 1" with a red edge). The layer takes no pointer except its
+   tool bar, pins, labels, fields and, with Pick, the shapes' strokes. */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.toolbar {
+  position: absolute;
+  /* Below the layout select (EZD-905), which sits at the canvas's top left. */
+  top: 44px;
+  left: 8px;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-8);
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--ez-radius-8);
+  background: transparent;
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-14);
+  cursor: pointer;
+}
+
+.tool:hover:not(:disabled) {
+  background: var(--ez-hover);
+}
+
+.tool[aria-pressed='true'] {
+  background: var(--ez-red-tint);
+  color: var(--ez-red);
+}
+
+.tool:disabled {
+  color: var(--ez-slate-400);
+  cursor: default;
+}
+
+.note {
+  position: absolute;
+  top: 92px;
+  left: 8px;
+  margin: 0;
+  padding: 4px 10px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+  background: var(--ez-surface);
+  border-radius: var(--ez-radius-8);
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.shape {
+  fill: none;
+  stroke: var(--ez-red);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.shape.on {
+  stroke-width: 3;
+}
+
+.hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  vector-effect: non-scaling-stroke;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.entity {
+  fill: none;
+  stroke: var(--ez-cobalt);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.entityLabel {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  white-space: nowrap;
+  font-size: var(--ez-text-12);
+  color: var(--ez-cobalt-text);
+  background: var(--ez-surface);
+  padding: 0 4px;
+  border: 1px solid var(--ez-cobalt);
+  border-radius: 2px;
+}
+
+.noHit {
+  display: none;
+}
+
+/* Placed at its point by a transform written on each camera change. */
+.anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.pin {
+  position: absolute;
+  left: -11px;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ez-red);
+  color: var(--ez-surface);
+  font: inherit;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.pin.on {
+  box-shadow: 0 0 0 3px var(--ez-red-tint);
+}
+
+.bubble {
+  position: absolute;
+  left: 18px;
+  top: -8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+  max-width: 260px;
+  padding: 8px 10px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-red);
+  border-radius: var(--ez-radius-8);
+  font-size: var(--ez-text-12);
+  color: var(--ez-ink);
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.bubbleHead {
+  color: var(--ez-red);
+}
+
+.label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red);
+  pointer-events: auto;
+}
+
+.dimLabel {
+  font-family: var(--ez-font-mono);
+  background: var(--ez-surface);
+  padding: 0 2px;
+}
+
+.label.on {
+  outline: 2px solid var(--ez-red-tint);
+}
+
+.dot {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ez-red);
+}
+
+.selectedBar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-8);
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.input {
+  font: inherit;
+  font-size: var(--ez-text-14);
+  padding: 4px 6px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-8);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.link {
+  border: 0;
+  background: transparent;
+  color: var(--ez-cobalt-text);
+  font: inherit;
+  font-size: var(--ez-text-12);
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.post {
+  border: 0;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font: inherit;
+  font-size: var(--ez-text-12);
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.post:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The Markup tab. */
+.empty {
+  margin: 0;
+  padding: 14px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--ez-radius-8);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--ez-hover);
+}
+
+.pinBadge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ez-red);
+  color: var(--ez-surface);
+  font-size: var(--ez-text-11);
+  font-weight: 600;
+}
+
+.rowText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

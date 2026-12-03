@@ -6,7 +6,10 @@
 // EZD-904 (S11 Entry points, Layout; vault/build/assumptions/EZD-904.md Settled "Reference mode shell"): while a
 // reference is drawn the rail shows the Reference button (Shift+R), which turns reference mode on and off; in the mode
 // the reference panel takes the left panel's floor tabs' place and the status bar adds File and Layers.
+// EZD-907 (S11 Markup tools, Decision 6): in reference mode the markup layer and its tool bar draw over the plan
+// (planLayer), with the viewer's edit lock (held now, and the epoch at the moment of a write).
 import { useReferenceDrawing } from '../plan/ReferenceDrawing';
+import { holdsLock } from './lock';
 import type { EditorFeature, EditorFeatureContext } from './types';
 
 type ReferenceOwn = ReturnType<typeof useReferenceDrawing>;
@@ -41,5 +44,11 @@ export const feature: EditorFeature = {
     return panel === null ? {} : { reference: panel };
   },
   stateRow: (ctx) => ownOf(ctx)?.part ?? null,
+  planLayer: (ctx) => {
+    const layer = ownOf(ctx)?.markupLayer ?? null;
+    const session = ctx.ready?.session ?? null;
+    if (layer === null || session === null) return null;
+    return layer({ holds: holdsLock(ctx), epoch: () => session.model.lockEpoch });
+  },
   statusEnd: (ctx) => ownOf(ctx)?.statusItems ?? null,
 };

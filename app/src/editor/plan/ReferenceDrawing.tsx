@@ -13,10 +13,13 @@
 // once the module is in and lives as long as the editor page (the device session).
 // EZD-903 (S11 Decisions 2; S11 Permissions): with Upload references (`canAlign`) the panel's Files tab can align the
 // reference (pick through the plan, save through the alignment route) and choose its floor (`floors`).
+// EZD-907 (S11 Markup tools; vault/build/assumptions/EZD-907.md Settled "Live updates", "Markup tab and This project
+// row"): the reference's markup store is made with the view state; in reference mode the panel gets its Markup tab and
+// row, and `markupLayer` draws the markup and its tool bar over the plan (the feature passes the edit lock).
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
-import type { ReferenceListing, ReferencePartPlan } from '../../lazy/reference';
+import type { MarkupLock, ReferenceListing, ReferencePartPlan } from '../../lazy/reference';
 import type { ModelStore } from '../model/model-store';
 import type { LayerSetting } from '../layers/layer-setting';
 import type { FloorChoice } from '../floors/floors';
@@ -114,11 +117,24 @@ export type ReferenceDrawing = {
   setMode: (on: boolean) => void;
   // EZD-904: the reference panel, in the left panel's place while the mode is on.
   panel: ReactElement | null;
+  // EZD-907: the markup layer over the plan while the mode is on, given the viewer's edit lock.
+  markupLayer: ((lock: MarkupLock) => ReactElement) | null;
 };
 
 export function useReferenceDrawing(o: {
   projectId: string;
-  plan: (ReferencePartPlan & Pick<PlanController, 'referenceStats' | 'pickPoint'>) | null;
+  plan:
+    | (ReferencePartPlan &
+        Pick<
+          PlanController,
+          | 'referenceStats'
+          | 'pickPoint'
+          | 'pickPress'
+          | 'handle'
+          | 'onPlanClick'
+          | 'referenceEntityAt'
+        >)
+    | null;
   layers?: Pick<LayerSetting, 'setReference'> | null;
   // EZD-904: the model whose objects the EZ model row counts.
   store?: Pick<ModelStore, 'getState' | 'subscribe'> | null;
@@ -135,6 +151,8 @@ export function useReferenceDrawing(o: {
   const [modeOn, setModeOn] = useState(false);
   // EZD-904: the view state, made once the module is in.
   const view = useMemo(() => (mod ? mod.createReferenceView() : null), [mod]);
+  // EZD-907: the markup store, made once the module is in.
+  const markup = useMemo(() => (mod ? mod.createMarkupStore(projectId) : null), [mod, projectId]);
 
   useEffect(() => {
     if (plan === null) return;
@@ -188,6 +206,7 @@ export function useReferenceDrawing(o: {
         devHooks={planHookUp()}
         onConverted={refresh}
         {...(view ? { view } : {})}
+        {...(markup ? { onUnits: markup.setUnits } : {})}
       />
     ) : null;
   // EZD-904: the mode only while a reference is drawn.
@@ -206,7 +225,22 @@ export function useReferenceDrawing(o: {
   );
   const panel =
     mode && mod && view ? (
-      <mod.ReferencePanel view={view} store={store} align={align} projectId={projectId} />
+      <mod.ReferencePanel
+        view={view}
+        store={store}
+        align={align}
+        projectId={projectId}
+        markup={markup}
+      />
     ) : null;
-  return { part, status, statusItems, drawn, mode, setMode, panel };
+  const markupLayer = useMemo(
+    () =>
+      mode && mod && view && markup && plan
+        ? (lock: MarkupLock) => (
+            <mod.MarkupLayer store={markup} view={view} plan={plan} lock={lock} />
+          )
+        : null,
+    [mode, mod, view, markup, plan],
+  );
+  return { part, status, statusItems, drawn, mode, setMode, panel, markupLayer };
 }

@@ -12,6 +12,7 @@ const PAGE_FILES = [
   'app/src/app/(editor)/dev/entry/editor/page.tsx',
   'app/src/app/(editor)/dev/saves/[id]/page.tsx',
   'app/src/app/(editor)/projects/[id]/details/[detailId]/page.tsx',
+  'app/src/app/(editor)/projects/[id]/history/page.tsx',
   'app/src/app/(editor)/projects/[id]/import/[jobId]/page.tsx',
   'app/src/app/(editor)/projects/[id]/page.tsx',
   'app/src/app/(editor)/projects/[id]/supplier/page.tsx',

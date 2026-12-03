@@ -86,6 +86,14 @@ export const DISCLAIMER_PAGES: readonly DisclaimerPage[] = [
     signedIn: true,
     placement: 'bar',
   },
+  // EZD-2036: Project history; a project that does not exist is not found, which shows the line on the page (the
+  // history page's own footer line is checked in its page test).
+  {
+    file: 'src/app/(editor)/projects/[id]/history/page.tsx',
+    path: '/projects/00000000-0000-4000-8000-000000000000/history',
+    signedIn: true,
+    placement: 'page',
+  },
   // EZD-307: Import review; an import that does not exist still shows the status bar with the line.
   {
     file: 'src/app/(editor)/projects/[id]/import/[jobId]/page.tsx',

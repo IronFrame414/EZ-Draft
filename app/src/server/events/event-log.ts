@@ -289,6 +289,17 @@ export async function requestIp(): Promise<string | null> {
   }
 }
 
+// EZD-2036 (Q-0915): the Project history ties a row to its project by its object or by details.projectId
+// (20261203120000_project_history.sql). An event emitted on a project whose object is something else (a wall, a
+// detail, a room) carries the project id in its details too, unless its payload already names one.
+export function logDetails(event: EmittedEvent<EventName>, object: EventLogObject): unknown {
+  const payload = event.payload as unknown;
+  if (event.projectId === null || object.type === 'project') return payload;
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return payload;
+  if (Object.hasOwn(payload, 'projectId')) return payload;
+  return { ...payload, projectId: event.projectId };
+}
+
 export type EventLogSinkDeps = {
   client?: () => SupabaseClient<Database>;
   requestIp?: () => Promise<string | null>;
@@ -334,7 +345,7 @@ export function createEventLogSink(deps: EventLogSinkDeps = {}): EventSink {
         p_action: event.name,
         p_object_type: object.type,
         p_object_id: object.id,
-        p_details: event.payload as Json,
+        p_details: logDetails(event, object) as Json,
         // p_ip takes null when there is no client address; the generated argument types do not say so.
         p_ip: address as string,
       });

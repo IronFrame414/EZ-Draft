@@ -17,4 +17,17 @@ describe('EZD-622 field slot', () => {
       for (const key of read) expect(keys.has(key), `${ruleId} reads ${key}`).toBe(true);
     }
   });
+
+  it('EZD-622 RC-062, RC-064 and RC-071 read the backer type and the equipment location; RC-064 can pass on each of its four listed backers', () => {
+    expect(FIELDS.reads).toEqual({
+      'RC-062': ['backer_type'],
+      'RC-064': ['backer_type'],
+      'RC-071': ['equipment_location'],
+    });
+    const backer = CODE_FIELDS.find((f) => f.key === 'backer_type');
+    const options = backer?.input?.kind === 'select' ? backer.input.options : [];
+    for (const o of ['glass_mat_gypsum', 'fiber_reinforced_gypsum', 'fiber_cement', 'cement_board']) {
+      expect(options, o).toContain(o);
+    }
+  });
 });

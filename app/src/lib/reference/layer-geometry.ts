@@ -100,6 +100,8 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
   // Segment ranges of this space, split into linework and pattern-hatch lines (11 rule 5).
   const plain: Array<[number, number]> = [];
   const plainStraight: boolean[] = [];
+  // EZD-907: each linework entity's DXF type code, for Pick's "{layer} · {type}".
+  const plainType: number[] = [];
   const hatch: Array<[number, number]> = [];
   const tris: Array<[number, number]> = [];
   const glyphRanges: Array<[number, number]> = [];
@@ -116,6 +118,7 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
       } else {
         plain.push([e.segStart, e.segCount]);
         plainStraight.push(STRAIGHT.has(ENTITY_TYPE_CODES[e.type]));
+        plainType.push(ENTITY_TYPE_CODES[e.type]);
         plainSegs += e.segCount;
       }
     }
@@ -216,9 +219,11 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
 
   const texts = glyphs === glyphCount ? textPositions : textPositions.slice(0, p);
   const straight = new Uint8Array(plainSegs);
+  const segmentEntity = new Uint32Array(plainSegs);
   let k = 0;
   plain.forEach(([, count], i) => {
     straight.fill(plainStraight[i] ? 1 : 0, k, k + count);
+    segmentEntity.fill(i, k, k + count);
     k += count;
   });
   return {
@@ -233,6 +238,8 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
       lines,
       segments: plainSegs,
       straight,
+      segmentEntity,
+      entityTypes: Uint8Array.from(plainType),
       segmentGrid: referenceSegmentGrid(lines, plainSegs),
       points: b.snapPoints.slice(),
       pointGrid: { ...b.snapGrid },

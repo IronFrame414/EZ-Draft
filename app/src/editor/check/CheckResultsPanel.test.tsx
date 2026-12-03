@@ -121,6 +121,17 @@ describe('EZD-612 results list', () => {
     expect(render(<CheckResultsPanel {...props({ run: null })} />)).not.toContain('check-not-checked-rules');
   });
 
+  it('EZD-622 the closing lines name the attic headroom RC-081 cannot check, whenever a run is shown', () => {
+    const line = 'Also not checked: the 30 in. of attic headroom above an attic access.';
+    const html = render(<CheckResultsPanel {...props()} />);
+    expect(html).toContain('data-testid="check-not-checked-attic-headroom"');
+    expect(html).toContain(line);
+    expect(html).toContain('RC-072, RC-077, RC-078, RC-083');
+    const none = render(<CheckResultsPanel {...props({ run: null })} />);
+    expect(none).not.toContain('check-not-checked-attic-headroom');
+    expect(none).not.toContain(line);
+  });
+
   it('Accept with note is offered on open warnings with Edit model only', () => {
     expect(
       render(<CheckResultsPanel {...props()} />).match(/data-testid="check-accept"/g),
@@ -281,5 +292,79 @@ describe('EZD-618 EB-017 title', () => {
     expect(items(html, 'checklist')).toEqual(['EB-017']);
     expect(items(html, 'warnings')).toEqual([]);
     expect(html).toMatch(/data-testid="check-item-title"[^>]*>Show the work area on the drawings</);
+  });
+});
+
+// EZD-2064 (AC-EZD-2064-1, AC-EZD-2064-3): a rule's own detail line comes from the catalog, office.check_detail.<rule>.<status>,
+// filled with the object's name (and need, measured and required when the result has them); without such a key the
+// panel shows today's lines. R3-089 and P-010 read as before (the EZD-616 and EZD-627 tests above).
+describe('EZD-2064 AC-EZD-2064-1 AC-EZD-2064-3 per-rule detail from the catalog', () => {
+  const withMessages = (extra: Record<string, string>, ui: ReactElement) =>
+    renderToStaticMarkup(
+      <MessagesProvider language="en" messages={{ ...(catalogFor('office', 'en') as object), ...extra } as never}>
+        {ui}
+      </MessagesProvider>,
+    );
+
+  it('a rule with a catalog detail key shows it with the object name', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [r('ZZ-001', 'toilet', { objectType: 'fixture', values: { measured: 14.5, required: 15 } })],
+    };
+    const html = withMessages(
+      { 'office.check_detail.zz_001.fail': '{object} is too close: {measured} of {required}' },
+      <CheckResultsPanel {...props({ run })} />,
+    );
+    // 14 1/2" and 15" as the plan shows lengths (Q-0207: feet and inches).
+    expect(html).toMatch(
+      /data-testid="check-item-detail"[^>]*>Toilet is too close: 1(&#x27;|') 2 1\/2(&quot;|") of 1(&#x27;|') 3(&quot;|")</,
+    );
+    expect(html).not.toContain('measured;');
+  });
+
+  it('a cannot-check rule with a catalog detail key gets the need and the object', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [r('ZZ-002', 'room', { code: 'FBC-R', objectType: 'room', status: 'cannot_check', need: 'Ceiling height' })],
+    };
+    const html = withMessages(
+      { 'office.check_detail.zz_002.cannot_check': 'Draw the {need} of {object}' },
+      <CheckResultsPanel {...props({ run })} />,
+    );
+    expect(html).toMatch(/data-testid="check-item-detail"[^>]*>Draw the Ceiling height of Bath 2</);
+  });
+
+  it('a key for another status does not apply', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [r('ZZ-003', 'room', { code: 'FBC-R', objectType: 'room', status: 'cannot_check', need: 'Door' })],
+    };
+    const html = withMessages(
+      { 'office.check_detail.zz_003.fail': 'Not this line' },
+      <CheckResultsPanel {...props({ run })} />,
+    );
+    expect(html).not.toContain('Not this line');
+    expect(html).toMatch(/data-testid="check-item-detail"[^>]*>Door not set in Bath 2</);
+  });
+
+  it('a rule without a key shows today\'s lines', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [
+        r('ZZ-004', 'fan', { values: { measured: 14, required: 18 } }),
+        r('ZZ-005', 'room', { code: 'FBC-R', objectType: 'room', status: 'cannot_check', need: 'Ceiling height' }),
+        r('ZZ-006', 'shower', { status: 'cannot_check', need: 'Minimum shower area' }),
+      ],
+    };
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(html).toMatch(/1(&#x27;|') 2(&quot;|") measured; 1(&#x27;|') 6(&quot;|") needed/);
+    expect(html).toContain('Ceiling height not set in Bath 2');
+    expect(html).toContain('Minimum shower area not set in Defaults');
+  });
+
+  it('R3-089 and P-010 lines are catalog keys with the same English wording', () => {
+    const office = catalogFor('office', 'en') as Record<string, unknown>;
+    expect(office['office.check_detail.r3_089.cannot_check']).toBe('No door drawn in {object}');
+    expect(office['office.check_detail.p_010.fail']).toBe('No drain connection drawn for {object}');
   });
 });

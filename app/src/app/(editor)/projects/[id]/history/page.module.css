@@ -1,0 +1,59 @@
+/* EZD-2036: the Project history page, a plain read-only table; the list scrolls and the disclaimer line stays in view
+   at the foot (EZD-136). */
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.page {
+  flex: 1 1 auto;
+  overflow: auto;
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+  font: var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+.back {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: inherit;
+}
+.title {
+  margin: 0;
+  font-size: var(--ez-text-18);
+  font-weight: 600;
+}
+.project {
+  margin: 4px 0 16px;
+  color: var(--ez-slate-500);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--ez-divider);
+}
+.table th {
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+.when {
+  white-space: nowrap;
+}
+.note {
+  margin: 16px 0;
+}
+.pager {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-top: 16px;
+}

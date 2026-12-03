@@ -75,6 +75,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'carry_code_check_acceptances', args: { p_run: null } },
   // EZD-122: Name snapshot and Revert (authenticated only).
   { fn: 'name_snapshot', args: { p_project: null, p_version: null, p_name: null } },
+  // EZD-2036: the Project history read (authenticated only).
+  { fn: 'list_project_history', args: { p_project: null, p_page: 1 } },
   {
     fn: 'revert_to_version',
     args: { p_project: null, p_version: null, p_lock_epoch: null, p_objects: null, p_label: null },
@@ -427,4 +429,18 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-718: the draft revision's changed objects, authenticated only.
   { fn: 'revision_draft_objects', args: { p_project: null } },
   { fn: 'revision_removed_objects', args: { p_project: null } },
+  // EZD-907: reference markup add, delete and comment edit, authenticated only.
+  {
+    fn: 'add_markup',
+    args: {
+      p_project: null,
+      p_reference: null,
+      p_kind: null,
+      p_geometry: null,
+      p_text: null,
+      p_lock_epoch: null,
+    },
+  },
+  { fn: 'delete_markup', args: { p_project: null, p_markup: null, p_lock_epoch: null } },
+  { fn: 'edit_markup_comment', args: { p_project: null, p_markup: null, p_text: null } },
 ];

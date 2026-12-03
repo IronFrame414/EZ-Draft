@@ -31,8 +31,8 @@ import {
 
 // EZD-1402: the /dev/field-outbox test page makes 48. EZD-914: the Supplier markup page makes 49.
 // EZD-1404: the field pack page makes 50. EZD-1202: the client link page makes 51. EZD-801: the detail editor makes 52.
-// EZD-1713: the onboarding page, the sign-up link page and the sign-up form make 55.
-const EXPECTED_PATHS = 55;
+// EZD-1713: the onboarding page, the sign-up link page and the sign-up form make 55. EZD-2036: Project history makes 56.
+const EXPECTED_PATHS = 56;
 const TABS = 6;
 
 // EZD-1950: the 50 paths of the sweep before EZD-1950, in MONEY_PAGE_CASES order (page-cases.ts PAGE_FILES; the
@@ -47,6 +47,8 @@ function sweptPaths(projectId: string): string[] {
     `/dev/saves/${projectId}`,
     // EZD-801: the detail editor's Empty state.
     `/projects/${projectId}/details/new`,
+    // EZD-2036: the Project history page.
+    `/projects/${projectId}/history`,
     `/projects/${projectId}/import/00000000-0000-4000-8000-000000000000`,
     `/projects/${projectId}`,
     `/projects/${projectId}/supplier`,

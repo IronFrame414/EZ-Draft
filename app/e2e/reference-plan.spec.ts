@@ -498,6 +498,8 @@ test.describe('EZD-904 reference layers panel', () => {
     const button = page.locator('[data-rail-tool="reference"]');
     await expect(button).toBeVisible();
     await button.click();
+    // Off the rail, so the button's tooltip does not cover the panel rows (EZD-907's Markup row moves them down).
+    await page.mouse.move(800, 500);
     await expect(button).toHaveAttribute('aria-pressed', 'true');
     await expect(id(page, 'left-panel')).toHaveAttribute('data-mode', 'reference');
     await expect(id(page, 'reference-tab-layers')).toHaveText('Layers');

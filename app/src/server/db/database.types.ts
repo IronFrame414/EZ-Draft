@@ -935,6 +935,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"markup": {
+                  Row: {
+                    "author_app_user_id": string | null,"created_at": string,"geometry": NonNullable<Json>,"id": string,"kind": string,"linked_object_id": string | null,"number": number | null,"project_id": string,"target": string,"target_id": string,"tenant_id": string,"text": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_app_user_id"?: string | null,"created_at"?: string,"geometry": NonNullable<Json>,"id"?: string,"kind": string,"linked_object_id"?: string | null,"number"?: number | null,"project_id": string,"target": string,"target_id": string,"tenant_id": string,"text"?: string | null
+                  }
+                  Update: {
+                    "author_app_user_id"?: string | null,"created_at"?: string,"geometry"?: NonNullable<Json>,"id"?: string,"kind"?: string,"linked_object_id"?: string | null,"number"?: number | null,"project_id"?: string,"target"?: string,"target_id"?: string,"tenant_id"?: string,"text"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "markup_author_app_user_id_fkey"
+      columns: ["author_app_user_id"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "markup_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "markup_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"membership": {
                   Row: {
                     "created_at": string,"id": string,"invited_at": string | null,"last_active_at": string | null,"role_id": string | null,"scope": string,"status": string,"tenant_id": string,"updated_at": string,"user_id": string
@@ -1321,14 +1353,14 @@ isOneToOne: false
                   ]
                 },"reference_drawing": {
                   Row: {
-                    "alignment": Json | null,"convert_status": NonNullable<Json>,"created_at": string,"decided_at": string | null,"decision": string | null,"error": string | null,"floor_id": string | null,"id": string,"is_current": boolean,"job_id": string | null,"layer_state": NonNullable<Json>,"manifest_path": string | null,"not_read": NonNullable<Json>,"project_id": string,"reference_id": string | null,"rev_label": string | null,"source_file_id": string,"source_name": string | null,"status": string,"tenant_id": string,"units": string | null,"updated_at": string,"version_no": number
+                    "alignment": Json | null,"convert_status": NonNullable<Json>,"created_at": string,"decided_at": string | null,"decision": string | null,"error": string | null,"floor_id": string | null,"id": string,"is_current": boolean,"job_id": string | null,"last_comment_number": number,"layer_state": NonNullable<Json>,"manifest_path": string | null,"not_read": NonNullable<Json>,"project_id": string,"reference_id": string | null,"rev_label": string | null,"source_file_id": string,"source_name": string | null,"status": string,"tenant_id": string,"units": string | null,"updated_at": string,"version_no": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decision"?: string | null,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"is_current"?: boolean,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id": string,"reference_id"?: string | null,"rev_label"?: string | null,"source_file_id": string,"source_name"?: string | null,"status": string,"tenant_id": string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
+                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decision"?: string | null,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"is_current"?: boolean,"job_id"?: string | null,"last_comment_number"?: number,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id": string,"reference_id"?: string | null,"rev_label"?: string | null,"source_file_id": string,"source_name"?: string | null,"status": string,"tenant_id": string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
                   }
                   Update: {
-                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decision"?: string | null,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"is_current"?: boolean,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id"?: string,"reference_id"?: string | null,"rev_label"?: string | null,"source_file_id"?: string,"source_name"?: string | null,"status"?: string,"tenant_id"?: string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
+                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decision"?: string | null,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"is_current"?: boolean,"job_id"?: string | null,"last_comment_number"?: number,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id"?: string,"reference_id"?: string | null,"rev_label"?: string | null,"source_file_id"?: string,"source_name"?: string | null,"status"?: string,"tenant_id"?: string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
                   }
                   Relationships: [
                     {
@@ -1776,6 +1808,9 @@ isOneToOne: false
 "acquire_edit_lock":
 { Args: { "p_device_id": string,"p_ip"?: unknown,"p_project": string }; Returns: Json
                            },
+"add_markup":
+{ Args: { "p_geometry": Json,"p_kind": string,"p_lock_epoch": number,"p_project": string,"p_reference": string,"p_text": string }; Returns: Json
+                           },
 "archive_project":
 { Args: { "p_project": string }; Returns: Json
                            },
@@ -1916,6 +1951,9 @@ isOneToOne: false
 "deactivate_member":
 { Args: { "p_ip"?: unknown,"p_membership_id": string }; Returns: Json
                            },
+"delete_markup":
+{ Args: { "p_lock_epoch": number,"p_markup": string,"p_project": string }; Returns: Json
+                           },
 "delete_my_ai_key":
 { Args: Record<PropertyKey, never>; Returns: {
               "deleted": boolean,"last4": string
@@ -1952,6 +1990,9 @@ isOneToOne: false
       } },
 "edit_field_task":
 { Args: { "p_project": string,"p_task": string,"p_text": string }; Returns: Json
+                           },
+"edit_markup_comment":
+{ Args: { "p_markup": string,"p_project": string,"p_text": string }; Returns: undefined
                            },
 "enqueue_job":
 { Args: { "p_kind": string,"p_max_attempts": number,"p_payload": Json,"p_project_id": string,"p_run_after"?: string }; Returns: string
@@ -2082,6 +2123,11 @@ isOneToOne: false
                            },
 "list_notifications":
 { Args: { "p_before_created_at": string,"p_before_id": string }; Returns: Json
+                           },
+"list_project_history":
+{ Args: { "p_page": number,"p_project": string }; Returns: {
+              "action": string,"actor_name": string,"at": string,"id": string,"object_id": string,"object_type": string
+            }[]
                            },
 "list_project_purge_files":
 { Args: { "p_limit": number,"p_project": string,"p_tenant": string }; Returns: {

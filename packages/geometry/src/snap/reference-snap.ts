@@ -34,12 +34,19 @@ export type ReferenceSnapLayer = {
   // One per snapped segment: 1 when its middle is a snap (straight entities: lines and polylines), else 0
   // (an arc, circle or curve drawn as chords has no midpoint on each chord).
   straight: Uint8Array;
+  // EZD-907 (Pick on a reference entity): one per snapped segment, the entity it belongs to (its ordinal in the
+  // layer; an entity's segments are consecutive), and one per entity its DXF type code (the converter's codes).
+  segmentEntity?: Uint32Array;
+  entityTypes?: Uint8Array;
   segmentGrid: ReferenceSegmentGrid;
   // The buffer's snap points, xy, grouped by cell, and its (cols x rows + 1) cell offsets (counted in points).
   points: Float32Array;
   pointGrid: ReferenceSnapGrid;
   pointCells: Uint32Array;
 };
+
+/** EZD-907: the reference entity a click is on: its layer, DXF type code and segments (xy pairs, plan inches). */
+export type ReferenceEntityHit = { layer: string; type: number | null; segments: number[] };
 
 /** Grid cells across the larger side of a layer's linework (as EZD-901a's snap point grid). */
 export const REFERENCE_SEGMENT_GRID_CELLS = 64;
@@ -151,11 +158,18 @@ export interface ReferenceSnapIndex {
   candidates(cursor: Point, radius: number, kinds: ReferenceSnapKinds): ReferenceCandidates;
   /** Whether a reference line passes within `tolerance` of the point (plan inches). */
   hit(p: Point, tolerance: number): boolean;
+  /** EZD-907: the shown entity nearest the point within `tolerance` (plan inches), or null. */
+  entityAt(p: Point, tolerance: number): ReferenceEntityHit | null;
 }
 
 type Entry = { name: string; layer: ReferenceSnapLayer; on: boolean; shown: boolean };
 
-function better(best: ReferenceCandidate | null, x: number, y: number, c: Point): ReferenceCandidate | null {
+function better(
+  best: ReferenceCandidate | null,
+  x: number,
+  y: number,
+  c: Point,
+): ReferenceCandidate | null {
   const dist = Math.hypot(x - c.x, y - c.y);
   return best === null || dist < best.dist ? { point: { x, y }, dist } : best;
 }
@@ -334,7 +348,47 @@ export function createReferenceSnapIndex(): ReferenceSnapIndex {
     candidates: (cursor, radius, kinds) => candidatesOf(cursor, radius, kinds, false),
     // A click hits any loaded layer's lines, whether or not the layer snaps.
     hit: (p, tolerance) =>
-      candidatesOf(p, tolerance, { endpoints: false, midpoints: false, faces: true }, true).nearest !==
-      null,
+      candidatesOf(p, tolerance, { endpoints: false, midpoints: false, faces: true }, true)
+        .nearest !== null,
+    entityAt(p, tolerance) {
+      if (!(tolerance > 0) || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+      const c = { x: p.x - origin.x, y: p.y - origin.y };
+      let best: { entry: Entry; s: number; dist: number } | null = null;
+      for (const entry of entries) {
+        if (!entry.shown) continue;
+        const l = entry.layer;
+        const near: number[] = [];
+        segmentsNear(l, c.x - tolerance, c.y - tolerance, c.x + tolerance, c.y + tolerance, near);
+        for (const s of near) {
+          const r = s * 6;
+          const q = nearestOn(l.lines[r]!, l.lines[r + 1]!, l.lines[r + 3]!, l.lines[r + 4]!, c);
+          const dist = Math.hypot(q.x - c.x, q.y - c.y);
+          if (dist <= tolerance && (best === null || dist < best.dist)) best = { entry, s, dist };
+        }
+      }
+      if (best === null) return null;
+      const { layer: l, name } = best.entry;
+      // The entity's consecutive segments (only the one segment when the layer keeps no entities).
+      let first = best.s;
+      let last = best.s;
+      const own = l.segmentEntity;
+      const ordinal = own?.[best.s];
+      if (own !== undefined && ordinal !== undefined) {
+        while (first > 0 && own[first - 1] === ordinal) first -= 1;
+        while (last + 1 < l.segments && own[last + 1] === ordinal) last += 1;
+      }
+      const segments: number[] = [];
+      for (let s = first; s <= last; s++) {
+        const r = s * 6;
+        segments.push(
+          l.lines[r]! + origin.x,
+          l.lines[r + 1]! + origin.y,
+          l.lines[r + 3]! + origin.x,
+          l.lines[r + 4]! + origin.y,
+        );
+      }
+      const type = ordinal !== undefined ? (l.entityTypes?.[ordinal] ?? null) : null;
+      return { layer: name, type, segments };
+    },
   };
 }

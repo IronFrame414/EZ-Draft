@@ -360,7 +360,7 @@ describe('EZD-616 R3-089 egress path not through a garage', () => {
     expect(of(run(row('hallway', { doorAB: false })), 'R3-089')).toEqual([
       expect.objectContaining({ status: 'cannot_check', need: 'Door', objectId: ROOM_A }),
     ]);
-    expect(en['office.check_panel.no_door']).toBe('No door drawn in {room}');
+    expect(en['office.check_detail.r3_089.cannot_check']).toBe('No door drawn in {object}');
   });
   it('with no work in the project the path is not checked', () => {
     const none = row('garage').map((o) => withStatus(o, 'existing'));

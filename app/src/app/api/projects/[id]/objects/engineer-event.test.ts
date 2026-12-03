@@ -190,7 +190,7 @@ describe('EZD-215 engineer note events on save', () => {
         object_type: 'model_object',
         object_id: wall,
         actor_app_user_id: editor.appUserId,
-        details: { wallId: wall, noteId: note, fileId: null },
+        details: { wallId: wall, noteId: note, fileId: null, projectId: project },
       },
     ]);
 
@@ -227,7 +227,7 @@ describe('EZD-215 engineer note events on save', () => {
       object_type: 'model_object',
       object_id: wall,
       actor_app_user_id: editor.appUserId,
-      details: { wallId: wall, noteId: note, fileId },
+      details: { wallId: wall, noteId: note, fileId, projectId: project },
     });
 
     const again = await post([

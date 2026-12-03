@@ -14,10 +14,11 @@ import { fixturesModule } from './tools/fixtures-module';
 // EZD-214 (11 Budgets; EZD-120c B11): the inspector panel loads on the first press or key in the editor, or when
 // something is selected; until then the empty inspector is drawn from the entry.
 // EZD-620: with its Code section's messages (screens/inspector-panel.messages.ts), kept out of the editor page.
+// EZD-2065: and its own field words (screens/inspector-fields.messages.ts), also kept out of the editor page.
 const inspectorModule = lazyModule(() =>
   withScreenMessages(
-    import('../lib/messages/screens/inspector-panel.messages'),
-    import('../lazy/inspector-panel'),
+    import('../lib/messages/screens/inspector-fields.messages'),
+    withScreenMessages(import('../lib/messages/screens/inspector-panel.messages'), import('../lazy/inspector-panel')),
   ),
 );
 

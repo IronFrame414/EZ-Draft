@@ -19,6 +19,7 @@ import { requireSession } from '../../../../../server/auth/session';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { loadOutboxActor } from '../../../../../server/outbox/actor';
 import { catalogFor } from '../../../../../server/messages/catalog';
+import { withoutEventNames } from '../../../../../server/messages/pages/history';
 import { can, getPermissionContext } from '../../../../../server/permissions';
 import { valueOf } from '../../../../../server/settled';
 // EZD-2028 (Q-0907): the reload notice (03b Architecture rule 12) shows on the field pack too, in the user's
@@ -54,7 +55,7 @@ export default async function FieldPackPage({
   const language: Language = user.data?.language === 'es' ? 'es' : 'en';
   const actor = valueOf(actorRead);
   return (
-    <MessagesProvider language={language} messages={catalogFor('field', language)}>
+    <MessagesProvider language={language} messages={withoutEventNames(catalogFor('field', language))}>
       <StateHost>
         <OutboxDrain actor={actor} notice={<ReloadPrompt keys={FIELD_RELOAD_KEYS} />}>
           <FieldPackScreen

@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useT } from '../../lib/messages';
+import { withScreenMessages } from '../../lib/messages/screen-messages';
 import {
   fetchVersions,
   postRevert,
@@ -41,7 +42,13 @@ import type { EditorFeature, EditorFeatureContext } from './types';
 
 // EZD-122 (11 Budgets): the Versions tab, the version inspector and the status text load when the tab first opens.
 // EZD-1910: through the lazy facade, so the entry contents check (EZD-120c B11) covers them.
-const versionsModule = lazyModule(() => import('../../lazy/versions'));
+// EZD-2036: with the Versions tab's own messages (the Project history link).
+const versionsModule = lazyModule(() =>
+  withScreenMessages(
+    import('../../lib/messages/screens/versions-panel.messages'),
+    import('../../lazy/versions'),
+  ),
+);
 
 const LazyVersions = lazyPart(versionsModule, 'VersionsPanel');
 const LazyVersionInspector = lazyPart(versionsModule, 'VersionInspector');
@@ -320,6 +327,7 @@ export const feature: EditorFeature = {
             cleanupAgeDays={typeof cleanupAge === 'number' ? cleanupAge : CLEANUP_AGE_DEFAULT}
             onOpen={(row) => void versionView.open(row)}
             onBack={versionView.back}
+            historyHref={`/projects/${encodeURIComponent(ctx.projectId)}/history`}
           />
         ) : undefined,
     };

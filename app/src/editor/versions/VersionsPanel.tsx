@@ -7,6 +7,8 @@
 // - A row opens its version read-only (version-view.ts); the Working copy row goes back.
 // - The inspector: label, date and time, author, cause and parent; Name snapshot (working rows, Edit model) and
 //   Revert to this (Edit model and the lock). Controls the user lacks are hidden (S20 Permissions).
+// EZD-2036 (Q-0915; S20 Entry points): a Project history link at the foot of the tab opens the project's read-only
+// history page; every member who sees the tab has View projects, the page's permission.
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
@@ -49,6 +51,8 @@ export type VersionsPanelProps = {
   diff?: VersionDiff | null;
   showChanges?: boolean;
   onShowChanges?: (on: boolean) => void;
+  // EZD-2036: the Project history page's address; no link without it.
+  historyHref?: string;
 };
 
 function Row({
@@ -106,6 +110,7 @@ export function VersionsPanel({
   onOpen,
   onBack,
   timeZone,
+  historyHref,
 }: VersionsPanelProps): ReactElement {
   const t = useT();
   const groups = rows === null ? null : groupVersions(rows);
@@ -199,6 +204,12 @@ export function VersionsPanel({
           </div>
         </>
       ) : null}
+      {historyHref === undefined ? null : (
+        <a className={`${styles.historyLink} ${touch.target}`} href={historyHref} data-testid="versions-history-link">
+          <Icon name="history" size={14} />
+          <span>{t('office.history.link')}</span>
+        </a>
+      )}
     </div>
   );
 }

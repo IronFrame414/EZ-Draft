@@ -35,7 +35,16 @@ export async function runReferenceLayer(
     geometry.textUvs,
     ...(snap === undefined
       ? []
-      : [snap.straight, snap.segmentGrid.cells, snap.segmentGrid.items, snap.points, snap.pointCells]),
+      : [
+          snap.straight,
+          snap.segmentGrid.cells,
+          snap.segmentGrid.items,
+          snap.points,
+          snap.pointCells,
+          // EZD-907: each segment's entity and the entity types (Pick on a reference entity).
+          ...(snap.segmentEntity === undefined ? [] : [snap.segmentEntity]),
+          ...(snap.entityTypes === undefined ? [] : [snap.entityTypes]),
+        ]),
   ].map((a) => a.buffer as ArrayBuffer);
   return { output: geometry, transfer: [...new Set(transfer)] };
 }

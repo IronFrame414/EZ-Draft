@@ -130,6 +130,15 @@ export default {
       OFFICE,
     ),
     ...realPage('supplier', '/projects/{project}/supplier', 'download.supplier', 'contents.editor', OFFICE),
+    // EZD-2036 (AC-EZD-2036-4): the Project history page, a server-rendered table with no client code of its own; it
+    // takes the office page download budget (Q-0586) and the editor route group's first-load contents.
+    ...realPage(
+      'project-history',
+      '/projects/{project}/history',
+      'download.projects-settings',
+      'contents.editor',
+      OFFICE,
+    ),
     // EZD-801: the detail editor; `new` opens its Empty state with the same page code.
     ...realPage('detail-editor', '/projects/{project}/details/new', 'download.editor', 'contents.editor', OFFICE),
     { id: 'entry-contents:auth-confirm', url: '/auth/confirm' },

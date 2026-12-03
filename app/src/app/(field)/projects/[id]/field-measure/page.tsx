@@ -25,6 +25,7 @@ import { loadTenantDefaults } from '../../../../../server/defaults/defaults';
 import { readFieldMeasure } from '../../../../../server/field-measure/session';
 import { loadOutboxActor } from '../../../../../server/outbox/actor';
 import { catalogFor } from '../../../../../server/messages/catalog';
+import { withoutEventNames } from '../../../../../server/messages/pages/history';
 import { can, getPermissionContext } from '../../../../../server/permissions';
 import { valueOf } from '../../../../../server/settled';
 
@@ -59,7 +60,7 @@ export default async function FieldMeasurePage({
   const language: Language = user.data?.language === 'es' ? 'es' : 'en';
   const actor = valueOf(actorRead);
   return (
-    <MessagesProvider language={language} messages={catalogFor('field', language)}>
+    <MessagesProvider language={language} messages={withoutEventNames(catalogFor('field', language))}>
       <StateHost>
         <PhoneFrame>
           <OutboxDrain actor={actor}>

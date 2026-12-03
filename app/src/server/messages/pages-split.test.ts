@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { catalogFor } from './catalog';
 import { PAGE_MESSAGES, SHARED_PREFIXES, pageMessages } from './page-messages';
 import type { MessagePage } from './page-messages';
+import { SCREEN_MESSAGES } from './screen-prefixes';
 
 const DIR = import.meta.dirname;
 const OFFICE = catalogFor('office', 'en');
@@ -396,9 +397,34 @@ const DEVELOP: Record<MessagePage, readonly string[]> = {
     'office.projects.title',
     'office.projects.unsynced',
   ],
+  // EZD-2036: the Project history page came after the split, so it held nothing on develop.
+  history: [],
 };
 
 const PAGES = Object.keys(DEVELOP) as MessagePage[];
+
+// EZD-2065 (AC-EZD-2065-1): the editor prefixes whose lazy-only messages moved to a screen's own list
+// (screen-prefixes.ts). The editor may hold a narrower part of these, and each of their messages it no longer sends
+// is in a screen's list instead.
+const EDITOR_MOVED = [
+  'office.beam.',
+  'office.cabinets.tile.pattern.',
+  'office.catalog.',
+  'office.ceiling.',
+  'office.check.',
+  'office.device.',
+  'office.engineer.',
+  'office.fixtures.mount_height',
+  'office.inspector.',
+  'office.left_panel.',
+  'office.lock.',
+  'office.pin.',
+  'office.review.gap_back',
+  'office.tools.',
+  'office.versions.',
+];
+const moved = (page: MessagePage, prefix: string): boolean => page === 'editor' && EDITOR_MOVED.includes(prefix);
+const SCREEN_PREFIXES: readonly string[] = Object.values(SCREEN_MESSAGES).flat();
 
 describe('EZD-2062 AC-1: each page list in its own file', () => {
   it('every page has its own file under pages/, named after the page', () => {
@@ -444,7 +470,9 @@ describe('EZD-2062 AC-2 and AC-3: the split changed nothing a page sends', () =>
   it("every page's list still holds every prefix it held on develop", () => {
     for (const page of PAGES) {
       const now: readonly string[] = PAGE_MESSAGES[page];
-      for (const prefix of DEVELOP[page]) expect(now, `${page}: ${prefix}`).toContain(prefix);
+      for (const prefix of DEVELOP[page]) {
+        if (!moved(page, prefix)) expect(now, `${page}: ${prefix}`).toContain(prefix);
+      }
     }
   });
 
@@ -454,6 +482,11 @@ describe('EZD-2062 AC-2 and AC-3: the split changed nothing a page sends', () =>
       const slice = pageMessages(page);
       for (const [key, value] of Object.entries(OFFICE)) {
         if (!prefixes.some((p) => key.startsWith(p))) continue;
+        const keptBy = prefixes.filter((p) => key.startsWith(p) && !moved(page, p));
+        if (keptBy.length === 0 && !Object.hasOwn(slice, key)) {
+          expect(SCREEN_PREFIXES.some((p) => key.startsWith(p)), `${page} ${key} (moved by EZD-2065)`).toBe(true);
+          continue;
+        }
         expect(slice[key as keyof typeof slice], `${page} ${key}`).toEqual(value);
       }
     }

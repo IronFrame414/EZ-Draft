@@ -153,6 +153,10 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
       'foam_board',
       'glass_mat_gypsum',
       'moisture_resistant_gypsum',
+      // EZD-622 (Settled row 2): RC-064's fourth listed backer, fiber-reinforced gypsum panel (ASTM C1278).
+      'fiber_reinforced_gypsum',
+      // EZD-622 (Settled row 2): regular (paper-faced) gypsum, which RC-062 flags behind a tub or shower.
+      'regular_gypsum',
     ),
   },
 
