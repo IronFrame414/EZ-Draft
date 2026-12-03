@@ -113,3 +113,19 @@ export async function drawUnderlay(
   );
   return { image: canvas, corners: quad.corners };
 }
+
+/**
+ * EZD-812 (vault/build/assumptions/EZD-812.md Settled "Underlay file and scale": "one PDF page (EZD-304's pdf-underlay
+ * module, longest side 4,096 px)"): page 1 of a PDF drawn for a detail underlay, longest side UNDERLAY_MAX_PX, on
+ * white. Rejects for a file pdf.js cannot read.
+ */
+export async function drawPdfPageImage(source: Blob): Promise<HTMLCanvasElement> {
+  const page = await openPdfPage(source, 1);
+  try {
+    const canvas = document.createElement('canvas');
+    await page.draw(canvas, UNDERLAY_MAX_PX / Math.max(page.widthPt, page.heightPt));
+    return canvas;
+  } finally {
+    await page.close();
+  }
+}

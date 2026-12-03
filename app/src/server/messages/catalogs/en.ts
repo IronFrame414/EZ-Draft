@@ -4653,6 +4653,19 @@ export const en = {
   'office.detail.field.height': 'Height',
   'office.detail.field.radius': 'Radius',
   'office.detail.drawing': 'Detail drawing',
+  // EZD-812: the Underlay start's file field and the underlay's Layers row (wording for Josh,
+  // vault/build/assumptions/EZD-812.md).
+  'office.detail.new.file': 'Photo or PDF',
+  'office.detail.new.file_required': 'Choose a photo or PDF.',
+  'office.detail.new.preparing': 'Uploading the file…',
+  'office.detail.new.file_problem.type':
+    'That file is not a photo or PDF. Choose a JPG, PNG, HEIC, WebP or PDF.',
+  'office.detail.new.file_problem.size': 'That file is over 50 MB. Choose a smaller file.',
+  'office.detail.new.file_problem.unreadable': "Couldn't read that file. Choose another.",
+  'office.detail.new.file_problem.upload_failed': "Couldn't upload the file. Try again.",
+  'office.detail.new.file_problem.not_authorized': "You don't have permission to upload files.",
+  'office.detail.underlay': 'Underlay',
+  'office.detail.underlay_show': 'Show underlay',
 } as const satisfies Record<string, Message>;
 
 export type MessageKey = keyof typeof en;

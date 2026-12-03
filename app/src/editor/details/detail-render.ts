@@ -8,6 +8,9 @@
 // EZD-805 (Settled "Text and dimension sizes": model size = paper × 12 ÷ scale): the annotations (text, keynotes,
 // leaders, dimensions, breaks) draw over the shapes, their text through the plan's glyph atlas (made here, so it too
 // stays out of the first download) at its paper size for the detail's scale.
+// EZD-812 (Settled "Underlay file and scale": "The underlay never prints or exports"): the underlay image lies under
+// everything as the plan's PDF underlay does (the scene's underlay quad); it is never a drawing item, so the drawing
+// list that prints never holds it.
 import {
   DETAIL_DIMENSION_ROUNDING_IN,
   DETAIL_SCALE_IN_PER_FT,
@@ -26,7 +29,7 @@ import { buildPlanBatches, planAnnotation } from '../plan/batches';
 import { layoutText } from '../plan/glyph-atlas';
 import { createGlyphAtlas } from '../plan/glyph-atlas-canvas';
 import { createPlanRoot } from '../plan/render-root';
-import { createPlanScene } from '../plan/scene';
+import { createPlanScene, type PlanUnderlay } from '../plan/scene';
 import { cameraFrame, gridStepIn, regionToModel, type PlanView, type Size } from '../plan/view';
 
 /**
@@ -55,6 +58,8 @@ export type DetailRenderer = {
   /** EZD-805: an annotation tool's rubber band, as a path through the points (none: cleared). */
   previewPath(points: readonly Point[]): void;
   setView(view: PlanView, size: Size): void;
+  /** EZD-812: the underlay image and its corners in detail inches; null removes it. */
+  setUnderlay(u: PlanUnderlay | null): void;
   dispose(): void;
 };
 
@@ -127,6 +132,10 @@ export async function createDetailRenderer(
         ppi: view.ppi,
         stepIn: gridStepIn(view.ppi),
       });
+      root.invalidate();
+    },
+    setUnderlay(u) {
+      scene.setUnderlay(u);
       root.invalidate();
     },
     dispose() {

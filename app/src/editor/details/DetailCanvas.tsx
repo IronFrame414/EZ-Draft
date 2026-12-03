@@ -10,6 +10,7 @@
 // EZD-805 (S10 Tool: Dimension "Linear and angular dims, thickness and spacing"; Tool: Text "Fixed print sizes";
 // Settled "Text and dimension sizes", "Dimension kinds"): with Dimension on, the tool bar ends with its kinds (Linear
 // first); with Text on, with the sizes (3/32" first). Each holds for the page.
+// EZD-812: the drawing gets the detail's underlay (loaded and shown or hidden by the editor).
 import { useState } from 'react';
 import type { DetailData, LineRole, PaperSize } from '@ezdraft/geometry';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -20,6 +21,7 @@ import type { HatchPick } from './detail-arrange';
 import { DETAIL_TOOLS } from './detail-tools';
 import { DIMENSION_KINDS, TEXT_SIZES, type DimensionKind } from './detail-annotate';
 import { DetailDrawing } from './DetailDrawing';
+import type { ShownUnderlay } from './detail-underlay';
 import styles from './DetailEditor.module.css';
 
 export type DetailCanvasProps = {
@@ -42,6 +44,8 @@ export type DetailCanvasProps = {
   onSelection?: (ids: readonly string[]) => void;
   /** EZD-805: the Defaults' detail dimension rounding, in inches. */
   rounding?: number;
+  /** EZD-812: the underlay drawn under the detail (null: none, not loaded or hidden). */
+  underlay?: ShownUnderlay | null;
 };
 
 export function DetailCanvas({
@@ -56,6 +60,7 @@ export function DetailCanvas({
   hatch,
   onSelection,
   rounding,
+  underlay = null,
 }: DetailCanvasProps) {
   const t = useT();
   const [keepRaw, setKeepRaw] = useState(false);
@@ -149,6 +154,7 @@ export function DetailCanvas({
           dimensionKind={dimensionKind}
           textSize={textSize}
           rounding={rounding}
+          underlay={underlay}
           onToolOff={onTool === undefined ? undefined : () => onTool(null)}
         />
         <div className={styles.titleBubble} data-testid="detail-title-bubble">
