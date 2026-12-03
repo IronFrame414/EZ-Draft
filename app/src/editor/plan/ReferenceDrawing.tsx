@@ -11,12 +11,15 @@
 // turns reference mode on and off; in the mode the left panel is the reference panel (the lazy module's) and the
 // status bar adds File and Layers. The mode's view state (layer eyes, colours, snaps, opacity, EZ model eye) is made
 // once the module is in and lives as long as the editor page (the device session).
+// EZD-903 (S11 Decisions 2; S11 Permissions): with Upload references (`canAlign`) the panel's Files tab can align the
+// reference (pick through the plan, save through the alignment route) and choose its floor (`floors`).
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { ReferenceListing, ReferencePartPlan } from '../../lazy/reference';
 import type { ModelStore } from '../model/model-store';
 import type { LayerSetting } from '../layers/layer-setting';
+import type { FloorChoice } from '../floors/floors';
 import type { PlanController } from './controller';
 
 // The module brings its own messages (screen "reference"), so a page without a reference sends none of them.
@@ -65,10 +68,18 @@ export function createReferenceStatus(): ReferenceStatusStore {
 function listingOf(body: unknown): ReferenceListing | null {
   const b = body as { references?: unknown; converting?: unknown } | null;
   if (!b || !Array.isArray(b.references) || !Array.isArray(b.converting)) return null;
-  const references = b.references.flatMap((r: { id?: unknown; status?: unknown }) =>
-    typeof r?.id === 'string' && (r.status === 'ready' || r.status === 'failed')
-      ? [{ id: r.id, status: r.status as 'ready' | 'failed' }]
-      : [],
+  // EZD-908: isCurrent kept, so the part draws the current version.
+  const references = b.references.flatMap(
+    (r: { id?: unknown; status?: unknown; isCurrent?: unknown }) =>
+      typeof r?.id === 'string' && (r.status === 'ready' || r.status === 'failed')
+        ? [
+            {
+              id: r.id,
+              status: r.status as 'ready' | 'failed',
+              ...(r.isCurrent === false ? { isCurrent: false } : {}),
+            },
+          ]
+        : [],
   );
   const converting = b.converting.flatMap((j: { jobId?: unknown }) =>
     typeof j?.jobId === 'string' ? [{ jobId: j.jobId }] : [],
@@ -107,10 +118,13 @@ export type ReferenceDrawing = {
 
 export function useReferenceDrawing(o: {
   projectId: string;
-  plan: (ReferencePartPlan & Pick<PlanController, 'referenceStats'>) | null;
+  plan: (ReferencePartPlan & Pick<PlanController, 'referenceStats' | 'pickPoint'>) | null;
   layers?: Pick<LayerSetting, 'setReference'> | null;
   // EZD-904: the model whose objects the EZ model row counts.
   store?: Pick<ModelStore, 'getState' | 'subscribe'> | null;
+  // EZD-903: the viewer holds Upload references; the open floor.
+  canAlign?: boolean;
+  floors?: FloorChoice | null;
 }): ReferenceDrawing {
   const { projectId, plan } = o;
   const status = useMemo(() => createReferenceStatus(), []);
@@ -140,7 +154,10 @@ export function useReferenceDrawing(o: {
   // EZD-902: the Architect DXF overlay row, while a ready reference is drawn and the reference module (which brings
   // the row's words) is in.
   const drawn =
-    plan !== null && listing !== null && listing.references.some((r) => r.status === 'ready') && !!mod;
+    plan !== null &&
+    listing !== null &&
+    listing.references.some((r) => r.status === 'ready') &&
+    !!mod;
   const layers = o.layers ?? null;
   useEffect(() => {
     if (layers === null) return;
@@ -182,7 +199,14 @@ export function useReferenceDrawing(o: {
     <mod.ReferenceStatusItems status={status} {...(mode && view ? { view } : {})} />
   ) : null;
   const store = o.store ?? null;
+  const floors = o.floors ?? null;
+  const align = useMemo(
+    () => (o.canAlign === true && plan !== null ? { projectId, plan, floors } : null),
+    [o.canAlign, plan, projectId, floors],
+  );
   const panel =
-    mode && mod && view ? <mod.ReferencePanel view={view} store={store} /> : null;
+    mode && mod && view ? (
+      <mod.ReferencePanel view={view} store={store} align={align} projectId={projectId} />
+    ) : null;
   return { part, status, statusItems, drawn, mode, setMode, panel };
 }

@@ -10,7 +10,12 @@
 //   "Rev N" and writes permit_revision, electrical_calc and the plan_set.issued event_log row; then one export job
 //   prints the frozen version with that revision and is recorded on the revision. 201 { revNo, permitRevisionId,
 //   modelVersionId, issuedAt, jobId, dimensionsAcknowledged (EZD-724) }; jobId is null when the job could not be queued (the issue stands, reported).
-//   Project status is not changed (Q-0199, Q-0700 05). The Q-0209 tick is EZD-736's.
+//   Project status is not changed (Q-0199, Q-0700 05).
+// EZD-736 (Q-0209 "Before every PDF export and every permit issue the user ticks ... Name and time are saved in the
+// project history"; AC-EZD-736-1, AC-EZD-736-2): the body carries acknowledged: true, the responsibility box ticked. An
+// issue without it is 400 acknowledgement_required once the gates are read (a blocked set still answers 409 with its
+// gates), and nothing is issued: no revision, no job, no event row. The function keeps the name and time on the
+// permit_revision row and writes the plan_set.responsibility_acknowledged event_log row in the issue's transaction.
 // - GET (View projects): 200 { revisions, nextRev, canIssue }: the issued revisions oldest first, the number the next
 //   issue gives and whether the caller holds its permission. GET ?rev=N: 200 { pdf } with the issue's export job
 //   state and, once done, the first file's name and a signed link; ?rev=N&download=1 redirects (302) to that link, so
@@ -56,6 +61,7 @@ const fail = (status: number, code: string, messageKey = `error.${code}`) =>
   Response.json({ error: { code, message_key: messageKey } }, { status, headers });
 
 const bodySchema = z.strictObject({
+  acknowledged: z.literal(true).optional(),
   description: z.string().trim().min(1).max(500).optional(),
   electrical: z
     .strictObject({
@@ -175,6 +181,11 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
         { status: 409, headers },
       );
 
+    // EZD-736: no issue without the responsibility tick.
+    // The code names the missing tick; the words are invalid_input's, so no page carries a message only this API needs
+    // (11 rule 7, Q-0814: the error messages are on every page).
+    if (body.data.acknowledged !== true) return fail(400, 'acknowledgement_required', 'error.invalid_input');
+
     const shown = out.facts.dimensions === undefined ? [] : unacknowledgedDimensions(out.facts.dimensions);
     let sheetSet: { id: string; data: SheetSetData } | null = null;
     if (shown.length > 0) {
@@ -192,6 +203,7 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
       electrical: body.data.electrical ?? null,
       ip: await requestIp(),
       sheetSet,
+      acknowledged: true,
     });
     if (!issued.ok) {
       if (issued.code === 'permission_denied') return fail(403, 'permission_denied', 'error.not_authorized');

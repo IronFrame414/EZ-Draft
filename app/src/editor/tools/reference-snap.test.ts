@@ -20,7 +20,8 @@ import type { PlanPointerEvent, PlanPointerReceiver } from '../plan/input';
 import type { ReferenceLayerDraw } from '../plan/scene';
 import { createDrawingController, type DrawingHandle } from './drawing-controller';
 import { createToolOverlay, type OverlayElement } from './overlay';
-import { baseObjects, WHO } from './test-utils/fixtures';
+import { baseObjects, WHO, withWalls } from './test-utils/fixtures';
+import { placementOf, twoPointAlignment } from '../../lazy/reference/alignment';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const FIXTURE = path.join(repo, 'fixtures/synthetic/architect-plan.dxf');
@@ -50,7 +51,11 @@ async function fixture(): Promise<{ origin: Point; layers: ReferenceLayerDraw[] 
   return { origin, layers };
 }
 
-function ev(kind: PlanPointerEvent['kind'], p: Point, toScreen: (p: Point) => Point): PlanPointerEvent {
+function ev(
+  kind: PlanPointerEvent['kind'],
+  p: Point,
+  toScreen: (p: Point) => Point,
+): PlanPointerEvent {
   return {
     kind,
     model: p,
@@ -136,7 +141,7 @@ describe('EZD-902 reference under the model', () => {
     expect(geometry).toEqual({ kind: 'points', from: LEFT, to: RIGHT });
   });
 
-  it('AC-EZD-902-3 Measure between two reference endpoints reads the expected JSON\'s hand-worked distance', async () => {
+  it("AC-EZD-902-3 Measure between two reference endpoints reads the expected JSON's hand-worked distance", async () => {
     const { drawing, applyEdit, click } = await setup();
     drawing.selectTool('measure');
     click(NEAR_LEFT);
@@ -224,5 +229,88 @@ describe('EZD-902 reference under the model', () => {
     const d = marker.attrs.get('d');
     expect(d).toMatch(/^M [-\d.]+ [-\d.]+ L [-\d.]+ [-\d.]+$/);
     expect(d).not.toContain('NaN');
+  });
+});
+
+// EZD-903 (AC-EZD-903-1 "After alignment a reference corner sits on the model corner"; S11 Decisions 2;
+// vault/build/assumptions/EZD-903.md Settled "What two-point align is", "Floor"). The fixture's A-WALL LINE 102 runs
+// from (0, 180) to (240, 180) (the expected JSON's measure, 240"); a model wall runs from M1 (100, 50) to M2 (100, 290),
+// also 240". Hand-worked: the direction (1, 0) turns to (0, 1), so the rotation is 90°, and the offset is
+// M1 - R(90°)(0, 180) = (100, 50) - (-180, 0) = (280, 50); the residual is 0".
+describe('EZD-903 alignment', () => {
+  const M1 = pt(100, 50);
+  const M2 = pt(100, 290);
+
+  async function aligned() {
+    const store = createModelStore({
+      objects: withWalls(baseObjects(), 10, [M1, M2], false, 'center'),
+    });
+    const root = {
+      start: vi.fn(async () => {}),
+      resize: vi.fn(),
+      setCamera: vi.fn(),
+      invalidate: vi.fn(),
+      stats: vi.fn(() => ({ frames: 0, drawCalls: 0 })),
+      captureFrame: vi.fn(),
+      unmount: vi.fn(),
+    };
+    const plan = createPlanController(
+      { store },
+      { createRoot: () => root, keys: new EventTarget() },
+    );
+    plan.setCanvasRect({ left: 0, top: 0, width: 1600, height: 1000 });
+    plan.setRegionRect({ left: 16, top: 92, width: 1568, height: 862 });
+    plan.handle.setZoomPercent(100);
+    const { origin, layers } = await fixture();
+    plan.setReference(origin);
+    for (const l of layers) plan.addReferenceLayer(l);
+    return { plan };
+  }
+
+  const near = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) <= 1 / 64;
+
+  it('AC-EZD-903-1 picked points align the reference corner onto the model corner', async () => {
+    const { plan } = await aligned();
+    // The picks a hand makes: near each reference corner, then near each wall end.
+    const p1 = plan.pickAt('reference', NEAR_LEFT);
+    const p2 = plan.pickAt('reference', NEAR_RIGHT);
+    const m1 = plan.pickAt('model', pt(M1.x + 0.4, M1.y + 0.3));
+    const m2 = plan.pickAt('model', pt(M2.x - 0.3, M2.y - 0.4));
+    expect(p1).toEqual(LEFT);
+    expect(p2).toEqual(RIGHT);
+    expect(m1).toEqual(M1);
+    expect(m2).toEqual(M2);
+    const a = twoPointAlignment(p1, p2, m1, m2)!;
+    expect(a.rotation_deg).toBe(90);
+    expect(near({ x: a.offset_x, y: a.offset_y }, pt(280, 50))).toBe(true);
+    expect(a.residual_in).toBeLessThanOrEqual(1 / 64);
+    plan.setReferencePlacement(placementOf(a));
+    // The reference's own corner endpoints now snap on the model corners.
+    const snap = plan.handle.referenceSnap!()!;
+    const kinds = { endpoints: true, midpoints: false, faces: false };
+    expect(near(snap.candidates(pt(M1.x + 0.4, M1.y + 0.3), 2, kinds).endpoint!.point, M1)).toBe(
+      true,
+    );
+    expect(near(snap.candidates(pt(M2.x - 0.3, M2.y - 0.4), 2, kinds).endpoint!.point, M2)).toBe(
+      true,
+    );
+    // The drawn line follows: a click on the placed line hits it, the old place no longer does.
+    expect(plan.handle.referenceAt?.(pt(100, 150), 1)).toBe(true);
+    expect(plan.handle.referenceAt?.(pt(150, 180.5), 0.5)).toBe(false);
+    // A second pick on the placed reference gives the file point again, so aligning again does not compound.
+    expect(near(plan.pickAt('reference', pt(M1.x + 0.4, M1.y + 0.3)), LEFT)).toBe(true);
+  });
+
+  it('a reference on another floor draws, snaps and hits nothing; on its floor it does', async () => {
+    const { plan } = await aligned();
+    const drawn = plan.referenceStats().drawCalls;
+    plan.setReferenceFloor('00000000-0000-4000-8000-0000000000ff');
+    expect(plan.referenceOnFloor()).toBe(false);
+    expect(plan.handle.referenceSnap?.()).toBeNull();
+    expect(plan.referenceStats().drawCalls).toBe(0);
+    plan.setReferenceFloor(baseObjects().keys().next().value!);
+    expect(plan.referenceOnFloor()).toBe(true);
+    expect(plan.handle.referenceSnap?.()).not.toBeNull();
+    expect(plan.referenceStats().drawCalls).toBe(drawn);
   });
 });

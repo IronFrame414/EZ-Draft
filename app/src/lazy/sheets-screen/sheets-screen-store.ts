@@ -650,7 +650,8 @@ export function createSheetsScreen(
         res = await fetchFn(`/api/projects/${projectId}/issue`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(electrical === null ? {} : { electrical }),
+          // EZD-736: Issue is pressed only once the responsibility box is ticked (IssueFooter).
+          body: JSON.stringify(electrical === null ? { acknowledged: true } : { acknowledged: true, electrical }),
         });
       } catch {
         setRun({ kind: 'failed' });

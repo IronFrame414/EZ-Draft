@@ -6,19 +6,35 @@
 // - Parts: the parts list (name, size note, qty, "ex." for existing), the line roles with their pen widths, and the
 //   board's four hatch swatches. The role and hatch picked are the ones the detail tools (EZD-802 on) draw with.
 // - Layers: the detail's layers, each shown or hidden; Add layer (Edit model).
+// - EZD-808 (S10 Tab: Layers, Decision 4; vault/build/assumptions/EZD-808.md Settled "Layers"): each layer row also
+//   renames the layer (saved on blur or Enter; a blank name goes back) and picks the active layer, the one new shapes
+//   go on (editor state, not saved). A new layer becomes the active one. Steps as layers: the user shows and hides
+//   layers; a hidden layer does not print.
+// - EZD-804 (S10 Hatch swatch; Settled "The ten standard hatches", "Custom hatches"): the swatch row holds the ten
+//   standard hatches (the board's four first), then the company's custom hatches by name. A Line role or Hatch pick
+//   also applies to the canvas's selection (DetailEditor.tsx).
 // - Library: "In this project" (newest first; a click opens it) with "+ New detail", then "Company library"
 //   (EZD-814 fills it and copies from it).
-import type { DetailData, DetailHatch, LineRole } from '@ezdraft/geometry';
-import { DETAIL_LAYERS_MAX, LINE_ROLES } from '@ezdraft/geometry';
-import type { ReactElement } from 'react';
+import type { DetailData, LineRole } from '@ezdraft/geometry';
+import { DETAIL_HATCHES, DETAIL_LAYERS_MAX, LINE_ROLES } from '@ezdraft/geometry';
+import type { HatchPick } from './detail-arrange';
+import { useState, type ReactElement } from 'react';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { DetailEntry } from './detail-model';
-import { PEN_WIDTH_MM, withLayerVisible, withNewLayer } from './detail-model';
+import {
+  PEN_WIDTH_MM,
+  activeLayerFor,
+  withLayerName,
+  withLayerVisible,
+  withNewLayer,
+} from './detail-model';
+import { commitOnEnter } from './inspector-sections';
 import styles from './DetailEditor.module.css';
 
 export type LeftTab = 'parts' | 'layers' | 'library';
-const BOARD_HATCHES: readonly DetailHatch[] = ['wood', 'steel', 'gypsum', 'cmu'];
+/** The ten standard hatches in schema order (the board's four first); `custom` is a company library hatch. */
+const STANDARD_HATCHES = DETAIL_HATCHES.filter((h) => h !== 'custom');
 
 export type DetailLeftPanelProps = {
   tab: LeftTab;
@@ -32,13 +48,26 @@ export type DetailLeftPanelProps = {
   onNew?: () => void;
   role: LineRole;
   onRole: (role: LineRole) => void;
-  hatch: DetailHatch;
-  onHatch: (hatch: DetailHatch) => void;
+  hatch: HatchPick;
+  onHatch: (hatch: HatchPick) => void;
+  /** EZD-804: the company's custom hatches (library_item kind `hatch`), by name. */
+  customHatches?: readonly { id: string; name: string }[];
   /** Saves the detail; absent in view only. */
   edit?: (next: DetailData) => void;
+  /** EZD-808: the layer picked as active (new shapes go on it), and the pick. */
+  activeLayer?: string | null;
+  onActiveLayer?: (id: string) => void;
 };
 
-function PartsTab({ detail, role, onRole, hatch, onHatch, edit }: DetailLeftPanelProps) {
+function PartsTab({
+  detail,
+  role,
+  onRole,
+  hatch,
+  onHatch,
+  edit,
+  customHatches = [],
+}: DetailLeftPanelProps) {
   const t = useT();
   return (
     <>
@@ -88,44 +117,81 @@ function PartsTab({ detail, role, onRole, hatch, onHatch, edit }: DetailLeftPane
       <section aria-label={t('office.detail.hatch')}>
         <span className={styles.lbl}>{t('office.detail.hatch')}</span>
         <div className={styles.swatches} role="radiogroup" aria-label={t('office.detail.hatch')}>
-          {BOARD_HATCHES.map((h) => (
-            <button
-              key={h}
-              type="button"
-              role="radio"
-              aria-checked={hatch === h}
-              disabled={edit === undefined}
-              className={hatch === h ? `${styles.swatch} ${styles.swatchOn}` : styles.swatch}
-              onClick={() => onHatch(h)}
-            >
-              <span className={styles.swatchTile} data-hatch={h} aria-hidden="true" />
-              <span>{t(`office.detail.hatch.${h}` as MessageKey)}</span>
-            </button>
-          ))}
+          {STANDARD_HATCHES.map((h) => {
+            const on = hatch.pattern === h;
+            return (
+              <button
+                key={h}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={edit === undefined}
+                className={on ? `${styles.swatch} ${styles.swatchOn}` : styles.swatch}
+                onClick={() => onHatch({ pattern: h, libraryHatchId: null })}
+              >
+                <span className={styles.swatchTile} data-hatch={h} aria-hidden="true" />
+                <span>{t(`office.detail.hatch.${h}` as MessageKey)}</span>
+              </button>
+            );
+          })}
+          {customHatches.map((c) => {
+            const on = hatch.pattern === 'custom' && hatch.libraryHatchId === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                disabled={edit === undefined}
+                className={on ? `${styles.swatch} ${styles.swatchOn}` : styles.swatch}
+                onClick={() => onHatch({ pattern: 'custom', libraryHatchId: c.id })}
+              >
+                <span className={styles.swatchTile} data-hatch="custom" aria-hidden="true" />
+                <span className={styles.swatchName}>{c.name}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
     </>
   );
 }
 
-function LayersTab({ detail, edit }: DetailLeftPanelProps) {
+function LayersTab({ detail, edit, activeLayer = null, onActiveLayer }: DetailLeftPanelProps) {
   const t = useT();
   if (detail === null) return null;
+  const readOnly = edit === undefined;
+  const active = activeLayerFor(detail, activeLayer);
   return (
     <section aria-label={t('office.detail.tab.layers')}>
       <ul className={styles.list} data-testid="detail-layers">
         {detail.layers.map((l) => (
-          <li key={l.id} className={styles.layerRow}>
-            <label className={styles.layerLabel}>
-              <input
-                type="checkbox"
-                checked={l.visible}
-                disabled={edit === undefined}
-                aria-label={t('office.detail.layer_show', { name: l.name })}
-                onChange={(e) => edit?.(withLayerVisible(detail, l.id, e.target.checked))}
-              />
-              <span>{l.name}</span>
-            </label>
+          <li key={l.id} className={styles.layerRow} data-active={l.id === active || undefined}>
+            <input
+              type="checkbox"
+              checked={l.visible}
+              disabled={readOnly}
+              aria-label={t('office.detail.layer_show', { name: l.name })}
+              onChange={(e) => edit?.(withLayerVisible(detail, l.id, e.target.checked))}
+            />
+            <LayerName
+              name={l.name}
+              label={t('office.detail.layer_rename', { name: l.name })}
+              readOnly={readOnly}
+              onCommit={(name) => {
+                const next = withLayerName(detail, l.id, name);
+                if (next !== null) edit?.(next);
+                return next !== null;
+              }}
+            />
+            <input
+              type="radio"
+              name="detail-active-layer"
+              checked={l.id === active}
+              disabled={readOnly || !l.visible || l.locked}
+              aria-label={t('office.detail.layer_active', { name: l.name })}
+              onChange={() => onActiveLayer?.(l.id)}
+            />
           </li>
         ))}
       </ul>
@@ -134,20 +200,56 @@ function LayersTab({ detail, edit }: DetailLeftPanelProps) {
         <button
           type="button"
           className={styles.linkButton}
-          onClick={() =>
+          onClick={() => {
+            const id = crypto.randomUUID();
             edit(
               withNewLayer(
                 detail,
-                crypto.randomUUID(),
+                id,
                 t('office.detail.layer_name', { n: detail.layers.length + 1 }),
               ),
-            )
-          }
+            );
+            onActiveLayer?.(id);
+          }}
         >
           {t('office.detail.add_layer')}
         </button>
       )}
     </section>
+  );
+}
+
+// A layer's name, saved when it loses focus (or on Enter) if it changed; a refused (blank) name goes back.
+function LayerName({
+  name,
+  label,
+  readOnly,
+  onCommit,
+}: {
+  name: string;
+  label: string;
+  readOnly: boolean;
+  onCommit: (name: string) => boolean;
+}) {
+  const [draft, setDraft] = useState(name);
+  const [shown, setShown] = useState(name);
+  if (shown !== name) {
+    setShown(name);
+    setDraft(name);
+  }
+  return (
+    <input
+      className={styles.layerName}
+      value={draft}
+      aria-label={label}
+      readOnly={readOnly}
+      maxLength={120}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft !== name && !onCommit(draft)) setDraft(name);
+      }}
+      onKeyDown={commitOnEnter}
+    />
   );
 }
 

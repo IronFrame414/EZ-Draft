@@ -31,6 +31,8 @@
 // Select click that hits only the reference.
 import {
   createReferenceSnapIndex,
+  createWallSnapIndex,
+  snap as snapPoint,
   FLOOR_WALL_BOX,
   ROOM_INSIDE_BOX,
   type ReferenceSnapIndex,
@@ -82,6 +84,9 @@ import {
   type PlanScene,
   type PlanUnderlay,
   type ReferenceLayerDraw,
+  type ReferencePlacement,
+  placeReferencePoint,
+  unplaceReferencePoint,
 } from './scene';
 import {
   MAX_ZOOM_PERCENT,
@@ -217,6 +222,19 @@ export type PlanController = {
     color: { r: number; g: number; b: number } | null;
     opacity: number;
   };
+  // EZD-903 (S11 Decisions 2; vault/build/assumptions/EZD-903.md Settled "What two-point align is", "Floor"): where the
+  // reference's file inches sit on the plan (null: not aligned), and the floor it draws on (null: any floor). The
+  // drawing, its snaps and its hits follow the placement; on another floor it draws, snaps and hits nothing.
+  setReferencePlacement(placement: ReferencePlacement | null): void;
+  referencePlacement(): ReferencePlacement | null;
+  setReferenceFloor(floorId: string | null): void;
+  referenceOnFloor(): boolean;
+  // EZD-903: the next canvas click picks one point instead of reaching the tool: on the reference (snapped to its
+  // endpoints, line middles and lines; given in the file's inches) or on the model (snapped to the open floor's wall
+  // corners, middles and faces; plan inches). The returned function cancels the pick.
+  pickPoint(target: 'reference' | 'model', onPick: (p: Point) => void): () => void;
+  // EZD-903: the point a pick at this plan point gives (what pickPoint hands over).
+  pickAt(target: 'reference' | 'model', model: Point): Point;
   // EZD-502: the surface drawn; `view` builds a ceiling surface's drawing (the lazy RCP module), null for Floor.
   setSurface(surface: PlanSurface, view: SurfaceViewBuilder | null): void;
   drawn(): {
@@ -252,7 +270,11 @@ function unmountQuietly(root: RenderRoot): void {
 function needsPlanDetails(objects: Objects): boolean {
   for (const v of objects.values()) {
     const a = (v.data as { attributes?: { floorLevel?: number; floorFinish?: string } }).attributes;
-    if (/^(hvac|duct_run|device|access|soffit|chase)$/.test(v.type) || a?.floorLevel || a?.floorFinish)
+    if (
+      /^(hvac|duct_run|device|access|soffit|chase)$/.test(v.type) ||
+      a?.floorLevel ||
+      a?.floorFinish
+    )
       return true;
   }
   return false;
@@ -342,6 +364,21 @@ export function createPlanController(
 
   const phase = o.phase ?? null;
   const floorOf = (objects: Objects) => openFloorId(objects, chosenFloor(o.floors));
+  // EZD-903: the placement and the floor the reference draws on.
+  let referencePlacement: ReferencePlacement | null = null;
+  let referenceFloor: string | null = null;
+  let referenceFloorOn = true;
+  // EZD-903: the reference draws only on its floor (any floor when it has none).
+  const applyReferenceFloor = (objects: Objects) => {
+    const open = floorOf(objects);
+    const on =
+      referenceFloor === null ||
+      (open !== null && open.toLowerCase() === referenceFloor.toLowerCase());
+    if (on === referenceFloorOn) return;
+    referenceFloorOn = on;
+    scene.setReferenceShown(referenceShown && on);
+    if (!on) setNotice(false);
+  };
   const rebuild = (): number => {
     const details = planDetails.peek();
     if (!details && needsPlanDetails(o.store.getState().objects))
@@ -350,6 +387,7 @@ export function createPlanController(
         () => {},
       );
     const objects = o.store.getState().objects;
+    applyReferenceFloor(objects);
     const floor = planDrawingList(
       objects,
       {
@@ -478,8 +516,35 @@ export function createPlanController(
     for (const l of [...noticeListeners]) l();
   };
   const referenceLive = () =>
-    referencePlaced && referenceShown && !layoutHidden && referenceIndex.layerCount() > 0;
-  const referenceDetail = () => zoomPercent(view.ppi, zoom100()) >= REFERENCE_DETAIL_MIN_ZOOM_PERCENT;
+    referencePlaced &&
+    referenceShown &&
+    referenceFloorOn &&
+    !layoutHidden &&
+    referenceIndex.layerCount() > 0;
+  // The snap index as the plan sees it: the cursor goes into the file's inches and the snaps come back placed (a rigid
+  // move keeps every distance, so radius and tolerance hold).
+  const placedReferenceIndex: ReferenceSnapIndex = {
+    setOrigin: (origin) => referenceIndex.setOrigin(origin),
+    addLayer: (name, layer) => referenceIndex.addLayer(name, layer),
+    setLayerSnap: (name, on) => referenceIndex.setLayerSnap(name, on),
+    setLayerShown: (name, shown) => referenceIndex.setLayerShown(name, shown),
+    clear: () => referenceIndex.clear(),
+    layerCount: () => referenceIndex.layerCount(),
+    candidates(cursor, radius, kinds) {
+      if (referencePlacement === null) return referenceIndex.candidates(cursor, radius, kinds);
+      const placement = referencePlacement;
+      const r = referenceIndex.candidates(unplaceReferencePoint(placement, cursor), radius, kinds);
+      const back = (k: (typeof r)['endpoint']) =>
+        k === null ? null : { point: placeReferencePoint(placement, k.point), dist: k.dist };
+      return { endpoint: back(r.endpoint), midpoint: back(r.midpoint), nearest: back(r.nearest) };
+    },
+    hit: (p, tolerance) =>
+      referenceIndex.hit(unplaceReferencePoint(referencePlacement, p), tolerance),
+  };
+  // EZD-903: a click that picks an alignment point, in place of the tool's receiver.
+  let picking: PlanPointerReceiver | null = null;
+  const referenceDetail = () =>
+    zoomPercent(view.ppi, zoom100()) >= REFERENCE_DETAIL_MIN_ZOOM_PERCENT;
   const referenceDetailStep = () => {
     if (referenceLayers > 0) scene.setReferenceDetail(referenceDetail());
   };
@@ -612,8 +677,9 @@ export function createPlanController(
         if (i >= 0) listeners.splice(i, 1);
       };
     },
-    referenceSnap: () => (referenceLive() ? referenceIndex : null),
-    referenceAt: (model, toleranceIn) => referenceLive() && referenceIndex.hit(model, toleranceIn),
+    referenceSnap: () => (referenceLive() ? placedReferenceIndex : null),
+    referenceAt: (model, toleranceIn) =>
+      referenceLive() && placedReferenceIndex.hit(model, toleranceIn),
     onContextMenu(fn) {
       const entry = { fn };
       contextMenuListeners.push(entry);
@@ -738,6 +804,29 @@ export function createPlanController(
     );
   };
 
+  // EZD-903: the point a pick gives: snapped to the reference (in its file's inches) or to the open floor's walls.
+  const pickAt = (target: 'reference' | 'model', model: Point): Point => {
+    const settings = {
+      endpoints: true,
+      midpoints: true,
+      faces: true,
+      angles: false,
+      increment: false,
+      incrementIn: 1,
+    };
+    const r = snapPoint(target === 'reference' ? createWallSnapIndex([]) : hover.index, {
+      cursor: model,
+      pixelsPerInch: view.ppi,
+      anchor: null,
+      referenceDirection: null,
+      settings,
+      reference: target === 'reference' && referenceLive() ? placedReferenceIndex : null,
+    });
+    return target === 'reference'
+      ? unplaceReferencePoint(referencePlacement, r.point)
+      : { x: r.point.x, y: r.point.y };
+  };
+
   const detachCanvas = () => {
     attachToken += 1;
     if (root !== null && ready) unmountQuietly(root);
@@ -793,7 +882,7 @@ export function createPlanController(
         keys: deps.keys ?? window,
         getView: () => view,
         setView,
-        getReceiver: () => (scene.modelHidden() ? null : receiver),
+        getReceiver: () => picking ?? (scene.modelHidden() ? null : receiver),
         onHover(screen) {
           hoverScreen = screen;
           if (updateHover(false)) redraw();
@@ -892,7 +981,7 @@ export function createPlanController(
     setReferenceShown(shown) {
       if (disposed || shown === referenceShown) return;
       referenceShown = shown;
-      scene.setReferenceShown(shown);
+      scene.setReferenceShown(shown && referenceFloorOn);
       if (!shown) setNotice(false);
       redraw();
     },
@@ -936,6 +1025,35 @@ export function createPlanController(
       ...scene.referenceLayerDrawn(name),
       opacity: scene.referenceOpacity(),
     }),
+    setReferencePlacement(placement) {
+      if (disposed) return;
+      referencePlacement =
+        placement === null
+          ? null
+          : { x: placement.x, y: placement.y, rotationDeg: placement.rotationDeg };
+      scene.setReferencePlacement(referencePlacement);
+      redraw();
+    },
+    referencePlacement: () => (referencePlacement === null ? null : { ...referencePlacement }),
+    setReferenceFloor(floorId) {
+      if (disposed) return;
+      referenceFloor = floorId;
+      applyReferenceFloor(o.store.getState().objects);
+      redraw();
+    },
+    referenceOnFloor: () => referenceFloorOn,
+    pickAt,
+    pickPoint(target, onPick) {
+      const mine: PlanPointerReceiver = (e) => {
+        if (e.kind !== 'click' || picking !== mine) return;
+        picking = null;
+        onPick(pickAt(target, e.model));
+      };
+      picking = mine;
+      return () => {
+        if (picking === mine) picking = null;
+      };
+    },
     referenceStats: () => ({
       layers: referenceLayers,
       drawCalls: scene.referenceDrawCalls(),

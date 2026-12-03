@@ -27,7 +27,7 @@ describe('EZD-702b sheetSvg', () => {
     expect(SHEET_PEN_IN.cut).toBeGreaterThan(SHEET_PEN_IN.beyond);
     expect(SHEET_PEN_IN.dimension).toBeLessThan(SHEET_PEN_IN.beyond);
     expect(SHEET_PEN_IN.dimension).toBeLessThan(SHEET_PEN_IN.hidden);
-    const roles = ['cut', 'beyond', 'hidden', 'dimension'] as const;
+    const roles = ['cut', 'beyond', 'hidden', 'center', 'dimension'] as const;
     const svg = sheetSvg(
       list(
         roles.map((role, i) => ({
@@ -42,10 +42,10 @@ describe('EZD-702b sheetSvg', () => {
       { scale: 1, area: AREA },
     );
     const lines = svg.markup.split('/>').filter((s) => s.includes('<line'));
-    expect(lines).toHaveLength(4);
+    expect(lines).toHaveLength(5);
     lines.forEach((l, i) => {
       expect(l).toContain(`data-role="${roles[i]}"`);
-      expect(l.includes('stroke-dasharray')).toBe(roles[i] === 'hidden');
+      expect(l.includes('stroke-dasharray')).toBe(roles[i] === 'hidden' || roles[i] === 'center');
     });
   });
 
@@ -183,5 +183,44 @@ describe('EZD-705 sheetSvg print rules', () => {
       { scale: QUARTER_INCH_SCALE, area: AREA },
     );
     expect(Number(attr(svg.markup, 'font-size')[0])).toBeCloseTo(3 / 32, 6);
+  });
+});
+
+// EZD-804 (AC-EZD-804-2 "Hidden lines print dashed."; vault/build/assumptions/EZD-804.md Settled "Pen widths" and
+// "Dash patterns on paper": Hidden 0.25 mm, 3/32" dash and 1/16" gap; Center 0.18 mm, 1/2" long, 1/8" gap, 1/16"
+// short, 1/8" gap; Cut 0.50 mm and Beyond 0.18 mm solid). Paper inches: 3/32 = 0.09375, 1/16 = 0.0625.
+describe('EZD-804 line roles on paper', () => {
+  const line = (role: 'cut' | 'beyond' | 'hidden' | 'center') => ({
+    kind: 'line' as const,
+    layer: 'new' as const,
+    objectId: role,
+    role,
+    from: { x: 0, y: 0 },
+    to: { x: 48, y: 0 },
+  });
+  const one = (role: 'cut' | 'beyond' | 'hidden' | 'center') =>
+    sheetSvg(list([line(role)]), { scale: 1 / 8, area: AREA }).markup;
+
+  it('pen widths: Cut 0.50, Beyond 0.18, Hidden 0.25, Center 0.18 mm', () => {
+    expect(SHEET_PEN_IN.cut * 25.4).toBeCloseTo(0.5, 12);
+    expect(SHEET_PEN_IN.beyond * 25.4).toBeCloseTo(0.18, 12);
+    expect(SHEET_PEN_IN.hidden * 25.4).toBeCloseTo(0.25, 12);
+    expect(SHEET_PEN_IN.center * 25.4).toBeCloseTo(0.18, 12);
+    expect(Number(attr(one('center'), 'stroke-width')[0])).toBeCloseTo(0.18 / 25.4, 5);
+  });
+
+  it('a Hidden line prints dashed 3/32" on, 1/16" off, at any scale', () => {
+    expect(attr(one('hidden'), 'stroke-dasharray')).toEqual(['0.09375 0.0625']);
+    const big = sheetSvg(list([line('hidden')]), { scale: 1, area: AREA }).markup;
+    expect(attr(big, 'stroke-dasharray')).toEqual(['0.09375 0.0625']);
+  });
+
+  it('a Center line prints long and short dashes: 1/2", 1/8" gap, 1/16", 1/8" gap', () => {
+    expect(attr(one('center'), 'stroke-dasharray')).toEqual(['0.5 0.125 0.0625 0.125']);
+  });
+
+  it('Cut and Beyond lines print solid', () => {
+    expect(one('cut')).not.toContain('stroke-dasharray');
+    expect(one('beyond')).not.toContain('stroke-dasharray');
   });
 });

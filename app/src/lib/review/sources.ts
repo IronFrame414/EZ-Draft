@@ -3,6 +3,10 @@
 // 04 Header card row's order and the review list's order. The database check on review_item.source holds the same
 // seven values (supabase/migrations/20261118231270_create_review_item.sql); a source feature opens and resolves its
 // items with private.add_review_item / private.resolve_review_item.
+// EZD-908 (S11 Entry points "New reference version received ("New rev" badge; "N to review" pill)";
+// vault/build/assumptions/EZD-908.md Settled "New rev badge and the review pill"): an eighth source,
+// reference_revision, after orphan_flag (20261202170000_reference_versions.sql), opened for each new architect
+// version and resolved by Keep or Accept (EZD-910).
 import type { MessageKey } from '../../server/messages/catalog';
 
 export const REVIEW_SOURCES = [
@@ -13,6 +17,7 @@ export const REVIEW_SOURCES = [
   'client_comment',
   'code_warning',
   'orphan_flag',
+  'reference_revision',
 ] as const;
 
 export type ReviewSource = (typeof REVIEW_SOURCES)[number];
@@ -25,6 +30,7 @@ export const REVIEW_SOURCE_LABEL_KEYS: Record<ReviewSource, MessageKey> = {
   client_comment: 'office.review_list.source.client_comment',
   code_warning: 'office.review_list.source.code_warning',
   orphan_flag: 'office.review_list.source.orphan_flag',
+  reference_revision: 'office.review_list.source.arch_rev',
 };
 
 export const isReviewSource = (v: unknown): v is ReviewSource =>

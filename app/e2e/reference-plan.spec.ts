@@ -13,6 +13,7 @@
 // every snap is the reference's. The measure is the fixture's expected JSON `measures` entry (A-WALL LINE 102's ends,
 // hand-worked in scripts/fixtures/generate-architect.mjs).
 // No import.meta or __dirname (L-017).
+import { CURRENT_SCHEMA_VERSION, createWallData } from '@ezdraft/geometry';
 import type { Page } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -57,7 +58,9 @@ type Win = {
       modelToScreen(p: { x: number; y: number }): { x: number; y: number };
     };
   };
-  __ezdraftEditor: { objects(): Array<{ id: string; type: string; data: Record<string, unknown> }> };
+  __ezdraftEditor: {
+    objects(): Array<{ id: string; type: string; data: Record<string, unknown> }>;
+  };
 };
 
 function findRepoRoot(): string {
@@ -258,25 +261,20 @@ test.describe('EZD-901b reference drawing in Plan', () => {
     await expect(select).toHaveValue('0');
     const options = select.locator('option');
     await expect(options).toHaveText(['Model', 'A1.0 Floor plan', 'A2.0 Notes']);
-    expect(await options.evaluateAll((os) => os.slice(1).map((o) => o.getAttribute('data-count')))).toEqual([
-      '6',
-      '5',
-    ]);
+    expect(
+      await options.evaluateAll((os) => os.slice(1).map((o) => o.getAttribute('data-count'))),
+    ).toEqual(['6', '5']);
     const stats = () => page.evaluate(() => (window as unknown as Win).__ezdraftReference!.stats());
     await select.selectOption({ label: 'A1.0 Floor plan' });
-    await expect(page.locator('[data-testid="reference-drawing"][data-reference-space="1"]')).toHaveAttribute(
-      'data-reference-state',
-      'ready',
-      { timeout: 60_000 },
-    );
+    await expect(
+      page.locator('[data-testid="reference-drawing"][data-reference-space="1"]'),
+    ).toHaveAttribute('data-reference-state', 'ready', { timeout: 60_000 });
     await page.evaluate(() => (window as unknown as Win).__ezdraftPlan.handle.setZoomPercent(100));
     expect(await stats()).toEqual({ layers: 1, drawCalls: 2, detail: true });
     await select.selectOption({ label: 'Model' });
-    await expect(page.locator('[data-testid="reference-drawing"][data-reference-space="0"]')).toHaveAttribute(
-      'data-reference-state',
-      'ready',
-      { timeout: 60_000 },
-    );
+    await expect(
+      page.locator('[data-testid="reference-drawing"][data-reference-space="0"]'),
+    ).toHaveAttribute('data-reference-state', 'ready', { timeout: 60_000 });
     expect(await stats()).toEqual({ layers: 8, drawCalls: 11, detail: true });
   });
   test('AC-EZD-902-1 to -4 snap, measure and dimension on the reference; Select leaves it alone; its eye hides it', async ({
@@ -300,7 +298,9 @@ test.describe('EZD-901b reference drawing in Plan', () => {
     );
     await expect
       .poll(() =>
-        page.evaluate(() => (window as unknown as Win).__ezdraftPlan.handle.modelToScreen({ x: 0, y: 0 })),
+        page.evaluate(() =>
+          (window as unknown as Win).__ezdraftPlan.handle.modelToScreen({ x: 0, y: 0 }),
+        ),
       )
       .toEqual({ x: 200, y: 700 });
     const region = page.locator('[data-shell-region="canvas"]');
@@ -316,7 +316,10 @@ test.describe('EZD-901b reference drawing in Plan', () => {
     };
 
     const expected = JSON.parse(
-      readFileSync(path.join(findRepoRoot(), 'fixtures/synthetic/architect-plan.dxf.expected.json'), 'utf8'),
+      readFileSync(
+        path.join(findRepoRoot(), 'fixtures/synthetic/architect-plan.dxf.expected.json'),
+        'utf8',
+      ),
     ) as { measures: Array<{ from: [number, number]; to: [number, number]; reads: string }> };
     const m = expected.measures[0]!;
     const [fx, fy] = m.from;
@@ -332,7 +335,10 @@ test.describe('EZD-901b reference drawing in Plan', () => {
 
     // AC-1: the Dimension tool snaps both points to the reference ends and keeps them as fixed points.
     await page.keyboard.press('l');
-    await expect(page.locator('[data-rail-tool="dimension"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-rail-tool="dimension"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await clickAt(fx + 0.4, fy - 0.3);
     await clickAt(tx - 0.4, ty + 0.3);
     await clickAt((fx + tx) / 2, fy + 24);
@@ -414,7 +420,10 @@ test.describe('EZD-904 reference layers panel', () => {
       readFileSync(path.join(findRepoRoot(), 'fixtures/synthetic/architect-plan.dxf')),
     );
     const expected = JSON.parse(
-      readFileSync(path.join(findRepoRoot(), 'fixtures/synthetic/architect-plan.dxf.expected.json'), 'utf8'),
+      readFileSync(
+        path.join(findRepoRoot(), 'fixtures/synthetic/architect-plan.dxf.expected.json'),
+        'utf8',
+      ),
     ) as { layers: Array<{ name: string }> };
     const total = expected.layers.length;
     // The upload's own bytes, where the upload keeps them.
@@ -426,9 +435,17 @@ test.describe('EZD-904 reference layers panel', () => {
       .upload(storagePath, fixtureBytes, { contentType: 'image/vnd.dxf', upsert: true });
     if (up.error) throw up.error;
     const snapshot = async () => {
-      const ref = await admin.from('reference_drawing').select('*').eq('id', s.seeded.referenceId).single();
+      const ref = await admin
+        .from('reference_drawing')
+        .select('*')
+        .eq('id', s.seeded.referenceId)
+        .single();
       if (ref.error) throw ref.error;
-      const src = await admin.from('source_file').select('*').eq('id', s.seeded.sourceFileId).single();
+      const src = await admin
+        .from('source_file')
+        .select('*')
+        .eq('id', s.seeded.sourceFileId)
+        .single();
       if (src.error) throw src.error;
       const hashes: Record<string, string> = {};
       for (const [bucket, p] of [
@@ -552,5 +569,193 @@ test.describe('EZD-904 reference layers panel', () => {
     // AC-2: nothing was written.
     expect(writes).toEqual([]);
     expect(await snapshot()).toEqual(before);
+  });
+});
+
+// EZD-903 (AC-EZD-903-1 "After alignment a reference corner sits on the model corner"; S11 Decisions 2; S11 "Aligned
+// readout"; vault/build/assumptions/EZD-903.md Settled). A member with Upload references and Edit model on P1 adds one
+// wall M1 (-60, -20) to M2 (-60, 220), 240" long (left of the drawing, inside the canvas), then picks the fixture's A-WALL LINE 102 ends (0, 180) and (240, 180)
+// (the expected JSON's measure, 240") and the wall's two ends in the Files tab. Hand-worked: (1, 0) turns to (0, 1), so
+// the rotation is 90°; the offset is M1 - R(90°)(0, 180) = (-60, -20) - (-180, 0) = (120, -20); the residual is 0".
+test.describe('EZD-903 reference alignment', () => {
+  let own: SeededReference | null = null;
+
+  test.afterAll(async () => {
+    try {
+      if (own) await removeSeededReference(adminDb(), own);
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-903-1 after a two-point alignment the reference corner sits on the model corner', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(150_000);
+    const s = await setup(['view_projects', 'edit_model', 'upload_references']);
+    own = s.seeded;
+    await signInAs(s.user.email);
+    const M1 = { x: -60, y: -20 };
+    const M2 = { x: -60, y: 220 };
+    type Cand = { point: { x: number; y: number }; dist: number } | null;
+    type AlignWin = {
+      __ezdraftPlan: {
+        handle: {
+          setView(v: { x: number; y: number; ppi: number }): void;
+          modelToScreen(p: { x: number; y: number }): { x: number; y: number };
+          referenceSnap(): {
+            candidates(
+              c: { x: number; y: number },
+              r: number,
+              k: { endpoints: boolean; midpoints: boolean; faces: boolean },
+            ): { endpoint: Cand };
+          } | null;
+        };
+      };
+      __ezdraftEditor: {
+        objects(): Array<{ id: string; type: string }>;
+        edit(changes: unknown[]): string[];
+      };
+    };
+    const open = async () => {
+      await page.goto(`/projects/${s.ids.P1}`);
+      await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
+        timeout: 30_000,
+      });
+      await expect(
+        page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
+      ).toBeAttached({ timeout: 60_000 });
+      // Model (0, 0) at region px (200, 700), 8/3 px per inch: the drawing and the wall are in view.
+      // Set again until it holds (the first fit may come after the first set).
+      await expect
+        .poll(async () => {
+          await page.evaluate(() =>
+            (window as unknown as AlignWin).__ezdraftPlan.handle.setView({
+              x: -75,
+              y: 262.5,
+              ppi: 8 / 3,
+            }),
+          );
+          return page.evaluate(() =>
+            (window as unknown as AlignWin).__ezdraftPlan.handle.modelToScreen({ x: 0, y: 0 }),
+          );
+        })
+        .toEqual({ x: 200, y: 700 });
+    };
+    const cornerSnap = (p: { x: number; y: number }) =>
+      page.evaluate(
+        (q) =>
+          (window as unknown as AlignWin).__ezdraftPlan.handle
+            .referenceSnap()
+            ?.candidates(q, 2, { endpoints: true, midpoints: false, faces: false }).endpoint ??
+          null,
+        p,
+      );
+    const near = (a: { x: number; y: number } | undefined, b: { x: number; y: number }) =>
+      a !== undefined && Math.hypot(a.x - b.x, a.y - b.y) <= 1 / 64;
+
+    await open();
+    // The model wall, saved like any edit.
+    const level = await page.evaluate(
+      () =>
+        (window as unknown as AlignWin).__ezdraftEditor.objects().find((o) => o.type === 'floor')!
+          .id,
+    );
+    const wall = createWallData({ start: M1, end: M2, level, thicknessSide: 'center' });
+    if (!wall.ok) throw new Error('wall data');
+    await page.evaluate(
+      (c) => (window as unknown as AlignWin).__ezdraftEditor.edit(c),
+      [
+        {
+          id: crypto.randomUUID(),
+          value: { type: 'wall', schemaVersion: CURRENT_SCHEMA_VERSION, data: wall.data },
+        },
+      ],
+    );
+    const region = page.locator('[data-shell-region="canvas"]');
+    const clickAt = async (x: number, y: number) => {
+      const box = await region.boundingBox();
+      if (!box) throw new Error('canvas region has no box');
+      const p = await page.evaluate(
+        (m) => (window as unknown as AlignWin).__ezdraftPlan.handle.modelToScreen(m),
+        { x, y },
+      );
+      await page.mouse.move(box.x + p.x, box.y + p.y);
+      await page.mouse.click(box.x + p.x, box.y + p.y);
+    };
+    const expected = JSON.parse(
+      readFileSync(
+        path.join(findRepoRoot(), 'fixtures/synthetic/architect-plan.dxf.expected.json'),
+        'utf8',
+      ),
+    ) as { measures: Array<{ from: [number, number]; to: [number, number] }> };
+    const [fx, fy] = expected.measures[0]!.from;
+    const [tx, ty] = expected.measures[0]!.to;
+    // Before: the reference corner is not on the model corner.
+    expect(near((await cornerSnap(M1))?.point, M1)).toBe(false);
+
+    // Reference mode, Files tab: "Not aligned".
+    // With Edit model the rail is full, so Reference may sit in the rail's more-tools flyout.
+    const reference = page.locator('[data-rail-tool="reference"]');
+    if (!(await reference.isVisible())) await page.locator('[data-rail-tool="more-tools"]').click();
+    await reference.click();
+    await id(page, 'reference-tab-files').click();
+    await expect(id(page, 'status-reference-aligned')).toHaveText('Not aligned');
+    await expect(id(page, 'reference-align-readout')).toHaveText('Not aligned');
+
+    // Pick points: two on the reference, then two on the model, each a fraction of an inch off.
+    await id(page, 'reference-align-pick').click();
+    await expect(id(page, 'reference-align-prompt')).toContainText(
+      'Click point 1 on the reference',
+    );
+    await clickAt(fx + 0.4, fy - 0.3);
+    await expect(id(page, 'reference-align-prompt')).toContainText(
+      'Click point 2 on the reference',
+    );
+    await clickAt(tx - 0.4, ty + 0.3);
+    await expect(id(page, 'reference-align-prompt')).toContainText('Click point 1 on the model');
+    await clickAt(M1.x + 0.4, M1.y + 0.3);
+    await expect(id(page, 'reference-align-prompt')).toContainText('Click point 2 on the model');
+    await clickAt(M2.x - 0.3, M2.y - 0.4);
+    await expect(id(page, 'reference-align-prompt')).toHaveCount(0);
+    await expect(id(page, 'status-reference-aligned')).toHaveText('2 points · 0" offset');
+
+    // Saved on the reference: rotation 90°, offset (120, -20), residual 0, on the open floor.
+    await expect
+      .poll(async () => {
+        const r = await adminDb()
+          .from('reference_drawing')
+          .select('alignment, floor_id')
+          .eq('id', s.seeded.referenceId)
+          .single();
+        return r.data as {
+          alignment: Record<string, number | string> | null;
+          floor_id: string | null;
+        };
+      })
+      .toMatchObject({ alignment: { method: 'two_point', rotation_deg: 90 }, floor_id: level });
+    const row = await adminDb()
+      .from('reference_drawing')
+      .select('alignment')
+      .eq('id', s.seeded.referenceId)
+      .single();
+    const a = (
+      row.data as { alignment: { offset_x: number; offset_y: number; residual_in: number } }
+    ).alignment;
+    expect(Math.abs(a.offset_x - 120)).toBeLessThanOrEqual(1 / 64);
+    expect(Math.abs(a.offset_y + 20)).toBeLessThanOrEqual(1 / 64);
+    expect(a.residual_in).toBeLessThanOrEqual(1 / 64);
+
+    // AC-1: the reference's corners now sit on the model's corners.
+    expect(near((await cornerSnap(M1))?.point, M1)).toBe(true);
+    expect(near((await cornerSnap(M2))?.point, M2)).toBe(true);
+
+    // After a reload the saved alignment places it again.
+    await expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
+    await open();
+    await expect.poll(async () => near((await cornerSnap(M1))?.point, M1)).toBe(true);
+    expect(near((await cornerSnap(M2))?.point, M2)).toBe(true);
   });
 });

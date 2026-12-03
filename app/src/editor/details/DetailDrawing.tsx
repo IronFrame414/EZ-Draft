@@ -9,12 +9,41 @@
 // EZD-816 (S10 Tool: Freehand pen): with the Pen on, a press-drag-lift draws one stroke (the plan Sketch's pointer
 // steps, its hold and Pencil only); on lift it is cleaned to a line, arc, circle or rectangle, or kept raw when the
 // Keep raw switch is on or the pen was held (detail-pen.ts). One stroke is one edit. No snapping: the pen is freehand.
+// EZD-808 (Settled "Layers"): new shapes go on the active layer picked in the Layers tab (activeLayerFor).
+// EZD-804 (S10 Tool: Hatch "Click a closed region to fill with the active hatch"; Settled "Closed region for Hatch and
+// Extrude"): with Hatch on, a click fills the smallest closed region holding the point with the active hatch (one
+// edit); the canvas draws the hatches under the shapes. The selection is reported up, so the left panel's Line role
+// and Hatch swatches apply to it.
+// EZD-805 (S10 Tool: Text, Keynote, Leader, Dimension, Break; Canvas drag "Moves selection; attached leaders follow";
+// Dimension "typed override"): the annotation tools take clicks (detail-annotate.ts); Text and a typed leader label
+// open a box in place (Enter commits, Esc cancels). With no tool on, a drag on a shape moves the selection, and the
+// leaders attached to the moved shapes follow (one edit). A double-click on a dimension opens its text box: typed text
+// overrides the measure, blank text clears it.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import type { DetailData, DetailShape, LineRole, Point } from '@ezdraft/geometry';
+import type { DetailData, DetailShape, LineRole, PaperSize, Point } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
 import { TypedEntryLayer } from '../typed-entry/TypedEntryLayer';
 import { isTypingTarget, type TypedValues } from '../typed-entry/typed-entry';
-import { boxOfShapes } from '@ezdraft/geometry';
+import {
+  DETAIL_DIMENSION_ROUNDING_IN,
+  DETAIL_SCALE_IN_PER_FT,
+  boxOfShapes,
+  moveShapesBy,
+  pointToGrain,
+  withDimensionOverride,
+} from '@ezdraft/geometry';
+import {
+  cancelAnnotation,
+  clickAnnotation,
+  commitAnnotationText,
+  dimensionAt,
+  isAnnotationTool,
+  overrideOf,
+  startAnnotation,
+  type AnnotationContext,
+  type AnnotationState,
+  type DimensionKind,
+} from './detail-annotate';
 import {
   fitView,
   wheelZoomFactor,
@@ -26,11 +55,12 @@ import {
 import {
   ALIGN_EDGES,
   alignShapes,
+  hatchAt,
+  type HatchPick,
   clickPick,
   shiftPick,
   copyShapes,
   deleteShapes,
-  drawLayer,
   mirrorShapes,
   pasteShapes,
   withShape,
@@ -47,6 +77,7 @@ import {
   type DrawState,
 } from './detail-draw';
 import type { DetailRenderer } from './detail-render';
+import { activeLayerFor } from './detail-model';
 import { penShape, rawStrokeShape } from './detail-pen';
 import type { IpadDrawing } from '../../lib/profile/profile';
 import { sketchModule } from '../tools/sketch-module';
@@ -70,7 +101,30 @@ export type DetailDrawingProps = {
   keepRaw?: boolean;
   /** EZD-816: the viewer's iPad drawing setting; under Pencil only a touch never draws with the Pen. */
   ipadDrawing?: IpadDrawing;
+  /** EZD-808: the layer picked in the Layers tab; new shapes go on it while it is shown and unlocked. */
+  activeLayer?: string | null;
+  /** EZD-804: the hatch the Hatch tool fills with. */
+  hatch?: HatchPick;
+  /** EZD-804: the selected shapes, each time they change. */
+  onSelection?: (ids: readonly string[]) => void;
+  /** EZD-805: the Dimension tool's kind, the Text tool's size and the Defaults' detail dimension rounding (inches). */
+  dimensionKind?: DimensionKind;
+  textSize?: PaperSize;
+  rounding?: number;
 };
+
+// EZD-805: the text box open on the canvas: an annotation tool's text or a dimension's override.
+type TextBox = {
+  at: Point;
+  kind: 'text' | 'leader' | 'override';
+  dimensionId: string | null;
+  initial: string;
+};
+
+// A press must move this far (screen px) before it is a drag rather than a click.
+const DRAG_PX = 4;
+
+const WOOD: HatchPick = { pattern: 'wood', libraryHatchId: null };
 
 // The pick reach around a line, in screen px (the snap capture's 10 px would grab neighbours at a detail's scale).
 const PICK_PX = 6;
@@ -85,6 +139,12 @@ export function DetailDrawing({
   onToolOff,
   keepRaw = false,
   ipadDrawing = 'finger',
+  activeLayer = null,
+  hatch = WOOD,
+  onSelection,
+  dimensionKind = 'linear',
+  textSize = '3/32',
+  rounding = DETAIL_DIMENSION_ROUNDING_IN,
 }: DetailDrawingProps): ReactElement {
   const t = useT();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -96,9 +156,12 @@ export function DetailDrawing({
   const cursorRef = useRef<{ screen: Point; model: Point } | null>(null);
   const [selected, setSelectedState] = useState<readonly string[]>([]);
   const selectedRef = useRef<readonly string[]>([]);
+  const onSelectionRef = useRef(onSelection);
+  onSelectionRef.current = onSelection;
   const setSelected = useCallback((ids: readonly string[]) => {
     selectedRef.current = ids;
     setSelectedState(ids);
+    onSelectionRef.current?.(ids);
   }, []);
   const [menu, setMenu] = useState<Menu | null>(null);
   const clipRef = useRef<readonly DetailShape[]>([]);
@@ -121,11 +184,57 @@ export function DetailDrawing({
 
   // EZD-816: the Pen's stroke in progress (a ref: pointer moves do not re-render).
   const penOn = edit !== undefined && tool === 'pen';
+  // EZD-804: the Hatch tool.
+  const hatchOn = edit !== undefined && tool === 'hatch';
   const penRef = useRef<SketchState>(initialSketchState());
 
+  // EZD-805: the annotation tool in use and its clicks so far (a ref read by the listeners, a state for the box).
+  const annotTool = edit !== undefined && isAnnotationTool(tool) ? tool : null;
+  const annotRef = useRef<AnnotationState | null>(null);
+  const [box, setBox] = useState<TextBox | null>(null);
+  const [annotFor, setAnnotFor] = useState<string | null>(annotTool);
+  if (annotFor !== annotTool) {
+    setAnnotFor(annotTool);
+    setBox(null);
+  }
+  if (annotRef.current?.tool !== annotTool)
+    annotRef.current = annotTool === null ? null : startAnnotation(annotTool);
+  // A press on a shape with no tool on: where it started, and once it moves, the detail as the drag leaves it.
+  const dragRef = useRef<{
+    start: Point;
+    screen: Point;
+    ids: string[];
+    moved: DetailData | null;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+
   // The latest detail and callbacks for the listeners set once.
-  const live = useRef({ detail, edit, role, onToolOff, keepRaw, ipadDrawing, penOn });
-  live.current = { detail, edit, role, onToolOff, keepRaw, ipadDrawing, penOn };
+  const live = useRef({
+    detail,
+    edit,
+    role,
+    onToolOff,
+    keepRaw,
+    ipadDrawing,
+    penOn,
+    activeLayer,
+    hatchOn,
+    dimensionKind,
+    textSize,
+  });
+  live.current = {
+    detail,
+    edit,
+    role,
+    onToolOff,
+    keepRaw,
+    ipadDrawing,
+    penOn,
+    activeLayer,
+    hatchOn,
+    dimensionKind,
+    textSize,
+  };
 
   const shown = useMemo(
     () => new Set(detail.layers.filter((l) => l.visible).map((l) => l.id)),
@@ -180,8 +289,8 @@ export function DetailDrawing({
   }, []);
 
   useEffect(() => {
-    if (ready) rendererRef.current?.draw(detail.shapes, shown);
-  }, [ready, detail.shapes, shown]);
+    if (ready) rendererRef.current?.draw(detail, shown, rounding);
+  }, [ready, detail, shown, rounding]);
   useEffect(() => {
     if (ready) rendererRef.current?.select(selectedShapes);
   }, [ready, selectedShapes]);
@@ -204,7 +313,7 @@ export function DetailDrawing({
   const showPreview = useCallback(() => {
     const d = drawRef.current;
     const c = cursorRef.current;
-    const layer = drawLayer(live.current.detail);
+    const layer = activeLayerFor(live.current.detail, live.current.activeLayer);
     const shape =
       d === null || c === null || layer === null
         ? null
@@ -221,7 +330,7 @@ export function DetailDrawing({
     (event: DrawEvent): boolean => {
       const d = drawRef.current;
       const { detail: current, edit: save, role: r } = live.current;
-      const layer = drawLayer(current);
+      const layer = activeLayerFor(current, live.current.activeLayer);
       if (d === null || save === undefined || layer === null) return false;
       const step = reduceDraw(d, event, { newId: () => crypto.randomUUID(), role: r, layer });
       drawRef.current = step.state;
@@ -238,6 +347,13 @@ export function DetailDrawing({
     rendererRef.current?.preview(null);
   }, [shapeTool]);
 
+  // EZD-804: a tool turning on clears the selection (the plan's rule) and reports it, so a Line role or Hatch pick made
+  // while a tool is on never changes shapes that no longer show as selected.
+  const anyTool = shapeTool !== null || penOn || hatchOn || annotTool !== null;
+  useEffect(() => {
+    if (anyTool && selectedRef.current.length > 0) setSelected([]);
+  }, [anyTool, setSelected]);
+
   // EZD-816: the Pen drops any stroke in progress when it turns on or off, and loads the clean-up when it turns on.
   useEffect(() => {
     penRef.current = initialSketchState();
@@ -249,7 +365,7 @@ export function DetailDrawing({
   const finishPen = useCallback((points: readonly Point[], held: boolean) => {
     const add = (clean: Parameters<typeof penShape>[3] | null) => {
       const { detail: current, edit: save, role: r, keepRaw: raw } = live.current;
-      const layer = drawLayer(current);
+      const layer = activeLayerFor(current, live.current.activeLayer);
       if (save === undefined || layer === null) return;
       const o = { id: crypto.randomUUID(), role: r, layer };
       const shape =
@@ -276,7 +392,7 @@ export function DetailDrawing({
     );
     penRef.current = step.state;
     const stroke = step.state.stroke;
-    const layer = drawLayer(live.current.detail);
+    const layer = activeLayerFor(live.current.detail, live.current.activeLayer);
     rendererRef.current?.preview(
       stroke === null || layer === null
         ? null
@@ -286,15 +402,69 @@ export function DetailDrawing({
     return true;
   };
 
+  // EZD-805: the annotation tools' context: the detail now, new ids, the active layer, the Dimension kind, Text size.
+  const annotContext = (): AnnotationContext | null => {
+    const { detail: current } = live.current;
+    const layer = activeLayerFor(current, live.current.activeLayer);
+    if (layer === null) return null;
+    return {
+      detail: current,
+      newId: () => crypto.randomUUID(),
+      layer,
+      dimensionKind: live.current.dimensionKind,
+      textSize: live.current.textSize,
+    };
+  };
+  const applyAnnot = (st: { state: AnnotationState; data: DetailData | null }) => {
+    annotRef.current = st.state;
+    if (st.data !== null) live.current.edit?.(st.data);
+    const b = st.state.box;
+    setBox(b === null ? null : { at: b.at, kind: b.kind, dimensionId: null, initial: '' });
+    showAnnotPreview();
+  };
+  const showAnnotPreview = () => {
+    const a = annotRef.current;
+    const c = cursorRef.current;
+    if (a === null || a.points.length === 0 || a.box !== null || c === null) {
+      rendererRef.current?.previewPath([]);
+      return;
+    }
+    rendererRef.current?.previewPath([...a.points, snapped(c.model)]);
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0 || !penPointer('down', e)) return;
-    if (penRef.current.stroke !== null) hostRef.current?.setPointerCapture?.(e.pointerId);
+    if (e.button !== 0) return;
+    if (penPointer('down', e)) {
+      if (penRef.current.stroke !== null) hostRef.current?.setPointerCapture?.(e.pointerId);
+      return;
+    }
+    // EZD-805: a press on a shape with no tool on may start a drag of the selection (the shape joins it when it is
+    // not in it).
+    if (edit === undefined || shapeTool !== null || hatchOn || annotTool !== null || e.shiftKey)
+      return;
+    const screen = screenOf(e);
+    const model = toModel(screen);
+    const hit = clickPick(live.current.detail, model, PICK_PX / ppi(), []);
+    if (hit === null) return;
+    const ids = selectedRef.current.includes(hit) ? [...selectedRef.current] : [hit];
+    dragRef.current = { start: model, screen, ids, moved: null };
   };
   const onPointerUp = (e: React.PointerEvent) => {
     penPointer('up', e);
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (drag?.moved != null) {
+      // The click that follows a drag neither selects nor draws.
+      suppressClickRef.current = true;
+      live.current.edit?.(drag.moved);
+      setSelected(drag.ids);
+    }
   };
   const onPointerCancel = (e: React.PointerEvent) => {
     penPointer('cancel', e);
+    if (dragRef.current?.moved != null)
+      rendererRef.current?.draw(live.current.detail, shown, rounding);
+    dragRef.current = null;
   };
 
   const applyEdit = (next: DetailData | null) => {
@@ -303,10 +473,27 @@ export function DetailDrawing({
 
   const onClick = (e: React.MouseEvent) => {
     setMenu(null);
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
     // The Pen draws on press and lift; the click after a lift neither selects nor draws.
     if (penOn) return;
     const screen = screenOf(e);
     const model = toModel(screen);
+    if (annotTool !== null) {
+      const a = annotRef.current;
+      const ctx = annotContext();
+      if (a === null || ctx === null || box !== null) return;
+      const hit = clickPick(ctx.detail, model, PICK_PX / ppi(), []);
+      applyAnnot(clickAnnotation(a, snapped(model), hit, ctx));
+      return;
+    }
+    if (hatchOn) {
+      if (selectedRef.current.length > 0) setSelected([]);
+      applyEdit(hatchAt(live.current.detail, model, hatch, () => crypto.randomUUID()));
+      return;
+    }
     if (shapeTool !== null) {
       if (selectedRef.current.length > 0) setSelected([]);
       runDraw({ type: 'click', at: snapped(model), ppi: ppi() });
@@ -321,20 +508,69 @@ export function DetailDrawing({
     setSelected(hit === null ? [] : [hit]);
   };
 
-  const onDoubleClick = () => {
+  const onDoubleClick = (e: React.MouseEvent) => {
     if (shapeTool === 'polyline') runDraw({ type: 'finish' });
+    // EZD-805: a double-click on a dimension with no tool on opens its text box (the typed override).
+    if (edit === undefined || shapeTool !== null || penOn || hatchOn || annotTool !== null) return;
+    const model = toModel(screenOf(e));
+    const id = dimensionAt(live.current.detail, model, PICK_PX / ppi(), shown);
+    if (id !== null)
+      setBox({
+        at: model,
+        kind: 'override',
+        dimensionId: id,
+        initial: overrideOf(live.current.detail, id),
+      });
+  };
+
+  const commitBox = (value: string) => {
+    const b = box;
+    setBox(null);
+    if (b === null) return;
+    if (b.kind === 'override') {
+      if (b.dimensionId !== null)
+        live.current.edit?.(withDimensionOverride(live.current.detail, b.dimensionId, value));
+      return;
+    }
+    const a = annotRef.current;
+    const ctx = annotContext();
+    if (a === null || ctx === null) return;
+    applyAnnot(commitAnnotationText(a, value, ctx));
+  };
+  const cancelBox = () => {
+    setBox(null);
+    const a = annotRef.current;
+    if (a !== null) applyAnnot(cancelAnnotation(a));
   };
 
   const onMove = (e: React.PointerEvent) => {
     const screen = screenOf(e);
     cursorRef.current = { screen, model: toModel(screen) };
     if (shapeTool !== null) showPreview();
+    if (annotTool !== null) showAnnotPreview();
     penPointer('move', e);
+    // EZD-805: a drag of the selection, its attached leaders following, drawn as it goes and saved on lift.
+    const drag = dragRef.current;
+    if (drag !== null) {
+      if (
+        drag.moved === null &&
+        Math.hypot(screen.x - drag.screen.x, screen.y - drag.screen.y) < DRAG_PX
+      )
+        return;
+      const model = toModel(screen);
+      const d = pointToGrain({ x: model.x - drag.start.x, y: model.y - drag.start.y });
+      drag.moved = moveShapesBy(live.current.detail, drag.ids, d.x, d.y);
+      if (drag.moved !== null) {
+        rendererRef.current?.draw(drag.moved, shown, rounding);
+        const set = new Set(drag.ids);
+        rendererRef.current?.select(drag.moved.shapes.filter((s) => set.has(s.id)));
+      }
+    }
   };
 
   const onContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (edit === undefined || shapeTool !== null || penOn) return;
+    if (edit === undefined || shapeTool !== null || penOn || hatchOn || annotTool !== null) return;
     const screen = screenOf(e);
     const model = toModel(screen);
     // An object under the point that is not selected is selected first (the plan's rule).
@@ -378,6 +614,21 @@ export function DetailDrawing({
           } else live.current.onToolOff?.();
           return;
         }
+        // EZD-804: Esc ends the Hatch tool.
+        if (live.current.hatchOn) {
+          live.current.onToolOff?.();
+          return;
+        }
+        // EZD-805: Esc drops the annotation's clicks so far, then ends the tool.
+        const a = annotRef.current;
+        if (a !== null) {
+          const st = cancelAnnotation(a);
+          if (st.handled) {
+            annotRef.current = st.state;
+            rendererRef.current?.previewPath([]);
+          } else live.current.onToolOff?.();
+          return;
+        }
         if (drawRef.current !== null) {
           if (!runDraw({ type: 'cancel' })) live.current.onToolOff?.();
         } else setSelected([]);
@@ -387,7 +638,13 @@ export function DetailDrawing({
         if (runDraw({ type: 'finish' })) e.preventDefault();
         return;
       }
-      if (live.current.edit === undefined || drawRef.current !== null || live.current.penOn) return;
+      if (
+        live.current.edit === undefined ||
+        drawRef.current !== null ||
+        live.current.penOn ||
+        annotRef.current !== null
+      )
+        return;
       const mod = e.metaKey || e.ctrlKey;
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
@@ -406,6 +663,11 @@ export function DetailDrawing({
     // Set once; reads the latest through refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runDraw]);
+
+  const screenOfModel = (p: Point): Point => {
+    const v = viewRef.current ?? { x: 0, y: 0, ppi: 1 };
+    return { x: (p.x - v.x) * v.ppi, y: (v.y - p.y) * v.ppi };
+  };
 
   const centre = (): Point => {
     const s = sizeRef.current;
@@ -430,7 +692,13 @@ export function DetailDrawing({
       className={styles.drawing}
       data-testid="detail-drawing"
       data-ready={ready ? '' : undefined}
-      data-tool={shapeTool ?? (penOn ? 'pen' : undefined)}
+      data-tool={shapeTool ?? annotTool ?? (penOn ? 'pen' : hatchOn ? 'hatch' : undefined)}
+      data-hatches={detail.hatches.length}
+      data-leaders={detail.leaders.length}
+      data-texts={detail.texts.length}
+      data-dimensions={detail.dimensions.length}
+      data-breaks={detail.breaks.length}
+      data-keynotes={detail.keynotes.length}
       data-selected={selected.length}
       role="application"
       aria-label={t('office.detail.drawing')}
@@ -444,6 +712,15 @@ export function DetailDrawing({
       onWheel={onWheel}
     >
       <canvas ref={canvasRef} className={styles.drawingCanvas} />
+      {box !== null ? (
+        <DetailTextBox
+          key={`${box.kind}:${box.at.x},${box.at.y}`}
+          box={box}
+          screen={screenOfModel(box.at)}
+          onCommit={commitBox}
+          onCancel={cancelBox}
+        />
+      ) : null}
       {shapeTool !== null ? (
         <div className={styles.typedHost} onClick={(e) => e.stopPropagation()}>
           <TypedEntryLayer
@@ -504,6 +781,60 @@ export function DetailDrawing({
   );
 }
 
+// EZD-805: the in-place text box (Enter commits; Shift+Enter starts a new line of a note; Esc cancels; leaving the box
+// commits, as Enter does).
+function DetailTextBox({
+  box,
+  screen,
+  onCommit,
+  onCancel,
+}: {
+  box: TextBox;
+  screen: Point;
+  onCommit: (value: string) => void;
+  onCancel: () => void;
+}) {
+  const t = useT();
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const done = useRef(false);
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  const finish = (commit: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (commit) onCommit(ref.current?.value ?? '');
+    else onCancel();
+  };
+  return (
+    <textarea
+      ref={ref}
+      data-testid="detail-text-box"
+      aria-label={t(`office.detail.box.${box.kind}`)}
+      className={styles.textBox}
+      style={{ left: screen.x, top: screen.y }}
+      defaultValue={box.initial}
+      rows={box.kind === 'text' ? 3 : 1}
+      maxLength={box.kind === 'override' ? 120 : 500}
+      spellCheck={false}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(false);
+        } else if (e.key === 'Enter' && !(e.shiftKey && box.kind === 'text')) {
+          e.preventDefault();
+          finish(true);
+        }
+      }}
+      onBlur={() => finish(true)}
+    />
+  );
+}
+
 function MenuItem({
   disabled,
   onClick,
@@ -526,19 +857,8 @@ function MenuItem({
   );
 }
 
-/** Paper inches per foot of each detail scale; NTS shows as 1 1/2" (Settled scale default). */
-const SCALE_IN_PER_FT: Readonly<Record<DetailData['scale'], number>> = {
-  '3/4': 0.75,
-  '1': 1,
-  '1-1/2': 1.5,
-  '3': 3,
-  '6': 6,
-  full: 12,
-  nts: 1.5,
-};
-
 /** 100% zoom: the detail's scale at 96 CSS px per paper inch (the plan's rule, Q-0664). */
-export const detailZoom100 = (d: DetailData): number => zoom100Ppi(SCALE_IN_PER_FT[d.scale]);
+export const detailZoom100 = (d: DetailData): number => zoom100Ppi(DETAIL_SCALE_IN_PER_FT[d.scale]);
 
 /** The first view: the detail's shapes fitted, or its origin in the middle at 100%. */
 export function fitDetailView(d: DetailData, size: Size): PlanView {

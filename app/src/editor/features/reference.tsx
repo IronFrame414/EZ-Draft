@@ -27,6 +27,9 @@ export const feature: EditorFeature = {
       layers: ctx.ready?.controllers.layers ?? null,
       // EZD-904: the EZ model row's object count.
       store: ctx.store,
+      // EZD-903: the Files tab's alignment, with Upload references; the open floor.
+      canAlign: ctx.props?.canUploadReferences === true,
+      floors: ctx.floors ?? null,
     }),
   railProps: (ctx) => {
     const own = ownOf(ctx);

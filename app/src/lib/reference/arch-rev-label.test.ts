@@ -5,7 +5,14 @@
 import { describe, expect, it } from 'vitest';
 import { catalogFor } from '../../server/messages/catalog';
 import { createT } from '../messages/t';
-import { ARCH_REV_FIRST, archRevLabel, normalizeArchRev, receivedDate, revInput } from './arch-rev-label';
+import {
+  ARCH_REV_FIRST,
+  archRevLabel,
+  nextArchRev,
+  normalizeArchRev,
+  receivedDate,
+  revInput,
+} from './arch-rev-label';
 
 const t = createT('en', catalogFor('office', 'en') as never);
 
@@ -54,5 +61,28 @@ describe('EZD-921 architect revision letter', () => {
     expect(receivedDate('2026-11-21T15:00:00Z', 'UTC')).toBe('Nov 21, 2026');
     expect(receivedDate(null)).toBeNull();
     expect(receivedDate('not a date')).toBeNull();
+  });
+});
+
+// EZD-908 (R31 "prefilled with the next letter"; AC-EZD-908-1 "A second upload becomes Arch rev C" after B;
+// vault/build/assumptions/EZD-908.md Open "Next letter"): the letter after the newest version's.
+describe('EZD-908 next architect letter', () => {
+  it('B is followed by C (the AC pair)', () => {
+    expect(nextArchRev('B')).toBe('C');
+  });
+
+  it('steps each run and carries left', () => {
+    expect(nextArchRev('A')).toBe('B');
+    expect(nextArchRev('Z')).toBe('AA');
+    expect(nextArchRev('AZ')).toBe('BA');
+    expect(nextArchRev('2')).toBe('3');
+    expect(nextArchRev('9')).toBe('10');
+    expect(nextArchRev('A9')).toBe('B0');
+  });
+
+  it('a version with no letter counts as the first; past three characters starts over at A', () => {
+    expect(nextArchRev(null)).toBe('B');
+    expect(nextArchRev('')).toBe('B');
+    expect(nextArchRev('ZZZ')).toBe('A');
   });
 });

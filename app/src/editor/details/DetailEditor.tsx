@@ -10,6 +10,9 @@
 //   (no Edit model, or the lock held elsewhere: tools off, fields read-only, Library and Layers browsable).
 // Drawing on the canvas comes with the detail tools (EZD-802 on); the tool bar, left panel and inspector take them.
 // EZD-803: the five shape tools draw on the canvas in the active line role; each shape is one undo step.
+// EZD-804 (S10 Line role row "Sets role of selected or next lines"; Hatch swatch "Applies hatch to the selected closed
+// region"): a line role picked in the left panel is the one next lines take and, with shapes selected, theirs too; a
+// hatch picked is the Hatch tool's and fills the selected closed shapes. Each is one edit.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { EditorFrame } from '../../components/shell/EditorFrame';
 import { EditorHeader } from '../../components/shell/EditorHeader';
@@ -24,7 +27,8 @@ import type { Objects } from '../model/patches';
 import { useStoreValue } from '../shared/use-store-value';
 import { isTypingTarget } from '../typed-entry/typed-entry';
 import type { DetailsAnswer } from '../../app/api/projects/[id]/details/route';
-import type { DetailScale, DetailStart, LineRole, DetailHatch } from '@ezdraft/geometry';
+import type { DetailScale, DetailStart, LineRole } from '@ezdraft/geometry';
+import { hatchShapes, withRole, type HatchPick } from './detail-arrange';
 import {
   detailHref,
   detailRailBottom,
@@ -43,6 +47,7 @@ import {
   offeredScales,
 } from './detail-model';
 import { DetailCanvas } from './DetailCanvas';
+import { detailRounding } from './detail-model';
 import { DetailInspector } from './DetailInspector';
 import { DetailLeftPanel, type LeftTab } from './DetailLeftPanel';
 import { DetailStatusBar } from './DetailStatusBar';
@@ -79,7 +84,11 @@ export function DetailEditor({
   const [current, setCurrent] = useState<string | null>(detailId);
   const [tab, setTab] = useState<LeftTab>('parts');
   const [role, setRole] = useState<LineRole>('cut');
-  const [hatch, setHatch] = useState<DetailHatch>('wood');
+  const [hatch, setHatch] = useState<HatchPick>({ pattern: 'wood', libraryHatchId: null });
+  // EZD-804: the canvas's selected shapes (the Line role and Hatch picks apply to them).
+  const [selection, setSelection] = useState<readonly string[]>([]);
+  // EZD-808: the layer picked as active in the Layers tab (editor state; new shapes go on it).
+  const [activeLayer, setActiveLayer] = useState<string | null>(null);
   const [tool, setTool] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -160,6 +169,28 @@ export function DetailEditor({
     [store, current, mayEdit],
   );
 
+  const pickRole = useCallback(
+    (r: LineRole) => {
+      setRole(r);
+      if (detail !== null) {
+        const next = withRole(detail, selection, r);
+        if (next !== null) save(next);
+      }
+    },
+    [detail, selection, save],
+  );
+
+  const pickHatch = useCallback(
+    (h: HatchPick) => {
+      setHatch(h);
+      if (detail !== null) {
+        const next = hatchShapes(detail, selection, h, () => crypto.randomUUID());
+        if (next !== null) save(next);
+      }
+    },
+    [detail, selection, save],
+  );
+
   const create = useCallback(
     (o: { title: string; scale: DetailScale; start: DetailStart }) => {
       if (store === null || !mayEdit) return;
@@ -205,6 +236,8 @@ export function DetailEditor({
   const bindings = useDefault(session?.defaults ?? null, editorDefaults.keyboardShortcuts);
   // EZD-802: the New detail Scale choices are the company's "Detail scales offered" (S10 Scale toggle).
   const scales = useDefault(session?.defaults ?? null, offeredScales);
+  // EZD-805 (Settled "Dimension kinds": fractions to detail_dimension_rounding, 1/16" by default; Q-0207).
+  const rounding = useDefault(session?.defaults ?? null, detailRounding);
   const rail = (
     <ToolRail
       top={detailRailTools()}
@@ -282,10 +315,13 @@ export function DetailEditor({
             onOpen={show}
             onNew={mayEdit ? () => setCreating(true) : undefined}
             role={role}
-            onRole={setRole}
+            onRole={pickRole}
             hatch={hatch}
-            onHatch={setHatch}
+            onHatch={pickHatch}
+            customHatches={lists?.hatches ?? []}
             edit={mayEdit ? save : undefined}
+            activeLayer={activeLayer}
+            onActiveLayer={setActiveLayer}
           />
         }
         leftPanelLabel="office.detail.left_panel"
@@ -298,6 +334,10 @@ export function DetailEditor({
             role={role}
             edit={mayEdit ? save : undefined}
             ipadDrawing={session?.model.viewer.ipadDrawing}
+            activeLayer={activeLayer}
+            hatch={hatch}
+            onSelection={setSelection}
+            rounding={rounding}
           />
         }
         inspector={

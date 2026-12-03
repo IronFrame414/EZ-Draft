@@ -424,14 +424,14 @@ export function moveShape(s: DetailShape, dx: number, dy: number): DetailShape {
 // ---- Drawing list ----
 
 /**
- * S10 Line role row: Cut heavy, Beyond light, Hidden dashed, Center light. The EZD-238 drawing list has no center
- * weight, so Center draws with Beyond's (both 0.18 mm).
+ * S10 Line role row: Cut heavy, Beyond light, Hidden dashed, Center light. EZD-804 (Settled "Pen widths"): the drawing
+ * list's own `center` role, so Center prints its long-short dashes.
  */
 const WEIGHT: Readonly<Record<LineRole, LineWeightRole>> = {
   cut: 'cut',
   beyond: 'beyond',
   hidden: 'hidden',
-  center: 'beyond',
+  center: 'center',
 };
 
 /** A detail's shapes as EZD-238 drawing items (real inches), only those on a shown layer. */

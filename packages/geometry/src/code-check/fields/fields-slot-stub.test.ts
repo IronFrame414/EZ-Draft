@@ -15,7 +15,11 @@ vi.mock('./fbc-energy', () => ({
 describe('EZD-2061 AC-EZD-2061-2 a filled field slot', () => {
   it('its field and read are taken in by needs-fields.ts', async () => {
     const nf = await import('../needs-fields');
-    expect(nf.CODE_FIELDS.at(-1)).toEqual({ key: 'stub_field', place: [{ type: 'room' }], input: YES_NO });
+    // EZD-2063: after the fields before it, wherever later slots put theirs.
+    expect(nf.CODE_FIELDS).toContainEqual({ key: 'stub_field', place: [{ type: 'room' }], input: YES_NO });
+    expect(nf.CODE_FIELDS.findIndex((f) => f.key === 'stub_field')).toBeGreaterThan(
+      nf.CODE_FIELDS.findIndex((f) => f.key === 'water_supply'),
+    );
     expect(nf.AUTOMATIC_RULE_READS['EN-999']).toEqual(['stub_field']);
     expect(nf.fieldsForRule('EN-999').map((f) => f.key)).toEqual(['stub_field']);
     const room = { id: 'r', type: 'room', data: { attributes: {} } } as unknown as ModelObject;

@@ -201,3 +201,50 @@ describe('EZD-707 cabinet schedule table in the PDF', () => {
     expect(frame[0]!.a[1]).toBeCloseTo(108, 3);
   });
 });
+
+// EZD-804 (AC-EZD-804-2 "Hidden lines print dashed."; vault/build/assumptions/EZD-804.md Settled "Dash patterns on
+// paper"): in the PDF, a Hidden line is dashed 3/32" on, 1/16" off (6.75 pt and 4.5 pt), a Center line 1/2", 1/8",
+// 1/16", 1/8" (36, 9, 4.5, 9 pt); a Cut line is solid (an empty dash array).
+describe('EZD-804 line role dashes in the PDF', () => {
+  it('Hidden prints 6.75 pt on, 4.5 pt off; Center 36, 9, 4.5, 9 pt; Cut solid', async () => {
+    const list = (role: 'cut' | 'hidden' | 'center'): DrawingList => ({
+      level: '00000000-0000-4000-8000-00000000f100',
+      omitted: [],
+      items: [{ kind: 'line', layer: 'new', objectId: role, role, from: { x: 0, y: 0 }, to: { x: 144, y: 0 } }],
+    });
+    const dashesFor = async (role: 'cut' | 'hidden' | 'center') => {
+      const [area] = viewportAreas(sheetDrawingArea('11x17'), 1);
+      const bytes = await writePdf({
+        size: '11x17',
+        title: 'Detail dashes',
+        bookmarks: false,
+        sheets: [
+          {
+            number: 'A5.0',
+            title: 'Details',
+            scaleLabel: '1/4" = 1\'-0"',
+            stampAreas: true,
+            viewports: [{ list: list(role), scale: QUARTER, area: area!, marks: false }],
+          },
+        ],
+      });
+      const ops = (await (await load(bytes)).getPage(1)).getOperatorList();
+      const { fnArray, argsArray } = await ops;
+      // The dash in force at the line's own stroke, inside its layer's marked content (EZ_new).
+      let tag: string | null = null;
+      let dash: number[] | null = null;
+      let found: number[] | null = null;
+      fnArray.forEach((fn, i) => {
+        const args = argsArray[i] as unknown[];
+        if (fn === OPS.beginMarkedContent || fn === OPS.beginMarkedContentProps) tag = tagOf(args[0]);
+        else if (fn === OPS.setDash) dash = [...(args[0] as number[])];
+        else if (fn === OPS.endMarkedContent) tag = null;
+        else if (fn === OPS.constructPath && tag === 'EZ_new' && found === null) found = dash ?? [];
+      });
+      return found;
+    };
+    expect(await dashesFor('hidden')).toEqual([6.75, 4.5]);
+    expect(await dashesFor('center')).toEqual([36, 9, 4.5, 9]);
+    expect(await dashesFor('cut')).toEqual([]);
+  });
+});

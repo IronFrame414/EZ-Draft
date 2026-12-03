@@ -1187,17 +1187,23 @@ isOneToOne: false
                   ]
                 },"permit_revision": {
                   Row: {
-                    "delta_object_ids": (string)[],"description": string | null,"export_job_id": string | null,"id": string,"issued_at": string,"issued_by": string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to": string,"tenant_id": string
+                    "acknowledged_at": string | null,"acknowledged_by": string | null,"acknowledged_name": string | null,"delta_object_ids": (string)[],"description": string | null,"export_job_id": string | null,"id": string,"issued_at": string,"issued_by": string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to": string,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to"?: string,"tenant_id": string
+                    "acknowledged_at"?: string | null,"acknowledged_by"?: string | null,"acknowledged_name"?: string | null,"delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id": string,"project_id": string,"rev_no": number,"sent_to"?: string,"tenant_id": string
                   }
                   Update: {
-                    "delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id"?: string,"project_id"?: string,"rev_no"?: number,"sent_to"?: string,"tenant_id"?: string
+                    "acknowledged_at"?: string | null,"acknowledged_by"?: string | null,"acknowledged_name"?: string | null,"delta_object_ids"?: (string)[],"description"?: string | null,"export_job_id"?: string | null,"id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id"?: string,"project_id"?: string,"rev_no"?: number,"sent_to"?: string,"tenant_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "permit_revision_acknowledged_by_fkey"
+      columns: ["acknowledged_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "permit_revision_issued_by_fkey"
       columns: ["issued_by"]
 isOneToOne: false
@@ -1315,14 +1321,14 @@ isOneToOne: false
                   ]
                 },"reference_drawing": {
                   Row: {
-                    "convert_status": NonNullable<Json>,"created_at": string,"error": string | null,"id": string,"job_id": string | null,"layer_state": NonNullable<Json>,"manifest_path": string | null,"not_read": NonNullable<Json>,"project_id": string,"rev_label": string | null,"source_file_id": string,"status": string,"tenant_id": string,"units": string | null,"updated_at": string,"version_no": number
+                    "alignment": Json | null,"convert_status": NonNullable<Json>,"created_at": string,"decided_at": string | null,"decision": string | null,"error": string | null,"floor_id": string | null,"id": string,"is_current": boolean,"job_id": string | null,"layer_state": NonNullable<Json>,"manifest_path": string | null,"not_read": NonNullable<Json>,"project_id": string,"reference_id": string | null,"rev_label": string | null,"source_file_id": string,"source_name": string | null,"status": string,"tenant_id": string,"units": string | null,"updated_at": string,"version_no": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "convert_status"?: NonNullable<Json>,"created_at"?: string,"error"?: string | null,"id"?: string,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id": string,"rev_label"?: string | null,"source_file_id": string,"status": string,"tenant_id": string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
+                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decision"?: string | null,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"is_current"?: boolean,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id": string,"reference_id"?: string | null,"rev_label"?: string | null,"source_file_id": string,"source_name"?: string | null,"status": string,"tenant_id": string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
                   }
                   Update: {
-                    "convert_status"?: NonNullable<Json>,"created_at"?: string,"error"?: string | null,"id"?: string,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id"?: string,"rev_label"?: string | null,"source_file_id"?: string,"status"?: string,"tenant_id"?: string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
+                    "alignment"?: Json | null,"convert_status"?: NonNullable<Json>,"created_at"?: string,"decided_at"?: string | null,"decision"?: string | null,"error"?: string | null,"floor_id"?: string | null,"id"?: string,"is_current"?: boolean,"job_id"?: string | null,"layer_state"?: NonNullable<Json>,"manifest_path"?: string | null,"not_read"?: NonNullable<Json>,"project_id"?: string,"reference_id"?: string | null,"rev_label"?: string | null,"source_file_id"?: string,"source_name"?: string | null,"status"?: string,"tenant_id"?: string,"units"?: string | null,"updated_at"?: string,"version_no"?: number
                   }
                   Relationships: [
                     {
@@ -1337,6 +1343,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "project"
       referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "reference_drawing_reference_id_fkey"
+      columns: ["reference_id"]
+isOneToOne: false
+      referencedRelation: "reference_drawing"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "reference_drawing_source_file_id_fkey"
       columns: ["source_file_id"]
@@ -1953,7 +1965,7 @@ isOneToOne: false
 { Args: { "p_token_sha256": string }; Returns: Json
                            },
 "issue_permit_set":
-{ Args: { "p_description"?: string,"p_electrical"?: Json,"p_ip"?: unknown,"p_project": string,"p_sheet_set"?: Json }; Returns: Json
+{ Args: { "p_acknowledged"?: boolean,"p_description"?: string,"p_electrical"?: Json,"p_ip"?: unknown,"p_project": string,"p_sheet_set"?: Json }; Returns: Json
                            },
 "job_claim":
 { Args: { "p_lease_seconds": number,"p_only_tenant"?: string,"p_run_id": string }; Returns: {
@@ -2229,6 +2241,9 @@ isOneToOne: false
 "save_objects_resolving":
 { Args: { "p_changes": Json,"p_lock_epoch": number,"p_project": string,"p_resolves": (string)[] }; Returns: Json
                            },
+"save_reference_version":
+{ Args: { "p_convert_status": Json,"p_error": string,"p_job": string,"p_layer_state": Json,"p_manifest_path": string,"p_not_read": Json,"p_reference": string,"p_rev_label": string,"p_source_file": string,"p_source_name": string,"p_status": string,"p_units": string }; Returns: string
+                           },
 "save_render_settings":
 { Args: { "p_allowance"?: Json,"p_tiers": Json }; Returns: {
               "changed": (string)[],"tenant_id": string
@@ -2260,6 +2275,9 @@ isOneToOne: false
                            },
 "set_property_record":
 { Args: { "p_legal_description": string,"p_living_area": number,"p_owner": string,"p_parcel_no": string,"p_project": string,"p_source_url": string,"p_year_built": number }; Returns: string
+                           },
+"set_reference_alignment":
+{ Args: { "p_alignment": Json,"p_floor": string,"p_project": string,"p_reference": string }; Returns: undefined
                            },
 "sign_in_throttle_settle":
 { Args: { "p_attempt_id": string,"p_ip_attempt_id": string }; Returns: undefined

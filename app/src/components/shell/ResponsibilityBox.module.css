@@ -1,0 +1,34 @@
+/* EZD-736 (Q-0209; Q-0771 the responsibility tick box, no board, in the style of the nearest approved board): the tick
+   box and its sentence, above Issue on the Sheets screen and in the PDF export dialogs. */
+.box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 320px;
+  font-size: var(--ez-text-12);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ez-slate-700);
+  cursor: pointer;
+}
+
+.check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--ez-cobalt);
+  cursor: pointer;
+}
+
+.text {
+  min-width: 0;
+}
+
+/* 11 Non-functional requirements "44 px minimum on touch" (EZD-2003): the whole row is the target. */
+@media (any-pointer: coarse) {
+  .box {
+    min-height: var(--ez-touch-target);
+    align-items: center;
+  }
+}

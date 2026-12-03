@@ -21,6 +21,7 @@ import {
   SHEET_HIDDEN_DASH_IN,
   SHEET_NOTE_PT,
   SHEET_PEN_IN,
+  sheetDash,
   SHEET_TEXT_MIN_PT,
   drawingListBounds,
   printMarks,
@@ -131,7 +132,7 @@ export interface SheetDoc {
   rotate(angle: number, options?: { origin?: [number, number] }): this;
   lineWidth(w: number): this;
   lineCap(c: 'round'): this;
-  dash(length: number, options?: { space?: number }): this;
+  dash(length: number | number[], options?: { space?: number }): this;
   undash(): this;
   moveTo(x: number, y: number): this;
   lineTo(x: number, y: number): this;
@@ -165,8 +166,9 @@ export type TintOf = (item: DrawingItem) => ItemTint | null;
 
 function pen(doc: Doc, role: LineWeightRole, layer?: DrawingLayer, tint?: ItemTint | null): void {
   doc.lineWidth(pt(SHEET_PEN_IN[role])).lineCap('round').strokeColor(tint?.color ?? INK);
-  if (role === 'hidden' || layer === 'demo' || tint?.dashed)
-    doc.dash(pt(SHEET_HIDDEN_DASH_IN[0]), { space: pt(SHEET_HIDDEN_DASH_IN[1]) });
+  // EZD-804: the role's dash pattern (hidden, center; demo as hidden); a tinted removed item dashes as hidden.
+  const pattern = tint?.dashed ? SHEET_HIDDEN_DASH_IN : sheetDash(role, layer);
+  if (pattern !== null) doc.dash(pattern.map(pt));
   else doc.undash();
 }
 

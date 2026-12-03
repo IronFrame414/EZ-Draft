@@ -14,6 +14,10 @@
 // follows it (each layer's eye, colour and snap, the opacity, the EZ model eye), and a layer shown that was not loaded
 // (hidden in the file) is loaded then through the same worker pool. Every layer draws at its readable shade. Nothing
 // is written back: the view state is the device session's.
+// EZD-903 (S11 Decisions 2; AC-EZD-903-1; vault/build/assumptions/EZD-903.md Settled "What two-point align is",
+// "Floor"): the files carry the reference's alignment and floor; model space is drawn, snapped and hit where the
+// alignment puts it (a layout is drawn as drawn), and only on its floor. The Files tab's saves come back through the
+// view state.
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { InlineError } from '../../components/states/InlineError';
 import type { PlanController } from '../../editor/plan/controller';
@@ -26,7 +30,14 @@ import type { ReferenceLayerGeometry } from '../../lib/reference/layer-geometry'
 import { REFERENCE_LAYER_JOB } from '../../lib/reference/layer-job';
 import { LayoutSelect, type LayoutChoice } from './LayoutSelect';
 import { ReadOnlyNotice } from './ReadOnlyNotice';
-import { layersToLoad, loadReference, loadReferenceLayer, partsOf, type ReferenceFilesBody } from './load-reference';
+import {
+  layersToLoad,
+  loadReference,
+  loadReferenceLayer,
+  partsOf,
+  type ReferenceFilesBody,
+} from './load-reference';
+import { alignmentOf, placementOf } from './alignment';
 import { drawnLayerColor } from './reference-color';
 import type { ReferenceView } from './reference-view';
 
@@ -34,7 +45,8 @@ import type { ReferenceView } from './reference-view';
 export const REFERENCE_CHUNK_MARK = 'ezd-reference-chunk';
 
 export type ReferenceListing = {
-  references: Array<{ id: string; status: 'ready' | 'failed' }>;
+  // EZD-908: isCurrent false for a version that is not the reference's current one (absent: current).
+  references: Array<{ id: string; status: 'ready' | 'failed'; isCurrent?: boolean }>;
   converting: Array<{ jobId: string }>;
 };
 
@@ -51,10 +63,13 @@ export function routeSource(projectId: string): ReferenceSource {
   return {
     async files(referenceId, space = 0) {
       const query = space === 0 ? '' : `?space=${space}`;
-      const res = await fetch(`/api/projects/${projectId}/references/${referenceId}/files${query}`, {
-        credentials: 'same-origin',
-        cache: 'no-store',
-      });
+      const res = await fetch(
+        `/api/projects/${projectId}/references/${referenceId}/files${query}`,
+        {
+          credentials: 'same-origin',
+          cache: 'no-store',
+        },
+      );
       if (res.status !== 200) throw new Error('reference.files_failed');
       return ((await res.json()) as { reference: ReferenceFilesBody }).reference;
     },
@@ -98,6 +113,8 @@ export type ReferencePartPlan = Pick<
   | 'setReferenceLayerSnap'
   | 'setReferenceOpacity'
   | 'referenceLayerDrawn'
+  | 'setReferencePlacement'
+  | 'setReferenceFloor'
 >;
 
 export type ReferencePartProps = {
@@ -117,7 +134,9 @@ type State = 'loading' | 'ready' | 'failed';
 export function ReferencePart(props: ReferencePartProps): ReactElement {
   const { projectId, listing, plan, status, devHooks, onConverted } = props;
   const source = useMemo(() => props.source ?? routeSource(projectId), [props.source, projectId]);
-  const referenceId = listing.references.find((r) => r.status === 'ready')?.id ?? null;
+  // EZD-908: the newest ready current version; a newer version waiting for Keep or Accept is not drawn.
+  const referenceId =
+    listing.references.find((r) => r.status === 'ready' && r.isCurrent !== false)?.id ?? null;
   const [state, setState] = useState<State>('loading');
   const [layers, setLayers] = useState(0);
   const [attempt, setAttempt] = useState(0);
@@ -140,7 +159,7 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
   const colorOf = (l: { name: string; color: string }) =>
     drawnLayerColor(l.color, view?.get().layers.find((v) => v.name === l.name)?.recolor ?? null);
 
-  // The drawing: the newest ready reference (the list is newest first).
+  // The drawing: the newest ready current reference (the list is current first, then newest first).
   useEffect(() => {
     if (referenceId === null) return;
     let live = true;
@@ -161,6 +180,14 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
         const loaded = new Set(layersToLoad(files, view ? shown : undefined).map((l) => l.name));
         drawnRef.current = { files, pool, loaded, live: () => live };
         appliedRef.current = new Map();
+        // EZD-903: the saved alignment and floor; with the view they are applied from it (below).
+        const alignment = alignmentOf(files.alignment);
+        const floorId = typeof files.floorId === 'string' ? files.floorId : null;
+        if (view) view.setAlignment(alignment, floorId);
+        else {
+          plan.setReferencePlacement(space === 0 ? placementOf(alignment) : null);
+          plan.setReferenceFloor(floorId);
+        }
         const n = await loadReference({
           files,
           plan,
@@ -189,6 +216,8 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
       pool.dispose();
       plan.setReference(null);
       plan.setModelHidden(false);
+      plan.setReferencePlacement(null);
+      plan.setReferenceFloor(null);
       status.set(null);
     };
     // `colorOf` reads the view when called; the drawing restarts only for a new reference, space or retry.
@@ -208,8 +237,16 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
       };
       once('model', String(s.modelEye), () => plan.setModelEye(s.modelEye));
       once('opacity', String(s.opacity), () => plan.setReferenceOpacity(s.opacity / 100));
+      // EZD-903: model space only is aligned; a layout is drawn as drawn.
+      const placed = (drawnRef.current?.files.space ?? 0) === 0 ? s.alignment : null;
+      once('placement', JSON.stringify(placed), () =>
+        plan.setReferencePlacement(placementOf(placed)),
+      );
+      once('floor', s.floorId ?? '', () => plan.setReferenceFloor(s.floorId));
       for (const l of s.layers) {
-        once(`eye:${l.name}`, String(l.visible), () => plan.setReferenceLayerShown(l.name, l.visible));
+        once(`eye:${l.name}`, String(l.visible), () =>
+          plan.setReferenceLayerShown(l.name, l.visible),
+        );
         once(`snap:${l.name}`, String(l.snap), () => plan.setReferenceLayerSnap(l.name, l.snap));
         once(`color:${l.name}`, l.recolor ?? '', () =>
           plan.setReferenceLayerColor(l.name, drawnLayerColor(l.fileColor, l.recolor)),

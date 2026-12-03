@@ -4,6 +4,8 @@
 // - The project's details ("In this project", newest first, by number) and the next detail number: one more than the highest
 //   number any detail of the project ever held, deleted ones included, so a number is never reused after a delete.
 // - The company library ("Company library"), by title. It starts empty (Q-0773); EZD-814 fills it.
+// - EZD-804 (Settled "Custom hatches"): the company's custom hatches (library_item kind `hatch`), by name, shown after
+//   the ten standard swatches.
 // A detail itself is read and saved with the rest of the model (the model and objects routes); these are lists only.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseStoredObject, type DetailScale, type DetailStart } from '@ezdraft/geometry';
@@ -81,4 +83,20 @@ export async function loadLibraryDetails(
     .order('id');
   if (error) throw error;
   return data.map((r) => ({ id: r.id, title: r.title, scale: r.scale }));
+}
+
+export type LibraryHatchRow = { id: string; name: string };
+
+/** EZD-804: the company's custom hatches (library_item kind `hatch`), by name then id. */
+export async function loadLibraryHatches(
+  client: SupabaseClient<Database>,
+): Promise<LibraryHatchRow[]> {
+  const { data, error } = await client
+    .from('library_item')
+    .select('id, name')
+    .eq('kind', 'hatch')
+    .order('name')
+    .order('id');
+  if (error) throw error;
+  return data.map((r) => ({ id: r.id, name: r.name }));
 }

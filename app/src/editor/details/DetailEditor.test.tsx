@@ -231,7 +231,7 @@ describe('EZD-801 detail editor markup', () => {
         onOpen={() => {}}
         role="cut"
         onRole={() => {}}
-        hatch="wood"
+        hatch={{ pattern: 'wood', libraryHatchId: null }}
         onHatch={() => {}}
       />,
     );
@@ -278,7 +278,7 @@ describe('EZD-801 detail editor markup', () => {
         onNew={() => {}}
         role="cut"
         onRole={() => {}}
-        hatch="wood"
+        hatch={{ pattern: 'wood', libraryHatchId: null }}
         onHatch={() => {}}
       />,
     );
@@ -449,7 +449,7 @@ describe('EZD-801 detail edits the schema refuses', () => {
           onOpen={() => {}}
           role="cut"
           onRole={() => {}}
-          hatch="wood"
+          hatch={{ pattern: 'wood', libraryHatchId: null }}
           onHatch={() => {}}
           edit={() => {}}
         />,

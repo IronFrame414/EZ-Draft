@@ -88,13 +88,20 @@ async function created(s: Session, name: string): Promise<string> {
   return (r.data as { project_id: string }[])[0].project_id;
 }
 
+
+// EZD-736: the body with acknowledged: true added, unless it is not an object or already says.
+const ticked = (body: unknown): unknown =>
+  typeof body === 'object' && body !== null && !Array.isArray(body) && !('acknowledged' in body)
+    ? { acknowledged: true, ...body }
+    : body;
 async function post(id: string, body: unknown = {}) {
   const { POST } = await import('./route');
   const res = await POST(
     new Request(`http://localhost/api/projects/${id}/issue`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
+      // EZD-736: every issue carries the responsibility tick; ticked() leaves a body that is not an object as it is.
+      body: JSON.stringify(ticked(body)),
     }),
     { params: Promise.resolve({ id }) },
   );
@@ -185,6 +192,33 @@ describe('EZD-717 /api/projects/[id]/issue', () => {
     const revs = await harnessSql()<{ n: string }[]>`
       select count(*)::text as n from public.permit_revision where project_id = ${blockedProject}::uuid`;
     expect(revs[0]!.n).toBe('0');
+  });
+
+  // EZD-736 (Q-0209 "Before ... every permit issue the user ticks"; AC-EZD-736-1): a set that passes every gate is still
+  // not issued without the tick: 400 acknowledgement_required, no revision, no event row. Any value but true is refused.
+  it('AC-EZD-736-1 an issue without the responsibility tick is 400 acknowledgement_required and issues nothing', async () => {
+    state.store = issuer;
+    state.pass = true;
+    const revs = async () =>
+      (
+        await harnessSql()<{ n: string }[]>`
+          select count(*)::text as n from public.permit_revision where project_id = ${blockedProject}::uuid`
+      )[0]!.n;
+    const before = await revs();
+    // `acknowledged: undefined` is sent as {} (ticked() leaves a body that names the field).
+    const none = await post(blockedProject, { acknowledged: undefined });
+    expect(none.res.status).toBe(400);
+    expect(none.json.error?.code).toBe('acknowledgement_required');
+    for (const body of [{ acknowledged: false }, { acknowledged: 'true' }]) {
+      const r = await post(blockedProject, body);
+      expect(r.res.status).toBe(400);
+      expect(r.json.error?.code).toBe('invalid_input');
+    }
+    expect(await revs()).toBe(before);
+    const logged = await harnessSql()<{ n: string }[]>`
+      select count(*)::text as n from public.event_log
+      where object_id = ${blockedProject}::uuid and action = 'plan_set.responsibility_acknowledged'`;
+    expect(logged[0]!.n).toBe('0');
   });
 
   it('AC-EZD-717-1: Issue freezes Rev 0, queues its PDF from the frozen version, and the next issue is Rev 1', async () => {

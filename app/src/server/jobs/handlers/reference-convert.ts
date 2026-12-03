@@ -11,20 +11,32 @@
 // objects are written with upsert at fixed paths and the row is keyed by source_file_id.
 // EZD-921 (R31; S11 Decisions 9): the payload may carry the architect's revision letter typed at upload; it is stored
 // as rev_label. A payload without one never clears a letter already stored.
+// EZD-908 (S11 Upload new version; vault/build/assumptions/EZD-908.md Settled): a payload with versionOf (any version
+// of a reference of the job's project) writes the file as that reference's next version through
+// public.save_reference_version (numbered, not current, alignment and layer state carried over, review item and
+// event in one transaction), with the optional From name (sourceName).
 import { z } from 'zod';
 import type { Json as DbJson } from '../../db/database.types';
 import { readObject } from '../../storage/objects';
 import { readJobSourceFiles } from '../../storage/source-files';
 import { createJobsDbClient } from '../db';
-import { ARCH_REV_PATTERN } from '../../../lib/reference/arch-rev';
+import { ARCH_REV_PATTERN, SOURCE_NAME_MAX } from '../../../lib/reference/arch-rev';
 import { JobError } from '../errors';
 import type { JobHandler } from '../registry';
 import { convertReferenceDxf, type ReferenceManifest, ReferenceReadError } from '../reference-dxf/convert';
+import { saveReferenceVersion } from '../../references/reference-versions';
 
 // Column values that are never SQL null.
 type Json = NonNullable<DbJson>;
 
-export type ReferenceConvertPayload = { sourceFileId: string; revLabel?: string };
+export type ReferenceConvertPayload = {
+  sourceFileId: string;
+  revLabel?: string;
+  // EZD-908: the reference this file is a new version of, and who it is from.
+  versionOf?: string;
+  sourceName?: string;
+};
+
 export type ReferenceConvertResult = { referenceDrawingId: string; status: 'ready' | 'failed' };
 
 export const REFERENCE_MANIFEST_FILE = 'manifest.json';
@@ -51,7 +63,12 @@ export const referenceConvertHandler: JobHandler<
   ReferenceConvertResult
 > = {
   kind: 'reference_convert',
-  payload: z.object({ sourceFileId: z.uuid(), revLabel: z.string().regex(ARCH_REV_PATTERN).optional() }),
+  payload: z.object({
+    sourceFileId: z.uuid(),
+    revLabel: z.string().regex(ARCH_REV_PATTERN).optional(),
+    versionOf: z.uuid().optional(),
+    sourceName: z.string().trim().min(1).max(SOURCE_NAME_MAX).optional(),
+  }),
   result: z.object({
     referenceDrawingId: z.uuid(),
     status: z.enum(['ready', 'failed']),
@@ -115,6 +132,23 @@ export const referenceConvertHandler: JobHandler<
       }
     }
 
+    if (ctx.payload.versionOf !== undefined) {
+      const id = await saveReferenceVersion(db, {
+        jobId: ctx.job.id,
+        tenantId,
+        projectId,
+        sourceFileId: file.id,
+        versionOf: ctx.payload.versionOf,
+        revLabel: ctx.payload.revLabel ?? null,
+        sourceName: ctx.payload.sourceName ?? null,
+        row,
+      }).catch((e: unknown) => {
+        if (isNotFound(e)) throw new JobError('reference_not_found', { retry: false });
+        throw e;
+      });
+      return { done: { referenceDrawingId: id, status: row.status } };
+    }
+
     const { data: saved, error } = await db
       .from('reference_drawing')
       .upsert(
@@ -134,6 +168,11 @@ export const referenceConvertHandler: JobHandler<
     return { done: { referenceDrawingId: saved.id, status: saved.status as 'ready' | 'failed' } };
   },
 };
+
+// public.save_reference_version's "not this job's reference" (P0002).
+function isNotFound(e: unknown): boolean {
+  return typeof e === 'object' && e !== null && (e as { code?: unknown }).code === 'P0002';
+}
 
 function failed(code: string): {
   status: 'failed';

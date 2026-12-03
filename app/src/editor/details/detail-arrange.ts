@@ -9,12 +9,18 @@
 // Each is one new DetailData, saved as one store edit, so one undo step (Q-0630). Pure; no React.
 import {
   boxOfShapes,
-  mirrorShape,
+  closedShapePolygon,
+  regionAt,
+  withHatch,
+  mirrorShapesWith,
   moveShape,
+  withShapesMoved,
   pointToGrain,
   shapesAt,
   type DetailData,
+  type DetailHatch,
   type DetailShape,
+  type LineRole,
   type Point,
 } from '@ezdraft/geometry';
 
@@ -37,14 +43,16 @@ export const withShape = (d: DetailData, shape: DetailShape): DetailData => ({
   shapes: [...d.shapes, shape],
 });
 
+// EZD-805 (S10 Leader "it follows the object when moved"): Mirror and Align carry the leaders attached to the shapes.
 export function mirrorShapes(d: DetailData, ids: readonly string[]): DetailData | null {
   const selected = pick(d, ids);
   const box = boxOfShapes(selected);
   if (box === null) return null;
   const axis = (box.minX + box.maxX) / 2;
-  return replaceShapes(
+  return mirrorShapesWith(
     d,
-    selected.map((s) => mirrorShape(s, axis)),
+    selected.map((s) => s.id),
+    axis,
   );
 }
 
@@ -56,16 +64,23 @@ export function alignShapes(
   const selected = pick(d, ids);
   if (selected.length < 2) return null;
   const all = boxOfShapes(selected)!;
-  return replaceShapes(
-    d,
-    selected.map((s) => {
-      const b = boxOfShapes([s])!;
-      if (edge === 'left') return moveShape(s, all.minX - b.minX, 0);
-      if (edge === 'right') return moveShape(s, all.maxX - b.maxX, 0);
-      if (edge === 'top') return moveShape(s, 0, all.maxY - b.maxY);
-      return moveShape(s, 0, all.minY - b.minY);
-    }),
-  );
+  const moved = new Map<string, { shape: DetailShape; map: (p: Point) => Point }>();
+  for (const s of selected) {
+    const b = boxOfShapes([s])!;
+    const [dx, dy] =
+      edge === 'left'
+        ? [all.minX - b.minX, 0]
+        : edge === 'right'
+          ? [all.maxX - b.maxX, 0]
+          : edge === 'top'
+            ? [0, all.maxY - b.maxY]
+            : [0, all.minY - b.minY];
+    moved.set(s.id, {
+      shape: moveShape(s, dx, dy),
+      map: (p) => pointToGrain({ x: p.x + dx, y: p.y + dy }),
+    });
+  }
+  return withShapesMoved(d, moved);
 }
 
 export const copyShapes = (d: DetailData, ids: readonly string[]): DetailShape[] => pick(d, ids);
@@ -100,7 +115,10 @@ export function deleteShapes(d: DetailData, ids: readonly string[]): DetailData 
   return {
     ...d,
     shapes: d.shapes.filter((s) => !gone.has(s.id)),
-    hatches: d.hatches.filter((h) => !gone.has(h.shapeId)),
+    // EZD-804: a hatch on a loop goes with any of the loop's shapes.
+    hatches: d.hatches.filter(
+      (h) => !gone.has(h.shapeId) && !(h.edges ?? []).some((e) => gone.has(e)),
+    ),
     extrusions: d.extrusions.filter((e) => !gone.has(e.profileShapeId)),
     parts: d.parts.map((p) =>
       p.shapeIds.some((s) => gone.has(s))
@@ -156,4 +174,60 @@ export function shiftPick(
   const hit = clickPick(d, at, tolerance, []);
   if (hit === null) return [...selected];
   return selected.includes(hit) ? selected.filter((id) => id !== hit) : [...selected, hit];
+}
+
+// ---- EZD-804 line roles and hatches ----
+
+/** EZD-804: the hatch picked in the left panel: a standard pattern, or `custom` with its company library hatch. */
+export type HatchPick = { pattern: DetailHatch; libraryHatchId: string | null };
+
+/**
+ * S10 Line role row "Sets role of selected or next lines": the selected shapes take `role`, as one edit; null when
+ * nothing selected changes.
+ */
+export function withRole(d: DetailData, ids: readonly string[], role: LineRole): DetailData | null {
+  const changed = pick(d, ids).filter((s) => s.role !== role);
+  if (changed.length === 0) return null;
+  return replaceShapes(
+    d,
+    changed.map((s) => ({ ...s, role })),
+  );
+}
+
+/**
+ * S10 Hatch swatch "Applies hatch to the selected closed region": each selected closed shape (rectangle, circle,
+ * closed polyline) takes the hatch, on the shape's own layer, as one edit; null when none of the selection is closed.
+ */
+export function hatchShapes(
+  d: DetailData,
+  ids: readonly string[],
+  hatch: HatchPick,
+  newId: () => string,
+): DetailData | null {
+  const closed = pick(d, ids).filter((s) => closedShapePolygon(s) !== null);
+  if (closed.length === 0) return null;
+  return closed.reduce(
+    (acc, s) =>
+      withHatch(acc, { shapeId: s.id, edges: null }, hatch, { id: newId(), layer: s.layer }),
+    d,
+  );
+}
+
+/**
+ * S10 Tool: Hatch "Click a closed region to fill with the active hatch": the smallest closed region of the shown,
+ * unlocked shapes holding the point takes the hatch, on the layer of the shape it is anchored to; null when the point is in
+ * no closed region.
+ */
+export function hatchAt(
+  d: DetailData,
+  at: Point,
+  hatch: HatchPick,
+  newId: () => string,
+): DetailData | null {
+  const open = openLayers(d);
+  const shapes = d.shapes.filter((s) => open.has(s.layer));
+  const region = regionAt(shapes, at);
+  if (region === null) return null;
+  const layer = shapes.find((s) => s.id === region.shapeId)!.layer;
+  return withHatch(d, region, hatch, { id: newId(), layer });
 }

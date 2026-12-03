@@ -116,6 +116,26 @@ export function withNewLayer(d: DetailData, id: string, name: string): DetailDat
   return { ...d, layers: [...d.layers, { id, name, visible: true, locked: false }] };
 }
 
+/**
+ * EZD-808 (Settled "Layers": rename): the layer renamed to `name` as one line, trimmed; null when nothing is left, so
+ * the field goes back to the stored name (the schema needs a name with ink).
+ */
+export function withLayerName(d: DetailData, id: string, name: string): DetailData | null {
+  const clean = oneLine(name).trim();
+  if (clean === '') return null;
+  return { ...d, layers: d.layers.map((l) => (l.id === id ? { ...l, name: clean } : l)) };
+}
+
+/**
+ * EZD-808 (Settled "Layers": "New shapes go on the active layer"): the layer new shapes go on. The one picked in the
+ * Layers tab while it is shown and unlocked; otherwise (none picked, hidden, locked or gone) the first shown, unlocked
+ * layer; null when there is none (nothing can be drawn).
+ */
+export function activeLayerFor(d: DetailData, picked: string | null): string | null {
+  const open = d.layers.filter((l) => l.visible && !l.locked);
+  return (open.find((l) => l.id === picked) ?? open[0])?.id ?? null;
+}
+
 export function withLayerVisible(d: DetailData, id: string, visible: boolean): DetailData {
   return { ...d, layers: d.layers.map((l) => (l.id === id ? { ...l, visible } : l)) };
 }
@@ -186,4 +206,13 @@ export function offeredScales(values: Readonly<Record<string, unknown>>): Detail
 /** The New detail Scale picked at first: 1 1/2" = 1'-0" when offered, else the first offered scale. */
 export function newDetailScale(offered: readonly DetailScale[]): DetailScale {
   return offered.includes('1-1/2') ? '1-1/2' : (offered[0] ?? '1-1/2');
+}
+
+/**
+ * EZD-805 (Settled "Dimension kinds": "Fractions to detail_dimension_rounding (default 1/16\")"; Q-0207): the Defaults
+ * row's rounding in inches; 1/16" while it is not set or not a positive number.
+ */
+export function detailRounding(values: Readonly<Record<string, unknown>>): number {
+  const v = values['detail_dimension_rounding'];
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 1 / 16;
 }

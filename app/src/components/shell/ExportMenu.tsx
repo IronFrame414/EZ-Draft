@@ -14,6 +14,8 @@
 // and Download"; Q-0771 the Scope PDF window, no board, in the style of the nearest approved board): an entry may answer
 // a panel instead of files; it opens under the button as a dialog, in this menu's style, and closes as the file list
 // does or when the panel calls `close`.
+// EZD-736 (assumptions EZD-736 Settled "Export: a PDF entry opens a short dialog with the box and an Export button"): a
+// panel may hand the menu the files its export made (`show`), which then list as an entry's files do.
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { useT } from '../../lib/messages';
@@ -33,7 +35,7 @@ export type ExportFilesResult = {
 export type ExportPanelResult = {
   /** The dialog's accessible name. */
   readonly title: string;
-  readonly panel: (close: () => void) => ReactNode;
+  readonly panel: (close: () => void, show: (files: ExportFilesResult) => void) => ReactNode;
 };
 
 export type ExportEntry = {
@@ -151,7 +153,10 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
       ) : null}
       {result !== null && !open && 'panel' in result ? (
         <section className={styles.menu} role="dialog" aria-label={result.title} data-testid="export-panel">
-          {result.panel(() => setResult(null))}
+          {result.panel(
+            () => setResult(null),
+            (files) => setResult(files),
+          )}
         </section>
       ) : null}
       {result !== null && !open && !('panel' in result) ? (

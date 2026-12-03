@@ -83,7 +83,8 @@ export const EVENT_LOG: EventLogRules = {
   // EZD-302: emitted by the import job, which has no member session to write the log row with (log_event is for
   // signed-in members); the import.started row already records who started the import.
   'import.ready': { mode: 'none' },
-  'reference.version_uploaded': SINK,
+  // EZD-908: public.save_reference_version writes the row in the new version's own transaction.
+  'reference.version_uploaded': TRANSACTION,
   'render.completed': SINK,
   'render.failed': SINK,
   'render.approved': SINK,
@@ -262,6 +263,9 @@ export const EVENT_LOG: EventLogRules = {
   'edge_profile.offered': TRANSACTION,
   // EZD-1711: written by billing_apply_subscription in its own transaction.
   'billing.status_changed': TRANSACTION,
+  // EZD-736: an issue's tick is written by issue_permit_set in the issue's transaction; an export's by the sink.
+  'plan_set.responsibility_acknowledged': TRANSACTION,
+  'export.responsibility_acknowledged': SINK,
 };
 
 // The first x-forwarded-for entry when it is one IPv4 or IPv6 address (no port, brackets or zone id), else

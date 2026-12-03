@@ -9,8 +9,13 @@
 // connection' note", "Permission denied: ... hides Issue"): under the disabled button, the open gates by their
 // checklist row names, and offline the "Needs connection" note. Both are the button's description. The notes live
 // inside the footer, so a member without the permission sees none of them. Wording: assumptions EZD-722.
+// EZD-736 (Q-0209 "Before every PDF export and every permit issue the user ticks ..."; AC-EZD-736-1; assumptions EZD-736
+// Settled "Issue: checkbox and sentence just above the Issue button, disabled until ticked"; "The box starts unticked
+// every time"): the responsibility box above the button. Issue stays disabled until it is ticked; pressing Issue clears
+// it, so the next issue asks again. The issue sends acknowledged: true (the screen store).
 import { useEffect, useId, useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
+import { ResponsibilityBox } from '../../components/shell/ResponsibilityBox';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
 import { CHECKLIST_ROWS, type ChecklistRowId } from '../../lib/sheets/issue-checklist';
@@ -31,6 +36,12 @@ function gateNames(t: ReturnType<typeof useT>, gates: readonly string[]): string
     .join(', ');
 }
 
+// EZD-736 (AC-EZD-736-1): Issue is pressable only with every gate clear, nothing running, a connection and the
+// responsibility box ticked.
+export function issueDisabled(s: { blocked: boolean; working: boolean; online: boolean; ticked: boolean }): boolean {
+  return s.blocked || s.working || !s.online || !s.ticked;
+}
+
 // EZD-722: the footer with the connection given (IssueButton reads the browser's), so a test can render it offline.
 export function IssueFooter({
   screen,
@@ -43,6 +54,7 @@ export function IssueFooter({
   const state = useSheetsScreen(screen);
   const issue = state.issue;
   const [copied, setCopied] = useState(false);
+  const [ticked, setTicked] = useState(false);
   const reasonId = useId();
   const offlineId = useId();
   // A read that failed while offline is tried again once the connection is back.
@@ -81,15 +93,24 @@ export function IssueFooter({
 
   return (
     <section className={styles.issue} data-testid="issue-footer">
+      <ResponsibilityBox
+        label={t('office.issue.acknowledge')}
+        checked={ticked}
+        disabled={working}
+        onChange={setTicked}
+        testId="issue-acknowledge"
+      />
       <button
         type="button"
         className={`${styles.issueButton} ${touch.target}`}
         data-testid="issue-button"
-        disabled={blocked || working || !online}
+        disabled={issueDisabled({ blocked, working, online, ticked })}
         aria-busy={working}
         aria-describedby={described === '' ? undefined : described}
         onClick={() => {
+          if (!ticked) return;
           setCopied(false);
+          setTicked(false);
           void screen.issue();
         }}
       >

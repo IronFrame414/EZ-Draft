@@ -1,7 +1,8 @@
 // EZD-2061 AC-EZD-2061-2 (fields and reads per slot): each remaining code rule ticket declares its fields and its
 // Automatic rule reads in its own ./<slot>.ts, which ./index.ts already collects and ../needs-fields.ts takes in.
+// EZD-2063 AC-EZD-2063-1: no test here checks what a slot holds, so a rule ticket fills its slot without editing this file.
 // Expected values: the ticket list of AC-EZD-2061-1; the current answers are the EZD-611b and EZD-611c rows.
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { AUTOMATIC_RULE_READS, CODE_FIELDS, fieldsForRule } from '../needs-fields';
@@ -32,10 +33,14 @@ describe('EZD-2061 AC-EZD-2061-2 field slots', () => {
     }
   });
 
-  it('every slot is empty until its ticket fills it, so the fields and reads are unchanged', () => {
-    for (const slot of FIELD_SLOTS) expect(slot, slot.ticket).toMatchObject({ fields: [], reads: {} });
-    expect(withSlotFields([])).toEqual([]);
-    expect(withSlotReads({})).toEqual({});
+  it('AC-EZD-2063-1: the slot fields and reads are whatever the slots declare, so filling one changes no test here', () => {
+    // EZD-2063: what a slot holds is tested in its own ./<slot>.test.ts.
+    expect(withSlotFields([])).toEqual(FIELD_SLOTS.flatMap((s) => s.fields));
+    expect(withSlotReads({})).toEqual(Object.assign({}, ...FIELD_SLOTS.map((s) => s.reads)));
+  });
+
+  it('AC-EZD-2063-1: each field slot has its own test file next to it', () => {
+    for (const file of slotFiles) expect(existsSync(path.join(__dirname, file.replace(/\.ts$/, '.test.ts'))), file).toBe(true);
   });
 
   it('the current answers stand: EZD-611b and EZD-611c reads, and every field key once', () => {

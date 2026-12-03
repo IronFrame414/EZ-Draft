@@ -20,6 +20,17 @@ export const DETAIL_SCALES = ['3/4', '1', '1-1/2', '3', '6', 'full'] as const;
 export type DetailScale = (typeof DETAIL_SCALES)[number] | 'nts';
 export const DETAIL_SCALE_VALUES = [...DETAIL_SCALES, 'nts'] as const;
 
+/** Paper inches per foot of each detail scale; NTS draws as 1 1/2" (EZD-802 Settled scale default). */
+export const DETAIL_SCALE_IN_PER_FT: Readonly<Record<DetailScale, number>> = {
+  '3/4': 0.75,
+  '1': 1,
+  '1-1/2': 1.5,
+  '3': 3,
+  '6': 6,
+  full: 12,
+  nts: 1.5,
+};
+
 /** S10 Decision 10: the five ways a new detail starts. */
 export const DETAIL_STARTS = ['blank', 'cut', 'parts', 'underlay', 'copy'] as const;
 export type DetailStart = (typeof DETAIL_STARTS)[number];
@@ -113,8 +124,10 @@ export const detailHatchSchema = z.strictObject({
   pattern: z.enum(DETAIL_HATCHES),
   // The company library hatch of a `custom` pattern; null otherwise.
   libraryHatchId: z.nullable(id),
-  // The closed shape the hatch fills.
+  // The closed shape the hatch fills. EZD-804 (Settled "Closed region for Hatch and Extrude"): for a loop of lines and
+  // arcs, the first of them; `edges` then lists the loop's shapes in order around it.
   shapeId: id,
+  edges: z.optional(z.array(id).check(z.minLength(2), z.maxLength(DETAIL_SHAPES_MAX))),
   layer: id,
 });
 export type DetailHatchFill = z.infer<typeof detailHatchSchema>;
@@ -161,10 +174,15 @@ export const detailTextSchema = z.strictObject({
 });
 export type DetailText = z.infer<typeof detailTextSchema>;
 
-/** S10 Tool: Dimension: linear (two points) and angular (vertex, then two points), typed override. */
+/**
+ * S10 Tool: Dimension: linear (two points) and angular (vertex, then two points), typed override. EZD-805 (Settled
+ * "Dimension kinds"): `spacing` is two like shapes' centres, read "{distance} o.c."; thickness is a `linear` one.
+ */
+export const DETAIL_DIMENSION_KINDS = ['linear', 'angular', 'spacing'] as const;
+export type DetailDimensionKind = (typeof DETAIL_DIMENSION_KINDS)[number];
 export const detailDimensionSchema = z.strictObject({
   id,
-  kind: z.enum(['linear', 'angular']),
+  kind: z.enum(DETAIL_DIMENSION_KINDS),
   points: z.array(pointSchema).check(z.minLength(2), z.maxLength(3)),
   offset: finite,
   override: z.nullable(text(NAME_MAX).check(z.refine(hasInk))),

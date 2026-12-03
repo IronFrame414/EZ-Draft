@@ -3,7 +3,7 @@
 // Export). Desktop 1600 x 1000, untagged. Each test makes its own company (never tenant 1) with fixture S
 // (app/test-harness/projects-fixture.ts). A member without Export sees no Export button and so no entries; a member
 // with Export opens the menu and sees the two entries; Cabinet schedule (CSV) downloads "Cabinet schedule.csv".
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import {
   cleanup,
   closeHarness,
@@ -16,6 +16,10 @@ import {
 import { seedFixtureS } from '../test-harness/projects-fixture';
 
 const id = (page: Page, testId: string) => page.getByTestId(testId);
+const fulfil = (route: Route, body: unknown, status = 200) =>
+  route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+const SENTENCE =
+  'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.';
 
 async function memberWith(permissions: string[]) {
   const tenant = await createTenant();
@@ -67,5 +71,62 @@ test.describe('EZD-721 Export menu', () => {
     await menu.getByRole('menuitem', { name: 'Cabinet schedule (CSV)' }).click();
     expect((await download).suggestedFilename()).toBe('Cabinet schedule.csv');
     await expect(menu).toHaveCount(0);
+  });
+
+  // EZD-736 (Q-0209 "Before every PDF export ... the user ticks: '...'"; AC-EZD-736-1 "Export and Issue stay disabled
+  // until the box is ticked."; assumptions EZD-736 Settled "Export: a PDF entry opens a short dialog with the box and an
+  // Export button"; "The box starts unticked every time"): Permit set (PDF) opens its dialog with the sentence and the
+  // box unticked; Export is disabled until it is ticked, then sends acknowledged: true and saves the file. Opened again,
+  // the box is unticked. The job and its signed link are stubbed in the browser (CLAUDE.md rule 5).
+  test('EZD-736 AC-1 Permit set (PDF) stays disabled until the responsibility box is ticked', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await memberWith(['view_projects', 'edit_model', 'export']);
+    const JOB = '00000000-0000-4000-8000-000000000736';
+    const NAME = '336 Golfview Rd buildingplans.pdf';
+    const bodies: unknown[] = [];
+    await page.route(`**/api/projects/${ids.P1}/exports`, (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      bodies.push(route.request().postDataJSON());
+      return fulfil(route, { jobId: JOB }, 202);
+    });
+    await page.route(`**/api/jobs/${JOB}`, (route) => fulfil(route, { job: { id: JOB, status: 'done' } }));
+    await page.route(`**/api/projects/${ids.P1}/exports?job=${JOB}`, (route) =>
+      fulfil(route, { files: [{ name: NAME, url: '/e2e-736/permit.pdf' }] }),
+    );
+    await page.route('**/e2e-736/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF\n' }),
+    );
+    await signInAs(user.email);
+    await openEditor(page, ids.P1);
+    const button = id(page, 'header-export');
+    await button.click();
+    await page.getByRole('menu', { name: 'Export' }).getByRole('menuitem', { name: 'Permit set (PDF)' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Permit set (PDF)' });
+    await expect(dialog).toBeVisible();
+    const box = dialog.getByRole('checkbox', { name: SENTENCE });
+    await expect(box).not.toBeChecked();
+    const exportButton = dialog.getByRole('button', { name: 'Export' });
+    await expect(exportButton).toBeDisabled();
+    await box.check();
+    await expect(exportButton).toBeEnabled();
+    await box.uncheck();
+    await expect(exportButton).toBeDisabled();
+    expect(bodies).toEqual([]);
+
+    await box.check();
+    const download = page.waitForEvent('download');
+    await exportButton.click();
+    expect((await download).suggestedFilename()).toBe(NAME);
+    expect(bodies).toEqual([{ acknowledged: true, set: 'permit' }]);
+    await expect(dialog).toHaveCount(0);
+
+    // Opened again, the box starts unticked.
+    await button.click();
+    await page.getByRole('menu', { name: 'Export' }).getByRole('menuitem', { name: 'Permit set (PDF)' }).click();
+    await expect(dialog.getByRole('checkbox', { name: SENTENCE })).not.toBeChecked();
+    await expect(dialog.getByRole('button', { name: 'Export' })).toBeDisabled();
   });
 });

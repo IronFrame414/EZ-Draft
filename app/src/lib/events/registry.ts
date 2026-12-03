@@ -44,7 +44,8 @@ export const EVENTS = {
   'model.saved': { kind: 'internal' },
   'import.completed': { kind: 'internal' },
   'import.ready': { kind: 'internal' },
-  'reference.version_uploaded': { kind: 'internal', later: 'EZD-908' },
+  // EZD-908: public.save_reference_version writes it with the new version's row.
+  'reference.version_uploaded': { kind: 'internal' },
   'render.completed': { kind: 'internal', later: 'EZD-1110' },
   'render.failed': { kind: 'internal', later: 'EZD-1110' },
   'render.approved': { kind: 'internal', later: 'EZD-1114' },
@@ -175,6 +176,12 @@ export const EVENTS = {
   // EZD-1711 (07 "(new) write the event log only"; Settled "Events"): written only as the event_log row by
   // billing_apply_subscription when a company's subscription status changes; never emitted.
   'billing.status_changed': { kind: 'log_only' },
+  // EZD-736 (Q-0209 "Before every PDF export and every permit issue the user ticks ... Name and time are saved in the
+  // project history"; assumptions EZD-736 Settled): the responsibility tick. An issue's is written as the event_log row
+  // by issue_permit_set in the issue's transaction; a PDF export's is emitted by the exports route once the job is
+  // queued. Actor, time and IP are the row's own.
+  'plan_set.responsibility_acknowledged': { kind: 'log_only' },
+  'export.responsibility_acknowledged': { kind: 'log_only' },
 } as const satisfies Record<string, EventEntry>;
 
 export type EventName = keyof typeof EVENTS;
@@ -230,7 +237,9 @@ export interface EventPayloads {
     importSessionIds: string[];
     counts: { walls: number; openings: number; rooms: number };
   };
-  'reference.version_uploaded': Record<string, unknown>;
+  // EZD-908 (S11 Events; vault/build/assumptions/EZD-908.md Settled "Event"): the reference (its first version's id),
+  // the new version's number and its letter.
+  'reference.version_uploaded': { referenceId: string; version: number; revLabel: string | null };
   'render.completed': Record<string, unknown>;
   'render.failed': Record<string, unknown>;
   'render.approved': Record<string, unknown>;
@@ -396,4 +405,16 @@ export interface EventPayloads {
   'share_link.renewed': { projectId: string; expiresAt: string };
   // EZD-1711: the event_log details; the row's object is the billing_account (the company). No amounts.
   'billing.status_changed': { oldStatus: string; status: string };
+  // EZD-736: the issue's row details (written in SQL), and a PDF export's: which output and its job.
+  'plan_set.responsibility_acknowledged': {
+    action: 'issue';
+    output: 'permit_set';
+    permit_revision_id: string;
+    rev_no: number;
+  };
+  'export.responsibility_acknowledged': {
+    action: 'export';
+    output: 'permit_set' | 'client_set' | 'scope_pdf';
+    jobId: string;
+  };
 }

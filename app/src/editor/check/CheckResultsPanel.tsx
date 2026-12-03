@@ -8,6 +8,7 @@ import { formatLength, type CheckResult } from '@ezdraft/geometry';
 import { useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
+import { acceptAllowed } from '../../lib/code-check/no-accept';
 import { notCheckedRuleIds } from '../../lib/code-check/not-checked';
 import { editionLabel, CODE_EDITIONS, type CodeEdition } from '../../lib/code-edition/editions';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -165,7 +166,7 @@ function Item({
           </span>
           <span data-testid="check-accepted-note">{item.accepted.note}</span>
         </div>
-      ) : canAccept && r.status === 'fail' && r.severity === 'warning' ? (
+      ) : canAccept && r.status === 'fail' && r.severity === 'warning' && acceptAllowed(r.ruleId) ? (
         noting ? (
           <div className={styles.noteForm}>
             <label className={styles.noteLabel}>

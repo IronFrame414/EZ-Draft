@@ -15,6 +15,10 @@ export type IssuedRevision = {
   modelVersionId: string;
   // The issue's PDF export job; null until it was recorded.
   exportJobId: string | null;
+  // EZD-736 (Q-0209): the name of who ticked the responsibility box at issue and when (ISO); null when not recorded
+  // (a send to the client, or a revision issued before the box). Absent where a reader does not carry them.
+  acknowledgedBy?: string | null;
+  acknowledgedAt?: string | null;
 };
 
 // The revision the next issue gives: 0 when none was issued, else one more than the highest (no cap).

@@ -16,13 +16,24 @@ export const SHEET_PEN_IN: Readonly<Record<LineWeightRole, number>> = {
   cut: 0.5 / 25.4,
   beyond: 0.18 / 25.4,
   hidden: 0.25 / 25.4,
+  center: 0.18 / 25.4,
   dimension: 0.13 / 25.4,
 };
 // EZD-705 (09h "Text prints at fixed paper sizes at any scale: minimum 3/32\" on 24×36"): no sheet text prints
 // smaller than 3/32" (6.75 pt).
 export const SHEET_TEXT_MIN_PT = (3 / 32) * 72;
-// The hidden role's dash and gap in paper inches.
-export const SHEET_HIDDEN_DASH_IN: readonly [number, number] = [1 / 16, 1 / 32];
+// The hidden role's dash and gap in paper inches. EZD-804 (vault/build/assumptions/EZD-804.md Settled "Dash patterns
+// on paper", board S10Detail `.hid`): a 3/32" dash and a 1/16" gap. The demo plan's removed lines use the same dash.
+export const SHEET_HIDDEN_DASH_IN: readonly [number, number] = [3 / 32, 1 / 16];
+// EZD-804 (Settled "Dash patterns on paper", board `.ctr`): the center role's long dash, gap, short dash and gap.
+export const SHEET_CENTER_DASH_IN: readonly [number, number, number, number] = [1 / 2, 1 / 8, 1 / 16, 1 / 8];
+
+/** The dash pattern a role (or the demo layer) prints with, in paper inches; null for a solid line. */
+export function sheetDash(role: LineWeightRole, layer?: DrawingLayer): readonly number[] | null {
+  if (role === 'hidden' || layer === 'demo') return SHEET_HIDDEN_DASH_IN;
+  if (role === 'center') return SHEET_CENTER_DASH_IN;
+  return null;
+}
 
 const INK = '#000000';
 const POCHE = '#c8c8c8';
@@ -103,10 +114,8 @@ export function drawingListBounds(
 }
 
 function stroke(role: LineWeightRole, layer?: DrawingLayer): string {
-  const dash =
-    role === 'hidden' || layer === 'demo'
-      ? ` stroke-dasharray="${num(SHEET_HIDDEN_DASH_IN[0])} ${num(SHEET_HIDDEN_DASH_IN[1])}"`
-      : '';
+  const pattern = sheetDash(role, layer);
+  const dash = pattern === null ? '' : ` stroke-dasharray="${pattern.map(num).join(' ')}"`;
   return `fill="none" stroke="${INK}" stroke-width="${num(SHEET_PEN_IN[role])}" stroke-linecap="round"${dash}`;
 }
 

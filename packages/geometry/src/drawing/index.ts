@@ -16,3 +16,7 @@ export * from '../dimensions';
 export * from './revision-cloud';
 // EZD-803: the detail shape tools' geometry (on the 1/16" grain), mirror, move and their drawing items.
 export * from './detail-shapes';
+// EZD-804: a detail's closed regions, hatch patterns and hatch drawing items.
+export * from './detail-hatch';
+// EZD-805: a detail's annotations (text, keynotes, leaders that follow their shape, dimensions, breaks).
+export * from './detail-annotations';
