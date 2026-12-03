@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 906,
+ "count": 907,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28971,6 +28971,26 @@
     "AC-EZD-2063-2",
     "AC-EZD-2063-3",
     "AC-EZD-2063-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2064",
+   "phase": 10,
+   "title": "Build speed: a code rule's own result wording comes from the message catalog, so rule tickets stop editing the Check panel",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-03 03:25Z, follow-up to EZD-2061 and EZD-2063 (Josh's go-ahead 2026-12-02 on the build-speed splits). Rule tickets still edit app/src/editor/check/CheckResultsPanel.tsx and CheckResultsPanel.test.tsx to give one rule its own detail line: EZD-627 P-010 'no drain', EZD-616 R3-089 'No door drawn in {room}' (3f82b9042), and EZD-621 (653218cf8) changed both files too. EZD-618 and EZD-635 both claim CheckResultsPanel.test.tsx, so rule tickets queue on it again (lane idle 2026-12-03 03:08Z). The message catalogs (en.ts, es.ts) are shared files every lane may edit. Claims, the drift wait and the recheck stay as they are.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2064-1",
+    "AC-EZD-2064-2",
+    "AC-EZD-2064-3",
+    "AC-EZD-2064-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
