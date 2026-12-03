@@ -1,6 +1,8 @@
 // EZD-2061 AC-EZD-2061-1 and AC-EZD-2061-4: one rule set slot per remaining code rule ticket (and EZD-611c's, merged
-// first), each listed once in ./rule-sets/index.ts and registered by ./registry.ts; an empty slot adds no rules, and
-// the rules registered before (EZD-228, EZD-612, EZD-627, EZD-611b, EZD-611c) are exactly the registry's rules.
+// first), each listed once in ./rule-sets/index.ts and registered by ./registry.ts.
+// EZD-2063 AC-EZD-2063-1: these tests check only what a rule ticket never changes, so filling a slot fails no test
+// here: the registry is the fixed earlier sets (EZD-228, EZD-612, EZD-627, EZD-611b) plus whatever the slots return,
+// computed from the slots. What a slot holds is tested in its own ./rule-sets/<slot>.test.ts.
 // Expected values: the ticket list and titles of AC-EZD-2061-1 (vault/tickets/tickets.json).
 // AC-EZD-2061-5 (the gate passes): these tests, the scoped tests of AC-EZD-2061-3 and every existing code check test
 // run in the gate (scripts/check.mjs) against the slot registry, so the gate passing proves the restructure changed no
@@ -12,9 +14,7 @@ import { bathClearanceRuleSets } from '@ezdraft/geometry/checks';
 import { describe, expect, it } from 'vitest';
 import { CODE_EDITIONS } from '../code-edition/editions';
 import { ceilingRuleSets } from './ceiling-rules';
-import { fbcConstruction1RuleSets } from './fbc-construction-rules';
 import { fbcResidentialCh3RuleSets } from './fbc-residential-ch3-rules';
-import { fbcResidentialCh3bRuleSets } from './fbc-residential-ch3b-rules';
 import { appRuleRegistry, CODE_RULE_SETS } from './registry';
 import { RULE_SET_SLOTS } from './rule-sets';
 import { slotRuleSets } from './rule-sets/slot';
@@ -44,12 +44,9 @@ const SLOTS: ReadonlyArray<[ticket: string, code: string, part: string]> = [
   ['EZD-639', 'NEC', 'Art. 422-820 (2 of 2)'],
 ];
 
-// The slots their tickets have filled; every other slot is still empty.
-const FILLED: ReadonlySet<string> = new Set(['EZD-611c', 'EZD-621']);
-
 const DIR = path.join(__dirname, 'rule-sets');
 const GEOMETRY_RULES = path.resolve(__dirname, '../../../../packages/geometry/src/code-check/rules');
-const slotFiles = readdirSync(DIR).filter((f) => f.endsWith('.ts') && f !== 'index.ts' && f !== 'slot.ts');
+const slotFiles = readdirSync(DIR).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'index.ts' && f !== 'slot.ts');
 const idsOf = (sets: readonly RuleSet[], edition: string) =>
   sets.filter((s) => s.edition === edition).flatMap((s) => s.rules.map((r) => r.id));
 
@@ -73,39 +70,47 @@ describe('EZD-2061 rule set slots', () => {
     }
   });
 
-  it('AC-EZD-2061-1: each slot still to fill reaches its own geometry rule file through the package subpath', () => {
+  it('AC-EZD-2061-1: each slot after EZD-611c has its own geometry rule file, reached through the package subpath', () => {
+    // EZD-2063: only that the file exists; whether the slot imports it is the slot's own business.
     for (const file of slotFiles.filter((f) => f !== 'fbc-residential-ch3-2.ts')) {
       const slug = file.replace(/\.ts$/, '');
-      expect(readFileSync(path.join(DIR, file), 'utf8')).toContain(
-        `from '@ezdraft/geometry/code-check/rules/${slug}';`,
-      );
       expect(existsSync(path.join(GEOMETRY_RULES, slug, 'index.ts')), file).toBe(true);
     }
   });
 
-  it('AC-EZD-2061-4: an empty slot adds no rules; EZD-611c\'s slot gives its rules unchanged', () => {
-    for (const slot of RULE_SET_SLOTS.filter((s) => !FILLED.has(s.ticket))) {
-      expect(slot.ruleSets(CODE_EDITIONS), slot.ticket).toEqual([]);
-    }
-    const ch3b = RULE_SET_SLOTS.find((s) => s.ticket === 'EZD-611c');
-    expect(ch3b?.ruleSets(CODE_EDITIONS)).toEqual(fbcResidentialCh3bRuleSets(CODE_EDITIONS));
+  it('EZD-2063 AC-EZD-2063-1: each slot has its own test file next to it', () => {
+    for (const file of slotFiles) expect(existsSync(path.join(DIR, file.replace(/\.ts$/, '.test.ts'))), file).toBe(true);
   });
 
-  it('AC-EZD-2061-4: the registry holds exactly the rules registered before, once each', () => {
-    const before = [
+  it('AC-EZD-2063-1: the registry holds the earlier rule sets, then whatever the slots return, once each', () => {
+    const expected = [
       ...bathClearanceRuleSets(CODE_EDITIONS),
       ...ceilingRuleSets(CODE_EDITIONS),
       ...plumbingRuleSets1(CODE_EDITIONS),
       ...fbcResidentialCh3RuleSets(CODE_EDITIONS),
-      ...fbcResidentialCh3bRuleSets(CODE_EDITIONS),
-      // EZD-621: the first slot filled after EZD-2061.
-      ...fbcConstruction1RuleSets(CODE_EDITIONS),
+      ...RULE_SET_SLOTS.flatMap((slot) => slot.ruleSets(CODE_EDITIONS)),
     ];
     const registry = appRuleRegistry();
     for (const edition of CODE_EDITIONS) {
-      expect(registry.ruleIds(edition)).toEqual(idsOf(before, edition));
-      expect(idsOf(CODE_RULE_SETS, edition)).toEqual(idsOf(before, edition));
+      const ids = idsOf(expected, edition);
+      expect(new Set(ids).size, edition).toBe(ids.length);
+      expect(registry.ruleIds(edition)).toEqual(ids);
+      expect(idsOf(CODE_RULE_SETS, edition)).toEqual(ids);
     }
+  });
+
+  it('AC-EZD-2063-3: the note in registry.ts names the files a rule ticket edits and says it edits nothing shared', () => {
+    const note = readFileSync(path.join(__dirname, 'registry.ts'), 'utf8');
+    for (const file of [
+      'rule-sets/<slot>.ts',
+      'rules/<slot>/index.ts',
+      'fields/<slot>.ts',
+      'not-checked/<slot>.ts',
+      'rule-sets/<slot>.test.ts',
+      'fields/<slot>.test.ts',
+    ])
+      expect(note, file).toContain(file);
+    expect(note).toContain('It edits nothing shared');
   });
 
   it('slotRuleSets gives one set per edition and code volume, and none for no rules', () => {

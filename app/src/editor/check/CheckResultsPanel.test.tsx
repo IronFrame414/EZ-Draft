@@ -107,9 +107,14 @@ describe('EZD-612 results list', () => {
 
   it('EZD-611b the closing lines name the catalog rules registered but never run, per edition', () => {
     const html = render(<CheckResultsPanel {...props()} />);
+    // EZD-611b's list opens the line and EZD-611c's follows it (nothing comes between them); EZD-621's list of
+    // RC-001 to RC-054 is a run of its own. EZD-2063: checked apart, so a slot filled before or after EZD-621's adds
+    // its ids without changing this test.
     expect(html).toContain(
-      // EZD-611c: and the never-run rules of R3-046 to R3-078; EZD-621: and of RC-001 to RC-054.
-      'Also not checked: R3-004, R3-005, R3-006, R3-024, R3-025, R3-027, R3-030, R3-034, R3-036, R3-041, R3-042, R3-045, R3-046, R3-069, R3-071, R3-072, R3-073, R3-074, R3-075, R3-076, R3-078, RC-003, RC-005, RC-006, RC-030, RC-031, RC-032, RC-033, RC-034, RC-039, RC-040, RC-041, RC-046, RC-048, RC-051.',
+      'Also not checked: R3-004, R3-005, R3-006, R3-024, R3-025, R3-027, R3-030, R3-034, R3-036, R3-041, R3-042, R3-045, R3-046, R3-069, R3-071, R3-072, R3-073, R3-074, R3-075, R3-076, R3-078',
+    );
+    expect(html).toContain(
+      'RC-003, RC-005, RC-006, RC-030, RC-031, RC-032, RC-033, RC-034, RC-039, RC-040, RC-041, RC-046, RC-048, RC-051',
     );
     const eighth = render(<CheckResultsPanel {...props({ run: { ...RUN, edition: 'fbc8_nec2020' } })} />);
     expect(eighth).toContain('R3-034, R3-041');
