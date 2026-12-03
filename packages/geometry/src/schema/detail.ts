@@ -174,10 +174,15 @@ export const detailTextSchema = z.strictObject({
 });
 export type DetailText = z.infer<typeof detailTextSchema>;
 
-/** S10 Tool: Dimension: linear (two points) and angular (vertex, then two points), typed override. */
+/**
+ * S10 Tool: Dimension: linear (two points) and angular (vertex, then two points), typed override. EZD-805 (Settled
+ * "Dimension kinds"): `spacing` is two like shapes' centres, read "{distance} o.c."; thickness is a `linear` one.
+ */
+export const DETAIL_DIMENSION_KINDS = ['linear', 'angular', 'spacing'] as const;
+export type DetailDimensionKind = (typeof DETAIL_DIMENSION_KINDS)[number];
 export const detailDimensionSchema = z.strictObject({
   id,
-  kind: z.enum(['linear', 'angular']),
+  kind: z.enum(DETAIL_DIMENSION_KINDS),
   points: z.array(pointSchema).check(z.minLength(2), z.maxLength(3)),
   offset: finite,
   override: z.nullable(text(NAME_MAX).check(z.refine(hasInk))),

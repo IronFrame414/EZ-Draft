@@ -4,8 +4,11 @@
 // the detail canvas draws": the inspector is a slot registry): the detail inspector's sections below Title, Scale and
 // Sheet, in order. A later ticket (warnings, parts) adds its section here; DetailInspector.tsx draws them in this
 // order. Each field saves the detail on commit (blur or Enter), one undo step each; without `edit` it is read-only.
+// EZD-805 (Settled "Keynotes number 1…n and renumber after a delete"): a keynote row's delete button removes it and
+// its bubble; the rest renumber.
 import { useState, type KeyboardEvent, type ReactElement } from 'react';
-import type { DetailData } from '@ezdraft/geometry';
+import { withoutKeynote, type DetailData } from '@ezdraft/geometry';
+import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
 import { withKeynoteText, withNewKeynote, withNewStep, withStepText } from './detail-model';
 import styles from './DetailEditor.module.css';
@@ -49,6 +52,16 @@ function Keynotes({ detail, edit }: InspectorSectionProps) {
               readOnly={readOnly}
               onCommit={(text) => edit?.(withKeynoteText(detail, k.id, text))}
             />
+            {readOnly ? null : (
+              <button
+                type="button"
+                className={styles.rowDelete}
+                aria-label={t('office.detail.delete_keynote', { n: k.number })}
+                onClick={() => edit?.(withoutKeynote(detail, k.id))}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            )}
           </li>
         ))}
       </ol>

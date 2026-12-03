@@ -1,10 +1,11 @@
 // EZD-808 (S10 Controls Steps list row "Prints with detail"; S10 Decision 4 "the text list prints beside the detail";
 // S10 Tab: Layers; Q-0664 notes 3/32", labels one size up; vault/build/assumptions/EZD-808.md Settled "Layers" (hidden
 // layers do not print) and "AC-EZD-808-1" (a numbered STEPS block beside the detail in its drawing list)): the
-// detail's printed drawing list. The shapes on shown layers (detailShapeItems), then, to the right of them, a STEPS
+// detail's printed drawing list. EZD-805: its annotations and a KEYNOTES block under the STEPS block. The shapes on shown layers (detailShapeItems), then, to the right of them, a STEPS
 // heading and one numbered line per step with text. Text keeps its paper size at any
 // scale, so the block's gap, line pitch and wrap width are paper inches turned into model inches by the scale the
 // detail prints at (paper inches per model inch; the preview, EZD-810, picks it, NTS included). Pure; no DOM.
+import { DETAIL_DIMENSION_ROUNDING_IN, detailAnnotationItems } from '../drawing/detail-annotations';
 import { detailHatchItems } from '../drawing/detail-hatch';
 import { boxOfShapes, detailShapeItems } from '../drawing/detail-shapes';
 import { DRAWING_FONTS, measureTextPt } from '../drawing/text';
@@ -60,8 +61,35 @@ function wrap(line: string, maxPt: number, pt: number): { text: string; indentPt
  * STEPS_GAP_IN of paper right of the shown shapes, heading level with their top; none when no step has text.
  */
 export function detailStepItems(d: DetailData, paperPerModelIn: number): DrawingItem[] {
-  const lines = stepLines(d);
-  if (lines.length === 0 || !(paperPerModelIn > 0)) return [];
+  return listBlocks(d, paperPerModelIn, [
+    { heading: STEPS_HEADING, lines: stepLines(d), id: 'detail-steps' },
+  ]);
+}
+
+/** EZD-805: the keynote block's heading (drawing text, not translated, as STEPS). */
+export const KEYNOTES_HEADING = 'KEYNOTES';
+
+/**
+ * EZD-805 (S10 Keynote row "Listed beside the detail on the sheet"; Settled "Leader and keynote": "the list prints
+ * beside the detail"): every keynote in number order, "n. text", so each line's number is its bubble's.
+ */
+export function keynoteLines(d: Pick<DetailData, 'keynotes'>): string[] {
+  return [...d.keynotes]
+    .sort((a, b) => a.number - b.number)
+    .map((k) => `${k.number}. ${k.text.trim()}`.trim());
+}
+
+type Block = { heading: string; lines: string[]; id: string };
+
+// The text blocks beside the detail, one under the other: left edge STEPS_GAP_IN of paper right of the shown shapes,
+// the first heading level with their top. A block with no lines is left out.
+function listBlocks(
+  d: DetailData,
+  paperPerModelIn: number,
+  blocks: readonly Block[],
+): DrawingItem[] {
+  const shownBlocks = blocks.filter((b) => b.lines.length > 0);
+  if (shownBlocks.length === 0 || !(paperPerModelIn > 0)) return [];
   const shown = new Set(d.layers.filter((l) => l.visible).map((l) => l.id));
   const box = boxOfShapes(d.shapes.filter((s) => shown.has(s.layer))) ?? {
     minX: 0,
@@ -72,13 +100,13 @@ export function detailStepItems(d: DetailData, paperPerModelIn: number): Drawing
   const toModel = (pt: number) => pt / 72 / paperPerModelIn;
   const left = box.maxX + STEPS_GAP_IN / paperPerModelIn;
   const items: DrawingItem[] = [];
-  const text = (s: string, pt: number, y: number, indentPt = 0) => {
+  const text = (id: string, s: string, pt: number, y: number, indentPt = 0) => {
     const w = widthPt(s, pt);
     // Drawing text is centred on `at`; the centre sits half the width right of the block's left edge.
     items.push({
       kind: 'text',
       layer: 'new',
-      objectId: 'detail-steps',
+      objectId: id,
       text: s,
       font: 'dm-mono-400',
       sizePt: pt,
@@ -90,13 +118,16 @@ export function detailStepItems(d: DetailData, paperPerModelIn: number): Drawing
   };
   // Lines are centred on `at.y` and run down from the top of the shapes: the heading level with it, one pitch apart.
   let y = box.maxY;
-  text(STEPS_HEADING, STEPS_HEADING_PT, y);
-  y -= toModel(STEPS_HEADING_PT * STEPS_LINE_PITCH);
-  for (const line of lines)
-    for (const part of wrap(line, STEPS_WRAP_IN * 72, STEP_TEXT_PT)) {
-      text(part.text, STEP_TEXT_PT, y, part.indentPt);
-      y -= toModel(STEP_TEXT_PT * STEPS_LINE_PITCH);
-    }
+  shownBlocks.forEach((b, i) => {
+    if (i > 0) y -= toModel(STEP_TEXT_PT * STEPS_LINE_PITCH);
+    text(b.id, b.heading, STEPS_HEADING_PT, y);
+    y -= toModel(STEPS_HEADING_PT * STEPS_LINE_PITCH);
+    for (const line of b.lines)
+      for (const part of wrap(line, STEPS_WRAP_IN * 72, STEP_TEXT_PT)) {
+        text(b.id, part.text, STEP_TEXT_PT, y, part.indentPt);
+        y -= toModel(STEP_TEXT_PT * STEPS_LINE_PITCH);
+      }
+  });
   return items;
 }
 
@@ -105,11 +136,21 @@ export function detailStepItems(d: DetailData, paperPerModelIn: number): Drawing
  * block. EZD-804: the hatches come first, so the linework prints over them; their patterns are at paper size for the
  * scale the detail prints at.
  */
-export function detailPrintItems(d: DetailData, paperPerModelIn: number): DrawingItem[] {
+export function detailPrintItems(
+  d: DetailData,
+  paperPerModelIn: number,
+  rounding = DETAIL_DIMENSION_ROUNDING_IN,
+): DrawingItem[] {
   const shown = new Set(d.layers.filter((l) => l.visible).map((l) => l.id));
+  const annotation = { paperPtPerIn: 72, modelInPerPt: 1 / (72 * paperPerModelIn) };
   return [
     ...detailHatchItems(d, shown, paperPerModelIn),
     ...detailShapeItems(d.shapes, shown),
-    ...detailStepItems(d, paperPerModelIn),
+    // EZD-805: the annotations at their paper sizes, then the STEPS and KEYNOTES blocks beside the detail.
+    ...(paperPerModelIn > 0 ? detailAnnotationItems(d, shown, annotation, rounding) : []),
+    ...listBlocks(d, paperPerModelIn, [
+      { heading: STEPS_HEADING, lines: stepLines(d), id: 'detail-steps' },
+      { heading: KEYNOTES_HEADING, lines: keynoteLines(d), id: 'detail-keynotes' },
+    ]),
   ];
 }

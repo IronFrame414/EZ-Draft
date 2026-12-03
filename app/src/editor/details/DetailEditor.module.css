@@ -814,3 +814,60 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* EZD-805: the annotation tools' in-place text box, and the Dimension kind and Text size picks on the tool bar. */
+.textBox {
+  position: absolute;
+  z-index: 2;
+  min-width: 160px;
+  padding: 4px 6px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-cobalt);
+  border-radius: var(--ez-radius-8);
+  color: var(--ez-ink);
+  font: 400 var(--ez-text-13) var(--ez-font-mono);
+  resize: none;
+}
+
+.toolPicks {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding-left: 4px;
+  border-left: 1px solid var(--ez-divider);
+}
+
+@media (pointer: coarse) {
+  .toolPicks > button {
+    min-height: var(--ez-touch-target);
+  }
+}
+
+/* EZD-805: a keynote row's delete button. */
+.rowDelete {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ez-radius-8);
+  background: none;
+  color: var(--ez-slate-500);
+  cursor: pointer;
+}
+
+.rowDelete:hover {
+  background: var(--ez-hover);
+  color: var(--ez-ink);
+}
+
+@media (pointer: coarse) {
+  .rowDelete {
+    width: var(--ez-touch-target);
+    height: var(--ez-touch-target);
+  }
+}

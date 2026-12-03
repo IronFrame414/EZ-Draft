@@ -12,8 +12,9 @@ import {
   closedShapePolygon,
   regionAt,
   withHatch,
-  mirrorShape,
+  mirrorShapesWith,
   moveShape,
+  withShapesMoved,
   pointToGrain,
   shapesAt,
   type DetailData,
@@ -42,14 +43,16 @@ export const withShape = (d: DetailData, shape: DetailShape): DetailData => ({
   shapes: [...d.shapes, shape],
 });
 
+// EZD-805 (S10 Leader "it follows the object when moved"): Mirror and Align carry the leaders attached to the shapes.
 export function mirrorShapes(d: DetailData, ids: readonly string[]): DetailData | null {
   const selected = pick(d, ids);
   const box = boxOfShapes(selected);
   if (box === null) return null;
   const axis = (box.minX + box.maxX) / 2;
-  return replaceShapes(
+  return mirrorShapesWith(
     d,
-    selected.map((s) => mirrorShape(s, axis)),
+    selected.map((s) => s.id),
+    axis,
   );
 }
 
@@ -61,16 +64,23 @@ export function alignShapes(
   const selected = pick(d, ids);
   if (selected.length < 2) return null;
   const all = boxOfShapes(selected)!;
-  return replaceShapes(
-    d,
-    selected.map((s) => {
-      const b = boxOfShapes([s])!;
-      if (edge === 'left') return moveShape(s, all.minX - b.minX, 0);
-      if (edge === 'right') return moveShape(s, all.maxX - b.maxX, 0);
-      if (edge === 'top') return moveShape(s, 0, all.maxY - b.maxY);
-      return moveShape(s, 0, all.minY - b.minY);
-    }),
-  );
+  const moved = new Map<string, { shape: DetailShape; map: (p: Point) => Point }>();
+  for (const s of selected) {
+    const b = boxOfShapes([s])!;
+    const [dx, dy] =
+      edge === 'left'
+        ? [all.minX - b.minX, 0]
+        : edge === 'right'
+          ? [all.maxX - b.maxX, 0]
+          : edge === 'top'
+            ? [0, all.maxY - b.maxY]
+            : [0, all.minY - b.minY];
+    moved.set(s.id, {
+      shape: moveShape(s, dx, dy),
+      map: (p) => pointToGrain({ x: p.x + dx, y: p.y + dy }),
+    });
+  }
+  return withShapesMoved(d, moved);
 }
 
 export const copyShapes = (d: DetailData, ids: readonly string[]): DetailShape[] => pick(d, ids);

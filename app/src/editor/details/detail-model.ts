@@ -207,3 +207,12 @@ export function offeredScales(values: Readonly<Record<string, unknown>>): Detail
 export function newDetailScale(offered: readonly DetailScale[]): DetailScale {
   return offered.includes('1-1/2') ? '1-1/2' : (offered[0] ?? '1-1/2');
 }
+
+/**
+ * EZD-805 (Settled "Dimension kinds": "Fractions to detail_dimension_rounding (default 1/16\")"; Q-0207): the Defaults
+ * row's rounding in inches; 1/16" while it is not set or not a positive number.
+ */
+export function detailRounding(values: Readonly<Record<string, unknown>>): number {
+  const v = values['detail_dimension_rounding'];
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 1 / 16;
+}

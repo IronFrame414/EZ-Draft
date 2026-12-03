@@ -7,13 +7,18 @@
 // EZD-803: the card holds the detail's drawing (DetailDrawing.tsx); the shape tools draw there.
 // EZD-816 (S10 Tool: Freehand pen "Hold, or toggle, to keep the raw stroke"; Settled: a "Keep raw" switch on the tool
 // bar): with the Pen on, the tool bar ends with the Keep raw switch; it holds for the page (off after a reload).
+// EZD-805 (S10 Tool: Dimension "Linear and angular dims, thickness and spacing"; Tool: Text "Fixed print sizes";
+// Settled "Text and dimension sizes", "Dimension kinds"): with Dimension on, the tool bar ends with its kinds (Linear
+// first); with Text on, with the sizes (3/32" first). Each holds for the page.
 import { useState } from 'react';
-import type { DetailData, LineRole } from '@ezdraft/geometry';
+import type { DetailData, LineRole, PaperSize } from '@ezdraft/geometry';
+import type { MessageKey } from '../../server/messages/catalog';
 import type { IpadDrawing } from '../../lib/profile/profile';
 import { useT } from '../../lib/messages';
 import { scaleKey } from './detail-model';
 import type { HatchPick } from './detail-arrange';
 import { DETAIL_TOOLS } from './detail-tools';
+import { DIMENSION_KINDS, TEXT_SIZES, type DimensionKind } from './detail-annotate';
 import { DetailDrawing } from './DetailDrawing';
 import styles from './DetailEditor.module.css';
 
@@ -35,6 +40,8 @@ export type DetailCanvasProps = {
   /** EZD-804: the hatch the Hatch tool fills with, and the selection reported up. */
   hatch?: HatchPick;
   onSelection?: (ids: readonly string[]) => void;
+  /** EZD-805: the Defaults' detail dimension rounding, in inches. */
+  rounding?: number;
 };
 
 export function DetailCanvas({
@@ -48,9 +55,12 @@ export function DetailCanvas({
   activeLayer = null,
   hatch,
   onSelection,
+  rounding,
 }: DetailCanvasProps) {
   const t = useT();
   const [keepRaw, setKeepRaw] = useState(false);
+  const [dimensionKind, setDimensionKind] = useState<DimensionKind>('linear');
+  const [textSize, setTextSize] = useState<PaperSize>('3/32');
   if (detail === null) {
     return (
       <div className={styles.canvasCard} data-testid="detail-empty">
@@ -96,6 +106,24 @@ export function DetailCanvas({
             />
           </button>
         ) : null}
+        {tool === 'dimension' && onTool !== undefined ? (
+          <Picks
+            label={t('office.detail.dim_kind')}
+            values={DIMENSION_KINDS}
+            current={dimensionKind}
+            labelOf={(k) => t(`office.detail.dim_kind.${k}` as MessageKey)}
+            onPick={setDimensionKind}
+          />
+        ) : null}
+        {tool === 'text' && onTool !== undefined ? (
+          <Picks
+            label={t('office.detail.text_size')}
+            values={TEXT_SIZES}
+            current={textSize}
+            labelOf={(k) => t(`office.detail.text_size.${k.replace('/', '_')}` as MessageKey)}
+            onPick={setTextSize}
+          />
+        ) : null}
       </div>
       <div className={styles.ntsCard} data-testid="detail-nts">
         <span>{t('office.detail.nts')}</span>
@@ -118,6 +146,9 @@ export function DetailCanvas({
           activeLayer={activeLayer}
           hatch={hatch}
           onSelection={onSelection}
+          dimensionKind={dimensionKind}
+          textSize={textSize}
+          rounding={rounding}
           onToolOff={onTool === undefined ? undefined : () => onTool(null)}
         />
         <div className={styles.titleBubble} data-testid="detail-title-bubble">
@@ -134,5 +165,36 @@ export function DetailCanvas({
         </div>
       </div>
     </div>
+  );
+}
+
+// EZD-805: one choice of several on the tool bar (the Dimension kinds, the Text sizes).
+function Picks<T extends string>({
+  label,
+  values,
+  current,
+  labelOf,
+  onPick,
+}: {
+  label: string;
+  values: readonly T[];
+  current: T;
+  labelOf: (v: T) => string;
+  onPick: (v: T) => void;
+}) {
+  return (
+    <span className={styles.toolPicks} role="group" aria-label={label}>
+      {values.map((v) => (
+        <button
+          key={v}
+          type="button"
+          className={current === v ? `${styles.toolBtn} ${styles.toolOn}` : styles.toolBtn}
+          aria-pressed={current === v}
+          onClick={() => onPick(v)}
+        >
+          {labelOf(v)}
+        </button>
+      ))}
+    </span>
   );
 }

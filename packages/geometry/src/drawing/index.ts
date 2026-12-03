@@ -18,3 +18,5 @@ export * from './revision-cloud';
 export * from './detail-shapes';
 // EZD-804: a detail's closed regions, hatch patterns and hatch drawing items.
 export * from './detail-hatch';
+// EZD-805: a detail's annotations (text, keynotes, leaders that follow their shape, dimensions, breaks).
+export * from './detail-annotations';

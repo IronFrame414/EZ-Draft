@@ -47,6 +47,7 @@ import {
   offeredScales,
 } from './detail-model';
 import { DetailCanvas } from './DetailCanvas';
+import { detailRounding } from './detail-model';
 import { DetailInspector } from './DetailInspector';
 import { DetailLeftPanel, type LeftTab } from './DetailLeftPanel';
 import { DetailStatusBar } from './DetailStatusBar';
@@ -235,6 +236,8 @@ export function DetailEditor({
   const bindings = useDefault(session?.defaults ?? null, editorDefaults.keyboardShortcuts);
   // EZD-802: the New detail Scale choices are the company's "Detail scales offered" (S10 Scale toggle).
   const scales = useDefault(session?.defaults ?? null, offeredScales);
+  // EZD-805 (Settled "Dimension kinds": fractions to detail_dimension_rounding, 1/16" by default; Q-0207).
+  const rounding = useDefault(session?.defaults ?? null, detailRounding);
   const rail = (
     <ToolRail
       top={detailRailTools()}
@@ -334,6 +337,7 @@ export function DetailEditor({
             activeLayer={activeLayer}
             hatch={hatch}
             onSelection={setSelection}
+            rounding={rounding}
           />
         }
         inspector={
