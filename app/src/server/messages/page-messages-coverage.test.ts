@@ -4,19 +4,18 @@
 // when the page or anything it imports can use a message its list leaves out. It also checks the /api/ answers the
 // page reads, which can carry message keys. A lazy screen that loads its own messages (screen-prefixes.ts) is
 // checked the same way against its own list plus the list of each page that can open it.
-import { readFileSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { en } from './catalogs/en';
 import {
   SRC,
+  UNRESOLVED_PREFIXES,
   apiRoutesFor,
+  entriesOf,
   pageGraph,
   rel,
-  resolveImport,
-  routeFilesUnder,
-  scanFile,
-  sourceFiles,
+  screensOf,
   usesOf,
 } from './message-usage.test-helpers';
 import { PAGE_MESSAGES, SHARED_PREFIXES } from './page-messages';
@@ -26,40 +25,6 @@ import type { MessageScreen } from './screen-prefixes';
 
 const KEYS = Object.keys(en);
 const OFFICE_KEYS = KEYS.filter((k) => !k.startsWith('dev.'));
-
-/**
- * Key templates whose start the reader cannot see, with the prefixes the start can take. A new one fails the test
- * until it is listed here.
- */
-const UNRESOLVED_PREFIXES: Record<string, readonly string[]> = {
-  // `labels` is 'office' or 'field' (EZD-1404).
-  'components/phone/OfflineStatusIcon.tsx': ['field.offline_icon.', 'office.offline_icon.'],
-};
-
-const ALL_SOURCES = sourceFiles();
-const APP_DIR = join(SRC, 'app');
-const isLayout = (f: string): boolean => /^layout\.tsx?$/.test(basename(f));
-
-/** The files that render inside the page's MessagesProvider: those that call pageMessages('<page>'), plus the
- * app route files that import one of them, plus every route file under such a layout. */
-function entriesOf(page: MessagePage): string[] {
-  const callers = ALL_SOURCES.filter((f) =>
-    new RegExp(`pageMessages\\(\\s*'${page}'\\s*\\)`).test(readFileSync(f, 'utf8')),
-  );
-  const out = new Set<string>();
-  const add = (f: string): void => {
-    out.add(f);
-    if (isLayout(f)) for (const r of routeFilesUnder(f)) out.add(r);
-  };
-  for (const caller of callers) {
-    add(caller);
-    for (const f of ALL_SOURCES) {
-      if (!f.startsWith(APP_DIR)) continue;
-      if (scanFile(f).imports.some((s) => resolveImport(f, s) === caller)) add(f);
-    }
-  }
-  return [...out];
-}
 
 function covered(prefixes: readonly string[], key: string): boolean {
   return prefixes.some((p) => key.startsWith(p));
@@ -96,27 +61,18 @@ function missingFor(page: MessagePage, list: readonly string[] = PAGE_MESSAGES[p
   return missingIn(entriesOf(page), [...SHARED_PREFIXES, ...list]);
 }
 
-/** Every lazy screen (file -> name) the page can open, also from inside another lazy screen. */
-function screensOf(page: MessagePage): Map<string, string> {
-  const out = new Map<string, string>();
-  const stack = [...pageGraph(entriesOf(page)).deferredScreens];
-  while (stack.length > 0) {
-    const [file, name] = stack.pop() as [string, string];
-    if (out.has(file)) continue;
-    out.set(file, name);
-    stack.push(...pageGraph([file]).deferredScreens);
-  }
-  return out;
-}
+const LISTS = SCREEN_MESSAGES as Record<string, readonly string[]>;
 
+/** EZD-2065: a screen that loads more than one slice (the inspector) is checked against all of them together. */
 function missingForScreen(
   page: MessagePage,
   file: string,
-  name: string,
-  list: readonly string[] | undefined = (SCREEN_MESSAGES as Record<string, readonly string[]>)[name],
+  names: readonly string[],
+  lists: readonly (readonly string[] | undefined)[] = names.map((n) => LISTS[n]),
 ): string[] {
-  if (list === undefined) return [`no SCREEN_MESSAGES entry "${name}"`];
-  return missingIn([file], [...SHARED_PREFIXES, ...PAGE_MESSAGES[page], ...list]);
+  const absent = names.filter((_, i) => lists[i] === undefined);
+  if (absent.length > 0) return absent.map((n) => `no SCREEN_MESSAGES entry "${n}"`);
+  return missingIn([file], [...SHARED_PREFIXES, ...PAGE_MESSAGES[page], ...lists.flatMap((l) => l ?? [])]);
 }
 
 const PAGES = Object.keys(PAGE_MESSAGES) as MessagePage[];
@@ -145,11 +101,11 @@ describe('EZD-1995 AC-2: every page list holds every message its page can use', 
   it('every lazy screen holds, with the page that opens it, every message the screen can use', () => {
     const seen = new Set<string>();
     for (const page of PAGES) {
-      for (const [file, name] of screensOf(page)) {
-        seen.add(name);
+      for (const [file, names] of screensOf(page)) {
+        for (const name of names) seen.add(name);
         expect(
-          missingForScreen(page, file, name),
-          `add these prefixes to SCREEN_MESSAGES['${name}'] (opened from the ${page} page)`,
+          missingForScreen(page, file, names),
+          `add these prefixes to SCREEN_MESSAGES['${names.join("' or '")}'] (opened from the ${page} page)`,
         ).toEqual([]);
       }
     }
@@ -163,11 +119,11 @@ describe('EZD-1995 AC-2: every page list holds every message its page can use', 
 
   it('the check fails, naming the key and its file, when a screen list leaves out a message its screen uses', () => {
     const screens = screensOf('editor');
-    const file = [...screens].find(([, name]) => name === 'countertops')?.[0];
+    const file = [...screens].find(([, names]) => names.includes('countertops'))?.[0];
     expect(file).toBeDefined();
-    const missing = missingForScreen('editor', file as string, 'countertops', []);
+    const missing = missingForScreen('editor', file as string, ['countertops'], [[]]);
     expect(missing.some((m) => m.startsWith('office.countertops.'))).toBe(true);
-    expect(missingForScreen('editor', file as string, 'nope')).toEqual(['no SCREEN_MESSAGES entry "nope"']);
+    expect(missingForScreen('editor', file as string, ['nope'])).toEqual(['no SCREEN_MESSAGES entry "nope"']);
   });
 
   it('every screen prefix names at least one office message, and a screen never holds a dev message', () => {
@@ -210,8 +166,8 @@ describe('EZD-1995 AC-2: the reader finds what a page uses', () => {
 
   it('cuts the graph at withScreenMessages and follows plain lazy imports', () => {
     const graph = pageGraph([tmp('message-usage.fixture.test-helpers.ts')]);
-    expect([...graph.deferredScreens].map(([file, name]) => [rel(file), name])).toEqual([
-      ['lazy/countertops/index.ts', 'countertops'],
+    expect([...graph.deferredScreens].map(([file, names]) => [rel(file), names])).toEqual([
+      ['lazy/countertops/index.ts', ['countertops']],
     ]);
     expect([...graph.files].map(rel)).toContain('lazy/versions/index.ts');
     expect([...graph.files].map(rel)).not.toContain('lazy/countertops/index.ts');

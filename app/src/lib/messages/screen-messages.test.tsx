@@ -59,6 +59,46 @@ describe('EZD-1995 lazy screen messages', () => {
     expect(withScreenSlices('en', PAGE).has(SCREEN_KEY)).toBe(false);
   });
 
+  // EZD-2065 (AC-EZD-2065-2): a screen whose words are more than one slice (the inspector, the room fields) nests the
+  // calls, so its code comes back only with every slice, and it never draws before any of them.
+  it('nested slices: the code comes back only once every slice is loaded, and all of them are read', async () => {
+    const t = withScreenSlices('en', PAGE);
+    let release: (v: { default: Record<string, string> }) => void = () => undefined;
+    const late = new Promise<{ default: Record<string, string> }>((r) => {
+      release = r;
+    });
+    let done = false;
+    const screen = withScreenMessages(
+      late,
+      withScreenMessages(Promise.resolve({ default: SLICE }), Promise.resolve('code')),
+    ).then((c) => {
+      done = true;
+      return c;
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(done).toBe(false);
+    release({ default: { 'y.second': 'Second' } });
+    expect(await screen).toBe('code');
+    expect(t(SCREEN_KEY)).toBe('Pieces');
+    expect(t('y.second' as never)).toBe('Second');
+  });
+
+  it('nested slices: a failed load of either slice fails the screen, so its Retry loads both again', async () => {
+    await expect(
+      withScreenMessages(
+        Promise.reject(new Error('outer')),
+        withScreenMessages(Promise.resolve({ default: SLICE }), Promise.resolve(1)),
+      ),
+    ).rejects.toThrow('outer');
+    await expect(
+      withScreenMessages(
+        Promise.resolve({ default: { 'y.second': 'Second' } }),
+        withScreenMessages(Promise.reject(new Error('inner')), Promise.resolve(1)),
+      ),
+    ).rejects.toThrow('inner');
+  });
+
   it('MessagesProvider renders a screen message once the screen has loaded', () => {
     function Screen() {
       return <span>{useT()(SCREEN_KEY)}</span>;

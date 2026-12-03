@@ -6,7 +6,7 @@
 // whose start it cannot read, and the /api/ addresses the page calls (an answer may carry message keys). Used by
 // tests only.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
@@ -29,7 +29,8 @@ const NOT_USES = [
 
 export type FileScan = {
   imports: string[];
-  /** `withScreenMessages(import('<name>.messages'), import('<spec>'))` calls: the screen's name and its code. */
+  /** `withScreenMessages(import('<name>.messages'), import('<spec>'))` calls (nested for more than one slice,
+   * EZD-2065): each slice's screen name and the code it loads with. */
   deferred: { screen: string; spec: string }[];
   literals: string[];
   templateHeads: string[];
@@ -55,6 +56,30 @@ function importSpec(node: ts.Node | undefined): string | null {
   return null;
 }
 
+/**
+ * `withScreenMessages(import('<name>.messages'), import('<spec>'))`: the screen's name and its code. EZD-2065: a
+ * screen whose words are more than one slice nests the calls,
+ * `withScreenMessages(import('<a>.messages'), withScreenMessages(import('<b>.messages'), import('<spec>')))`, and
+ * gets every slice's name with the innermost code.
+ */
+function screenCall(n: ts.Node | undefined): { names: string[]; spec: string } | null {
+  if (
+    !n ||
+    !ts.isCallExpression(n) ||
+    !ts.isIdentifier(n.expression) ||
+    n.expression.text !== 'withScreenMessages'
+  ) {
+    return null;
+  }
+  const messages = importSpec(n.arguments[0]);
+  const name = messages === null ? null : MESSAGES_FILE.exec(messages);
+  if (!name) return null;
+  const spec = importSpec(n.arguments[1]);
+  if (spec !== null) return { names: [name[1]], spec };
+  const inner = screenCall(n.arguments[1]);
+  return inner === null ? null : { names: [name[1], ...inner.names], spec: inner.spec };
+}
+
 export function scanFile(file: string): FileScan {
   const cached = scans.get(file);
   if (cached) return cached;
@@ -78,18 +103,10 @@ export function scanFile(file: string): FileScan {
       if (!n.isTypeOnly) scan.imports.push(n.moduleSpecifier.text);
       return;
     }
-    if (
-      ts.isCallExpression(n) &&
-      ts.isIdentifier(n.expression) &&
-      n.expression.text === 'withScreenMessages'
-    ) {
-      const messages = importSpec(n.arguments[0]);
-      const spec = importSpec(n.arguments[1]);
-      const name = messages === null ? null : MESSAGES_FILE.exec(messages);
-      if (name && spec !== null) {
-        scan.deferred.push({ screen: name[1], spec });
-        return;
-      }
+    const screens = screenCall(n);
+    if (screens !== null) {
+      for (const screen of screens.names) scan.deferred.push({ screen, spec: screens.spec });
+      return;
     }
     const dynamic = importSpec(n);
     if (dynamic !== null) {
@@ -139,12 +156,13 @@ export function resolveImport(from: string, spec: string): string | null {
   return null;
 }
 
-export type PageGraph = { files: Set<string>; deferredScreens: Map<string, string> };
+export type PageGraph = { files: Set<string>; deferredScreens: Map<string, string[]> };
 
-/** Every file the entries reach, and the lazy screens (file -> screen name) that load their own messages. */
+/** Every file the entries reach, and the lazy screens (file -> the screen names of the slices it loads with, EZD-2065)
+ * that load their own messages. */
 export function pageGraph(entries: readonly string[]): PageGraph {
   const files = new Set<string>();
-  const deferredScreens = new Map<string, string>();
+  const deferredScreens = new Map<string, string[]>();
   const stack = [...entries];
   while (stack.length > 0) {
     const file = stack.pop() as string;
@@ -157,7 +175,10 @@ export function pageGraph(entries: readonly string[]): PageGraph {
     }
     for (const d of scan.deferred) {
       const target = resolveImport(file, d.spec);
-      if (target) deferredScreens.set(target, d.screen);
+      if (target) {
+        const names = deferredScreens.get(target) ?? [];
+        if (!names.includes(d.screen)) deferredScreens.set(target, [...names, d.screen]);
+      }
     }
   }
   return { files, deferredScreens };
@@ -243,4 +264,56 @@ export function routeFilesUnder(layout: string): string[] {
   return sourceFiles(dirname(layout)).filter((f) =>
     ROUTE_SEGMENT_FILE.test(f.slice(f.lastIndexOf(sep) + 1)),
   );
+}
+
+// EZD-2065: moved here from page-messages-coverage.test.ts, so editor-first-load.test.ts reads the page the same way.
+
+/**
+ * Key templates whose start the reader cannot see, with the prefixes the start can take. A new one fails the test
+ * until it is listed here.
+ */
+export const UNRESOLVED_PREFIXES: Record<string, readonly string[]> = {
+  // `labels` is 'office' or 'field' (EZD-1404).
+  'components/phone/OfflineStatusIcon.tsx': ['field.offline_icon.', 'office.offline_icon.'],
+};
+
+let allSources: string[] | null = null;
+const APP_DIR = join(SRC, 'app');
+const isLayout = (f: string): boolean => /^layout\.tsx?$/.test(basename(f));
+
+/** The files that render inside the page's MessagesProvider: those that call pageMessages('<page>'), plus the
+ * app route files that import one of them, plus every route file under such a layout. */
+export function entriesOf(page: string): string[] {
+  allSources ??= sourceFiles();
+  const ALL_SOURCES = allSources;
+  const callers = ALL_SOURCES.filter((f) =>
+    new RegExp(`pageMessages\\(\\s*'${page}'\\s*\\)`).test(readFileSync(f, 'utf8')),
+  );
+  const out = new Set<string>();
+  const add = (f: string): void => {
+    out.add(f);
+    if (isLayout(f)) for (const r of routeFilesUnder(f)) out.add(r);
+  };
+  for (const caller of callers) {
+    add(caller);
+    for (const f of ALL_SOURCES) {
+      if (!f.startsWith(APP_DIR)) continue;
+      if (scanFile(f).imports.some((s) => resolveImport(f, s) === caller)) add(f);
+    }
+  }
+  return [...out];
+}
+
+/** Every lazy screen (file -> the names of the slices it loads with, EZD-2065) the page can open, also from inside
+ * another lazy screen. */
+export function screensOf(page: string): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const stack = [...pageGraph(entriesOf(page)).deferredScreens];
+  while (stack.length > 0) {
+    const [file, names] = stack.pop() as [string, string[]];
+    if (out.has(file)) continue;
+    out.set(file, names);
+    stack.push(...pageGraph([file]).deferredScreens);
+  }
+  return out;
 }

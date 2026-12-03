@@ -10,10 +10,14 @@ export const SCREEN_MESSAGES = {
   ],
   'cabinet-run': [
     'office.cabinets.',
+    // EZD-2065: the catalog lines, no longer in the editor page's first messages.
+    'office.catalog.',
   ],
   // EZD-641: the scope of work match lines of the code check list, loaded when the list first opens.
   // EZD-611b: and the list's line naming the never-run rules (office.check_panel.*).
+  // EZD-2065: and the list's own words (office.check.*); the editor page keeps only its pill and retry.
   'check-panel': [
+    'office.check.',
     'office.check_panel.',
     'office.scope_match.',
   ],
@@ -35,6 +39,8 @@ export const SCREEN_MESSAGES = {
     'office.cabinets.library.row.sink_base',
     'office.cabinets.library.row.tall',
     'office.cabinets.library.row.wall',
+    // EZD-2065: the catalog lines, no longer in the editor page's first messages.
+    'office.catalog.',
     'office.countertops.',
     'office.render_models.tier.',
     'office.render_models.tier_hint.',
@@ -43,11 +49,29 @@ export const SCREEN_MESSAGES = {
   'export-menu': [
     'office.export_menu.',
   ],
+  // EZD-2065: and the inspector field and pin kind words it shares, no longer in the editor page's first messages.
   'fixtures-panel': [
     'office.fixtures.',
+    'office.inspector.field',
+    'office.pin.kind',
   ],
   'help-panel': [
     'office.help.',
+  ],
+  // EZD-2065 (AC-EZD-2065-1): the inspector's own words, loaded with it (with inspector-panel, editor-lazy-parts.tsx)
+  // rather than with the editor page. A list of its own: together with the Code section's messages (inspector-panel)
+  // one slice would hold more than a tenth of the catalog (screen-messages.test.ts).
+  'inspector-fields': [
+    'office.beam.',
+    'office.catalog.',
+    'office.ceiling.framing.',
+    'office.device.',
+    'office.engineer.',
+    'office.fixtures.mount_height',
+    'office.inspector.',
+    'office.pin.',
+    'office.review.gap_back',
+    'office.tools.gap.',
   ],
   'inspector-panel': [
     // EZD-516: the beam inspector's Client selections section.
@@ -58,6 +82,8 @@ export const SCREEN_MESSAGES = {
   'lock-ui': [
     'office.customers.',
     'office.field_measure_request.',
+    // EZD-2065: the lock banner, prompt and presence words, no longer in the editor page's first messages.
+    'office.lock.',
     'office.new_project.address',
     'office.new_project.customer',
     'office.new_project.customer_line',
@@ -94,6 +120,14 @@ export const SCREEN_MESSAGES = {
   'reference': [
     'office.reference.',
   ],
+  // EZD-2065 (AC-EZD-2065-1): the room fields, floor tile, transitions and photos, loaded with the room fields (with
+  // room-fields, room-fields-module.ts) rather than with the editor page. A list of its own: together with the room
+  // Code section's messages (room-fields) one slice would hold more than a tenth of the catalog.
+  'room-details': [
+    'office.cabinets.tile.pattern.',
+    'office.left_panel.',
+    'office.pin.',
+  ],
   'room-fields': [
     'office.code.',
     'office.code_object.',
@@ -120,6 +154,7 @@ export const SCREEN_MESSAGES = {
   ],
   'sheets-screen': [
     // EZD-611b: the Issue checklist shows the code check list.
+    'office.check.',
     'office.check_panel.',
     'office.issue.',
     'office.issue_checklist.',
@@ -130,8 +165,10 @@ export const SCREEN_MESSAGES = {
     'office.sheets.',
   ],
   // EZD-2036: the Versions tab's Project history link, loaded with the tab, so the editor page sends nothing new.
+  // EZD-2065: and the panel's own words, no longer in the editor page's first messages.
   'versions-panel': [
     'office.history.link',
+    'office.versions.',
   ],
 } as const satisfies Record<string, readonly string[]>;
 
