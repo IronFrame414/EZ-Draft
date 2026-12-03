@@ -41,6 +41,7 @@ describe('EZD-009 job handlers', () => {
       'billing_seat_sync',
       'cleanup',
       'client_sheet_images',
+      'diff',
       'export',
       'field_task_draft',
       'import',

@@ -443,4 +443,6 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   },
   { fn: 'delete_markup', args: { p_project: null, p_markup: null, p_lock_epoch: null } },
   { fn: 'edit_markup_comment', args: { p_project: null, p_markup: null, p_text: null } },
+  // EZD-909a: queue a reference version pair's diff, authenticated only.
+  { fn: 'request_reference_diff', args: { p_project: null, p_from: null, p_to: null } },
 ];

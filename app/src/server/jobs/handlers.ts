@@ -11,6 +11,7 @@
 // EZD-123 adds cleanup (the daily version cleanup of one company), production included.
 // EZD-2032 adds client_sheet_images (the sheet images of a set sent to the client), production included.
 // EZD-1712 adds billing_seat_sync (the Stripe extra office seat quantity), production included.
+// EZD-909a adds diff (the change list between two reference versions), production included.
 import { billingSeatSyncHandler } from './billing-seat-sync';
 import { aiReadHandler } from './handlers/ai-read';
 import { cleanupHandler } from './handlers/cleanup';
@@ -21,6 +22,7 @@ import { notificationEmailHandler } from './handlers/notification-email';
 import { pdfExportHandler } from './handlers/pdf-export';
 import { projectPurgeHandler } from './handlers/project-purge';
 import { referenceConvertHandler } from './handlers/reference-convert';
+import { referenceDiffHandler } from './handlers/reference-diff';
 import { testJobHandler } from './handlers/test-job';
 import type { JobHandlers } from './registry';
 
@@ -31,6 +33,7 @@ export function getHandlers(): JobHandlers {
       billing_seat_sync: billingSeatSyncHandler,
       cleanup: cleanupHandler,
       client_sheet_images: clientSheetImagesHandler,
+      diff: referenceDiffHandler,
       export: pdfExportHandler,
       field_task_draft: fieldTaskDraftHandler,
       import: importHandler,
@@ -43,6 +46,7 @@ export function getHandlers(): JobHandlers {
     billing_seat_sync: billingSeatSyncHandler,
     cleanup: cleanupHandler,
     client_sheet_images: clientSheetImagesHandler,
+    diff: referenceDiffHandler,
     export: pdfExportHandler,
     field_task_draft: fieldTaskDraftHandler,
     import: importHandler,

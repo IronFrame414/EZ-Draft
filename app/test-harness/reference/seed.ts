@@ -3,6 +3,9 @@
 // output folder, and the reference_drawing row (ready). Written with the secret-key client, as the job writes. The
 // source_file row stands for the upload (its bytes are not needed to draw). Test-only; usable from vitest and
 // Playwright (no server-only imports).
+// EZD-909a: `uploadSource` also stores the fixture bytes in the sources bucket at the source file's path (the diff job
+// re-reads the DXF), and `versionOf` seeds the file as a later, not current, version of that reference (`versionNo`,
+// default 2), as the reference_convert job's save_reference_version leaves it.
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -30,11 +33,21 @@ export type SeededReference = {
   sourceFileId: string;
   dir: string;
   files: string[];
+  // EZD-909a: source objects to remove (sources bucket).
+  sources: string[];
 };
 
 export async function seedReadyReference(
   admin: SupabaseClient,
-  o: { tenantId: string; projectId: string; fixture?: string },
+  o: {
+    tenantId: string;
+    projectId: string;
+    fixture?: string;
+    uploadSource?: boolean;
+    versionOf?: string;
+    versionNo?: number;
+    revLabel?: string;
+  },
 ): Promise<SeededReference> {
   const bytes = new Uint8Array(readFileSync(path.join(repoRoot(), o.fixture ?? REFERENCE_FIXTURE)));
   const converted = await convertReferenceDxf(bytes);
@@ -51,6 +64,15 @@ export async function seedReadyReference(
     uploaded_at: new Date().toISOString(),
   });
   if (sf.error) throw sf.error;
+  const sources: string[] = [];
+  if (o.uploadSource) {
+    const sourcePath = `${o.tenantId}/${o.projectId}/${sourceFileId}`;
+    const su = await admin.storage
+      .from('sources')
+      .upload(sourcePath, bytes, { contentType: 'image/vnd.dxf', upsert: true });
+    if (su.error) throw su.error;
+    sources.push(sourcePath);
+  }
   const dir = `${o.tenantId}/${o.projectId}/${randomUUID()}/out/reference`;
   const files: string[] = [];
   for (const [name, data] of converted.files) {
@@ -86,11 +108,15 @@ export async function seedReadyReference(
       })),
       not_read: converted.manifest.notRead,
       manifest_path: manifestPath,
+      ...(o.versionOf !== undefined
+        ? { reference_id: o.versionOf, version_no: o.versionNo ?? 2, is_current: false }
+        : {}),
+      ...(o.revLabel !== undefined ? { rev_label: o.revLabel } : {}),
     })
     .select('id')
     .single();
   if (error) throw error;
-  return { referenceId: (data as { id: string }).id, sourceFileId, dir, files };
+  return { referenceId: (data as { id: string }).id, sourceFileId, dir, files, sources };
 }
 
 /** Removes the seeded files (rows go with the project's cleanup). */
@@ -99,4 +125,5 @@ export async function removeSeededReference(
   seeded: SeededReference,
 ): Promise<void> {
   if (seeded.files.length > 0) await admin.storage.from('jobs').remove(seeded.files);
+  if (seeded.sources.length > 0) await admin.storage.from('sources').remove(seeded.sources);
 }
