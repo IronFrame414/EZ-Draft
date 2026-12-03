@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 907,
+ "count": 908,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -28991,6 +28991,26 @@
     "AC-EZD-2064-2",
     "AC-EZD-2064-3",
     "AC-EZD-2064-4"
+   ],
+   "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2065",
+   "phase": 10,
+   "title": "Fix: the editor page's first-load messages are at their size cap, so every editor ticket that adds words fails the perf check",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-03 08:55Z. e2e/perf-check.spec.ts:89, row inline-messages:editor (scripts/perf/budgets.mjs, measured + 10% on 2026-11-26 by EZD-1995 and EZD-2000), fails on unrelated tickets that add a few editor words: EZD-644 attempt 1 (27,107 bytes against 27,074, 33 over, requeued 2026-12-03 08:39Z), and per the loop's notes EZD-611b, 617, 635, 641, 718, 721, 736, 921, 516 and others. Each costs a fix round or a failed try. CLAUDE.md rule 11 and Q-0814: never raise a budget to pass; a page sends only its own messages; a lazy screen loads its own messages with its code (screen-prefixes.ts, EZD-1995).",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2065-1",
+    "AC-EZD-2065-2",
+    "AC-EZD-2065-3",
+    "AC-EZD-2065-4"
    ],
    "acs_source": "overwatch-2026-11-24"
   }
