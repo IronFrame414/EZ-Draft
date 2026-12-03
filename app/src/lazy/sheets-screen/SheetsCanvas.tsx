@@ -19,6 +19,9 @@
 // Text, Keynote and Callout open a small form at the press that places the note (PlaceForm).
 // EZD-722 (S13 States "Empty: default set listed with blank viewports and a note to draw or import first"): with no
 // wall or room in the model the set and its sheets show as ever, with a note over the sheet.
+// EZD-718 (09h Revision rules; Q-0200; board S13Sheets "Clouds {n}"): the draft revision's clouds over the drawing
+// (RevisionCloudsLayer), and the bar's Clouds tool: this sheet's clouds, each with Remove cloud (Edit model and the
+// lock; an automatic cloud is hidden for the draft revision, a manual one removed).
 import {
   useEffect,
   useRef,
@@ -52,7 +55,8 @@ import type { SetNotes } from '../../lib/sheets/sheet-set';
 import { sheetMarks } from './sheet-labels';
 import { sheetScaleLabel } from '../../lib/sheets/viewport';
 import { SymbolKey } from './SymbolKey';
-import { KeynotesBlock, SheetAnnotationsLayer } from './SheetAnnotations';
+import { KeynotesBlock, RevisionCloudsLayer, SheetAnnotationsLayer } from './SheetAnnotations';
+import type { SheetCloud } from '../../lib/sheets/revision-clouds';
 import { PlaceForm, type PlaceRequest } from './PlaceForm';
 import { cloudFromDrag, paperPoint } from './sheet-annotations';
 import type { SheetsScreen } from './sheets-screen-store';
@@ -88,7 +92,9 @@ function SheetPage({
   draft,
   svgRef,
   pan,
+  clouds,
 }: {
+  clouds: readonly SheetCloud[];
   annotations: readonly SheetAnnotation[];
   selected: string | null;
   draft: Point[] | null;
@@ -140,6 +146,7 @@ function SheetPage({
       {symbolKey !== null ? <SymbolKey sheetKey={symbolKey} x={notes.x} y={notes.y} width={notes.width} /> : null}
       <KeynotesBlock annotations={annotations} size={size} />
       <SheetAnnotationsLayer annotations={annotations} selected={selected} />
+      <RevisionCloudsLayer clouds={clouds} />
       {draft !== null ? (
         <polygon
           points={draft.map((p) => `${p.x},${p.y}`).join(' ')}
@@ -171,6 +178,61 @@ function SheetPage({
         </>
       )}
     </svg>
+  );
+}
+
+function CloudsTool({
+  clouds,
+  canEdit,
+  onRemove,
+}: {
+  clouds: readonly SheetCloud[];
+  canEdit: boolean;
+  onRemove: (id: string) => void;
+}): ReactElement {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={styles.cloudsTool}>
+      <button
+        type="button"
+        className={styles.cloudsButton}
+        aria-expanded={open}
+        data-testid="sheet-clouds-tool"
+        onClick={() => setOpen(!open)}
+      >
+        {t('office.sheets.clouds', { n: clouds.length })}
+      </button>
+      {open ? (
+        <div className={styles.cloudsList} data-testid="sheet-clouds-list">
+          {clouds.length === 0 ? (
+            <p className={styles.cloudsEmpty}>{t('office.sheets.clouds_none')}</p>
+          ) : (
+            <ul>
+              {clouds.map((c, i) => (
+                <li
+                  key={`${c.source}-${c.id}-${i}`}
+                  className={styles.cloudsRow}
+                  data-testid="sheet-clouds-row"
+                >
+                  <span className={styles.delta}>{c.rev === null ? '—' : `Δ${c.rev}`}</span>
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      className={styles.cloudsRemove}
+                      data-testid="sheet-cloud-remove"
+                      onClick={() => onRemove(c.id)}
+                    >
+                      {t('office.sheets.remove_cloud')}
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -308,6 +370,13 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
             </>
           ) : null}
         </div>
+        {state.kind === 'permit' && state.revision.rev !== null && sheet !== null ? (
+          <CloudsTool
+            clouds={state.revision.clouds}
+            canEdit={canEdit}
+            onRemove={(id) => screen.removeCloud(id)}
+          />
+        ) : null}
         <div className={styles.nav}>
           <button
             type="button"
@@ -349,6 +418,7 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
             svgRef={svgRef}
             pan={state.pan}
             annotations={state.annotations}
+            clouds={state.kind === 'permit' ? state.revision.clouds : []}
             selected={state.selected}
             draft={draft}
             sheet={sheet}

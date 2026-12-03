@@ -225,7 +225,7 @@ describe('EZD-717 /api/projects/[id]/issue', () => {
     state.store = viewer;
     const before = await get(project);
     expect(before.res.status).toBe(200);
-    expect(before.json).toEqual({ revisions: [], nextRev: 0, canIssue: false });
+    expect(before.json).toEqual({ revisions: [], nextRev: 0, canIssue: false, draft: [], versions: [], removed: [] });
     state.store = rev0Only;
     expect((await get(project)).json).toMatchObject({ nextRev: 0, canIssue: true });
 

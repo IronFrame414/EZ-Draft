@@ -657,6 +657,28 @@
   color: var(--ez-slate-500);
 }
 
+/* EZD-718: the log's draft row (board S13Sheets "Rev 1 | A3.0, A4.0 | Draft") and its note line. */
+.revisionDraft {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.revisionDraftStatus {
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.revisionNote {
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  font-size: var(--ez-text-13);
+  color: var(--ez-ink);
+  background: var(--ez-surface);
+}
+
 .issue {
   display: flex;
   flex-direction: column;
@@ -740,6 +762,12 @@
 
 .noteCloud {
   fill: none;
+  stroke: var(--ez-ink);
+  stroke-width: 0.015;
+}
+
+.deltaTag {
+  fill: var(--ez-surface);
   stroke: var(--ez-ink);
   stroke-width: 0.015;
 }
@@ -895,4 +923,60 @@
 .outputOption {
   padding: 0;
   font-size: var(--ez-text-13);
+}
+
+/* EZD-718: the bar's Clouds tool and its list. */
+.cloudsTool {
+  position: relative;
+}
+
+.cloudsButton {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font-size: var(--ez-text-12);
+  cursor: pointer;
+}
+
+.cloudsList {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 3;
+  min-width: 200px;
+  padding: 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+}
+
+.cloudsList ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cloudsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.cloudsEmpty {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.cloudsRemove {
+  border: 0;
+  background: transparent;
+  color: var(--ez-cobalt-text);
+  font-size: var(--ez-text-12);
+  cursor: pointer;
 }

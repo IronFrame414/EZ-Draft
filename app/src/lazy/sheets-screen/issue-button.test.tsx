@@ -87,7 +87,7 @@ describe('EZD-717 Issue button and revision log', () => {
     // EZD-736: the box starts unticked, so Issue is disabled until it is ticked.
     expect(attr(button(h)!.attrs, 'disabled')).toBe('');
     expect(elements(h, 'issue-blocked-reason')).toHaveLength(0);
-    expect(text(h, 'revision-log')).toContain('No revisions issued yet.');
+    expect(text(h, 'revision-log')).toContain('No revisions yet.');
   });
 
   it('is disabled while a gate is open (an orphan flag)', async () => {

@@ -12,6 +12,9 @@
 // 4. Per sheet, in set order, one WebP 2400 px on the long side and one 400 px thumbnail (client-sheet-images/
 //    raster.ts) in the exports bucket at <tenant>/<project>/client-sheets/<sent package>/<nn>.webp and <nn>-thumb.webp,
 //    nn the sheet's place in the set from 01.
+// EZD-718 (AC-EZD-718-1 "Edit after Rev 0, send to client → Rev 1 with clouds on exactly the changed objects"): when
+// the permit set goes out as Rev 1 or later (its frozen version is that permit_revision's), the pages carry the
+// revision's clouds as its PDF prints them (pdf-export/revision-print.ts).
 // The result is the folder and, per sheet, its number, title and the two images' pixel sizes; public.client_sheets
 // reads it for the client page. Slices: a sheet at a time, continuing in a new slice when time runs short. Safe to
 // run twice: paths are fixed by the package and the sheet's place, written with upsert, and the result holds no time.
@@ -21,6 +24,7 @@ import { createJobsDbClient } from '../db';
 import { JobError } from '../errors';
 import type { JobHandler } from '../registry';
 import { buildSetPages } from '../pdf-export/set-pages';
+import { revisionOfVersion, revisionPrint, withRevisionClouds } from '../pdf-export/revision-print';
 import { clientSheetFiles, clientSheetsDir, type ClientSheetImage } from '../client-sheet-images/paths';
 import { readVersionObjects } from './pdf-export';
 
@@ -73,6 +77,10 @@ export const clientSheetImagesHandler: JobHandler<ClientSheetImagesPayload, Stat
     if (kind !== 'permit' && kind !== 'client') throw new JobError('no_sheet_set', { retry: false });
 
     const objects = await readVersionObjects(db, tenantId, projectId, pkg.data.model_version_id);
+    const revNo =
+      kind === 'permit' ? await revisionOfVersion(db, tenantId, projectId, pkg.data.model_version_id) : null;
+    const print =
+      revNo === null ? null : await revisionPrint(db, { tenantId, projectId, revNo, objects }, readVersionObjects);
     const { data, sheets, pages } = await buildSetPages(db, {
       tenantId,
       projectId,
@@ -80,7 +88,9 @@ export const clientSheetImagesHandler: JobHandler<ClientSheetImagesPayload, Stat
       scopeTrades: project.data.scope_trades,
       kind,
       setId: pkg.data.sheet_set_id,
+      ...(print !== null && print.removed.length > 0 ? { removed: print.removed } : {}),
     });
+    if (print !== null && data.kind === 'permit') withRevisionClouds(pages, data, print);
 
     const { sheetImages, SHEET_IMAGE_TYPE } = await import('../client-sheet-images/raster');
     const dir = clientSheetsDir({ tenant_id: tenantId, project_id: projectId }, ctx.payload.sentPackageId);

@@ -51,7 +51,8 @@ export function rectCloudData(a: Point, b: Point, level: string): RevisionCloudD
       tag: { x: maxX, y: maxY },
     },
     level,
-    // Rev N is assigned only on the next send (EZD-718).
+    // EZD-718: the save numbers it with the revision being drafted once Rev 0 is issued
+    // (supabase/migrations/20261202120000_revision_changes.sql revision_cloud_number); none before.
     attributes: { source: 'manual', rev: null },
   };
 }

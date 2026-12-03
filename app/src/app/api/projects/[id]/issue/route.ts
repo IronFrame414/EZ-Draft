@@ -20,6 +20,10 @@
 //   issue gives and whether the caller holds its permission. GET ?rev=N: 200 { pdf } with the issue's export job
 //   state and, once done, the first file's name and a signed link; ?rev=N&download=1 redirects (302) to that link, so
 //   Copy link copies a link that stays good for anyone signed in who can see the project. 404 when no such revision.
+// EZD-718 (09h Revision rules; S13 Controls "Revision log row"; AC-EZD-718-1): GET also answers `draft`, the objects
+//   changed since the last sent revision (the clouds the next send numbers; empty before Rev 0), and `versions`, the
+//   client sends (Version N) the revision log lists before Rev 0; each revision carries sentTo and deltaObjectIds;
+//   and `removed`, the draft's removed objects as stored in the last sent revision (clouded at their old outline).
 // EZD-724 (S13 Decision 3 "clears when the set is issued"; AC-EZD-724-2): the drawn-only dimensions the checklist
 // still shows are added to the permit set's acknowledgedDimensions by the issue itself (merged into the stored set
 // under the edit lock, or the default permit set as a new object), so the warning is gone after issue and "Rev N"
@@ -44,7 +48,10 @@ import {
   attachRevisionExport,
   issuedPdf,
   issuePermitSet,
+  loadClientVersions,
   loadPermitRevisions,
+  loadRevisionDraft,
+  loadRevisionRemoved,
 } from '../../../../../server/sheets/issue-revision';
 import { can, requireApiPermission, requirePermission } from '../../../../../server/permissions';
 import { issuePermission, nextRevision } from '../../../../../lib/sheets/revisions';
@@ -126,10 +133,22 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
     const project = await client.from('project').select('id').eq('id', id).maybeSingle();
     if (project.error) throw project.error;
     if (project.data === null) return fail(404, 'project_not_found');
-    const revisions = await loadPermitRevisions(client, id);
+    const [revisions, versions, draft, removed] = await Promise.all([
+      loadPermitRevisions(client, id),
+      loadClientVersions(client, id),
+      loadRevisionDraft(client, id),
+      loadRevisionRemoved(client, id),
+    ]);
     const nextRev = nextRevision(revisions);
     return Response.json(
-      { revisions, nextRev, canIssue: can(p.ctx, issuePermission(nextRev), { projectId: id }) },
+      {
+        revisions,
+        nextRev,
+        canIssue: can(p.ctx, issuePermission(nextRev), { projectId: id }),
+        draft,
+        versions,
+        removed,
+      },
       { status: 200, headers },
     );
   } catch (e) {

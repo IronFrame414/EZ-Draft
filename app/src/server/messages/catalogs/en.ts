@@ -4328,9 +4328,17 @@ export const en = {
   'office.revision_log.title': 'Revision log',
   'office.revision_log.rev': 'Rev {n}',
   'office.revision_log.issued': 'Issued',
-  'office.revision_log.empty': 'No revisions issued yet.',
+  'office.revision_log.empty': 'No revisions yet.',
   // EZD-736: who ticked the responsibility box at issue, and when.
   'office.revision_log.acknowledged': 'Acknowledged by {name} · {at}',
+  // EZD-718: the revision log's Version N and Sent rows, the draft row and its note line; the canvas Clouds tool.
+  'office.revision_log.version': 'Version {n}',
+  'office.revision_log.sent': 'Sent',
+  'office.revision_log.draft': 'Draft',
+  'office.revision_log.note_placeholder': 'Describe this revision',
+  'office.sheets.clouds': 'Clouds {n}',
+  'office.sheets.clouds_none': 'No clouds on this sheet.',
+  'office.sheets.remove_cloud': 'Remove cloud',
   'office.sheets.output.label': 'Output',
   'office.sheets.output.set': '1 PDF per set',
   'office.sheets.output.sheet': 'One page at a time',

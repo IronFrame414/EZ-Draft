@@ -54,6 +54,7 @@ import {
   type SheetAnnotation,
   type SheetSetKind,
   type SheetSize,
+  type StoredObject,
 } from '@ezdraft/geometry';
 import { listFloors, resolveOpenFloor } from '../../editor/floors/floors';
 import type { Change, Objects } from '../../editor/model/patches';
@@ -68,9 +69,11 @@ import {
   isEquipmentScheduleSheet,
   isRiserSheet,
   tradeFacts,
+  tradeLayoutFloor,
   withTradeSheets,
   type TradeFacts,
 } from '../../lib/sheets/trade-sheets';
+import { isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
 import { withFloorSheets, type SetNotes, type SheetFloor, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import {
   addElevationChange,
@@ -86,6 +89,8 @@ import {
   annotationEditChange,
   liveSheetSet,
   openSheetViewports,
+  readSetData,
+  setDataChange,
   setAnnotations,
   viewportEditChange,
 } from './viewport-edit';
@@ -113,7 +118,16 @@ import { panelRows } from '../../editor/electrical/electrical';
 import { panelLoadCalc } from '../../editor/electrical/existing-panel';
 import { storedLoadCalc } from '../../editor/electrical/load-calc-view';
 import type { SheetRenderer } from '../sheets';
-import type { IssuedRevision } from '../../lib/sheets/revisions';
+import type { ClientVersion, IssuedRevision } from '../../lib/sheets/revisions';
+import {
+  cloudedSheets,
+  hiddenCloudIds,
+  hideCloud,
+  revisionNoteFor,
+  sheetClouds,
+  withRevisionNote,
+  type SheetCloud,
+} from '../../lib/sheets/revision-clouds';
 import {
   createApplianceDefaults,
   type ApplianceDefaultsSource,
@@ -138,10 +152,51 @@ export type IssueState = {
   // Whether the member holds Issue permit sets (Rev 0) or Issue revisions (Rev 1+); the button is hidden otherwise.
   canIssue: boolean;
   run: IssueRun;
+  // EZD-718: the objects changed since the last sent revision (the server's draft; empty before Rev 0) and the
+  // client sends (Version N) the revision log lists before Rev 0.
+  draft: string[];
+  versions: ClientVersion[];
+  // The draft's removed objects as they were in the last sent revision; their clouds stand where they were.
+  removed: StoredObject[];
 };
 
+// EZD-718: the revision being drafted as the open screen shows it: its number (null before Rev 0), the open sheet's
+// clouds, the sheets carrying one (in set order), and the note typed under the log's draft row.
+export type RevisionView = {
+  rev: number | null;
+  clouds: SheetCloud[];
+  sheets: string[];
+  note: string;
+  // Each sent Rev 1+ revision's sheets (by its number), for its log row when it has no description.
+  sentSheets: Record<number, string[]>;
+};
+
+const NO_REVISION: RevisionView = { rev: null, clouds: [], sheets: [], note: '', sentSheets: {} };
+
+const NO_REMOVED: readonly StoredObject[] = [];
+
+// EZD-718: one removed object as the issue answer carries it (its stored row in the last sent version).
+const isStoredObject = (v: unknown): v is StoredObject =>
+  typeof v === 'object' &&
+  v !== null &&
+  typeof (v as StoredObject).id === 'string' &&
+  typeof (v as StoredObject).type === 'string' &&
+  typeof (v as StoredObject).schema_version === 'number' &&
+  typeof (v as StoredObject).data === 'object';
+
+const isClientVersion = (v: unknown): v is ClientVersion =>
+  typeof v === 'object' &&
+  v !== null &&
+  typeof (v as ClientVersion).versionNo === 'number' &&
+  typeof (v as ClientVersion).sentAt === 'string';
+
 // EZD-717: the editor's outbox, drained before an issue (as the send dialog does).
-export type SheetsSync = { flush(): Promise<void>; getState(): { status: string } };
+// EZD-718: `subscribe`, when given, tells the screen a save landed, so the draft's clouds follow saved edits.
+export type SheetsSync = {
+  flush(): Promise<void>;
+  getState(): { status: string };
+  subscribe?(listener: (state: { status: string }, previous: { status: string }) => void): () => void;
+};
 
 export type SheetsScreenState = {
   load: 'loading' | 'ready' | 'failed';
@@ -183,6 +238,8 @@ export type SheetsScreenState = {
   // EZD-722 (S13 States "Empty: default set listed with blank viewports and a note to draw or import first"): the
   // model has no wall and no room yet (the rule the 3D view's empty state uses). False with no model.
   empty: boolean;
+  // EZD-718: the draft revision's clouds and marks.
+  revision: RevisionView;
 };
 
 // EZD-704: what the sheet rail places; the id, the sheet and the keynote or callout number are the store's.
@@ -319,6 +376,11 @@ export type SheetsScreen = {
   // One note on the open sheet; false when nothing was placed.
   placeAnnotation(input: AnnotationInput): boolean;
   removeAnnotation(id: string): boolean;
+  // EZD-718 (Q-0200): Remove cloud on an automatic cloud (hidden for the draft revision), or a manual one (removed);
+  // and the note under the log's draft row. Both write the permit set (Edit model, plus the lock); false when nothing
+  // was changed.
+  removeCloud(id: string): boolean;
+  setRevisionNote(text: string): boolean;
   selectAnnotation(id: string | null): void;
   setPan(pan: { x: number; y: number }): void;
   openReview(run: boolean): void;
@@ -349,13 +411,23 @@ export function createSheetsScreen(
     elevationWalls: [],
     checklist: null,
     checklistLoad: 'loading',
-    issue: { load: 'loading', revisions: [], nextRev: 0, canIssue: false, run: { kind: 'idle' } },
+    issue: {
+      load: 'loading',
+      revisions: [],
+      nextRev: 0,
+      canIssue: false,
+      run: { kind: 'idle' },
+      draft: [],
+      versions: [],
+      removed: [],
+    },
     tool: 'select',
     annotations: [],
     selected: null,
     pan: { x: 0, y: 0 },
     review: null,
     empty: false,
+    revision: NO_REVISION,
   };
   const listeners = new Set<() => void>();
   const update = (next: Partial<SheetsScreenState>) => {
@@ -437,7 +509,13 @@ export function createSheetsScreen(
   let unwatch: (() => void) | null = null;
   const newId = deps.newId ?? (() => crypto.randomUUID());
   // What the last render asked for; the same model, sheet, size and viewports are not drawn again.
-  let drawn: { objects: Objects; sheet: string; size: SheetSize; vps: string } | null = null;
+  let drawn: {
+    objects: Objects;
+    sheet: string;
+    size: SheetSize;
+    vps: string;
+    removed: readonly StoredObject[];
+  } | null = null;
   // EZD-1975: the latest model found to draw the same as `drawn.objects`, so it is compared once.
   let same: Objects | null = null;
 
@@ -570,6 +648,7 @@ export function createSheetsScreen(
   // EZD-717: the issued revisions and the Issue button.
   let issueRead = 0;
   let sync: SheetsSync | null = null;
+  let unwatchSync: (() => void) | null = null;
   const wait = deps.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const origin = deps.origin ?? (() => (typeof location === 'undefined' ? '' : location.origin));
   const setIssue = (next: Partial<IssueState>) => update({ issue: { ...state.issue, ...next } });
@@ -579,10 +658,37 @@ export function createSheetsScreen(
     try {
       const res = await fetchFn(`/api/projects/${projectId}/issue`, { cache: 'no-store' });
       if (!res.ok) throw new Error(String(res.status));
-      const body = (await res.json()) as Partial<{ revisions: IssuedRevision[]; nextRev: number; canIssue: boolean }>;
-      if (!Array.isArray(body.revisions) || typeof body.nextRev !== 'number') throw new Error('bad_answer');
+      const body = (await res.json()) as Partial<{
+        revisions: IssuedRevision[];
+        nextRev: number;
+        canIssue: boolean;
+        draft: unknown;
+        versions: unknown;
+        removed: unknown;
+      }>;
+      if (!Array.isArray(body.revisions) || typeof body.nextRev !== 'number')
+        throw new Error('bad_answer');
       if (n !== issueRead) return;
-      setIssue({ load: 'ready', revisions: body.revisions, nextRev: body.nextRev, canIssue: body.canIssue === true });
+      // The sheet is drawn again only when the removed objects change (the redraw guard compares the array itself),
+      // so an answer with the same removed objects keeps the array it had: a read after a save or a re-show that
+      // changes nothing draws nothing (EZD-1975).
+      const removedRead = Array.isArray(body.removed) ? body.removed.filter(isStoredObject) : [];
+      const removed =
+        JSON.stringify(removedRead) === JSON.stringify(state.issue.removed)
+          ? state.issue.removed
+          : removedRead;
+      setIssue({
+        load: 'ready',
+        revisions: body.revisions,
+        nextRev: body.nextRev,
+        canIssue: body.canIssue === true,
+        draft: Array.isArray(body.draft)
+          ? body.draft.filter((d): d is string => typeof d === 'string')
+          : [],
+        versions: Array.isArray(body.versions) ? body.versions.filter(isClientVersion) : [],
+        removed,
+      });
+      refresh();
     } catch {
       if (n === issueRead) setIssue({ load: 'failed' });
     }
@@ -739,6 +845,81 @@ export function createSheetsScreen(
     if (empty !== state.empty) update({ empty });
   };
 
+  // EZD-718: the draft revision's clouds on the open permit sheet, the sheets carrying one and the draft row's note.
+  let revisionKey = JSON.stringify(NO_REVISION);
+  const refreshRevision = () => {
+    const iss = state.issue;
+    const rev = iss.load === 'ready' && iss.revisions.length > 0 ? iss.nextRev : null;
+    const permit = setOf('permit');
+    const objects = source === null ? null : source.getState().objects;
+    const data = permit === null ? null : readSetData(objects, permit);
+    const hidden = rev === null ? new Set<string>() : hiddenCloudIds(data, rev);
+    const sheet = state.open;
+    const clouds =
+      state.kind !== 'permit' || permit === null || sheet === null
+        ? []
+        : sheetClouds({
+            markup:
+              state.drawing !== null &&
+              state.drawing.sheet === sheet &&
+              state.drawing.size === permit.size
+                ? state.drawing.markup
+                : null,
+            size: permit.size,
+            viewportCount: state.viewports.length,
+            annotations: (data?.annotations ?? []).filter((a) => a.sheet === sheet),
+            draft: iss.draft,
+            hidden,
+            rev,
+          });
+    // A removed object marks the sheets it was on.
+    const known = new Map(objects ?? []);
+    const removedIds = new Set(iss.removed.map((o) => o.id.toLowerCase()));
+    const floorCount = state.floors.length;
+    for (const o of iss.removed)
+      if (!known.has(o.id))
+        known.set(o.id, {
+          type: o.type,
+          schemaVersion: o.schema_version,
+          data: o.data as Record<string, unknown>,
+        });
+    const sheetsOf = (draft: readonly string[], n: number | null, h: ReadonlySet<string>) =>
+      permit === null || data === null
+        ? []
+        : cloudedSheets({
+            sheets: permit.sheets.map((x) => x.number),
+            viewportsOf: (sh) => openSheetViewports(objects, permit, sh, state.floors),
+            objects: known,
+            lowest: state.floors[0]?.id ?? null,
+            annotations: data.annotations ?? [],
+            draft,
+            hidden: h,
+            rev: n,
+            removed: removedIds,
+            placesRemoved: (sh) =>
+              !isRcpSheet(sh) && !isElectricalSheet(sh) && tradeLayoutFloor(sh, floorCount) === null,
+          });
+    const sentSheets: Record<number, string[]> = {};
+    for (const r of iss.revisions)
+      if (r.revNo >= 1 && (r.description ?? '').trim() === '')
+        sentSheets[r.revNo] = sheetsOf(
+          r.deltaObjectIds ?? [],
+          r.revNo,
+          hiddenCloudIds(data, r.revNo),
+        );
+    const next: RevisionView = {
+      rev,
+      clouds,
+      sheets: sheetsOf(iss.draft, rev, hidden),
+      note: rev === null ? '' : revisionNoteFor(data, rev),
+      sentSheets,
+    };
+    const key = JSON.stringify(next);
+    if (key === revisionKey) return;
+    revisionKey = key;
+    update({ revision: next });
+  };
+
   let busy = false;
   const refresh = () => {
     refreshEmpty();
@@ -747,6 +928,7 @@ export function createSheetsScreen(
     refreshKey();
     if (shown) refreshViewports();
     if (shown) refreshAnnotations();
+    refreshRevision();
     if (busy || !shown || source === null || state.load !== 'ready') return;
     const set = setOf(state.kind);
     const sheet = set?.sheets.find((s) => s.number === state.open) ?? null;
@@ -771,8 +953,16 @@ export function createSheetsScreen(
       return;
     }
     const viewports = state.viewports;
-    const asked = { objects: source.getState().objects, sheet: sheet.number, size: set.size, vps: vpKey };
-    if (drawn !== null && drawn.sheet === asked.sheet && drawn.size === asked.size && drawn.vps === asked.vps) {
+    // EZD-718: on the permit set, where the draft's removed objects were (for their clouds).
+    const removed = set.kind === 'permit' ? state.issue.removed : NO_REMOVED;
+    const asked = { objects: source.getState().objects, sheet: sheet.number, size: set.size, vps: vpKey, removed };
+    if (
+      drawn !== null &&
+      drawn.sheet === asked.sheet &&
+      drawn.size === asked.size &&
+      drawn.vps === asked.vps &&
+      drawn.removed === asked.removed
+    ) {
       if (drawn.objects === asked.objects || same === asked.objects) return;
       if (sameDrawing(drawn.objects, asked.objects)) {
         same = asked.objects;
@@ -792,6 +982,7 @@ export function createSheetsScreen(
           viewports,
           sheet: asked.sheet,
           ...(countertop ? { names: names ?? NO_COUNTERTOP_NAMES } : {}),
+          ...(removed.length > 0 ? { removed } : {}),
         }),
       )
       .then(
@@ -878,6 +1069,8 @@ export function createSheetsScreen(
       unwatch = null;
       if (shown && source !== null) unwatch = source.subscribe(refresh);
       if (shown && state.load === 'ready') void reloadChecklist();
+      // EZD-718: edits made while Sheets was hidden change the draft; its clouds and Δ marks are read again.
+      if (shown && state.load === 'ready') void reloadIssue();
       refresh();
     },
     editViewport(change) {
@@ -913,7 +1106,16 @@ export function createSheetsScreen(
       canEdit = next;
     },
     setSync(next) {
+      unwatchSync?.();
+      unwatchSync = null;
       sync = next;
+      // EZD-718 (09h "Changed objects get clouds and a delta tag automatically"): each save that lands while Sheets is
+      // shown reads the draft again (the server keeps the changed-object set), so a saved edit gets its cloud.
+      unwatchSync =
+        next?.subscribe?.((now, before) => {
+          if (now.status === 'saved' && before.status !== 'saved' && shown && state.load === 'ready')
+            void reloadIssue();
+        }) ?? null;
     },
     issue,
     reloadIssue,
@@ -946,7 +1148,11 @@ export function createSheetsScreen(
       } else if (input.kind === 'text') {
         annotation = { id, sheet, kind: 'text', at: input.at, text: input.text };
       } else {
-        annotation = { id, sheet, kind: 'cloud', boundary: input.boundary };
+        // EZD-718 (Q-0200): a manual cloud carries the revision it is drawn in, once the revisions are known.
+        annotation =
+          state.issue.load === 'ready'
+            ? { id, sheet, kind: 'cloud', boundary: input.boundary, rev: state.issue.nextRev }
+            : { id, sheet, kind: 'cloud', boundary: input.boundary };
       }
       const c = annotationEditChange(objects, set, { kind: 'add', annotation }, newId);
       if (c === null) return false;
@@ -958,6 +1164,45 @@ export function createSheetsScreen(
       const set = setOf(state.kind);
       if (source?.applyEdit === undefined || set === null || state.load !== 'ready') return false;
       const c = annotationEditChange(source.getState().objects, set, { kind: 'remove', id }, newId);
+      if (c === null) return false;
+      source.applyEdit([c]);
+      refresh();
+      return true;
+    },
+    removeCloud(id) {
+      const permit = setOf('permit');
+      const rev = state.revision.rev;
+      const cloud = state.revision.clouds.find((c) => c.id === id);
+      if (cloud === undefined || permit === null) return false;
+      if (cloud.source === 'manual') return screen.removeAnnotation(id);
+      if (source?.applyEdit === undefined || rev === null || state.load !== 'ready') return false;
+      const c = setDataChange(
+        source.getState().objects,
+        permit,
+        (d) => hideCloud(d, rev, id),
+        newId,
+      );
+      if (c === null) return false;
+      source.applyEdit([c]);
+      refresh();
+      return true;
+    },
+    setRevisionNote(text) {
+      const permit = setOf('permit');
+      const rev = state.revision.rev;
+      if (
+        source?.applyEdit === undefined ||
+        permit === null ||
+        rev === null ||
+        state.load !== 'ready'
+      )
+        return false;
+      const c = setDataChange(
+        source.getState().objects,
+        permit,
+        (d) => withRevisionNote(d, rev, text),
+        newId,
+      );
       if (c === null) return false;
       source.applyEdit([c]);
       refresh();
@@ -981,6 +1226,8 @@ export function createSheetsScreen(
       unwatchDefaults();
       unwatch?.();
       unwatch = null;
+      unwatchSync?.();
+      unwatchSync = null;
       shown = false;
       const r = renderer;
       renderer = null;

@@ -105,6 +105,32 @@ export const KEYNOTE_NUMBER_MAX = 999;
 export const CALLOUT_LABEL_MAX = 4;
 const CLOUD_CORNERS_MAX = 200;
 
+// EZD-718 (09h Revision rules; Q-0200; vault/build/assumptions/EZD-718.md Settled rows "Clouds added or removed by
+// hand", "Revision log rows"): what the permit set holds for the revision being drafted. Both are keyed by that
+// revision's number, so nothing is cleared at a send: a later revision simply does not match.
+// - hiddenClouds: automatic clouds removed by hand, by the changed object's (or sheet note's) id.
+// - revisionNote: the note typed under the draft row of the revision log, which the send stores as the revision's
+//   description (permit_revision.description, 1 to 500 characters).
+export const REVISION_NUMBER_MAX = 999;
+export const HIDDEN_CLOUDS_MAX = 5000;
+export const REVISION_NOTE_MAX = 500;
+export const hiddenCloudSchema = z.strictObject({
+  rev: z.int().check(z.minimum(1), z.maximum(REVISION_NUMBER_MAX)),
+  id: z.uuid(),
+});
+export type HiddenCloud = z.infer<typeof hiddenCloudSchema>;
+export const revisionNoteSchema = z.strictObject({
+  rev: z.int().check(z.minimum(1), z.maximum(REVISION_NUMBER_MAX)),
+  text: z
+    .string()
+    .check(
+      z.minLength(1),
+      z.refine((s) => [...s].length <= REVISION_NOTE_MAX && s.length <= REVISION_NOTE_MAX),
+      z.refine((s) => textCharsOk(s, false) && hasInk(s)),
+    ),
+});
+export type RevisionNote = z.infer<typeof revisionNoteSchema>;
+
 const hasInk = (s: string) => /[^\s]/.test(s);
 export const keynoteTextSchema = z
   .string()
@@ -137,6 +163,10 @@ export const sheetAnnotationSchema = z.discriminatedUnion('kind', [
     ...base,
     kind: z.literal('cloud'),
     boundary: polygonSchema.check(z.maxLength(CLOUD_CORNERS_MAX)),
+    // EZD-718 (Q-0200; vault/build/assumptions/EZD-718.md Settled "Clouds added or removed by hand"): the revision the
+    // cloud was drawn in, whose delta and number it shows. Optional: a cloud stored before has none and shows the
+    // revision being drafted.
+    rev: z.optional(z.int().check(z.minimum(0), z.maximum(REVISION_NUMBER_MAX))),
   }),
 ]);
 export type SheetAnnotation = z.infer<typeof sheetAnnotationSchema>;
@@ -173,6 +203,8 @@ export const sheetSetDataSchema = z
     panelSheets: z.optional(z.array(panelSheetEntrySchema).check(z.maxLength(PANEL_SHEET_ENTRIES_MAX))),
     acknowledgedDimensions: z.optional(z.array(z.uuid()).check(z.maxLength(ACKNOWLEDGED_DIMENSIONS_MAX))),
     annotations: z.optional(z.array(sheetAnnotationSchema).check(z.maxLength(SHEET_ANNOTATIONS_MAX))),
+    hiddenClouds: z.optional(z.array(hiddenCloudSchema).check(z.maxLength(HIDDEN_CLOUDS_MAX))),
+    revisionNote: z.optional(revisionNoteSchema),
   })
   .check(
     z.refine((d) => d.kind !== 'permit' || d.size === '24x36'),

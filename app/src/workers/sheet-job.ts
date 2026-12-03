@@ -89,6 +89,9 @@ export type SheetJobInput = {
   // EZD-738: a plan viewport on a plumbing or a mechanical layout sheet draws that trade's layout.
   plumbing?: boolean;
   mechanical?: boolean;
+  // EZD-718: objects removed since the last sent revision, as stored there; a plan viewport marks where each was
+  // (sheet-svg `removed`) so the Sheets screen can cloud it.
+  removed?: StoredObject[];
 };
 
 // EZD-738: the riser sheet's diagram and d.f.u. table, or the equipment schedule, from the model and its floors.
@@ -143,6 +146,7 @@ export function readInput(input: unknown): SheetJobInput {
     !(i.scale === null || (finite(i.scale) && i.scale > 0)) ||
     (i.view !== undefined && !(SHEET_VIEWS as readonly unknown[]).includes(i.view)) ||
     (i.rcp !== undefined && typeof i.rcp !== 'boolean') ||
+    (i.removed !== undefined && !Array.isArray(i.removed)) ||
     (i.electrical !== undefined && typeof i.electrical !== 'boolean') ||
     (i.plumbing !== undefined && typeof i.plumbing !== 'boolean') ||
     (i.mechanical !== undefined && typeof i.mechanical !== 'boolean') ||
@@ -208,10 +212,33 @@ export function elevationViewportLists(
   }));
 }
 
+// EZD-718: the items of the removed objects in a viewport, drawn as they were among today's objects (so a wall that
+// is gone is drawn with the joins it had); empty when none was removed.
+export function removedDrawingList(
+  objects: readonly StoredObject[],
+  removed: readonly StoredObject[],
+  level: string,
+  view?: SheetView,
+): DrawingList | undefined {
+  if (removed.length === 0) return undefined;
+  const ids = new Set(removed.map((o) => o.id.toLowerCase()));
+  const list = viewportDrawingList([...objects, ...removed], level, view);
+  return { ...list, items: list.items.filter((i) => ids.has(i.objectId.toLowerCase())) };
+}
+
 // One drawing in its area, above its print marks.
-export function drawInArea(list: DrawingList, scale: number | null, area: SheetArea): SheetSvg {
+export function drawInArea(
+  list: DrawingList,
+  scale: number | null,
+  area: SheetArea,
+  removed?: DrawingList,
+): SheetSvg {
   const { drawing } = splitPrintMarkBand(area);
-  const svg = sheetSvg(list, { scale: scale ?? ntsScale(list, drawing), area: drawing });
+  const svg = sheetSvg(list, {
+    scale: scale ?? ntsScale(list, drawing),
+    area: drawing,
+    ...(removed === undefined ? {} : { removed }),
+  });
   if (svg.markup === '') return svg;
   return { ...svg, markup: svg.markup + printMarksSvg(printMarks(scale, area)) };
 }
@@ -342,7 +369,8 @@ export function sheetJob(input: unknown): SheetSvg {
     if (typeof ecNote !== 'object' || ecNote === null) throw new Error('sheet_input');
     return ecNoteJob(ecNote);
   }
-  const { objects, level, scale, area, view, elevation, rcp, electrical, plumbing, mechanical } = readInput(input);
+  const { objects, level, scale, area, view, elevation, rcp, electrical, plumbing, mechanical, removed } =
+    readInput(input);
   // EZD-708a: an RCP viewport is drawn by the lazy RCP module (runSheetJob).
   if (rcp === true) throw new Error('sheet_rcp_lazy');
   // EZD-708b: an electrical viewport is drawn by the lazy electrical module (runSheetJob).
@@ -350,7 +378,13 @@ export function sheetJob(input: unknown): SheetSvg {
   // EZD-738: a plumbing or mechanical viewport is drawn by its lazy module (runSheetJob).
   if (plumbing === true) throw new Error('sheet_plumbing_lazy');
   if (mechanical === true) throw new Error('sheet_mechanical_lazy');
-  if (elevation === undefined) return drawInArea(viewportDrawingList(objects, level, view), scale, area);
+  if (elevation === undefined)
+    return drawInArea(
+      viewportDrawingList(objects, level, view),
+      scale,
+      area,
+      removedDrawingList(objects, removed ?? [], level, view),
+    );
   const svgs = elevationViewportLists(objects, level, view, elevation.walls, area).map((c) =>
     drawInArea(c.list, scale, c.area),
   );

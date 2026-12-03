@@ -1429,6 +1429,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"revision_change": {
+                  Row: {
+                    "changed_at": string,"object_id": string,"project_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string,"object_id": string,"project_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "changed_at"?: string,"object_id"?: string,"project_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "revision_change_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "revision_change_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"role": {
                   Row: {
                     "created_at": string,"default_permissions": (string)[],"id": string,"name": string,"preset": string | null,"tenant_id": string,"updated_at": string
@@ -2196,6 +2222,12 @@ isOneToOne: false
                            },
 "revert_to_version":
 { Args: { "p_label": string,"p_lock_epoch": number,"p_objects": Json,"p_project": string,"p_version": string }; Returns: Json
+                           },
+"revision_draft_objects":
+{ Args: { "p_project": string }; Returns: (string)[]
+                           },
+"revision_removed_objects":
+{ Args: { "p_project": string }; Returns: Json
                            },
 "revoke_share_link":
 { Args: { "p_sent_package": string }; Returns: Json

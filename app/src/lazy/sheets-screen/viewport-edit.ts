@@ -111,3 +111,25 @@ export function annotationEditChange(
     value: { type: 'sheet_set', schemaVersion: CURRENT_SCHEMA_VERSION, data: { ...data, annotations } },
   };
 }
+
+// EZD-718 (Q-0200; vault/build/assumptions/EZD-718.md Settled rows "Clouds added or removed by hand", "Revision log
+// rows"): the set's data as the model holds it, and the one-object change that writes `next` of it (stored as a new
+// object while it is the default), or null when `next` gives null (nothing to change).
+export function readSetData(objects: Objects | null, set: SheetSetSummary): SheetSetData {
+  return setData(objects, set).data;
+}
+
+export function setDataChange(
+  objects: Objects,
+  set: SheetSetSummary,
+  next: (data: SheetSetData) => SheetSetData | null,
+  newId: () => string,
+): Change | null {
+  const { id, data } = setData(objects, set);
+  const changed = next(data);
+  if (changed === null) return null;
+  return {
+    id: id ?? newId(),
+    value: { type: 'sheet_set', schemaVersion: CURRENT_SCHEMA_VERSION, data: changed },
+  };
+}

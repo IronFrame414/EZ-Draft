@@ -14,6 +14,11 @@
 // Each drawing is wrapped in a marked-content sequence (/EZ_<part> BMC … EMC, the EZD-028 carry-over) so tests find
 // the check dimension without relying on draw order. No encryption is written, so the file opens without a password
 // and Bluebeam and Acrobat may mark it up and stamp it.
+//
+// EZD-718 (09h Revision rules "Changed objects clouded with delta tag automatically"; AC-EZD-718-1): a sheet may carry
+// revision clouds (paper inches), drawn over its viewports as the sheet preview draws them: the scalloped outline and
+// the delta tag with the revision number (lib/sheets/revision-clouds.ts). viewportObjectRects gives each object's
+// paper bounds in a viewport, placed exactly as drawViewport places the drawing.
 import { readFileSync } from 'node:fs';
 import PDFDocument from 'pdfkit';
 import {
@@ -23,6 +28,8 @@ import {
   SHEET_PEN_IN,
   sheetDash,
   SHEET_TEXT_MIN_PT,
+  REVISION_SCALLOP_PAPER_IN,
+  cloudScallops,
   drawingListBounds,
   printMarks,
   splitPrintMarkBand,
@@ -37,6 +44,7 @@ import {
 } from '@ezdraft/geometry';
 import type { Point } from '@ezdraft/geometry';
 import { paperInches, sheetFrame } from '../../../lib/sheets/sheet-set';
+import { deltaTriangle, type PaperRect, type SheetCloud } from '../../../lib/sheets/revision-clouds';
 import { ntsScale } from '../../../workers/sheet-job';
 
 export const PT_PER_IN = 72;
@@ -56,6 +64,9 @@ export type PdfViewport = {
   area: SheetArea;
   // EZD-707: false for a table (the cabinet schedule): drawn in its whole area with no scale bar or check dimension.
   marks?: false;
+  // EZD-718: objects removed by the revision, drawn as they were; never printed, only placed (as `list` places its own
+  // items) so their revision clouds stand where they were.
+  removed?: DrawingList;
 };
 
 export type PdfSheet = {
@@ -69,6 +80,8 @@ export type PdfSheet = {
   // default 3" x 3" bottom right; drawn there instead of in the title block. Absent or null: the title block's.
   stampBox?: SheetArea | null;
   viewports: readonly PdfViewport[];
+  // EZD-718: the revision's clouds on this sheet; none when absent.
+  clouds?: readonly SheetCloud[];
 };
 
 export type PdfInput = {
@@ -108,6 +121,8 @@ const POCHE = '#c8c8c8';
 const FILLED: ReadonlySet<DrawingLayer> = new Set(['existing', 'new']);
 const FRAME_PEN_IN = 0.35 / 25.4;
 const BOX_PEN_IN = 0.18 / 25.4;
+// EZD-718: a revision cloud's pen, the sheet preview's .noteCloud stroke (0.015").
+const CLOUD_PEN_IN = 0.015;
 const SHEET_NUMBER_PT = 54;
 const SHEET_TITLE_PT = 10;
 const EXTENSION_IN = 0.1;
@@ -367,6 +382,111 @@ function drawFrame(doc: Doc, size: SheetSize, sheet: PdfSheet): void {
 export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void {
   drawFrame(doc, size, sheet);
   for (const vp of sheet.viewports) drawViewport(doc, vp);
+  if (sheet.clouds !== undefined && sheet.clouds.length > 0) drawClouds(doc, sheet.clouds);
+}
+
+// EZD-718: the drawing's placement in a viewport, as drawViewport places it: the paper point of a model point.
+function placement(vp: PdfViewport): ((p: Point) => Point) | null {
+  const b = drawingListBounds(vp.list);
+  if (b === null) return null;
+  let scale: number;
+  let area: SheetArea;
+  if (vp.marks === false) {
+    scale = vp.scale ?? 1;
+    area = vp.area;
+  } else {
+    area = splitPrintMarkBand(vp.area).drawing;
+    scale = vp.scale ?? ntsScale(vp.list, area);
+  }
+  const mx = (b.minX + b.maxX) / 2;
+  const my = (b.minY + b.maxY) / 2;
+  const cx = area.x + area.width / 2;
+  const cy = area.y + area.height / 2;
+  return (p) => ({ x: cx + (p.x - mx) * scale, y: cy - (p.y - my) * scale });
+}
+
+function modelPoints(item: DrawingItem): Point[] {
+  switch (item.kind) {
+    case 'line':
+      return [item.from, item.to];
+    case 'arc':
+      return [
+        { x: item.center.x - item.radius, y: item.center.y - item.radius },
+        { x: item.center.x + item.radius, y: item.center.y + item.radius },
+      ];
+    case 'fill':
+      return item.points;
+    case 'hatch':
+      return item.boundary;
+    case 'text':
+      return [item.at];
+  }
+}
+
+// EZD-718: each object's paper bounds in one viewport (ids lower case), the removed objects' where they were.
+export function viewportObjectRects(vp: PdfViewport): Map<string, PaperRect> {
+  const out = new Map<string, PaperRect>();
+  const P = placement(vp);
+  if (P === null) return out;
+  for (const item of [...vp.list.items, ...(vp.removed?.items ?? [])]) {
+    const id = item.objectId.toLowerCase();
+    for (const m of modelPoints(item)) {
+      const p = P(m);
+      const r = out.get(id);
+      out.set(
+        id,
+        r === undefined
+          ? { x0: p.x, y0: p.y, x1: p.x, y1: p.y }
+          : { x0: Math.min(r.x0, p.x), y0: Math.min(r.y0, p.y), x1: Math.max(r.x1, p.x), y1: Math.max(r.y1, p.y) },
+      );
+    }
+  }
+  return out;
+}
+
+function drawClouds(doc: SheetDoc, clouds: readonly SheetCloud[]): void {
+  tagged(doc, 'revision-clouds', () => {
+    doc.lineWidth(pt(CLOUD_PEN_IN)).undash().strokeColor(INK);
+    for (const c of clouds) {
+      // Each scallop as cubic Béziers of at most 90° (the sheet preview's arcs, lib/sheets/revision-clouds.ts).
+      for (const sc of cloudScallops(c.boundary, REVISION_SCALLOP_PAPER_IN)) {
+        const at = (deg: number): Xy => {
+          const a = (deg * Math.PI) / 180;
+          return [pt(sc.center.x + sc.radius * Math.cos(a)), pt(sc.center.y + sc.radius * Math.sin(a))];
+        };
+        const sweep = sc.endAngle - sc.startAngle;
+        const n = Math.max(1, Math.ceil(Math.abs(sweep) / 90));
+        const step = sweep / n;
+        const h = (4 / 3) * Math.tan((step * Math.PI) / 180 / 4) * pt(sc.radius);
+        doc.moveTo(...at(sc.startAngle));
+        for (let i = 0; i < n; i++) {
+          const a0 = sc.startAngle + i * step;
+          const a1 = a0 + step;
+          const [x0, y0] = at(a0);
+          const [x1, y1] = at(a1);
+          const r0 = (a0 * Math.PI) / 180;
+          const r1 = (a1 * Math.PI) / 180;
+          doc.bezierCurveTo(
+            x0 - h * Math.sin(r0),
+            y0 + h * Math.cos(r0),
+            x1 + h * Math.sin(r1),
+            y1 - h * Math.cos(r1),
+            x1,
+            y1,
+          );
+        }
+      }
+      doc.stroke();
+      if (c.rev === null) continue;
+      const [a, b, d] = deltaTriangle(c.tag);
+      doc.moveTo(pt(a.x), pt(a.y)).lineTo(pt(b.x), pt(b.y)).lineTo(pt(d.x), pt(d.y)).closePath().fillAndStroke('#ffffff', INK);
+      centredText(doc, String(c.rev), [pt(c.tag.x), pt(c.tag.y + 0.03)], {
+        font: 'dm-mono-400',
+        sizePt: SHEET_NOTE_PT,
+        baseline: 'middle',
+      });
+    }
+  });
 }
 
 // One viewport: its drawing list at its scale above its print marks (none for a table). EZD-735: shared with the Scope
