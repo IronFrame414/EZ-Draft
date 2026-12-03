@@ -3742,7 +3742,7 @@
     "EZD-722": 1,
     "EZD-903": 1,
     "EZD-718": 1,
-    "EZD-617": 1,
+    "EZD-617": 2,
     "EZD-644": 1
   },
   "retry_log": {
@@ -4127,10 +4127,10 @@
       "model": "claude-opus-5-5"
     },
     "EZD-617": {
-      "ts": "2026-12-03T03:58:23Z",
+      "ts": "2026-12-03T09:33:50Z",
       "reason": "check red after merging newer develop",
-      "try": 1,
-      "model": "claude-opus-5-5"
+      "try": 2,
+      "model": "claude-fable-5-2"
     },
     "EZD-644": {
       "ts": "2026-12-03T08:38:34Z",
@@ -4140,27 +4140,6 @@
     }
   },
   "running": {
-    "EZD-617": {
-      "lane": 1,
-      "title": "Code rules: Florida Residential Ch. 3 (4 of 4)",
-      "started": "2026-12-03T06:23:11Z",
-      "develop": "f9dad7735",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 13545,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 61900,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 65566,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-907": {
       "lane": 2,
       "title": "Markup layer",
@@ -4170,6 +4149,19 @@
       "groups": [
         {
           "pgid": 9088,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2065": {
+      "lane": 3,
+      "title": "Fix: the editor page's first-load messages are at their size cap, so every editor ticket that adds words fails the perf check",
+      "started": "2026-12-03T09:28:45Z",
+      "develop": "7996183c6",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 11381,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
