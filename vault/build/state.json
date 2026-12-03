@@ -699,7 +699,8 @@
     "EZD-2036",
     "EZD-617",
     "EZD-2065",
-    "EZD-622"
+    "EZD-622",
+    "EZD-2064"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3673,6 +3674,14 @@
       "ts": "2026-12-03T12:51:13Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2064",
+      "title": "Build speed: a code rule's own result wording comes from the message catalog, so rule tickets stop editing the Check panel",
+      "commit": "f1d071309",
+      "ts": "2026-12-03T13:39:11Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4187,6 +4196,10 @@
         },
         {
           "pgid": 46533,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 44944,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
