@@ -3758,7 +3758,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -4255,23 +4255,6 @@
     }
   },
   "running": {
-    "EZD-1603": {
-      "lane": 3,
-      "title": "Add product: link",
-      "started": "2026-12-03T17:47:06Z",
-      "develop": "1eeff038e",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 50314,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 46707,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-806": {
       "lane": 2,
       "title": "Parts",
@@ -4302,6 +4285,19 @@
       "groups": [
         {
           "pgid": 8811,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-625": {
+      "lane": 1,
+      "title": "Code rules: Mechanical (2 of 2)",
+      "started": "2026-12-03T19:17:41Z",
+      "develop": "e053e91de",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 24622,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4615,5 +4611,7 @@
     }
   ],
   "backups_checked_at": "2026-12-03T10:36:43Z",
-  "interrupted": {}
+  "interrupted": {},
+  "sleep_until": "2026-12-03T19:52:18.709Z",
+  "next_probe": "2026-12-03T19:27:18.709Z"
 }
