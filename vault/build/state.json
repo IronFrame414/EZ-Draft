@@ -708,7 +708,8 @@
     "EZD-623",
     "EZD-909a",
     "EZD-644",
-    "EZD-624"
+    "EZD-624",
+    "EZD-659"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3754,11 +3755,19 @@
       "ts": "2026-12-03T19:17:32Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-659",
+      "title": "Pool and spa tool",
+      "commit": "3f0fbfb13",
+      "ts": "2026-12-03T21:50:18Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -4265,6 +4274,10 @@
         {
           "pgid": 33868,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 65836,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -4278,6 +4291,10 @@
         {
           "pgid": 33870,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 70145,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -4290,6 +4307,10 @@
       "groups": [
         {
           "pgid": 33874,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 80453,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
