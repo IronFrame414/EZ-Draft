@@ -700,7 +700,8 @@
     "EZD-617",
     "EZD-2065",
     "EZD-622",
-    "EZD-2064"
+    "EZD-2064",
+    "EZD-907"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3682,6 +3683,14 @@
       "ts": "2026-12-03T13:39:11Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-907",
+      "title": "Markup layer",
+      "commit": "f705c9c73",
+      "ts": "2026-12-03T14:06:59Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4183,23 +4192,15 @@
     }
   },
   "running": {
-    "EZD-907": {
-      "lane": 2,
-      "title": "Markup layer",
-      "started": "2026-12-03T11:56:37Z",
-      "develop": "38ddf5fec",
-      "model": "claude-fable-5-2",
+    "EZD-619": {
+      "lane": 1,
+      "title": "Work-area plan on the cover sheet",
+      "started": "2026-12-03T13:39:20Z",
+      "develop": "4fc6b093a",
+      "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 14353,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 46533,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 44944,
+          "pgid": 3457,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
