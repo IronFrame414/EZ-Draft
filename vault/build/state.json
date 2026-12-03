@@ -702,7 +702,8 @@
     "EZD-622",
     "EZD-2064",
     "EZD-907",
-    "EZD-619"
+    "EZD-619",
+    "EZD-2066"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3700,6 +3701,14 @@
       "ts": "2026-12-03T15:08:34Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2066",
+      "title": "Fix: the Settings pages' first download is at its 300 KB cap, so tickets that touch shared settings code fail the perf check",
+      "commit": "51a08b63e",
+      "ts": "2026-12-03T16:04:53Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4201,19 +4210,6 @@
     }
   },
   "running": {
-    "EZD-2066": {
-      "lane": 2,
-      "title": "Fix: the Settings pages' first download is at its 300 KB cap, so tickets that touch shared settings code fail the perf check",
-      "started": "2026-12-03T14:07:24Z",
-      "develop": "c8f4f2597",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 59311,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-817": {
       "lane": 4,
       "title": "Detail libraries in Settings",
@@ -4240,6 +4236,27 @@
       "groups": [
         {
           "pgid": 40528,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 946,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 2173,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-623": {
+      "lane": 1,
+      "title": "Code rules: Energy Conservation",
+      "started": "2026-12-03T15:08:43Z",
+      "develop": "74323c64e",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 40416,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
