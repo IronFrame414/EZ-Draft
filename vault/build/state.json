@@ -693,7 +693,8 @@
     "EZD-635",
     "EZD-812",
     "EZD-725",
-    "EZD-1601"
+    "EZD-1601",
+    "EZD-618"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3619,6 +3620,14 @@
       "ts": "2026-12-03T05:45:15Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-618",
+      "title": "Code rules: Existing Building",
+      "commit": "24f322bde",
+      "ts": "2026-12-03T06:22:26Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4106,31 +4115,6 @@
     }
   },
   "running": {
-    "EZD-618": {
-      "lane": 1,
-      "title": "Code rules: Existing Building",
-      "started": "2026-12-03T03:53:57Z",
-      "develop": "3bce32cdd",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 86783,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 86012,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 87033,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 80082,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-807": {
       "lane": 2,
       "title": "Scale and NTS",
@@ -4140,6 +4124,23 @@
       "groups": [
         {
           "pgid": 84947,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 44749,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2036": {
+      "lane": 3,
+      "title": "Project history: a read-only list of the events recorded for a project",
+      "started": "2026-12-03T05:46:14Z",
+      "develop": "659fd99f9",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 40934,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4160,13 +4161,6 @@
       ],
       "ts": "2026-12-02T16:52:24Z",
       "why": "needs a file held by EZD-718"
-    },
-    "EZD-618": {
-      "holders": [
-        "EZD-616"
-      ],
-      "ts": "2026-12-02T17:53:14Z",
-      "why": "needs a file held by EZD-616"
     }
   },
   "perf_trend_at": "2026-12-02T12:00:53Z",
