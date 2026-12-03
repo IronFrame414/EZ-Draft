@@ -657,6 +657,26 @@
   color: var(--ez-slate-500);
 }
 
+/* EZD-725: the issue log under an issued revision's row (Q-0772). */
+.revisionIssueLog {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 60px;
+}
+
+.revisionIssueLogTitle {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-700);
+}
+
+.revisionIssueLogEntry {
+  display: flex;
+  flex-direction: column;
+}
+
 /* EZD-718: the log's draft row (board S13Sheets "Rev 1 | A3.0, A4.0 | Draft") and its note line. */
 .revisionDraft {
   display: flex;

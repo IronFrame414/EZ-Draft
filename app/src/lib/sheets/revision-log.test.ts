@@ -3,7 +3,7 @@
 // issue"; board S13Sheets "Rev 0 | 09/29/26 | Permit set | Issued", "Rev 1 | A3.0, A4.0 | Draft";
 // vault/build/assumptions/EZD-718.md Settled "Revision log rows").
 import { describe, expect, it } from 'vitest';
-import { revisionLogRows } from './revision-log';
+import { checklistIssueLog, issueLogOf, revisionLogRows } from './revision-log';
 
 const rev = (
   revNo: number,
@@ -60,5 +60,51 @@ describe('EZD-718 revision log rows', () => {
         draftSheets: [],
       }),
     ).toEqual([{ kind: 'version', no: 1, date: '09/10/26', status: 'sent' }]);
+  });
+});
+
+// EZD-725 (assumptions EZD-725 Settled "Where the issue log is kept": accepted code warnings, each non-blocking
+// checklist warning still open at issue, and the dismissed dimension warning).
+describe('EZD-725 issue log entries', () => {
+  it('the route logs each warning row still open, never a gate or the code check row, then the dismissed dimensions', () => {
+    expect(
+      checklistIssueLog({
+        rows: [
+          { id: 'title_block', status: 'pass' },
+          { id: 'dimensions', status: 'warning' },
+          { id: 'code_check', status: 'warning' },
+          { id: 'orphan_flags', status: 'gate' },
+          { id: 'engineer_letter', status: 'warning' },
+          { id: 'renders', status: 'warning' },
+          { id: 'plan_scale', status: 'warning' },
+          { id: 'file_size', status: 'pass' },
+        ],
+        dismissedDimensions: 3,
+      }),
+    ).toEqual([
+      { kind: 'checklist', row: 'dimensions' },
+      { kind: 'checklist', row: 'engineer_letter' },
+      { kind: 'checklist', row: 'renders' },
+      { kind: 'checklist', row: 'plan_scale' },
+      { kind: 'dimensions_dismissed', count: 3 },
+    ]);
+    expect(checklistIssueLog({ rows: [{ id: 'title_block', status: 'pass' }], dismissedDimensions: 0 })).toEqual([]);
+  });
+
+  it('reads a stored log: null when not recorded, unknown entries left out', () => {
+    expect(issueLogOf(null)).toBeNull();
+    expect(issueLogOf({})).toBeNull();
+    expect(issueLogOf([])).toEqual([]);
+    expect(
+      issueLogOf([
+        { kind: 'code_warning', ruleId: 'R', objectId: 'o', code: 'NEC', section: null, note: 'n', byName: 'A', at: 't' },
+        { kind: 'checklist', row: 'title_block' },
+        { kind: 'dimensions_dismissed', count: 1, byName: null, at: null },
+        'x',
+      ]),
+    ).toEqual([
+      { kind: 'code_warning', ruleId: 'R', objectId: 'o', code: 'NEC', section: null, note: 'n', byName: 'A', at: 't' },
+      { kind: 'dimensions_dismissed', count: 1, byName: null, at: null },
+    ]);
   });
 });

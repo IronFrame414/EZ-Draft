@@ -21,6 +21,10 @@
 //   (public.revision_draft_objects, supabase/migrations/20261202180000_revision_changes.sql); empty before Rev 0.
 // - issuedPdf: the issued revision's export job and, once it is done, a signed link to its first file (the exports
 //   bucket lets a member read only an issued revision's files, storage_exports_issued_select).
+// - EZD-725 (09b "Accepted notes print in the issue log"; Q-0772; AC-EZD-725-1): loadPermitRevisions reads each
+//   revision's issue log (null when not recorded); issuePermitSet's issueLog, the checklist warnings still open and the
+//   dismissed dimension warning, goes to the function, which adds the code warnings accepted with a note on the
+//   latest code check run and freezes the log with the revision (migration 20261202190000_issue_log.sql).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   CURRENT_SCHEMA_VERSION,
@@ -32,6 +36,7 @@ import {
 import { livePermitSet } from '../../lib/sheets/issue-checklist';
 import type { Database, Json } from '../db/database.types';
 import type { ClientVersion, IssuedRevision } from '../../lib/sheets/revisions';
+import { issueLogOf, type checklistIssueLog } from '../../lib/sheets/revision-log';
 import { signedDownloadUrl } from '../storage';
 
 type Client = SupabaseClient<Database>;
@@ -51,7 +56,7 @@ export async function loadPermitRevisions(client: Client, projectId: string): Pr
   const { data, error } = await client
     .from('permit_revision')
     .select(
-      'id, rev_no, issued_at, description, model_version_id, export_job_id, acknowledged_name, acknowledged_at, sent_to, delta_object_ids',
+      'id, rev_no, issued_at, description, model_version_id, export_job_id, acknowledged_name, acknowledged_at, sent_to, delta_object_ids, issue_log',
     )
     .eq('project_id', projectId)
     .order('rev_no');
@@ -67,6 +72,7 @@ export async function loadPermitRevisions(client: Client, projectId: string): Pr
     acknowledgedAt: r.acknowledged_at,
     sentTo: r.sent_to === 'client' ? 'client' : 'department',
     deltaObjectIds: (r.delta_object_ids ?? []).map((id) => id.toLowerCase()),
+    issueLog: issueLogOf(r.issue_log),
   }));
 }
 
@@ -143,6 +149,7 @@ export async function issuePermitSet(
     ip: string | null;
     sheetSet?: { id: string; data: SheetSetData } | null;
     acknowledged?: boolean;
+    issueLog?: ReturnType<typeof checklistIssueLog>;
   },
 ): Promise<IssueResult> {
   const { data, error } = await client.rpc('issue_permit_set', {
@@ -151,6 +158,7 @@ export async function issuePermitSet(
     p_electrical: input.electrical as Json,
     p_ip: input.ip as string,
     ...(input.acknowledged === true ? { p_acknowledged: true } : {}),
+    ...(input.issueLog !== undefined ? { p_issue_log: input.issueLog as unknown as Json } : {}),
     ...(input.sheetSet
       ? {
           p_sheet_set: {

@@ -18,6 +18,9 @@ import {
   type Session,
 } from '../../../../../../test-harness/rls/fixtures';
 import { createSessionClient, type SessionCookieJar } from '../../../../../server/auth/supabase-server';
+import { acceptCodeWarning } from '../../../../../server/code-check/check-run';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '../../../../../server/db/database.types';
 
 const state = vi.hoisted(() => ({
   store: new Map<string, string>(),
@@ -317,5 +320,62 @@ describe('EZD-717 /api/projects/[id]/issue', () => {
     const [seq] = await harnessSql()<{ updated_seq: number }[]>`
       select updated_seq from public.model_object where object_id = ${sets[0]!.object_id}::uuid`;
     expect(Number(seq!.updated_seq)).toBe(1);
+  });
+
+  // EZD-725 (AC-EZD-725-1 "A warning accepted with a note appears with that note in the issued set's issue log"; 09b
+  // "Accepted notes print in the issue log"; assumptions EZD-725 Settled "Where the issue log is kept"): an issue by a
+  // member who may not run the check issues on the stored run, and the revisions answer carries the note under Rev 0.
+  it('AC-EZD-725-1 the issued revision carries the accepted warning note in its issue log', async () => {
+    const [owner] = await harnessSql()<{ tenant_id: string }[]>`
+      select tenant_id from public.project where id = ${project}::uuid`;
+    const m = await createMember({ tenantId: owner!.tenant_id, scope: 'all' });
+    await setPermissions(owner!.tenant_id, m.membershipId, [
+      'view_projects',
+      'create_projects',
+      'edit_model',
+      'issue_permit_sets',
+      'issue_revisions',
+    ]);
+    await harnessSql()`update public.app_user set name = 'Dana Ortiz' where id = ${m.appUserId}::uuid`;
+    const s = await signIn(m.email);
+    const logged = await created(s, 'Issue route log');
+    const fan = randomUUID();
+    const note = 'Owner chose this fan; inspector agreed on site.';
+    const [run] = await harnessSql()<{ id: string }[]>`
+      insert into public.code_check_run (tenant_id, project_id, edition, warnings, created_by)
+      values (${owner!.tenant_id}::uuid, ${logged}::uuid, 'fbc9_nec2023', ${harnessSql().json([
+        {
+          ruleId: 'NEC-210-52C',
+          code: 'NEC',
+          edition: 'fbc9_nec2023',
+          section: '210.52(C)',
+          url: null,
+          type: 'automatic',
+          status: 'fail',
+          severity: 'warning',
+          objectId: fan,
+          objectType: 'device',
+          unverified: true,
+        },
+      ] as never)}, ${m.appUserId}::uuid)
+      returning id`;
+    const accepted = await acceptCodeWarning(s.serverDb as unknown as SupabaseClient<Database>, {
+      runId: run!.id,
+      ruleId: 'NEC-210-52C',
+      objectId: fan,
+      note,
+    });
+    expect(accepted.ok).toBe(true);
+
+    state.pass = true;
+    state.store = await cookiesFor(m.email);
+    const r = await post(logged);
+    expect(r.res.status).toBe(201);
+    const g = await get(logged);
+    const revisions = g.json.revisions as { revNo: number; issueLog: unknown[] }[];
+    expect(revisions).toHaveLength(1);
+    expect(revisions[0]!.issueLog).toEqual([
+      expect.objectContaining({ kind: 'code_warning', ruleId: 'NEC-210-52C', objectId: fan, note, byName: 'Dana Ortiz' }),
+    ]);
   });
 });

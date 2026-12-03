@@ -24,7 +24,31 @@ export type IssuedRevision = {
   // none.
   sentTo?: RevisionSentTo;
   deltaObjectIds?: string[];
+  // EZD-725 (09b "Accepted notes print in the issue log"; Q-0772): the warnings the set was issued with, frozen with the
+  // revision. Null when not recorded (a client send, or a revision issued before the log); absent where a reader does
+  // not carry it.
+  issueLog?: IssueLogEntry[] | null;
 };
+
+// EZD-725 (vault/build/assumptions/EZD-725.md Settled "Where the issue log is kept"): one issue log entry
+// (permit_revision.issue_log, written by public.issue_permit_set).
+// - code_warning: a code warning accepted with a note (rule, object, note, who and when as accepted).
+// - checklist: a non-blocking issue checklist warning still open at issue, accepted by the issuer.
+// - dimensions_dismissed: the drawn-only dimension warning dismissed before the issue (who and when).
+export type IssueLogChecklistRow = 'dimensions' | 'engineer_letter' | 'renders' | 'plan_scale' | 'file_size';
+export type IssueLogEntry =
+  | {
+      kind: 'code_warning';
+      ruleId: string;
+      objectId: string;
+      code: string | null;
+      section: string | null;
+      note: string;
+      byName: string | null;
+      at: string | null;
+    }
+  | { kind: 'checklist'; row: IssueLogChecklistRow }
+  | { kind: 'dimensions_dismissed'; count: number; byName: string | null; at: string | null };
 
 export type RevisionSentTo = 'client' | 'department';
 

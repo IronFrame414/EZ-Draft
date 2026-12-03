@@ -28,6 +28,10 @@
 // still shows are added to the permit set's acknowledgedDimensions by the issue itself (merged into the stored set
 // under the edit lock, or the default permit set as a new object), so the warning is gone after issue and "Rev N"
 // holds the list.
+// EZD-725 (09b "Accepted notes print in the issue log"; Q-0772; AC-EZD-725-1; assumptions EZD-725): the issue writes
+// the revision's issue log. The route gives the checklist warnings still open at issue (each warning row but the code
+// check's) and, when drawn-only dimensions were dismissed before the issue, how many; the database function adds the
+// code warnings accepted with a note on the run just made and freezes the log with the revision.
 // Order: 401, 403 (the key), 404 (a malformed id or a project out of scope), 400 (body or query), then the session
 // client, whose RLS and definer functions check again. Any other failure is 500 after reportRouteFailure.
 import { CURRENT_SCHEMA_VERSION, parseStoredObject, type ModelObject, type SheetSetData } from '@ezdraft/geometry';
@@ -44,6 +48,7 @@ import { loadModel } from '../../../../../server/model/model';
 import { loadIssueChecklist } from '../../../../../server/sheets/issue-checklist';
 import { acknowledgeDimensions, unacknowledgedDimensions } from '../../../../../lib/sheets/issue-checklist';
 import { defaultSheetSetData } from '../../../../../lib/sheets/sheet-set';
+import { checklistIssueLog } from '../../../../../lib/sheets/revision-log';
 import {
   attachRevisionExport,
   issuedPdf,
@@ -223,6 +228,11 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
       ip: await requestIp(),
       sheetSet,
       acknowledged: true,
+      issueLog: checklistIssueLog({
+        rows: out.checklist.rows,
+        dismissedDimensions:
+          out.facts.dimensions === undefined ? 0 : out.facts.dimensions.drawnOnly.length - shown.length,
+      }),
     });
     if (!issued.ok) {
       if (issued.code === 'permission_denied') return fail(403, 'permission_denied', 'error.not_authorized');

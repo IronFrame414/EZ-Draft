@@ -300,3 +300,77 @@ describe('EZD-718 the draft follows saved edits (09h "Changed objects get clouds
   });
 });
 
+
+// EZD-725 (AC-EZD-725-1 "A warning accepted with a note appears with that note in the issued set's issue log"; Q-0772
+// "the issue log shows under each issued revision in the Revision log"; assumptions EZD-725 Settled wording "Issue
+// log", "Accepted with note by {name} {date}", "Issued with this warning", "Dismissed by {name} {date}", "No warnings
+// at issue.").
+describe('EZD-725 issue log under each issued revision', () => {
+  const NOTE = 'Owner chose this fan; inspector agreed on site.';
+  const logged = {
+    revisions: [
+      {
+        ...REV0,
+        issueLog: [
+          {
+            kind: 'code_warning',
+            ruleId: 'NEC-210-52C',
+            objectId: NEW_WALL,
+            code: 'NEC',
+            section: '210.52(C)',
+            note: NOTE,
+            byName: 'Dana Ortiz',
+            at: '2026-09-28T15:00:00Z',
+          },
+          { kind: 'checklist', row: 'engineer_letter' },
+          { kind: 'dimensions_dismissed', count: 2, byName: 'Luis Vega', at: '2026-09-27T12:00:00Z' },
+        ],
+      },
+      {
+        ...REV0,
+        id: 'r1',
+        revNo: 1,
+        issuedAt: '2026-10-05T10:00:00Z',
+        modelVersionId: 'v1',
+        deltaObjectIds: [OLD_WALL],
+        issueLog: [],
+      },
+      {
+        ...REV0,
+        id: 'r2',
+        revNo: 2,
+        issuedAt: '2026-10-09T10:00:00Z',
+        modelVersionId: 'v2',
+        sentTo: 'client',
+        deltaObjectIds: [],
+        issueLog: null,
+      },
+    ],
+    nextRev: 3,
+    canIssue: true,
+    draft: [],
+    versions: [],
+  };
+
+  it('AC-EZD-725-1 shows the accepted note, who and when under the issued revision', async () => {
+    const { screen } = await ready(logged);
+    const h = html(<RevisionLog screen={screen} />);
+    const entries = elements(h, 'revision-0-issue-log-entry').map((e) => textOf(e.inner));
+    expect(text(h, 'revision-0-issue-log')).toMatch(/^Issue log/);
+    expect(entries).toEqual([
+      `NEC 210.52(C) · ${NOTE}Accepted with note by Dana Ortiz 09/28/26`,
+      'Engineer letter on fileIssued with this warning',
+      'All dimensions typedDismissed by Luis Vega 09/27/26',
+    ]);
+  });
+
+  it('an issue with no warnings says so; a client send or an unrecorded log shows none', async () => {
+    const { screen } = await ready(logged);
+    const h = html(<RevisionLog screen={screen} />);
+    expect(text(h, 'revision-1-issue-log')).toBe('Issue logNo warnings at issue.');
+    expect(elements(h, 'revision-2-issue-log')).toHaveLength(0);
+    // An answer without the log (a revision issued before it) shows no log either.
+    const { screen: old } = await ready(afterRev1);
+    expect(html(<RevisionLog screen={old} />)).not.toContain('Issue log');
+  });
+});

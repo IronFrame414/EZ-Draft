@@ -11,9 +11,16 @@
 // before Rev 0 and per Rev N after (Issued for a department issue, Sent for a client send), then, once Rev 0 is
 // issued, the draft row: the next number, the sheets carrying its clouds and the note line (Edit model, plus the lock,
 // types it; the next send stores it as the revision's description).
+// EZD-725 (09b "Accepted notes print in the issue log"; Q-0772 "the issue log shows under each issued revision in the
+// Revision log and never prints on the department's sheets"; Q-0771 no board, built in this panel's style;
+// AC-EZD-725-1; assumptions EZD-725 Settled rows): under each department issue whose log was recorded, the issue log:
+// each code warning accepted with a note (rule, note, "Accepted with note by {name} {date}"), each checklist warning
+// still open at issue ("Issued with this warning") and the dismissed dimension warning ("Dismissed by {name} {date}"),
+// or "No warnings at issue.". A client send, or a revision issued before the log, shows none.
 import { useState, type ReactElement } from 'react';
 import { useT } from '../../lib/messages';
-import { revisionDescription } from '../../lib/sheets/revisions';
+import { revisionDate, revisionDescription, type IssueLogEntry } from '../../lib/sheets/revisions';
+import type { MessageKey } from '../../server/messages/catalog';
 import { revisionLogRows } from '../../lib/sheets/revision-log';
 import { REVISION_NOTE_MAX } from '@ezdraft/geometry';
 import { useSheetsScreen } from './use-sheets-screen';
@@ -141,6 +148,9 @@ export function RevisionLog({
                       })}
                     </span>
                   ) : null}
+                  {r.status === 'issued' && Array.isArray(ack?.issueLog) ? (
+                    <IssueLog rev={r.no} entries={ack.issueLog} />
+                  ) : null}
                 </li>
               );
             }
@@ -165,6 +175,55 @@ export function RevisionLog({
         </ul>
       )}
     </section>
+  );
+}
+
+// EZD-725: the issued revision's issue log.
+function IssueLog({ rev, entries }: { rev: number; entries: readonly IssueLogEntry[] }): ReactElement {
+  const t = useT();
+  const line = (e: IssueLogEntry): { title: string; by: string } => {
+    if (e.kind === 'code_warning')
+      return {
+        title: `${e.code !== null && e.section !== null ? `${e.code} ${e.section}` : e.ruleId} · ${e.note}`,
+        by: t('office.revision_log.accepted_with_note', {
+          name: e.byName ?? '',
+          date: e.at === null ? '' : revisionDate(e.at),
+        }),
+      };
+    if (e.kind === 'dimensions_dismissed')
+      return {
+        title: t('office.issue_checklist.row.dimensions'),
+        by: t('office.revision_log.dismissed', {
+          name: e.byName ?? '',
+          date: e.at === null ? '' : revisionDate(e.at),
+        }),
+      };
+    return {
+      title: t(
+        e.row === 'renders'
+          ? 'office.revision_log.row.renders'
+          : (`office.issue_checklist.row.${e.row}` as MessageKey),
+      ),
+      by: t('office.revision_log.issued_with_warning'),
+    };
+  };
+  return (
+    <div className={styles.revisionIssueLog} data-testid={`revision-${rev}-issue-log`}>
+      <span className={styles.revisionIssueLogTitle}>{t('office.revision_log.issue_log')}</span>
+      {entries.length === 0 ? (
+        <span className={styles.revisionAcknowledged}>{t('office.revision_log.no_warnings')}</span>
+      ) : (
+        entries.map((e, i) => {
+          const l = line(e);
+          return (
+            <span key={i} className={styles.revisionIssueLogEntry} data-testid={`revision-${rev}-issue-log-entry`}>
+              <span className={styles.checkDetail}>{l.title}</span>
+              <span className={styles.revisionAcknowledged}>{l.by}</span>
+            </span>
+          );
+        })
+      )}
+    </div>
   );
 }
 

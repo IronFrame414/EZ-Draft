@@ -4343,6 +4343,13 @@ export const en = {
   'office.revision_log.sent': 'Sent',
   'office.revision_log.draft': 'Draft',
   'office.revision_log.note_placeholder': 'Describe this revision',
+  // EZD-725 (Q-0772): the issue log under each issued revision; wording for Josh (assumptions EZD-725).
+  'office.revision_log.issue_log': 'Issue log',
+  'office.revision_log.accepted_with_note': 'Accepted with note by {name} {date}',
+  'office.revision_log.issued_with_warning': 'Issued with this warning',
+  'office.revision_log.dismissed': 'Dismissed by {name} {date}',
+  'office.revision_log.no_warnings': 'No warnings at issue.',
+  'office.revision_log.row.renders': 'Renders awaiting approval',
   'office.sheets.clouds': 'Clouds {n}',
   'office.sheets.clouds_none': 'No clouds on this sheet.',
   'office.sheets.remove_cloud': 'Remove cloud',
