@@ -567,6 +567,8 @@ export const en = {
   'office.code_object.field.mocp': 'Maximum overcurrent protection (MOCP)',
   'office.code_object.field.duct_location': 'Duct location',
   'office.code_object.field.duct_r_value': 'Duct insulation R-value',
+  // EZD-623 (Settled "Duct triggers"): the typed length of a duct run, which EN-023 and EN-024 read.
+  'office.code_object.field.duct_length': 'Duct length',
   'office.code_object.field.fan_cfm': 'Fan airflow',
   'office.code_object.field.fan_watts': 'Fan watts',
   'office.code_object.field.whole_house_ventilation': 'Whole-house ventilation fan',
@@ -4378,6 +4380,12 @@ export const en = {
   'office.check_panel.rule.ne3_081': 'Listed floor box required',
   // EZD-618 (Settled row 6): EB-017's checklist item until EZD-619 prints the work-area plan (check-panel screen).
   'office.check_panel.rule.eb_017': 'Show the work area on the drawings',
+  // EZD-623 (EZD-616 Settled "Classifier and count rules"): EN-002's information note, with the list (check-panel screen).
+  'office.check_panel.rule.en_002': 'Renovated building: cost is over 30% of structure value',
+  // EZD-623 (Settled row 1, Q-0780): EN-037 to EN-039's checklist item (check-panel screen).
+  'office.check_panel.rule.en_037': 'Size equipment by Manual S from a Manual J load',
+  'office.check_panel.rule.en_038': 'Size equipment by Manual S from a Manual J load',
+  'office.check_panel.rule.en_039': 'Size equipment by Manual S from a Manual J load',
   'office.check.not_checked':
     'Not checked by EZ Draft: structural and wind design, plumbing pipe sizing and venting, gas piping, mechanical duct sizing, energy envelope calculations and flood requirements.',
   'office.check.rule.bc_001': 'Side clearance',
