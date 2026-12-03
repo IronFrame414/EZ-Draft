@@ -280,9 +280,14 @@ export type GuardedLinkProps = {
   [data: `data-${string}`]: string | undefined;
 };
 
+// EZD-2066 (AC-EZD-2066-1; CLAUDE.md rule 11, Q-0814): a Settings link does not prefetch when it comes into view.
+// Next's view prefetch of a section with a loading.tsx downloads that section's page code, so every Settings page
+// downloaded six other sections' forms before anyone clicked. The link prefetches when the pointer, focus or a touch
+// reaches it instead, so a click still opens the section as quickly.
 export function GuardedLink(props: GuardedLinkProps) {
   const { holderRef, armedRef, leave } = useUnsavedContext('GuardedLink');
   const pathname = usePathname();
+  const router = useRouter();
   const { href, className, children, ...rest } = props;
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
@@ -296,12 +301,19 @@ export function GuardedLink(props: GuardedLinkProps) {
     e.preventDefault();
     void leave(href);
   };
+  const prefetchOnIntent = () => {
+    if (href !== pathname) router.prefetch(href);
+  };
   return (
     <Link
       {...rest}
       href={href}
+      prefetch={false}
       className={`${className ?? ''} ${touch.target}`.trim()}
       onClick={onClick}
+      onMouseEnter={prefetchOnIntent}
+      onFocus={prefetchOnIntent}
+      onTouchStart={prefetchOnIntent}
     >
       {children}
     </Link>
