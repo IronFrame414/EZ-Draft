@@ -641,6 +641,11 @@ export const en = {
   'office.code_object.field.max_breaker': 'Nameplate maximum breaker',
   'office.code_object.field.cord_connected': 'Cord-connected',
   'office.code_object.field.disconnect_method': 'Disconnect method',
+  // EZD-636: the receptacle values the NEC replacement, tamper-resistant and weather-resistant rules read.
+  'office.code_object.field.replacement': 'Replacement',
+  'office.code_object.field.tamper_resistant': 'Tamper-resistant',
+  'office.code_object.field.weather_resistant': 'Weather-resistant',
+  'office.code_object.field.in_use_cover': 'In-use cover',
   'office.code_object.option.a15': '15 A',
   'office.code_object.option.a20': '20 A',
   'office.code_object.option.a30': '30 A',
