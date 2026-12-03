@@ -252,3 +252,17 @@ describe('EZD-616 R3-089 detail', () => {
     expect(html).not.toContain('Door not set in');
   });
 });
+
+// EZD-635 (vault/build/assumptions/EZD-635.md Settled row 2): a floor receptacle's NE3-081 warning reads "Listed floor
+// box required"; the title loads with the list (office.check_panel.*), not inline on the editor page.
+describe('EZD-635 NE3-081 title', () => {
+  it('a floor receptacle reads "Listed floor box required"', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [r('NE3-081', 'fan', { code: 'NEC', section: '314.27(B)' })],
+    };
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(items(html, 'warnings')).toEqual(['NE3-081']);
+    expect(html).toMatch(/data-testid="check-item-title"[^>]*>Listed floor box required</);
+  });
+});

@@ -631,6 +631,9 @@ export const en = {
   'office.code_object.field.efficacy': 'Efficacy',
   'office.code_object.field.luminaire_weight': 'Luminaire weight',
   'office.code_object.field.fan_rated_box': 'Fan-rated box',
+  // EZD-635: wording for Josh (assumptions EZD-635).
+  'office.code_object.field.light_fan_rated_box': 'Fan-rated box',
+  'office.code_object.field.box_material': 'Box material',
   'office.code_object.field.alarm_sensing': 'Alarm sensing',
   'office.code_object.field.alarm_interconnect': 'Interconnected',
   'office.code_object.field.alarm_power': 'Alarm power',
@@ -727,6 +730,8 @@ export const en = {
   'office.code_object.option.nema_1': 'NEMA 1 (indoor)',
   'office.code_object.option.nema_3r': 'NEMA 3R (outdoor)',
   'office.code_object.option.nm_cable': 'NM cable',
+  // EZD-635: wording for Josh (assumptions EZD-635).
+  'office.code_object.option.nonmetallic': 'Nonmetallic',
   'office.code_object.option.noncombustible': 'Noncombustible',
   'office.code_object.option.none': 'None',
   'office.code_object.option.occupancy_sensor': 'Occupancy sensor',
@@ -4230,6 +4235,8 @@ export const en = {
   'office.check_panel.not_checked_rules': 'Also not checked: {rules}.',
   // EZD-616: with the list (check-panel screen), not inline on the editor page.
   'office.check_panel.no_door': 'No door drawn in {room}',
+  // EZD-635 (Settled row 2): NE3-081's checklist item, with the list (check-panel screen).
+  'office.check_panel.rule.ne3_081': 'Listed floor box required',
   'office.check.not_checked':
     'Not checked by EZ Draft: structural and wind design, plumbing pipe sizing and venting, gas piping, mechanical duct sizing, energy envelope calculations and flood requirements.',
   'office.check.rule.bc_001': 'Side clearance',
