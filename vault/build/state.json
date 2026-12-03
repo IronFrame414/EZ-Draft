@@ -4254,8 +4254,48 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {},
-  "advisories_checked_at": "2026-12-03T14:07:07Z",
+  "running": {
+    "EZD-806": {
+      "lane": 1,
+      "title": "Parts",
+      "started": "2026-12-03T20:20:52Z",
+      "develop": "fb16d7aa4",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 33868,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1603": {
+      "lane": 2,
+      "title": "Add product: link",
+      "started": "2026-12-03T20:20:52Z",
+      "develop": "fb16d7aa4",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 33870,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-625": {
+      "lane": 4,
+      "title": "Code rules: Mechanical (2 of 2)",
+      "started": "2026-12-03T20:20:54Z",
+      "develop": "fb16d7aa4",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 33874,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
+  "advisories_checked_at": "2026-12-03T20:20:52Z",
   "hold": {
     "EZD-1403": {
       "holders": [
@@ -4266,10 +4306,10 @@
     },
     "EZD-1420": {
       "holders": [
-        "EZD-718"
+        "EZD-1603"
       ],
-      "ts": "2026-12-02T16:52:24Z",
-      "why": "needs a file held by EZD-718"
+      "ts": "2026-12-03T20:51:03Z",
+      "why": "needs a file held by EZD-1603"
     }
   },
   "perf_trend_at": "2026-12-03T12:01:38Z",
@@ -4563,7 +4603,5 @@
     }
   ],
   "backups_checked_at": "2026-12-03T10:36:43Z",
-  "interrupted": {},
-  "sleep_until": "2026-12-03T20:00:36.697Z",
-  "next_probe": "2026-12-03T19:35:36.697Z"
+  "interrupted": {}
 }
