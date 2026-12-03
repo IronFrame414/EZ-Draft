@@ -309,3 +309,20 @@
 .diffSwitch[aria-checked='true'] .diffKnob::after {
   left: 14px;
 }
+
+/* EZD-2036: the Project history link at the foot of the Versions tab (S20 Entry points; Q-0915). */
+.historyLink {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  border-top: 1px solid var(--ez-divider);
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  font: var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  text-decoration: none;
+}
+
+.historyLink:hover {
+  background: var(--ez-hover);
+}

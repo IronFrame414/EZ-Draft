@@ -2083,6 +2083,11 @@ isOneToOne: false
 "list_notifications":
 { Args: { "p_before_created_at": string,"p_before_id": string }; Returns: Json
                            },
+"list_project_history":
+{ Args: { "p_page": number,"p_project": string }; Returns: {
+              "action": string,"actor_name": string,"at": string,"id": string,"object_id": string,"object_type": string
+            }[]
+                           },
 "list_project_purge_files":
 { Args: { "p_limit": number,"p_project": string,"p_tenant": string }; Returns: {
               "bucket_id": string,"name": string

@@ -129,6 +129,10 @@ export const SCREEN_MESSAGES = {
     'office.scope_match.',
     'office.sheets.',
   ],
+  // EZD-2036: the Versions tab's Project history link, loaded with the tab, so the editor page sends nothing new.
+  'versions-panel': [
+    'office.history.link',
+  ],
 } as const satisfies Record<string, readonly string[]>;
 
 export type MessageScreen = keyof typeof SCREEN_MESSAGES;

@@ -396,6 +396,8 @@ const DEVELOP: Record<MessagePage, readonly string[]> = {
     'office.projects.title',
     'office.projects.unsynced',
   ],
+  // EZD-2036: the Project history page came after the split, so it held nothing on develop.
+  history: [],
 };
 
 const PAGES = Object.keys(DEVELOP) as MessagePage[];

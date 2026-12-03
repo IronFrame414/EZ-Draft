@@ -182,7 +182,8 @@ test.describe('EZD-215 bearing wall rule', () => {
     await expect(inspector).toHaveCount(0);
     await saved(page);
 
-    // AC-5: one row for the warning and one for the attached note, on the wall, by this member.
+    // AC-5: one row for the warning and one for the attached note, on the wall, by this member. Since EZD-2036 the
+    // details also carry the project, so the Project history shows the rows.
     await expect
       .poll(async () =>
         (
@@ -195,9 +196,13 @@ test.describe('EZD-215 bearing wall rule', () => {
         [
           'wall.engineer_required',
           user.appUserId,
-          { wallId: WALL, noteId: note!.id, fileId: null },
+          { wallId: WALL, noteId: note!.id, fileId: null, projectId: ids.P1 },
         ],
-        ['wall.engineer_note_attached', user.appUserId, { wallId: WALL, noteId: note!.id, fileId }],
+        [
+          'wall.engineer_note_attached',
+          user.appUserId,
+          { wallId: WALL, noteId: note!.id, fileId, projectId: ids.P1 },
+        ],
       ]);
   });
 });
