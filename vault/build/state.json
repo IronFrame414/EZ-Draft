@@ -721,7 +721,8 @@
     "EZD-809",
     "EZD-2037",
     "EZD-2067",
-    "EZD-2068"
+    "EZD-2068",
+    "EZD-810"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3871,6 +3872,14 @@
       "ts": "2026-12-04T16:27:45Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-810",
+      "title": "Place on sheet",
+      "commit": "68ed9b268",
+      "ts": "2026-12-04T18:16:41Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4400,35 +4409,6 @@
     }
   },
   "running": {
-    "EZD-810": {
-      "lane": 1,
-      "title": "Place on sheet",
-      "started": "2026-12-04T13:12:41Z",
-      "develop": "ca6031f5a",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 95923,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 22059,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 31001,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 97508,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 98718,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2070": {
       "lane": 3,
       "title": "Fix: the keyboard and screen reader countertops check A28 fails at random on tickets that do not touch it",
@@ -4438,6 +4418,10 @@
       "groups": [
         {
           "pgid": 6253,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 88184,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4452,11 +4436,36 @@
         {
           "pgid": 86433,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 18172,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 18373,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2071": {
+      "lane": 4,
+      "title": "Fix: storage database tests fail when the Mac is busy",
+      "started": "2026-12-04T17:17:13Z",
+      "develop": "1a01b9187",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 4676,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 74383,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-04T11:40:05Z",
+  "advisories_checked_at": "2026-12-04T17:40:15Z",
   "hold": {
     "EZD-1403": {
       "holders": [
