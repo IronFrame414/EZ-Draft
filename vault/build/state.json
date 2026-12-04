@@ -725,7 +725,8 @@
     "EZD-810",
     "EZD-2070",
     "EZD-2069",
-    "EZD-630"
+    "EZD-630",
+    "EZD-1605"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3907,11 +3908,19 @@
       "ts": "2026-12-04T21:06:50Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-1605",
+      "title": "Field confirmation",
+      "commit": "a1456c7c9",
+      "ts": "2026-12-04T21:37:12Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -4453,24 +4462,6 @@
         }
       ]
     },
-    "EZD-1605": {
-      "lane": 2,
-      "title": "Field confirmation",
-      "started": "2026-12-04T19:20:27Z",
-      "develop": "f44677762",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 62043,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 97478,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-813": {
       "lane": 4,
       "title": "Extrude to 3D",
@@ -4825,23 +4816,5 @@
     }
   ],
   "backups_checked_at": "2026-12-04T11:40:05Z",
-  "interrupted": {},
-  "merge_turn": {
-    "ticket": "EZD-1605",
-    "since": "2026-12-04T21:08:02Z",
-    "round": 1,
-    "held": [
-      {
-        "msg": "docs(build): EZD-911 wait",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-911",
-        "ts": "2026-12-04T21:31:35Z"
-      }
-    ]
-  }
+  "interrupted": {}
 }
