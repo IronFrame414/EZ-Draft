@@ -3971,7 +3971,8 @@
     "EZD-644": 1,
     "EZD-907": 1,
     "EZD-809": 1,
-    "EZD-1605": 1
+    "EZD-1605": 1,
+    "EZD-2069": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4383,6 +4384,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2069": {
+      "ts": "2026-12-04T16:53:25Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
@@ -4444,19 +4451,15 @@
         }
       ]
     },
-    "EZD-2069": {
-      "lane": 2,
-      "title": "Fix: a red database stage does not say why, so the loop cannot tell a broken stack from a broken ticket",
-      "started": "2026-12-04T15:50:58Z",
-      "develop": "473c7d2f9",
+    "EZD-2070": {
+      "lane": 3,
+      "title": "Fix: the keyboard and screen reader countertops check A28 fails at random on tickets that do not touch it",
+      "started": "2026-12-04T16:27:58Z",
+      "develop": "c606c5c02",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 3168,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 32556,
+          "pgid": 6253,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
