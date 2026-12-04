@@ -724,7 +724,8 @@
     "EZD-2068",
     "EZD-810",
     "EZD-2070",
-    "EZD-2069"
+    "EZD-2069",
+    "EZD-630"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3898,6 +3899,14 @@
       "ts": "2026-12-04T19:20:18Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-630",
+      "title": "Code rules: NEC Art. 100-230 (1 of 4)",
+      "commit": "79022e830",
+      "ts": "2026-12-04T21:06:50Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -4428,52 +4437,56 @@
   },
   "running": {
     "EZD-2071": {
-      "lane": 4,
+      "lane": 1,
       "title": "Fix: storage database tests fail when the Mac is busy",
-      "started": "2026-12-04T17:17:13Z",
-      "develop": "1a01b9187",
+      "started": "2026-12-04T19:20:27Z",
+      "develop": "f44677762",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 4676,
+          "pgid": 62041,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 74383,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 38963,
+          "pgid": 56800,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
     "EZD-1605": {
-      "lane": 1,
+      "lane": 2,
       "title": "Field confirmation",
-      "started": "2026-12-04T18:17:35Z",
-      "develop": "53203de0a",
+      "started": "2026-12-04T19:20:27Z",
+      "develop": "f44677762",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 95746,
+          "pgid": 62043,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 58848,
+          "pgid": 97478,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-630": {
-      "lane": 3,
-      "title": "Code rules: NEC Art. 100-230 (1 of 4)",
-      "started": "2026-12-04T18:55:35Z",
-      "develop": "39b3e5b39",
-      "model": "claude-fable-5-2",
+    "EZD-813": {
+      "lane": 4,
+      "title": "Extrude to 3D",
+      "started": "2026-12-04T19:20:27Z",
+      "develop": "f44677762",
+      "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 75017,
+          "pgid": 62047,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 56076,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 56828,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
