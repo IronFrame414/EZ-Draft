@@ -588,6 +588,8 @@ export const en = {
   'office.code_object.field.hood_cfm': 'Hood airflow',
   // EZD-625: M-100's cooking surface height (wording for Josh, assumptions EZD-616 Settled "Wording for Josh").
   'office.code_object.field.cooking_surface_height': 'Cooking surface height',
+  // EZD-626: G-090's protection above a gas cooking top (wording for Josh, assumptions EZD-626).
+  'office.code_object.field.cooking_top_protection': 'Protection above cooking top',
   'office.code_object.field.panel_role': 'Panel role',
   'office.code_object.field.neutral_isolated': 'Neutral isolated',
   'office.code_object.field.feeder_conductors': 'Feeder conductors',
@@ -740,6 +742,10 @@ export const en = {
   'office.code_object.option.manual': 'Manual',
   'office.code_object.option.mc_cable': 'MC cable',
   'office.code_object.option.metal': 'Metal',
+  // EZD-626: G-090's protection choices (wording for Josh, assumptions EZD-626).
+  'office.code_object.option.metal_hood': 'Metal ventilating hood',
+  'office.code_object.option.millboard': 'Insulating millboard under sheet metal',
+  'office.code_object.option.listed_appliance_above': 'Listed appliance or microwave above',
   'office.code_object.option.moisture_resistant_gypsum': 'Moisture-resistant gypsum',
   'office.code_object.option.natural_gas': 'Natural gas',
   'office.code_object.option.nema_1': 'NEMA 1 (indoor)',
