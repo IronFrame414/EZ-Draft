@@ -727,7 +727,8 @@
     "EZD-2069",
     "EZD-630",
     "EZD-1605",
-    "EZD-2071"
+    "EZD-2071",
+    "EZD-813"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3925,6 +3926,14 @@
       "ts": "2026-12-04T21:58:12Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-813",
+      "title": "Extrude to 3D",
+      "commit": "32dea02d8",
+      "ts": "2026-12-04T22:28:09Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -4454,31 +4463,6 @@
     }
   },
   "running": {
-    "EZD-813": {
-      "lane": 4,
-      "title": "Extrude to 3D",
-      "started": "2026-12-04T19:20:27Z",
-      "develop": "f44677762",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 62047,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 56076,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 56828,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 59881,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-917": {
       "lane": 3,
       "title": "Tag and link tools",
@@ -4501,6 +4485,19 @@
       "groups": [
         {
           "pgid": 63124,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-638": {
+      "lane": 1,
+      "title": "Code rules: NEC Art. 422-820 (1 of 2)",
+      "started": "2026-12-04T21:58:24Z",
+      "develop": "7be2df57e",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 1400,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
