@@ -723,7 +723,8 @@
     "EZD-2067",
     "EZD-2068",
     "EZD-810",
-    "EZD-2070"
+    "EZD-2070",
+    "EZD-2069"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3889,6 +3890,14 @@
       "ts": "2026-12-04T18:55:28Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2069",
+      "title": "Fix: a red database stage does not say why, so the loop cannot tell a broken stack from a broken ticket",
+      "commit": "aa5bf757d",
+      "ts": "2026-12-04T19:20:18Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4418,27 +4427,6 @@
     }
   },
   "running": {
-    "EZD-2069": {
-      "lane": 2,
-      "title": "Fix: a red database stage does not say why, so the loop cannot tell a broken stack from a broken ticket",
-      "started": "2026-12-04T16:54:52Z",
-      "develop": "e363a0553",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 86433,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 18172,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 18373,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2071": {
       "lane": 4,
       "title": "Fix: storage database tests fail when the Mac is busy",
@@ -4469,6 +4457,23 @@
       "groups": [
         {
           "pgid": 95746,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 58848,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-630": {
+      "lane": 3,
+      "title": "Code rules: NEC Art. 100-230 (1 of 4)",
+      "started": "2026-12-04T18:55:35Z",
+      "develop": "39b3e5b39",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 75017,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
