@@ -12,6 +12,7 @@ import type { CatalogRead } from '../../lib/catalog/catalog-read';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
 import { AddProductCardView, type AddProductCardViewProps, type ReadState } from './AddProductCard';
+import { confirmRow, editField, initialDraft } from './add-product-fields';
 
 const PREFIXES = ['office.add_product.', 'office.catalog.category.', 'office.catalog_drawer.sub.'];
 const messages = Object.fromEntries(
@@ -118,6 +119,12 @@ function allPrefixed(root: Root, prefix: string): El[] {
   for (let m = re.exec(root.html); m !== null; m = re.exec(root.html)) out.push(elementAt(root.html, m.index));
   return out;
 }
+// The text of a select's chosen option.
+function selectedText(select: El): string | null {
+  const m = /<option[^>]*\sselected=""[^>]*>([^<]*)<\/option>/.exec(select.inner);
+  return m ? decode(m[1]!) : null;
+}
+
 const done = (read: CatalogRead = READ): ReadState => ({
   phase: 'done',
   url: URL_OK,
@@ -152,7 +159,8 @@ describe('EZD-1603 Add product card', () => {
       'Used as the catalog thumbnail. 3D uses a generic faucet at these dimensions.',
     );
 
-    const value = (row: string) => tid(root, `add-product-value-${row}`)?.textContent;
+    // EZD-1605: each value is an input (S09 "editable inline"); its value is the read value.
+    const value = (row: string) => tid(root, `add-product-value-${row}`)?.getAttribute('value');
     const dot = (row: string) => tid(root, `add-product-dot-${row}`);
     expect(value('name')).toBe('Pull-down kitchen faucet, 1 handle');
     expect(value('brand')).toBe('Larkspur');
@@ -161,7 +169,8 @@ describe('EZD-1603 Add product card', () => {
     expect(value('finish')).toBe('Matte black');
     expect(value('price')).toBe('$289.00');
     expect(value('leadTime')).toBe('Ships in 2–4 days');
-    expect(value('category')).toBe('Plumbing fixtures › Faucets');
+    expect(selectedText(tid(root, 'add-product-value-category')!)).toBe('Plumbing fixtures');
+    expect(selectedText(tid(root, 'add-product-value-subcategory')!)).toBe('Faucets');
 
     const rows = allPrefixed(root, 'add-product-row-').map((r) => first({ html: r.inner }, 'dt')?.textContent);
     expect(rows).toEqual(['Name', 'Brand', 'Model', 'W × D × H', 'Finish', 'Price', 'Lead time', 'Category']);
@@ -193,7 +202,7 @@ describe('EZD-1603 Add product card', () => {
 
   it('a row the read did not find has no dot', () => {
     const root = render(done({ ...READ, fields: { ...READ.fields, finish: null } }));
-    expect(tid(root, 'add-product-value-finish')?.textContent).toBe('');
+    expect(tid(root, 'add-product-value-finish')?.getAttribute('value')).toBe('');
     expect(tid(root, 'add-product-dot-finish')).toBeNull();
     expect(tid(root, 'add-product-row-finish')?.getAttribute('data-level')).toBe('none');
   });
@@ -298,7 +307,111 @@ describe('EZD-1604 Add product card: Paste text and Screenshot', () => {
   it('a text read that is done shows the same rows as a link read', () => {
     const root = renderWith({ state: done({ ...READ, mode: 'text', thumbUrl: null }), mode: 'text', text: 'x' });
     expect(tid(root, 'add-product-status')?.getAttribute('data-state')).toBe('done');
-    expect(tid(root, 'add-product-value-name')?.textContent).toBe('Pull-down kitchen faucet, 1 handle');
+    expect(tid(root, 'add-product-value-name')?.getAttribute('value')).toBe('Pull-down kitchen faucet, 1 handle');
     expect(allPrefixed(root, 'add-product-row-').length).toBe(8);
+  });
+});
+
+// EZD-1605 (AC-EZD-1605-1 "Add to catalog stays disabled until each amber and red field is confirmed"; S09 Decision 3;
+// Controls "Field rows: SKU, Cost, Sell price, Markup, Supplier, Rough-in, Cutout size, Spec sheet PDF, Allowance
+// category, Texture/photo for rendering, Source URL", "Field rows for appliances"; Permissions; vault/build/
+// assumptions/EZD-1605.md Settled rows). The recording's read has W × D × H amber and Lead time red; server markup of
+// a given draft (the clicks are in app/e2e/catalog-add-product-confirm.spec.ts).
+describe('EZD-1605 field confirmation', () => {
+  const base = initialDraft(READ);
+  const disabled = (root: Root, id: string) => tid(root, id)?.getAttribute('disabled') === '';
+
+  it('AC-EZD-1605-1: Add to catalog and Add and place stay disabled until the amber and red rows are confirmed', () => {
+    const before = renderWith({ state: done(), draft: base, canPlace: true });
+    expect(tid(before, 'add-product-add')?.textContent).toBe('Add to catalog');
+    expect(tid(before, 'add-product-add-place')?.textContent).toBe('Add and place');
+    expect(disabled(before, 'add-product-add')).toBe(true);
+    expect(disabled(before, 'add-product-add-place')).toBe(true);
+    expect(tid(before, 'add-product-note')?.textContent).toBe(
+      'Confirm 2 fields to add. Tap the dot or edit the field.',
+    );
+    // The amber and red dots are buttons; green is not.
+    expect(tid(before, 'add-product-dot-size')?.tag).toBe('button');
+    expect(tid(before, 'add-product-dot-size')?.getAttribute('aria-pressed')).toBe('false');
+    expect(tid(before, 'add-product-dot-leadTime')?.tag).toBe('button');
+    expect(tid(before, 'add-product-dot-name')?.tag).toBe('span');
+
+    const half = renderWith({ state: done(), draft: confirmRow(base, 'size'), canPlace: true });
+    expect(disabled(half, 'add-product-add')).toBe(true);
+    expect(tid(half, 'add-product-dot-size')?.getAttribute('aria-pressed')).toBe('true');
+    expect(tid(half, 'add-product-row-size')?.getAttribute('data-confirmed')).toBe('true');
+    expect(tid(half, 'add-product-note')?.textContent).toBe('Confirm 1 field to add. Tap the dot or edit the field.');
+
+    const all = renderWith({ state: done(), draft: editField(confirmRow(base, 'size'), 'leadTime', 'In stock'), canPlace: true });
+    expect(disabled(all, 'add-product-add')).toBe(false);
+    expect(disabled(all, 'add-product-add-place')).toBe(false);
+    expect(tid(all, 'add-product-note')).toBeNull();
+  });
+
+  it('Add and place keeps its own gate (EZD-1606: Edit model and the lock)', () => {
+    const ready = confirmRow(confirmRow(base, 'size'), 'leadTime');
+    const root = renderWith({ state: done(), draft: ready });
+    expect(disabled(root, 'add-product-add')).toBe(false);
+    expect(disabled(root, 'add-product-add-place')).toBe(true);
+  });
+
+  it('before a read the buttons are there and disabled', () => {
+    const root = renderWith({ state: { phase: 'idle' } });
+    expect(disabled(root, 'add-product-add')).toBe(true);
+    expect(disabled(root, 'add-product-add-place')).toBe(true);
+  });
+
+  it('Name and Category are required; a value that cannot be read says so', () => {
+    const ready = confirmRow(confirmRow(base, 'size'), 'leadTime');
+    const noName = renderWith({ state: done(), draft: editField(ready, 'name', '') });
+    expect(disabled(noName, 'add-product-add')).toBe(true);
+    expect(tid(noName, 'add-product-note')?.textContent).toBe('Name and Category are needed.');
+    const bad = renderWith({ state: done(), draft: editField(ready, 'size', '2 1/4 × 9') });
+    expect(disabled(bad, 'add-product-add')).toBe(true);
+    expect(tid(bad, 'add-product-problem-size')?.textContent).toBe(
+      'Use lengths like 30, 2 1/4 or 2\'6", with × between them.',
+    );
+  });
+
+  it('Price reads "· list" until edited', () => {
+    expect(tid(renderWith({ state: done(), draft: base }), 'add-product-price-list')?.textContent).toBe('· list');
+    expect(tid(renderWith({ state: done(), draft: editField(base, 'price', '300') }), 'add-product-price-list')).toBeNull();
+  });
+
+  it('the other rows, in the S09 order; Sell and Markup only with See sell prices', () => {
+    const keys = (root: Root) =>
+      allPrefixed(root, 'add-product-extra-').map((r) => first({ html: r.inner }, 'dt')?.textContent);
+    expect(keys(renderWith({ state: done(), draft: base, seeSellPrices: true }))).toEqual([
+      'SKU',
+      'Sell price',
+      'Markup',
+      'Supplier',
+      'Rough-in',
+      'Cutout size',
+      'Spec sheet PDF',
+      'Allowance category',
+      'Texture/photo',
+      'Source URL',
+    ]);
+    const noSell = renderWith({ state: done(), draft: base });
+    expect(keys(noSell)).not.toContain('Sell price');
+    expect(keys(noSell)).not.toContain('Markup');
+    expect(tid(noSell, 'add-product-input-sourceUrl')?.getAttribute('value')).toBe(URL_OK);
+  });
+
+  it('Sell = cost × (1 + markup): 100.00 at 35% shows $135.00; no markup shows —', () => {
+    const cost = editField(base, 'price', '100.00');
+    expect(tid(renderWith({ state: done(), draft: cost, seeSellPrices: true }), 'add-product-sell')?.textContent).toBe('—');
+    const sell = renderWith({ state: done(), draft: editField(cost, 'markup', '35'), seeSellPrices: true });
+    expect(tid(sell, 'add-product-sell')?.textContent).toBe('$135.00');
+  });
+
+  it('appliance rows show for a disposal, not for a faucet', () => {
+    expect(tid(renderWith({ state: done(), draft: base }), 'add-product-extra-volts')).toBeNull();
+    const disposal = renderWith({ state: done(), draft: editField(base, 'subcategory', 'disposal') });
+    const labels = allPrefixed(disposal, 'add-product-extra-').map((r) => first({ html: r.inner }, 'dt')?.textContent);
+    expect(labels.slice(-5)).toEqual(['Volts', 'Amps', 'Gas', 'Water', 'Drain']);
+    const volts = tid(disposal, 'add-product-input-volts')!;
+    expect(volts.textContent).toBe('—120 V240 V');
   });
 });

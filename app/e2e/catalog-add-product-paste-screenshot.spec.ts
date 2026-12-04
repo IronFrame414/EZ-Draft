@@ -45,15 +45,17 @@ let base = '';
 async function expectStubFields(page: Page): Promise<void> {
   await expect(tid(page, 'add-product-status')).toHaveAttribute('data-state', 'done', { timeout: 30000 });
   await expect(tid(page, 'add-product-filled')).toHaveText('8 fields filled');
+  // EZD-1605: each value is an input (S09 "editable inline").
   const value = (row: string) => tid(page, `add-product-value-${row}`);
-  await expect(value('name')).toHaveText('Pull-down kitchen faucet, 1 handle');
-  await expect(value('brand')).toHaveText('Larkspur');
-  await expect(value('model')).toHaveText('7594-MB');
-  await expect(value('size')).toHaveText('2 1/4 × 9 3/4 × 17 1/2');
-  await expect(value('finish')).toHaveText('Matte black');
-  await expect(value('price')).toHaveText('$289.00');
-  await expect(value('leadTime')).toHaveText('Ships in 2–4 days');
-  await expect(value('category')).toHaveText('Plumbing fixtures › Faucets');
+  await expect(value('name')).toHaveValue('Pull-down kitchen faucet, 1 handle');
+  await expect(value('brand')).toHaveValue('Larkspur');
+  await expect(value('model')).toHaveValue('7594-MB');
+  await expect(value('size')).toHaveValue('2 1/4 × 9 3/4 × 17 1/2');
+  await expect(value('finish')).toHaveValue('Matte black');
+  await expect(value('price')).toHaveValue('$289.00');
+  await expect(value('leadTime')).toHaveValue('Ships in 2–4 days');
+  await expect(value('category').locator('option:checked')).toHaveText('Plumbing fixtures');
+  await expect(value('subcategory').locator('option:checked')).toHaveText('Faucets');
   await expect(tid(page, 'add-product-dot-size')).toHaveAttribute('data-level', 'check');
   await expect(tid(page, 'add-product-dot-leadTime')).toHaveAttribute('data-level', 'guess');
   await expect(tid(page, 'add-product-dot-name')).toHaveAttribute('data-level', 'high');

@@ -4,6 +4,7 @@
 // EZD-1601 (AC-EZD-1601-1): `?view=drawer` shows the catalog drawer instead, until EZD-1616 mounts it in the
 // editor; `&project=<id>` opens it as inside that project. It reads GET /api/catalog?view=drawer.
 // EZD-1603: inside a project, a member with Edit catalog gets Add product, which opens the Add product card beside it.
+// EZD-1605: See sell prices shows the card's Sell price and Markup rows.
 import dynamic from 'next/dynamic';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
@@ -31,11 +32,15 @@ export default async function Page({
   await requireSession();
   const { view, project } = await searchParams;
   const projectId = typeof project === 'string' && UUID.test(project) ? project : null;
-  const canEditCatalog = view === 'drawer' && can(await getPermissionContext(), 'edit_catalog');
+  const ctx = view === 'drawer' ? await getPermissionContext() : null;
+  const canEditCatalog = ctx !== null && can(ctx, 'edit_catalog');
+  const seeSellPrices = ctx !== null && can(ctx, 'see_sell_prices');
   return (
     <main style={{ padding: 16 }}>
       <MessagesProvider language="en" messages={catalogFor('office', 'en')}>
-        {view === 'drawer' ? <DevDrawerHost projectId={projectId} canEditCatalog={canEditCatalog} /> : <CatalogPicker />}
+        {view === 'drawer' ? (
+          <DevDrawerHost projectId={projectId} canEditCatalog={canEditCatalog} seeSellPrices={seeSellPrices} />
+        ) : <CatalogPicker />}
       </MessagesProvider>
     </main>
   );

@@ -6,6 +6,7 @@
 // EZD-1603: inside a project, Add product (Edit catalog) opens the Add product card to the right of the drawer, and a
 // running read shows the pending card in the grid (assumptions EZD-1603 "Live updates for the read job": the read
 // needs the open project).
+// EZD-1605: See sell prices shows the card's Sell price and Markup rows.
 import { useState } from 'react';
 import { AddProductCard, type PendingRead } from './AddProductCard';
 import { CatalogDrawer } from './CatalogDrawer';
@@ -14,9 +15,11 @@ import { CatalogStatusItems, type CatalogCounts } from './CatalogStatusItems';
 export function DevDrawerHost({
   projectId,
   canEditCatalog = false,
+  seeSellPrices = false,
 }: {
   projectId: string | null;
   canEditCatalog?: boolean;
+  seeSellPrices?: boolean;
 }) {
   const [open, setOpen] = useState(true);
   const [counts, setCounts] = useState<CatalogCounts | null>(null);
@@ -35,7 +38,12 @@ export function DevDrawerHost({
           pending={pending}
         />
         {adding && projectId !== null ? (
-          <AddProductCard projectId={projectId} onClose={() => setAdding(false)} onPending={setPending} />
+          <AddProductCard
+            projectId={projectId}
+            onClose={() => setAdding(false)}
+            onPending={setPending}
+            seeSellPrices={seeSellPrices}
+          />
         ) : null}
       </div>
       {counts !== null ? (

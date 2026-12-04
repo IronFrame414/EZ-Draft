@@ -13,13 +13,19 @@
 // area and Read text), the Screenshot mode (a target that takes a clipboard paste, or a file chosen), and the chips.
 // The link last read in this card stays the source of a text or screenshot read. A screenshot is checked and shrunk
 // in the browser first (editor/assistant/photo-prepare.ts, the EZD-5603b photo path).
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent } from 'react';
+// EZD-1605 (AC-EZD-1605-1; S09 Controls "Field row ... Each value is editable inline", "Confidence dot", "Field rows:
+// SKU, Cost, Sell price, Markup, Supplier, Rough-in, Cutout size, Spec sheet PDF, Allowance category, Texture/photo
+// for rendering, Source URL", "Field rows for appliances", "Add to catalog ... Disabled until all fields are
+// confirmed"; Decisions 3 and 4; vault/build/assumptions/EZD-1605.md): each row is an input; an amber or red dot is a
+// button that confirms its row, and an edit confirms it too; the rows below the legend take the other catalog fields;
+// Add to catalog and Add and place stay disabled until every amber and red row is confirmed (add-product-fields.ts).
+// The save itself (and Save to company library, Edit model and the lock) is EZD-1606, through `onAdd`.
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../components/icon/Icon';
-import { CATEGORY_LABELS, formatInches } from '../../lib/catalog/catalog';
+import { CATALOG_CATEGORIES, CATEGORY_LABELS, isCatalogCategory } from '../../lib/catalog/catalog';
 import { PHOTO_ACCEPT } from '../../lib/assistant/photo-rules';
 import {
   PASTED_TEXT_MAX_CHARS,
-  READ_ROWS,
   elapsedSeconds,
   linkWords,
   sourceLink,
@@ -29,6 +35,30 @@ import {
   type ConfidenceLevel,
   type ReadRow,
 } from '../../lib/catalog/catalog-read';
+import {
+  UTILITIES,
+  canAdd,
+  confirmRow,
+  draftSellCents,
+  editCategory,
+  editField,
+  fieldProblem,
+  hasApplianceRows,
+  initialDraft,
+  moneyText,
+  newItem,
+  rowConfirmed,
+  rowLevel,
+  rowsToConfirm,
+  visibleRows,
+  type FieldDraft,
+  type FieldProblem,
+  type MoneyView,
+  type NewCatalogItem,
+  type TextField,
+  type Utility,
+  type Volts,
+} from './add-product-fields';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import { createPhotoWorkerShrinker, preparePhoto, type PhotoShrinker } from '../../editor/assistant/photo-prepare';
@@ -42,7 +72,6 @@ import {
   type ReadAnswer,
 } from './add-product-client';
 import { FIXED_SUBCATEGORIES } from './drawer-filter';
-import { formatPrice } from './ProductCard';
 import styles from './AddProductCard.module.css';
 
 export type AddMode = 'link' | 'text' | 'screenshot';
@@ -57,16 +86,6 @@ export type ReadState =
 // The drawer's pending card (S09 "Pending product card"): the supplier and the product being read.
 export type PendingRead = { supplier: string; product: string };
 
-const ROW_LABELS: Readonly<Record<ReadRow, MessageKey>> = {
-  name: 'office.add_product.field.name',
-  brand: 'office.add_product.field.brand',
-  model: 'office.add_product.field.model',
-  size: 'office.add_product.field.size',
-  finish: 'office.add_product.field.finish',
-  price: 'office.add_product.field.price',
-  leadTime: 'office.add_product.field.lead_time',
-  category: 'office.add_product.field.category',
-};
 
 const LEVEL_LABELS: Readonly<Record<ConfidenceLevel, MessageKey>> = {
   high: 'office.add_product.confidence.high',
@@ -75,34 +94,6 @@ const LEVEL_LABELS: Readonly<Record<ConfidenceLevel, MessageKey>> = {
 };
 
 type T = ReturnType<typeof useT>;
-
-function subLabel(t: T, read: CatalogRead): string | null {
-  const { category, subcategory } = read.fields;
-  if (category === null || subcategory === null) return null;
-  const fixed = FIXED_SUBCATEGORIES[category]?.find(([key]) => key === subcategory);
-  return fixed ? t(fixed[1]) : subcategory;
-}
-
-/** The value a row shows, or null when the read found none. */
-export function rowValue(t: T, row: ReadRow, read: CatalogRead): string | null {
-  const f = read.fields;
-  switch (row) {
-    case 'size': {
-      if (f.width === null && f.depth === null && f.height === null) return null;
-      return [f.width, f.depth, f.height].map((v) => (v === null ? '—' : formatInches(v))).join(' × ');
-    }
-    case 'price':
-      return read.pageCost === undefined || read.pageCost === null ? null : formatPrice(read.pageCost);
-    case 'category': {
-      if (f.category === null) return null;
-      const sub = subLabel(t, read);
-      const label = t(CATEGORY_LABELS[f.category]);
-      return sub === null ? label : `${label} › ${sub}`;
-    }
-    default:
-      return f[row];
-  }
-}
 
 // S09 Image found on page note: "3D uses a generic [type]": the sub-category, singular and lower case, else "item".
 function genericType(t: T, read: CatalogRead): string {
@@ -124,6 +115,14 @@ export type AddProductCardViewProps = {
   onScreenshot?: (file: File) => void;
   // The link kept as source of a text or screenshot read, or null.
   source?: string | null;
+  // EZD-1605: See sell prices shows Sell price and Markup (cost rows follow `pageCost`, sent only with See company
+  // costs). Tests may pass a draft; the card keeps its own otherwise.
+  seeSellPrices?: boolean;
+  draft?: FieldDraft | null;
+  onDraft?: (draft: FieldDraft) => void;
+  // EZD-1606 saves; `place` is Add and place. `canPlace` adds its own gates (Edit model, the lock).
+  onAdd?: (item: NewCatalogItem, place: boolean) => void;
+  canPlace?: boolean;
 };
 
 // The first image file of a paste, or null.
@@ -152,9 +151,17 @@ export function AddProductCardView({
   onReadText = noop,
   onScreenshot = noop,
   source = null,
+  seeSellPrices = false,
+  draft: draftProp,
+  onDraft,
+  onAdd = noop,
+  canPlace = false,
 }: AddProductCardViewProps) {
   const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
+  const specInput = useRef<HTMLInputElement>(null);
+  const textureInput = useRef<HTMLInputElement>(null);
+  const [ownDraft, setOwnDraft] = useState<FieldDraft | null>(null);
   const reading = state.phase === 'reading';
   const pickFile = () => fileInput.current?.click();
   const pasteScreenshot = (e: ClipboardEvent) => {
@@ -166,7 +173,12 @@ export function AddProductCardView({
   };
   const read = state.phase === 'done' ? state.read : null;
   // Price is a company cost: without See company costs the route sends no pageCost and the row is hidden.
-  const rows = READ_ROWS.filter((row) => row !== 'price' || (read !== null && read.pageCost !== undefined));
+  const money: MoneyView = { cost: read !== null && read.pageCost !== undefined, sell: seeSellPrices };
+  // The fields of this read: a new read starts from its own values.
+  const base = draftProp !== undefined ? draftProp : ownDraft;
+  const draft = read === null ? null : base !== null && base.readId === read.id ? base : initialDraft(read);
+  const setDraft = (next: FieldDraft) => (onDraft ? onDraft(next) : setOwnDraft(next));
+  const item = draft !== null && read !== null ? newItem(draft, money, read.confidence) : null;
   return (
     <section
       className={styles.card}
@@ -335,51 +347,16 @@ export function AddProductCardView({
               </div>
             </div>
             ) : null}
-            <dl className={styles.fields} data-testid="add-product-fields">
-              {rows.map((row) => {
-                const value = rowValue(t, row, read);
-                const c = read.confidence[row];
-                const level: ConfidenceLevel | null = value === null ? null : (c?.level ?? 'guess');
-                const reason =
-                  level === null
-                    ? undefined
-                    : level === 'high'
-                      ? t('office.add_product.confidence.high')
-                      : c?.reason
-                        ? t(level === 'check' ? 'office.add_product.reason.check' : 'office.add_product.reason.guess', {
-                            reason: c.reason,
-                          })
-                        : t(LEVEL_LABELS[level]);
-                return (
-                  <div key={row} className={styles.row} data-testid={`add-product-row-${row}`} data-level={level ?? 'none'}>
-                    <dt className={styles.rowLabel}>{t(ROW_LABELS[row])}</dt>
-                    <dd className={level === 'check' || level === 'guess' ? `${styles.value} ${styles[level]}` : styles.value} data-testid={`add-product-value-${row}`}>
-                      {value ?? ''}
-                    </dd>
-                    <dd className={styles.dotCell}>
-                      {level !== null ? (
-                        <span
-                          className={`${styles.dot} ${styles[`dot_${level}`]}`}
-                          data-testid={`add-product-dot-${row}`}
-                          data-level={level}
-                          title={reason}
-                          aria-label={reason}
-                          role="img"
-                        />
-                      ) : null}
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
-            <ul className={styles.legend} data-testid="add-product-legend">
-              {(['high', 'check', 'guess'] as const).map((l) => (
-                <li key={l}>
-                  <span className={`${styles.dot} ${styles[`dot_${l}`]}`} aria-hidden="true" />
-                  {t(LEVEL_LABELS[l])}
-                </li>
-              ))}
-            </ul>
+            {draft !== null ? (
+              <FieldRows
+                read={read}
+                draft={draft}
+                money={money}
+                onDraft={setDraft}
+                pickSpecSheet={() => specInput.current?.click()}
+                pickTexture={() => textureInput.current?.click()}
+              />
+            ) : null}
           </>
         ) : null}
         {state.phase === 'done' || state.phase === 'failed' ? (
@@ -408,8 +385,452 @@ export function AddProductCardView({
             </button>
           </div>
         ) : null}
+        <input
+          ref={specInput}
+          type="file"
+          accept="application/pdf"
+          className={styles.fileInput}
+          data-testid="add-product-input-specSheet"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(e) => {
+            const file = e.target.files?.[0] ?? null;
+            e.target.value = '';
+            if (file !== null && draft !== null) setDraft({ ...draft, specSheet: file });
+          }}
+        />
+        <input
+          ref={textureInput}
+          type="file"
+          accept={PHOTO_ACCEPT}
+          className={styles.fileInput}
+          data-testid="add-product-input-texture"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(e) => {
+            const file = e.target.files?.[0] ?? null;
+            e.target.value = '';
+            if (file !== null && draft !== null) setDraft({ ...draft, texture: file });
+          }}
+        />
       </div>
+      <AddFooter draft={draft} money={money} item={item} canPlace={canPlace} onAdd={onAdd} />
     </section>
+  );
+}
+
+const ROW_LABELS: Readonly<Record<ReadRow, MessageKey>> = {
+  name: 'office.add_product.field.name',
+  brand: 'office.add_product.field.brand',
+  model: 'office.add_product.field.model',
+  size: 'office.add_product.field.size',
+  finish: 'office.add_product.field.finish',
+  price: 'office.add_product.field.price',
+  leadTime: 'office.add_product.field.lead_time',
+  category: 'office.add_product.field.category',
+};
+
+const PROBLEM_TEXT: Readonly<Record<FieldProblem, MessageKey>> = {
+  length: 'office.add_product.problem.length',
+  money: 'office.add_product.problem.money',
+  markup: 'office.add_product.problem.markup',
+  amps: 'office.add_product.problem.amps',
+};
+
+// The dot's hover text: green says where it was read; amber and red give the read's reason.
+function dotReason(t: T, level: ConfidenceLevel, reason: string | null | undefined): string {
+  if (level === 'high') return t('office.add_product.confidence.high');
+  if (reason) {
+    return t(level === 'check' ? 'office.add_product.reason.check' : 'office.add_product.reason.guess', { reason });
+  }
+  return t(LEVEL_LABELS[level]);
+}
+
+function Problem({ draft, field }: { draft: FieldDraft; field: TextField }) {
+  const t = useT();
+  const problem = fieldProblem(draft, field);
+  if (problem === null) return null;
+  return (
+    <dd className={styles.problem} data-testid={`add-product-problem-${field}`} role="alert">
+      {t(PROBLEM_TEXT[problem])}
+    </dd>
+  );
+}
+
+type FieldRowsProps = {
+  read: CatalogRead;
+  draft: FieldDraft;
+  money: MoneyView;
+  onDraft: (draft: FieldDraft) => void;
+  pickSpecSheet: () => void;
+  pickTexture: () => void;
+};
+
+function FieldRows({ read, draft, money, onDraft, pickSpecSheet, pickTexture }: FieldRowsProps) {
+  const t = useT();
+  const edit = (field: TextField) => (e: { target: { value: string } }) => onDraft(editField(draft, field, e.target.value));
+  const fixedSubs = draft.category === null ? undefined : FIXED_SUBCATEGORIES[draft.category];
+  return (
+    <>
+      <dl className={styles.fields} data-testid="add-product-fields">
+        {visibleRows(money).map((row) => {
+          const level = rowLevel(draft, row);
+          const confirmed = rowConfirmed(draft, row);
+          const reason = level === null ? undefined : dotReason(t, level, read.confidence[row]?.reason);
+          const tint = level === 'check' || level === 'guess' ? (confirmed ? '' : ` ${styles[level]}`) : '';
+          const label = t(ROW_LABELS[row]);
+          return (
+            <div
+              key={row}
+              className={styles.row}
+              data-testid={`add-product-row-${row}`}
+              data-level={level ?? 'none'}
+              data-confirmed={confirmed ? 'true' : 'false'}
+            >
+              <dt className={styles.rowLabel}>
+                <label htmlFor={`add-product-value-${row}`}>{label}</label>
+              </dt>
+              <dd className={`${styles.value}${tint}`}>
+                {row === 'category' ? (
+                  <span className={styles.categoryCell}>
+                    <select
+                      id="add-product-value-category"
+                      className={styles.input}
+                      data-testid="add-product-value-category"
+                      value={draft.category ?? ''}
+                      onChange={(e) =>
+                        onDraft(editCategory(draft, isCatalogCategory(e.target.value) ? e.target.value : null))
+                      }
+                    >
+                      <option value="">—</option>
+                      {CATALOG_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {t(CATEGORY_LABELS[c])}
+                        </option>
+                      ))}
+                    </select>
+                    <span aria-hidden="true">›</span>
+                    {fixedSubs !== undefined ? (
+                      <select
+                        className={styles.input}
+                        data-testid="add-product-value-subcategory"
+                        aria-label={t('office.add_product.field.subcategory')}
+                        value={draft.values.subcategory}
+                        onChange={edit('subcategory')}
+                      >
+                        <option value="">—</option>
+                        {fixedSubs.map(([key, labelKey]) => (
+                          <option key={key} value={key}>
+                            {t(labelKey)}
+                          </option>
+                        ))}
+                        {draft.values.subcategory !== '' &&
+                        !fixedSubs.some(([key]) => key === draft.values.subcategory) ? (
+                          <option value={draft.values.subcategory}>{draft.values.subcategory}</option>
+                        ) : null}
+                      </select>
+                    ) : (
+                      <input
+                        className={styles.input}
+                        data-testid="add-product-value-subcategory"
+                        aria-label={t('office.add_product.field.subcategory')}
+                        value={draft.values.subcategory}
+                        onChange={edit('subcategory')}
+                      />
+                    )}
+                  </span>
+                ) : (
+                  <>
+                    <input
+                      id={`add-product-value-${row}`}
+                      className={styles.input}
+                      data-testid={`add-product-value-${row}`}
+                      value={draft.values[row]}
+                      aria-invalid={fieldProblem(draft, row) !== null}
+                      inputMode={row === 'price' ? 'decimal' : undefined}
+                      autoComplete="off"
+                      onChange={edit(row)}
+                    />
+                    {row === 'price' && level !== null && !draft.edited.includes('price') ? (
+                      <span className={styles.list} data-testid="add-product-price-list">
+                        {t('office.add_product.price_list')}
+                      </span>
+                    ) : null}
+                  </>
+                )}
+              </dd>
+              <dd className={styles.dotCell}>
+                {level === 'high' ? (
+                  <span
+                    className={`${styles.dot} ${styles.dot_high}`}
+                    data-testid={`add-product-dot-${row}`}
+                    data-level={level}
+                    title={reason}
+                    aria-label={reason}
+                    role="img"
+                  />
+                ) : level !== null ? (
+                  <button
+                    type="button"
+                    className={`${styles.dot} ${styles.dotButton} ${styles[`dot_${level}`]}`}
+                    data-testid={`add-product-dot-${row}`}
+                    data-level={level}
+                    data-confirmed={confirmed ? 'true' : 'false'}
+                    title={reason}
+                    aria-label={t('office.add_product.confirm_row', { field: label, reason: reason ?? '' })}
+                    aria-pressed={confirmed}
+                    onClick={() => onDraft(confirmRow(draft, row))}
+                  />
+                ) : null}
+              </dd>
+              {row !== 'category' ? <Problem draft={draft} field={row} /> : null}
+            </div>
+          );
+        })}
+      </dl>
+      <ul className={styles.legend} data-testid="add-product-legend">
+        {(['high', 'check', 'guess'] as const).map((l) => (
+          <li key={l}>
+            <span className={`${styles.dot} ${styles[`dot_${l}`]}`} aria-hidden="true" />
+            {t(LEVEL_LABELS[l])}
+          </li>
+        ))}
+      </ul>
+      <MoreRows draft={draft} money={money} onDraft={onDraft} pickSpecSheet={pickSpecSheet} pickTexture={pickTexture} />
+    </>
+  );
+}
+
+type MoreRow =
+  | { kind: 'text'; field: TextField; label: MessageKey; placeholder?: MessageKey; mode?: 'decimal' | 'url' }
+  | { kind: 'sell' }
+  | { kind: 'file'; file: 'specSheet' | 'texture'; label: MessageKey }
+  | { kind: 'volts' }
+  | { kind: 'utility'; utility: Utility; label: MessageKey };
+
+const UTILITY_LABELS: Readonly<Record<Utility, MessageKey>> = {
+  gas: 'office.add_product.field.gas',
+  water: 'office.add_product.field.water',
+  drain: 'office.add_product.field.drain',
+};
+
+// S09 "Field rows: SKU, Cost, Sell price, Markup, Supplier, Rough-in, Cutout size, Spec sheet PDF, Allowance category,
+// Texture/photo for rendering, Source URL", in that order (Cost is the Price row above, Settled "One row labelled
+// Price"), then the appliance rows.
+function moreRows(draft: FieldDraft, money: MoneyView): MoreRow[] {
+  const rows: MoreRow[] = [{ kind: 'text', field: 'sku', label: 'office.add_product.field.sku' }];
+  if (money.sell) {
+    rows.push({ kind: 'sell' });
+    rows.push({
+      kind: 'text',
+      field: 'markup',
+      label: 'office.add_product.field.markup',
+      placeholder: 'office.add_product.markup_placeholder',
+      mode: 'decimal',
+    });
+  }
+  rows.push(
+    { kind: 'text', field: 'supplier', label: 'office.add_product.field.supplier' },
+    {
+      kind: 'text',
+      field: 'roughIn',
+      label: 'office.add_product.field.rough_in',
+      placeholder: 'office.add_product.two_placeholder',
+    },
+    {
+      kind: 'text',
+      field: 'cutout',
+      label: 'office.add_product.field.cutout',
+      placeholder: 'office.add_product.two_placeholder',
+    },
+    { kind: 'file', file: 'specSheet', label: 'office.add_product.field.spec_sheet' },
+    { kind: 'text', field: 'allowanceCategory', label: 'office.add_product.field.allowance_category' },
+    { kind: 'file', file: 'texture', label: 'office.add_product.field.texture' },
+    { kind: 'text', field: 'sourceUrl', label: 'office.add_product.field.source_url', mode: 'url' },
+  );
+  if (hasApplianceRows(draft.category, draft.values.subcategory)) {
+    rows.push(
+      { kind: 'volts' },
+      { kind: 'text', field: 'amps', label: 'office.add_product.field.amps', mode: 'decimal' },
+      ...UTILITIES.map((utility): MoreRow => ({ kind: 'utility', utility, label: UTILITY_LABELS[utility] })),
+    );
+  }
+  return rows;
+}
+
+function moreKey(row: MoreRow): string {
+  switch (row.kind) {
+    case 'text':
+      return row.field;
+    case 'file':
+      return row.file;
+    case 'utility':
+      return row.utility;
+    default:
+      return row.kind;
+  }
+}
+
+function MoreRows({ draft, money, onDraft, pickSpecSheet, pickTexture }: Omit<FieldRowsProps, 'read'>) {
+  const t = useT();
+  const sell = draftSellCents(draft);
+  return (
+    <dl className={styles.fields} data-testid="add-product-more">
+      {moreRows(draft, money).map((row) => {
+        const key = moreKey(row);
+        const id = `add-product-input-${key}`;
+        let label: MessageKey;
+        let cell: ReactNode;
+        switch (row.kind) {
+          case 'text':
+            label = row.label;
+            cell = (
+              <input
+                id={id}
+                className={styles.input}
+                data-testid={id}
+                value={draft.values[row.field]}
+                placeholder={row.placeholder ? t(row.placeholder) : undefined}
+                inputMode={row.mode}
+                aria-invalid={fieldProblem(draft, row.field) !== null}
+                autoComplete="off"
+                spellCheck={row.mode === 'url' ? false : undefined}
+                onChange={(e) => onDraft(editField(draft, row.field, e.target.value))}
+              />
+            );
+            break;
+          case 'sell':
+            label = 'office.add_product.field.sell';
+            cell = (
+              <output id={id} data-testid="add-product-sell">
+                {sell === null || !money.cost ? '—' : moneyText(sell / 100)}
+              </output>
+            );
+            break;
+          case 'file': {
+            label = row.label;
+            const chosen = draft[row.file];
+            cell = (
+              <span className={styles.fileCell}>
+                <button
+                  id={id}
+                  type="button"
+                  className={styles.chip}
+                  data-testid={`add-product-choose-${row.file}`}
+                  onClick={row.file === 'specSheet' ? pickSpecSheet : pickTexture}
+                >
+                  <Icon name="upload" size={16} />
+                  {t('office.add_product.choose_file')}
+                </button>
+                {chosen !== null ? (
+                  <span className={styles.fileName} data-testid={`add-product-file-${row.file}`} title={chosen.name}>
+                    {chosen.name}
+                  </span>
+                ) : null}
+              </span>
+            );
+            break;
+          }
+          case 'volts':
+            label = 'office.add_product.field.volts';
+            cell = (
+              <select
+                id={id}
+                className={styles.input}
+                data-testid={id}
+                value={draft.volts}
+                onChange={(e) => onDraft({ ...draft, volts: e.target.value as Volts })}
+              >
+                <option value="">—</option>
+                <option value="120">{t('office.add_product.volts', { volts: 120 })}</option>
+                <option value="240">{t('office.add_product.volts', { volts: 240 })}</option>
+              </select>
+            );
+            break;
+          case 'utility':
+            label = row.label;
+            cell = (
+              <input
+                id={id}
+                type="checkbox"
+                data-testid={id}
+                checked={draft.utilities[row.utility]}
+                onChange={(e) =>
+                  onDraft({ ...draft, utilities: { ...draft.utilities, [row.utility]: e.target.checked } })
+                }
+              />
+            );
+            break;
+        }
+        const boxed = row.kind === 'text' || row.kind === 'volts';
+        return (
+          <div key={key} className={styles.row} data-testid={`add-product-extra-${key}`}>
+            <dt className={styles.rowLabel}>
+              <label htmlFor={id}>{t(label)}</label>
+            </dt>
+            <dd className={boxed ? styles.value : styles.plain}>{cell}</dd>
+            <dd className={styles.dotCell} />
+            {row.kind === 'text' ? <Problem draft={draft} field={row.field} /> : null}
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+// S09 footer: Add to catalog and Add and place, disabled until every amber and red row is confirmed and the fields can
+// be saved (Decision 3). Save to company library is EZD-1606.
+function AddFooter({
+  draft,
+  money,
+  item,
+  canPlace,
+  onAdd,
+}: {
+  draft: FieldDraft | null;
+  money: MoneyView;
+  item: NewCatalogItem | null;
+  canPlace: boolean;
+  onAdd: (item: NewCatalogItem, place: boolean) => void;
+}) {
+  const t = useT();
+  const waiting = draft === null ? 0 : rowsToConfirm(draft, money).length;
+  const ready = item !== null && draft !== null && canAdd(draft, money);
+  let note: string | null = null;
+  if (draft !== null && waiting > 0) {
+    note = waiting === 1 ? t('office.add_product.to_confirm_one') : t('office.add_product.to_confirm', { count: waiting });
+  } else if (draft !== null && (draft.values.name.trim() === '' || draft.category === null)) {
+    note = t('office.add_product.needs_name_category');
+  }
+  return (
+    <footer className={styles.footer} data-testid="add-product-footer">
+      {note !== null ? (
+        <p className={styles.footerNote} data-testid="add-product-note" role="status">
+          {note}
+        </p>
+      ) : null}
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.add}
+          data-testid="add-product-add"
+          disabled={!ready}
+          onClick={() => item !== null && onAdd(item, false)}
+        >
+          {t('office.add_product.add')}
+        </button>
+        <button
+          type="button"
+          className={styles.addPlace}
+          data-testid="add-product-add-place"
+          disabled={!ready || !canPlace}
+          onClick={() => item !== null && onAdd(item, true)}
+        >
+          <Icon name="add" size={18} />
+          {t('office.add_product.add_place')}
+        </button>
+      </div>
+    </footer>
   );
 }
 
@@ -471,6 +892,11 @@ export type AddProductCardProps = {
   channel?: () => Promise<{ handle: Channel; release: () => void }>;
   // Tests pass a shrinker; the app shrinks a screenshot in the photo worker.
   shrinker?: PhotoShrinker;
+  // EZD-1605: Sell price and Markup rows (See sell prices).
+  seeSellPrices?: boolean;
+  // EZD-1606: the save and Add and place's own gates.
+  onAdd?: (item: NewCatalogItem, place: boolean) => void;
+  canPlace?: boolean;
 };
 
 const hubChannel = (projectId: string) => async () => {
@@ -481,7 +907,16 @@ const hubChannel = (projectId: string) => async () => {
 
 type Started = { jobId: string } | { status: 'failed'; code: string };
 
-export function AddProductCard({ projectId, onClose, onPending, channel, shrinker }: AddProductCardProps) {
+export function AddProductCard({
+  projectId,
+  onClose,
+  onPending,
+  channel,
+  shrinker,
+  seeSellPrices = false,
+  onAdd,
+  canPlace = false,
+}: AddProductCardProps) {
   const [url, setUrl] = useState('');
   const [mode, setMode] = useState<AddMode>('link');
   const [text, setText] = useState('');
@@ -602,6 +1037,9 @@ export function AddProductCard({ projectId, onClose, onPending, channel, shrinke
       onReadText={readText}
       onScreenshot={readScreenshot}
       source={source}
+      seeSellPrices={seeSellPrices}
+      onAdd={onAdd}
+      canPlace={canPlace}
     />
   );
 }

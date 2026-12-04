@@ -197,7 +197,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 96px 1fr 16px;
+  grid-template-columns: 96px 1fr 24px;
   align-items: center;
   gap: 8px;
   padding: 5px 0;
@@ -376,4 +376,150 @@
 
 .fileInput {
   display: none;
+}
+
+/* EZD-1605: inline inputs, tappable dots, the extra rows and the footer. */
+.value:has(.input) {
+  padding: 0;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: -1px;
+  border-radius: var(--ez-radius-5);
+}
+
+.input[aria-invalid='true'] {
+  color: var(--ez-red);
+}
+
+.categoryCell {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--ez-slate-500);
+}
+
+.categoryCell .input {
+  color: var(--ez-ink);
+}
+
+.value:has(.list) {
+  display: flex;
+  align-items: center;
+}
+
+.list {
+  padding-right: 10px;
+  white-space: nowrap;
+  font: 400 var(--ez-text-13) var(--ez-font-mono);
+  color: var(--ez-slate-500);
+}
+
+.dotButton {
+  box-sizing: content-box;
+  padding: 8px;
+  border: 0;
+  background-clip: content-box;
+  cursor: pointer;
+}
+
+.dotButton:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 0;
+}
+
+.plain {
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+  margin: 0;
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.problem {
+  grid-column: 2 / 4;
+  margin: 0;
+  font: 400 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-red);
+}
+
+.fileCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fileName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ez-divider);
+}
+
+.footerNote {
+  margin: 0;
+  font: 400 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.add,
+.addPlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--ez-radius-5);
+  font: 600 var(--ez-text-13) var(--ez-font-sans);
+  cursor: pointer;
+}
+
+.add {
+  border: 1px solid var(--ez-border);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+}
+
+.addPlace {
+  border: 1px solid var(--ez-cobalt);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+}
+
+.add:disabled,
+.addPlace:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.add:focus-visible,
+.addPlace:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
 }
