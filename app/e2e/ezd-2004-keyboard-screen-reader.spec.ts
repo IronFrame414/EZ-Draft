@@ -106,6 +106,10 @@ async function seedRun(page: Page): Promise<{ B15: string; SB36: string }> {
   return ids;
 }
 
+// The save state reads "Saved just now": the seeded objects are stored and the save is no longer in flight.
+const saved = (page: Page) =>
+  expect(tid(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
+
 const runBase = async (page: Page): Promise<string[]> => {
   const run = (await objects(page)).find((o) => o.type === 'cabinet_run');
   return ((run?.data.attributes as { base?: string[] } | undefined)?.base ?? []).slice();
@@ -418,6 +422,11 @@ test.describe('EZD-2004 keyboard and screen-reader fixes', () => {
     await signInAs(user.email);
     await openReady(page, project.P1);
     await seedIsland(page);
+    // EZD-2070 (AC-EZD-2070-1, AC-EZD-2070-2, AC-EZD-2070-3, AC-EZD-2070-4): K is this page's first key, pressed while the editor is still starting (its first reads and the save
+    // of the seeded top are in flight) and it also starts the idle download of the 3D scene. On a busy Mac the
+    // Countertops screen's own files then queued behind all of that and the screen came up after the 5 s wait below
+    // had ended. So the key waits for the page state the other countertop specs wait for: the top is saved.
+    await saved(page);
     await page.keyboard.press('k');
     await expect(tid(page, 'countertops')).toBeVisible();
     await page
