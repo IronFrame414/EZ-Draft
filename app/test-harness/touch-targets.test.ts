@@ -1,25 +1,28 @@
 // EZD-1936 (AC-EZD-1936-2): expectTouchTargets still measures the tap area with document.elementFromPoint in a
 // real browser page. A 44 px target passes; a real 43 px target fails; a 44 px target with something drawn
 // over it fails. Sizes: 11 Accessibility and input (44 px). The page is local HTML; no server is called.
-import { chromium, type Browser, type Page } from '@playwright/test';
+// EZD-2067: the browser comes from openLocalBrowser. It is started while the file loads (no hook limit applies
+// there) and its close is bounded (local-browser.ts), so a slow Chromium on a busy Mac cannot time out a hook.
+import type { Page } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { openLocalBrowser } from './local-browser';
 import { expectTouchTargets } from './touch-targets';
+
+const local = await openLocalBrowser();
 
 const page = (body: string) =>
   `<!doctype html><html><body style="margin:0"><style>button{position:absolute;left:100px;top:100px;` +
   `box-sizing:border-box;margin:0;padding:0;border:0}</style><div id="root">${body}</div></body></html>`;
 
 describe('EZD-1936 expectTouchTargets', () => {
-  let browser: Browser;
   let tab: Page;
 
   beforeAll(async () => {
-    browser = await chromium.launch();
-    tab = await browser.newPage({ viewport: { width: 400, height: 300 } });
+    tab = await local.browser.newPage({ viewport: { width: 400, height: 300 } });
   });
 
   afterAll(async () => {
-    await browser.close();
+    await local.close();
   });
 
   const check = async (body: string) => {
