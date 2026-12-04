@@ -4453,6 +4453,8 @@ export const en = {
   'office.check_panel.rule.en_037': 'Size equipment by Manual S from a Manual J load',
   'office.check_panel.rule.en_038': 'Size equipment by Manual S from a Manual J load',
   'office.check_panel.rule.en_039': 'Size equipment by Manual S from a Manual J load',
+  // EZD-629 (EZD-616 Settled "Classifier and count rules"): P-126's information note, with the list (check-panel screen).
+  'office.check_panel.rule.p_126': 'Added drainage load',
   'office.check.not_checked':
     'Not checked by EZ Draft: structural and wind design, plumbing pipe sizing and venting, gas piping, mechanical duct sizing, energy envelope calculations and flood requirements.',
   'office.check.rule.bc_001': 'Side clearance',
