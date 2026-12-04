@@ -122,6 +122,43 @@ function lastLine(failures, out) {
   return ls[ls.length - 1] || '';
 }
 
+// ---------- a red database stage (EZD-2069) ----------
+// Five checks went red at "stage database" with only pnpm's "[ELIFECYCLE] Command failed" line in loop.log (2026-11-27
+// to 11-30). For the database steps check.mjs now writes the failing command, its first error line and its last 40
+// lines of output to check-failures.log, and the detail: line names the command and that error line.
+export const DB_TAIL_LINES = 40;
+export const isDatabaseStage = (stage) => /^database\b/.test(String(stage ?? ''));
+// Lines that say a command failed without saying why: pnpm's lifecycle line, its "> script" echo, a "$ cmd" echo, rules.
+const NOISE = /ELIFECYCLE|^\s*> |^\$ |^[─⎯-]+$/;
+const said = (lines) => (lines || []).map((l) => strip(l).trim()).filter((l) => l && !NOISE.test(l));
+
+// The first error line of a failed command: the first of its error lines (check.mjs's key lines, in output order) that
+// is not noise; when it printed none, its last line that is not noise. '' when it printed nothing else.
+export function firstErrorLine(keyLines, tail = []) {
+  const k = said(keyLines);
+  if (k.length) return k[0];
+  const t = said(tail);
+  return t.length ? t[t.length - 1] : '';
+}
+
+// The check-failures.log text for a failed database step. first: a line to put before "step:" (DOCKER DOWN), or ''.
+export function databaseFailureText({ step, command, logPath, keyLines = [], tail = [], first = '' }) {
+  const err = first || firstErrorLine(keyLines, tail);
+  return `${first ? `${first}\n` : ''}step: ${step}\ncommand: ${command}\nfirst error: ${err}\nfull log: ${logPath}\n\n`
+    + `== failure lines ==\n${keyLines.join('\n')}\n\n== last ${DB_TAIL_LINES} lines of output ==\n${tail.slice(-DB_TAIL_LINES).join('\n')}\n`;
+}
+
+// "command <cmd>; first error: <line>" for a database stage whose check-failures.log names both, else ''.
+function databaseCause(failures) {
+  const f = String(failures ?? '');
+  const cmd = /^command: (.+?)\s*$/m.exec(f);
+  if (!cmd) return '';
+  // A file without the "first error:" line is from before EZD-2069 (or not a database step's): read as before.
+  const err = /^first error:[ \t]*(.*?)\s*$/m.exec(f);
+  if (!err) return '';
+  return `command ${cmd[1]}; ${err[1] ? `first error: ${strip(err[1])}` : 'no error line in its output; see check.log'}`;
+}
+
 // The one-line summary of a red check for loop.log. failures: the text of check-failures.log, or '' when it is missing
 // or older than this check (then it belongs to an earlier run). out: the check's stdout.
 export function failureSummary({ failures = '', out = '', timedOut = false, root = '', max = MAX_LINE } = {}) {
@@ -130,6 +167,9 @@ export function failureSummary({ failures = '', out = '', timedOut = false, root
   // EZD-2047 AC-3: a lane database that stayed down is named by its cause, not by the tests it took down with it.
   const down = /^LANE DATABASE DOWN: .*$/.exec(strip(String(failures ?? '').split('\n')[0]));
   if (down) return oneLine(`${head}; ${down[0]}`, max);
+  // EZD-2069 AC-2: a red database stage names the failing command and its first error line.
+  const db = isDatabaseStage(stage) ? databaseCause(failures) : '';
+  if (db) return oneLine(`${head}; ${db}`, max);
   const tests = failingTests(failures, root);
   if (!tests.length) {
     const last = lastLine(failures, out);
