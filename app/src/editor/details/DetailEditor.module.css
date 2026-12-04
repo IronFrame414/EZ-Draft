@@ -1027,3 +1027,39 @@ button.switch {
     margin: calc(-4px - var(--ez-touch-target)) 0 0 calc(var(--ez-touch-target) / -2);
   }
 }
+
+/* EZD-810: the print preview window; the page scrolls inside it at its true size. */
+.previewDialog {
+  width: min(1100px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+}
+
+.previewBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.previewZoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 var(--ez-text-13) var(--ez-font-mono);
+}
+
+.previewScroll {
+  flex: 1 1 auto;
+  min-height: 200px;
+  max-height: calc(100vh - 220px);
+  overflow: auto;
+  padding: 12px;
+  background: var(--ez-canvas);
+  border-radius: var(--ez-radius-10);
+}
+
+.previewPage {
+  display: block;
+  box-shadow: var(--ez-shadow-dialog);
+}

@@ -8,7 +8,10 @@
 // EZD-807 (Settled "Scale toggle options"): the Scale toggle offers the company's detail scales (`scales`), smallest
 // first with NTS last; it and the canvas NTS card set the same scale.
 // EZD-809: the Warnings section (inspector-sections.tsx) sits between Sheet and Keynotes, as on the board.
-// Place on sheet (EZD-810) and Extrude to 3D (needs a closed profile, none until the shape tools) are shown off.
+// Extrude to 3D (needs a closed profile, none until the shape tools) is shown off.
+// EZD-810 (S10 Place on sheet; Settled "Print preview", "Placement; Sheet select"): Place on sheet opens the print
+// preview (`onPlace`), in view only too (S10 "Print preview: View projects");
+// the preview's Place needs Edit model. The Sheet select lists the permit set's sheets (`sheets`), A5.0 first.
 import { useState } from 'react';
 import { DETAIL_TITLE_MAX, type DetailData, type DetailScale } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
@@ -35,6 +38,10 @@ export type DetailInspectorProps = {
   openWarning?: { id: string } | null;
   canManageDefaults?: boolean;
   rounding?: number;
+  /** EZD-810: the Sheet select's sheets, A5.0 first (the board's A5.0, A4.0 when not given). */
+  sheets?: readonly string[];
+  /** EZD-810: opens the print preview; absent in view only. */
+  onPlace?: () => void;
 };
 
 const ALL_SCALES = offeredScales({});
@@ -47,6 +54,8 @@ export function DetailInspector({
   openWarning,
   canManageDefaults,
   rounding,
+  sheets: sheetChoices = DETAIL_SHEETS,
+  onPlace,
 }: DetailInspectorProps) {
   const t = useT();
   const readOnly = edit === undefined;
@@ -67,9 +76,7 @@ export function DetailInspector({
     setTitleError(false);
     if (next !== detail.title) edit?.({ ...detail, title: next });
   };
-  const sheets = DETAIL_SHEETS.includes(detail.sheet)
-    ? DETAIL_SHEETS
-    : [...DETAIL_SHEETS, detail.sheet];
+  const sheets = sheetChoices.includes(detail.sheet) ? sheetChoices : [...sheetChoices, detail.sheet];
   return (
     <div className={styles.inspector} data-testid="detail-inspector">
       <div className={styles.inspHead}>
@@ -154,7 +161,13 @@ export function DetailInspector({
         ))}
       </div>
       <div className={styles.inspFoot}>
-        <button type="button" className={styles.secondary} disabled>
+        <button
+          type="button"
+          className={styles.secondary}
+          disabled={onPlace === undefined}
+          data-testid="detail-place-on-sheet"
+          onClick={onPlace}
+        >
           {t('office.detail.place_on_sheet')}
         </button>
         <button type="button" className={styles.primary} disabled>

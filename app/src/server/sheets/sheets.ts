@@ -21,6 +21,7 @@ import {
 } from '../../lib/sheets/sheet-set';
 import type { Database } from '../db/database.types';
 import { tradeFacts, withTradeSheets } from '../../lib/sheets/trade-sheets';
+import { withDetailSheets } from '../../lib/sheets/detail-series';
 import { latestRevision } from '../../lib/sheets/revisions';
 import { loadPermitRevisions } from './issue-revision';
 
@@ -49,6 +50,7 @@ export async function loadProjectSheets(
 // countertop piece; the permit set never does (withCountertopSheets).
 // EZD-738 (AC-EZD-738-1): the permit set holds the plumbing, mechanical and tile sheets while the model has that
 // trade's data (withTradeSheets).
+// EZD-810: the permit set takes A5.0's continuation sheets (A5.1 ...) that placed details name (withDetailSheets).
 // EZD-717: the permit set carries its issued revisions (permit_revision, oldest first) and its last issued version.
 export async function loadProjectSheetSets(
   client: SupabaseClient<Database>,
@@ -81,7 +83,18 @@ export async function loadProjectSheetSets(
     .eq('deleted', false)
     .order('object_id');
   if (rows.error) throw rows.error;
-  const revisions = await loadPermitRevisions(client, projectId);
+  // EZD-810: the sheets the placed details name (only the placement's sheet is read), with the revisions.
+  const [revisions, placedRows] = await Promise.all([
+    loadPermitRevisions(client, projectId),
+    client
+      .from('model_object')
+      .select('sheet:data->placement->>sheet')
+      .eq('project_id', projectId)
+      .eq('type', 'detail')
+      .eq('deleted', false),
+  ]);
+  if (placedRows.error) throw placedRows.error;
+  const placed = placedRows.data.flatMap((r) => (typeof r.sheet === 'string' ? [r.sheet] : []));
   // EZD-703 (Q-0509): the project's floors, by order then id (as the editor lists them), for the floor-plan copies.
   const floorRows: (SheetFloor & { order: number })[] = [];
   const stored = new Map<SheetSetKind, { id: string; data: SheetSetData }>();
@@ -130,15 +143,19 @@ export async function loadProjectSheetSets(
       lastIssuedVersionId:
         kind === 'permit' ? (latestRevision(revisions)?.modelVersionId ?? d.lastIssuedVersionId) : d.lastIssuedVersionId,
       revisions: kind === 'permit' ? revisions : [],
-      sheets: withCountertopSheets(
-        withTradeSheets(
-          withScheduleSheets(withFloorSheets(sheetsForSet(kind, trades), floors), d.size, scheduleRows),
+      sheets: withDetailSheets(
+        withCountertopSheets(
+          withTradeSheets(
+            withScheduleSheets(withFloorSheets(sheetsForSet(kind, trades), floors), d.size, scheduleRows),
+            kind,
+            facts,
+            floors,
+          ),
           kind,
-          facts,
-          floors,
+          pieces,
         ),
         kind,
-        pieces,
+        placed,
       ),
       viewports: d.viewports ?? null,
       viewportSheets: d.viewportSheets ?? null,

@@ -1,7 +1,7 @@
 // EZD-702b AC-EZD-702b-2 "an edit on the Plan tab triggers no sheet render" (11 rule 2 "Recompute only what changed,
 // and only what is on screen"; phase-07 EZD-702b "only the open sheet is drawn live"). The screen draws through an
 // injected renderer, so the count is the number of sheet renders asked for.
-import { CURRENT_SCHEMA_VERSION, createWallData } from '@ezdraft/geometry';
+import { CURRENT_SCHEMA_VERSION, createWallData, newDetailData } from '@ezdraft/geometry';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { createModelStore } from '../../editor/model/model-store';
@@ -140,5 +140,50 @@ describe('EZD-702b sheet renders', () => {
       </MessagesProvider>,
     );
     expect(cover).not.toContain('sheet-drawing');
+  });
+});
+
+// EZD-810 (AC-EZD-810-1): A5.0 has no viewport, yet a detail placed there is drawn; one placed on A5.1 brings A5.1 into
+// the permit set after A5.0 (vault/build/assumptions/EZD-810.md Settled "Placement": "one that does not fit starts A5.1").
+describe('EZD-810 details sheet', () => {
+  const D = '22222222-2222-4222-8222-222222222222';
+  const L = '33333333-3333-4333-8333-333333333333';
+  const detailChange = (sheet: string): Change => ({
+    id: D,
+    value: {
+      type: 'detail',
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      data: {
+        ...newDetailData({ number: 1, title: 'Shelf', scale: '3', start: 'blank', layerId: L, layerName: 'Layer 1' }),
+        sheet,
+        placement: { sheet, position: { x: 0.5, y: 0.5 } },
+      },
+    },
+  });
+
+  it('A5.0 is drawn once a detail is placed on it, and not before', async () => {
+    const { store, screen, asked } = setup();
+    await screen.load();
+    screen.setModel(store);
+    screen.open('A5.0');
+    screen.setShown(true);
+    await flush();
+    expect(asked).toHaveLength(0);
+    store.applyEdit([detailChange('A5.0')]);
+    await flush();
+    expect(asked).toHaveLength(1);
+    expect(asked[0]!.sheet).toBe('A5.0');
+    expect(screen.get().drawing?.sheet).toBe('A5.0');
+  });
+
+  it('a detail on A5.1 adds A5.1 after A5.0', async () => {
+    const { store, screen } = setup();
+    await screen.load();
+    screen.setModel(store);
+    screen.setShown(true);
+    store.applyEdit([detailChange('A5.1')]);
+    await flush();
+    const numbers = screen.get().sets[0]!.sheets.map((s) => s.number);
+    expect(numbers.slice(numbers.indexOf('A5.0'), numbers.indexOf('A5.0') + 2)).toEqual(['A5.0', 'A5.1']);
   });
 });

@@ -22,7 +22,13 @@
 // deferred check (20261121183700), answered 400 invalid_input like any refused save.
 // EZD-801 (S10 Events emitted; vault/build/assumptions/EZD-801.md "detail.created / detail.updated"): last, one event
 // per saved detail, in change order: `detail.created` for a new object (base seq 0), else `detail.updated`.
-import type { DesignOptionData, DetailData } from '@ezdraft/geometry';
+// EZD-810 (S10 Events emitted "detail.placed (new): detail id, sheet number, callout locations"; vault/build/assumptions/
+// EZD-810.md Settled "Creates the callout"): a save holding a placed detail first reads the placements stored for those
+// details and the permit set's paper (one read each, together, only then); after the detail events, one
+// `detail.placed` per saved detail whose placement is new or moved, with its title bubble's place on the sheet
+// (lib/sheets/detail-sheet.ts detailCalloutAt). A failed read sends no detail.placed and does not fail the save.
+import type { DesignOptionData, DetailData, SheetSize } from '@ezdraft/geometry';
+import { detailCalloutAt } from '../../../../../lib/sheets/detail-sheet';
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { errorType } from '../../../../../server/errors/fingerprint';
@@ -50,6 +56,14 @@ const ENGINEER_EMIT_FAILED = 'wall_engineer_event_failed';
 const CABINET_EMIT_FAILED = 'cabinet_schedule_updated_event_failed';
 const OPTION_EMIT_FAILED = 'design_option_event_failed';
 const DETAIL_EMIT_FAILED = 'detail_event_failed';
+const PLACED_READ_FAILED = 'detail_placed_read_failed';
+
+// A placement as a comparable key ('' for none).
+const placementKey = (p: unknown): string => {
+  if (typeof p !== 'object' || p === null) return '';
+  const { sheet, position } = p as { sheet?: unknown; position?: { x?: unknown; y?: unknown } };
+  return JSON.stringify([sheet, position?.x, position?.y]);
+};
 
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>
   Response.json({ error: { code, message_key: messageKey } }, { status, headers });
@@ -89,7 +103,54 @@ export async function POST(
       );
     }
 
-    const result = await saveObjects(createSessionClient(), id, req, p.session.appUserId);
+    const client = createSessionClient();
+    // EZD-810: the stored placements of the placed details this save holds, and the permit set's paper; null when
+    // the save holds none or the read failed.
+    const placing = req.changes.flatMap((c) =>
+      !c.deleted && c.type === 'detail' && (c.data as Partial<DetailData>).placement != null ? [c] : [],
+    );
+    let placedBefore: { stored: Map<string, string>; size: SheetSize } | null = null;
+    if (placing.length > 0) {
+      const [prior, sets] = await Promise.all([
+        client
+          .from('model_object')
+          .select('object_id, placement:data->placement')
+          .eq('project_id', id)
+          .eq('deleted', false)
+          .in(
+            'object_id',
+            placing.map((c) => c.id),
+          ),
+        client
+          .from('model_object')
+          .select('size:data->>size')
+          .eq('project_id', id)
+          .eq('type', 'sheet_set')
+          .eq('deleted', false)
+          .eq('data->>kind', 'permit')
+          .order('object_id')
+          .limit(1),
+      ]);
+      if (prior.error || sets.error) {
+        try {
+          await reportError(new Error(PLACED_READ_FAILED), {
+            source: 'function',
+            location: ROUTE,
+            tags: { 'ezd.cause': errorType(prior.error ?? sets.error) },
+          });
+        } catch {
+          /* reportError never throws; guarded as route-failure.ts does */
+        }
+      } else {
+        const size = sets.data[0]?.size;
+        placedBefore = {
+          stored: new Map(prior.data.map((r) => [r.object_id.toLowerCase(), placementKey(r.placement)])),
+          size: size === '11x17' ? '11x17' : '24x36',
+        };
+      }
+    }
+
+    const result = await saveObjects(client, id, req, p.session.appUserId);
     if (!result.ok) {
       switch (result.code) {
         case 'permission_denied':
@@ -277,6 +338,33 @@ export async function POST(
           });
         } catch {
           /* reportError never throws; guarded as route-failure.ts does */
+        }
+      }
+    }
+
+    // EZD-810: a placement that is new or moved.
+    if (placedBefore !== null) {
+      for (const c of placing) {
+        const d = c.data as DetailData;
+        if (placedBefore.stored.get(c.id.toLowerCase()) === placementKey(d.placement)) continue;
+        const at = detailCalloutAt(d, placedBefore.size);
+        if (at === null) continue;
+        try {
+          await emit(
+            'detail.placed',
+            { detailId: c.id, number: d.number, sheet: at.sheet, callouts: [at] },
+            { tenantId: result.tenantId, projectId: id, actorId: p.session.appUserId },
+          );
+        } catch (e) {
+          try {
+            await reportError(new Error(DETAIL_EMIT_FAILED), {
+              source: 'function',
+              location: ROUTE,
+              tags: { 'ezd.cause': errorType(e), 'ezd.event': 'detail.placed' },
+            });
+          } catch {
+            /* reportError never throws; guarded as route-failure.ts does */
+          }
         }
       }
     }

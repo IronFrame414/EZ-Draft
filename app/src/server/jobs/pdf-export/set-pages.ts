@@ -7,9 +7,12 @@
 // floors by order, then id. Each plan viewport's drawing list is built as the sheet worker builds it
 // (workers/sheet-job.ts viewportDrawingList) for its floor (the lowest when it names none or a floor since deleted)
 // and view, in its column of the drawing area.
+// EZD-810 (AC-EZD-810-1): the permit set prints the details placed on A5.0 and its continuations (A5.1 ...), each
+// drawn from lib/sheets/detail-sheet.ts as the Sheets screen draws it (R7).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   parseStoredObject,
+  type DetailData,
   type DrawingList,
   type SheetSetData,
   type SheetSetKind,
@@ -53,6 +56,8 @@ import { clearOfStamp, stampBoxArea, type StampProfile } from '../../../lib/subm
 import type { Database } from '../../db/database.types';
 import { isTradeSheet, tradeFacts, tradeLayoutFloor, withTradeSheets } from '../../../lib/sheets/trade-sheets';
 import { equipmentSheetFor, riserSheetFor, tileSheetLevel, tileSheetPlan } from '../../../lib/sheets/trade-tables';
+import { placedDetailSheets, withDetailSheets } from '../../../lib/sheets/detail-series';
+import { detailSheetParts } from '../../../lib/sheets/detail-sheet';
 import type { PdfSheet, PdfViewport } from './write-pdf';
 
 type Db = SupabaseClient<Database>;
@@ -151,15 +156,27 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   }
   // EZD-738 (AC-EZD-738-1): the permit set prints the plumbing, mechanical and tile sheets while the model has that
   // trade's data, as the Sheets screen lists them.
-  const sheets = withCountertopSheets(
-    withTradeSheets(
-      withScheduleSheets(withFloorSheets(sheetsForSet(data.kind, trades), floors), data.size, scheduleRows.length),
+  // EZD-810 (AC-EZD-810-1): the details placed on A5.0 and its continuations (A5.1 ...) print as the preview draws them.
+  const details: { id: string; data: DetailData }[] = [];
+  for (const stored of input.objects) {
+    if (stored.type !== 'detail') continue;
+    const parsed = parseStoredObject(stored);
+    if (parsed.ok && parsed.object.type === 'detail' && parsed.object.data.placement !== null)
+      details.push({ id: parsed.object.id, data: parsed.object.data });
+  }
+  const sheets = withDetailSheets(
+    withCountertopSheets(
+      withTradeSheets(
+        withScheduleSheets(withFloorSheets(sheetsForSet(data.kind, trades), floors), data.size, scheduleRows.length),
+        data.kind,
+        tradeFacts(input.objects),
+        floors,
+      ),
       data.kind,
-      tradeFacts(input.objects),
-      floors,
+      pieces.length,
     ),
     data.kind,
-    pieces.length,
+    placedDetailSheets(details.map((d) => ({ type: 'detail', data: d.data }))),
   );
   const countertopNames = sheets.some((s) => isCountertopSheet(s.number))
     ? await readCountertopNames(db, input.tenantId, input.projectId, pieces)
@@ -274,6 +291,14 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     if (countertopNames !== null)
       for (const d of countertopSheetFor(sheet.number, data.size, pieces, countertopNames))
         viewports.push(d.marks ? { list: d.list, scale: d.scale, area: d.area } : { list: d.list, scale: d.scale ?? 1, area: d.area, marks: false });
+    // EZD-810: each placed detail of this sheet, its drawing at its scale and its bubble, blocks and check row.
+    if (data.kind === 'permit')
+      for (const d of details) {
+        if (d.data.placement?.sheet !== sheet.number) continue;
+        const parts = detailSheetParts(d.data, sheet.number, d.data.placement.position, data.size);
+        viewports.push({ list: parts.drawing.list, scale: parts.drawing.scale, area: parts.drawing.area, marks: false });
+        viewports.push({ list: parts.paper.list, scale: 1, area: parts.paper.area, marks: false });
+      }
     pages.set(sheet.number, {
       number: sheet.number,
       title: sheet.title,

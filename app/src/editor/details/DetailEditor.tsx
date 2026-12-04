@@ -23,7 +23,13 @@
 // EZD-809 (AC-EZD-809-1; S10 Validation; Settled "The three checks"): the open detail's legibility warnings
 // (detail-legibility.ts, with the Defaults' leader snap tolerance) go to the canvas markers, the inspector's Warnings
 // section and the status bar count; a marker click opens its warning, the count opens the first.
+// EZD-810 (AC-EZD-810-1; S10 Place on sheet; Settled "Print preview", "Placement; Sheet select", "Creates the
+// callout"): Place on sheet loads and opens the print preview (PlacePreview.tsx); its Place stores the placement (the
+// sheet and the next free spot on the permit set's paper) and the sheet on the detail in one edit, one undo step. The
+// Sheet select lists the permit set's sheets (detail-model.ts detailSheetChoices).
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+import type { Point } from '@ezdraft/geometry';
+import { lazyModule } from '../../lib/lazy/lazy-module';
 import { EditorFrame } from '../../components/shell/EditorFrame';
 import { EditorHeader } from '../../components/shell/EditorHeader';
 import type { EditorView } from '../../components/shell/editor-views';
@@ -52,8 +58,11 @@ import {
   createDetail,
   detailEdit,
   detailOf,
+  detailSheetChoices,
   detailsOf,
   nextDetailNumber,
+  permitSetSize,
+  withPlacement,
   offeredScales,
   partShapes,
 } from './detail-model';
@@ -89,6 +98,10 @@ export type DetailEditorProps = {
 };
 
 type PdfUnderlayModule = Awaited<ReturnType<typeof pdfUnderlayModule.load>>;
+
+// EZD-810: the print preview, loaded on the first Place on sheet.
+const placePreviewModule = lazyModule(() => import('./PlacePreview'));
+type PlacePreviewModule = Awaited<ReturnType<typeof placePreviewModule.load>>;
 
 // EZD-812: the Underlay start between the sent file and the made detail (the set-scale step is open).
 type UnderlayStep = {
@@ -185,6 +198,18 @@ export function DetailEditor({
   const mayEdit = session !== null && session.lock.holding && session.model.viewer.canEdit;
   const detail = useMemo(() => detailOf(objects, current), [objects, current]);
   const details = useMemo(() => detailsOf(objects), [objects]);
+  const sheetChoices = useMemo(() => detailSheetChoices(objects), [objects]);
+  const setSize = useMemo(() => permitSetSize(objects), [objects]);
+  // EZD-810: the print preview module once loaded, and whether the preview is open.
+  const [preview, setPreview] = useState<PlacePreviewModule | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const openPreview = useCallback(() => {
+    setPreviewing(true);
+    placePreviewModule.load().then(
+      (m) => setPreview(m),
+      () => setPreviewing(false),
+    );
+  }, []);
 
   useEffect(() => {
     if (detail !== null && current !== null) writeLastDetail(projectId, current);
@@ -220,6 +245,16 @@ export function DetailEditor({
       if (change !== null) store.applyEdit([change]);
     },
     [store, current, mayEdit],
+  );
+
+  // EZD-810: Place stores the placement and its sheet in one edit (one undo step) and closes the preview.
+  const place = useCallback(
+    (p: { sheet: string; position: Point }) => {
+      setPreviewing(false);
+      if (detail === null) return;
+      save(withPlacement(detail, p));
+    },
+    [detail, save],
   );
 
   const pickRole = useCallback(
@@ -555,6 +590,8 @@ export function DetailEditor({
               openWarning={openWarning}
               canManageDefaults={canManageDefaults}
               rounding={rounding}
+              sheets={sheetChoices}
+              onPlace={openPreview}
             />
           )
         }
@@ -570,6 +607,18 @@ export function DetailEditor({
           />
         }
       />
+      {previewing && preview !== null && detail !== null && current !== null ? (
+        <preview.PlacePreview
+          id={current}
+          detail={detail}
+          details={details}
+          sheet={detail.sheet}
+          setSize={setSize}
+          canPlace={mayEdit}
+          onPlace={place}
+          onCancel={() => setPreviewing(false)}
+        />
+      ) : null}
       {creating ? (
         <NewDetailDialog scales={scales} onCreate={create} onCancel={() => setCreating(false)} />
       ) : null}

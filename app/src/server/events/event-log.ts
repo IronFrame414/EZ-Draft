@@ -138,7 +138,8 @@ export const EVENT_LOG: EventLogRules = {
     object: (e) => ({ type: 'model_object', id: e.payload.wallId }),
   },
   'catalog_item.created': SINK,
-  'detail.placed': SINK,
+  // EZD-810: the row's object is the placed detail.
+  'detail.placed': { mode: 'sink', object: (e) => ({ type: 'model_object', id: e.payload.detailId }) },
   // EZD-801: the row's object is the detail (a model object).
   'detail.created': { mode: 'sink', object: (e) => ({ type: 'model_object', id: e.payload.detailId }) },
   'detail.updated': { mode: 'sink', object: (e) => ({ type: 'model_object', id: e.payload.detailId }) },
