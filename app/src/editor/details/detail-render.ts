@@ -11,6 +11,8 @@
 // EZD-812 (Settled "Underlay file and scale": "The underlay never prints or exports"): the underlay image lies under
 // everything as the plan's PDF underlay does (the scene's underlay quad); it is never a drawing item, so the drawing
 // list that prints never holds it.
+// EZD-813 (Settled "The 3D viewer"): while it lives, the renderer offers its root's offscreen draw to the 3D viewer
+// card (detail-offscreen.ts), so the card's pieces draw through this one WebGL context.
 import {
   DETAIL_DIMENSION_ROUNDING_IN,
   DETAIL_SCALE_IN_PER_FT,
@@ -30,6 +32,7 @@ import { layoutText } from '../plan/glyph-atlas';
 import { createGlyphAtlas } from '../plan/glyph-atlas-canvas';
 import { createPlanRoot } from '../plan/render-root';
 import { createPlanScene, type PlanUnderlay } from '../plan/scene';
+import { detailOffscreen, setDetailOffscreen, type OffscreenDraw } from './detail-offscreen';
 import { cameraFrame, gridStepIn, regionToModel, type PlanView, type Size } from '../plan/view';
 
 /**
@@ -87,6 +90,11 @@ export async function createDetailRenderer(
     root.invalidate();
   };
   let disposed = false;
+  const offscreen: OffscreenDraw | null =
+    root.renderOffscreen === undefined
+      ? null
+      : (object, camera, width, height) => root.renderOffscreen!(object, camera, width, height);
+  setDetailOffscreen(offscreen);
   // No atlas (a font missing): the lines still draw, without their text.
   createGlyphAtlas().then(
     (canvas) => {
@@ -140,6 +148,7 @@ export async function createDetailRenderer(
     },
     dispose() {
       disposed = true;
+      if (offscreen !== null && detailOffscreen() === offscreen) setDetailOffscreen(null);
       root.unmount();
       scene.dispose();
     },

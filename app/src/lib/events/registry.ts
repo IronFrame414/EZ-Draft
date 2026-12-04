@@ -100,6 +100,9 @@ export const EVENTS = {
   // EZD-810 (S10 Events emitted "detail.placed (new): detail id, sheet number, callout locations"; Settled "Creates
   // the callout"): the objects route saved a detail whose placement is new or changed; event log only.
   'detail.placed': { kind: 'log_only' },
+  // EZD-813 (S10 Events emitted "detail.extruded (new)"): the objects route saved a detail with an extrusion that is
+  // new or has a new length; event log only.
+  'detail.extruded': { kind: 'log_only' },
   // EZD-801 (S10 Events emitted; vault/build/assumptions/EZD-801.md "detail.created / detail.updated"): the objects
   // route saved a new detail, or a change to one; event log only.
   'detail.created': { kind: 'log_only' },
@@ -326,6 +329,8 @@ export interface EventPayloads {
     sheet: string;
     callouts: { sheet: string; x: number; y: number }[];
   };
+  // EZD-813: the detail, its number, the extruded profile's shape and the length in inches.
+  'detail.extruded': { detailId: string; number: number; profileShapeId: string; length: number };
   'detail.created': { detailId: string; number: number };
   'detail.updated': { detailId: string; number: number };
   'user.joined': { membershipId: string; appUserId: string; via: 'sign_in' | 'invite_link' };

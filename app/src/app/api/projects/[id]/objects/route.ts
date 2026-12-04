@@ -27,6 +27,10 @@
 // details and the permit set's paper (one read each, together, only then); after the detail events, one
 // `detail.placed` per saved detail whose placement is new or moved, with its title bubble's place on the sheet
 // (lib/sheets/detail-sheet.ts detailCalloutAt). A failed read sends no detail.placed and does not fail the save.
+// EZD-813 (S10 Events emitted "detail.extruded (new)"; phase-08 EZD-813 row): a save holding a detail with extrusions
+// first reads the extrusions stored for those details (one read, started with the placement reads); after the
+// detail.placed events, one `detail.extruded` per extrusion that is new or whose length changed, with its profile
+// shape and length. A failed read sends no detail.extruded and does not fail the save.
 import type { DesignOptionData, DetailData, SheetSize } from '@ezdraft/geometry';
 import { detailCalloutAt } from '../../../../../lib/sheets/detail-sheet';
 import { z } from 'zod';
@@ -57,6 +61,18 @@ const CABINET_EMIT_FAILED = 'cabinet_schedule_updated_event_failed';
 const OPTION_EMIT_FAILED = 'design_option_event_failed';
 const DETAIL_EMIT_FAILED = 'detail_event_failed';
 const PLACED_READ_FAILED = 'detail_placed_read_failed';
+const EXTRUDED_READ_FAILED = 'detail_extruded_read_failed';
+
+// EZD-813: stored extrusions as profile shape id → length (anything else stored is left out).
+const extrusionLengths = (v: unknown): Map<string, number> => {
+  const out = new Map<string, number>();
+  if (!Array.isArray(v)) return out;
+  for (const e of v as { profileShapeId?: unknown; length?: unknown }[]) {
+    if (typeof e?.profileShapeId === 'string' && typeof e.length === 'number')
+      out.set(e.profileShapeId.toLowerCase(), e.length);
+  }
+  return out;
+};
 
 // A placement as a comparable key ('' for none).
 const placementKey = (p: unknown): string => {
@@ -109,6 +125,26 @@ export async function POST(
     const placing = req.changes.flatMap((c) =>
       !c.deleted && c.type === 'detail' && (c.data as Partial<DetailData>).placement != null ? [c] : [],
     );
+    // EZD-813: the details this save holds that have extrusions; their stored extrusions are read alongside the
+    // placement reads (started here, awaited after them).
+    const extruding = req.changes.flatMap((c) =>
+      !c.deleted && c.type === 'detail' && ((c.data as Partial<DetailData>).extrusions?.length ?? 0) > 0
+        ? [c]
+        : [],
+    );
+    const extrudedRead =
+      extruding.length === 0
+        ? null
+        : client
+            .from('model_object')
+            .select('object_id, extrusions:data->extrusions')
+            .eq('project_id', id)
+            .eq('deleted', false)
+            .in(
+              'object_id',
+              extruding.map((c) => c.id),
+            )
+            .then((r) => r);
     let placedBefore: { stored: Map<string, string>; size: SheetSize } | null = null;
     if (placing.length > 0) {
       const [prior, sets] = await Promise.all([
@@ -147,6 +183,27 @@ export async function POST(
           stored: new Map(prior.data.map((r) => [r.object_id.toLowerCase(), placementKey(r.placement)])),
           size: size === '11x17' ? '11x17' : '24x36',
         };
+      }
+    }
+
+    // EZD-813: object id → its stored extrusions; null when the save holds none or the read failed.
+    let extrudedBefore: Map<string, Map<string, number>> | null = null;
+    if (extrudedRead !== null) {
+      const prior = await extrudedRead;
+      if (prior.error) {
+        try {
+          await reportError(new Error(EXTRUDED_READ_FAILED), {
+            source: 'function',
+            location: ROUTE,
+            tags: { 'ezd.cause': errorType(prior.error) },
+          });
+        } catch {
+          /* reportError never throws; guarded as route-failure.ts does */
+        }
+      } else {
+        extrudedBefore = new Map(
+          prior.data.map((r) => [r.object_id.toLowerCase(), extrusionLengths(r.extrusions)]),
+        );
       }
     }
 
@@ -364,6 +421,34 @@ export async function POST(
             });
           } catch {
             /* reportError never throws; guarded as route-failure.ts does */
+          }
+        }
+      }
+    }
+
+    // EZD-813: an extrusion that is new or has a new length.
+    if (extrudedBefore !== null) {
+      for (const c of extruding) {
+        const d = c.data as DetailData;
+        const stored = extrudedBefore.get(c.id.toLowerCase());
+        for (const x of d.extrusions) {
+          if (stored?.get(x.profileShapeId.toLowerCase()) === x.length) continue;
+          try {
+            await emit(
+              'detail.extruded',
+              { detailId: c.id, number: d.number, profileShapeId: x.profileShapeId, length: x.length },
+              { tenantId: result.tenantId, projectId: id, actorId: p.session.appUserId },
+            );
+          } catch (e) {
+            try {
+              await reportError(new Error(DETAIL_EMIT_FAILED), {
+                source: 'function',
+                location: ROUTE,
+                tags: { 'ezd.cause': errorType(e), 'ezd.event': 'detail.extruded' },
+              });
+            } catch {
+              /* reportError never throws; guarded as route-failure.ts does */
+            }
           }
         }
       }

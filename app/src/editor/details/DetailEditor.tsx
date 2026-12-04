@@ -592,6 +592,7 @@ export function DetailEditor({
               rounding={rounding}
               sheets={sheetChoices}
               onPlace={openPreview}
+              selection={selection}
             />
           )
         }

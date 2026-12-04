@@ -731,6 +731,49 @@ button.switch {
   cursor: default;
 }
 
+/* EZD-813: the extrude box and the small 3D viewer card, under the inspector actions. */
+.extrudeBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 18px 14px;
+  padding: 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+}
+
+.extrudeActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.solidCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 18px 18px;
+  padding: 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+}
+
+.solidCanvas {
+  width: 100%;
+  height: 180px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-canvas);
+  touch-action: none;
+  cursor: grab;
+}
+
+.solidHint {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
 /* New detail window */
 .overlay {
   position: fixed;

@@ -4922,6 +4922,13 @@ export const en = {
   'office.detail.part_existing': '{name} is existing',
   'office.detail.place_on_sheet': 'Place on sheet',
   'office.detail.extrude': 'Extrude to 3D',
+  // EZD-813 (S10 Extrude to 3D; Settled "Which profile; default length", "The 3D viewer"): wording for Josh.
+  'office.detail.extrude_needs_closed': 'Select a closed shape',
+  'office.detail.extrude_length': 'Length',
+  'office.detail.extrude_confirm': 'Extrude',
+  'office.detail.extrude_cancel': 'Cancel',
+  'office.detail.solid_title': '3D piece',
+  'office.detail.solid_hint': 'Drag to rotate',
   // EZD-810 (S10 Place on sheet; Settled "Print preview"): the print preview window.
   'office.detail.preview.title': 'Print preview',
   'office.detail.preview.size': 'Page size',
@@ -5095,6 +5102,7 @@ export const en = {
   'field.event.wall.engineer_note_attached': 'Engineer letter on file',
   'field.event.catalog_item.created': 'Catalog item created',
   'field.event.detail.placed': 'Detail placed',
+  'field.event.detail.extruded': 'Detail extruded to 3D',
   'field.event.detail.created': 'Detail created',
   'field.event.detail.updated': 'Detail updated',
   'field.event.user.joined': 'User joined',
