@@ -718,7 +718,8 @@
     "EZD-629",
     "EZD-1604",
     "EZD-913",
-    "EZD-809"
+    "EZD-809",
+    "EZD-2037"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3844,6 +3845,14 @@
       "ts": "2026-12-04T13:11:43Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2037",
+      "title": "Sketch strokes are saved with the project on the markup layer",
+      "commit": "f188259ab",
+      "ts": "2026-12-04T14:46:44Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -4369,18 +4378,9 @@
         {
           "pgid": 86708,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-2037": {
-      "lane": 3,
-      "title": "Sketch strokes are saved with the project on the markup layer",
-      "started": "2026-12-04T12:47:05Z",
-      "develop": "ca72a0e1d",
-      "model": "claude-opus-5-5",
-      "groups": [
+        },
         {
-          "pgid": 98082,
+          "pgid": 25413,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4394,6 +4394,27 @@
       "groups": [
         {
           "pgid": 95923,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2067": {
+      "lane": 2,
+      "title": "Fix: the touch-target harness test fails when Chromium takes over 10 s to close on a busy Mac",
+      "started": "2026-12-04T13:30:12Z",
+      "develop": "a189a73a5",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 21414,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 53766,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 45211,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
