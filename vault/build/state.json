@@ -4316,27 +4316,6 @@
     }
   },
   "running": {
-    "EZD-1604": {
-      "lane": 2,
-      "title": "Add product: paste text and screenshot",
-      "started": "2026-12-03T23:19:26Z",
-      "develop": "b02443073",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 14302,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 22362,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 23062,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1403": {
       "lane": 4,
       "title": "Offline editing and conflicts",
@@ -4660,6 +4639,6 @@
   ],
   "backups_checked_at": "2026-12-03T10:36:43Z",
   "interrupted": {},
-  "sleep_until": "2026-12-04T01:33:38.917Z",
-  "next_probe": "2026-12-04T01:08:38.917Z"
+  "sleep_until": "2026-12-04T01:41:16.026Z",
+  "next_probe": "2026-12-04T01:16:16.026Z"
 }
