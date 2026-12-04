@@ -20,6 +20,9 @@
 // runs the EZD-304 set-scale step on the stored image, then makes the detail with its underlay in one edit and opens
 // it. A detail's underlay is read back through its signed link and drawn under the drawing; the Layers eye hides it
 // on this screen.
+// EZD-809 (AC-EZD-809-1; S10 Validation; Settled "The three checks"): the open detail's legibility warnings
+// (detail-legibility.ts, with the Defaults' leader snap tolerance) go to the canvas markers, the inspector's Warnings
+// section and the status bar count; a marker click opens its warning, the count opens the first.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { EditorFrame } from '../../components/shell/EditorFrame';
 import { EditorHeader } from '../../components/shell/EditorHeader';
@@ -56,6 +59,7 @@ import {
 } from './detail-model';
 import { DetailCanvas } from './DetailCanvas';
 import { detailRounding } from './detail-model';
+import { NO_LEGIBILITY, leaderSnapTolerance, legibilityOf } from './detail-legibility';
 import { DetailInspector } from './DetailInspector';
 import { DetailLeftPanel, type LeftTab } from './DetailLeftPanel';
 import { DetailStatusBar } from './DetailStatusBar';
@@ -80,6 +84,8 @@ export type DetailEditorProps = {
   openDeps?: OpenDeps;
   /** Leaves the page (a rail tool, a header tab); the browser's own navigation by default. */
   navigate?: (href: string) => void;
+  /** EZD-809: the viewer holds Settings → Defaults (the Warnings section's "Set in Defaults" link). */
+  canManageDefaults?: boolean;
 };
 
 type PdfUnderlayModule = Awaited<ReturnType<typeof pdfUnderlayModule.load>>;
@@ -107,6 +113,7 @@ export function DetailEditor({
   detailId,
   openDeps,
   navigate = go,
+  canManageDefaults = false,
 }: DetailEditorProps): ReactElement {
   const t = useT();
   const [attempt, setAttempt] = useState(0);
@@ -415,6 +422,15 @@ export function DetailEditor({
   const scales = useDefault(session?.defaults ?? null, offeredScales);
   // EZD-805 (Settled "Dimension kinds": fractions to detail_dimension_rounding, 1/16" by default; Q-0207).
   const rounding = useDefault(session?.defaults ?? null, detailRounding);
+  // EZD-809: the leader snap tolerance (paper inches; null while Not set: the empty-space check is off).
+  const snapTolerance = useDefault(session?.defaults ?? null, leaderSnapTolerance);
+  const legibility = useMemo(
+    () => (detail === null ? NO_LEGIBILITY : legibilityOf(detail, snapTolerance)),
+    [detail, snapTolerance],
+  );
+  // The warning opened in the inspector; a new object each time, so opening the same one again shows it again.
+  const [openWarning, setOpenWarning] = useState<{ id: string } | null>(null);
+  const firstWarning = legibility.warnings[0]?.id ?? null;
   const rail = (
     <ToolRail
       top={detailRailTools()}
@@ -524,6 +540,8 @@ export function DetailEditor({
             rounding={rounding}
             underlay={shownUnderlay}
             scales={scales}
+            warnings={legibility.warnings}
+            onWarning={(id) => setOpenWarning({ id })}
           />
         }
         inspector={
@@ -533,11 +551,24 @@ export function DetailEditor({
               detail={detail}
               edit={mayEdit ? save : undefined}
               scales={scales}
+              legibility={legibility}
+              openWarning={openWarning}
+              canManageDefaults={canManageDefaults}
+              rounding={rounding}
             />
           )
         }
         inspectorLabel={detail === null ? undefined : 'office.detail.inspector'}
-        statusBar={<DetailStatusBar detail={detail} role={role} />}
+        statusBar={
+          <DetailStatusBar
+            detail={detail}
+            role={role}
+            warnings={legibility.warnings.length}
+            onOpenWarning={
+              firstWarning === null ? undefined : () => setOpenWarning({ id: firstWarning })
+            }
+          />
+        }
       />
       {creating ? (
         <NewDetailDialog scales={scales} onCreate={create} onCancel={() => setCreating(false)} />

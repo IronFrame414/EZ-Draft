@@ -6,10 +6,24 @@
 // order. Each field saves the detail on commit (blur or Enter), one undo step each; without `edit` it is read-only.
 // EZD-805 (Settled "Keynotes number 1…n and renumber after a delete"): a keynote row's delete button removes it and
 // its bubble; the rest renumber.
-import { useState, type KeyboardEvent, type ReactElement } from 'react';
-import { withoutKeynote, type DetailData } from '@ezdraft/geometry';
+// EZD-809 (S10 Layout "Inspector: ... Sheet, warning, Keynotes"; S10 Controls Warning row with fix link "Fix link
+// applies the suggested change"; board S10Detail warning card; Settled "The three checks", "Fix link and warning
+// text", "leader_snap_tolerance defaults to Not set"): the Warnings section, first. One amber row per legibility
+// warning; the empty-space row has its "Snap to ..." fix; while the Defaults row is Not set it reads "Leader check is
+// off until set" with the "Set in Defaults" link. The row a marker or the status bar count opened is marked and
+// scrolled to.
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { formatDetailLength, withoutKeynote, type DetailData } from '@ezdraft/geometry';
 import { Icon } from '../../components/icon/Icon';
+import { SetInDefaults } from '../../components/settings/defaults/SetInDefaults';
 import { useT } from '../../lib/messages';
+import {
+  NO_LEGIBILITY,
+  snapLeader,
+  warningTitle,
+  type Legibility,
+  type LegibilityWarning,
+} from './detail-legibility';
 import { withKeynoteText, withNewKeynote, withNewStep, withStepText } from './detail-model';
 import styles from './DetailEditor.module.css';
 
@@ -21,7 +35,135 @@ export type InspectorSectionProps = {
   detail: DetailData;
   /** Saves the detail; absent in view only. */
   edit?: (next: DetailData) => void;
+  /** EZD-809: the detail's legibility warnings, and the one opened from a canvas marker or the status bar count. */
+  legibility?: Legibility;
+  openWarning?: { id: string } | null;
+  /** EZD-809: the viewer holds Settings → Defaults ("Set in Defaults" is a link; otherwise a line to ask). */
+  canManageDefaults?: boolean;
+  /** EZD-809: the Defaults' detail dimension rounding, in inches (the warning's distance reads to it). */
+  rounding?: number;
 };
+
+/** The board's warning triangle. */
+export function WarningIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M12 3.5 2.5 20h19L12 3.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M12 10v5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="12" cy="17.6" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}
+
+function WarningRow({
+  detail,
+  edit,
+  warning: w,
+  open,
+  rounding,
+}: {
+  detail: DetailData;
+  edit?: (next: DetailData) => void;
+  warning: LegibilityWarning;
+  open: { id: string } | null;
+  rounding?: number;
+}) {
+  const t = useT();
+  const ref = useRef<HTMLLIElement>(null);
+  const isOpen = open?.id === w.id;
+  // Each opening (a new `open` object, even for the same warning) brings the row into view and focus.
+  useEffect(() => {
+    if (!isOpen) return;
+    ref.current?.scrollIntoView?.({ block: 'nearest' });
+    ref.current?.focus({ preventScroll: true });
+  }, [isOpen, open]);
+  const title = warningTitle(w);
+  const fixed = edit !== undefined && w.kind === 'empty' && w.fix !== null ? w.fix : null;
+  return (
+    <li
+      ref={ref}
+      tabIndex={-1}
+      className={isOpen ? `${styles.warning} ${styles.warningOpen}` : styles.warning}
+      data-testid="detail-warning"
+      data-warning={w.kind}
+      data-open={isOpen ? '' : undefined}
+    >
+      <span className={styles.warningIcon}>
+        <WarningIcon />
+      </span>
+      <span className={styles.warningText}>
+        <span className={styles.warningTitle}>{t(title.key, title.params)}</span>
+        {w.kind === 'empty' && w.distance !== null ? (
+          <span>
+            {t('office.detail.warning.empty_distance', {
+              distance: formatDetailLength(w.distance, rounding),
+            })}
+          </span>
+        ) : null}
+        {fixed !== null ? (
+          <button
+            type="button"
+            className={styles.warningFix}
+            data-testid="detail-warning-fix"
+            onClick={() => {
+              const next = snapLeader(detail, w);
+              if (next !== null) edit?.(next);
+            }}
+          >
+            {fixed.partName === null
+              ? t('office.detail.warning.snap_line')
+              : t('office.detail.warning.snap_part', { name: fixed.partName })}
+          </button>
+        ) : null}
+      </span>
+    </li>
+  );
+}
+
+function Warnings({
+  detail,
+  edit,
+  legibility = NO_LEGIBILITY,
+  openWarning = null,
+  canManageDefaults = false,
+  rounding,
+}: InspectorSectionProps) {
+  const t = useT();
+  if (!legibility.leaderCheckOff && legibility.warnings.length === 0) return null;
+  return (
+    <section
+      className={styles.warnings}
+      aria-label={t('office.detail.status.warnings')}
+      data-testid="detail-warnings"
+    >
+      {legibility.warnings.length > 0 ? (
+        <ul className={styles.warningRows}>
+          {legibility.warnings.map((w) => (
+            <WarningRow
+              key={w.id}
+              detail={detail}
+              edit={edit}
+              warning={w}
+              open={openWarning}
+              rounding={rounding}
+            />
+          ))}
+        </ul>
+      ) : null}
+      {legibility.leaderCheckOff ? (
+        <p className={styles.warningOff} data-testid="detail-leader-check-off">
+          {t('office.detail.warning.check_off')} <SetInDefaults canManage={canManageDefaults} />
+        </p>
+      ) : null}
+    </section>
+  );
+}
 
 function Keynotes({ detail, edit }: InspectorSectionProps) {
   const t = useT();
@@ -111,6 +253,7 @@ export const INSPECTOR_SECTIONS: readonly {
   id: string;
   Section: (p: InspectorSectionProps) => ReactElement | null;
 }[] = [
+  { id: 'warnings', Section: Warnings },
   { id: 'keynotes', Section: Keynotes },
   { id: 'steps', Section: Steps },
 ];

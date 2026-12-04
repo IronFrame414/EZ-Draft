@@ -7,6 +7,7 @@
 // The sections below Sheet are the registry in inspector-sections.tsx.
 // EZD-807 (Settled "Scale toggle options"): the Scale toggle offers the company's detail scales (`scales`), smallest
 // first with NTS last; it and the canvas NTS card set the same scale.
+// EZD-809: the Warnings section (inspector-sections.tsx) sits between Sheet and Keynotes, as on the board.
 // Place on sheet (EZD-810) and Extrude to 3D (needs a closed profile, none until the shape tools) are shown off.
 import { useState } from 'react';
 import { DETAIL_TITLE_MAX, type DetailData, type DetailScale } from '@ezdraft/geometry';
@@ -19,6 +20,7 @@ import {
   scaleChoices,
   scaleKey,
 } from './detail-model';
+import type { Legibility } from './detail-legibility';
 import { INSPECTOR_SECTIONS, commitOnEnter } from './inspector-sections';
 import styles from './DetailEditor.module.css';
 
@@ -28,11 +30,24 @@ export type DetailInspectorProps = {
   edit?: (next: DetailData) => void;
   /** EZD-807: the company's offered detail scales (Defaults detail_scales; all seven when not read yet). */
   scales?: readonly DetailScale[];
+  /** EZD-809: the legibility warnings, the opened one, the Defaults permission and the dimension rounding. */
+  legibility?: Legibility;
+  openWarning?: { id: string } | null;
+  canManageDefaults?: boolean;
+  rounding?: number;
 };
 
 const ALL_SCALES = offeredScales({});
 
-export function DetailInspector({ detail, edit, scales = ALL_SCALES }: DetailInspectorProps) {
+export function DetailInspector({
+  detail,
+  edit,
+  scales = ALL_SCALES,
+  legibility,
+  openWarning,
+  canManageDefaults,
+  rounding,
+}: DetailInspectorProps) {
   const t = useT();
   const readOnly = edit === undefined;
   const [title, setTitle] = useState(detail.title);
@@ -127,7 +142,15 @@ export function DetailInspector({ detail, edit, scales = ALL_SCALES }: DetailIns
           </label>
         </div>
         {INSPECTOR_SECTIONS.map(({ id, Section }) => (
-          <Section key={id} detail={detail} edit={edit} />
+          <Section
+            key={id}
+            detail={detail}
+            edit={edit}
+            legibility={legibility}
+            openWarning={openWarning}
+            canManageDefaults={canManageDefaults}
+            rounding={rounding}
+          />
         ))}
       </div>
       <div className={styles.inspFoot}>

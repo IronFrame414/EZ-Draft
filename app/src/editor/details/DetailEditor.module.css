@@ -917,3 +917,113 @@ button.switch {
     height: var(--ez-touch-target);
   }
 }
+
+/* EZD-809: the legibility warnings (board S10Detail warning card): the inspector's amber rows, the canvas markers and
+   the status bar count. */
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.warningRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.warning {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-strong);
+  font-size: var(--ez-text-13);
+  line-height: 1.4;
+}
+
+.warning:focus {
+  outline: none;
+}
+
+.warningOpen {
+  border-color: var(--ez-amber);
+}
+
+.warningIcon {
+  flex: none;
+  display: inline-flex;
+}
+
+.warningText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.warningTitle {
+  font-weight: 600;
+}
+
+.warningFix {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: 600 var(--ez-text-13) var(--ez-font-sans);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.warningOff {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.warningMarker {
+  position: absolute;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  margin: -28px 0 0 -12px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ez-radius-6);
+  background: transparent;
+  color: var(--ez-amber);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.warningCount {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ez-amber-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .warningFix {
+    min-height: var(--ez-touch-target);
+  }
+
+  .warningMarker {
+    width: var(--ez-touch-target);
+    height: var(--ez-touch-target);
+    margin: calc(-4px - var(--ez-touch-target)) 0 0 calc(var(--ez-touch-target) / -2);
+  }
+}
