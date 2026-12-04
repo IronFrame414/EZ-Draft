@@ -3972,7 +3972,8 @@
     "EZD-907": 1,
     "EZD-809": 1,
     "EZD-1605": 1,
-    "EZD-2069": 1
+    "EZD-2069": 1,
+    "EZD-630": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4390,38 +4391,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-630": {
+      "ts": "2026-12-04T17:15:51Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-630": {
-      "lane": 4,
-      "title": "Code rules: NEC Art. 100-230 (1 of 4)",
-      "started": "2026-12-04T11:40:10Z",
-      "develop": "52d6fcd2f",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 25413,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 16496,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 18225,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 36369,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 58873,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-810": {
       "lane": 1,
       "title": "Place on sheet",
@@ -4460,6 +4438,19 @@
       "groups": [
         {
           "pgid": 6253,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2069": {
+      "lane": 2,
+      "title": "Fix: a red database stage does not say why, so the loop cannot tell a broken stack from a broken ticket",
+      "started": "2026-12-04T16:54:52Z",
+      "develop": "e363a0553",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 86433,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
