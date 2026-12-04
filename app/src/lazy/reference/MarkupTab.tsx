@@ -4,6 +4,7 @@
 // reference panel's Markup tab and the This project Markup row. The tab lists every markup of the reference grouped
 // Clouds, Comments, Arrows, Text, Dimensions; a comment row shows its number, author and text, other rows their kind
 // and text (a dimension its length). A row click selects the markup and zooms to it.
+// EZD-2037 (AC-EZD-2037-2): the project's plan sketches are a last group, Sketches, each row "Sketch".
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -12,6 +13,7 @@ import {
   dimLabel,
   firstName,
   groupMarkups,
+  isPlanSketch,
   markupAnchor,
   markupCounts,
   type Markup,
@@ -30,6 +32,7 @@ const GROUP: Record<MarkupKind, MessageKey> = {
   text: 'office.reference.group_text',
   dim: 'office.reference.group_dim',
   cabinet_tag: 'office.reference.group_cabinet_tag',
+  sketch: 'office.reference.group_sketch',
 };
 
 export const TOOL_NAME: Record<MarkupKind, MessageKey> = {
@@ -39,6 +42,7 @@ export const TOOL_NAME: Record<MarkupKind, MessageKey> = {
   text: 'office.reference.tool_text',
   dim: 'office.reference.tool_dim',
   cabinet_tag: 'office.reference.tool_cabinet_tag',
+  sketch: 'office.tool.sketch',
 };
 
 export function useMarkupState(store: MarkupStore) {
@@ -128,7 +132,11 @@ export function MarkupTab(props: { store: MarkupStore; view: ReferenceView }): R
                     onClick={() => {
                       store.select(m.id);
                       const at = markupAnchor(m);
-                      if (at !== null) store.focus(applyAlignment(view.get().alignment, at));
+                      // EZD-2037: a sketch is in plan coordinates already.
+                      if (at !== null)
+                        store.focus(
+                          isPlanSketch(m) ? at : applyAlignment(view.get().alignment, at),
+                        );
                     }}
                   >
                     {m.kind === 'comment' ? (

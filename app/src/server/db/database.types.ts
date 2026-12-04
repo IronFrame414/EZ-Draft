@@ -1901,6 +1901,9 @@ isOneToOne: false
 "add_markup":
 { Args: { "p_geometry": Json,"p_kind": string,"p_lock_epoch": number,"p_project": string,"p_reference": string,"p_text": string }; Returns: Json
                            },
+"add_plan_sketch":
+{ Args: { "p_floor": string,"p_geometry": Json,"p_lock_epoch": number,"p_project": string }; Returns: Json
+                           },
 "archive_project":
 { Args: { "p_project": string }; Returns: Json
                            },

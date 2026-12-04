@@ -1075,6 +1075,8 @@ export const en = {
   'office.reference.group_dim': 'Dimensions',
   'office.reference.group_cabinet_tag': 'Cabinet tags',
   'office.reference.tool_cabinet_tag': 'Cabinet tag',
+  // EZD-2037: the Markup tab's plan sketches group (wording for Josh).
+  'office.reference.group_sketch': 'Sketches',
   'office.reference.markup_empty': 'No markup yet',
   'office.reference.comment_placeholder': 'Add a comment',
   'office.reference.text_placeholder': 'Add text',

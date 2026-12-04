@@ -52,7 +52,7 @@ import type { ToolState } from './controller/driver';
 import { driverFor, driverOf } from './controller/registry';
 import { dragPointer, startDrag } from './controller/move';
 import { isOpeningTool, openingSpace, openingWidthNow } from './controller/opening';
-import { liveStroke } from './controller/sketch';
+import { loadSavedSketches, sketchFrame } from './controller/sketch';
 import { closeBox } from './controller/text-box';
 import { cancelText, commitText, openTextEdit } from './controller/text';
 import { setDimensionMode } from './controller/dimension';
@@ -214,16 +214,13 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
       c.emitFrame();
   });
 
-  // EZD-223: every frame carries the sketch strokes once there are any.
+  // EZD-223: every frame carries the sketch strokes once there are any. EZD-2037: the open floor's.
   function buildFrame(): DrawingFrame | null {
     const t = c.tool;
     const base = t === null ? selectFrame(c) : (driverOf(t).frame?.(c, t) ?? null);
-    const live = liveStroke(c);
-    if (c.sketches.length === 0 && live === null) return base;
-    return {
-      ...(base ?? { ...EMPTY_FRAME, opening: null }),
-      sketch: { shapes: c.sketches, live },
-    };
+    const sketch = sketchFrame(c);
+    if (sketch === null) return base;
+    return { ...(base ?? { ...EMPTY_FRAME, opening: null }), sketch };
   }
 
   c.emitFrame = () => {
@@ -430,6 +427,9 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
     const last = wallIds[wallIds.length - 1];
     if (last !== undefined) c.link?.select([last]);
   }
+
+  // EZD-2037: the saved sketch strokes, for viewers too (AC-EZD-2037-3).
+  loadSavedSketches(c);
 
   return {
     getUi: () => c.ui,

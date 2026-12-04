@@ -31,6 +31,7 @@ import type {
   SnapMarker,
 } from '../index';
 import type { DimensionMode } from '../dimension-tool';
+import type { SketchSave } from '../sketch-save';
 
 export type DrawingFrame = {
   rect: boolean;
@@ -48,10 +49,12 @@ export type DrawingFrame = {
   measure?: string;
 };
 
-// EZD-223: the page's sketch strokes and the stroke being drawn, in model inches.
+// EZD-223: the page's sketch strokes and the stroke being drawn, in model inches. EZD-2037: the open floor's strokes;
+// `selected` is the stroke the Sketch tool picked (drawn highlighted).
 export type SketchFrame = {
   shapes: readonly SketchShape[];
   live: readonly Point[] | null;
+  selected?: SketchShape | null;
 };
 
 export type OpeningFrame = {
@@ -139,6 +142,9 @@ export type DrawingDeps = {
   floors?: FloorChoice;
   // EZD-222 (S15d Keyboard shortcuts): the company key map in force, read on every key; the default map without it.
   keys?: () => ShortcutBindings;
+  // EZD-2037 (Q-0916): sketch strokes are saved with the project on the markup layer; without it they stay on the
+  // page only (tests).
+  sketchSave?: SketchSave;
 };
 
 export type DrawingController = {

@@ -105,6 +105,7 @@ export function DrawingLayer({ controller, handle, canEdit, onCancel }: DrawingL
   const bandRef = useRef<SVGPathElement>(null);
   const previewRef = useRef<SVGPathElement>(null);
   const sketchRef = useRef<SVGPathElement>(null);
+  const sketchSelectedRef = useRef<SVGPathElement>(null);
   const measureSlotRef = useRef<HTMLDivElement>(null);
   const measureChipRef = useRef<HTMLSpanElement>(null);
   const markerRef = useRef<SVGPathElement>(null);
@@ -227,6 +228,7 @@ export function DrawingLayer({ controller, handle, canEdit, onCancel }: DrawingL
           },
           preview,
           sketch: sketchRef.current ?? undefined,
+          sketchSelected: sketchSelectedRef.current ?? undefined,
           measure: measureOf(measureSlotRef.current, measureChipRef.current),
           selection: {
             handles: [handle0, handle1],
@@ -298,6 +300,7 @@ export function DrawingLayer({ controller, handle, canEdit, onCancel }: DrawingL
   // A part destructures its refs (react-hooks/refs).
   const targets: PartRefs = {
     sketch: sketchRef,
+    sketchSelected: sketchSelectedRef,
     measureSlot: measureSlotRef,
     measureChip: measureChipRef,
   };

@@ -122,3 +122,47 @@ describe('EZD-907 Markup tab', () => {
     expect(single).toContain('data-testid="reference-markup-count">1 cloud · 1 pin<');
   });
 });
+
+// EZD-2037 (Q-0916; AC-EZD-2037-2 "listed in the Markup tab with the other markup (as AC-EZD-907-3)";
+// vault/build/assumptions/EZD-2037.md): the project's plan sketches come with the reference's list and are a last
+// group, Sketches, each row "Sketch". Their geometry is the plan's model inches, so the file's units never scale it,
+// the markup layer draws none of it and the reference tools cannot delete it (the Sketch tool does).
+describe('EZD-2037 plan sketches in the Markup tab', () => {
+  const RECT = {
+    kind: 'rectangle',
+    corners: [
+      { x: 0, y: 0 },
+      { x: 48, y: 0 },
+      { x: 48, y: 36 },
+      { x: 0, y: 36 },
+    ],
+  };
+  const SKETCH = row('s1', 'sketch', {
+    geometry: { shape: RECT },
+    floorId: '11111111-1111-4111-8111-111111111111',
+  });
+
+  it('AC-EZD-2037-2 a sketch is listed under Sketches, after the other markup', async () => {
+    const store = await storeWith([...EACH, SKETCH]);
+    const html = render(<MarkupTab store={store} view={createReferenceView()} />);
+    expect(html).toContain('data-testid="reference-markup-group-sketch"');
+    expect(html).toContain('data-testid="reference-markup-row-s1"');
+    expect(html.indexOf('>Sketches<')).toBeGreaterThan(html.indexOf('>Cabinet tags<'));
+    expect(html).toMatch(/data-testid="reference-markup-row-s1"[^>]*>(<span[^>]*>)?Sketch</);
+  });
+
+  it('AC-EZD-2037-2 a sketch keeps its model inches when the file units are set, and is not deleted here', async () => {
+    const store = await storeWith([
+      row('c1', 'cloud', { geometry: { a: { x: 1, y: 2 }, b: { x: 3, y: 4 } } }),
+      SKETCH,
+    ]);
+    // 12 inches per drawing unit (a file in feet): the cloud scales, the sketch does not.
+    store.setUnits(12);
+    const list = store.get().markups;
+    expect(list.find((m) => m.id === 'c1')?.geometry).toEqual({
+      a: { x: 12, y: 24 },
+      b: { x: 36, y: 48 },
+    });
+    expect(list.find((m) => m.id === 's1')?.geometry).toEqual({ shape: RECT });
+  });
+});

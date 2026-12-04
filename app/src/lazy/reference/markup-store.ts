@@ -6,7 +6,7 @@
 // Units (Settled "Which coordinates markup is stored in"): the server keeps geometry in the DXF's own units; the
 // device holds it in the file's inches (the plan's reference points). setUnits takes the manifest's inchesPerUnit;
 // a read multiplies by it and a write divides, so nothing is saved before the units are known.
-import { scaleGeometry, type Markup, type MarkupKind, type Pt } from './markup';
+import { isPlanSketch, scaleGeometry, type Markup, type MarkupKind, type Pt } from './markup';
 
 export type MarkupStoreState = Readonly<{
   referenceId: string | null;
@@ -107,7 +107,10 @@ export function createMarkupStore(
   let inchesPerUnit: number | null = null;
   const inInches = (list: readonly Markup[]): Markup[] => {
     const k = inchesPerUnit;
-    return k === null ? [] : list.map((m) => ({ ...m, geometry: scaleGeometry(m.geometry, k) }));
+    // EZD-2037: a plan sketch is in model inches already.
+    return k === null
+      ? []
+      : list.map((m) => (isPlanSketch(m) ? m : { ...m, geometry: scaleGeometry(m.geometry, k) }));
   };
   const set = (patch: Partial<MarkupStoreState>) => {
     state = { ...state, ...patch };
