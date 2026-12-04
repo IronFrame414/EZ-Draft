@@ -719,7 +719,8 @@
     "EZD-1604",
     "EZD-913",
     "EZD-809",
-    "EZD-2037"
+    "EZD-2037",
+    "EZD-2067"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3853,6 +3854,14 @@
       "ts": "2026-12-04T14:46:44Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2067",
+      "title": "Fix: the touch-target harness test fails when Chromium takes over 10 s to close on a busy Mac",
+      "commit": "9fb132679",
+      "ts": "2026-12-04T15:50:45Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4382,6 +4391,14 @@
         {
           "pgid": 25413,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 16496,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 18225,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -4395,26 +4412,30 @@
         {
           "pgid": 95923,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 22059,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 31001,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-2067": {
-      "lane": 2,
-      "title": "Fix: the touch-target harness test fails when Chromium takes over 10 s to close on a busy Mac",
-      "started": "2026-12-04T13:30:12Z",
-      "develop": "a189a73a5",
+    "EZD-2068": {
+      "lane": 3,
+      "title": "Fix: the EZD-2054 load test misses its own ratio bound when the Mac is busy",
+      "started": "2026-12-04T14:46:55Z",
+      "develop": "be533ecb1",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 21414,
+          "pgid": 84038,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 53766,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 45211,
+          "pgid": 11771,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
