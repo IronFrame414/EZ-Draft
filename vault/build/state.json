@@ -720,7 +720,8 @@
     "EZD-913",
     "EZD-809",
     "EZD-2037",
-    "EZD-2067"
+    "EZD-2067",
+    "EZD-2068"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3862,6 +3863,14 @@
       "ts": "2026-12-04T15:50:45Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2068",
+      "title": "Fix: the EZD-2054 load test misses its own ratio bound when the Mac is busy",
+      "commit": "a32749c05",
+      "ts": "2026-12-04T16:27:45Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -4385,10 +4394,6 @@
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 86708,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
           "pgid": 25413,
           "boot": "2026-12-01T14:50:02Z"
         },
@@ -4398,6 +4403,14 @@
         },
         {
           "pgid": 18225,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 36369,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 58873,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4420,22 +4433,30 @@
         {
           "pgid": 31001,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-2068": {
-      "lane": 3,
-      "title": "Fix: the EZD-2054 load test misses its own ratio bound when the Mac is busy",
-      "started": "2026-12-04T14:46:55Z",
-      "develop": "be533ecb1",
-      "model": "claude-fable-5-2",
-      "groups": [
+        },
         {
-          "pgid": 84038,
+          "pgid": 97508,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 11771,
+          "pgid": 98718,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2069": {
+      "lane": 2,
+      "title": "Fix: a red database stage does not say why, so the loop cannot tell a broken stack from a broken ticket",
+      "started": "2026-12-04T15:50:58Z",
+      "develop": "473c7d2f9",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 3168,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 32556,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
