@@ -11,6 +11,7 @@ import {
   type Point,
 } from '@ezdraft/geometry';
 import { heightNoteText } from '../electrical/height-note';
+import { panelMarkOutline } from '../electrical/panel-place';
 import { PT_TO_MODEL_IN } from '../plan/glyph-atlas';
 
 // The radius of a detector's circle in model inches (vault/build/assumptions.md EZD-229).
@@ -58,6 +59,9 @@ export const EQUIPMENT_TEXT = { air_handler: 'AH', condenser: 'CU', exhaust_fan:
 // AC-EZD-603-1; board S06Electrical "W +66"" beside the device; vault/build/assumptions.md EZD-603): a device whose
 // note is on, with a height, gets its note as text to the right of its symbol, on the device's own layer and id.
 // `heightNotes` false (the left panel's Height notes Off) draws none.
+// EZD-630 (vault/build/assumptions/EZD-630.md Settled "Panel position"; Q-0705 standard drafting marks): a panel placed
+// on a wall draws as the panelboard mark, its rectangle in the wall behind the face it faces with one diagonal. A panel
+// on no wall draws nothing.
 export const HEIGHT_NOTE_GAP_IN = 2;
 export function existingDetailItems(
   objects: readonly ModelObject[],
@@ -67,6 +71,15 @@ export function existingDetailItems(
   const out: DrawingItem[] = [];
   const font = DRAWING_FONTS['dm-mono-400'];
   for (const o of objects) {
+    if (o.type === 'panel') {
+      const ring = panelMarkOutline(objects, o);
+      if (ring === null) continue;
+      const base = { layer: o.data.status, objectId: o.id } as const;
+      for (let i = 0; i < 4; i++)
+        out.push({ ...base, kind: 'line', role: 'beyond', from: ring[i]!, to: ring[(i + 1) % 4]! });
+      out.push({ ...base, kind: 'line', role: 'beyond', from: ring[0]!, to: ring[2]! });
+      continue;
+    }
     if (
       o.type !== 'hvac' &&
       o.type !== 'access' &&

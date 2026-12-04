@@ -6,6 +6,7 @@
 // store and the other things a placing tool is given come from the slot's `base`.
 // EZD-604: the Circuit item arms the Circuit tool (circuit-tool.ts) instead of a placing receiver.
 // EZD-605: the Switch leg item arms the Switch leg tool (switch-leg-tool.ts).
+// EZD-630: the Panel item arms the Panel tool (panel-tool.ts).
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
 import type { Point } from '@ezdraft/geometry';
 import { circuitToolReceiver } from './circuit-tool';
@@ -13,9 +14,10 @@ import { circuitView } from './circuit-view';
 import { deviceMenuAt, toolbarDeviceReceiver, type ToolbarReceiverDeps } from './device-toolbar';
 import { DeviceMenu, type DeviceMenuRequest } from './DeviceMenu';
 import { DeviceToolbar } from './DeviceToolbar';
+import { panelToolReceiver } from './panel-tool';
 import { switchLegToolReceiver } from './switch-leg-tool';
 import type { ReceiverSlot } from './receiver-slot';
-import { CIRCUIT_TOOL, SWITCH_LEG_TOOL } from './toolbar-items';
+import { CIRCUIT_TOOL, PANEL_TOOL, SWITCH_LEG_TOOL } from './toolbar-items';
 import { createElectricalToolbar } from './toolbar-state';
 
 export type ToolBase = Omit<ToolbarReceiverDeps, 'toolbar'>;
@@ -36,6 +38,7 @@ export function DeviceTools({ slot, paused, handle, selection }: DeviceToolsProp
   const readArmed = () => {
     const a = toolbar.get().armed;
     if (a === null) return 'none';
+    if (a === PANEL_TOOL) return 'panel';
     return a === CIRCUIT_TOOL ? 'circuit' : a === SWITCH_LEG_TOOL ? 'switch-leg' : 'device';
   };
   const armed = useSyncExternalStore(toolbar.subscribe, readArmed, () => 'none' as const);
@@ -65,7 +68,14 @@ export function DeviceTools({ slot, paused, handle, selection }: DeviceToolsProp
                 select: base.select,
                 onMessage: base.onMessage,
               })
-            : toolbarDeviceReceiver({ ...base, toolbar }),
+            : armed === 'panel'
+              ? panelToolReceiver({
+                  store: base.store,
+                  chosenFloor: base.chosenFloor,
+                  select: base.select,
+                  onMessage: base.onMessage,
+                })
+              : toolbarDeviceReceiver({ ...base, toolbar }),
     });
     return () => slot.setState({ tool: null });
   }, [paused, armed, base, slot, toolbar, selection]);

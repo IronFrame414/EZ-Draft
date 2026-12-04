@@ -56,13 +56,19 @@ const inches = (v: unknown): string | null =>
 // (rule id lower case, dashes as underscores), filled with { object } and, when the result has them, { need },
 // { measured } and { required } (inches). Without such a key, today's lines. A rule ticket adds catalog keys only and
 // tests them in its own test file; it does not edit this file (see app/src/lib/code-check/registry.ts).
-export const detailKey = (ruleId: string, status: string): string =>
-  `office.check_detail.${ruleId.toLowerCase().replace(/-/g, '_')}.${status}`;
+// EZD-630 (vault/build/assumptions/EZD-630.md Settled "Panel position", "Which circuit an appliance or HVAC unit is
+// on"): a cannot-check result may have a line for its need alone, office.check_detail.<rule_id>.cannot_check.<need>
+// (need lower case, each run of other characters an underscore, e.g. ...ne2_022.cannot_check.panel_position), which
+// wins over the rule and status line; a rule whose cannot-check covers several values words each one its own way.
+export const detailKey = (ruleId: string, status: string, need?: string): string =>
+  `office.check_detail.${ruleId.toLowerCase().replace(/-/g, '_')}.${status}` +
+  (need === undefined ? '' : `.${need.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')}`);
 
 export function checkDetail(t: ReturnType<typeof useT>, r: CheckResult, object: string): string | null {
   const measured = inches(r.values?.measured);
   const required = inches(r.values?.required);
-  const key = detailKey(r.ruleId, r.status);
+  const needKey = r.need === undefined ? null : detailKey(r.ruleId, r.status, r.need);
+  const key = needKey !== null && t.has(needKey) ? needKey : detailKey(r.ruleId, r.status);
   if (t.has(key))
     return t(key as MessageKey, {
       object,

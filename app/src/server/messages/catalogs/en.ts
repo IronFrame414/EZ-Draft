@@ -606,6 +606,15 @@ export const en = {
   'office.code_object.field.back_fed': 'Back-fed main or source breaker',
   'office.code_object.field.shared_neutral': 'Shared neutral (multiwire)',
   'office.code_object.field.handle_tie': '2-pole or handle-tied breaker',
+  // EZD-630: the panel's enclosure size (NE2-020, 021, 025, 028) and a multiwire circuit's partner (NE2-036).
+  'office.code_object.field.panel_width': 'Panel width',
+  'office.code_object.field.panel_depth': 'Panel depth',
+  'office.code_object.field.shares_neutral_with': 'Shares a neutral with',
+  // EZD-630 (Settled "Values the Automatic rules read" and the wording row): the other panel fields.
+  'office.code_object.field.bus_rating': 'Bus rating',
+  'office.code_object.field.fed_from_circuit': 'Fed from circuit',
+  'office.code_object.field.service_conductors': 'Service conductors',
+  'office.code_object.field.service_conductor_material': 'Service conductor material',
   'office.code_object.field.circuit_extended': 'Existing circuit extended',
   'office.code_object.field.extension_length': 'Extension length',
   'office.code_object.field.existing_three_wire': 'Existing 3-wire range or dryer circuit',
@@ -750,6 +759,9 @@ export const en = {
   'office.code_object.option.natural_gas': 'Natural gas',
   'office.code_object.option.nema_1': 'NEMA 1 (indoor)',
   'office.code_object.option.nema_3r': 'NEMA 3R (outdoor)',
+  // EZD-630: Service conductor material.
+  'office.code_object.option.copper': 'Copper',
+  'office.code_object.option.aluminum': 'Aluminum',
   'office.code_object.option.nm_cable': 'NM cable',
   // EZD-635: wording for Josh (assumptions EZD-635).
   'office.code_object.option.nonmetallic': 'Nonmetallic',
@@ -3046,6 +3058,16 @@ export const en = {
   'office.inspector.bulk_title.doors': '{count} doors selected',
   'office.inspector.bulk_title.windows': '{count} windows selected',
   'office.inspector.bulk_subtitle': 'Changes apply to all {count}.',
+  // EZD-630 (Settled "Which circuit an appliance or HVAC unit is on"; wording row 'Electric point "Circuit"'): an
+  // electric utility point's Circuit and GFCI/AFCI in the inspector.
+  'office.device.electric_point.circuit': 'Circuit',
+  'office.device.electric_point.no_circuit': 'No circuit',
+  'office.device.electric_point.circuit_option': 'Circuit {number}',
+  'office.device.electric_point.protection': 'GFCI/AFCI',
+  'office.device.electric_point.protection_none': 'None',
+  'office.device.electric_point.protection_gfci': 'GFCI',
+  'office.device.electric_point.protection_afci': 'AFCI',
+  'office.device.electric_point.protection_dual': 'GFCI + AFCI',
   'office.inspector.not_on_wall': 'Not on a wall',
   'office.inspector.not_on_wall_hint': 'Drag it onto a wall, or delete it.',
   // EZD-515: a hosted ceiling item in no room (S05 Validation "left off any ceiling surface").
@@ -4356,6 +4378,11 @@ export const en = {
   // EZD-605 (board S06Electrical toolbar "Switch leg"; other wording for Josh to confirm, vault/build/assumptions.md
   // EZD-605).
   'office.electrical.tool.switch_leg': 'Switch leg',
+  // EZD-630 (Settled "Panel position"; wording for Josh): the Panel tool (electrical screen).
+  'office.electrical.tool.panel': 'Panel',
+  'office.electrical.panel_tool.hint': 'Click a wall on the side the panel faces',
+  'office.electrical.panel_tool.on_wall': 'Click on a wall to place the panel',
+  'office.electrical.panel_tool.no_panel': 'Add a circuit or an existing panel first',
   'office.electrical.leg.pick_switch': 'Click a switch, then the lights it controls',
   'office.electrical.leg.no_room': 'Click a light inside a room',
   'office.electrical.leg.failed': 'The switch leg could not be saved',
@@ -4452,6 +4479,21 @@ export const en = {
   'office.check_detail.r3_089.cannot_check': 'No door drawn in {object}',
   // EZD-627 (Settled row 2): the detail of a P-010 warning.
   'office.check_detail.p_010.fail': 'No drain connection drawn for {object}',
+  // EZD-630 (Settled "Panel position", "Definitions" rows; wording for Josh): a panel not placed on a wall, and the
+  // room classes the NEC definitions give a room by its fixtures.
+  'office.check_detail.ne2_019.cannot_check': 'Panel not placed on the plan',
+  'office.check_detail.ne2_020.cannot_check': 'Panel not placed on the plan',
+  'office.check_detail.ne2_021.cannot_check': 'Panel not placed on the plan',
+  'office.check_detail.ne2_025.cannot_check': 'Panel not placed on the plan',
+  'office.check_detail.ne2_027.cannot_check': 'Panel not placed on the plan',
+  // EZD-630: lines for one need of a rule whose cannot-check also covers other values (Settled "Panel position",
+  // "Which circuit an appliance or HVAC unit is on").
+  'office.check_detail.ne2_022.cannot_check.panel_position': 'Panel not placed on the plan',
+  'office.check_detail.ne2_028.cannot_check.panel_position': 'Panel not placed on the plan',
+  'office.check_detail.ne2_003.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne2_006.fail': '{object} is treated as a bathroom for NEC rules',
+  'office.check_detail.ne2_007.fail': '{object} is treated as a kitchen for NEC rules',
+  'office.check_detail.ne2_010.fail': '{object} is treated as a laundry area for NEC rules',
   // EZD-622 (Settled row 1): RC-081's part the model cannot check (check-panel screen).
   'office.check_panel.attic_headroom': 'Also not checked: the 30 in. of attic headroom above an attic access.',
   // EZD-625 (Settled "M-089 balanced return air"): M-089's sizing the model cannot check (check-panel screen; wording

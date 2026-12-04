@@ -46,7 +46,7 @@ import type { SavedGroupPayload } from '../edit/arrange-changes';
 import type { Change } from '../model/patches';
 import {
   FIXTURE_DEFAULT_SIZES,
-  fixtureAt,
+  servedAt,
   newFixtureData,
   newTileShowerData,
   placeBlocking,
@@ -286,7 +286,8 @@ export function placeFixture(
             level: ctx.level,
             volts: choice.volts,
             amps: choice.amps,
-            servesObjectId: fixtureAt(ctx.objects, at, ctx.level)?.id ?? null,
+            // EZD-630: an electric point may serve an air handler or condenser too.
+            servesObjectId: servedAt(ctx.objects, at, ctx.level, choice.kind)?.id ?? null,
           });
   const parsed = parseStoredObject({ id, type, schema_version: CURRENT_SCHEMA_VERSION, data });
   if (!parsed.ok) return null;

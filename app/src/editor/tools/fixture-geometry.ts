@@ -195,14 +195,27 @@ export function distanceToOutline(p: Point, ring: readonly Point[]): number {
 const isFixture = (o: ModelObject): o is FixtureObject => o.type === 'fixture';
 const isUtilityPoint = (o: ModelObject): o is UtilityPointObject => o.type === 'utility_point';
 
+// EZD-630 (vault/build/assumptions/EZD-630.md Settled "Which circuit an appliance or HVAC unit is on": an electric
+// utility point may serve an air handler or condenser as well as a fixture): the HVAC units an electric point serves.
+export type ServedHvac = Extract<ModelObject, { type: 'hvac' }>;
+export const isServedHvac = (o: ModelObject): o is ServedHvac =>
+  o.type === 'hvac' && (o.data.attributes.kind === 'air_handler' || o.data.attributes.kind === 'condenser');
+
 // The fixture a point serves; an id that names no live fixture reads as no appliance (Q-0704).
+// EZD-630: or, for an electric point, the air handler or condenser it serves.
 export function linkedFixture(
   point: UtilityPointObject,
   objects: readonly ModelObject[],
-): FixtureObject | null {
+): FixtureObject | ServedHvac | null {
   const id = point.data.attributes.servesObjectId;
   if (id === null) return null;
-  return objects.find((o): o is FixtureObject => isFixture(o) && idKey(o.id) === idKey(id)) ?? null;
+  const electric = point.data.attributes.kind === 'electric';
+  return (
+    objects.find(
+      (o): o is FixtureObject | ServedHvac =>
+        (isFixture(o) || (electric && isServedHvac(o))) && idKey(o.id) === idKey(id),
+    ) ?? null
+  );
 }
 
 // The fixture on `level` whose outline holds `p`, the smallest when several do; a new utility point placed there
@@ -218,6 +231,29 @@ export function fixtureAt(
     if (!pointInRing(p, fixtureOutline(o.data))) continue;
     const area = o.data.attributes.width * o.data.attributes.depth;
     if (best === null || area < best.data.attributes.width * best.data.attributes.depth) best = o;
+  }
+  return best;
+}
+
+// EZD-630: the object a new utility point of `kind` placed at `p` serves: the fixture there, or for an electric point
+// the smallest fixture, air handler or condenser whose outline holds it.
+export function servedAt(
+  objects: readonly ModelObject[],
+  p: Point,
+  level: string,
+  kind: UtilityKind,
+): FixtureObject | ServedHvac | null {
+  if (kind !== 'electric') return fixtureAt(objects, p, level);
+  let best: FixtureObject | ServedHvac | null = null;
+  let bestArea = Infinity;
+  for (const o of objects) {
+    if (!(isFixture(o) || isServedHvac(o)) || idKey(o.data.level) !== idKey(level)) continue;
+    if (!pointInRing(p, fixtureOutline(o.data))) continue;
+    const area = o.data.attributes.width * o.data.attributes.depth;
+    if (area < bestArea) {
+      best = o;
+      bestArea = area;
+    }
   }
   return best;
 }
