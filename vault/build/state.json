@@ -717,7 +717,8 @@
     "EZD-626",
     "EZD-629",
     "EZD-1604",
-    "EZD-913"
+    "EZD-913",
+    "EZD-809"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3835,6 +3836,14 @@
       "ts": "2026-12-04T12:39:59Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-809",
+      "title": "Legibility warnings",
+      "commit": "32c28ff0a",
+      "ts": "2026-12-04T13:11:43Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4343,19 +4352,6 @@
     }
   },
   "running": {
-    "EZD-809": {
-      "lane": 1,
-      "title": "Legibility warnings",
-      "started": "2026-12-04T11:40:09Z",
-      "develop": "52d6fcd2f",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 86702,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1605": {
       "lane": 2,
       "title": "Field confirmation",
@@ -4365,6 +4361,10 @@
       "groups": [
         {
           "pgid": 86704,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 37495,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4378,6 +4378,19 @@
       "groups": [
         {
           "pgid": 86708,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2037": {
+      "lane": 3,
+      "title": "Sketch strokes are saved with the project on the markup layer",
+      "started": "2026-12-04T12:47:05Z",
+      "develop": "ca72a0e1d",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 98082,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4400,7 +4413,7 @@
       "why": "needs a file held by EZD-1603"
     }
   },
-  "perf_trend_at": "2026-12-03T12:01:38Z",
+  "perf_trend_at": "2026-12-04T12:40:09Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
