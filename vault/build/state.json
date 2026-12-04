@@ -728,7 +728,8 @@
     "EZD-630",
     "EZD-1605",
     "EZD-2071",
-    "EZD-813"
+    "EZD-813",
+    "EZD-631"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3934,6 +3935,14 @@
       "ts": "2026-12-04T22:28:09Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-631",
+      "title": "Code rules: NEC Art. 100-230 (2 of 4)",
+      "commit": "f5dc8754d",
+      "ts": "2026-12-04T23:56:30Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4473,18 +4482,13 @@
         {
           "pgid": 60856,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-631": {
-      "lane": 2,
-      "title": "Code rules: NEC Art. 100-230 (2 of 4)",
-      "started": "2026-12-04T21:37:18Z",
-      "develop": "c0e8c9985",
-      "model": "claude-opus-5-5",
-      "groups": [
+        },
         {
-          "pgid": 63124,
+          "pgid": 83214,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 84484,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4499,11 +4503,40 @@
         {
           "pgid": 1400,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 72397,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 76757,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 20778,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-811": {
+      "lane": 4,
+      "title": "Cut from model and callouts",
+      "started": "2026-12-04T22:28:54Z",
+      "develop": "32fa87d51",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 94319,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 90412,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-04T17:40:15Z",
+  "advisories_checked_at": "2026-12-04T23:40:22Z",
   "hold": {
     "EZD-1403": {
       "holders": [
