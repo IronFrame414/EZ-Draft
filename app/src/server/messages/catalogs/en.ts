@@ -860,6 +860,10 @@ export const en = {
   'office.export_menu.acknowledge': 'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.',
   'office.export_menu.permit_export': 'Export',
   'office.export_menu.permit_cancel': 'Cancel',
+  // EZD-913: the CAD (DXF) entry (wording for Josh, vault/build/assumptions/EZD-913.md; "Needs connection" is spec text).
+  'office.export_menu.cad_dxf': 'CAD (DXF)',
+  'office.export_menu.generating_dxf': 'Generating DXF…',
+  'office.export_menu.needs_connection': 'Needs connection',
   'office.editor.offline': 'Offline. Changes are saved on this device and will sync.',
   // EZD-1401 (S17 Offline status icon; vault/build/assumptions.md EZD-1401 wording).
   'office.offline_icon.cached': 'Saved on this device for offline use',

@@ -81,7 +81,12 @@ test.describe('EZD-735 Scope PDF', () => {
 
     await id(page, 'header-export').click();
     const menu = page.getByRole('menu', { name: 'Export' });
-    await expect(menu.getByRole('menuitem')).toHaveText(['Permit set (PDF)', 'Scope PDF', 'Cabinet schedule (CSV)']);
+    await expect(menu.getByRole('menuitem')).toHaveText([
+      'Permit set (PDF)',
+      'Scope PDF',
+      'CAD (DXF)',
+      'Cabinet schedule (CSV)',
+    ]);
     await menu.getByRole('menuitem', { name: 'Scope PDF' }).click();
 
     const dialog = page.getByRole('dialog', { name: 'Scope PDF' });

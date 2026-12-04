@@ -62,7 +62,12 @@ test.describe('EZD-721 Export menu', () => {
     await expect(button).toHaveAccessibleName('Export');
     await button.click();
     const menu = page.getByRole('menu', { name: 'Export' });
-    await expect(menu.getByRole('menuitem')).toHaveText(['Permit set (PDF)', 'Scope PDF', 'Cabinet schedule (CSV)']);
+    await expect(menu.getByRole('menuitem')).toHaveText([
+      'Permit set (PDF)',
+      'Scope PDF',
+      'CAD (DXF)',
+      'Cabinet schedule (CSV)',
+    ]);
     // Escape closes the menu.
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
@@ -128,5 +133,52 @@ test.describe('EZD-721 Export menu', () => {
     await page.getByRole('menu', { name: 'Export' }).getByRole('menuitem', { name: 'Permit set (PDF)' }).click();
     await expect(dialog.getByRole('checkbox', { name: SENTENCE })).not.toBeChecked();
     await expect(dialog.getByRole('button', { name: 'Export' })).toBeDisabled();
+  });
+
+  // EZD-913 (08 Exports "CAD | DXF | Model and sheets as DXF | Export"; assumptions EZD-913 Settled "Export menu entry
+  // 'CAD (DXF)' ... No responsibility tick ... Offline: disabled with 'Needs connection'"): CAD (DXF) runs the export at
+  // once (no dialog, no box), sends `cad`, and saves "{address} CAD.dxf". Offline the entry is disabled and says Needs
+  // connection. The job and its signed link are stubbed in the browser (CLAUDE.md rule 5).
+  test('EZD-913 CAD (DXF) downloads the DXF, and is disabled offline with Needs connection', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await memberWith(['view_projects', 'edit_model', 'export']);
+    const JOB = '00000000-0000-4000-8000-000000000913';
+    const NAME = '336 Golfview Rd CAD.dxf';
+    const bodies: unknown[] = [];
+    await page.route(`**/api/projects/${ids.P1}/exports`, (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      bodies.push(route.request().postDataJSON());
+      return fulfil(route, { jobId: JOB }, 202);
+    });
+    await page.route(`**/api/jobs/${JOB}`, (route) => fulfil(route, { job: { id: JOB, status: 'done' } }));
+    await page.route(`**/api/projects/${ids.P1}/exports?job=${JOB}`, (route) =>
+      fulfil(route, { files: [{ name: NAME, url: '/e2e-913/cad.dxf' }] }),
+    );
+    await page.route('**/e2e-913/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/dxf', body: '0\nEOF\n' }),
+    );
+    await signInAs(user.email);
+    await openEditor(page, ids.P1);
+    const button = id(page, 'header-export');
+    await button.click();
+    const menu = page.getByRole('menu', { name: 'Export' });
+    const cad = menu.getByRole('menuitem', { name: 'CAD (DXF)' });
+    await expect(cad).toBeEnabled();
+    const download = page.waitForEvent('download');
+    await cad.click();
+    expect((await download).suggestedFilename()).toBe(NAME);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ acknowledged: true, cad: {} });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.context().setOffline(true);
+    await button.click();
+    const offlineEntry = menu.locator('[data-export="cad_dxf"]');
+    await expect(offlineEntry).toBeDisabled();
+    await expect(offlineEntry).toContainText('Needs connection');
+    await page.context().setOffline(false);
+    await expect(offlineEntry).toBeEnabled();
   });
 });

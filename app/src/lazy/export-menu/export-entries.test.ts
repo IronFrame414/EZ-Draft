@@ -55,10 +55,11 @@ const exportPermit = async (input: ExportEntriesInput) => {
 };
 
 describe('EZD-721 Export menu entries', () => {
-  it('lists Permit set (PDF), then Scope PDF (EZD-735), then Cabinet schedule (CSV)', () => {
+  it('lists Permit set (PDF), then Scope PDF (EZD-735), then CAD (DXF) (EZD-913), then Cabinet schedule (CSV)', () => {
     expect(exportEntries(inputWith().input).map((e) => e.label)).toEqual([
       'Permit set (PDF)',
       'Scope PDF',
+      'CAD (DXF)',
       'Cabinet schedule (CSV)',
     ]);
   });
@@ -295,5 +296,71 @@ describe('EZD-736 responsibility box on the PDF entries', () => {
   it('the sentence comes with the export menu slice', () => {
     expect(exportMenuSlice['office.export_menu.acknowledge']).toBe(SENTENCE);
     expect(exportMenuSlice['office.export_menu.permit_export']).toBe('Export');
+  });
+});
+
+// EZD-913 (08 Exports "CAD | DXF | Model and sheets as DXF | Export"; assumptions EZD-913 Settled "Export menu entry
+// 'CAD (DXF)' ... No responsibility tick ... Offline: disabled with 'Needs connection'"; wording "Generating DXF…"):
+// CAD (DXF) runs the export job for the open floor at once (no dialog, no box) and downloads its one file; it carries
+// "Needs connection" for the menu to show offline.
+describe('EZD-913 CAD (DXF) entry', () => {
+  const P = '11111111-1111-4111-8111-111111111111';
+  const J = '55555555-5555-4555-8555-555555555555';
+  const FLOOR = '66666666-6666-4666-8666-666666666666';
+  const cadEntry = (input: ExportEntriesInput) => exportEntries(input).find((e) => e.id === 'cad_dxf')!;
+  const depsOk = () => {
+    const bodies: unknown[] = [];
+    const downloads: [string, string][] = [];
+    const deps = {
+      fetch: vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          bodies.push(JSON.parse(String(init.body)));
+          return Response.json({ jobId: J }, { status: 202 });
+        }
+        if (url.startsWith('/api/jobs/')) return Response.json({ job: { id: J, status: 'done' } });
+        expect(url).toBe(`/api/projects/${P}/exports?job=${J}`);
+        return Response.json({ files: [{ name: '336 Golfview Rd CAD.dxf', url: 'https://st.example/cad' }] });
+      }) as unknown as typeof fetch,
+      wait: async () => {},
+      download: (url: string, name: string) => downloads.push([url, name]),
+    };
+    return { deps, bodies, downloads };
+  };
+
+  it('says Generating DXF…, sends the open floor and downloads the one file', async () => {
+    const { deps, bodies, downloads } = depsOk();
+    const { input, toasts } = inputWith({ deps, level: () => FLOOR });
+    expect(await cadEntry(input).run()).toBeUndefined();
+    expect(toasts).toEqual(['Generating DXF…']);
+    expect(bodies).toEqual([{ acknowledged: true, cad: { level: FLOOR } }]);
+    expect(downloads).toEqual([['https://st.example/cad', '336 Golfview Rd CAD.dxf']]);
+  });
+
+  it('with no open floor known it sends null (the lowest floor)', async () => {
+    const { deps, bodies } = depsOk();
+    await cadEntry(inputWith({ deps }).input).run();
+    expect(bodies).toEqual([{ acknowledged: true, cad: { level: null } }]);
+  });
+
+  it('says why it stopped when edits are not saved or the export fails', async () => {
+    const unsaved = inputWith({ sync: () => ({ flush: async () => {}, getState: () => ({ status: 'error' }) }) });
+    await cadEntry(unsaved.input).run();
+    expect(unsaved.toasts).toEqual(['Generating DXF…', 'Changes not saved yet. Export again once they are.']);
+    const refused = inputWith({
+      deps: {
+        fetch: vi.fn(async () => Response.json({ error: {} }, { status: 403 })) as unknown as typeof fetch,
+        wait: async () => {},
+        download: () => {},
+      },
+    });
+    await cadEntry(refused.input).run();
+    expect(refused.toasts).toEqual(['Generating DXF…', "Couldn't export. Try again."]);
+  });
+
+  it('carries Needs connection for offline; its words come with its own slice', () => {
+    expect(cadEntry(inputWith().input).offlineHint).toBe('Needs connection');
+    expect(exportMenuSlice['office.export_menu.cad_dxf']).toBe('CAD (DXF)');
+    expect(exportMenuSlice['office.export_menu.generating_dxf']).toBe('Generating DXF…');
+    expect(exportMenuSlice['office.export_menu.needs_connection']).toBe('Needs connection');
   });
 });

@@ -16,9 +16,12 @@
 // does or when the panel calls `close`.
 // EZD-736 (assumptions EZD-736 Settled "Export: a PDF entry opens a short dialog with the box and an Export button"): a
 // panel may hand the menu the files its export made (`show`), which then list as an entry's files do.
+// EZD-913 (assumptions EZD-913 Settled "Offline: disabled with 'Needs connection' (as EZD-721)"; S13 States): an entry
+// that needs the server gives its `offlineHint`; while the browser is offline it is disabled and shows the hint.
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { useT } from '../../lib/messages';
+import { useOnline } from '../../lib/network/online';
 import { HeaderButton } from './HeaderButton';
 import styles from './ExportMenu.module.css';
 
@@ -41,6 +44,8 @@ export type ExportPanelResult = {
 export type ExportEntry = {
   readonly id: string;
   readonly label: string;
+  /** EZD-913: shown under the label, the entry disabled, while offline ("Needs connection"); absent: works offline. */
+  readonly offlineHint?: string;
   /** Runs the export; the entry is disabled until the promise settles. Files answered are listed. */
   readonly run: () =>
     | Promise<ExportFilesResult | ExportPanelResult | void>
@@ -54,6 +59,7 @@ export type ExportEntriesLoad = () => Promise<() => readonly ExportEntry[]>;
 
 export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement {
   const t = useT();
+  const online = useOnline();
   const [open, setOpen] = useState(false);
   const [entriesOf, setEntriesOf] = useState<(() => readonly ExportEntry[]) | null>(null);
   const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
@@ -136,19 +142,23 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
       </HeaderButton>
       {open && entries.length > 0 ? (
         <div className={styles.menu} role="menu" aria-label={t('office.header.export')} data-testid="export-menu">
-          {entries.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              role="menuitem"
-              className={styles.item}
-              data-export={entry.id}
-              disabled={busy.has(entry.id)}
-              onClick={() => press(entry)}
-            >
-              {entry.label}
-            </button>
-          ))}
+          {entries.map((entry) => {
+            const offline = !online && entry.offlineHint !== undefined;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                role="menuitem"
+                className={styles.item}
+                data-export={entry.id}
+                disabled={busy.has(entry.id) || offline}
+                onClick={() => press(entry)}
+              >
+                {entry.label}
+                {offline ? <span className={styles.hint}>{entry.offlineHint}</span> : null}
+              </button>
+            );
+          })}
         </div>
       ) : null}
       {result !== null && !open && 'panel' in result ? (

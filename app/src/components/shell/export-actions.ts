@@ -13,6 +13,8 @@
 // EZD-736 (Q-0209; AC-EZD-736-1): runPermitExport and runScopeExport are called only once the responsibility box is
 // ticked (the Permit set and Scope PDF dialogs), and every export POST says so with acknowledged: true; the route
 // refuses one without it.
+// EZD-913 (08 Exports "CAD | DXF"; assumptions EZD-913 Settled): runCadExport drains the outbox, runs the CAD (DXF) run
+// of the export job for the open floor (null: the lowest) and answers its one file. No tick box (Q-0209 names PDFs).
 
 /** The editor's outbox; null when there is none. */
 export type ExportSync = { flush(): Promise<void>; getState(): { status: string } };
@@ -75,6 +77,16 @@ export async function runScopeExport(
   versionId: string | null,
 ): Promise<ExportRun> {
   return runExportJob(projectId, versionId === null ? sync : null, deps, { scope: { versionId } });
+}
+
+/** EZD-913: drains the outbox, runs the CAD (DXF) export of the open floor and the permit set's sheets. */
+export async function runCadExport(
+  projectId: string,
+  sync: ExportSync | null,
+  deps: ExportDeps,
+  level: string | null,
+): Promise<ExportRun> {
+  return runExportJob(projectId, sync, deps, { cad: { level } });
 }
 
 /** EZD-735: one version a Scope PDF can be made from (GET /api/projects/[id]/exports?scope=versions). */

@@ -29,6 +29,8 @@
 // annotations, so every file is single-layer with no annotations. Permit sets are 24x36 (the sheet_set schema).
 // EZD-718 (09h Revision rules; AC-EZD-718-1): a permit revision after Rev 0 prints its revision clouds around the
 // objects it changed (permit_revision.delta_object_ids), less those removed by hand for it (write-pdf.ts drawClouds).
+// EZD-913 (08 Exports "CAD | DXF"; assumptions EZD-913 Settled "It runs as an `export` job"): a CAD (DXF) run is
+// `{ cad: { level } }` (dxf-export/run.ts): one file, the open floor's plan and the permit set's sheets.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { SHEET_SET_KINDS, type SheetSetKind, type StoredObject } from '@ezdraft/geometry';
@@ -59,11 +61,13 @@ import { revisionPrint, withRevisionClouds } from '../pdf-export/revision-print'
 import { writePdf } from '../pdf-export/write-pdf';
 import type { JobHandler } from '../registry';
 import { writeScopeFile, type ScopePdfPayload } from './scope-pdf';
+import { writeCadFile, type CadExportPayload } from '../dxf-export/run';
 
 type Db = SupabaseClient<Database>;
 
 // EZD-735: a Scope PDF run is `{ scope: { versionId } }` (handlers/scope-pdf.ts); every other run prints a set.
-export type PdfExportPayload = SetExportPayload | { scope: ScopePdfPayload };
+// EZD-913: a CAD (DXF) run is `{ cad: { level } }`.
+export type PdfExportPayload = SetExportPayload | { scope: ScopePdfPayload } | { cad: CadExportPayload };
 
 export type SetExportPayload = {
   set: SheetSetKind;
@@ -178,6 +182,7 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
       modelVersionId: z.uuid().optional(),
     }),
     z.strictObject({ scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
+    z.strictObject({ cad: z.strictObject({ level: z.uuid().nullable() }) }),
   ]),
   result: z.object({
     files: z.array(
@@ -209,6 +214,17 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
         db,
         { tenantId, projectId, dir, createdAt: created, versionId: payload.scope.versionId },
         { readObjects, readVersionObjects },
+      );
+      await ctx.progress(100);
+      return { done: { files: [file] } };
+    }
+
+    // EZD-913: the CAD (DXF), one file.
+    if ('cad' in payload) {
+      const file = await writeCadFile(
+        db,
+        { tenantId, projectId, dir, level: payload.cad.level },
+        { readObjects },
       );
       await ctx.progress(100);
       return { done: { files: [file] } };
