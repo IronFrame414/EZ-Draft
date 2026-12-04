@@ -4,14 +4,17 @@
 // catalog.read_page fetches the link through the guarded page reader (server/net/page-reader.ts), Claude reads the
 // eight field rows from the page text, the page image (og:image, else the one Claude names) is re-encoded to WebP, and
 // the read lands in catalog_read (one row per job, rewritten by a second run). The job output is only
-// { readId, filled, elapsedMs }: no field values and no money. catalog.read_text reads pasted page text (EZD-1604's
-// Paste text mode starts it). A page that cannot be read is a job error with no retry, so the card shows the error and
+// { readId, filled, elapsedMs }: no field values and no money. catalog.read_text reads pasted page text and
+// catalog.read_screenshot a screenshot, each stored in the jobs bucket by EZD-1604's routes. A page that cannot be read is a job error with no retry, so the card shows the error and
 // the fallback chips at once; an AI provider error keeps ai_read's default tries.
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import sharp from 'sharp';
 import {
   CONFIDENCE_LEVELS,
   filledCount,
+  PASTED_TEXT_MAX_CHARS,
+  SCREENSHOT_UPLOAD_MAX_BYTES,
   type CatalogReadOutput,
   type FieldConfidence,
   type ReadFields,
@@ -37,7 +40,9 @@ export { CATALOG_READ_PAGE_PURPOSE, CATALOG_READ_SCREENSHOT_PURPOSE, CATALOG_REA
 export const PAGE_MAX_BYTES = 5_000_000;
 export const IMAGE_MAX_BYTES = 5_000_000;
 export const FETCH_MAX_MS = 15_000;
-export const PASTED_TEXT_MAX_CHARS = 30_000;
+// The cut of page text or pasted text sent to Claude (EZD-711's pageText cut); EZD-1604 stores up to
+// lib PASTED_TEXT_MAX_CHARS (100,000) and Claude reads the first 30,000.
+export const TEXT_SENT_MAX_CHARS = 30_000;
 // Settled "Image found on page": a 256 px thumb and a texture copy of at most 1024 px.
 export const THUMB_PX = 256;
 export const TEXTURE_PX = 1024;
@@ -376,22 +381,67 @@ export const catalogReadPagePurpose: AiPurpose<CatalogLinkInput, CatalogReadOutp
   },
 };
 
-export type CatalogTextInput = { text: string; sourceUrl?: string | null };
+// EZD-1604 (assumptions EZD-1604 Settled "Pasted text and screenshots as job input"): the pasted text and the
+// screenshot are written to the jobs bucket before the job is queued, in a fresh folder under the project
+// (<tenant>/<project>/<uuid>/in/; enqueue_job names the job id only after the write), with the secret key: the jobs
+// bucket has no member policy, and the calling route has checked Edit catalog and the project. The payload names the
+// object; the runner checks it is inside the job's tenant and project.
+async function storeJobInput(
+  tenantId: string,
+  projectId: string,
+  name: string,
+  bytes: Uint8Array,
+  contentType: string,
+): Promise<StoragePath> {
+  const path = `${tenantId}/${projectId}/${randomUUID()}/in/${name}`;
+  const { error } = await createJobsDbClient()
+    .storage.from('jobs')
+    .upload(path, bytes, { contentType, upsert: false });
+  if (error) throw new Error('storage_unavailable');
+  return { bucket: 'jobs', path };
+}
+
+/** Stores pasted page text (1 to 100,000 characters) for a catalog.read_text job. */
+export async function storeCatalogText(tenantId: string, projectId: string, text: string): Promise<StoragePath> {
+  if (text.trim() === '' || text.length > PASTED_TEXT_MAX_CHARS) throw new Error('invalid_text');
+  return storeJobInput(tenantId, projectId, 'text.txt', new TextEncoder().encode(text), 'text/plain; charset=utf-8');
+}
+
+/** Stores a re-encoded JPEG screenshot (at most 4,000,000 bytes) for a catalog.read_screenshot job. */
+export async function storeCatalogScreenshot(tenantId: string, projectId: string, jpeg: Uint8Array): Promise<StoragePath> {
+  if (jpeg.byteLength === 0 || jpeg.byteLength > SCREENSHOT_UPLOAD_MAX_BYTES || rasterKind(jpeg) !== 'jpeg') {
+    throw new Error('invalid_screenshot');
+  }
+  return storeJobInput(tenantId, projectId, 'screenshot.jpg', jpeg, 'image/jpeg');
+}
+
+// The stored input, or a job error with no retry when it is gone or outside the job's tenant.
+async function downloadInput(ctx: AiJobContext, target: StoragePath, missing: string): Promise<Uint8Array> {
+  if (!target.path.startsWith(`${ctx.job.tenant_id}/`)) throw new JobError('invalid_payload', { retry: false });
+  const { data, error } = await createJobsDbClient().storage.from('jobs').download(target.path);
+  if (error) throw new JobError(missing, { retry: false });
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+export type CatalogTextInput = { text: StoragePath; sourceUrl?: string | null };
 
 export const catalogReadTextPurpose: AiPurpose<CatalogTextInput, CatalogReadOutput> = {
   purpose: CATALOG_READ_TEXT_PURPOSE,
   input: z
     .object({
-      text: z.string().refine((t) => t.trim() !== ''),
+      text: storagePathSchema.refine((p) => p.bucket === 'jobs'),
       sourceUrl: z.string().max(PAGE_URL_MAX).nullable().optional(),
     })
     .strict(),
   output: catalogReadOutputSchema,
   async run(ctx, input) {
+    const bytes = await downloadInput(ctx, input.text, 'text_missing');
+    const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+    if (text.trim() === '') throw new JobError('text_unreadable', { retry: false });
     return readAndSave(
       ctx,
       CATALOG_READ_TEXT_PURPOSE,
-      { mode: 'text', sourceUrl: input.sourceUrl ?? null, text: input.text.slice(0, PASTED_TEXT_MAX_CHARS), pageImage: null },
+      { mode: 'text', sourceUrl: input.sourceUrl ?? null, text: text.slice(0, TEXT_SENT_MAX_CHARS), pageImage: null },
       process.env,
     );
   },
@@ -416,10 +466,7 @@ export const catalogReadScreenshotPurpose: AiPurpose<CatalogScreenshotInput, Cat
     .strict(),
   output: catalogReadOutputSchema,
   async run(ctx, input) {
-    if (!input.image.path.startsWith(`${ctx.job.tenant_id}/`)) throw new JobError('invalid_payload', { retry: false });
-    const { data, error } = await createJobsDbClient().storage.from('jobs').download(input.image.path);
-    if (error) throw new JobError('screenshot_missing', { retry: false });
-    const bytes = new Uint8Array(await data.arrayBuffer());
+    const bytes = await downloadInput(ctx, input.image, 'screenshot_missing');
     if (bytes.byteLength === 0 || bytes.byteLength > SCREENSHOT_MAX_BYTES || rasterKind(bytes) === null) {
       throw new JobError('screenshot_unreadable', { retry: false });
     }

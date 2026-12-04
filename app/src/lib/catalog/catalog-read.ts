@@ -14,6 +14,12 @@ export const CATALOG_READ_PAGE_PURPOSE = 'catalog.read_page';
 export const CATALOG_READ_TEXT_PURPOSE = 'catalog.read_text';
 export const CATALOG_READ_SCREENSHOT_PURPOSE = 'catalog.read_screenshot';
 
+// EZD-1604 (assumptions EZD-1604 Settled "Pasted text and screenshots as job input"): pasted page text is at most
+// 100,000 characters; a screenshot is the EZD-5603b photo (the browser shrinks it to a JPEG of at most 3,500,000
+// bytes; the server takes at most 4,000,000 bytes of JPEG and re-encodes it).
+export const PASTED_TEXT_MAX_CHARS = 100_000;
+export const SCREENSHOT_UPLOAD_MAX_BYTES = 4_000_000;
+
 export const READ_ROWS = ['name', 'brand', 'model', 'size', 'finish', 'price', 'leadTime', 'category'] as const;
 export type ReadRow = (typeof READ_ROWS)[number];
 
@@ -78,6 +84,26 @@ export function supplierOf(url: string): string {
   } catch {
     return url.trim();
   }
+}
+
+// EZD-1604 (assumptions EZD-1604 Settled "Keep the URL as source"): the link a later text or screenshot read keeps
+// as its source, or null when the string is not one the server takes (server/net/page-reader.ts pageUrl, the same
+// rules: at most 2,048 characters, http or https, no user name or password, a host; no scheme reads as https).
+export const SOURCE_URL_MAX = 2048;
+
+export function sourceLink(raw: string): string | null {
+  const value = raw.trim();
+  if (value === '' || value.length > SOURCE_URL_MAX) return null;
+  let url: URL;
+  try {
+    url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `https://${value}`);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (url.username !== '' || url.password !== '' || url.hostname === '') return null;
+  url.hash = '';
+  return url.toString();
 }
 
 export function linkWords(url: string): string {

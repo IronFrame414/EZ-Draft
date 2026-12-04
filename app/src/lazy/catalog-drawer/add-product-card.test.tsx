@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogRead } from '../../lib/catalog/catalog-read';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
-import { AddProductCardView, type ReadState } from './AddProductCard';
+import { AddProductCardView, type AddProductCardViewProps, type ReadState } from './AddProductCard';
 
 const PREFIXES = ['office.add_product.', 'office.catalog.category.', 'office.catalog_drawer.sub.'];
 const messages = Object.fromEntries(
@@ -204,5 +204,101 @@ describe('EZD-1603 Add product card', () => {
     expect(tid(root, 'add-product-fallback-text')?.textContent).toBe('Paste text');
     expect(tid(root, 'add-product-fallback-screenshot')?.textContent).toBe('Upload screenshot');
     expect(tid(root, 'add-product-fields')).toBeNull();
+  });
+});
+
+// EZD-1604 (S09 Controls "Mode toggle: Paste text: Shows a text area for pasted page text", "Mode toggle: Screenshot:
+// Shows upload / paste-image target", "Chip: Paste text", "Chip: Upload screenshot"; Decision 2 "Three add modes:
+// Link, Paste text, Screenshot. Screenshot accepts a file upload or a clipboard paste"; vault/build/assumptions/
+// EZD-1604.md). Server markup only (no clicks here; the e2e spec clicks).
+function renderWith(props: Partial<AddProductCardViewProps> & { state: ReadState }): Root {
+  return {
+    html: renderToStaticMarkup(
+      <MessagesProvider language="en" messages={messages}>
+        <AddProductCardView url={URL_OK} onUrl={() => {}} onRead={() => {}} onClose={() => {}} {...props} />
+      </MessagesProvider>,
+    ),
+  };
+}
+
+describe('EZD-1604 Add product card: Paste text and Screenshot', () => {
+  it('the three modes are buttons that take clicks; the pressed one is the open mode', () => {
+    for (const mode of ['link', 'text', 'screenshot'] as const) {
+      const root = renderWith({ state: { phase: 'idle' }, mode });
+      for (const m of ['link', 'text', 'screenshot']) {
+        const b = tid(root, `add-product-mode-${m}`)!;
+        expect(b.getAttribute('disabled')).toBeNull();
+        expect(b.getAttribute('aria-pressed')).toBe(m === mode ? 'true' : 'false');
+      }
+    }
+    const root = renderWith({ state: { phase: 'idle' } });
+    expect(['link', 'text', 'screenshot'].map((m) => tid(root, `add-product-mode-${m}`)?.textContent)).toEqual([
+      'Link',
+      'Paste text',
+      'Screenshot',
+    ]);
+  });
+
+  it('Paste text mode shows the text area and Read text, not the link field', () => {
+    const empty = renderWith({ state: { phase: 'idle' }, mode: 'text', text: '' });
+    expect(tid(empty, 'add-product-url')).toBeNull();
+    const area = tid(empty, 'add-product-text')!;
+    expect(area.tag).toBe('textarea');
+    expect(area.getAttribute('maxLength')).toBe('100000');
+    expect(area.getAttribute('placeholder')).toBe('Paste the text of the product page here.');
+    expect(first(empty, 'label')?.textContent).toBe('Page text');
+    // Nothing to read yet.
+    expect(tid(empty, 'add-product-read-text')?.getAttribute('disabled')).toBe('');
+    const filled = renderWith({ state: { phase: 'idle' }, mode: 'text', text: 'Larkspur 7594-MB' });
+    expect(tid(filled, 'add-product-read-text')?.textContent).toBe('Read text');
+    expect(tid(filled, 'add-product-read-text')?.getAttribute('disabled')).toBeNull();
+    // While a read runs, a second one cannot start.
+    const reading = renderWith({ state: { phase: 'reading', url: '' }, mode: 'text', text: 'Larkspur 7594-MB' });
+    expect(tid(reading, 'add-product-read-text')?.getAttribute('disabled')).toBe('');
+  });
+
+  it('Screenshot mode shows the paste target and a file choice for PNG, JPEG, WebP or HEIC', () => {
+    const root = renderWith({ state: { phase: 'idle' }, mode: 'screenshot' });
+    expect(tid(root, 'add-product-url')).toBeNull();
+    const target = tid(root, 'add-product-screenshot-target')!;
+    expect(target.getAttribute('tabindex')).toBe('0');
+    expect(target.textContent).toContain('Paste a screenshot here (Ctrl+V), or choose a file.');
+    expect(tid(root, 'add-product-screenshot-choose')?.textContent).toBe('Choose file');
+    const file = tid(root, 'add-product-screenshot-file')!;
+    expect(file.getAttribute('type')).toBe('file');
+    expect(file.getAttribute('accept')).toContain('image/png');
+    expect(file.getAttribute('accept')).toContain('image/heic');
+  });
+
+  it('the link kept as source is shown in Paste text and Screenshot modes, not in Link mode', () => {
+    for (const mode of ['text', 'screenshot'] as const) {
+      const root = renderWith({ state: { phase: 'idle' }, mode, source: URL_OK });
+      expect(tid(root, 'add-product-source')?.textContent).toBe(`Source: ${URL_OK}`);
+    }
+    expect(tid(renderWith({ state: { phase: 'idle' }, mode: 'text' }), 'add-product-source')).toBeNull();
+    expect(tid(renderWith({ state: { phase: 'idle' }, source: URL_OK }), 'add-product-source')).toBeNull();
+  });
+
+  it('after a failed link read the chips are live', () => {
+    const root = renderWith({ state: { phase: 'failed', url: URL_OK, code: 'page_blocked' } });
+    expect(tid(root, 'add-product-fallback-text')?.getAttribute('disabled')).toBeNull();
+    expect(tid(root, 'add-product-fallback-screenshot')?.getAttribute('disabled')).toBeNull();
+  });
+
+  it('a screenshot that cannot be used says why', () => {
+    const say = (code: string) =>
+      tid(renderWith({ state: { phase: 'failed', url: '', code }, mode: 'screenshot' }), 'add-product-error')?.textContent;
+    expect(say('photo_type')).toBe('Use a PNG, JPEG, WebP or HEIC image.');
+    expect(say('photo_size')).toBe('That image is over 20 MB.');
+    expect(say('photo_unreadable')).toBe("That image can't be read.");
+    expect(say('screenshot_unreadable')).toBe("That image can't be read.");
+    expect(say('page_failed')).toBe("Couldn't read this page.");
+  });
+
+  it('a text read that is done shows the same rows as a link read', () => {
+    const root = renderWith({ state: done({ ...READ, mode: 'text', thumbUrl: null }), mode: 'text', text: 'x' });
+    expect(tid(root, 'add-product-status')?.getAttribute('data-state')).toBe('done');
+    expect(tid(root, 'add-product-value-name')?.textContent).toBe('Pull-down kitchen faucet, 1 handle');
+    expect(allPrefixed(root, 'add-product-row-').length).toBe(8);
   });
 });

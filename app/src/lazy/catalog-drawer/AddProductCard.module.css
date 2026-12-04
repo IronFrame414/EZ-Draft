@@ -299,3 +299,81 @@
   cursor: default;
   opacity: 0.6;
 }
+
+/* EZD-1604 (S09 Controls "Mode toggle: Paste text", "Mode toggle: Screenshot", Chips; Q-0771: built from the written
+   spec in the style of the board): the modes and chips take clicks; the Paste text area and the Screenshot target. */
+.mode:not(:disabled),
+.chip:not(:disabled) {
+  cursor: pointer;
+}
+
+.mode:focus-visible,
+.chip:focus-visible,
+.read:focus-visible,
+.target:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 1px;
+}
+
+.text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 140px;
+  padding: 8px 10px;
+  border: 1px solid var(--ez-cobalt);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  font: 400 var(--ez-text-12) var(--ez-font-mono);
+  color: var(--ez-ink);
+  resize: vertical;
+}
+
+.text:focus {
+  outline: none;
+}
+
+.read {
+  align-self: flex-end;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--ez-cobalt);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-cobalt);
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-surface);
+  cursor: pointer;
+}
+
+.read:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 120px;
+  padding: 12px;
+  border: 1px dashed var(--ez-cobalt);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface-sunken);
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+  text-align: center;
+}
+
+.source {
+  margin: 0;
+  overflow: hidden;
+  font: 400 var(--ez-text-12) var(--ez-font-mono);
+  color: var(--ez-slate-500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileInput {
+  display: none;
+}

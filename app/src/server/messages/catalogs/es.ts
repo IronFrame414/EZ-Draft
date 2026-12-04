@@ -378,6 +378,7 @@ export const es = {
   // EZD-1603: the Add product link read.
   'error.invalid_url': 'No se puede leer ese enlace. Usa un enlace http o https de la página del producto.',
   'error.read_not_found': 'Esa lectura no está disponible.',
+  'error.screenshot_unreadable': 'No se puede leer esa imagen. Usa una captura PNG, JPEG, WebP o HEIC.',
   // EZD-2036 (AC-EZD-2036-4; Q-0915): each event name in words, for the Project history page; wording for Josh
   // (vault/build/assumptions/EZD-2036.md).
   'field.event.plan_set.issued': 'Juego de permiso emitido',

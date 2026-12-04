@@ -57,3 +57,24 @@ describe('EZD-1603 Add product read purposes', () => {
     expect(r.imageUrl).toBeNull();
   });
 });
+
+// EZD-1604: the browser keeps as source exactly the links the server takes, so a kept source is never refused.
+describe('EZD-1604 kept source matches the server link rules', async () => {
+  const { sourceLink, SOURCE_URL_MAX } = await import('../../../lib/catalog/catalog-read');
+  const { pageUrl, PAGE_URL_MAX } = await import('../../net/page-reader');
+  it('agrees with pageUrl', () => {
+    expect(SOURCE_URL_MAX).toBe(PAGE_URL_MAX);
+    for (const raw of [
+      'https://shop.example.com/p#x',
+      'shop.example.com/p',
+      'http://127.0.0.1:4100/p',
+      'kohler faucet',
+      'ftp://x.example/p',
+      'https://user:pw@shop.example.com/p',
+      'javascript:alert(1)',
+      '',
+    ]) {
+      expect(sourceLink(raw)).toBe(pageUrl(raw)?.toString() ?? null);
+    }
+  });
+});

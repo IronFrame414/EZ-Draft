@@ -5,6 +5,7 @@
 // progress arrives on the project channel (job.progress); the job is fetched when it finishes, once when the channel is
 // ready (a read that finished before the subscription) and after each resync. No timers. Then the read itself is
 // fetched from GET /api/catalog/read-link. No zod: the answers are checked by hand.
+// EZD-1604: the Paste text and Screenshot reads start at their own routes and are followed the same way.
 import type { CatalogRead, CatalogReadOutput } from '../../lib/catalog/catalog-read';
 import type { ProjectHandle } from '../../lib/realtime/hub';
 
@@ -15,25 +16,62 @@ export type ReadAnswer =
   | { status: 'done'; output: CatalogReadOutput; read: CatalogRead }
   | { status: 'failed'; code: string };
 
-export async function startLinkRead(
-  projectId: string,
+// POST one read start; 202 `{ jobId }` or the route's error code.
+async function startRead(
   url: string,
-  fetchFn: typeof fetch = fetch,
+  init: RequestInit,
+  fetchFn: typeof fetch,
 ): Promise<{ jobId: string } | { status: 'failed'; code: string }> {
   let res: Response;
   try {
-    res = await fetchFn('/api/catalog/read-link', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ projectId, url }),
-    });
+    res = await fetchFn(url, { method: 'POST', credentials: 'same-origin', ...init });
   } catch {
     return { status: 'failed', code: 'network' };
   }
   const body = (await res.json().catch(() => null)) as { jobId?: unknown; error?: { code?: unknown } } | null;
   if (res.status === 202 && typeof body?.jobId === 'string') return { jobId: body.jobId };
   return { status: 'failed', code: typeof body?.error?.code === 'string' ? body.error.code : 'failed' };
+}
+
+export async function startLinkRead(
+  projectId: string,
+  url: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ jobId: string } | { status: 'failed'; code: string }> {
+  return startRead(
+    '/api/catalog/read-link',
+    { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projectId, url }) },
+    fetchFn,
+  );
+}
+
+// EZD-1604: the Paste text read. `sourceUrl` is the link kept as source (assumptions EZD-1604 Settled "Keep the URL
+// as source"), null when there is none.
+export async function startTextRead(
+  projectId: string,
+  text: string,
+  sourceUrl: string | null,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ jobId: string } | { status: 'failed'; code: string }> {
+  return startRead(
+    '/api/catalog/read-text',
+    { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projectId, text, sourceUrl }) },
+    fetchFn,
+  );
+}
+
+// EZD-1604: the Screenshot read. `jpeg` is the shrunk photo (editor/assistant/photo-prepare.ts).
+export async function startScreenshotRead(
+  projectId: string,
+  jpeg: Blob,
+  sourceUrl: string | null,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ jobId: string } | { status: 'failed'; code: string }> {
+  const form = new FormData();
+  form.set('projectId', projectId);
+  if (sourceUrl !== null) form.set('sourceUrl', sourceUrl);
+  form.set('screenshot', jpeg, 'screenshot.jpg');
+  return startRead('/api/catalog/read-screenshot', { body: form }, fetchFn);
 }
 
 function outputOf(v: unknown): CatalogReadOutput | null {

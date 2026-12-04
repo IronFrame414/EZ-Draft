@@ -895,6 +895,37 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 204,
     note: 'EZD-1603: 204 (no body)',
   },
+  // EZD-1604: the Paste text and Screenshot reads, 202 { jobId } like the link read; the read itself is GET read-link.
+  {
+    file: `${API}catalog/read-text/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/catalog/read-text/route'),
+    request: (env) =>
+      sendJson('POST', '/api/catalog/read-text', {
+        projectId: env.projectId,
+        text: 'Pull-down kitchen faucet, 1 handle. Larkspur 7594-MB. $289.00',
+        sourceUrl: 'https://shop.example.com/kitchen/faucets/pull-down-kitchen-faucet',
+      })(),
+    expectStatus: 202,
+    note: 'EZD-1604: 202 { jobId } (no money)',
+  },
+  {
+    file: `${API}catalog/read-screenshot/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/catalog/read-screenshot/route'),
+    request: async (env) => {
+      const { default: sharp } = await import('sharp');
+      const jpeg = await sharp({ create: { width: 64, height: 48, channels: 3, background: '#808080' } })
+        .jpeg()
+        .toBuffer();
+      const form = new FormData();
+      form.set('projectId', env.projectId);
+      form.set('screenshot', new Blob([new Uint8Array(jpeg)], { type: 'image/jpeg' }), 'screenshot.jpg');
+      return { request: new Request(`${BASE}/api/catalog/read-screenshot`, { method: 'POST', body: form }) };
+    },
+    expectStatus: 202,
+    note: 'EZD-1604: 202 { jobId } (no money)',
+  },
   // EZD-131: the Settings > Libraries routes. POST adds one abbreviation; PATCH edits it and DELETE removes it.
   {
     file: `${API}settings/libraries/route.ts`,

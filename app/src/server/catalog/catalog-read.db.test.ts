@@ -29,7 +29,7 @@ import {
   PRODUCT_PAGE_PATH,
 } from '../ai/test-harness/recordings/product-page';
 import { JobError } from '../jobs/errors';
-import { catalogReadPagePurpose } from '../jobs/ai-purposes/catalog-read';
+import { catalogReadPagePurpose, catalogReadTextPurpose } from '../jobs/ai-purposes/catalog-read';
 import { readCatalogRead } from './read-link';
 
 async function insertJob(tenantId: string, projectId: string, createdBy: string): Promise<{ id: string; created_at: string }> {
@@ -157,14 +157,26 @@ describe('EZD-1603 catalog_read', () => {
   });
 
   it('the pasted text read is safe to run twice too', async () => {
+    // EZD-1604: the pasted text is a jobs bucket object (Settled "Pasted text and screenshots as job input").
     const job = await insertJob(tenant, project, creator.appUserId);
+    const path = `${tenant}/${project}/${job.id}/in/text.txt`;
+    const up = await adminDb()
+      .storage.from('jobs')
+      .upload(path, new TextEncoder().encode('Pull-down kitchen faucet, 1 handle. Larkspur 7594-MB.'), {
+        contentType: 'text/plain; charset=utf-8',
+        upsert: true,
+      });
+    expect(up.error).toBeNull();
     await expectSafeToRunTwice('ai_read', {
-      payload: { purpose: 'catalog.read_text', input: { text: 'Pull-down kitchen faucet, 1 handle. Larkspur 7594-MB.' } },
+      payload: {
+        purpose: 'catalog.read_text',
+        input: { text: { bucket: 'jobs', path }, sourceUrl: 'https://shop.example.com/p' },
+      },
       job: { id: job.id, tenant_id: tenant, project_id: project, created_by: creator.appUserId, created_at: job.created_at },
     });
-    const rows = await harnessSql()<{ mode: string; thumb_path: string | null }[]>`
-      select mode, thumb_path from public.catalog_read where job_id = ${job.id}::uuid`;
-    expect(rows).toEqual([{ mode: 'text', thumb_path: null }]);
+    const rows = await harnessSql()<{ mode: string; thumb_path: string | null; source_url: string | null }[]>`
+      select mode, thumb_path, source_url from public.catalog_read where job_id = ${job.id}::uuid`;
+    expect(rows).toEqual([{ mode: 'text', thumb_path: null, source_url: 'https://shop.example.com/p' }]);
   });
 
   it('the screenshot read is safe to run twice too, and stores no thumbnail', async () => {
@@ -189,6 +201,25 @@ describe('EZD-1603 catalog_read', () => {
     ] as const) {
       const job = await insertJob(tenant, project, creator.appUserId);
       const err = await catalogReadPagePurpose.run(ctxFor(job), { url }).then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(err).toBeInstanceOf(JobError);
+      expect((err as JobError).code).toBe(code);
+      expect((err as JobError).retry).toBe(false);
+      const [{ n }] = await harnessSql()<{ n: number }[]>`
+        select count(*)::int as n from public.catalog_read where job_id = ${job.id}::uuid`;
+      expect(n).toBe(0);
+    }
+  });
+
+  it('EZD-1604: a text read whose object is gone or outside the company fails at once, with no row', async () => {
+    for (const [path, code] of [
+      [`${tenant}/${project}/missing/in/text.txt`, 'text_missing'],
+      [`00000000-0000-4000-8000-000000000000/${project}/x/in/text.txt`, 'invalid_payload'],
+    ] as const) {
+      const job = await insertJob(tenant, project, creator.appUserId);
+      const err = await catalogReadTextPurpose.run(ctxFor(job), { text: { bucket: 'jobs', path } }).then(
         () => null,
         (e: unknown) => e,
       );

@@ -6,15 +6,23 @@
 // the Add product card in Link mode. Pasting a link (or Enter in the field) starts the read; the status line shows
 // "Reading page...", then "Reading page... done", the fields filled count and the seconds; the found image and the
 // eight field rows follow, each with its confidence dot (hover: the reason) and the legend. A page that cannot be read
-// shows the error and the fallback chips. Paste text and Screenshot (modes and chips) are EZD-1604; field
-// confirmation is EZD-1605; Save to company library and the Add buttons are EZD-1606. Closing discards the read.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// shows the error and the fallback chips. Field confirmation is EZD-1605; Save to company library and the Add buttons
+// are EZD-1606. Closing discards the read.
+// EZD-1604 (S09 Controls "Mode toggle: Paste text", "Mode toggle: Screenshot", "Chip: Paste text ... keeps the URL as
+// source", "Chip: Upload screenshot"; Decision 2; vault/build/assumptions/EZD-1604.md): the Paste text mode (a text
+// area and Read text), the Screenshot mode (a target that takes a clipboard paste, or a file chosen), and the chips.
+// The link last read in this card stays the source of a text or screenshot read. A screenshot is checked and shrunk
+// in the browser first (editor/assistant/photo-prepare.ts, the EZD-5603b photo path).
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { CATEGORY_LABELS, formatInches } from '../../lib/catalog/catalog';
+import { PHOTO_ACCEPT } from '../../lib/assistant/photo-rules';
 import {
+  PASTED_TEXT_MAX_CHARS,
   READ_ROWS,
   elapsedSeconds,
   linkWords,
+  sourceLink,
   supplierOf,
   type CatalogRead,
   type CatalogReadOutput,
@@ -23,9 +31,12 @@ import {
 } from '../../lib/catalog/catalog-read';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
+import { createPhotoWorkerShrinker, preparePhoto, type PhotoShrinker } from '../../editor/assistant/photo-prepare';
 import {
   discardCatalogRead,
   startLinkRead,
+  startScreenshotRead,
+  startTextRead,
   watchLinkRead,
   type Channel,
   type ReadAnswer,
@@ -34,6 +45,9 @@ import { FIXED_SUBCATEGORIES } from './drawer-filter';
 import { formatPrice } from './ProductCard';
 import styles from './AddProductCard.module.css';
 
+export type AddMode = 'link' | 'text' | 'screenshot';
+
+// `url` is the link of a link read, or the link kept as source of a text or screenshot read ('' when none).
 export type ReadState =
   | { phase: 'idle' }
   | { phase: 'reading'; url: string }
@@ -102,15 +116,64 @@ export type AddProductCardViewProps = {
   onUrl: (url: string) => void;
   onRead: (url: string) => void;
   onClose: () => void;
+  mode?: AddMode;
+  onMode?: (mode: AddMode) => void;
+  text?: string;
+  onText?: (text: string) => void;
+  onReadText?: (text: string) => void;
+  onScreenshot?: (file: File) => void;
+  // The link kept as source of a text or screenshot read, or null.
+  source?: string | null;
 };
 
-export function AddProductCardView({ url, state, onUrl, onRead, onClose }: AddProductCardViewProps) {
+// The first image file of a paste, or null.
+function pastedImage(e: ClipboardEvent): File | null {
+  for (const file of Array.from(e.clipboardData?.files ?? [])) {
+    if (file.type.startsWith('image/') || file.type === '') return file;
+  }
+  for (const item of Array.from(e.clipboardData?.items ?? [])) {
+    if (item.kind === 'file' && item.type.startsWith('image/')) return item.getAsFile();
+  }
+  return null;
+}
+
+const noop = () => {};
+
+export function AddProductCardView({
+  url,
+  state,
+  onUrl,
+  onRead,
+  onClose,
+  mode = 'link',
+  onMode = noop,
+  text = '',
+  onText = noop,
+  onReadText = noop,
+  onScreenshot = noop,
+  source = null,
+}: AddProductCardViewProps) {
   const t = useT();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const reading = state.phase === 'reading';
+  const pickFile = () => fileInput.current?.click();
+  const pasteScreenshot = (e: ClipboardEvent) => {
+    if (mode !== 'screenshot') return;
+    const file = pastedImage(e);
+    if (file === null) return;
+    e.preventDefault();
+    if (!reading) onScreenshot(file);
+  };
   const read = state.phase === 'done' ? state.read : null;
   // Price is a company cost: without See company costs the route sends no pageCost and the row is hidden.
   const rows = READ_ROWS.filter((row) => row !== 'price' || (read !== null && read.pageCost !== undefined));
   return (
-    <section className={styles.card} data-testid="add-product-card" aria-label={t('office.add_product.title')}>
+    <section
+      className={styles.card}
+      data-testid="add-product-card"
+      aria-label={t('office.add_product.title')}
+      onPaste={pasteScreenshot}
+    >
       <header className={styles.header}>
         <div className={styles.heading}>
           <h2 className={styles.title}>{t('office.add_product.title')}</h2>
@@ -129,25 +192,28 @@ export function AddProductCardView({ url, state, onUrl, onRead, onClose }: AddPr
       </header>
       <div className={styles.body}>
         <div className={styles.modes} role="group" aria-label={t('office.add_product.modes')}>
-          <button type="button" className={`${styles.mode} ${styles.modeOn}`} aria-pressed="true" data-testid="add-product-mode-link">
-            <Icon name="add_link" size={16} />
-            {t('office.add_product.mode_link')}
-          </button>
-          <button type="button" className={styles.mode} aria-pressed="false" disabled data-testid="add-product-mode-text">
-            <Icon name="content_paste" size={16} />
-            {t('office.add_product.mode_text')}
-          </button>
-          <button
-            type="button"
-            className={styles.mode}
-            aria-pressed="false"
-            disabled
-            data-testid="add-product-mode-screenshot"
-          >
-            <Icon name="select_all" size={16} />
-            {t('office.add_product.mode_screenshot')}
-          </button>
+          {(
+            [
+              ['link', 'add_link', 'office.add_product.mode_link'],
+              ['text', 'content_paste', 'office.add_product.mode_text'],
+              ['screenshot', 'select_all', 'office.add_product.mode_screenshot'],
+            ] as const
+          ).map(([m, icon, label]) => (
+            <button
+              key={m}
+              type="button"
+              className={m === mode ? `${styles.mode} ${styles.modeOn}` : styles.mode}
+              aria-pressed={m === mode}
+              data-testid={`add-product-mode-${m}`}
+              onClick={() => onMode(m)}
+            >
+              <Icon name={icon} size={16} />
+              {t(label)}
+            </button>
+          ))}
         </div>
+        {mode === 'link' ? (
+          <>
         <label className={styles.label} htmlFor="add-product-url">
           {t('office.add_product.url_label')}
         </label>
@@ -178,6 +244,80 @@ export function AddProductCardView({ url, state, onUrl, onRead, onClose }: AddPr
             }}
           />
         </div>
+          </>
+        ) : null}
+        {mode !== 'link' && source !== null ? (
+          <p className={styles.source} data-testid="add-product-source" title={source}>
+            {t('office.add_product.source', { url: source })}
+          </p>
+        ) : null}
+        {mode === 'text' ? (
+          <>
+            <label className={styles.label} htmlFor="add-product-text">
+              {t('office.add_product.text_label')}
+            </label>
+            <textarea
+              id="add-product-text"
+              className={styles.text}
+              data-testid="add-product-text"
+              maxLength={PASTED_TEXT_MAX_CHARS}
+              placeholder={t('office.add_product.text_placeholder')}
+              value={text}
+              onChange={(e) => onText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && text.trim() !== '' && !reading) {
+                  e.preventDefault();
+                  onReadText(text);
+                }
+              }}
+            />
+            <button
+              type="button"
+              className={styles.read}
+              data-testid="add-product-read-text"
+              disabled={text.trim() === '' || reading}
+              onClick={() => onReadText(text)}
+            >
+              {t('office.add_product.text_read')}
+            </button>
+          </>
+        ) : null}
+        {mode === 'screenshot' ? (
+          <div
+            className={styles.target}
+            data-testid="add-product-screenshot-target"
+            role="group"
+            tabIndex={0}
+            aria-label={t('office.add_product.screenshot_label')}
+          >
+            <Icon name="select_all" size={20} />
+            <span>{t('office.add_product.screenshot_target')}</span>
+            <button
+              type="button"
+              className={styles.chip}
+              data-testid="add-product-screenshot-choose"
+              disabled={reading}
+              onClick={pickFile}
+            >
+              <Icon name="upload" size={16} />
+              {t('office.add_product.screenshot_choose')}
+            </button>
+          </div>
+        ) : null}
+        <input
+          ref={fileInput}
+          type="file"
+          accept={PHOTO_ACCEPT}
+          className={styles.fileInput}
+          data-testid="add-product-screenshot-file"
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) onScreenshot(file);
+          }}
+        />
         <StatusLine state={state} />
         {read !== null ? (
           <>
@@ -245,11 +385,24 @@ export function AddProductCardView({ url, state, onUrl, onRead, onClose }: AddPr
         {state.phase === 'done' || state.phase === 'failed' ? (
           <div className={styles.fallback} data-testid="add-product-fallback">
             <span>{t('office.add_product.fallback')}</span>
-            <button type="button" className={styles.chip} disabled data-testid="add-product-fallback-text">
+            <button
+              type="button"
+              className={styles.chip}
+              data-testid="add-product-fallback-text"
+              onClick={() => onMode('text')}
+            >
               <Icon name="content_paste" size={16} />
               {t('office.add_product.fallback_text')}
             </button>
-            <button type="button" className={styles.chip} disabled data-testid="add-product-fallback-screenshot">
+            <button
+              type="button"
+              className={styles.chip}
+              data-testid="add-product-fallback-screenshot"
+              onClick={() => {
+                onMode('screenshot');
+                pickFile();
+              }}
+            >
               <Icon name="upload" size={16} />
               {t('office.add_product.fallback_screenshot')}
             </button>
@@ -258,6 +411,21 @@ export function AddProductCardView({ url, state, onUrl, onRead, onClose }: AddPr
       </div>
     </section>
   );
+}
+
+// The failed line: a screenshot the browser or the server could not use says why; any other failure is the read's.
+function failureText(code: string): MessageKey {
+  switch (code) {
+    case 'photo_type':
+      return 'office.add_product.screenshot_type';
+    case 'photo_size':
+      return 'office.add_product.screenshot_size';
+    case 'photo_unreadable':
+    case 'screenshot_unreadable':
+      return 'office.add_product.screenshot_unreadable';
+    default:
+      return 'office.add_product.read_failed';
+  }
 }
 
 function StatusLine({ state }: { state: ReadState }) {
@@ -275,7 +443,7 @@ function StatusLine({ state }: { state: ReadState }) {
     return (
       <p className={`${styles.status} ${styles.statusFailed}`} data-testid="add-product-status" data-state="failed" role="alert">
         <Icon name="error" size={16} />
-        <span data-testid="add-product-error">{t('office.add_product.read_failed')}</span>
+        <span data-testid="add-product-error">{t(failureText(state.code))}</span>
       </p>
     );
   }
@@ -301,6 +469,8 @@ export type AddProductCardProps = {
   onPending?: (pending: PendingRead | null) => void;
   // Tests pass a channel; the app takes the project channel from the realtime hub.
   channel?: () => Promise<{ handle: Channel; release: () => void }>;
+  // Tests pass a shrinker; the app shrinks a screenshot in the photo worker.
+  shrinker?: PhotoShrinker;
 };
 
 const hubChannel = (projectId: string) => async () => {
@@ -309,14 +479,22 @@ const hubChannel = (projectId: string) => async () => {
   return { handle, release: () => handle.release() };
 };
 
-export function AddProductCard({ projectId, onClose, onPending, channel }: AddProductCardProps) {
+type Started = { jobId: string } | { status: 'failed'; code: string };
+
+export function AddProductCard({ projectId, onClose, onPending, channel, shrinker }: AddProductCardProps) {
   const [url, setUrl] = useState('');
+  const [mode, setMode] = useState<AddMode>('link');
+  const [text, setText] = useState('');
+  // The link last read in this card: the source of a later text or screenshot read (Settled "Keep the URL as source").
+  const [source, setSource] = useState<string | null>(null);
   const [state, setState] = useState<ReadState>({ phase: 'idle' });
-  // The finished read's row, discarded when the card closes or a new link is read. A read still running then keeps its
+  // The finished read's row, discarded when the card closes or a new read starts. A read still running then keeps its
   // watcher until the job ends and discards the row the job wrote (Settled "A row is deleted when its card saves or
   // closes").
   const readId = useRef<string | null>(null);
   const attempt = useRef(0);
+  // The photo worker, made on the first screenshot and ended with the card.
+  const worker = useRef<{ shrink: PhotoShrinker; dispose(): void } | null>(null);
 
   const drop = useCallback(() => {
     if (readId.current !== null) void discardCatalogRead(readId.current);
@@ -327,23 +505,27 @@ export function AddProductCard({ projectId, onClose, onPending, channel }: AddPr
     () => () => {
       attempt.current += 1;
       drop();
+      worker.current?.dispose();
+      worker.current = null;
     },
     [drop],
   );
 
-  const start = useCallback(
-    async (link: string) => {
+  // One read: `begin` starts it at its route; `link` is the link read or kept as source ('' when none). The pending
+  // card names the link's supplier; a read with no link has none (nothing to name).
+  const run = useCallback(
+    async (link: string, begin: () => Promise<Started>) => {
       drop();
       const mine = ++attempt.current;
       const current = () => attempt.current === mine;
       setState({ phase: 'reading', url: link });
-      onPending?.({ supplier: supplierOf(link), product: linkWords(link) });
+      if (link !== '') onPending?.({ supplier: supplierOf(link), product: linkWords(link) });
       const fail = (code: string) => {
         if (!current()) return;
         setState({ phase: 'failed', url: link, code });
         onPending?.(null);
       };
-      const started = await startLinkRead(projectId, link);
+      const started = await begin();
       if ('status' in started) return fail(started.code);
       let ch: { handle: Channel; release: () => void };
       try {
@@ -362,12 +544,41 @@ export function AddProductCard({ projectId, onClose, onPending, channel }: AddPr
         if (answer.status === 'failed') return fail(answer.code);
         readId.current = answer.read.id;
         setState({ phase: 'done', url: link, output: answer.output, read: answer.read });
-        if (answer.read.fields.name !== null) {
+        if (link !== '' && answer.read.fields.name !== null) {
           onPending?.({ supplier: supplierOf(link), product: answer.read.fields.name });
         }
       });
     },
     [channel, drop, onPending, projectId],
+  );
+
+  const readLink = useCallback(
+    (link: string) => {
+      // Only a link the server takes is kept; a refused string (invalid_url) leaves no source.
+      setSource(sourceLink(link));
+      void run(link, () => startLinkRead(projectId, link));
+    },
+    [projectId, run],
+  );
+
+  const readText = useCallback(
+    (pasted: string) => {
+      void run(source ?? '', () => startTextRead(projectId, pasted, source));
+    },
+    [projectId, run, source],
+  );
+
+  const readScreenshot = useCallback(
+    (file: File) => {
+      setMode('screenshot');
+      void run(source ?? '', async () => {
+        if (shrinker === undefined && worker.current === null) worker.current = createPhotoWorkerShrinker();
+        const prepared = await preparePhoto(file, shrinker ?? worker.current!.shrink);
+        if (!prepared.ok) return { status: 'failed', code: `photo_${prepared.problem}` };
+        return startScreenshotRead(projectId, prepared.photo.jpeg, source);
+      });
+    },
+    [projectId, run, shrinker, source],
   );
 
   const close = useCallback(() => {
@@ -378,6 +589,19 @@ export function AddProductCard({ projectId, onClose, onPending, channel }: AddPr
   }, [drop, onClose, onPending]);
 
   return (
-    <AddProductCardView url={url} state={state} onUrl={setUrl} onRead={(u) => void start(u)} onClose={close} />
+    <AddProductCardView
+      url={url}
+      state={state}
+      onUrl={setUrl}
+      onRead={readLink}
+      onClose={close}
+      mode={mode}
+      onMode={setMode}
+      text={text}
+      onText={setText}
+      onReadText={readText}
+      onScreenshot={readScreenshot}
+      source={source}
+    />
   );
 }

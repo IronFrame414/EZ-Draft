@@ -4,7 +4,7 @@
 // answers its error code; the read is fetched from GET /api/catalog/read-link after the job is done; one answer only.
 import { describe, expect, it } from 'vitest';
 import type { CatalogRead } from '../../lib/catalog/catalog-read';
-import { startLinkRead, watchLinkRead, type Channel } from './add-product-client';
+import { startLinkRead, startScreenshotRead, startTextRead, watchLinkRead, type Channel } from './add-product-client';
 
 type Handler = (p: { jobId: string; status: string }) => void;
 
@@ -89,5 +89,52 @@ describe('EZD-1603 add product client', () => {
     const bad = (async () =>
       Response.json({ error: { code: 'invalid_url' } }, { status: 400 })) as unknown as typeof fetch;
     expect(await startLinkRead('p1', 'ftp://x', bad)).toEqual({ status: 'failed', code: 'invalid_url' });
+  });
+});
+
+// EZD-1604 (S09 Controls "Mode toggle: Paste text", "Mode toggle: Screenshot", "Chip: Paste text ... keeps the URL as
+// source"; vault/build/assumptions/EZD-1604.md Settled "Keep the URL as source"): the Paste text and Screenshot reads
+// start at their own routes, carry the kept link (or null), and answer the route's code on a refusal.
+describe('EZD-1604 add product client', () => {
+  const LINK = 'https://shop.example.com/p';
+
+  function recordingFetch(status: number, body: unknown) {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), init: init ?? {} });
+      return Response.json(body, { status });
+    }) as typeof fetch;
+    return { calls, fetchFn };
+  }
+
+  it('a text read posts the text, the project and the kept link to /api/catalog/read-text', async () => {
+    const { calls, fetchFn } = recordingFetch(202, { jobId: 'j7' });
+    expect(await startTextRead('p1', 'Larkspur 7594-MB', LINK, fetchFn)).toEqual({ jobId: 'j7' });
+    expect(calls[0]!.url).toBe('/api/catalog/read-text');
+    expect(calls[0]!.init.method).toBe('POST');
+    expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ projectId: 'p1', text: 'Larkspur 7594-MB', sourceUrl: LINK });
+  });
+
+  it('a screenshot read posts a form with the JPEG and no source when there is no link', async () => {
+    const { calls, fetchFn } = recordingFetch(202, { jobId: 'j8' });
+    const jpeg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], { type: 'image/jpeg' });
+    expect(await startScreenshotRead('p1', jpeg, null, fetchFn)).toEqual({ jobId: 'j8' });
+    expect(calls[0]!.url).toBe('/api/catalog/read-screenshot');
+    const form = calls[0]!.init.body as FormData;
+    expect(form.get('projectId')).toBe('p1');
+    expect(form.get('sourceUrl')).toBeNull();
+    expect((form.get('screenshot') as File).size).toBe(4);
+  });
+
+  it('a refused start answers the route code; a network failure answers network', async () => {
+    const { fetchFn } = recordingFetch(400, { error: { code: 'screenshot_unreadable' } });
+    expect(await startScreenshotRead('p1', new Blob([]), LINK, fetchFn)).toEqual({
+      status: 'failed',
+      code: 'screenshot_unreadable',
+    });
+    const down = (async () => {
+      throw new TypeError('offline');
+    }) as unknown as typeof fetch;
+    expect(await startTextRead('p1', 'x', null, down)).toEqual({ status: 'failed', code: 'network' });
   });
 });
