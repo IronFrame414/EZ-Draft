@@ -22,6 +22,11 @@ import {
   type Session,
 } from '../../../test-harness/rls/fixtures';
 import { describeTenantIsolation } from '../../../test-harness/rls/isolation';
+import {
+  waitForResumableUploadOffset,
+  waitForStorageClock,
+  waitForStorageReady,
+} from '../../../test-harness/storage/storage-state';
 import { SOURCE_FILE_KINDS, type SourceFileKind } from '../../lib/storage/source-file-kinds';
 import { uploadFile, UploadError } from '../../lib/storage/upload';
 import {
@@ -154,6 +159,9 @@ describe('EZD-132 file storage', () => {
     sL = await signIn(l.email);
     sF = await signIn(f.email);
     sB = await signIn(b.email);
+    // EZD-2071 (AC-EZD-2071-2): the first Storage call of this file (T10) goes out only once the lane's Storage
+    // answers its status call; a Storage that is not up fails here, by name, inside the hook's own limit.
+    await waitForStorageReady({ withinMs: 5000 });
   });
 
   afterAll(async () => {
@@ -315,10 +323,13 @@ describe('EZD-132 file storage', () => {
     expect(Number(claims.exp) - Number(claims.iat)).toBe(900);
 
     const shortUrl = await signedDownloadUrl(db(sA), target, { expiresIn: 2 });
+    const shortClaims = claimsOf(new URL(shortUrl).searchParams.get('token') ?? '');
     const now = await fetch(shortUrl);
     expect(now.status).toBe(200);
     await now.arrayBuffer();
-    await new Promise((r) => setTimeout(r, 3500));
+    // EZD-2071 (AC-EZD-2071-2): no fixed 3.5 s sleep. The link is asked for again once Storage's own clock has
+    // reached the link's `exp`, however long the lane takes to get there; the test's 15 s limit is unchanged.
+    await waitForStorageClock(Number(shortClaims.exp), { withinMs: 10_000 });
     const later = await fetch(shortUrl);
     expect(later.status).toBe(400);
     expect(await later.text()).toContain('InvalidJWT');
@@ -349,6 +360,11 @@ describe('EZD-132 file storage', () => {
     expect(e.offset).toBe(CHUNK);
     expect(e.resumeUrl).not.toBeNull();
 
+    // EZD-2071 (AC-EZD-2071-2): the resume starts once Storage itself holds the upload at the stored offset and
+    // answers for it, and it runs with no retry. Before, uploadFile's own retries (fixed waits of 0, 1, 3 and 5 s)
+    // took a refused HEAD or PATCH here; they could not pass the two-call check below, only use up the 15 s limit.
+    await waitForResumableUploadOffset(e.resumeUrl ?? '', upload.token, CHUNK, { withinMs: 5000 });
+
     const calls: Array<{ method: string; bytes: number; offset: string | null }> = [];
     const recording = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const req = new Request(input, init);
@@ -364,6 +380,7 @@ describe('EZD-132 file storage', () => {
     await uploadFile(upload, new Blob([X]), {
       contentType: PDF,
       resumeUrl: e.resumeUrl ?? undefined,
+      retryDelaysMs: [],
       fetchImpl: recording,
     });
     expect(calls.map((c) => c.method)).toEqual(['HEAD', 'PATCH']);
