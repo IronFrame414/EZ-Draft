@@ -617,6 +617,8 @@ export const en = {
   'office.code_object.field.service_conductor_material': 'Service conductor material',
   'office.code_object.field.circuit_extended': 'Existing circuit extended',
   'office.code_object.field.extension_length': 'Extension length',
+  // EZD-631 (EZD-630 Settled wording row: Garage "Vehicle bays"; NE2-066 at the 9th Edition).
+  'office.code_object.field.vehicle_bays': 'Vehicle bays',
   'office.code_object.field.existing_three_wire': 'Existing 3-wire range or dryer circuit',
   'office.code_object.field.runs_through_attic': 'Runs through attic',
   'office.code_object.field.design_ambient_temp': 'Design ambient temperature',
@@ -4525,6 +4527,12 @@ export const en = {
   'office.check_detail.ne2_006.fail': '{object} is treated as a bathroom for NEC rules',
   'office.check_detail.ne2_007.fail': '{object} is treated as a kitchen for NEC rules',
   'office.check_detail.ne2_010.fail': '{object} is treated as a laundry area for NEC rules',
+  // EZD-631 (EZD-630 Settled "Which circuit an appliance or HVAC unit is on" and wording row "Voltage drop {p}%
+  // (advisory; the NEC recommends 3%)"): an appliance with no electric point, and the NE2-072 advisory.
+  'office.check_detail.ne2_059.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne2_061.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne2_074.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne2_072.fail': 'Voltage drop {percent}% (advisory; the NEC recommends 3%)',
   // EZD-622 (Settled row 1): RC-081's part the model cannot check (check-panel screen).
   'office.check_panel.attic_headroom': 'Also not checked: the 30 in. of attic headroom above an attic access.',
   // EZD-625 (Settled "M-089 balanced return air"): M-089's sizing the model cannot check (check-panel screen; wording

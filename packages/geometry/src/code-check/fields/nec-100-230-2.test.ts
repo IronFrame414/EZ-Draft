@@ -17,4 +17,11 @@ describe('EZD-631 field slot', () => {
       for (const key of read) expect(keys.has(key), `${ruleId} reads ${key}`).toBe(true);
     }
   });
+
+  // EZD-631 (EZD-630 Settled "Values the Automatic rules read that no needs string names": "EZD-631 Vehicle bays").
+  it('adds Vehicle bays, a whole number on a room, read by NE2-066; NE2-080 reads the receptacle rating', () => {
+    expect(FIELDS.fields).toEqual([{ key: 'vehicle_bays', place: [{ type: 'room' }], input: { kind: 'number', unit: 'count', integer: true } }]);
+    expect(AUTOMATIC_RULE_READS['NE2-066']).toEqual(['vehicle_bays']);
+    expect(AUTOMATIC_RULE_READS['NE2-080']).toEqual(['receptacle_amps']);
+  });
 });

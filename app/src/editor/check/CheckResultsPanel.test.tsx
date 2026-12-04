@@ -383,3 +383,40 @@ describe('EZD-2064 AC-EZD-2064-1 AC-EZD-2064-3 per-rule detail from the catalog'
     expect(office['office.check_detail.p_010.fail']).toBe('No drain connection drawn for {object}');
   });
 });
+
+// EZD-631 (EZD-630 Settled wording row "Voltage drop {p}% (advisory; the NEC recommends 3%)"; 09b test value 58 ft,
+// 3.1%): a rule's own line may name the result's other values.
+describe('EZD-631 NE2-072 voltage drop line', () => {
+  it('a voltage drop note reads "Voltage drop 3.1% (advisory; the NEC recommends 3%)"', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [
+        r('NE2-072', 'fan', {
+          code: 'NEC',
+          section: '210.19 Informational Note',
+          objectType: 'circuit',
+          severity: 'note',
+          values: { measure: 'voltage_drop', percent: 3.1 },
+        }),
+      ],
+    };
+    const html = render(<CheckResultsPanel {...props({ run })} />);
+    expect(html).toMatch(/data-testid="check-item-detail"[^>]*>Voltage drop 3.1% \(advisory; the NEC recommends 3%\)</);
+  });
+
+  it('measured and required stay lengths, and the object name is not overwritten by a value', () => {
+    const run: CodeCheckRun = {
+      ...RUN,
+      results: [r('ZZ-631', 'toilet', { objectType: 'fixture', values: { object: 'x', measured: 15, required: 18, n: 2 } })],
+    };
+    const html = renderToStaticMarkup(
+      <MessagesProvider
+        language="en"
+        messages={{ ...(catalogFor('office', 'en') as object), 'office.check_detail.zz_631.fail': '{object}: {measured}, {required}, {n}' } as never}
+      >
+        <CheckResultsPanel {...props({ run })} />
+      </MessagesProvider>,
+    );
+    expect(html).toMatch(/data-testid="check-item-detail"[^>]*>Toilet: 1(&#x27;|') 3(&quot;|"), 1(&#x27;|') 6(&quot;|"), 2</);
+  });
+});

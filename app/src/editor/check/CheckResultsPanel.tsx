@@ -64,6 +64,15 @@ export const detailKey = (ruleId: string, status: string, need?: string): string
   `office.check_detail.${ruleId.toLowerCase().replace(/-/g, '_')}.${status}` +
   (need === undefined ? '' : `.${need.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')}`);
 
+// EZD-631 (Settled wording "Voltage drop {p}% (advisory; the NEC recommends 3%)", NE2-072): a rule's own line may also
+// use the result's other text and number values by name (e.g. {percent}); measured and required stay inches.
+const otherValues = (r: CheckResult): Record<string, string | number> => {
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(r.values ?? {}))
+    if (k !== 'measured' && k !== 'required' && (typeof v === 'string' || typeof v === 'number')) out[k] = v;
+  return out;
+};
+
 export function checkDetail(t: ReturnType<typeof useT>, r: CheckResult, object: string): string | null {
   const measured = inches(r.values?.measured);
   const required = inches(r.values?.required);
@@ -71,6 +80,7 @@ export function checkDetail(t: ReturnType<typeof useT>, r: CheckResult, object: 
   const key = needKey !== null && t.has(needKey) ? needKey : detailKey(r.ruleId, r.status);
   if (t.has(key))
     return t(key as MessageKey, {
+      ...otherValues(r),
       object,
       ...(r.need !== undefined ? { need: r.need } : {}),
       ...(measured !== null ? { measured } : {}),
