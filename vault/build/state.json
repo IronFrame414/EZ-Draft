@@ -722,7 +722,8 @@
     "EZD-2037",
     "EZD-2067",
     "EZD-2068",
-    "EZD-810"
+    "EZD-810",
+    "EZD-2070"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3880,6 +3881,14 @@
       "ts": "2026-12-04T18:16:41Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2070",
+      "title": "Fix: the keyboard and screen reader countertops check A28 fails at random on tickets that do not touch it",
+      "commit": "e26f049ba",
+      "ts": "2026-12-04T18:55:28Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -4409,23 +4418,6 @@
     }
   },
   "running": {
-    "EZD-2070": {
-      "lane": 3,
-      "title": "Fix: the keyboard and screen reader countertops check A28 fails at random on tickets that do not touch it",
-      "started": "2026-12-04T16:27:58Z",
-      "develop": "c606c5c02",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 6253,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 88184,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2069": {
       "lane": 2,
       "title": "Fix: a red database stage does not say why, so the loop cannot tell a broken stack from a broken ticket",
@@ -4460,6 +4452,23 @@
         },
         {
           "pgid": 74383,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 38963,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1605": {
+      "lane": 1,
+      "title": "Field confirmation",
+      "started": "2026-12-04T18:17:35Z",
+      "develop": "53203de0a",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 95746,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
