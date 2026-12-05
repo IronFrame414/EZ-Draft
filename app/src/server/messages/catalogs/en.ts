@@ -886,6 +886,12 @@ export const en = {
   'office.export_menu.cad_dxf': 'CAD (DXF)',
   'office.export_menu.generating_dxf': 'Generating DXF…',
   'office.export_menu.needs_connection': 'Needs connection',
+  // EZD-815 (vault/build/assumptions/EZD-815.md Settled "Export entry and job"; wording for Josh there).
+  'office.export_menu.detail_pdf': 'Detail (PDF)',
+  'office.export_menu.detail_page': 'Page size',
+  'office.export_menu.detail_page_24_36': '24x36',
+  'office.export_menu.detail_page_11_17': '11x17',
+  'office.export_menu.detail_page_phone': 'Phone',
   'office.editor.offline': 'Offline. Changes are saved on this device and will sync.',
   // EZD-1401 (S17 Offline status icon; vault/build/assumptions.md EZD-1401 wording).
   'office.offline_icon.cached': 'Saved on this device for offline use',

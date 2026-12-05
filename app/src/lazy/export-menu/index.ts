@@ -22,6 +22,13 @@
 // 'CAD (DXF)' ... Offline: disabled with 'Needs connection'"): CAD (DXF), after the PDFs and before the CSV (08 Exports
 // order). It says "Generating DXF…", runs the export job for the open floor and downloads its one file. It needs the
 // server, so it is disabled offline with "Needs connection". Not a PDF: no box.
+// EZD-815 (08 Exports "Detail | On sheet A5.0 and as PDF | Print preview at 24×36, 11×17, phone | Export";
+// vault/build/assumptions/EZD-815.md Settled "Export entry and job": "The Export menu gains 'Detail (PDF)' while a
+// detail is open, with 24x36, 11x17 and Phone; hidden without Export ... after the EZD-736 responsibility tick"):
+// Detail (PDF) is listed only while the detail editor has a detail open (`detail`), after the Scope PDF (the PDFs
+// together). Its press opens the Scope PDF's dialog with a Page size select (24x36, 11x17, Phone) and the
+// responsibility box; Export runs the job for the open detail and downloads its one file. It needs the server, so it
+// is disabled offline with "Needs connection", as CAD (DXF) is.
 import { createElement } from 'react';
 import type { ExportEntry, ExportFilesResult, ExportPanelResult } from '../../components/shell/ExportMenu';
 import { PermitPdfDialog } from '../../components/shell/PermitPdfDialog';
@@ -33,8 +40,10 @@ import {
   outputChoice,
   readScopeVersionOptions,
   runCadExport,
+  runDetailExport,
   runPermitExport,
   runScopeExport,
+  type DetailPage,
   type ExportDeps,
   type ExportSync,
 } from '../../components/shell/export-actions';
@@ -59,6 +68,8 @@ export type ExportEntriesInput = {
   readonly objects: () => Objects | null;
   /** EZD-913: the open floor's id, read at press time; null for the lowest floor. */
   readonly level?: () => string | null;
+  /** EZD-815: the open detail's id, read when the menu opens; absent or null: no detail open, no Detail (PDF). */
+  readonly detail?: () => string | null;
   readonly toast: (key: MessageKey) => void;
   readonly deps?: ExportDeps;
 };
@@ -159,6 +170,40 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
     }
     for (const f of run.files) deps.download(f.url, f.name);
   };
+  const detailId = input.detail?.() ?? null;
+  const detailPages: readonly { value: DetailPage; label: string }[] = [
+    { value: '24x36', label: t('office.export_menu.detail_page_24_36') },
+    { value: '11x17', label: t('office.export_menu.detail_page_11_17') },
+    { value: 'phone', label: t('office.export_menu.detail_page_phone') },
+  ];
+  const detailPdf = (id: string): ExportPanelResult => {
+    const onDownload = async (value: string): Promise<boolean> => {
+      const page = detailPages.find((p) => p.value === value)?.value ?? '24x36';
+      toast('office.export_menu.generating');
+      const run = await runDetailExport(projectId, input.sync(), deps, id, page);
+      if (run.outcome !== 'done') {
+        toast(run.outcome === 'unsaved' ? 'office.export_menu.unsaved' : 'office.export_menu.failed');
+        return false;
+      }
+      for (const f of run.files) deps.download(f.url, f.name);
+      return true;
+    };
+    const title = t('office.export_menu.detail_pdf');
+    return {
+      title,
+      panel: (close) =>
+        createElement(ScopePdfDialog, {
+          title,
+          versionLabel: t('office.export_menu.detail_page'),
+          downloadLabel: t('office.export_menu.permit_export'),
+          cancelLabel: t('office.export_menu.permit_cancel'),
+          acknowledgeLabel: t('office.export_menu.acknowledge'),
+          options: detailPages,
+          onDownload,
+          onClose: close,
+        }),
+    };
+  };
   const cabinetCsv = async () => {
     const objects = input.objects();
     if (objects === null) return;
@@ -173,6 +218,16 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
   return [
     { id: 'permit_pdf', label: t('office.export_menu.permit_pdf'), run: permitSet },
     { id: 'scope_pdf', label: t('office.export_menu.scope_pdf'), run: scopePdf },
+    ...(detailId === null
+      ? []
+      : [
+          {
+            id: 'detail_pdf',
+            label: t('office.export_menu.detail_pdf'),
+            offlineHint: t('office.export_menu.needs_connection'),
+            run: () => detailPdf(detailId),
+          },
+        ]),
     {
       id: 'cad_dxf',
       label: t('office.export_menu.cad_dxf'),

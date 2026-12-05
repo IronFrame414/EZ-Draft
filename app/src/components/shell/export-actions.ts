@@ -15,6 +15,10 @@
 // refuses one without it.
 // EZD-913 (08 Exports "CAD | DXF"; assumptions EZD-913 Settled): runCadExport drains the outbox, runs the CAD (DXF) run
 // of the export job for the open floor (null: the lowest) and answers its one file. No tick box (Q-0209 names PDFs).
+// EZD-815 (vault/build/assumptions/EZD-815.md Settled "Export entry and job"; Q-0209): runDetailExport drains the
+// outbox, so the PDF holds the detail as last edited, runs the detail PDF run of the export job for the open detail at
+// 24x36, 11x17 or phone, and answers its one file. Called only once the responsibility box is ticked.
+import type { PreviewPage } from '../../lib/sheets/detail-sheet';
 
 /** The editor's outbox; null when there is none. */
 export type ExportSync = { flush(): Promise<void>; getState(): { status: string } };
@@ -87,6 +91,20 @@ export async function runCadExport(
   level: string | null,
 ): Promise<ExportRun> {
   return runExportJob(projectId, sync, deps, { cad: { level } });
+}
+
+/** EZD-815: the detail PDF's pages, the print preview's. */
+export type DetailPage = PreviewPage;
+
+/** EZD-815: drains the outbox and runs the detail PDF of one detail on one page. */
+export async function runDetailExport(
+  projectId: string,
+  sync: ExportSync | null,
+  deps: ExportDeps,
+  detailId: string,
+  page: DetailPage,
+): Promise<ExportRun> {
+  return runExportJob(projectId, sync, deps, { detail: { detailId, page } });
 }
 
 /** EZD-735: one version a Scope PDF can be made from (GET /api/projects/[id]/exports?scope=versions). */

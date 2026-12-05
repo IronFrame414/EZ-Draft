@@ -462,8 +462,8 @@ export interface EventPayloads {
   };
   'export.responsibility_acknowledged': {
     action: 'export';
-    // EZD-911: markup_pdf, the Export markup PDF overlay.
-    output: 'permit_set' | 'client_set' | 'scope_pdf' | 'markup_pdf';
+    // EZD-911: markup_pdf, the Export markup PDF overlay. EZD-815: detail_pdf, the Detail (PDF) of the open detail.
+    output: 'permit_set' | 'client_set' | 'scope_pdf' | 'markup_pdf' | 'detail_pdf';
     jobId: string;
   };
 }

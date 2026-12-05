@@ -40,11 +40,20 @@
 // EZD-814 (Settled "S15h Open and Add"): `libraryMode` opens one company library detail (or none, for Add) from
 // Settings > Libraries: the same tools with no Place, Cut, Underlay, Extrude, library copy or edit lock; every edit is
 // saved to the library row (library-session.ts). The rail's project screens are off; the header goes back to Libraries.
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+// EZD-815 (vault/build/assumptions/EZD-815.md Settled "Export entry and job": "The Export menu gains 'Detail (PDF)'
+// while a detail is open ...; hidden without Export"; AC-EZD-815-1 "the entry is absent without Export"): for a
+// member who may export (`canExport`, decided by the page; the route checks again) the header carries the Export
+// menu, its entries and messages loaded on the first press (lazy/export-menu), with Detail (PDF) for the open detail.
+// Without Export there is no Export button and so no entry. Library mode has no project, so no menu.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { Point } from '@ezdraft/geometry';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { EditorFrame } from '../../components/shell/EditorFrame';
 import { EditorHeader } from '../../components/shell/EditorHeader';
+import { ExportMenu } from '../../components/shell/ExportMenu';
+import type { ExportSync } from '../../components/shell/export-actions';
+import { useToast } from '../../components/states/ToastProvider';
+import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { EditorView } from '../../components/shell/editor-views';
 import { ToolRail } from '../../components/shell/ToolRail';
 import { InlineError } from '../../components/states/InlineError';
@@ -124,11 +133,15 @@ export type DetailEditorProps = {
   canSaveToLibrary?: boolean;
   /** EZD-814: a company library detail (`detailId`; null for Add) opened from Settings > Libraries. */
   libraryMode?: boolean;
+  /** EZD-815: the viewer holds Export for the project (the header's Export menu with Detail (PDF)). */
+  canExport?: boolean;
 };
 
 // What the editor needs of an open project (editor-session.ts) or of library mode (library-session.ts).
 type DetailSession = {
   store: EditorSession['store'];
+  /** EZD-815: the autosave outbox, drained before an export; null when there is none (library mode). */
+  sync: ExportSync | null;
   /** Edit model and the lock held (library mode: the Libraries switch, checked by the page). */
   readonly mayEdit: boolean;
   ipadDrawing?: EditorSession['model']['viewer']['ipadDrawing'];
@@ -140,6 +153,7 @@ type DetailSession = {
 
 const sessionOf = (s: EditorSession): DetailSession => ({
   store: s.store,
+  sync: s.sync,
   get mayEdit() {
     return s.lock.holding && s.model.viewer.canEdit;
   },
@@ -154,6 +168,13 @@ type PdfUnderlayModule = Awaited<ReturnType<typeof pdfUnderlayModule.load>>;
 
 // EZD-810: the print preview, loaded on the first Place on sheet.
 const placePreviewModule = lazyModule(() => import('./PlacePreview'));
+// EZD-815: the Export menu's entries and their messages, loaded on the first press of Export (Q-0814).
+const exportMenuModule = lazyModule(() =>
+  withScreenMessages(
+    import('../../lib/messages/screens/export-menu.messages'),
+    import('../../lazy/export-menu'),
+  ),
+);
 type PlacePreviewModule = Awaited<ReturnType<typeof placePreviewModule.load>>;
 
 // EZD-812: the Underlay start between the sent file and the made detail (the set-scale step is open).
@@ -177,6 +198,33 @@ const LIBRARY_STARTS: readonly DetailStart[] = ['blank', 'parts'];
 const LIBRARIES_HREF = '/settings/libraries';
 const go = (href: string) => window.location.assign(href);
 
+type ExportRead = { session: DetailSession | null; detailId: string | null };
+
+// EZD-815: the header's Export menu; its entries read the outbox and the open detail at press time.
+function DetailExportMenu({
+  projectId,
+  read,
+}: {
+  projectId: string;
+  read: { readonly current: ExportRead };
+}): ReactElement {
+  const t = useT();
+  const toast = useToast();
+  const load = useCallback(async () => {
+    const mod = await exportMenuModule.load();
+    return () =>
+      mod.exportEntries({
+        projectId,
+        t,
+        sync: () => read.current.session?.sync ?? null,
+        objects: () => read.current.session?.store.getState().objects ?? null,
+        detail: () => read.current.detailId,
+        toast: (key) => toast.show({ message: key }),
+      });
+  }, [projectId, t, toast, read]);
+  return <ExportMenu load={load} />;
+}
+
 export function DetailEditor({
   projectId,
   detailId,
@@ -185,6 +233,7 @@ export function DetailEditor({
   canManageDefaults = false,
   canSaveToLibrary = false,
   libraryMode = false,
+  canExport = false,
 }: DetailEditorProps): ReactElement {
   const t = useT();
   const [attempt, setAttempt] = useState(0);
@@ -239,6 +288,7 @@ export function DetailEditor({
             setLists({ details: [], nextNumber: 1, library: [], hatches: r.lists.hatches, parts: r.lists.parts });
           const lib: DetailSession = {
             store: r.store,
+            sync: null,
             mayEdit: true,
             projectName: null,
             clientName: null,
@@ -652,6 +702,12 @@ export function DetailEditor({
     [navigate, projectId],
   );
 
+  // EZD-815: what the Export menu reads at press time: the outbox and the open detail.
+  const exportRead = useRef<ExportRead>({ session: null, detailId: null });
+  const openDetailId = detail === null ? null : current;
+  useEffect(() => {
+    exportRead.current = { session, detailId: openDetailId };
+  }, [session, openDetailId]);
   const header = (
     <EditorHeader
       projectsHref="/"
@@ -662,6 +718,9 @@ export function DetailEditor({
       activeView="plan"
       activeHref={libraryMode ? LIBRARIES_HREF : `/projects/${projectId}`}
       onViewChange={libraryMode ? () => navigate(LIBRARIES_HREF) : changeView}
+      {...(canExport && !libraryMode
+        ? { export: <DetailExportMenu projectId={projectId} read={exportRead} /> }
+        : {})}
     />
   );
 
