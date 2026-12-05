@@ -759,7 +759,8 @@
     "EZD-647",
     "EZD-648",
     "EZD-1607",
-    "EZD-649"
+    "EZD-649",
+    "EZD-1608"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4213,6 +4214,14 @@
       "ts": "2026-12-05T21:45:19Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1608",
+      "title": "Price snapshots and refresh",
+      "commit": "719e0e4ef",
+      "ts": "2026-12-05T22:30:50Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4777,15 +4786,15 @@
     }
   },
   "running": {
-    "EZD-1608": {
-      "lane": 1,
-      "title": "Price snapshots and refresh",
-      "started": "2026-12-05T20:49:57Z",
-      "develop": "b72b27d32",
+    "EZD-650": {
+      "lane": 2,
+      "title": "Garage doors and their code rules",
+      "started": "2026-12-05T21:46:12Z",
+      "develop": "aedfdfd20",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 14515,
+          "pgid": 36765,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
