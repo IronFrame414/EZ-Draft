@@ -755,7 +755,8 @@
     "EZD-653",
     "EZD-1610",
     "EZD-815",
-    "EZD-646"
+    "EZD-646",
+    "EZD-647"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4175,6 +4176,14 @@
       "title": "Stair code rules switched on",
       "commit": "c051d12cd",
       "ts": "2026-12-05T17:46:23Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-647",
+      "title": "Guard, ramp and loft tools",
+      "commit": "51692e610",
+      "ts": "2026-12-05T18:34:51Z",
       "kind": "ticket",
       "lane": 2
     }
