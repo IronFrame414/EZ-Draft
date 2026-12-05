@@ -3,7 +3,8 @@
 // "Mirror, copy, align, select, undo"): the detail shape tools' geometry. Real inches, y up, angles in radians
 // counter-clockwise from +x (the detail schema's arc). Every stored coordinate and length is on the 1/16" grain, so a
 // typed 10" × 1 3/4" rectangle is exactly that size. Pure; no DOM.
-import type { DetailShape, LineRole, Point } from '../schema';
+import type { DetailData, DetailShape, LineRole, Point } from '../schema';
+import { DRAWING_FONTS, measureTextPt } from './text';
 import type { DrawingItem, LineWeightRole } from './types';
 import type { Box } from '../dimensions/measure';
 
@@ -433,6 +434,53 @@ const WEIGHT: Readonly<Record<LineRole, LineWeightRole>> = {
   hidden: 'hidden',
   center: 'center',
 };
+
+/** EZD-912: the shown layers less the architect reference copy's (whose shapes draw through detailReferenceItems). */
+export function detailModelLayers(
+  d: Pick<DetailData, 'layers'>,
+  shownLayers: ReadonlySet<string>,
+): Set<string> {
+  const out = new Set(shownLayers);
+  for (const l of d.layers) if (l.reference === true) out.delete(l.id);
+  return out;
+}
+
+/**
+ * EZD-912 (Q-0786; vault/build/assumptions/EZD-912.md Settled "The gray copy"): the shapes and text on a shown
+ * architect reference layer, on the `reference` drawing layer, so they print light gray: the lines at the lightest pen
+ * (`dimension`, 0.13 mm), the text at its own size and turn (`modelInPerPt`: model inches per text point, the
+ * annotation scale's; without it no text). Drawn first, under the model cut.
+ */
+export function detailReferenceItems(
+  d: Pick<DetailData, 'layers' | 'shapes'> & Partial<Pick<DetailData, 'texts'>>,
+  shownLayers: ReadonlySet<string>,
+  modelInPerPt?: number,
+): DrawingItem[] {
+  const ref = new Set(d.layers.filter((l) => l.reference === true && shownLayers.has(l.id)).map((l) => l.id));
+  if (ref.size === 0) return [];
+  const items: DrawingItem[] = detailShapeItems(
+    d.shapes.filter((s) => ref.has(s.layer)),
+    ref,
+  ).map((item) => ({ ...item, layer: 'reference' as const, role: 'dimension' as const }));
+  if (modelInPerPt === undefined || !(modelInPerPt > 0)) return items;
+  for (const t of d.texts ?? []) {
+    if (!ref.has(t.layer) || t.heightIn === undefined) continue;
+    const sizePt = t.heightIn / modelInPerPt;
+    items.push({
+      kind: 'text',
+      layer: 'reference',
+      objectId: t.id,
+      text: t.text,
+      font: 'dm-mono-400',
+      sizePt,
+      widthPt: measureTextPt(DRAWING_FONTS['dm-mono-400'], t.text, sizePt),
+      at: { x: t.position.x, y: t.position.y },
+      rotationDeg: t.rotationDeg ?? 0,
+      align: 'center',
+    });
+  }
+  return items;
+}
 
 /** A detail's shapes as EZD-238 drawing items (real inches), only those on a shown layer. */
 export function detailShapeItems(

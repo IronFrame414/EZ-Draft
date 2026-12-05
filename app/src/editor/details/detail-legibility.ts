@@ -210,7 +210,8 @@ function labelBoxes(d: DetailData, shown: ReadonlySet<string>): TextBox[] {
     out.push({ ...box, at: { x: last.x + side * (box.halfW + GAP_PAD_EM * em), y: last.y } });
   }
   for (const t of d.texts) {
-    if (!shown.has(t.layer)) continue;
+    // EZD-912: the architect's copied text (Architect reference layer) is background, not one of the detail's labels.
+    if (!shown.has(t.layer) || t.heightIn !== undefined) continue;
     const em = PAPER_SIZE_IN[t.paperSize] * modelPerPaper(d);
     t.text.split('\n').forEach((line, i) => {
       if (line.length === 0) return;

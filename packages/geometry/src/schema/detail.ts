@@ -96,6 +96,10 @@ export const detailLayerSchema = z.strictObject({
   name: text(NAME_MAX).check(z.refine(hasInk)),
   visible: z.boolean(),
   locked: z.boolean(),
+  // EZD-912 (Q-0786): the locked layer holding the gray copy of the architect's linework around a section or callout
+  // started on the reference; its shapes print light gray at the lightest pen, under the rest. An optional field, so
+  // the schema version stays.
+  reference: z.optional(z.boolean()),
 });
 export type DetailLayer = z.infer<typeof detailLayerSchema>;
 
@@ -171,6 +175,10 @@ export const detailTextSchema = z.strictObject({
   text: text(DETAIL_TEXT_MAX, true).check(z.refine(hasInk)),
   paperSize: z.enum(PAPER_SIZES),
   layer: id,
+  // EZD-912 (Q-0786): the architect's text on the Architect reference layer keeps its turn (degrees) and its size
+  // (font size in real inches, in place of paperSize); `position` is then its middle. Optional, so the version stays.
+  rotationDeg: z.optional(finite),
+  heightIn: z.optional(positive),
 });
 export type DetailText = z.infer<typeof detailTextSchema>;
 

@@ -36,6 +36,11 @@ export function sheetDash(role: LineWeightRole, layer?: DrawingLayer): readonly 
 }
 
 const INK = '#000000';
+/**
+ * EZD-912 (Q-0786 "prints in light gray"; vault/build/assumptions/EZD-912.md Settled "The gray copy"): the `reference`
+ * layer's stroke, the S11 board's reference stroke.
+ */
+export const SHEET_REFERENCE_INK = '#b4bac3';
 const POCHE = '#c8c8c8';
 const FONT_FAMILY: Record<string, string> = {
   'dm-mono-400': "'DM Mono', monospace",
@@ -121,7 +126,8 @@ export function drawingListBounds(
 function stroke(role: LineWeightRole, layer?: DrawingLayer): string {
   const pattern = sheetDash(role, layer);
   const dash = pattern === null ? '' : ` stroke-dasharray="${pattern.map(num).join(' ')}"`;
-  return `fill="none" stroke="${INK}" stroke-width="${num(SHEET_PEN_IN[role])}" stroke-linecap="round"${dash}`;
+  const ink = layer === 'reference' ? SHEET_REFERENCE_INK : INK;
+  return `fill="none" stroke="${ink}" stroke-width="${num(SHEET_PEN_IN[role])}" stroke-linecap="round"${dash}`;
 }
 
 const tags = (item: DrawingItem, role: LineWeightRole | null): string =>
@@ -184,7 +190,7 @@ export function sheetSvg(list: DrawingList, options: SheetSvgOptions): SheetSvg 
         item.rotationDeg === 0 ? '' : ` transform="rotate(${num(-item.rotationDeg)} ${X(item.at)} ${Y(item.at)})"`;
       const baseline = item.layer === 'dimensions' ? 'text-after-edge' : 'central';
       out.push(
-        `<text x="${X(item.at)}" y="${Y(item.at)}" font-family="${escapeXml(FONT_FAMILY[item.font] ?? 'sans-serif')}" font-size="${size}"${spacing} text-anchor="middle" dominant-baseline="${baseline}" fill="${INK}"${rotate}${tags(item, null)}>${escapeXml(item.text)}</text>`,
+        `<text x="${X(item.at)}" y="${Y(item.at)}" font-family="${escapeXml(FONT_FAMILY[item.font] ?? 'sans-serif')}" font-size="${size}"${spacing} text-anchor="middle" dominant-baseline="${baseline}" fill="${item.layer === 'reference' ? SHEET_REFERENCE_INK : INK}"${rotate}${tags(item, null)}>${escapeXml(item.text)}</text>`,
       );
     }
   }

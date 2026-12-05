@@ -7,7 +7,12 @@
 // detail prints at (paper inches per model inch; the preview, EZD-810, picks it, NTS included). Pure; no DOM.
 import { DETAIL_DIMENSION_ROUNDING_IN, detailAnnotationItems } from '../drawing/detail-annotations';
 import { detailHatchItems } from '../drawing/detail-hatch';
-import { boxOfShapes, detailShapeItems } from '../drawing/detail-shapes';
+import {
+  boxOfShapes,
+  detailModelLayers,
+  detailReferenceItems,
+  detailShapeItems,
+} from '../drawing/detail-shapes';
 import { DRAWING_FONTS, measureTextPt } from '../drawing/text';
 import type { DrawingItem } from '../drawing/types';
 import type { DetailData } from '../schema/detail';
@@ -143,9 +148,11 @@ export function detailPrintItems(
 ): DrawingItem[] {
   const shown = new Set(d.layers.filter((l) => l.visible).map((l) => l.id));
   const annotation = { paperPtPerIn: 72, modelInPerPt: 1 / (72 * paperPerModelIn) };
+  // EZD-912: the architect reference copy first, under everything, light gray.
   return [
+    ...detailReferenceItems(d, shown, annotation.modelInPerPt),
     ...detailHatchItems(d, shown, paperPerModelIn),
-    ...detailShapeItems(d.shapes, shown),
+    ...detailShapeItems(d.shapes, detailModelLayers(d, shown)),
     // EZD-805: the annotations at their paper sizes, then the STEPS and KEYNOTES blocks beside the detail.
     ...(paperPerModelIn > 0 ? detailAnnotationItems(d, shown, annotation, rounding) : []),
     ...listBlocks(d, paperPerModelIn, [

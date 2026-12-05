@@ -38,12 +38,21 @@ export type ReferenceSnapLayer = {
   // layer; an entity's segments are consecutive), and one per entity its DXF type code (the converter's codes).
   segmentEntity?: Uint32Array;
   entityTypes?: Uint8Array;
+  // EZD-912 (Q-0786 "Text and hatches are kept as lines and text"): the layer's text, one entry per drawn line of
+  // text, read back from the buffer's glyph pens in the worker (app lib/reference/layer-geometry.ts).
+  texts?: ReferenceText[];
   segmentGrid: ReferenceSegmentGrid;
   // The buffer's snap points, xy, grouped by cell, and its (cols x rows + 1) cell offsets (counted in points).
   points: Float32Array;
   pointGrid: ReferenceSnapGrid;
   pointCells: Uint32Array;
 };
+
+/**
+ * EZD-912: one line of reference text, in the layer's own inches: the pen of its first character (on the baseline),
+ * the font size (`em`), its turn in radians, its drawn width along the baseline and its characters.
+ */
+export type ReferenceText = { x: number; y: number; em: number; rot: number; width: number; text: string };
 
 /** EZD-907: the reference entity a click is on: its layer, DXF type code and segments (xy pairs, plan inches). */
 export type ReferenceEntityHit = { layer: string; type: number | null; segments: number[] };
@@ -160,6 +169,19 @@ export interface ReferenceSnapIndex {
   hit(p: Point, tolerance: number): boolean;
   /** EZD-907: the shown entity nearest the point within `tolerance` (plan inches), or null. */
   entityAt(p: Point, tolerance: number): ReferenceEntityHit | null;
+  /**
+   * EZD-912 (the gray copy a section or callout started on the reference keeps, Q-0786): the layers as they were
+   * added, each with whether it is shown (their line vertices, pattern-hatch lines too, and their text, in the
+   * layers' own inches; the caller keeps the shown ones, so this stays one short line of the first download), the origin
+   * to add, and, from the plan, how the file sits on it (EZD-903; absent or null: as the file has it). Optional so
+   * stand-in indexes need not have it. The lookups are @ezdraft/geometry/detail referenceSegmentsIn and
+   * referenceTextsOf, kept out of the editor's first download.
+   */
+  shownLayers?(): {
+    origin: Point;
+    layers: readonly { shown: boolean; layer: ReferenceSnapLayer }[];
+    placement?: { x: number; y: number; rotationDeg: number } | null;
+  };
 }
 
 type Entry = { name: string; layer: ReferenceSnapLayer; on: boolean; shown: boolean };
@@ -390,5 +412,6 @@ export function createReferenceSnapIndex(): ReferenceSnapIndex {
       const type = ordinal !== undefined ? (l.entityTypes?.[ordinal] ?? null) : null;
       return { layer: name, type, segments };
     },
+    shownLayers: () => ({ origin, layers: entries }),
   };
 }

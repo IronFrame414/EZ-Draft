@@ -15,6 +15,8 @@ import {
   detailAnnotationItems,
   detailHatchItems,
   detailPaperPerModelIn,
+  detailModelLayers,
+  detailReferenceItems,
   detailShapeItems,
   drawingListBounds,
   measureTextPt,
@@ -101,9 +103,11 @@ export function detailPrintList(d: DetailData): DrawingList {
   const s = DETAIL_SCALE_IN_PER_FT[d.scale];
   return {
     level: '',
+    // EZD-912: the architect reference copy first, under everything, light gray; a hidden layer prints nothing.
     items: [
+      ...detailReferenceItems(d, shown, detailSheetAnnotationScale(d.scale).modelInPerPt),
       ...detailHatchItems(d, shown, detailPaperPerModelIn(s)),
-      ...detailShapeItems(d.shapes, shown),
+      ...detailShapeItems(d.shapes, detailModelLayers(d, shown)),
       ...detailAnnotationItems(d, shown, detailSheetAnnotationScale(d.scale)),
     ],
     omitted: [],

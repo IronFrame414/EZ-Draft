@@ -5,3 +5,5 @@ export * from './section-cut';
 export * from './callout-drawing';
 // EZD-2035: a section line cut from an elevation.
 export * from './elevation-cut';
+// EZD-912: the architect reference lines a section or callout started on the reference keeps.
+export * from './reference-copy';

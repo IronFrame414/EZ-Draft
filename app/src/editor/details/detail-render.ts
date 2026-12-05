@@ -19,6 +19,8 @@ import {
   detailAnnotationItems,
   detailHatchItems,
   detailPaperPerModelIn,
+  detailModelLayers,
+  detailReferenceItems,
   detailShapeItems,
   shapeSegments,
   type DetailData,
@@ -46,9 +48,11 @@ export function detailCanvasItems(
 ): DrawingItem[] {
   const scale = DETAIL_SCALE_IN_PER_FT[d.scale];
   const paper = detailPaperPerModelIn(scale);
+  // EZD-912: the architect reference copy first, under everything, light gray.
   return [
+    ...detailReferenceItems(d, shownLayers, planAnnotation(scale).modelInPerPt),
     ...detailHatchItems(d, shownLayers, paper),
-    ...detailShapeItems(d.shapes, shownLayers),
+    ...detailShapeItems(d.shapes, detailModelLayers(d, shownLayers)),
     ...detailAnnotationItems(d, shownLayers, planAnnotation(scale), rounding),
   ];
 }

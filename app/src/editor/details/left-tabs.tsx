@@ -291,7 +291,13 @@ function LayersTab({
     <section aria-label={t('office.detail.tab.layers')}>
       <ul className={styles.list} data-testid="detail-layers">
         {detail.layers.map((l) => (
-          <li key={l.id} className={styles.layerRow} data-active={l.id === active || undefined}>
+          <li
+            key={l.id}
+            className={styles.layerRow}
+            data-active={l.id === active || undefined}
+            // EZD-912 (Q-0786): the locked copy of the architect's linework says where it came from.
+            title={l.reference === true ? t('office.detail.reference_layer_tip') : undefined}
+          >
             <input
               type="checkbox"
               checked={l.visible}

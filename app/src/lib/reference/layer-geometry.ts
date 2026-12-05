@@ -8,7 +8,12 @@
 // EZD-902 (S11 "Snap to reference"; vault/build/assumptions/EZD-902.md Settled "Snap, measure, dimension"): the layer's
 // snap index is built here too: the buffer's own snap points and grid, which linework segments are straight (a
 // middle snap), and a grid over the linework (referenceSegmentGrid), so the page only looks cells up.
-import { referenceSegmentGrid, type ReferenceSnapLayer } from '@ezdraft/geometry';
+import {
+  DRAWING_FONTS,
+  referenceSegmentGrid,
+  type ReferenceSnapLayer,
+  type ReferenceText,
+} from '@ezdraft/geometry';
 import {
   ENTITY_TYPE_CODES,
   REFERENCE_GLYPH_CHARS,
@@ -241,9 +246,69 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
       segmentEntity,
       entityTypes: Uint8Array.from(plainType),
       segmentGrid: referenceSegmentGrid(lines, plainSegs),
+      texts: referenceTexts(b, glyphRanges),
       points: b.snapPoints.slice(),
       pointGrid: { ...b.snapGrid },
       pointCells: b.snapCells.slice(),
     },
   };
+}
+
+// At most this many spaces are put back between two characters of one line of text.
+const TEXT_GAP_SPACES_MAX = 20;
+
+/**
+ * EZD-912 (Q-0786; vault/build/assumptions/EZD-912.md Settled "The gray copy": "Text and hatches are kept as lines and
+ * text"): the layer's text read back from the buffer's glyph pens. The converter writes one pen per character, along
+ * the text's baseline, and none for a space (reference-dxf/convert.ts `text`), so within one entity a run of pens
+ * with the same size and turn, each farther along the same baseline, is one line of text; a gap of n character
+ * advances between two pens is n − 1 spaces. A new baseline (an MTEXT's next line) starts a new line of text.
+ */
+export function referenceTexts(
+  b: Pick<LayerBuffer, 'glyphs'>,
+  ranges: ReadonlyArray<readonly [number, number]>,
+): ReferenceText[] {
+  const font = DRAWING_FONTS['dm-mono-400'];
+  const advance = (cp: number, em: number) =>
+    ((font.advances[cp] ?? font.notdefAdvance) / font.unitsPerEm) * em;
+  const out: ReferenceText[] = [];
+  for (const [start, count] of ranges) {
+    let run: (ReferenceText & { along: number; cp: number }) | null = null;
+    const close = () => {
+      if (run !== null) {
+        const { along, cp, ...t } = run;
+        out.push({ ...t, width: along + advance(cp, t.em) });
+      }
+      run = null;
+    };
+    for (let g = start; g < start + count; g++) {
+      const r = g * 5;
+      const x = b.glyphs[r]!;
+      const y = b.glyphs[r + 1]!;
+      const em = b.glyphs[r + 2]!;
+      const rot = b.glyphs[r + 3]!;
+      const cp = b.glyphs[r + 4]!;
+      if (!(em > 0)) continue;
+      const ch = String.fromCodePoint(cp);
+      const cur: (ReferenceText & { along: number; cp: number }) | null = run;
+      if (cur !== null && Math.abs(cur.em - em) <= 1e-4 * em && Math.abs(cur.rot - rot) <= 1e-4) {
+        const cos = Math.cos(rot);
+        const sin = Math.sin(rot);
+        const along = (x - cur.x) * cos + (y - cur.y) * sin;
+        const off = -(x - cur.x) * sin + (y - cur.y) * cos;
+        if (Math.abs(off) <= 0.05 * em && along > cur.along) {
+          const steps = Math.round((along - cur.along) / advance(cur.cp, em));
+          const spaces = Math.min(TEXT_GAP_SPACES_MAX, Math.max(0, steps - 1));
+          cur.text += ' '.repeat(spaces) + ch;
+          cur.along = along;
+          cur.cp = cp;
+          continue;
+        }
+      }
+      close();
+      run = { x, y, em, rot, width: 0, text: ch, along: 0, cp };
+    }
+    close();
+  }
+  return out;
 }
