@@ -32,11 +32,14 @@
 //   NE3-049: once, a New circuit with Shared neutral yes or Shares a neutral with set (as NE2-038).
 //   NE3-053: once, a New device or New circuit, when the model holds a return or an air handler.
 // Not checked (registered, never run, listed in the closing line; app/src/lib/code-check/not-checked/
-// nec-240-410-1.ts): NE3-012 (waits on the stair, EZD-646), NE3-018 (detached building), NE3-043 (metal-corrugated
-// roof decking is not drawn).
+// nec-240-410-1.ts): NE3-018 (detached building), NE3-043 (metal-corrugated roof decking is not drawn). NE3-012 runs on
+// the stair since EZD-646.
+import { stairOutline } from '../../../fixtures/stair-drawing';
+import { pointInRing } from '../../../rooms/area';
 import type { ModelDocument, ModelObject, ObjectType, Point } from '../../../schema';
 import { WIRE_SIZES, type WireSize } from '../../../schema/electrical';
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleType } from '../../engine';
+import { liveStairs } from '../../stair-area';
 import { panelFrame, type Panel } from '../nec-100-230-1/panel';
 import {
   NEC_100_230_4_NUMBERS,
@@ -212,7 +215,7 @@ export const NEC_240_410_1_META: Readonly<Record<string, Meta>> = {
 };
 
 /** Registered, never run: the model cannot draw their object or trigger (listed in the closing "not checked" line). */
-export const NOT_CHECKED_IDS: readonly string[] = ['NE3-012', 'NE3-018', 'NE3-043'];
+export const NOT_CHECKED_IDS: readonly string[] = ['NE3-018', 'NE3-043'];
 
 // ---------------------------------------------------------------------------------------------------------------
 // Rule building.
@@ -401,6 +404,24 @@ function panelRoom(test: (model: ModelDocument, room: Room) => boolean, measure:
     return test(ctx.model, frame.room) ? fail({ measure }) : pass;
   };
 }
+// NE3-012 (EZD-646; vault/build/assumptions/EZD-646.md Settled "Other rules that name stairs"): a panel over the steps
+// of a stairway: its point, or the point just in front of its face, inside a live stair's outline on its floor.
+const PANEL_FRONT_PROBE_IN = 1;
+function overSteps(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const panel = o as Panel;
+  const frame = panelFrame(ctx.model, panel);
+  const probes: Point[] = [panel.data.geometry.point];
+  if (frame !== null)
+    probes.push({
+      x: frame.face.x + frame.front.x * PANEL_FRONT_PROBE_IN,
+      y: frame.face.y + frame.front.y * PANEL_FRONT_PROBE_IN,
+    });
+  const level = panel.data.level.toLowerCase();
+  const over = liveStairs(ctx.model).some(
+    (s) => s.data.level.toLowerCase() === level && probes.some((p) => pointInRing(p, stairOutline(s))),
+  );
+  return over ? fail({ measure: 'over_steps' }) : pass;
+}
 const inCloset = panelRoom((_m, room) => room.data.attributes.roomType === 'closet', 'closet');
 const inBathroom = panelRoom((model, room) => isBathroom(model, room), 'bathroom');
 
@@ -585,7 +606,7 @@ const RULES_ALL: readonly CodeRule[] = [
   each('NE3-009', PANEL, inWork),
   rule({ id: 'NE3-010', appliesTo: PANEL, when: inWork, test: inCloset }),
   rule({ id: 'NE3-011', appliesTo: PANEL, when: inWork, test: inBathroom }),
-  notChecked('NE3-012'),
+  rule({ id: 'NE3-012', appliesTo: PANEL, when: inWork, test: overSteps }),
   each('NE3-013', PANEL, inWork),
   each('NE3-014', PANEL, inWork),
   service('NE3-015'),

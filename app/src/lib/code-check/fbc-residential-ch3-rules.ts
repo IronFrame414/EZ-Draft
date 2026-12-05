@@ -35,6 +35,7 @@ import {
   type WallObject,
 } from './model-index';
 import { FBC_R_CH3_NOT_CHECKED } from './not-checked';
+import { FIREBLOCKING_BODY, STAIR_LIGHTING_BODY, UNDER_STAIR_BODY, firstNewStair } from './stair-rules';
 
 export const FBC_R_CODE = 'FBC-R';
 
@@ -106,8 +107,8 @@ export const FBC_R_CH3_META: Readonly<Record<string, Meta>> = {
   'R3-045': m('automatic', 'new_work', 'R303.7', 'R303.7'),
 };
 
-// Settled rows 5 and 6: registered, never run. R3-004 (garage door), R3-025 (under-stair space) and R3-045 (stair)
-// ask about objects the model cannot draw (phase 57, Q-0789); the Reminders' triggers are not in the model (R3-005
+// Settled rows 5 and 6: registered, never run. R3-004 (garage door) asks about an object the model cannot draw (phase
+// 57, Q-0789; R3-025, R3-030 and R3-045 run on the stair since EZD-646); the Reminders' triggers are not in the model (R3-005
 // plywood panels are not a shutter type; R3-041 is for new dwellings only).
 export { FBC_R_CH3_NOT_CHECKED };
 
@@ -813,9 +814,12 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-006': NEVER,
   'R3-007': { appliesTo: ['room'], when: isAnchorRoom, test: floodHazard },
   'R3-008': { appliesTo: ['room'], when: isAnchorRoom, test: coastalLine },
+  // EZD-646 (Settled "Other rules that name stairs"): a change of use, on the anchor room; else a New stair, on the
+  // first one.
   'R3-009': {
-    appliesTo: ['room'],
-    when: (o, ctx) => projectValue(ctx, 'change_of_use') === true && isAnchorRoom(o, ctx),
+    appliesTo: ['room', 'stair'],
+    when: (o, ctx) =>
+      projectValue(ctx, 'change_of_use') === true ? isAnchorRoom(o, ctx) : firstNewStair(o, ctx),
   },
   'R3-010': once('R3-010', ['beam', 'wall'], (o) => (o.type === 'beam' || o.type === 'wall') && isNew(o)),
   'R3-011': located('R3-011', ['opening', 'wall'], newExteriorOpening, lotLine),
@@ -855,12 +859,13 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     test: garageCeiling,
   },
   'R3-024': NEVER,
-  'R3-025': NEVER_TESTED,
+  // EZD-646: the space under a New stair (./stair-rules.ts).
+  'R3-025': UNDER_STAIR_BODY,
   'R3-026': { appliesTo: ['wall'], when: (o) => codeText(o, 'finish_material') !== undefined, test: finishFlammability },
   'R3-027': NEVER,
   'R3-028': once('R3-028', ['wall'], newFramedWall),
   'R3-029': once('R3-029', ['soffit', 'act_grid', 'ceiling_shape'], newSoffitOrDroppedCeiling),
-  'R3-030': NEVER,
+  'R3-030': FIREBLOCKING_BODY,
   'R3-031': once('R3-031', ['duct_run', 'utility_point', 'fixture', 'hvac', 'device'], newPenetration),
   'R3-032': once(
     'R3-032',
@@ -889,7 +894,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-042': NEVER,
   'R3-043': once('R3-043', ['hvac', 'fixture'], (o) => newExhaust(o, true)),
   'R3-044': once('R3-044', ['hvac', 'fixture'], (o) => newExhaust(o, false)),
-  'R3-045': NEVER_TESTED,
+  // EZD-646: an interior stair's light and switch (./stair-rules.ts).
+  'R3-045': STAIR_LIGHTING_BODY,
 };
 
 // The 8th Edition is fbc8_nec2020 (section_now), the 9th fbc9_nec2023 (section_next).

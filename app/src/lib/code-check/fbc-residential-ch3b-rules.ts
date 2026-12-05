@@ -10,15 +10,19 @@
 // asked for its type only when it is in the work and the answer would change the result. Rules whose object cannot be
 // drawn yet, and Reminders whose trigger is not in the model, never run (Settled rows 5 and 6; FBC_R_CH3_2_NOT_CHECKED).
 import {
+  alongStair,
   beamBoxes,
   beamLayout,
   ceilingHeightAt,
   ceilingSurface,
   doorSymbol,
   fixtureOutline,
+  liveStairs,
   outlineAreaSqIn,
   pointInRing,
   roomPlateHeight,
+  stairOutline,
+  stairWalkingHeight,
   TUB_SHOWER_HEAD_REACH_IN,
   type CeilingSurface,
   type CodeRule,
@@ -74,6 +78,7 @@ import {
   type WallObject,
 } from './model-index';
 import { FBC_R_CH3_2_NOT_CHECKED } from './not-checked';
+import { EXTERIOR_LIGHT_BODY } from './stair-rules';
 
 const URL_8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-3-building-planning';
 
@@ -172,6 +177,11 @@ export const FBC_R_CH3_2_NUMBERS = {
   largePaneTop: 36, // ... top edge more than 36 in.
   wetSill: 60, // R3-070: bottom edge less than 60 in. above the standing surface ...
   wetReach: 60, // ... within 60 in. horizontally of the tub or shower
+  // EZD-646: glazing at stairs.
+  stairSill: 36, // R3-071: bottom edge less than 36 in. above the adjacent walking surface ...
+  stairReach: 36, // ... unless the glass is 36 in. or more horizontally from it
+  landingSill: 36, // R3-072: glass less than 36 in. above the landing ...
+  landingReach: 60, // ... within a 60 in. horizontal arc of the bottom tread nosing
 } as const;
 const N = FBC_R_CH3_2_NUMBERS;
 
@@ -718,6 +728,40 @@ function wetHazard(o: OpeningObject, ctx: RuleContext): Hazard {
 
 const isNewOpening = (o: ModelObject): o is OpeningObject => o.type === 'opening' && isNew(o);
 
+// EZD-646 (Settled "Glazing beside and below a stair (R3-071, R3-072)"; Open rows "R3-071 and R3-072 openings" and
+// "R3-072 arc"): a window on the floor of a live stair. Its line on the plan is its ends along its wall.
+// R3-071: glass less than 36 in. horizontally from the stair outline whose bottom edge is less than 36 in. above the
+// walking surface beside it: the sill height less the height of the tread nearest the window's middle along the flight.
+function stairSideHazard(o: OpeningObject, ctx: RuleContext): Hazard {
+  if (!isWindow(o)) return false;
+  const [a, b] = openingEnds(o, ctx);
+  return liveStairs(ctx.model).some((stair) => {
+    if (!sameLevel(stair, o)) return false;
+    if (segmentToOutline(a, b, stairOutline(stair)) >= N.stairReach - tol) return false;
+    return sill(o) - stairWalkingHeight(stair, o.data.geometry.center) < N.stairSill - tol;
+  });
+}
+
+// R3-072: glass less than 36 in. above the bottom landing (the stair's floor) and within 60 in. of the bottom tread
+// nosing on the landing side of it (the arc of less than 180 degrees is the half-plane in front of the nosing).
+function stairLandingHazard(o: OpeningObject, ctx: RuleContext): Hazard {
+  if (!isWindow(o) || sill(o) >= N.landingSill - tol) return false;
+  const [a, b] = openingEnds(o, ctx);
+  return liveStairs(ctx.model).some((stair) => {
+    if (!sameLevel(stair, o)) return false;
+    const sa = alongStair(stair, a);
+    const sb = alongStair(stair, b);
+    if (sa > tol && sb > tol) return false;
+    // The part of the window line on the landing side of the nosing.
+    const cut = (p: Point, q: Point, sp: number, sq: number): Point =>
+      sp <= tol ? p : { x: q.x + ((p.x - q.x) * sq) / (sq - sp), y: q.y + ((p.y - q.y) * sq) / (sq - sp) };
+    const [na, nb] = stairOutline(stair);
+    const from = cut(a, b, sa, sb);
+    const to = cut(b, a, sb, sa);
+    return segmentDistance(from, to, na, nb) <= N.landingReach + tol;
+  });
+}
+
 // An opening in a hazardous location: the rule's own test, then safety glazing (tempered or laminated).
 const safetyGlazing =
   (hazard: (o: OpeningObject, ctx: RuleContext) => Hazard) =>
@@ -802,7 +846,8 @@ function garageFlood(o: ModelObject, ctx: RuleContext): Outcome {
 // ---------------------------------------------------------------------------------------------------------------
 
 const BODIES: Readonly<Record<string, RuleBody>> = {
-  'R3-046': NEVER,
+  // EZD-646: a New exterior stair (./stair-rules.ts).
+  'R3-046': EXTERIOR_LIGHT_BODY,
   'R3-047': located('R3-047', ['opening'], facesOpenAirApplies, facesOpenAir),
   'R3-048': {
     appliesTo: ['room'],
@@ -867,8 +912,12 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-068': { appliesTo: ['opening'], when: (o) => isNewOpening(o) && isWindow(o), test: safetyGlazing(largePaneHazard) },
   'R3-069': NEVER_TESTED,
   'R3-070': { appliesTo: ['opening'], when: isNewOpening, test: safetyGlazing(wetHazard) },
-  'R3-071': NEVER_TESTED,
-  'R3-072': NEVER_TESTED,
+  'R3-071': { appliesTo: ['opening'], when: (o) => isNewOpening(o) && isWindow(o), test: safetyGlazing(stairSideHazard) },
+  'R3-072': {
+    appliesTo: ['opening'],
+    when: (o) => isNewOpening(o) && isWindow(o),
+    test: safetyGlazing(stairLandingHazard),
+  },
   'R3-073': NEVER,
   'R3-074': NEVER_TESTED,
   'R3-075': NEVER,

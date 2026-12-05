@@ -80,8 +80,9 @@ describe('EZD-634 NEC Art. 240-410 (1 of 4) in the app', () => {
     }
   });
 
-  it('the not-checked list is NE3-012, NE3-018 and NE3-043, as the rules say', () => {
-    expect(NOT_CHECKED.ruleIds).toEqual(['NE3-012', 'NE3-018', 'NE3-043']);
+  it('the not-checked list is NE3-018 and NE3-043, as the rules say', () => {
+    // EZD-646 (Q-0789): NE3-012 runs on the stair.
+    expect(NOT_CHECKED.ruleIds).toEqual(['NE3-018', 'NE3-043']);
     expect([...NOT_CHECKED.ruleIds].sort()).toEqual([...GEOMETRY_NOT_CHECKED].sort());
   });
 

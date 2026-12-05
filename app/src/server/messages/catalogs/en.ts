@@ -4832,6 +4832,10 @@ export const en = {
   'office.check_detail.r3_124.cannot_check': '{need} not set in {object} (also NE4-122)',
   'office.check_detail.r3_125.fail': 'Sealed battery alarms only in a repair or Level 1 alteration (also NE4-121)',
   'office.check_detail.r3_125.cannot_check': '{need} not set in {object} (also NE4-121)',
+  // EZD-646 (Settled "R3-045 and NE2-124 switches at top and bottom"; wording for Josh): the top switch is on the floor
+  // above, which is not linked to the stair, so the line names it.
+  'office.check_detail.r3_045.fail': '{object} needs a light, and with 6 or more risers a switch at the bottom and at the top floor',
+  'office.check_detail.ne2_124.fail': '{object} needs a wall switch at the bottom and at the top floor',
   // EZD-622 (Settled row 1): RC-081's part the model cannot check (check-panel screen).
   'office.check_panel.attic_headroom': 'Also not checked: the 30 in. of attic headroom above an attic access.',
   // EZD-625 (Settled "M-089 balanced return air"): M-089's sizing the model cannot check (check-panel screen; wording

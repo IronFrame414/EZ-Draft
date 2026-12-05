@@ -73,9 +73,10 @@ const CATALOG = (
 ).filter((r) => /^NE2-\d{3}$/.test(r.id) && Number(r.id.slice(4)) >= 117 && Number(r.id.slice(4)) <= 161);
 
 describe('EZD-633 NEC Art. 100-230 (4 of 4) in the app', () => {
-  it('the not-checked list is NE2-117, 124 and 136 to 141, as the rules say', () => {
+  it('the not-checked list is NE2-117 and 136 to 141, as the rules say', () => {
     expect([...NOT_CHECKED.ruleIds].sort()).toEqual([...GEOMETRY_NOT_CHECKED].sort());
-    expect(NOT_CHECKED.ruleIds).toEqual(['NE2-117', 'NE2-124', 'NE2-136', 'NE2-137', 'NE2-138', 'NE2-139', 'NE2-140', 'NE2-141']);
+    // EZD-646 (Q-0789): NE2-124 runs on the stair.
+    expect(NOT_CHECKED.ruleIds).toEqual(['NE2-117', 'NE2-136', 'NE2-137', 'NE2-138', 'NE2-139', 'NE2-140', 'NE2-141']);
   });
 
   it('AC-EZD-633-4: every catalog id NE2-117 to 161 is in the app registry (the "none in 2020" ids at the 9th only)', () => {

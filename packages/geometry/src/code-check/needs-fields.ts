@@ -88,6 +88,13 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'circuit_protection', place: 'model' },
   { key: 'wire_material', place: 'model' },
   { key: 'act_grid', place: 'model' },
+  // EZD-646 (phase-57 EZD-646 "EZD-620's needs map maps Nosing projection, Handrail height and Handrail profile to the
+  // stair's Code fields"): the stair's own values, entered in the stair inspector (schema/stair.ts).
+  { key: 'nosing_projection', place: 'model' },
+  { key: 'handrail_height', place: 'model' },
+  { key: 'handrail_profile', place: 'model' },
+  { key: 'under_stair_enclosed', place: 'model' },
+  { key: 'existing_handrail_sound', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -448,7 +455,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'R3-016': ['rated_separation'],
   'R3-018': ['door_construction'],
   'R3-023': ['ceiling_board', 'ceiling_board_thickness', 'room_above_garage'],
-  'R3-025': NOT_DRAWN, // under-stair space: no stair object
+  'R3-025': ['under_stair_enclosed'], // EZD-646: the stair's value
   'R3-026': ['finish_material', 'flame_spread_index', 'smoke_developed_index'],
   'R3-033': ['floor_above', 'concealed_space_area'],
   'R3-035': ['ic_rated', 'airtight', 'ceiling_insulated'],
@@ -465,9 +472,9 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'R3-091': ['landing_width', 'landing_depth'],
   'R3-092': ['threshold_height_interior', 'threshold_height_exterior'],
   'R3-093': ['threshold_height_exterior'],
-  'R3-102': NOT_DRAWN, // stair nosing
-  'R3-106': NOT_DRAWN, // handrail
-  'R3-108': NOT_DRAWN, // handrail
+  'R3-102': ['nosing_projection'], // EZD-646: the stair's value
+  'R3-106': ['handrail_height'], // EZD-646: the stair's value
+  'R3-108': ['handrail_profile'], // EZD-646: the stair's value
   'R3-111': NOT_DRAWN, // ramp
   'R3-112': NOT_DRAWN, // guard: walking surface edges
   'R3-113': NOT_DRAWN, // guard
@@ -510,7 +517,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   ],
   'EB-033': ['county', 'year_built', 'glazed_area'],
   'EB-039': NOT_DRAWN, // existing guard
-  'EB-041': NOT_DRAWN, // existing stair handrail
+  'EB-041': ['existing_handrail_sound'], // EZD-646: the stair's value
   'EB-042': NOT_DRAWN, // existing guard
   'EB-060': ['net_clear_opening'],
 

@@ -1,8 +1,9 @@
 // EZD-616 (phase-06 EZD-616; 09c Code check engine, Code rules catalog; R26 R34; vault/build/assumptions/EZD-616.md):
 // Florida Building Code, Residential, Chapter 3, catalog rules R3-079 to R3-112 (vault/spec/code-rules.json): 18
 // Automatic, 9 Needs data and 7 Reminders. Escape openings (R3-080 to R3-088), the egress path and egress door
-// (R3-089, R3-090), exterior door landings and thresholds (R3-091 to R3-093) and hallway width (R3-095) run; stairs,
-// handrails, guards, ramps, lofts, decks and vehicle lifts cannot be drawn yet, so those rules are registered and
+// (R3-089, R3-090), exterior door landings and thresholds (R3-091 to R3-093) and hallway width (R3-095) run; stairs
+// and handrails (R3-094, R3-096 to R3-109) run since EZD-646 (./stair-rules.ts); guards, ramps, lofts, decks and
+// vehicle lifts cannot be drawn yet, so those rules are registered and
 // never run (Settled rows "Rules on things the model cannot draw" and "Reminder triggers"; ./not-checked/
 // fbc-residential-ch3-3.ts lists them). One rule set per edition: the 8th (section_now) and the 9th (section_next); a
 // rule with no 8th Edition section (R3-079) is registered for the 9th only. Every rule starts not yet verified (R19).
@@ -46,6 +47,7 @@ import {
   type RoomObject,
 } from './model-index';
 import { NOT_CHECKED } from './not-checked/fbc-residential-ch3-3';
+import { STAIR_BODIES, anyLiveStair } from './stair-rules';
 
 const URL_8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-3-building-planning';
 const URL_9 = 'https://codes.iccsafe.org/content/FLRC2026V1.0/chapter-3-building-planning';
@@ -440,6 +442,29 @@ function threshold(interior: boolean) {
   };
 }
 
+// R3-094 (EZD-646; Open row "R3-094 vertical egress"): on a change of use, a level with habitable rooms and no egress
+// door, in a plan that has one on another level, is served by a stairway. Floors are not linked, so any live stair
+// drawn serves it. Reported once per level, on its first habitable room.
+const HABITABLE: readonly string[] = ['bedroom', 'living', 'kitchen'];
+const FIRST_ON_LEVEL = new WeakMap<object, Map<string, string>>();
+function verticalEgressApplies(o: ModelObject, ctx: RuleContext): boolean {
+  if (!isRoom(o) || isDemo(o) || projectValue(ctx, 'change_of_use') !== true) return false;
+  const index = ix(ctx);
+  let firsts = FIRST_ON_LEVEL.get(index.model);
+  if (firsts === undefined) {
+    firsts = new Map();
+    const levels = egressPath(index).checkedLevels;
+    if (levels.size > 0)
+      for (const r of index.rooms)
+        if (!isDemo(r) && HABITABLE.includes(roomTypeOf(r) ?? '') && !levels.has(levelOf(r)) && !firsts.has(levelOf(r)))
+          firsts.set(levelOf(r), lower(r.id));
+    FIRST_ON_LEVEL.set(index.model, firsts);
+  }
+  return firsts.get(levelOf(o)) === lower(o.id);
+}
+const verticalEgress = (_o: ModelObject, ctx: RuleContext): Outcome =>
+  anyLiveStair(ctx) ? PASS : fail({ measure: 'stairway' });
+
 // ---------------------------------------------------------------------------------------------------------------
 // Hallway width (R3-095, Settled row "R3-095 hallway clear width"): the narrowest distance between facing walls of a
 // Hallway in the work, finished face to finished face (the room outline is on the walls' inside faces, Q-0559). A room
@@ -500,22 +525,22 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     when: (o, ctx) => newExteriorDoor(o, ctx) && !isEgressDoor(o, ix(ctx)),
     test: threshold(false),
   },
-  'R3-094': NEVER_TESTED,
+  'R3-094': { appliesTo: ['room'], when: verticalEgressApplies, test: verticalEgress },
   'R3-095': { appliesTo: ['room'], when: hallwayApplies, test: hallwayWidth },
-  'R3-096': NEVER_TESTED,
-  'R3-097': NEVER_TESTED,
-  'R3-098': NEVER_TESTED,
-  'R3-099': NEVER_TESTED,
-  'R3-100': NEVER_TESTED,
-  'R3-101': NEVER_TESTED,
-  'R3-102': NEVER_TESTED,
-  'R3-103': NEVER_TESTED,
-  'R3-104': NEVER,
-  'R3-105': NEVER_TESTED,
-  'R3-106': NEVER_TESTED,
-  'R3-107': NEVER,
-  'R3-108': NEVER_TESTED,
-  'R3-109': NEVER_TESTED,
+  'R3-096': STAIR_BODIES['R3-096'] as RuleBody,
+  'R3-097': STAIR_BODIES['R3-097'] as RuleBody,
+  'R3-098': STAIR_BODIES['R3-098'] as RuleBody,
+  'R3-099': STAIR_BODIES['R3-099'] as RuleBody,
+  'R3-100': STAIR_BODIES['R3-100'] as RuleBody,
+  'R3-101': STAIR_BODIES['R3-101'] as RuleBody,
+  'R3-102': STAIR_BODIES['R3-102'] as RuleBody,
+  'R3-103': STAIR_BODIES['R3-103'] as RuleBody,
+  'R3-104': STAIR_BODIES['R3-104'] as RuleBody,
+  'R3-105': STAIR_BODIES['R3-105'] as RuleBody,
+  'R3-106': STAIR_BODIES['R3-106'] as RuleBody,
+  'R3-107': STAIR_BODIES['R3-107'] as RuleBody,
+  'R3-108': STAIR_BODIES['R3-108'] as RuleBody,
+  'R3-109': STAIR_BODIES['R3-109'] as RuleBody,
   'R3-110': NEVER,
   'R3-111': NEVER_TESTED,
   'R3-112': NEVER_TESTED,

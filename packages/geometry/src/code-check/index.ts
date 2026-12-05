@@ -10,3 +10,5 @@ export * from './project-fields';
 export * from './rules/plumbing-1';
 // EZD-641: the scope of work match check.
 export * from './scope-match';
+// EZD-646: what the code rules read off a stair (its area, its walking surface).
+export * from './stair-area';

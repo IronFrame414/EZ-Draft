@@ -21,13 +21,15 @@
 //     Like-for-like panel replacement case. NE2-156 the same, when the project's dwelling type is two-family or
 //     townhouse.
 // Not checked (registered, never run, listed in the closing line; app/src/lib/code-check/not-checked/nec-100-230-4.ts):
-// NE2-117 (buildings other than one- and two-family), NE2-124 (waits on the stair, EZD-646), NE2-136 to 141
-// (detached and accessory buildings are not drawn).
+// NE2-117 (buildings other than one- and two-family), NE2-136 to 141 (detached and accessory buildings are not drawn).
+// EZD-646 (Q-0789): NE2-124 runs on the stair, and NE2-122 counts a stair as a stairway.
 import { pointInRing } from '../../../rooms/area';
 import type { ModelDocument, ModelObject, ObjectType, Point } from '../../../schema';
 import { WIRE_SIZES, type WireSize } from '../../../schema/electrical';
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleTrigger, RuleType } from '../../engine';
 import { alterationScope, type AlterationScope } from '../../scope';
+import type { StairObject } from '../../../fixtures/stair-drawing';
+import { inStairArea, isInteriorStair } from '../../stair-area';
 import { panelFrame, type Panel } from '../nec-100-230-1/panel';
 import {
   WALL_DEVICE_REACH_IN,
@@ -193,7 +195,6 @@ export const NINTH_EDITION_ONLY: ReadonlySet<string> = new Set(['NE2-118', 'NE2-
 /** Registered, never run: the model cannot draw their object or trigger (listed in the closing "not checked" line). */
 export const NOT_CHECKED_IDS: readonly string[] = [
   'NE2-117',
-  'NE2-124',
   'NE2-136',
   'NE2-137',
   'NE2-138',
@@ -394,11 +395,30 @@ function receptacleStandIn(o: ModelObject, ctx: RuleContext): RuleOutcome {
   return switchedReceptacleIn(ctx.model, r) ? fail({ measure: 'switched_receptacle' }) : pass;
 }
 
-// NE2-122: hallways and garages (attached; detached garages and accessory buildings are not drawn, stairs wait on
-// EZD-646) need a light on a switch leg.
+// NE2-122: hallways and garages (attached; detached garages and accessory buildings are not drawn; stairs below) need
+// a light on a switch leg.
 const HALL_GARAGE: ReadonlySet<string> = new Set(['hallway', 'garage']);
 const lightOnly = (o: ModelObject, ctx: RuleContext): RuleOutcome =>
   switchedLightIn(ctx.model, o as Room) ? pass : fail({ measure: 'switched_light' });
+
+// EZD-646 (vault/build/assumptions/EZD-646.md Settled "Other rules that name stairs", "R3-045 and NE2-124 switches at
+// top and bottom"): an interior stair that is New or in the work is a stairway. NE2-122: a light on a switch leg inside
+// its outline or in the room holding it. NE2-124: with six or more risers, a wall switch in that room (the bottom
+// floor level); floors are not linked, so the top switch is named in the result text, not tested.
+const STAIR_SWITCH_RISERS = 6;
+const stairInWork = (o: ModelObject, ctx: RuleContext): o is StairObject =>
+  isInteriorStair(o) && altered(ctx.model, o);
+const stairLight = (o: ModelObject, ctx: RuleContext): RuleOutcome => {
+  const s = switched(ctx.model);
+  const lit = ctx.model.objects.some(
+    (d) => isLight(d) && live(d) && s.lights.has(d.id.toLowerCase()) && inStairArea(ctx.model, o as StairObject, d),
+  );
+  return lit ? pass : fail({ measure: 'switched_light' });
+};
+const stairSwitch = (o: ModelObject, ctx: RuleContext): RuleOutcome =>
+  ctx.model.objects.some((d) => isSwitch(d) && live(d) && inStairArea(ctx.model, o as StairObject, d))
+    ? pass
+    : fail({ measure: 'switch', risers: (o as StairObject).data.attributes.riserCount });
 
 // ---------------------------------------------------------------------------------------------------------------
 // NE2-123: exterior doors on the lowest floor.
@@ -695,12 +715,18 @@ const RULES_ALL: readonly CodeRule[] = [
   rule({ id: 'NE2-121', appliesTo: DEVICE, when: switchWithLeg, test: sensorControl }),
   rule({
     id: 'NE2-122',
-    appliesTo: ROOM,
-    when: (o, ctx) => alteredRoom(o, ctx) && HALL_GARAGE.has(o.data.attributes.roomType ?? ''),
-    test: lightOnly,
+    appliesTo: ['room', 'stair'],
+    when: (o, ctx) =>
+      o.type === 'stair' ? stairInWork(o, ctx) : alteredRoom(o, ctx) && HALL_GARAGE.has(o.data.attributes.roomType ?? ''),
+    test: (o, ctx) => (o.type === 'stair' ? stairLight(o, ctx) : lightOnly(o, ctx)),
   }),
   rule({ id: 'NE2-123', appliesTo: OPENING, when: exteriorDoorInWork, test: doorLight }),
-  notChecked('NE2-124'),
+  rule({
+    id: 'NE2-124',
+    appliesTo: ['stair'],
+    when: (o, ctx) => stairInWork(o, ctx) && o.data.attributes.riserCount >= STAIR_SWITCH_RISERS,
+    test: stairSwitch,
+  }),
   rule({ id: 'NE2-125', appliesTo: DEVICE, when: dimmerAtEntrance, test: dimmerType }),
   rule({ id: 'NE2-126', appliesTo: EQUIPMENT, when: serviceEquipment, test: equipmentLight }),
   rule({ id: 'NE2-129', appliesTo: PANEL, when: (o, ctx) => isSubpanel(o) && panelInWork(ctx.model, o), test: feederGround }),

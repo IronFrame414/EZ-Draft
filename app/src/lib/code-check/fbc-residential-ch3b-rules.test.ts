@@ -31,6 +31,7 @@ import {
 import { FBC_R_CODE } from './fbc-residential-ch3-rules';
 import { notCheckedRuleIds } from './not-checked';
 import { appRuleRegistry } from './registry';
+import { stairObject } from './stair.test-helpers';
 
 type CatalogRule = {
   id: string;
@@ -694,7 +695,8 @@ describe('EZD-611c R3-077 garage in a flood hazard area', () => {
 
 describe('EZD-611c rules on objects the model cannot draw, and Reminders with no trigger in the model, report not checked', () => {
   it('lists exactly the Settled rows 5 and 6 ids of this range, and the Check list names them for both editions', () => {
-    const ids = ['R3-046', 'R3-069', 'R3-071', 'R3-072', 'R3-073', 'R3-074', 'R3-075', 'R3-076', 'R3-078'];
+    // EZD-646 (Q-0789): R3-046, R3-071 and R3-072 run on the stair.
+    const ids = ['R3-069', 'R3-073', 'R3-074', 'R3-075', 'R3-076', 'R3-078'];
     expect([...FBC_R_CH3_2_NOT_CHECKED].sort()).toEqual(ids);
     for (const edition of [FBC8, FBC9]) expect(notCheckedRuleIds(edition)).toEqual(expect.arrayContaining(ids));
   });
@@ -734,6 +736,12 @@ describe('EZD-611c AC-EZD-611c-3 Reminders', () => {
         opening(uid(202), 'door', W1, { x: 20, y: -2 }, { code: { glazed_area: 5 } }),
       ],
       without: () => [...walls(), room('living'), doorA({ code: { glazed_area: 0 } })],
+    },
+    // EZD-646 (Q-0789): a New exterior stair brings R3-046; a New interior one does not.
+    {
+      id: 'R3-046',
+      with: () => [...walls(), room('living'), stairObject(uid(402), F1, { location: 'exterior' }, { point: { x: 40, y: 20 } })],
+      without: () => [...walls(), room('living'), stairObject(uid(402), F1, {}, { point: { x: 40, y: 20 } })],
     },
   ];
 

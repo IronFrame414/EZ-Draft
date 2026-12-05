@@ -361,12 +361,49 @@ describe('NE3-010 and NE3-011 panel location (Automatic; Settled "NE3-010, 011, 
   });
 });
 
-describe('NE3-012 no panel over steps (Automatic; waits on the stair, EZD-646)', () => {
-  it('reports not checked: registered for both editions, never run', () => {
-    expect(NOT_CHECKED_IDS).toContain('NE3-012');
-    const r = NEC_240_410_1_RULES.find((x) => x.id === 'NE3-012')!;
-    expect(r.appliesTo).toEqual([]);
-    none(run([...walledRoom(), panel()]), 'NE3-012');
+// EZD-646 (Q-0789; vault/build/assumptions/EZD-646.md Settled "Other rules that name stairs"): the stair is drawn, so
+// NE3-012 runs: a panel inside a stair's outline warns.
+describe('NE3-012 no panel over steps (Automatic)', () => {
+  // A stair going up +x along the bottom wall, its outline x 10 to 100 and y `y0` to `y0` + 36 (10 risers, 10 in.
+  // treads, 36 in. wide).
+  const stair = (y0: number, status: Status = 'new'): ModelObject =>
+    ({
+      id: uid(500),
+      type: 'stair',
+      data: {
+        geometry: { point: at(10, y0 + 18), axis: { x: 1, y: 0 } },
+        status,
+        level: F1,
+        attributes: {
+          shape: 'straight',
+          width: 36,
+          riserCount: 10,
+          riserHeight: 7.75,
+          treadDepth: 10,
+          solidRisers: true,
+          handrails: 'one_side',
+          headroom: 80,
+          topLanding: 36,
+          bottomLanding: 36,
+          location: 'interior',
+          nosingProjection: null,
+          handrailHeight: null,
+          handrailProfile: null,
+          underStairEnclosed: null,
+          existingHandrailSound: null,
+        },
+      },
+    }) as ModelObject;
+  it('runs: no longer in the not-checked list', () => {
+    expect(NOT_CHECKED_IDS).not.toContain('NE3-012');
+    expect(NEC_240_410_1_RULES.find((x) => x.id === 'NE3-012')!.appliesTo).toEqual(['panel']);
+  });
+  it('a New panel on the wall over the steps warns; with the stair clear of it, or no stair, it passes', () => {
+    for (const e of EDITIONS) {
+      failsWith(run([...walledRoom(), panel(), stair(0)], e), 'NE3-012', { measure: 'over_steps' });
+      none(run([...walledRoom(), panel(), stair(42)], e), 'NE3-012');
+      none(run([...walledRoom(), panel()], e), 'NE3-012');
+    }
   });
 });
 

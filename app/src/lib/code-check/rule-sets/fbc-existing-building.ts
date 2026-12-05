@@ -76,6 +76,7 @@ import {
   type RoomObject,
   type WallObject,
 } from '../model-index';
+import { STAIR_NEED } from '../stair-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -358,7 +359,8 @@ const ruleOf = (list: readonly CodeRule[], id: string): CodeRule => list.find((r
 // EB-011: replacement glass in a hazardous location is safety glazing, by R3-067, R3-068 and R3-070's location tests
 // (EZD-611c) on a New window flagged as a replacement (R3-086's field). Glass block, louvered windows and jalousies
 // repaired with like materials are excepted (a jalousie window).
-const R3_GLAZING = ['R3-067', 'R3-068', 'R3-070'].map((id) => ruleOf(FBC_R_CH3_2_RULES, id));
+// EZD-646 (Settled "Other rules that name stairs"): and R3-071 and R3-072's location tests at a stair.
+const R3_GLAZING = ['R3-067', 'R3-068', 'R3-070', 'R3-071', 'R3-072'].map((id) => ruleOf(FBC_R_CH3_2_RULES, id));
 function replacementGlazing(o: ModelObject, ctx: RuleContext): Outcome {
   if (codeText(o, 'window_type') === 'jalousie') return PASS;
   let firstMissing: Outcome | null = null;
@@ -368,6 +370,24 @@ function replacementGlazing(o: ModelObject, ctx: RuleContext): Outcome {
     if (r.status === 'missing' && firstMissing === null) firstMissing = r;
   }
   return firstMissing ?? PASS;
+}
+
+// EB-041 (EZD-646; Open row "EB-041 existing stair"): on a Level 3 alteration, an Existing stair with three or more
+// risers has a sound handrail on at least one side: none drawn warns; one drawn is asked whether it is sound (the
+// stair inspector's Existing handrail sound), and not sound warns. In a single-family dwelling a Level 3 work area is
+// more than half the building, so every Existing stair is taken to serve it.
+type Stair = Extract<ModelObject, { type: 'stair' }>;
+const EXISTING_STAIR_RISERS = 3;
+const existingStairApplies = (o: ModelObject, ctx: RuleContext): boolean =>
+  o.type === 'stair' &&
+  statusOf(o) === 'existing' &&
+  o.data.attributes.riserCount >= EXISTING_STAIR_RISERS &&
+  levelOf(ctx.model) >= 3;
+function existingHandrail(o: ModelObject): Outcome {
+  const a = (o as Stair).data.attributes;
+  if (a.handrails === 'none') return fail({ measure: 'handrail' });
+  if (a.existingHandrailSound === null) return missing(STAIR_NEED.existingHandrailSound);
+  return a.existingHandrailSound ? PASS : fail({ measure: 'handrail_sound' });
 }
 
 // EB-025: a replacement window whose clear opening is under 24 in. above the floor, more than 72 in. above the grade
@@ -739,10 +759,10 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     when: (o, ctx) => workRoomOf(HABITABLE_AND_HALL, true)(o, ctx) && newlyCreated(o, ctx),
     test: newSpaceCeiling,
   },
-  // Guards and stairs cannot be drawn yet (EZD-616 Settled row; phase 57).
+  // Guards cannot be drawn yet (EZD-616 Settled row; phase 57); the stair's EB-041 runs since EZD-646.
   'EB-039': NEVER_TESTED,
   'EB-040': { appliesTo: ['room'], when: smokeApplies, test: smokeAlarms },
-  'EB-041': NEVER_TESTED,
+  'EB-041': { appliesTo: ['stair'], when: existingStairApplies, test: existingHandrail },
   'EB-042': NEVER_TESTED,
   'EB-043': once(
     'EB-043',

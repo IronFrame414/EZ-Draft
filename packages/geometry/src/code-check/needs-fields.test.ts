@@ -111,7 +111,8 @@ describe('EZD-620 AC-EZD-620-3: needs column → fields', () => {
     expect(fieldsForRule('NE3-188').map((f) => f.key)).toEqual(['ic_rated']);
     expect(fieldsForRule('P-037').map((f) => f.key)).toEqual(['backer_type']);
     expect(fieldsForRule('RC-037').map((f) => f.key)).toEqual(['product_approval']);
-    expect(fieldsForRule('R3-102')).toEqual([]);
+    // EZD-646: the stair is drawn; its nosing projection is the stair's own value.
+    expect(fieldsForRule('R3-102').map((f) => f.key)).toEqual(['nosing_projection']);
   });
 });
 

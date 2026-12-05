@@ -304,7 +304,8 @@ describe('EZD-618 Existing Building: every catalog rule is registered (AC-EZD-61
   });
 
   it('the not-checked ids are the rules whose object cannot be drawn, listed in the closing line and never shown', () => {
-    expect([...NOT_CHECKED.ruleIds]).toEqual(['EB-034', 'EB-039', 'EB-041', 'EB-042']);
+    // EZD-646 (Q-0789): EB-041 runs on the Existing stair (stair-rules.test.ts).
+    expect([...NOT_CHECKED.ruleIds]).toEqual(['EB-034', 'EB-039', 'EB-042']);
     const listed = new Set(notCheckedRuleIds(FBC9));
     for (const id of NOT_CHECKED.ruleIds) expect(listed.has(id), id).toBe(true);
     const results = run([...house({ level: 3 }), windowA(), device(DEV, 'receptacle_duplex', IN_A)], {
@@ -646,9 +647,10 @@ describe('EZD-618 Automatic and Needs data rules: a failing and a passing fixtur
     expect(escape({ ...full, net_clear_opening: 3.9 }, {})).toEqual([]);
   });
 
-  it('EB-039, EB-041, EB-042 (guards, stair handrails) cannot be drawn yet: never run, named as not checked', () => {
+  // EZD-646 (Q-0789): EB-041 runs on the Existing stair (stair-rules.test.ts); the guards' EB-039 and EB-042 wait.
+  it('EB-039, EB-042 (guards) cannot be drawn yet: never run, named as not checked', () => {
     const results = run(house({ level: 3 }), { change_of_use: true });
-    for (const id of ['EB-039', 'EB-041', 'EB-042']) {
+    for (const id of ['EB-039', 'EB-042']) {
       expect(of(results, id), id).toEqual([]);
       expect(notCheckedRuleIds(FBC9), id).toContain(id);
     }

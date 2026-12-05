@@ -89,7 +89,8 @@ describe('EZD-2064 per-rule detail lines in the message lists', () => {
     // Rule tickets add their own detail keys (app/src/lib/code-check/registry.ts); EZD-2064's two are the only R3/P ones
     // besides EZD-639's R314 lines, which name NE4-121 to 123 (assumptions/EZD-639.md Settled "Smoke alarms beside
     // EZD-617").
-    const ezd639 = ['r3_121.fail', 'r3_124.cannot_check', 'r3_124.fail', 'r3_125.cannot_check', 'r3_125.fail'];
+    // EZD-646 adds R3-045's line, which names the top switch (assumptions/EZD-646.md Settled "R3-045 and NE2-124").
+    const ezd639 = ['r3_121.fail', 'r3_124.cannot_check', 'r3_124.fail', 'r3_125.cannot_check', 'r3_125.fail', 'r3_045.fail'];
     expect(
       Object.keys(slice)
         .filter((k) => /^office\.check_detail\.(r3|p)_/.test(k))

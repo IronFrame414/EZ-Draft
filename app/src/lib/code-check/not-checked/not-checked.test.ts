@@ -27,8 +27,9 @@ const slugsIn = (dir: string, skip: readonly string[]) =>
     .sort();
 const read = (file: string) => readFileSync(path.join(__dirname, file), 'utf8');
 
-const CH3 = ['R3-004', 'R3-005', 'R3-006', 'R3-024', 'R3-025', 'R3-027', 'R3-030', 'R3-034', 'R3-036', 'R3-041', 'R3-042', 'R3-045'];
-const CH3_2 = ['R3-046', 'R3-069', 'R3-071', 'R3-072', 'R3-073', 'R3-074', 'R3-075', 'R3-076', 'R3-078'];
+// EZD-646 (Q-0789): R3-025, R3-030, R3-045, R3-046, R3-071 and R3-072 run on the stair and leave the lists.
+const CH3 = ['R3-004', 'R3-005', 'R3-006', 'R3-024', 'R3-027', 'R3-034', 'R3-036', 'R3-041', 'R3-042'];
+const CH3_2 = ['R3-069', 'R3-073', 'R3-074', 'R3-075', 'R3-076', 'R3-078'];
 const RC_1 = [
   'RC-003', 'RC-005', 'RC-006', 'RC-030', 'RC-031', 'RC-032', 'RC-033', 'RC-034', 'RC-039', 'RC-040', 'RC-041',
   'RC-046', 'RC-048', 'RC-051',
@@ -64,7 +65,7 @@ describe('EZD-2063 AC-EZD-2063-2 not-checked lists per slot', () => {
     for (const from of lists) expect(from).toMatch(/^from '\.\/not-checked\/[\w-]+'$/);
   });
 
-  it('the lists of EZD-611b, EZD-611c and EZD-621 are unchanged', () => {
+  it('the lists of EZD-611b, EZD-611c and EZD-621 are unchanged but for the stair ids (EZD-646)', () => {
     expect(FBC_R_CH3_NOT_CHECKED).toEqual(CH3);
     expect(FBC_R_CH3_2_NOT_CHECKED).toEqual(CH3_2);
     expect(FBC_R_CONSTRUCTION_1_NOT_CHECKED).toEqual(RC_1);

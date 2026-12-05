@@ -6,6 +6,7 @@
 // triggers"): R3-079 to R3-112. Vehicle lifts and EV chargers (R3-079, 9th Edition only), decks and porches over an
 // escape window (R3-085), stairs and vertical egress (R3-094, R3-096 to R3-105, R3-109), handrails (R3-106 to R3-108),
 // lofts (R3-110), ramps (R3-111) and guards (R3-112) cannot be drawn yet (phase 57, Q-0789).
+// EZD-646 (Q-0789): R3-094 and R3-096 to R3-109 run on the stair, so they leave this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
@@ -13,21 +14,6 @@ export const NOT_CHECKED: NotCheckedSlot = {
   ruleIds: [
     'R3-079',
     'R3-085',
-    'R3-094',
-    'R3-096',
-    'R3-097',
-    'R3-098',
-    'R3-099',
-    'R3-100',
-    'R3-101',
-    'R3-102',
-    'R3-103',
-    'R3-104',
-    'R3-105',
-    'R3-106',
-    'R3-107',
-    'R3-108',
-    'R3-109',
     'R3-110',
     'R3-111',
     'R3-112',

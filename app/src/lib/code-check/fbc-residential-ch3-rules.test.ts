@@ -19,6 +19,7 @@ import {
   fbcResidentialCh3RuleSets,
 } from './fbc-residential-ch3-rules';
 import { appRuleRegistry } from './registry';
+import { stairObject } from './stair.test-helpers';
 
 type CatalogRule = {
   id: string;
@@ -780,7 +781,8 @@ describe('EZD-611b R3-035 insulation clearance at recessed lights', () => {
 describe('EZD-611b rules on objects the model cannot draw, and Reminders with no trigger in the model, report not checked', () => {
   it('lists exactly the Settled rows 5 and 6 ids of this range', () => {
     expect([...FBC_R_CH3_NOT_CHECKED].sort()).toEqual(
-      ['R3-004', 'R3-005', 'R3-006', 'R3-024', 'R3-025', 'R3-027', 'R3-030', 'R3-034', 'R3-036', 'R3-041', 'R3-042', 'R3-045'],
+      // EZD-646 (Q-0789): R3-025, R3-030 and R3-045 run on the stair.
+      ['R3-004', 'R3-005', 'R3-006', 'R3-024', 'R3-027', 'R3-034', 'R3-036', 'R3-041', 'R3-042'],
     );
   });
   it('none of them gives a result, even in a model full of new work (garage, shutters, walls, lights, fans)', () => {
@@ -835,6 +837,12 @@ describe('EZD-611b AC-EZD-611b-3 Reminders', () => {
       without: () => [...base('bedroom'), point(uid(351), 'device', 'receptacle_duplex', { x: 60, y: 60 })],
     },
     { id: 'R3-028', with: () => [...wallsA('new'), room(ROOM_A, A_RING, 'living')], without: () => base() },
+    // EZD-646 (Q-0789): a New stair brings R3-030; an Existing one does not.
+    {
+      id: 'R3-030',
+      with: () => [...base(), stairObject(uid(357), F1, {}, { point: { x: 60, y: 20 } })],
+      without: () => [...base(), stairObject(uid(357), F1, {}, { point: { x: 60, y: 20 }, status: 'existing' })],
+    },
     { id: 'R3-029', with: () => [...base(), soffit(uid(352))], without: () => [...base(), soffit(uid(352), 'existing')] },
     {
       id: 'R3-031',
