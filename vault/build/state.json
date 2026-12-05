@@ -738,7 +738,8 @@
     "EZD-909b",
     "EZD-2035",
     "EZD-632",
-    "EZD-910"
+    "EZD-910",
+    "EZD-429"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4024,6 +4025,14 @@
       "ts": "2026-12-05T06:31:48Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-429",
+      "title": "Fix: security advisories in minimatch; move to the patched versions",
+      "commit": "9e64977b4",
+      "ts": "2026-12-05T06:59:58Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4574,19 +4583,6 @@
     }
   },
   "running": {
-    "EZD-429": {
-      "lane": 2,
-      "title": "Fix: security advisories in minimatch; move to the patched versions",
-      "started": "2026-12-05T05:40:42Z",
-      "develop": "4c785d366",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 73770,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1616": {
       "lane": 4,
       "title": "Catalog on the standard rail",
@@ -4609,6 +4605,23 @@
       "groups": [
         {
           "pgid": 39498,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 34814,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-911": {
+      "lane": 1,
+      "title": "Export markup",
+      "started": "2026-12-05T06:31:55Z",
+      "develop": "279d91177",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 31327,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
