@@ -19,7 +19,13 @@
 // confirmed"; Decisions 3 and 4; vault/build/assumptions/EZD-1605.md): each row is an input; an amber or red dot is a
 // button that confirms its row, and an edit confirms it too; the rows below the legend take the other catalog fields;
 // Add to catalog and Add and place stay disabled until every amber and red row is confirmed (add-product-fields.ts).
-// The save itself (and Save to company library, Edit model and the lock) is EZD-1606, through `onAdd`.
+// EZD-1606 (S09 Controls "Checkbox: Save to company library | When on, item saves to the tenant catalog. Default on. |
+// When off, item is saved to this project only", "Add to catalog | Saves the item; card closes; item appears in grid",
+// "Add and place | Saves the item and starts placement on the plan at the cursor | Requires Edit model and edit lock";
+// Decision 5; vault/build/assumptions/EZD-1606.md): the footer's Save to company library box (on at the start), and the
+// save: POST /api/catalog, then the card closes and hands the saved item to the host (`onSaved`), which shows it in the
+// grid and, for Add and place, starts the placement. Add and place also needs the host's `canPlace` and an item whose
+// group places on the plan (as a card drag). A save that fails keeps the card open with a Try again line.
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { CATALOG_CATEGORIES, CATEGORY_LABELS, isCatalogCategory } from '../../lib/catalog/catalog';
@@ -64,6 +70,7 @@ import type { MessageKey } from '../../server/messages/catalog';
 import { createPhotoWorkerShrinker, preparePhoto, type PhotoShrinker } from '../../editor/assistant/photo-prepare';
 import {
   discardCatalogRead,
+  saveCatalogItem,
   startLinkRead,
   startScreenshotRead,
   startTextRead,
@@ -72,6 +79,8 @@ import {
   type ReadAnswer,
 } from './add-product-client';
 import { FIXED_SUBCATEGORIES } from './drawer-filter';
+import { catalogPlaceKind } from '../../editor/catalog/catalog-place';
+import type { DrawerItem } from '../../lib/catalog/catalog';
 import styles from './AddProductCard.module.css';
 
 export type AddMode = 'link' | 'text' | 'screenshot';
@@ -123,6 +132,11 @@ export type AddProductCardViewProps = {
   // EZD-1606 saves; `place` is Add and place. `canPlace` adds its own gates (Edit model, the lock).
   onAdd?: (item: NewCatalogItem, place: boolean) => void;
   canPlace?: boolean;
+  // EZD-1606: Save to company library, the save running, and a save that failed.
+  library?: boolean;
+  onLibrary?: (library: boolean) => void;
+  saving?: boolean;
+  saveFailed?: boolean;
 };
 
 // The first image file of a paste, or null.
@@ -156,6 +170,10 @@ export function AddProductCardView({
   onDraft,
   onAdd = noop,
   canPlace = false,
+  library = true,
+  onLibrary = noop,
+  saving = false,
+  saveFailed = false,
 }: AddProductCardViewProps) {
   const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -414,7 +432,17 @@ export function AddProductCardView({
           }}
         />
       </div>
-      <AddFooter draft={draft} money={money} item={item} canPlace={canPlace} onAdd={onAdd} />
+      <AddFooter
+        draft={draft}
+        money={money}
+        item={item}
+        canPlace={canPlace}
+        onAdd={onAdd}
+        library={library}
+        onLibrary={onLibrary}
+        saving={saving}
+        saveFailed={saveFailed}
+      />
     </section>
   );
 }
@@ -778,24 +806,34 @@ function MoreRows({ draft, money, onDraft, pickSpecSheet, pickTexture }: Omit<Fi
   );
 }
 
-// S09 footer: Add to catalog and Add and place, disabled until every amber and red row is confirmed and the fields can
-// be saved (Decision 3). Save to company library is EZD-1606.
+// S09 footer: Save to company library, then Add to catalog and Add and place, disabled until every amber and red row is
+// confirmed and the fields can be saved (Decision 3), and while a save runs. Add and place also needs the host's gate
+// and an item whose group places on the plan (EZD-1606 Settled "Add and place").
 function AddFooter({
   draft,
   money,
   item,
   canPlace,
   onAdd,
+  library,
+  onLibrary,
+  saving,
+  saveFailed,
 }: {
   draft: FieldDraft | null;
   money: MoneyView;
   item: NewCatalogItem | null;
   canPlace: boolean;
   onAdd: (item: NewCatalogItem, place: boolean) => void;
+  library: boolean;
+  onLibrary: (library: boolean) => void;
+  saving: boolean;
+  saveFailed: boolean;
 }) {
   const t = useT();
   const waiting = draft === null ? 0 : rowsToConfirm(draft, money).length;
-  const ready = item !== null && draft !== null && canAdd(draft, money);
+  const ready = item !== null && draft !== null && canAdd(draft, money) && !saving;
+  const places = item !== null && catalogPlaceKind(item) !== null;
   let note: string | null = null;
   if (draft !== null && waiting > 0) {
     note = waiting === 1 ? t('office.add_product.to_confirm_one') : t('office.add_product.to_confirm', { count: waiting });
@@ -809,7 +847,22 @@ function AddFooter({
           {note}
         </p>
       ) : null}
+      {saveFailed ? (
+        <p className={styles.footerError} data-testid="add-product-save-failed" role="alert">
+          {t('office.add_product.save_failed')}
+        </p>
+      ) : null}
       <div className={styles.actions}>
+        <label className={styles.library}>
+          <input
+            type="checkbox"
+            data-testid="add-product-library"
+            checked={library}
+            disabled={saving}
+            onChange={(e) => onLibrary(e.target.checked)}
+          />
+          <span>{t('office.add_product.library')}</span>
+        </label>
         <button
           type="button"
           className={styles.add}
@@ -823,7 +876,7 @@ function AddFooter({
           type="button"
           className={styles.addPlace}
           data-testid="add-product-add-place"
-          disabled={!ready || !canPlace}
+          disabled={!ready || !canPlace || !places}
           onClick={() => item !== null && onAdd(item, true)}
         >
           <Icon name="add" size={18} />
@@ -894,9 +947,12 @@ export type AddProductCardProps = {
   shrinker?: PhotoShrinker;
   // EZD-1605: Sell price and Markup rows (See sell prices).
   seeSellPrices?: boolean;
-  // EZD-1606: the save and Add and place's own gates.
-  onAdd?: (item: NewCatalogItem, place: boolean) => void;
+  // EZD-1606: Add and place's own gates (Edit model, the lock, the plan shown), and the saved item, with whether it is
+  // to be placed, once the card has closed.
   canPlace?: boolean;
+  onSaved?: (item: DrawerItem, place: boolean) => void;
+  // Tests pass a fetch; the app uses the browser's.
+  fetchFn?: typeof fetch;
 };
 
 const hubChannel = (projectId: string) => async () => {
@@ -914,8 +970,9 @@ export function AddProductCard({
   channel,
   shrinker,
   seeSellPrices = false,
-  onAdd,
   canPlace = false,
+  onSaved,
+  fetchFn,
 }: AddProductCardProps) {
   const [url, setUrl] = useState('');
   const [mode, setMode] = useState<AddMode>('link');
@@ -1023,6 +1080,28 @@ export function AddProductCard({
     onClose();
   }, [drop, onClose, onPending]);
 
+  const [library, setLibrary] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const add = useCallback(
+    (item: NewCatalogItem, place: boolean) => {
+      setSaving(true);
+      setSaveFailed(false);
+      void saveCatalogItem(projectId, library, item, fetchFn).then((answer) => {
+        if (!('item' in answer)) {
+          setSaving(false);
+          setSaveFailed(true);
+          return;
+        }
+        // The save removed the read row with it: nothing left to discard.
+        if (readId.current === item.readId) readId.current = null;
+        close();
+        onSaved?.(answer.item, place);
+      });
+    },
+    [close, fetchFn, library, onSaved, projectId],
+  );
+
   return (
     <AddProductCardView
       url={url}
@@ -1038,8 +1117,12 @@ export function AddProductCard({
       onScreenshot={readScreenshot}
       source={source}
       seeSellPrices={seeSellPrices}
-      onAdd={onAdd}
+      onAdd={add}
       canPlace={canPlace}
+      library={library}
+      onLibrary={setLibrary}
+      saving={saving}
+      saveFailed={saveFailed}
     />
   );
 }

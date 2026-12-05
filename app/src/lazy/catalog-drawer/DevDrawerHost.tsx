@@ -7,7 +7,9 @@
 // running read shows the pending card in the grid (assumptions EZD-1603 "Live updates for the read job": the read
 // needs the open project).
 // EZD-1605: See sell prices shows the card's Sell price and Markup rows.
+// EZD-1606: a saved item shows in the drawer's grid (Add and place needs the editor's plan, so it stays off here).
 import { useState } from 'react';
+import type { DrawerItem } from '../../lib/catalog/catalog';
 import { AddProductCard, type PendingRead } from './AddProductCard';
 import { CatalogDrawer } from './CatalogDrawer';
 import { CatalogStatusItems, type CatalogCounts } from './CatalogStatusItems';
@@ -25,6 +27,7 @@ export function DevDrawerHost({
   const [counts, setCounts] = useState<CatalogCounts | null>(null);
   const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState<PendingRead | null>(null);
+  const [added, setAdded] = useState<readonly DrawerItem[]>([]);
   if (!open) return null;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, height: 'calc(100vh - 32px)' }}>
@@ -36,6 +39,7 @@ export function DevDrawerHost({
           canEditCatalog={canEditCatalog}
           onAddProduct={projectId !== null ? () => setAdding(true) : undefined}
           pending={pending}
+          added={added}
         />
         {adding && projectId !== null ? (
           <AddProductCard
@@ -43,6 +47,7 @@ export function DevDrawerHost({
             onClose={() => setAdding(false)}
             onPending={setPending}
             seeSellPrices={seeSellPrices}
+            onSaved={(item) => setAdded((a) => [...a, item])}
           />
         ) : null}
       </div>

@@ -3426,6 +3426,8 @@ export const en = {
     'Drag a product onto the plan to place it. Sizes snap to the nearest cabinet or wall.',
   // EZD-1602: a card dropped where its item cannot go.
   'office.catalog_drawer.place_none': 'Drop doors and windows on a wall, and cabinets on a cabinet run.',
+  // EZD-1606: Add and place, the item at the cursor (wording for Josh).
+  'office.catalog_drawer.placing': 'Click the plan to place {name}. Esc cancels.',
   'office.catalog_drawer.search': 'Search the catalog',
   'office.catalog_drawer.results': '{count} results',
   'office.catalog_drawer.results_one': '1 result',
@@ -3546,6 +3548,9 @@ export const en = {
   'office.add_product.needs_name_category': 'Name and Category are needed.',
   'office.add_product.add': 'Add to catalog',
   'office.add_product.add_place': 'Add and place',
+  // EZD-1606: the card footer's Save to company library (board S09Catalog) and a failed save (wording for Josh).
+  'office.add_product.library': 'Save to company library',
+  'office.add_product.save_failed': "Couldn't save the item. Try again.",
   // EZD-404 (board S04Cabinets; S04 Layout, States; vault/build/assumptions.md EZD-404 wording): the cabinet run screen.
   'office.cabinets.region': 'Cabinet run',
   'office.cabinets.boxes': { one: '{count} box', other: '{count} boxes' },

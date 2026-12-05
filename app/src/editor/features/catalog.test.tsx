@@ -91,6 +91,8 @@ describe('EZD-1616 Catalog on the standard rail', () => {
       'office.catalog_drawer.',
       // EZD-1602: a cabinet card drop inserts a cabinet library row.
       'office.cabinets.library.row.',
+      // EZD-1606: the editor's drawer hosts the Add product card.
+      'office.add_product.',
     ]);
   });
 });

@@ -21,3 +21,40 @@
   display: flex;
   max-width: calc(100% - 24px);
 }
+
+/* EZD-1606 (S09 Layout "Add product card: floats over the right side of the canvas"): the card at the right, and Add
+   and place's layer over the plan with the item's line at the cursor (top centre until the pointer moves). */
+.addCard {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: flex-start;
+  max-width: calc(100% - 24px);
+}
+
+.placing {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+
+.placingLabel {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  padding: 4px 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-floating);
+  font: 400 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-ink);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.card[hidden] {
+  display: none;
+}

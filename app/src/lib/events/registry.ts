@@ -1,3 +1,4 @@
+import type { CatalogCategory } from '../catalog/catalog';
 import type { CustomerEventField } from '../customers/customers';
 import type { LibraryEventKind } from '../libraries/libraries';
 import type { Language } from '../profile/profile';
@@ -101,7 +102,9 @@ export const EVENTS = {
   'wall.engineer_required': { kind: 'internal' },
   'wall.engineer_note_attached': { kind: 'internal' },
   // Canonical names: screen events that write the event log only (07 Hooks)
-  'catalog_item.created': { kind: 'log_only', later: 'EZD-1606' },
+  // EZD-1606 (S09 Events emitted "catalog_item.created (new)"): POST /api/catalog saved an Add product card; event
+  // log only.
+  'catalog_item.created': { kind: 'log_only' },
   // EZD-810 (S10 Events emitted "detail.placed (new): detail id, sheet number, callout locations"; Settled "Creates
   // the callout"): the objects route saved a detail whose placement is new or changed; event log only.
   'detail.placed': { kind: 'log_only' },
@@ -346,7 +349,8 @@ export interface EventPayloads {
   // EZD-215 (07 Q-0708): fileId null when the note has no letter.
   'wall.engineer_required': { wallId: string; noteId: string; fileId: string | null };
   'wall.engineer_note_attached': { wallId: string; noteId: string; fileId: string | null };
-  'catalog_item.created': Record<string, unknown>;
+  // EZD-1606 (vault/build/assumptions/EZD-1606.md Settled "Events"): the item and its group; no money.
+  'catalog_item.created': { itemId: string; category: CatalogCategory };
   // EZD-810: the detail, its number, the sheet it is placed on and where its callouts sit (the title bubble's centre,
   // paper inches from the sheet's top-left corner).
   'detail.placed': {

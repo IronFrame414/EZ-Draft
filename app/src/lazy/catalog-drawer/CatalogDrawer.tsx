@@ -8,6 +8,9 @@
 // Edit catalog. EZD-1602: with `canPlace` the cards whose items become plan objects drag onto the plan.
 // EZD-1603 (S09 Controls "Pending product card: Shows spinner, 'Reading [supplier] page', and the product being
 // read"): `pending` adds that card at the end of the grid while an Add product read is open.
+// EZD-1606 (S09 Controls "Add to catalog | Saves the item; card closes; item appears in grid"): `added` holds the items
+// saved from the Add product card since the drawer read the catalog, shown with the rest. Without a `canEditCatalog`
+// from the host, Add product follows the read's `may.editCatalog`; `onAddProduct` gets the read's `may`.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { AsyncView } from '../../components/states/AsyncView';
@@ -17,6 +20,8 @@ import {
   CATEGORY_LABELS,
   type CatalogCategory,
   type DrawerCatalog,
+  type DrawerItem,
+  type DrawerMay,
 } from '../../lib/catalog/catalog';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -53,8 +58,10 @@ export type CatalogDrawerProps = {
   // Catalog items linked by a live object in the working copy (placedCatalogItemIds).
   placedIds?: ReadonlySet<string>;
   onClose: () => void;
-  onAddProduct?: () => void;
+  onAddProduct?: (may: DrawerMay) => void;
   canEditCatalog?: boolean;
+  // EZD-1606: items saved since the read.
+  added?: readonly DrawerItem[];
   // The status bar counts, each time they change.
   onCounts?: (counts: CatalogCounts) => void;
   // Today, for Recently added (tests pass a fixed day).
@@ -69,6 +76,7 @@ export type CatalogDrawerProps = {
 export type CatalogDrawerViewProps = CatalogDrawerProps & { catalog: DrawerCatalog };
 
 const NO_IDS: ReadonlySet<string> = new Set();
+const NO_ITEMS: readonly DrawerItem[] = [];
 
 export function CatalogDrawerView({
   catalog,
@@ -76,7 +84,8 @@ export function CatalogDrawerView({
   placedIds = NO_IDS,
   onClose,
   onAddProduct,
-  canEditCatalog = false,
+  canEditCatalog: canEditProp,
+  added = NO_ITEMS,
   onCounts,
   now,
   initialCategory,
@@ -93,7 +102,16 @@ export function CatalogDrawerView({
     }),
     [projectId, placedIds, now, catalog.recentlyAddedWindow],
   );
-  const visible = useMemo(() => visibleItems(catalog.items, ctx), [catalog.items, ctx]);
+  const may: DrawerMay = catalog.may ?? { editCatalog: false, seeSellPrices: false };
+  const canEditCatalog = canEditProp ?? may.editCatalog;
+  const all = useMemo(
+    () =>
+      added.length === 0
+        ? catalog.items
+        : [...catalog.items, ...added.filter((a) => !catalog.items.some((i) => i.id === a.id))],
+    [catalog.items, added],
+  );
+  const visible = useMemo(() => visibleItems(all, ctx), [all, ctx]);
   const counts = useMemo(() => navCounts(visible, ctx), [visible, ctx]);
 
   const [source, setSource] = useState<DrawerSource>(() => ({
@@ -108,8 +126,8 @@ export function CatalogDrawerView({
   const [query, setQuery] = useState('');
 
   const result = useMemo(
-    () => filterDrawer(catalog.items, { source, sub, leadTime, query }, ctx),
-    [catalog.items, source, sub, leadTime, query, ctx],
+    () => filterDrawer(all, { source, sub, leadTime, query }, ctx),
+    [all, source, sub, leadTime, query, ctx],
   );
 
   useEffect(() => {
@@ -166,7 +184,7 @@ export function CatalogDrawerView({
             type="button"
             className={styles.addProduct}
             data-testid="catalog-drawer-add-product"
-            onClick={onAddProduct}
+            onClick={() => onAddProduct(may)}
           >
             <Icon name="add_link" size={18} />
             {t('office.catalog_drawer.add_product')}

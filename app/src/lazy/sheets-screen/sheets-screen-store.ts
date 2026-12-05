@@ -856,7 +856,8 @@ export function createSheetsScreen(
   const loadNames = async () => {
     namesAsked = true;
     const [catalog, profiles, offers] = await Promise.all([
-      readJson<{ items?: { id: string; name: string }[] }>('/api/catalog'),
+      // EZD-1606: the company library and this project's own items (the plain list holds no project's items).
+      readJson<{ items?: { id: string; name: string }[] }>(`/api/catalog?project=${encodeURIComponent(projectId)}`),
       readJson<{ profiles?: { id: string; key: string; name: string }[] }>('/api/edge-profiles'),
       readJson<{ offers?: { pieceId: string; status: string; choices: { profileId: string }[] }[] }>(
         `/api/projects/${encodeURIComponent(projectId)}/edge-offer`,

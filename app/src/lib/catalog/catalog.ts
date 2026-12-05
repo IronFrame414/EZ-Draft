@@ -143,4 +143,9 @@ export type DrawerCatalog = {
   items: DrawerItem[];
   library: { name: string; sharedWith: number };
   recentlyAddedWindow: number;
+  // EZD-1606: what the caller may do in the drawer (Add product needs Edit catalog; the card's Sell price and Markup rows
+  // need See sell prices), so the editor's drawer hosts the Add product card without the page reading permissions.
+  may?: DrawerMay;
 };
+
+export type DrawerMay = { editCatalog: boolean; seeSellPrices: boolean };

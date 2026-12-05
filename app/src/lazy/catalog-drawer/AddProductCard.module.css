@@ -523,3 +523,25 @@
   outline: 2px solid var(--ez-cobalt);
   outline-offset: 2px;
 }
+
+/* EZD-1606: Save to company library at the footer's start (board S09Catalog), and a failed save's line. */
+.library {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  font: 400 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+  cursor: pointer;
+}
+
+.library input {
+  margin: 0;
+  accent-color: var(--ez-cobalt);
+}
+
+.footerError {
+  margin: 0;
+  font: 400 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-red-text);
+}

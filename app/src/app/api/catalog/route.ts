@@ -8,15 +8,26 @@
 // created date, Standard spec, thumbnail and its project, plus `sellPrice` only with See sell prices.
 // EZD-1602 (vault/build/assumptions/EZD-1602.md Settled "Pointers owed to EZD-1602"): `?view=specs` is the plan's read
 // of the items' install specs, 200 `{ specs: { [itemId]: { cutout?, volts?, amps? } } }`; no money.
+// EZD-1606 (S09 Decision 5; AC-EZD-1606-1 "An item saved with the box off appears only in this project"): the plain
+// list holds the company library and, with `?project=<id>`, that project's own items; never another project's. The
+// drawer read adds `may: { editCatalog, seeSellPrices }`. POST JSON `{ projectId, library, item }` saves an Add
+// product card (S09 "Add to catalog", "Add and place", "Save to company library"): 401, 403 without Edit catalog, 400
+// invalid_input, 403 / 404 project_not_found (out of scope), 404 read_not_found (the card's read is not the caller's),
+// then 201 `{ item }` as the drawer reads it, and catalog_item.created (item id and group, no money).
+import { z } from 'zod';
+import { CATALOG_CATEGORIES } from '../../../lib/catalog/catalog';
 import { endedSessionResponse } from '../../../server/auth/ended-session';
 import { createSessionClient } from '../../../server/auth/supabase-server';
 import {
+  createCatalogItem,
   listCatalogItems,
   loadCatalogSpecs,
   loadDrawerCatalog,
 } from '../../../server/catalog/catalog';
+import { reportError } from '../../../server/errors/report';
 import { reportRouteFailure } from '../../../server/errors/route-failure';
-import { can, requireApiPermission } from '../../../server/permissions';
+import { emit } from '../../../server/events';
+import { can, requireApiPermission, requirePermission } from '../../../server/permissions';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,10 +48,13 @@ export async function GET(request?: Request): Promise<Response> {
         withCost: can(p.ctx, 'see_company_costs'),
         withSell: can(p.ctx, 'see_sell_prices'),
       });
-      return Response.json(drawer, { status: 200, headers });
+      const may = { editCatalog: can(p.ctx, 'edit_catalog'), seeSellPrices: can(p.ctx, 'see_sell_prices') };
+      return Response.json({ ...drawer, may }, { status: 200, headers });
     }
+    const project = request === undefined ? null : new URL(request.url).searchParams.get('project');
     const items = await listCatalogItems(createSessionClient(), {
       withCost: can(p.ctx, 'see_company_costs'),
+      projectId: project !== null && z.uuid().safeParse(project).success ? project : null,
     });
     return Response.json({ items }, { status: 200, headers });
   } catch (e) {
@@ -51,5 +65,95 @@ export async function GET(request?: Request): Promise<Response> {
       { error: { code: 'db_unavailable', message_key: 'error.db_unavailable' } },
       { status: 500, headers },
     );
+  }
+}
+
+const fail = (status: number, code: string, messageKey = `error.${code}`) =>
+  Response.json({ error: { code, message_key: messageKey } }, { status, headers });
+
+const text = (max: number) => z.string().trim().min(1).max(max).nullable();
+const length = z.number().positive().finite().nullable();
+const money = z.number().nonnegative().max(9_999_999_999.99).finite().nullable();
+const span = z.strictObject({ width: length, depth: length });
+
+const itemSchema = z.strictObject({
+  readId: z.uuid(),
+  name: z.string().trim().min(1).max(200),
+  category: z.enum(CATALOG_CATEGORIES),
+  subcategory: text(80),
+  brand: text(120),
+  model: text(120),
+  sku: text(120),
+  finish: text(120),
+  width: length,
+  depth: length,
+  height: length,
+  unitCost: money.optional(),
+  markupPct: z.number().nonnegative().max(99_999.99).finite().nullable().optional(),
+  sellPrice: money.optional(),
+  leadTimeText: text(120),
+  leadTimeDays: z.number().int().nonnegative().nullable(),
+  supplier: text(120),
+  allowanceCategory: text(120),
+  sourceUrl: z.string().trim().min(1).max(2048).nullable(),
+  installSpecs: z.strictObject({
+    roughIn: span.optional(),
+    cutout: span.optional(),
+    volts: z.union([z.literal(120), z.literal(240)]).optional(),
+    amps: z.number().positive().finite().optional(),
+    gas: z.boolean().optional(),
+    water: z.boolean().optional(),
+    drain: z.boolean().optional(),
+  }),
+  aiConfidence: z.record(
+    z.string(),
+    z.strictObject({ level: z.enum(['high', 'check', 'guess']), reason: z.string().max(500).nullable() }),
+  ),
+});
+
+const bodySchema = z.strictObject({
+  projectId: z.uuid(),
+  // S09 "Save to company library ... Default on".
+  library: z.boolean(),
+  item: itemSchema,
+});
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const p = await requireApiPermission('edit_catalog');
+    if (p instanceof Response) return p;
+    const body = bodySchema.safeParse(await request.json().catch(() => null));
+    if (!body.success) return fail(400, 'invalid_input');
+    const { projectId, library, item } = body.data;
+    const denied = requirePermission(p.ctx, 'view_projects', { projectId });
+    if (denied) return denied;
+    // The card's Sell price is shown, not typed (assumptions EZD-1605 "Sell and markup"): the server works it out.
+    const { sellPrice: _shown, ...fields } = item;
+    void _shown;
+    const saved = await createCatalogItem(
+      createSessionClient(),
+      { ...fields, projectId, library },
+      { seeCosts: can(p.ctx, 'see_company_costs'), seeSell: can(p.ctx, 'see_sell_prices') },
+    );
+    if (saved === null) return fail(404, 'read_not_found');
+    try {
+      await emit(
+        'catalog_item.created',
+        { itemId: saved.item.id, category: saved.item.category },
+        { tenantId: saved.tenantId, projectId, actorId: p.session.appUserId },
+      );
+    } catch {
+      await reportError(new Error('catalog_item_created_emit_failed'), { source: 'function', location: ROUTE });
+    }
+    return Response.json({ item: saved.item }, { status: 201, headers });
+  } catch (e) {
+    if (e !== null && typeof e === 'object' && (e as { code?: unknown }).code === '42501') {
+      const ended = await endedSessionResponse(e);
+      return ended ?? fail(403, 'permission_denied', 'error.not_authorized');
+    }
+    const ended = await endedSessionResponse(e);
+    if (ended) return ended;
+    await reportRouteFailure(e, ROUTE);
+    return fail(500, 'db_unavailable');
   }
 }

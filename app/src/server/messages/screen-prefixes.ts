@@ -21,6 +21,8 @@ export const SCREEN_MESSAGES = {
     'office.catalog_drawer.',
     // EZD-1602: dropping a cabinet card names the cabinet library row it inserts.
     'office.cabinets.library.row.',
+    // EZD-1606: the Add product card, hosted by the editor's drawer.
+    'office.add_product.',
   ],
   // EZD-641: the scope of work match lines of the code check list, loaded when the list first opens.
   // EZD-611b: and the list's line naming the never-run rules (office.check_panel.*).
