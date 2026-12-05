@@ -4683,6 +4683,17 @@ export const en = {
   'office.check_detail.ne2_152.cannot_check.panel_position': 'Panel not placed on the plan',
   'office.check_detail.ne2_128.fail': 'Voltage drop {percent}% (advisory; the NEC recommends 3%)',
   'office.check_detail.ne2_151.fail': 'Service conductors run {feet} ft inside before the main disconnect; check the local limit',
+  // EZD-634 (EZD-630 Settled "Panel position", "Which circuit an appliance or HVAC unit is on" and wording row
+  // "Checklist texts"; Settled EZD-634 rows; wording for Josh in vault/build/assumptions/EZD-634.md): NE3-007, 010, 011,
+  // 024, 027, 031, 034 and 056.
+  'office.check_detail.ne3_007.cannot_check.panel_position': 'Panel not placed on the plan',
+  'office.check_detail.ne3_010.cannot_check.panel_position': 'Panel not placed on the plan',
+  'office.check_detail.ne3_011.cannot_check.panel_position': 'Panel not placed on the plan',
+  'office.check_detail.ne3_034.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne3_024.fail': 'Grounding electrode conductor: {n} AWG copper for a {s} A service',
+  'office.check_detail.ne3_031.fail': 'Equipment ground: {n} AWG copper for a {b} A breaker',
+  'office.check_detail.ne3_027.fail': 'Water pipe bonding jumper: {n} AWG copper for a {s} A service',
+  'office.check_detail.ne3_056.fail': 'Attic at {t} °F: correct the wire ampacity (Table 310.15(B)(1))',
   // EZD-622 (Settled row 1): RC-081's part the model cannot check (check-panel screen).
   'office.check_panel.attic_headroom': 'Also not checked: the 30 in. of attic headroom above an attic access.',
   // EZD-625 (Settled "M-089 balanced return air"): M-089's sizing the model cannot check (check-panel screen; wording
