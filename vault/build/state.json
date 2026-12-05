@@ -4046,7 +4046,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -4147,7 +4147,8 @@
     "EZD-630": 1,
     "EZD-917": 1,
     "EZD-638": 1,
-    "EZD-2073": 1
+    "EZD-2073": 1,
+    "EZD-911": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4589,6 +4590,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-911": {
+      "ts": "2026-12-05T08:14:45Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
@@ -4611,17 +4618,44 @@
           "pgid": 12333,
           "boot": "2026-12-01T14:50:02Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     },
-    "EZD-911": {
-      "lane": 1,
-      "title": "Export markup",
-      "started": "2026-12-05T06:31:55Z",
-      "develop": "279d91177",
+    "EZD-814": {
+      "lane": 2,
+      "title": "Detail library and countertop link",
+      "started": "2026-12-05T07:49:54Z",
+      "develop": "23d5e066b",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 31327,
+          "pgid": 72041,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1602": {
+      "lane": 4,
+      "title": "Place from catalog",
+      "started": "2026-12-05T07:49:55Z",
+      "develop": "23d5e066b",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 72043,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1403": {
+      "lane": 1,
+      "title": "Offline editing and conflicts",
+      "started": "2026-12-05T08:15:57Z",
+      "develop": "23d5e066b",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 40009,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4942,5 +4976,31 @@
     }
   ],
   "backups_checked_at": "2026-12-04T11:40:05Z",
-  "interrupted": {}
+  "interrupted": {},
+  "merge_turn": {
+    "ticket": "EZD-633",
+    "since": "2026-12-05T08:04:08Z",
+    "round": 1,
+    "held": [
+      {
+        "msg": "docs(plans): EZD-911 attempt 1 note (build loop assessment)",
+        "files": [
+          "vault/plans/EZD-911.md"
+        ],
+        "owner": "EZD-911",
+        "ts": "2026-12-05T08:15:52Z"
+      },
+      {
+        "msg": "docs(build): EZD-911 aside",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-911",
+        "ts": "2026-12-05T08:15:57Z"
+      }
+    ]
+  }
 }
