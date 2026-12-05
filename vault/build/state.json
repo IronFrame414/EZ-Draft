@@ -4292,7 +4292,8 @@
     "EZD-917": 1,
     "EZD-638": 1,
     "EZD-2073": 1,
-    "EZD-911": 1
+    "EZD-911": 1,
+    "EZD-1607": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4740,18 +4741,24 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1607": {
+      "ts": "2026-12-05T18:41:45Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-1607": {
-      "lane": 1,
-      "title": "Item detail",
-      "started": "2026-12-05T17:18:30Z",
-      "develop": "2a90ea44b",
+    "EZD-648": {
+      "lane": 2,
+      "title": "Guard, ramp and loft code rules switched on",
+      "started": "2026-12-05T18:35:35Z",
+      "develop": "5ec71fd3f",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 6922,
+          "pgid": 40508,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
