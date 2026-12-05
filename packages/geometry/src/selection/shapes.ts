@@ -12,6 +12,9 @@ import { fixtureOutline, type FixtureObject, type UtilityPointObject } from '../
 import type { TileShowerObject } from '../fixtures/tile-shower';
 import { poolCoping, type PoolObject } from '../fixtures/pool-drawing';
 import { stairOutline, type StairObject } from '../fixtures/stair-drawing';
+import type { GuardObject } from '../fixtures/guard-drawing';
+import type { RampObject } from '../fixtures/ramp-drawing';
+import type { LoftObject } from '../fixtures/loft-drawing';
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import type { RoomObject } from '../rooms/sync';
 
@@ -191,6 +194,28 @@ export function poolPickShape(o: PoolObject): PickShape | null {
 export function stairPickShape(o: StairObject): PickShape {
   const points = stairOutline(o);
   return { kind: 'quad', points, area: shoelace(points) };
+}
+
+// EZD-647: a guard picks by its line. A pick shape has no open line, so the ring runs out along the points and back,
+// every segment an edge and no inside (area 0, as a bar).
+export function guardPickShape(o: GuardObject): PickShape {
+  const pts = o.data.geometry.points.map((p) => ({ x: p.x, y: p.y }));
+  const back = pts.slice(1, -1).reverse();
+  return { kind: 'ring', points: [...pts, ...back], area: 0 };
+}
+
+// EZD-647: a ramp picks by its outline.
+export function rampPickShape(o: RampObject): PickShape {
+  const [a, b, c, d] = o.data.geometry.boundary as [Point, Point, Point, Point];
+  const points: [Point, Point, Point, Point] = [{ ...a }, { ...b }, { ...c }, { ...d }];
+  return { kind: 'quad', points, area: shoelace(points) };
+}
+
+// EZD-647: a loft picks by its outline; null when it has no area.
+export function loftPickShape(o: LoftObject): PickShape | null {
+  const points = o.data.geometry.boundary.map((p) => ({ x: p.x, y: p.y }));
+  const area = shoelace(points);
+  return area > 0 ? { kind: 'ring', points, area } : null;
 }
 
 // EZD-227 Build: blocking picks by its plan outline; null when its host is missing.

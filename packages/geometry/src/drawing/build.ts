@@ -43,6 +43,9 @@ import { tileShowerItems } from '../fixtures/tile-shower-drawing';
 import type { TileShowerObject } from '../fixtures/tile-shower';
 import { poolItems, type PoolObject } from '../fixtures/pool-drawing';
 import { stairItems, type StairObject } from '../fixtures/stair-drawing';
+import { guardItems, type GuardObject } from '../fixtures/guard-drawing';
+import { rampItems, type RampObject } from '../fixtures/ramp-drawing';
+import { loftItems, type LoftObject } from '../fixtures/loft-drawing';
 import { fireplaceItems, type FireplaceObject } from '../fireplaces/fireplace-symbol';
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import { wallFaceOffsets } from '../walls/wall';
@@ -434,6 +437,20 @@ export function buildDrawingList(
     // EZD-645 (AC-EZD-645-1): a stair, its outline, nosings, handrails, walkline arrow and UP, on its status layer.
     if (o.type === 'stair') {
       fixtureItems.push(...stairItems(o as StairObject, v.dimensionTextPt));
+      continue;
+    }
+    // EZD-647 (AC-EZD-647-1, -2, -3): a guard (its line and ticks), a ramp (its outline, arrow and 1:N) and a loft
+    // (its dashed outline and LOFT with its area), each on its status layer.
+    if (o.type === 'guard') {
+      fixtureItems.push(...guardItems(o as GuardObject));
+      continue;
+    }
+    if (o.type === 'ramp') {
+      fixtureItems.push(...rampItems(o as RampObject, v.dimensionTextPt));
+      continue;
+    }
+    if (o.type === 'loft') {
+      fixtureItems.push(...loftItems(o as LoftObject, v.dimensionTextPt));
       continue;
     }
     // EZD-653 (AC-EZD-653-1): a fireplace, its hatched masonry, opening line, dashed hearth extension and chimney, on

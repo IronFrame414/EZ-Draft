@@ -226,6 +226,10 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
   { id: 'pool.spa', group: 'plumbing', label: 'Spa or hot tub', glyph: { kind: 'outline' } },
   // EZD-645 (vault/build/assumptions/EZD-645.md Settled wording "item Stair"; with the walls, as Q-0775 rows it).
   { id: 'stair', group: 'walls', label: 'Stair', glyph: { kind: 'outline' } },
+  // EZD-647 (vault/build/assumptions/EZD-647.md Settled wording "Items Guard, Ramp, Loft"; with the stair).
+  { id: 'guard', group: 'walls', label: 'Guard', glyph: { kind: 'outline' } },
+  { id: 'ramp', group: 'walls', label: 'Ramp', glyph: { kind: 'outline' } },
+  { id: 'loft', group: 'walls', label: 'Loft', glyph: { kind: 'outline' } },
   // EZD-653 (vault/build/assumptions/EZD-653.md Settled wording; with the heating, vault/build/assumptions/EZD-653.md
   // Open "Symbol key group"): a fireplace by its construction.
   { id: 'fireplace.masonry', group: 'hvac', label: 'Masonry fireplace', glyph: { kind: 'outline' } },
@@ -311,7 +315,10 @@ export function symbolIdOf(o: ModelObject): string | null {
     case 'pool':
       return `pool.${o.data.attributes.kind}`;
     case 'stair':
-      return 'stair';
+    case 'guard': // EZD-647
+    case 'ramp':
+    case 'loft':
+      return o.type;
     case 'fireplace':
       return `fireplace.${o.data.attributes.construction}`;
     case 'tile_shower':

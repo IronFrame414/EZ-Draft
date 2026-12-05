@@ -23,6 +23,9 @@ const ORDER_2_5 = [
   'pool', // EZD-659: one pool or spa alone (kinds/pool.tsx), after the switching zone
   'stair', // EZD-645: one stair alone (kinds/stair.tsx), after the pool
   'fireplace', // EZD-653: one fireplace alone (kinds/fireplace.tsx), after the stair
+  'guard', // EZD-647: one guard, ramp or loft alone (kinds/guard.tsx, ramp.tsx, loft.tsx), after the fireplace
+  'ramp',
+  'loft',
   'device',
   'engineer_note',
   'wall_opening_bulk',

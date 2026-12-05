@@ -19,6 +19,9 @@ import {
   tileShowerPickShape,
   poolPickShape,
   stairPickShape,
+  guardPickShape,
+  rampPickShape,
+  loftPickShape,
   utilityPointPickShape,
   pointsEqual,
   slideOpening,
@@ -307,6 +310,10 @@ export function previewShapes(
     else if (o.type === 'pool') shape = poolPickShape(o);
     // EZD-645: a stair by its outline.
     else if (o.type === 'stair') shape = stairPickShape(o);
+    // EZD-647: a guard by its line, a ramp and a loft by their outlines.
+    else if (o.type === 'guard') shape = guardPickShape(o);
+    else if (o.type === 'ramp') shape = rampPickShape(o);
+    else if (o.type === 'loft') shape = loftPickShape(o);
     // EZD-653: a fireplace by its masonry and hearth extension.
     else if (o.type === 'fireplace') shape = fireplacePickShape(o);
     else if (o.type === 'blocking') {

@@ -32,6 +32,8 @@
 // EZD-645 (Q-0789; Q-0705; AC-EZD-645-1; vault/build/assumptions/EZD-645.md Settled wording "Fixtures panel section
 // Stairs and rails; item Stair"): a Stairs and rails section with Stair; choosing it makes the next two clicks place a
 // stair (bottom nosing, then the direction going up).
+// EZD-647 (Q-0789; AC-EZD-647-1, -2, -3; vault/build/assumptions/EZD-647.md Settled wording "Items Guard, Ramp, Loft"):
+// Guard, Ramp and Loft follow Stair in that section, each with its hint.
 // EZD-653 (Q-0789; Q-0705; AC-EZD-653-1; vault/build/assumptions/EZD-653.md Settled wording "Section Fireplaces;
 // Masonry fireplace, Factory-built fireplace, Masonry heater"): a Fireplaces section; choosing one makes the next click
 // near a wall place it against that wall.
@@ -59,6 +61,7 @@ import {
   pinChoice,
   poolChoice,
   stairChoice,
+  stairsRailsChoice,
   fireplaceChoice,
   EXISTING_DETAILS,
   existingDetailChoice,
@@ -225,6 +228,9 @@ function SavedSection({
   );
 }
 
+// EZD-647: the Stairs and rails items after Stair.
+const RAILS = ['guard', 'ramp', 'loft'] as const;
+
 export function FixturesPanel({
   choice,
   onChoose,
@@ -390,10 +396,27 @@ export function FixturesPanel({
           >
             {t('office.fixtures.stair.stair')}
           </button>
+          {RAILS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={`${styles.kind} ${touch.hitArea}`}
+              aria-pressed={choice.type === k}
+              data-testid={`fixture-kind-${k}`}
+              onClick={() => onChoose(stairsRailsChoice(k))}
+            >
+              {t(`office.fixtures.stair.${k}`)}
+            </button>
+          ))}
         </div>
         {choice.type === 'stair' ? (
           <p className={styles.hint} data-testid="stair-hint">
             {t('office.fixtures.stair_hint')}
+          </p>
+        ) : null}
+        {choice.type === 'guard' || choice.type === 'ramp' || choice.type === 'loft' ? (
+          <p className={styles.hint} data-testid={`${choice.type}-hint`}>
+            {t(`office.fixtures.${choice.type}_hint`)}
           </p>
         ) : null}
       </div>

@@ -22,6 +22,9 @@ import { isWallFixture, slideWallFixture } from '../fixtures/wall-fixtures';
 import { moveTileShower, type TileShowerObject } from '../fixtures/tile-shower';
 import { movePool, type PoolObject } from '../fixtures/pool-drawing';
 import { moveStair, type StairObject } from '../fixtures/stair-drawing';
+import { moveGuard, type GuardObject } from '../fixtures/guard-drawing';
+import { moveRamp, type RampObject } from '../fixtures/ramp-drawing';
+import { moveLoft, type LoftObject } from '../fixtures/loft-drawing';
 import { moveFireplace, type FireplaceObject } from '../fireplaces/fireplace-symbol';
 import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
@@ -58,7 +61,11 @@ type Loose =
   | DeviceObject
   | PoolObject
   | StairObject
-  | FireplaceObject;
+  | FireplaceObject
+  // EZD-647: a guard, ramp or loft moves by the delta, every point.
+  | GuardObject
+  | RampObject
+  | LoftObject;
 
 const isLoose = (o: ModelObject): o is Loose =>
   o.type === 'fixture' ||
@@ -66,6 +73,9 @@ const isLoose = (o: ModelObject): o is Loose =>
   o.type === 'tile_shower' ||
   o.type === 'pool' ||
   o.type === 'stair' ||
+  o.type === 'guard' ||
+  o.type === 'ramp' ||
+  o.type === 'loft' ||
   o.type === 'fireplace' || // EZD-653 (AC-EZD-653-3): a fireplace moves by the delta, its opening's middle
   o.type === 'device';
 
@@ -75,6 +85,9 @@ function moveLoose(o: Loose, d: Point): ModelObject {
   if (o.type === 'tile_shower') return moveTileShower(o, d);
   if (o.type === 'pool') return movePool(o, d);
   if (o.type === 'stair') return moveStair(o, d);
+  if (o.type === 'guard') return moveGuard(o, d);
+  if (o.type === 'ramp') return moveRamp(o, d);
+  if (o.type === 'loft') return moveLoft(o, d);
   if (o.type === 'fireplace') return moveFireplace(o, d);
   if (o.type === 'fixture')
     return {

@@ -79,6 +79,9 @@ const DELETE_TYPES: ReadonlySet<string> = new Set([
   'beam', // EZD-516
   'pool', // EZD-659 (AC-EZD-659-3): deletes like a fixture
   'stair', // EZD-645 (AC-EZD-645-3): deletes like a fixture
+  'guard', // EZD-647: a guard, ramp or loft deletes like a fixture
+  'ramp',
+  'loft',
   'fireplace', // EZD-653 (AC-EZD-653-3): deletes like a fixture
 ]);
 

@@ -25,6 +25,9 @@
 // placeFixture never places it.
 // EZD-653 (Q-0789; AC-EZD-653-1): a fireplace is placed against a wall (fireplace-tool.ts through
 // controller/fireplace.ts), so placeFixture never places it.
+// EZD-647 (Q-0789; AC-EZD-647-1, -2, -3): a guard (clicks and a double-click, guard-tool.ts), a ramp (its bottom edge
+// then its run, ramp-tool.ts) and a loft (a drag in a room, loft-tool.ts) are placed through controller/fixtures.ts,
+// so placeFixture never places them.
 import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_PAN_SLOPE_IN_PER_FT,
@@ -96,7 +99,16 @@ export type FixtureChoice =
   // EZD-645: a stair, placed by two clicks (bottom nosing, direction of travel).
   | { type: 'stair' }
   // EZD-653: a fireplace of one construction, placed against a wall.
-  | { type: 'fireplace'; construction: FireplaceConstruction };
+  | { type: 'fireplace'; construction: FireplaceConstruction }
+  // EZD-647: a guard, a ramp or a loft, from the Stairs and rails section.
+  | { type: 'guard' }
+  | { type: 'ramp' }
+  | { type: 'loft' };
+
+// EZD-647: a guard, ramp or loft choice from the panel's Stairs and rails section.
+export function stairsRailsChoice(type: 'guard' | 'ramp' | 'loft'): FixtureChoice {
+  return { type };
+}
 
 // EZD-653: a fireplace choice from the panel's Fireplaces section.
 export function fireplaceChoice(construction: FireplaceConstruction): FixtureChoice {
@@ -263,6 +275,7 @@ export function placeFixture(
   if (choice.type === 'duct') return null;
   if (choice.type === 'pool') return null;
   if (choice.type === 'stair') return null;
+  if (choice.type === 'guard' || choice.type === 'ramp' || choice.type === 'loft') return null;
   if (choice.type === 'fireplace') return null;
   if (choice.type === 'fixture' && isWallFixtureKind(choice.kind)) return placeWallFixtureChange(choice, at, ctx);
   const status = ctx.status ?? NEW_OBJECT_STATUS;
