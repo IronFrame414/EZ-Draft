@@ -748,7 +748,8 @@
     "EZD-1602",
     "EZD-911",
     "EZD-637",
-    "EZD-912"
+    "EZD-912",
+    "EZD-645"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4114,6 +4115,14 @@
       "ts": "2026-12-05T13:52:37Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-645",
+      "title": "Stair tool, inspector and plan symbol",
+      "commit": "fb5a49800",
+      "ts": "2026-12-05T14:18:27Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -4671,23 +4680,6 @@
     }
   },
   "running": {
-    "EZD-645": {
-      "lane": 4,
-      "title": "Stair tool, inspector and plan symbol",
-      "started": "2026-12-05T11:41:53Z",
-      "develop": "a0bd17db1",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 95046,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 74009,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1606": {
       "lane": 1,
       "title": "Save and place",
@@ -4701,6 +4693,10 @@
         },
         {
           "pgid": 72432,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 47895,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
