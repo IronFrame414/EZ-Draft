@@ -30,6 +30,12 @@
       "module": "terser",
       "severity": "moderate",
       "since": "2026-12-02"
+    },
+    "GHSA-3924-r96c-gp9w": {
+      "ticket": "EZD-429",
+      "module": "minimatch",
+      "severity": "low",
+      "since": "2026-12-05"
     }
   }
 }
