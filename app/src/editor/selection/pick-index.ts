@@ -76,6 +76,7 @@ import {
   type WallObject,
   hasLevel,
 } from '@ezdraft/geometry';
+import { fireplacePickShape } from '@ezdraft/geometry/fireplaces';
 import { objectShownBy, type PhaseFilter } from '../../lib/plan/phase-view';
 import type { Objects } from '../model/patches';
 import { pinPickRing, type PinObject } from '../plan/pins';
@@ -114,17 +115,20 @@ type DetailObject = Extract<
 type PoolObject = Extract<ModelObject, { type: 'pool' }>;
 // EZD-645 (AC-EZD-645-3): a stair picks by its outline (stairPickShape).
 type StairObject = Extract<ModelObject, { type: 'stair' }>;
+// EZD-653 (AC-EZD-653-3): a fireplace picks by its masonry and hearth extension (fireplacePickShape).
+type FireplaceObject = Extract<ModelObject, { type: 'fireplace' }>;
 type LooseObject =
   | FixtureObject
   | UtilityPointObject
   | TileShowerObject
   | PoolObject
   | StairObject
+  | FireplaceObject
   | PinObject
   | DetailObject
   | NoteObject;
 const isLoose = (o: ModelObject): o is LooseObject =>
-  /^(fixture|utility_point|tile_shower|pool|stair|pin|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
+  /^(fixture|utility_point|tile_shower|pool|stair|fireplace|pin|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
 
 /** EZD-511: the start mark's pick box half size, in model inches. */
 export const ACT_START_PICK_IN = 6;
@@ -386,6 +390,8 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
           ? poolPickShape(free)
           : free.type === 'stair'
           ? stairPickShape(free)
+          : free.type === 'fireplace'
+          ? fireplacePickShape(free)
           : free.type === 'pin'
             ? pinPickShape(free)
             : g.boundary

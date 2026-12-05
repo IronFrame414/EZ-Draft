@@ -226,6 +226,11 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
   { id: 'pool.spa', group: 'plumbing', label: 'Spa or hot tub', glyph: { kind: 'outline' } },
   // EZD-645 (vault/build/assumptions/EZD-645.md Settled wording "item Stair"; with the walls, as Q-0775 rows it).
   { id: 'stair', group: 'walls', label: 'Stair', glyph: { kind: 'outline' } },
+  // EZD-653 (vault/build/assumptions/EZD-653.md Settled wording; with the heating, vault/build/assumptions/EZD-653.md
+  // Open "Symbol key group"): a fireplace by its construction.
+  { id: 'fireplace.masonry', group: 'hvac', label: 'Masonry fireplace', glyph: { kind: 'outline' } },
+  { id: 'fireplace.factory_built', group: 'hvac', label: 'Factory-built fireplace', glyph: { kind: 'outline' } },
+  { id: 'fireplace.masonry_heater', group: 'hvac', label: 'Masonry heater', glyph: { kind: 'outline' } },
   ...UTILITY_SYMBOLS.map((u): SystemSymbol => ({
     id: `utility_point.${u.id}`,
     group: 'plumbing',
@@ -307,6 +312,8 @@ export function symbolIdOf(o: ModelObject): string | null {
       return `pool.${o.data.attributes.kind}`;
     case 'stair':
       return 'stair';
+    case 'fireplace':
+      return `fireplace.${o.data.attributes.construction}`;
     case 'tile_shower':
     case 'blocking':
     case 'panel':

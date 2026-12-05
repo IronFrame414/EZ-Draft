@@ -31,6 +31,7 @@ import {
   type Point,
   type WallObject,
 } from '@ezdraft/geometry';
+import { fireplacePickShape } from '@ezdraft/geometry/fireplaces';
 import type { MessageKey } from '../../server/messages/catalog';
 import { idKey } from '../shared/ids';
 
@@ -306,6 +307,8 @@ export function previewShapes(
     else if (o.type === 'pool') shape = poolPickShape(o);
     // EZD-645: a stair by its outline.
     else if (o.type === 'stair') shape = stairPickShape(o);
+    // EZD-653: a fireplace by its masonry and hearth extension.
+    else if (o.type === 'fireplace') shape = fireplacePickShape(o);
     else if (o.type === 'blocking') {
       const placed =
         blockingHostUpdates({ level, walls: afterWalls, previousWalls, blockings: [o] })[0] ?? o;

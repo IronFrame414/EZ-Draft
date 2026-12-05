@@ -79,6 +79,7 @@ const DELETE_TYPES: ReadonlySet<string> = new Set([
   'beam', // EZD-516
   'pool', // EZD-659 (AC-EZD-659-3): deletes like a fixture
   'stair', // EZD-645 (AC-EZD-645-3): deletes like a fixture
+  'fireplace', // EZD-653 (AC-EZD-653-3): deletes like a fixture
 ]);
 
 // EZD-216 (Q-0685 (a)): an auto dimension is never deleted by Delete.

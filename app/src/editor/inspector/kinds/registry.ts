@@ -7,6 +7,7 @@ import { kind as actGrid } from './act-grid';
 import { kind as beam } from './beam';
 import { kind as device } from './device';
 import { kind as engineerNote } from './engineer-note';
+import { kind as fireplace } from './fireplace';
 import { kind as objects } from './objects';
 import { kind as pin } from './pin';
 import { kind as pool } from './pool';
@@ -19,6 +20,7 @@ export const inspectorKinds: readonly InspectorKind[] = [
   beam,
   device,
   engineerNote,
+  fireplace,
   objects,
   pin,
   pool,

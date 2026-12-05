@@ -19,6 +19,7 @@ import {
   placeWallFixture,
   stairOutline,
 } from '@ezdraft/geometry';
+import { fireplaceOutline } from '@ezdraft/geometry/fireplaces';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { Change, Objects } from '../model/patches';
@@ -88,7 +89,15 @@ const toValue = (o: ModelObject): ObjectValue => ({
 // ---- Mirror ----
 
 // EZD-645 (AC-EZD-645-3): a stair mirrors as a fixture does.
-const MIRROR_TYPES: ReadonlySet<string> = new Set(['wall', 'opening', 'fixture', 'utility_point', 'stair']);
+// EZD-653 (AC-EZD-653-3): a fireplace mirrors as a fixture does.
+const MIRROR_TYPES: ReadonlySet<string> = new Set([
+  'wall',
+  'opening',
+  'fixture',
+  'utility_point',
+  'stair',
+  'fireplace',
+]);
 
 // The points that bound an object for Mirror and Align.
 function pointsOf(o: ModelObject): Point[] {
@@ -104,6 +113,8 @@ function pointsOf(o: ModelObject): Point[] {
       return o.data.geometry.footprint;
     case 'stair':
       return stairOutline(o);
+    case 'fireplace':
+      return fireplaceOutline(o);
     case 'fixture': {
       const { center, axis } = o.data.geometry;
       const w = o.data.attributes.width / 2;
@@ -186,6 +197,13 @@ export function mirrorChanges(ctx: ArrangeContext): ArrangeResult {
       const { point, axis } = o.data.geometry;
       const turned = { x: axis.x === 0 ? 0 : -axis.x, y: axis.y };
       loose.push({ ...o, data: { ...o.data, geometry: { point: flip(point), axis: turned } } });
+    } else if (o.type === 'fireplace') {
+      // EZD-653: as a fixture, its opening's middle flips and its axis turns to its mirror image.
+      const g = o.data.geometry;
+      loose.push({
+        ...o,
+        data: { ...o.data, geometry: { center: flip(g.center), axis: flipAxis(g.axis) } },
+      });
     }
   }
 
@@ -285,6 +303,7 @@ const STATUS_TYPES: ReadonlySet<string> = new Set([
   'blocking',
   'pool', // EZD-659: a pool or spa has a status as a fixture does
   'stair', // EZD-645: a stair has a status as a fixture does
+  'fireplace', // EZD-653: a fireplace has a status as a fixture does
 ]);
 
 // Set status writes one status on every selected object that has one. EZD-215 (09-calculations Q-0704): a bearing

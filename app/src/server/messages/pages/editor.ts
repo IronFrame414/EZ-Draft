@@ -58,6 +58,7 @@ export const EDITOR = [
   'office.fixtures.blocking_invalid',
   'office.fixtures.detail.',
   'office.fixtures.invalid',
+  'office.fixtures.fireplace_invalid', // EZD-653: a fireplace click off every wall
   'office.fixtures.wall_fixture_invalid',
   'office.floors.',
   'office.inspector.empty',

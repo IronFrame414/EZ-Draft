@@ -158,12 +158,15 @@ export const blockingChange = (o: BlockingObject): Change => ({
 type PoolObject = Extract<ModelObject, { type: 'pool' }>;
 // EZD-645 (AC-EZD-645-3): a stair is loose too, so it moves as a fixture.
 type StairObject = Extract<ModelObject, { type: 'stair' }>;
+// EZD-653 (AC-EZD-653-3): a fireplace is loose too, so it moves as a fixture.
+type FireplaceObject = Extract<ModelObject, { type: 'fireplace' }>;
 export type LooseObject =
   | FixtureObject
   | UtilityPointObject
   | TileShowerObject
   | PoolObject
-  | StairObject;
+  | StairObject
+  | FireplaceObject;
 
 const LOOSE_TYPES: ReadonlySet<string> = new Set([
   'fixture',
@@ -171,6 +174,7 @@ const LOOSE_TYPES: ReadonlySet<string> = new Set([
   'tile_shower',
   'pool',
   'stair',
+  'fireplace',
 ]);
 const isLooseObject = (o: ModelObject): o is LooseObject => LOOSE_TYPES.has(o.type);
 

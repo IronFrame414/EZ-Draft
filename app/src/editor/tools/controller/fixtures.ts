@@ -9,6 +9,8 @@
 // EZD-645 (Q-0789; AC-EZD-645-1): with Stair chosen, a click sets the bottom nosing and the next click the direction of
 // travel (stair-tool.ts); the stair takes the View's status, on the open floor. Between the clicks the plan shows the
 // line from the nosing to the pointer and the stair's outline.
+// EZD-653 (Q-0789; AC-EZD-653-1): with a fireplace chosen, a click near a wall places it against that wall
+// (controller/fireplace.ts).
 import { isWallFixtureKind, stairPickShape, type PickShape, type StairObject } from '@ezdraft/geometry';
 import type { PlanPointerEvent } from '../../plan/input';
 import { snapMarker, type FixtureChoice } from '../index';
@@ -28,6 +30,7 @@ import {
   type StairInput,
   type StairToolState,
 } from '../stair-tool';
+import { onFireplacePointer } from './fireplace';
 import { EMPTY_FRAME, NO_CONTEXT, captureIn, freeSnap, newStatus, type DrawingCore } from './core';
 import type { ToolDriver } from './driver';
 
@@ -132,6 +135,10 @@ function onFixturePointer(c: DrawingCore, event: PlanPointerEvent): void {
   }
   if (c.ui.fixtureChoice?.type === 'stair') {
     onStairPointer(c, event);
+    return;
+  }
+  if (c.ui.fixtureChoice?.type === 'fireplace') {
+    onFireplacePointer(c, event, c.ui.fixtureChoice.construction);
     return;
   }
   const result = freeSnap(c, event.model);
