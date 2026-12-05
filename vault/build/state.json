@@ -735,7 +735,8 @@
     "EZD-917",
     "EZD-2073",
     "EZD-638",
-    "EZD-909b"
+    "EZD-909b",
+    "EZD-2035"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3997,6 +3998,14 @@
       "ts": "2026-12-05T04:51:28Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2035",
+      "title": "Cut a section detail from an elevation",
+      "commit": "9f86d14dd",
+      "ts": "2026-12-05T05:40:17Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4547,35 +4556,6 @@
     }
   },
   "running": {
-    "EZD-2035": {
-      "lane": 2,
-      "title": "Cut a section detail from an elevation",
-      "started": "2026-12-05T02:22:09Z",
-      "develop": "eaad5dd6e",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 38494,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 51488,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 40225,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 41085,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 23174,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-632": {
       "lane": 3,
       "title": "Code rules: NEC Art. 100-230 (3 of 4)",
@@ -4589,6 +4569,23 @@
         },
         {
           "pgid": 94488,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 52365,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-910": {
+      "lane": 1,
+      "title": "Keep or accept a revision",
+      "started": "2026-12-05T04:52:28Z",
+      "develop": "254f2ec64",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 24835,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
