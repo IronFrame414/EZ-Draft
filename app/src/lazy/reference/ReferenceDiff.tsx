@@ -12,6 +12,13 @@
 // - DiffTags (over the plan): the "Show Arch rev {X} changes" chip and, while it is on, a tag per model-space change
 //   at its place (the alignment, then the plan's camera, written onto the elements as the markup layer does), with
 //   the changed geometry's box outlined amber and the removed geometry's red dashed (Q-0703).
+// EZD-910 (S11 Keep Arch rev B, Accept Arch rev C; S11 Decisions 1, 5; vault/build/assumptions/EZD-910.md Settled
+// "What the buttons act on", "Permission and lock"): with Upload references (`canDecide`) and online, while the Current
+// select's version is not the reference's current (accepted) one, "Keep Arch rev {current one}" and "Accept Arch rev
+// {Current select}" follow the change list (whatever state the pair is in). Keep stores the choice and leaves the
+// current version (it hides once that version is kept; Accept stays); Accept makes it current. Either one keeps the
+// pair in the selects, reads the versions again (the buttons hide after Accept) and tells the plan (`onDecided`) so it
+// draws the current version. A refusal shows "Couldn't save your choice. Try again."
 import Link from 'next/link';
 import {
   useCallback,
@@ -28,6 +35,7 @@ import type { ModelStore } from '../../editor/model/model-store';
 import type { PlanController } from '../../editor/plan/controller';
 import { watchJob, type WatchedJob } from '../../lib/jobs/watch-job';
 import { useT } from '../../lib/messages';
+import { useOnline } from '../../lib/network/online';
 import { getRealtimeHub } from '../../lib/realtime';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
@@ -56,7 +64,7 @@ import type { MarkupStore } from './markup-store';
 import { TOOL_NAME } from './MarkupTab';
 import type { ReferenceView } from './reference-view';
 import { readVersions, versionText } from './ReferenceVersions';
-import type { ReferenceVersionRow } from './versions';
+import { versionsChanged, type ReferenceVersionRow } from './versions';
 import styles from './ReferenceDiff.module.css';
 
 /** One row's height (px) without and with its tag line, as the CSS's .row. */
@@ -115,6 +123,27 @@ export async function askPair(
   }
 }
 
+/** Keeps or accepts a version (POST .../decision); whether it was saved. */
+export async function decideVersion(
+  projectId: string,
+  referenceId: string,
+  versionId: string,
+  decision: 'kept' | 'accepted',
+): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/projects/${projectId}/references/${referenceId}/decision`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ versionId, decision }),
+    });
+    return res.status === 200;
+  } catch {
+    return false;
+  }
+}
+
 type Shown =
   | { state: 'loading' }
   | { state: 'queued'; jobId: string | null }
@@ -135,6 +164,9 @@ export function ReferenceDiff(props: {
   markup: MarkupStore | null;
   canManageDefaults?: boolean;
   timeZone?: string;
+  // EZD-910: the viewer holds Upload references; the plan reads its references again after a Keep or Accept.
+  canDecide?: boolean;
+  onDecided?: () => void;
 }): ReactElement | null {
   const { projectId, view, store } = props;
   const t = useT() as unknown as DiffT & ReturnType<typeof useT>;
@@ -145,6 +177,10 @@ export function ReferenceDiff(props: {
   // What was read, for the pair it was read for (another pair shows loading until its read ends).
   const [got, setGot] = useState<{ key: string; shown: Shown } | null>(null);
   const [reads, setReads] = useState(0);
+  const online = useOnline();
+  const [deciding, setDeciding] = useState(false);
+  const [decideFailed, setDecideFailed] = useState(false);
+  const [versionReads, setVersionReads] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -154,7 +190,7 @@ export function ReferenceDiff(props: {
     return () => {
       live = false;
     };
-  }, [projectId]);
+  }, [projectId, versionReads]);
 
   // The drawn reference's versions.
   const versions = useMemo(() => {
@@ -241,7 +277,37 @@ export function ReferenceDiff(props: {
     void askPair(projectId, referenceId, pair).then((read) => settle(key, read));
   }, [pair, pairKey, projectId, referenceId, settle]);
 
+  const onDecided = props.onDecided;
+  const decide = useCallback(
+    (versionId: string, decision: 'kept' | 'accepted') => {
+      if (pair === null || referenceId === null) return;
+      setDeciding(true);
+      setDecideFailed(false);
+      void decideVersion(projectId, referenceId, versionId, decision).then((saved) => {
+        setDeciding(false);
+        if (!saved) {
+          setDecideFailed(true);
+          return;
+        }
+        // The selects keep the pair; the versions are read again, and the plan draws the current one.
+        setChosen(pair);
+        setVersionReads((n) => n + 1);
+        versionsChanged();
+        onDecided?.();
+      });
+    },
+    [pair, projectId, referenceId, onDecided],
+  );
+
   if (rows === null || pair === null || current === null || compared === null) return null;
+
+  const accepted = versions.find((v) => v.isCurrent) ?? null;
+  const decidable = canDecideOn({
+    canDecide: props.canDecide === true,
+    online,
+    acceptedId: accepted?.id ?? null,
+    currentId: current.id,
+  });
 
   const choose = (side: 'current' | 'compared', id: string) => {
     const next = { ...pair, [side]: id };
@@ -312,7 +378,70 @@ export function ReferenceDiff(props: {
           canManageDefaults={props.canManageDefaults === true}
         />
       ) : null}
+      {decidable ? (
+        <DecideButtons
+          t={t}
+          keepRev={current.decision === 'kept' ? null : (accepted?.revLabel ?? '')}
+          acceptRev={current.revLabel ?? ''}
+          busy={deciding}
+          failed={decideFailed}
+          onDecide={(decision) => decide(current.id, decision)}
+        />
+      ) : null}
     </section>
+  );
+}
+
+/** Keep / Accept show with Upload references, online, while the Current select is not the current version. */
+export function canDecideOn(o: {
+  canDecide: boolean;
+  online: boolean;
+  acceptedId: string | null;
+  currentId: string;
+}): boolean {
+  return o.canDecide && o.online && o.acceptedId !== null && o.acceptedId !== o.currentId;
+}
+
+/** "Keep Arch rev {keepRev}" (none when `keepRev` is null: that version is already kept) and "Accept Arch rev {acceptRev}". */
+export function DecideButtons(props: {
+  t: DiffT;
+  keepRev: string | null;
+  acceptRev: string;
+  busy: boolean;
+  failed: boolean;
+  onDecide: (decision: 'kept' | 'accepted') => void;
+}): ReactElement {
+  const { t } = props;
+  return (
+    <>
+      <div className={styles.decide} data-testid="reference-decide">
+        {props.keepRev !== null ? (
+          <button
+            type="button"
+            className={`${styles.decideButton} ${touch.target}`}
+            data-testid="reference-keep"
+            disabled={props.busy}
+            onClick={() => props.onDecide('kept')}
+          >
+            {t('office.reference.keep_rev', { rev: props.keepRev })}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={`${styles.decideButton} ${touch.target}`}
+          data-testid="reference-accept"
+          disabled={props.busy}
+          onClick={() => props.onDecide('accepted')}
+        >
+          {t('office.reference.accept_rev', { rev: props.acceptRev })}
+        </button>
+      </div>
+      {props.failed ? (
+        <p className={styles.decideFailed} data-testid="reference-decide-failed" role="alert">
+          {t('office.reference.decide_failed')}
+        </p>
+      ) : null}
+    </>
   );
 }
 

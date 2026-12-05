@@ -48,6 +48,8 @@ export const EVENTS = {
   'import.ready': { kind: 'internal' },
   // EZD-908: public.save_reference_version writes it with the new version's row.
   'reference.version_uploaded': { kind: 'internal' },
+  // EZD-910: public.decide_reference_version writes it when a newer version is accepted.
+  'reference.version_accepted': { kind: 'internal' },
   'render.completed': { kind: 'internal', later: 'EZD-1110' },
   'render.failed': { kind: 'internal', later: 'EZD-1110' },
   'render.approved': { kind: 'internal', later: 'EZD-1114' },
@@ -250,6 +252,14 @@ export interface EventPayloads {
   // EZD-908 (S11 Events; vault/build/assumptions/EZD-908.md Settled "Event"): the reference (its first version's id),
   // the new version's number and its letter.
   'reference.version_uploaded': { referenceId: string; version: number; revLabel: string | null };
+  // EZD-910 (S11 Events; vault/build/assumptions/EZD-910.md Settled "Events"): the reference, the version that was
+  // current, the accepted version's number and its letter.
+  'reference.version_accepted': {
+    referenceId: string;
+    fromVersion: number;
+    toVersion: number;
+    revLabel: string | null;
+  };
   'render.completed': Record<string, unknown>;
   'render.failed': Record<string, unknown>;
   'render.approved': Record<string, unknown>;

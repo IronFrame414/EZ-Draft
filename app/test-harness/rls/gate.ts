@@ -450,6 +450,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   },
   // EZD-909a: queue a reference version pair's diff, authenticated only.
   { fn: 'request_reference_diff', args: { p_project: null, p_from: null, p_to: null } },
+  // EZD-910: Keep or Accept a reference version, authenticated only.
+  { fn: 'decide_reference_version', args: { p_project: null, p_version: null, p_decision: null } },
   // EZD-917: a supplier cabinet tag and its link to a plan box, authenticated only.
   {
     fn: 'add_supplier_tag',

@@ -1169,6 +1169,10 @@ export const en = {
   'office.reference.diff_none': 'No changes between these versions.',
   'office.reference.diff_set_in_defaults': 'Set in Defaults',
   'office.reference.diff_tolerance_not_set': 'Change tolerance not set.',
+  // EZD-910: Keep / Accept (S11 Keep Arch rev B, Accept Arch rev C).
+  'office.reference.keep_rev': 'Keep Arch rev {rev}',
+  'office.reference.accept_rev': 'Accept Arch rev {rev}',
+  'office.reference.decide_failed': "Couldn't save your choice. Try again.",
   'office.phase.view': 'View',
   'office.phase.group': 'Phase view',
   'office.phase.existing': 'Existing',
@@ -5201,6 +5205,7 @@ export const en = {
   'field.event.import.completed': 'Import finished',
   'field.event.import.ready': 'Import ready for review',
   'field.event.reference.version_uploaded': 'Reference version uploaded',
+  'field.event.reference.version_accepted': 'Reference version accepted',
   'field.event.render.completed': 'Render completed',
   'field.event.render.failed': 'Render failed',
   'field.event.render.approved': 'Render approved',

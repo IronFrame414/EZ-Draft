@@ -158,7 +158,7 @@ export function useReferenceDrawing(o: {
   layers?: Pick<LayerSetting, 'setReference'> | null;
   // EZD-904: the model whose objects the EZ model row counts.
   store?: Pick<ModelStore, 'getState' | 'subscribe'> | null;
-  // EZD-903: the viewer holds Upload references; the open floor.
+  // EZD-903: the viewer holds Upload references; the open floor. EZD-910: also Keep / Accept in the diff view.
   canAlign?: boolean;
   // EZD-909b: the viewer holds Settings → Defaults (the "Set in Defaults" link).
   canManageDefaults?: boolean;
@@ -278,6 +278,8 @@ export function useReferenceDrawing(o: {
         model={store}
         markup={markup}
         canManageDefaults={o.canManageDefaults === true}
+        canDecide={o.canAlign === true}
+        onDecided={refresh}
       />
     ) : null;
   return { part, status, statusItems, drawn, mode, setMode, panel, markupLayer, inspector };

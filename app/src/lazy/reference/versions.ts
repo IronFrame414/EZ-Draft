@@ -151,3 +151,20 @@ export async function uploadVersion(o: {
     throw failed();
   }
 }
+
+// EZD-910: a Keep or Accept changes the versions' current flag and decision; the Files tab's list, open at the same
+// time as the diff inspector, reads them again.
+const versionListeners = new Set<() => void>();
+
+/** Listens for a saved Keep or Accept; answers the unsubscribe. */
+export function onVersionsChanged(listener: () => void): () => void {
+  versionListeners.add(listener);
+  return () => {
+    versionListeners.delete(listener);
+  };
+}
+
+/** Tells every listener the versions changed. */
+export function versionsChanged(): void {
+  for (const l of [...versionListeners]) l();
+}

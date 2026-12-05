@@ -6,7 +6,7 @@
 // A-FURN; the dim changed from 15'-0" to 15'-6".
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { MessagesProvider, createT } from '../../lib/messages';
 import { createModelStore } from '../../editor/model/model-store';
@@ -16,6 +16,9 @@ import { createDiffStore, type DiffChange, type DiffRead, type DiffT } from './d
 import { createMarkupStore } from './markup-store';
 import { createReferenceView } from './reference-view';
 import {
+  canDecideOn,
+  decideVersion,
+  DecideButtons,
   DiffTags,
   ReadyDiff,
   rowOffsets,
@@ -249,7 +252,10 @@ describe('EZD-909b canvas chip and tags', () => {
 describe('EZD-909b when the diff view takes the inspector place', () => {
   it('only once the drawn reference has a second ready version; one version keeps the plan inspector', async () => {
     const { hasVersionsToCompare } = await import('../../editor/plan/ReferenceDrawing');
-    const one = { references: [{ id: 'b', status: 'ready' as const, referenceId: 'b' }], converting: [] };
+    const one = {
+      references: [{ id: 'b', status: 'ready' as const, referenceId: 'b' }],
+      converting: [],
+    };
     expect(hasVersionsToCompare(one)).toBe(false);
     const two = {
       references: [
@@ -270,5 +276,73 @@ describe('EZD-909b when the diff view takes the inspector place', () => {
     };
     expect(hasVersionsToCompare(failed)).toBe(false);
     expect(hasVersionsToCompare(null)).toBe(false);
+  });
+});
+
+// EZD-910 (S11 Keep Arch rev B, Accept Arch rev C; S11 Decisions 1, 5; vault/build/assumptions/EZD-910.md Settled
+// "What the buttons act on", "Permission and lock"): the Keep / Accept buttons.
+describe('EZD-910 Keep or accept a revision', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('show only with Upload references, online, while the Current select is not the current version', () => {
+    const on = { canDecide: true, online: true, acceptedId: 'b', currentId: 'c' };
+    expect(canDecideOn(on)).toBe(true);
+    expect(canDecideOn({ ...on, canDecide: false })).toBe(false);
+    expect(canDecideOn({ ...on, online: false })).toBe(false);
+    // After Accept the Current select names the current version: the buttons hide.
+    expect(canDecideOn({ ...on, currentId: 'b' })).toBe(false);
+    expect(canDecideOn({ ...on, acceptedId: null })).toBe(false);
+  });
+
+  it('read "Keep Arch rev B" and "Accept Arch rev C"; Keep is gone once that version is kept', () => {
+    const onDecide = vi.fn();
+    const both = render(
+      <DecideButtons
+        t={t}
+        keepRev="B"
+        acceptRev="C"
+        busy={false}
+        failed={false}
+        onDecide={onDecide}
+      />,
+    );
+    expect(both).toContain('data-testid="reference-keep"');
+    expect(both).toContain('>Keep Arch rev B</button>');
+    expect(both).toContain('>Accept Arch rev C</button>');
+    expect(both).not.toContain('reference-decide-failed');
+    const kept = render(
+      <DecideButtons
+        t={t}
+        keepRev={null}
+        acceptRev="C"
+        busy={false}
+        failed={false}
+        onDecide={onDecide}
+      />,
+    );
+    expect(kept).not.toContain('reference-keep');
+    expect(kept).toContain('>Accept Arch rev C</button>');
+  });
+
+  it('a refused choice says so; while saving both buttons are disabled', () => {
+    const html = render(
+      <DecideButtons t={t} keepRev="B" acceptRev="C" busy failed onDecide={() => {}} />,
+    );
+    expect(html).toContain('Couldn&#x27;t save your choice. Try again.');
+    expect(html.match(/disabled=""/g)).toHaveLength(2);
+  });
+
+  it('decideVersion posts the version and the decision to the reference decision route', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ ok: true }, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await decideVersion('p1', 'r1', 'v3', 'accepted')).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/projects/p1/references/r1/decision');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({ versionId: 'v3', decision: 'accepted' });
+    fetchMock.mockResolvedValueOnce(Response.json({}, { status: 409 }));
+    expect(await decideVersion('p1', 'r1', 'v3', 'kept')).toBe(false);
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    expect(await decideVersion('p1', 'r1', 'v3', 'kept')).toBe(false);
   });
 });

@@ -269,6 +269,21 @@ const calls: Call[] = [
       );
     },
   },
+  // EZD-910: Keep or Accept a version of a reference.
+  {
+    route: 'POST /api/projects/<id>/references/<refId>/decision',
+    run: async () => {
+      const id = randomUUID();
+      const refId = randomUUID();
+      return (await import('./projects/[id]/references/[refId]/decision/route')).POST(
+        post(`/api/projects/${id}/references/${refId}/decision`, {
+          versionId: randomUUID(),
+          decision: 'accepted',
+        }),
+        { params: Promise.resolve({ id, refId }) },
+      );
+    },
+  },
   {
     route: 'GET /api/realtime/token',
     run: async () => (await import('./realtime/token/route')).GET(),
