@@ -753,7 +753,8 @@
     "EZD-1606",
     "EZD-639",
     "EZD-653",
-    "EZD-1610"
+    "EZD-1610",
+    "EZD-815"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4159,6 +4160,14 @@
       "ts": "2026-12-05T16:55:08Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-815",
+      "title": "Detail PDF export",
+      "commit": "1dc9910b2",
+      "ts": "2026-12-05T17:18:17Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4716,27 +4725,6 @@
     }
   },
   "running": {
-    "EZD-815": {
-      "lane": 1,
-      "title": "Detail PDF export",
-      "started": "2026-12-05T14:44:21Z",
-      "develop": "a0b1fa48f",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 48664,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 61180,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 49584,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-646": {
       "lane": 2,
       "title": "Stair code rules switched on",
