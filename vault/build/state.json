@@ -760,7 +760,8 @@
     "EZD-648",
     "EZD-1607",
     "EZD-649",
-    "EZD-1608"
+    "EZD-1608",
+    "EZD-2074"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4220,6 +4221,14 @@
       "title": "Price snapshots and refresh",
       "commit": "719e0e4ef",
       "ts": "2026-12-05T22:30:50Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2074",
+      "title": "Build speed: each API route's money-scan case lives in its own file, so route tickets stop editing route-cases.ts",
+      "commit": "eef04c55d",
+      "ts": "2026-12-05T23:16:40Z",
       "kind": "ticket",
       "lane": 1
     }
