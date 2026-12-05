@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 917,
+ "count": 918,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29194,6 +29194,26 @@
     "AC-EZD-429-3"
    ],
    "acs_source": "loop-advisories-2026-12-05"
+  },
+  {
+   "id": "EZD-2074",
+   "phase": 10,
+   "title": "Build speed: each API route's money-scan case lives in its own file, so route tickets stop editing route-cases.ts",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-05: app/test-harness/money/route-cases.ts (3,057 lines, one MONEY_ROUTE_CASES array) was edited by 43 commits since 2026-11-20, and with app/src/server/db/money-routes.test.ts it is in most API tickets' footprints, so those tickets cannot build side by side (loop.log \"lanes free: 2\" from 17:19Z to 20:50Z on 2026-12-05: EZD-906, 918, 919, 920, 1420, 1710 waited on each other through these files). Same pattern as EZD-2063 and EZD-2064.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2074-1",
+    "AC-EZD-2074-2",
+    "AC-EZD-2074-3",
+    "AC-EZD-2074-4"
+   ],
+   "acs_source": "overwatch-2026-12-05"
   }
  ],
  "recut_applied": "2026-10-20"
