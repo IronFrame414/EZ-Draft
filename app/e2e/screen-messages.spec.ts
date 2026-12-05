@@ -20,8 +20,10 @@ const EDITOR_ONLY = 'office.countertops.panel.tab_pieces';
 const SETTINGS_ONLY = 'office.system_status.';
 const wholeCatalog = (text: string) => text.includes(EDITOR_ONLY) && text.includes(SETTINGS_ONLY);
 
-// A lock-ui message (the project switcher's label), which the editor page itself does not send.
-const LOCK_UI_KEY = '"office.switcher.label"';
+// A lock-ui message (the project switcher's label), which the editor page itself does not send. The colon makes it
+// the key of the slice's own entry ("office.switcher.label":"..."): the project switcher's code files hold the same
+// key as a call argument and load at the same time, so without the colon the wait could pick one of them (EZD-2073).
+const LOCK_UI_KEY = '"office.switcher.label":';
 // The lock UI's slice is 85 short messages; the whole catalog is over 160,000 bytes.
 const SLICE_MAX_BYTES = 20_000;
 
