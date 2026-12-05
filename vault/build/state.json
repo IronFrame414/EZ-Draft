@@ -751,7 +751,8 @@
     "EZD-912",
     "EZD-645",
     "EZD-1606",
-    "EZD-639"
+    "EZD-639",
+    "EZD-653"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4141,6 +4142,14 @@
       "ts": "2026-12-05T15:43:32Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-653",
+      "title": "Fireplace, hearth and chimney tool",
+      "commit": "421f12c08",
+      "ts": "2026-12-05T16:13:51Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4698,23 +4707,6 @@
     }
   },
   "running": {
-    "EZD-653": {
-      "lane": 2,
-      "title": "Fireplace, hearth and chimney tool",
-      "started": "2026-12-05T14:19:03Z",
-      "develop": "7d831754e",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 60169,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 26386,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-815": {
       "lane": 1,
       "title": "Detail PDF export",
@@ -4724,6 +4716,10 @@
       "groups": [
         {
           "pgid": 48664,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 61180,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4741,6 +4737,10 @@
         },
         {
           "pgid": 96341,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 91687,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
