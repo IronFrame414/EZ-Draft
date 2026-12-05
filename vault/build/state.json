@@ -730,7 +730,8 @@
     "EZD-2071",
     "EZD-813",
     "EZD-631",
-    "EZD-811"
+    "EZD-811",
+    "EZD-2072"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3952,6 +3953,14 @@
       "ts": "2026-12-05T01:34:28Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-2072",
+      "title": "Fix: the EZD-142 linear-time scrub tests fail on the GitHub runner since EZD-2068 changed the timing helper",
+      "commit": "404f4ded1",
+      "ts": "2026-12-05T02:22:01Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4502,27 +4511,6 @@
     }
   },
   "running": {
-    "EZD-2072": {
-      "lane": 2,
-      "title": "Fix: the EZD-142 linear-time scrub tests fail on the GitHub runner since EZD-2068 changed the timing helper",
-      "started": "2026-12-04T23:56:41Z",
-      "develop": "0d3a48e5e",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 9233,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 30219,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 55424,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-917": {
       "lane": 1,
       "title": "Tag and link tools",
@@ -4532,6 +4520,10 @@
       "groups": [
         {
           "pgid": 46885,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 17153,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4545,6 +4537,19 @@
       "groups": [
         {
           "pgid": 16644,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2073": {
+      "lane": 3,
+      "title": "Fix: the EZD-2067 local-browser close test L3 fails on the GitHub runner",
+      "started": "2026-12-05T01:49:22Z",
+      "develop": "f32b35b21",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 50480,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
