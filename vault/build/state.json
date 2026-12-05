@@ -761,7 +761,8 @@
     "EZD-1607",
     "EZD-649",
     "EZD-1608",
-    "EZD-2074"
+    "EZD-2074",
+    "EZD-650"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4231,6 +4232,14 @@
       "ts": "2026-12-05T23:16:40Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-650",
+      "title": "Garage doors and their code rules",
+      "commit": "e3784bd95",
+      "ts": "2026-12-05T23:42:37Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4795,21 +4804,21 @@
     }
   },
   "running": {
-    "EZD-650": {
-      "lane": 2,
-      "title": "Garage doors and their code rules",
-      "started": "2026-12-05T21:46:12Z",
-      "develop": "aedfdfd20",
+    "EZD-1001c": {
+      "lane": 1,
+      "title": "3D cabinets, fixtures, devices and finishes",
+      "started": "2026-12-05T23:16:48Z",
+      "develop": "4e8a6bce4",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 36765,
+          "pgid": 47476,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-05T17:41:32Z",
+  "advisories_checked_at": "2026-12-05T23:41:49Z",
   "hold": {
     "EZD-1420": {
       "holders": [
