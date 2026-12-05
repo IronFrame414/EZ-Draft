@@ -26,6 +26,7 @@ const ORDER_2_5 = [
   'guard', // EZD-647: one guard, ramp or loft alone (kinds/guard.tsx, ramp.tsx, loft.tsx), after the fireplace
   'ramp',
   'loft',
+  'skylight', // EZD-649: one skylight alone (kinds/skylight.tsx), after the loft
   'device',
   'engineer_note',
   'wall_opening_bulk',

@@ -46,6 +46,7 @@ import { stairItems, type StairObject } from '../fixtures/stair-drawing';
 import { guardItems, type GuardObject } from '../fixtures/guard-drawing';
 import { rampItems, type RampObject } from '../fixtures/ramp-drawing';
 import { loftItems, type LoftObject } from '../fixtures/loft-drawing';
+import { skylightItems, type SkylightObject } from './skylight-drawing';
 import { fireplaceItems, type FireplaceObject } from '../fireplaces/fireplace-symbol';
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import { wallFaceOffsets } from '../walls/wall';
@@ -451,6 +452,12 @@ export function buildDrawingList(
     }
     if (o.type === 'loft') {
       fixtureItems.push(...loftItems(o as LoftObject, v.dimensionTextPt));
+      continue;
+    }
+    // EZD-649 (AC-EZD-649-1): a skylight or tubular skylight, its dashed outline and both diagonals, on its status
+    // layer; the RCP keeps the same items (lib/sheets/rcp-kinds.ts).
+    if (o.type === 'skylight') {
+      fixtureItems.push(...skylightItems(o as SkylightObject));
       continue;
     }
     // EZD-653 (AC-EZD-653-1): a fireplace, its hatched masonry, opening line, dashed hearth extension and chimney, on

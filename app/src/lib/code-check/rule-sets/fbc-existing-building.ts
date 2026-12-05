@@ -78,6 +78,7 @@ import {
 } from '../model-index';
 import { existingGuardBodies } from '../guard-ramp-loft-rules';
 import { STAIR_NEED } from '../stair-rules';
+import { isNewSkylight, isSkylight, skylightWindLoad } from '../skylight-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -733,7 +734,12 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
       isNew(o) &&
       (isKind(o, 'hvac', 'air_handler') || isKind(o, 'fixture', 'water_heater', 'tub') || o.type === 'countertop_piece'),
   ),
-  'EB-031': { appliesTo: ['opening'], when: newExteriorOpening, test: windLoad },
+  // EZD-649 (Settled "Skylight wind and debris widening"): and a New skylight (../skylight-rules.ts).
+  'EB-031': {
+    appliesTo: ['opening', 'skylight'],
+    when: (o, ctx) => newExteriorOpening(o, ctx) || isNewSkylight(o),
+    test: (o) => (isSkylight(o) ? skylightWindLoad(o) : windLoad(o)),
+  },
   'EB-032': located(
     'EB-032',
     ['room', 'opening'],

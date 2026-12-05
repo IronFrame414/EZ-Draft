@@ -56,6 +56,7 @@ import {
   type WallObject,
 } from './model-index';
 import { FBC_R_CONSTRUCTION_1_NOT_CHECKED } from './not-checked';
+import { isNewSkylight, isSkylight } from './skylight-rules';
 
 const CH5 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-5-floors';
 const CH6 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-6-wall-construction';
@@ -450,15 +451,22 @@ function approvedSize(o: ModelObject): RuleOutcome {
 
 // RC-042 (Settled row 3): in a wind-borne debris region a new or replacement exterior glazed opening is impact rated
 // or has a shutter. A door with its glazed area not set cannot be checked.
+// EZD-649 (Settled "Skylight wind and debris widening"): and a New skylight, read by its impact rating (it has no
+// shutter).
 const debrisApplies = (o: ModelObject, ctx: RuleContext) =>
-  o.type === 'opening' &&
+  isNewSkylight(o) ||
+  (o.type === 'opening' &&
   !isDemo(o) &&
   (isNew(o) || codeYesNo(o, 'replacement_in_existing_opening') === true) &&
-  ix(ctx).isExteriorOpening(o);
+  ix(ctx).isExteriorOpening(o));
 function debrisProtection(o: ModelObject, ctx: RuleContext): Outcome {
   const wbd = projectYesNo(ctx, 'wind_borne_debris');
   if (wbd === undefined) return projectMissing(ctx, NEED.windBorneDebris);
   if (!wbd) return PASS;
+  if (isSkylight(o)) {
+    const rating = o.data.attributes.impactRating;
+    return rating === 'not_rated' ? fail({ impactRating: rating }) : PASS;
+  }
   const op = o as OpeningObject;
   if (isDoor(op)) {
     const glazed = codeNumber(op, 'glazed_area');
@@ -586,7 +594,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'RC-039': NEVER,
   'RC-040': NEVER_TESTED,
   'RC-041': NEVER,
-  'RC-042': located('RC-042', ['opening', 'room'], debrisApplies, debrisProtection),
+  'RC-042': located('RC-042', ['opening', 'room', 'skylight'], debrisApplies, debrisProtection),
   'RC-043': once('RC-043', ['opening'], newGlazedExterior),
   'RC-044': once('RC-044', ['opening'], (o, index) => newGlazedOnWall(o, index, true)),
   'RC-045': once('RC-045', ['opening'], (o, index) => newGlazedOnWall(o, index, false)),

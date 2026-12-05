@@ -15,6 +15,7 @@ import { kind as pin } from './pin';
 import { kind as pool } from './pool';
 import { kind as ramp } from './ramp';
 import { kind as room } from './room';
+import { kind as skylight } from './skylight';
 import { kind as stair } from './stair';
 import { kind as switchZone } from './switch-zone';
 
@@ -31,6 +32,7 @@ export const inspectorKinds: readonly InspectorKind[] = [
   pool,
   ramp,
   room,
+  skylight, // EZD-649
   stair,
   switchZone,
 ].sort((a, b) => a.order - b.order);

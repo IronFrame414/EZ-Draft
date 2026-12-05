@@ -272,6 +272,10 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
     label: ACCESS_LABEL[k],
     glyph: { kind: 'register', diagonals: 2 },
   })),
+  // EZD-649 (vault/build/assumptions/EZD-649.md Settled wording "Skylight, Tubular skylight"; with the attic hatch, as
+  // it is placed): a box with both diagonals, as the access panel's.
+  { id: 'skylight.skylight', group: 'ceiling', label: 'Skylight', glyph: { kind: 'register', diagonals: 2 } },
+  { id: 'skylight.tubular', group: 'ceiling', label: 'Tubular skylight', glyph: { kind: 'register', diagonals: 2 } },
   { id: 'soffit', group: 'ceiling', label: 'Soffit', glyph: { kind: 'outline' } },
   { id: 'chase', group: 'ceiling', label: 'Chase', glyph: { kind: 'outline' } },
   { id: 'beam', group: 'ceiling', label: 'Beam', glyph: { kind: 'outline' } },
@@ -310,6 +314,8 @@ export function symbolIdOf(o: ModelObject): string | null {
       return `hvac.${o.data.attributes.kind}`;
     case 'access':
       return `access.${o.data.attributes.kind}`;
+    case 'skylight': // EZD-649
+      return `skylight.${o.data.attributes.kind}`;
     case 'utility_point':
       return `utility_point.${utilitySymbolId(o as UtilityPointObject)}`;
     case 'pool':

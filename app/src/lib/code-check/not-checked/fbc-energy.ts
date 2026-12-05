@@ -6,10 +6,11 @@
 // draw"): attic insulation added (EN-009), fireplaces (EN-014), recirculation (EN-028), ventilation intakes and flow
 // testing (EN-035, EN-036), dehumidifiers (EN-040), gas lighting (EN-042), skylights (EN-058, EZD-620 "not drawn") and
 // glass-only or lamp-only repairs (EN-063) are not in the model. EN-036 is 9th Edition only.
+// EZD-649 (Q-0789): EN-058 runs on the skylight, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-623',
-  ruleIds: ['EN-009', 'EN-014', 'EN-028', 'EN-035', 'EN-036', 'EN-040', 'EN-042', 'EN-058', 'EN-063'],
+  ruleIds: ['EN-009', 'EN-014', 'EN-028', 'EN-035', 'EN-036', 'EN-040', 'EN-042', 'EN-063'],
   ninthEditionOnly: ['EN-036'],
 };

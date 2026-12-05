@@ -80,6 +80,7 @@ import {
 } from './model-index';
 import { FBC_R_CH3_2_NOT_CHECKED } from './not-checked';
 import { EXTERIOR_LIGHT_BODY } from './stair-rules';
+import { SKYLIGHT_R3_074 } from './skylight-rules';
 
 const URL_8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-3-building-planning';
 
@@ -920,7 +921,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     test: safetyGlazing(stairLandingHazard),
   },
   'R3-073': NEVER,
-  'R3-074': NEVER_TESTED,
+  'R3-074': SKYLIGHT_R3_074 as RuleBody, // EZD-649: on the skylight (./skylight-rules.ts)
   'R3-075': NEVER,
   'R3-076': NEVER_TESTED,
   'R3-077': located(

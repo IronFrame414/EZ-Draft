@@ -36,6 +36,7 @@ import {
 } from './model-index';
 import { FBC_R_CH3_NOT_CHECKED } from './not-checked';
 import { FIREBLOCKING_BODY, STAIR_LIGHTING_BODY, UNDER_STAIR_BODY, firstNewStair } from './stair-rules';
+import { isNewSkylight, isSkylight, skylightWindLoad } from './skylight-rules';
 
 export const FBC_R_CODE = 'FBC-R';
 
@@ -655,6 +656,16 @@ function designPressure(o: ModelObject, ctx: RuleContext): Outcome {
   return PASS;
 }
 
+// EZD-649 (Settled "Skylight wind and debris widening", "R3-002's required pressure"): a New skylight is asked for the
+// site's three values (on the anchor room), then its own rating and approval; its required pressure is not in the
+// catalog (./skylight-rules.ts).
+function skylightDesignPressure(o: ModelObject, ctx: RuleContext): Outcome {
+  if (projectNumber(ctx, 'vult') === undefined) return projectMissing(ctx, NEED.vult);
+  if (projectText(ctx, 'exposure_category') === undefined) return projectMissing(ctx, NEED.exposureCategory);
+  if (projectNumber(ctx, 'mean_roof_height') === undefined) return projectMissing(ctx, NEED.meanRoofHeight);
+  return skylightWindLoad(o);
+}
+
 // R3-003: in a wind-borne debris region (or the HVHZ), a glazed opening is impact rated or shown with a shutter. Every
 // new outer window and door is checked: a door is glazed when its glazed area is above zero, and a door whose glazed
 // area is not set cannot be checked (Settled: glazed area has no default). Out of the region only when the project
@@ -802,11 +813,18 @@ const isRoomOfType = (type: string) => (o: ModelObject) => o.type === 'room' && 
 
 const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-001': once('R3-001', ['opening', 'room'], engineeredDesign),
-  'R3-002': located('R3-002', ['opening', 'room'], newExteriorOpening, designPressure),
+  // EZD-649: and New skylights (Settled "Skylight wind and debris widening"); a skylight's impact rating is read as an
+  // opening's.
+  'R3-002': located(
+    'R3-002',
+    ['opening', 'room', 'skylight'],
+    (o, ctx) => newExteriorOpening(o, ctx) || isNewSkylight(o),
+    (o, ctx) => (isSkylight(o) ? skylightDesignPressure(o, ctx) : designPressure(o, ctx)),
+  ),
   'R3-003': located(
     'R3-003',
-    ['opening', 'room'],
-    (o, ctx) => newExteriorOpening(o, ctx) && (isWindow(o) || isDoor(o)),
+    ['opening', 'room', 'skylight'],
+    (o, ctx) => (newExteriorOpening(o, ctx) && (isWindow(o) || isDoor(o))) || isNewSkylight(o),
     debrisProtection,
   ),
   'R3-004': NEVER_TESTED,

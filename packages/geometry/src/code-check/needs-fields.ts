@@ -103,6 +103,13 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'existing_guard_sound', place: 'model' },
   { key: 'ramp_rise', place: 'model' },
   { key: 'ramp_run', place: 'model' },
+  // EZD-649: the skylight's own values, entered in its inspector (schema/skylight.ts).
+  { key: 'skylight_glazing', place: 'model' },
+  { key: 'skylight_product_approval', place: 'model' },
+  { key: 'skylight_roof_slope', place: 'model' },
+  { key: 'skylight_curb_height', place: 'model' },
+  { key: 'skylight_u_factor', place: 'model' },
+  { key: 'skylight_shgc', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -473,7 +480,8 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'R3-064': ['window_type', 'jalousie_slat_thickness', 'jalousie_slat_length'],
   'R3-065': ['glazing_type', 'glazing_category'],
   'R3-069': ['guard_infill'], // EZD-648: the guard's value
-  'R3-074': NOT_DRAWN, // skylight: no skylight object
+  // EZD-649: the skylight's values
+  'R3-074': ['skylight_product_approval', 'skylight_glazing', 'skylight_roof_slope', 'skylight_curb_height'],
   'R3-076': NOT_DRAWN, // carport: no carport object
   'R3-077': ['flood_zone', 'base_flood_elevation', 'floor_elevation'],
   'R3-086': ['replacement_in_existing_opening', 'old_window_type', 'window_type'],
@@ -586,7 +594,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'EN-051': ['county', 'climate_zone', 'heating_type'],
   'EN-056': ['nfrc_u_factor', 'climate_zone'],
   'EN-057': ['nfrc_shgc'],
-  'EN-058': NOT_DRAWN, // skylight
+  'EN-058': ['skylight_u_factor', 'skylight_shgc'], // EZD-649: the skylight's values
 
   // Florida Residential, mechanical.
   'M-001': ['flood_zone', 'design_flood_elevation', 'equipment_elevation'],

@@ -50,6 +50,7 @@ import {
   type WallObject,
 } from './model-index';
 import { NOT_CHECKED } from './not-checked/fbc-construction-2';
+import { isNewSkylight, isSkylight, skylightTrussCut } from './skylight-rules';
 
 const CH7 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-7-wall-covering';
 const CH8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-8-roof-ceiling-construction';
@@ -404,7 +405,12 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'RC-068': once('RC-068', ['room', 'ceiling_shape'], reFramedCeiling),
   'RC-069': once('RC-069', ['device', 'duct_run', 'hvac'], ceilingPenetration),
   'RC-070': once('RC-070', ['device', 'duct_run', 'hvac', 'access'], (o) => ceilingPenetration(o) || isNewHatch(o)),
-  'RC-071': { appliesTo: ['access', 'fixture', 'hvac'], when: trussApplies, test: noTrussCut },
+  // EZD-649 (Settled "RC-071 about 22-1/2 in."): and a New skylight, by its narrower side.
+  'RC-071': {
+    appliesTo: ['access', 'fixture', 'hvac', 'skylight'],
+    when: (o) => trussApplies(o) || isNewSkylight(o),
+    test: (o) => (isSkylight(o) ? skylightTrussCut(o) : noTrussCut(o)),
+  },
   'RC-072': NEVER,
   'RC-073': once('RC-073', ['room', 'soffit', 'ceiling_shape', 'act_grid'], (o) =>
     isNew(o) && (o.type === 'room' || o.type === 'soffit' || o.type === 'ceiling_shape' || o.type === 'act_grid'),
@@ -419,8 +425,10 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'RC-079': { appliesTo: ['room'], when: accessApplies, test: atticAccess },
   'RC-080': { appliesTo: ['access'], when: isNewHatch, test: accessSize },
   'RC-081': { appliesTo: ['access'], when: isNewHatch, test: accessLocation },
-  'RC-082': once('RC-082', ['hvac', 'fixture'], (o) =>
-    isNew(o) && ((o.type === 'hvac' && kindOf(o) === 'exhaust_fan') || (o.type === 'fixture' && kindOf(o) === 'hood')),
+  // EZD-649: and a New skylight or tubular skylight (the catalog's "skylight or sun tunnel").
+  'RC-082': once('RC-082', ['hvac', 'fixture', 'skylight'], (o) =>
+    isNewSkylight(o) ||
+    (isNew(o) && ((o.type === 'hvac' && kindOf(o) === 'exhaust_fan') || (o.type === 'fixture' && kindOf(o) === 'hood'))),
   ),
   'RC-083': NEVER,
   'RC-084': NEVER_TESTED,

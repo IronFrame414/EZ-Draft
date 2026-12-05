@@ -69,7 +69,7 @@ function placeWith(tool: CeilingDeviceToolId, kind: CeilingDeviceKind, status: '
 const SCOPE: Array<{
   tool: CeilingDeviceToolId;
   kind: CeilingDeviceKind;
-  type: 'device' | 'access' | 'hvac';
+  type: 'device' | 'access' | 'hvac' | 'skylight';
 }> = [
   { tool: 'recessed-light', kind: 'recessed_light', type: 'device' },
   { tool: 'ceiling-fan', kind: 'ceiling_fan', type: 'device' },
@@ -81,6 +81,9 @@ const SCOPE: Array<{
   { tool: 'low-voltage', kind: 'wifi_ap', type: 'device' },
   { tool: 'access-panel', kind: 'access_panel', type: 'access' },
   { tool: 'access-panel', kind: 'attic_hatch', type: 'access' },
+  // EZD-649 (phase-57 EZD-649 "Skylight and Tubular skylight placed on the RCP tab beside the attic hatch").
+  { tool: 'access-panel', kind: 'skylight', type: 'skylight' },
+  { tool: 'access-panel', kind: 'tubular', type: 'skylight' },
   // EZD-512: the HVAC diffuser or return tool (S05 Controls "Places supply diffuser, return or exhaust fan").
   { tool: 'hvac', kind: 'supply', type: 'hvac' },
   { tool: 'hvac', kind: 'return', type: 'hvac' },

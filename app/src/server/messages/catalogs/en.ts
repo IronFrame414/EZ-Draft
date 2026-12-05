@@ -2938,6 +2938,21 @@ export const en = {
   'office.inspector.loft.access.ladder': 'Ladder',
   'office.inspector.loft.access.alternating_tread': 'Alternating tread',
   'office.inspector.loft.sleeping_loft': 'Sleeping loft',
+  // EZD-649 (vault/build/assumptions/EZD-649.md Settled wording; Open wording "Depth"): the skylight inspector.
+  'office.inspector.skylight.width': 'Width',
+  'office.inspector.skylight.depth': 'Depth',
+  'office.inspector.skylight.glazing': 'Glazing',
+  'office.inspector.skylight.glazing.laminated': 'Laminated',
+  'office.inspector.skylight.glazing.fully_tempered': 'Fully tempered',
+  'office.inspector.skylight.glazing.heat_strengthened': 'Heat-strengthened',
+  'office.inspector.skylight.glazing.wired': 'Wired',
+  'office.inspector.skylight.glazing.approved_plastic': 'Approved plastic',
+  'office.inspector.skylight.product_approval': 'Product approval',
+  'office.inspector.skylight.roof_slope': 'Roof slope (in 12)',
+  'office.inspector.skylight.curb_height': 'Curb height',
+  'office.inspector.skylight.u_factor': 'U-factor',
+  'office.inspector.skylight.shgc': 'SHGC',
+  'office.inspector.skylight.height_above_floor': 'Height above floor',
   // EZD-653 (vault/build/assumptions/EZD-653.md): the Fireplaces section and the fireplace inspector.
   'office.fixtures.section_fireplaces': 'Fireplaces',
   'office.fixtures.fireplace.masonry': 'Masonry fireplace',
@@ -4444,6 +4459,9 @@ export const en = {
   'office.fixtures.detail.camera': 'Camera',
   'office.fixtures.detail.wifi_ap': 'Wi-Fi access point',
   'office.fixtures.detail.access_panel': 'Access panel',
+  // EZD-649 (vault/build/assumptions/EZD-649.md Settled wording): beside the attic hatch in the Access panel tool.
+  'office.fixtures.detail.skylight': 'Skylight',
+  'office.fixtures.detail.tubular': 'Tubular skylight',
   'office.ceiling.device.place_failed': 'The device could not be placed',
   'office.ceiling.device.chooser': 'Kind to place',
   // EZD-512: the HVAC diffuser or return tool's third kind (wording for Josh, vault/build/assumptions/EZD-512.md).

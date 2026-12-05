@@ -26,7 +26,9 @@ export const DEVICE_TOOL_KINDS: Readonly<
   'ceiling-fan': ['ceiling_fan'],
   detector: ['smoke_detector', 'co_detector', 'smoke_co_detector'],
   'low-voltage': ['speaker', 'camera', 'wifi_ap'],
-  'access-panel': ['access_panel', 'attic_hatch'],
+  // EZD-649 (phase-57 EZD-649; vault/build/assumptions/EZD-649.md Settled "Where skylights are placed"): and the skylight
+  // and tubular skylight, beside the attic hatch.
+  'access-panel': ['access_panel', 'attic_hatch', 'skylight', 'tubular'],
   // EZD-512 (S05 Controls "HVAC diffuser or return: Places supply diffuser, return or exhaust fan"): an hvac object
   // mounted in the ceiling; the supply first.
   hvac: ['supply', 'return', 'exhaust_fan'],

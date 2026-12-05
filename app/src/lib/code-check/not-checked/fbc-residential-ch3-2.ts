@@ -8,13 +8,13 @@
 // Moved here unchanged from ../not-checked.ts by EZD-2063.
 // EZD-646 (Q-0789): R3-046, R3-071 and R3-072 run on the stair, so they leave this list.
 // EZD-648 (Q-0789): R3-069 runs on the guard, so it leaves this list.
+// EZD-649 (Q-0789): R3-074 runs on the skylight, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-611c',
   ruleIds: [
     'R3-073',
-    'R3-074',
     'R3-075',
     'R3-076',
     'R3-078',

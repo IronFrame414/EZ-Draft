@@ -290,7 +290,7 @@ describe('EZD-623 Energy Conservation: every catalog rule is registered (AC-EZD-
   });
 
   it('the not-checked ids are the rules whose object or trigger is not in the model, listed in the closing line and never shown', () => {
-    expect([...NOT_CHECKED.ruleIds]).toEqual(['EN-009', 'EN-014', 'EN-028', 'EN-035', 'EN-036', 'EN-040', 'EN-042', 'EN-058', 'EN-063']);
+    expect([...NOT_CHECKED.ruleIds]).toEqual(['EN-009', 'EN-014', 'EN-028', 'EN-035', 'EN-036', 'EN-040', 'EN-042', 'EN-063']); // EZD-649: EN-058 runs on the skylight
     expect(NOT_CHECKED.ninthEditionOnly).toEqual(['EN-036']);
     const ninth = new Set(notCheckedRuleIds(FBC9));
     for (const id of NOT_CHECKED.ruleIds) expect(ninth.has(id), id).toBe(true);

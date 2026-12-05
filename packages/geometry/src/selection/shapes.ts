@@ -8,7 +8,7 @@ import { pointInRing } from '../rooms/area';
 import { wallFaceLines, wallFaceOffsets, type WallObject } from '../walls/wall';
 import type { OpeningObject } from '../openings/opening';
 import { UTILITY_MARK_IN } from '../fixtures/utility-symbol';
-import { fixtureOutline, type FixtureObject, type UtilityPointObject } from '../fixtures/fixtures';
+import { fixtureOutline, type UtilityPointObject } from '../fixtures/fixtures';
 import type { TileShowerObject } from '../fixtures/tile-shower';
 import { poolCoping, type PoolObject } from '../fixtures/pool-drawing';
 import { stairOutline, type StairObject } from '../fixtures/stair-drawing';
@@ -170,7 +170,8 @@ export function shapeTouchesRect(shape: PickShape, rect: Rect): boolean {
 
 // EZD-234 Build (S03 Select "smallest object under the cursor"): a fixture picks by its outline, a utility point by
 // the diamond it draws.
-export function fixturePickShape(o: FixtureObject): PickShape {
+// EZD-649: and a skylight, which has a fixture's centre, axis, width and depth.
+export function fixturePickShape(o: { data: Parameters<typeof fixtureOutline>[0] }): PickShape {
   const points = fixtureOutline(o.data);
   return { kind: 'quad', points, area: shoelace(points) };
 }

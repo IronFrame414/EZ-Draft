@@ -17,7 +17,8 @@ export const RCP_DEVICE_KINDS: ReadonlySet<string> = new Set([
 /** EZD-708a (Q-0780): the hvac kinds that sit on the ceiling. EZD-512: and the exhaust fan, when mounted `ceiling`. */
 export const RCP_HVAC_KINDS: ReadonlySet<string> = new Set(['supply', 'return', 'exhaust_fan']);
 
-const RCP_TYPES: ReadonlySet<string> = new Set(['wall', 'room', 'access']);
+// EZD-649 (Q-0779; vault/build/assumptions/EZD-649.md Settled "Where skylights are placed"): and the skylight.
+const RCP_TYPES: ReadonlySet<string> = new Set(['wall', 'room', 'access', 'skylight']);
 
 /** Whether an object of this type and data is drawn from the floor list onto the RCP. */
 export function onRcp(type: string, data: unknown): boolean {

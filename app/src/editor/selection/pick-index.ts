@@ -127,12 +127,13 @@ type LooseObject =
   | PoolObject
   | StairObject
   | Extract<ModelObject, { type: 'guard' | 'ramp' | 'loft' }> // EZD-647
+  | Extract<ModelObject, { type: 'skylight' }> // EZD-649
   | FireplaceObject
   | PinObject
   | DetailObject
   | NoteObject;
 const isLoose = (o: ModelObject): o is LooseObject =>
-  /^(fixture|utility_point|tile_shower|pool|stair|guard|ramp|loft|fireplace|pin|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
+  /^(fixture|utility_point|tile_shower|pool|stair|guard|ramp|loft|skylight|fireplace|pin|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
 
 /** EZD-511: the start mark's pick box half size, in model inches. */
 export const ACT_START_PICK_IN = 6;
@@ -383,7 +384,7 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
     }
     const free = loose.get(key);
     if (free !== undefined) {
-      // A fixture, register or hatch has neither a boundary nor a point; a utility point or detector has a point.
+      // A fixture, register, hatch or skylight (EZD-649) has neither a boundary nor a point; a utility point or detector has a point.
       const g = free.data.geometry as { boundary?: unknown; point?: unknown };
       const shape =
         free.type === 'engineer_note'

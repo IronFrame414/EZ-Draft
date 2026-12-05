@@ -25,6 +25,7 @@ import { moveStair, type StairObject } from '../fixtures/stair-drawing';
 import { moveGuard, type GuardObject } from '../fixtures/guard-drawing';
 import { moveRamp, type RampObject } from '../fixtures/ramp-drawing';
 import { moveLoft, type LoftObject } from '../fixtures/loft-drawing';
+import type { SkylightObject } from '../drawing/skylight-drawing';
 import { moveFireplace, type FireplaceObject } from '../fireplaces/fireplace-symbol';
 import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
@@ -65,7 +66,9 @@ type Loose =
   // EZD-647: a guard, ramp or loft moves by the delta, every point.
   | GuardObject
   | RampObject
-  | LoftObject;
+  | LoftObject
+  // EZD-649: a skylight moves by the delta, its centre.
+  | SkylightObject;
 
 const isLoose = (o: ModelObject): o is Loose =>
   o.type === 'fixture' ||
@@ -76,6 +79,7 @@ const isLoose = (o: ModelObject): o is Loose =>
   o.type === 'guard' ||
   o.type === 'ramp' ||
   o.type === 'loft' ||
+  o.type === 'skylight' ||
   o.type === 'fireplace' || // EZD-653 (AC-EZD-653-3): a fireplace moves by the delta, its opening's middle
   o.type === 'device';
 
@@ -89,14 +93,15 @@ function moveLoose(o: Loose, d: Point): ModelObject {
   if (o.type === 'ramp') return moveRamp(o, d);
   if (o.type === 'loft') return moveLoft(o, d);
   if (o.type === 'fireplace') return moveFireplace(o, d);
-  if (o.type === 'fixture')
+  // EZD-649: a skylight moves as a fixture does, by its centre.
+  if (o.type === 'fixture' || o.type === 'skylight')
     return {
       ...o,
       data: {
         ...o.data,
         geometry: { ...o.data.geometry, center: shift(o.data.geometry.center, d) },
       },
-    };
+    } as ModelObject;
   // A utility point or a device: one point.
   return {
     ...o,
