@@ -55,6 +55,8 @@ export function createLockUi(
     onLockTaken: reopen,
     onLockLeft: () => {
       session.lock.holding = false;
+      // EZD-1403: the device no longer records this person as the holder (an offline open is read-only).
+      void writeHeldLazy(projectId, null);
     },
     toasts,
     someone,
@@ -79,4 +81,14 @@ export function createLockUi(
       handle.release();
     },
   };
+}
+
+// EZD-1403: the same file the offline open loads (project-cache.ts), so the worker has stored it by then.
+function writeHeldLazy(
+  ...args: Parameters<typeof import('../../lib/pwa/project-cache-held').writeHeld>
+) {
+  return import('../../lib/pwa/project-cache-held').then(
+    (m) => m.writeHeld(...args),
+    () => {},
+  );
 }

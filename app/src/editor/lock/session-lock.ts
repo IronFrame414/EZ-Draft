@@ -3,6 +3,9 @@
 // fetches with no user action, 11 rule 7) stays inside its budget: the lock controller, Stop editing, and the
 // count behind the tab-close release. editor-session.ts keeps the acquire, `session.lock` and the pagehide check.
 // No React.
+// EZD-1403 (S06 States "Offline (lock holder)"; assumptions EZD-1403 "What the cached copy must record"): while this
+// session holds the lock, the device records it (this person and the epoch) when the tab-close count is armed (the
+// first user action or edit); Stop editing removes it. With that record an offline open stays editable.
 import type { EditorSession } from '../editor-session';
 import type { ThumbnailCapture } from '../../lib/thumbnail/thumbnail';
 import { sendClosingRelease } from '../../lib/lock/lock-client';
@@ -62,7 +65,10 @@ export async function stopEditing(
     fetchImpl: o.fetchImpl ?? fetch,
     capture,
   });
-  if (outcome.ok) lock.holding = false;
+  if (outcome.ok) {
+    lock.holding = false;
+    void writeHeldLazy(projectId, null);
+  }
   await lock.controller?.refresh();
   return outcome;
 }
@@ -81,6 +87,12 @@ export function armTabClose(
   const { lock, sync } = session;
   if (lock.armed || lock.disposed || !sync) return;
   const projectId = session.model.project.id;
+  if (lock.holding) {
+    void writeHeldLazy(projectId, {
+      appUserId: session.model.viewer.appUserId,
+      lockEpoch: session.model.lockEpoch,
+    });
+  }
   let seq = 0;
   const settled = () => {
     const status = sync.getState().status;
@@ -116,4 +128,14 @@ export function armTabClose(
     page?.removeEventListener('pagehide', onPageHide);
   });
   recount();
+}
+
+// EZD-1403: the same file the offline open loads (project-cache.ts), so the worker has stored it by then.
+function writeHeldLazy(
+  ...args: Parameters<typeof import('../../lib/pwa/project-cache-held').writeHeld>
+) {
+  return import('../../lib/pwa/project-cache-held').then(
+    (m) => m.writeHeld(...args),
+    () => {},
+  );
 }

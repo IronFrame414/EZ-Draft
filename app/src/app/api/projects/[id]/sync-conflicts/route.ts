@@ -5,6 +5,10 @@
 // project out of scope, 400 for bad JSON or body, then the labels and `record_sync_conflicts` under the member's
 // session (it checks the scope again). 201 `{ ids, notificationId }`; the job runner is kicked when a
 // notification was made.
+// EZD-1403 (S06 States "Offline (lock holder)", Events "lock.conflict (new) on reconnect after an offline auto
+// release"; assumptions EZD-1403 "Which notification"): a body marked `lockConflict` (the drain that took the lock
+// back after an offline auto release) also emits lock.conflict with the project and the recorded object ids. A
+// failed emit is reported, never the answer: the rows and the notification are already written.
 import { z } from 'zod';
 import { MEMBERSHIP_HEADER } from '../../../../../lib/outbox/outbox';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -22,6 +26,9 @@ import {
   requirePermission,
 } from '../../../../../server/permissions';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
+import { errorType } from '../../../../../server/errors/fingerprint';
+import { reportError } from '../../../../../server/errors/report';
+import { emit } from '../../../../../server/events';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,6 +88,33 @@ export async function POST(
     }
 
     if (recorded.notificationId !== null) kickJobRunner();
+    // Only the clashes (reason conflict) are lock conflicts; a drain's invalid rows are recorded as before.
+    const clashed = req.changes.filter((c) => c.reason === 'conflict').map((c) => c.id);
+    if (req.lockConflict === true && clashed.length > 0) {
+      try {
+        const { data, error } = await client
+          .from('project')
+          .select('tenant_id')
+          .eq('id', id)
+          .single();
+        if (error) throw error;
+        await emit(
+          'lock.conflict',
+          { projectId: id, objectIds: clashed },
+          { tenantId: data.tenant_id, projectId: id, actorId: p.session.appUserId },
+        );
+      } catch (e) {
+        try {
+          await reportError(new Error('lock_conflict_event_failed'), {
+            source: 'function',
+            location: ROUTE,
+            tags: { 'ezd.cause': errorType(e) },
+          });
+        } catch {
+          /* reportError never throws; guarded as route-failure.ts does */
+        }
+      }
+    }
     return Response.json(recorded, { status: 201, headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);

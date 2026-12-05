@@ -933,6 +933,8 @@ export const en = {
   'office.lock.other_device_released':
     'Your edit lock was released from your other device or tab. Changes not yet saved stay on this device.',
   'office.lock.released': 'Your edit lock was released. Changes not yet saved stay on this device.',
+  // EZD-1403 (assumptions EZD-1403 settled wording).
+  'office.lock.offline_held': '{name} is editing now. Your offline changes will sync when you edit again.',
   'office.lock.action_failed': "Couldn't reach the server. Try again.",
   'office.lock.stop_failed': "Couldn't stop editing. You still hold the lock.",
   'office.plan.canvas_failed': "Couldn't show the plan.",

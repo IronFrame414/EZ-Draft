@@ -42,7 +42,8 @@ export const EVENTS = {
   'lock.requested': { kind: 'internal' },
   'lock.auto_released': { kind: 'internal' },
   'lock.request_declined': { kind: 'internal' },
-  'lock.conflict': { kind: 'internal', later: 'EZD-1403' },
+  // EZD-1403: the sync-conflicts route, for the drain after an offline auto release.
+  'lock.conflict': { kind: 'internal' },
   'model.saved': { kind: 'internal' },
   'import.completed': { kind: 'internal' },
   'import.ready': { kind: 'internal' },
@@ -232,7 +233,9 @@ export interface EventPayloads {
   'lock.auto_released': Record<string, unknown>;
   'lock.request_declined': Record<string, unknown>;
   'lock.request_cancelled': Record<string, unknown>;
-  'lock.conflict': Record<string, unknown>;
+  // EZD-1403 (S06 Events "lock.conflict (new) on reconnect after an offline auto release"; assumptions EZD-1403):
+  // the project and the ids of the objects whose queued changes clashed.
+  'lock.conflict': { projectId: string; objectIds: string[] };
   // EZD-120a Build step 5: the ids of the objects one save wrote.
   'model.saved': { objectIds: string[] };
   // EZD-313 (S02 Events emitted "import.completed (new): project id, source_file ids, counts accepted/deleted,

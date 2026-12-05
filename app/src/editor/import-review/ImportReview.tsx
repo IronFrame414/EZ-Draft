@@ -128,6 +128,7 @@ import { useCoarsePointer } from '../../lib/device/useDeviceLayout';
 import { amount, ConflictList, TypedField } from './TypedConflicts';
 import { LockBanner } from '../lock-ui/LockUi';
 import { useOnline } from '../../lib/network';
+import { whenOnline } from '../../lib/outbox/when-online';
 import { useReviewLock } from './review-lock';
 
 export const POLL_MS = 1500;
@@ -220,6 +221,9 @@ export function ImportReview({
   const [blocked, setBlocked] = useState(true);
   // EZD-313: Finish and Cancel.
   const control = useRef<ReviewControl | null>(null);
+  // EZD-1403: a Finish waiting for the connection stops waiting when the review closes.
+  const stopWaiting = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopWaiting.current?.(), []);
   const setControl = useCallback((c: ReviewControl | null) => {
     control.current = c;
   }, []);
@@ -321,6 +325,12 @@ export function ImportReview({
     setBusy('finish');
     setCloseError(null);
     try {
+      // EZD-1403 (S02 States "Offline"; assumptions EZD-1403 "Finish import ... queue"): pressed with no network,
+      // Finish waits for the connection, then goes after what the save queue holds, as below.
+      const wait = whenOnline();
+      stopWaiting.current = wait.stop;
+      await wait.ready;
+      stopWaiting.current = null;
       // What the save queue still holds is saved first: Finish writes what the import has saved.
       const saved = (await control.current?.flush()) ?? true;
       if (!saved) {

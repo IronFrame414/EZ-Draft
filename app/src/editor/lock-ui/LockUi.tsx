@@ -155,6 +155,7 @@ const LOST_KEY: Record<LockLost, MessageKey> = {
 export function LockLostBanner(p: {
   reason: string;
   message: MessageKey;
+  params?: Record<string, string>;
   onClose?: () => void;
 }): ReactElement {
   const t = useT();
@@ -168,7 +169,7 @@ export function LockLostBanner(p: {
       <span className={bannerStyles.icon}>
         <Icon name="error" size={20} />
       </span>
-      <span className={bannerStyles.text}>{t(p.message)}</span>
+      <span className={bannerStyles.text}>{t(p.message, p.params)}</span>
       {p.onClose ? (
         <StateButton
           variant="icon"
@@ -195,6 +196,14 @@ export function LockAwareSaveBanner(p: {
 }): ReactElement | null {
   const status = useStore(p.sync, (s) => s.status);
   const problem = useStore(p.sync, (s) => s.problem);
+  const heldBy = useStore(p.sync, (s) => s.heldBy ?? null);
+  // EZD-1403 (S06 States "Offline (lock holder)"; assumptions EZD-1403 "another person holds the lock"): an offline
+  // sync stopped because someone else now holds the lock; the changes stay on this device until Start editing.
+  if (status === 'error' && problem === 'stale_lock_epoch' && heldBy !== null) {
+    return (
+      <LockLostBanner reason="held" message="office.lock.offline_held" params={{ name: heldBy }} />
+    );
+  }
   if (status === 'error' && problem === 'stale_lock_epoch') {
     const key =
       p.lockLost === 'auto'

@@ -34,6 +34,8 @@ const recordSchema = z.strictObject({
     )
     .min(1)
     .max(MAX_RECORD_CHANGES),
+  // EZD-1403: the drain after an offline auto release took the lock back.
+  lockConflict: z.literal(true).optional(),
 });
 
 const utf8Bytes = (s: string): number => new TextEncoder().encode(s).length;

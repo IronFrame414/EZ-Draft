@@ -15,7 +15,10 @@ export type RecordedChange = {
   reason: SyncConflictReason;
 } & MineChange;
 
-export type RecordRequest = { changes: RecordedChange[] };
+// EZD-1403 (S06 States "Offline (lock holder)"; 13a R24 #17; assumptions EZD-1403 "Which notification"): `lockConflict`
+// marks the changes a drain refused after it took the lock back from an auto release while this device was offline;
+// the route then also emits lock.conflict.
+export type RecordRequest = { changes: RecordedChange[]; lockConflict?: true };
 
 export type SavedValue =
   { updatedSeq: number; deleted: true } | ({ updatedSeq: number; deleted: false } & ObjectValue);
