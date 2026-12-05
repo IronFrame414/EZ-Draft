@@ -33,6 +33,14 @@
 // permission, tick box, event"): POST { cad: { level } } queues the CAD (DXF) run of the export job, `level` being the
 // open floor (null: the lowest). Same order as above. Q-0209 names PDF exports and issue only and 07 lists no DXF event,
 // so the tick flag is taken (the menu sends it with every export) but no event is emitted.
+// EZD-911 (S11 Export markup "Runs export job; produces file for download or send. Requires Export"; 08 Exports "Markup
+// back to architect"; Q-0209; vault/build/assumptions/EZD-911.md Settled "Flow"): POST { markup: { versionId, format } }
+// queues the markup run of the export job for one ready version of a reference (the inspector's Current select);
+// a version the member's session cannot read, of another project, or not ready is 404 reference_not_found. The PDF
+// overlay is a PDF export, so it needs acknowledged: true (400 invalid_input without it) and emits
+// export.responsibility_acknowledged (output markup_pdf); the DXF layer takes the flag and emits none. Both emit
+// markup.exported (the reference, the version's number, the format and the clouds and comments sent), written by the
+// event log sink; a failed write is reported without failing the export. Same order as above.
 import { z } from 'zod';
 import { SHEET_SET_KINDS } from '@ezdraft/geometry';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -41,6 +49,7 @@ import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { emit } from '../../../../../server/events';
 import { reportError } from '../../../../../server/errors/report';
 import { enqueueJob } from '../../../../../server/jobs/enqueue';
+import { MARKUP_FORMATS } from '../../../../../server/jobs/markup-export/formats';
 import { EXPORT_SPLITS } from '../../../../../server/jobs/pdf-export/file-name';
 import { readScopeVersions } from '../../../../../server/jobs/pdf-export/scope-versions';
 import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
@@ -62,11 +71,60 @@ const bodySchema = z.union([
   }),
   z.strictObject({ acknowledged: z.literal(true).optional(), scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
   z.strictObject({ acknowledged: z.literal(true).optional(), cad: z.strictObject({ level: z.uuid().nullable() }) }),
+  z.strictObject({
+    acknowledged: z.literal(true).optional(),
+    markup: z.strictObject({ versionId: z.uuid(), format: z.enum(MARKUP_FORMATS) }),
+  }),
 ]);
+type Body = z.infer<typeof bodySchema>;
 
-// The output the event names: the permit or client set, or the Scope PDF (a CAD export emits none).
-const outputOf = (b: Exclude<z.infer<typeof bodySchema>, { cad: unknown }>) =>
-  'scope' in b ? ('scope_pdf' as const) : b.set === 'client' ? ('client_set' as const) : ('permit_set' as const);
+// The PDF the tick is for: the permit or client set, the Scope PDF or the markup PDF; null for a DXF (CAD or markup),
+// which emits none.
+const outputOf = (b: Body) =>
+  'cad' in b
+    ? null
+    : 'markup' in b
+      ? b.markup.format === 'pdf'
+        ? ('markup_pdf' as const)
+        : null
+      : 'scope' in b
+        ? ('scope_pdf' as const)
+        : b.set === 'client'
+          ? ('client_set' as const)
+          : ('permit_set' as const);
+
+type SessionDb = ReturnType<typeof createSessionClient>;
+
+// EZD-911: the version to export (a ready reference_drawing row of the project, as the member's session reads it) and
+// the clouds and comments of its reference.
+async function markupVersion(
+  client: SessionDb,
+  projectId: string,
+  versionId: string,
+): Promise<{ referenceId: string; version: number; counts: { clouds: number; comments: number } } | null> {
+  const row = await client
+    .from('reference_drawing')
+    .select('id, reference_id, version_no, status')
+    .eq('project_id', projectId)
+    .eq('id', versionId)
+    .maybeSingle();
+  if (row.error) throw row.error;
+  if (row.data === null || row.data.status !== 'ready') return null;
+  const referenceId = row.data.reference_id ?? row.data.id;
+  const count = async (kind: 'cloud' | 'comment') => {
+    const r = await client
+      .from('markup')
+      .select('id', { count: 'exact', head: true })
+      .eq('project_id', projectId)
+      .eq('target', 'reference')
+      .eq('target_id', referenceId)
+      .eq('kind', kind);
+    if (r.error) throw r.error;
+    return r.count ?? 0;
+  };
+  const [clouds, comments] = await Promise.all([count('cloud'), count('comment')]);
+  return { referenceId, version: row.data.version_no, counts: { clouds, comments } };
+}
 
 export async function POST(
   request: Request,
@@ -85,6 +143,14 @@ export async function POST(
     const project = await client.from('project').select('id, tenant_id').eq('id', id).maybeSingle();
     if (project.error) throw project.error;
     if (project.data === null) return fail(404, 'project_not_found');
+    // EZD-911: the markup PDF is a PDF export (Q-0209): the tick comes first.
+    if ('markup' in body.data && body.data.markup.format === 'pdf' && body.data.acknowledged !== true)
+      return fail(400, 'invalid_input');
+    let markup: Awaited<ReturnType<typeof markupVersion>> = null;
+    if ('markup' in body.data) {
+      markup = await markupVersion(client, id, body.data.markup.versionId.toLowerCase());
+      if (markup === null) return fail(404, 'reference_not_found', 'error.file_not_found');
+    }
     if ('scope' in body.data && body.data.scope.versionId !== null) {
       const versionId = body.data.scope.versionId.toLowerCase();
       const versions = await readScopeVersions(client, id);
@@ -93,15 +159,28 @@ export async function POST(
     // The tick is not part of the job (its payload schema is strict).
     const { acknowledged, ...payload } = body.data;
     const job = await enqueueJob(client, { kind: 'export', projectId: id, payload });
-    if (acknowledged === true && !('cad' in body.data))
+    const meta = { tenantId: project.data.tenant_id, projectId: id, actorId: p.session.appUserId };
+    const output = outputOf(body.data);
+    if (acknowledged === true && output !== null)
       try {
-        await emit(
-          'export.responsibility_acknowledged',
-          { action: 'export', output: outputOf(body.data), jobId: job.id },
-          { tenantId: project.data.tenant_id, projectId: id, actorId: p.session.appUserId },
-        );
+        await emit('export.responsibility_acknowledged', { action: 'export', output, jobId: job.id }, meta);
       } catch {
         await reportError(new Error('export_acknowledgement_emit_failed'), { source: 'function', location: ROUTE });
+      }
+    if ('markup' in body.data && markup !== null)
+      try {
+        await emit(
+          'markup.exported',
+          {
+            referenceId: markup.referenceId,
+            version: markup.version,
+            format: body.data.markup.format,
+            counts: markup.counts,
+          },
+          meta,
+        );
+      } catch {
+        await reportError(new Error('markup_exported_emit_failed'), { source: 'function', location: ROUTE });
       }
     return Response.json({ jobId: job.id }, { status: 202, headers });
   } catch (e) {

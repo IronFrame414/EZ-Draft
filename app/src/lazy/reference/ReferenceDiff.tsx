@@ -19,6 +19,8 @@
 // current version (it hides once that version is kept; Accept stays); Accept makes it current. Either one keeps the
 // pair in the selects, reads the versions again (the buttons hide after Accept) and tells the plan (`onDecided`) so it
 // draws the current version. A refusal shows "Couldn't save your choice. Try again."
+// EZD-911 (S11 Layout Inspector "... Keep / Accept buttons; Send markup back; Export markup"): with Export
+// (`canExport`), Send markup back follows, for the Current select's version (SendMarkupBack.tsx).
 import Link from 'next/link';
 import {
   useCallback,
@@ -64,6 +66,7 @@ import type { MarkupStore } from './markup-store';
 import { TOOL_NAME } from './MarkupTab';
 import type { ReferenceView } from './reference-view';
 import { readVersions, versionText } from './ReferenceVersions';
+import { SendMarkupBack } from './SendMarkupBack';
 import { versionsChanged, type ReferenceVersionRow } from './versions';
 import styles from './ReferenceDiff.module.css';
 
@@ -167,6 +170,8 @@ export function ReferenceDiff(props: {
   // EZD-910: the viewer holds Upload references; the plan reads its references again after a Keep or Accept.
   canDecide?: boolean;
   onDecided?: () => void;
+  // EZD-911: the viewer holds Export (Send markup back shows).
+  canExport?: boolean;
 }): ReactElement | null {
   const { projectId, view, store } = props;
   const t = useT() as unknown as DiffT & ReturnType<typeof useT>;
@@ -386,6 +391,14 @@ export function ReferenceDiff(props: {
           busy={deciding}
           failed={decideFailed}
           onDecide={(decision) => decide(current.id, decision)}
+        />
+      ) : null}
+      {props.canExport === true ? (
+        <SendMarkupBack
+          projectId={projectId}
+          versionId={current.id}
+          revLabel={current.revLabel}
+          markup={props.markup}
         />
       ) : null}
     </section>

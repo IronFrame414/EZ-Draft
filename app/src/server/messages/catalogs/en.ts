@@ -1175,6 +1175,22 @@ export const en = {
   'office.reference.keep_rev': 'Keep Arch rev {rev}',
   'office.reference.accept_rev': 'Accept Arch rev {rev}',
   'office.reference.decide_failed': "Couldn't save your choice. Try again.",
+  // EZD-911: Send markup back and Export markup (S11; board S11; vault/build/assumptions/EZD-911.md "Wording for Josh
+  // to confirm").
+  'office.reference.send_heading': 'Send markup back',
+  'office.reference.send_pdf': 'PDF overlay',
+  'office.reference.send_dxf': 'DXF layer',
+  'office.reference.send_clouds': { one: '{count} cloud', other: '{count} clouds' },
+  'office.reference.send_comments': { one: '{count} comment', other: '{count} comments' },
+  'office.reference.send_info':
+    '{clouds} and {comments} over Arch rev {rev}, red, with a revision legend. DXF exports to layer Z-MARKUP-WP.',
+  'office.reference.send_info_no_rev':
+    '{clouds} and {comments} over the reference, red, with a revision legend. DXF exports to layer Z-MARKUP-WP.',
+  'office.reference.export_markup': 'Export markup',
+  'office.reference.export_preparing': 'Preparing markup…',
+  'office.reference.export_failed': "Couldn't export the markup. Try again.",
+  // EZD-911 (Q-0209): the responsibility box before the markup PDF.
+  'office.reference.export_acknowledge': 'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.',
   'office.phase.view': 'View',
   'office.phase.group': 'Phase view',
   'office.phase.existing': 'Existing',
@@ -5249,6 +5265,8 @@ export const en = {
   'field.event.import.ready': 'Import ready for review',
   'field.event.reference.version_uploaded': 'Reference version uploaded',
   'field.event.reference.version_accepted': 'Reference version accepted',
+  // EZD-911: Export markup (wording for Josh, vault/build/assumptions/EZD-911.md).
+  'field.event.markup.exported': 'Markup exported',
   'field.event.render.completed': 'Render completed',
   'field.event.render.failed': 'Render failed',
   'field.event.render.approved': 'Render approved',

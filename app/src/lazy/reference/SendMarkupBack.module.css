@@ -1,0 +1,80 @@
+/* EZD-911: Send markup back (board S11 inspector footer: a label, a two-way toggle, a line of text and the primary
+   Export markup button across the width). */
+.send {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--ez-border);
+  font-family: var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface-sunken);
+  border: 1px solid var(--ez-border);
+}
+
+.choice {
+  font: inherit;
+  font-size: var(--ez-text-13);
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--ez-radius-8);
+  background: transparent;
+  color: var(--ez-slate-500);
+  cursor: pointer;
+}
+
+.choice[aria-pressed='true'] {
+  background: var(--ez-surface);
+  border-color: var(--ez-border);
+  color: var(--ez-ink);
+  font-weight: 600;
+}
+
+.info,
+.note {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.failed {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
+
+.export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: inherit;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  padding: 10px 12px;
+  border: 1px solid var(--ez-cobalt);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  cursor: pointer;
+}
+
+.export:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

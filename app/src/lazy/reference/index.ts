@@ -23,3 +23,5 @@ export { MarkupLayer, type MarkupLock } from './MarkupLayer';
 // EZD-909b: the reference diff view (inspector, canvas chip and tags, and the store they share).
 export { ReferenceDiff, DiffTags } from './ReferenceDiff';
 export { createDiffStore, type DiffStore } from './diff';
+// EZD-911: what reference mode puts in the inspector's place (the diff view, or Send markup back alone).
+export { referenceInspector } from './ReferenceInspector';

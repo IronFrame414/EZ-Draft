@@ -51,6 +51,8 @@ export const EVENTS = {
   'reference.version_uploaded': { kind: 'internal' },
   // EZD-910: public.decide_reference_version writes it when a newer version is accepted.
   'reference.version_accepted': { kind: 'internal' },
+  // EZD-911: the exports route writes it when an Export markup run is queued.
+  'markup.exported': { kind: 'internal' },
   'render.completed': { kind: 'internal', later: 'EZD-1110' },
   'render.failed': { kind: 'internal', later: 'EZD-1110' },
   'render.approved': { kind: 'internal', later: 'EZD-1114' },
@@ -263,6 +265,14 @@ export interface EventPayloads {
     toVersion: number;
     revLabel: string | null;
   };
+  // EZD-911 (S11 Export markup; vault/build/assumptions/EZD-911.md Settled "Flow"): the reference, the version shown
+  // in the Current select (its number), the format and the markup sent (clouds and comments).
+  'markup.exported': {
+    referenceId: string;
+    version: number;
+    format: 'pdf' | 'dxf';
+    counts: { clouds: number; comments: number };
+  };
   'render.completed': Record<string, unknown>;
   'render.failed': Record<string, unknown>;
   'render.approved': Record<string, unknown>;
@@ -448,7 +458,8 @@ export interface EventPayloads {
   };
   'export.responsibility_acknowledged': {
     action: 'export';
-    output: 'permit_set' | 'client_set' | 'scope_pdf';
+    // EZD-911: markup_pdf, the Export markup PDF overlay.
+    output: 'permit_set' | 'client_set' | 'scope_pdf' | 'markup_pdf';
     jobId: string;
   };
 }
