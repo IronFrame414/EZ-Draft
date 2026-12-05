@@ -734,7 +734,8 @@
     "EZD-2072",
     "EZD-917",
     "EZD-2073",
-    "EZD-638"
+    "EZD-638",
+    "EZD-909b"
   ],
   "seeded_done": 324,
   "merged": [
@@ -3988,6 +3989,14 @@
       "ts": "2026-12-05T04:06:13Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-909b",
+      "title": "Reference diff view",
+      "commit": "32e2f4abd",
+      "ts": "2026-12-05T04:51:28Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4546,32 +4555,23 @@
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 75141,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
           "pgid": 38494,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
           "pgid": 51488,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-909b": {
-      "lane": 1,
-      "title": "Reference diff view",
-      "started": "2026-12-05T02:51:14Z",
-      "develop": "18824250f",
-      "model": "claude-opus-5-5",
-      "groups": [
+        },
         {
-          "pgid": 55216,
+          "pgid": 40225,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 54206,
+          "pgid": 41085,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 23174,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4585,6 +4585,10 @@
       "groups": [
         {
           "pgid": 77604,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 94488,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
