@@ -754,7 +754,8 @@
     "EZD-639",
     "EZD-653",
     "EZD-1610",
-    "EZD-815"
+    "EZD-815",
+    "EZD-646"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4168,6 +4169,14 @@
       "ts": "2026-12-05T17:18:17Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-646",
+      "title": "Stair code rules switched on",
+      "commit": "c051d12cd",
+      "ts": "2026-12-05T17:46:23Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4725,21 +4734,21 @@
     }
   },
   "running": {
-    "EZD-646": {
-      "lane": 2,
-      "title": "Stair code rules switched on",
-      "started": "2026-12-05T16:14:46Z",
-      "develop": "406d434ce",
+    "EZD-1607": {
+      "lane": 1,
+      "title": "Item detail",
+      "started": "2026-12-05T17:18:30Z",
+      "develop": "2a90ea44b",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 46592,
+          "pgid": 6922,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-05T11:40:45Z",
+  "advisories_checked_at": "2026-12-05T17:41:32Z",
   "hold": {
     "EZD-1420": {
       "holders": [
