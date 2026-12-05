@@ -27,6 +27,11 @@
 // callout"): Place on sheet loads and opens the print preview (PlacePreview.tsx); its Place stores the placement (the
 // sheet and the next free spot on the permit set's paper) and the sheet on the detail in one edit, one undo step. The
 // Sheet select lists the permit set's sheets (detail-model.ts detailSheetChoices).
+// EZD-811 (AC-EZD-811-1; S10 Entry points; Settled "X on the plan both places a callout (S03) and opens the editor
+// (S10)", "What the cut makes"): a plan callout arrives as `?callout=` (detail-rail.ts calloutRequestOf). For a viewer
+// who may edit, New detail opens at once (a section line with Cut from model chosen); Create stores the detail, with
+// the cut regions for a Cut from model start, and the plan callout naming it in one edit (detail-cut.ts). Cancel drops
+// the callout.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { Point } from '@ezdraft/geometry';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -46,12 +51,15 @@ import type { DetailsAnswer } from '../../app/api/projects/[id]/details/route';
 import type { DetailScale, DetailStart, LineRole } from '@ezdraft/geometry';
 import { hatchShapes, withRole, type HatchPick } from './detail-arrange';
 import {
+  calloutRequestOf,
   detailHref,
   detailRailBottom,
   detailRailTools,
   railTarget,
   writeLastDetail,
+  type CalloutRequest,
 } from './detail-rail';
+import { calloutChange, cutShapes, startsFor } from './detail-cut';
 import { shortcutText } from '../help/rail-keys';
 import { editorDefaults, useDefault } from '../shared/use-default';
 import {
@@ -145,6 +153,10 @@ export function DetailEditor({
   const [activeLayer, setActiveLayer] = useState<string | null>(null);
   const [tool, setTool] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  // EZD-811: the plan callout this page was opened for, until New detail makes its detail or is cancelled.
+  const [callout, setCallout] = useState<CalloutRequest | null>(() =>
+    typeof window === 'undefined' ? null : calloutRequestOf(window.location.search),
+  );
   const [underlayStep, setUnderlayStep] = useState<UnderlayStep | null>(null);
   // EZD-812: underlay images read or made on this page, by source file id; and the Layers eye.
   const [underlayImages, setUnderlayImages] = useState<ReadonlyMap<string, HTMLCanvasElement>>(
@@ -214,6 +226,19 @@ export function DetailEditor({
   useEffect(() => {
     if (detail !== null && current !== null) writeLastDetail(projectId, current);
   }, [detail, current, projectId]);
+
+  // EZD-811: a plan callout opens New detail once editing is on.
+  const [calloutAsked, setCalloutAsked] = useState(false);
+  if (callout !== null && mayEdit && !calloutAsked) {
+    setCalloutAsked(true);
+    setCreating(true);
+  }
+  const cancelCreate = useCallback(() => {
+    setCreating(false);
+    if (callout === null) return;
+    setCallout(null);
+    window.history.replaceState(null, '', detailHref(projectId, current));
+  }, [callout, projectId, current]);
 
   // S10 Controls "Undo/redo within session" (Round 11): the company's keys are the plan's; typing is left alone.
   useEffect(() => {
@@ -299,25 +324,35 @@ export function DetailEditor({
     ) => {
       if (store === null || !mayEdit) return;
       const id = crypto.randomUUID();
-      const number = nextDetailNumber(lists?.nextNumber ?? 1, store.getState().objects);
+      const objects = store.getState().objects;
+      const number = nextDetailNumber(lists?.nextNumber ?? 1, objects);
+      const layerId = crypto.randomUUID();
       const change = createDetail({
         id,
         number,
         title: o.title,
         scale: o.scale,
         start: o.start,
-        layerId: crypto.randomUUID(),
+        layerId,
         layerName: t('office.detail.layer_name', { n: 1 }),
         underlay,
+        // EZD-811: a Cut from model start holds the section line's cut regions.
+        shapes:
+          o.start === 'cut' && callout !== null
+            ? cutShapes(objects, callout, layerId, () => crypto.randomUUID())
+            : undefined,
       });
       if (change === null) return;
-      store.applyEdit([change]);
+      // EZD-811: the plan callout is stored with its detail, one edit and one undo step.
+      const linked = callout === null ? null : calloutChange(crypto.randomUUID(), callout, id);
+      store.applyEdit(linked === null ? [change] : [change, linked]);
+      setCallout(null);
       setCreating(false);
       // EZD-802 Settled "Start tiles": the Parts start opens the detail on the Parts tab.
       if (o.start === 'parts') setTab('parts');
       show(id);
     },
-    [store, mayEdit, lists, show, t],
+    [store, mayEdit, lists, show, t, callout],
   );
 
   // EZD-812: one picked file, as far as it got (a retry after a failed send sends only what is left).
@@ -621,7 +656,13 @@ export function DetailEditor({
         />
       ) : null}
       {creating ? (
-        <NewDetailDialog scales={scales} onCreate={create} onCancel={() => setCreating(false)} />
+        <NewDetailDialog
+          scales={scales}
+          starts={startsFor(callout).starts}
+          initialStart={startsFor(callout).initial}
+          onCreate={create}
+          onCancel={cancelCreate}
+        />
       ) : null}
       {underlayStep !== null && underlayPage !== null ? (
         <underlayStep.mod.ScaleCalibrationDialog

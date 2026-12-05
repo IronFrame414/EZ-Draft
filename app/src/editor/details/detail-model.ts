@@ -96,9 +96,11 @@ export function createDetail(o: {
   layerName: string;
   /** EZD-812: the Underlay start's stored image and calibration. */
   underlay?: DetailData['underlay'];
+  /** EZD-811: the Cut from model start's cut regions, on the new layer. */
+  shapes?: DetailData['shapes'];
 }): Change | null {
   const data = newDetailData({ ...o, title: oneLine(o.title).trim() });
-  return detailEdit(o.id, { ...data, underlay: o.underlay ?? null });
+  return detailEdit(o.id, { ...data, underlay: o.underlay ?? null, shapes: o.shapes ?? [] });
 }
 
 /** The inspector's Keynotes "+ Add": a row numbered after the highest (S10 "Numbers sequential"). */

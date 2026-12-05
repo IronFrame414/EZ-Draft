@@ -12,7 +12,8 @@
 // EZD-801 (S10 Entry points "Left rail Detail tool (icon frame_inspect)"; vault/build/assumptions/EZD-801.md Settled
 // "How the editor is reached"): with `detail`, the Detail tool ends the top group (after Ceiling) and its press, or the
 // company's Detail callout key (X), opens the detail editor.
-import { useEffect } from 'react';
+// EZD-811: on the Plan tab they arm the Detail callout tool instead (its hint line opens the detail editor).
+import { useEffect, useMemo } from 'react';
 // EZD-904 (S11 Entry points "Left rail Reference tool (Shift+R) (icon layers)"; vault/build/assumptions/EZD-904.md Settled
 // "Reference mode shell"): with `reference` (a project with a drawn reference), the Reference button ends the top group
 // (after Detail); its press, or the company's Reference key (Shift+R), turns reference mode on or off, and it shows
@@ -142,10 +143,16 @@ export function DrawingRail({
   // EZD-801: the Detail key does what its button does, while the rail is on.
   const detailOn =
     detail !== undefined && detail !== null && !rail.disabled && rail.only === undefined;
-  const openDetail = useDetailTool(detail?.projectId ?? null, drawing, rail.tools, {
+  const openEditor = useDetailTool(detail?.projectId ?? null, drawing, rail.tools, {
     check: check?.onRun,
     help: help?.onOpen,
   });
+  // EZD-811 (Settled "X on the plan both places a callout (S03) and opens the editor (S10)"): on the Plan tab the
+  // Detail button and its key arm the Detail callout tool (EZD-801's direct open is its hint line's "Open details").
+  const openDetail = useMemo(
+    () => (drawing && openEditor ? () => drawing.selectTool('detail-callout') : openEditor),
+    [openEditor, drawing],
+  );
   useEffect(() => {
     if (!detailOn || !openDetail || !bindings) return;
     const onKey = (e: KeyboardEvent) => {

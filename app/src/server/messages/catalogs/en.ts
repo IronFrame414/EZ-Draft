@@ -4449,6 +4449,10 @@ export const en = {
   'office.tools.dimension.linear': 'Linear',
   'office.tools.dimension.angular': 'Angular',
   'office.tools.dimension.mode': 'Dimension type',
+  // EZD-811: the Detail callout tool's hint line ("Open details" from the Settled rows; the hint is wording for Josh).
+  'office.tools.detail_callout.hint':
+    'Click to place a callout, drag across walls to cut a section, or click a bubble to open its detail',
+  'office.tools.detail_callout.open_details': 'Open details',
   'office.tools.text.box': 'Note text',
   'office.tools.text.override_box': 'Dimension text',
   'office.tools.text.unsupported': 'A character in this text cannot print. Use letters, numbers and common symbols.',

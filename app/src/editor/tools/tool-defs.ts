@@ -35,7 +35,9 @@ export type DrawingToolId =
   | 'cabinets'
   | 'countertops'
   | 'electrical'
-  | 'duct';
+  | 'duct'
+  // EZD-811: the Detail callout tool (X), armed from the rail's Detail button on the Plan tab.
+  | 'detail-callout';
 export type TypedDrawingToolId = Exclude<
   DrawingToolId,
   | 'fixtures'
@@ -47,6 +49,7 @@ export type TypedDrawingToolId = Exclude<
   | 'cabinets'
   | 'countertops'
   | 'electrical'
+  | 'detail-callout'
 >;
 
 export const WIDTH_FIELD: TypedLengthField = {
@@ -225,6 +228,8 @@ export const VIEW_TOOL_IDS: readonly DrawingToolId[] = [
   'cabinets',
   'countertops',
   'electrical',
+  // EZD-811: a bubble opens its detail for any viewer (S10 "read-only where editing is not allowed").
+  'detail-callout',
 ];
 
 // `at` is the snapped model point; `enter` and `escape` arrive only when the typed layer did not handle them.

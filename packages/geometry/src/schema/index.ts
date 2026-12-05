@@ -19,6 +19,7 @@
 // add or replace object in its delta is checked against its own type's schema and holds that object's file ids.
 // EZD-216: the `dimension` and `text` types (03 Q-0667; dimension.ts, text.ts); new types, so the version stays.
 // EZD-232: the `revision_cloud` type (revision-cloud.ts); a new type, so the version stays.
+// EZD-811: the `detail_callout` type (detail-callout.ts); a new type, so the version stays.
 // EZD-743: the `duct_run` type (duct-run.ts); a new type, so the version stays.
 // EZD-620 (phase-06 EZD-620 "every per-object value named in the catalog's needs column ... shown in the inspector
 // under a Code section"; code-check/needs-fields.ts): any object may carry `data.code`, its code data values by field
@@ -85,6 +86,7 @@ import { floorDataSchema, type FloorData } from './floor';
 import { migrateStoredObject } from './migrate';
 import { openingDataSchema, type OpeningData } from './opening';
 import { revisionCloudDataSchema, type RevisionCloudData } from './revision-cloud';
+import { detailCalloutDataSchema, type DetailCalloutData } from './detail-callout';
 import { roomDataSchema, type RoomData } from './room';
 import { sheetSetDataSchema, type SheetSetData } from './sheet-set';
 import { textDataSchema, type TextData } from './text';
@@ -122,6 +124,7 @@ export * from './utility-point';
 export * from './migrate';
 export * from './opening';
 export * from './revision-cloud';
+export * from './detail-callout';
 export * from './room';
 export * from './sheet-set';
 export * from './text';
@@ -183,6 +186,7 @@ export const OBJECT_TYPES = [
   'fireplace',
   'pool',
   'valve',
+  'detail_callout',
 ] as const;
 export type ObjectType = (typeof OBJECT_TYPES)[number];
 
@@ -236,6 +240,7 @@ type DataByType = {
   fireplace: FireplaceData;
   pool: PoolData;
   valve: ValveData;
+  detail_callout: DetailCalloutData;
 };
 // EZD-620: a code data value is a yes/no, a number or a short text; keys are code-check/needs-fields.ts field keys.
 export const CODE_VALUE_KEY = /^[a-z][a-z0-9_]{0,63}$/;
@@ -344,6 +349,7 @@ const DATA_SCHEMAS: { [T in ObjectType]: z.ZodMiniType<DataByType[T]> } = {
   fireplace: fireplaceDataSchema,
   pool: poolDataSchema,
   valve: valveDataSchema,
+  detail_callout: detailCalloutDataSchema,
 };
 
 // EZD-620: the type's own schema reads the data without `code`; `code` is read by codeValuesSchema and put back.
@@ -431,6 +437,7 @@ const FILE_REFS: { [T in ObjectType]: (data: DataByType[T]) => FileRef[] } = {
   fireplace: none,
   pool: none,
   valve: none,
+  detail_callout: none,
 };
 
 /** EZD-644 (AC-EZD-644-4): the types FILE_REFS covers, for the test that it covers every type in OBJECT_TYPES. */

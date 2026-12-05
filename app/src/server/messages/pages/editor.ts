@@ -94,6 +94,7 @@ export const EDITOR = [
   'office.status.',
   'office.supplier.',
   'office.tools.dimension.',
+  'office.tools.detail_callout.', // EZD-811
   'office.tools.gap.across',
   'office.tools.gap.gone',
   'office.tools.gap.join_',

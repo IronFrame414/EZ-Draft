@@ -5,12 +5,17 @@
 // EZD-743 (AC-EZD-743-1; vault/build/assumptions/EZD-743.md Settled "Duct run data, drawing and wording"): the duct
 // runs, each a double line at the duct's plan width in the hidden-line weight, with its size label centred on its
 // longest segment (`ductRunItems`).
+// EZD-811 (Settled "Plan bubble data"): the plan's detail callouts (@ezdraft/geometry/detail), each reading its
+// detail's number and sheet from the model (`opts.circuits.all`, the whole model the plan passes), at the plan's
+// 1/4" = 1'-0" sheet scale, where the tool's bubble hit size is taken (detail-callout-tool.ts CALLOUT_HIT_IN).
 import {
   DRAWING_FONTS,
   measureTextPt,
   type DrawingItem,
   type ModelObject,
 } from '@ezdraft/geometry';
+import { detailCalloutPlanItems } from '@ezdraft/geometry/detail';
+import { planAnnotation } from '../../editor/plan/batches';
 import { circuitItems, type CircuitDrawOpts } from '../../editor/electrical/circuit-drawing';
 import { switchLegItems } from '../../editor/electrical/switch-legs';
 import { roomTransitions } from '../../editor/layers/floor-transitions';
@@ -70,6 +75,7 @@ export function planDetailItems(
     ...existingDetailItems(objects, textPt, opts),
     ...ductRunItems(objects, level, textPt),
     ...transitionItems(objects, level, textPt),
+    ...detailCalloutPlanItems(objects, (id) => opts.circuits?.all.get(id)?.data, planAnnotation(0.25)),
     ...(opts.circuits === undefined
       ? []
       : circuitItems(objects, textPt, { ...opts.circuits, radiusOf: deviceRadius })),

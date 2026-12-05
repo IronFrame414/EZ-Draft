@@ -219,7 +219,8 @@ describe('EZD-601 Electrical rail tool', () => {
 
   it('is a view tool, not a drawing tool, so view only never pauses it', () => {
     // EZD-412: Countertops is a view tool too (S04b Permissions "View projects: view pieces").
-    expect(VIEW_TOOL_IDS).toEqual(['measure', 'cabinets', 'countertops', 'electrical']);
+    // EZD-811: the Detail callout tool too (a bubble opens its detail for any viewer).
+    expect(VIEW_TOOL_IDS).toEqual(['measure', 'cabinets', 'countertops', 'electrical', 'detail-callout']);
     expect(DRAWING_RAIL_TOOLS.map((t) => t.id)).not.toContain('electrical');
   });
 });

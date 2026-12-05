@@ -292,7 +292,8 @@ function needsPlanDetails(objects: Objects): boolean {
   for (const v of objects.values()) {
     const a = (v.data as { attributes?: { floorLevel?: number; floorFinish?: string } }).attributes;
     if (
-      /^(hvac|duct_run|device|access|soffit|chase)$/.test(v.type) ||
+      // EZD-811: or a detail callout (drawn by the lazy plan details too).
+      /^(hvac|duct_run|device|access|soffit|chase|detail_callout)$/.test(v.type) ||
       a?.floorLevel ||
       a?.floorFinish
     )

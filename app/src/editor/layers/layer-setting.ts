@@ -62,7 +62,9 @@ export function objectLayers(type: string, status: unknown, kind?: unknown): Lay
   // EZD-743: a duct run is in the Mechanical layer too.
   if (type === 'hvac' || type === 'duct_run') out.push('mechanical');
   // EZD-232: a revision cloud is drawn with the dimensions, so their eye and lock take it too.
-  if (type === 'dimension' || type === 'revision_cloud') out.push('dimensions');
+  // EZD-811: so is a detail callout.
+  if (type === 'dimension' || type === 'revision_cloud' || type === 'detail_callout')
+    out.push('dimensions');
   return out;
 }
 

@@ -49,6 +49,7 @@ import {
   SHEET_SIZES,
   SHEET_VIEWS,
   buildDrawingList,
+  SHEET_ANNOTATION_SCALE,
   drawingListBounds,
   escapeXml,
   panelSheetEntrySchema,
@@ -67,6 +68,7 @@ import {
   type StoredObject,
 } from '@ezdraft/geometry';
 import { elevationDrawingList, elevationSubjects } from '@ezdraft/geometry/elevations';
+import { detailCalloutPlanItems } from '@ezdraft/geometry/detail';
 import * as z from 'zod/mini';
 
 export const SHEET_JOB = 'sheet-svg';
@@ -181,9 +183,20 @@ export function viewportDrawingList(
   level: string,
   view?: SheetView,
 ): DrawingList {
+  const shown = viewObjects(objects, view);
   return buildDrawingList(
-    { objects: viewObjects(objects, view) },
+    { objects: shown },
     { level, dimensionTextPt: SHEET_LABEL_PT, roomHatch: null, roomLabelPt: SHEET_LABEL_PT },
+    [],
+    // EZD-811: the floor's detail callouts print with the plan, each reading its detail's number and sheet.
+    {
+      extraItems: (onFloor) =>
+        detailCalloutPlanItems(
+          onFloor,
+          (id) => shown.find((o) => o.type === 'detail' && o.id.toLowerCase() === id.toLowerCase())?.data,
+          SHEET_ANNOTATION_SCALE,
+        ),
+    },
   );
 }
 

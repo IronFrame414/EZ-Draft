@@ -28,6 +28,8 @@
 // what they measure now (dimensions/measure.ts), notes on their status layer, at the paper size `options.annotation`
 // gives; both after the flagged items.
 // EZD-232: stored revision clouds draw on `dimensions` with the stored dimensions and notes (revision-cloud.ts).
+// EZD-811: stored detail callouts are drawn through `options.extraItems` (detail/callout-drawing.ts), so their code is
+// not in the editor's first download.
 import { hasLevel } from '../schema';
 import type { DoorHand, DoorSwing, ModelDocument, ModelObject, Point } from '../schema';
 import { tileLayoutPieces, type TileLayoutObject } from '../tile/hosts';

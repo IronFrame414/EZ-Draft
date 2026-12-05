@@ -62,6 +62,8 @@ import { PlaceForm, type PlaceRequest } from './PlaceForm';
 import { cloudFromDrag, paperPoint } from './sheet-annotations';
 import type { SheetsScreen } from './sheets-screen-store';
 import { useSheetsScreen } from './use-sheets-screen';
+import { detailAt } from './sheet-detail-open';
+import { detailHref } from '../../editor/details/detail-rail';
 import styles from './SheetsScreen.module.css';
 
 export type SheetsCanvasProps = { screen: SheetsScreen; canEdit?: boolean };
@@ -318,7 +320,18 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
     }
     if (tool === 'select') {
       const hit = (e.target as Element).closest?.('[data-annotation-id]');
-      screen.selectAnnotation(hit?.getAttribute('data-annotation-id') ?? null);
+      const picked = hit?.getAttribute('data-annotation-id') ?? null;
+      // EZD-811 (Settled "Sheet callouts"): a click on a placed detail (its title bubble or drawing) opens it; a click
+      // on a callout that names a detail selects it, and a click on it once selected opens the detail (so Delete
+      // still reaches a selected callout; Open row "Sheet callout click").
+      const placed = picked === null ? detailAt(svgRef.current, e.target, e.clientX, e.clientY) : null;
+      const named = picked !== null && picked === state.selected ? screen.detailFor(picked) : null;
+      const detailId = placed ?? named;
+      if (detailId !== null) {
+        window.location.assign(detailHref(screen.projectId, detailId));
+        return;
+      }
+      screen.selectAnnotation(picked);
       return;
     }
     if (!canEdit) return;

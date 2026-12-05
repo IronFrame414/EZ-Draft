@@ -88,3 +88,41 @@ export function writeLastDetail(projectId: string, detailId: string): void {
     /* storage refused (private mode): X opens the Empty state */
   }
 }
+
+/**
+ * EZD-811 (S03 Detail callout; Settled "X on the plan both places a callout (S03) and opens the editor (S10)"): what a
+ * plan press with the Detail callout tool asks of the detail page: a bubble at one point or a section line between
+ * two, on a level. The callout is stored with its detail when New detail's Create makes it (Open row "Callout and
+ * detail are stored together"), so the plan only passes it on the address.
+ */
+export type CalloutRequest = {
+  kind: 'bubble' | 'section';
+  points: readonly { x: number; y: number }[];
+  level: string;
+};
+
+const num = (v: number) => String(Math.round(v * 1e4) / 1e4);
+
+/** The detail editor's New detail for a plan callout: `details/new?callout=<kind>&at=x,y[,x,y]&level=<id>`. */
+export function calloutHref(projectId: string, r: CalloutRequest): string {
+  const at = r.points.flatMap((p) => [num(p.x), num(p.y)]).join(',');
+  const q = new URLSearchParams({ callout: r.kind, at, level: r.level });
+  return `${detailHref(projectId, null)}?${q.toString()}`;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The plan callout an address asks for, or null when it asks for none or asks wrongly. */
+export function calloutRequestOf(search: string): CalloutRequest | null {
+  const q = new URLSearchParams(search);
+  const kind = q.get('callout');
+  const level = q.get('level');
+  const at = q.get('at');
+  if ((kind !== 'bubble' && kind !== 'section') || level === null || !UUID.test(level) || at === null)
+    return null;
+  const vs = at.split(',').map(Number);
+  if (vs.length !== (kind === 'bubble' ? 2 : 4) || vs.some((v) => !Number.isFinite(v))) return null;
+  const points = [];
+  for (let i = 0; i < vs.length; i += 2) points.push({ x: vs[i]!, y: vs[i + 1]! });
+  return { kind, points, level: level.toLowerCase() };
+}

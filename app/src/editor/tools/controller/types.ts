@@ -145,6 +145,10 @@ export type DrawingDeps = {
   // EZD-2037 (Q-0916): sketch strokes are saved with the project on the markup layer; without it they stay on the
   // page only (tests).
   sketchSave?: SketchSave;
+  // EZD-811: the project the Detail callout tool opens detail pages of, and how a page is opened (tests); without it
+  // the tool opens the detail page of the plan page's own project (/projects/<id>), so the editor's first download
+  // carries nothing for it.
+  detailCallout?: { projectId: string; open: (href: string) => void };
 };
 
 export type DrawingController = {

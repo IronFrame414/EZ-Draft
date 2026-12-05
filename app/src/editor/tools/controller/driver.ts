@@ -16,6 +16,7 @@ import type { SketchTool } from './sketch';
 import type { DimensionTool } from './dimension';
 import type { TextTool } from './text';
 import type { CloudTool } from './cloud';
+import type { DetailCalloutTool } from './detail-callout';
 import type { DuctTool } from './duct';
 import type { MeasureTool } from './measure';
 import type { ViewTool } from './view-tools';
@@ -30,6 +31,7 @@ export type ToolState =
   | DimensionTool
   | TextTool
   | CloudTool
+  | DetailCalloutTool
   | DuctTool
   | MeasureTool
   | ViewTool;
