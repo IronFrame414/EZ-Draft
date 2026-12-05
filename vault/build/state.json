@@ -742,7 +742,8 @@
     "EZD-429",
     "EZD-1616",
     "EZD-633",
-    "EZD-814"
+    "EZD-814",
+    "EZD-1403"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4060,6 +4061,14 @@
       "ts": "2026-12-05T09:38:21Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1403",
+      "title": "Offline editing and conflicts",
+      "commit": "69f564502",
+      "ts": "2026-12-05T10:29:20Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4627,18 +4636,17 @@
         {
           "pgid": 72043,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-1403": {
-      "lane": 1,
-      "title": "Offline editing and conflicts",
-      "started": "2026-12-05T08:15:57Z",
-      "develop": "23d5e066b",
-      "model": "claude-opus-5-5",
-      "groups": [
+        },
         {
-          "pgid": 40009,
+          "pgid": 30719,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 78533,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 79329,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4665,19 +4673,29 @@
         {
           "pgid": 97833,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 66417,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-912": {
+      "lane": 2,
+      "title": "Section or callout from reference",
+      "started": "2026-12-05T09:38:32Z",
+      "develop": "cc4d594cf",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 4294,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
   "advisories_checked_at": "2026-12-05T05:40:26Z",
   "hold": {
-    "EZD-1403": {
-      "holders": [
-        "EZD-727"
-      ],
-      "ts": "2026-11-29T01:16:12Z",
-      "why": "needs a file held by EZD-727"
-    },
     "EZD-1420": {
       "holders": [
         "EZD-1603"
