@@ -46,6 +46,9 @@ describe('EZD-126 lock messages', () => {
       'office.lock.released': 'Your edit lock was released. Changes not yet saved stay on this device.',
       'office.lock.action_failed': "Couldn't reach the server. Try again.",
       'office.lock.stop_failed': "Couldn't stop editing. You still hold the lock.",
+      // EZD-1403 (assumptions EZD-1403 settled wording).
+      'office.lock.offline_held':
+        '{name} is editing now. Your offline changes will sync when you edit again.',
     };
     expect(keysOf(en)).toEqual(Object.keys(expected).sort());
     for (const [key, value] of Object.entries(expected)) expect(E[key], key).toBe(value);

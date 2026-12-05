@@ -68,6 +68,11 @@ import {
   type CalloutRequest,
 } from './detail-rail';
 import { calloutChange, cutShapes, startsFor } from './detail-cut';
+import {
+  referenceCopyKeyOf,
+  referenceCopyLayer,
+  takeReferenceCopy,
+} from './detail-reference-copy';
 import { shortcutText } from '../help/rail-keys';
 import { editorDefaults, useDefault } from '../shared/use-default';
 import {
@@ -404,6 +409,23 @@ export function DetailEditor({
       const objects = store.getState().objects;
       const number = nextDetailNumber(lists?.nextNumber ?? 1, objects);
       const layerId = crypto.randomUUID();
+      // EZD-811: a Cut from model start holds the section line's cut regions.
+      const shapes =
+        o.start === 'cut' && callout !== null
+          ? cutShapes(objects, callout, layerId, () => crypto.randomUUID())
+          : undefined;
+      // EZD-912 (Q-0786): a callout placed on the architect's reference keeps its copy, whatever the start.
+      const copyKey = callout === null ? null : referenceCopyKeyOf(window.location.search);
+      const copy = copyKey === null ? null : takeReferenceCopy(copyKey);
+      const reference =
+        copy === null || (copy.lines.length === 0 && copy.texts.length === 0)
+          ? undefined
+          : referenceCopyLayer(copy, {
+              layerId: crypto.randomUUID(),
+              name: t('office.detail.reference_layer'),
+              newId: () => crypto.randomUUID(),
+              taken: shapes?.length ?? 0,
+            });
       const change = createDetail({
         id,
         number,
@@ -413,11 +435,8 @@ export function DetailEditor({
         layerId,
         layerName: t('office.detail.layer_name', { n: 1 }),
         underlay,
-        // EZD-811: a Cut from model start holds the section line's cut regions.
-        shapes:
-          o.start === 'cut' && callout !== null
-            ? cutShapes(objects, callout, layerId, () => crypto.randomUUID())
-            : undefined,
+        shapes,
+        reference,
       });
       if (change === null) return;
       // EZD-811: the plan callout is stored with its detail, one edit and one undo step.

@@ -143,15 +143,22 @@ export function cutoutFixtureAt(
 }
 
 // The cutout a sink or cooktop makes: its kind, center, direction and W × D, linked to it.
-export function cutoutFromFixture(id: string, fixture: CutoutFixture): CountertopCutout {
+// EZD-1602 (assumptions EZD-413 "Cutout size and place"; vault/build/assumptions/EZD-1602.md Settled "Pointers owed"):
+// `size` is the linked catalog item's cutout size (install_specs.cutout); a side it gives takes the place of the
+// fixture's own, a side it leaves empty (null) keeps the fixture's.
+export function cutoutFromFixture(
+  id: string,
+  fixture: CutoutFixture,
+  size?: { width: number | null; depth: number | null } | null,
+): CountertopCutout {
   const { center, axis } = fixture.data.geometry;
   return {
     id,
     kind: fixture.kind,
     center: { x: center.x, y: center.y },
     axis: { x: axis.x, y: axis.y },
-    width: fixture.data.attributes.width,
-    depth: fixture.data.attributes.depth,
+    width: size?.width ?? fixture.data.attributes.width,
+    depth: size?.depth ?? fixture.data.attributes.depth,
     fixtureId: fixture.id,
   };
 }

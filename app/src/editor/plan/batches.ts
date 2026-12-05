@@ -59,6 +59,8 @@ const LAYER_TOKEN: Record<DrawingLayer, `--ez-${string}`> = {
   rooms: '--ez-slate-300',
   dimensions: '--ez-slate-400',
   flagged: '--ez-red',
+  // EZD-912: the architect reference copy in a detail, the lightest slate.
+  reference: '--ez-slate-300',
 };
 
 const STATUS_LAYERS: ReadonlySet<DrawingLayer> = new Set(['existing', 'demo', 'new']);

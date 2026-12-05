@@ -2,6 +2,9 @@
 // cutout size from catalog"; phase-04 EZD-413 "sink and cooktop cutouts with a typed W × D (default from the fixture
 // under them)"; AC-EZD-413-2 "a typed 30" × 16" cutout draws at that size"; vault/build/assumptions.md EZD-413): the
 // Cutout tool as model changes. Pure: no React, no DOM. Placing and resizing are one change each (one undo step).
+// EZD-1602 (vault/build/assumptions/EZD-1602.md Settled "Pointers owed to EZD-1602" (a)): over a fixture placed from the
+// catalog the cutout takes the item's cutout size (install_specs.cutout), read from the catalog specs (the page's copy
+// unless given).
 import {
   cutoutAxisAt,
   cutoutCorners,
@@ -15,6 +18,7 @@ import {
   type ModelObject,
   type Point,
 } from '@ezdraft/geometry';
+import { sharedCatalogSpecs, specFor, type CatalogSpecs } from '../../lib/catalog/catalog-specs';
 import type { Change } from '../model/patches';
 import { idKey } from '../shared/ids';
 import {
@@ -37,6 +41,7 @@ export function countertopCutoutChanges(
   choice: CutoutChoice,
   newId: () => string,
   increment: number | null = null,
+  specs: CatalogSpecs = sharedCatalogSpecs.get(),
 ): {
   changes: Change[];
   pieceId: string | null;
@@ -53,7 +58,11 @@ export function countertopCutoutChanges(
   const fixture = cutoutFixtureAt(objects, level, at);
   const cutout: CountertopCutout =
     fixture !== null
-      ? cutoutFromFixture(id, fixture)
+      ? cutoutFromFixture(
+          id,
+          fixture,
+          specFor(specs, fixture.data.attributes.catalogItemId)?.cutout ?? null,
+        )
       : {
           id,
           kind: choice.kind,

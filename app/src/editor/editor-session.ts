@@ -11,6 +11,7 @@ import { fetchModel, loadWorkingCopy, type ModelLoad } from '../lib/outbox/model
 import type { Actor, OutboxEntry, OutboxStorage, SavedObject } from '../lib/outbox/outbox';
 import { createIdbOutboxStorage } from '../lib/outbox/outbox-idb';
 import { createOutboxSync, type OutboxSync } from '../lib/outbox/outbox-sync';
+import type { Change } from './model/patches';
 import { createModelStore, type ModelStore } from './model/model-store';
 import { createProjectDefaults, type ProjectDefaults, type ResyncSource } from './project-defaults';
 import { acquireAtOpen } from '../lib/lock/lock-open';
@@ -89,8 +90,13 @@ export async function openEditorSession(projectId: string, deps?: OpenDeps): Pro
   // (or one this person already holds from another tab) is theirs and the editor saves with its epoch; a lock
   // held by another person, or no answer, opens view only, with no sync and nothing saved.
   const canEditModel = loaded.model.viewer.canEdit;
+  // EZD-1403 (S06 States "Offline (lock holder)"; assumptions EZD-1403): the device's copy, answered with no
+  // network, of a project this person held the lock of keeps that lock's epoch; no lock is asked for (the
+  // reconnect's drain takes it back if it was released meanwhile, outbox-sync.ts).
+  const offlineHeld = loaded.model.offlineHeld === true && canEditModel;
   // Asked alongside the device list read, so the open waits for one round trip, not two.
-  const acquiring = canEditModel ? acquireAtOpen(projectId, crypto.randomUUID(), fetchImpl) : null;
+  const acquiring =
+    canEditModel && !offlineHeld ? acquireAtOpen(projectId, crypto.randomUUID(), fetchImpl) : null;
   const { appUserId, tenantId, membershipId } = loaded.model.viewer;
   const actor: Actor = { appUserId, tenantId, membershipId };
   const storage = (deps?.createStorage ?? createIdbOutboxStorage)(actor);
@@ -103,7 +109,7 @@ export async function openEditorSession(projectId: string, deps?: OpenDeps): Pro
     void report(error);
   }
 
-  const acquired = await acquiring;
+  const acquired = offlineHeld ? loaded.model.lockEpoch : await acquiring;
   const model = loaded.model;
   model.lockEpoch = acquired ?? model.lockEpoch;
   model.viewer.canEdit = acquired !== null;
@@ -117,8 +123,21 @@ export async function openEditorSession(projectId: string, deps?: OpenDeps): Pro
         onSaved: (pid, saved) => {
           if (pid === projectId) store.applySavedNumbers(saved);
         },
+        // EZD-1403: the lock taken back after an offline auto release: later edits and Keep mine save with it.
+        onRelocked: (pid, lockEpoch) => {
+          if (pid !== projectId) return;
+          model.lockEpoch = lockEpoch;
+          editor.lockEpoch = lockEpoch;
+          ctx.holding = true;
+        },
       })
     : null;
+  // EZD-1403: one object, so a lock taken back updates the epoch the conflict list's Keep mine reads.
+  const editor = {
+    projectId,
+    lockEpoch: model.lockEpoch,
+    applyRemote: (c: Change[]) => store.applyRemote(c),
+  };
   const store = createModelStore({
     objects: loadWorkingCopy(model, entries),
     numberHighs: model.numberHighs,
@@ -138,7 +157,7 @@ export async function openEditorSession(projectId: string, deps?: OpenDeps): Pro
     storage,
     sync,
     fetchImpl: deps?.fetchImpl ?? fetch,
-    editor: { projectId, lockEpoch: model.lockEpoch, applyRemote: (c) => store.applyRemote(c) },
+    editor,
   });
 
   try {

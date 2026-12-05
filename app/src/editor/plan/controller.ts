@@ -545,34 +545,31 @@ export function createPlanController(
     referenceIndex.layerCount() > 0;
   // The snap index as the plan sees it: the cursor goes into the file's inches and the snaps come back placed (a rigid
   // move keeps every distance, so radius and tolerance hold).
+  // EZD-912: the index's other methods pass through as they are (they close over its state, not `this`), which keeps
+  // this wrapper small in the editor's first download.
   const placedReferenceIndex: ReferenceSnapIndex = {
-    setOrigin: (origin) => referenceIndex.setOrigin(origin),
-    addLayer: (name, layer) => referenceIndex.addLayer(name, layer),
-    setLayerSnap: (name, on) => referenceIndex.setLayerSnap(name, on),
-    setLayerShown: (name, shown) => referenceIndex.setLayerShown(name, shown),
-    clear: () => referenceIndex.clear(),
-    layerCount: () => referenceIndex.layerCount(),
+    ...referenceIndex,
+    // placeReferencePoint and unplaceReferencePoint pass a point through when there is no placement.
     candidates(cursor, radius, kinds) {
-      if (referencePlacement === null) return referenceIndex.candidates(cursor, radius, kinds);
-      const placement = referencePlacement;
-      const r = referenceIndex.candidates(unplaceReferencePoint(placement, cursor), radius, kinds);
+      const r = referenceIndex.candidates(unplaceReferencePoint(referencePlacement, cursor), radius, kinds);
       const back = (k: (typeof r)['endpoint']) =>
-        k === null ? null : { point: placeReferencePoint(placement, k.point), dist: k.dist };
+        k === null ? null : { point: placeReferencePoint(referencePlacement, k.point), dist: k.dist };
       return { endpoint: back(r.endpoint), midpoint: back(r.midpoint), nearest: back(r.nearest) };
     },
     hit: (p, tolerance) =>
       referenceIndex.hit(unplaceReferencePoint(referencePlacement, p), tolerance),
     entityAt(p, tolerance) {
       const e = referenceIndex.entityAt(unplaceReferencePoint(referencePlacement, p), tolerance);
-      if (e === null || referencePlacement === null) return e;
-      const placement = referencePlacement;
+      if (e === null) return e;
       const segments: number[] = [];
       for (let i = 0; i < e.segments.length; i += 2) {
-        const q = placeReferencePoint(placement, { x: e.segments[i]!, y: e.segments[i + 1]! });
+        const q = placeReferencePoint(referencePlacement, { x: e.segments[i]!, y: e.segments[i + 1]! });
         segments.push(q.x, q.y);
       }
       return { ...e, segments };
     },
+    // EZD-912: the layers as the file has them, with the placement, so the caller clips in the file's inches.
+    shownLayers: () => ({ ...referenceIndex.shownLayers!(), placement: referencePlacement }),
   };
   // EZD-903: a click that picks an alignment point, in place of the tool's receiver.
   let picking: PlanPointerReceiver | null = null;

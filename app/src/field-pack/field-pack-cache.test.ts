@@ -3,7 +3,7 @@
 // cache like the editor's model answer (lib/pwa/project-cache.ts) and answered from that copy with no network; the
 // worker's budget trim counts it under its project. Stubbed caches and fetch.
 import { describe, expect, it } from 'vitest';
-import { createProjectCache } from '../lib/pwa/project-cache';
+import { createFieldPackCache as createProjectCache } from '../lib/pwa/project-cache-field';
 import { PROJECT_CACHE, projectIdOf } from '../lib/pwa/sw-rules.mjs';
 
 const ORIGIN = 'https://ezdraft.example.com';

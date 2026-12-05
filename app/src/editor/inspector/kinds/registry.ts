@@ -7,10 +7,12 @@ import { kind as actGrid } from './act-grid';
 import { kind as beam } from './beam';
 import { kind as device } from './device';
 import { kind as engineerNote } from './engineer-note';
+import { kind as fireplace } from './fireplace';
 import { kind as objects } from './objects';
 import { kind as pin } from './pin';
 import { kind as pool } from './pool';
 import { kind as room } from './room';
+import { kind as stair } from './stair';
 import { kind as switchZone } from './switch-zone';
 
 export const inspectorKinds: readonly InspectorKind[] = [
@@ -18,9 +20,11 @@ export const inspectorKinds: readonly InspectorKind[] = [
   beam,
   device,
   engineerNote,
+  fireplace,
   objects,
   pin,
   pool,
   room,
+  stair,
   switchZone,
 ].sort((a, b) => a.order - b.order);

@@ -42,6 +42,8 @@ import { UTILITY_MARK_IN, utilitySymbolItems } from '../fixtures/utility-symbol'
 import { tileShowerItems } from '../fixtures/tile-shower-drawing';
 import type { TileShowerObject } from '../fixtures/tile-shower';
 import { poolItems, type PoolObject } from '../fixtures/pool-drawing';
+import { stairItems, type StairObject } from '../fixtures/stair-drawing';
+import { fireplaceItems, type FireplaceObject } from '../fireplaces/fireplace-symbol';
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import { wallFaceOffsets } from '../walls/wall';
 import { engineerRequired } from '../rules/bearing';
@@ -427,6 +429,17 @@ export function buildDrawingList(
     // EZD-659: a pool or spa, its inside wall, coping, water hatch and label, on its status layer.
     if (o.type === 'pool') {
       fixtureItems.push(...poolItems(o as PoolObject, v.dimensionTextPt));
+      continue;
+    }
+    // EZD-645 (AC-EZD-645-1): a stair, its outline, nosings, handrails, walkline arrow and UP, on its status layer.
+    if (o.type === 'stair') {
+      fixtureItems.push(...stairItems(o as StairObject, v.dimensionTextPt));
+      continue;
+    }
+    // EZD-653 (AC-EZD-653-1): a fireplace, its hatched masonry, opening line, dashed hearth extension and chimney, on
+    // its status layer.
+    if (o.type === 'fireplace') {
+      fixtureItems.push(...fireplaceItems(o as FireplaceObject));
       continue;
     }
     if (o.type === 'blocking') {

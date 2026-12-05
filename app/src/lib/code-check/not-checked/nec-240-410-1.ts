@@ -2,10 +2,13 @@
 // because the model cannot draw their object yet or their Reminder's trigger is not in the model. The Check list names
 // them in its closing "not checked" lines. ./index.ts already collects this file (EZD-2063); it imports no rules, so the
 // results panel stays light.
-// Empty until EZD-634 fills it.
+// EZD-634 (vault/build/assumptions/EZD-630.md Settled "Ids that phase 57 switches on", "Rules on things the model
+// cannot draw"): NE3-012 (waits on the stair, EZD-646), NE3-018 (detached or accessory building), NE3-043 (metal-
+// corrugated roof decking is not drawn). The geometry rules' NOT_CHECKED_IDS holds the same list; the slot test
+// compares them.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-634',
-  ruleIds: [],
+  ruleIds: ['NE3-012', 'NE3-018', 'NE3-043'],
 };

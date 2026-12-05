@@ -3,7 +3,7 @@
 // AC-EZD-2002-3): the field pack read through the project cache, with stubbed caches and fetch and fake timers. The
 // editor's model read keeps its EZD-1401 rule (the stored copy only when the request fails).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createProjectCache } from './project-cache';
+import { createFieldPackCache as createProjectCache } from './project-cache-field';
 import { PROJECT_CACHE } from './sw-rules.mjs';
 
 const ORIGIN = 'https://ezdraft.example.com';

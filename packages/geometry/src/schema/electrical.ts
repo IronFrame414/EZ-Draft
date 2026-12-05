@@ -30,8 +30,8 @@
 // 220.55 Note 4; vault/build/assumptions/EZD-615.md): the load calc gains its case (absent: none picked) and a load its
 // room (a cooktop and wall ovens in one room count as one range). Both optional, so the version stays.
 import * as z from 'zod/mini';
-import { LOAD_CALC_KINDS } from '../electrical/load-calc';
-import { LOAD_CALC_CASES, LOAD_CALC_METHODS } from '../electrical/load-calc-cases';
+// EZD-1602: the names alone, not the calc files, so the calc stays out of the editor's first load.
+import { LOAD_CALC_CASES, LOAD_CALC_KINDS, LOAD_CALC_METHODS } from '../electrical/load-calc-names';
 import { levelSchema, objectStatusSchema, pointSchema } from './common';
 
 export const CIRCUIT_PROTECTIONS = ['gfci', 'afci', 'dual'] as const;

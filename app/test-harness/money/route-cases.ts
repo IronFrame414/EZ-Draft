@@ -982,6 +982,42 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 200,
     note: 'EZD-1601: the catalog drawer; 200 { items, library, recentlyAddedWindow } (unitCost, sellPrice gated)',
   },
+  // EZD-1606: the Add product save, from a read row the case writes for the member (page price 289). The typed cost
+  // and markup are written, and the item answered with unitCost and sellPrice, only for the member's money switches.
+  {
+    file: `${API}catalog/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/catalog/route'),
+    request: async (env) =>
+      sendJson('POST', '/api/catalog', {
+        projectId: env.projectId,
+        library: true,
+        item: {
+          readId: await catalogReadFor(env),
+          name: 'Faucet',
+          category: 'plumbing_fixtures',
+          subcategory: 'faucet',
+          brand: null,
+          model: null,
+          sku: null,
+          finish: null,
+          width: null,
+          depth: null,
+          height: null,
+          unitCost: 289,
+          markupPct: 35,
+          leadTimeText: null,
+          leadTimeDays: null,
+          supplier: null,
+          allowanceCategory: null,
+          sourceUrl: null,
+          installSpecs: {},
+          aiConfidence: {},
+        },
+      })(),
+    expectStatus: 201,
+    note: 'EZD-1606: 201 { item } (unitCost with See company costs, sellPrice with See sell prices)',
+  },
   // EZD-1603: the Add product link read. POST queues the read (kick mocked); GET answers the member's own read, with
   // pageCost only for See company costs; DELETE removes it. GET and DELETE read a row the case writes for the member.
   {

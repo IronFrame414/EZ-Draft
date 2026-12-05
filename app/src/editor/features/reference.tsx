@@ -9,6 +9,7 @@
 // EZD-907 (S11 Markup tools, Decision 6): in reference mode the markup layer and its tool bar draw over the plan
 // (planLayer), with the viewer's edit lock (held now, and the epoch at the moment of a write).
 // EZD-909b (S11 Layout "Inspector: Reference version ..."): in reference mode the inspector is the reference diff view.
+// EZD-911 (S11 Export markup "Requires Export"): with Export it holds Send markup back (alone with one version).
 import { useReferenceDrawing } from '../plan/ReferenceDrawing';
 import { holdsLock } from './lock';
 import type { EditorFeature, EditorFeatureContext } from './types';
@@ -36,6 +37,8 @@ export const feature: EditorFeature = {
       floors: ctx.floors ?? null,
       // EZD-909b: the diff view's "Set in Defaults" link.
       canManageDefaults: ctx.canManageDefaults,
+      // EZD-911: Send markup back, with Export.
+      canExport: ctx.props?.canExport === true,
     }),
   railProps: (ctx) => {
     const own = ownOf(ctx);

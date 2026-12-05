@@ -43,6 +43,9 @@ export type ModelLoad = {
   numberHighs: NumberHighs;
   // EZD-116 (Q-0697 03): the effective defaults: the project's copy over the company values over the registry.
   defaults?: EffectiveDefaults;
+  // EZD-1403: set only on the device's stored copy, answered with no network, when this person held the lock at
+  // the last online open (lib/pwa/project-cache.ts); `lockEpoch` is then that lock's epoch.
+  offlineHeld?: boolean;
 };
 
 export type ModelLoadResult =

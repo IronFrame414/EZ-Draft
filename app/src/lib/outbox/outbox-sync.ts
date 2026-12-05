@@ -13,16 +13,16 @@
 // one checkpoint"; 04 Header card subtitle "Offline, 3 changes queued"): a change queued while offline is marked;
 // when a drain has saved marked changes of a project and the outbox is empty, one checkpoint of that project
 // follows. `queued` is the number of changes waiting on this device.
+// EZD-1403 (S06 States "Offline (lock holder)"; 11 Offline; assumptions EZD-1403 "Reconnect after an auto release"):
+// a save of changes queued offline refused for an old lock epoch (the lock auto-released while this device was
+// offline) takes the lock back by the Start editing path. A free lock is this person's again (epoch + 1): the
+// drain goes on with the new epoch, a change whose base is older than the server's moves to the conflict list as
+// any save conflict, and the record call of that drain is marked `lockConflict`. A lock someone else holds keeps
+// everything on the device: the drain stops with `heldBy` naming them until the next Start editing reopens the
+// editor. Changes saved online keep the EZD-126 answer (a stale epoch blocks with no retake).
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Change } from '../../editor/model/patches';
 import { APP_BUILD_HEADER, appBuild } from '../app-version';
-import { postConflicts, removeServerConflict } from '../conflicts/conflict-api';
-import {
-  MAX_RECORD_CHANGES,
-  MAX_RECORD_DATA_BYTES,
-  type RecordedChange,
-  type SyncConflictReason,
-} from '../conflicts/conflicts';
 import { createOnlineSource, type OnlineSource } from '../network';
 import {
   classifySave,
@@ -31,7 +31,6 @@ import {
   type Actor,
   type Batch,
   type ConflictMove,
-  type ConflictServerUpdate,
   type DeviceConflict,
   type DeviceConflictReason,
   type OutboxEntry,
@@ -54,7 +53,17 @@ export type SyncState = {
   conflictRev: number;
   // EZD-1402: the changes waiting in this person's outbox on this device; absent until first read.
   queued?: number;
+  // EZD-1403: who holds the lock that stopped an offline sync (problem stale_lock_epoch); absent or null otherwise.
+  heldBy?: string | null;
 };
+
+// EZD-1403: the answer to taking the lock back: this person's again with its epoch, someone else's, refused for
+// good (blocks as a stale epoch), or no answer (retried as a failed save).
+export type RelockOutcome =
+  | { kind: 'acquired'; lockEpoch: number }
+  | { kind: 'held'; name: string }
+  | { kind: 'refused' }
+  | { kind: 'failed' };
 
 // EZD-5605 D-SendNow: `unsaved` means nothing was sent (offline, blocked, outbox not drained, no lock, storage);
 // `cancelled` means `stillValid` turned false before the send.
@@ -101,6 +110,7 @@ const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000, 30000];
 const LOCK_BUSY_RETRY_MS = 2000;
 const DEFAULT_DEBOUNCE_MS = 2000;
 export const UNSAVED: { readonly kind: 'unsaved' } = { kind: 'unsaved' };
+const FAILED: { readonly kind: 'failed' } = { kind: 'failed' };
 
 // Decided "Request": exactly the keys parseSaveRequest accepts.
 function toRequestChange(e: OutboxEntry) {
@@ -129,25 +139,6 @@ async function reportStorage(error: unknown): Promise<void> {
   await reportAt(error, 'outbox.storage');
 }
 
-// EZD-299b Decided D-Record: the change a conflict row records on the server.
-function toRecordedChange(r: DeviceConflict): RecordedChange {
-  const reason = r.reason as SyncConflictReason;
-  return r.value === null
-    ? { id: r.objectId, baseSeq: r.baseSeq, reason, deleted: true }
-    : {
-        id: r.objectId,
-        baseSeq: r.baseSeq,
-        reason,
-        deleted: false,
-        type: r.value.type,
-        schemaVersion: r.value.schemaVersion,
-        data: r.value.data,
-      };
-}
-
-const dataBytes = (r: DeviceConflict): number =>
-  r.value === null ? 0 : new TextEncoder().encode(JSON.stringify(r.value.data)).length;
-
 export function createOutboxSync(o: {
   actor: Actor;
   storage: OutboxStorage;
@@ -158,6 +149,10 @@ export function createOutboxSync(o: {
   onSaved?: (projectId: string, saved: SavedObject[]) => void;
   // EZD-1402: the one checkpoint after an offline sync; by default the checkpoints route.
   checkpoint?: (projectId: string) => Promise<void>;
+  // EZD-1403: takes the lock back after an offline auto release; by default the lock route (Start editing).
+  relock?: (projectId: string) => Promise<RelockOutcome>;
+  // EZD-1403: told the new epoch once the lock is this person's again.
+  onRelocked?: (projectId: string, lockEpoch: number) => void;
 }): OutboxSync {
   const storage = o.storage;
   const fetchImpl = o.fetchImpl ?? fetch;
@@ -183,6 +178,11 @@ export function createOutboxSync(o: {
   const unstored: PendingWrite[] = [];
   // EZD-1402: projects whose offline changes were saved since their last checkpoint.
   const offlineSaved = new Set<string>();
+  // EZD-1403: the epoch each project's lock was taken back at; every later save of the project sends at least it.
+  const relocked = new Map<string, number>();
+  // EZD-1403: projects whose next conflict record is marked `lockConflict`.
+  const lockConflicts = new Set<string>();
+  const epochOf = (batch: Batch) => Math.max(batch.lockEpoch, relocked.get(batch.projectId) ?? 0);
   const checkpoint =
     o.checkpoint ??
     (async (projectId: string) => {
@@ -265,7 +265,7 @@ export function createOutboxSync(o: {
         },
         // EZD-299b Decided D-Resolves: `resolves` only when a sent change settles a listed conflict.
         body: JSON.stringify({
-          lockEpoch: batch.lockEpoch,
+          lockEpoch: epochOf(batch),
           changes: batch.send.map(toRequestChange),
           ...(resolves.length > 0 && { resolves }),
           ...extra,
@@ -326,81 +326,21 @@ export function createOutboxSync(o: {
         await storageFailed(error);
         return;
       }
-      const updates: ConflictServerUpdate[] = [];
-      const groups = new Map<string, DeviceConflict[]>();
-      for (const r of rows) {
-        if (r.state !== 'listed' || r.server !== 'pending') continue;
-        if (dataBytes(r) > MAX_RECORD_DATA_BYTES) {
-          updates.push({
-            projectId: r.projectId,
-            objectId: r.objectId,
-            refusedAt: r.refusedAt,
-            server: 'device',
-            serverId: null,
-          });
-          continue;
-        }
-        const group = groups.get(r.projectId);
-        if (group) group.push(r);
-        else groups.set(r.projectId, [r]);
-      }
-      send: for (const [projectId, group] of groups) {
-        for (let i = 0; i < group.length; i += MAX_RECORD_CHANGES) {
-          const chunk = group.slice(i, i + MAX_RECORD_CHANGES);
-          const answer = await postConflicts(
-            fetchImpl,
-            o.actor.membershipId,
-            projectId,
-            chunk.map(toRecordedChange),
-          );
-          if (answer.kind === 'failed') break send;
-          if (answer.kind === 'recorded') {
-            chunk.forEach((r, n) =>
-              updates.push({
-                projectId: r.projectId,
-                objectId: r.objectId,
-                refusedAt: r.refusedAt,
-                server: 'recorded',
-                serverId: answer.ids[n],
-              }),
-            );
-          } else if (answer.status === 404) {
-            for (const r of chunk) {
-              updates.push({
-                projectId: r.projectId,
-                objectId: r.objectId,
-                refusedAt: r.refusedAt,
-                server: 'device',
-                serverId: null,
-                reason: 'not_open',
-              });
-            }
-          } else if (answer.status === 400) {
-            for (const r of chunk) {
-              updates.push({
-                projectId: r.projectId,
-                objectId: r.objectId,
-                refusedAt: r.refusedAt,
-                server: 'device',
-                serverId: null,
-              });
-            }
-            await reportAt(new Error('sync_conflict_record_refused'), 'outbox.record');
-          }
-        }
-      }
-      if (updates.length === 0) return;
-      let orphans: Awaited<ReturnType<OutboxStorage['setConflictServer']>>;
-      try {
-        orphans = await storage.setConflictServer(updates);
-      } catch (error) {
-        await storageFailed(error);
-        return;
-      }
-      for (const orphan of orphans) {
-        if (orphan.serverId !== null) await removeServerConflict(fetchImpl, orphan.serverId);
-      }
-      bumpConflicts();
+      // Only rows waiting for the server load the record code (EZD-1403: kept out of the first download).
+      if (!rows.some((r) => r.state === 'listed' && r.server === 'pending')) return;
+      const { recordRows } = await import('./record-pending');
+      await recordRows(
+        {
+          fetchImpl,
+          membershipId: o.actor.membershipId,
+          storage,
+          storageFailed,
+          lockConflicts,
+          report: reportAt,
+          bump: bumpConflicts,
+        },
+        rows,
+      );
     } catch (error) {
       await reportAt(error, 'outbox.record');
     }
@@ -454,7 +394,31 @@ export function createOutboxSync(o: {
       if (batch.send.length === 0) continue;
 
       set({ status: 'saving' });
-      const outcome = await send(batch, resolves);
+      let outcome: SaveOutcome = await send(batch, resolves);
+      // EZD-1403: changes queued offline refused for an old epoch: take the lock back, then go on or stop. An
+      // answer no newer than the epoch just refused cannot save, so it blocks as before (no loop); no answer is
+      // retried as a failed save.
+      if (
+        outcome.kind === 'refused' &&
+        outcome.code === 'stale_lock_epoch' &&
+        batch.send.some((e) => e.offline)
+      ) {
+        const next = await import('./relock').then(
+          (m) =>
+            m.retake(
+              o,
+              fetchImpl,
+              { relocked, lockConflicts, set },
+              batch.projectId,
+              epochOf(batch),
+            ),
+          () => 'failed' as const,
+        );
+        if (disposed) return;
+        if (next === 'continue') continue;
+        if (next === 'stop') return;
+        if (next === 'failed') outcome = FAILED;
+      }
       if (outcome.kind === 'refused') {
         let moves: ConflictMove[];
         try {
@@ -539,7 +503,7 @@ export function createOutboxSync(o: {
   // Decided "Refused": retry() clears the problem and drains now, as flush().
   const resume = () => {
     if (disposed) return;
-    set({ problem: null });
+    set({ problem: null, heldBy: null });
     set({ status: restingStatus() });
     clearTimer();
     void drain();

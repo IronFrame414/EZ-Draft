@@ -8,11 +8,16 @@
 // NETWORK_ONLY_PATHS), and storing the answer the page already has costs no second download.
 // Sheet images and render copies are not built yet; when they are, their same-origin reads under
 // /api/projects/<id>/ are stored the same way (vault/build/assumptions.md EZD-1401).
-// EZD-2002 (audit 2026-11-27 A1; AC-EZD-2002-1): the field pack read waits FIELD_WAIT_MS for the network. When it
-// has not answered by then, answers with a server error (5xx) or fails, the stored pack answers (when there is one);
-// a whole answer that lands after the stored pack answered is stored and handed to the `fresh` listeners, so the
-// screen shows it in place. The editor's model read is unchanged.
-import { FIELD_WAIT_MS, PROJECT_CACHE } from './sw-constants.mjs';
+// EZD-2002 (audit 2026-11-27 A1; AC-EZD-2002-1): the field pack read waits for the network, then answers from the
+// stored pack (project-cache-field.ts, the phone's cache only since EZD-1403). The editor's model read is unchanged.
+// EZD-1403 (S06 States "Offline (lock holder)"; Q-0501; Q-0697 lock per user; assumptions EZD-1403 "What the cached
+// copy must record"): beside the stored model answer, the editor's lock code records the lock this person holds
+// (project-cache-held.ts writeHeld: this person and the epoch, removed on Stop editing or a lost lock). With no
+// network the stored model answer stays editable when that record names the same person and the stored answer had Edit model: it answers with the
+// recorded epoch and `offlineHeld: true`, and the editor queues edits as the lock holder until reconnect, when the
+// server decides. Any other stored answer is read-only as before. The record lives under the project's own address
+// (`/api/projects/<id>/lock-held`), so the worker's trim and sign-out remove it with the project.
+import { PROJECT_CACHE } from './sw-constants.mjs';
 import { isStorable } from './sw-rules.mjs';
 
 // What this page knows of the open project's stored copy: none yet, being stored, stored (or opened from it), or
@@ -41,8 +46,20 @@ async function readOnly(stored: Response): Promise<Response> {
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
 }
 
+// EZD-2002: what the field pack read (project-cache-field.ts) needs from the cache. Kept out of this file so the
+// editor's first download does not carry the phone's field pack wait (11 Budgets).
+export type FieldPackContext = {
+  attempt: Promise<Response>;
+  href: string;
+  readStored(): Promise<Response | undefined>;
+  fromStored(stored: Response): Promise<Response>;
+  keep(href: string, response: Response): Promise<void>;
+  fresh(href: string, body: unknown): void;
+};
+export type FieldPackRead = (c: FieldPackContext) => Promise<Response>;
+
 export function createProjectCache(
-  opts: { store?: Store | undefined; origin?: string } = {},
+  opts: { store?: Store | undefined; origin?: string; fieldPack?: FieldPackRead } = {},
 ): ProjectCache {
   const store: Store | undefined =
     'store' in opts ? opts.store : typeof caches === 'undefined' ? undefined : caches;
@@ -101,58 +118,33 @@ export function createProjectCache(
           set('stored');
           return answer;
         };
-        if (!FIELD_PACK.test(url.pathname)) {
-          let response: Response;
-          try {
-            response = await base(input, init);
-          } catch (error) {
-            const stored = await readStored();
-            if (!stored) throw error;
-            return fromStored(stored);
-          }
-          if (isStorable(response)) void keep(url.href, response.clone());
-          return response;
+        // EZD-2002: the field pack, on the phone's cache only (project-cache-field.ts).
+        if (opts.fieldPack && FIELD_PACK.test(url.pathname)) {
+          return opts.fieldPack({
+            attempt: Promise.resolve().then(() => base(input, init)),
+            href: url.href,
+            readStored,
+            fromStored,
+            keep,
+            fresh: (href, body) => {
+              for (const cb of [...freshListeners]) cb(href, body);
+            },
+          });
         }
-        // EZD-2002: the field pack.
-        const attempt = Promise.resolve().then(() => base(input, init));
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const late = new Promise<{ late: true }>((resolve) => {
-          timer = setTimeout(() => resolve({ late: true }), FIELD_WAIT_MS);
-        });
-        const first = await Promise.race([
-          attempt.then(
-            (response) => ({ response }),
-            (error: unknown) => ({ error }),
-          ),
-          late,
-        ]);
-        clearTimeout(timer);
-        if ('late' in first) {
+        let response: Response;
+        try {
+          response = await base(input, init);
+        } catch (error) {
           const stored = await readStored();
-          if (!stored) {
-            const response = await attempt;
-            if (isStorable(response)) void keep(url.href, response.clone());
-            return response;
-          }
-          void attempt
-            .then(async (response) => {
-              if (!isStorable(response)) return;
-              await keep(url.href, response.clone());
-              const body: unknown = await response.json();
-              for (const cb of [...freshListeners]) cb(url.href, body);
-            })
-            .catch(() => {});
-          return fromStored(stored);
-        }
-        if ('error' in first) {
-          const stored = await readStored();
-          if (!stored) throw first.error;
-          return fromStored(stored);
-        }
-        const response = first.response;
-        if (response.status >= 500) {
-          const stored = await readStored();
-          return stored ? fromStored(stored) : response;
+          if (!stored) throw error;
+          // EZD-1403: the lock holder's copy stays editable (read-only when that code cannot load).
+          const id = decodeURIComponent(MODEL.exec(url.pathname)![1]);
+          const answer = await import('./project-cache-held').then(
+            (m) => m.heldAnswer(held, origin, id, stored),
+            () => readOnly(stored),
+          );
+          set('stored');
+          return answer;
         }
         if (isStorable(response)) void keep(url.href, response.clone());
         return response;

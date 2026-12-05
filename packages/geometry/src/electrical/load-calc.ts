@@ -12,16 +12,10 @@
 // the EV charger by NEC edition, and pass/fail on exact VA (09r "Rounding (all methods)"). The cases are in
 // load-calc-cases.ts.
 
-/** 09a "Inputs": the kinds of load the standard method places on its lines. */
-export const LOAD_CALC_KINDS = [
-  'fixed_appliance',
-  'dryer',
-  'range',
-  'heating',
-  'cooling',
-  'ev_charger',
-  'other',
-] as const;
+import { LOAD_CALC_KINDS } from './load-calc-names';
+
+// EZD-1602: the list is in load-calc-names.ts, so the object schema reads it without loading the calc.
+export { LOAD_CALC_KINDS };
 export type LoadCalcKind = (typeof LOAD_CALC_KINDS)[number];
 
 export type LoadCalcLoad = {
@@ -32,6 +26,12 @@ export type LoadCalcLoad = {
   applianceType?: string;
   /** The item's rating in VA; null when it has none (the default, then the calc error). */
   va: number | null;
+  /**
+   * EZD-1602 (S09:54 "load calc reads ratings from catalog specs first, then standard defaults"; assumptions EZD-607
+   * "Rating order"): the catalog item the drawn object links. Its rating is read from `defaults` under
+   * `catalog:<id>` (lower case), after the item's own `va` and before the appliance type's default.
+   */
+  catalogItemId?: string;
   /** A motor load, for the 25% largest-motor line. */
   motor?: boolean;
   /** EZD-615: the room a cooking appliance is in (Table 220.55 Note 4 groups a cooktop and ovens in one room). */
@@ -246,19 +246,28 @@ export function ampsTenthsAt240(va: number): number {
   return divHalfUp(wholeVa(va) * 10, LOAD_CALC_VOLTS);
 }
 
+/**
+ * A load's rating in whole VA, the same for both methods: the override, the item's own VA, then (EZD-1602) its catalog
+ * item's rating, then the appliance type's default. None of them is a missing_rating error and null.
+ */
+function loadRating(input: LoadCalcInput, l: LoadCalcLoad, errors: LoadCalcError[]): number | null {
+  const v =
+    input.overrides?.[l.id] ??
+    l.va ??
+    (l.catalogItemId === undefined
+      ? undefined
+      : input.defaults?.[`catalog:${l.catalogItemId.toLowerCase()}`]) ??
+    (l.applianceType === undefined ? undefined : input.defaults?.[l.applianceType]);
+  if (v === undefined || v === null) {
+    errors.push({ code: 'missing_rating', loadId: l.id, name: l.name });
+    return null;
+  }
+  return wholeVa(v);
+}
+
 export function standardLoadCalc(input: LoadCalcInput): LoadCalcResult {
   const errors: LoadCalcError[] = [];
-  const rating = (l: LoadCalcLoad): number | null => {
-    const v =
-      input.overrides?.[l.id] ??
-      l.va ??
-      (l.applianceType === undefined ? undefined : input.defaults?.[l.applianceType]);
-    if (v === undefined || v === null) {
-      errors.push({ code: 'missing_rating', loadId: l.id, name: l.name });
-      return null;
-    }
-    return wholeVa(v);
-  };
+  const rating = (l: LoadCalcLoad) => loadRating(input, l, errors);
   if (input.floorAreaSqFt === null) errors.push({ code: 'missing_floor_area' });
 
   const rated = input.loads.map((l) => ({ load: l, va: rating(l) }));
@@ -469,17 +478,7 @@ function finish(
  */
 export function optionalLoadCalc(input: LoadCalcInput): LoadCalcResult {
   const errors: LoadCalcError[] = [];
-  const rating = (l: LoadCalcLoad): number | null => {
-    const v =
-      input.overrides?.[l.id] ??
-      l.va ??
-      (l.applianceType === undefined ? undefined : input.defaults?.[l.applianceType]);
-    if (v === undefined || v === null) {
-      errors.push({ code: 'missing_rating', loadId: l.id, name: l.name });
-      return null;
-    }
-    return wholeVa(v);
-  };
+  const rating = (l: LoadCalcLoad) => loadRating(input, l, errors);
   if (input.floorAreaSqFt === null) errors.push({ code: 'missing_floor_area' });
   const rated = input.loads.map((l) => ({ load: l, va: rating(l) }));
   if (errors.length > 0) return { ok: false, errors };

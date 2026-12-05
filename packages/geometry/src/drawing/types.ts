@@ -8,7 +8,8 @@ import { pointSchema, type Point } from '../schema';
 
 // EZD-804 (vault/build/assumptions/EZD-804.md Settled "Pen widths"): the `center` role (0.18 mm, long-short dashes).
 export type LineWeightRole = 'cut' | 'beyond' | 'hidden' | 'center' | 'dimension';
-export type DrawingLayer = 'existing' | 'demo' | 'new' | 'rooms' | 'dimensions' | 'flagged';
+// EZD-912 (Q-0786): `reference` is the gray copy of the architect's linework a detail keeps; it prints light gray.
+export type DrawingLayer = 'existing' | 'demo' | 'new' | 'rooms' | 'dimensions' | 'flagged' | 'reference';
 export type Segment = { from: Point; to: Point };
 
 type ItemBase = { layer: DrawingLayer; objectId: string };

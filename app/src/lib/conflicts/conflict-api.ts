@@ -20,6 +20,8 @@ export async function postConflicts(
   membershipId: string,
   projectId: string,
   changes: RecordedChange[],
+  // EZD-1403: the drain after an offline auto release took the lock back.
+  lockConflict = false,
 ): Promise<
   { kind: 'recorded'; ids: string[] } | { kind: 'refused'; status: number } | { kind: 'failed' }
 > {
@@ -27,7 +29,7 @@ export async function postConflicts(
     const res = await fetchImpl(`/api/projects/${encodeURIComponent(projectId)}/sync-conflicts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', [MEMBERSHIP_HEADER]: membershipId },
-      body: JSON.stringify({ changes }),
+      body: JSON.stringify(lockConflict ? { changes, lockConflict: true } : { changes }),
     });
     if (res.status === 201) {
       const ids = ((await res.json()) as { ids?: unknown } | null)?.ids;

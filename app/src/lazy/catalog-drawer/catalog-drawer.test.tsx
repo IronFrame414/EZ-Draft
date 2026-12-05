@@ -231,3 +231,42 @@ describe('EZD-1603 pending product card', () => {
     expect(html.indexOf('catalog-drawer-pending')).toBeGreaterThan(html.lastIndexOf('data-testid="catalog-drawer-card"'));
   });
 });
+
+// EZD-1606 (S09 Controls "Add to catalog | Saves the item; card closes; item appears in grid"; Decision 5): items the
+// Add product card saved join the grid, a project-only one only in its own project; Add product follows the read's
+// `may` when the host passes no Edit catalog of its own (the editor's drawer).
+describe('EZD-1606 saved items and may', () => {
+  const saved = (id: string, name: string, projectId: string | null): DrawerItem => ({
+    ...base,
+    id,
+    category: 'plumbing_fixtures',
+    subcategory: 'sink',
+    name,
+    projectId,
+  });
+
+  it('a saved item shows in its group, counted; one saved to another project does not', () => {
+    const html = render({ added: [saved('n1', 'New library sink', null), saved('n2', 'Other one-off', 'other')] });
+    expect(html).toContain('New library sink');
+    expect(html).not.toContain('Other one-off');
+    const row = /data-testid="catalog-drawer-category-plumbing_fixtures"[^>]*>([\s\S]*?)<\/button>/.exec(html);
+    // Three from the read in this project's view (EZD-1601) plus the saved library sink.
+    expect(text(row![1]!).replace(/^\||\|$/g, '')).toBe('Plumbing fixtures|4');
+  });
+
+  it('a saved item already in the read is shown once', () => {
+    const html = render({ added: [ITEMS[0]!] });
+    expect(html.split('>Undermount sink<').length - 1).toBe(1);
+  });
+
+  it("Add product follows the read's may.editCatalog when the host passes none", () => {
+    const withMay = (editCatalog: boolean) =>
+      ({ ...catalog(), may: { editCatalog, seeSellPrices: false } });
+    expect(render({ onAddProduct: () => {} }, withMay(true))).toContain('catalog-drawer-add-product');
+    expect(render({ onAddProduct: () => {} }, withMay(false))).not.toContain('catalog-drawer-add-product');
+    // The host's own answer wins (the test page reads the permission itself).
+    expect(render({ onAddProduct: () => {}, canEditCatalog: false }, withMay(true))).not.toContain(
+      'catalog-drawer-add-product',
+    );
+  });
+});

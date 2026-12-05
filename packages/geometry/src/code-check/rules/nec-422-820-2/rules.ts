@@ -1,0 +1,880 @@
+// EZD-639 (phase-06 EZD-639; 09c Code check engine, Code rules catalog; R26 R34; AC-EZD-639-1..4; vault/build/
+// assumptions/EZD-630.md Settled rows for EZD-630 to EZD-639; assumptions/EZD-639.md Settled and Open rows): catalog
+// rules NE4-063 to NE4-137 (vault/spec/code-rules.json, no NE4-124): NEC Art. 440 air conditioning, 445 and 702
+// generators and standby, 690, 705, 706 and 480 solar and batteries, 625 EV charging, 680 hydromassage tubs, spas and
+// pools, 725 and 800-820 low voltage and communications, FBC-R R314 smoke alarms and R328 energy storage, Chapter 9
+// tables and the voltage-drop note. 16 Automatic, 8 Needs data and 50 Reminder rules. Pure.
+//
+// Sections per edition come from the catalog's section_now (8th Edition with the 2020 NEC) and section_next (9th
+// Edition with the 2023 NEC) columns, the code (NEC, or FBC-R for NE4-085 and NE4-121 to 123), trigger and link from
+// its code, trigger and url columns. The catalog itself is never imported at run time (CLAUDE.md rule 11):
+// ./nec-422-820-2.test.ts compares this table with it. NE4-064's sentence is new in the 2023 NEC, so it is registered
+// for the 9th Edition only (EZD-630 Settled "Edition sentinels for NEC").
+//
+// What runs (the rest is registered and never run, NOT_CHECKED_IDS):
+//   NE4-098, 099 (hydromassage tub circuit and nearby receptacles; Settled "NE4-098, 099, 101"), NE4-135 (voltage
+//   drop, an information note led by NE2-072; Settled "NE4-135 voltage drop"), and NE4-101 as the Checklist item
+//   "Show an access panel for the tub pump" (registered as a Reminder, the NE2-103 pattern).
+//   NE4-121 to 123 (smoke alarms) read EZD-617's R3-117 upgrade trigger, so the app builds them
+//   (app/src/lib/code-check/rule-sets/nec-422-820-2.ts, APP_RULE_IDS) with nec422820Part2Rule.
+// Reminder triggers (EZD-630 Settled "Reminder triggers for NEC"; the full list is an Open row of
+// assumptions/EZD-639.md). Each appears once, on the first object in model order that meets it, except NE4-101 and
+// NE4-132, which appear on each object:
+//   NE4-063, 068, 069: a New condenser (the compressor; NE4-068 only when its MOCP is not typed, "without MOCP
+//     marking"). NE4-064 (9th only), 065: a New air handler or condenser.
+//   NE4-096: a panel whose load calc holds a New EV charger load. NE4-097, 100, 102, 103: a New hydromassage tub.
+//   NE4-115 to 120: a New low-voltage device (data, TV, doorbell, speaker). NE4-127, 128: a New data or TV outlet.
+//     NE4-130: a New TV outlet (coax).
+//   NE4-129: service work (a New main panel, or the Service upgrade or Like-for-like case). NE4-132: each circuit wired
+//     in EMT or PVC conduit. NE4-133, 134: a circuit with a run length (the voltage-drop calculation runs).
+//   NE4-136, 137: a panel with a New load in its load calc, a New panel, or the Service upgrade case.
+// Not checked (EZD-630 Settled "Rules on things the model cannot draw", "Ids that phase 57 switches on", "Triggers"):
+//   NE4-066, 070 to 073 (room A/C), 067 (disconnect symbol), 074 to 078 and 081 (standby generator, EZD-658),
+//   079, 080 (portable generator inlet), 082, 083 (solar PV), 084 to 086 (home battery), 087 to 095 (EV charger),
+//   104 to 114 (pool and spa, EZD-660), 125 (fire alarm panel), 126 (new dwellings only), 131 (fiber).
+import { fixtureOutline } from '../../../fixtures/fixtures';
+import { generalCircuitAmps, voltageDrop } from '../../../rules/voltage-drop';
+import type { ModelDocument, ModelObject, ObjectType } from '../../../schema';
+import type {
+  CodeRule,
+  RuleContext,
+  RuleOutcome,
+  RuleSet,
+  RuleTrigger,
+  RuleType,
+} from '../../engine';
+import { reach } from '../nec-100-230-2/rules';
+import { serviceWork } from '../nec-100-230-4/rules';
+import {
+  codeValue,
+  distanceToOutline,
+  gfciProtected,
+  isDeviceOf,
+  isFixtureOf,
+  isNew,
+  live,
+  numberOf,
+  roomsAt,
+  sameId,
+  sameLevel,
+  textOf,
+  tol,
+  yesNo,
+  type Circuit,
+  type Device,
+} from '../nec-240-410-3/nec';
+
+export const FBC8 = 'fbc8_nec2020';
+export const FBC9 = 'fbc9_nec2023';
+
+// ---------------------------------------------------------------------------------------------------------------
+// The catalog's numbers (check text and notes of each rule).
+
+export const NEC_422_820_2_NUMBERS = {
+  // NE4-099 (680.71): receptacles within 6 ft horizontally of the tub's inside walls; 72 in. is within 6 ft (EZD-630
+  // Settled "Distances 'within 6 ft'").
+  jettedTubReachIn: 72,
+  // NE4-123 (R314.3): at least 36 in. horizontally from a supply register and from the tip of a ceiling fan blade.
+  alarmClearanceIn: 36,
+  // NE4-135 (210.19(A) Informational Note No. 4): 3 percent on a branch circuit (recommended, not mandatory).
+  voltageDropPercent: 3,
+  // EZD-610 / 09b: a one-pole circuit is 120 V, a two-pole one 240 V.
+  volts1: 120,
+  volts2: 240,
+} as const;
+const N = NEC_422_820_2_NUMBERS;
+
+// The names a cannot-check result gives: the inspector's own field labels (en.ts office.code_object.field.*,
+// office.device.blade_span) and the texts of the Settled rows ("Electric point").
+export const NEC_422_820_2_NEED = {
+  electric_point: 'Electric point',
+  circuit: 'Circuit',
+  blade_span: 'Blade span',
+} as const;
+type NeedKey = keyof typeof NEC_422_820_2_NEED;
+export const missing2 = (key: NeedKey): RuleOutcome => ({
+  status: 'missing',
+  need: NEC_422_820_2_NEED[key],
+});
+const pass: RuleOutcome = { status: 'pass' };
+const fail = (values: Record<string, string | number | boolean>): RuleOutcome => ({
+  status: 'fail',
+  values,
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The catalog's columns for the range.
+
+type Meta = {
+  code: string;
+  type: RuleType;
+  trigger: RuleTrigger;
+  now: string;
+  next: string;
+  url: string | null;
+};
+const A: RuleType = 'automatic';
+const D: RuleType = 'needs_data';
+const R: RuleType = 'reminder';
+const m = (type: RuleType, now: string, url: string | null = null, next = now): Meta => ({
+  code: 'NEC',
+  type,
+  trigger: 'new_work',
+  now,
+  next,
+  url,
+});
+const fbcR = (meta: Meta, trigger: RuleTrigger = 'new_work'): Meta => ({
+  ...meta,
+  code: 'FBC-R',
+  trigger,
+});
+const newDwellingsOnly = (meta: Meta): Meta => ({ ...meta, trigger: 'new_dwellings_only' });
+
+export const NEC_422_820_2_META: Readonly<Record<string, Meta>> = {
+  'NE4-063': m(
+    R,
+    '440.9',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21139531/a-c-and-refrigeration-equipment',
+  ),
+  'NE4-064': m(R, '440.11', 'https://captaincode2023.leviton.com/node/347'),
+  'NE4-065': m(R, '440.12', null),
+  'NE4-066': m(
+    R,
+    '440.13',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20897833/air-conditioning-and-refrigeration-equipment',
+  ),
+  'NE4-067': m(
+    A,
+    '440.14',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/55252750/nec-requirements-for-ac-and-refrigeration-equipment',
+  ),
+  'NE4-068': m(
+    R,
+    '440.22(A)',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21139531/a-c-and-refrigeration-equipment',
+  ),
+  'NE4-069': m(
+    R,
+    '440.32, 440.33, 440.35',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21139531/a-c-and-refrigeration-equipment',
+  ),
+  'NE4-070': m(
+    D,
+    '440.62',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20897833/air-conditioning-and-refrigeration-equipment',
+  ),
+  'NE4-071': m(
+    R,
+    '440.63',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20897833/air-conditioning-and-refrigeration-equipment',
+  ),
+  'NE4-072': m(
+    A,
+    '440.64',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20897833/air-conditioning-and-refrigeration-equipment',
+  ),
+  'NE4-073': m(
+    R,
+    '440.65',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20897833/air-conditioning-and-refrigeration-equipment',
+  ),
+  'NE4-074': m(R, '445.18(D)', 'https://captaincode2023.leviton.com/node/349', '445.19(C)'),
+  'NE4-075': m(R, '445.18', null),
+  'NE4-076': m(
+    D,
+    '702.4(B)',
+    'https://ncosfm.gov/electrical/articles-702-705-706-710-optional-standby-systems-stand-alone-systems-energy-storage-systems/open',
+    '702.4(A)',
+  ),
+  'NE4-077': m(
+    R,
+    '702.5',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903929/a-trio-of-standby-power-system-options',
+  ),
+  'NE4-078': m(R, '702.7(A)', 'https://captaincode2020.leviton.com/node/282'),
+  'NE4-079': m(R, '702.7(B), 702.7(C)', null),
+  'NE4-080': m(
+    R,
+    '702.11',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20892968/installation-and-operation-of-optional-standby-systems',
+  ),
+  'NE4-081': m(
+    R,
+    '702.12',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903929/a-trio-of-standby-power-system-options',
+  ),
+  'NE4-082': m(R, '705.11, 705.12', null),
+  'NE4-083': m(R, '690.12', null),
+  'NE4-084': m(R, '706.15', 'https://captaincode2020.leviton.com/node/264'),
+  'NE4-085': fbcR(
+    m(D, 'R328', 'https://floridasolardesigngroup.com/residential-battery-ess-size-limits'),
+  ),
+  'NE4-086': m(R, '480.7', 'https://captaincode2020.leviton.com/node/264'),
+  'NE4-087': m(A, '625.40', 'https://captaincode2023.leviton.com/node/357'),
+  'NE4-088': m(
+    D,
+    '625.41',
+    'https://www.ecmweb.com/national-electrical-code/article/21277122/the-apprentices-guide-to-article-625',
+  ),
+  'NE4-089': m(D, '625.42', 'https://captaincode2023.leviton.com/node/357'),
+  'NE4-090': m(A, '625.43', 'https://captaincode2023.leviton.com/node/357'),
+  'NE4-091': m(
+    D,
+    '625.44',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21276414/nec-requirements-for-ev-equipment',
+  ),
+  'NE4-092': m(
+    A,
+    '625.50',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21276414/nec-requirements-for-ev-equipment',
+  ),
+  'NE4-093': m(
+    R,
+    '625.52',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21276414/nec-requirements-for-ev-equipment',
+  ),
+  'NE4-094': m(A, '625.54', 'https://captaincode2020.leviton.com/node/276'),
+  'NE4-095': m(
+    A,
+    '625.56',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21276414/nec-requirements-for-ev-equipment',
+  ),
+  'NE4-096': m(
+    R,
+    '625.48, 625.60',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21276414/nec-requirements-for-ev-equipment',
+  ),
+  'NE4-097': m(
+    R,
+    '680.70',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21239561/keeping-pools-and-spas-safe-part-2-of-2',
+  ),
+  'NE4-098': m(
+    A,
+    '680.71',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21239561/keeping-pools-and-spas-safe-part-2-of-2',
+  ),
+  'NE4-099': m(
+    A,
+    '680.71',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21239561/keeping-pools-and-spas-safe-part-2-of-2',
+  ),
+  'NE4-100': m(
+    R,
+    '680.72',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903256/spas-hot-tubs-and-hydromassage-tubs',
+  ),
+  'NE4-101': m(
+    A,
+    '680.73',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903256/spas-hot-tubs-and-hydromassage-tubs',
+  ),
+  'NE4-102': m(
+    R,
+    '680.74(A)',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903256/spas-hot-tubs-and-hydromassage-tubs',
+  ),
+  'NE4-103': m(
+    R,
+    '680.74(B)',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903256/spas-hot-tubs-and-hydromassage-tubs',
+  ),
+  'NE4-104': m(
+    R,
+    '680.43',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21239561/keeping-pools-and-spas-safe-part-2-of-2',
+  ),
+  'NE4-105': m(
+    A,
+    '680.43(A)',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21239561/keeping-pools-and-spas-safe-part-2-of-2',
+  ),
+  'NE4-106': m(
+    A,
+    '680.43(A)(1)-(3)',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21239561/keeping-pools-and-spas-safe-part-2-of-2',
+  ),
+  'NE4-107': m(
+    A,
+    '680.43(B)',
+    'https://open-exam-prep.com/study-guides/mn-electrician/ch19-specific-equipment/spas-hot-tubs-fountains',
+  ),
+  'NE4-108': m(
+    A,
+    '680.43(C)',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/21239561/keeping-pools-and-spas-safe-part-2-of-2',
+  ),
+  'NE4-109': m(
+    R,
+    '680.43(D), 680.43(E)',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903256/spas-hot-tubs-and-hydromassage-tubs',
+  ),
+  'NE4-110': m(
+    D,
+    '680.44',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903256/spas-hot-tubs-and-hydromassage-tubs',
+  ),
+  'NE4-111': m(
+    R,
+    '680.22(A)',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903154/swimming-pool-safety',
+  ),
+  'NE4-112': m(
+    R,
+    '680.22(B)',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903154/swimming-pool-safety',
+  ),
+  'NE4-113': m(R, '680.22(C), 680.22(D)', null),
+  'NE4-114': m(
+    R,
+    '680.26',
+    'https://www.ecmweb.com/national-electrical-code/code-basics/article/20903154/swimming-pool-safety',
+  ),
+  'NE4-115': m(R, '725.3, 300.21', null),
+  'NE4-116': m(R, '725.121', null),
+  'NE4-117': m(
+    R,
+    '725.136(A),(B)',
+    'https://industrialmonitordirect.com/blogs/knowledgebase/nec-725136-class-2-cable-tray-separation-requirements',
+  ),
+  'NE4-118': m(R, '725.136(D),(I)', null),
+  'NE4-119': m(R, '725.24', null, '725.24, 300.11'),
+  'NE4-120': m(R, '725.154', null, '725.135, 300.22(C)'),
+  'NE4-121': fbcR(
+    m(D, 'R314.6', 'https://fhba.com/wp-content/uploads/2025/04/Smoke-Carbon-Monoxide-Alarms.pdf'),
+    'whole_dwelling',
+  ),
+  'NE4-122': fbcR(
+    m(R, 'R314.4', 'https://fhba.com/wp-content/uploads/2025/04/Smoke-Carbon-Monoxide-Alarms.pdf'),
+    'whole_dwelling',
+  ),
+  'NE4-123': fbcR(
+    m(A, 'R314.3', 'https://fhba.com/wp-content/uploads/2025/04/Smoke-Carbon-Monoxide-Alarms.pdf'),
+    'whole_dwelling',
+  ),
+  'NE4-125': m(R, '760.41(B), 760.121(B)', 'https://www.ecmweb.com/qampa/code-qa-46'),
+  'NE4-126': newDwellingsOnly(
+    m(
+      R,
+      '805.156',
+      'https://www.ecmweb.com/national-electrical-code/article/55276934/practically-speaking-breaking-down-communications-outlet-requirements',
+    ),
+  ),
+  'NE4-127': m(
+    R,
+    '800.24',
+    'https://open-exam-prep.com/study-guides/va-electrician/utilization-lighting-low-voltage/communication-systems',
+  ),
+  'NE4-128': m(
+    R,
+    '800.133(A)',
+    'https://open-exam-prep.com/study-guides/va-electrician/utilization-lighting-low-voltage/communication-systems',
+  ),
+  'NE4-129': m(
+    R,
+    '800.100, 250.94',
+    'https://open-exam-prep.com/study-guides/va-electrician/utilization-lighting-low-voltage/communication-systems',
+  ),
+  'NE4-130': m(
+    R,
+    '820.100',
+    'https://open-exam-prep.com/study-guides/va-electrician/utilization-lighting-low-voltage/communication-systems',
+  ),
+  'NE4-131': m(R, '770.24, 770.113', null),
+  'NE4-132': m(R, 'Chapter 9 Table 1', null),
+  'NE4-133': m(
+    R,
+    'Chapter 9 Table 8',
+    'https://open-exam-prep.com/study-guides/mn-electrician/ch02-theory-calculations/voltage-drop-calculations',
+  ),
+  'NE4-134': m(
+    R,
+    'Chapter 9 Table 8',
+    'https://open-exam-prep.com/study-guides/mn-electrician/ch02-theory-calculations/voltage-drop-calculations',
+  ),
+  'NE4-135': m(
+    A,
+    '210.19(A) Informational Note No. 4, 215.2(A)(1) Informational Note No. 2',
+    null,
+    '210.19 Informational Note, 215.2 Informational Note',
+  ),
+  'NE4-136': m(R, 'Annex D', null),
+  'NE4-137': m(R, '220.82, 220.83, 220.87', null),
+};
+
+/** New in the 2023 NEC / 9th Edition: registered for the 9th Edition only. */
+export const NINTH_EDITION_ONLY: ReadonlySet<string> = new Set(['NE4-064']);
+
+/** Typed Automatic in the catalog, registered as a Reminder: its Checklist item (Settled "NE4-098, 099, 101"). */
+export const AS_REMINDER: ReadonlySet<string> = new Set(['NE4-101']);
+
+/** The smoke alarm rules the app builds, since they read EZD-617's R3-117 upgrade trigger. */
+export const APP_RULE_IDS: readonly string[] = ['NE4-121', 'NE4-122', 'NE4-123'];
+
+/** Registered, never run: the model cannot draw their object, or phase 57 writes their check (closing line). */
+export const NOT_CHECKED_IDS: readonly string[] = [
+  'NE4-066',
+  'NE4-067',
+  'NE4-070',
+  'NE4-071',
+  'NE4-072',
+  'NE4-073',
+  'NE4-074',
+  'NE4-075',
+  'NE4-076',
+  'NE4-077',
+  'NE4-078',
+  'NE4-079',
+  'NE4-080',
+  'NE4-081',
+  'NE4-082',
+  'NE4-083',
+  'NE4-084',
+  'NE4-085',
+  'NE4-086',
+  'NE4-087',
+  'NE4-088',
+  'NE4-089',
+  'NE4-090',
+  'NE4-091',
+  'NE4-092',
+  'NE4-093',
+  'NE4-094',
+  'NE4-095',
+  'NE4-104',
+  'NE4-105',
+  'NE4-106',
+  'NE4-107',
+  'NE4-108',
+  'NE4-109',
+  'NE4-110',
+  'NE4-111',
+  'NE4-112',
+  'NE4-113',
+  'NE4-114',
+  'NE4-125',
+  'NE4-126',
+  'NE4-131',
+];
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rule building.
+
+export type Nec422820Part2Spec = {
+  id: string;
+  appliesTo: readonly ObjectType[];
+  when?: CodeRule['when'];
+  test?: CodeRule['test'];
+  replaces?: CodeRule['replaces'];
+  severity?: CodeRule['severity'];
+};
+
+/** One rule of the range with its catalog columns (also used by the app for NE4-121 to 123). */
+export function nec422820Part2Rule(s: Nec422820Part2Spec): CodeRule {
+  const meta = NEC_422_820_2_META[s.id];
+  if (meta === undefined) throw new Error(`EZD-639: ${s.id} is not in the range`);
+  const r: CodeRule = {
+    id: s.id,
+    code: meta.code,
+    type: AS_REMINDER.has(s.id) ? R : meta.type,
+    trigger: meta.trigger,
+    sections: { [FBC8]: meta.now, [FBC9]: meta.next },
+    url: meta.url,
+    appliesTo: s.appliesTo,
+  };
+  if (s.when) r.when = s.when;
+  if (s.test) r.test = s.test;
+  if (s.replaces) r.replaces = s.replaces;
+  if (s.severity) r.severity = s.severity;
+  return r;
+}
+const rule = nec422820Part2Rule;
+
+// Per-model memo of the first object that meets each once-only Reminder's trigger.
+const firsts = new WeakMap<ModelDocument, Map<string, string | null>>();
+function firstOf(key: string, pred: (o: ModelObject, model: ModelDocument) => boolean) {
+  return (o: ModelObject, ctx: RuleContext): boolean => {
+    let byKey = firsts.get(ctx.model);
+    if (byKey === undefined) {
+      byKey = new Map();
+      firsts.set(ctx.model, byKey);
+    }
+    if (!byKey.has(key))
+      byKey.set(key, ctx.model.objects.find((x) => live(x) && pred(x, ctx.model))?.id ?? null);
+    const id = byKey.get(key);
+    return id !== null && id !== undefined && sameId(id, o.id);
+  };
+}
+
+/** A Reminder shown once, on the first object `pred` picks. */
+const once = (
+  id: string,
+  appliesTo: readonly ObjectType[],
+  pred: (o: ModelObject, model: ModelDocument) => boolean,
+) => rule({ id, appliesTo, when: firstOf(id, pred) });
+
+/** A Reminder on each object `pred` picks. */
+const each = (
+  id: string,
+  appliesTo: readonly ObjectType[],
+  pred: (o: ModelObject, ctx: RuleContext) => boolean,
+) => rule({ id, appliesTo, when: (o, ctx) => live(o) && pred(o, ctx) });
+
+/** A rule whose object the model cannot draw: registered, never run, listed as not checked. */
+const notChecked = (id: string) => {
+  const meta = NEC_422_820_2_META[id];
+  // An Automatic or Needs data rule must carry a test to be registered; it never runs (it applies to nothing).
+  return meta?.type === 'reminder'
+    ? rule({ id, appliesTo: [] })
+    : rule({ id, appliesTo: [], test: () => pass });
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Model readings.
+
+type Fixture = Extract<ModelObject, { type: 'fixture' }>;
+type Hvac = Extract<ModelObject, { type: 'hvac' }>;
+type Panel = Extract<ModelObject, { type: 'panel' }>;
+type UtilityPoint = Extract<ModelObject, { type: 'utility_point' }>;
+
+const isCircuit = (o: ModelObject): o is Circuit => o.type === 'circuit';
+const isPanel = (o: ModelObject): o is Panel => o.type === 'panel';
+const isHvacOf =
+  (...k: string[]) =>
+  (o: ModelObject): o is Hvac =>
+    o.type === 'hvac' && k.includes(o.data.attributes.kind);
+const isCondenser = isHvacOf('condenser');
+const isAcUnit = isHvacOf('air_handler', 'condenser');
+const newOf = (pred: (o: ModelObject) => boolean) => (o: ModelObject) => isNew(o) && pred(o);
+
+// The tub fixture's Hydromassage (jetted) field (EZD-630 Settled "Values the Automatic rules read": "Tub fixture:
+// Hydromassage (NE4-098, 099, 101)"). Not ticked, or not set, is an ordinary tub, as Replacement on a receptacle is
+// (assumptions/EZD-639.md Open row).
+const isTub = isFixtureOf(new Set(['tub']));
+export const isHydromassageTub = (o: ModelObject): o is Fixture =>
+  isTub(o) && yesNo(o, 'hydromassage') === true;
+const newHydromassageTub = (o: ModelObject) => isHydromassageTub(o) && isNew(o);
+
+// EZD-602's low-voltage device kinds (Settled "Reminder triggers for NEC": "Low voltage ... a New low-voltage device
+// (EZD-602 kinds; coax means TV)").
+const isLowVoltage = isDeviceOf(new Set(['data', 'tv', 'doorbell', 'speaker']));
+const isCommunications = isDeviceOf(new Set(['data', 'tv']));
+const isCoax = isDeviceOf(new Set(['tv']));
+// NE4-099: 125 V receptacles of 30 A or less (the duplex receptacle; a 240 V receptacle is not one).
+const isDuplex = isDeviceOf(new Set(['receptacle_duplex']));
+
+/** The live electric utility point that serves the object. */
+function pointServing(model: ModelDocument, o: ModelObject): UtilityPoint | null {
+  return (
+    model.objects.find(
+      (u): u is UtilityPoint =>
+        u.type === 'utility_point' &&
+        live(u) &&
+        u.data.attributes.kind === 'electric' &&
+        u.data.attributes.servesObjectId !== null &&
+        sameId(u.data.attributes.servesObjectId, o.id),
+    ) ?? null
+  );
+}
+
+const circuitById = (model: ModelDocument, id: string | null | undefined): Circuit | null =>
+  id == null
+    ? null
+    : (model.objects.find((x): x is Circuit => isCircuit(x) && sameId(x.id, id)) ?? null);
+
+/** What else a circuit feeds besides one utility point: live devices and other live electric points on it. */
+function othersOn(model: ModelDocument, c: Circuit, self: UtilityPoint): ModelObject[] {
+  return model.objects.filter((x) => {
+    if (!live(x) || sameId(x.id, self.id)) return false;
+    if (x.type === 'device')
+      return x.data.attributes.circuit != null && sameId(x.data.attributes.circuit, c.id);
+    if (x.type === 'utility_point')
+      return (
+        x.data.attributes.kind === 'electric' &&
+        x.data.attributes.circuit != null &&
+        sameId(x.data.attributes.circuit, c.id)
+      );
+    return false;
+  });
+}
+
+const hasGfci = (p: unknown) => p === 'gfci' || p === 'dual';
+
+// ---------------------------------------------------------------------------------------------------------------
+// Hydromassage tub (NE4-098, 099).
+
+// NE4-098 (Settled "NE4-098, 099, 101"): a tub with Hydromassage ticked is alone on its circuit (its electric point)
+// and GFCI protected (at its electric point or by its circuit's breaker). The circuit is tested first.
+function jettedTubCircuit(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const point = pointServing(ctx.model, o);
+  if (point === null) return missing2('electric_point');
+  const c = circuitById(ctx.model, point.data.attributes.circuit);
+  if (c === null) return missing2('circuit');
+  const others = othersOn(ctx.model, c, point);
+  if (others.length > 0) return fail({ measure: 'individual_circuit', others: others.length });
+  return hasGfci(point.data.attributes.protection) || hasGfci(c.data.attributes.protection)
+    ? pass
+    : fail({ measure: 'gfci' });
+}
+
+// NE4-099 (Settled "NE4-098, 099, 101"; EZD-630 Settled "Distances 'within 6 ft'"): a receptacle whose shortest path
+// to a hydromassage tub's outline is 72 in. or less (through a door, or at the 9th Edition a window, when a wall is
+// between: nec-100-230-2 `reach`) needs GFCI. Checked on a New receptacle, or any receptacle near a New tub. Its
+// failure carries measure gfci, so NE2-043 to 047 (GFCI group, EZD-630) stand in for it where they also fail.
+function jettedTubsNear(model: ModelDocument, d: Device, edition: string): Fixture[] {
+  return model.objects.filter(
+    (t): t is Fixture =>
+      isHydromassageTub(t) &&
+      live(t) &&
+      sameLevel(t, d) &&
+      reach(model, d, edition, [fixtureOutline(t.data)]) <= N.jettedTubReachIn + tol,
+  );
+}
+const jettedTubReceptacle = (o: ModelObject, ctx: RuleContext): boolean => {
+  if (!isDuplex(o) || !live(o)) return false;
+  const tubs = jettedTubsNear(ctx.model, o as Device, ctx.edition);
+  return tubs.length > 0 && (isNew(o) || tubs.some(isNew));
+};
+const jettedTubGfci = (o: ModelObject, ctx: RuleContext): RuleOutcome =>
+  gfciProtected(ctx.model, o as Device) ? pass : fail({ measure: 'gfci' });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Smoke alarm clearances (NE4-123; Settled "Smoke alarms beside EZD-617"). The bath-door part is R3-121's one result
+// (EZD-617), so NE4-123 tests the other two: 36 in. horizontally from a forced-air supply register (an HVAC supply
+// placed on the plan or ceiling, measured to its outline; registers count only where placed, Q-0780) and from the tip
+// of a ceiling fan's blade (its center plus half its Blade span, EZD-630 Settled "Tub and shower zone"). Fans are
+// looked for in the alarm's own room (as NE4-030 does); a fan there with no Blade span gives cannot-check.
+
+const isSupplyRegister = isHvacOf('supply');
+const isCeilingFan = isDeviceOf(new Set(['ceiling_fan']));
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export function alarmClearance(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const d = o as Device;
+  const p = d.data.geometry.point;
+  const required = N.alarmClearanceIn;
+  let register = Infinity;
+  for (const h of ctx.model.objects)
+    if (isSupplyRegister(h) && live(h) && sameLevel(h, d))
+      register = Math.min(register, distanceToOutline(p, fixtureOutline(h.data)));
+  if (register < required - tol)
+    return fail({ measure: 'supply_register', measured: r2(register), required });
+  const rooms = roomsAt(ctx.model, p, d);
+  if (rooms.length === 0) return pass;
+  let blade = Infinity;
+  let unset = false;
+  for (const f of ctx.model.objects) {
+    if (!isCeilingFan(f) || !live(f) || !sameLevel(f, d)) continue;
+    const fan = f as Device;
+    if (
+      !roomsAt(ctx.model, fan.data.geometry.point, fan).some((r) =>
+        rooms.some((x) => sameId(x.id, r.id)),
+      )
+    )
+      continue;
+    const span = fan.data.attributes.bladeSpan;
+    if (typeof span !== 'number') {
+      unset = true;
+      continue;
+    }
+    const q = fan.data.geometry.point;
+    blade = Math.min(blade, Math.hypot(q.x - p.x, q.y - p.y) - span / 2);
+  }
+  if (blade < required - tol)
+    return fail({ measure: 'fan_blade', measured: r2(Math.max(blade, 0)), required });
+  return unset ? missing2('blade_span') : pass;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Voltage drop (NE4-135; Settled "NE4-135 voltage drop": EZD-610's formula with the 3 percent of the check text, an
+// information note; one result with NE2-072, which runs the same test and replaces it by measure voltage_drop).
+
+// A circuit named as a subpanel's Fed from circuit is a feeder: NE2-128 tests it (as nec-100-230-2 NE2-072 does).
+function feedsPanel(model: ModelDocument, c: Circuit): boolean {
+  const name = c.data.attributes.name.trim().toLowerCase();
+  return model.objects.some((p) => {
+    if (p.type !== 'panel' || !live(p)) return false;
+    const typed = textOf(codeValue(p, 'fed_from_circuit'))?.trim().toLowerCase();
+    if (typed === undefined) return false;
+    if (name !== '' && typed === name) return true;
+    const parent = p.data.attributes.parentPanel;
+    return (
+      /^\d+$/.test(typed) &&
+      Number(typed) === c.data.attributes.space &&
+      parent !== null &&
+      sameId(parent, c.data.attributes.panel)
+    );
+  });
+}
+const branchWithRun = (o: ModelObject, ctx: RuleContext): boolean =>
+  isCircuit(o) &&
+  live(o) &&
+  numberOf(o.data.attributes.runLength) !== null &&
+  !feedsPanel(ctx.model, o);
+
+// The 09b drop: a dedicated circuit at its appliance's electric point amps and volts, else 80 percent of the breaker
+// at 120 V (one pole) or 240 V (two poles). A circuit with no wire set has no drop to give: NE2-072 names the wire,
+// so the one result stays NE2-072's.
+export function branchDropPercent(model: ModelDocument, c: Circuit): number | null {
+  const wire = c.data.attributes.wire;
+  if (wire === undefined) return null;
+  const served = c.data.attributes.dedicated
+    ? model.objects.find(
+        (p): p is UtilityPoint =>
+          p.type === 'utility_point' &&
+          live(p) &&
+          p.data.attributes.kind === 'electric' &&
+          p.data.attributes.circuit != null &&
+          sameId(p.data.attributes.circuit, c.id) &&
+          p.data.attributes.amps !== null,
+      )
+    : undefined;
+  const amps = served?.data.attributes.amps ?? generalCircuitAmps(c.data.attributes.breaker);
+  const volts =
+    served?.data.attributes.volts ?? (c.data.attributes.poles === 2 ? N.volts2 : N.volts1);
+  return voltageDrop({
+    wire,
+    material: c.data.attributes.material ?? 'copper',
+    amps,
+    runFt: c.data.attributes.runLength as number,
+    volts,
+  }).percent;
+}
+function voltageDropNote(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const percent = branchDropPercent(ctx.model, o as Circuit);
+  if (percent === null) return pass;
+  return percent > N.voltageDropPercent
+    ? fail({ measure: 'voltage_drop', percent: Math.round(percent * 10) / 10 })
+    : pass;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Reminder triggers.
+
+const newLoads = (p: Panel) =>
+  (p.data.attributes.loadCalc?.loads ?? []).filter((l) => l.existing !== true);
+const loadCalcInWork = (o: ModelObject) =>
+  isPanel(o) &&
+  (isNew(o) || newLoads(o).length > 0 || o.data.attributes.loadCalc?.case === 'service_upgrade');
+const evLoad = (o: ModelObject) => isPanel(o) && newLoads(o).some((l) => l.kind === 'ev_charger');
+const condenserWithoutMocp = (o: ModelObject) =>
+  isCondenser(o) && isNew(o) && numberOf(codeValue(o, 'mocp')) === null;
+const CONDUIT = ['emt', 'pvc_conduit'];
+const inConduit = (o: ModelObject) =>
+  isCircuit(o) && CONDUIT.includes(textOf(codeValue(o, 'wiring_method')) ?? '');
+const withRun = (o: ModelObject) => isCircuit(o) && numberOf(o.data.attributes.runLength) !== null;
+
+// ---------------------------------------------------------------------------------------------------------------
+// The rules, in catalog order (NE4-121 to 123 are the app's).
+
+const FIXTURE: readonly ObjectType[] = ['fixture'];
+const HVAC: readonly ObjectType[] = ['hvac'];
+const DEVICE: readonly ObjectType[] = ['device'];
+const PANEL: readonly ObjectType[] = ['panel'];
+const CIRCUIT: readonly ObjectType[] = ['circuit'];
+
+const RULES_ALL: readonly CodeRule[] = [
+  once('NE4-063', HVAC, newOf(isCondenser)),
+  once('NE4-064', HVAC, newOf(isAcUnit)),
+  once('NE4-065', HVAC, newOf(isAcUnit)),
+  notChecked('NE4-066'),
+  notChecked('NE4-067'),
+  once('NE4-068', HVAC, condenserWithoutMocp),
+  once('NE4-069', HVAC, newOf(isCondenser)),
+  notChecked('NE4-070'),
+  notChecked('NE4-071'),
+  notChecked('NE4-072'),
+  notChecked('NE4-073'),
+  notChecked('NE4-074'),
+  notChecked('NE4-075'),
+  notChecked('NE4-076'),
+  notChecked('NE4-077'),
+  notChecked('NE4-078'),
+  notChecked('NE4-079'),
+  notChecked('NE4-080'),
+  notChecked('NE4-081'),
+  notChecked('NE4-082'),
+  notChecked('NE4-083'),
+  notChecked('NE4-084'),
+  notChecked('NE4-085'),
+  notChecked('NE4-086'),
+  notChecked('NE4-087'),
+  notChecked('NE4-088'),
+  notChecked('NE4-089'),
+  notChecked('NE4-090'),
+  notChecked('NE4-091'),
+  notChecked('NE4-092'),
+  notChecked('NE4-093'),
+  notChecked('NE4-094'),
+  notChecked('NE4-095'),
+  once('NE4-096', PANEL, evLoad),
+  once('NE4-097', FIXTURE, newHydromassageTub),
+  rule({ id: 'NE4-098', appliesTo: FIXTURE, when: newHydromassageTub, test: jettedTubCircuit }),
+  rule({ id: 'NE4-099', appliesTo: DEVICE, when: jettedTubReceptacle, test: jettedTubGfci }),
+  once('NE4-100', FIXTURE, newHydromassageTub),
+  rule({ id: 'NE4-101', appliesTo: FIXTURE, when: newHydromassageTub }),
+  once('NE4-102', FIXTURE, newHydromassageTub),
+  once('NE4-103', FIXTURE, newHydromassageTub),
+  notChecked('NE4-104'),
+  notChecked('NE4-105'),
+  notChecked('NE4-106'),
+  notChecked('NE4-107'),
+  notChecked('NE4-108'),
+  notChecked('NE4-109'),
+  notChecked('NE4-110'),
+  notChecked('NE4-111'),
+  notChecked('NE4-112'),
+  notChecked('NE4-113'),
+  notChecked('NE4-114'),
+  once('NE4-115', DEVICE, newOf(isLowVoltage)),
+  once('NE4-116', DEVICE, newOf(isLowVoltage)),
+  once('NE4-117', DEVICE, newOf(isLowVoltage)),
+  once('NE4-118', DEVICE, newOf(isLowVoltage)),
+  once('NE4-119', DEVICE, newOf(isLowVoltage)),
+  once('NE4-120', DEVICE, newOf(isLowVoltage)),
+  notChecked('NE4-125'),
+  notChecked('NE4-126'),
+  once('NE4-127', DEVICE, newOf(isCommunications)),
+  once('NE4-128', DEVICE, newOf(isCommunications)),
+  once('NE4-129', PANEL, serviceWork),
+  once('NE4-130', DEVICE, newOf(isCoax)),
+  notChecked('NE4-131'),
+  each('NE4-132', CIRCUIT, inConduit),
+  once('NE4-133', CIRCUIT, withRun),
+  once('NE4-134', CIRCUIT, withRun),
+  rule({
+    id: 'NE4-135',
+    appliesTo: CIRCUIT,
+    when: branchWithRun,
+    test: voltageDropNote,
+    severity: 'note',
+  }),
+  once('NE4-136', PANEL, loadCalcInWork),
+  once('NE4-137', PANEL, loadCalcInWork),
+];
+
+/** Every geometry rule NE4-063 to NE4-137 (all but APP_RULE_IDS), as registered for the 9th Edition. */
+export const NEC_422_820_2_RULES: readonly CodeRule[] = RULES_ALL;
+
+/** The geometry rules of one edition: the 8th leaves out the 9th-Edition-only ids. */
+export const necRules422820Part2 = (edition: string): readonly CodeRule[] =>
+  edition === FBC9 ? RULES_ALL : RULES_ALL.filter((r) => !NINTH_EDITION_ONLY.has(r.id));
+
+/**
+ * The rule sets NE4-063 to NE4-137 for each edition given, with the app's rules (NE4-121 to 123) added: one set per
+ * code volume (NEC, and FBC-R for NE4-085 and NE4-121 to 123), since the engine takes a set's rules only under its code.
+ */
+export function necRuleSets422820Part2(
+  editions: readonly string[],
+  appRules: readonly CodeRule[] = [],
+): RuleSet[] {
+  return editions.flatMap((edition) => {
+    const rules = [
+      ...necRules422820Part2(edition),
+      ...appRules.filter((r) => edition === FBC9 || !NINTH_EDITION_ONLY.has(r.id)),
+    ];
+    const codes = [...new Set(rules.map((r) => r.code))];
+    return codes.map((code) => ({ code, edition, rules: rules.filter((r) => r.code === code) }));
+  });
+}

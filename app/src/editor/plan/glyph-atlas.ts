@@ -65,8 +65,8 @@ const FONT_TOKEN: Record<AtlasFont, `--ez-${string}`> = {
   'instrument-sans-600': '--ez-slate-300',
 };
 
-function linearColor(font: AtlasFont): [number, number, number] {
-  const c = tokenRgb(FONT_TOKEN[font]);
+function linearColor(font: AtlasFont | 'reference'): [number, number, number] {
+  const c = tokenRgb(font === 'reference' ? '--ez-slate-300' : FONT_TOKEN[font]);
   const k = new Color().setRGB(c.r, c.g, c.b, SRGBColorSpace);
   return [k.r, k.g, k.b];
 }
@@ -83,7 +83,7 @@ export function layoutText(list: DrawingList | null): PlanTextBatch {
   const colors: number[] = [];
   let glyphs = 0;
   if (list !== null) {
-    const palette = new Map<AtlasFont, [number, number, number]>();
+    const palette = new Map<AtlasFont | 'reference', [number, number, number]>();
     for (const item of list.items) {
       if (item.kind !== 'text') continue;
       const font: AtlasFont = item.font;
@@ -94,10 +94,12 @@ export function layoutText(list: DrawingList | null): PlanTextBatch {
       const a = (item.rotationDeg * Math.PI) / 180;
       const cos = Math.cos(a);
       const sin = Math.sin(a);
-      let color = palette.get(font);
+      // EZD-912: the architect reference copy's text in a detail is the lightest slate, as its lines.
+      const key = item.layer === 'reference' ? 'reference' : font;
+      let color = palette.get(key);
       if (color === undefined) {
-        color = linearColor(font);
-        palette.set(font, color);
+        color = linearColor(key);
+        palette.set(key, color);
       }
       const place = (x: number, y: number) => {
         positions.push(item.at.x + x * cos - y * sin, item.at.y + x * sin + y * cos, 0);

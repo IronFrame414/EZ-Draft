@@ -1,3 +1,4 @@
+import type { CatalogCategory } from '../catalog/catalog';
 import type { CustomerEventField } from '../customers/customers';
 import type { LibraryEventKind } from '../libraries/libraries';
 import type { Language } from '../profile/profile';
@@ -42,7 +43,8 @@ export const EVENTS = {
   'lock.requested': { kind: 'internal' },
   'lock.auto_released': { kind: 'internal' },
   'lock.request_declined': { kind: 'internal' },
-  'lock.conflict': { kind: 'internal', later: 'EZD-1403' },
+  // EZD-1403: the sync-conflicts route, for the drain after an offline auto release.
+  'lock.conflict': { kind: 'internal' },
   'model.saved': { kind: 'internal' },
   'import.completed': { kind: 'internal' },
   'import.ready': { kind: 'internal' },
@@ -50,6 +52,8 @@ export const EVENTS = {
   'reference.version_uploaded': { kind: 'internal' },
   // EZD-910: public.decide_reference_version writes it when a newer version is accepted.
   'reference.version_accepted': { kind: 'internal' },
+  // EZD-911: the exports route writes it when an Export markup run is queued.
+  'markup.exported': { kind: 'internal' },
   'render.completed': { kind: 'internal', later: 'EZD-1110' },
   'render.failed': { kind: 'internal', later: 'EZD-1110' },
   'render.approved': { kind: 'internal', later: 'EZD-1114' },
@@ -98,7 +102,9 @@ export const EVENTS = {
   'wall.engineer_required': { kind: 'internal' },
   'wall.engineer_note_attached': { kind: 'internal' },
   // Canonical names: screen events that write the event log only (07 Hooks)
-  'catalog_item.created': { kind: 'log_only', later: 'EZD-1606' },
+  // EZD-1606 (S09 Events emitted "catalog_item.created (new)"): POST /api/catalog saved an Add product card; event
+  // log only.
+  'catalog_item.created': { kind: 'log_only' },
   // EZD-810 (S10 Events emitted "detail.placed (new): detail id, sheet number, callout locations"; Settled "Creates
   // the callout"): the objects route saved a detail whose placement is new or changed; event log only.
   'detail.placed': { kind: 'log_only' },
@@ -232,7 +238,9 @@ export interface EventPayloads {
   'lock.auto_released': Record<string, unknown>;
   'lock.request_declined': Record<string, unknown>;
   'lock.request_cancelled': Record<string, unknown>;
-  'lock.conflict': Record<string, unknown>;
+  // EZD-1403 (S06 Events "lock.conflict (new) on reconnect after an offline auto release"; assumptions EZD-1403):
+  // the project and the ids of the objects whose queued changes clashed.
+  'lock.conflict': { projectId: string; objectIds: string[] };
   // EZD-120a Build step 5: the ids of the objects one save wrote.
   'model.saved': { objectIds: string[] };
   // EZD-313 (S02 Events emitted "import.completed (new): project id, source_file ids, counts accepted/deleted,
@@ -259,6 +267,14 @@ export interface EventPayloads {
     fromVersion: number;
     toVersion: number;
     revLabel: string | null;
+  };
+  // EZD-911 (S11 Export markup; vault/build/assumptions/EZD-911.md Settled "Flow"): the reference, the version shown
+  // in the Current select (its number), the format and the markup sent (clouds and comments).
+  'markup.exported': {
+    referenceId: string;
+    version: number;
+    format: 'pdf' | 'dxf';
+    counts: { clouds: number; comments: number };
   };
   'render.completed': Record<string, unknown>;
   'render.failed': Record<string, unknown>;
@@ -333,7 +349,8 @@ export interface EventPayloads {
   // EZD-215 (07 Q-0708): fileId null when the note has no letter.
   'wall.engineer_required': { wallId: string; noteId: string; fileId: string | null };
   'wall.engineer_note_attached': { wallId: string; noteId: string; fileId: string | null };
-  'catalog_item.created': Record<string, unknown>;
+  // EZD-1606 (vault/build/assumptions/EZD-1606.md Settled "Events"): the item and its group; no money.
+  'catalog_item.created': { itemId: string; category: CatalogCategory };
   // EZD-810: the detail, its number, the sheet it is placed on and where its callouts sit (the title bubble's centre,
   // paper inches from the sheet's top-left corner).
   'detail.placed': {
@@ -445,7 +462,8 @@ export interface EventPayloads {
   };
   'export.responsibility_acknowledged': {
     action: 'export';
-    output: 'permit_set' | 'client_set' | 'scope_pdf';
+    // EZD-911: markup_pdf, the Export markup PDF overlay.
+    output: 'permit_set' | 'client_set' | 'scope_pdf' | 'markup_pdf';
     jobId: string;
   };
 }

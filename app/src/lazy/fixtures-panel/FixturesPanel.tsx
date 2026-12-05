@@ -29,8 +29,15 @@
 // wall sets.
 // EZD-659 (Q-0789; Q-0705; AC-EZD-659-1, -2; vault/build/assumptions/EZD-659.md): a Pools and spas section with Pool
 // and Spa or hot tub; choosing one makes the next drag place it, its rectangle the inside wall.
+// EZD-645 (Q-0789; Q-0705; AC-EZD-645-1; vault/build/assumptions/EZD-645.md Settled wording "Fixtures panel section
+// Stairs and rails; item Stair"): a Stairs and rails section with Stair; choosing it makes the next two clicks place a
+// stair (bottom nosing, then the direction going up).
+// EZD-653 (Q-0789; Q-0705; AC-EZD-653-1; vault/build/assumptions/EZD-653.md Settled wording "Section Fireplaces;
+// Masonry fireplace, Factory-built fireplace, Masonry heater"): a Fireplaces section; choosing one makes the next click
+// near a wall place it against that wall.
 import { useEffect, useState } from 'react';
 import {
+  FIREPLACE_CONSTRUCTIONS,
   FIXTURE_KINDS,
   PIN_KINDS,
   POOL_KINDS,
@@ -51,6 +58,8 @@ import {
   fixtureChoice,
   pinChoice,
   poolChoice,
+  stairChoice,
+  fireplaceChoice,
   EXISTING_DETAILS,
   existingDetailChoice,
   MECHANICAL_KINDS,
@@ -366,6 +375,47 @@ export function FixturesPanel({
         {choice.type === 'pool' ? (
           <p className={styles.hint} data-testid="pool-hint">
             {t('office.fixtures.pool_hint')}
+          </p>
+        ) : null}
+      </div>
+      <div className={styles.section} data-testid="stairs-section">
+        <h3 className={styles.title}>{t('office.fixtures.section_stairs')}</h3>
+        <div className={styles.kinds}>
+          <button
+            type="button"
+            className={`${styles.kind} ${touch.hitArea}`}
+            aria-pressed={choice.type === 'stair'}
+            data-testid="fixture-kind-stair"
+            onClick={() => onChoose(stairChoice())}
+          >
+            {t('office.fixtures.stair.stair')}
+          </button>
+        </div>
+        {choice.type === 'stair' ? (
+          <p className={styles.hint} data-testid="stair-hint">
+            {t('office.fixtures.stair_hint')}
+          </p>
+        ) : null}
+      </div>
+      <div className={styles.section} data-testid="fireplaces-section">
+        <h3 className={styles.title}>{t('office.fixtures.section_fireplaces')}</h3>
+        <div className={styles.kinds}>
+          {FIREPLACE_CONSTRUCTIONS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={`${styles.kind} ${touch.hitArea}`}
+              aria-pressed={choice.type === 'fireplace' && choice.construction === k}
+              data-testid={`fixture-kind-fireplace-${k}`}
+              onClick={() => onChoose(fireplaceChoice(k))}
+            >
+              {t(`office.fixtures.fireplace.${k}`)}
+            </button>
+          ))}
+        </div>
+        {choice.type === 'fireplace' ? (
+          <p className={styles.hint} data-testid="fireplace-hint">
+            {t('office.fixtures.fireplace_hint')}
           </p>
         ) : null}
       </div>

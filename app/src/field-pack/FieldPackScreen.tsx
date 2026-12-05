@@ -25,7 +25,7 @@ import { useOnline } from '../lib/network';
 import type { Language } from '../lib/messages/types';
 import { FIELD_PHOTO_MAX_BYTES, photoExtOf } from '../lib/outbox/field-action';
 import { createFieldQueue } from '../lib/outbox/field-queue';
-import { createProjectCache } from '../lib/pwa/project-cache';
+import { createFieldPackCache } from '../lib/pwa/project-cache-field';
 import type { FieldAction } from '../lib/outbox/field-action';
 import type { FieldPackView as PackData } from './types';
 import { FieldPackView } from './FieldPackView';
@@ -51,7 +51,7 @@ export function FieldPackScreen({
   // Shown as who checked a task checked on this phone.
   userName?: string | null;
 }): ReactElement {
-  const cache = useMemo(() => createProjectCache(), [projectId]);
+  const cache = useMemo(() => createFieldPackCache(), [projectId]);
   const actor = useOutboxActor();
   const sender = useFieldSender();
   const sync = sender.sync;

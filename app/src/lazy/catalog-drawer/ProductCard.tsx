@@ -5,7 +5,11 @@
 // page image arrives with Add product, EZD-1603); then the name, "brand · finish", W × D × H in inches without
 // inch marks, and the sell price (only when the route sent one: See sell prices; "—" with none on record) or the
 // "In plan" tag when the item is in this project.
-import type { ReactNode } from 'react';
+// EZD-1602 (S09 Controls "Product card drag | Grid to canvas | Drag onto plan places the item. | Requires Edit model and
+// edit lock."; vault/build/assumptions/EZD-1602.md Settled row 1): with `canPlace` a card whose item becomes a plan
+// object drags; its drag carries the item (CATALOG_DRAG_TYPE) for the plan to place. Other cards do not drag.
+import type { DragEvent, ReactNode } from 'react';
+import { CATALOG_DRAG_TYPE, catalogDragText } from '../../editor/catalog/catalog-place';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
 import { sizeText, type CatalogCategory, type DrawerItem } from '../../lib/catalog/catalog';
@@ -30,8 +34,24 @@ export function formatPrice(v: number): string {
   return `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export function ProductCard({ item, inPlan }: { item: DrawerItem; inPlan: boolean }) {
+export function ProductCard({
+  item,
+  inPlan,
+  canPlace = false,
+}: {
+  item: DrawerItem;
+  inPlan: boolean;
+  canPlace?: boolean;
+}) {
   const t = useT();
+  const drag = canPlace ? catalogDragText(item) : null;
+  const onDragStart =
+    drag === null
+      ? undefined
+      : (e: DragEvent<HTMLElement>) => {
+          e.dataTransfer.setData(CATALOG_DRAG_TYPE, drag);
+          e.dataTransfer.effectAllowed = 'copy';
+        };
   const size = sizeText(item);
   const byline = [item.brand, item.finish]
     .filter((v): v is string => v !== null && v !== '')
@@ -53,7 +73,13 @@ export function ProductCard({ item, inPlan }: { item: DrawerItem; inPlan: boolea
     );
   }
   return (
-    <article className={styles.card} data-testid="catalog-drawer-card" data-item={item.id}>
+    <article
+      className={drag === null ? styles.card : `${styles.card} ${styles.draggable}`}
+      data-testid="catalog-drawer-card"
+      data-item={item.id}
+      draggable={drag === null ? undefined : true}
+      onDragStart={onDragStart}
+    >
       <div className={styles.thumb}>
         <Icon name={CATEGORY_ICONS[item.category]} size={40} />
       </div>

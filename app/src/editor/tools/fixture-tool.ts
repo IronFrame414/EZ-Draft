@@ -21,6 +21,10 @@
 // editable); a click in open floor places nothing.
 // EZD-659 (Q-0789; AC-EZD-659-1, -2): a pool or a spa is a ninth choice. It is placed by a drag (pool-tool.ts through
 // controller/fixtures.ts), so a click alone never places it here.
+// EZD-645 (Q-0789; AC-EZD-645-1): a stair is placed by two clicks (stair-tool.ts through controller/fixtures.ts), so
+// placeFixture never places it.
+// EZD-653 (Q-0789; AC-EZD-653-1): a fireplace is placed against a wall (fireplace-tool.ts through
+// controller/fireplace.ts), so placeFixture never places it.
 import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_PAN_SLOPE_IN_PER_FT,
@@ -30,6 +34,7 @@ import {
   parseLength,
   parseStoredObject,
   type DuctSize,
+  type FireplaceConstruction,
   type FixtureKind,
   isWallFixtureKind,
   placeWallFixture,
@@ -87,7 +92,21 @@ export type FixtureChoice =
   // EZD-743: a duct run; choosing it turns on the Duct run tool (drawing-controller), so a click never places it here.
   | { type: 'duct'; size: DuctSize }
   // EZD-659: a pool or a spa, placed by a drag.
-  | { type: 'pool'; kind: PoolKind };
+  | { type: 'pool'; kind: PoolKind }
+  // EZD-645: a stair, placed by two clicks (bottom nosing, direction of travel).
+  | { type: 'stair' }
+  // EZD-653: a fireplace of one construction, placed against a wall.
+  | { type: 'fireplace'; construction: FireplaceConstruction };
+
+// EZD-653: a fireplace choice from the panel's Fireplaces section.
+export function fireplaceChoice(construction: FireplaceConstruction): FixtureChoice {
+  return { type: 'fireplace', construction };
+}
+
+// EZD-645: the stair choice from the panel's Stairs and rails section.
+export function stairChoice(): FixtureChoice {
+  return { type: 'stair' };
+}
 
 // EZD-659: a pool or spa choice from the panel's Pools and spas section.
 export function poolChoice(kind: PoolKind): FixtureChoice {
@@ -243,6 +262,8 @@ export function placeFixture(
   if (choice.type === 'mechanical') return placeMechanical(choice.kind, at, ctx);
   if (choice.type === 'duct') return null;
   if (choice.type === 'pool') return null;
+  if (choice.type === 'stair') return null;
+  if (choice.type === 'fireplace') return null;
   if (choice.type === 'fixture' && isWallFixtureKind(choice.kind)) return placeWallFixtureChange(choice, at, ctx);
   const status = ctx.status ?? NEW_OBJECT_STATUS;
   const id = ctx.newId();

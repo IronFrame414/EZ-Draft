@@ -554,6 +554,9 @@ export function detailAnnotationItems(
     ...d.breaks.filter(on).flatMap((b) => breakItems(b, scale)),
     ...d.dimensions.filter(on).flatMap((m) => dimensionItems(m, scale, step, d.scale === 'nts')),
     ...d.leaders.filter(on).flatMap((l) => leaderItems(d, l, scale)),
-    ...d.texts.filter(on).flatMap((t) => textItems(t, scale)),
+    // EZD-912: the architect's text on the Architect reference layer draws with that layer (detailReferenceItems).
+    ...d.texts
+      .filter((t) => on(t) && t.heightIn === undefined)
+      .flatMap((t) => textItems(t, scale)),
   ];
 }

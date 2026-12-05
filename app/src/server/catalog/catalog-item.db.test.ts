@@ -2,7 +2,7 @@
 // R23 seed line (B, DB, SB and W in 3" steps from 9" to 36", fillers 3" and 6": 4 × 10 + 2 = 42 items), base-row
 // depth 24" and height 34 1/2" (S04 Height), wall 12" × 30" (vault/build/assumptions.md EZD-401), the S09
 // categories, an item saved to one project seen only within that project's scope (S09 Decision 5; EZD-006
-// template), no member writes in this phase (S09 Add product is phase 16), and ARCH Row-level security
+// template), no member deletes (EZD-1606 adds inserts and updates; delete is EZD-1607), and ARCH Row-level security
 // (isolation harness).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeTenantIsolation } from '../../../test-harness/rls/isolation';
@@ -148,20 +148,11 @@ describe('EZD-401 catalog_item table', () => {
     expect(await names(all.email)).toEqual(['One-off tile']);
   });
 
-  it('a member cannot add, change or delete items in this phase', async () => {
+  // EZD-1606 adds member inserts and updates (S09 Add product; catalog-create.db.test.ts); delete is still refused
+  // (Delete comes with the item detail, EZD-1607).
+  it('a member cannot delete items', async () => {
     const member = await createMember({ tenantId: tenantB, scope: 'all' });
     const s = await signIn(member.email);
-    const ins = await s.serverDb
-      .from('catalog_item')
-      .insert({ tenant_id: tenantB, category: 'tile', name: 'Mine' });
-    expect(ins.error?.code).toBe('42501');
-    const upd = await s.serverDb
-      .from('catalog_item')
-      .update({ name: 'Renamed' })
-      .eq('model', 'B9')
-      .select('id');
-    expect(upd.error).toBeNull();
-    expect(upd.data).toEqual([]);
     const del = await s.serverDb.from('catalog_item').delete().eq('model', 'B9').select('id');
     expect(del.error).toBeNull();
     expect(del.data).toEqual([]);

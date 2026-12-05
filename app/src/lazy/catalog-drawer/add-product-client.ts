@@ -8,6 +8,8 @@
 // EZD-1604: the Paste text and Screenshot reads start at their own routes and are followed the same way.
 import type { CatalogRead, CatalogReadOutput } from '../../lib/catalog/catalog-read';
 import type { ProjectHandle } from '../../lib/realtime/hub';
+import type { DrawerItem } from '../../lib/catalog/catalog';
+import type { NewCatalogItem } from './add-product-fields';
 
 export type Channel = Pick<ProjectHandle, 'on' | 'onResync' | 'ready'>;
 
@@ -114,6 +116,34 @@ export async function discardCatalogRead(readId: string, fetchFn: typeof fetch =
     method: 'DELETE',
     credentials: 'same-origin',
   }).catch(() => undefined);
+}
+
+// EZD-1606 (S09 Controls "Save to company library", "Add to catalog", "Add and place"): saves the card's item through
+// POST /api/catalog; `library` is the Save to company library box (off: this project only). The chosen Spec sheet PDF
+// and Texture/photo files are not sent (vault/build/assumptions/EZD-1606.md). 201 `{ item }`, else the route's code.
+export async function saveCatalogItem(
+  projectId: string,
+  library: boolean,
+  item: NewCatalogItem,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ item: DrawerItem } | { failed: string }> {
+  const { specSheet: _spec, texture: _texture, ...fields } = item;
+  void _spec;
+  void _texture;
+  let res: Response;
+  try {
+    res = await fetchFn('/api/catalog', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ projectId, library, item: fields }),
+    });
+  } catch {
+    return { failed: 'network' };
+  }
+  const body = (await res.json().catch(() => null)) as { item?: DrawerItem; error?: { code?: unknown } } | null;
+  if (res.status === 201 && body?.item && typeof body.item.id === 'string') return { item: body.item };
+  return { failed: typeof body?.error?.code === 'string' ? body.error.code : 'failed' };
 }
 
 /** Calls `onAnswer` once when the job ends; returns the unsubscribe. */

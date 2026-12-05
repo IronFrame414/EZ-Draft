@@ -26,6 +26,7 @@ import {
   SHEET_HIDDEN_DASH_IN,
   SHEET_NOTE_PT,
   SHEET_PEN_IN,
+  SHEET_REFERENCE_INK,
   sheetDash,
   SHEET_TEXT_MIN_PT,
   REVISION_SCALLOP_PAPER_IN,
@@ -180,7 +181,9 @@ export type ItemTint = { color: string; dashed: boolean };
 export type TintOf = (item: DrawingItem) => ItemTint | null;
 
 function pen(doc: Doc, role: LineWeightRole, layer?: DrawingLayer, tint?: ItemTint | null): void {
-  doc.lineWidth(pt(SHEET_PEN_IN[role])).lineCap('round').strokeColor(tint?.color ?? INK);
+  // EZD-912: the architect reference copy in a detail prints light gray.
+  const ink = layer === 'reference' ? SHEET_REFERENCE_INK : INK;
+  doc.lineWidth(pt(SHEET_PEN_IN[role])).lineCap('round').strokeColor(tint?.color ?? ink);
   // EZD-804: the role's dash pattern (hidden, center; demo as hidden); a tinted removed item dashes as hidden.
   const pattern = tint?.dashed ? SHEET_HIDDEN_DASH_IN : sheetDash(role, layer);
   if (pattern !== null) doc.dash(pattern.map(pt));
@@ -259,7 +262,8 @@ function drawItem(doc: Doc, item: DrawingItem, P: (p: Point) => Xy, tint: ItemTi
         baseline: item.layer === 'dimensions' ? 'bottom' : 'middle',
         spacingPt: item.font === 'instrument-sans-600' ? item.letterSpacingPt : 0,
         rotationDeg: item.rotationDeg,
-        color: tint?.color,
+        // EZD-912: the architect reference copy's text prints light gray.
+        color: tint?.color ?? (item.layer === 'reference' ? SHEET_REFERENCE_INK : undefined),
       });
       return;
   }

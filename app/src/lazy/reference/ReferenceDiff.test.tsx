@@ -251,7 +251,7 @@ describe('EZD-909b canvas chip and tags', () => {
 
 describe('EZD-909b when the diff view takes the inspector place', () => {
   it('only once the drawn reference has a second ready version; one version keeps the plan inspector', async () => {
-    const { hasVersionsToCompare } = await import('../../editor/plan/ReferenceDrawing');
+    const { hasVersionsToCompare } = await import('./ReferenceInspector');
     const one = {
       references: [{ id: 'b', status: 'ready' as const, referenceId: 'b' }],
       converting: [],

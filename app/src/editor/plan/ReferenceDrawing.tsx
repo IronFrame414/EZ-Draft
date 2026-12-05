@@ -20,6 +20,7 @@
 // S11 Chip): in reference mode the inspector is the reference diff view (`inspector`) once the drawn reference has a
 // second ready version to compare with (one version keeps the plan's own inspector), and the markup layer is joined
 // by the "Show Arch rev {X} changes" chip and the change tags; both share one diff store, made with the module.
+// EZD-911: the reference module chooses what the inspector place holds (lazy/reference/ReferenceInspector.tsx).
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
@@ -105,18 +106,6 @@ async function readListing(projectId: string): Promise<ReferenceListing | null> 
   return listingOf(await res.json());
 }
 
-/**
- * EZD-909b: the drawn reference (its current ready version) has another ready version to compare with. Only then
- * does the diff view take the inspector place; with one version the plan keeps its own inspector.
- */
-export function hasVersionsToCompare(l: ReferenceListing | null): boolean {
-  if (l === null) return false;
-  const drawn = l.references.find((r) => r.status === 'ready' && r.isCurrent !== false);
-  if (!drawn) return false;
-  const ref = drawn.referenceId ?? drawn.id;
-  return l.references.filter((r) => r.status === 'ready' && (r.referenceId ?? r.id) === ref).length >= 2;
-}
-
 /** Whether the listing has anything to draw or watch; only then is the reference module loaded. */
 export function needsReferenceModule(l: ReferenceListing | null): boolean {
   return l !== null && (l.references.some((r) => r.status === 'ready') || l.converting.length > 0);
@@ -137,7 +126,8 @@ export type ReferenceDrawing = {
   panel: ReactElement | null;
   // EZD-907: the markup layer over the plan while the mode is on, given the viewer's edit lock.
   markupLayer: ((lock: MarkupLock) => ReactElement) | null;
-  // EZD-909b: the reference diff view in the inspector's place while the mode is on.
+  // EZD-909b: the reference diff view in the inspector's place while the mode is on. EZD-911: with one version, Send
+  // markup back alone (with Export).
   inspector: ReactElement | null;
 };
 
@@ -162,6 +152,8 @@ export function useReferenceDrawing(o: {
   canAlign?: boolean;
   // EZD-909b: the viewer holds Settings → Defaults (the "Set in Defaults" link).
   canManageDefaults?: boolean;
+  // EZD-911: the viewer holds Export (Send markup back and Export markup).
+  canExport?: boolean;
   floors?: FloorChoice | null;
 }): ReferenceDrawing {
   const { projectId, plan } = o;
@@ -269,18 +261,10 @@ export function useReferenceDrawing(o: {
         : null,
     [mode, mod, view, markup, plan, diff],
   );
+  // EZD-911: the module chooses (the diff view, Send markup back alone with Export, or the plan's own inspector).
   const inspector =
-    mode && mod && view && diff && hasVersionsToCompare(listing) ? (
-      <mod.ReferenceDiff
-        projectId={projectId}
-        view={view}
-        store={diff}
-        model={store}
-        markup={markup}
-        canManageDefaults={o.canManageDefaults === true}
-        canDecide={o.canAlign === true}
-        onDecided={refresh}
-      />
-    ) : null;
+    mode && mod && view && diff
+      ? mod.referenceInspector({ ...o, listing, view, diff, markup, onDecided: refresh })
+      : null;
   return { part, status, statusItems, drawn, mode, setMode, panel, markupLayer, inspector };
 }

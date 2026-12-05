@@ -70,6 +70,8 @@ export function dxfLayerOf(item: DrawingItem, statusOf: DxfInput['statusOf']): s
   if (item.kind === 'hatch') return DXF_LAYERS.pattern;
   const layer: DrawingLayer = item.layer;
   if (layer === 'flagged') return DXF_LAYERS[statusOf(item.objectId) ?? 'new'];
+  // EZD-912: a detail's copy of the architect's linework goes with what exists (no layer of its own).
+  if (layer === 'reference') return DXF_LAYERS.existing;
   return DXF_LAYERS[layer];
 }
 

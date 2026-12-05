@@ -74,6 +74,8 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   'opening.attributes.infill': 'never',
   'opening.attributes.glassBlockUnit.unitType': 'never',
   'opening.attributes.glassBlockUnit.thickness': 'never',
+  // EZD-1602: the catalog item an opening was placed from is an id, and ids are never sent.
+  'opening.attributes.catalogItemId': 'never',
   'opening.geometry.center.x': 'send',
   'opening.geometry.center.y': 'send',
   'opening.geometry.hostWallId': 'send',

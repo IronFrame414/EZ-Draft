@@ -31,6 +31,9 @@
 // objects it changed (permit_revision.delta_object_ids), less those removed by hand for it (write-pdf.ts drawClouds).
 // EZD-913 (08 Exports "CAD | DXF"; assumptions EZD-913 Settled "It runs as an `export` job"): a CAD (DXF) run is
 // `{ cad: { level } }` (dxf-export/run.ts): one file, the open floor's plan and the permit set's sheets.
+// EZD-911 (S11 Export markup; vault/build/assumptions/EZD-911.md Settled "Flow"): a markup run is
+// `{ markup: { versionId, format } }` (markup-export/run.ts): one file, the reference's markup as a PDF overlay or a DXF
+// layer.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { SHEET_SET_KINDS, type SheetSetKind, type StoredObject } from '@ezdraft/geometry';
@@ -62,12 +65,18 @@ import { writePdf } from '../pdf-export/write-pdf';
 import type { JobHandler } from '../registry';
 import { writeScopeFile, type ScopePdfPayload } from './scope-pdf';
 import { writeCadFile, type CadExportPayload } from '../dxf-export/run';
+import { MARKUP_FORMATS, writeMarkupFile, type MarkupExportPayload } from '../markup-export/run';
 
 type Db = SupabaseClient<Database>;
 
 // EZD-735: a Scope PDF run is `{ scope: { versionId } }` (handlers/scope-pdf.ts); every other run prints a set.
 // EZD-913: a CAD (DXF) run is `{ cad: { level } }`.
-export type PdfExportPayload = SetExportPayload | { scope: ScopePdfPayload } | { cad: CadExportPayload };
+// EZD-911: a markup run is `{ markup: { versionId, format } }`.
+export type PdfExportPayload =
+  | SetExportPayload
+  | { scope: ScopePdfPayload }
+  | { cad: CadExportPayload }
+  | { markup: MarkupExportPayload };
 
 export type SetExportPayload = {
   set: SheetSetKind;
@@ -183,6 +192,7 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
     }),
     z.strictObject({ scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
     z.strictObject({ cad: z.strictObject({ level: z.uuid().nullable() }) }),
+    z.strictObject({ markup: z.strictObject({ versionId: z.uuid(), format: z.enum(MARKUP_FORMATS) }) }),
   ]),
   result: z.object({
     files: z.array(
@@ -226,6 +236,20 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
         { tenantId, projectId, dir, level: payload.cad.level },
         { readObjects },
       );
+      await ctx.progress(100);
+      return { done: { files: [file] } };
+    }
+
+    // EZD-911: the reference's markup, one file.
+    if ('markup' in payload) {
+      const file = await writeMarkupFile(db, {
+        tenantId,
+        projectId,
+        dir,
+        createdAt: created,
+        versionId: payload.markup.versionId,
+        format: payload.markup.format,
+      });
       await ctx.progress(100);
       return { done: { files: [file] } };
     }

@@ -4,7 +4,16 @@
 // bar, Add to E2.0 and the Sheets issue checklist and issue. Read from GET /api/settings/appliance-ratings (any member
 // of the company); until it answers, or when it fails, the map is empty and an unrated item stays the calc error.
 // EZD-640: it keeps the list as rows too, the common loads the load calc picker offers.
+// EZD-1602 (S09:54; assumptions EZD-607 "Rating order"; vault/build/assumptions/EZD-1602.md): given the catalog specs,
+// the map also holds each catalog item's rating (volts × amps) under `catalog:<id>`, read with the defaults, so the
+// load calc rates a fixture placed from the catalog from its item first. The page's copy reads the shared specs.
 import { useEffect, useSyncExternalStore } from 'react';
+import {
+  catalogRatings,
+  sharedCatalogSpecs,
+  type CatalogSpecs,
+  type CatalogSpecsSource,
+} from '../catalog/catalog-specs';
 import { defaultsVaMap, sortRatings, type ApplianceRating } from './ratings';
 
 export type ApplianceDefaults = Readonly<Record<string, number>>;
@@ -26,8 +35,28 @@ const NO_ROWS: readonly ApplianceRating[] = Object.freeze([]);
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
-export function createApplianceDefaults(fetchImpl: Fetch): ApplianceDefaultsSource {
+export function createApplianceDefaults(
+  fetchImpl: Fetch,
+  catalog?: CatalogSpecsSource,
+): ApplianceDefaultsSource {
   let current: ApplianceDefaults = EMPTY;
+  // EZD-1602: the defaults with the catalog ratings, made again only when either changes.
+  let merged: { base: ApplianceDefaults; specs: CatalogSpecs; map: ApplianceDefaults } | null =
+    null;
+  const get = (): ApplianceDefaults => {
+    if (catalog === undefined) return current;
+    const specs = catalog.get();
+    if (merged === null || merged.base !== current || merged.specs !== specs) {
+      const ratings = catalogRatings(specs);
+      merged = {
+        base: current,
+        specs,
+        map:
+          Object.keys(ratings).length === 0 ? current : Object.freeze({ ...current, ...ratings }),
+      };
+    }
+    return merged.map;
+  };
   let currentRows: readonly ApplianceRating[] = NO_ROWS;
   let reading: Promise<ApplianceDefaults> | null = null;
   const listeners = new Set<() => void>();
@@ -55,16 +84,22 @@ export function createApplianceDefaults(fetchImpl: Fetch): ApplianceDefaultsSour
     return current;
   };
   return {
-    get: () => current,
+    get,
     rows: () => currentRows,
     subscribe(listener) {
       listeners.add(listener);
-      return () => listeners.delete(listener);
+      const off = catalog?.subscribe(listener);
+      return () => {
+        listeners.delete(listener);
+        off?.();
+      };
     },
     load() {
-      reading ??= read().finally(() => {
-        reading = null;
-      });
+      reading ??= Promise.all([read(), catalog?.load()])
+        .then(() => get())
+        .finally(() => {
+          reading = null;
+        });
       return reading;
     },
     set,
@@ -74,6 +109,7 @@ export function createApplianceDefaults(fetchImpl: Fetch): ApplianceDefaultsSour
 /** The page's one copy (the editor and the Settings card share it). */
 export const sharedApplianceDefaults: ApplianceDefaultsSource = createApplianceDefaults(
   (input, init) => fetch(input, init),
+  sharedCatalogSpecs,
 );
 
 /** The defaults map, read again each time a component using it mounts. */

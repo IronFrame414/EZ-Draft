@@ -98,9 +98,25 @@ export function createDetail(o: {
   underlay?: DetailData['underlay'];
   /** EZD-811: the Cut from model start's cut regions, on the new layer. */
   shapes?: DetailData['shapes'];
+  /**
+   * EZD-912 (Q-0786): a callout placed on the architect's reference: the locked "Architect reference" layer, after the
+   * first, and its lines, before the cut (drawn under it).
+   */
+  reference?: {
+    layer: DetailData['layers'][number];
+    shapes: DetailData['shapes'];
+    texts?: DetailData['texts'];
+  };
 }): Change | null {
   const data = newDetailData({ ...o, title: oneLine(o.title).trim() });
-  return detailEdit(o.id, { ...data, underlay: o.underlay ?? null, shapes: o.shapes ?? [] });
+  const ref = o.reference;
+  return detailEdit(o.id, {
+    ...data,
+    layers: ref === undefined ? data.layers : [...data.layers, ref.layer],
+    underlay: o.underlay ?? null,
+    shapes: [...(ref?.shapes ?? []), ...(o.shapes ?? [])],
+    texts: ref?.texts ?? [],
+  });
 }
 
 /** The inspector's Keynotes "+ Add": a row numbered after the highest (S10 "Numbers sequential"). */

@@ -137,6 +137,7 @@ import {
   createApplianceDefaults,
   type ApplianceDefaultsSource,
 } from '../../lib/appliance-ratings/defaults-source';
+import { createCatalogSpecs } from '../../lib/catalog/catalog-specs';
 
 // EZD-717: where the Issue button is. `blocked` carries the checklist gates the server named.
 export type IssueRun =
@@ -667,7 +668,11 @@ export function createSheetsScreen(
   };
   // EZD-614 (AC-EZD-614-1): the appliance rating defaults are read with the checklist; a later change works the
   // load calc row out again.
-  const applianceDefaults = deps.applianceDefaults ?? createApplianceDefaults(fetchFn);
+  // EZD-1602 (S09:54 "load calc reads ratings from catalog specs first, then standard defaults"; Settled "Pointers
+  // owed to EZD-1602" (b)): read with the catalog items' ratings, so the checklist's load calc and the one stored
+  // with the issued set rate a fixture placed from the catalog from its item, as the editor does.
+  const applianceDefaults =
+    deps.applianceDefaults ?? createApplianceDefaults(fetchFn, createCatalogSpecs(fetchFn));
   const unwatchDefaults = applianceDefaults.subscribe(() => refreshChecklist(true));
   const reloadChecklist = async () => {
     const n = ++checklistRead;
@@ -851,7 +856,8 @@ export function createSheetsScreen(
   const loadNames = async () => {
     namesAsked = true;
     const [catalog, profiles, offers] = await Promise.all([
-      readJson<{ items?: { id: string; name: string }[] }>('/api/catalog'),
+      // EZD-1606: the company library and this project's own items (the plain list holds no project's items).
+      readJson<{ items?: { id: string; name: string }[] }>(`/api/catalog?project=${encodeURIComponent(projectId)}`),
       readJson<{ profiles?: { id: string; key: string; name: string }[] }>('/api/edge-profiles'),
       readJson<{ offers?: { pieceId: string; status: string; choices: { profileId: string }[] }[] }>(
         `/api/projects/${encodeURIComponent(projectId)}/edge-offer`,

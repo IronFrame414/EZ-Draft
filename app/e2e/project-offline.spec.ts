@@ -34,7 +34,9 @@ async function openReady(page: Page, projectId: string) {
 
 // The editor's test hook exists only while the editor autosaves (an editor holding the lock).
 const editing = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __ezdraftEditor?: unknown }).__ezdraftEditor !== undefined);
+  page.evaluate(
+    () => (window as unknown as { __ezdraftEditor?: unknown }).__ezdraftEditor !== undefined,
+  );
 
 const renameFloor = (page: Page, name: string) =>
   page.evaluate((n) => {
@@ -118,13 +120,35 @@ test.describe('EZD-1401 service worker cache', () => {
       // Online the editor edits and autosaves; once the project is stored the icon turns green.
       await expect.poll(() => editing(page)).toBe(true);
       await expect(icon(page)).toHaveAttribute('data-state', 'cached', { timeout: 20_000 });
-      await expect(icon(page)).toHaveAttribute('aria-label', 'Saved on this device for offline use');
+      await expect(icon(page)).toHaveAttribute(
+        'aria-label',
+        'Saved on this device for offline use',
+      );
       const header = page.getByText('bravo', { exact: true }).first();
       await expect(header).toBeVisible();
 
       // EZD-1937: the network goes off only once the device holds all an offline open needs.
       await expect.poll(() => offlineReady(page, ids.P1)).toBe(true);
+      // EZD-1403 (S06 States "Offline (lock holder)"; assumptions EZD-1403 Settled): this person holds the lock, so
+      // at their first action (the lock code loads) the device records it and the offline open stays editable.
+      await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown')));
+      const held = `${new URL(page.url()).origin}/api/projects/${ids.P1}/lock-held`;
+      await expect
+        .poll(() =>
+          page.evaluate(
+            async (h) => !!(await (await caches.open('ezdraft-projects')).match(h)),
+            held,
+          ),
+        )
+        .toBe(true);
       await network.set(page, 'off');
+      await page.reload();
+      await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await expect.poll(() => editing(page)).toBe(true);
+      // EZD-1401: a device with no lock record (this person did not hold the lock) opens read-only.
+      await page.evaluate(async (h) => {
+        await (await caches.open('ezdraft-projects')).delete(h);
+      }, held);
       await page.reload();
       await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
       await expect(page.getByTestId('plan-canvas')).toHaveAttribute('data-plan-state', 'ready');

@@ -12,18 +12,12 @@ import {
   type LoadCalcResult,
   type NecEdition,
 } from './load-calc';
+import { LOAD_CALC_CASES, LOAD_CALC_METHODS } from './load-calc-names';
 
-export const LOAD_CALC_METHODS = ['standard', 'optional'] as const;
+// EZD-1602: the two lists are in load-calc-names.ts, so the object schema reads them without loading the calc.
+export { LOAD_CALC_CASES, LOAD_CALC_METHODS };
 export type LoadCalcMethod = (typeof LOAD_CALC_METHODS)[number];
 
-/** S06 "Load calc case select", in its order. */
-export const LOAD_CALC_CASES = [
-  'circuits_added',
-  'service_upgrade',
-  'subpanel_feeder',
-  'large_add',
-  'like_for_like',
-] as const;
 export type LoadCalcCase = (typeof LOAD_CALC_CASES)[number];
 
 /** 09a case 2: the standard service sizes. */

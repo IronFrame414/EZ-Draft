@@ -263,7 +263,7 @@ describe('EZD-109 event log sink', () => {
     });
     expect(projectOrTenant(event('lock.acquired', {}, P))).toEqual({ type: 'project', id: P });
     expect(projectOrTenant(event('lock.acquired', {}, null))).toEqual({ type: 'tenant', id: T });
-    expect(objectOf(event('lock.conflict', {}, P))).toEqual({ type: 'project', id: P });
+    expect(objectOf(event('lock.conflict', { projectId: P, objectIds: [] }, P))).toEqual({ type: 'project', id: P });
     // EZD-125 (Q-0697 decisions 10): the lock functions write these rows in the lock transaction.
     for (const name of [
       'lock.acquired',

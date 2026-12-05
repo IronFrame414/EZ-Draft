@@ -742,7 +742,17 @@
     "EZD-429",
     "EZD-1616",
     "EZD-633",
-    "EZD-814"
+    "EZD-814",
+    "EZD-1403",
+    "EZD-634",
+    "EZD-1602",
+    "EZD-911",
+    "EZD-637",
+    "EZD-912",
+    "EZD-645",
+    "EZD-1606",
+    "EZD-639",
+    "EZD-653"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4060,6 +4070,86 @@
       "ts": "2026-12-05T09:38:21Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1403",
+      "title": "Offline editing and conflicts",
+      "commit": "69f564502",
+      "ts": "2026-12-05T10:29:20Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-634",
+      "title": "Code rules: NEC Art. 240-410 (1 of 4)",
+      "commit": "ca5e974f1",
+      "ts": "2026-12-05T11:12:34Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-1602",
+      "title": "Place from catalog",
+      "commit": "f2272a31a",
+      "ts": "2026-12-05T11:41:14Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-911",
+      "title": "Export markup",
+      "commit": "9d711d395",
+      "ts": "2026-12-05T12:28:41Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-637",
+      "title": "Code rules: NEC Art. 240-410 (4 of 4)",
+      "commit": "c0789a447",
+      "ts": "2026-12-05T13:07:16Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-912",
+      "title": "Section or callout from reference",
+      "commit": "982ceea5f",
+      "ts": "2026-12-05T13:52:37Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-645",
+      "title": "Stair tool, inspector and plan symbol",
+      "commit": "fb5a49800",
+      "ts": "2026-12-05T14:18:27Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-1606",
+      "title": "Save and place",
+      "commit": "f2386001c",
+      "ts": "2026-12-05T14:43:51Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-639",
+      "title": "Code rules: NEC Art. 422-820 (2 of 2)",
+      "commit": "daf8359f5",
+      "ts": "2026-12-05T15:43:32Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-653",
+      "title": "Fireplace, hearth and chimney tool",
+      "commit": "421f12c08",
+      "ts": "2026-12-05T16:13:51Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4617,83 +4707,56 @@
     }
   },
   "running": {
-    "EZD-1602": {
-      "lane": 4,
-      "title": "Place from catalog",
-      "started": "2026-12-05T07:49:55Z",
-      "develop": "23d5e066b",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 72043,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-1403": {
+    "EZD-815": {
       "lane": 1,
-      "title": "Offline editing and conflicts",
-      "started": "2026-12-05T08:15:57Z",
-      "develop": "23d5e066b",
+      "title": "Detail PDF export",
+      "started": "2026-12-05T14:44:21Z",
+      "develop": "a0b1fa48f",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 40009,
+          "pgid": 48664,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 61180,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-634": {
-      "lane": 3,
-      "title": "Code rules: NEC Art. 240-410 (1 of 4)",
-      "started": "2026-12-05T08:28:40Z",
-      "develop": "a615a74ff",
+    "EZD-1610": {
+      "lane": 4,
+      "title": "Catalog states",
+      "started": "2026-12-05T14:44:22Z",
+      "develop": "a0b1fa48f",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 72464,
+          "pgid": 48666,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 92390,
+          "pgid": 96341,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 85718,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 97833,
+          "pgid": 91687,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-05T05:40:26Z",
+  "advisories_checked_at": "2026-12-05T11:40:45Z",
   "hold": {
-    "EZD-1403": {
-      "holders": [
-        "EZD-727"
-      ],
-      "ts": "2026-11-29T01:16:12Z",
-      "why": "needs a file held by EZD-727"
-    },
     "EZD-1420": {
       "holders": [
         "EZD-1603"
       ],
       "ts": "2026-12-03T20:51:03Z",
       "why": "needs a file held by EZD-1603"
-    },
-    "EZD-911": {
-      "holders": [
-        "EZD-813"
-      ],
-      "ts": "2026-12-04T21:31:31Z",
-      "why": "needs a file held by EZD-813"
     }
   },
-  "perf_trend_at": "2026-12-04T12:40:09Z",
+  "perf_trend_at": "2026-12-05T13:07:25Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -4983,6 +5046,6 @@
       "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-04T11:40:05Z",
+  "backups_checked_at": "2026-12-05T11:40:46Z",
   "interrupted": {}
 }

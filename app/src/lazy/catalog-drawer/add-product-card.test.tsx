@@ -344,7 +344,9 @@ describe('EZD-1605 field confirmation', () => {
 
     const all = renderWith({ state: done(), draft: editField(confirmRow(base, 'size'), 'leadTime', 'In stock'), canPlace: true });
     expect(disabled(all, 'add-product-add')).toBe(false);
-    expect(disabled(all, 'add-product-add-place')).toBe(false);
+    // EZD-1606 Settled "Add and place": a faucet's card does not drag onto the plan, so Add and place stays off for it
+    // (add-product-save.test.tsx has a sink, which places).
+    expect(disabled(all, 'add-product-add-place')).toBe(true);
     expect(tid(all, 'add-product-note')).toBeNull();
   });
 

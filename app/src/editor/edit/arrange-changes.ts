@@ -17,7 +17,9 @@ import {
   hasLevel,
   isWallFixtureKind,
   placeWallFixture,
+  stairOutline,
 } from '@ezdraft/geometry';
+import { fireplaceOutline } from '@ezdraft/geometry/fireplaces';
 import type { ObjectValue } from '../../lib/outbox/model-api';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { Change, Objects } from '../model/patches';
@@ -86,7 +88,16 @@ const toValue = (o: ModelObject): ObjectValue => ({
 
 // ---- Mirror ----
 
-const MIRROR_TYPES: ReadonlySet<string> = new Set(['wall', 'opening', 'fixture', 'utility_point']);
+// EZD-645 (AC-EZD-645-3): a stair mirrors as a fixture does.
+// EZD-653 (AC-EZD-653-3): a fireplace mirrors as a fixture does.
+const MIRROR_TYPES: ReadonlySet<string> = new Set([
+  'wall',
+  'opening',
+  'fixture',
+  'utility_point',
+  'stair',
+  'fireplace',
+]);
 
 // The points that bound an object for Mirror and Align.
 function pointsOf(o: ModelObject): Point[] {
@@ -100,6 +111,10 @@ function pointsOf(o: ModelObject): Point[] {
       return [o.data.geometry.point];
     case 'tile_shower':
       return o.data.geometry.footprint;
+    case 'stair':
+      return stairOutline(o);
+    case 'fireplace':
+      return fireplaceOutline(o);
     case 'fixture': {
       const { center, axis } = o.data.geometry;
       const w = o.data.attributes.width / 2;
@@ -135,7 +150,8 @@ function boxOf(points: readonly Point[]): Box | null {
 // Mirror flips the selection left to right about the vertical line through the middle of its box. A wall's ends are
 // swapped as well as flipped, so it keeps walking the same way: a door on it keeps its swing and swaps its hand
 // (Q-0630). An opening whose wall is not in the selection stays where it is and swaps its hand. A fixture's back
-// stays on the same side; a utility point flips. Tile showers and blocking are left as they are.
+// stays on the same side; a utility point flips. Tile showers and blocking are left as they are. EZD-645: a stair's
+// bottom nosing flips and its direction of travel turns to its mirror image, so a stair going up east goes up west.
 // EZD-2044 (AC-EZD-2044-5): a shower head or handle follows the opening rule: on a wall that stays it stays where it
 // is; on a mirrored wall (or off every wall) it flips with the rest and keeps its wall. It is written once, as flipped.
 export function mirrorChanges(ctx: ArrangeContext): ArrangeResult {
@@ -176,6 +192,18 @@ export function mirrorChanges(ctx: ArrangeContext): ArrangeResult {
       });
     } else if (o.type === 'utility_point') {
       loose.push({ ...o, data: { ...o.data, geometry: { point: flip(o.data.geometry.point) } } });
+    } else if (o.type === 'stair') {
+      // EZD-645: the bottom nosing flips and the direction of travel turns to its mirror image (x reversed).
+      const { point, axis } = o.data.geometry;
+      const turned = { x: axis.x === 0 ? 0 : -axis.x, y: axis.y };
+      loose.push({ ...o, data: { ...o.data, geometry: { point: flip(point), axis: turned } } });
+    } else if (o.type === 'fireplace') {
+      // EZD-653: as a fixture, its opening's middle flips and its axis turns to its mirror image.
+      const g = o.data.geometry;
+      loose.push({
+        ...o,
+        data: { ...o.data, geometry: { center: flip(g.center), axis: flipAxis(g.axis) } },
+      });
     }
   }
 
@@ -274,6 +302,8 @@ const STATUS_TYPES: ReadonlySet<string> = new Set([
   'tile_shower',
   'blocking',
   'pool', // EZD-659: a pool or spa has a status as a fixture does
+  'stair', // EZD-645: a stair has a status as a fixture does
+  'fireplace', // EZD-653: a fireplace has a status as a fixture does
 ]);
 
 // Set status writes one status on every selected object that has one. EZD-215 (09-calculations Q-0704): a bearing
@@ -499,7 +529,7 @@ export function placeSavedGroup(
           geometry: { footprint: o.data.geometry.footprint.map(shift) },
         },
       };
-    } else return; // EZD-659: a pool is not a saved group member (SAVED_GROUP_TYPES).
+    } else return; // EZD-659, EZD-645: a pool or a stair is not a saved group member (SAVED_GROUP_TYPES).
     const checked = parse(id, toValue(next));
     if (checked === null) return;
     changes.push({ id, value: toValue(checked) });
