@@ -2,10 +2,58 @@
 // because the model cannot draw their object yet or their Reminder's trigger is not in the model. The Check list names
 // them in its closing "not checked" lines. ./index.ts already collects this file (EZD-2063); it imports no rules, so the
 // results panel stays light.
-// Empty until EZD-639 fills it.
+// EZD-639 (vault/build/assumptions/EZD-630.md Settled "Rules on things the model cannot draw", "Ids that phase 57
+// switches on", "Triggers"; assumptions/EZD-639.md Settled "NE4-076 to 081 and NE4-104 to 114"): NE4-066 and 070 to 073
+// (room A/C), 067 (disconnect symbol), 074 to 078 and 081 (standby generator, EZD-658), 079 and 080 (portable
+// generator inlet), 082 and 083 (solar PV), 084 to 086 (home battery), 087 to 095 (EV charger), 104 to 114 (pool and
+// spa, EZD-660), 125 (fire alarm panel), 126 (new dwellings only) and 131 (fiber). The geometry rules' NOT_CHECKED_IDS
+// holds the same list; the slot test compares them. NE4-121 and NE4-122 are checked, under R3-125 and R3-124.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-639',
-  ruleIds: [],
+  ruleIds: [
+    'NE4-066',
+    'NE4-067',
+    'NE4-070',
+    'NE4-071',
+    'NE4-072',
+    'NE4-073',
+    'NE4-074',
+    'NE4-075',
+    'NE4-076',
+    'NE4-077',
+    'NE4-078',
+    'NE4-079',
+    'NE4-080',
+    'NE4-081',
+    'NE4-082',
+    'NE4-083',
+    'NE4-084',
+    'NE4-085',
+    'NE4-086',
+    'NE4-087',
+    'NE4-088',
+    'NE4-089',
+    'NE4-090',
+    'NE4-091',
+    'NE4-092',
+    'NE4-093',
+    'NE4-094',
+    'NE4-095',
+    'NE4-104',
+    'NE4-105',
+    'NE4-106',
+    'NE4-107',
+    'NE4-108',
+    'NE4-109',
+    'NE4-110',
+    'NE4-111',
+    'NE4-112',
+    'NE4-113',
+    'NE4-114',
+    'NE4-125',
+    'NE4-126',
+    'NE4-131',
+  ],
 };

@@ -660,6 +660,8 @@ export const en = {
   'office.code_object.option.recessed': 'Recessed',
   'office.code_object.option.track': 'Track',
   'office.code_object.option.cord_connected': 'Cord-connected',
+  // EZD-639 (EZD-630 Settled wording row: Tub "Hydromassage (jetted)").
+  'office.code_object.field.hydromassage': 'Hydromassage (jetted)',
   'office.code_object.field.fan_rated_box': 'Fan-rated box',
   // EZD-635: wording for Josh (assumptions EZD-635).
   'office.code_object.field.light_fan_rated_box': 'Fan-rated box',
@@ -4767,6 +4769,20 @@ export const en = {
   'office.check_detail.ne3_180.fail': 'Over {limit} lb: hang it from the box or the structure, not a lampholder screw shell',
   'office.check_detail.ne3_181.fail': 'Fasten the light to the ceiling grid with listed clips, screws or bolts',
   'office.check_detail.ne3_188.fail': 'Not IC-rated: keep the recessed parts 1/2 in. from combustible material',
+  // EZD-639 (Settled "NE4-098, 099, 101", "Smoke alarms beside EZD-617"; EZD-630 Settled "Which circuit an appliance or
+  // HVAC unit is on", wording row "Show an access panel for the tub pump"; other lines are wording for Josh in
+  // vault/build/assumptions/EZD-639.md): the jetted tub, the NE4-135 note (shown when NE2-072 is not registered), the
+  // smoke alarm clearances, and the R314 results of EZD-617 that also stand for NE4-121 to 123.
+  'office.check_detail.ne4_098.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_101.reminder': 'Show an access panel for the tub pump',
+  'office.check_detail.ne4_135.fail': 'Voltage drop {percent}% (advisory; the NEC recommends 3%)',
+  'office.check_detail.ne4_123.fail': '{measured} from a supply register or fan blade tip; {required} needed',
+  'office.check_detail.ne4_123.cannot_check.blade_span': 'Blade span not set on the ceiling fan near {object}',
+  'office.check_detail.r3_121.fail': '{measured} measured; {required} needed (also NE4-123)',
+  'office.check_detail.r3_124.fail': 'Alarms not interconnected (also NE4-122)',
+  'office.check_detail.r3_124.cannot_check': '{need} not set in {object} (also NE4-122)',
+  'office.check_detail.r3_125.fail': 'Sealed battery alarms only in a repair or Level 1 alteration (also NE4-121)',
+  'office.check_detail.r3_125.cannot_check': '{need} not set in {object} (also NE4-121)',
   // EZD-622 (Settled row 1): RC-081's part the model cannot check (check-panel screen).
   'office.check_panel.attic_headroom': 'Also not checked: the 30 in. of attic headroom above an attic access.',
   // EZD-625 (Settled "M-089 balanced return air"): M-089's sizing the model cannot check (check-panel screen; wording

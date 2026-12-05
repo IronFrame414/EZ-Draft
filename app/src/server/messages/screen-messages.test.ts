@@ -86,8 +86,15 @@ describe('EZD-2064 per-rule detail lines in the message lists', () => {
     const slice = screenSlice('check-panel');
     expect(slice['office.check_detail.r3_089.cannot_check']).toBe('No door drawn in {object}');
     expect(slice['office.check_detail.p_010.fail']).toBe('No drain connection drawn for {object}');
-    // Rule tickets add their own detail keys (app/src/lib/code-check/registry.ts); EZD-2064's two are the only R3/P ones.
-    expect(Object.keys(slice).filter((k) => /^office\.check_detail\.(r3|p)_/.test(k))).toHaveLength(2);
+    // Rule tickets add their own detail keys (app/src/lib/code-check/registry.ts); EZD-2064's two are the only R3/P ones
+    // besides EZD-639's R314 lines, which name NE4-121 to 123 (assumptions/EZD-639.md Settled "Smoke alarms beside
+    // EZD-617").
+    const ezd639 = ['r3_121.fail', 'r3_124.cannot_check', 'r3_124.fail', 'r3_125.cannot_check', 'r3_125.fail'];
+    expect(
+      Object.keys(slice)
+        .filter((k) => /^office\.check_detail\.(r3|p)_/.test(k))
+        .filter((k) => !ezd639.some((e) => k === `office.check_detail.${e}`)),
+    ).toHaveLength(2);
     expect(Object.hasOwn(OFFICE, 'office.check_panel.no_door')).toBe(false);
     expect(Object.hasOwn(OFFICE, 'office.check.no_drain')).toBe(false);
   });
