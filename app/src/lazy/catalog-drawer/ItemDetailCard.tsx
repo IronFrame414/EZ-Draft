@@ -8,14 +8,20 @@
 // toggles Standard spec at once; Delete asks first, then hides the item. Without Edit catalog every row, the star and
 // the footer are read-only (the footer is not shown). Money rows follow what the route sent (EZD-1605). Refresh prices and
 // the price snapshot line are EZD-1608.
+// EZD-1608 (S09 Controls "Refresh prices | Item detail", "Price snapshot indicator | ... item detail in project context";
+// States "Offline ... Refresh prices disabled with a 'Needs connection' note"; vault/build/assumptions/EZD-1608.md Settled
+// rows): with `prices` (the open project's) the card shows the item's snapshot line under the image and, under the rows,
+// Refresh prices (Edit catalog) with the item's pending changes to accept or reject.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { PHOTO_ACCEPT } from '../../lib/assistant/photo-rules';
 import { drawerItemOf, type DrawerItem, type ItemDetail } from '../../lib/catalog/catalog';
 import { useT } from '../../lib/messages';
+import { useOnline } from '../../lib/network';
 import { deleteItem, fetchItemDetail, saveItemDetail } from './add-product-client';
 import { canAdd, changedEdit, detailDraft, detailMoney, type FieldDraft } from './add-product-fields';
 import { FieldRows } from './AddProductCard';
+import { RefreshPrices, SnapshotLine, type PriceChecksState } from './PriceChecks';
 import styles from './AddProductCard.module.css';
 
 export type ItemDetailCardViewProps = {
@@ -29,6 +35,9 @@ export type ItemDetailCardViewProps = {
   // A save or Delete running, and the last one that failed.
   busy?: boolean;
   failed?: 'save' | 'delete' | null;
+  // EZD-1608: the open project's snapshots and checks, and the browser's connection.
+  prices?: PriceChecksState | null;
+  online?: boolean;
 };
 
 export function ItemDetailCardView({
@@ -40,6 +49,8 @@ export function ItemDetailCardView({
   onDelete,
   busy = false,
   failed = null,
+  prices = null,
+  online = true,
 }: ItemDetailCardViewProps) {
   const t = useT();
   const specInput = useRef<HTMLInputElement>(null);
@@ -114,6 +125,7 @@ export function ItemDetailCardView({
             </div>
           </div>
         ) : null}
+        {prices !== null ? <SnapshotLine snapshot={prices.snapshots.get(item.id)} /> : null}
         <fieldset className={styles.fieldset} disabled={!canEdit || busy} data-testid="item-detail-fields">
           <FieldRows
             confidence={item.aiConfidence}
@@ -150,6 +162,14 @@ export function ItemDetailCardView({
             if (file !== null) edit({ ...draft, texture: file });
           }}
         />
+        {prices !== null ? (
+          <RefreshPrices
+            state={prices}
+            target={{ itemId: item.id, name: item.name, sourceUrl: item.sourceUrl }}
+            canEdit={canEdit}
+            online={online}
+          />
+        ) : null}
       </div>
       {canEdit ? (
         <footer className={styles.footer} data-testid="item-detail-footer">
@@ -228,9 +248,23 @@ export type ItemDetailCardProps = {
   onDeleted?: (id: string) => void;
   // Tests pass a fetch; the app uses the browser's.
   fetchFn?: typeof fetch;
+  // EZD-1608: the open project's snapshots and checks; the browser's connection (tests pass it).
+  prices?: PriceChecksState | null;
+  online?: boolean;
 };
 
-export function ItemDetailCard({ itemId, canEdit, onClose, onChanged, onDeleted, fetchFn }: ItemDetailCardProps) {
+export function ItemDetailCard({
+  itemId,
+  canEdit,
+  onClose,
+  onChanged,
+  onDeleted,
+  fetchFn,
+  prices = null,
+  online: onlineProp,
+}: ItemDetailCardProps) {
+  const browserOnline = useOnline();
+  const online = onlineProp ?? browserOnline;
   const t = useT();
   const [state, setState] = useState<{ itemId: string; item: ItemDetail } | { itemId: string; failed: true } | null>(
     null,
@@ -316,6 +350,8 @@ export function ItemDetailCard({ itemId, canEdit, onClose, onChanged, onDeleted,
         if (edit !== null) save(edit);
       }}
       onDelete={remove}
+      prices={prices}
+      online={online}
     />
   );
 }

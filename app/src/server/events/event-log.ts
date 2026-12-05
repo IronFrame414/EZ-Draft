@@ -144,6 +144,8 @@ export const EVENT_LOG: EventLogRules = {
   'catalog_item.created': SINK,
   // EZD-1607: an item detail save, star or Delete.
   'catalog_item.updated': SINK,
+  // EZD-1608: an accepted price check result.
+  'catalog_price.refreshed': SINK,
   // EZD-810: the row's object is the placed detail.
   'detail.placed': { mode: 'sink', object: (e) => ({ type: 'model_object', id: e.payload.detailId }) },
   // EZD-813: the row's object is the extruded detail.

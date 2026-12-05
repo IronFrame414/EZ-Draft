@@ -384,3 +384,23 @@
   font: 400 var(--ez-text-13) var(--ez-font-sans);
   color: var(--ez-slate-500);
 }
+
+/* EZD-1608: a discontinued item's tag and the project price snapshot line on a card; Refresh all over the In this project
+   grid. */
+.discontinued {
+  padding: 1px 6px;
+  border-radius: var(--ez-radius-5);
+  background: var(--ez-slate-100);
+  font: 600 var(--ez-text-11) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+  white-space: nowrap;
+}
+
+.snapshot {
+  font: 400 var(--ez-text-11) var(--ez-font-mono);
+  color: var(--ez-slate-500);
+}
+
+.refreshAll {
+  padding: 0 0 8px;
+}

@@ -380,6 +380,9 @@ export const es = {
   'error.read_not_found': 'Esa lectura no está disponible.',
   // EZD-1607: GET, PATCH or DELETE /api/catalog/[id] for an item that is gone or not visible.
   'error.catalog_item_not_found': 'Ese artículo del catálogo no está disponible.',
+  // EZD-1608: Refresh prices.
+  'error.no_source_link': 'No hay enlace de origen para revisar.',
+  'error.price_check_not_found': 'Ese cambio de precio no está disponible.',
   'error.screenshot_unreadable': 'No se puede leer esa imagen. Usa una captura PNG, JPEG, WebP o HEIC.',
   // EZD-2036 (AC-EZD-2036-4; Q-0915): each event name in words, for the Project history page; wording for Josh
   // (vault/build/assumptions/EZD-2036.md).
@@ -443,6 +446,7 @@ export const es = {
   'field.event.wall.engineer_note_attached': 'Carta del ingeniero archivada',
   'field.event.catalog_item.created': 'Artículo de catálogo creado',
   'field.event.catalog_item.updated': 'Artículo de catálogo actualizado',
+  'field.event.catalog_price.refreshed': 'Precio de catálogo actualizado',
   'field.event.detail.placed': 'Detalle colocado',
   'field.event.detail.extruded': 'Detalle extruido a 3D',
   'field.event.detail.created': 'Detalle creado',

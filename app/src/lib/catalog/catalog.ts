@@ -146,6 +146,10 @@ export type DrawerItem = CatalogItem & {
   thumbPath: string | null;
   projectId: string | null;
   sellPrice?: number | null;
+  // EZD-1608 (vault/build/assumptions/EZD-1608.md Settled "Pending results and Accept / Reject": "Accepting discontinued
+  // sets catalog_item.discontinued_at; the card shows 'Discontinued' and can still be placed"): present (true) only on an
+  // item marked discontinued.
+  discontinued?: true;
 };
 
 // EZD-1601: the drawer's GET /api/catalog?view=drawer answer: the items, the header line's library name and

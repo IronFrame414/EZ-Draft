@@ -104,6 +104,33 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     responseKeys: [],
     source: 'EZD-1603; S09 Decision 4; 13b R2',
   },
+  // EZD-1608 (03c project_price_snapshot; vault/build/assumptions/EZD-1608.md Settled "project_price_snapshot columns",
+  // "Pending results and Accept / Reject"). GET /api/projects/[id]/price-snapshots names a check's item cost and read
+  // price oldUnitCost and newUnitCost, and its sell before and after newSellPrice and oldSellPrice.
+  {
+    schema: 'public',
+    table: 'project_price_snapshot',
+    column: 'unit_cost',
+    moneyClass: 'company_cost',
+    responseKeys: ['oldUnitCost'],
+    source: 'EZD-1608; 03c project_price_snapshot; S09 Permissions; 13b R2',
+  },
+  {
+    schema: 'public',
+    table: 'project_price_snapshot',
+    column: 'sell_price',
+    moneyClass: 'sell_price',
+    responseKeys: ['oldSellPrice', 'newSellPrice'],
+    source: 'EZD-1608; 03c project_price_snapshot; S09 Permissions; 13b R2',
+  },
+  {
+    schema: 'public',
+    table: 'catalog_price_check',
+    column: 'read_unit_cost',
+    moneyClass: 'company_cost',
+    responseKeys: ['newUnitCost'],
+    source: 'EZD-1608; S09 Controls "Refresh prices"; 13b R2',
+  },
 ];
 
 export const MONEY_PERMISSIONS: Readonly<Record<MoneyClass, PermissionKey>> = {

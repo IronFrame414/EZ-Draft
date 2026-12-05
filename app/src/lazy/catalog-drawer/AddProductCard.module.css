@@ -612,3 +612,103 @@
   outline: 2px solid var(--ez-cobalt);
   outline-offset: 2px;
 }
+
+/* EZD-1608: the price snapshot line, Refresh prices (or Refresh all), its status line and the change list with Accept and
+   Reject per row (no board: the item detail's style, Q-0771). */
+.snapshotLine {
+  font: 400 var(--ez-text-12) var(--ez-font-mono);
+  color: var(--ez-slate-500);
+}
+
+.refresh {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.refreshRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.refreshStatus {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 400 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+}
+
+.refreshStatus:empty {
+  display: none;
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.checksTitle {
+  margin: 0;
+  font: 600 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-5);
+  background: var(--ez-surface);
+}
+
+.checkText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.checkName {
+  font: 600 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.checkTags {
+  display: flex;
+  gap: 4px;
+}
+
+.checkTag {
+  padding: 1px 6px;
+  border-radius: var(--ez-radius-5);
+  background: var(--ez-cobalt-tint);
+  font: 600 var(--ez-text-11) var(--ez-font-sans);
+  color: var(--ez-cobalt-text);
+}
+
+.checkChange {
+  font: 400 var(--ez-text-12) var(--ez-font-mono);
+  color: var(--ez-slate-500);
+}
+
+.checkActions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}

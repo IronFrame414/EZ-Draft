@@ -10,11 +10,14 @@
 // EZD-1606: a saved item shows in the drawer's grid (Add and place needs the editor's plan, so it stays off here).
 // EZD-1607: a card click opens the item detail card in the Add product card's place; a save or a star replaces the item in
 // the grid, Delete takes it out.
+// EZD-1608: inside a project, the cards and the item detail show the price snapshot line, and Refresh prices, Refresh all
+// and the change list work as in the editor.
 import { useState } from 'react';
 import type { DrawerItem } from '../../lib/catalog/catalog';
 import { AddProductCard, type PendingRead } from './AddProductCard';
 import { CatalogDrawer } from './CatalogDrawer';
 import { ItemDetailCard } from './ItemDetailCard';
+import { usePriceChecks } from './PriceChecks';
 import { CatalogStatusItems, type CatalogCounts } from './CatalogStatusItems';
 
 export function DevDrawerHost({
@@ -33,6 +36,7 @@ export function DevDrawerHost({
   const [added, setAdded] = useState<readonly DrawerItem[]>([]);
   const [detail, setDetail] = useState<{ itemId: string; canEdit: boolean } | null>(null);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
+  const prices = usePriceChecks({ projectId });
   const upsert = (item: DrawerItem) => setAdded((a) => [...a.filter((i) => i.id !== item.id), item]);
   if (!open) return null;
   return (
@@ -52,6 +56,7 @@ export function DevDrawerHost({
               : undefined
           }
           pending={pending}
+          prices={projectId === null ? null : prices}
           added={added}
           removed={removed}
           onOpenItem={(item, may) => {
@@ -76,6 +81,7 @@ export function DevDrawerHost({
             onClose={() => setDetail(null)}
             onChanged={upsert}
             onDeleted={(id) => setRemoved((r) => new Set([...r, id]))}
+            prices={projectId === null ? null : prices}
           />
         ) : null}
       </div>

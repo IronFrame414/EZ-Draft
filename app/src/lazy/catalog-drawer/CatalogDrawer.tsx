@@ -20,6 +20,10 @@
 // Standard spec"): a card click calls `onOpenItem` with the read's `may`. An item in `added` with the id of a read item
 // replaces it (a save or a star in the item detail), so the grid, the counts and Standard spec show the change at once;
 // `removed` holds the items deleted since the read.
+// EZD-1608 (S09 Controls "Refresh prices | ... 'In this project' collection", "Price snapshot indicator"; Decision 7;
+// vault/build/assumptions/EZD-1608.md Settled "Refresh all"): with `prices` (the open project's) the cards show their
+// snapshot line, the snapshotted items count as in this project, and the In this project collection shows Refresh all
+// (Edit catalog; disabled offline with the "Needs connection" note) and the change list of every pending result.
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { AsyncView } from '../../components/states/AsyncView';
@@ -49,6 +53,7 @@ import {
 } from './drawer-filter';
 import type { PendingRead } from './AddProductCard';
 import { CATEGORY_ICONS, ProductCard } from './ProductCard';
+import { RefreshPrices, type PriceChecksState } from './PriceChecks';
 import styles from './CatalogDrawer.module.css';
 import type { IconName } from '../../components/icon/icon-names.generated';
 
@@ -89,6 +94,8 @@ export type CatalogDrawerProps = {
   cacheKey?: DrawerCacheKey | null;
   // EZD-1610: the browser's connection (tests pass it; the drawer reads the browser's).
   online?: boolean;
+  // EZD-1608: the open project's price snapshots and checks (usePriceChecks); none on the test page without a project.
+  prices?: PriceChecksState | null;
 };
 
 export type CatalogDrawerViewProps = CatalogDrawerProps & { catalog: DrawerCatalog };
@@ -112,31 +119,46 @@ export function CatalogDrawerView({
   pending = null,
   canPlace = false,
   online: onlineProp,
+  prices = null,
 }: CatalogDrawerViewProps) {
   const t = useT();
   const browserOnline = useOnline();
   const online = onlineProp ?? browserOnline;
   const offlineNoteId = useId();
+  // EZD-1608 (S09 "Collection row: In this project | Shows items placed in or snapshotted to this project"): the items
+  // snapshotted to the project count as in it.
+  const snapshots = prices?.snapshots;
+  const inIds = useMemo(
+    () => (snapshots === undefined || snapshots.size === 0 ? placedIds : new Set([...placedIds, ...snapshots.keys()])),
+    [placedIds, snapshots],
+  );
   const ctx: DrawerContext = useMemo(
     () => ({
       projectId,
-      placedIds,
+      placedIds: inIds,
       now: now ?? new Date(),
       recentWindowDays: catalog.recentlyAddedWindow,
     }),
-    [projectId, placedIds, now, catalog.recentlyAddedWindow],
+    [projectId, inIds, now, catalog.recentlyAddedWindow],
   );
+  // The "In plan" tag stays the placed items only (EZD-1606): a snapshot alone does not put an item in the plan.
+  const planCtx: DrawerContext = useMemo(() => ({ ...ctx, placedIds }), [ctx, placedIds]);
   const may: DrawerMay = catalog.may ?? { editCatalog: false, seeSellPrices: false };
   const canEditCatalog = canEditProp ?? may.editCatalog;
+  const marked = prices?.discontinued;
   const all = useMemo(() => {
-    if (added.length === 0 && removed.size === 0) return catalog.items;
+    const items =
+      marked === undefined || marked.size === 0
+        ? catalog.items
+        : catalog.items.map((i) => (marked.has(i.id) ? { ...i, discontinued: true as const } : i));
+    if (added.length === 0 && removed.size === 0) return items;
     const latest = new Map(added.map((a) => [a.id, a]));
     const read = new Set(catalog.items.map((i) => i.id));
     return [
-      ...catalog.items.map((i) => latest.get(i.id) ?? i),
+      ...items.map((i) => latest.get(i.id) ?? i),
       ...[...latest.values()].filter((a) => !read.has(a.id)),
     ].filter((i) => !removed.has(i.id));
-  }, [catalog.items, added, removed]);
+  }, [catalog.items, added, removed, marked]);
   const visible = useMemo(() => visibleItems(all, ctx), [all, ctx]);
   const counts = useMemo(() => navCounts(visible, ctx), [visible, ctx]);
 
@@ -345,14 +367,25 @@ export function CatalogDrawerView({
               ) : null}
             </div>
           ) : null}
+          {prices !== null && source.kind === 'collection' && source.collection === 'in_project' ? (
+            <div className={styles.refreshAll}>
+              <RefreshPrices
+                state={prices}
+                target={{ all: true, names: new Map(all.map((i) => [i.id, i.name])) }}
+                canEdit={canEditCatalog}
+                online={online}
+              />
+            </div>
+          ) : null}
           <ul className={styles.grid} data-testid="catalog-drawer-grid">
             {result.shown.map((item) => (
               <li key={item.id}>
                 <ProductCard
                   item={item}
-                  inPlan={inProject(item, ctx)}
+                  inPlan={inProject(item, planCtx)}
                   canPlace={canPlace}
                   onOpen={onOpenItem === undefined ? undefined : () => onOpenItem(item, may)}
+                  snapshot={snapshots?.get(item.id)}
                 />
               </li>
             ))}

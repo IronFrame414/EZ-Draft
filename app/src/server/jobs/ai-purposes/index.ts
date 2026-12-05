@@ -4,10 +4,16 @@
 // EZD-711: the property appraiser reads (link, pasted text, screenshot), registered in production too.
 // EZD-606: the panel label and directory photo reads, registered in production too.
 // EZD-1603: the Add product reads (product page link, pasted page text, screenshot), registered in production too.
+// EZD-1608: the price check (Refresh prices), registered in production too.
 import type { ZodType } from 'zod';
 import type { ZodMiniType } from 'zod/mini';
 import type { AiJobContext } from '../../ai';
-import { catalogReadPagePurpose, catalogReadScreenshotPurpose, catalogReadTextPurpose } from './catalog-read';
+import {
+  catalogCheckPricePurpose,
+  catalogReadPagePurpose,
+  catalogReadScreenshotPurpose,
+  catalogReadTextPurpose,
+} from './catalog-read';
 import { panelDirectoryPurpose, panelLabelPurpose } from './panel-read';
 import { appraiserReadPurpose } from './property-appraiser-read';
 import { appraiserScreenshotPurpose } from './property-appraiser-screenshot';
@@ -33,6 +39,7 @@ export function getAiPurposes(): Record<string, AiPurpose<unknown, unknown>> {
     catalogReadPagePurpose,
     catalogReadTextPurpose,
     catalogReadScreenshotPurpose,
+    catalogCheckPricePurpose,
   ]) {
     purposes[p.purpose] = p as unknown as AiPurpose<unknown, unknown>;
   }

@@ -27,7 +27,8 @@ import {
   CATALOG_READ_SCREENSHOT_PURPOSE,
   CATALOG_READ_TEXT_PURPOSE,
 } from '../../ai/test-harness/recordings/product-page';
-import { fetchGuarded, PAGE_URL_MAX, type PageReadError } from '../../net/page-reader';
+import { fetchGuarded, GONE_STATUS, PAGE_URL_MAX, type PageReadError } from '../../net/page-reader';
+import { CATALOG_CHECK_PRICE_PURPOSE, type PriceCheckOutput } from '../../../lib/catalog/price-check';
 import { pageText } from '../../property-record/import';
 import { createJobsDbClient } from '../db';
 import { JobError } from '../errors';
@@ -482,5 +483,120 @@ export const catalogReadScreenshotPurpose: AiPurpose<CatalogScreenshotInput, Cat
       },
       process.env,
     );
+  },
+};
+
+// ---- Price check (EZD-1608) -----------------------------------------------------------------------------------
+// S09 Controls "Refresh prices | Re-checks the product source; shows a change list (price change, discontinued) before
+// anything updates"; vault/build/assumptions/EZD-1608.md Settled "What Refresh reads and compares", "Pending results and
+// Accept / Reject": the item's source link is re-read through the same guarded page reader, prompt and reply as the
+// Add product link read, with one more answer (discontinued). A 404 or 410 page counts as discontinued; any other page
+// error is "couldn't check" (a job error with no retry, as the link read). The read price is compared with the item's
+// cost; a change (or discontinued, not marked yet) waits in catalog_price_check as pending, replacing an older pending
+// result for the same project and item. Nothing on the item or the snapshot changes here. The job output holds no money.
+
+export const CHECK_PRICE_PROMPT = [
+  CATALOG_PROMPT,
+  'Also answer "discontinued": true when the page says the product is discontinued or no longer sold, else false.',
+].join('\n');
+
+export const checkPriceReplySchema = catalogReplySchema.extend({
+  discontinued: z
+    .unknown()
+    .optional()
+    .transform((v) => v === true),
+});
+
+export const priceCheckOutputSchema = z
+  .object({ itemId: z.uuid(), outcome: z.enum(['changed', 'unchanged']) })
+  .strict();
+
+export type PriceCheckInput = { itemId: string };
+
+export const catalogCheckPricePurpose: AiPurpose<PriceCheckInput, PriceCheckOutput> = {
+  purpose: CATALOG_CHECK_PRICE_PURPOSE,
+  input: z.object({ itemId: z.uuid() }).strict(),
+  output: priceCheckOutputSchema,
+  async run(ctx, input) {
+    const job = ctx.job;
+    if (job.project_id === null) throw new JobError('invalid_payload', { retry: false });
+    const db = createJobsDbClient();
+    const { data: item, error } = await db
+      .from('catalog_item')
+      .select('id, tenant_id, project_id, source_url, unit_cost, discontinued_at, deleted_at')
+      .eq('id', input.itemId)
+      .maybeSingle();
+    if (error) throw error;
+    // The item must be the job's company's, and a project-only item this project's.
+    if (
+      item === null ||
+      item.deleted_at !== null ||
+      item.tenant_id !== job.tenant_id ||
+      (item.project_id !== null && item.project_id !== job.project_id)
+    ) {
+      throw new JobError('catalog_item_not_found', { retry: false });
+    }
+    if (item.source_url === null) throw new JobError('no_source_link', { retry: false });
+
+    const env = process.env;
+    const got = await fetchGuarded(item.source_url, {
+      accept: 'text/html,application/xhtml+xml',
+      types: /^\s*(text\/html|application\/xhtml\+xml)/i,
+      maxBytes: PAGE_MAX_BYTES,
+      timeoutMs: fetchBudget(ctx),
+      signal: ctx.signal,
+      env,
+    });
+    let price: number | null = null;
+    let gone = false;
+    if (!got.ok) {
+      if (got.status === undefined || !GONE_STATUS.has(got.status)) throw new JobError(failCode[got.code], { retry: false });
+      gone = true;
+    } else {
+      const html = new TextDecoder('utf-8', { fatal: false }).decode(got.body);
+      const body = pageText(html);
+      if (body === '') throw new JobError('page_failed', { retry: false });
+      const { data } = await callClaudeJson(
+        ctx,
+        {
+          purpose: CATALOG_CHECK_PRICE_PURPOSE,
+          model: 'sonnet',
+          messages: [{ role: 'user', content: [{ type: 'text', text: `${CHECK_PRICE_PROMPT}\n\nPage: ${got.url}\n${body}` }] }],
+          maxTokens: 1500,
+        },
+        checkPriceReplySchema,
+      );
+      price = data.price.value;
+      gone = data.discontinued;
+      if (price === null && !gone) throw new JobError('price_not_found', { retry: false });
+    }
+    const cost = item.unit_cost === null ? null : Number(item.unit_cost);
+    const priceChanged = price !== null && price !== cost;
+    const discontinued = gone && item.discontinued_at === null;
+    if (!priceChanged && !discontinued) return { itemId: item.id, outcome: 'unchanged' };
+
+    // A newer result replaces an older pending one (one pending row per project and item).
+    const old = await db
+      .from('catalog_price_check')
+      .delete()
+      .eq('project_id', job.project_id)
+      .eq('catalog_item_id', item.id)
+      .eq('status', 'pending')
+      .neq('job_id', job.id);
+    if (old.error) throw old.error;
+    const saved = await db.from('catalog_price_check').upsert(
+      {
+        tenant_id: job.tenant_id,
+        project_id: job.project_id,
+        catalog_item_id: item.id,
+        job_id: job.id,
+        read_unit_cost: priceChanged ? price : null,
+        discontinued,
+        status: 'pending',
+      },
+      { onConflict: 'job_id' },
+    );
+    if (saved.error) throw saved.error;
+    return { itemId: item.id, outcome: 'changed' };
   },
 };

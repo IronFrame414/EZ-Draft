@@ -38,6 +38,7 @@ import type { DrawerCacheKey } from '../../lib/catalog/drawer-cache';
 import { useT } from '../../lib/messages';
 import { AddProductCard, type PendingRead } from './AddProductCard';
 import { ItemDetailCard } from './ItemDetailCard';
+import { usePriceChecks } from './PriceChecks';
 import { catalogDropTarget } from '../../editor/catalog/drop-target-of';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ModelStore } from '../../editor/model/model-store';
@@ -97,6 +98,8 @@ function Drawer({
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
   const upsert = (item: DrawerItem) => setAdded((a) => [...a.filter((i) => i.id !== item.id), item]);
   const [placing, setPlacing] = useState<{ text: string; name: string } | null>(null);
+  // EZD-1608: the project's price snapshots and checks, shared by the grid (Refresh all, snapshot lines) and the detail.
+  const prices = usePriceChecks({ projectId });
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const placingNow = placing !== null && place !== null;
   // The member may no longer place (the lock went, the view changed): the placement ends (set while rendering, as React
@@ -177,6 +180,7 @@ function Drawer({
           onCounts={setCounts}
           cacheKey={cacheKey}
           canPlace={place !== null}
+          prices={prices}
           onAddProduct={(may) => {
             setDetail(null);
             setAdding(may);
@@ -211,6 +215,7 @@ function Drawer({
             onClose={() => setDetail(null)}
             onChanged={upsert}
             onDeleted={(id) => setRemoved((r) => new Set([...r, id]))}
+            prices={prices}
           />
         </div>
       ) : null}

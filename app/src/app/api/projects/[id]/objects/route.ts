@@ -31,6 +31,7 @@
 // first reads the extrusions stored for those details (one read, started with the placement reads); after the
 // detail.placed events, one `detail.extruded` per extrusion that is new or whose length changed, with its profile
 // shape and length. A failed read sends no detail.extruded and does not fail the save.
+// EZD-1608 (S09 Decision 6): after the save, the price snapshot of each catalog item the save links to the project.
 import type { DesignOptionData, DetailData, SheetSize } from '@ezdraft/geometry';
 import { detailCalloutAt } from '../../../../../lib/sheets/detail-sheet';
 import { z } from 'zod';
@@ -40,6 +41,7 @@ import { reportError } from '../../../../../server/errors/report';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { emit } from '../../../../../server/events';
 import { parseSaveRequest, saveObjects } from '../../../../../server/model/model';
+import { linkedCatalogItemIds, snapshotLinkedItems } from '../../../../../server/catalog/price-snapshot';
 import { APP_BUILD_HEADER, appBuild, isOlderBuild } from '../../../../../lib/app-version';
 import { MEMBERSHIP_HEADER } from '../../../../../lib/outbox/outbox';
 import {
@@ -62,6 +64,7 @@ const OPTION_EMIT_FAILED = 'design_option_event_failed';
 const DETAIL_EMIT_FAILED = 'detail_event_failed';
 const PLACED_READ_FAILED = 'detail_placed_read_failed';
 const EXTRUDED_READ_FAILED = 'detail_extruded_read_failed';
+const SNAPSHOT_FAILED = 'price_snapshot_failed';
 
 // EZD-813: stored extrusions as profile shape id → length (anything else stored is left out).
 const extrusionLengths = (v: unknown): Map<string, number> => {
@@ -235,6 +238,27 @@ export async function POST(
             },
             { status: 409, headers },
           );
+      }
+    }
+
+    // EZD-1608 (S09 Decision 6; vault/build/assumptions/EZD-1608.md Settled "When the snapshot is taken"): the save is
+    // committed; each catalog item it links to the project gets its price snapshot, once per project and item (an
+    // offline placement when the outbox drains, through this same route). A failed snapshot is reported and does not
+    // fail the save.
+    const linked = linkedCatalogItemIds(req.changes);
+    if (linked.length > 0) {
+      try {
+        await snapshotLinkedItems(client, id, linked);
+      } catch (e) {
+        try {
+          await reportError(new Error(SNAPSHOT_FAILED), {
+            source: 'function',
+            location: ROUTE,
+            tags: { 'ezd.cause': errorType(e) },
+          });
+        } catch {
+          /* reportError never throws; guarded as route-failure.ts does */
+        }
       }
     }
 

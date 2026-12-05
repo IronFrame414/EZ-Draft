@@ -17,6 +17,7 @@ import {
   type ItemEdit,
 } from '../../lib/catalog/catalog';
 import { catalogSpecOf, type CatalogSpec } from '../../lib/catalog/catalog-specs';
+import { sellFrom } from '../../lib/catalog/price-check';
 import { effectiveDefaults } from '../../lib/defaults/values';
 import type { Database, Json } from '../db/database.types';
 
@@ -99,7 +100,8 @@ export async function listCatalogItems(
 // 11): the items, the company row (name and Defaults), and the count of active members holding View projects.
 // unit_cost is read only `withCost` (See company costs) and sell_price only `withSell` (See sell prices); the
 // keys are absent otherwise.
-const DRAWER_COLUMNS = `${CATALOG_COLUMNS}, sku, lead_time_days, created_at, is_standard_spec, thumb_path, project_id`;
+// EZD-1608: discontinued_at, for the card's "Discontinued" tag.
+const DRAWER_COLUMNS = `${CATALOG_COLUMNS}, sku, lead_time_days, created_at, is_standard_spec, thumb_path, project_id, discontinued_at`;
 
 type DrawerRow = Row & {
   sku: string | null;
@@ -109,6 +111,7 @@ type DrawerRow = Row & {
   thumb_path: string | null;
   project_id: string | null;
   sell_price?: number | string | null;
+  discontinued_at?: string | null;
 };
 
 export function toDrawerItem(row: DrawerRow): DrawerItem | null {
@@ -123,6 +126,7 @@ export function toDrawerItem(row: DrawerRow): DrawerItem | null {
     thumbPath: row.thumb_path,
     projectId: row.project_id,
     ...(row.sell_price === undefined ? {} : { sellPrice: num(row.sell_price) }),
+    ...(row.discontinued_at == null ? {} : { discontinued: true as const }),
   };
 }
 
@@ -232,11 +236,8 @@ export type NewItemInput = {
   aiConfidence: Record<string, unknown>;
 };
 
-/** S09 Decision 4: sell = cost × (1 + markup / 100), in dollars, rounded half up to the cent. */
-export function sellFrom(cost: number, markupPct: number): number {
-  const cents = Math.round(cost * 100);
-  return Math.floor((cents * (100 + markupPct)) / 100 + 0.5 + 1e-9) / 100;
-}
+// S09 Decision 4 (EZD-1608 moved it to lib/catalog/price-check.ts, shared with the price check list).
+export { sellFrom };
 
 export async function createCatalogItem(
   client: SupabaseClient<Database>,

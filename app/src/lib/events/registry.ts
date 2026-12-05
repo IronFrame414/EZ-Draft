@@ -108,6 +108,9 @@ export const EVENTS = {
   // EZD-1607 (S09 Events emitted "catalog_item.updated (new)"; vault/build/assumptions/EZD-1607.md Settled "Item detail
   // layout and edits"): PATCH or DELETE /api/catalog/[id] changed an item; event log only.
   'catalog_item.updated': { kind: 'log_only' },
+  // EZD-1608 (S09 Events emitted "catalog_price.refreshed (new)"; vault/build/assumptions/EZD-1608.md Settled
+  // "catalog_price.refreshed payload"): a member accepted a price check result; event log only.
+  'catalog_price.refreshed': { kind: 'log_only' },
   // EZD-810 (S10 Events emitted "detail.placed (new): detail id, sheet number, callout locations"; Settled "Creates
   // the callout"): the objects route saved a detail whose placement is new or changed; event log only.
   'detail.placed': { kind: 'log_only' },
@@ -356,6 +359,8 @@ export interface EventPayloads {
   'catalog_item.created': { itemId: string; category: CatalogCategory };
   // EZD-1607 (Settled "ids and changed field names, no money"): the changed fields by name (`deleted` for Delete).
   'catalog_item.updated': { itemId: string; category: CatalogCategory; fields: string[] };
+  // EZD-1608 (Settled "Item id, project id, changed field names and discontinued flag, no prices").
+  'catalog_price.refreshed': { itemId: string; projectId: string; fields: string[]; discontinued: boolean };
   // EZD-810: the detail, its number, the sheet it is placed on and where its callouts sit (the title bubble's centre,
   // paper inches from the sheet's top-left corner).
   'detail.placed': {

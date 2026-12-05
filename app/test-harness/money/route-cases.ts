@@ -85,6 +85,29 @@ async function catalogItemFor(env: CaseEnv): Promise<string> {
   return item.id;
 }
 
+// EZD-1608: a company catalog item with a source link (cost 200, markup 35, sell 270), its snapshot in the case's
+// project, and a pending price check reading $289.00, as the check job writes it. A new set per request: Accept decides
+// the check.
+async function priceCheckFor(env: CaseEnv): Promise<{ itemId: string; checkId: string }> {
+  const [item] = await harnessSql()<{ id: string }[]>`
+    insert into public.catalog_item (tenant_id, category, subcategory, name, unit_cost, markup_pct, sell_price, source_url)
+    values (${env.tenantId}::uuid, 'plumbing_fixtures', 'faucet', 'Faucet', 200, 35, 270, 'https://shop.example.com/p')
+    returning id`;
+  await harnessSql()`
+    insert into public.project_price_snapshot (tenant_id, project_id, catalog_item_id, unit_cost, sell_price)
+    values (${env.tenantId}::uuid, ${env.projectId}::uuid, ${item.id}::uuid, 200, 270)`;
+  const [job] = await harnessSql()<{ id: string }[]>`
+    insert into public.job (tenant_id, project_id, kind, payload, status, max_attempts, created_by)
+    values (${env.tenantId}::uuid, ${env.projectId}::uuid, 'ai_read', '{}'::jsonb, 'done', 3,
+      ${env.member.appUserId}::uuid)
+    returning id`;
+  const [check] = await harnessSql()<{ id: string }[]>`
+    insert into public.catalog_price_check (tenant_id, project_id, catalog_item_id, job_id, read_unit_cost)
+    values (${env.tenantId}::uuid, ${env.projectId}::uuid, ${item.id}::uuid, ${job.id}::uuid, 289)
+    returning id`;
+  return { itemId: item.id, checkId: check.id };
+}
+
 const field = (body: unknown, ...keys: string[]): string => {
   let v: unknown = body;
   for (const k of keys) v = (v as Record<string, unknown>)[k];
@@ -1070,6 +1093,63 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     },
     expectStatus: 204,
     note: 'EZD-1607: 204 (no body)',
+  },
+  // EZD-1608: Refresh prices (one item, and Refresh all) queue check jobs (kick mocked) and answer job ids only; the list
+  // answers the snapshots and pending checks with money per switch; Accept answers this project's snapshot after it.
+  {
+    file: `${API}catalog/[id]/refresh/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/catalog/[id]/refresh/route'),
+    request: async (env) => {
+      const { itemId } = await priceCheckFor(env);
+      return {
+        ...(await sendJson('POST', `/api/catalog/${itemId}/refresh`, { projectId: env.projectId })()),
+        params: { id: itemId },
+      };
+    },
+    expectStatus: 202,
+    note: 'EZD-1608: 202 { jobId } (no money)',
+  },
+  {
+    file: `${API}projects/[id]/price-snapshots/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/price-snapshots/route'),
+    request: async (env) => {
+      await priceCheckFor(env);
+      return { ...(await get(`/api/projects/${env.projectId}/price-snapshots`)()), params: { id: env.projectId } };
+    },
+    expectStatus: 200,
+    note: 'EZD-1608: 200 { snapshots, checks } (unitCost, old/newUnitCost with See company costs; sellPrice, old/newSellPrice with See sell prices)',
+  },
+  {
+    file: `${API}projects/[id]/price-snapshots/refresh/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/projects/[id]/price-snapshots/refresh/route'),
+    request: async (env) => {
+      await priceCheckFor(env);
+      return {
+        request: new Request(`${BASE}/api/projects/${env.projectId}/price-snapshots/refresh`, { method: 'POST' }),
+        params: { id: env.projectId },
+      };
+    },
+    expectStatus: 202,
+    note: 'EZD-1608: 202 { jobs: [{ itemId, jobId }] } (no money)',
+  },
+  {
+    file: `${API}projects/[id]/price-snapshots/checks/[checkId]/route.ts`,
+    method: 'PATCH',
+    load: () => import('../../src/app/api/projects/[id]/price-snapshots/checks/[checkId]/route'),
+    request: async (env) => {
+      const { checkId } = await priceCheckFor(env);
+      return {
+        ...(await sendJson('PATCH', `/api/projects/${env.projectId}/price-snapshots/checks/${checkId}`, {
+          decision: 'accept',
+        })()),
+        params: { id: env.projectId, checkId },
+      };
+    },
+    expectStatus: 200,
+    note: 'EZD-1608: 200 { snapshot } (unitCost with See company costs, sellPrice with See sell prices)',
   },
   // EZD-1603: the Add product link read. POST queues the read (kick mocked); GET answers the member's own read, with
   // pageCost only for See company costs; DELETE removes it. GET and DELETE read a row the case writes for the member.

@@ -12,6 +12,7 @@ import {
   CATALOG_READ_SCREENSHOT_PURPOSE,
   CATALOG_READ_TEXT_PURPOSE,
 } from '../../../../lib/catalog/catalog-read';
+import { CATALOG_CHECK_PRICE_PURPOSE } from '../../../../lib/catalog/price-check';
 
 export { CATALOG_READ_PAGE_PURPOSE, CATALOG_READ_SCREENSHOT_PURPOSE, CATALOG_READ_TEXT_PURPOSE };
 
@@ -93,4 +94,6 @@ export const productPageRecordings: Record<string, Recording> = {
   [`anthropic/${CATALOG_READ_PAGE_PURPOSE}`]: productPageRecording(CATALOG_READ_PAGE_PURPOSE),
   [`anthropic/${CATALOG_READ_TEXT_PURPOSE}`]: productPageRecording(CATALOG_READ_TEXT_PURPOSE),
   [`anthropic/${CATALOG_READ_SCREENSHOT_PURPOSE}`]: productPageRecording(CATALOG_READ_SCREENSHOT_PURPOSE),
+  // EZD-1608: the price check reads the same page; the reply names no "discontinued", read as false.
+  [`anthropic/${CATALOG_CHECK_PRICE_PURPOSE}`]: productPageRecording(CATALOG_CHECK_PRICE_PURPOSE),
 };

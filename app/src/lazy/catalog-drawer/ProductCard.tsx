@@ -10,11 +10,15 @@
 // object drags; its drag carries the item (CATALOG_DRAG_TYPE) for the plan to place. Other cards do not drag.
 // EZD-1607 (S09 Controls "Product card | Click: opens item detail/edit"): with `onOpen` a click, Enter or Space on the card
 // opens the item detail.
+// EZD-1608 (S09 Controls "Price snapshot indicator | Product card / item detail in project context"; vault/build/
+// assumptions/EZD-1608.md Settled "Price snapshot line", "Pending results and Accept / Reject"): in project context the card
+// shows the item's project snapshot line; a discontinued item shows the "Discontinued" tag and can still be placed.
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import { CATALOG_DRAG_TYPE, catalogDragText } from '../../editor/catalog/catalog-place';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
 import { sizeText, type CatalogCategory, type DrawerItem } from '../../lib/catalog/catalog';
+import type { PriceSnapshot } from '../../lib/catalog/price-check';
 import { useT } from '../../lib/messages';
 import styles from './CatalogDrawer.module.css';
 
@@ -36,16 +40,40 @@ export function formatPrice(v: number): string {
   return `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** A snapshot date as "Dec 5, 2026" (the day it was taken, UTC). */
+export function snapshotDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** The snapshot line's text: the sell price with See sell prices, else the cost with See company costs, else none. */
+export function snapshotText(t: ReturnType<typeof useT>, snapshot: PriceSnapshot | undefined): string | null {
+  if (snapshot === undefined) return null;
+  const date = snapshotDate(snapshot.capturedAt);
+  if (snapshot.sellPrice !== undefined && snapshot.sellPrice !== null) {
+    return t('office.catalog_drawer.snapshot.sell', { price: formatPrice(snapshot.sellPrice), date });
+  }
+  if (snapshot.unitCost !== undefined && snapshot.unitCost !== null) {
+    return t('office.catalog_drawer.snapshot.cost', { price: formatPrice(snapshot.unitCost), date });
+  }
+  return null;
+}
+
 export function ProductCard({
   item,
   inPlan,
   canPlace = false,
   onOpen,
+  snapshot,
 }: {
   item: DrawerItem;
   inPlan: boolean;
   canPlace?: boolean;
   onOpen?: () => void;
+  // EZD-1608: this project's price snapshot of the item.
+  snapshot?: PriceSnapshot;
 }) {
   const t = useT();
   const drag = canPlace ? catalogDragText(item) : null;
@@ -57,6 +85,7 @@ export function ProductCard({
           e.dataTransfer.effectAllowed = 'copy';
         };
   const size = sizeText(item);
+  const snapText = snapshotText(t, snapshot);
   const byline = [item.brand, item.finish]
     .filter((v): v is string => v !== null && v !== '')
     .join(' · ');
@@ -107,8 +136,18 @@ export function ProductCard({
           {item.name}
         </span>
         {byline !== '' ? <span className={styles.byline}>{byline}</span> : null}
+        {snapText !== null ? (
+          <span className={styles.snapshot} data-testid="catalog-drawer-snapshot">
+            {snapText}
+          </span>
+        ) : null}
         <span className={styles.cardFoot}>
           <span className={styles.size}>{size ?? ''}</span>
+          {item.discontinued === true ? (
+            <span className={styles.discontinued} data-testid="catalog-drawer-discontinued">
+              {t('office.catalog_drawer.discontinued_tag')}
+            </span>
+          ) : null}
           {tail}
         </span>
       </div>
