@@ -388,7 +388,9 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'ic_rated', place: [LIGHT], input: YES_NO },
   { key: 'airtight', place: [LIGHT], input: YES_NO },
   { key: 'luminaire_rating', place: [LIGHT], input: pick('dry', 'damp', 'wet') },
-  { key: 'luminaire_type', place: [LIGHT], input: pick('enclosed', 'open_lamp', 'pendant') },
+  // EZD-637 (assumptions EZD-630 Settled wording row: Luminaire type Enclosed, Open lamp, Pendant, Track,
+  // Cord-connected): Track and Cord-connected, read by NE3-171, 184, 194 and 195.
+  { key: 'luminaire_type', place: [LIGHT], input: pick('enclosed', 'open_lamp', 'pendant', 'track', 'cord_connected') },
   { key: 'lamp_type', place: [LIGHT], input: pick('led', 'cfl', 'incandescent', 'halogen') },
   { key: 'efficacy', place: [LIGHT], input: num('lm_per_w') },
   { key: 'luminaire_weight', place: [LIGHT, FAN], input: num('lb') },

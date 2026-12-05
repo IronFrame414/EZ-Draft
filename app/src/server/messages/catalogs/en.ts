@@ -654,6 +654,12 @@ export const en = {
   'office.code_object.field.lamp_type': 'Lamp type',
   'office.code_object.field.efficacy': 'Efficacy',
   'office.code_object.field.luminaire_weight': 'Luminaire weight',
+  // EZD-637 (EZD-630 Settled wording row: Light "Mounting" (Surface, Recessed); Luminaire type Track, Cord-connected).
+  'office.code_object.field.mounting': 'Mounting',
+  'office.code_object.option.surface': 'Surface',
+  'office.code_object.option.recessed': 'Recessed',
+  'office.code_object.option.track': 'Track',
+  'office.code_object.option.cord_connected': 'Cord-connected',
   'office.code_object.field.fan_rated_box': 'Fan-rated box',
   // EZD-635: wording for Josh (assumptions EZD-635).
   'office.code_object.field.light_fan_rated_box': 'Fan-rated box',
@@ -4712,6 +4718,16 @@ export const en = {
   'office.check_detail.ne3_031.fail': 'Equipment ground: {n} AWG copper for a {b} A breaker',
   'office.check_detail.ne3_027.fail': 'Water pipe bonding jumper: {n} AWG copper for a {s} A service',
   'office.check_detail.ne3_056.fail': 'Attic at {t} °F: correct the wire ampacity (Table 310.15(B)(1))',
+  // EZD-637 (Settled EZD-637 rows; wording for Josh in vault/build/assumptions/EZD-637.md): NE3-161, 162, 164, 167,
+  // 178, 180, 181 and 188.
+  'office.check_detail.ne3_161.fail': 'Bus rating {bus} A is under the {breaker} A breaker that protects it',
+  'office.check_detail.ne3_162.fail': 'Back-fed breaker: secure it with a hold-down kit',
+  'office.check_detail.ne3_164.fail': 'Subpanel: grounds on a bonded ground bar, neutrals on an isolated bar',
+  'office.check_detail.ne3_167.fail': '{used} spaces used, {spaces} in the panel',
+  'office.check_detail.ne3_178.fail': '{object} is inside the closet storage space',
+  'office.check_detail.ne3_180.fail': 'Over {limit} lb: hang it from the box or the structure, not a lampholder screw shell',
+  'office.check_detail.ne3_181.fail': 'Fasten the light to the ceiling grid with listed clips, screws or bolts',
+  'office.check_detail.ne3_188.fail': 'Not IC-rated: keep the recessed parts 1/2 in. from combustible material',
   // EZD-622 (Settled row 1): RC-081's part the model cannot check (check-panel screen).
   'office.check_panel.attic_headroom': 'Also not checked: the 30 in. of attic headroom above an attic access.',
   // EZD-625 (Settled "M-089 balanced return air"): M-089's sizing the model cannot check (check-panel screen; wording
