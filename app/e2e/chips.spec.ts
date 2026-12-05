@@ -455,7 +455,10 @@ test.describe('EZD-212c handles and chips', () => {
       await expect(id(page, 'typed-bar')).toHaveCount(0);
 
       await tap(60, 60);
-      expect(await expectTouchTargets(page, id(page, 'selection-chips'))).toBe(2);
+      // EZD-909b: the chips' buttons are drawn a frame after the chip row, so the same check is retried until they are.
+      await expect(async () => {
+        expect(await expectTouchTargets(page, id(page, 'selection-chips'))).toBe(2);
+      }).toPass({ timeout: 5_000 });
       await tool(page, 'move').tap();
       await expect(id(page, 'typed-bar-next')).toBeVisible();
       await id(page, 'typed-bar-cancel').tap();

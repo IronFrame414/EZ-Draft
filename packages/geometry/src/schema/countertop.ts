@@ -104,6 +104,10 @@ export const countertopPieceDataSchema = z
       // support the top needs, written with each overhang change (countertops/support.ts). Absent or null = none.
       // EZD-814 makes the detail and its brackets from it.
       support: z.optional(z.nullable(countertopSupportSchema)),
+      // EZD-814 (S04b Support notice "Open detail"; vault/build/assumptions/EZD-814.md Settled "Which detail the support
+      // brackets go to"): the project detail holding the top's steel brackets, made when the top first needs support.
+      // Absent or null = none yet.
+      supportDetailId: z.optional(z.nullable(z.uuid())),
     }),
   })
   .check(

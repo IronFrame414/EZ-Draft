@@ -46,7 +46,8 @@ export const REFERENCE_CHUNK_MARK = 'ezd-reference-chunk';
 
 export type ReferenceListing = {
   // EZD-908: isCurrent false for a version that is not the reference's current one (absent: current).
-  references: Array<{ id: string; status: 'ready' | 'failed'; isCurrent?: boolean }>;
+  // EZD-909b: referenceId groups a reference's versions (absent: the row's own id).
+  references: Array<{ id: string; status: 'ready' | 'failed'; isCurrent?: boolean; referenceId?: string }>;
   converting: Array<{ jobId: string }>;
 };
 

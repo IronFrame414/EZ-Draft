@@ -141,6 +141,14 @@ export default {
     ),
     // EZD-801: the detail editor; `new` opens its Empty state with the same page code.
     ...realPage('detail-editor', '/projects/{project}/details/new', 'download.editor', 'contents.editor', OFFICE),
+    // EZD-814: the detail editor in library mode (Settings > Libraries Add), the same page code in the editor group.
+    ...realPage(
+      'library-detail-editor',
+      '/settings/libraries/details/new',
+      'download.editor',
+      'contents.editor',
+      OFFICE,
+    ),
     { id: 'entry-contents:auth-confirm', url: '/auth/confirm' },
     // Q-0072 (a): the invite page is a sign-in page; a token that is no invite opens it signed out.
     ...realPage('invite', '/invite/not-a-token', 'download.sign-in', 'contents.sign-in'),

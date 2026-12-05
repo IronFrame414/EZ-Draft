@@ -66,9 +66,15 @@ import {
   type SheetView,
   type SheetSvg,
   type StoredObject,
+  type ElevationFace,
 } from '@ezdraft/geometry';
-import { elevationDrawingList, elevationSubjects } from '@ezdraft/geometry/elevations';
-import { detailCalloutPlanItems } from '@ezdraft/geometry/detail';
+import {
+  elevationDrawingList,
+  elevationFrame,
+  elevationSubjects,
+  type Frame as ElevationFrame,
+} from '@ezdraft/geometry/elevations';
+import { detailCalloutElevationItems, detailCalloutPlanItems } from '@ezdraft/geometry/detail';
 import * as z from 'zod/mini';
 
 export const SHEET_JOB = 'sheet-svg';
@@ -218,20 +224,65 @@ export function viewObjects(objects: readonly StoredObject[], view?: SheetView):
 
 // EZD-707: an elevation viewport's elevations, one drawing list per cell of its area, in sheet order (shared with
 // the PDF export job, R7). The title prints one size up from notes, as labels do (09h).
+// EZD-2035 (AC-EZD-2035-1, -3): a wall elevation also draws the section callouts cut from its face, each reading its
+// detail's number and sheet, sized for the viewport's scale (1/2" = 1'-0" when none is given); `face` and `frame`
+// say which face it is and how its x turns back into a distance along the wall (the Sheets screen's section line).
 export function elevationViewportLists(
   objects: readonly StoredObject[],
   level: string,
   view: SheetView | undefined,
   walls: readonly string[],
   area: SheetArea,
-): { list: DrawingList; area: SheetArea }[] {
+  scale?: number | null,
+): { list: DrawingList; area: SheetArea; face: ElevationFace | null; frame: ElevationFrame | null }[] {
   const shown = viewObjects(objects, view);
   const subjects = elevationSubjects(shown, level, walls);
   const cells = elevationCells(area, subjects.length);
-  return subjects.map((subject, i) => ({
-    list: elevationDrawingList(subject, shown, { level, titlePt: SHEET_LABEL_PT }),
-    area: cells[i]!,
-  }));
+  const paper = scale ?? ELEVATION_DEFAULT_SCALE;
+  const annotation = { paperPtPerIn: 72, modelInPerPt: 1 / (72 * paper) };
+  const detailData = (id: string) =>
+    shown.find((o) => o.type === 'detail' && o.id.toLowerCase() === id.toLowerCase())?.data;
+  return subjects.map((subject, i) => {
+    const list = elevationDrawingList(subject, shown, { level, titlePt: SHEET_LABEL_PT });
+    const frame = elevationFrame(subject, shown, level);
+    const face = subject.wallId === null || subject.side === null ? null : { wallId: subject.wallId, side: subject.side };
+    if (face === null || frame === null) return { list, area: cells[i]!, face: null, frame: null };
+    const callouts = detailCalloutElevationItems(shown, face, (s) => frame.offset + frame.along * s, detailData, annotation);
+    return { list: { ...list, items: [...list.items, ...callouts] }, area: cells[i]!, face, frame };
+  });
+}
+
+// EZD-2035: 1/2" = 1'-0" (09h elevations), in paper inches per model inch.
+const ELEVATION_DEFAULT_SCALE = 0.5 / 12;
+
+/**
+ * EZD-2035: an elevation's markup inside a group naming its wall face, its floor and how a sheet point maps back to it: paper
+ * x = cx + (x - mx) * k and paper y = cy - (y - my) * k (sheetSvg's centring), x = offset + along * s.
+ * `data-elevation-map` is "cx cy mx my k offset along".
+ */
+export function elevationGroup(
+  list: DrawingList,
+  scale: number | null,
+  area: SheetArea,
+  face: ElevationFace,
+  frame: ElevationFrame,
+  level: string,
+  markup: string,
+): string {
+  const { drawing } = splitPrintMarkBand(area);
+  const b = drawingListBounds(list);
+  if (b === null || markup === '') return markup;
+  const k = scale ?? ntsScale(list, drawing);
+  const map = [
+    drawing.x + drawing.width / 2,
+    drawing.y + drawing.height / 2,
+    (b.minX + b.maxX) / 2,
+    (b.minY + b.maxY) / 2,
+    k,
+    frame.offset,
+    frame.along,
+  ].join(' ');
+  return `<g data-elevation-wall="${escapeXml(face.wallId)}" data-elevation-side="${face.side}" data-elevation-level="${escapeXml(level)}" data-elevation-map="${map}">${markup}</g>`;
 }
 
 // EZD-718: the items of the removed objects in a viewport, drawn as they were among today's objects (so a wall that
@@ -432,9 +483,12 @@ export function sheetJob(input: unknown): SheetSvg {
       area,
       removedDrawingList(objects, removed ?? [], level, view),
     );
-  const svgs = elevationViewportLists(objects, level, view, elevation.walls, area).map((c) =>
-    drawInArea(c.list, scale, c.area),
-  );
+  const svgs = elevationViewportLists(objects, level, view, elevation.walls, area, scale).map((c) => {
+    const svg = drawInArea(c.list, scale, c.area);
+    return c.face === null || c.frame === null
+      ? svg
+      : { ...svg, markup: elevationGroup(c.list, scale, c.area, c.face, c.frame, level, svg.markup) };
+  });
   return { markup: svgs.map((s) => s.markup).join(''), shown: [...new Set(svgs.flatMap((s) => s.shown))].sort() };
 }
 

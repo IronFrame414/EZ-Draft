@@ -131,3 +131,64 @@ test('AC-EZD-428-2 the build path terser is patched and keeps behaviour', async 
   vm.runInContext(code, ctx);
   assert.equal(ctx.r, 5);
 });
+
+// EZD-429: GHSA-3924-r96c-gp9w, minimatch affected >=11.0.6 <=11.0.9, fixed in 11.0.10 (ticket spec_ref, 2026-12-05).
+// minimatch 11 comes in only through glob and @typescript-eslint/typescript-estree; held by the
+// pnpm-workspace.yaml override, widened from the EZD-1934 one so it also covers GHSA-g3hv-75wg-m249's range.
+const MINIMATCH_OVERRIDE = /^  minimatch@>=7\.0\.0 <11\.0\.10: (\d+\.\d+\.\d+)$/m;
+
+// AC-EZD-429-1: what pnpm audit reads, the lockfile, holds no minimatch in GHSA-3924-r96c-gp9w's range.
+test('AC-EZD-429-1 no minimatch in the advisory range is locked or depended on anywhere in the workspace', () => {
+  const isAffected = (v) => cmp(v, '11.0.6') >= 0 && cmp(v, '11.0.9') <= 0;
+  const packages = lockedVersions('minimatch');
+  assert.ok(packages.length > 0, 'minimatch is in pnpm-lock.yaml');
+  const deps = [...lock.matchAll(/^ +minimatch: '?(\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const imports = [...lock.matchAll(/^ +minimatch:\n +specifier: [^\n]*\n +version: (\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const overridden = [...lock.matchAll(/^  minimatch@[^\n:]*: (\d+\.\d+\.\d+)$/gm)].map((m) => m[1]);
+  for (const v of [...packages, ...deps, ...imports, ...overridden]) assert.ok(!isAffected(v), `minimatch ${v} in pnpm-lock.yaml`);
+});
+
+// AC-EZD-429-1: minimatch is not in any package.json, so it moves by a pnpm override to a patched version.
+test('AC-EZD-429-1 minimatch is held by one override to a patched version', () => {
+  const entries = workspaceYaml.split('\n').filter((l) => l.startsWith('  minimatch@'));
+  assert.equal(entries.length, 1, 'one minimatch override');
+  const m = MINIMATCH_OVERRIDE.exec(workspaceYaml);
+  assert.ok(m, 'pnpm-workspace.yaml overrides minimatch@>=7.0.0 <11.0.10');
+  assert.ok(cmp(m[1], '11.0.10') >= 0, `override target ${m[1]}`);
+  assert.equal(appPkg.dependencies?.minimatch, undefined);
+  assert.equal(appPkg.devDependencies?.minimatch, undefined);
+});
+
+// AC-EZD-429-3: the Dependencies table lists the override with the advisories it answers, at the overridden version.
+test('AC-EZD-429-3 docs/architecture.md Dependencies lists the minimatch override and its advisories', () => {
+  const target = MINIMATCH_OVERRIDE.exec(workspaceYaml)[1];
+  const row = architecture.split('\n').find((l) => l.startsWith('| `minimatch` |'));
+  assert.ok(row, 'minimatch row in Dependencies');
+  assert.ok(row.includes(`| \`${target}\` |`), `row version is ${target}`);
+  assert.ok(row.includes('minimatch@>=7.0.0 <11.0.10'), 'row names the override');
+  assert.ok(row.includes('GHSA-3924-r96c-gp9w'), 'row names the advisory');
+  assert.ok(row.includes('GHSA-g3hv-75wg-m249'), 'row still names the earlier advisory the override answers');
+});
+
+// AC-EZD-429-2: the minimatch on the two paths that use it (lint: typescript-estree; PWA build: workbox-build's
+// glob) is the patched one and still matches the same way.
+test('AC-EZD-429-2 the lint and build path minimatch is patched and keeps behaviour', async () => {
+  const fromApp = createRequire(fileURLToPath(new URL('../../app/package.json', import.meta.url)));
+  const fromWorkbox = createRequire(fromApp.resolve('workbox-build/package.json'));
+  const fromGlob = createRequire(fromWorkbox.resolve('glob'));
+  const fromConfigNext = createRequire(fromApp.resolve('eslint-config-next'));
+  const fromTsEslint = createRequire(fromConfigNext.resolve('typescript-eslint'));
+  const fromEstree = createRequire(fromTsEslint.resolve('@typescript-eslint/typescript-estree'));
+  for (const entry of [fromGlob.resolve('minimatch'), fromEstree.resolve('minimatch')]) {
+    const v = /minimatch@(\d+\.\d+\.\d+)/.exec(entry);
+    assert.ok(v, entry);
+    assert.ok(cmp(v[1], '11.0.10') >= 0, `minimatch ${v[1]} at ${entry}`);
+    const { minimatch } = await import(entry);
+    assert.equal(minimatch('src/a/b.ts', 'src/**/*.ts'), true);
+    assert.equal(minimatch('src/a/b.js', 'src/**/*.ts'), false);
+    assert.equal(minimatch('a.png', '*.{png,jpg}'), true);
+    assert.equal(minimatch('.hidden', '*'), false);
+    assert.equal(minimatch('__proto__', '__proto__'), true);
+    assert.equal(minimatch('constructor', '__proto__'), false);
+  }
+});

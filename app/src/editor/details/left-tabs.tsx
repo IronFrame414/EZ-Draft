@@ -79,6 +79,12 @@ export type DetailLeftPanelProps = {
   /** EZD-812: the underlay's eye (editor state; the underlay never prints). */
   underlayShown?: boolean;
   onUnderlayShown?: (shown: boolean) => void;
+  /** EZD-814: copies a company library row into the project (Edit model, the lock held); absent otherwise. */
+  onCopy?: (libraryId: string) => void;
+  /** EZD-814: saves the open detail to the company library (Edit catalog); absent otherwise. */
+  onSaveToLibrary?: () => void;
+  /** EZD-814: the last copy or save's outcome line, if any. */
+  libraryNote?: { key: MessageKey; failed: boolean } | null;
 };
 
 function PartsTab({
@@ -427,7 +433,17 @@ function LayerName({
   );
 }
 
-function LibraryTab({ details, library, currentId, onOpen, onNew }: DetailLeftPanelProps) {
+function LibraryTab({
+  details,
+  library,
+  currentId,
+  onOpen,
+  onNew,
+  detail,
+  onCopy,
+  onSaveToLibrary,
+  libraryNote = null,
+}: DetailLeftPanelProps) {
   const t = useT();
   return (
     <>
@@ -459,12 +475,45 @@ function LibraryTab({ details, library, currentId, onOpen, onNew }: DetailLeftPa
       <section aria-label={t('office.detail.company_library')}>
         <span className={styles.lbl}>{t('office.detail.company_library')}</span>
         <ul className={styles.list} data-testid="detail-company-library">
-          {library.map((l) => (
-            <li key={l.id} className={styles.libRow}>
-              <span className={styles.libTitle}>{l.title}</span>
-            </li>
-          ))}
+          {library.map((l) =>
+            onCopy === undefined ? (
+              <li key={l.id} className={styles.libRow}>
+                <span className={styles.libTitle}>{l.title}</span>
+              </li>
+            ) : (
+              <li key={l.id}>
+                <button
+                  type="button"
+                  className={styles.libRow}
+                  aria-label={t('office.detail.library.copy', { title: l.title })}
+                  data-testid="detail-library-copy"
+                  onClick={() => onCopy(l.id)}
+                >
+                  <span className={styles.libTitle}>{l.title}</span>
+                </button>
+              </li>
+            ),
+          )}
         </ul>
+        {onSaveToLibrary !== undefined && detail !== null ? (
+          <button
+            type="button"
+            className={styles.newButton}
+            data-testid="detail-save-to-library"
+            onClick={onSaveToLibrary}
+          >
+            {t('office.detail.library.save')}
+          </button>
+        ) : null}
+        {libraryNote !== null ? (
+          <span
+            className={styles.lbl}
+            role={libraryNote.failed ? 'alert' : 'status'}
+            data-testid="detail-library-note"
+          >
+            {t(libraryNote.key)}
+          </span>
+        ) : null}
       </section>
     </>
   );

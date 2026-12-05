@@ -5,6 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { CODE_EDITIONS } from '../../code-edition/editions';
 import { NOT_CHECKED } from '../not-checked/nec-100-230-3';
 import { slot } from './nec-100-230-3';
+import { NOT_CHECKED_IDS as GEOMETRY_NOT_CHECKED } from '@ezdraft/geometry/code-check/rules/nec-100-230-3';
+import { checkDetail, detailKey } from '../../../editor/check/CheckResultsPanel';
+import { createRuleRegistry, runCodeCheck } from '@ezdraft/geometry';
+import { createT } from '../../messages/t';
+import { en } from '../../../server/messages/catalogs/en';
+import { CODE_RULE_SETS, appRuleRegistry } from '../registry';
 
 const sets = slot.ruleSets(CODE_EDITIONS);
 const idsOf = (list: readonly RuleSet[], edition: string) =>
@@ -34,5 +40,78 @@ describe('EZD-632 rule set slot', () => {
       const listed = NOT_CHECKED.ruleIds.filter((id) => edition === 'fbc9_nec2023' || !ninthOnly.has(id));
       expect(listed.filter((id) => !ids.has(id))).toEqual([]);
     }
+  });
+});
+
+// EZD-632: the rules themselves are tested in packages/geometry/src/code-check/rules/nec-100-230-3/nec-100-230-3.test.ts.
+// Here: the slot's not-checked list is the rules' own, every rule runs in the app's full registry with no clash, and the
+// Check panel line the rules use is in the catalog.
+describe('EZD-632 NEC Art. 100-230 (3 of 4) in the app', () => {
+  it('the not-checked list is NE2-107, 108, 112, 113 and 115, as the rules say', () => {
+    expect([...NOT_CHECKED.ruleIds].sort()).toEqual([...GEOMETRY_NOT_CHECKED].sort());
+    expect(NOT_CHECKED.ruleIds).toEqual(['NE2-107', 'NE2-108', 'NE2-112', 'NE2-113', 'NE2-115']);
+  });
+
+  it('the app registry holds NE2-083 to NE2-116 (NE2-083 at the 9th Edition only)', () => {
+    const reg = appRuleRegistry(CODE_RULE_SETS);
+    const range = (edition: string) => reg.ruleIds(edition).filter((id) => /^NE2-(08[3-9]|09\d|10\d|11[0-6])$/.test(id));
+    expect(range('fbc9_nec2023')).toHaveLength(34);
+    expect(range('fbc8_nec2020')).toHaveLength(33);
+    expect(range('fbc8_nec2020')).not.toContain('NE2-083');
+  });
+
+  it('an island with no receptacle at the 9th Edition reads "Provide for a future receptacle at the island" (wording row)', () => {
+    expect(en[detailKey('NE2-103', 'reminder') as keyof typeof en]).toBe('Provide for a future receptacle at the island');
+    const t = createT('en', en) as unknown as Parameters<typeof checkDetail>[0];
+    const level = '11111111-1111-4111-8111-111111111111';
+    const pt = (x: number, y: number) => ({ x, y });
+    const objects = [
+      {
+        id: '00000000-0000-4000-8000-000000000300',
+        type: 'room',
+        data: {
+          geometry: { boundary: [pt(0, 0), pt(240, 0), pt(240, 120), pt(0, 120)] },
+          status: 'new',
+          level,
+          attributes: { name: 'Kitchen', floorLevel: 0, photos: [], roomType: 'kitchen', floorFinish: '', ceilingType: null, ceiling: null },
+          closureOverride: null,
+        },
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000650',
+        type: 'countertop_piece',
+        data: {
+          geometry: { outline: [pt(100, 30), pt(140, 30), pt(140, 66), pt(100, 66)] },
+          status: 'new',
+          level,
+          attributes: {
+            label: 'A',
+            name: '',
+            materialItemId: null,
+            thickness: 1.5,
+            edges: [0, 1, 2, 3].map(() => ({ kind: 'exposed', overhang: 1.5, backsplashHeight: null, profileId: null })),
+          },
+        },
+      },
+    ];
+    const results = runCodeCheck({
+      model: { objects } as never,
+      edition: 'fbc9_nec2023',
+      registry: createRuleRegistry(slot.ruleSets(['fbc9_nec2023'])),
+      verifiedRuleIds: new Set(),
+      project: {},
+    });
+    const r = results.find((x) => x.ruleId === 'NE2-103');
+    expect(r).toMatchObject({ status: 'reminder' });
+    expect(checkDetail(t, r!, 'Countertop A')).toBe('Provide for a future receptacle at the island');
+    // At the 8th Edition the same island warns under NE2-100 (it needs a receptacle) instead.
+    const eighth = runCodeCheck({
+      model: { objects } as never,
+      edition: 'fbc8_nec2020',
+      registry: createRuleRegistry(slot.ruleSets(['fbc8_nec2020'])),
+      verifiedRuleIds: new Set(),
+      project: {},
+    });
+    expect(eighth.filter((x) => x.ruleId === 'NE2-100' || x.ruleId === 'NE2-103').map((x) => [x.ruleId, x.status])).toEqual([['NE2-100', 'fail']]);
   });
 });

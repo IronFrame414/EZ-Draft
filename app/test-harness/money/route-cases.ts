@@ -3,6 +3,7 @@
 // route.test.ts unless the plan says otherwise; the status is the plan's (200 when not shown). `after` keeps the
 // ids a later case needs in env.created. Test-only.
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { newDetailData } from '@ezdraft/geometry';
 import { adminDb, harnessSql, type Member } from '../rls/fixtures';
 import { NOTIFICATION_KINDS } from '../../src/lib/notifications/kinds';
 import { DEV_SAMPLE_PARAMS } from '../../src/app/dev/notifications/NotificationsProbe';
@@ -620,6 +621,59 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 404,
     note: 'EZD-908: no reference in the money project, so not found (no money)',
   },
+  // EZD-909b: the change list of a pair of versions of a reference that is not there (404). The answer is entity
+  // layers, types, labels, boxes, values and affected ids (no money).
+  {
+    file: `${API}projects/[id]/references/[refId]/diff/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/references/[refId]/diff/route'),
+    request: async (env) => {
+      const refId = randomUUID();
+      return {
+        ...(await get(
+          `/api/projects/${env.projectId}/references/${refId}/diff?from=${randomUUID()}&to=${randomUUID()}`,
+        )()),
+        params: { id: env.projectId, refId },
+      };
+    },
+    expectStatus: 404,
+    note: 'EZD-909b: no reference in the money project, so not found (no money)',
+  },
+  {
+    file: `${API}projects/[id]/references/[refId]/diff/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/projects/[id]/references/[refId]/diff/route'),
+    request: async (env) => {
+      const refId = randomUUID();
+      return {
+        ...(await sendJson('POST', `/api/projects/${env.projectId}/references/${refId}/diff`, {
+          fromVersionId: randomUUID(),
+          toVersionId: randomUUID(),
+        })()),
+        params: { id: env.projectId, refId },
+      };
+    },
+    expectStatus: 404,
+    note: 'EZD-909b: no reference in the money project, so not found (no money)',
+  },
+  // EZD-910: Keep or Accept a version of a reference that is not there (404). The answer is { ok: true } (no money).
+  {
+    file: `${API}projects/[id]/references/[refId]/decision/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/projects/[id]/references/[refId]/decision/route'),
+    request: async (env) => {
+      const refId = randomUUID();
+      return {
+        ...(await sendJson('POST', `/api/projects/${env.projectId}/references/${refId}/decision`, {
+          versionId: randomUUID(),
+          decision: 'accepted',
+        })()),
+        params: { id: env.projectId, refId },
+      };
+    },
+    expectStatus: 404,
+    note: 'EZD-910: no reference in the money project, so not found (no money)',
+  },
   // EZD-914: the Supplier files panel. Supplier files are cost files, so a member without See company costs is refused
   // (403, no body). The answers are source_file ids, names, kinds, sizes, supplier name and email, and a signed
   // upload (no money). The complete case makes its own unfinished row and object, so it runs for both members.
@@ -1088,6 +1142,41 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     },
     expectStatus: 200,
   },
+  // EZD-814: library mode reads the row with its content and saves it (an id with no row makes one: Add).
+  {
+    file: `${API}settings/libraries/details/[id]/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/settings/libraries/details/[id]/route'),
+    request: async (env) => ({
+      ...(await get('/api/settings/libraries/details/new')()),
+      params: { id: 'new' },
+    }),
+    expectStatus: 200,
+    note: 'EZD-814: library mode; 200 { detail, hatches, parts } (no money)',
+  },
+  {
+    file: `${API}settings/libraries/details/[id]/route.ts`,
+    method: 'PUT',
+    load: () => import('../../src/app/api/settings/libraries/details/[id]/route'),
+    request: async () => {
+      const id = randomUUID();
+      return {
+        ...(await sendJson('PUT', `/api/settings/libraries/details/${id}`, {
+          data: newDetailData({
+            number: 1,
+            title: 'Niche',
+            scale: '3',
+            start: 'blank',
+            layerId: randomUUID(),
+            layerName: 'Layer 1',
+          }),
+        })()),
+        params: { id },
+      };
+    },
+    expectStatus: 201,
+    note: 'EZD-814: library mode Add; 201 { detail } (no money)',
+  },
   {
     file: `${API}settings/libraries/details/[id]/route.ts`,
     method: 'DELETE',
@@ -1199,6 +1288,53 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     }),
     expectStatus: 200,
     note: 'EZD-801: the detail lists; 200 { details, nextNumber, library } (no money)',
+  },
+  // EZD-814: Save to company library (Edit catalog) makes a library row; the library read returns it with its content.
+  {
+    file: `${API}projects/[id]/details/library/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/projects/[id]/details/library/route'),
+    request: async (env) => ({
+      ...(await sendJson('POST', `/api/projects/${env.projectId}/details/library`, {
+        data: newDetailData({
+          number: 1,
+          title: 'Shower curb',
+          scale: '1-1/2',
+          start: 'blank',
+          layerId: randomUUID(),
+          layerName: 'Layer 1',
+        }),
+      })()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 201,
+    expectStatusWithout: { permission: 'edit_catalog', status: 403 },
+    note: 'EZD-814: a project detail saved to the company library; 201 { detail } (no money)',
+  },
+  {
+    file: `${API}projects/[id]/details/library/[libraryId]/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/details/library/[libraryId]/route'),
+    request: async (env) => {
+      const data = newDetailData({
+        number: 1,
+        title: 'Tile threshold',
+        scale: '3',
+        start: 'blank',
+        layerId: randomUUID(),
+        layerName: 'Layer 1',
+      });
+      const [row] = await harnessSql()<{ id: string }[]>`
+        insert into public.detail (tenant_id, title, scale, data)
+        values (${env.tenantId}::uuid, 'Tile threshold', '3', ${harnessSql().json(data as never)})
+        returning id`;
+      return {
+        ...(await get(`/api/projects/${env.projectId}/details/library/${row.id}`)()),
+        params: { id: env.projectId, libraryId: row.id },
+      };
+    },
+    expectStatus: 200,
+    note: 'EZD-814: one library detail with its content; 200 { detail } (no money)',
   },
   // EZD-714: the notes the project's set prints (general notes for its type and its profile's required notes).
   {

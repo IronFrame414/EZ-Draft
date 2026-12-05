@@ -163,7 +163,33 @@ export function elevationSubjects(
 }
 
 // The elevation's x for a distance s along the wall from its start: x = offset + along * s.
-type Frame = { offset: number; along: 1 | -1 };
+export type Frame = { offset: number; along: 1 | -1 };
+
+// A face with a run reads in its first run's frame; with no run, as a person facing the face sees it (the left face
+// from the wall's end to its start).
+function faceFrame(lead: { offset: number; along: 1 | -1 } | null, side: ElevationSide, length: number): Frame {
+  if (lead !== null) return { offset: lead.offset, along: lead.along };
+  return side === 'left' ? { offset: length, along: -1 } : { offset: 0, along: 1 };
+}
+
+// EZD-2035: the frame an elevation of a wall face is drawn in (as elevationDrawingList draws it), so a point drawn on
+// the elevation turns back into a distance along the wall: s = (x - offset) / along. Null for a run on no wall.
+export function elevationFrame(subject: ElevationSubject, objects: readonly ModelObject[], level: string): Frame | null {
+  if (subject.wallId === null) return null;
+  const wall = objects.find((o): o is Wall => o.type === 'wall' && lower(o.id) === lower(subject.wallId!));
+  if (wall === undefined) return null;
+  const { start, end } = wall.data.geometry;
+  const length = Math.hypot(end.x - start.x, end.y - start.y);
+  const side = subject.side ?? defaultElevationSide(wall);
+  for (const o of objects) {
+    if (o.type !== 'cabinet_run' || !onLevel(o, level)) continue;
+    const host = o.data.geometry.hostWallId;
+    if (host === null || lower(host) !== lower(wall.id)) continue;
+    const face = cabinetRunLayout(o, objects).face;
+    if (face !== null && face.side === side) return faceFrame(face, side, length);
+  }
+  return faceFrame(null, side, length);
+}
 
 function layerOf(status: unknown): DrawingLayer {
   return status === 'existing' || status === 'demo' || status === 'new' ? (status as ObjectStatus) : 'new';
@@ -274,14 +300,7 @@ export function elevationDrawingList(
   const onFace = runsOn(wall.id)
     .map((run) => ({ run, layout: cabinetRunLayout(run, objects) }))
     .filter((r) => r.layout.face !== null && r.layout.face.side === side);
-  const lead = onFace[0]?.layout.face ?? null;
-  // No run: as a person facing the face sees it, the left face reads from the wall's end to its start.
-  const frame: Frame =
-    lead !== null
-      ? { offset: lead.offset, along: lead.along }
-      : side === 'left'
-        ? { offset: length, along: -1 }
-        : { offset: 0, along: 1 };
+  const frame: Frame = faceFrame(onFace[0]?.layout.face ?? null, side, length);
   const X = (s: number) => frame.offset + frame.along * s;
   const wallLayer = layerOf(wall.data.status);
 

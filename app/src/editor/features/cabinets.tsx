@@ -13,6 +13,7 @@ import {
   createCabinetSelectionStore,
   type CabinetSelectionStore,
 } from '../cabinets/cabinet-selection-store';
+import { elevationSection } from '../details/elevation-section';
 import type { EditorSession } from '../editor-session';
 import { lazyPart } from '../shared/lazy-part';
 import { editorDefaults, useDefault } from '../shared/use-default';
@@ -95,8 +96,9 @@ export const feature: EditorFeature = {
     ctx.store === null ? null : (
       <LazyCabinetStatus store={ctx.store} floors={ctx.floors} selectionStore={selectionOf(ctx.store)} />
     ),
-  // Leaving the Cabinets tool drops its selection.
+  // Leaving the Cabinets tool drops its selection, and (EZD-2035) the elevation's section line.
   leave: (ctx) => {
+    elevationSection.set(false);
     if (ctx.store !== null) selections.get(ctx.store)?.getState().send({ type: 'set', ids: [] });
   },
 };

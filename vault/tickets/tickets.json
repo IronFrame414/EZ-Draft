@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 916,
+ "count": 917,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29172,6 +29172,28 @@
     "AC-EZD-2073-4"
    ],
    "acs_source": "overwatch-2026-12-04"
+  },
+  {
+   "id": "EZD-429",
+   "phase": 1,
+   "track": "security",
+   "title": "Fix: security advisories in minimatch; move to the patched versions",
+   "depends_raw": "",
+   "spec_ref": "Security advisories found by the build loop's pnpm audit on 2026-12-05: GHSA-3924-r96c-gp9w low minimatch >=11.0.6 <=11.0.9 -> >=11.0.10 (installed 11.0.9): minimatch: Proto Key Bypasses Cache-Key Weighting in minimatch's Shared Matcher Cache",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-02.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-429-1",
+    "AC-EZD-429-2",
+    "AC-EZD-429-3"
+   ],
+   "acs_source": "loop-advisories-2026-12-05"
   }
  ],
  "recut_applied": "2026-10-20"

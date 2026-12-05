@@ -25,6 +25,7 @@ import touch from '../../styles/touch.module.css';
 import {
   hasNewRevision,
   nextUpload,
+  onVersionsChanged,
   referencesOf,
   uploadVersion,
   versionRowsOf,
@@ -40,7 +41,7 @@ async function fetchJob(jobId: string): Promise<WatchedJob> {
   return ((await res.json()) as { job: WatchedJob }).job;
 }
 
-async function readVersions(projectId: string): Promise<ReferenceVersionRow[] | null> {
+export async function readVersions(projectId: string): Promise<ReferenceVersionRow[] | null> {
   try {
     const res = await fetch(`/api/projects/${projectId}/references`, {
       credentials: 'same-origin',
@@ -93,6 +94,8 @@ export function ReferenceVersions(props: {
   const [reads, setReads] = useState(0);
   const [jobs, setJobs] = useState<string[]>([]);
   const reload = useCallback(() => setReads((n) => n + 1), []);
+  // EZD-910: a Keep or Accept in the diff inspector reads the list again.
+  useEffect(() => onVersionsChanged(reload), [reload]);
 
   useEffect(() => {
     let live = true;

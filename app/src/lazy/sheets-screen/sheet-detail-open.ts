@@ -21,6 +21,20 @@ export function detailNamedBy(
 }
 
 /**
+ * EZD-2035 (AC-EZD-2035-3 "clicking it opens the detail"): the detail a model detail callout links to (a section
+ * callout drawn on an elevation view carries its object id), or null when the id is no callout.
+ */
+export function detailOfCallout(objects: Objects, objectId: string): string | null {
+  const key = objectId.toLowerCase();
+  for (const [id, v] of objects) {
+    if (id.toLowerCase() !== key || v.type !== 'detail_callout') continue;
+    const detailId = (v.data as { attributes?: { detailId?: unknown } }).attributes?.detailId;
+    return typeof detailId === 'string' ? detailId : null;
+  }
+  return null;
+}
+
+/**
  * The placed detail a click at (clientX, clientY) lands on: the `data-detail-id` group the press target is in, else
  * the group whose box on screen holds the point (a title bubble or a line is drawn as a thin stroke, so a click
  * between strokes still opens it). Null when none.

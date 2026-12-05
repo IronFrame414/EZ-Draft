@@ -403,6 +403,7 @@ export const es = {
   'field.event.import.completed': 'Importación terminada',
   'field.event.import.ready': 'Importación lista para revisar',
   'field.event.reference.version_uploaded': 'Versión de referencia subida',
+  'field.event.reference.version_accepted': 'Versión de referencia aceptada',
   'field.event.render.completed': 'Render terminado',
   'field.event.render.failed': 'Render fallido',
   'field.event.render.approved': 'Render aprobado',

@@ -306,8 +306,9 @@ export function permitSetSize(objects: Objects): SheetSize {
 
 // EZD-802 (S10 Decision 10; vault/build/assumptions/EZD-802.md Settled "Start tiles", "Scale default"): the New detail
 // dialog's choices. Cut from model (EZD-811), Underlay (EZD-812) and Copy saved detail (EZD-814) stay hidden until
-// their tickets ship; a later ticket adds its start here. EZD-812 adds Underlay (Decision 10 order).
-export const NEW_DETAIL_STARTS: readonly DetailStart[] = ['blank', 'parts', 'underlay'];
+// their tickets ship; a later ticket adds its start here. EZD-812 adds Underlay (Decision 10 order). EZD-814 adds Copy
+// saved detail, last in Decision 10 order.
+export const NEW_DETAIL_STARTS: readonly DetailStart[] = ['blank', 'parts', 'underlay', 'copy'];
 
 // The Defaults row "Detail scales offered" (detail_scales) keeps its scales as the registry writes them
 // (lib/defaults/registry.ts DETAIL_SCALES: '1 1/2'); a detail keeps them as the detail schema writes them ('1-1/2').

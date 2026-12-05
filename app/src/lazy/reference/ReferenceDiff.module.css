@@ -1,0 +1,316 @@
+/* EZD-909b: the reference diff view (board S11 inspector and canvas chip and tags; Q-0703 colours). */
+.diff {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  font-family: var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--ez-text-18);
+  font-weight: 600;
+}
+
+.selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lbl {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.select {
+  width: 100%;
+  font: inherit;
+  font-size: var(--ez-text-13);
+  padding: 6px 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.defaults {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.defaults a {
+  color: var(--ez-cobalt-text);
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-hover);
+}
+
+.summaryText {
+  margin: 0;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+}
+
+.counts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.count {
+  font-size: var(--ez-text-12);
+  padding: 1px 6px;
+  border-radius: var(--ez-radius-5);
+}
+
+.added {
+  color: var(--ez-green);
+  background: var(--ez-green-tint);
+}
+
+.removed {
+  color: var(--ez-red-text);
+  background: var(--ez-red-tint);
+}
+
+.changed,
+.moved {
+  color: var(--ez-amber-text);
+  background: var(--ez-amber-tint);
+}
+
+.listHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 1px solid var(--ez-divider);
+  padding-top: 10px;
+}
+
+.sort {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+/* Windowed by hand: rows sit at their offsets inside a list of the full height. */
+.list {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.rows {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rowItem {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid var(--ez-divider);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  width: 100%;
+  height: 100%;
+  padding: 8px 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--ez-hover);
+}
+
+.mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ez-radius-5);
+  font-size: var(--ez-text-12);
+  font-weight: 700;
+}
+
+.rowBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rowText {
+  font-size: var(--ez-text-13);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rowTags {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.rowTag {
+  font-size: var(--ez-text-11);
+  padding: 1px 6px;
+  border-radius: var(--ez-radius-5);
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+  white-space: nowrap;
+}
+
+.more {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: var(--ez-text-13);
+  color: var(--ez-cobalt-text);
+  cursor: pointer;
+}
+
+/* Over the plan. */
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.chip {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  z-index: 2;
+  font: inherit;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: var(--ez-radius-999);
+  border: 1px solid var(--ez-cobalt);
+  background: var(--ez-surface);
+  color: var(--ez-cobalt-text);
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--ez-cobalt-tint);
+}
+
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-11);
+  padding: 2px 8px;
+  border-radius: var(--ez-radius-999);
+  white-space: nowrap;
+  border: 1px solid currentColor;
+}
+
+.tag_moved,
+.tag_changed {
+  color: var(--ez-amber-text);
+  background: var(--ez-amber-tint);
+}
+
+.tag_added {
+  color: var(--ez-green);
+  background: var(--ez-green-tint);
+}
+
+.tag_removed {
+  color: var(--ez-red-text);
+  background: var(--ez-red-tint);
+}
+
+.outline {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 2px;
+}
+
+.outlineChanged {
+  border: 2px solid var(--ez-amber);
+}
+
+.outlineRemoved {
+  border: 2px dashed var(--ez-red);
+}
+
+/* EZD-910: Keep / Accept (board S11: two equal outlined buttons after the change list). */
+.decide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.decideButton {
+  font: inherit;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  padding: 8px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.decideButton:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.decideFailed {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}

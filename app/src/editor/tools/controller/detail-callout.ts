@@ -23,7 +23,12 @@ function calloutsOf(c: DrawingCore): { id: string; data: DetailCalloutData }[] {
   for (const [id, v] of c.objects) {
     if (v.type !== 'detail_callout') continue;
     const parsed = detailCalloutDataSchema.safeParse(v.data);
-    if (parsed.success && parsed.data.level.toLowerCase() === c.level?.toLowerCase())
+    // EZD-2035: a section cut from an elevation lives on that elevation, not on the plan.
+    if (
+      parsed.success &&
+      parsed.data.attributes.elevation === undefined &&
+      parsed.data.level.toLowerCase() === c.level?.toLowerCase()
+    )
       out.push({ id, data: parsed.data });
   }
   return out;

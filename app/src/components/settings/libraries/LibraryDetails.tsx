@@ -6,6 +6,9 @@
 // scale (or NTS), by title; Search filters by title. The inspector renames the selected detail, duplicates it and
 // deletes it; Delete first says how many projects hold copies, which stay unchanged. Open and Add are EZD-814. The
 // library starts empty (Q-0773). Offline the tab is read-only.
+// EZD-814 (S15h "Open launches the Detail editor (S10)"; Settled "S15h Open and Add"): "Add detail" above the list and
+// "Open" on the selected detail open the detail editor in library mode (/settings/libraries/details/[id], `new` for
+// Add). Offline they are off, as the rest of the tab.
 import { useCallback, useState } from 'react';
 import { LIBRARY_NAME_MAX } from '../../../lib/libraries/libraries';
 import { useT } from '../../../lib/messages';
@@ -16,6 +19,10 @@ import { EmptyState } from '../../states/EmptyState';
 import { Skeleton, SkeletonGroup } from '../../states/Skeleton';
 import { StateButton } from '../../states/StateButton';
 import styles from './Libraries.module.css';
+
+/** EZD-814: the detail editor in library mode for one library detail (null: Add). */
+const libraryDetailHref = (id: string | null): string =>
+  `/settings/libraries/details/${id ?? 'new'}`;
 
 export type LibraryDetailRow = { id: string; title: string; scale: string; updatedAt: string };
 
@@ -125,6 +132,13 @@ export function LibraryDetails({ online, query }: LibraryDetailsProps) {
   return (
     <div className={styles.columns}>
       <div data-testid="libraries-body" role="tabpanel" className={styles.body}>
+        <div className={styles.actions}>
+          {online ? (
+            <a className={styles.chip} href={libraryDetailHref(null)} data-testid="library-detail-add">
+              {t('office.libraries.add_detail')}
+            </a>
+          ) : null}
+        </div>
         <AsyncView
           load={load}
           skeleton={
@@ -293,6 +307,15 @@ function DetailForm({ detail, online, onSaved, onDeleted }: DetailFormProps) {
         >
           {t('office.libraries.delete')}
         </StateButton>
+        {online ? (
+          <a
+            className={styles.chip}
+            href={libraryDetailHref(detail.id)}
+            data-testid="library-detail-open"
+          >
+            {t('office.libraries.open')}
+          </a>
+        ) : null}
         <StateButton
           data-testid="library-duplicate"
           disabled={!online || busy}

@@ -2059,6 +2059,9 @@ isOneToOne: false
 "deactivate_member":
 { Args: { "p_ip"?: unknown,"p_membership_id": string }; Returns: Json
                            },
+"decide_reference_version":
+{ Args: { "p_decision": string,"p_project": string,"p_version": string }; Returns: undefined
+                           },
 "delete_markup":
 { Args: { "p_lock_epoch": number,"p_markup": string,"p_project": string }; Returns: Json
                            },

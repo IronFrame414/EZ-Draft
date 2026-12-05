@@ -16,6 +16,8 @@ export const DETAIL = [
   ...SUBMITTAL_CHECKS,
   ...TITLE_BLOCK_FIELDS,
   ...DEFAULTS_ANSWERS,
+  // EZD-814: library mode calls api/settings/libraries/details/[id], whose company read (server/company) can name it.
+  'office.company.logo_upload_failed',
   'office.conflicts.object.',
   'office.detail.',
   // EZD-803: the shape menu (the plan's Mirror, Align, Copy, Paste, Delete) and the typed bar's length refusal.

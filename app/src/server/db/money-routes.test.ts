@@ -147,11 +147,11 @@ describe('EZD-133 money fields only with their permission', () => {
     expect(result.stale).toEqual([]);
   });
 
-  it('C4 every page file has a money page case and every case names a real page; there are 58 pages @smoke', () => {
+  it('C4 every page file has a money page case and every case names a real page; there are 59 pages @smoke', () => {
     const result = uncoveredPages(APP_SRC, MONEY_PAGE_CASES);
     expect(result.missing).toEqual([]);
     expect(result.stale).toEqual([]);
-    expect(listPages(APP_SRC).length).toBe(58); // EZD-801: plus the detail editor; EZD-1713: plus sign-up, its link page and onboarding; EZD-2036: plus Project history
+    expect(listPages(APP_SRC).length).toBe(59); // EZD-801: plus the detail editor; EZD-1713: plus sign-up, its link page and onboarding; EZD-2036: plus Project history; EZD-814: plus the library detail editor
   });
 
   it('K1 the canary route leaks its cost key and the scan reports it @smoke', async () => {

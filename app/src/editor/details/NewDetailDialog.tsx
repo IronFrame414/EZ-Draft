@@ -25,7 +25,10 @@ export function NewDetailDialog({
   scales,
   starts = NEW_DETAIL_STARTS,
   initialStart = 'blank',
+  library = [],
 }: {
+  /** EZD-814: the company library, for the Copy saved detail tile. */
+  library?: readonly { id: string; title: string; scale: string }[];
   /** EZD-811: the start tiles offered, and the one chosen at first. */
   starts?: readonly DetailStart[];
   initialStart?: DetailStart;
@@ -40,6 +43,8 @@ export function NewDetailDialog({
     scale: DetailScale;
     start: DetailStart;
     file: File | null;
+    /** EZD-814: the library detail the Copy saved detail start copies; null for every other start. */
+    libraryId?: string | null;
   }) => void | Promise<UnderlayProblem | null>;
   onCancel: () => void;
 }) {
@@ -55,6 +60,19 @@ export function NewDetailDialog({
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
   const underlay = start === 'underlay';
+  const copying = start === 'copy';
+  const [libraryId, setLibraryId] = useState('');
+  const [pickError, setPickError] = useState(false);
+  const pickSaved = (id: string) => {
+    setLibraryId(id);
+    setPickError(false);
+    const row = library.find((l) => l.id === id);
+    if (row === undefined) return;
+    setTitle(row.title);
+    if (error) setError(false);
+    const offered = scales.find((s) => s === row.scale);
+    if (offered !== undefined) setScale(offered);
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
@@ -64,11 +82,21 @@ export function NewDetailDialog({
       input.current?.focus();
       return;
     }
+    if (copying && libraryId === '') {
+      setPickError(true);
+      return;
+    }
     if (underlay && file === null) {
       setFileError('office.detail.new.file_required');
       return;
     }
-    const answer = onCreate({ title: name, scale, start, file: underlay ? file : null });
+    const answer = onCreate({
+      title: name,
+      scale,
+      start,
+      file: underlay ? file : null,
+      libraryId: copying ? libraryId : null,
+    });
     if (answer === undefined) return;
     setBusy(true);
     setFileError(null);
@@ -113,6 +141,34 @@ export function NewDetailDialog({
             </button>
           ))}
         </div>
+        {copying ? (
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>{t('office.detail.new.saved_detail')}</span>
+            <select
+              className={styles.input}
+              value={libraryId}
+              aria-invalid={pickError || undefined}
+              data-testid="new-detail-saved"
+              onChange={(e) => pickSaved(e.target.value)}
+            >
+              <option value="">
+                {library.length === 0
+                  ? t('office.detail.new.saved_none')
+                  : t('office.detail.new.saved_pick')}
+              </option>
+              {library.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.title}
+                </option>
+              ))}
+            </select>
+            {pickError ? (
+              <span className={styles.fieldError} role="alert">
+                {t('office.detail.new.saved_required')}
+              </span>
+            ) : null}
+          </label>
+        ) : null}
         <label className={styles.field}>
           <span className={styles.fieldLabel}>{t('office.detail.title')}</span>
           <input

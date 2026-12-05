@@ -97,8 +97,38 @@ export function detailCalloutPlanItems(
   scale: AnnotationScale,
 ): DrawingItem[] {
   return onFloor.flatMap((o) =>
-    o.type === 'detail_callout'
+    // EZD-2035: a section cut from an elevation is drawn on that elevation, not on the plan.
+    o.type === 'detail_callout' && o.data.attributes.elevation === undefined
       ? detailCalloutItems(o, calloutLabelOf(detailData(o.data.attributes.detailId)), scale)
       : [],
   );
+}
+
+/** EZD-2035: whether a callout is a section cut from that face of that wall (an elevation's own callouts). */
+export function isElevationCalloutOf(data: DetailCalloutData, face: { wallId: string; side: string }): boolean {
+  const e = data.attributes.elevation;
+  return e !== undefined && e.wallId.toLowerCase() === face.wallId.toLowerCase() && e.side === face.side;
+}
+
+/**
+ * EZD-2035 (AC-EZD-2035-3 "The elevation keeps a section callout linked to the new detail, '{n}' before placement and
+ * '{n} / {sheet}' after"): the section callouts cut from one wall face, drawn in an elevation whose x is
+ * `x(s)` for a distance `s` along the wall (y stays the height above the floor), as the plan draws its callouts.
+ */
+export function detailCalloutElevationItems(
+  objects: readonly ModelObject[],
+  face: { wallId: string; side: string },
+  x: (s: number) => number,
+  detailData: (detailId: string) => unknown,
+  scale: AnnotationScale,
+): DrawingItem[] {
+  return objects.flatMap((o) => {
+    if (o.type !== 'detail_callout' || !isElevationCalloutOf(o.data, face)) return [];
+    const shown: DetailCalloutObject = {
+      id: o.id,
+      type: 'detail_callout',
+      data: { ...o.data, geometry: { points: o.data.geometry.points.map((p) => ({ x: x(p.x), y: p.y })) } },
+    };
+    return detailCalloutItems(shown, calloutLabelOf(detailData(o.data.attributes.detailId)), scale);
+  });
 }

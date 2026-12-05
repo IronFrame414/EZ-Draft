@@ -32,6 +32,14 @@
 // who may edit, New detail opens at once (a section line with Cut from model chosen); Create stores the detail, with
 // the cut regions for a Cut from model start, and the plan callout naming it in one edit (detail-cut.ts). Cancel drops
 // the callout.
+// EZD-814 (AC-EZD-814-1; S10 Tab: Library; S10 Decision 9; Settled "Library copy", "Save to company library"): a
+// company library row is copied into the project from the Library tab (a row click) or the Copy saved detail tile:
+// its content is read (api/projects/[id]/details/library/[libraryId]) and stored as a new project detail with the
+// next number and its library link, one edit (detail-library.ts). The copy is a model object of its own; editing it
+// never writes the library row. With Edit catalog, "Save to company library" sends the open detail to the library.
+// EZD-814 (Settled "S15h Open and Add"): `libraryMode` opens one company library detail (or none, for Add) from
+// Settings > Libraries: the same tools with no Place, Cut, Underlay, Extrude, library copy or edit lock; every edit is
+// saved to the library row (library-session.ts). The rail's project screens are off; the header goes back to Libraries.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import type { Point } from '@ezdraft/geometry';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -72,6 +80,7 @@ import {
   permitSetSize,
   withPlacement,
   offeredScales,
+  oneLine,
   partShapes,
 } from './detail-model';
 import { DetailCanvas } from './DetailCanvas';
@@ -81,6 +90,9 @@ import { DetailInspector } from './DetailInspector';
 import { DetailLeftPanel, type LeftTab } from './DetailLeftPanel';
 import { DetailStatusBar } from './DetailStatusBar';
 import { NewDetailDialog } from './NewDetailDialog';
+import { copyOfLibraryDetail, parseLibraryData } from '../../lib/details/detail-library';
+import { libraryDetailHref, librarySaver, openLibraryDetail } from './library-session';
+import type { MessageKey } from '../../server/messages/catalog';
 import { calibrationOfImage, underlayCorners, type ShownUnderlay } from './detail-underlay';
 import {
   imagePage,
@@ -103,7 +115,35 @@ export type DetailEditorProps = {
   navigate?: (href: string) => void;
   /** EZD-809: the viewer holds Settings → Defaults (the Warnings section's "Set in Defaults" link). */
   canManageDefaults?: boolean;
+  /** EZD-814: the viewer holds Edit catalog ("Save to company library", S10 Decision 9). */
+  canSaveToLibrary?: boolean;
+  /** EZD-814: a company library detail (`detailId`; null for Add) opened from Settings > Libraries. */
+  libraryMode?: boolean;
 };
+
+// What the editor needs of an open project (editor-session.ts) or of library mode (library-session.ts).
+type DetailSession = {
+  store: EditorSession['store'];
+  /** Edit model and the lock held (library mode: the Libraries switch, checked by the page). */
+  readonly mayEdit: boolean;
+  ipadDrawing?: EditorSession['model']['viewer']['ipadDrawing'];
+  projectName: string | null;
+  clientName: string | null;
+  defaults: EditorSession['defaults'] | null;
+  dispose(): void;
+};
+
+const sessionOf = (s: EditorSession): DetailSession => ({
+  store: s.store,
+  get mayEdit() {
+    return s.lock.holding && s.model.viewer.canEdit;
+  },
+  ipadDrawing: s.model.viewer.ipadDrawing,
+  projectName: s.model.project.name,
+  clientName: s.model.project.clientName,
+  defaults: s.defaults,
+  dispose: () => s.dispose(),
+});
 
 type PdfUnderlayModule = Awaited<ReturnType<typeof pdfUnderlayModule.load>>;
 
@@ -124,9 +164,12 @@ type UnderlayStep = {
 type OpenState =
   | { kind: 'loading' }
   | { kind: 'failed' | 'no-access' | 'not-found' }
-  | { kind: 'ready'; session: EditorSession };
+  | { kind: 'ready'; session: DetailSession };
 
 const EMPTY: Objects = new Map();
+// EZD-814 (Settled "S15h Open and Add": no Cut or Underlay in library mode; a library detail is not a library copy).
+const LIBRARY_STARTS: readonly DetailStart[] = ['blank', 'parts'];
+const LIBRARIES_HREF = '/settings/libraries';
 const go = (href: string) => window.location.assign(href);
 
 export function DetailEditor({
@@ -135,6 +178,8 @@ export function DetailEditor({
   openDeps,
   navigate = go,
   canManageDefaults = false,
+  canSaveToLibrary = false,
+  libraryMode = false,
 }: DetailEditorProps): ReactElement {
   const t = useT();
   const [attempt, setAttempt] = useState(0);
@@ -170,10 +215,37 @@ export function DetailEditor({
     setUnderlayShown(true);
   }
 
+  // EZD-814: library mode's last save failed (shown under Company library until a save goes through).
+  const [librarySaveFailed, setLibrarySaveFailed] = useState(false);
+  const openLibraryId = libraryMode ? detailId : null;
   useEffect(() => {
     let live = true;
-    let session: EditorSession | null = null;
-    void openEditorSession(projectId, openDeps).then((r) => {
+    let session: DetailSession | null = null;
+    const opened: Promise<OpenState> = libraryMode
+      ? (async () => {
+          const f = openDeps?.fetchImpl ?? fetch;
+          const r = await openLibraryDetail(
+            openLibraryId,
+            f,
+            librarySaver(f, (ok) => setLibrarySaveFailed(!ok)),
+          );
+          if (r.kind !== 'ready') return r;
+          if (live)
+            setLists({ details: [], nextNumber: 1, library: [], hatches: r.lists.hatches, parts: r.lists.parts });
+          const lib: DetailSession = {
+            store: r.store,
+            mayEdit: true,
+            projectName: null,
+            clientName: null,
+            defaults: null,
+            dispose: r.dispose,
+          };
+          return { kind: 'ready', session: lib };
+        })()
+      : openEditorSession(projectId, openDeps).then((r) =>
+          r.kind === 'ready' ? { kind: 'ready' as const, session: sessionOf(r.session) } : r,
+        );
+    void opened.then((r) => {
       if (!live) {
         if (r.kind === 'ready') r.session.dispose();
         return;
@@ -185,11 +257,12 @@ export function DetailEditor({
       live = false;
       session?.dispose();
     };
-  }, [projectId, openDeps, attempt]);
+  }, [projectId, openDeps, attempt, libraryMode, openLibraryId]);
 
   // The Library tab's lists and the next number (api/projects/[id]/details); a failed read leaves the store's own.
   const fetchImpl = openDeps?.fetchImpl;
   useEffect(() => {
+    if (libraryMode) return;
     let live = true;
     (fetchImpl ?? fetch)(`/api/projects/${projectId}/details`)
       .then((res) => (res.ok ? (res.json() as Promise<DetailsAnswer>) : null))
@@ -202,12 +275,12 @@ export function DetailEditor({
     return () => {
       live = false;
     };
-  }, [projectId, fetchImpl, attempt]);
+  }, [projectId, fetchImpl, attempt, libraryMode]);
 
   const session = open.kind === 'ready' ? open.session : null;
   const store = session?.store ?? null;
   const objects = useStoreValue(store, (s) => s.getState().objects, EMPTY);
-  const mayEdit = session !== null && session.lock.holding && session.model.viewer.canEdit;
+  const mayEdit = session !== null && session.mayEdit;
   const detail = useMemo(() => detailOf(objects, current), [objects, current]);
   const details = useMemo(() => detailsOf(objects), [objects]);
   const sheetChoices = useMemo(() => detailSheetChoices(objects), [objects]);
@@ -224,8 +297,8 @@ export function DetailEditor({
   }, []);
 
   useEffect(() => {
-    if (detail !== null && current !== null) writeLastDetail(projectId, current);
-  }, [detail, current, projectId]);
+    if (!libraryMode && detail !== null && current !== null) writeLastDetail(projectId, current);
+  }, [detail, current, projectId, libraryMode]);
 
   // EZD-811: a plan callout opens New detail once editing is on.
   const [calloutAsked, setCalloutAsked] = useState(false);
@@ -257,9 +330,13 @@ export function DetailEditor({
   const show = useCallback(
     (id: string) => {
       setCurrent(id);
-      window.history.replaceState(null, '', detailHref(projectId, id));
+      window.history.replaceState(
+        null,
+        '',
+        libraryMode ? libraryDetailHref(id) : detailHref(projectId, id),
+      );
     },
-    [projectId],
+    [projectId, libraryMode],
   );
 
   const save = useCallback(
@@ -355,6 +432,81 @@ export function DetailEditor({
     [store, mayEdit, lists, show, t, callout],
   );
 
+  // EZD-814: the last library copy or save's outcome, shown under the Library tab's Company library.
+  const [libraryNote, setLibraryNote] = useState<{ key: MessageKey; failed: boolean } | null>(null);
+
+  // EZD-814: a company library row copied into the project as a new detail (Settled "Library copy").
+  const copyFromLibrary = useCallback(
+    async (libraryId: string, pick?: { title: string; scale: DetailScale }): Promise<boolean> => {
+      if (store === null || !mayEdit) return false;
+      setLibraryNote(null);
+      let source: ReturnType<typeof parseLibraryData> = null;
+      try {
+        const res = await (fetchImpl ?? fetch)(
+          `/api/projects/${projectId}/details/library/${libraryId}`,
+        );
+        if (res.ok) {
+          const body = (await res.json()) as { detail?: { data?: unknown } };
+          source = parseLibraryData(body.detail?.data);
+        }
+      } catch {
+        source = null;
+      }
+      if (source === null) {
+        setLibraryNote({ key: 'office.detail.library.copy_failed', failed: true });
+        return false;
+      }
+      const id = crypto.randomUUID();
+      const number = nextDetailNumber(lists?.nextNumber ?? 1, store.getState().objects);
+      const data = copyOfLibraryDetail({
+        libraryId,
+        source,
+        number,
+        title: pick === undefined ? undefined : oneLine(pick.title).trim(),
+        scale: pick?.scale,
+      });
+      const change = detailEdit(id, data);
+      if (change === null) {
+        setLibraryNote({ key: 'office.detail.library.copy_failed', failed: true });
+        return false;
+      }
+      store.applyEdit([change]);
+      setCreating(false);
+      show(id);
+      return true;
+    },
+    [store, mayEdit, fetchImpl, projectId, lists, show],
+  );
+
+  // EZD-814 (S10 Decision 9; Settled "Save to company library"): the open detail saved as a new library row.
+  const saveToLibrary = useCallback(async () => {
+    if (detail === null) return;
+    setLibraryNote(null);
+    try {
+      const res = await (fetchImpl ?? fetch)(`/api/projects/${projectId}/details/library`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ data: detail }),
+      });
+      if (!res.ok) throw new Error(`save_${res.status}`);
+      const body = (await res.json()) as { detail: { id: string; title: string; scale: string } };
+      setLists((l) =>
+        l === null
+          ? l
+          : {
+              ...l,
+              library: [
+                ...l.library,
+                { id: body.detail.id, title: body.detail.title, scale: body.detail.scale },
+              ].sort((a, b) => a.title.localeCompare(b.title)),
+            },
+      );
+      setLibraryNote({ key: 'office.detail.library.saved', failed: false });
+    } catch {
+      setLibraryNote({ key: 'office.detail.library.save_failed', failed: true });
+    }
+  }, [detail, fetchImpl, projectId]);
+
   // EZD-812: one picked file, as far as it got (a retry after a failed send sends only what is left).
   const [pending, setPending] = useState<{
     file: File;
@@ -369,7 +521,13 @@ export function DetailEditor({
       scale: DetailScale;
       start: DetailStart;
       file: File | null;
+      libraryId?: string | null;
     }): void | Promise<UnderlayProblem | null> => {
+      if (o.start === 'copy' && o.libraryId != null) {
+        // A copy that cannot be read leaves the dialog open; its note shows under Company library.
+        void copyFromLibrary(o.libraryId, { title: o.title, scale: o.scale });
+        return;
+      }
       if (o.start !== 'underlay' || o.file === null) {
         make(o);
         return;
@@ -416,7 +574,7 @@ export function DetailEditor({
         return null;
       })();
     },
-    [make, pending, projectId, fetchImpl],
+    [make, pending, projectId, fetchImpl, copyFromLibrary],
   );
 
   // EZD-812: the set-scale step's answer (null: Skip for now) makes the detail with its underlay.
@@ -478,11 +636,13 @@ export function DetailEditor({
   const header = (
     <EditorHeader
       projectsHref="/"
-      projectName={session?.model.project.name ?? ''}
-      subtitle={[session?.model.project.clientName ?? null]}
+      projectName={
+        libraryMode ? t('office.detail.company_library') : (session?.projectName ?? '')
+      }
+      subtitle={[session?.clientName ?? null]}
       activeView="plan"
-      activeHref={`/projects/${projectId}`}
-      onViewChange={changeView}
+      activeHref={libraryMode ? LIBRARIES_HREF : `/projects/${projectId}`}
+      onViewChange={libraryMode ? () => navigate(LIBRARIES_HREF) : changeView}
     />
   );
 
@@ -513,7 +673,7 @@ export function DetailEditor({
         const href = railTarget(projectId, id);
         if (href !== null) navigate(href);
       }}
-      disabled={open.kind !== 'ready'}
+      disabled={open.kind !== 'ready' || libraryMode}
     />
   );
 
@@ -591,6 +751,15 @@ export function DetailEditor({
             onActiveLayer={setActiveLayer}
             underlayShown={underlayShown}
             onUnderlayShown={setUnderlayShown}
+            onCopy={mayEdit && !libraryMode ? (libraryId) => void copyFromLibrary(libraryId) : undefined}
+            onSaveToLibrary={
+              canSaveToLibrary && !libraryMode ? () => void saveToLibrary() : undefined
+            }
+            libraryNote={
+              librarySaveFailed
+                ? { key: 'office.detail.library.save_failed', failed: true }
+                : libraryNote
+            }
           />
         }
         leftPanelLabel="office.detail.left_panel"
@@ -602,7 +771,7 @@ export function DetailEditor({
             onNew={mayEdit ? () => setCreating(true) : undefined}
             role={role}
             edit={mayEdit ? save : undefined}
-            ipadDrawing={session?.model.viewer.ipadDrawing}
+            ipadDrawing={session?.ipadDrawing}
             activeLayer={activeLayer}
             hatch={hatch}
             onSelection={setSelection}
@@ -626,8 +795,9 @@ export function DetailEditor({
               canManageDefaults={canManageDefaults}
               rounding={rounding}
               sheets={sheetChoices}
-              onPlace={openPreview}
+              onPlace={libraryMode ? undefined : openPreview}
               selection={selection}
+              libraryMode={libraryMode}
             />
           )
         }
@@ -658,8 +828,9 @@ export function DetailEditor({
       {creating ? (
         <NewDetailDialog
           scales={scales}
-          starts={startsFor(callout).starts}
+          starts={libraryMode ? LIBRARY_STARTS : startsFor(callout).starts}
           initialStart={startsFor(callout).initial}
+          library={lists?.library ?? []}
           onCreate={create}
           onCancel={cancelCreate}
         />

@@ -4,7 +4,7 @@
 // newer than the current one has no decision), "From [Architect]" ("From {name} · received {today/date} {time}",
 // "Received …" alone with no name; prefilled from the previous version)). Expected values come from those rows; the
 // dates are fixed in UTC.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createFakeTus } from '../../../test-utils/storage/fake-tus';
 import { catalogFor } from '../../server/messages/catalog';
 import { createT } from '../../lib/messages/t';
@@ -226,5 +226,24 @@ describe('EZD-908 uploadVersion', () => {
         retryDelaysMs: [0],
       }),
     ).rejects.toMatchObject({ code: 'upload_failed' });
+  });
+});
+
+// EZD-910: a saved Keep or Accept tells the Files tab's list to read the versions again.
+describe('EZD-910 versions changed', () => {
+  it('calls each listener until it unsubscribes', async () => {
+    const { onVersionsChanged, versionsChanged } = await import('./versions');
+    const a = vi.fn();
+    const b = vi.fn();
+    const stopA = onVersionsChanged(a);
+    const stopB = onVersionsChanged(b);
+    versionsChanged();
+    expect(a).toHaveBeenCalledTimes(1);
+    expect(b).toHaveBeenCalledTimes(1);
+    stopA();
+    versionsChanged();
+    expect(a).toHaveBeenCalledTimes(1);
+    expect(b).toHaveBeenCalledTimes(2);
+    stopB();
   });
 });

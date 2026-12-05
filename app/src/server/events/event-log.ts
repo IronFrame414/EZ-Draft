@@ -86,6 +86,8 @@ export const EVENT_LOG: EventLogRules = {
   'import.ready': { mode: 'none' },
   // EZD-908: public.save_reference_version writes the row in the new version's own transaction.
   'reference.version_uploaded': TRANSACTION,
+  // EZD-910: public.decide_reference_version writes the row in the accept's own transaction.
+  'reference.version_accepted': TRANSACTION,
   'render.completed': SINK,
   'render.failed': SINK,
   'render.approved': SINK,

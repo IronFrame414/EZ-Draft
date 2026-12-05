@@ -16,6 +16,10 @@
 // EZD-907 (S11 Markup tools; vault/build/assumptions/EZD-907.md Settled "Live updates", "Markup tab and This project
 // row"): the reference's markup store is made with the view state; in reference mode the panel gets its Markup tab and
 // row, and `markupLayer` draws the markup and its tool bar over the plan (the feature passes the edit lock).
+// EZD-909b (S11 Layout "Inspector: Reference version; Current vs Compared selects; change summary; Changes list";
+// S11 Chip): in reference mode the inspector is the reference diff view (`inspector`) once the drawn reference has a
+// second ready version to compare with (one version keeps the plan's own inspector), and the markup layer is joined
+// by the "Show Arch rev {X} changes" chip and the change tags; both share one diff store, made with the module.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
@@ -73,13 +77,15 @@ function listingOf(body: unknown): ReferenceListing | null {
   if (!b || !Array.isArray(b.references) || !Array.isArray(b.converting)) return null;
   // EZD-908: isCurrent kept, so the part draws the current version.
   const references = b.references.flatMap(
-    (r: { id?: unknown; status?: unknown; isCurrent?: unknown }) =>
+    (r: { id?: unknown; status?: unknown; isCurrent?: unknown; referenceId?: unknown }) =>
       typeof r?.id === 'string' && (r.status === 'ready' || r.status === 'failed')
         ? [
             {
               id: r.id,
               status: r.status as 'ready' | 'failed',
               ...(r.isCurrent === false ? { isCurrent: false } : {}),
+              // EZD-909b: the reference the version belongs to.
+              ...(typeof r.referenceId === 'string' ? { referenceId: r.referenceId } : {}),
             },
           ]
         : [],
@@ -97,6 +103,18 @@ async function readListing(projectId: string): Promise<ReferenceListing | null> 
   });
   if (res.status !== 200) return null;
   return listingOf(await res.json());
+}
+
+/**
+ * EZD-909b: the drawn reference (its current ready version) has another ready version to compare with. Only then
+ * does the diff view take the inspector place; with one version the plan keeps its own inspector.
+ */
+export function hasVersionsToCompare(l: ReferenceListing | null): boolean {
+  if (l === null) return false;
+  const drawn = l.references.find((r) => r.status === 'ready' && r.isCurrent !== false);
+  if (!drawn) return false;
+  const ref = drawn.referenceId ?? drawn.id;
+  return l.references.filter((r) => r.status === 'ready' && (r.referenceId ?? r.id) === ref).length >= 2;
 }
 
 /** Whether the listing has anything to draw or watch; only then is the reference module loaded. */
@@ -119,6 +137,8 @@ export type ReferenceDrawing = {
   panel: ReactElement | null;
   // EZD-907: the markup layer over the plan while the mode is on, given the viewer's edit lock.
   markupLayer: ((lock: MarkupLock) => ReactElement) | null;
+  // EZD-909b: the reference diff view in the inspector's place while the mode is on.
+  inspector: ReactElement | null;
 };
 
 export function useReferenceDrawing(o: {
@@ -138,8 +158,10 @@ export function useReferenceDrawing(o: {
   layers?: Pick<LayerSetting, 'setReference'> | null;
   // EZD-904: the model whose objects the EZ model row counts.
   store?: Pick<ModelStore, 'getState' | 'subscribe'> | null;
-  // EZD-903: the viewer holds Upload references; the open floor.
+  // EZD-903: the viewer holds Upload references; the open floor. EZD-910: also Keep / Accept in the diff view.
   canAlign?: boolean;
+  // EZD-909b: the viewer holds Settings → Defaults (the "Set in Defaults" link).
+  canManageDefaults?: boolean;
   floors?: FloorChoice | null;
 }): ReferenceDrawing {
   const { projectId, plan } = o;
@@ -153,6 +175,8 @@ export function useReferenceDrawing(o: {
   const view = useMemo(() => (mod ? mod.createReferenceView() : null), [mod]);
   // EZD-907: the markup store, made once the module is in.
   const markup = useMemo(() => (mod ? mod.createMarkupStore(projectId) : null), [mod, projectId]);
+  // EZD-909b: the diff store, made once the module is in.
+  const diff = useMemo(() => (mod ? mod.createDiffStore() : null), [mod]);
 
   useEffect(() => {
     if (plan === null) return;
@@ -237,10 +261,26 @@ export function useReferenceDrawing(o: {
     () =>
       mode && mod && view && markup && plan
         ? (lock: MarkupLock) => (
-            <mod.MarkupLayer store={markup} view={view} plan={plan} lock={lock} />
+            <>
+              <mod.MarkupLayer store={markup} view={view} plan={plan} lock={lock} />
+              {diff ? <mod.DiffTags store={diff} view={view} plan={plan} /> : null}
+            </>
           )
         : null,
-    [mode, mod, view, markup, plan],
+    [mode, mod, view, markup, plan, diff],
   );
-  return { part, status, statusItems, drawn, mode, setMode, panel, markupLayer };
+  const inspector =
+    mode && mod && view && diff && hasVersionsToCompare(listing) ? (
+      <mod.ReferenceDiff
+        projectId={projectId}
+        view={view}
+        store={diff}
+        model={store}
+        markup={markup}
+        canManageDefaults={o.canManageDefaults === true}
+        canDecide={o.canAlign === true}
+        onDecided={refresh}
+      />
+    ) : null;
+  return { part, status, statusItems, drawn, mode, setMode, panel, markupLayer, inspector };
 }

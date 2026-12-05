@@ -18,3 +18,13 @@ describe('EZD-632 field slot', () => {
     }
   });
 });
+
+// EZD-632: no new field; the garage rules read Vehicle bays and NE2-116 reads Equipment location.
+describe('EZD-632 field reads', () => {
+  it('NE2-110 and NE2-111 read Vehicle bays; NE2-116 reads Equipment location; no field is added', () => {
+    expect(FIELDS.fields).toEqual([]);
+    expect(AUTOMATIC_RULE_READS['NE2-110']).toEqual(['vehicle_bays']);
+    expect(AUTOMATIC_RULE_READS['NE2-111']).toEqual(['vehicle_bays']);
+    expect(AUTOMATIC_RULE_READS['NE2-116']).toEqual(['equipment_location']);
+  });
+});

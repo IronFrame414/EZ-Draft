@@ -25,6 +25,10 @@ import type { Database, Json } from '../db/database.types';
 import { WORK_AREA_PLAN_PRINTED } from '../../lib/code-check/rule-sets/fbc-existing-building';
 import type { Sheet } from '../../lib/sheets/sheet-set';
 import { loadProjectSheetSets } from '../sheets/sheets';
+// EZD-633: the company's appliance rating defaults, so NE2-127, 128 and 157 work the load calc out as E2.0 does.
+import { loadApplianceRatings } from '../appliance-ratings/appliance-ratings';
+import { defaultsVaMap } from '../../lib/appliance-ratings/ratings';
+import { APPLIANCE_DEFAULTS_PROJECT_KEY } from '../../lib/code-check/rule-sets/nec-100-230-4';
 
 type Client = SupabaseClient<Database>;
 
@@ -92,7 +96,10 @@ export async function checkProject(
     createdAt: project.data.created_at,
   });
   // EZD-619: whether the permit set prints the work-area plan (EB-017).
-  const sets = await loadProjectSheetSets(client, input.projectId);
+  const [sets, applianceRatings] = await Promise.all([
+    loadProjectSheetSets(client, input.projectId),
+    loadApplianceRatings(client),
+  ]);
   const permit = sets?.find((set) => set.kind === 'permit') ?? null;
   const ruleResults = runCodeCheck({
     model: input.model,
@@ -105,6 +112,7 @@ export async function checkProject(
       ...codeCheckDefaults(await loadTenantDefaults(client), projectCopyOf(project.data.settings)),
       ...codeProjectValues(codeFieldValuesOf(project.data.code_fields), input.model),
       [WORK_AREA_PLAN_PRINTED]: permit !== null && setPrintsWorkAreaPlan(permit.sheets),
+      [APPLIANCE_DEFAULTS_PROJECT_KEY]: defaultsVaMap(applianceRatings),
       ...input.project,
     },
   });

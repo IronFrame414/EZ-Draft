@@ -2,14 +2,14 @@
 // EZD-612 (S03 Check; S06 Check, Check status pill; 04 Tool rail "Check | Shift+C"): the code check on a loaded
 // editor. It flushes unsaved edits first, so the check reads what is on screen. The company's Check key runs it, and
 // Go to (S03 "click a warning to zoom to the object") selects the object and zooms to it; a hidden phase is shown.
-import { useCallback, useEffect, type ReactNode } from 'react';
-import { commandForKey, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
+import { useCallback, type ReactNode } from 'react';
+import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { EditorSession } from '../editor-session';
 import type { EditorControllers } from '../session/create-controllers';
 import { lazyPart } from '../shared/lazy-part';
-import { isTypingTarget } from '../typed-entry/typed-entry';
+import { useCommandKey } from '../shared/use-command-key';
 import { CheckPill } from './CheckPill';
 import { useCodeCheck } from './use-code-check';
 
@@ -63,17 +63,8 @@ export function useEditorCheck({
   });
   const runCheck = codeCheck.runCheck;
   const keyOn = ready && codeCheck.canRun;
-  useEffect(() => {
-    if (!keyOn) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || isTypingTarget(e.target)) return;
-      if (commandForKey(bindings, e) !== 'check') return;
-      e.preventDefault();
-      runCheck();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [keyOn, bindings, runCheck]);
+  // EZD-1616: through the shared key listener (shared/use-command-key.ts).
+  useCommandKey(bindings, 'check', keyOn && runCheck);
   const goToObject = useCallback(
     (id: string) => {
       if (plan === null) return;

@@ -88,8 +88,8 @@ describe('EZD-811 Cut from model', () => {
   });
 
   it('a section line opens New detail with Cut from model chosen; otherwise the tiles stand', () => {
-    expect(startsFor(section)).toEqual({ starts: ['blank', 'cut', 'parts', 'underlay'], initial: 'cut' });
-    expect(startsFor(null)).toEqual({ starts: ['blank', 'parts', 'underlay'], initial: 'blank' });
+    expect(startsFor(section)).toEqual({ starts: ['blank', 'cut', 'parts', 'underlay', 'copy'], initial: 'cut' });
+    expect(startsFor(null)).toEqual({ starts: ['blank', 'parts', 'underlay', 'copy'], initial: 'blank' });
   });
 
   it('the plan passes the callout on the address and the detail page reads it back', () => {

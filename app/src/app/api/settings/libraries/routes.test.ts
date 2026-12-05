@@ -6,6 +6,7 @@
 // per write (library.item_created, library.item_updated, library.item_deleted); error bodies
 // `{ error: { code, message_key: 'error.<code>' } }` with `permission_denied` as `error.not_authorized`.
 import { randomUUID } from 'node:crypto';
+import { newDetailData, type DetailData } from '@ezdraft/geometry';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { setPermissions } from '../../../../../test-harness/permissions/grant';
 import {
@@ -999,5 +1000,117 @@ describe('EZD-817 parts, hatches and library details routes', () => {
     expect((await usage('?kind=part&id=nope')).json).toEqual(err('invalid_input'));
     state.store = new Map(ownerCookies);
     expect((await usage(`?kind=part&id=${id}`)).json).toEqual({ count: 0 });
+  });
+});
+
+// EZD-814 (S15h "Open launches the Detail editor (S10)"; vault/build/assumptions/EZD-814.md Settled "S15h Open and
+// Add": library mode reads and saves the row with the Libraries switch; Settled "Save to company library": no
+// placement, underlay or extrusions in a library row). Expected values: the Settled rows and the fixture's own rows.
+describe('EZD-814 library mode: read and save a library detail', () => {
+  let tenant = '';
+  let other = '';
+  let ownerCookies: Map<string, string>;
+  let plainCookies: Map<string, string>;
+  let otherCookies: Map<string, string>;
+
+  beforeAll(async () => {
+    tenant = await createTenant();
+    other = await createTenant();
+    const owner = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, owner.membershipId, ['settings_libraries']);
+    const plain = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, plain.membershipId, ['settings_company']);
+    const otherOwner = await createMember({ tenantId: other, scope: 'all' });
+    await setPermissions(other, otherOwner.membershipId, ['settings_libraries']);
+    ownerCookies = await cookiesFor(owner.email);
+    plainCookies = await cookiesFor(plain.email);
+    otherCookies = await cookiesFor(otherOwner.email);
+  }, 180000);
+
+  afterEach(() => {
+    vi.resetModules();
+    emitMock.mockClear();
+  });
+
+  const content = (title: string): DetailData => ({
+    ...newDetailData({
+      number: 2,
+      title,
+      scale: '3',
+      start: 'blank',
+      layerId: randomUUID(),
+      layerName: 'Layer 1',
+    }),
+    sheet: 'A5.1',
+    placement: { sheet: 'A5.1', position: { x: 1, y: 1 } },
+  });
+
+  async function call(
+    method: 'GET' | 'PUT',
+    id: string,
+    cookies: Map<string, string>,
+    body?: unknown,
+  ) {
+    state.store = new Map(cookies);
+    const mod = await import('./details/[id]/route');
+    const req = new Request(`http://localhost/api/settings/libraries/details/${id}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const ctx = { params: Promise.resolve({ id }) };
+    const res = method === 'GET' ? await mod.GET(req, ctx) : await mod.PUT(req, ctx);
+    return { res, json: (await parse(res)) as Record<string, unknown> };
+  }
+
+  const stored = async (id: string) =>
+    (
+      await harnessSql()<{ tenant_id: string; title: string; scale: string; data: DetailData }[]>`
+        select tenant_id, title, scale, data from public.detail where id = ${id}::uuid`
+    )[0];
+
+  it('Add: PUT to a new id makes the row (201, library.item_created); PUT again replaces its content (200)', async () => {
+    const id = randomUUID();
+    const made = await call('PUT', id, ownerCookies, { data: content('Shower curb') });
+    expect(made.res.status).toBe(201);
+    const row = await stored(id);
+    expect([row.tenant_id, row.title, row.scale]).toEqual([tenant, 'Shower curb', '3']);
+    expect(row.data.placement).toBeNull();
+    expect(row.data.sheet).toBe('A5.0');
+    expect(emitMock).toHaveBeenCalledWith(
+      'library.item_created',
+      { itemId: id, kind: 'detail' },
+      expect.objectContaining({ tenantId: tenant }),
+    );
+    emitMock.mockClear();
+    const saved = await call('PUT', id, ownerCookies, { data: content('Shower curb, tall') });
+    expect(saved.res.status).toBe(200);
+    expect((await stored(id)).title).toBe('Shower curb, tall');
+    expect(emitMock).toHaveBeenCalledWith(
+      'library.item_updated',
+      { itemId: id, kind: 'detail', fields: ['data'] },
+      expect.objectContaining({ tenantId: tenant }),
+    );
+
+    const read = await call('GET', id, ownerCookies);
+    expect(read.res.status).toBe(200);
+    const detail = read.json.detail as { id: string; data: DetailData };
+    expect(detail.id).toBe(id);
+    expect(detail.data.title).toBe('Shower curb, tall');
+    expect(Array.isArray(read.json.parts)).toBe(true);
+    expect((await call('GET', 'new', ownerCookies)).json.detail).toBeNull();
+  });
+
+  it('403 without the switch, 400 for content that is not a detail, 404 for another company’s row', async () => {
+    const id = randomUUID();
+    expect((await call('PUT', id, ownerCookies, { data: content('Niche') })).res.status).toBe(201);
+    expect((await call('GET', id, plainCookies)).res.status).toBe(403);
+    expect((await call('PUT', id, plainCookies, { data: content('x') })).res.status).toBe(403);
+    expect((await call('PUT', id, ownerCookies, { data: { title: 'x' } })).res.status).toBe(400);
+    expect((await call('GET', id, otherCookies)).res.status).toBe(404);
+    expect((await call('PUT', id, otherCookies, { data: content('Taken') })).res.status).toBe(404);
+    expect((await stored(id)).title).toBe('Niche');
+    expect((await stored(id)).tenant_id).toBe(tenant);
+    expect((await call('GET', 'nope', ownerCookies)).res.status).toBe(404);
   });
 });
