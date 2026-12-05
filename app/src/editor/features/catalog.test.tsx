@@ -89,6 +89,8 @@ describe('EZD-1616 Catalog on the standard rail', () => {
       'office.catalog.category.',
       'office.catalog.load_failed',
       'office.catalog_drawer.',
+      // EZD-1602: a cabinet card drop inserts a cabinet library row.
+      'office.cabinets.library.row.',
     ]);
   });
 });

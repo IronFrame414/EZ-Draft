@@ -3368,6 +3368,8 @@ export const en = {
   'office.catalog_drawer.collection.standard': 'Standard spec',
   'office.catalog_drawer.drag_hint':
     'Drag a product onto the plan to place it. Sizes snap to the nearest cabinet or wall.',
+  // EZD-1602: a card dropped where its item cannot go.
+  'office.catalog_drawer.place_none': 'Drop doors and windows on a wall, and cabinets on a cabinet run.',
   'office.catalog_drawer.search': 'Search the catalog',
   'office.catalog_drawer.results': '{count} results',
   'office.catalog_drawer.results_one': '1 result',

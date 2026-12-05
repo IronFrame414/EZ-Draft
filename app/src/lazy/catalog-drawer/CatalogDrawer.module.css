@@ -223,6 +223,11 @@
   background: var(--ez-surface);
 }
 
+/* EZD-1602: a card that drags onto the plan. */
+.draggable {
+  cursor: grab;
+}
+
 .thumb {
   display: flex;
   align-items: center;

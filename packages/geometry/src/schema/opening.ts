@@ -10,6 +10,9 @@
 // `glazed`, `designPressure` (psf), `productApproval` and `opener` (an automatic opener) for a garage door, `infill`
 // and `glassBlockUnit` for a glass block window. An added enum value and optional fields only, so every stored
 // opening stays valid and the version stays.
+// EZD-1602 (S09 Controls "Product card drag"; 03-data-model.md#Q-0704; vault/build/assumptions/EZD-1602.md): a door or
+// window placed from the catalog links its item in `catalogItemId` (null: none). An optional field, absent reading as
+// null, so every stored opening stays valid and the version stays (migrate.ts rule; as EZD-644).
 import * as z from 'zod/mini';
 import { NUMBER_MAX } from '../numbers';
 import { levelSchema, objectStatusSchema, pointSchema } from './common';
@@ -57,6 +60,7 @@ export const openingDataShape = z.strictObject({
     sillHeight: z.number().check(z.gte(0)),
     // EZD-366 Build step 3 (vault/plans/EZD-366.md; D-099): no number above NUMBER_MAX.
     number: z.optional(z.int().check(z.gte(1), z.lte(NUMBER_MAX))),
+    catalogItemId: z.optional(z.nullable(z.uuid())),
     swing: z.nullable(z.enum(DOOR_SWINGS)),
     hand: z.nullable(z.enum(DOOR_HANDS)),
     impactRating: z.enum(IMPACT_RATINGS),

@@ -12,6 +12,7 @@ import {
   type DrawerCatalog,
   type DrawerItem,
 } from '../../lib/catalog/catalog';
+import { catalogSpecOf, type CatalogSpec } from '../../lib/catalog/catalog-specs';
 import { effectiveDefaults } from '../../lib/defaults/values';
 import type { Database } from '../db/database.types';
 
@@ -153,3 +154,21 @@ export async function loadDrawerCatalog(
 
 // The registry default (S09 Decision 11 "Last 30 days").
 export const RECENTLY_ADDED_DEFAULT_DAYS = 30;
+
+// EZD-1602 (vault/build/assumptions/EZD-1602.md Settled "Pointers owed to EZD-1602"): the install specs the plan reads
+// (cutout W × D, volts, amps), by item id, for the items that hold any of them. Session client (RLS); no money.
+export async function loadCatalogSpecs(
+  client: SupabaseClient<Database>,
+): Promise<Record<string, CatalogSpec>> {
+  const { data, error } = await client
+    .from('catalog_item')
+    .select('id, install_specs')
+    .limit(CATALOG_LIST_MAX);
+  if (error) throw error;
+  const out: Record<string, CatalogSpec> = {};
+  for (const row of data ?? []) {
+    const s = catalogSpecOf(row.install_specs);
+    if (s !== null) out[row.id] = s;
+  }
+  return out;
+}

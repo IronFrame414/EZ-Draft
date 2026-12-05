@@ -394,7 +394,10 @@ export function dwellingLoads(
   const drawn = new Set<string>();
   for (const [id, v] of objects) {
     if (v.type !== 'fixture') continue;
-    const d = v.data as { status?: ObjectStatus; attributes?: { kind?: string } };
+    const d = v.data as {
+      status?: ObjectStatus;
+      attributes?: { kind?: string; catalogItemId?: string | null };
+    };
     const kind = d.attributes?.kind;
     if (d.status === 'demo' || kind === undefined) continue;
     const map = FIXTURE_LOAD[kind];
@@ -407,6 +410,10 @@ export function dwellingLoads(
       kind: map.kind,
       applianceType: kind,
       va: null,
+      // EZD-1602: a fixture placed from the catalog rates from its item first (the calc's catalog step).
+      ...(typeof d.attributes?.catalogItemId === 'string'
+        ? { catalogItemId: d.attributes.catalogItemId }
+        : {}),
       ...(map.motor ? { motor: true } : {}),
     });
   }

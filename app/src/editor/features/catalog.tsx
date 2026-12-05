@@ -8,6 +8,10 @@
 // not on the Plan tab's Ceiling and Both views, where P is the ceiling rail's Access panel key). The drawer and its
 // messages load when it is first opened (11 rule 7); while it is open the plan's status bar shows "Catalog N
 // products" and "In project N placed".
+// EZD-1602 (S09 Controls "Product card drag | Grid to canvas | Drag onto plan places the item. | Requires Edit model and
+// edit lock. New object takes the phase from the status-bar toggle."): while the member may edit and the plan's floor
+// view shows, the drawer places a dropped card's item (catalog/drop-target-of.ts); the placing code, and the reading of
+// the editor's context for it, load with the drawer.
 import { useCallback, useState } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
@@ -74,7 +78,9 @@ export const feature: EditorFeature = {
   useOwn: useCatalogOwn,
   railProps: (ctx) => {
     const own = ownOf(ctx);
-    return { catalog: own && ctx.ready ? { open: own[0], onToggle: () => own[1]((o) => !o) } : null };
+    return {
+      catalog: own && ctx.ready ? { open: own[0], onToggle: () => own[1]((o) => !o) } : null,
+    };
   },
   canvasItems: [
     {
@@ -84,12 +90,20 @@ export const feature: EditorFeature = {
         const set = shownSetter(ctx);
         return (
           set && (
-            <LazyCatalog part="drawer" projectId={ctx.projectId} store={ctx.store} onClose={() => set(false)} />
+            <LazyCatalog
+              part="drawer"
+              projectId={ctx.projectId}
+              store={ctx.store}
+              onClose={() => set(false)}
+              placeFrom={ctx}
+            />
           )
         );
       },
     },
   ],
   // S09 Layout: the status bar adds the Catalog and In project counts, after the plan's own start items.
-  statusStartItems: [{ order: 550, part: (ctx) => shownSetter(ctx) && <LazyCatalog part="status" /> }],
+  statusStartItems: [
+    { order: 550, part: (ctx) => shownSetter(ctx) && <LazyCatalog part="status" /> },
+  ],
 };

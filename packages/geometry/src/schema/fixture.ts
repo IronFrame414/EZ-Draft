@@ -9,6 +9,9 @@
 // EZD-644 (Q-0789; P-066; vault/build/assumptions/EZD-644.md): the floor drain joins as a kind, with its code data as
 // optional fields, absent reading as not given: `outletSize` (inches), `removableStrainer` and `trapSealProtection`.
 // An added enum value and optional fields only, so the version stays.
+// EZD-1602 (S09 Controls "Product card drag"; 03-data-model.md#Q-0704; vault/build/assumptions/EZD-1602.md): a
+// fixture or appliance placed from the catalog links its item in `catalogItemId` (null: none). An optional field,
+// absent reading as null, so every stored fixture stays valid and the version stays (migrate.ts rule; as EZD-644).
 import * as z from 'zod/mini';
 import { levelSchema, objectStatusSchema, pointSchema, unitVectorSchema } from './common';
 
@@ -63,6 +66,7 @@ export const fixtureDataSchema = z
       outletSize: z.optional(z.nullable(z.number().check(z.positive()))),
       removableStrainer: z.optional(z.nullable(z.boolean())),
       trapSealProtection: z.optional(z.nullable(z.enum(TRAP_SEAL_PROTECTIONS))),
+      catalogItemId: z.optional(z.nullable(z.uuid())),
     }),
   })
   .check(

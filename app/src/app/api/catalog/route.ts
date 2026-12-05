@@ -6,9 +6,15 @@
 // EZD-1601 (S09 Data shown, Permissions; Controls "Recently added"): `?view=drawer` is the catalog drawer's
 // read, 200 `{ items, library: { name, sharedWith }, recentlyAddedWindow }`; each item adds sku, lead time,
 // created date, Standard spec, thumbnail and its project, plus `sellPrice` only with See sell prices.
+// EZD-1602 (vault/build/assumptions/EZD-1602.md Settled "Pointers owed to EZD-1602"): `?view=specs` is the plan's read
+// of the items' install specs, 200 `{ specs: { [itemId]: { cutout?, volts?, amps? } } }`; no money.
 import { endedSessionResponse } from '../../../server/auth/ended-session';
 import { createSessionClient } from '../../../server/auth/supabase-server';
-import { listCatalogItems, loadDrawerCatalog } from '../../../server/catalog/catalog';
+import {
+  listCatalogItems,
+  loadCatalogSpecs,
+  loadDrawerCatalog,
+} from '../../../server/catalog/catalog';
 import { reportRouteFailure } from '../../../server/errors/route-failure';
 import { can, requireApiPermission } from '../../../server/permissions';
 
@@ -22,6 +28,10 @@ export async function GET(request?: Request): Promise<Response> {
     const p = await requireApiPermission('view_projects');
     if (p instanceof Response) return p;
     const view = request === undefined ? null : new URL(request.url).searchParams.get('view');
+    if (view === 'specs') {
+      const specs = await loadCatalogSpecs(createSessionClient());
+      return Response.json({ specs }, { status: 200, headers });
+    }
     if (view === 'drawer') {
       const drawer = await loadDrawerCatalog(createSessionClient(), {
         withCost: can(p.ctx, 'see_company_costs'),

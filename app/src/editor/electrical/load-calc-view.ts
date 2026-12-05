@@ -324,9 +324,16 @@ export function loadCalcView(
     const l = byId.get(id);
     const own = Object.hasOwn(overrides, id) ? overrides[id]! : undefined;
     const type = l?.applianceType;
+    // EZD-1602: the linked catalog item's rating comes before the company default, as in the calc.
+    const item =
+      own === undefined && (l?.va ?? null) === null && l?.catalogItemId !== undefined
+        ? defaults[`catalog:${l.catalogItemId.toLowerCase()}`]
+        : undefined;
     const fallback =
-      own === undefined && (l?.va ?? null) === null && type !== undefined ? defaults[type] : undefined;
-    const va = own ?? l?.va ?? fallback ?? null;
+      own === undefined && (l?.va ?? null) === null && item === undefined && type !== undefined
+        ? defaults[type]
+        : undefined;
+    const va = own ?? l?.va ?? item ?? fallback ?? null;
     return {
       id,
       name: names.get(id) ?? { text: id },

@@ -28,6 +28,7 @@ import {
 import { DEFAULTS_HREF } from '../../components/settings/defaults/SetInDefaults';
 import { CatalogPickerView } from '../../components/catalog/CatalogPicker';
 import { formatInches, type CatalogItem } from '../../lib/catalog/catalog';
+import { sharedCatalogSpecs } from '../../lib/catalog/catalog-specs';
 import { countertopMaterialChanges, countertopMaterialName } from '../../editor/countertops/material';
 import { useT } from '../../lib/messages';
 import type { ModelStore } from '../../editor/model/model-store';
@@ -94,6 +95,8 @@ export function CountertopsPanel({
   const [loaded, setLoaded] = useState<readonly CatalogItem[] | null>(null);
   useEffect(() => {
     if (givenCatalog !== undefined) return;
+    // EZD-1602: the catalog cutout sizes the Cutout tool reads over a fixture placed from the catalog.
+    void sharedCatalogSpecs.load();
     let live = true;
     loadCatalog().then(
       (items) => live && setLoaded(items),

@@ -12,6 +12,8 @@ export const SETTINGS = [
   // EZD-1711: Settings > Billing and its nav entry.
   'office.billing.',
   'office.benchmark.',
+  // EZD-1602: the appliance ratings source reads the catalog items' install specs (/api/catalog?view=specs).
+  'office.catalog.category.',
   'office.code_edition.',
   'office.company.',
   'office.customers.',
