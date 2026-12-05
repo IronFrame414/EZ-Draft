@@ -16,6 +16,10 @@
 // Add product stays in place but is disabled, described by the "Needs connection" note; the grid shows the kept catalog
 // (lib/catalog/drawer-cache.ts) and cards still place. A category or collection with no items shows "No items in this
 // category yet." with Add product (Edit catalog); a search or chip that leaves none shows the "0 results" count only.
+// EZD-1607 (S09 Controls "Product card | Click: opens item detail/edit"; AC-EZD-1607-1 "Starring an item lists it under
+// Standard spec"): a card click calls `onOpenItem` with the read's `may`. An item in `added` with the id of a read item
+// replaces it (a save or a star in the item detail), so the grid, the counts and Standard spec show the change at once;
+// `removed` holds the items deleted since the read.
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { AsyncView } from '../../components/states/AsyncView';
@@ -67,8 +71,11 @@ export type CatalogDrawerProps = {
   onClose: () => void;
   onAddProduct?: (may: DrawerMay) => void;
   canEditCatalog?: boolean;
-  // EZD-1606: items saved since the read.
+  // EZD-1606: items saved since the read. EZD-1607: also items changed since the read (replacing the read's).
   added?: readonly DrawerItem[];
+  // EZD-1607: a card click opens the item detail; items deleted since the read.
+  onOpenItem?: (item: DrawerItem, may: DrawerMay) => void;
+  removed?: ReadonlySet<string>;
   // The status bar counts, each time they change.
   onCounts?: (counts: CatalogCounts) => void;
   // Today, for Recently added (tests pass a fixed day).
@@ -97,6 +104,8 @@ export function CatalogDrawerView({
   onAddProduct,
   canEditCatalog: canEditProp,
   added = NO_ITEMS,
+  onOpenItem,
+  removed = NO_IDS,
   onCounts,
   now,
   initialCategory,
@@ -119,13 +128,15 @@ export function CatalogDrawerView({
   );
   const may: DrawerMay = catalog.may ?? { editCatalog: false, seeSellPrices: false };
   const canEditCatalog = canEditProp ?? may.editCatalog;
-  const all = useMemo(
-    () =>
-      added.length === 0
-        ? catalog.items
-        : [...catalog.items, ...added.filter((a) => !catalog.items.some((i) => i.id === a.id))],
-    [catalog.items, added],
-  );
+  const all = useMemo(() => {
+    if (added.length === 0 && removed.size === 0) return catalog.items;
+    const latest = new Map(added.map((a) => [a.id, a]));
+    const read = new Set(catalog.items.map((i) => i.id));
+    return [
+      ...catalog.items.map((i) => latest.get(i.id) ?? i),
+      ...[...latest.values()].filter((a) => !read.has(a.id)),
+    ].filter((i) => !removed.has(i.id));
+  }, [catalog.items, added, removed]);
   const visible = useMemo(() => visibleItems(all, ctx), [all, ctx]);
   const counts = useMemo(() => navCounts(visible, ctx), [visible, ctx]);
 
@@ -337,7 +348,12 @@ export function CatalogDrawerView({
           <ul className={styles.grid} data-testid="catalog-drawer-grid">
             {result.shown.map((item) => (
               <li key={item.id}>
-                <ProductCard item={item} inPlan={inProject(item, ctx)} canPlace={canPlace} />
+                <ProductCard
+                  item={item}
+                  inPlan={inProject(item, ctx)}
+                  canPlace={canPlace}
+                  onOpen={onOpenItem === undefined ? undefined : () => onOpenItem(item, may)}
+                />
               </li>
             ))}
             {pending !== null ? (

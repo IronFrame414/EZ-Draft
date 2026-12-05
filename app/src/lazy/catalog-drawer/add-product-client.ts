@@ -8,7 +8,7 @@
 // EZD-1604: the Paste text and Screenshot reads start at their own routes and are followed the same way.
 import type { CatalogRead, CatalogReadOutput } from '../../lib/catalog/catalog-read';
 import type { ProjectHandle } from '../../lib/realtime/hub';
-import type { DrawerItem } from '../../lib/catalog/catalog';
+import type { DrawerItem, ItemDetail, ItemEdit } from '../../lib/catalog/catalog';
 import type { NewCatalogItem } from './add-product-fields';
 
 export type Channel = Pick<ProjectHandle, 'on' | 'onResync' | 'ready'>;
@@ -183,4 +183,49 @@ export function watchLinkRead(
     off();
     offResync();
   };
+}
+
+// EZD-1607 (S09 Decisions 8 and 11): the item detail card's calls to /api/catalog/[id]: the item, a save (fields or the
+// star) and Delete. Each answers the item (or true for Delete), or the route's error code.
+type Failed = { failed: string };
+
+async function itemCall(id: string, init: RequestInit, fetchFn: typeof fetch): Promise<Response | Failed> {
+  try {
+    return await fetchFn(`/api/catalog/${encodeURIComponent(id)}`, { credentials: 'same-origin', ...init });
+  } catch {
+    return { failed: 'network' };
+  }
+}
+
+async function itemAnswer(res: Response | Failed): Promise<{ item: ItemDetail } | Failed> {
+  if ('failed' in res) return res;
+  const body = (await res.json().catch(() => null)) as { item?: ItemDetail; error?: { code?: unknown } } | null;
+  if (res.status === 200 && body?.item && typeof body.item.id === 'string') return { item: body.item };
+  return { failed: typeof body?.error?.code === 'string' ? body.error.code : 'failed' };
+}
+
+export async function fetchItemDetail(id: string, fetchFn: typeof fetch = fetch): Promise<{ item: ItemDetail } | Failed> {
+  return itemAnswer(await itemCall(id, { method: 'GET' }, fetchFn));
+}
+
+export async function saveItemDetail(
+  id: string,
+  edit: ItemEdit,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ item: ItemDetail } | Failed> {
+  return itemAnswer(
+    await itemCall(
+      id,
+      { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(edit) },
+      fetchFn,
+    ),
+  );
+}
+
+export async function deleteItem(id: string, fetchFn: typeof fetch = fetch): Promise<true | Failed> {
+  const res = await itemCall(id, { method: 'DELETE' }, fetchFn);
+  if ('failed' in res) return res;
+  if (res.status === 204) return true;
+  const body = (await res.json().catch(() => null)) as { error?: { code?: unknown } } | null;
+  return { failed: typeof body?.error?.code === 'string' ? body.error.code : 'failed' };
 }

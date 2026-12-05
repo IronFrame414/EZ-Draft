@@ -3591,6 +3591,15 @@ export const en = {
   // own keys, as office.catalog.* is outside the drawer's messages).
   'office.catalog_drawer.needs_connection': 'Needs connection',
   'office.catalog_drawer.empty': 'No items in this category yet.',
+  // EZD-1607 (S09 Decisions 8 and 11; vault/build/assumptions/EZD-1607.md Settled wording rows): the item detail card.
+  'office.catalog_drawer.detail.region': 'Item detail',
+  'office.catalog_drawer.detail.standard_spec': 'Standard spec',
+  'office.catalog_drawer.detail.save': 'Save changes',
+  'office.catalog_drawer.detail.delete': 'Delete',
+  'office.catalog_drawer.detail.delete_confirm': 'Delete {name} from the catalog? Items already placed keep their size.',
+  'office.catalog_drawer.detail.cancel': 'Cancel',
+  'office.catalog_drawer.detail.delete_failed': "Couldn't delete the item. Try again.",
+  'error.catalog_item_not_found': "That catalog item isn't available.",
   'error.invalid_url': "That link can't be read. Use an http or https product page link.",
   'error.read_not_found': "That read isn't available.",
   'error.screenshot_unreadable': "That image can't be read. Use a PNG, JPEG, WebP or HEIC screenshot.",
@@ -5464,6 +5473,7 @@ export const en = {
   'field.event.wall.engineer_required': 'Engineer required on a wall',
   'field.event.wall.engineer_note_attached': 'Engineer letter on file',
   'field.event.catalog_item.created': 'Catalog item created',
+  'field.event.catalog_item.updated': 'Catalog item updated',
   'field.event.detail.placed': 'Detail placed',
   'field.event.detail.extruded': 'Detail extruded to 3D',
   'field.event.detail.created': 'Detail created',

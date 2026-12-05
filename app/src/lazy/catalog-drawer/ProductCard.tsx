@@ -8,7 +8,9 @@
 // EZD-1602 (S09 Controls "Product card drag | Grid to canvas | Drag onto plan places the item. | Requires Edit model and
 // edit lock."; vault/build/assumptions/EZD-1602.md Settled row 1): with `canPlace` a card whose item becomes a plan
 // object drags; its drag carries the item (CATALOG_DRAG_TYPE) for the plan to place. Other cards do not drag.
-import type { DragEvent, ReactNode } from 'react';
+// EZD-1607 (S09 Controls "Product card | Click: opens item detail/edit"): with `onOpen` a click, Enter or Space on the card
+// opens the item detail.
+import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import { CATALOG_DRAG_TYPE, catalogDragText } from '../../editor/catalog/catalog-place';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -38,10 +40,12 @@ export function ProductCard({
   item,
   inPlan,
   canPlace = false,
+  onOpen,
 }: {
   item: DrawerItem;
   inPlan: boolean;
   canPlace?: boolean;
+  onOpen?: () => void;
 }) {
   const t = useT();
   const drag = canPlace ? catalogDragText(item) : null;
@@ -74,11 +78,26 @@ export function ProductCard({
   }
   return (
     <article
-      className={drag === null ? styles.card : `${styles.card} ${styles.draggable}`}
+      className={[styles.card, drag === null ? '' : styles.draggable, onOpen === undefined ? '' : styles.opens]
+        .filter((c) => c !== '')
+        .join(' ')}
       data-testid="catalog-drawer-card"
       data-item={item.id}
       draggable={drag === null ? undefined : true}
       onDragStart={onDragStart}
+      role={onOpen === undefined ? undefined : 'button'}
+      tabIndex={onOpen === undefined ? undefined : 0}
+      aria-label={onOpen === undefined ? undefined : item.name}
+      onClick={onOpen}
+      onKeyDown={
+        onOpen === undefined
+          ? undefined
+          : (e: KeyboardEvent<HTMLElement>) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
+              onOpen();
+            }
+      }
     >
       <div className={styles.thumb}>
         <Icon name={CATEGORY_ICONS[item.category]} size={40} />

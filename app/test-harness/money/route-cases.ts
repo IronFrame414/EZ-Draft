@@ -73,6 +73,18 @@ async function catalogReadFor(env: CaseEnv): Promise<string> {
   return read.id;
 }
 
+// EZD-1607: a company catalog item of the case's company holding every money column (cost 200, markup 35, sell 270) and a
+// Price row reason that states the price, for the item detail route. A new item per request: DELETE hides it.
+async function catalogItemFor(env: CaseEnv): Promise<string> {
+  const [item] = await harnessSql()<{ id: string }[]>`
+    insert into public.catalog_item (tenant_id, category, subcategory, name, unit_cost, markup_pct, sell_price,
+      ai_confidence)
+    values (${env.tenantId}::uuid, 'plumbing_fixtures', 'faucet', 'Faucet', 200, 35, 270,
+      ${harnessSql().json({ price: { level: 'check', reason: 'List $289.00' } })})
+    returning id`;
+  return item.id;
+}
+
 const field = (body: unknown, ...keys: string[]): string => {
   let v: unknown = body;
   for (const k of keys) v = (v as Record<string, unknown>)[k];
@@ -1017,6 +1029,47 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
       })(),
     expectStatus: 201,
     note: 'EZD-1606: 201 { item } (unitCost with See company costs, sellPrice with See sell prices)',
+  },
+  // EZD-1607: the item detail. GET answers the item; PATCH saves a star and a markup (money the member cannot see is
+  // ignored); DELETE hides the item. Each request makes its own item (catalogItemFor).
+  {
+    file: `${API}catalog/[id]/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/catalog/[id]/route'),
+    request: async (env) => {
+      const id = await catalogItemFor(env);
+      return { ...(await get(`/api/catalog/${id}`)()), params: { id } };
+    },
+    expectStatus: 200,
+    note: 'EZD-1607: 200 { item } (unitCost with See company costs; sellPrice, markupPct with See sell prices)',
+  },
+  {
+    file: `${API}catalog/[id]/route.ts`,
+    method: 'PATCH',
+    load: () => import('../../src/app/api/catalog/[id]/route'),
+    request: async (env) => {
+      const id = await catalogItemFor(env);
+      return {
+        ...(await sendJson('PATCH', `/api/catalog/${id}`, { isStandardSpec: true, markupPct: 10, unitCost: 250 })()),
+        params: { id },
+      };
+    },
+    expectStatus: 200,
+    note: 'EZD-1607: 200 { item } (money keys as GET)',
+  },
+  {
+    file: `${API}catalog/[id]/route.ts`,
+    method: 'DELETE',
+    load: () => import('../../src/app/api/catalog/[id]/route'),
+    request: async (env) => {
+      const id = await catalogItemFor(env);
+      return {
+        request: new Request(`${BASE}/api/catalog/${id}`, { method: 'DELETE' }),
+        params: { id },
+      };
+    },
+    expectStatus: 204,
+    note: 'EZD-1607: 204 (no body)',
   },
   // EZD-1603: the Add product link read. POST queues the read (kick mocked); GET answers the member's own read, with
   // pageCost only for See company costs; DELETE removes it. GET and DELETE read a row the case writes for the member.

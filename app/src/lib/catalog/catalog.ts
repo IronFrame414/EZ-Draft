@@ -55,7 +55,16 @@ export type CatalogItem = {
   // EZD-406: the company cost, sent only to a member with See company costs (absent otherwise; null when the item
   // has none on record).
   unitCost?: number | null;
+  // EZD-1607 (Settled "Deleted items are not listed, searched or placed; their placed objects ... keep working"):
+  // present (true) only on an item deleted from the catalog. The plain list keeps such items so objects that already
+  // use them still read their name and cost; nothing offers them to pick or place (`liveItems`).
+  deleted?: true;
 };
+
+// The items a picker, the cabinet library or a swap list may offer: the ones not deleted.
+export function liveItems<T extends { deleted?: true }>(items: readonly T[]): T[] {
+  return items.filter((i) => i.deleted !== true);
+}
 
 export type CatalogLineGroup = { line: string | null; items: CatalogItem[] };
 export type CatalogCategoryGroup = {
@@ -85,7 +94,9 @@ export function compareItems(a: CatalogItem, b: CatalogItem): number {
 // Every category in S09 order (zero counts included: S09 States "Empty catalog: category list with zero
 // counts"); within one, lines by name with items that have no line last; within a line, the R23 sub-category
 // order, then width.
-export function groupCatalog(items: readonly CatalogItem[]): CatalogCategoryGroup[] {
+// EZD-1607: deleted items are left out (every catalog picker lists through this).
+export function groupCatalog(all: readonly CatalogItem[]): CatalogCategoryGroup[] {
+  const items = liveItems(all);
   return CATALOG_CATEGORIES.map((category) => {
     const inCategory = items.filter((i) => i.category === category);
     const names = [...new Set(inCategory.map((i) => i.line))].sort((a, b) =>
@@ -149,3 +160,60 @@ export type DrawerCatalog = {
 };
 
 export type DrawerMay = { editCatalog: boolean; seeSellPrices: boolean };
+
+// EZD-1607 (S09 Decision 8 "Item detail uses the Add product card layout, filled in"; Decision 11 "Standard spec is a
+// star toggle on the item detail"; vault/build/assumptions/EZD-1607.md Settled rows): GET /api/catalog/[id]'s item, the
+// drawer item plus the rest of the Add product card's fields. Money follows the drawer: `unitCost` only with See company
+// costs, `sellPrice` and `markupPct` only with See sell prices (absent otherwise). `aiConfidence` drops the Price row's
+// reason without See company costs (the page text can state the price). `thumbUrl` is a short-lived signed link.
+export type ItemConfidence = { level: 'high' | 'check' | 'guess'; reason: string | null };
+export type ItemDetail = DrawerItem & {
+  supplier: string | null;
+  leadTimeText: string | null;
+  allowanceCategory: string | null;
+  sourceUrl: string | null;
+  installSpecs: Record<string, unknown>;
+  aiConfidence: Record<string, ItemConfidence>;
+  markupPct?: number | null;
+  thumbUrl: string | null;
+};
+
+// The fields an item detail save may change (PATCH /api/catalog/[id]); money keys only as the member's switches allow.
+export type ItemEdit = {
+  name?: string;
+  category?: CatalogCategory;
+  subcategory?: string | null;
+  brand?: string | null;
+  model?: string | null;
+  sku?: string | null;
+  finish?: string | null;
+  width?: number | null;
+  depth?: number | null;
+  height?: number | null;
+  unitCost?: number | null;
+  markupPct?: number | null;
+  leadTimeText?: string | null;
+  leadTimeDays?: number | null;
+  supplier?: string | null;
+  allowanceCategory?: string | null;
+  sourceUrl?: string | null;
+  installSpecs?: Record<string, unknown>;
+  isStandardSpec?: boolean;
+};
+
+// The DrawerItem part of an item detail (the drawer's grid keeps only these).
+export function drawerItemOf(detail: ItemDetail): DrawerItem {
+  const {
+    supplier: _s,
+    leadTimeText: _l,
+    allowanceCategory: _a,
+    sourceUrl: _u,
+    installSpecs: _i,
+    aiConfidence: _c,
+    markupPct: _m,
+    thumbUrl: _t,
+    ...item
+  } = detail;
+  void [_s, _l, _a, _u, _i, _c, _m, _t];
+  return item;
+}

@@ -228,6 +228,16 @@
   cursor: grab;
 }
 
+/* EZD-1607: a card that opens the item detail. A draggable card keeps the grab cursor. */
+.opens:not(.draggable) {
+  cursor: pointer;
+}
+
+.opens:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
+
 .thumb {
   display: flex;
   align-items: center;

@@ -105,6 +105,9 @@ export const EVENTS = {
   // EZD-1606 (S09 Events emitted "catalog_item.created (new)"): POST /api/catalog saved an Add product card; event
   // log only.
   'catalog_item.created': { kind: 'log_only' },
+  // EZD-1607 (S09 Events emitted "catalog_item.updated (new)"; vault/build/assumptions/EZD-1607.md Settled "Item detail
+  // layout and edits"): PATCH or DELETE /api/catalog/[id] changed an item; event log only.
+  'catalog_item.updated': { kind: 'log_only' },
   // EZD-810 (S10 Events emitted "detail.placed (new): detail id, sheet number, callout locations"; Settled "Creates
   // the callout"): the objects route saved a detail whose placement is new or changed; event log only.
   'detail.placed': { kind: 'log_only' },
@@ -351,6 +354,8 @@ export interface EventPayloads {
   'wall.engineer_note_attached': { wallId: string; noteId: string; fileId: string | null };
   // EZD-1606 (vault/build/assumptions/EZD-1606.md Settled "Events"): the item and its group; no money.
   'catalog_item.created': { itemId: string; category: CatalogCategory };
+  // EZD-1607 (Settled "ids and changed field names, no money"): the changed fields by name (`deleted` for Delete).
+  'catalog_item.updated': { itemId: string; category: CatalogCategory; fields: string[] };
   // EZD-810: the detail, its number, the sheet it is placed on and where its callouts sit (the title bubble's centre,
   // paper inches from the sheet's top-left corner).
   'detail.placed': {

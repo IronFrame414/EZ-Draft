@@ -8,10 +8,13 @@
 // needs the open project).
 // EZD-1605: See sell prices shows the card's Sell price and Markup rows.
 // EZD-1606: a saved item shows in the drawer's grid (Add and place needs the editor's plan, so it stays off here).
+// EZD-1607: a card click opens the item detail card in the Add product card's place; a save or a star replaces the item in
+// the grid, Delete takes it out.
 import { useState } from 'react';
 import type { DrawerItem } from '../../lib/catalog/catalog';
 import { AddProductCard, type PendingRead } from './AddProductCard';
 import { CatalogDrawer } from './CatalogDrawer';
+import { ItemDetailCard } from './ItemDetailCard';
 import { CatalogStatusItems, type CatalogCounts } from './CatalogStatusItems';
 
 export function DevDrawerHost({
@@ -28,6 +31,9 @@ export function DevDrawerHost({
   const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState<PendingRead | null>(null);
   const [added, setAdded] = useState<readonly DrawerItem[]>([]);
+  const [detail, setDetail] = useState<{ itemId: string; canEdit: boolean } | null>(null);
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
+  const upsert = (item: DrawerItem) => setAdded((a) => [...a.filter((i) => i.id !== item.id), item]);
   if (!open) return null;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, height: 'calc(100vh - 32px)' }}>
@@ -37,9 +43,21 @@ export function DevDrawerHost({
           onClose={() => setOpen(false)}
           onCounts={setCounts}
           canEditCatalog={canEditCatalog}
-          onAddProduct={projectId !== null ? () => setAdding(true) : undefined}
+          onAddProduct={
+            projectId !== null
+              ? () => {
+                  setDetail(null);
+                  setAdding(true);
+                }
+              : undefined
+          }
           pending={pending}
           added={added}
+          removed={removed}
+          onOpenItem={(item, may) => {
+            setAdding(false);
+            setDetail({ itemId: item.id, canEdit: canEditCatalog && may.editCatalog });
+          }}
         />
         {adding && projectId !== null ? (
           <AddProductCard
@@ -47,7 +65,17 @@ export function DevDrawerHost({
             onClose={() => setAdding(false)}
             onPending={setPending}
             seeSellPrices={seeSellPrices}
-            onSaved={(item) => setAdded((a) => [...a, item])}
+            onSaved={upsert}
+          />
+        ) : null}
+        {detail !== null ? (
+          <ItemDetailCard
+            key={detail.itemId}
+            itemId={detail.itemId}
+            canEdit={detail.canEdit}
+            onClose={() => setDetail(null)}
+            onChanged={upsert}
+            onDeleted={(id) => setRemoved((r) => new Set([...r, id]))}
           />
         ) : null}
       </div>

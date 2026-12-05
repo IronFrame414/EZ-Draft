@@ -545,3 +545,70 @@
   font: 400 var(--ez-text-12) var(--ez-font-sans);
   color: var(--ez-red-text);
 }
+
+/* EZD-1607: the item detail card (the Add product card filled in). The rows sit in a fieldset that is disabled without
+   Edit catalog; the star toggles Standard spec; Delete asks in the footer first. */
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.star {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 7px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-slate-400);
+  cursor: pointer;
+}
+
+.starOn {
+  border-color: var(--ez-amber-border);
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber);
+}
+
+.star:disabled {
+  cursor: default;
+}
+
+.star:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
+
+.deleteButton {
+  margin-right: auto;
+  color: var(--ez-red-text);
+}
+
+.deleteConfirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--ez-red);
+  border-radius: var(--ez-radius-5);
+  background: var(--ez-red);
+  color: var(--ez-surface);
+  font: 600 var(--ez-text-13) var(--ez-font-sans);
+  cursor: pointer;
+}
+
+.deleteConfirm:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.deleteConfirm:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
