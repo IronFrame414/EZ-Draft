@@ -3,6 +3,7 @@
 // (signed out goes to /sign-in); the browser opens the project through the model route, which checks the permission,
 // as the plan editor does. `new` (or any id that names no detail of the project) opens the Empty state.
 // EZD-809: it also reads whether the viewer holds Settings → Defaults, for the Warnings section's link.
+// EZD-814: and whether the viewer holds Edit catalog, for "Save to company library" (S10 Decision 9).
 // It sends its own page list (page-messages.ts `detail`); the editor itself is the lazy module lazy/detail-editor.
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
@@ -36,6 +37,9 @@ export default async function DetailPage({
           detailId={detail}
           canManageDefaults={
             ctx !== null && ctx !== 'failed' && can(ctx, 'settings_defaults') ? true : undefined
+          }
+          canSaveToLibrary={
+            ctx !== null && ctx !== 'failed' && can(ctx, 'edit_catalog') ? true : undefined
           }
         />
       </StateHost>

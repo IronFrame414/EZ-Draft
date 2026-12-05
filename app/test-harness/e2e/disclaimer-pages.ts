@@ -86,6 +86,13 @@ export const DISCLAIMER_PAGES: readonly DisclaimerPage[] = [
     signedIn: true,
     placement: 'bar',
   },
+  // EZD-814: the detail editor in library mode (Add); its status bar shows the line.
+  {
+    file: 'src/app/(editor)/settings/libraries/details/[detailId]/page.tsx',
+    path: '/settings/libraries/details/new',
+    signedIn: true,
+    placement: 'bar',
+  },
   // EZD-2036: Project history; a project that does not exist is not found, which shows the line on the page (the
   // history page's own footer line is checked in its page test).
   {

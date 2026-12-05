@@ -9,7 +9,13 @@
 // count and spacing"; S15d "Empty = support check off, with a "Set in Defaults" notice on S04b"; AC-EZD-415-1;
 // vault/build/assumptions.md EZD-415): under the chips, on a top with a seating side, the support notice and the
 // Seats row. The detail and its "Open detail" link are EZD-814.
+// EZD-814 (S04b Support notice "Open detail"; Settled "Which detail the support brackets go to"): an overhang change
+// that gives the top brackets makes or updates its support detail in the same edit (support-detail.ts); the notice
+// then reads as the board, "... {n} steel brackets added to detail D-{m} at {spacing} o.c.", with "Open detail".
 import { useMemo, useSyncExternalStore, type ReactElement } from 'react';
+import { supportDetailOf } from '../../editor/details/support-detail';
+import { useSupportDetailLink } from '../../editor/details/use-support-detail';
+import { useProjectId } from './EdgeProfileCard';
 import {
   COUNTERTOP_OVERHANG_PRESETS,
   countertopEdgePreset,
@@ -97,6 +103,13 @@ export function CountertopPieceInspector({
     picked.pieceId === null ? undefined : pieces.find((p) => sameId(p.id, picked.pieceId!));
   const values = useMemo(() => countertopPresetValues(defaults, pieces), [defaults, pieces]);
   const support = useMemo(() => countertopSupportSettings(defaults), [defaults]);
+  const projectId = useProjectId();
+  const linkSupport = useSupportDetailLink(projectId, canEdit);
+  const objects = useSyncExternalStore(
+    store.subscribe,
+    () => store.getState().objects,
+    () => store.getState().objects,
+  );
   if (piece === undefined) return null;
   const { attributes } = piece.data;
   const edges = attributes.edges;
@@ -113,7 +126,7 @@ export function CountertopPieceInspector({
   const pressed = edge === null ? null : countertopEdgePreset(edge, values);
 
   const apply = (changes: ReturnType<typeof countertopTypedChanges>) => {
-    if (canEdit && changes.length > 0) store.applyEdit(changes);
+    if (canEdit && changes.length > 0) store.applyEdit(linkSupport(store.getState().objects, changes));
   };
   const pick = (i: number) => selection.getState().select(piece.id, i);
   const typed = (i: number, inches: number) =>
@@ -195,7 +208,13 @@ export function CountertopPieceInspector({
         ))}
       </div>
       {seating.length > 0 ? (
-        <SupportRows sides={seating} settings={support} canManageDefaults={canManageDefaults} />
+        <SupportRows
+          sides={seating}
+          settings={support}
+          canManageDefaults={canManageDefaults}
+          detail={supportDetailOf(objects, piece.data)}
+          projectId={projectId}
+        />
       ) : null}
     </section>
   );
@@ -205,10 +224,19 @@ type SupportRowsProps = {
   sides: ReturnType<typeof countertopSeatingSides>;
   settings: CountertopSupportSettings;
   canManageDefaults: boolean;
+  /** EZD-814: the top's support detail in the model, and the project for its link. */
+  detail?: { id: string; number: number } | null;
+  projectId?: string | null;
 };
 
 // The support notice (board: amber box with the info icon) and the Seats row ("Seats   3 at 24" spacing").
-function SupportRows({ sides, settings, canManageDefaults }: SupportRowsProps): ReactElement {
+function SupportRows({
+  sides,
+  settings,
+  canManageDefaults,
+  detail = null,
+  projectId = null,
+}: SupportRowsProps): ReactElement {
   const t = useT();
   const needing = sides.filter((s) => s.needsSupport);
   const setIn = <SetInDefaults canManage={canManageDefaults} />;
@@ -230,13 +258,31 @@ function SupportRows({ sides, settings, canManageDefaults }: SupportRowsProps): 
     } else {
       const n = needing.reduce((sum, s) => sum + (s.brackets ?? 0), 0);
       const spacing = inchText(settings.bracketSpacing);
-      notice = (
-        <>
-          {n === 1
-            ? t('office.countertops.support.needs_one', { overhang, spacing })
-            : t('office.countertops.support.needs', { overhang, n, spacing })}
-        </>
-      );
+      notice =
+        detail === null ? (
+          <>
+            {n === 1
+              ? t('office.countertops.support.needs_one', { overhang, spacing })
+              : t('office.countertops.support.needs', { overhang, n, spacing })}
+          </>
+        ) : (
+          <>
+            {n === 1
+              ? t('office.countertops.support.needs_detail_one', { overhang, spacing, m: detail.number })
+              : t('office.countertops.support.needs_detail', { overhang, n, spacing, m: detail.number })}
+            {projectId === null ? null : (
+              <>
+                {' '}
+                <a
+                  href={`/projects/${projectId}/details/${detail.id}`}
+                  data-testid="countertop-support-open-detail"
+                >
+                  {t('office.countertops.support.open_detail')}
+                </a>
+              </>
+            )}
+          </>
+        );
     }
   }
   const seatWidth = settings.seatWidth;

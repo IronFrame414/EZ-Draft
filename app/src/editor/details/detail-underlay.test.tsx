@@ -96,7 +96,7 @@ describe('EZD-812 underlay placement', () => {
 
 describe('EZD-812 Underlay start', () => {
   it('New detail offers Underlay after Blank and Parts (Decision 10 order)', () => {
-    expect(NEW_DETAIL_STARTS).toEqual(['blank', 'parts', 'underlay']);
+    expect(NEW_DETAIL_STARTS).toEqual(['blank', 'parts', 'underlay', 'copy']);
     const html = render(
       <NewDetailDialog scales={['1-1/2']} onCreate={() => {}} onCancel={() => {}} />,
     );

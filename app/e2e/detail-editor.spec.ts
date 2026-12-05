@@ -221,9 +221,9 @@ test.describe('EZD-801 Detail data and editor shell', () => {
       'aria-checked',
       'true',
     );
-    // EZD-812 shows Underlay (detail-underlay.spec.ts); Cut from model and Copy saved detail stay hidden.
-    for (const hidden of ['Cut from model', 'Copy saved detail'])
-      await expect(dialog.getByRole('radio', { name: hidden })).toHaveCount(0);
+    // EZD-812 shows Underlay (detail-underlay.spec.ts) and EZD-814 Copy saved detail; Cut from model stays hidden.
+    await expect(dialog.getByRole('radio', { name: 'Cut from model' })).toHaveCount(0);
+    await expect(dialog.getByRole('radio', { name: 'Copy saved detail' })).toHaveCount(1);
     await expect(dialog.getByRole('radio', { name: '1 1/2"' })).toHaveAttribute(
       'aria-checked',
       'true',

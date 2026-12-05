@@ -1817,6 +1817,9 @@ export const en = {
   'office.libraries.field_size': 'Size',
   'office.libraries.add_hatch': 'Add hatch',
   'office.libraries.new_hatch': 'New hatch',
+  // EZD-814: the Details tab's way into the detail editor (wording for Josh, vault/build/assumptions/EZD-814.md).
+  'office.libraries.add_detail': 'Add detail',
+  'office.libraries.open': 'Open',
   'office.libraries.field_family': 'Pattern',
   'office.libraries.hatch_family.lines': 'Lines',
   'office.libraries.hatch_family.crosshatch': 'Crosshatch',
@@ -4122,6 +4125,16 @@ export const en = {
   'office.countertops.support.needs_one': '{overhang} overhang needs support. 1 steel bracket at {spacing} o.c.',
   'office.countertops.support.needs_no_spacing': '{overhang} overhang needs support. Bracket spacing:',
   'office.countertops.support.limit_not_set': 'Seating support check is off. Support limit:',
+  // EZD-814 (board S04bCountertops; Settled "Which detail the support brackets go to"): the notice once the brackets are
+  // on their detail, its link, and the detail made for them (wording for Josh, vault/build/assumptions/EZD-814.md).
+  'office.countertops.support.needs_detail':
+    '{overhang} overhang needs support. {n} steel brackets added to detail D-{m} at {spacing} o.c.',
+  'office.countertops.support.needs_detail_one':
+    '{overhang} overhang needs support. 1 steel bracket added to detail D-{m} at {spacing} o.c.',
+  'office.countertops.support.open_detail': 'Open detail',
+  'office.countertops.support.detail_title': 'Seating overhang support',
+  'office.countertops.support.detail_layer': 'Layer 1',
+  'office.countertops.support.bracket_part': 'Steel bracket',
   'office.countertops.seats.label': 'Seats',
   'office.countertops.seats.value': '{n} at {width} spacing',
   // EZD-417 Edge profiles (S04b; board S04bCountertops: "Edge profile", "Exposed edges only", "Client choosing",
@@ -5156,6 +5169,16 @@ export const en = {
   'office.detail.new.file_problem.unreadable': "Couldn't read that file. Choose another.",
   'office.detail.new.file_problem.upload_failed': "Couldn't upload the file. Try again.",
   'office.detail.new.file_problem.not_authorized': "You don't have permission to upload files.",
+  // EZD-814: Copy saved detail and Save to company library (wording for Josh, vault/build/assumptions/EZD-814.md).
+  'office.detail.new.saved_detail': 'Saved detail',
+  'office.detail.new.saved_pick': 'Choose a saved detail',
+  'office.detail.new.saved_none': 'No saved details yet',
+  'office.detail.new.saved_required': 'Choose a saved detail to copy.',
+  'office.detail.library.copy': 'Copy {title} into this job',
+  'office.detail.library.copy_failed': "Couldn't copy that detail. Try again.",
+  'office.detail.library.save': 'Save to company library',
+  'office.detail.library.saved': 'Saved to the company library.',
+  'office.detail.library.save_failed': "Couldn't save to the company library. Try again.",
   'office.detail.underlay': 'Underlay',
   'office.detail.underlay_show': 'Show underlay',
   // EZD-2036 (AC-EZD-2036-1; Q-0915): the Project history page and its link on the Versions tab; wording for Josh

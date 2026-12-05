@@ -16,6 +16,8 @@ const PAGE_FILES = [
   'app/src/app/(editor)/projects/[id]/import/[jobId]/page.tsx',
   'app/src/app/(editor)/projects/[id]/page.tsx',
   'app/src/app/(editor)/projects/[id]/supplier/page.tsx',
+  // EZD-814: the detail editor in library mode (Settings > Libraries Open and Add).
+  'app/src/app/(editor)/settings/libraries/details/[detailId]/page.tsx',
   'app/src/app/(field)/dev/entry/field/page.tsx',
   'app/src/app/(field)/projects/[id]/field-measure/page.tsx',
   'app/src/app/(field)/projects/[id]/field/page.tsx',
@@ -124,6 +126,8 @@ function pathsFor(file: string, env: { projectId: string }): string[] {
     ];
   // EZD-105: a token of the wrong shape, so the page shows its refusal and reads nothing.
   if (base.includes('[token]')) return [base.replace('[token]', 'not-a-token')];
+  // EZD-814: library mode's Add (no library detail read).
+  if (base.includes('[detailId]')) return [base.replace('[detailId]', 'new')];
   if (WITH_PROJECT_QUERY.has(file)) return [`${base}?project=${env.projectId}`];
   return [base];
 }

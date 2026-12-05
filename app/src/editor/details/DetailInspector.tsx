@@ -55,6 +55,11 @@ export type DetailInspectorProps = {
   onPlace?: () => void;
   /** EZD-813: the canvas selection (the closed profile Extrude to 3D takes). */
   selection?: readonly string[];
+  /**
+   * EZD-814 (Settled "S15h Open and Add": library mode has no Place, Cut, Underlay or Extrude): a company library
+   * detail; no Sheet, Place on sheet or Extrude to 3D.
+   */
+  libraryMode?: boolean;
 };
 
 const NO_SELECTION: readonly string[] = [];
@@ -72,6 +77,7 @@ export function DetailInspector({
   sheets: sheetChoices = DETAIL_SHEETS,
   onPlace,
   selection = NO_SELECTION,
+  libraryMode = false,
 }: DetailInspectorProps) {
   const t = useT();
   const readOnly = edit === undefined;
@@ -170,6 +176,7 @@ export function DetailInspector({
               ))}
             </div>
           </div>
+          {libraryMode ? null : (
           <label className={styles.field}>
             <span className={styles.fieldLabel}>{t('office.detail.sheet')}</span>
             <select
@@ -186,6 +193,7 @@ export function DetailInspector({
               ))}
             </select>
           </label>
+          )}
         </div>
         {INSPECTOR_SECTIONS.map(({ id, Section }) => (
           <Section
@@ -199,6 +207,7 @@ export function DetailInspector({
           />
         ))}
       </div>
+      {libraryMode ? null : (
       <div className={styles.inspFoot}>
         <button
           type="button"
@@ -221,6 +230,7 @@ export function DetailInspector({
           {t('office.detail.extrude')}
         </button>
       </div>
+      )}
       {boxOpen ? (
         <div className={styles.extrudeBox} data-testid="detail-extrude-box">
           <label className={styles.field}>

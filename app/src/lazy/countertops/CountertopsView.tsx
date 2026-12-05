@@ -85,6 +85,7 @@ import {
   type EdgeProfile,
 } from '../../editor/countertops/edge-profile';
 import { EdgeProfilePill, useEdgeOffers, useEdgeProfileLibrary, useProjectId } from './EdgeProfileCard';
+import { useSupportDetailLink } from '../../editor/details/use-support-detail';
 import { isInsideInlineDialog } from '../../a11y/InlineDialog';
 import styles from './CountertopsView.module.css';
 import { LengthInput } from '../../components/panel/LengthInput';
@@ -221,9 +222,13 @@ export function CountertopsView({
     [targets, increment, scale],
   );
 
+  // EZD-814 (Settled "Which detail the support brackets go to"): a change that gives a top support brackets makes or
+  // updates its support detail in the same edit.
+  const linkSupport = useSupportDetailLink(projectId, canEdit);
   const apply = useCallback(
-    (changes: Change[]) => (changes.length === 0 ? [] : store.applyEdit(changes)),
-    [store],
+    (changes: Change[]) =>
+      changes.length === 0 ? [] : store.applyEdit(linkSupport(store.getState().objects, changes)),
+    [store, linkSupport],
   );
   const makeId = useCallback(() => (newId ?? (() => crypto.randomUUID()))(), [newId]);
 

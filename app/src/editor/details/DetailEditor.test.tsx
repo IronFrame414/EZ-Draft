@@ -355,15 +355,17 @@ describe('EZD-801 detail editor markup', () => {
   });
 
   // EZD-812 adds the Underlay start tile.
-  it('New detail has the Blank, Parts and Underlay start tiles, Title, Scale and Create', () => {
+  it('New detail has the Blank, Parts, Underlay and Copy saved detail start tiles, Title, Scale and Create', () => {
     const all = text(
       render(
         <NewDetailDialog scales={['1-1/2', '3', 'nts']} onCreate={() => {}} onCancel={() => {}} />,
       ),
     );
-    for (const w of ['Cut from model', 'Copy saved detail']) expect(all).not.toContain(w);
+    // EZD-814 adds Copy saved detail.
+    expect(all).not.toContain('Cut from model');
     for (const w of [
       'New detail',
+      'Copy saved detail',
       'Blank',
       'Parts',
       'Underlay',

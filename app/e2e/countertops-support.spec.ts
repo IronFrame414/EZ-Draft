@@ -130,8 +130,9 @@ test.describe('EZD-415 Seating support check', () => {
 
     await id(page, 'countertop-preset-seating').click();
     await expect(id(page, 'countertop-side-input-back')).toHaveValue('12"');
+    // EZD-814: the brackets go on a new support detail (board S04bCountertops notice), with "Open detail".
     await expect(id(page, 'countertop-support-text')).toHaveText(
-      '12" overhang needs support. 4 steel brackets at 24" o.c.',
+      '12" overhang needs support. 4 steel brackets added to detail D-1 at 24" o.c. Open detail',
     );
     await expect(id(page, 'countertop-seats-value')).toHaveText('3 at 24" spacing');
     expect((await pieceData(page, pieceId)).attributes.support).toEqual({ overhang: 12, brackets: 4, spacing: 24 });
