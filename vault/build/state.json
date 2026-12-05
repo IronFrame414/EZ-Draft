@@ -739,7 +739,8 @@
     "EZD-2035",
     "EZD-632",
     "EZD-910",
-    "EZD-429"
+    "EZD-429",
+    "EZD-1616"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4033,6 +4034,14 @@
       "ts": "2026-12-05T06:59:58Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1616",
+      "title": "Catalog on the standard rail",
+      "commit": "5b91744d3",
+      "ts": "2026-12-05T07:49:18Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -4583,19 +4592,6 @@
     }
   },
   "running": {
-    "EZD-1616": {
-      "lane": 4,
-      "title": "Catalog on the standard rail",
-      "started": "2026-12-05T05:40:43Z",
-      "develop": "4c785d366",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 73772,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-633": {
       "lane": 3,
       "title": "Code rules: NEC Art. 100-230 (4 of 4)",
@@ -4609,6 +4605,10 @@
         },
         {
           "pgid": 34814,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 12333,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
