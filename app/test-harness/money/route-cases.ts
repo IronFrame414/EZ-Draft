@@ -537,6 +537,71 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 404,
     note: 'EZD-907: Edit on a markup that is not there; 404 (no money)',
   },
+  // EZD-917: supplier cabinet tags. The list opens a supplier file (a cost file), so a member without See company costs
+  // is refused (403, no body); a file, tag or box that is not there is 404. The answers are tag codes, points, statuses
+  // and box ids, and a signed image link (no money).
+  {
+    file: `${API}projects/[id]/supplier-tags/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/supplier-tags/route'),
+    request: async (env) => ({
+      ...(await get(`/api/projects/${env.projectId}/supplier-tags?file=${randomUUID()}`)()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 404,
+    expectStatusWithout: { permission: 'see_company_costs', status: 403 },
+    note: 'EZD-917: no supplier file in the money project, so not found (no money)',
+  },
+  {
+    file: `${API}projects/[id]/supplier-tags/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/projects/[id]/supplier-tags/route'),
+    request: async (env) => ({
+      ...(await sendJson('POST', `/api/projects/${env.projectId}/supplier-tags`, {
+        sourceFileId: randomUUID(),
+        view: 1,
+        x: 0.5,
+        y: 0.5,
+        code: 'B24',
+        lockEpoch: 0,
+      })()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 404,
+    expectStatusWithout: { permission: 'see_company_costs', status: 403 },
+    note: 'EZD-917: a tag on a supplier file that is not there; 404 (no money)',
+  },
+  {
+    file: `${API}projects/[id]/supplier-tags/[tagId]/route.ts`,
+    method: 'PATCH',
+    load: () => import('../../src/app/api/projects/[id]/supplier-tags/[tagId]/route'),
+    request: async (env) => {
+      const tagId = randomUUID();
+      return {
+        ...(await sendJson('PATCH', `/api/projects/${env.projectId}/supplier-tags/${tagId}`, {
+          boxId: randomUUID(),
+          lockEpoch: 0,
+        })()),
+        params: { id: env.projectId, tagId },
+      };
+    },
+    expectStatus: 404,
+    expectStatusWithout: { permission: 'see_company_costs', status: 403 },
+    note: 'EZD-917: a link of a tag that is not there; 404 (no money)',
+  },
+  // EZD-917: the Supplier markup screen's lock route, here as a release of an epoch nobody holds, so no later case's
+  // save meets a held lock; 200 { released: false } (no money).
+  {
+    file: `${API}projects/[id]/supplier-tags/lock/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/projects/[id]/supplier-tags/lock/route'),
+    request: async (env) => ({
+      ...(await sendJson('POST', `/api/projects/${env.projectId}/supplier-tags/lock`, { release: 999999 })()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 200,
+    note: 'EZD-917: release of a lock not held; 200 { released: false } (no money)',
+  },
   // EZD-908: a new version of a reference that is not there (404). The answer is a job id (no money).
   {
     file: `${API}projects/[id]/references/[refId]/versions/route.ts`,

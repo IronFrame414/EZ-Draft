@@ -549,3 +549,46 @@ export async function readPanelPhotoFile(
     return null;
   return { storagePath: data.storage_path, contentType: data.content_type };
 }
+
+export type SupplierFileOpen = {
+  id: string;
+  kind: 'image' | 'supplier_pdf';
+  // Views in the file (Settled "Views in file"): one for an image; null for a supplier PDF, whose pages the browser
+  // counts when it opens the file (one view per page).
+  views: number | null;
+  // A short-lived link to the image or the PDF.
+  url: string;
+};
+
+// EZD-917 (S12 Controls File row "Click opens the file: image in the rendering card"; vault/build/assumptions/EZD-917.md
+// Settled "Views in file"): the supplier file the Supplier markup rendering card opens.
+/**
+ * The supplier file the rendering card opens: a finished supplier image or supplier PDF of the project. Supplier files
+ * are cost files, so this needs See company costs (StorageError permission_denied); null when the file is not found.
+ */
+export async function openSupplierFile(
+  client: DbClient,
+  appUserId: string,
+  projectId: string,
+  sourceFileId: string,
+): Promise<SupplierFileOpen | null> {
+  if (!z.uuid().safeParse(sourceFileId).success) return null;
+  await requireSeeCompanyCosts(client, appUserId);
+  const { data, error } = await client
+    .from('source_file')
+    .select('id, project_id, kind, storage_path, supplier_name, uploaded_at')
+    .eq('id', sourceFileId)
+    .eq('project_id', projectId)
+    .maybeSingle();
+  if (error) throw new StorageError('storage_unavailable', { cause: error });
+  if (data === null || data.uploaded_at === null) return null;
+  const kind =
+    data.kind === 'image' && data.supplier_name !== null
+      ? 'image'
+      : data.kind === 'supplier_pdf'
+        ? 'supplier_pdf'
+        : null;
+  if (kind === null) return null;
+  const url = await signedDownloadUrl(client, { bucket: 'sources', path: data.storage_path });
+  return { id: data.id, kind, views: kind === 'image' ? 1 : null, url };
+}

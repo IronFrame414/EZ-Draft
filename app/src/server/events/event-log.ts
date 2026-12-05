@@ -145,6 +145,8 @@ export const EVENT_LOG: EventLogRules = {
   // EZD-801: the row's object is the detail (a model object).
   'detail.created': { mode: 'sink', object: (e) => ({ type: 'model_object', id: e.payload.detailId }) },
   'detail.updated': { mode: 'sink', object: (e) => ({ type: 'model_object', id: e.payload.detailId }) },
+  // EZD-917: the row's object is the linked plan box (a model object).
+  'supplier_tag.linked': { mode: 'sink', object: (e) => ({ type: 'model_object', id: e.payload.boxId }) },
   // Written by link_app_user and accept_invite in the acceptance transaction.
   'user.joined': TRANSACTION,
   'tenant.updated': { mode: 'sink', object: (e) => ({ type: 'tenant', id: e.tenantId }) },

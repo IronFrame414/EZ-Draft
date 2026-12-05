@@ -441,6 +441,7 @@ export const es = {
   'field.event.detail.extruded': 'Detalle extruido a 3D',
   'field.event.detail.created': 'Detalle creado',
   'field.event.detail.updated': 'Detalle actualizado',
+  'field.event.supplier_tag.linked': 'Etiqueta de proveedor vinculada',
   'field.event.user.joined': 'Usuario se unió',
   'field.event.tenant.updated': 'Datos de la empresa actualizados',
   'field.event.tenant.defaults_updated': 'Valores predeterminados actualizados',

@@ -4,6 +4,9 @@
 // projects on this project, or with a malformed id, the page is not found.
 // EZD-1987 (audit F10; S12 board header): the page reads the project's name and client for the editor header card; a
 // failed read is reported and the header shows the wordmark alone, as the editor does before its project loads.
+// EZD-917 (S12 plan card; vault/build/assumptions/EZD-917.md Settled "Plan card"): the plan card's cabinet runs are read
+// here, with the project, and sent as plain rectangles (no geometry code in the page). A failed read is reported and
+// the card shows no runs. The two reads start together (CLAUDE.md rule 11).
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactElement } from 'react';
@@ -17,6 +20,8 @@ import { reportError } from '../../../../../server/errors/report';
 import { pageMessages } from '../../../../../server/messages/page-messages';
 import { can } from '../../../../../server/permissions';
 import { settingsPermissionContext } from '../../../../../server/settings/shell-data';
+import { readSupplierPlan } from '../../../../../server/supplier-tags/plan';
+import type { SupplierPlan } from '../../../../../lib/supplier/tags';
 
 export default async function SupplierMarkupPage({
   params,
@@ -38,11 +43,23 @@ export default async function SupplierMarkupPage({
   if (known && !can(ctx, 'view_projects', { projectId: id })) notFound();
   const canUpload = known && can(ctx, 'upload_references', { projectId: id });
   let project: { name: string; clientName: string | null } | null = null;
-  const read = await createSessionClient()
-    .from('project')
-    .select('name, customer!project_customer_fk(name)')
-    .eq('id', id)
-    .maybeSingle();
+  const client = createSessionClient();
+  const [read, planRead] = await Promise.all([
+    client.from('project').select('name, customer!project_customer_fk(name)').eq('id', id).maybeSingle(),
+    readSupplierPlan(client, id).then(
+      (plan) => ({ ok: true as const, plan }),
+      () => ({ ok: false as const }),
+    ),
+  ]);
+  let plan: SupplierPlan = { runs: [] };
+  if (planRead.ok) {
+    plan = planRead.plan;
+  } else {
+    await reportError(new Error('supplier_plan_load_failed'), {
+      source: 'function',
+      location: 'supplier.plan',
+    });
+  }
   if (read.error) {
     await reportError(new Error('supplier_project_load_failed'), {
       source: 'function',
@@ -54,7 +71,7 @@ export default async function SupplierMarkupPage({
   return (
     <MessagesProvider language="en" messages={pageMessages('supplier')}>
       <StateHost>
-        <SupplierMarkupScreen projectId={id} canUpload={canUpload} project={project} />
+        <SupplierMarkupScreen projectId={id} canUpload={canUpload} project={project} plan={plan} />
       </StateHost>
     </MessagesProvider>
   );

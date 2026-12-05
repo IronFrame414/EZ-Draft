@@ -107,6 +107,9 @@ export const EVENTS = {
   // route saved a new detail, or a change to one; event log only.
   'detail.created': { kind: 'log_only' },
   'detail.updated': { kind: 'log_only' },
+  // EZD-917 (S12 Events emitted "supplier_tag.linked (new)"; assumptions EZD-917 Settled "supplier_tag.linked"): the
+  // supplier-tags route linked a tag to a plan box; event log only.
+  'supplier_tag.linked': { kind: 'log_only' },
   'user.joined': { kind: 'log_only' },
   'tenant.updated': { kind: 'log_only' },
   // EZD-116 (S15d Events emitted): Settings > Defaults saved; the keys whose stored value changed.
@@ -333,6 +336,8 @@ export interface EventPayloads {
   'detail.extruded': { detailId: string; number: number; profileShapeId: string; length: number };
   'detail.created': { detailId: string; number: number };
   'detail.updated': { detailId: string; number: number };
+  // EZD-917: the tag (a markup row), the plan box it now holds and the supplier file it is on.
+  'supplier_tag.linked': { tagId: string; boxId: string; sourceFileId: string };
   'user.joined': { membershipId: string; appUserId: string; via: 'sign_in' | 'invite_link' };
   'tenant.updated': { fields: TenantField[] };
   'tenant.defaults_updated': { keys: string[] };
