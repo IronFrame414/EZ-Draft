@@ -736,7 +736,8 @@
     "EZD-2073",
     "EZD-638",
     "EZD-909b",
-    "EZD-2035"
+    "EZD-2035",
+    "EZD-632"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4006,6 +4007,14 @@
       "ts": "2026-12-05T05:40:17Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-632",
+      "title": "Code rules: NEC Art. 100-230 (3 of 4)",
+      "commit": "d862ed411",
+      "ts": "2026-12-05T06:05:08Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -4556,27 +4565,6 @@
     }
   },
   "running": {
-    "EZD-632": {
-      "lane": 3,
-      "title": "Code rules: NEC Art. 100-230 (3 of 4)",
-      "started": "2026-12-05T03:30:35Z",
-      "develop": "f994a0f68",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 77604,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 94488,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 52365,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-910": {
       "lane": 1,
       "title": "Keep or accept a revision",
@@ -4587,11 +4575,41 @@
         {
           "pgid": 24835,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 79065,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-429": {
+      "lane": 2,
+      "title": "Fix: security advisories in minimatch; move to the patched versions",
+      "started": "2026-12-05T05:40:42Z",
+      "develop": "4c785d366",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 73770,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1616": {
+      "lane": 4,
+      "title": "Catalog on the standard rail",
+      "started": "2026-12-05T05:40:43Z",
+      "develop": "4c785d366",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 73772,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-04T23:40:22Z",
+  "advisories_checked_at": "2026-12-05T05:40:26Z",
   "hold": {
     "EZD-1403": {
       "holders": [
