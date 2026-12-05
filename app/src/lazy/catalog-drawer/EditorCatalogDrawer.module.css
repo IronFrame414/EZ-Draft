@@ -1,0 +1,23 @@
+/* EZD-1616 (S09 Layout; board S09Catalog): the drawer as a card over the left side of the canvas, the canvas dimmed
+   behind it. Colors and sizes from tokens only. */
+
+.host {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+
+.dim {
+  position: absolute;
+  inset: 0;
+  background: var(--ez-overlay);
+}
+
+.card {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  max-width: calc(100% - 24px);
+}

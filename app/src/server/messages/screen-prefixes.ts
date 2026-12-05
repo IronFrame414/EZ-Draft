@@ -13,6 +13,13 @@ export const SCREEN_MESSAGES = {
     // EZD-2065: the catalog lines, no longer in the editor page's first messages.
     'office.catalog.',
   ],
+  // EZD-1616 (assumptions EZD-1601 "Drawer screen messages"): the catalog drawer, loaded when Catalog is first opened.
+  'catalog-drawer': [
+    'office.catalog.categories',
+    'office.catalog.category.',
+    'office.catalog.load_failed',
+    'office.catalog_drawer.',
+  ],
   // EZD-641: the scope of work match lines of the code check list, loaded when the list first opens.
   // EZD-611b: and the list's line naming the never-run rules (office.check_panel.*).
   // EZD-2065: and the list's own words (office.check.*); the editor page keeps only its pill and retry.

@@ -10,15 +10,12 @@ import { describe, expect, it } from 'vitest';
 import type { DrawerCatalog, DrawerItem } from '../../lib/catalog/catalog';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
+import { SCREEN_MESSAGES } from '../../server/messages/screen-prefixes';
 import { CatalogDrawerView, type CatalogDrawerProps } from './CatalogDrawer';
 import { CatalogStatusItems } from './CatalogStatusItems';
 
-const DRAWER_PREFIXES = [
-  'office.catalog.categories',
-  'office.catalog.category.',
-  'office.catalog.load_failed',
-  'office.catalog_drawer.',
-];
+// EZD-1616: the list the editor loads the drawer with (screen-prefixes.ts), the same four prefixes as before.
+const DRAWER_PREFIXES: readonly string[] = SCREEN_MESSAGES['catalog-drawer'];
 const drawerMessages = Object.fromEntries(
   Object.entries(catalogFor('office', 'en')).filter(([k]) =>
     DRAWER_PREFIXES.some((p) => k.startsWith(p)),

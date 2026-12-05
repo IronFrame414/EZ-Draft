@@ -13,15 +13,20 @@
 // "How the editor is reached"): with `detail`, the Detail tool ends the top group (after Ceiling) and its press, or the
 // company's Detail callout key (X), opens the detail editor.
 // EZD-811: on the Plan tab they arm the Detail callout tool instead (its hint line opens the detail editor).
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 // EZD-904 (S11 Entry points "Left rail Reference tool (Shift+R) (icon layers)"; vault/build/assumptions/EZD-904.md Settled
 // "Reference mode shell"): with `reference` (a project with a drawn reference), the Reference button ends the top group
 // (after Detail); its press, or the company's Reference key (Shift+R), turns reference mode on or off, and it shows
 // pressed while the mode is on.
+// EZD-1616 (S09 Entry points "Left rail Catalog tool (P) ... (icon inventory_2) sits on the standard rail ... between
+// Ceiling and Dimension"; S09 Controls "Opens/closes the catalog drawer ... Pressed state while drawer open";
+// vault/build/assumptions/EZD-1616.md): with `catalog`, the Catalog button follows Ceiling in the top group for every
+// viewer (S09 Permissions "View catalog drawer: View projects"); its press opens or closes the drawer, and it shows
+// pressed while the drawer is open. Its key (P) is the catalog feature's (features/catalog.tsx).
 import { orderRailTools, type RailTool } from '../../components/shell/rail-types';
-import { commandForKey, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
+import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { railToolsWithKeys } from '../help/rail-keys';
-import { isTypingTarget } from '../typed-entry/typed-entry';
+import { useCommandKey } from '../shared/use-command-key';
 import { ToolRail } from '../../components/shell/ToolRail';
 import { ASSISTANT_RAIL_TOOL } from '../assistant/assistant-ui';
 import {
@@ -58,6 +63,8 @@ export type DrawingRailProps = {
   detail?: { projectId: string } | null;
   // EZD-904: reference mode, while the project has a drawn reference; without it there is no Reference button.
   reference?: { on: boolean; onToggle: () => void } | null;
+  // EZD-1616: the catalog drawer, open or not; without it there is no Catalog button.
+  catalog?: { open: boolean; onToggle: () => void } | null;
   // EZD-230: the company key map (the Ceiling tool's key and tooltip), and the user's tool order with its change.
   bindings?: ShortcutBindings;
   order?: readonly string[];
@@ -85,6 +92,15 @@ export const REFERENCE_RAIL_TOOL: RailTool = {
   shortcut: 'Shift+R',
 };
 
+/** EZD-1616 (S09 Entry points; 04 Tool rail "Catalog | P"): the Catalog button. */
+export const CATALOG_RAIL_TOOL: RailTool = {
+  kind: 'tool',
+  id: 'catalog',
+  icon: 'inventory_2',
+  label: 'office.tool.catalog',
+  shortcut: 'P',
+};
+
 export function DrawingRail({
   drawing,
   selection,
@@ -95,6 +111,7 @@ export function DrawingRail({
   check,
   detail,
   reference,
+  catalog,
   bindings,
   order,
   onReorder,
@@ -112,14 +129,16 @@ export function DrawingRail({
   const pressed = [
     ...(assistant?.open ? ['assistant'] : []),
     ...(reference?.on ? [REFERENCE_RAIL_TOOL.id] : []),
+    ...(catalog?.open ? [CATALOG_RAIL_TOOL.id] : []),
     ...(onCabinets && sectionArmed && detail ? [DETAIL_RAIL_TOOL.id] : []),
   ];
-  const pressedIds = assistant || reference || pressed.length > 0 ? pressed : undefined;
+  const pressedIds = assistant || reference || catalog || pressed.length > 0 ? pressed : undefined;
   const select = rail.tools.find((t) => t.id === 'select');
   // EZD-230 (04 Tool rail "Ceiling | G"; Q-0038): the standard rail with every tool's company key, in the user's order.
   const floorTools = [
     ...rail.tools,
     ...(surface ? [CEILING_RAIL_TOOL] : []),
+    ...(catalog ? [CATALOG_RAIL_TOOL] : []),
     ...(detail ? [DETAIL_RAIL_TOOL] : []),
     ...(reference ? [REFERENCE_RAIL_TOOL] : []),
   ];
@@ -133,18 +152,19 @@ export function DrawingRail({
     surface !== null &&
     !rail.disabled &&
     (rail.only ?? 'ceiling') === 'ceiling';
-  useEffect(() => {
-    if (!ceilingOn || !surface || !bindings) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || isTypingTarget(e.target)) return;
-      if (commandForKey(bindings, e) !== 'ceiling' || surface.get().surface !== 'floor') return;
-      e.preventDefault();
-      selection?.selectTool();
-      surface.setSurface('ceiling');
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [ceilingOn, surface, bindings, selection]);
+  // EZD-1616: through useCommandKey (one listener shape for the rail's keys).
+  const toCeiling = useMemo(
+    () =>
+      ceilingOn && surface
+        ? () => {
+            if (surface.get().surface !== 'floor') return false;
+            selection?.selectTool();
+            surface.setSurface('ceiling');
+          }
+        : null,
+    [ceilingOn, surface, selection],
+  );
+  useCommandKey(bindings, 'ceiling', toCeiling);
   // EZD-801: the Detail key does what its button does, while the rail is on.
   const detailOn =
     detail !== undefined && detail !== null && !rail.disabled && rail.only === undefined;
@@ -165,32 +185,11 @@ export function DrawingRail({
         : openEditor,
     [openEditor, drawing],
   );
-  useEffect(() => {
-    if (!detailOn || !openDetail || !bindings) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || isTypingTarget(e.target)) return;
-      if (commandForKey(bindings, e) !== 'detail-callout') return;
-      e.preventDefault();
-      openDetail();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [detailOn, openDetail, bindings]);
+  useCommandKey(bindings, 'detail-callout', detailOn && openDetail);
   // EZD-904: the Reference key does what its button does, while the rail is on.
   const referenceOn =
     reference !== undefined && reference !== null && !rail.disabled && rail.only === undefined;
-  const toggleReference = reference?.onToggle;
-  useEffect(() => {
-    if (!referenceOn || !toggleReference || !bindings) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || isTypingTarget(e.target)) return;
-      if (commandForKey(bindings, e) !== 'reference') return;
-      e.preventDefault();
-      toggleReference();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [referenceOn, toggleReference, bindings]);
+  useCommandKey(bindings, 'reference', referenceOn && reference?.onToggle);
   if (surface && shown !== null && shown.surface !== 'floor' && select !== undefined) {
     const ceiling = ceilingRail(select, rail, bindings);
     return (
@@ -227,6 +226,7 @@ export function DrawingRail({
         else if (check && id === 'check') check.onRun();
         else if (openDetail && id === DETAIL_RAIL_TOOL.id) openDetail();
         else if (reference && id === REFERENCE_RAIL_TOOL.id) reference.onToggle();
+        else if (catalog && id === CATALOG_RAIL_TOOL.id) catalog.onToggle();
         else if (surface && id === CEILING_RAIL_TOOL.id) {
           selection?.selectTool();
           surface.setSurface('ceiling');

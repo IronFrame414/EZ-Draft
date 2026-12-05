@@ -41,6 +41,23 @@ const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const canvasRegion = (page: Page) => page.locator('[data-shell-region="canvas"]');
 const tool = (page: Page, which: string) => page.locator(`[data-rail-tool="${which}"]`);
 
+// EZD-1616: with Catalog on the rail, at 1600 x 1000 a member with Edit model has Detail in the rail's More tools flyout
+// (Q-0038 (b)); a view-only rail fits, so Detail is on it. Either way the Detail button shows pressed.
+async function expectDetailPressed(page: Page) {
+  if ((await tool(page, 'detail-callout').count()) > 0) {
+    await expect(tool(page, 'detail-callout')).toHaveAttribute('aria-pressed', 'true');
+    return;
+  }
+  await expect(tool(page, 'more-tools')).toHaveAttribute('aria-pressed', 'true');
+  await tool(page, 'more-tools').click();
+  await expect(page.locator('[data-rail-more] [data-rail-tool="detail-callout"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await tool(page, 'more-tools').click();
+  await expect(page.locator('[data-rail-more]')).toHaveCount(0);
+}
+
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
   await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
@@ -130,7 +147,7 @@ test.describe('EZD-811 Cut from model and callouts', () => {
 
     // X arms the Detail callout tool; its hint line offers Open details.
     await page.keyboard.press('x');
-    await expect(tool(page, 'detail-callout')).toHaveAttribute('aria-pressed', 'true');
+    await expectDetailPressed(page);
     await expect(id(page, 'detail-callout-hint')).toContainText('Open details');
 
     // A press 24" north of the wall, a drag and the lift 24" south of it: a section line across the wall.
@@ -190,7 +207,7 @@ test.describe('EZD-811 Cut from model and callouts', () => {
       )
       .toBe(true);
     await page.keyboard.press('x');
-    await expect(tool(page, 'detail-callout')).toHaveAttribute('aria-pressed', 'true');
+    await expectDetailPressed(page);
     const bubble = await at(page, 60, 24);
     await page.mouse.click(bubble.x, bubble.y);
     await expect(page).toHaveURL(new RegExp(`/projects/${ids.P1}/details/${detail!.object_id}$`));
@@ -204,7 +221,7 @@ test.describe('EZD-811 Cut from model and callouts', () => {
     await openReady(page, ids.P1);
     await view(page);
     await page.keyboard.press('x');
-    await expect(tool(page, 'detail-callout')).toHaveAttribute('aria-pressed', 'true');
+    await expectDetailPressed(page);
     const seen = await at(page, 60, 24);
     await page.mouse.click(seen.x, seen.y);
     await expect(page).toHaveURL(new RegExp(`/projects/${ids.P1}/details/${detail!.object_id}$`));

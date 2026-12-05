@@ -2,15 +2,14 @@
 // ProjectEditor. EZD-222 (S03 Help; S15d Keyboard shortcuts): the Help panel, opened by the rail button or the Help
 // key on a loaded editor; the rail's Help button shows the company's key for it. The panel draws after the state
 // column on every screen (CANVAS_END_ORDER: after the conflict list and the code check, before the lock's prompts).
-import { useCallback, useEffect, useState } from 'react';
-import { commandForKey } from '../../lib/defaults/shortcut-keys';
+import { useCallback, useState } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import { shortcutText } from '../help/rail-keys';
 import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { lazyPart } from '../shared/lazy-part';
 import { editorDefaults, useDefault } from '../shared/use-default';
-import { isTypingTarget } from '../typed-entry/typed-entry';
+import { useCommandKey } from '../shared/use-command-key';
 import type { EditorFeature, EditorFeatureContext } from './types';
 
 // EZD-222 (11 Budgets): the Help panel loads when Help is first opened.
@@ -40,17 +39,9 @@ function useHelpOwn(ctx: EditorFeatureContext): HelpOwn {
   const close = useCallback(() => setOpen(false), []);
   const ready = ctx.ready !== undefined;
   const bindings = useDefault(ctx.defaults, editorDefaults.keyboardShortcuts);
-  useEffect(() => {
-    if (!ready) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || isTypingTarget(e.target)) return;
-      if (commandForKey(bindings, e) !== 'help') return;
-      e.preventDefault();
-      setOpen(true);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [ready, bindings]);
+  // EZD-1616: through the shared key listener (shared/use-command-key.ts).
+  const openHelp = useCallback(() => setOpen(true), []);
+  useCommandKey(bindings, 'help', ready && openHelp);
   return { open, setOpen, close, bindings };
 }
 

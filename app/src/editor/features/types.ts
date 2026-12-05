@@ -102,7 +102,10 @@ export type FeatureHeaderProps = Partial<
 
 /** EZD-1913c: the rail props a feature fills (the Assistant toggle, Help). */
 // EZD-904: and the Reference button (features/reference.tsx).
-export type FeatureRailProps = Partial<Pick<DrawingRailProps, 'assistant' | 'help' | 'reference'>>;
+// EZD-1616: and the Catalog button (features/catalog.tsx).
+export type FeatureRailProps = Partial<
+  Pick<DrawingRailProps, 'assistant' | 'help' | 'reference' | 'catalog'>
+>;
 
 /** EZD-1913c: what a feature gives the dev and test hooks (dev-hooks.ts installs them; their names stay). */
 export type FeatureDevParts = Partial<Pick<DevHookParts, 'scene3d' | 'show3d' | 'scene3dLoaded'>>;

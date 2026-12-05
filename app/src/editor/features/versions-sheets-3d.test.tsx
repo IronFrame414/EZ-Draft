@@ -391,6 +391,7 @@ describe('EZD-1913c AC-EZD-1913c-1 Versions', () => {
     );
     expect(spy).toHaveBeenCalledWith([
       'assistant',
+      'catalog', // EZD-1616
       'conflicts',
       'help',
       'lock',

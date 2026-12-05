@@ -26,6 +26,7 @@ const FLOOR_RAIL = [
   'electrical',
   'ceiling',
   'detail-callout', // EZD-801
+  'catalog', // EZD-1616
 ];
 // Section 2.6 dev hooks and their members.
 const HOOKS: Record<string, string[]> = {
@@ -53,10 +54,19 @@ test.describe('EZD-1901 editor feature contract', () => {
     await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 
+    // EZD-1616: plus Catalog, so at 1600 x 1000 the rail shows 16 tools and More tools (Q-0038 (b)), whose flyout holds
+    // the other two; the rail's tools are the shown ones and the flyout's.
     await expect(rail(page, 'top')).toHaveCount(17); // EZD-216: plus Dimension, Text; EZD-232: plus Revision cloud; EZD-801: plus Detail
-    const top = await rail(page, 'top').evaluateAll((els) =>
+    const shownTop = await rail(page, 'top').evaluateAll((els) =>
       els.map((e) => e.getAttribute('data-rail-tool') ?? ''),
     );
+    await page.locator('[data-rail-tool="more-tools"]').click();
+    const more = await page
+      .locator('[data-rail-more] [data-rail-tool]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('data-rail-tool') ?? ''));
+    await page.keyboard.press('Escape');
+    expect(more).toHaveLength(2);
+    const top = [...shownTop.filter((t) => t !== 'more-tools'), ...more];
     expect([...top].sort()).toEqual([...FLOOR_RAIL].sort());
     await expect(rail(page, 'bottom')).toHaveCount(2);
     const bottom = await rail(page, 'bottom').evaluateAll((els) =>

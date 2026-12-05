@@ -41,6 +41,23 @@ type Window2 = {
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const tool = (page: Page, which: string) => page.locator(`[data-rail-tool="${which}"]`);
 
+// EZD-1616: with Catalog on the rail, at 1600 x 1000 a member with Edit model has Detail in the rail's More tools flyout
+// (Q-0038 (b)); a view-only rail fits, so Detail is on it. Either way the Detail button shows pressed.
+async function expectDetailPressed(page: Page) {
+  if ((await tool(page, 'detail-callout').count()) > 0) {
+    await expect(tool(page, 'detail-callout')).toHaveAttribute('aria-pressed', 'true');
+    return;
+  }
+  await expect(tool(page, 'more-tools')).toHaveAttribute('aria-pressed', 'true');
+  await tool(page, 'more-tools').click();
+  await expect(page.locator('[data-rail-more] [data-rail-tool="detail-callout"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await tool(page, 'more-tools').click();
+  await expect(page.locator('[data-rail-more]')).toHaveCount(0);
+}
+
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
   await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
@@ -172,7 +189,7 @@ test.describe('EZD-2035 Cut a section detail from an elevation', () => {
     await expect(id(page, 'cabinet-run-name')).toHaveText('Sink wall run');
     await page.keyboard.press('x');
     await expect(id(page, 'cabinet-section-hint')).toBeVisible();
-    await expect(tool(page, 'detail-callout')).toHaveAttribute('aria-pressed', 'true');
+    await expectDetailPressed(page);
     await expect(id(page, 'cabinet-run-name')).toBeVisible();
 
     // Esc turns it off and the screen stays; X again turns it on.

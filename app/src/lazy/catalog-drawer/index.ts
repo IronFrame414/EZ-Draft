@@ -5,3 +5,6 @@ export type { CatalogDrawerProps, CatalogDrawerViewProps } from './CatalogDrawer
 export { CatalogStatusItems } from './CatalogStatusItems';
 export type { CatalogCounts } from './CatalogStatusItems';
 export { placedCatalogItemIds } from './drawer-filter';
+// EZD-1616: the drawer as the editor mounts it, over the dimmed canvas.
+export { EditorCatalogPart } from './EditorCatalogDrawer';
+export type { EditorCatalogPartProps } from './EditorCatalogDrawer';

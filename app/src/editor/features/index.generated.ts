@@ -3,6 +3,7 @@
 import type { EditorFeature } from './types';
 import { feature as assistant } from './assistant';
 import { feature as cabinets } from './cabinets';
+import { feature as catalog } from './catalog';
 import { feature as ceiling } from './ceiling';
 import { feature as conflicts } from './conflicts';
 import { feature as countertops } from './countertops';
@@ -20,6 +21,7 @@ import { feature as versions } from './versions';
 export const features: readonly EditorFeature[] = [
   assistant,
   cabinets,
+  catalog,
   ceiling,
   conflicts,
   countertops,

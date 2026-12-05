@@ -183,12 +183,24 @@ test.describe('EZD-230 Default key map and full rail', () => {
     expect(shown).toContain('ceiling');
     expect(shown).toContain('help');
     // Assistant has no default key in the 04 table (vault/build/assumptions.md EZD-230).
-    for (const which of shown.filter((x) => x !== 'assistant')) {
+    // EZD-1616: with Catalog the top group does not fit 1600 x 1000, so More tools (no key) holds the last tools.
+    for (const which of shown.filter((x) => x !== 'assistant' && x !== 'more-tools')) {
       const key = SPEC_KEYS[which];
       expect(key, which).toBeDefined();
       await expect(tool(page, which)).toHaveAttribute('aria-keyshortcuts', key!);
       if (NAMES[which]) await expect(tooltip(page, which)).toHaveText(`${NAMES[which]}${key}`);
     }
+    // EZD-1616: the tools in the More tools flyout show their default keys too.
+    await tool(page, 'more-tools').click();
+    const more = (await page
+      .locator('[data-rail-more] [data-rail-tool]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('data-rail-tool')))) as string[];
+    expect(more).toContain('catalog');
+    for (const which of more) {
+      expect(SPEC_KEYS[which], which).toBeDefined();
+      await expect(tool(page, which)).toHaveAttribute('aria-keyshortcuts', SPEC_KEYS[which]!);
+    }
+    await page.keyboard.press('Escape');
 
     // G does what the Ceiling button does.
     await page.keyboard.press('g');
@@ -286,12 +298,14 @@ test.describe('EZD-230 Default key map and full rail', () => {
     const member = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
     await setPermissions(tenant, member.membershipId, PERMISSIONS as never);
     await signInAs(member.email);
+    // EZD-1616: with Catalog the 18 top tools need a taller window than 1600 x 1000 to all fit.
+    await page.setViewportSize({ width: 1600, height: 1200 });
     await openEditor(page, ids.P1);
     await expect(tool(page, 'more-tools')).toHaveCount(0);
 
     await page.setViewportSize({ width: 1600, height: 560 });
     await expect(tool(page, 'more-tools')).toBeVisible();
-    // Ceiling is last on the standard rail, so it is in the flyout, with its key.
+    // Ceiling is near the end of the standard rail (EZD-1616: before Catalog and Detail), so it is in the flyout, with its key.
     await expect(page.locator('[data-rail="top"] > [data-rail-slot] [data-rail-tool="ceiling"]')).toHaveCount(0);
     await tool(page, 'more-tools').click();
     const flyout = page.locator('[data-rail-more]');
