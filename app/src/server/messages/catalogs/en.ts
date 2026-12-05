@@ -4566,6 +4566,23 @@ export const en = {
   'office.check_detail.ne2_006.fail': '{object} is treated as a bathroom for NEC rules',
   'office.check_detail.ne2_007.fail': '{object} is treated as a kitchen for NEC rules',
   'office.check_detail.ne2_010.fail': '{object} is treated as a laundry area for NEC rules',
+  // EZD-638 (Settled "Which circuit an appliance or HVAC unit is on"): an appliance or HVAC unit with no electric point,
+  // and an in-sight panel disconnect whose panel is not on a wall (Settled "Panel position").
+  'office.check_detail.ne4_011.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_014.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_015.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_016.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_018.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_020.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_021.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_037.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_038.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_043.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_048.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_061.cannot_check.electric_point': '{object} has no electric point',
+  'office.check_detail.ne4_037.cannot_check.panel_position': 'Panel not placed on the plan',
+  'office.check_detail.ne4_038.cannot_check.panel_position': 'Panel not placed on the plan',
+  'office.check_detail.ne4_048.cannot_check.panel_position': 'Panel not placed on the plan',
   // EZD-631 (EZD-630 Settled "Which circuit an appliance or HVAC unit is on" and wording row "Voltage drop {p}%
   // (advisory; the NEC recommends 3%)"): an appliance with no electric point, and the NE2-072 advisory.
   'office.check_detail.ne2_059.cannot_check.electric_point': '{object} has no electric point',

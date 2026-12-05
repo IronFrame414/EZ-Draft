@@ -18,3 +18,25 @@ describe('EZD-638 field slot', () => {
     }
   });
 });
+
+// EZD-638: its Needs data rules read fields needs-fields.ts already declares, each on the objects the rule looks at.
+describe('EZD-638 fields its rules read', () => {
+  const place = (key: string) => {
+    const f = CODE_FIELDS.find((x) => x.key === key);
+    expect(f, key).toBeDefined();
+    return JSON.stringify(f!.place);
+  };
+  it('adds no field of its own', () => {
+    expect(FIELDS.fields).toEqual([]);
+    expect(FIELDS.reads).toEqual({});
+  });
+  it('disconnect method on appliances and air handlers, MCA and MOCP on A/C units, GFCI location on receptacles and dishwashers', () => {
+    for (const k of ['air_handler', 'water_heater', 'disposal']) expect(place('disconnect_method')).toContain(k);
+    for (const k of ['mca', 'mocp']) expect(place(k)).toContain('condenser');
+    for (const k of ['receptacle_duplex', 'dishwasher']) expect(place('gfci_location')).toContain(k);
+    expect(place('accessible')).toContain('receptacle_duplex');
+    expect(place('fan_rated_box')).toContain('ceiling_fan');
+    for (const k of ['nameplate_amps', 'nameplate_watts', 'nameplate_volts', 'max_breaker']) expect(place(k)).toContain('dishwasher');
+    expect(place('cord_connected')).toContain('disposal');
+  });
+});
