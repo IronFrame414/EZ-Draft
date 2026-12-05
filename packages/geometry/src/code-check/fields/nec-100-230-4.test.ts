@@ -18,3 +18,14 @@ describe('EZD-633 field slot', () => {
     }
   });
 });
+
+// EZD-633: no new field; NE2-126 reads Equipment location, and the feeder and service rules keep EZD-630's reads.
+describe('EZD-633 field reads', () => {
+  it('NE2-126 reads Equipment location; NE2-127, 128 read Fed from circuit and NE2-160 the service conductors', () => {
+    expect(FIELDS.fields).toEqual([]);
+    expect(AUTOMATIC_RULE_READS['NE2-126']).toEqual(['equipment_location']);
+    expect(AUTOMATIC_RULE_READS['NE2-127']).toEqual(['fed_from_circuit']);
+    expect(AUTOMATIC_RULE_READS['NE2-128']).toEqual(['fed_from_circuit']);
+    expect(AUTOMATIC_RULE_READS['NE2-160']).toEqual(['service_conductors', 'service_conductor_material']);
+  });
+});
