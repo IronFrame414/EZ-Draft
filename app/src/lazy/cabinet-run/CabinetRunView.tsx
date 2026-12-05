@@ -29,6 +29,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -47,6 +48,8 @@ import {
   type TilePattern,
 } from '@ezdraft/geometry';
 import { StatusItem } from '../../components/shell/StatusBar';
+import { ElevationSectionLayer, useCabinetSection, type CabinetSectionProps } from './ElevationSection';
+import { elevationSection } from '../../editor/details/elevation-section';
 import { useT } from '../../lib/messages';
 import { inchText } from '../../editor/shared/inch-text';
 import { sameId } from '../../editor/shared/ids';
@@ -191,6 +194,9 @@ export function CabinetRunView({
   const [drag, setDrag] = useState<Drag | null>(null);
   const [entry, setEntry] = useState<CabinetEntry | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
+  // EZD-2035: the Detail callout tool over the elevation (the rail's Detail button or its key while Cabinets is on).
+  const sectionArmed = useSyncExternalStore(elevationSection.subscribe, elevationSection.get, () => false);
+  const section = useCabinetSection(view, parsed, sectionArmed, canEdit);
 
   const dragChanges = useCallback(
     (d: Drag, v: CabinetView): Change[] => {
@@ -241,7 +247,8 @@ export function CabinetRunView({
       // EZD-2004 (audit A28): Escape inside an open picker or schedule closes that layer only.
       if (e.key === 'Escape' && isInsideInlineDialog(e.target)) return;
       if (e.key === 'Escape') {
-        if (fill !== null) setFilling(null);
+        if (elevationSection.get()) elevationSection.set(false);
+        else if (fill !== null) setFilling(null);
         else if (drag !== null) setDrag(null);
         else if (menu !== null) setMenu(null);
         else if (entry !== null) setEntry(null);
@@ -434,6 +441,7 @@ export function CabinetRunView({
       onEntry={typed}
       onEntryClose={() => setEntry(null)}
       onLibraryDrop={libraryDrop}
+      section={section}
       menu={
         canEdit && menu !== null
           ? {
@@ -533,6 +541,8 @@ export type CabinetRunScreenProps = {
   // EZD-403: a library row or trim dropped on the drawing at `x` inches along the run; absent without Edit model and
   // the lock.
   onLibraryDrop?: (d: LibraryDrag, x: number) => void;
+  // EZD-2035: the Detail callout tool's section line and the elevation's section callouts (ElevationSection.tsx).
+  section?: CabinetSectionProps;
 };
 
 // EZD-407 (S04 Controls "Fit chip ("Run 117" fits wall 117 1/2" · 1/2" scribe") | Canvas header | Display; click zooms
@@ -604,6 +614,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
     fitTolerance = null,
     autoFill,
     onLibraryDrop,
+    section,
   } = props;
   const t = useT();
   const sectionRef = useRef<HTMLElement>(null);
@@ -684,6 +695,11 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
           {t('office.cabinets.auto_fill')}
         </button>
       </header>
+      {section?.armed === true ? (
+        <div className={styles.fillBar} data-testid="cabinet-section-hint" role="status">
+          <span>{t('office.cabinets.section_hint')}</span>
+        </div>
+      ) : null}
       {autoFill?.previewing === true ? (
         <div className={styles.fillBar} data-testid="cabinet-auto-fill-bar" role="status">
           <span className={styles.tileTitle}>{t('office.cabinets.auto_fill.preview')}</span>
@@ -724,6 +740,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
         onMenu={openMenu}
         tile={tile}
         onLibraryDrop={onLibraryDrop}
+        section={section}
       />
       {menu !== null ? (
         <div
@@ -1000,7 +1017,8 @@ function RunDrawing({
   onMenu,
   tile,
   onLibraryDrop,
-}: Pick<CabinetRunScreenProps, 'selection' | 'onInput' | 'edit' | 'tile' | 'onLibraryDrop'> & {
+  section,
+}: Pick<CabinetRunScreenProps, 'selection' | 'onInput' | 'edit' | 'tile' | 'onLibraryDrop' | 'section'> & {
   view: CabinetView;
   onMenu?: (id: string, clientX: number, clientY: number) => void;
 }): ReactElement {
@@ -1453,6 +1471,17 @@ function RunDrawing({
           </g>
         ))}
       </g>
+      {section !== undefined ? (
+        <ElevationSectionLayer
+          section={section}
+          left={x0}
+          width={width}
+          top={elevTop}
+          floorY={floorY}
+          yAt={yAt}
+          toPoint={toPoint}
+        />
+      ) : null}
     </svg>
   );
 }

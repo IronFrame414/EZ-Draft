@@ -99,6 +99,11 @@ export type CalloutRequest = {
   kind: 'bubble' | 'section';
   points: readonly { x: number; y: number }[];
   level: string;
+  /**
+   * EZD-2035 (Q-0914 "B"): a section drawn on an elevation names the wall face; its points are then the distance
+   * along the wall and the height above the floor (detail_callout `attributes.elevation`).
+   */
+  elevation?: { wallId: string; side: 'left' | 'right' };
 };
 
 const num = (v: number) => String(Math.round(v * 1e4) / 1e4);
@@ -107,6 +112,11 @@ const num = (v: number) => String(Math.round(v * 1e4) / 1e4);
 export function calloutHref(projectId: string, r: CalloutRequest): string {
   const at = r.points.flatMap((p) => [num(p.x), num(p.y)]).join(',');
   const q = new URLSearchParams({ callout: r.kind, at, level: r.level });
+  // EZD-2035: an elevation section adds its wall face (`&wall=<id>&side=left|right`).
+  if (r.elevation !== undefined) {
+    q.set('wall', r.elevation.wallId);
+    q.set('side', r.elevation.side);
+  }
   return `${detailHref(projectId, null)}?${q.toString()}`;
 }
 
@@ -124,5 +134,10 @@ export function calloutRequestOf(search: string): CalloutRequest | null {
   if (vs.length !== (kind === 'bubble' ? 2 : 4) || vs.some((v) => !Number.isFinite(v))) return null;
   const points = [];
   for (let i = 0; i < vs.length; i += 2) points.push({ x: vs[i]!, y: vs[i + 1]! });
-  return { kind, points, level: level.toLowerCase() };
+  const wall = q.get('wall');
+  const side = q.get('side');
+  if (wall === null && side === null) return { kind, points, level: level.toLowerCase() };
+  // EZD-2035: an elevation callout is a section on a wall face; anything else is asked wrongly.
+  if (kind !== 'section' || wall === null || !UUID.test(wall) || (side !== 'left' && side !== 'right')) return null;
+  return { kind, points, level: level.toLowerCase(), elevation: { wallId: wall.toLowerCase(), side } };
 }

@@ -87,7 +87,7 @@ import { addableWalls, type AddableWall } from '../../lib/sheets/elevation-sheet
 import { schedulePage, scheduleRowsOf, withScheduleSheets } from '../../lib/sheets/cabinet-schedule-table';
 import { isElectricalSheet } from '../../lib/sheets/electrical-kinds';
 import { placedDetailSheets, withDetailSheets } from '../../lib/sheets/detail-series';
-import { detailNamedBy } from './sheet-detail-open';
+import { detailNamedBy, detailOfCallout } from './sheet-detail-open';
 import {
   acknowledgeDimensionsChange,
   annotationEditChange,
@@ -392,6 +392,8 @@ export type SheetsScreen = {
   selectAnnotation(id: string | null): void;
   // EZD-811: the detail an EZD-704 callout on the open sheet names (sheet-detail-open.ts), or null.
   detailFor(annotationId: string): string | null;
+  // EZD-2035: the detail a section callout drawn on an elevation view (a model detail_callout) links to, or null.
+  detailOfCallout(objectId: string): string | null;
   setPan(pan: { x: number; y: number }): void;
   openReview(run: boolean): void;
   closeReview(): void;
@@ -1262,6 +1264,9 @@ export function createSheetsScreen(
       const a = state.annotations.find((x) => x.id === annotationId);
       if (a === undefined || a.kind !== 'callout' || source === null) return null;
       return detailNamedBy(source.getState().objects, a);
+    },
+    detailOfCallout(objectId) {
+      return source === null ? null : detailOfCallout(source.getState().objects, objectId);
     },
     setPan(pan) {
       if (pan.x !== state.pan.x || pan.y !== state.pan.y) update({ pan });

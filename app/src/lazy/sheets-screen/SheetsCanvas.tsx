@@ -63,7 +63,11 @@ import { cloudFromDrag, paperPoint } from './sheet-annotations';
 import type { SheetsScreen } from './sheets-screen-store';
 import { useSheetsScreen } from './use-sheets-screen';
 import { detailAt } from './sheet-detail-open';
-import { detailHref } from '../../editor/details/detail-rail';
+import { calloutHref, detailHref } from '../../editor/details/detail-rail';
+import { elevationAt, elevationSectionRequest, type SheetElevation } from './sheet-elevation-section';
+
+// EZD-2035: a press that moves less than this (screen px) before its lift is a click, as the plan tool (EZD-811).
+const SECTION_DRAG_PX = 6;
 import styles from './SheetsScreen.module.css';
 
 export type SheetsCanvasProps = { screen: SheetsScreen; canEdit?: boolean };
@@ -244,7 +248,18 @@ function CloudsTool({
 
 type Drag =
   | { kind: 'pan'; pointer: number; x: number; y: number; from: { x: number; y: number } }
-  | { kind: 'cloud'; pointer: number; from: Point; to: Point };
+  | { kind: 'cloud'; pointer: number; from: Point; to: Point }
+  // EZD-2035: a Callout press on an elevation view: a click opens the place form (`place`), a drag a section line.
+  | {
+      kind: 'section';
+      pointer: number;
+      from: Point;
+      to: Point;
+      client: { x: number; y: number };
+      moved: boolean;
+      elevation: SheetElevation;
+      place: PlaceRequest;
+    };
 
 export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): ReactElement {
   const t = useT();
@@ -326,7 +341,13 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
       // still reaches a selected callout; Open row "Sheet callout click").
       const placed = picked === null ? detailAt(svgRef.current, e.target, e.clientX, e.clientY) : null;
       const named = picked !== null && picked === state.selected ? screen.detailFor(picked) : null;
-      const detailId = placed ?? named;
+      // EZD-2035: a click on a section callout drawn on an elevation view opens its detail.
+      const drawnId =
+        picked === null && placed === null
+          ? ((e.target as Element).closest?.('[data-object-id]')?.getAttribute('data-object-id') ?? null)
+          : null;
+      const cut = drawnId === null ? null : screen.detailOfCallout(drawnId);
+      const detailId = placed ?? named ?? cut;
       if (detailId !== null) {
         window.location.assign(detailHref(screen.projectId, detailId));
         return;
@@ -345,12 +366,29 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
     const area = areaRef.current?.getBoundingClientRect();
     // The form opens at the press, kept inside the canvas so Place is never cut off near its right or bottom edge.
     const clamp = (v: number, room: number, size: number) => Math.max(0, Math.min(v, room - size));
-    setPlace({
+    const request: PlaceRequest = {
       kind: tool,
       at,
       left: area === undefined ? 0 : clamp(e.clientX - area.left, area.width, PLACE_FORM_W),
       top: area === undefined ? 0 : clamp(e.clientY - area.top, area.height, PLACE_FORM_H),
-    });
+    };
+    // EZD-2035: with Callout over an elevation view, the form waits for the lift: a drag there is a section line.
+    const elevation = tool === 'callout' ? elevationAt(svgRef.current, e.target, e.clientX, e.clientY) : null;
+    if (elevation !== null) {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      setDrag({
+        kind: 'section',
+        pointer: e.pointerId,
+        from: at,
+        to: at,
+        client: { x: e.clientX, y: e.clientY },
+        moved: false,
+        elevation,
+        place: request,
+      });
+      return;
+    }
+    setPlace(request);
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (drag === null || e.pointerId !== drag.pointer) return;
@@ -359,17 +397,34 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
       return;
     }
     const to = pointOf(e);
+    if (drag.kind === 'section') {
+      const moved = drag.moved || Math.hypot(e.clientX - drag.client.x, e.clientY - drag.client.y) >= SECTION_DRAG_PX;
+      setDrag({ ...drag, to: to ?? drag.to, moved });
+      return;
+    }
     if (to !== null) setDrag({ ...drag, to });
   };
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (drag === null || e.pointerId !== drag.pointer) return;
     setDrag(null);
+    if (drag.kind === 'section') {
+      const to = pointOf(e) ?? drag.to;
+      const moved = drag.moved || Math.hypot(e.clientX - drag.client.x, e.clientY - drag.client.y) >= SECTION_DRAG_PX;
+      if (!moved) setPlace(drag.place);
+      else window.location.assign(calloutHref(screen.projectId, elevationSectionRequest(drag.elevation, drag.from, to)));
+      return;
+    }
     if (drag.kind !== 'cloud') return;
     const to = pointOf(e) ?? drag.to;
     const boundary = cloudFromDrag(drag.from, to);
     if (boundary !== null) screen.placeAnnotation({ kind: 'cloud', boundary });
   };
-  const draft = drag?.kind === 'cloud' ? cloudFromDrag(drag.from, drag.to) : null;
+  const draft =
+    drag?.kind === 'cloud'
+      ? cloudFromDrag(drag.from, drag.to)
+      : drag?.kind === 'section' && drag.moved
+        ? [drag.from, { x: drag.from.x, y: drag.to.y }]
+        : null;
 
   return (
     <div className={styles.canvas} data-testid="sheets-canvas" data-sheet-renders={state.renders}>

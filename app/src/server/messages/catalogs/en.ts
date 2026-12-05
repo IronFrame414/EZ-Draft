@@ -3487,6 +3487,8 @@ export const en = {
   'office.cabinets.auto_fill': 'Auto-fill run',
   'office.cabinets.plan': 'Plan',
   'office.cabinets.elevation': 'Elevation {letter}',
+  // EZD-2035: the Detail callout tool's hint over the cabinet run elevation (wording for Josh).
+  'office.cabinets.section_hint': 'Drag down the elevation to cut a section, or click a bubble to open its detail',
   'office.cabinets.empty': 'Drag boxes or Auto-fill run',
   'office.cabinets.status_view': 'View',
   'office.cabinets.status_view_value': 'Plan + elevation {letter}',

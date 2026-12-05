@@ -13,19 +13,19 @@ import {
   type DetailStart,
   type ModelObject,
 } from '@ezdraft/geometry';
-import { sectionCut } from '@ezdraft/geometry/detail';
+import { elevationSectionCut, sectionCut } from '@ezdraft/geometry/detail';
 import type { Change, Objects } from '../model/patches';
 import type { CalloutRequest } from './detail-rail';
 import { NEW_DETAIL_STARTS } from './detail-model';
 
 type Of<T extends ModelObject['type']> = Extract<ModelObject, { type: T }>;
 
-function parsedOf<T extends 'wall' | 'opening'>(objects: Objects, type: T): Of<T>[] {
+function parsedOf<T extends ModelObject['type']>(objects: Objects, type: T | null): Of<T>[] {
   const out: Of<T>[] = [];
   for (const [id, v] of objects) {
-    if (v.type !== type) continue;
+    if (type !== null && v.type !== type) continue;
     const r = parseStoredObject({ id, type: v.type, schema_version: v.schemaVersion, data: v.data });
-    if (r.ok && r.object.type === type) out.push(r.object as Of<T>);
+    if (r.ok && (type === null || r.object.type === type)) out.push(r.object as Of<T>);
   }
   return out;
 }
@@ -39,16 +39,19 @@ export function cutShapes(
 ): DetailShape[] {
   const [a, b] = r.points;
   if (r.kind !== 'section' || a === undefined || b === undefined) return [];
-  return sectionCut({ a, b }, r.level, parsedOf(objects, 'wall'), parsedOf(objects, 'opening')).map(
-    (region) => ({
-      id: newId(),
-      kind: 'rectangle',
-      role: 'cut',
-      layer: layerId,
-      a: { x: region.a.x, y: region.a.y },
-      b: { x: region.b.x, y: region.b.y },
-    }),
-  );
+  const shape = (region: { a: { x: number; y: number }; b: { x: number; y: number } }): DetailShape => ({
+    id: newId(),
+    kind: 'rectangle',
+    role: 'cut',
+    layer: layerId,
+    a: { x: region.a.x, y: region.a.y },
+    b: { x: region.b.x, y: region.b.y },
+  });
+  // EZD-2035 (AC-EZD-2035-2): a section drawn on an elevation is the vertical cut at its first point's distance along
+  // the wall: the wall's layers, and each cabinet box and countertop it crosses.
+  if (r.elevation !== undefined)
+    return elevationSectionCut(r.elevation, a.x, parsedOf(objects, null)).map(shape);
+  return sectionCut({ a, b }, r.level, parsedOf(objects, 'wall'), parsedOf(objects, 'opening')).map(shape);
 }
 
 /** The plan callout stored for `detailId`, or null when the request does not make a valid one. */
@@ -56,7 +59,11 @@ export function calloutChange(id: string, r: CalloutRequest, detailId: string): 
   const data: DetailCalloutData = {
     geometry: { points: r.points.map((p) => ({ x: p.x, y: p.y })) },
     level: r.level,
-    attributes: { kind: r.kind, detailId },
+    attributes: {
+      kind: r.kind,
+      detailId,
+      ...(r.elevation === undefined ? {} : { elevation: { wallId: r.elevation.wallId, side: r.elevation.side } }),
+    },
   };
   if (!detailCalloutDataSchema.safeParse(data).success) return null;
   return {

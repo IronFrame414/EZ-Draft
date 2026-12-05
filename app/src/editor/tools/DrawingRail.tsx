@@ -13,7 +13,7 @@
 // "How the editor is reached"): with `detail`, the Detail tool ends the top group (after Ceiling) and its press, or the
 // company's Detail callout key (X), opens the detail editor.
 // EZD-811: on the Plan tab they arm the Detail callout tool instead (its hint line opens the detail editor).
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 // EZD-904 (S11 Entry points "Left rail Reference tool (Shift+R) (icon layers)"; vault/build/assumptions/EZD-904.md Settled
 // "Reference mode shell"): with `reference` (a project with a drawn reference), the Reference button ends the top group
 // (after Detail); its press, or the company's Reference key (Shift+R), turns reference mode on or off, and it shows
@@ -34,6 +34,7 @@ import type { SelectionController } from '../selection/selection-controller';
 import type { DrawingController, DrawingUi } from './drawing-controller';
 import type { DrawingToolId } from './tool-defs';
 import { DETAIL_RAIL_TOOL } from '../details/detail-rail';
+import { elevationSection } from '../details/elevation-section';
 import { useDetailTool } from '../details/use-detail-tool';
 import { useStoreValue } from '../shared/use-store-value';
 
@@ -105,11 +106,15 @@ export function DrawingRail({
     ...(check ? [checkRailTool(check.shortcut)] : []),
     ...(help ? [helpRailTool(help.shortcut)] : []),
   ];
+  // EZD-2035: on the cabinet run screen the Detail button shows pressed while it arms the elevation's section line.
+  const sectionArmed = useSyncExternalStore(elevationSection.subscribe, elevationSection.get, () => false);
+  const onCabinets = ui?.tool === 'cabinets';
   const pressed = [
     ...(assistant?.open ? ['assistant'] : []),
     ...(reference?.on ? [REFERENCE_RAIL_TOOL.id] : []),
+    ...(onCabinets && sectionArmed && detail ? [DETAIL_RAIL_TOOL.id] : []),
   ];
-  const pressedIds = assistant || reference ? pressed : undefined;
+  const pressedIds = assistant || reference || pressed.length > 0 ? pressed : undefined;
   const select = rail.tools.find((t) => t.id === 'select');
   // EZD-230 (04 Tool rail "Ceiling | G"; Q-0038): the standard rail with every tool's company key, in the user's order.
   const floorTools = [
@@ -149,8 +154,15 @@ export function DrawingRail({
   });
   // EZD-811 (Settled "X on the plan both places a callout (S03) and opens the editor (S10)"): on the Plan tab the
   // Detail button and its key arm the Detail callout tool (EZD-801's direct open is its hint line's "Open details").
+  // EZD-2035: over the cabinet run screen they arm (or disarm) the section line on its elevation instead.
   const openDetail = useMemo(
-    () => (drawing && openEditor ? () => drawing.selectTool('detail-callout') : openEditor),
+    () =>
+      drawing && openEditor
+        ? () => {
+            if (drawing.getUi()?.tool === 'cabinets') elevationSection.set(!elevationSection.get());
+            else drawing.selectTool('detail-callout');
+          }
+        : openEditor,
     [openEditor, drawing],
   );
   useEffect(() => {

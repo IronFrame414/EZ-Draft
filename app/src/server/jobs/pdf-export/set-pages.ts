@@ -243,7 +243,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       // EZD-707: an elevation viewport prints each of its elevations in its own cell, as the preview draws them.
       if (vp.kind === 'elevation') {
         const scale = viewportScaleFactor(vp.scale);
-        for (const cell of elevationViewportLists(input.objects, level, vp.view, vp.walls ?? [], areas[i]!))
+        for (const cell of elevationViewportLists(input.objects, level, vp.view, vp.walls ?? [], areas[i]!, scale))
           viewports.push({ list: cell.list, scale, area: cell.area });
         return;
       }
