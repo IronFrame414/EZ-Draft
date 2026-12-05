@@ -743,7 +743,8 @@
     "EZD-1616",
     "EZD-633",
     "EZD-814",
-    "EZD-1403"
+    "EZD-1403",
+    "EZD-634"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4069,6 +4070,14 @@
       "ts": "2026-12-05T10:29:20Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-634",
+      "title": "Code rules: NEC Art. 240-410 (1 of 4)",
+      "commit": "ca5e974f1",
+      "ts": "2026-12-05T11:12:34Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -4648,34 +4657,9 @@
         {
           "pgid": 79329,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-634": {
-      "lane": 3,
-      "title": "Code rules: NEC Art. 240-410 (1 of 4)",
-      "started": "2026-12-05T08:28:40Z",
-      "develop": "a615a74ff",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 72464,
-          "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 92390,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 85718,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 97833,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 66417,
+          "pgid": 92328,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -4689,6 +4673,23 @@
       "groups": [
         {
           "pgid": 4294,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 94926,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-911": {
+      "lane": 1,
+      "title": "Export markup",
+      "started": "2026-12-05T10:29:29Z",
+      "develop": "766eee59b",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 80442,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
