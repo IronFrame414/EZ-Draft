@@ -752,7 +752,8 @@
     "EZD-645",
     "EZD-1606",
     "EZD-639",
-    "EZD-653"
+    "EZD-653",
+    "EZD-1610"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4150,6 +4151,14 @@
       "ts": "2026-12-05T16:13:51Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1610",
+      "title": "Catalog states",
+      "commit": "24eb748c0",
+      "ts": "2026-12-05T16:55:08Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -4721,26 +4730,22 @@
         {
           "pgid": 61180,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 49584,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-1610": {
-      "lane": 4,
-      "title": "Catalog states",
-      "started": "2026-12-05T14:44:22Z",
-      "develop": "a0b1fa48f",
+    "EZD-646": {
+      "lane": 2,
+      "title": "Stair code rules switched on",
+      "started": "2026-12-05T16:14:46Z",
+      "develop": "406d434ce",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 48666,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 96341,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 91687,
+          "pgid": 46592,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
