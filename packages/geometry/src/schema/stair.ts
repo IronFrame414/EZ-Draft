@@ -13,8 +13,10 @@ export const HANDRAIL_SIDES = ['none', 'one_side', 'both_sides'] as const;
 export type HandrailSides = (typeof HANDRAIL_SIDES)[number];
 export const STAIR_LOCATIONS = ['interior', 'exterior'] as const;
 export type StairLocation = (typeof STAIR_LOCATIONS)[number];
-// R3-108: Type I, Type II, or neither.
-export const HANDRAIL_PROFILES = ['type_1', 'type_2', 'other'] as const;
+// R3-108: Type I, Type II, or neither. EZD-645 (vault/build/assumptions/EZD-645.md Settled "Handrail profile values":
+// Type I round, Type I non-round, Type II, Not graspable): `type_1` is Type I round, `type_1_non_round` is added, and
+// `other` is Not graspable. Added at the end, so stored values still read.
+export const HANDRAIL_PROFILES = ['type_1', 'type_2', 'other', 'type_1_non_round'] as const;
 export type HandrailProfile = (typeof HANDRAIL_PROFILES)[number];
 
 const positive = z.number().check(z.positive());

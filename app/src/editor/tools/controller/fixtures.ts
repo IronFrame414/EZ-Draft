@@ -6,7 +6,10 @@
 // walls, and a click off every wall says so.
 // EZD-659 (Q-0789; AC-EZD-659-1, -2): with Pool or Spa or hot tub chosen, a press, drag and lift (or two clicks) place
 // it on the rectangle between the snapped corners (pool-tool.ts), with the View's status, on the open floor.
-import { isWallFixtureKind } from '@ezdraft/geometry';
+// EZD-645 (Q-0789; AC-EZD-645-1): with Stair chosen, a click sets the bottom nosing and the next click the direction of
+// travel (stair-tool.ts); the stair takes the View's status, on the open floor. Between the clicks the plan shows the
+// line from the nosing to the pointer and the stair's outline.
+import { isWallFixtureKind, stairPickShape, type PickShape, type StairObject } from '@ezdraft/geometry';
 import type { PlanPointerEvent } from '../../plan/input';
 import { snapMarker, type FixtureChoice } from '../index';
 import { fixturesModule } from '../fixtures-module';
@@ -17,11 +20,75 @@ import {
   type PoolInput,
   type PoolToolState,
 } from '../pool-tool';
+import {
+  initialStairState,
+  placeStair,
+  reduceStair,
+  STAIR_DEFAULTS,
+  type StairInput,
+  type StairToolState,
+} from '../stair-tool';
 import { EMPTY_FRAME, NO_CONTEXT, captureIn, freeSnap, newStatus, type DrawingCore } from './core';
 import type { ToolDriver } from './driver';
 
 // EZD-659: the state is the pool or spa being dragged, null otherwise.
-export type FixturesTool = { id: 'fixtures'; state: PoolToolState | null };
+// EZD-645: or the stair being placed (its bottom nosing set).
+export type FixturesTool = { id: 'fixtures'; state: PoolToolState | StairToolState | null };
+
+const poolState = (s: FixturesTool['state']): PoolToolState | null =>
+  s !== null && 'corner' in s ? s : null;
+const stairState = (s: FixturesTool['state']): StairToolState | null =>
+  s !== null && 'from' in s ? s : null;
+
+// EZD-645: a stair choice takes a click (a mouse press, or a touch lift) as its next point (stair-tool.ts).
+function onStairPointer(c: DrawingCore, event: PlanPointerEvent): void {
+  const level = c.level;
+  if (level === null || c.tool === null || c.tool.id !== 'fixtures') return;
+  const result = freeSnap(c, event.model);
+  c.lastSnap = result;
+  c.lastContext = NO_CONTEXT;
+  const at = result.point;
+  const click = event.pointerType === 'touch' ? event.kind === 'up' : event.kind === 'down';
+  const i: StairInput | null = click
+    ? { type: 'click', at }
+    : event.kind === 'move'
+      ? { type: 'move', at }
+      : event.kind === 'cancel'
+        ? { type: 'cancel' }
+        : null;
+  if (i === null) return;
+  const step = reduceStair(stairState(c.tool.state) ?? initialStairState(), i);
+  c.tool = { id: 'fixtures', state: step.state };
+  if (step.place !== null) {
+    const change = placeStair(step.place[0], step.place[1], {
+      level,
+      newId: c.newId,
+      status: newStatus(c),
+    });
+    if (change !== null) c.store.applyEdit([change]);
+  }
+  c.emitFrame();
+}
+
+// EZD-645: the outline of the stair the next click would place, from its bottom nosing toward the pointer.
+function stairPreview(c: DrawingCore, s: StairToolState): PickShape[] {
+  if (s.from === null || s.at === null || c.level === null) return [];
+  const dx = s.at.x - s.from.x;
+  const dy = s.at.y - s.from.y;
+  const len = Math.hypot(dx, dy);
+  if (len < 1) return [];
+  const o: StairObject = {
+    id: 'stair-preview',
+    type: 'stair',
+    data: {
+      geometry: { point: s.from, axis: { x: dx / len, y: dy / len } },
+      status: newStatus(c),
+      level: c.level,
+      attributes: STAIR_DEFAULTS,
+    },
+  };
+  return [stairPickShape(o)];
+}
 
 // EZD-659: a pool or spa choice takes the pointer as a drag (pool-tool.ts).
 function onPoolPointer(c: DrawingCore, event: PlanPointerEvent, kind: 'pool' | 'spa'): void {
@@ -40,7 +107,7 @@ function onPoolPointer(c: DrawingCore, event: PlanPointerEvent, kind: 'pool' | '
           ? { type: 'cancel' }
           : null;
   if (i === null) return;
-  const step = reducePool(c.tool.state ?? initialPoolState(), i);
+  const step = reducePool(poolState(c.tool.state) ?? initialPoolState(), i);
   c.tool = { id: 'fixtures', state: step.state };
   if (step.place !== null) {
     const change = placePool(kind, step.place[0], step.place[1], {
@@ -61,6 +128,10 @@ function onFixturePointer(c: DrawingCore, event: PlanPointerEvent): void {
   const poolKind = c.ui.fixtureChoice?.type === 'pool' ? c.ui.fixtureChoice.kind : null;
   if (poolKind !== null) {
     onPoolPointer(c, event, poolKind);
+    return;
+  }
+  if (c.ui.fixtureChoice?.type === 'stair') {
+    onStairPointer(c, event);
     return;
   }
   const result = freeSnap(c, event.model);
@@ -122,7 +193,7 @@ export function setFixtureChoice(c: DrawingCore, choice: FixtureChoice): void {
     c.selectTool('duct');
     return;
   }
-  // EZD-659: a new choice drops a pool or spa half dragged.
+  // EZD-659: a new choice drops a pool or spa half dragged. EZD-645: or a stair half placed.
   if (c.tool !== null && c.tool.id === 'fixtures') c.tool = { id: 'fixtures', state: null };
   c.setUi({ fixtureChoice: choice });
 }
@@ -149,20 +220,31 @@ export const fixturesDriver: ToolDriver<FixturesTool> = {
   activate: loadFixtures,
   pointer: (c, _t, event) => onFixturePointer(c, event),
   // EZD-659: a pool or spa being dragged shows its rectangle from the first corner to the pointer.
+  // EZD-645: a stair being placed shows the line from its bottom nosing to the pointer and its outline.
   frame: (c, t) => {
-    const corner = t.state?.corner ?? null;
+    const stair = stairState(t.state);
+    if (stair !== null && stair.from !== null)
+      return {
+        ...EMPTY_FRAME,
+        from: stair.from,
+        to: stair.at,
+        preview: stairPreview(c, stair),
+        marker: c.lastSnap === null ? null : snapMarker(c.lastSnap, NO_CONTEXT),
+        opening: null,
+      };
+    const corner = poolState(t.state)?.corner ?? null;
     return {
       ...EMPTY_FRAME,
       rect: corner !== null,
       from: corner?.at ?? null,
-      to: corner === null ? null : (t.state?.at ?? null),
+      to: corner === null ? null : (poolState(t.state)?.at ?? null),
       marker: c.lastSnap === null ? null : snapMarker(c.lastSnap, NO_CONTEXT),
       opening: null,
     };
   },
-  // EZD-659: Esc drops a pool or spa half dragged, else ends the tool.
+  // EZD-659: Esc drops a pool or spa half dragged, else ends the tool. EZD-645: or a stair half placed.
   escape: (c, t) => {
-    if (t.state?.corner != null) {
+    if (poolState(t.state)?.corner != null || stairState(t.state)?.from != null) {
       c.tool = { id: 'fixtures', state: null };
       c.emitFrame();
       return;

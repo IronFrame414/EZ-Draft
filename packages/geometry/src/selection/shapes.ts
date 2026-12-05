@@ -11,6 +11,7 @@ import { UTILITY_MARK_IN } from '../fixtures/utility-symbol';
 import { fixtureOutline, type FixtureObject, type UtilityPointObject } from '../fixtures/fixtures';
 import type { TileShowerObject } from '../fixtures/tile-shower';
 import { poolCoping, type PoolObject } from '../fixtures/pool-drawing';
+import { stairOutline, type StairObject } from '../fixtures/stair-drawing';
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import type { RoomObject } from '../rooms/sync';
 
@@ -184,6 +185,12 @@ export function poolPickShape(o: PoolObject): PickShape | null {
   if (points.length < 3) return null;
   const area = shoelace(points);
   return area > 0 ? { kind: 'ring', points, area } : null;
+}
+
+// EZD-645 (AC-EZD-645-3): a stair picks by its outline, bottom nosing to top riser.
+export function stairPickShape(o: StairObject): PickShape {
+  const points = stairOutline(o);
+  return { kind: 'quad', points, area: shoelace(points) };
 }
 
 // EZD-227 Build: blocking picks by its plan outline; null when its host is missing.

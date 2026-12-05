@@ -29,6 +29,9 @@
 // wall sets.
 // EZD-659 (Q-0789; Q-0705; AC-EZD-659-1, -2; vault/build/assumptions/EZD-659.md): a Pools and spas section with Pool
 // and Spa or hot tub; choosing one makes the next drag place it, its rectangle the inside wall.
+// EZD-645 (Q-0789; Q-0705; AC-EZD-645-1; vault/build/assumptions/EZD-645.md Settled wording "Fixtures panel section
+// Stairs and rails; item Stair"): a Stairs and rails section with Stair; choosing it makes the next two clicks place a
+// stair (bottom nosing, then the direction going up).
 import { useEffect, useState } from 'react';
 import {
   FIXTURE_KINDS,
@@ -51,6 +54,7 @@ import {
   fixtureChoice,
   pinChoice,
   poolChoice,
+  stairChoice,
   EXISTING_DETAILS,
   existingDetailChoice,
   MECHANICAL_KINDS,
@@ -366,6 +370,25 @@ export function FixturesPanel({
         {choice.type === 'pool' ? (
           <p className={styles.hint} data-testid="pool-hint">
             {t('office.fixtures.pool_hint')}
+          </p>
+        ) : null}
+      </div>
+      <div className={styles.section} data-testid="stairs-section">
+        <h3 className={styles.title}>{t('office.fixtures.section_stairs')}</h3>
+        <div className={styles.kinds}>
+          <button
+            type="button"
+            className={`${styles.kind} ${touch.hitArea}`}
+            aria-pressed={choice.type === 'stair'}
+            data-testid="fixture-kind-stair"
+            onClick={() => onChoose(stairChoice())}
+          >
+            {t('office.fixtures.stair.stair')}
+          </button>
+        </div>
+        {choice.type === 'stair' ? (
+          <p className={styles.hint} data-testid="stair-hint">
+            {t('office.fixtures.stair_hint')}
           </p>
         ) : null}
       </div>

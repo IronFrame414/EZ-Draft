@@ -11,6 +11,7 @@ import { kind as objects } from './objects';
 import { kind as pin } from './pin';
 import { kind as pool } from './pool';
 import { kind as room } from './room';
+import { kind as stair } from './stair';
 import { kind as switchZone } from './switch-zone';
 
 export const inspectorKinds: readonly InspectorKind[] = [
@@ -22,5 +23,6 @@ export const inspectorKinds: readonly InspectorKind[] = [
   pin,
   pool,
   room,
+  stair,
   switchZone,
 ].sort((a, b) => a.order - b.order);

@@ -21,6 +21,7 @@ import type { FixtureObject, UtilityPointObject } from '../fixtures/fixtures';
 import { isWallFixture, slideWallFixture } from '../fixtures/wall-fixtures';
 import { moveTileShower, type TileShowerObject } from '../fixtures/tile-shower';
 import { movePool, type PoolObject } from '../fixtures/pool-drawing';
+import { moveStair, type StairObject } from '../fixtures/stair-drawing';
 import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN, pointsEqual } from '../tolerance';
@@ -48,13 +49,21 @@ const isBlocking = (o: ModelObject): o is BlockingObject => o.type === 'blocking
 // by the delta as a utility point does (both are a point).
 type DeviceObject = Extract<ModelObject, { type: 'device' }>;
 // EZD-659 (AC-EZD-659-3): a pool or spa moves by the delta as a tile shower does (every corner).
-type Loose = FixtureObject | UtilityPointObject | TileShowerObject | DeviceObject | PoolObject;
+// EZD-645 (AC-EZD-645-3): a stair moves by the delta, its bottom nosing point.
+type Loose =
+  | FixtureObject
+  | UtilityPointObject
+  | TileShowerObject
+  | DeviceObject
+  | PoolObject
+  | StairObject;
 
 const isLoose = (o: ModelObject): o is Loose =>
   o.type === 'fixture' ||
   o.type === 'utility_point' ||
   o.type === 'tile_shower' ||
   o.type === 'pool' ||
+  o.type === 'stair' ||
   o.type === 'device';
 
 const shift = (p: Point, d: Point): Point => ({ x: p.x + d.x, y: p.y + d.y });
@@ -62,6 +71,7 @@ const shift = (p: Point, d: Point): Point => ({ x: p.x + d.x, y: p.y + d.y });
 function moveLoose(o: Loose, d: Point): ModelObject {
   if (o.type === 'tile_shower') return moveTileShower(o, d);
   if (o.type === 'pool') return movePool(o, d);
+  if (o.type === 'stair') return moveStair(o, d);
   if (o.type === 'fixture')
     return {
       ...o,

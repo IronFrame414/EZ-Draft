@@ -156,9 +156,22 @@ export const blockingChange = (o: BlockingObject): Change => ({
 
 // EZD-659 (AC-EZD-659-3): a pool or spa is loose too, so Move and Select drags move it as a fixture.
 type PoolObject = Extract<ModelObject, { type: 'pool' }>;
-export type LooseObject = FixtureObject | UtilityPointObject | TileShowerObject | PoolObject;
+// EZD-645 (AC-EZD-645-3): a stair is loose too, so it moves as a fixture.
+type StairObject = Extract<ModelObject, { type: 'stair' }>;
+export type LooseObject =
+  | FixtureObject
+  | UtilityPointObject
+  | TileShowerObject
+  | PoolObject
+  | StairObject;
 
-const LOOSE_TYPES: ReadonlySet<string> = new Set(['fixture', 'utility_point', 'tile_shower', 'pool']);
+const LOOSE_TYPES: ReadonlySet<string> = new Set([
+  'fixture',
+  'utility_point',
+  'tile_shower',
+  'pool',
+  'stair',
+]);
 const isLooseObject = (o: ModelObject): o is LooseObject => LOOSE_TYPES.has(o.type);
 
 // EZD-234: the fixtures and utility points of a level. EZD-226: and its tile showers.

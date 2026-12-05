@@ -21,6 +21,7 @@ const ORDER_2_5 = [
   'act_grid',
   'switch_zone',
   'pool', // EZD-659: one pool or spa alone (kinds/pool.tsx), after the switching zone
+  'stair', // EZD-645: one stair alone (kinds/stair.tsx), after the pool
   'device',
   'engineer_note',
   'wall_opening_bulk',
