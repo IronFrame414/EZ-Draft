@@ -4046,7 +4046,8 @@
     "EZD-1605": 1,
     "EZD-2069": 1,
     "EZD-630": 1,
-    "EZD-917": 1
+    "EZD-917": 1,
+    "EZD-638": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4476,34 +4477,15 @@
       "reason": "check red after a review fix",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-638": {
+      "ts": "2026-12-05T00:51:15Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-638": {
-      "lane": 1,
-      "title": "Code rules: NEC Art. 422-820 (1 of 2)",
-      "started": "2026-12-04T21:58:24Z",
-      "develop": "7be2df57e",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 1400,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 72397,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 76757,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 20778,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-811": {
       "lane": 4,
       "title": "Cut from model and callouts",
@@ -4518,6 +4500,10 @@
         {
           "pgid": 90412,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 17168,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -4530,6 +4516,27 @@
       "groups": [
         {
           "pgid": 9233,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 30219,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2073": {
+      "lane": 3,
+      "title": "Fix: the EZD-2067 local-browser close test L3 fails on the GitHub runner",
+      "started": "2026-12-05T00:04:07Z",
+      "develop": "b78300033",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 13695,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 31218,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
