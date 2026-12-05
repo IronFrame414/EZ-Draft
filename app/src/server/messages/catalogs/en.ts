@@ -4656,6 +4656,9 @@ export const en = {
   'office.check_detail.ne2_061.cannot_check.electric_point': '{object} has no electric point',
   'office.check_detail.ne2_074.cannot_check.electric_point': '{object} has no electric point',
   'office.check_detail.ne2_072.fail': 'Voltage drop {percent}% (advisory; the NEC recommends 3%)',
+  // EZD-632 (EZD-630 wording row "Provide for a future receptacle at the island"; Settled "NE2-103 and NE2-104 by
+  // edition"): the 9th Edition Checklist item on an island or peninsula with no receptacle.
+  'office.check_detail.ne2_103.reminder': 'Provide for a future receptacle at the island',
   // EZD-622 (Settled row 1): RC-081's part the model cannot check (check-panel screen).
   'office.check_panel.attic_headroom': 'Also not checked: the 30 in. of attic headroom above an attic access.',
   // EZD-625 (Settled "M-089 balanced return air"): M-089's sizing the model cannot check (check-panel screen; wording
