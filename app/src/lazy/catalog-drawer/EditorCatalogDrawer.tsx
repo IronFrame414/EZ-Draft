@@ -17,6 +17,8 @@
 // the grid; Add and place then hides the drawer and its dim and the item follows the cursor over the plan: a click
 // places it as a card drop there does (one edit, selected) and brings the drawer back; Esc cancels. A click that
 // places nothing shows the drop's message and keeps the item at the cursor.
+// EZD-1610 (S09 States "Offline: browsing cached catalog"; vault/build/assumptions/EZD-1610.md): `cacheKey` (the open
+// session's member and company) keeps the drawer's read on the device for offline browsing.
 import {
   useEffect,
   useMemo,
@@ -29,6 +31,7 @@ import {
 import { dropCatalogItem } from '../../editor/catalog/catalog-drop';
 import { CATALOG_DRAG_TYPE, catalogDragText } from '../../editor/catalog/catalog-place';
 import type { DrawerItem, DrawerMay } from '../../lib/catalog/catalog';
+import type { DrawerCacheKey } from '../../lib/catalog/drawer-cache';
 import { useT } from '../../lib/messages';
 import { AddProductCard, type PendingRead } from './AddProductCard';
 import { catalogDropTarget } from '../../editor/catalog/drop-target-of';
@@ -49,6 +52,8 @@ export type EditorCatalogPartProps =
       // EZD-1602: the editor context a dropped card places its item from; no target while the member may not place
       // (cards do not drag then).
       placeFrom?: EditorFeatureContext | null;
+      // EZD-1610: the member and company the drawer's read is kept under; null while the editor is not ready.
+      cacheKey?: DrawerCacheKey | null;
     }
   | { part: 'status' };
 
@@ -73,6 +78,7 @@ function Drawer({
   store,
   onClose,
   placeFrom = null,
+  cacheKey = null,
 }: Extract<EditorCatalogPartProps, { part: 'drawer' }>) {
   const t = useT();
   const card = useRef<HTMLDivElement>(null);
@@ -161,6 +167,7 @@ function Drawer({
           placedIds={placedIds}
           onClose={onClose}
           onCounts={setCounts}
+          cacheKey={cacheKey}
           canPlace={place !== null}
           onAddProduct={setAdding}
           pending={pending}

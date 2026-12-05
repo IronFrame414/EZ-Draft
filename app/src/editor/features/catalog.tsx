@@ -12,6 +12,8 @@
 // edit lock. New object takes the phase from the status-bar toggle."): while the member may edit and the plan's floor
 // view shows, the drawer places a dropped card's item (catalog/drop-target-of.ts); the placing code, and the reading of
 // the editor's context for it, load with the drawer.
+// EZD-1610 (S09 States "Offline: browsing cached catalog"): the drawer keeps its read under the open session's member
+// and company, so it browses offline.
 import { useCallback, useState } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
@@ -29,6 +31,9 @@ const LazyCatalog = lazyPart(
   ),
   'EditorCatalogPart',
 );
+
+// The open session's member and company, read loosely (EZD-1610).
+type EditorSessionLike = { model?: { viewer?: { appUserId: string; tenantId: string } } };
 
 /** Whether the drawer is open, and its setter. */
 export type CatalogOwn = readonly [boolean, (open: boolean | ((o: boolean) => boolean)) => void];
@@ -88,6 +93,8 @@ export const feature: EditorFeature = {
       order: 550,
       part: (ctx) => {
         const set = shownSetter(ctx);
+        // A test's ready may carry no session: then nothing is kept.
+        const viewer = (ctx.ready?.session as EditorSessionLike | undefined)?.model?.viewer;
         return (
           set && (
             <LazyCatalog
@@ -96,6 +103,9 @@ export const feature: EditorFeature = {
               store={ctx.store}
               onClose={() => set(false)}
               placeFrom={ctx}
+              cacheKey={
+                viewer ? { appUserId: viewer.appUserId, tenantId: viewer.tenantId } : null
+              }
             />
           )
         );

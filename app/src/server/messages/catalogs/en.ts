@@ -3545,6 +3545,10 @@ export const en = {
   'office.add_product.fallback_text': 'Paste text',
   'office.add_product.fallback_screenshot': 'Upload screenshot',
   'office.catalog_drawer.pending': 'Reading {supplier} page',
+  // EZD-1610 (S09 States "Offline", "Empty"; "Needs connection" is spec text, the empty line is EZD-401's; the drawer's
+  // own keys, as office.catalog.* is outside the drawer's messages).
+  'office.catalog_drawer.needs_connection': 'Needs connection',
+  'office.catalog_drawer.empty': 'No items in this category yet.',
   'error.invalid_url': "That link can't be read. Use an http or https product page link.",
   'error.read_not_found': "That read isn't available.",
   'error.screenshot_unreadable': "That image can't be read. Use a PNG, JPEG, WebP or HEIC screenshot.",
