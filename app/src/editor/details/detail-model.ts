@@ -11,8 +11,14 @@ import {
   type DetailScale,
   type DetailStart,
   type LineRole,
+  type SheetSize,
 } from '@ezdraft/geometry';
 import type { ObjectValue } from '../../lib/outbox/model-api';
+import { defaultSheetSetData, sheetsForSet, withFloorSheets } from '../../lib/sheets/sheet-set';
+import { DETAILS_SHEET, placedDetailSheets, withDetailSheets } from '../../lib/sheets/detail-series';
+import { factObjectsOf, tradeFacts, withTradeSheets } from '../../lib/sheets/trade-sheets';
+import { scheduleRowsOf, withScheduleSheets } from '../../lib/sheets/cabinet-schedule-table';
+import { listFloors } from '../floors/floors';
 import type { Change, Objects } from '../model/patches';
 import type { MessageKey } from '../../server/messages/catalog';
 
@@ -90,9 +96,11 @@ export function createDetail(o: {
   layerName: string;
   /** EZD-812: the Underlay start's stored image and calibration. */
   underlay?: DetailData['underlay'];
+  /** EZD-811: the Cut from model start's cut regions, on the new layer. */
+  shapes?: DetailData['shapes'];
 }): Change | null {
   const data = newDetailData({ ...o, title: oneLine(o.title).trim() });
-  return detailEdit(o.id, { ...data, underlay: o.underlay ?? null });
+  return detailEdit(o.id, { ...data, underlay: o.underlay ?? null, shapes: o.shapes ?? [] });
 }
 
 /** The inspector's Keynotes "+ Add": a row numbered after the highest (S10 "Numbers sequential"). */
@@ -124,7 +132,12 @@ export function withLibraryPart(
   d: DetailData,
   id: string,
   part: { id: string; name: string; size: string },
+  selection: readonly string[] = [],
 ): DetailData {
+  // EZD-806 Settled "Part fields": the selected shapes become the part's shapes (only shapes: a selected text, leader,
+  // dimension or keynote bubble is not linked; each shape once).
+  const shapes = new Set(d.shapes.map((s) => s.id));
+  const shapeIds = [...new Set(selection)].filter((s) => shapes.has(s));
   return {
     ...d,
     parts: [
@@ -136,10 +149,46 @@ export function withLibraryPart(
         qty: 1,
         existing: false,
         libraryPartId: part.id,
-        shapeIds: [],
+        shapeIds,
       },
     ],
   };
+}
+
+/** EZD-806 (S10 Part row; Settled "Part fields"): the most a part's qty may be (the detail schema's limit). */
+export const PART_QTY_MAX = 100000;
+
+/**
+ * EZD-806 (Settled "Part fields": qty is a whole number ≥ 1): a part's qty typed in its row. Anything else (blank, 0, a
+ * fraction, a negative, over PART_QTY_MAX) is refused (null) and the row goes back to its qty.
+ */
+export function withPartQty(d: DetailData, id: string, typed: string): DetailData | null {
+  const clean = typed.trim();
+  if (!/^\d+$/.test(clean)) return null;
+  const qty = Number(clean);
+  if (qty < 1 || qty > PART_QTY_MAX) return null;
+  const part = d.parts.find((p) => p.id === id);
+  if (part === undefined || part.qty === qty) return null;
+  return { ...d, parts: d.parts.map((p) => (p.id === id ? { ...p, qty } : p)) };
+}
+
+/** EZD-806 (S10 Part row "'ex.' qty means existing"): a part marked existing or new; its qty is kept for when it is new. */
+export function withPartExisting(d: DetailData, id: string, existing: boolean): DetailData | null {
+  const part = d.parts.find((p) => p.id === id);
+  if (part === undefined || part.existing === existing) return null;
+  return { ...d, parts: d.parts.map((p) => (p.id === id ? { ...p, existing } : p)) };
+}
+
+/**
+ * EZD-806 (Settled "Part fields": a row click selects the part's shapes): the part's shapes still drawn, on a shown and
+ * unlocked layer (the ones a click on the canvas could pick).
+ */
+export function partShapes(d: DetailData, id: string): string[] {
+  const part = d.parts.find((p) => p.id === id);
+  if (part === undefined) return [];
+  const open = new Set(d.layers.filter((l) => l.visible && !l.locked).map((l) => l.id));
+  const shapes = new Set(d.shapes.filter((s) => open.has(s.layer)).map((s) => s.id));
+  return part.shapeIds.filter((s) => shapes.has(s));
 }
 
 export function withNewLayer(d: DetailData, id: string, name: string): DetailData {
@@ -219,6 +268,41 @@ export const scaleKey = (s: DetailScale): MessageKey =>
 
 /** S10 Inspector Sheet select (A5.0, A4.0); default A5.0. */
 export const DETAIL_SHEETS: readonly string[] = ['A5.0', 'A4.0'];
+
+/**
+ * EZD-810 (Settled "Placement; Sheet select": "Sheet select lists every permit set sheet, A5.0 first and default"):
+ * the permit set's sheets for the model (its floors' plan copies, its trade sheets, the cabinet schedule's continuation
+ * sheets and the detail continuation sheets the placed details name), A5.0 and its continuations first, then the rest in set order. The project's scope boxes are not read here, so
+ * the reflected ceiling plan sheet is not offered (vault/build/assumptions/EZD-810.md).
+ */
+export function detailSheetChoices(objects: Objects): string[] {
+  const floors = listFloors(objects).map(({ id, name }) => ({ id, name }));
+  const stored = [...objects].map(([id, v]) => ({ id, type: v.type, schema_version: v.schemaVersion, data: v.data }));
+  // The Sheets screen's chain for the permit set (sheets-screen-store.ts withFloors); its countertop sheets are the
+  // client set's only.
+  const floored = withFloorSheets(sheetsForSet('permit', []), floors);
+  const traded = withTradeSheets(floored, 'permit', tradeFacts(factObjectsOf(objects)), floors);
+  const scheduled = withScheduleSheets(traded, permitSetSize(objects), scheduleRowsOf(stored).length);
+  const set = withDetailSheets(scheduled, 'permit', placedDetailSheets(stored));
+  const numbers = set.map((s) => s.number);
+  const details = numbers.filter((n) => n === DETAILS_SHEET || /^A5\.[1-9]\d*$/.test(n));
+  return [...details, ...numbers.filter((n) => !details.includes(n))];
+}
+
+/** EZD-810: the detail placed at `at`: its placement and its Sheet, in one edit (Settled "Place is one undo step"). */
+export function withPlacement(d: DetailData, at: { sheet: string; position: { x: number; y: number } }): DetailData {
+  return { ...d, sheet: at.sheet, placement: { sheet: at.sheet, position: { x: at.position.x, y: at.position.y } } };
+}
+
+/** EZD-810: the permit set's paper: its stored sheet_set's size, else the default 24x36. */
+export function permitSetSize(objects: Objects): SheetSize {
+  for (const v of objects.values()) {
+    if (v.type !== 'sheet_set') continue;
+    const d = v.data as { kind?: unknown; size?: unknown };
+    if (d.kind === 'permit' && (d.size === '24x36' || d.size === '11x17')) return d.size;
+  }
+  return defaultSheetSetData('permit').size;
+}
 
 // EZD-802 (S10 Decision 10; vault/build/assumptions/EZD-802.md Settled "Start tiles", "Scale default"): the New detail
 // dialog's choices. Cut from model (EZD-811), Underlay (EZD-812) and Copy saved detail (EZD-814) stay hidden until

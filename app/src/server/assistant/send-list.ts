@@ -302,6 +302,8 @@ export const PROJECTORS: {
   duct_run: notSent,
   // EZD-801: details are not sent until a ticket decides what of them the assistant reads.
   detail: notSent,
+  // EZD-811: detail callouts are not sent until a ticket decides what of them the assistant reads.
+  detail_callout: notSent,
   // EZD-644 (Q-0789): the code-rule objects are not sent until a ticket decides what the assistant reads of them.
   stair: notSent,
   guard: notSent,

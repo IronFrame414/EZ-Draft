@@ -297,6 +297,34 @@
   color: var(--ez-slate-500);
 }
 
+/* EZD-1603 (S09 Controls "Pending product card"; board S09Catalog): dashed cobalt card with a spinner. */
+.pending {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 150px;
+  padding: 10px;
+  border-style: dashed;
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt-tint);
+  text-align: center;
+}
+
+.pendingSpin {
+  display: flex;
+  color: var(--ez-cobalt);
+}
+
+.pendingTitle {
+  font: 600 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-cobalt-text);
+}
+
+.pendingProduct {
+  font: 400 var(--ez-text-11) var(--ez-font-mono);
+  color: var(--ez-slate-500);
+}
+
 /* 11 Non-functional requirements "44 px minimum on touch". */
 @media (any-pointer: coarse) {
   .navRow,

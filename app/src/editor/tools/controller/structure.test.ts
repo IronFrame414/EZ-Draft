@@ -40,6 +40,7 @@ const ALL_TOOLS: Record<DrawingToolId, true> = {
   text: true,
   sketch: true,
   'revision-cloud': true,
+  'detail-callout': true,
   measure: true,
   cabinets: true,
   countertops: true,

@@ -2,6 +2,7 @@
 // `node app/tools/gen-registry.mjs` after adding or removing a file.
 import type { LayerPart } from './types';
 import { part as cabinets } from './cabinets';
+import { part as detailCallout } from './detail-callout';
 import { part as dimension } from './dimension';
 import { part as door } from './door';
 import { part as fixtures } from './fixtures';
@@ -11,6 +12,7 @@ import { part as text } from './text';
 
 export const layerParts: readonly LayerPart[] = [
   cabinets,
+  detailCallout,
   dimension,
   door,
   fixtures,

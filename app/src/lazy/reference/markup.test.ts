@@ -281,3 +281,34 @@ describe('EZD-907 markup store', () => {
     expect(seen).toEqual([{ x: 1, y: 2 }]);
   });
 });
+
+// EZD-2037 (AC-EZD-2037-2; vault/build/assumptions/EZD-2037.md): a plan sketch in the Markup tab's rules.
+describe('EZD-2037 plan sketches among the markup', () => {
+  const sketch = {
+    geometry: {
+      shape: {
+        kind: 'rectangle',
+        corners: [
+          { x: 0, y: 0 },
+          { x: 48, y: 0 },
+          { x: 48, y: 36 },
+          { x: 0, y: 36 },
+        ],
+      },
+    },
+  };
+
+  it('AC-EZD-2037-2 sketches group last; a sketch zooms to the middle of its shape; the reference tools never delete it', () => {
+    const list = [
+      { id: 's1', kind: 'sketch' },
+      { id: 'c1', kind: 'cloud' },
+    ] as Markup[];
+    expect(groupMarkups(list).map((g) => g.kind)).toEqual(['cloud', 'sketch']);
+    // The rectangle 0..48 by 0..36: its middle.
+    expect(markupAnchor(sketch)).toEqual({ x: 24, y: 18 });
+    const o = { me: 'u1', canAdd: true, canEditModel: true, holdsLock: true, online: true };
+    expect(mayDelete({ kind: 'sketch', authorId: 'u1' }, o)).toBe(false);
+    // Sketches are not counted as clouds or pins.
+    expect(markupCounts(list)).toEqual({ clouds: 1, pins: 0 });
+  });
+});

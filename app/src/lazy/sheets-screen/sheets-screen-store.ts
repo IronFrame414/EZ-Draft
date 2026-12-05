@@ -46,6 +46,8 @@
 // caller's check), so a placed note is saved with the model and is there after a reload. Pan moves the preview by
 // `pan` (CSS pixels); opening another sheet puts it back. Check on the rail opens the code check results with a run
 // (`review`).
+// EZD-810 (AC-EZD-810-1): a sheet a detail is placed on (A5.0, A5.1 ...) draws its details through the renderer's
+// details job, and the permit set takes A5.0's continuation sheets the placed details name (lib/sheets/detail-series.ts).
 import {
   parseStoredObject,
   type CalloutKind,
@@ -84,6 +86,8 @@ import {
 import { addableWalls, type AddableWall } from '../../lib/sheets/elevation-sheet';
 import { schedulePage, scheduleRowsOf, withScheduleSheets } from '../../lib/sheets/cabinet-schedule-table';
 import { isElectricalSheet } from '../../lib/sheets/electrical-kinds';
+import { placedDetailSheets, withDetailSheets } from '../../lib/sheets/detail-series';
+import { detailNamedBy } from './sheet-detail-open';
 import {
   acknowledgeDimensionsChange,
   annotationEditChange,
@@ -386,6 +390,8 @@ export type SheetsScreen = {
   removeCloud(id: string): boolean;
   setRevisionNote(text: string): boolean;
   selectAnnotation(id: string | null): void;
+  // EZD-811: the detail an EZD-704 callout on the open sheet names (sheet-detail-open.ts), or null.
+  detailFor(annotationId: string): string | null;
   setPan(pan: { x: number; y: number }): void;
   openReview(run: boolean): void;
   closeReview(): void;
@@ -469,6 +475,15 @@ export function createSheetsScreen(
     }
     return pieceCount.count;
   };
+  // EZD-810: the sheets the model's placed details name (A5.0's continuations join the permit set); null with no model.
+  let detailSheetsOf: { objects: Objects; sheets: string[] } | null = null;
+  const detailSheets = (): string[] | null => {
+    if (source === null) return null;
+    const objects = source.getState().objects;
+    if (detailSheetsOf === null || detailSheetsOf.objects !== objects)
+      detailSheetsOf = { objects, sheets: placedDetailSheets(objects.values()) };
+    return detailSheetsOf.sheets;
+  };
   // EZD-738: what the live model holds of each trade (for the permit set's trade sheets); null with no model.
   let factsOf: { objects: Objects; facts: TradeFacts } | null = null;
   const liveTradeFacts = (): TradeFacts | null => {
@@ -489,14 +504,17 @@ export function createSheetsScreen(
       // With no model the server's countertop sheets stay (the permit set's are dropped all the same).
       const counted =
         pieces ?? (s.kind === 'client' && s.sheets.some((x) => isCountertopSheet(x.number)) ? 1 : 0);
-      return { ...s, sheets: withCountertopSheets(scheduled, s.kind, counted) };
+      const countered = withCountertopSheets(scheduled, s.kind, counted);
+      // EZD-810: with no model the server's detail sheets stay.
+      const placed = detailSheets();
+      return { ...s, sheets: placed === null ? countered : withDetailSheets(countered, s.kind, placed) };
     });
   };
   // The sets with the model's floors; the open sheet stays when it is still in the set.
   const refreshFloors = () => {
     if (state.load !== 'ready' || source === null) return;
     const floors = floorsOf();
-    const key = JSON.stringify([floors, scheduleRows(), countertopPieces(), liveTradeFacts()]);
+    const key = JSON.stringify([floors, scheduleRows(), countertopPieces(), liveTradeFacts(), detailSheets()]);
     if (key === floorsKey) return;
     floorsKey = key;
     const sets = withFloors(loaded, floors);
@@ -965,7 +983,10 @@ export function createSheetsScreen(
     // EZD-738: the riser sheet and the equipment schedule always draw, from the model, as the PDF prints them.
     const floorCount = listFloors(source.getState().objects).length;
     const tradeTable = isRiserSheet(sheet.number, floorCount) || isEquipmentScheduleSheet(sheet.number, floorCount);
+    // EZD-810: a sheet a detail is placed on draws its details.
+    const details = detailSheets()?.includes(sheet.number) === true;
     if (
+      !details &&
       !sheetDrawsModel(state.viewports) &&
       schedulePage(sheet.number) === null &&
       !isElectricalSheet(sheet.number) &&
@@ -1236,6 +1257,11 @@ export function createSheetsScreen(
     },
     selectAnnotation(id) {
       if (id !== state.selected) update({ selected: id });
+    },
+    detailFor(annotationId) {
+      const a = state.annotations.find((x) => x.id === annotationId);
+      if (a === undefined || a.kind !== 'callout' || source === null) return null;
+      return detailNamedBy(source.getState().objects, a);
     },
     setPan(pan) {
       if (pan.x !== state.pan.x || pan.y !== state.pan.y) update({ pan });

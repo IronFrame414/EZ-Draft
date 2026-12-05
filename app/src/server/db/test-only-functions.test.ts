@@ -221,6 +221,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/app/api/projects/[id]/references/[refId]/files/route.ts',
       // EZD-370: the sweep's AI key rewrap (ai-key-rewrap.ts line 26, called from api/jobs/sweep/route.ts line 35) reads every tenant's user_ai_key rows, granted to service_role only (EZD-5601; Q-0638).
       'app/src/server/jobs/ai-key-rewrap.ts',
+      // EZD-1603: the Add product reads write catalog_read rows and the found image to the media bucket inside the job (no member write policy; S09 Product page URL).
+      'app/src/server/jobs/ai-purposes/catalog-read.ts',
       // EZD-606: the panel label and directory reads read the panel_photo from the sources bucket inside the job (S06 Existing panel).
       'app/src/server/jobs/ai-purposes/panel-read.ts',
       // EZD-711: the property appraiser screenshot read stores and reads its image in the jobs bucket (no member policy; S01 "Paste screenshot").

@@ -34,3 +34,7 @@ export const CIRCUIT_TOOL = 'circuit';
 // EZD-605 (S06 Controls "Device toolbar: Switch leg"; board S06Electrical toolbar "Switch leg" before "Circuit"): the
 // Switch leg tool's toolbar id. It places no device, so it is not one of DEVICE_TOOLBAR_ITEMS.
 export const SWITCH_LEG_TOOL = 'switch-leg';
+
+// EZD-630 (vault/build/assumptions/EZD-630.md Settled "Panel position": a "Panel" item in the EZD-602 style): the Panel
+// tool's toolbar id. It places no device (it puts a panel on a wall), so it is not one of DEVICE_TOOLBAR_ITEMS.
+export const PANEL_TOOL = 'panel';

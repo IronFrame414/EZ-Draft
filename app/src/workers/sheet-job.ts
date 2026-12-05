@@ -32,6 +32,7 @@
 // from `runSheetJob` as the RCP is; the riser sheet's diagram and d.f.u. table (`riser`) and the equipment schedule
 // (`equipment`) are jobs of their own (lib/sheets/trade-tables.ts); a tile sheet's tiled wall elevations (`tileWalls`)
 // are drawn by lazy/tile-sheet.
+// EZD-810 (AC-EZD-810-1): the details placed on a details sheet (A5.0, A5.1 ...) are a job of their own (`details`).
 import { countertopSheetFor, type CountertopSheetNames, type CountertopSheetPiece } from '../lib/sheets/countertop-sheet';
 import { equipmentSheetFor, riserSheetFor } from '../lib/sheets/trade-tables';
 import type { SheetFloor } from '../lib/sheets/sheet-set';
@@ -41,13 +42,16 @@ import { ecNoteFor } from '../lib/sheets/electrical-kinds';
 import { panelSheetTables } from '../lib/sheets/panel-sheet-table';
 import type { FixtureScheduleRow } from '../lib/sheets/fixture-schedule-rows';
 import { elevationCells } from '../lib/sheets/elevation-sheet';
+import { detailSheetParts } from '../lib/sheets/detail-sheet';
 import { scheduleTableFor } from '../lib/sheets/cabinet-schedule-table';
 import type { CabinetScheduleRow } from '../lib/cabinets/cabinet-schedule';
 import {
   SHEET_SIZES,
   SHEET_VIEWS,
   buildDrawingList,
+  SHEET_ANNOTATION_SCALE,
   drawingListBounds,
+  escapeXml,
   panelSheetEntrySchema,
   parseStoredObject,
   printMarks,
@@ -64,6 +68,7 @@ import {
   type StoredObject,
 } from '@ezdraft/geometry';
 import { elevationDrawingList, elevationSubjects } from '@ezdraft/geometry/elevations';
+import { detailCalloutPlanItems } from '@ezdraft/geometry/detail';
 import * as z from 'zod/mini';
 
 export const SHEET_JOB = 'sheet-svg';
@@ -131,6 +136,12 @@ export type SheetCountertopsJobInput = {
   countertops: { sheet: string; size: SheetSize; pieces: StoredObject[]; names: CountertopSheetNames };
 };
 
+// EZD-810 (AC-EZD-810-1): the details placed on a sheet (A5.0 and its continuations), as stored objects; each draws at
+// its stored spot with its title bubble (lib/sheets/detail-sheet.ts).
+export type SheetDetailsJobInput = {
+  details: { sheet: string; size: SheetSize; details: StoredObject[] };
+};
+
 // An NTS drawing fills this share of its area, so it never touches the area's edge.
 export const NTS_FILL = 0.9;
 
@@ -172,9 +183,20 @@ export function viewportDrawingList(
   level: string,
   view?: SheetView,
 ): DrawingList {
+  const shown = viewObjects(objects, view);
   return buildDrawingList(
-    { objects: viewObjects(objects, view) },
+    { objects: shown },
     { level, dimensionTextPt: SHEET_LABEL_PT, roomHatch: null, roomLabelPt: SHEET_LABEL_PT },
+    [],
+    // EZD-811: the floor's detail callouts print with the plan, each reading its detail's number and sheet.
+    {
+      extraItems: (onFloor) =>
+        detailCalloutPlanItems(
+          onFloor,
+          (id) => shown.find((o) => o.type === 'detail' && o.id.toLowerCase() === id.toLowerCase())?.data,
+          SHEET_ANNOTATION_SCALE,
+        ),
+    },
   );
 }
 
@@ -314,6 +336,26 @@ function countertopsJob(input: SheetCountertopsJobInput['countertops']): SheetSv
   return { markup: svgs.map((s) => s.markup).join(''), shown: [] };
 }
 
+// EZD-810: each placed detail of the sheet, its drawing at its scale then its bubble, blocks and check row.
+function detailsJob(input: SheetDetailsJobInput['details']): SheetSvg {
+  if (typeof input.sheet !== 'string' || !SHEET_SIZES.includes(input.size) || !Array.isArray(input.details))
+    throw new Error('sheet_input');
+  const markup: string[] = [];
+  const shown = new Set<string>();
+  for (const o of input.details) {
+    const r = parseStoredObject(o);
+    if (!r.ok || r.object.type !== 'detail') continue;
+    const d = r.object.data;
+    if (d.placement === null || d.placement.sheet !== input.sheet) continue;
+    const parts = detailSheetParts(d, input.sheet, d.placement.position, input.size);
+    const drawing = sheetSvg(parts.drawing.list, { scale: parts.drawing.scale, area: parts.drawing.area });
+    const paper = sheetSvg(parts.paper.list, { scale: 1, area: parts.paper.area });
+    markup.push(`<g data-detail-id="${escapeXml(r.object.id)}">${drawing.markup}${paper.markup}</g>`);
+    shown.add(r.object.id);
+  }
+  return { markup: markup.join(''), shown: [...shown].sort() };
+}
+
 const floorsOk = (f: unknown): f is SheetFloor[] =>
   Array.isArray(f) && f.every((x) => typeof x?.id === 'string' && typeof x.name === 'string');
 
@@ -344,6 +386,11 @@ export function sheetJob(input: unknown): SheetSvg {
     return tradeTableJob(kind, t);
   }
   if (typeof input === 'object' && input !== null && 'tileWalls' in input) throw new Error('sheet_tile_lazy');
+  if (typeof input === 'object' && input !== null && 'details' in input) {
+    const details = (input as Partial<SheetDetailsJobInput>).details;
+    if (typeof details !== 'object' || details === null) throw new Error('sheet_input');
+    return detailsJob(details);
+  }
   if (typeof input === 'object' && input !== null && 'countertops' in input) {
     const countertops = (input as Partial<SheetCountertopsJobInput>).countertops;
     if (typeof countertops !== 'object' || countertops === null) throw new Error('sheet_input');

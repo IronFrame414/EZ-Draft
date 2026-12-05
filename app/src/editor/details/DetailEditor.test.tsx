@@ -44,6 +44,7 @@ import {
   railTarget,
 } from './detail-rail';
 import { DetailEditor } from './DetailEditor';
+import { legibilityOf, snapLeader } from './detail-legibility';
 import { planRequest } from './use-detail-tool';
 import { checkRailTool, helpRailTool } from '../tools/DrawingRail';
 
@@ -485,5 +486,172 @@ describe('EZD-801 detail edits the schema refuses', () => {
       });
     expect(make('X'.repeat(121))).toBeNull();
     expect(make('Shelf\tat range')?.value?.data).toMatchObject({ title: 'Shelf at range' });
+  });
+});
+
+// EZD-809 (AC-EZD-809-1; S10 Layout "Inspector: ... Sheet, warning, Keynotes"; S10 Controls Warning row with fix link,
+// Warning marker, Status bar fields "Warnings count opens the warning"; board S10Detail warning card "Leader 4 points
+// to empty space" / "Snap to blocking", status "Warnings 1"; vault/build/assumptions/EZD-809.md Settled "Fix link and
+// warning text", "leader_snap_tolerance defaults to Not set"). The click on a real canvas is in
+// app/e2e/detail-legibility.spec.ts.
+describe('EZD-809 legibility warnings markup', () => {
+  const SHAPE = id(60);
+  const LEADER = id(61);
+  const KEYNOTE = id(62);
+  // The board's case: keynote 4's leader ends 3" off the "2x8 blocking" line, at 3" = 1'-0".
+  const offBlocking = (): DetailData =>
+    board({
+      scale: '3',
+      shapes: [
+        { id: SHAPE, role: 'cut', layer: L, kind: 'line', a: { x: 0, y: 0 }, b: { x: 10, y: 0 } },
+      ],
+      parts: [
+        {
+          id: id(63),
+          name: '2x8 blocking',
+          size: 'between studs, 16" o.c.',
+          qty: 3,
+          existing: false,
+          libraryPartId: null,
+          shapeIds: [SHAPE],
+        },
+      ],
+      keynotes: [
+        { id: KEYNOTE, number: 4, text: '2x8 blocking at 54" AFF, each bay', bubble: { x: 8, y: 6 } },
+      ],
+      leaders: [
+        {
+          id: LEADER,
+          points: [
+            { x: 4, y: 3 },
+            { x: 8, y: 6 },
+          ],
+          attachedTo: null,
+          text: '',
+          partId: null,
+          keynoteId: KEYNOTE,
+          layer: L,
+        },
+      ],
+    });
+
+  it('AC-EZD-809-1: the inspector shows the warning with its distance and "Snap to blocking", before Keynotes', () => {
+    const d = offBlocking();
+    const html = render(
+      <DetailInspector detail={d} edit={() => {}} legibility={legibilityOf(d, 1 / 16)} />,
+    );
+    const rows = elements(html, 'detail-warning');
+    expect(rows).toHaveLength(1);
+    // The row's three lines, in order (the markup helper joins them without spaces).
+    expect(text(rows[0].inner)).toBe(
+      'Leader 4 points to empty space' + 'Ends 3" from the nearest line.' + 'Snap to blocking',
+    );
+    expect(text(elements(html, 'detail-warning-fix')[0].inner)).toBe('Snap to blocking');
+    expect(html.indexOf('data-testid="detail-warnings"')).toBeGreaterThan(
+      html.indexOf('data-testid="detail-sheet"'),
+    );
+    expect(html.indexOf('data-testid="detail-warnings"')).toBeLessThan(
+      html.indexOf('data-testid="detail-keynotes"'),
+    );
+  });
+
+  it('AC-EZD-809-1: after the fix the detail has no warning and no Warnings section', () => {
+    const d = offBlocking();
+    const fixed = snapLeader(d, legibilityOf(d, 1 / 16).warnings[0]!)!;
+    const html = render(
+      <DetailInspector detail={fixed} edit={() => {}} legibility={legibilityOf(fixed, 1 / 16)} />,
+    );
+    expect(elements(html, 'detail-warnings')).toHaveLength(0);
+  });
+
+  it('view only: the warning shows without its fix link', () => {
+    const d = offBlocking();
+    const html = render(<DetailInspector detail={d} legibility={legibilityOf(d, 1 / 16)} />);
+    expect(text(elements(html, 'detail-warning')[0].inner)).toContain(
+      'Leader 4 points to empty space',
+    );
+    expect(elements(html, 'detail-warning-fix')).toHaveLength(0);
+  });
+
+  it('the opened warning is marked', () => {
+    const d = offBlocking();
+    const legibility = legibilityOf(d, 1 / 16);
+    const html = render(
+      <DetailInspector
+        detail={d}
+        edit={() => {}}
+        legibility={legibility}
+        openWarning={{ id: legibility.warnings[0]!.id }}
+      />,
+    );
+    expect(html).toMatch(/data-testid="detail-warning"[^>]*data-open=""/);
+  });
+
+  it('Not set: "Leader check is off until set" with the Set in Defaults link, or a line to ask', () => {
+    const d = offBlocking();
+    const off = legibilityOf(d, null);
+    const manager = render(
+      <DetailInspector detail={d} edit={() => {}} legibility={off} canManageDefaults />,
+    );
+    expect(elements(manager, 'detail-warning')).toHaveLength(0);
+    expect(text(elements(manager, 'detail-leader-check-off')[0].inner)).toBe(
+      'Leader check is off until set Set in Defaults',
+    );
+    expect(manager).toMatch(/<a[^>]*href="\/settings\/defaults"/);
+    const other = render(<DetailInspector detail={d} edit={() => {}} legibility={off} />);
+    expect(text(elements(other, 'detail-leader-check-off')[0].inner)).toBe(
+      'Leader check is off until set Not set in Defaults. Ask your supervisor.',
+    );
+    expect(other).not.toContain('href="/settings/defaults"');
+  });
+
+  it('crossing leaders and a label on linework read as worded, with no fix link', () => {
+    const d = board({
+      scale: '3',
+      shapes: [
+        { id: SHAPE, role: 'cut', layer: L, kind: 'line', a: { x: 0, y: 0 }, b: { x: 10, y: 0 } },
+      ],
+      texts: [
+        { id: id(64), position: { x: 5, y: 0 }, text: 'STEEL ROD', paperSize: '1/8', layer: L },
+      ],
+      leaders: [
+        [
+          { x: 0, y: 2 },
+          { x: 4, y: 6 },
+        ],
+        [
+          { x: 0, y: 6 },
+          { x: 4, y: 2 },
+        ],
+      ].map((points, i) => ({
+        id: id(65 + i),
+        points,
+        attachedTo: null,
+        text: '',
+        partId: null,
+        keynoteId: null,
+        layer: L,
+      })),
+    });
+    const html = render(
+      <DetailInspector detail={d} edit={() => {}} legibility={legibilityOf(d, null)} />,
+    );
+    expect(elements(html, 'detail-warning').map((r) => text(r.inner))).toEqual([
+      'Leaders 1 and 2 cross',
+      'Label sits on linework',
+    ]);
+    expect(elements(html, 'detail-warning-fix')).toHaveLength(0);
+  });
+
+  it('the status bar counts the warnings; with any, the count is a button', () => {
+    const none = render(<DetailStatusBar detail={board()} role="cut" />);
+    expect(text(elements(none, 'detail-warning-count')[0].inner)).toBe('0');
+    expect(none).not.toMatch(/<button[^>]*data-testid="detail-warning-count"/);
+    const one = render(
+      <DetailStatusBar detail={board()} role="cut" warnings={1} onOpenWarning={() => {}} />,
+    );
+    expect(one).toMatch(
+      /<button[^>]*aria-label="Warnings: 1"[^>]*data-testid="detail-warning-count"[^>]*>1<\/button>/,
+    );
   });
 });

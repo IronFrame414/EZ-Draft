@@ -386,7 +386,8 @@ export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void
 }
 
 // EZD-718: the drawing's placement in a viewport, as drawViewport places it: the paper point of a model point.
-function placement(vp: PdfViewport): ((p: Point) => Point) | null {
+// EZD-913: exported so the DXF export places each sheet's drawings exactly as the PDF does.
+export function placement(vp: PdfViewport): ((p: Point) => Point) | null {
   const b = drawingListBounds(vp.list);
   if (b === null) return null;
   let scale: number;

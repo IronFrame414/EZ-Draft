@@ -56,6 +56,22 @@ const made = (env: CaseEnv, key: string): string => {
   if (v === undefined) throw new Error(`money case needs ${key} from an earlier case`);
   return v;
 };
+// EZD-1603: a finished Add product read of the case's member (a done ai_read job and its catalog_read row, with a page
+// price), as the read job writes it.
+async function catalogReadFor(env: CaseEnv): Promise<string> {
+  const [job] = await harnessSql()<{ id: string }[]>`
+    insert into public.job (tenant_id, project_id, kind, payload, status, max_attempts, created_by)
+    values (${env.tenantId}::uuid, ${env.projectId}::uuid, 'ai_read', '{}'::jsonb, 'done', 3,
+      ${env.member.appUserId}::uuid)
+    returning id`;
+  const [read] = await harnessSql()<{ id: string }[]>`
+    insert into public.catalog_read (tenant_id, project_id, created_by, job_id, mode, source_url, fields, page_cost)
+    values (${env.tenantId}::uuid, ${env.projectId}::uuid, ${env.member.appUserId}::uuid, ${job.id}::uuid, 'link',
+      'https://shop.example.com/p', ${harnessSql().json({ name: 'Faucet' })}, 289)
+    returning id`;
+  return read.id;
+}
+
 const field = (body: unknown, ...keys: string[]): string => {
   let v: unknown = body;
   for (const k of keys) v = (v as Record<string, unknown>)[k];
@@ -521,6 +537,71 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 404,
     note: 'EZD-907: Edit on a markup that is not there; 404 (no money)',
   },
+  // EZD-917: supplier cabinet tags. The list opens a supplier file (a cost file), so a member without See company costs
+  // is refused (403, no body); a file, tag or box that is not there is 404. The answers are tag codes, points, statuses
+  // and box ids, and a signed image link (no money).
+  {
+    file: `${API}projects/[id]/supplier-tags/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/supplier-tags/route'),
+    request: async (env) => ({
+      ...(await get(`/api/projects/${env.projectId}/supplier-tags?file=${randomUUID()}`)()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 404,
+    expectStatusWithout: { permission: 'see_company_costs', status: 403 },
+    note: 'EZD-917: no supplier file in the money project, so not found (no money)',
+  },
+  {
+    file: `${API}projects/[id]/supplier-tags/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/projects/[id]/supplier-tags/route'),
+    request: async (env) => ({
+      ...(await sendJson('POST', `/api/projects/${env.projectId}/supplier-tags`, {
+        sourceFileId: randomUUID(),
+        view: 1,
+        x: 0.5,
+        y: 0.5,
+        code: 'B24',
+        lockEpoch: 0,
+      })()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 404,
+    expectStatusWithout: { permission: 'see_company_costs', status: 403 },
+    note: 'EZD-917: a tag on a supplier file that is not there; 404 (no money)',
+  },
+  {
+    file: `${API}projects/[id]/supplier-tags/[tagId]/route.ts`,
+    method: 'PATCH',
+    load: () => import('../../src/app/api/projects/[id]/supplier-tags/[tagId]/route'),
+    request: async (env) => {
+      const tagId = randomUUID();
+      return {
+        ...(await sendJson('PATCH', `/api/projects/${env.projectId}/supplier-tags/${tagId}`, {
+          boxId: randomUUID(),
+          lockEpoch: 0,
+        })()),
+        params: { id: env.projectId, tagId },
+      };
+    },
+    expectStatus: 404,
+    expectStatusWithout: { permission: 'see_company_costs', status: 403 },
+    note: 'EZD-917: a link of a tag that is not there; 404 (no money)',
+  },
+  // EZD-917: the Supplier markup screen's lock route, here as a release of an epoch nobody holds, so no later case's
+  // save meets a held lock; 200 { released: false } (no money).
+  {
+    file: `${API}projects/[id]/supplier-tags/lock/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/projects/[id]/supplier-tags/lock/route'),
+    request: async (env) => ({
+      ...(await sendJson('POST', `/api/projects/${env.projectId}/supplier-tags/lock`, { release: 999999 })()),
+      params: { id: env.projectId },
+    }),
+    expectStatus: 200,
+    note: 'EZD-917: release of a lock not held; 200 { released: false } (no money)',
+  },
   // EZD-908: a new version of a reference that is not there (404). The answer is a job id (no money).
   {
     file: `${API}projects/[id]/references/[refId]/versions/route.ts`,
@@ -846,6 +927,69 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     request: get('/api/catalog?view=drawer'),
     expectStatus: 200,
     note: 'EZD-1601: the catalog drawer; 200 { items, library, recentlyAddedWindow } (unitCost, sellPrice gated)',
+  },
+  // EZD-1603: the Add product link read. POST queues the read (kick mocked); GET answers the member's own read, with
+  // pageCost only for See company costs; DELETE removes it. GET and DELETE read a row the case writes for the member.
+  {
+    file: `${API}catalog/read-link/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/catalog/read-link/route'),
+    request: (env) =>
+      sendJson('POST', '/api/catalog/read-link', {
+        projectId: env.projectId,
+        url: 'https://shop.example.com/kitchen/faucets/pull-down-kitchen-faucet',
+      })(),
+    expectStatus: 202,
+    note: 'EZD-1603: 202 { jobId } (no money)',
+  },
+  {
+    file: `${API}catalog/read-link/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/catalog/read-link/route'),
+    request: async (env) => ({ request: new Request(`${BASE}/api/catalog/read-link?id=${await catalogReadFor(env)}`) }),
+    expectStatus: 200,
+    note: 'EZD-1603: 200 { read } (pageCost with See company costs)',
+  },
+  {
+    file: `${API}catalog/read-link/route.ts`,
+    method: 'DELETE',
+    load: () => import('../../src/app/api/catalog/read-link/route'),
+    request: async (env) => ({
+      request: new Request(`${BASE}/api/catalog/read-link?id=${await catalogReadFor(env)}`, { method: 'DELETE' }),
+    }),
+    expectStatus: 204,
+    note: 'EZD-1603: 204 (no body)',
+  },
+  // EZD-1604: the Paste text and Screenshot reads, 202 { jobId } like the link read; the read itself is GET read-link.
+  {
+    file: `${API}catalog/read-text/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/catalog/read-text/route'),
+    request: (env) =>
+      sendJson('POST', '/api/catalog/read-text', {
+        projectId: env.projectId,
+        text: 'Pull-down kitchen faucet, 1 handle. Larkspur 7594-MB. $289.00',
+        sourceUrl: 'https://shop.example.com/kitchen/faucets/pull-down-kitchen-faucet',
+      })(),
+    expectStatus: 202,
+    note: 'EZD-1604: 202 { jobId } (no money)',
+  },
+  {
+    file: `${API}catalog/read-screenshot/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/catalog/read-screenshot/route'),
+    request: async (env) => {
+      const { default: sharp } = await import('sharp');
+      const jpeg = await sharp({ create: { width: 64, height: 48, channels: 3, background: '#808080' } })
+        .jpeg()
+        .toBuffer();
+      const form = new FormData();
+      form.set('projectId', env.projectId);
+      form.set('screenshot', new Blob([new Uint8Array(jpeg)], { type: 'image/jpeg' }), 'screenshot.jpg');
+      return { request: new Request(`${BASE}/api/catalog/read-screenshot`, { method: 'POST', body: form }) };
+    },
+    expectStatus: 202,
+    note: 'EZD-1604: 202 { jobId } (no money)',
   },
   // EZD-131: the Settings > Libraries routes. POST adds one abbreviation; PATCH edits it and DELETE removes it.
   {

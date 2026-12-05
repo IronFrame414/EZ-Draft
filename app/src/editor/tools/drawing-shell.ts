@@ -226,7 +226,9 @@ export function createDrawingShell(deps: DrawingDeps, opts: ShellOptions): Drawi
     if (!(canEdit() || id === null || VIEW_TOOL_IDS.includes(id))) return;
     setUi({ tool: id });
     if (id === null) stopHolding();
-    const wantsPresses = id !== null && id !== 'electrical' && (canEdit() || id === 'measure');
+    // EZD-811: the Detail callout tool takes presses without Edit model too (a bubble opens its detail).
+    const wantsPresses =
+      id !== null && id !== 'electrical' && (canEdit() || id === 'measure' || id === 'detail-callout');
     if (wantsPresses && !holding) {
       holding = true;
       handle.setPointerReceiver(holdReceiver);

@@ -1,0 +1,485 @@
+/* EZD-917 (board S12RenderMarkup): the tool bar, rendering card, plan card and tag list of the Supplier markup screen.
+   Colors from tokens only; :hover only under (hover: hover). Linked is cobalt, flagged amber, as the board. */
+
+/* Tool bar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+  background: var(--ez-surface);
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--ez-radius-7);
+  background: transparent;
+  color: var(--ez-slate-700);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  cursor: pointer;
+}
+
+.tool[aria-pressed='true'] {
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+  font-weight: 600;
+}
+
+.tool:disabled {
+  color: var(--ez-slate-400);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .tool:not(:disabled):hover {
+    background: var(--ez-hover);
+  }
+}
+
+.toolHint {
+  margin: 0 0 0 8px;
+  font-size: var(--ez-text-12-5);
+  color: var(--ez-slate-500);
+}
+
+/* Cards */
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-12);
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-card);
+  overflow: hidden;
+}
+
+.cardHeader,
+.cardFooter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: var(--ez-text-12-5);
+  color: var(--ez-slate-700);
+}
+
+.cardHeader {
+  border-bottom: 1px solid var(--ez-divider);
+}
+
+.cardFooter {
+  border-top: 1px solid var(--ez-divider);
+}
+
+.cardName {
+  overflow: hidden;
+  color: var(--ez-ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardMeta {
+  color: var(--ez-slate-500);
+}
+
+.cardSpacer {
+  flex: 1;
+}
+
+.segment {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--ez-radius-7);
+  background: var(--ez-surface-sunken);
+}
+
+.segmentItem,
+.textButton,
+.viewChip,
+.chip {
+  border: 0;
+  background: transparent;
+  color: var(--ez-slate-700);
+  font: inherit;
+  font-size: var(--ez-text-12-5);
+  cursor: pointer;
+}
+
+.segmentItem {
+  padding: 3px 10px;
+  border-radius: var(--ez-radius-6);
+}
+
+.segmentItem[aria-pressed='true'] {
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-segment);
+  color: var(--ez-ink);
+}
+
+.textButton {
+  padding: 3px 6px;
+  color: var(--ez-slate-500);
+}
+
+.muted {
+  margin: 0;
+  padding: 16px;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+/* Rendering */
+.renderingBody {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 12px;
+  background: var(--ez-surface-sunken);
+}
+
+.imageFrame {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  user-select: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.overlay[data-placing='true'] {
+  cursor: crosshair;
+}
+
+.tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 2px 8px;
+  border: 1px solid var(--ez-surface);
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-slate-700);
+  color: var(--ez-surface);
+  font: inherit;
+  font-size: var(--ez-text-11-5);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tag[data-status='linked'] {
+  background: var(--ez-cobalt);
+}
+
+.tag[data-flagged='true'] {
+  border-color: var(--ez-amber-border);
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+}
+
+.tag[data-selected='true'] {
+  outline: 3px solid var(--ez-cobalt-deep);
+  outline-offset: 1px;
+}
+
+.codeEntry {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 240px;
+  padding: 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-popover);
+}
+
+.codeInput {
+  padding: 6px 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-6);
+  font: inherit;
+  font-size: var(--ez-text-13);
+}
+
+.codeError {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
+
+.views {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.viewChip {
+  padding: 3px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-6);
+}
+
+.viewChip[aria-pressed='true'] {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+}
+
+.footLabel {
+  color: var(--ez-slate-500);
+}
+
+.opacity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.opacityValue {
+  min-width: 36px;
+  color: var(--ez-ink);
+}
+
+/* Plan card */
+.planBody {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+}
+
+.planSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+
+.planRunName {
+  font-size: var(--ez-text-9);
+  fill: var(--ez-slate-500);
+}
+
+.planWall {
+  fill: var(--ez-ink);
+}
+
+.planBox rect {
+  fill: var(--ez-surface);
+  stroke: var(--ez-slate-450);
+  stroke-width: 0.6;
+}
+
+.planBox {
+  cursor: pointer;
+}
+
+.planUpper rect {
+  fill: transparent;
+  stroke-dasharray: 2 1.5;
+}
+
+.planAppliance rect {
+  fill: var(--ez-surface-sunken);
+}
+
+.planLinked rect {
+  fill: var(--ez-cobalt-tint);
+  stroke: var(--ez-cobalt);
+}
+
+.planMismatch rect {
+  fill: var(--ez-amber-tint);
+  stroke: var(--ez-amber);
+}
+
+.planSelected rect {
+  stroke: var(--ez-cobalt-deep);
+  stroke-width: 1.6;
+}
+
+.planCode {
+  font-size: var(--ez-text-drawing-3-5);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: var(--ez-slate-700);
+  pointer-events: none;
+}
+
+.planGhost rect {
+  fill: transparent;
+  stroke: var(--ez-amber);
+  stroke-width: 1;
+  stroke-dasharray: 2 1.5;
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--ez-divider);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-700);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  width: 16px;
+  height: 10px;
+  border: 1px solid var(--ez-slate-450);
+}
+
+.swatchLinked {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt-tint);
+}
+
+.swatchMismatch {
+  border-color: var(--ez-amber);
+  background: var(--ez-amber-tint);
+}
+
+.swatchWall {
+  border-style: dashed;
+}
+
+.swatchAppliance {
+  background: var(--ez-surface-sunken);
+}
+
+/* Tag list */
+.tagList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ez-divider);
+}
+
+.tagListHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tagListTitle {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.chips {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.chip {
+  padding: 3px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-999);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+}
+
+.tagRows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tagRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--ez-radius-6);
+  background: transparent;
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-12-5);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tagRow[data-flagged='true'] {
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+}
+
+.tagRow[aria-current='true'] {
+  background: var(--ez-row-selected);
+}
+
+@media (hover: hover) {
+  .tagRow:hover {
+    background: var(--ez-row-hover);
+  }
+}
+
+.tagRowCode {
+  font-weight: 600;
+}
+
+.tagRowWhere {
+  flex: 1;
+  overflow: hidden;
+  color: var(--ez-slate-500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.counts {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: var(--ez-text-12);
+}
+
+.countLinked {
+  color: var(--ez-cobalt-text);
+}
+
+.countFlagged {
+  color: var(--ez-amber-text);
+}

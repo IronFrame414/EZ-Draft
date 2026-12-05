@@ -10,6 +10,7 @@ import type { OpeningObject } from '../openings/opening';
 import { UTILITY_MARK_IN } from '../fixtures/utility-symbol';
 import { fixtureOutline, type FixtureObject, type UtilityPointObject } from '../fixtures/fixtures';
 import type { TileShowerObject } from '../fixtures/tile-shower';
+import { poolCoping, type PoolObject } from '../fixtures/pool-drawing';
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import type { RoomObject } from '../rooms/sync';
 
@@ -175,6 +176,14 @@ export function tileShowerPickShape(o: TileShowerObject): PickShape {
   const [a, b, c, d] = o.data.geometry.footprint as [Point, Point, Point, Point];
   const points: [Point, Point, Point, Point] = [{ ...a }, { ...b }, { ...c }, { ...d }];
   return { kind: 'quad', points, area: shoelace(points) };
+}
+
+// EZD-659 (AC-EZD-659-3): a pool or spa picks by its coping ring, the outside of what it draws.
+export function poolPickShape(o: PoolObject): PickShape | null {
+  const points = poolCoping(o);
+  if (points.length < 3) return null;
+  const area = shoelace(points);
+  return area > 0 ? { kind: 'ring', points, area } : null;
 }
 
 // EZD-227 Build: blocking picks by its plan outline; null when its host is missing.

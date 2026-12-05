@@ -1,4 +1,4 @@
-/* EZD-914 (S12 Layout canvas split): until the rendering and plan cards come (EZD-917), the canvas shows its hint. */
+/* EZD-914 (S12 Layout canvas split): with no rendering open, the canvas shows its hint. */
 .canvas {
   display: flex;
   align-items: center;
@@ -10,4 +10,23 @@
   margin: 0;
   font-size: var(--ez-text-13);
   color: var(--ez-slate-500);
+}
+
+/* EZD-917 (S12 Layout "Canvas split: tool bar and hint; rendering card (left); plan card with linked boxes (right)";
+   board S12): the tool bar on top, then the rendering card and the plan card side by side. */
+.split {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  padding: 10px;
+}
+
+.cards {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 10px;
+  min-height: 0;
 }

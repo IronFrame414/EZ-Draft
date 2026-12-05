@@ -1,0 +1,156 @@
+// EZD-1603 (S09 Controls "Product page URL: Paste URL; server fetches page; AI extracts fields. Status line shows
+// 'Reading page... done', fields filled count, elapsed time. On block or failure, show error and the fallback chips";
+// 11 rule 11 "Push, not poll"; vault/build/assumptions/EZD-1603.md Settled "Live updates for the read job"): the browser
+// side of one Add product link read. POST /api/catalog/read-link starts the ai_read job on the open project; its
+// progress arrives on the project channel (job.progress); the job is fetched when it finishes, once when the channel is
+// ready (a read that finished before the subscription) and after each resync. No timers. Then the read itself is
+// fetched from GET /api/catalog/read-link. No zod: the answers are checked by hand.
+// EZD-1604: the Paste text and Screenshot reads start at their own routes and are followed the same way.
+import type { CatalogRead, CatalogReadOutput } from '../../lib/catalog/catalog-read';
+import type { ProjectHandle } from '../../lib/realtime/hub';
+
+export type Channel = Pick<ProjectHandle, 'on' | 'onResync' | 'ready'>;
+
+// `failed`: the page could not be read (blocked, refused, too big) or the read could not start or finish.
+export type ReadAnswer =
+  | { status: 'done'; output: CatalogReadOutput; read: CatalogRead }
+  | { status: 'failed'; code: string };
+
+// POST one read start; 202 `{ jobId }` or the route's error code.
+async function startRead(
+  url: string,
+  init: RequestInit,
+  fetchFn: typeof fetch,
+): Promise<{ jobId: string } | { status: 'failed'; code: string }> {
+  let res: Response;
+  try {
+    res = await fetchFn(url, { method: 'POST', credentials: 'same-origin', ...init });
+  } catch {
+    return { status: 'failed', code: 'network' };
+  }
+  const body = (await res.json().catch(() => null)) as { jobId?: unknown; error?: { code?: unknown } } | null;
+  if (res.status === 202 && typeof body?.jobId === 'string') return { jobId: body.jobId };
+  return { status: 'failed', code: typeof body?.error?.code === 'string' ? body.error.code : 'failed' };
+}
+
+export async function startLinkRead(
+  projectId: string,
+  url: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ jobId: string } | { status: 'failed'; code: string }> {
+  return startRead(
+    '/api/catalog/read-link',
+    { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projectId, url }) },
+    fetchFn,
+  );
+}
+
+// EZD-1604: the Paste text read. `sourceUrl` is the link kept as source (assumptions EZD-1604 Settled "Keep the URL
+// as source"), null when there is none.
+export async function startTextRead(
+  projectId: string,
+  text: string,
+  sourceUrl: string | null,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ jobId: string } | { status: 'failed'; code: string }> {
+  return startRead(
+    '/api/catalog/read-text',
+    { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projectId, text, sourceUrl }) },
+    fetchFn,
+  );
+}
+
+// EZD-1604: the Screenshot read. `jpeg` is the shrunk photo (editor/assistant/photo-prepare.ts).
+export async function startScreenshotRead(
+  projectId: string,
+  jpeg: Blob,
+  sourceUrl: string | null,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ jobId: string } | { status: 'failed'; code: string }> {
+  const form = new FormData();
+  form.set('projectId', projectId);
+  if (sourceUrl !== null) form.set('sourceUrl', sourceUrl);
+  form.set('screenshot', jpeg, 'screenshot.jpg');
+  return startRead('/api/catalog/read-screenshot', { body: form }, fetchFn);
+}
+
+function outputOf(v: unknown): CatalogReadOutput | null {
+  const o = v as Partial<CatalogReadOutput> | null;
+  if (o === null || typeof o !== 'object') return null;
+  if (typeof o.readId !== 'string' || typeof o.filled !== 'number' || typeof o.elapsedMs !== 'number') return null;
+  return { readId: o.readId, filled: o.filled, elapsedMs: o.elapsedMs };
+}
+
+/** The finished job's output, null while it runs, or `failed` with the job's error code. */
+export async function fetchReadJob(
+  jobId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<CatalogReadOutput | { failed: string } | null> {
+  const res = await fetchFn(`/api/jobs/${encodeURIComponent(jobId)}`, { credentials: 'same-origin' });
+  if (!res.ok) return { failed: 'failed' };
+  const body = (await res.json().catch(() => null)) as {
+    job?: { status?: unknown; error?: unknown; result?: { output?: unknown } | null };
+  } | null;
+  const status = body?.job?.status;
+  if (status === 'failed') return { failed: typeof body?.job?.error === 'string' ? body.job.error : 'failed' };
+  if (status !== 'done') return null;
+  return outputOf(body?.job?.result?.output) ?? { failed: 'failed' };
+}
+
+export async function fetchCatalogRead(readId: string, fetchFn: typeof fetch = fetch): Promise<CatalogRead | null> {
+  const res = await fetchFn(`/api/catalog/read-link?id=${encodeURIComponent(readId)}`, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  if (!res.ok) return null;
+  const body = (await res.json().catch(() => null)) as { read?: CatalogRead } | null;
+  const read = body?.read;
+  return read && typeof read.id === 'string' && read.fields && typeof read.fields === 'object' ? read : null;
+}
+
+/** The card closed: the read row goes. Best effort. */
+export async function discardCatalogRead(readId: string, fetchFn: typeof fetch = fetch): Promise<void> {
+  await fetchFn(`/api/catalog/read-link?id=${encodeURIComponent(readId)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+  }).catch(() => undefined);
+}
+
+/** Calls `onAnswer` once when the job ends; returns the unsubscribe. */
+export function watchLinkRead(
+  channel: Channel,
+  jobId: string,
+  onAnswer: (answer: ReadAnswer) => void,
+  fetchFn: typeof fetch = fetch,
+): () => void {
+  let settled = false;
+  const check = () => {
+    if (settled) return;
+    fetchReadJob(jobId, fetchFn)
+      .then(async (out) => {
+        if (out === null || settled) return;
+        if ('failed' in out) {
+          settled = true;
+          onAnswer({ status: 'failed', code: out.failed });
+          return;
+        }
+        const read = await fetchCatalogRead(out.readId, fetchFn);
+        if (settled) return;
+        settled = true;
+        onAnswer(read === null ? { status: 'failed', code: 'failed' } : { status: 'done', output: out, read });
+      })
+      .catch(() => {
+        // A failed fetch is ignored: the next event or resync fetches again.
+      });
+  };
+  const off = channel.on('job.progress', (p) => {
+    if (p.jobId === jobId && (p.status === 'done' || p.status === 'failed')) check();
+  });
+  const offResync = channel.onResync(() => check());
+  void channel.ready.then(() => check());
+  return () => {
+    settled = true;
+    off();
+    offResync();
+  };
+}

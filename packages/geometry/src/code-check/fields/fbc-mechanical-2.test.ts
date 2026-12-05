@@ -18,3 +18,12 @@ describe('EZD-625 field slot', () => {
     }
   });
 });
+
+describe('EZD-625 fields and reads', () => {
+  it('adds the cooking surface height on a range or cooktop (inches), read by M-100; M-071 reads the fan airflow', () => {
+    expect(FIELDS.fields.map((f) => [f.key, f.place, f.input])).toEqual([
+      ['cooking_surface_height', [{ type: 'fixture', kinds: ['range', 'cooktop'] }], { kind: 'number', unit: 'in' }],
+    ]);
+    expect(FIELDS.reads).toEqual({ 'M-071': ['fan_cfm'], 'M-100': ['cooking_surface_height'] });
+  });
+});

@@ -221,3 +221,16 @@ describe('EZD-1601 status bar items', () => {
     expect(testId(html, 'catalog-status-placed')).toBe('In project 23 placed');
   });
 });
+
+// EZD-1603 (S09 Controls "Pending product card: Shows spinner, 'Reading [supplier] page', and the product being read";
+// assumptions EZD-1603 Settled "Who sees the pending card"): the host passes the running read; the card follows the
+// grid's items.
+describe('EZD-1603 pending product card', () => {
+  it('shows "Reading [supplier] page" and the product while a read is open; none without one', () => {
+    expect(render()).not.toContain('catalog-drawer-pending');
+    const html = render({ pending: { supplier: 'larkspur.example', product: 'pull down kitchen faucet 7594 mb' } });
+    expect(testId(html, 'catalog-drawer-pending-title')).toBe('Reading larkspur.example page');
+    expect(testId(html, 'catalog-drawer-pending-product')).toBe('pull down kitchen faucet 7594 mb');
+    expect(html.indexOf('catalog-drawer-pending')).toBeGreaterThan(html.lastIndexOf('data-testid="catalog-drawer-card"'));
+  });
+});

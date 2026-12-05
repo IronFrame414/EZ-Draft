@@ -19,6 +19,8 @@
 // EZD-2044 (Q-0921, Q-0923; AC-EZD-2044-1, -5): a shower head or a shower handle is a fixture kind that a click places
 // only on the nearest wall within the capture, on the side clicked, at its mounting height (80" and 48" to start,
 // editable); a click in open floor places nothing.
+// EZD-659 (Q-0789; AC-EZD-659-1, -2): a pool or a spa is a ninth choice. It is placed by a drag (pool-tool.ts through
+// controller/fixtures.ts), so a click alone never places it here.
 import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_PAN_SLOPE_IN_PER_FT,
@@ -37,13 +39,14 @@ import {
   type ObjectStatus,
   type PinKind,
   type Point,
+  type PoolKind,
   type UtilityKind,
 } from '@ezdraft/geometry';
 import type { SavedGroupPayload } from '../edit/arrange-changes';
 import type { Change } from '../model/patches';
 import {
   FIXTURE_DEFAULT_SIZES,
-  fixtureAt,
+  servedAt,
   newFixtureData,
   newTileShowerData,
   placeBlocking,
@@ -82,7 +85,14 @@ export type FixtureChoice =
   | { type: 'existing_detail'; detail: ExistingDetail }
   | { type: 'mechanical'; kind: HvacKind }
   // EZD-743: a duct run; choosing it turns on the Duct run tool (drawing-controller), so a click never places it here.
-  | { type: 'duct'; size: DuctSize };
+  | { type: 'duct'; size: DuctSize }
+  // EZD-659: a pool or a spa, placed by a drag.
+  | { type: 'pool'; kind: PoolKind };
+
+// EZD-659: a pool or spa choice from the panel's Pools and spas section.
+export function poolChoice(kind: PoolKind): FixtureChoice {
+  return { type: 'pool', kind };
+}
 
 // EZD-229: the existing details, each named by the object type and kind it places.
 export const EXISTING_DETAILS = [
@@ -232,6 +242,7 @@ export function placeFixture(
   if (choice.type === 'existing_detail') return placeExistingDetail(choice.detail, at, ctx);
   if (choice.type === 'mechanical') return placeMechanical(choice.kind, at, ctx);
   if (choice.type === 'duct') return null;
+  if (choice.type === 'pool') return null;
   if (choice.type === 'fixture' && isWallFixtureKind(choice.kind)) return placeWallFixtureChange(choice, at, ctx);
   const status = ctx.status ?? NEW_OBJECT_STATUS;
   const id = ctx.newId();
@@ -275,7 +286,8 @@ export function placeFixture(
             level: ctx.level,
             volts: choice.volts,
             amps: choice.amps,
-            servesObjectId: fixtureAt(ctx.objects, at, ctx.level)?.id ?? null,
+            // EZD-630: an electric point may serve an air handler or condenser too.
+            servesObjectId: servedAt(ctx.objects, at, ctx.level, choice.kind)?.id ?? null,
           });
   const parsed = parseStoredObject({ id, type, schema_version: CURRENT_SCHEMA_VERSION, data });
   if (!parsed.ok) return null;

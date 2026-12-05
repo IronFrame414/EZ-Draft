@@ -41,14 +41,22 @@ export function plumbingKindLabel(kind: PlumbingDiagramKind): string {
 }
 
 // P-140 (FBC-R P3005.4.1) "Maximum d.f.u.: 1-1/2 in. branch 3 ...; 2 in. branch 6 ...; 2-1/2 in. branch 12 ...;
-// 3 in. branch 20 ...; 4 in. branch 160".
-const BRANCH_LIMITS: readonly [number, number][] = [
+// 3 in. branch 20 ...; 4 in. branch 160". EZD-629: exported, so the P-140 code rule reads the same table.
+export const BRANCH_LIMITS: readonly [number, number][] = [
   [1.5, 3],
   [2, 6],
   [2.5, 12],
   [3, 20],
   [4, 160],
 ];
+
+// EZD-629 (P-140; assumptions EZD-629): the most d.f.u. a horizontal branch of `sizeIn` carries: the row of the largest
+// listed size not over it (a size between two rows takes the smaller row's limit); null under 1-1/2 in.
+export function branchDfuLimit(sizeIn: number): number | null {
+  let limit: number | null = null;
+  for (const [size, dfu] of BRANCH_LIMITS) if (size <= sizeIn + 1e-9) limit = dfu;
+  return limit;
+}
 
 export type PlumbingDiagramRow = {
   objectId: string;

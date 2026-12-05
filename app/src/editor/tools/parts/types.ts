@@ -17,6 +17,8 @@ import type { DrawingToolId } from '../tool-defs';
 export type PartRefs = {
   /** EZD-223: the sketch strokes path, in the overlay SVG. */
   readonly sketch: RefObject<SVGPathElement | null>;
+  /** EZD-2037: the selected sketch stroke's path. */
+  readonly sketchSelected?: RefObject<SVGPathElement | null>;
   /** EZD-231: the measure distance chip's slot and its text. */
   readonly measureSlot: RefObject<HTMLDivElement | null>;
   readonly measureChip: RefObject<HTMLSpanElement | null>;

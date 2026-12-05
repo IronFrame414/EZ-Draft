@@ -21,6 +21,7 @@
 // viewports (lib/sheets/trade-tables.ts tileSheetPlan).
 // EZD-720 (AC-EZD-720-1): a countertop sheet of the client set (A8.0, A9.0) is one job, the model's pieces with the
 // names it prints (lib/sheets/countertop-sheet.ts).
+// EZD-810 (AC-EZD-810-1): on a details sheet the placed details are one more job (`details`), whatever its viewports.
 import type { SheetSize, SheetSvg, StoredObject } from '@ezdraft/geometry';
 import { isCountertopSheet } from '../../lib/sheets/sheet-set';
 import type { CountertopSheetNames } from '../../lib/sheets/countertop-sheet';
@@ -38,6 +39,7 @@ import {
   type SheetJobInput,
   type SheetTableJobInput,
   type SheetCountertopsJobInput,
+  type SheetDetailsJobInput,
 } from '../../workers/sheet-job';
 import { fixtureRowsOf, fixtureTablePlan, isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
 import { isElectricalSheet, panelSheetNumber } from '../../lib/sheets/electrical-kinds';
@@ -75,7 +77,8 @@ type AnyJobInput =
   | SheetPanelJobInput
   | SheetCountertopsJobInput
   | SheetTradeTableJobInput
-  | SheetTileWallsJobInput;
+  | SheetTileWallsJobInput
+  | SheetDetailsJobInput;
 export type RunSheetJob = (input: AnyJobInput) => Promise<SheetSvg>;
 
 // EZD-708b: the EC verification note job of an electrical sheet, or null on any other sheet.
@@ -102,6 +105,18 @@ export function sheetCountertopsJobInput(request: SheetRenderRequest): SheetCoun
   if (pieces.length === 0) return null;
   const names = request.names ?? { materials: [], profiles: [], open: [] };
   return { countertops: { sheet: request.sheet, size: request.size, pieces, names } };
+}
+
+// EZD-810: the details job of a sheet some detail is placed on, or null when none is.
+export function sheetDetailsJobInput(request: SheetRenderRequest): SheetDetailsJobInput | null {
+  if (request.sheet === undefined) return null;
+  const details = [...storedOf(request.objects)].filter((o) => {
+    if (o.type !== 'detail') return false;
+    const placement = (o.data as { placement?: { sheet?: unknown } | null }).placement;
+    return placement?.sheet === request.sheet;
+  });
+  if (details.length === 0) return null;
+  return { details: { sheet: request.sheet, size: request.size, details } };
 }
 
 // EZD-738: the model's floors, lowest first, as the sheets name them.
@@ -233,6 +248,8 @@ export function createSheetRenderer(run?: RunSheetJob): SheetRenderer {
       const countertops = sheetCountertopsJobInput(request);
       if (countertops !== null) inputs.push(countertops);
       inputs.push(...sheetTradeJobInputs(request));
+      const details = sheetDetailsJobInput(request);
+      if (details !== null) inputs.push(details);
       if (inputs.length === 0) return null;
       made ??= poolRun();
       const run = made.run;

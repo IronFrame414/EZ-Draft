@@ -10,6 +10,7 @@ import { sketchDriver } from './sketch';
 import { dimensionDriver } from './dimension';
 import { textDriver } from './text';
 import { cloudDriver } from './cloud';
+import { detailCalloutDriver } from './detail-callout';
 import { ductDriver } from './duct';
 import { measureDriver } from './measure';
 import { electricalDriver, screenToolDriver } from './view-tools';
@@ -25,6 +26,8 @@ export const DRIVERS: ToolDrivers = {
   dimension: dimensionDriver,
   text: textDriver,
   'revision-cloud': cloudDriver,
+  // EZD-811: the Detail callout tool.
+  'detail-callout': detailCalloutDriver,
   duct: ductDriver,
   measure: measureDriver,
   cabinets: screenToolDriver(),

@@ -28,6 +28,8 @@
 // what they measure now (dimensions/measure.ts), notes on their status layer, at the paper size `options.annotation`
 // gives; both after the flagged items.
 // EZD-232: stored revision clouds draw on `dimensions` with the stored dimensions and notes (revision-cloud.ts).
+// EZD-811: stored detail callouts are drawn through `options.extraItems` (detail/callout-drawing.ts), so their code is
+// not in the editor's first download.
 import { hasLevel } from '../schema';
 import type { DoorHand, DoorSwing, ModelDocument, ModelObject, Point } from '../schema';
 import { tileLayoutPieces, type TileLayoutObject } from '../tile/hosts';
@@ -39,6 +41,7 @@ import { fixtureSymbolItems } from '../fixtures/fixture-symbol';
 import { UTILITY_MARK_IN, utilitySymbolItems } from '../fixtures/utility-symbol';
 import { tileShowerItems } from '../fixtures/tile-shower-drawing';
 import type { TileShowerObject } from '../fixtures/tile-shower';
+import { poolItems, type PoolObject } from '../fixtures/pool-drawing';
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import { wallFaceOffsets } from '../walls/wall';
 import { engineerRequired } from '../rules/bearing';
@@ -419,6 +422,11 @@ export function buildDrawingList(
   for (const o of onFloor) {
     if (o.type === 'tile_shower') {
       fixtureItems.push(...tileShowerItems(o as TileShowerObject));
+      continue;
+    }
+    // EZD-659: a pool or spa, its inside wall, coping, water hatch and label, on its status layer.
+    if (o.type === 'pool') {
+      fixtureItems.push(...poolItems(o as PoolObject, v.dimensionTextPt));
       continue;
     }
     if (o.type === 'blocking') {

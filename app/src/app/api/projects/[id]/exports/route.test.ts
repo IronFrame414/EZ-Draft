@@ -170,3 +170,42 @@ describe('EZD-736 export responsibility tick', () => {
     expect(await res.json()).toEqual({ jobId: 'job-1' });
   });
 });
+
+// EZD-913 (08 Exports "CAD | DXF | Model and sheets as DXF | Export"; assumptions EZD-913 Settled "Export menu entry,
+// permission, tick box, event": "It runs as an `export` job ... No responsibility tick: Q-0209 names PDF exports and
+// issue only. No event"): POST { cad: { level } } queues the CAD run of the export job with the open floor (or null),
+// needs Export, refuses a floor that is not an id, and emits nothing even with the tick the menu sends.
+describe('EZD-913 CAD (DXF) export', () => {
+  const T = '22222222-2222-4222-8222-222222222222';
+  const F = '33333333-3333-4333-8333-333333333333';
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('queues one export job with the open floor, or null for the lowest, and emits no event', async () => {
+    for (const level of [F, null]) {
+      vi.clearAllMocks();
+      signedIn();
+      project.mockResolvedValueOnce({ data: { id: P, tenant_id: T }, error: null });
+      const res = await call({ cad: { level } });
+      expect(res.status).toBe(202);
+      expect(await res.json()).toEqual({ jobId: 'job-1' });
+      expect(requireApiPermission).toHaveBeenCalledWith('export');
+      expect(enqueueJob).toHaveBeenCalledWith(expect.anything(), { kind: 'export', projectId: P, payload: { cad: { level } } });
+      expect(emit).not.toHaveBeenCalled();
+    }
+  });
+
+  it('is 403 without Export and 400 for a floor that is not an id or an unknown field', async () => {
+    vi.mocked(requireApiPermission).mockResolvedValueOnce(
+      Response.json({ error: { code: 'permission_denied' } }, { status: 403 }) as never,
+    );
+    expect((await call({ cad: { level: null } })).status).toBe(403);
+    for (const body of [{ cad: { level: 'first' } }, { cad: {} }, { cad: { level: null }, set: 'permit' }]) {
+      signedIn();
+      expect((await call(body)).status).toBe(400);
+    }
+    expect(enqueueJob).not.toHaveBeenCalled();
+  });
+});

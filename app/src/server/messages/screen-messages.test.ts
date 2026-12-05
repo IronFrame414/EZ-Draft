@@ -86,7 +86,8 @@ describe('EZD-2064 per-rule detail lines in the message lists', () => {
     const slice = screenSlice('check-panel');
     expect(slice['office.check_detail.r3_089.cannot_check']).toBe('No door drawn in {object}');
     expect(slice['office.check_detail.p_010.fail']).toBe('No drain connection drawn for {object}');
-    expect(Object.keys(slice).filter((k) => k.startsWith('office.check_detail.'))).toHaveLength(2);
+    // Rule tickets add their own detail keys (app/src/lib/code-check/registry.ts); EZD-2064's two are the only R3/P ones.
+    expect(Object.keys(slice).filter((k) => /^office\.check_detail\.(r3|p)_/.test(k))).toHaveLength(2);
     expect(Object.hasOwn(OFFICE, 'office.check_panel.no_door')).toBe(false);
     expect(Object.hasOwn(OFFICE, 'office.check.no_drain')).toBe(false);
   });

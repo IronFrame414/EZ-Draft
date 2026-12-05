@@ -27,10 +27,13 @@
 // EZD-2044 (Q-0921, Q-0923; AC-EZD-2044-1; vault/build/assumptions/EZD-2044.md): Shower head and Shower handle are
 // listed with the fixtures. Each takes a height above the floor (80" and 48" to start) in place of the front, which its
 // wall sets.
+// EZD-659 (Q-0789; Q-0705; AC-EZD-659-1, -2; vault/build/assumptions/EZD-659.md): a Pools and spas section with Pool
+// and Spa or hot tub; choosing one makes the next drag place it, its rectangle the inside wall.
 import { useEffect, useState } from 'react';
 import {
   FIXTURE_KINDS,
   PIN_KINDS,
+  POOL_KINDS,
   UTILITY_KINDS,
   type PinKind,
   formatChipDistance,
@@ -47,6 +50,7 @@ import {
   blockingChoice,
   fixtureChoice,
   pinChoice,
+  poolChoice,
   EXISTING_DETAILS,
   existingDetailChoice,
   MECHANICAL_KINDS,
@@ -342,6 +346,28 @@ export function FixturesPanel({
             {t('office.fixtures.tile_shower')}
           </button>
         </div>
+      </div>
+      <div className={styles.section} data-testid="pools-section">
+        <h3 className={styles.title}>{t('office.fixtures.section_pools')}</h3>
+        <div className={styles.kinds}>
+          {POOL_KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={`${styles.kind} ${touch.hitArea}`}
+              aria-pressed={choice.type === 'pool' && choice.kind === k}
+              data-testid={`fixture-kind-${k}`}
+              onClick={() => onChoose(poolChoice(k))}
+            >
+              {t(`office.fixtures.pool.${k}`)}
+            </button>
+          ))}
+        </div>
+        {choice.type === 'pool' ? (
+          <p className={styles.hint} data-testid="pool-hint">
+            {t('office.fixtures.pool_hint')}
+          </p>
+        ) : null}
       </div>
       <div className={styles.section}>
         <h3 className={styles.title}>{t('office.fixtures.section_blocking')}</h3>

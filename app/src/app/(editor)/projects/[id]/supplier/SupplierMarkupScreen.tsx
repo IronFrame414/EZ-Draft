@@ -4,11 +4,16 @@
 // Supplier files list with Upload; source note"; 04 Tool rail "Mode rails (Ceiling, Detail, Reference, Supplier markup,
 // Sheets) show their own tools plus Select, Check and Help"; Q-0781 no board for the empty screen): the Supplier markup
 // screen at /projects/[id]/supplier. Its rail has Select (back to the plan) and Supplier markup, on; the left panel is
-// the Supplier files panel. The tool bar, rendering and plan cards, inspector and the rest of the status bar come with
-// EZD-917 onward (vault/build/assumptions.md EZD-914).
+// the Supplier files panel.
 // EZD-1987 (audit F10; S12 board): the editor header card on top: wordmark back to Projects, the project name and
 // client, and the view tabs with Plan on as a link back to the project's editor (vault/build/assumptions.md EZD-1987).
-import { useState, type ReactElement } from 'react';
+// EZD-917 (S12 Layout "Canvas split: tool bar and hint; rendering card (left); plan card with linked boxes (right)";
+// S12 Controls Tool: Tag, Tool: Link, Tag row, Plan card box click; S12 Permissions "Tag, link, Read codes: Add
+// markup, plus edit lock"; AC-EZD-917-1; vault/build/assumptions/EZD-917.md Settled rows): opening a supplier rendering
+// shows the tool bar, the rendering card with its tags and the plan card; the tag list sits under the files. Tag places
+// a tag on a click and a typed code; Link (or Tag, right after a tag is placed) completes a link on a box click. A
+// selected tag and its box are marked together. Read codes and Compare are EZD-918 and EZD-919 and stay off here.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useT } from '../../../../../lib/messages';
 import { EditorFrame } from '../../../../../components/shell/EditorFrame';
 import { EditorHeader } from '../../../../../components/shell/EditorHeader';
@@ -18,7 +23,22 @@ import type { EditorView } from '../../../../../components/shell/editor-views';
 import { StatusBar, StatusItem } from '../../../../../components/shell/StatusBar';
 import { ToolRail } from '../../../../../components/shell/ToolRail';
 import type { RailTool } from '../../../../../components/shell/rail-types';
+import { Icon } from '../../../../../components/icon/Icon';
 import { SupplierFilesPanel, type SupplierFile } from '../../../../../components/supplier/SupplierFilesPanel';
+import { SupplierTagList } from '../../../../../components/supplier/SupplierTagList';
+import { RenderingCard, type RenderingFile } from '../../../../../components/supplier/RenderingCard';
+import { PlanCard } from '../../../../../components/supplier/PlanCard';
+import tagStyles from '../../../../../components/supplier/SupplierTags.module.css';
+import {
+  boxPlace,
+  boxStatuses,
+  ghostBox,
+  selectionOf,
+  type SupplierPlan,
+  type SupplierTag,
+  type TagSelection,
+} from '../../../../../lib/supplier/tags';
+import type { MessageKey } from '../../../../../server/messages/catalog';
 import styles from './SupplierMarkupScreen.module.css';
 
 const SELECT: RailTool = {
@@ -36,18 +56,219 @@ const SUPPLIER: RailTool = {
 // The tabs the editor always shows (3D waits for its plan canvas there); each one opens the project's editor.
 const VIEWS: EditorView[] = ['plan', 'sheets'];
 
+type Tool = 'tag' | 'link';
+
+type Opened =
+  | { state: 'loading'; file: SupplierFile }
+  | { state: 'failed'; file: SupplierFile }
+  | {
+      state: 'ready';
+      file: RenderingFile;
+      tags: SupplierTag[];
+      canTag: boolean;
+      lockEpoch: number | null;
+    };
+
+const TAGGABLE = new Set(['image', 'supplier_pdf']);
+
+const jsonInit = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  credentials: 'same-origin',
+  body: JSON.stringify(body),
+});
+
 export function SupplierMarkupScreen({
   projectId,
   canUpload,
   project,
+  plan,
 }: {
   projectId: string;
   canUpload: boolean;
   project: { name: string; clientName: string | null } | null;
+  plan: SupplierPlan;
 }): ReactElement {
   const t = useT();
   const [open, setOpen] = useState<SupplierFile | null>(null);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [tool, setTool] = useState<Tool | null>(null);
+  const [view, setView] = useState(1);
+  const [picked, setPicked] = useState<TagSelection>({ tagId: null, boxId: null });
+  // The tag a box click links: the tag just placed with Tag, or the tag clicked with Link.
+  const [linking, setLinking] = useState<string | null>(null);
+  const [notice, setNotice] = useState<MessageKey | null>(null);
   const projectHref = `/projects/${projectId}`;
+  // The edit lock this screen took (S12 Permissions "Tag, link: Add markup, plus edit lock"): taken once, when the
+  // first file opens for a viewer who may tag, as the editor's open does (supplier-tags/lock); null when someone else holds
+  // it or the viewer may not take it. Released when the page goes away, as the editor's tab close (Q-0697 04).
+  const acquiring = useRef<Promise<number | null> | null>(null);
+  const held = useRef<number | null>(null);
+  useEffect(() => {
+    const onPageHide = () => {
+      if (held.current === null) return;
+      // Best effort, keepalive: the page is going away, so nothing is awaited.
+      void fetch(`/api/projects/${projectId}/supplier-tags/lock`, {
+        ...jsonInit('POST', { release: held.current }),
+        keepalive: true,
+      }).catch(() => {});
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => window.removeEventListener('pagehide', onPageHide);
+  }, [projectId]);
+
+  const openFile = useCallback(
+    async (file: SupplierFile) => {
+      setOpen(file);
+      setPicked({ tagId: null, boxId: null });
+      setLinking(null);
+      setNotice(null);
+      setView(1);
+      if (!TAGGABLE.has(file.kind)) return setOpened(null);
+      setOpened({ state: 'loading', file });
+      try {
+        const res = await fetch(`/api/projects/${projectId}/supplier-tags?file=${file.id}`, {
+          credentials: 'same-origin',
+        });
+        if (res.status !== 200) {
+          await res.text().catch(() => '');
+          return setOpened({ state: 'failed', file });
+        }
+        const body = (await res.json()) as {
+          file: { id: string; kind: 'image' | 'supplier_pdf'; views: number | null; url: string };
+          tags: SupplierTag[];
+          canTag: boolean;
+          lockEpoch: number | null;
+        };
+        let lockEpoch = body.lockEpoch;
+        if (body.canTag) {
+          acquiring.current ??= fetch(`/api/projects/${projectId}/supplier-tags/lock`, jsonInit('POST', {}))
+            .then(async (r) => (r.status === 200 ? ((await r.json()) as { lockEpoch: number | null }).lockEpoch : null))
+            .catch(() => null)
+            .then((epoch) => {
+              held.current = epoch;
+              return epoch;
+            });
+          // Without Edit model the lock cannot be taken; a project nobody has locked yet (epoch 0) still takes tags.
+          lockEpoch = (await acquiring.current) ?? body.lockEpoch;
+        }
+        setOpened({
+          state: 'ready',
+          file: { ...body.file, name: file.originalName, supplierName: file.supplierName },
+          tags: body.tags,
+          canTag: body.canTag,
+          lockEpoch,
+        });
+      } catch {
+        setOpened({ state: 'failed', file });
+      }
+    },
+    [projectId],
+  );
+
+  const ready = opened?.state === 'ready' ? opened : null;
+  const tags = useMemo(() => ready?.tags ?? [], [ready]);
+  // S12 Permissions: Add markup plus the edit lock (EZD-907's rule for clouds); otherwise the tools are off.
+  const mayTag = ready !== null && ready.canTag && ready.lockEpoch !== null;
+  const selection = selectionOf(tags, picked);
+  const selectedTag = tags.find((tag) => tag.id === selection.tagId) ?? null;
+  const ghost = selectedTag === null ? null : ghostBox(selectedTag, tags, plan);
+
+  const putTag = (tag: SupplierTag) =>
+    setOpened((o) =>
+      o?.state === 'ready'
+        ? {
+            ...o,
+            tags: o.tags.some((x) => x.id === tag.id)
+              ? o.tags.map((x) => (x.id === tag.id ? tag : x))
+              : [...o.tags, tag],
+          }
+        : o,
+    );
+
+  const place = async (at: { x: number; y: number }, code: string): Promise<MessageKey | null> => {
+    if (ready === null || !mayTag) return 'office.supplier.tag_failed';
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/supplier-tags`,
+        jsonInit('POST', {
+          sourceFileId: ready.file.id,
+          view,
+          x: at.x,
+          y: at.y,
+          code,
+          lockEpoch: ready.lockEpoch,
+        }),
+      );
+      if (res.status !== 201) {
+        const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+        return body?.error?.code === 'invalid_code' ? 'office.supplier.tag_code_refused' : 'office.supplier.tag_failed';
+      }
+      const { tag } = (await res.json()) as { tag: SupplierTag };
+      putTag(tag);
+      setPicked({ tagId: tag.id, boxId: null });
+      setLinking(tag.id);
+      return null;
+    } catch {
+      return 'office.supplier.tag_failed';
+    }
+  };
+
+  const link = async (tagId: string, boxId: string) => {
+    if (ready === null) return;
+    setNotice(null);
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/supplier-tags/${tagId}`,
+        jsonInit('PATCH', { boxId, lockEpoch: ready.lockEpoch }),
+      );
+      if (res.status !== 200) {
+        const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+        setNotice(body?.error?.code === 'box_taken' ? 'office.supplier.box_taken' : 'office.supplier.tag_failed');
+        return;
+      }
+      const { tag } = (await res.json()) as { tag: { id: string; status: SupplierTag['status']; boxId: string } };
+      const before = tags.find((x) => x.id === tag.id);
+      if (before) putTag({ ...before, status: tag.status, boxId: tag.boxId });
+      setLinking(null);
+      setPicked({ tagId: tag.id, boxId: null });
+    } catch {
+      setNotice('office.supplier.tag_failed');
+    }
+  };
+
+  const onSelectTag = (id: string) => {
+    setPicked({ tagId: id, boxId: null });
+    setLinking(tool === 'link' && mayTag ? id : null);
+  };
+
+  const onBox = (boxId: string) => {
+    if (linking !== null && tool !== null && mayTag) return void link(linking, boxId);
+    setPicked({ tagId: null, boxId });
+  };
+
+  const locationOf = (tag: SupplierTag) => {
+    const place = boxPlace(plan, tag.boxId);
+    return place === null ? null : t('office.supplier.tag_location', { run: place.run, n: place.n });
+  };
+
+  const toolButton = (id: Tool, icon: 'sell' | 'add_link', label: MessageKey) => (
+    <button
+      type="button"
+      className={tagStyles.tool}
+      aria-pressed={tool === id}
+      disabled={!mayTag}
+      data-testid={`supplier-tool-${id}`}
+      onClick={() => {
+        setTool((x) => (x === id ? null : id));
+        setLinking(null);
+      }}
+    >
+      <Icon name={icon} size={18} />
+      {t(label)}
+    </button>
+  );
+
   return (
     <EditorFrame
       header={
@@ -78,11 +299,76 @@ export function SupplierMarkupScreen({
         />
       }
       leftPanelLabel="office.shell.left_panel"
-      leftPanel={<SupplierFilesPanel projectId={projectId} canUpload={canUpload} onOpen={setOpen} />}
+      leftPanel={
+        <SupplierFilesPanel
+          projectId={projectId}
+          canUpload={canUpload}
+          onOpen={(file) => void openFile(file)}
+        >
+          {ready !== null ? (
+            <SupplierTagList
+              tags={tags}
+              selectedId={selection.tagId}
+              onSelect={onSelectTag}
+              locationOf={locationOf}
+            />
+          ) : null}
+        </SupplierFilesPanel>
+      }
       canvas={
-        <div className={styles.canvas} data-testid="supplier-canvas">
-          <p className={styles.hint}>{open ? open.originalName : t('office.supplier.canvas_hint')}</p>
-        </div>
+        ready === null ? (
+          <div className={styles.canvas} data-testid="supplier-canvas">
+            <p className={styles.hint} role={opened?.state === 'failed' ? 'alert' : undefined}>
+              {opened?.state === 'failed'
+                ? t('office.supplier.load_failed')
+                : open
+                  ? open.originalName
+                  : t('office.supplier.canvas_hint')}
+            </p>
+          </div>
+        ) : (
+          <div className={styles.split} data-testid="supplier-canvas">
+            <div className={tagStyles.toolbar} role="toolbar" aria-label={t('office.supplier.tools_label')}>
+              {toolButton('tag', 'sell', 'office.supplier.tool_tag')}
+              {toolButton('link', 'add_link', 'office.supplier.tool_link')}
+              <button type="button" className={tagStyles.tool} disabled data-testid="supplier-tool-read-codes">
+                <Icon name="auto_awesome" size={18} />
+                {t('office.supplier.tool_read_codes')}
+              </button>
+              <button type="button" className={tagStyles.tool} disabled data-testid="supplier-tool-compare">
+                <Icon name="compare_arrows" size={18} />
+                {t('office.supplier.tool_compare')}
+              </button>
+              <p className={tagStyles.toolHint} data-testid="supplier-tool-hint">
+                {notice !== null
+                  ? t(notice)
+                  : ready.canTag && ready.lockEpoch === null
+                    ? t('office.supplier.locked')
+                    : tool === 'link'
+                    ? t('office.supplier.hint_link')
+                    : t('office.supplier.hint_tag')}
+              </p>
+            </div>
+            <div className={styles.cards}>
+              <RenderingCard
+                file={ready.file}
+                tags={tags}
+                view={view}
+                onView={setView}
+                selectedId={selection.tagId}
+                onSelectTag={onSelectTag}
+                onPlace={tool === 'tag' && mayTag ? place : null}
+              />
+              <PlanCard
+                plan={plan}
+                boxStatus={boxStatuses(tags)}
+                selectedBoxId={selection.boxId}
+                ghost={ghost}
+                onBox={onBox}
+              />
+            </div>
+          </div>
+        )
       }
       statusBar={
         <StatusBar

@@ -58,6 +58,9 @@ test.describe('EZD-330 Projects page touch targets', () => {
 
     // EZD-124 (Q-0702): fixture S golf is archived, so the Archived tab counts 1.
     await expect(page.getByTestId('projects-tab-count')).toHaveText(['6', '2', '1', '1', '1', '1', '0', '1']);
+    // EZD-2067: the counts and the cards load separately, and on a busy Mac the counts came first, so main was
+    // measured with no card in it (9 controls, not 15). The six cards are awaited first, as T2 does.
+    await expect(page.getByTestId('project-card')).toHaveCount(6);
     // EZD-338 section 4 (T1 main): main holds 8 tabs (EZD-124 adds Archived, EZD-137 Completed), the sort trigger and 6 card links
     // (EZD-120c step 8); no projects-new and no card menu for a viewer. Header and avatar menu are outside main
     // (EZD-117b plan section 3 'View wiring', 'Board states').

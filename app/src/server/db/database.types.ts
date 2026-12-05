@@ -223,6 +223,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"catalog_read": {
+                  Row: {
+                    "confidence": NonNullable<Json>,"created_at": string,"created_by": string,"fields": NonNullable<Json>,"id": string,"job_id": string,"mode": string,"page_cost": number | null,"project_id": string,"source_url": string | null,"tenant_id": string,"texture_path": string | null,"thumb_path": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "confidence"?: NonNullable<Json>,"created_at"?: string,"created_by": string,"fields"?: NonNullable<Json>,"id"?: string,"job_id": string,"mode": string,"page_cost"?: number | null,"project_id": string,"source_url"?: string | null,"tenant_id": string,"texture_path"?: string | null,"thumb_path"?: string | null
+                  }
+                  Update: {
+                    "confidence"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string,"fields"?: NonNullable<Json>,"id"?: string,"job_id"?: string,"mode"?: string,"page_cost"?: number | null,"project_id"?: string,"source_url"?: string | null,"tenant_id"?: string,"texture_path"?: string | null,"thumb_path"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catalog_read_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catalog_read_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: true
+      referencedRelation: "job"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catalog_read_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "catalog_read_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"client_link_attempt": {
                   Row: {
                     "action": string,"at": string,"id": string,"project_id": string,"sent_package_id": string,"tenant_id": string
@@ -937,14 +975,14 @@ isOneToOne: false
                   ]
                 },"markup": {
                   Row: {
-                    "author_app_user_id": string | null,"created_at": string,"geometry": NonNullable<Json>,"id": string,"kind": string,"linked_object_id": string | null,"number": number | null,"project_id": string,"target": string,"target_id": string,"tenant_id": string,"text": string | null
+                    "author_app_user_id": string | null,"code": string | null,"created_at": string,"file_view": number | null,"geometry": NonNullable<Json>,"id": string,"kind": string,"linked_object_id": string | null,"number": number | null,"order_line_id": string | null,"project_id": string,"source_file_id": string | null,"tag_status": string | null,"target": string,"target_id": string,"tenant_id": string,"text": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_app_user_id"?: string | null,"created_at"?: string,"geometry": NonNullable<Json>,"id"?: string,"kind": string,"linked_object_id"?: string | null,"number"?: number | null,"project_id": string,"target": string,"target_id": string,"tenant_id": string,"text"?: string | null
+                    "author_app_user_id"?: string | null,"code"?: string | null,"created_at"?: string,"file_view"?: number | null,"geometry": NonNullable<Json>,"id"?: string,"kind": string,"linked_object_id"?: string | null,"number"?: number | null,"order_line_id"?: string | null,"project_id": string,"source_file_id"?: string | null,"tag_status"?: string | null,"target": string,"target_id": string,"tenant_id": string,"text"?: string | null
                   }
                   Update: {
-                    "author_app_user_id"?: string | null,"created_at"?: string,"geometry"?: NonNullable<Json>,"id"?: string,"kind"?: string,"linked_object_id"?: string | null,"number"?: number | null,"project_id"?: string,"target"?: string,"target_id"?: string,"tenant_id"?: string,"text"?: string | null
+                    "author_app_user_id"?: string | null,"code"?: string | null,"created_at"?: string,"file_view"?: number | null,"geometry"?: NonNullable<Json>,"id"?: string,"kind"?: string,"linked_object_id"?: string | null,"number"?: number | null,"order_line_id"?: string | null,"project_id"?: string,"source_file_id"?: string | null,"tag_status"?: string | null,"target"?: string,"target_id"?: string,"tenant_id"?: string,"text"?: string | null
                   }
                   Relationships: [
                     {
@@ -954,11 +992,23 @@ isOneToOne: false
       referencedRelation: "app_user"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "markup_order_line_id_fkey"
+      columns: ["order_line_id"]
+isOneToOne: false
+      referencedRelation: "order_line"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "markup_project_id_tenant_id_fkey"
       columns: ["project_id","tenant_id"]
 isOneToOne: false
       referencedRelation: "project"
       referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "markup_source_file_id_fkey"
+      columns: ["source_file_id"]
+isOneToOne: false
+      referencedRelation: "source_file"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "markup_tenant_id_fkey"
       columns: ["tenant_id"]
@@ -1863,6 +1913,12 @@ isOneToOne: false
 "add_markup":
 { Args: { "p_geometry": Json,"p_kind": string,"p_lock_epoch": number,"p_project": string,"p_reference": string,"p_text": string }; Returns: Json
                            },
+"add_plan_sketch":
+{ Args: { "p_floor": string,"p_geometry": Json,"p_lock_epoch": number,"p_project": string }; Returns: Json
+                           },
+"add_supplier_tag":
+{ Args: { "p_code": string,"p_geometry": Json,"p_lock_epoch": number,"p_project": string,"p_source_file": string,"p_view": number }; Returns: Json
+                           },
 "archive_project":
 { Args: { "p_project": string }; Returns: Json
                            },
@@ -2160,6 +2216,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "accepted_membership_id": string,"accepted_tenant_id": string,"app_user_id": string,"has_access": boolean
             }[]
+                           },
+"link_supplier_tag":
+{ Args: { "p_box": string,"p_lock_epoch": number,"p_project": string,"p_tag": string }; Returns: Json
                            },
 "list_benchmark_runs":
 { Args: { "p_page": number }; Returns: Json

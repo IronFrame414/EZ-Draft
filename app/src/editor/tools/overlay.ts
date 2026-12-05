@@ -498,6 +498,8 @@ export function createToolOverlay(
     preview?: OverlayElement;
     selection?: SelectionElements;
     sketch?: OverlayElement;
+    // EZD-2037: the selected sketch stroke.
+    sketchSelected?: OverlayElement;
     measure?: ChipElements;
   },
   toScreen: (p: Point) => Point,
@@ -512,6 +514,15 @@ export function createToolOverlay(
         else {
           els.sketch.setAttribute('d', d);
           els.sketch.removeAttribute('display');
+        }
+      }
+      if (els.sketchSelected !== undefined) {
+        const picked = frame?.sketch?.selected ?? null;
+        const d = picked === null ? null : sketchPath([picked], null, toScreen);
+        if (d === null) els.sketchSelected.setAttribute('display', 'none');
+        else {
+          els.sketchSelected.setAttribute('d', d);
+          els.sketchSelected.removeAttribute('display');
         }
       }
       if (els.measure !== undefined) {

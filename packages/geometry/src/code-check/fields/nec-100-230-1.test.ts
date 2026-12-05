@@ -18,3 +18,25 @@ describe('EZD-630 field slot', () => {
     }
   });
 });
+
+// EZD-630 (vault/build/assumptions/EZD-630.md Settled "Values the Automatic rules read that no needs string names"):
+// the panel, circuit fields this ticket adds, each optional on its object.
+describe('EZD-630 panel and circuit fields', () => {
+  const field = (key: string) => FIELDS.fields.find((f) => f.key === key);
+  it('Panel width, Panel depth and Bus rating are numbers on a panel', () => {
+    expect(field('panel_width')).toMatchObject({ input: { kind: 'number', unit: 'in' } });
+    expect(field('panel_depth')).toMatchObject({ input: { kind: 'number', unit: 'in' } });
+    expect(field('bus_rating')).toMatchObject({ input: { kind: 'number', unit: 'amps' } });
+    for (const k of ['panel_width', 'panel_depth', 'bus_rating']) expect(field(k)?.place, k).toEqual([{ type: 'panel' }]);
+  });
+
+  it('Fed from circuit and Service conductors are typed; their material is Copper or Aluminum', () => {
+    expect(field('fed_from_circuit')).toMatchObject({ input: { kind: 'text' } });
+    expect(field('service_conductors')).toMatchObject({ input: { kind: 'text' } });
+    expect(field('service_conductor_material')).toMatchObject({ input: { kind: 'select', options: ['copper', 'aluminum'] } });
+  });
+
+  it('Shares a neutral with is typed on a circuit', () => {
+    expect(field('shares_neutral_with')).toMatchObject({ input: { kind: 'text' } });
+  });
+});

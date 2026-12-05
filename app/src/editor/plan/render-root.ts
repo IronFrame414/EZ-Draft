@@ -14,6 +14,10 @@
 // `null` brings the plan back with its orthographic camera. Still drawn on demand.
 // EZD-1972 (11 Budgets "first open of 3D within 1 second"): the plan's first frame also draws the 3D scene's shader
 // warm-up (scene-warmup.ts), which leaves the scene once drawn, or when the 3D scene is shown before that.
+// EZD-813 (vault/build/assumptions/EZD-813.md Settled "The 3D viewer": "a scene in the editor's shared renderer (no new
+// WebGL context)"): `renderOffscreen` draws another scene into a small render target of this same renderer and reads
+// its pixels back (linear RGBA, rows bottom first), for a card that shows them on its own 2D canvas. The shown canvas
+// is not touched.
 import {
   ACESFilmicToneMapping,
   Color,
@@ -22,7 +26,9 @@ import {
   Scene,
   SRGBColorSpace,
   WebGLRenderer,
+  WebGLRenderTarget,
   type Camera,
+  type Object3D,
 } from 'three';
 import type { ThumbnailCapture } from '../../lib/thumbnail/thumbnail';
 import { tokenRgb } from './color';
@@ -74,6 +80,7 @@ export const createPlanRoot: CreateRenderRoot = (canvas, scene) => {
   let shown: SceneView | null = null;
   let warmup: SceneWarmup | null = null;
   let stopDpr: (() => void) | null = null;
+  let offscreen: WebGLRenderTarget | null = null;
   // The warm-up's lights must be gone before the 3D scene is drawn: one more light would be another shader.
   const endWarmup = () => {
     if (warmup !== null) root.remove(warmup.object);
@@ -173,6 +180,20 @@ export const createPlanRoot: CreateRenderRoot = (canvas, scene) => {
       const { render } = gl.info;
       return { frames: render.frame, drawCalls: render.calls };
     },
+    renderOffscreen(object: Object3D, cam: Camera, width: number, height: number) {
+      if (gl === null || unmounted) return null;
+      const w = Math.max(1, Math.round(width));
+      const hh = Math.max(1, Math.round(height));
+      if (offscreen === null) offscreen = new WebGLRenderTarget(w, hh, { samples: 4 });
+      else if (offscreen.width !== w || offscreen.height !== hh) offscreen.setSize(w, hh);
+      const before = gl.getRenderTarget();
+      gl.setRenderTarget(offscreen);
+      gl.render(object, cam);
+      const pixels = new Uint8Array(w * hh * 4);
+      gl.readRenderTargetPixels(offscreen, 0, 0, w, hh, pixels);
+      gl.setRenderTarget(before);
+      return { width: w, height: hh, pixels };
+    },
     async captureFrame(source) {
       if (gl === null) throw new Error('plan.detached');
       const m = await import('./frame-capture');
@@ -191,6 +212,8 @@ export const createPlanRoot: CreateRenderRoot = (canvas, scene) => {
       if (shown !== null) root.remove(shown.object);
       shown = null;
       capture?.dispose();
+      offscreen?.dispose();
+      offscreen = null;
       endWarmup();
       warmup?.dispose();
       warmup = null;

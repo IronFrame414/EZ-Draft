@@ -114,6 +114,8 @@ export function createControllers({
       ipadDrawing: () => session.model.viewer.ipadDrawing ?? 'finger',
       floors,
       keys: shortcutKeys,
+      // EZD-2037 (Q-0916): sketch strokes are saved with the project on the markup layer.
+      sketchSave: { projectId, lockEpoch: () => session.model.lockEpoch },
     },
     { load: () => drawingEngine.load(), inputs: window },
   );

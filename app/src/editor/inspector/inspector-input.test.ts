@@ -238,6 +238,13 @@ describe('EZD-213b inspector input', () => {
       'hinge.right': 'Hinge right',
       'hinge.top': 'Hinge top',
       'hinge.bottom': 'Hinge bottom',
+      // EZD-659: the pool and spa inspector (kinds/pool.tsx).
+      'pool.kind': 'Type',
+      'pool.kind.pool': 'Pool',
+      'pool.kind.spa': 'Spa or hot tub',
+      'pool.indoor': 'Indoor',
+      'pool.self_contained': 'Self-contained listed unit',
+      'pool.integral_gfci': 'Listed integral GFCI',
       'side.room': 'Into {name}',
       'side.outside': 'Outside',
       'side.up': 'Up on the plan',

@@ -4,11 +4,20 @@
 // label, a markup's anchor for zoom, and which tools are on now. Geometry is stored in the reference DXF's own
 // coordinates and units (Settled "Which coordinates markup is stored in"); on the device it is held in the file's
 // inches (the units times the manifest's inchesPerUnit), the plan's reference points, and scaled at the store.
-import { formatLength, PLAN_DISPLAY_DENOMINATOR } from '@ezdraft/geometry';
+// EZD-2037 (Q-0916; AC-EZD-2037-2): the project's plan sketches are listed in the Markup tab with the other markup
+// (group Sketches, after Cabinet tags). A sketch's geometry { shape } is in the plan's model inches, not the
+// reference's: it is never scaled by the file's units, is zoomed to without the alignment, is not drawn by the markup
+// layer (the plan's Sketch draws it) and is deleted with the Sketch tool, not here.
+import {
+  formatLength,
+  PLAN_DISPLAY_DENOMINATOR,
+  sketchPoints,
+  type SketchShape,
+} from '@ezdraft/geometry';
 
 export type Pt = { x: number; y: number };
 
-export type MarkupKind = 'cloud' | 'comment' | 'arrow' | 'text' | 'dim' | 'cabinet_tag';
+export type MarkupKind = 'cloud' | 'comment' | 'arrow' | 'text' | 'dim' | 'cabinet_tag' | 'sketch';
 
 export type MarkupGeometry =
   | { a: Pt; b: Pt } // cloud: two corners
@@ -26,6 +35,8 @@ export type Markup = {
   authorId: string | null;
   authorName: string | null;
   createdAt: string;
+  // EZD-2037: a plan sketch's floor; null (or absent) for reference markup.
+  floorId?: string | null;
 };
 
 /** The Markup tab's groups, in order (Settled "Markup tab and This project row"), then EZD-917's cabinet tags. */
@@ -36,7 +47,11 @@ export const MARKUP_GROUPS: readonly MarkupKind[] = [
   'text',
   'dim',
   'cabinet_tag',
+  'sketch',
 ];
+
+/** EZD-2037: a plan sketch (its geometry is in the plan's model inches). */
+export const isPlanSketch = (m: Pick<Markup, 'kind'>): boolean => m.kind === 'sketch';
 
 /** The tool bar (S11 Decision 4, without Convert, which is EZD-906's). */
 export const MARKUP_TOOLS = ['pick', 'cloud', 'comment', 'arrow', 'text', 'dim'] as const;
@@ -99,9 +114,17 @@ export function scaleGeometry(g: Record<string, unknown>, k: number): Record<str
   return out;
 }
 
-/** The points a markup's geometry holds (empty for an unknown shape). */
+/** The points a markup's geometry holds (empty for an unknown shape). EZD-2037: a sketch's, along its shape. */
 export function markupPoints(m: Pick<Markup, 'geometry'>): Pt[] {
   const g = m.geometry;
+  const shape = g.shape as SketchShape | undefined;
+  if (typeof shape === 'object' && shape !== null && typeof shape.kind === 'string') {
+    try {
+      return sketchPoints(shape, 8).filter(isPt);
+    } catch {
+      return [];
+    }
+  }
   return [g.a, g.b, g.from, g.to, g.at].filter(isPt);
 }
 
@@ -147,6 +170,8 @@ export function mayDelete(
   },
 ): boolean {
   if (!o.online) return false;
+  // EZD-2037: a sketch is deleted with the plan's Sketch tool.
+  if (m.kind === 'sketch') return false;
   if (m.kind === 'comment') return (o.me !== null && m.authorId === o.me) || o.canEditModel;
   return o.canAdd && o.holdsLock;
 }

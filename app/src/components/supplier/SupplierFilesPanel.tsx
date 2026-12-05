@@ -8,7 +8,7 @@
 // 2020 file gets its prompt and is never sent), each gets a type the user can correct, and Upload files sends each
 // original straight to Storage (EZD-132) with the supplier name and contact email typed above. Tag, link, read codes
 // and the rendering card are later tickets (EZD-917 onward); a file row only becomes the active file here.
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useT } from '../../lib/messages';
 import type { Refusal, RefusalReason } from '../../lib/imports/upload-files';
 import {
@@ -45,6 +45,8 @@ export type SupplierFilesPanelProps = {
   canUpload: boolean;
   onOpen?: (file: SupplierFile) => void;
   fetchImpl?: typeof fetch;
+  // EZD-917: what sits under the files and the source note (the open file's tag list, board S12 left panel).
+  children?: ReactNode;
   retryDelaysMs?: readonly number[];
 };
 
@@ -99,6 +101,7 @@ export function SupplierFilesPanel({
   onOpen,
   fetchImpl,
   retryDelaysMs,
+  children,
 }: SupplierFilesPanelProps): ReactElement {
   const t = useT();
   // Read at call time: the app wraps window.fetch after the first render (version-fetch.ts), so a fetch kept from
@@ -393,6 +396,7 @@ export function SupplierFilesPanel({
           </span>
         </p>
       ) : null}
+      {children}
     </div>
   );
 }

@@ -11,6 +11,8 @@
 // panel; while it is armed a plan click on a device puts it on that circuit.
 // EZD-605: the Switch leg item before Circuit (board order); while it is armed a click on a switch, then on lights,
 // draws that switch's leg.
+// EZD-630 (vault/build/assumptions/EZD-630.md Settled "Panel position"): the Panel item after the device items, before
+// Switch leg; while it is armed a click on a wall puts a panel there (panel-tool.ts).
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -22,6 +24,7 @@ import {
   chosenKind,
   CIRCUIT_TOOL,
   DEVICE_TOOLBAR_ITEMS,
+  PANEL_TOOL,
   SWITCH_LEG_TOOL,
   TOOLBAR_KINDS,
   type DeviceToolbarItem,
@@ -61,8 +64,9 @@ export function DeviceToolbar({ toolbar, paused }: DeviceToolbarProps): ReactEle
   const view = useSyncExternalStore(circuitView.subscribe, circuitView.get, circuitView.get);
   const circuitArmed = !paused && s.armed === CIRCUIT_TOOL && view.circuit !== null;
   const legArmed = !paused && s.armed === SWITCH_LEG_TOOL;
+  const panelArmed = !paused && s.armed === PANEL_TOOL;
   const armed =
-    paused || s.armed === CIRCUIT_TOOL || s.armed === SWITCH_LEG_TOOL
+    paused || s.armed === CIRCUIT_TOOL || s.armed === SWITCH_LEG_TOOL || s.armed === PANEL_TOOL
       ? null
       : (s.armed as DeviceToolbarItem | null);
   const kinds = armed === null ? [] : TOOLBAR_KINDS[armed];
@@ -87,6 +91,17 @@ export function DeviceToolbar({ toolbar, paused }: DeviceToolbarProps): ReactEle
           <button
             type="button"
             className={`${styles.item} ${touch.hitArea}`}
+            data-testid="device-tool-panel"
+            aria-pressed={panelArmed}
+            disabled={paused}
+            onClick={() => toolbar.press(PANEL_TOOL)}
+          >
+            <Icon name="dashboard" size={16} />
+            <span>{t('office.electrical.tool.panel')}</span>
+          </button>
+          <button
+            type="button"
+            className={`${styles.item} ${touch.hitArea}`}
             data-testid="device-tool-switch-leg"
             aria-pressed={legArmed}
             disabled={paused}
@@ -108,6 +123,11 @@ export function DeviceToolbar({ toolbar, paused }: DeviceToolbarProps): ReactEle
             <span>{t('office.electrical.tool.circuit')}</span>
           </button>
         </div>
+        {panelArmed ? (
+          <span className={styles.note} data-testid="device-toolbar-panel-hint">
+            {t('office.electrical.panel_tool.hint')}
+          </span>
+        ) : null}
         {legArmed ? (
           <span className={styles.note} data-testid="device-toolbar-leg-hint">
             {t('office.electrical.leg.pick_switch')}

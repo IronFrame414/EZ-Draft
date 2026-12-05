@@ -18,6 +18,10 @@
 // (components/shell/PermitPdfDialog); Export, enabled once the box is ticked, runs the export as before. The Scope PDF
 // dialog carries the same box. Both send acknowledged: true with the export (export-actions). Cabinet schedule (CSV) is
 // not a PDF and has no box.
+// EZD-913 (08 Exports "CAD | DXF | Model and sheets as DXF | Export"; assumptions EZD-913 Settled "Export menu entry
+// 'CAD (DXF)' ... Offline: disabled with 'Needs connection'"): CAD (DXF), after the PDFs and before the CSV (08 Exports
+// order). It says "Generating DXF…", runs the export job for the open floor and downloads its one file. It needs the
+// server, so it is disabled offline with "Needs connection". Not a PDF: no box.
 import { createElement } from 'react';
 import type { ExportEntry, ExportFilesResult, ExportPanelResult } from '../../components/shell/ExportMenu';
 import { PermitPdfDialog } from '../../components/shell/PermitPdfDialog';
@@ -28,6 +32,7 @@ import {
   downloadCsv,
   outputChoice,
   readScopeVersionOptions,
+  runCadExport,
   runPermitExport,
   runScopeExport,
   type ExportDeps,
@@ -52,6 +57,8 @@ export type ExportEntriesInput = {
   readonly sync: () => ExportSync | null;
   /** The open model's objects, read at press time; null while the editor is not ready. */
   readonly objects: () => Objects | null;
+  /** EZD-913: the open floor's id, read at press time; null for the lowest floor. */
+  readonly level?: () => string | null;
   readonly toast: (key: MessageKey) => void;
   readonly deps?: ExportDeps;
 };
@@ -143,6 +150,15 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
         }),
     };
   };
+  const cadDxf = async (): Promise<void> => {
+    toast('office.export_menu.generating_dxf');
+    const run = await runCadExport(projectId, input.sync(), deps, input.level?.() ?? null);
+    if (run.outcome !== 'done') {
+      toast(run.outcome === 'unsaved' ? 'office.export_menu.unsaved' : 'office.export_menu.failed');
+      return;
+    }
+    for (const f of run.files) deps.download(f.url, f.name);
+  };
   const cabinetCsv = async () => {
     const objects = input.objects();
     if (objects === null) return;
@@ -157,6 +173,12 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
   return [
     { id: 'permit_pdf', label: t('office.export_menu.permit_pdf'), run: permitSet },
     { id: 'scope_pdf', label: t('office.export_menu.scope_pdf'), run: scopePdf },
+    {
+      id: 'cad_dxf',
+      label: t('office.export_menu.cad_dxf'),
+      offlineHint: t('office.export_menu.needs_connection'),
+      run: cadDxf,
+    },
     { id: 'cabinet_csv', label: t('office.export_menu.cabinet_csv'), run: cabinetCsv },
   ];
 }

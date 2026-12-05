@@ -37,6 +37,16 @@
   stroke-linejoin: round;
 }
 
+/* EZD-2037: the stroke the Sketch tool selected, a wide pale cobalt band over it. */
+.sketchSelected {
+  fill: none;
+  stroke: var(--ez-cobalt);
+  stroke-opacity: 0.3;
+  stroke-width: 8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .preview {
   fill: none;
   stroke: var(--ez-cobalt);

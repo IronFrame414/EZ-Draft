@@ -35,7 +35,7 @@ export type EditUi = {
 export type EditDeps = {
   store: ModelStore;
   selection: Pick<SelectionController, 'getUi' | 'subscribe' | 'select' | 'clear' | 'selectTool'>;
-  drawing: Pick<DrawingController, 'getUi'> | null;
+  drawing: (Pick<DrawingController, 'getUi'> & Partial<Pick<DrawingController, 'keyDown'>>) | null;
   handle: Pick<PlanCanvasHandle, 'getCursor' | 'screenToModel' | 'getViewCenter'>;
   canEdit: boolean;
   newId?: () => string;
@@ -247,6 +247,14 @@ export function createEditController(deps: EditDeps): EditController {
     if (disposed || !canEdit || e.defaultPrevented || isTypingTarget(e.target)) return false;
     // EZD-222: Undo, Redo, Copy and Paste keys come from the company key map.
     const command = commandForKey(deps.keys?.() ?? DEFAULT_BINDINGS, e);
+    // EZD-2037 (Q-0916): with Sketch on, Delete removes the selected stroke and Undo takes back the last stroke drawn or
+    // deleted (sketches are markup, never in the model's undo); when Sketch has none to take they come here as before.
+    if (
+      deps.drawing?.getUi().tool === 'sketch' &&
+      (command === 'undo' || e.key === 'Delete' || e.key === 'Backspace') &&
+      deps.drawing.keyDown?.(e) === true
+    )
+      return true;
     if (command === 'undo' || command === 'redo' || command === 'copy' || command === 'paste') {
       if (command === 'undo') undo();
       else if (command === 'redo') redo();

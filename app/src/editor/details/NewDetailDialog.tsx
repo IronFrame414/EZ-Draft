@@ -9,6 +9,8 @@
 // EZD-812 (AC-EZD-812-1; S10 Entry points "photo or PDF underlay"; Settled "Underlay file and scale"): the Underlay
 // tile adds a "Photo or PDF" file field; Create needs a file. While the file is read and sent the dialog waits; a file
 // that cannot be used shows why under the field and the dialog stays open to pick another.
+// EZD-811 (Settled "X on the plan both places a callout (S03) and opens the editor (S10)": a section line opens New
+// detail "with Cut from model chosen"): the tiles and the first chosen start may be given (detail-cut.ts startsFor).
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { DetailScale, DetailStart } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
@@ -21,7 +23,12 @@ export function NewDetailDialog({
   onCreate,
   onCancel,
   scales,
+  starts = NEW_DETAIL_STARTS,
+  initialStart = 'blank',
 }: {
+  /** EZD-811: the start tiles offered, and the one chosen at first. */
+  starts?: readonly DetailStart[];
+  initialStart?: DetailStart;
   /** The scales the company offers (detail-model.ts offeredScales). */
   scales: readonly DetailScale[];
   /**
@@ -38,7 +45,7 @@ export function NewDetailDialog({
 }) {
   const t = useT();
   const titleId = useId();
-  const [start, setStart] = useState<DetailStart>('blank');
+  const [start, setStart] = useState<DetailStart>(initialStart);
   const [title, setTitle] = useState('');
   const [scale, setScale] = useState<DetailScale>(() => newDetailScale(scales));
   const [error, setError] = useState(false);
@@ -93,7 +100,7 @@ export function NewDetailDialog({
           {t('office.detail.new.title')}
         </h2>
         <div className={styles.tiles} role="radiogroup" aria-labelledby={titleId}>
-          {NEW_DETAIL_STARTS.map((s) => (
+          {starts.map((s) => (
             <button
               key={s}
               type="button"

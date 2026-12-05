@@ -18,6 +18,10 @@
 // - EZD-817 (AC-EZD-817-1; S10 Add part; S15h Tab: Parts): under the parts list, Add part (Edit model) opens the
 //   company's parts (Settings > Libraries > Parts) by name with their sizes; a pick adds it as a parts-list row (qty 1).
 //   The row's qty, existing mark and shape link are EZD-806.
+// - EZD-806 (AC-EZD-806-1; S10 Part row; Settled "Part fields"): Add part links the canvas's selected shapes to the new
+//   row; a row click picks the part and selects its shapes on the canvas (the row tinted, as the board's Steel rod
+//   row); the picked row, when the detail can be edited, shows its qty to type (a whole number ≥ 1) and an "ex."
+//   (existing) mark in place of the qty.
 // - Library: "In this project" (newest first; a click opens it) with "+ New detail", then "Company library"
 //   (EZD-814 fills it and copies from it).
 import type { DetailData, LineRole } from '@ezdraft/geometry';
@@ -31,8 +35,11 @@ import {
   PEN_WIDTH_MM,
   activeLayerFor,
   withLayerName,
+  partShapes,
   withLibraryPart,
   withLayerVisible,
+  withPartExisting,
+  withPartQty,
   withNewLayer,
 } from './detail-model';
 import { commitOnEnter } from './inspector-sections';
@@ -62,6 +69,10 @@ export type DetailLeftPanelProps = {
   libraryParts?: readonly { id: string; name: string; size: string }[];
   /** Saves the detail; absent in view only. */
   edit?: (next: DetailData) => void;
+  /** EZD-806: the canvas's selected shapes (Add part links them), the part picked by a row click, and the pick. */
+  selection?: readonly string[];
+  pickedPart?: string | null;
+  onPickPart?: (id: string) => void;
   /** EZD-808: the layer picked as active (new shapes go on it), and the pick. */
   activeLayer?: string | null;
   onActiveLayer?: (id: string) => void;
@@ -79,6 +90,9 @@ function PartsTab({
   edit,
   customHatches = [],
   libraryParts = [],
+  selection = [],
+  pickedPart = null,
+  onPickPart,
 }: DetailLeftPanelProps) {
   const t = useT();
   const [adding, setAdding] = useState(false);
@@ -91,17 +105,61 @@ function PartsTab({
             <span className={styles.lblEnd}>{t('office.detail.qty')}</span>
           </div>
           <ul className={styles.list} data-testid="detail-parts">
-            {detail.parts.map((part) => (
-              <li key={part.id} className={styles.partRow}>
-                <span className={styles.partText}>
-                  <span className={styles.partName}>{part.name}</span>
-                  <span className={styles.partSize}>{part.size}</span>
-                </span>
-                <span className={styles.partQty}>
-                  {part.existing ? t('office.detail.existing_qty') : part.qty}
-                </span>
-              </li>
-            ))}
+            {detail.parts.map((part) => {
+              // The row shows picked while the canvas selection is still the part's shapes.
+              const on = pickedPart === part.id && sameIds(partShapes(detail, part.id), selection);
+              const editing = on && edit !== undefined;
+              return (
+                <li
+                  key={part.id}
+                  className={on ? `${styles.partRow} ${styles.rowOn}` : styles.partRow}
+                  data-testid="detail-part-row"
+                >
+                  <button
+                    type="button"
+                    className={styles.partPick}
+                    aria-pressed={on}
+                    onClick={() => onPickPart?.(part.id)}
+                  >
+                    <span className={styles.partText}>
+                      <span className={styles.partName}>{part.name}</span>
+                      <span className={styles.partSize}>{part.size}</span>
+                    </span>
+                    {editing ? null : (
+                      <span className={styles.partQty} data-testid="detail-part-qty">
+                        {part.existing ? t('office.detail.existing_qty') : part.qty}
+                      </span>
+                    )}
+                  </button>
+                  {editing ? (
+                    <span className={styles.partEdit}>
+                      <PartQty
+                        qty={part.qty}
+                        label={t('office.detail.part_qty', { name: part.name })}
+                        disabled={part.existing}
+                        onCommit={(typed) => {
+                          const next = withPartQty(detail, part.id, typed);
+                          if (next !== null) edit(next);
+                          return next !== null;
+                        }}
+                      />
+                      <label className={styles.partEx}>
+                        <input
+                          type="checkbox"
+                          checked={part.existing}
+                          aria-label={t('office.detail.part_existing', { name: part.name })}
+                          onChange={(e) => {
+                            const next = withPartExisting(detail, part.id, e.target.checked);
+                            if (next !== null) edit(next);
+                          }}
+                        />
+                        {t('office.detail.existing_qty')}
+                      </label>
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
           {edit === undefined ? null : (
             <button
@@ -130,7 +188,7 @@ function PartsTab({
                       className={styles.libRow}
                       data-testid="detail-add-part-item"
                       onClick={() => {
-                        edit(withLibraryPart(detail, crypto.randomUUID(), p));
+                        edit(withLibraryPart(detail, crypto.randomUUID(), p, selection));
                         setAdding(false);
                       }}
                     >
@@ -294,6 +352,48 @@ function LayersTab({
 }
 
 // A layer's name, saved when it loses focus (or on Enter) if it changed; a refused (blank) name goes back.
+/** EZD-806: two id lists hold the same ids (order aside). */
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  const set = new Set(a);
+  return set.size === new Set(b).size && b.every((id) => set.has(id));
+}
+
+/** EZD-806: a picked part's qty, saved on blur or Enter; a refused qty goes back. */
+function PartQty({
+  qty,
+  label,
+  disabled,
+  onCommit,
+}: {
+  qty: number;
+  label: string;
+  disabled: boolean;
+  onCommit: (typed: string) => boolean;
+}) {
+  const [draft, setDraft] = useState(String(qty));
+  const [shown, setShown] = useState(qty);
+  if (shown !== qty) {
+    setShown(qty);
+    setDraft(String(qty));
+  }
+  return (
+    <input
+      className={`${styles.layerName} ${styles.partQtyInput}`}
+      value={draft}
+      inputMode="numeric"
+      aria-label={label}
+      disabled={disabled}
+      maxLength={6}
+      data-testid="detail-part-qty-input"
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft !== String(qty) && !onCommit(draft)) setDraft(String(qty));
+      }}
+      onKeyDown={commitOnEnter}
+    />
+  );
+}
+
 function LayerName({
   name,
   label,

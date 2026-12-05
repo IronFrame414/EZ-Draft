@@ -29,6 +29,10 @@
 // the job) is emitted; the event log sink writes it with the member, time and IP, and a failed write is reported without
 // failing the export. A body without the flag is still taken for now (assumptions EZD-736 Open: refused once the money
 // route cases send it); any other value is 400 invalid_input.
+// EZD-913 (08 Exports "CAD | DXF | Model and sheets as DXF | Export"; assumptions EZD-913 Settled "Export menu entry,
+// permission, tick box, event"): POST { cad: { level } } queues the CAD (DXF) run of the export job, `level` being the
+// open floor (null: the lowest). Same order as above. Q-0209 names PDF exports and issue only and 07 lists no DXF event,
+// so the tick flag is taken (the menu sends it with every export) but no event is emitted.
 import { z } from 'zod';
 import { SHEET_SET_KINDS } from '@ezdraft/geometry';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -57,10 +61,11 @@ const bodySchema = z.union([
     split: z.enum(EXPORT_SPLITS).optional(),
   }),
   z.strictObject({ acknowledged: z.literal(true).optional(), scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
+  z.strictObject({ acknowledged: z.literal(true).optional(), cad: z.strictObject({ level: z.uuid().nullable() }) }),
 ]);
 
-// The output the event names: the permit or client set, or the Scope PDF.
-const outputOf = (b: z.infer<typeof bodySchema>) =>
+// The output the event names: the permit or client set, or the Scope PDF (a CAD export emits none).
+const outputOf = (b: Exclude<z.infer<typeof bodySchema>, { cad: unknown }>) =>
   'scope' in b ? ('scope_pdf' as const) : b.set === 'client' ? ('client_set' as const) : ('permit_set' as const);
 
 export async function POST(
@@ -88,7 +93,7 @@ export async function POST(
     // The tick is not part of the job (its payload schema is strict).
     const { acknowledged, ...payload } = body.data;
     const job = await enqueueJob(client, { kind: 'export', projectId: id, payload });
-    if (acknowledged === true)
+    if (acknowledged === true && !('cad' in body.data))
       try {
         await emit(
           'export.responsibility_acknowledged',

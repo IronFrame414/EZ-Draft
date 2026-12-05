@@ -14,6 +14,7 @@
 // switch sets NTS or returns to the last true scale"): with `edit` the card's switch is a button that sets NTS, or on
 // NTS returns to the last true scale the detail showed here (ntsSwitched); view only it stays an indicator.
 // EZD-812: the drawing gets the detail's underlay (loaded and shown or hidden by the editor).
+// EZD-809: and the legibility warnings to mark (S10 Warning marker).
 import { useState } from 'react';
 import type { DetailData, DetailScale, LineRole, PaperSize } from '@ezdraft/geometry';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -25,6 +26,7 @@ import { DETAIL_TOOLS } from './detail-tools';
 import { DIMENSION_KINDS, TEXT_SIZES, type DimensionKind } from './detail-annotate';
 import { DetailDrawing } from './DetailDrawing';
 import type { ShownUnderlay } from './detail-underlay';
+import type { LegibilityWarning } from './detail-legibility';
 import styles from './DetailEditor.module.css';
 
 export type DetailCanvasProps = {
@@ -45,12 +47,17 @@ export type DetailCanvasProps = {
   /** EZD-804: the hatch the Hatch tool fills with, and the selection reported up. */
   hatch?: HatchPick;
   onSelection?: (ids: readonly string[]) => void;
+  /** EZD-806: a selection asked for by a parts-list row click. */
+  selectRequest?: { ids: readonly string[] } | null;
   /** EZD-805: the Defaults' detail dimension rounding, in inches. */
   rounding?: number;
   /** EZD-812: the underlay drawn under the detail (null: none, not loaded or hidden). */
   underlay?: ShownUnderlay | null;
   /** EZD-807: the company's offered detail scales (the NTS switch's way back when no true scale was seen). */
   scales?: readonly DetailScale[];
+  /** EZD-809: the legibility warnings marked on the drawing; a marker click opens its warning. */
+  warnings?: readonly LegibilityWarning[];
+  onWarning?: (id: string) => void;
 };
 
 const ALL_SCALES = offeredScales({});
@@ -66,9 +73,12 @@ export function DetailCanvas({
   activeLayer = null,
   hatch,
   onSelection,
+  selectRequest = null,
   rounding,
   underlay = null,
   scales = ALL_SCALES,
+  warnings,
+  onWarning,
 }: DetailCanvasProps) {
   const t = useT();
   // The last true scale shown, per detail (state adjusted while rendering, React's pattern for a changed prop).
@@ -182,10 +192,13 @@ export function DetailCanvas({
           activeLayer={activeLayer}
           hatch={hatch}
           onSelection={onSelection}
+          selectRequest={selectRequest}
           dimensionKind={dimensionKind}
           textSize={textSize}
           rounding={rounding}
           underlay={underlay}
+          warnings={warnings}
+          onWarning={onWarning}
           onToolOff={onTool === undefined ? undefined : () => onTool(null)}
         />
         <div className={styles.titleBubble} data-testid="detail-title-bubble">

@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 909,
+ "count": 916,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29032,6 +29032,146 @@
     "AC-EZD-2066-3"
    ],
    "acs_source": "overwatch-2026-11-24"
+  },
+  {
+   "id": "EZD-2067",
+   "phase": 10,
+   "title": "Fix: the touch-target harness test fails when Chromium takes over 10 s to close on a busy Mac",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test hunt 2026-12-04 (loop.log detail: lines since EZD-1939, 266 red checks on 126 tickets): app/test-harness/touch-targets.test.ts:21 (afterAll browser.close, \"Hook timed out in 10000ms\") failed on EZD-722 and EZD-2052 (loop.log 4379-4388, 2026-12-01), tickets that do not touch it; the iPad touch-target e2e checks (ezd-1980 :278, assistant-preview :258) failed the same way on other tickets.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2067-1",
+    "AC-EZD-2067-2",
+    "AC-EZD-2067-3",
+    "AC-EZD-2067-4"
+   ],
+   "acs_source": "flaky-hunt-2026-12-04"
+  },
+  {
+   "id": "EZD-2068",
+   "phase": 10,
+   "title": "Fix: the EZD-2054 load test misses its own ratio bound when the Mac is busy",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test hunt 2026-12-04 (loop.log detail: lines since EZD-1939, 266 red checks on 126 tickets): app/test-harness/timing/ezd-2054-load.test.ts:25-38 (AC-EZD-2054-4) failed on EZD-611b (loop.log 4393, 2026-12-01) and EZD-617 (loop.log 5011, 2026-12-03), which do not touch it; the measured ratio was 8.20 against a bound of 8.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2068-1",
+    "AC-EZD-2068-2",
+    "AC-EZD-2068-3",
+    "AC-EZD-2068-4"
+   ],
+   "acs_source": "flaky-hunt-2026-12-04"
+  },
+  {
+   "id": "EZD-2069",
+   "phase": 10,
+   "title": "Fix: a red database stage does not say why, so the loop cannot tell a broken stack from a broken ticket",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test hunt 2026-12-04 (loop.log detail: lines since EZD-1939, 266 red checks on 126 tickets): Five checks went red at \"stage database\" with no failing command or test named (EZD-2029, EZD-2025, EZD-2045, EZD-727, EZD-901b; loop.log 3031-3916, 2026-11-27 to 11-30). scripts/check.mjs writes check-failures.log; scripts/loop/failure-lines.mjs builds the loop.log detail: line.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2069-1",
+    "AC-EZD-2069-2",
+    "AC-EZD-2069-3",
+    "AC-EZD-2069-4"
+   ],
+   "acs_source": "flaky-hunt-2026-12-04"
+  },
+  {
+   "id": "EZD-2070",
+   "phase": 10,
+   "title": "Fix: the keyboard and screen reader countertops check A28 fails at random on tickets that do not touch it",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test hunt 2026-12-04 (loop.log detail: lines since EZD-1939, 266 red checks on 126 tickets): app/e2e/ezd-2004-keyboard-screen-reader.spec.ts:408 (A28 countertops) failed on EZD-1202, EZD-1916, EZD-727, EZD-516 and EZD-620 (loop.log 3471-4140, 2026-11-28 to 11-30).",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2070-1",
+    "AC-EZD-2070-2",
+    "AC-EZD-2070-3",
+    "AC-EZD-2070-4"
+   ],
+   "acs_source": "flaky-hunt-2026-12-04"
+  },
+  {
+   "id": "EZD-2071",
+   "phase": 10,
+   "title": "Fix: storage database tests fail when the Mac is busy",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test hunt 2026-12-04 (loop.log detail: lines since EZD-1939, 266 red checks on 126 tickets): app/src/server/storage/storage.db.test.ts failed on EZD-2032, EZD-2049, EZD-722 and EZD-738 (loop.log 3541, 4071, 4402, 4569; 2026-11-28 to 12-02), tickets that do not touch storage. EZD-2054 fixed the sources-bucket size-limit test, not this file.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2071-1",
+    "AC-EZD-2071-2",
+    "AC-EZD-2071-3",
+    "AC-EZD-2071-4"
+   ],
+   "acs_source": "flaky-hunt-2026-12-04"
+  },
+  {
+   "id": "EZD-2072",
+   "phase": 10,
+   "title": "Fix: the EZD-142 linear-time scrub tests fail on the GitHub runner since EZD-2068 changed the timing helper",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-04: release PR #41 gate (CI run 47432278541) red twice on the GitHub runner, both attempts, on tests that pass on the Mac: scrub-linear.test.ts T1 (131 ms against 100 ms) and T2, and scrub-fingerprint.test.ts T7 (155 ms) failed on both attempts of CI run 47432278541 (release PR #41). They passed on CI for PR #40 (2026-12-03). Since then EZD-2068 (a32749c05) changed app/test-harness/timing/linear-time.ts: thread CPU time via process.threadCpuUsage, RATIO_REPS 25 pairs, ratio from the fastest runs, the 100 ms figure from the median of the first REPS pairs.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2072-1",
+    "AC-EZD-2072-2",
+    "AC-EZD-2072-3",
+    "AC-EZD-2072-4"
+   ],
+   "acs_source": "overwatch-2026-12-04"
+  },
+  {
+   "id": "EZD-2073",
+   "phase": 10,
+   "title": "Fix: the EZD-2067 local-browser close test L3 fails on the GitHub runner",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-04: release PR #41 gate (CI run 47432278541) red twice on the GitHub runner, both attempts, on tests that pass on the Mac: app/test-harness/local-browser.test.ts L3 (\"a browser whose close never finishes is stopped after the grace time\", added by EZD-2067, 9fb132679) failed on CI run 47432278541 (release PR #41, attempt 2) after 298 ms; it passes on the Mac.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2073-1",
+    "AC-EZD-2073-2",
+    "AC-EZD-2073-3",
+    "AC-EZD-2073-4"
+   ],
+   "acs_source": "overwatch-2026-12-04"
   }
  ],
  "recut_applied": "2026-10-20"

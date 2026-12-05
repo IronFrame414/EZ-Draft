@@ -56,15 +56,31 @@ const inches = (v: unknown): string | null =>
 // (rule id lower case, dashes as underscores), filled with { object } and, when the result has them, { need },
 // { measured } and { required } (inches). Without such a key, today's lines. A rule ticket adds catalog keys only and
 // tests them in its own test file; it does not edit this file (see app/src/lib/code-check/registry.ts).
-export const detailKey = (ruleId: string, status: string): string =>
-  `office.check_detail.${ruleId.toLowerCase().replace(/-/g, '_')}.${status}`;
+// EZD-630 (vault/build/assumptions/EZD-630.md Settled "Panel position", "Which circuit an appliance or HVAC unit is
+// on"): a cannot-check result may have a line for its need alone, office.check_detail.<rule_id>.cannot_check.<need>
+// (need lower case, each run of other characters an underscore, e.g. ...ne2_022.cannot_check.panel_position), which
+// wins over the rule and status line; a rule whose cannot-check covers several values words each one its own way.
+export const detailKey = (ruleId: string, status: string, need?: string): string =>
+  `office.check_detail.${ruleId.toLowerCase().replace(/-/g, '_')}.${status}` +
+  (need === undefined ? '' : `.${need.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')}`);
+
+// EZD-631 (Settled wording "Voltage drop {p}% (advisory; the NEC recommends 3%)", NE2-072): a rule's own line may also
+// use the result's other text and number values by name (e.g. {percent}); measured and required stay inches.
+const otherValues = (r: CheckResult): Record<string, string | number> => {
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(r.values ?? {}))
+    if (k !== 'measured' && k !== 'required' && (typeof v === 'string' || typeof v === 'number')) out[k] = v;
+  return out;
+};
 
 export function checkDetail(t: ReturnType<typeof useT>, r: CheckResult, object: string): string | null {
   const measured = inches(r.values?.measured);
   const required = inches(r.values?.required);
-  const key = detailKey(r.ruleId, r.status);
+  const needKey = r.need === undefined ? null : detailKey(r.ruleId, r.status, r.need);
+  const key = needKey !== null && t.has(needKey) ? needKey : detailKey(r.ruleId, r.status);
   if (t.has(key))
     return t(key as MessageKey, {
+      ...otherValues(r),
       object,
       ...(r.need !== undefined ? { need: r.need } : {}),
       ...(measured !== null ? { measured } : {}),
@@ -337,6 +353,19 @@ export function CheckResultsPanel(props: CheckResultsPanelProps): ReactElement {
           // EZD-622 (Settled row 1): RC-081 reads where an attic hatch is; the headroom above it is not in the model.
           <p className={styles.closing} data-testid="check-not-checked-attic-headroom">
             {t('office.check_panel.attic_headroom')}
+          </p>
+        ) : null}
+        {run !== null ? (
+          // EZD-625 (Settled "M-089 balanced return air"): M-089 tests only that a return is there; its size needs the
+          // supply airflow, a duct design output (v2, Q-0780).
+          <p className={styles.closing} data-testid="check-not-checked-return-sizing">
+            {t('office.check_panel.return_sizing')}
+          </p>
+        ) : null}
+        {run !== null ? (
+          // EZD-625 (EZD-616 Settled M-066 row): M-066 checks only the rows of Table M1506.2 its check text lists.
+          <p className={styles.closing} data-testid="check-not-checked-fan-duct">
+            {t('office.check_panel.fan_duct_table')}
           </p>
         ) : null}
         {run !== null && notCheckedRuleIds(run.edition).length > 0 ? (

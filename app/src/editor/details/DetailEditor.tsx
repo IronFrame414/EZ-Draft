@@ -13,12 +13,28 @@
 // EZD-804 (S10 Line role row "Sets role of selected or next lines"; Hatch swatch "Applies hatch to the selected closed
 // region"): a line role picked in the left panel is the one next lines take and, with shapes selected, theirs too; a
 // hatch picked is the Hatch tool's and fills the selected closed shapes. Each is one edit.
+// EZD-806 (S10 Part row; Settled "Part fields"): Add part links the canvas selection; a part row click picks the
+// part and asks the canvas to select its shapes (left-tabs.tsx).
 // EZD-812 (AC-EZD-812-1 "A new detail opens with the photo or PDF as an underlay to trace over."; S10 Entry points;
 // Settled "Underlay file and scale"): the Underlay start reads and sends the picked photo or PDF (underlay-file.ts),
 // runs the EZD-304 set-scale step on the stored image, then makes the detail with its underlay in one edit and opens
 // it. A detail's underlay is read back through its signed link and drawn under the drawing; the Layers eye hides it
 // on this screen.
+// EZD-809 (AC-EZD-809-1; S10 Validation; Settled "The three checks"): the open detail's legibility warnings
+// (detail-legibility.ts, with the Defaults' leader snap tolerance) go to the canvas markers, the inspector's Warnings
+// section and the status bar count; a marker click opens its warning, the count opens the first.
+// EZD-810 (AC-EZD-810-1; S10 Place on sheet; Settled "Print preview", "Placement; Sheet select", "Creates the
+// callout"): Place on sheet loads and opens the print preview (PlacePreview.tsx); its Place stores the placement (the
+// sheet and the next free spot on the permit set's paper) and the sheet on the detail in one edit, one undo step. The
+// Sheet select lists the permit set's sheets (detail-model.ts detailSheetChoices).
+// EZD-811 (AC-EZD-811-1; S10 Entry points; Settled "X on the plan both places a callout (S03) and opens the editor
+// (S10)", "What the cut makes"): a plan callout arrives as `?callout=` (detail-rail.ts calloutRequestOf). For a viewer
+// who may edit, New detail opens at once (a section line with Cut from model chosen); Create stores the detail, with
+// the cut regions for a Cut from model start, and the plan callout naming it in one edit (detail-cut.ts). Cancel drops
+// the callout.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+import type { Point } from '@ezdraft/geometry';
+import { lazyModule } from '../../lib/lazy/lazy-module';
 import { EditorFrame } from '../../components/shell/EditorFrame';
 import { EditorHeader } from '../../components/shell/EditorHeader';
 import type { EditorView } from '../../components/shell/editor-views';
@@ -35,24 +51,32 @@ import type { DetailsAnswer } from '../../app/api/projects/[id]/details/route';
 import type { DetailScale, DetailStart, LineRole } from '@ezdraft/geometry';
 import { hatchShapes, withRole, type HatchPick } from './detail-arrange';
 import {
+  calloutRequestOf,
   detailHref,
   detailRailBottom,
   detailRailTools,
   railTarget,
   writeLastDetail,
+  type CalloutRequest,
 } from './detail-rail';
+import { calloutChange, cutShapes, startsFor } from './detail-cut';
 import { shortcutText } from '../help/rail-keys';
 import { editorDefaults, useDefault } from '../shared/use-default';
 import {
   createDetail,
   detailEdit,
   detailOf,
+  detailSheetChoices,
   detailsOf,
   nextDetailNumber,
+  permitSetSize,
+  withPlacement,
   offeredScales,
+  partShapes,
 } from './detail-model';
 import { DetailCanvas } from './DetailCanvas';
 import { detailRounding } from './detail-model';
+import { NO_LEGIBILITY, leaderSnapTolerance, legibilityOf } from './detail-legibility';
 import { DetailInspector } from './DetailInspector';
 import { DetailLeftPanel, type LeftTab } from './DetailLeftPanel';
 import { DetailStatusBar } from './DetailStatusBar';
@@ -77,9 +101,15 @@ export type DetailEditorProps = {
   openDeps?: OpenDeps;
   /** Leaves the page (a rail tool, a header tab); the browser's own navigation by default. */
   navigate?: (href: string) => void;
+  /** EZD-809: the viewer holds Settings → Defaults (the Warnings section's "Set in Defaults" link). */
+  canManageDefaults?: boolean;
 };
 
 type PdfUnderlayModule = Awaited<ReturnType<typeof pdfUnderlayModule.load>>;
+
+// EZD-810: the print preview, loaded on the first Place on sheet.
+const placePreviewModule = lazyModule(() => import('./PlacePreview'));
+type PlacePreviewModule = Awaited<ReturnType<typeof placePreviewModule.load>>;
 
 // EZD-812: the Underlay start between the sent file and the made detail (the set-scale step is open).
 type UnderlayStep = {
@@ -104,6 +134,7 @@ export function DetailEditor({
   detailId,
   openDeps,
   navigate = go,
+  canManageDefaults = false,
 }: DetailEditorProps): ReactElement {
   const t = useT();
   const [attempt, setAttempt] = useState(0);
@@ -115,10 +146,17 @@ export function DetailEditor({
   const [hatch, setHatch] = useState<HatchPick>({ pattern: 'wood', libraryHatchId: null });
   // EZD-804: the canvas's selected shapes (the Line role and Hatch picks apply to them).
   const [selection, setSelection] = useState<readonly string[]>([]);
+  // EZD-806: the part picked by a parts-list row click, and the selection that click asks the canvas for.
+  const [pickedPart, setPickedPart] = useState<string | null>(null);
+  const [selectRequest, setSelectRequest] = useState<{ ids: readonly string[] } | null>(null);
   // EZD-808: the layer picked as active in the Layers tab (editor state; new shapes go on it).
   const [activeLayer, setActiveLayer] = useState<string | null>(null);
   const [tool, setTool] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  // EZD-811: the plan callout this page was opened for, until New detail makes its detail or is cancelled.
+  const [callout, setCallout] = useState<CalloutRequest | null>(() =>
+    typeof window === 'undefined' ? null : calloutRequestOf(window.location.search),
+  );
   const [underlayStep, setUnderlayStep] = useState<UnderlayStep | null>(null);
   // EZD-812: underlay images read or made on this page, by source file id; and the Layers eye.
   const [underlayImages, setUnderlayImages] = useState<ReadonlyMap<string, HTMLCanvasElement>>(
@@ -172,10 +210,35 @@ export function DetailEditor({
   const mayEdit = session !== null && session.lock.holding && session.model.viewer.canEdit;
   const detail = useMemo(() => detailOf(objects, current), [objects, current]);
   const details = useMemo(() => detailsOf(objects), [objects]);
+  const sheetChoices = useMemo(() => detailSheetChoices(objects), [objects]);
+  const setSize = useMemo(() => permitSetSize(objects), [objects]);
+  // EZD-810: the print preview module once loaded, and whether the preview is open.
+  const [preview, setPreview] = useState<PlacePreviewModule | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const openPreview = useCallback(() => {
+    setPreviewing(true);
+    placePreviewModule.load().then(
+      (m) => setPreview(m),
+      () => setPreviewing(false),
+    );
+  }, []);
 
   useEffect(() => {
     if (detail !== null && current !== null) writeLastDetail(projectId, current);
   }, [detail, current, projectId]);
+
+  // EZD-811: a plan callout opens New detail once editing is on.
+  const [calloutAsked, setCalloutAsked] = useState(false);
+  if (callout !== null && mayEdit && !calloutAsked) {
+    setCalloutAsked(true);
+    setCreating(true);
+  }
+  const cancelCreate = useCallback(() => {
+    setCreating(false);
+    if (callout === null) return;
+    setCallout(null);
+    window.history.replaceState(null, '', detailHref(projectId, current));
+  }, [callout, projectId, current]);
 
   // S10 Controls "Undo/redo within session" (Round 11): the company's keys are the plan's; typing is left alone.
   useEffect(() => {
@@ -209,6 +272,16 @@ export function DetailEditor({
     [store, current, mayEdit],
   );
 
+  // EZD-810: Place stores the placement and its sheet in one edit (one undo step) and closes the preview.
+  const place = useCallback(
+    (p: { sheet: string; position: Point }) => {
+      setPreviewing(false);
+      if (detail === null) return;
+      save(withPlacement(detail, p));
+    },
+    [detail, save],
+  );
+
   const pickRole = useCallback(
     (r: LineRole) => {
       setRole(r);
@@ -231,6 +304,19 @@ export function DetailEditor({
     [detail, selection, save],
   );
 
+  // EZD-806 (Settled "Part fields": a row click selects the part's shapes): the tool goes off so the selection shows.
+  const pickPart = useCallback(
+    (id: string) => {
+      if (detail === null) return;
+      setPickedPart(id);
+      setTool(null);
+      const ids = partShapes(detail, id);
+      setSelectRequest({ ids });
+      setSelection(ids);
+    },
+    [detail],
+  );
+
   const make = useCallback(
     (
       o: { title: string; scale: DetailScale; start: DetailStart },
@@ -238,25 +324,35 @@ export function DetailEditor({
     ) => {
       if (store === null || !mayEdit) return;
       const id = crypto.randomUUID();
-      const number = nextDetailNumber(lists?.nextNumber ?? 1, store.getState().objects);
+      const objects = store.getState().objects;
+      const number = nextDetailNumber(lists?.nextNumber ?? 1, objects);
+      const layerId = crypto.randomUUID();
       const change = createDetail({
         id,
         number,
         title: o.title,
         scale: o.scale,
         start: o.start,
-        layerId: crypto.randomUUID(),
+        layerId,
         layerName: t('office.detail.layer_name', { n: 1 }),
         underlay,
+        // EZD-811: a Cut from model start holds the section line's cut regions.
+        shapes:
+          o.start === 'cut' && callout !== null
+            ? cutShapes(objects, callout, layerId, () => crypto.randomUUID())
+            : undefined,
       });
       if (change === null) return;
-      store.applyEdit([change]);
+      // EZD-811: the plan callout is stored with its detail, one edit and one undo step.
+      const linked = callout === null ? null : calloutChange(crypto.randomUUID(), callout, id);
+      store.applyEdit(linked === null ? [change] : [change, linked]);
+      setCallout(null);
       setCreating(false);
       // EZD-802 Settled "Start tiles": the Parts start opens the detail on the Parts tab.
       if (o.start === 'parts') setTab('parts');
       show(id);
     },
-    [store, mayEdit, lists, show, t],
+    [store, mayEdit, lists, show, t, callout],
   );
 
   // EZD-812: one picked file, as far as it got (a retry after a failed send sends only what is left).
@@ -396,6 +492,15 @@ export function DetailEditor({
   const scales = useDefault(session?.defaults ?? null, offeredScales);
   // EZD-805 (Settled "Dimension kinds": fractions to detail_dimension_rounding, 1/16" by default; Q-0207).
   const rounding = useDefault(session?.defaults ?? null, detailRounding);
+  // EZD-809: the leader snap tolerance (paper inches; null while Not set: the empty-space check is off).
+  const snapTolerance = useDefault(session?.defaults ?? null, leaderSnapTolerance);
+  const legibility = useMemo(
+    () => (detail === null ? NO_LEGIBILITY : legibilityOf(detail, snapTolerance)),
+    [detail, snapTolerance],
+  );
+  // The warning opened in the inspector; a new object each time, so opening the same one again shows it again.
+  const [openWarning, setOpenWarning] = useState<{ id: string } | null>(null);
+  const firstWarning = legibility.warnings[0]?.id ?? null;
   const rail = (
     <ToolRail
       top={detailRailTools()}
@@ -479,6 +584,9 @@ export function DetailEditor({
             customHatches={lists?.hatches ?? []}
             libraryParts={lists?.parts ?? []}
             edit={mayEdit ? save : undefined}
+            selection={selection}
+            pickedPart={pickedPart}
+            onPickPart={pickPart}
             activeLayer={activeLayer}
             onActiveLayer={setActiveLayer}
             underlayShown={underlayShown}
@@ -498,9 +606,12 @@ export function DetailEditor({
             activeLayer={activeLayer}
             hatch={hatch}
             onSelection={setSelection}
+            selectRequest={selectRequest}
             rounding={rounding}
             underlay={shownUnderlay}
             scales={scales}
+            warnings={legibility.warnings}
+            onWarning={(id) => setOpenWarning({ id })}
           />
         }
         inspector={
@@ -510,14 +621,48 @@ export function DetailEditor({
               detail={detail}
               edit={mayEdit ? save : undefined}
               scales={scales}
+              legibility={legibility}
+              openWarning={openWarning}
+              canManageDefaults={canManageDefaults}
+              rounding={rounding}
+              sheets={sheetChoices}
+              onPlace={openPreview}
+              selection={selection}
             />
           )
         }
         inspectorLabel={detail === null ? undefined : 'office.detail.inspector'}
-        statusBar={<DetailStatusBar detail={detail} role={role} />}
+        statusBar={
+          <DetailStatusBar
+            detail={detail}
+            role={role}
+            warnings={legibility.warnings.length}
+            onOpenWarning={
+              firstWarning === null ? undefined : () => setOpenWarning({ id: firstWarning })
+            }
+          />
+        }
       />
+      {previewing && preview !== null && detail !== null && current !== null ? (
+        <preview.PlacePreview
+          id={current}
+          detail={detail}
+          details={details}
+          sheet={detail.sheet}
+          setSize={setSize}
+          canPlace={mayEdit}
+          onPlace={place}
+          onCancel={() => setPreviewing(false)}
+        />
+      ) : null}
       {creating ? (
-        <NewDetailDialog scales={scales} onCreate={create} onCancel={() => setCreating(false)} />
+        <NewDetailDialog
+          scales={scales}
+          starts={startsFor(callout).starts}
+          initialStart={startsFor(callout).initial}
+          onCreate={create}
+          onCancel={cancelCreate}
+        />
       ) : null}
       {underlayStep !== null && underlayPage !== null ? (
         <underlayStep.mod.ScaleCalibrationDialog

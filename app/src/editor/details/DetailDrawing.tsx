@@ -90,6 +90,8 @@ import {
   type SketchEvent,
   type SketchState,
 } from '../tools/sketch-tool';
+import { warningTitle, type LegibilityWarning } from './detail-legibility';
+import { WarningIcon } from './inspector-sections';
 import styles from './DetailEditor.module.css';
 
 export type DetailDrawingProps = {
@@ -110,12 +112,17 @@ export type DetailDrawingProps = {
   hatch?: HatchPick;
   /** EZD-804: the selected shapes, each time they change. */
   onSelection?: (ids: readonly string[]) => void;
+  /** EZD-806: a selection asked for from outside (a parts-list row click); each new request object selects its ids. */
+  selectRequest?: { ids: readonly string[] } | null;
   /** EZD-805: the Dimension tool's kind, the Text tool's size and the Defaults' detail dimension rounding (inches). */
   dimensionKind?: DimensionKind;
   textSize?: PaperSize;
   rounding?: number;
   /** EZD-812: the underlay to draw under the detail; null or absent draws none. */
   underlay?: ShownUnderlay | null;
+  /** EZD-809 (S10 Warning marker "Marks a problem location. Click opens the warning in the inspector."). */
+  warnings?: readonly LegibilityWarning[];
+  onWarning?: (id: string) => void;
 };
 
 // EZD-805: the text box open on the canvas: an annotation tool's text or a dimension's override.
@@ -136,6 +143,8 @@ const PICK_PX = 6;
 
 type Menu = { at: Point; model: Point };
 
+const NO_WARNINGS: readonly LegibilityWarning[] = [];
+
 export function DetailDrawing({
   detail,
   tool,
@@ -147,12 +156,17 @@ export function DetailDrawing({
   activeLayer = null,
   hatch = WOOD,
   onSelection,
+  selectRequest = null,
   dimensionKind = 'linear',
   textSize = '3/32',
   rounding = DETAIL_DIMENSION_ROUNDING_IN,
   underlay = null,
+  warnings = NO_WARNINGS,
+  onWarning,
 }: DetailDrawingProps): ReactElement {
   const t = useT();
+  // EZD-809: the view lives in a ref; each change counts here so the warning markers follow a zoom or a resize.
+  const [, setViewTick] = useState(0);
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<DetailRenderer | null>(null);
@@ -169,6 +183,16 @@ export function DetailDrawing({
     setSelectedState(ids);
     onSelectionRef.current?.(ids);
   }, []);
+  // EZD-806: a parts-list row click selects the part's shapes (React's "adjust state when a prop changes" pattern; the
+  // editor that asked already holds the ids as its selection).
+  const [seenRequest, setSeenRequest] = useState(selectRequest);
+  if (seenRequest !== selectRequest) {
+    setSeenRequest(selectRequest);
+    if (selectRequest !== null) {
+      selectedRef.current = selectRequest.ids;
+      setSelectedState(selectRequest.ids);
+    }
+  }
   const [menu, setMenu] = useState<Menu | null>(null);
   const clipRef = useRef<readonly DetailShape[]>([]);
   const shapeTool = edit !== undefined && isShapeTool(tool) ? tool : null;
@@ -268,6 +292,7 @@ export function DetailDrawing({
       sizeRef.current = size;
       viewRef.current ??= fitDetailView(live.current.detail, size);
       rendererRef.current?.setView(viewRef.current, size);
+      setViewTick((n) => n + 1);
     };
     apply();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(apply);
@@ -322,6 +347,7 @@ export function DetailDrawing({
       detailZoom100(live.current.detail),
     );
     r?.setView(viewRef.current, size);
+    setViewTick((n) => n + 1);
   }, [ready, underlay]);
 
   const toModel = useCallback((screen: Point): Point => {
@@ -618,6 +644,7 @@ export function DetailDrawing({
       detailZoom100(live.current.detail),
     );
     rendererRef.current?.setView(viewRef.current, sizeRef.current);
+    setViewTick((n) => n + 1);
   };
 
   // The cursor after snapping (Q-0570 "where the cursor points"): a cursor that has not moved from the last point
@@ -745,6 +772,31 @@ export function DetailDrawing({
       onWheel={onWheel}
     >
       <canvas ref={canvasRef} className={styles.drawingCanvas} />
+      {viewRef.current === null
+        ? null
+        : warnings.map((w) => {
+            const at = screenOfModel(w.at);
+            const title = warningTitle(w);
+            return (
+              <button
+                key={w.id}
+                type="button"
+                className={styles.warningMarker}
+                style={{ left: at.x, top: at.y }}
+                aria-label={t(title.key, title.params)}
+                data-testid="detail-warning-marker"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onWarning?.(w.id);
+                }}
+                onDoubleClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerUp={(e) => e.stopPropagation()}
+              >
+                <WarningIcon size={20} />
+              </button>
+            );
+          })}
       {box !== null ? (
         <DetailTextBox
           key={`${box.kind}:${box.at.x},${box.at.y}`}

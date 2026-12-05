@@ -5,17 +5,19 @@
 // --fast skips build and e2e (for the builder's inner loop; the loop always runs the full check).
 // --part=checks|e2e runs one part of the full check (EZD-1993: GitHub CI runs the parts in parallel jobs; the step
 // list is in scripts/loop/check-steps.mjs).
-// Full output: <dir>/check.log. On failure the failing step's last lines go to <dir>/check-failures.log.
+// Full output: <dir>/check.log. On failure the failing step's last lines go to <dir>/check-failures.log. A failed
+// database step (EZD-2069) writes its command, its first error line and its last 40 lines of output there.
 // Exit 0 = CHECK PASS.
 import { spawn, spawnSync } from 'node:child_process';
 import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { release, slotsFrom, tryTake } from './loop/heavy-lock.mjs';
-import { waitForDocker } from './loop/docker-wait.mjs';
+import { dockerConfig, waitForDocker } from './loop/docker-wait.mjs';
 import { freePort, listenerGroups, portConfig } from './loop/free-port.mjs';
 import { sendSignal, signalLogPath } from './loop/signal-log.mjs';
 import { partArg, selectPart } from './loop/check-steps.mjs';
+import { databaseFailureText, isDatabaseStage } from './loop/failure-lines.mjs';
 import { LANE_DOWN_PREFIX, LANE_RETRY_LINE, STACK_DOWN, laneDatabaseCause } from './e2e/lane-database.mjs';
 
 const args = process.argv.slice(2);
@@ -232,7 +234,7 @@ for (const [name, cmd, argv] of steps) {
     const d = await waitForDocker({ env, track: (g) => groups.add(g), untrack: (g) => { if (!groupAlive(g)) groups.delete(g); } });
     if (d.line) { console.log(d.line); log.write(`\n${d.line}\n`); }
     if (!d.ok) {
-      writeFileSync(failPath, `${d.line}\nstep: ${name} (Docker check before it)\nfull log: ${logPath}\n`);
+      writeFileSync(failPath, databaseFailureText({ step: `${name} (Docker check before it)`, command: `${dockerConfig(env).docker} info`, logPath, first: d.line }));
       log.end();
       console.log(`CHECK FAIL at ${name} after ${Math.round((Date.now() - t0) / 1000)}s; details: ${failPath}`);
       process.exit(1);
@@ -262,7 +264,8 @@ for (const [name, cmd, argv] of steps) {
   if (name === 'e2e') dropHeavy();
   console.log(`${r.code === 0 ? 'ok  ' : 'FAIL'} ${name} (${r.secs}s)`);
   if (r.code !== 0) {
-    writeFileSync(failPath, `step: ${name}\ncommand: ${cmd} ${argv.join(' ')}\nfull log: ${logPath}\n\n== failure lines ==\n${(r.keyLines || []).join('\n')}\n\n== last lines ==\n${r.tail.slice(-200).join('\n')}\n`);
+    if (isDatabaseStage(name)) writeFileSync(failPath, databaseFailureText({ step: name, command: `${cmd} ${argv.join(' ')}`, logPath, keyLines: r.keyLines || [], tail: r.tail }));
+    else writeFileSync(failPath, `step: ${name}\ncommand: ${cmd} ${argv.join(' ')}\nfull log: ${logPath}\n\n== failure lines ==\n${(r.keyLines || []).join('\n')}\n\n== last lines ==\n${r.tail.slice(-200).join('\n')}\n`);
     log.end();
     console.log(`CHECK FAIL at ${name} after ${Math.round((Date.now() - t0) / 1000)}s; details: ${failPath}`);
     process.exit(1);

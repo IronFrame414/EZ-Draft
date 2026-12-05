@@ -18,3 +18,11 @@ describe('EZD-628 field slot', () => {
     }
   });
 });
+
+// EZD-628: no new field (EZD-620 declared every Needs data field of P-053 to P-108); the Automatic rules' reads.
+describe('EZD-628 Plumbing (2 of 3) fields', () => {
+  it('adds no field and declares the reads of P-077 (Water supply) and P-080 (M-106\'s fuel and direct-vent)', () => {
+    expect(FIELDS.fields).toEqual([]);
+    expect(FIELDS.reads).toEqual({ 'P-077': ['water_supply'], 'P-080': ['fuel', 'direct_vent'] });
+  });
+});

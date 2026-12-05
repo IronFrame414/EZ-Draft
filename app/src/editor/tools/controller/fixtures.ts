@@ -4,19 +4,65 @@
 // listed in `ui.utilities` (move.ts) until the next edit or Close.
 // EZD-2044 (Q-0923; AC-EZD-2044-5): a shower head or handle is placed as blocking is, on the raw point against the
 // walls, and a click off every wall says so.
+// EZD-659 (Q-0789; AC-EZD-659-1, -2): with Pool or Spa or hot tub chosen, a press, drag and lift (or two clicks) place
+// it on the rectangle between the snapped corners (pool-tool.ts), with the View's status, on the open floor.
 import { isWallFixtureKind } from '@ezdraft/geometry';
 import type { PlanPointerEvent } from '../../plan/input';
 import { snapMarker, type FixtureChoice } from '../index';
 import { fixturesModule } from '../fixtures-module';
+import {
+  initialPoolState,
+  placePool,
+  reducePool,
+  type PoolInput,
+  type PoolToolState,
+} from '../pool-tool';
 import { EMPTY_FRAME, NO_CONTEXT, captureIn, freeSnap, newStatus, type DrawingCore } from './core';
 import type { ToolDriver } from './driver';
 
-export type FixturesTool = { id: 'fixtures'; state: null };
+// EZD-659: the state is the pool or spa being dragged, null otherwise.
+export type FixturesTool = { id: 'fixtures'; state: PoolToolState | null };
+
+// EZD-659: a pool or spa choice takes the pointer as a drag (pool-tool.ts).
+function onPoolPointer(c: DrawingCore, event: PlanPointerEvent, kind: 'pool' | 'spa'): void {
+  const level = c.level;
+  if (level === null || c.tool === null || c.tool.id !== 'fixtures') return;
+  const result = freeSnap(c, event.model);
+  c.lastSnap = result;
+  c.lastContext = NO_CONTEXT;
+  const at = result.point;
+  const i: PoolInput | null =
+    event.kind === 'down' || event.kind === 'up'
+      ? { type: event.kind, at, screen: event.screen }
+      : event.kind === 'move'
+        ? { type: 'move', at }
+        : event.kind === 'cancel'
+          ? { type: 'cancel' }
+          : null;
+  if (i === null) return;
+  const step = reducePool(c.tool.state ?? initialPoolState(), i);
+  c.tool = { id: 'fixtures', state: step.state };
+  if (step.place !== null) {
+    const change = placePool(kind, step.place[0], step.place[1], {
+      level,
+      objects: c.models,
+      newId: c.newId,
+      status: newStatus(c),
+    });
+    if (change !== null) c.store.applyEdit([change]);
+  }
+  c.emitFrame();
+}
 
 // A mouse press, or a touch lift, places the panel's choice at the snapped point.
 function onFixturePointer(c: DrawingCore, event: PlanPointerEvent): void {
   const level = c.level;
   if (level === null) return;
+  const poolKind = c.ui.fixtureChoice?.type === 'pool' ? c.ui.fixtureChoice.kind : null;
+  if (poolKind !== null) {
+    onPoolPointer(c, event, poolKind);
+    return;
+  }
   const result = freeSnap(c, event.model);
   c.lastSnap = result;
   c.lastContext = NO_CONTEXT;
@@ -76,6 +122,8 @@ export function setFixtureChoice(c: DrawingCore, choice: FixtureChoice): void {
     c.selectTool('duct');
     return;
   }
+  // EZD-659: a new choice drops a pool or spa half dragged.
+  if (c.tool !== null && c.tool.id === 'fixtures') c.tool = { id: 'fixtures', state: null };
   c.setUi({ fixtureChoice: choice });
 }
 
@@ -100,10 +148,28 @@ export const fixturesDriver: ToolDriver<FixturesTool> = {
   init: () => null,
   activate: loadFixtures,
   pointer: (c, _t, event) => onFixturePointer(c, event),
-  frame: (c) => ({
-    ...EMPTY_FRAME,
-    marker: c.lastSnap === null ? null : snapMarker(c.lastSnap, NO_CONTEXT),
-    opening: null,
-  }),
-  escape: (c) => c.selectTool(null),
+  // EZD-659: a pool or spa being dragged shows its rectangle from the first corner to the pointer.
+  frame: (c, t) => {
+    const corner = t.state?.corner ?? null;
+    return {
+      ...EMPTY_FRAME,
+      rect: corner !== null,
+      from: corner?.at ?? null,
+      to: corner === null ? null : (t.state?.at ?? null),
+      marker: c.lastSnap === null ? null : snapMarker(c.lastSnap, NO_CONTEXT),
+      opening: null,
+    };
+  },
+  // EZD-659: Esc drops a pool or spa half dragged, else ends the tool.
+  escape: (c, t) => {
+    if (t.state?.corner != null) {
+      c.tool = { id: 'fixtures', state: null };
+      c.emitFrame();
+      return;
+    }
+    c.selectTool(null);
+  },
+  floorSwitch: (c) => {
+    c.tool = { id: 'fixtures', state: null };
+  },
 };

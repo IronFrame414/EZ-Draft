@@ -52,6 +52,18 @@ import { annotationsOn, mechanicalOn } from '../model-changes';
 import type { DuctSpec } from '../duct-tool';
 import type { NoteBox } from '../text-tool';
 import type { DrawingDeps, DrawingFrame, DrawingHandle, DrawingUi, SelectionLink } from './types';
+
+// EZD-2037 (Q-0916): one sketch stroke. `id` is its markup row once saved (null while the save is on its way, or
+// always when the controller saves nothing); `floor` is the floor it was drawn on; `key` names it on this page.
+export type SketchRow = {
+  key: string;
+  id: string | null;
+  floor: string | null;
+  shape: SketchShape;
+};
+
+// EZD-2037: a step Undo takes back with Sketch on: a stroke drawn, or a stroke deleted.
+export type SketchStep = { kind: 'add' | 'delete'; row: SketchRow };
 import type { ToolState } from './driver';
 
 export type SnapContext = { anchor: Point | null; referenceDirection: Point | null };
@@ -146,8 +158,13 @@ export type DrawingCore = {
   } | null;
   // EZD-234: a list computed after a later move, placement or Close is dropped.
   utilitiesSeq: number;
-  // EZD-223: the sketch strokes drawn on this page.
-  sketches: SketchShape[];
+  // EZD-223: the sketch strokes drawn on this page. EZD-2037: every floor's saved strokes, read when the controller
+  // is made, then the strokes drawn here; the frame shows the open floor's. The selected stroke (Sketch on) and the
+  // steps Undo takes back, newest last.
+  sketches: SketchRow[];
+  sketchSelected: string | null;
+  sketchUndo: SketchStep[];
+  sketchSeq: number;
   ui: DrawingUi;
   frame: DrawingFrame | null;
   setUi: (patch: Partial<DrawingUi>) => void;
@@ -207,6 +224,9 @@ export function createCore(deps: DrawingDeps): DrawingCore {
     labelCache: null,
     utilitiesSeq: 0,
     sketches: [],
+    sketchSelected: null,
+    sketchUndo: [],
+    sketchSeq: 0,
     ui: null as unknown as DrawingUi,
     frame: null,
     setUi: unwired,
