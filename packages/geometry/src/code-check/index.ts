@@ -12,3 +12,5 @@ export * from './rules/plumbing-1';
 export * from './scope-match';
 // EZD-646: what the code rules read off a stair (its area, its walking surface).
 export * from './stair-area';
+// EZD-648: the open sides of stairs, lofts and ramps and the drop under a guard.
+export * from './open-sides';

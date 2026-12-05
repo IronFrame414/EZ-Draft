@@ -47,6 +47,7 @@ import {
   type RoomObject,
 } from './model-index';
 import { NOT_CHECKED } from './not-checked/fbc-residential-ch3-3';
+import { GUARD_RAMP_LOFT_BODIES } from './guard-ramp-loft-rules';
 import { STAIR_BODIES, anyLiveStair } from './stair-rules';
 
 const URL_8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-3-building-planning';
@@ -541,9 +542,10 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-107': STAIR_BODIES['R3-107'] as RuleBody,
   'R3-108': STAIR_BODIES['R3-108'] as RuleBody,
   'R3-109': STAIR_BODIES['R3-109'] as RuleBody,
-  'R3-110': NEVER,
-  'R3-111': NEVER_TESTED,
-  'R3-112': NEVER_TESTED,
+  // EZD-648: the loft, ramp and guard rules (./guard-ramp-loft-rules.ts).
+  'R3-110': GUARD_RAMP_LOFT_BODIES['R3-110'] as RuleBody,
+  'R3-111': GUARD_RAMP_LOFT_BODIES['R3-111'] as RuleBody,
+  'R3-112': GUARD_RAMP_LOFT_BODIES['R3-112'] as RuleBody,
 };
 
 // The 8th Edition is fbc8_nec2020 (section_now), the 9th fbc9_nec2023 (section_next).

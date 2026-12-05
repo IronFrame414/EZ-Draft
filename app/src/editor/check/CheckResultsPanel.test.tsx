@@ -112,7 +112,8 @@ describe('EZD-612 results list', () => {
     // its ids without changing this test.
     expect(html).toContain(
       // EZD-646 (Q-0789): the stair's R3-025, R3-030, R3-045, R3-046, R3-071 and R3-072 run and leave the line.
-      'Also not checked: R3-004, R3-005, R3-006, R3-024, R3-027, R3-034, R3-036, R3-041, R3-042, R3-069, R3-073, R3-074, R3-075, R3-076, R3-078',
+      // EZD-648 (Q-0789): the guard's R3-069 runs and leaves it.
+      'Also not checked: R3-004, R3-005, R3-006, R3-024, R3-027, R3-034, R3-036, R3-041, R3-042, R3-073, R3-074, R3-075, R3-076, R3-078',
     );
     expect(html).toContain(
       'RC-003, RC-005, RC-006, RC-030, RC-031, RC-032, RC-033, RC-034, RC-039, RC-040, RC-041, RC-046, RC-048, RC-051',

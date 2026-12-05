@@ -817,7 +817,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   // EZD-646 (Settled "Other rules that name stairs"): a change of use, on the anchor room; else a New stair, on the
   // first one.
   'R3-009': {
-    appliesTo: ['room', 'stair'],
+    appliesTo: ['room', 'stair', 'guard', 'loft'], // EZD-648: a New guard or loft as well
     when: (o, ctx) =>
       projectValue(ctx, 'change_of_use') === true ? isAnchorRoom(o, ctx) : firstNewStair(o, ctx),
   },

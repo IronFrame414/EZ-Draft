@@ -6,13 +6,12 @@
 // "Reminder triggers"): guards (R3-113, R3-114), opening control devices (R3-116), lofts (R3-146), battery storage
 // (R3-147, R3-148), generators (R3-149), elevators (R3-138), foam plastic (R3-128 to R3-130) and work under the slab
 // (R3-135) cannot be drawn or have no trigger in the model; R3-127 and R3-137 apply to new dwellings only.
+// EZD-648 (Q-0789): R3-113, R3-114 and R3-146 run on the guard and loft, so they leave this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-617',
   ruleIds: [
-    'R3-113',
-    'R3-114',
     'R3-116',
     'R3-127',
     'R3-128',
@@ -21,7 +20,6 @@ export const NOT_CHECKED: NotCheckedSlot = {
     'R3-135',
     'R3-137',
     'R3-138',
-    'R3-146',
     'R3-147',
     'R3-148',
     'R3-149',

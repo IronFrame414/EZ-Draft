@@ -61,7 +61,9 @@ function pointOf(object: ModelObject): Point | null {
   if (isPoint(g.start) && isPoint(g.end)) {
     return { x: (g.start.x + g.end.x) / 2, y: (g.start.y + g.end.y) / 2 };
   }
-  for (const key of ['boundary', 'outline', 'footprint']) {
+  // EZD-648: a guard is placed by the average of its points (only the guard: other lines of points keep no room).
+  const keys = object.type === 'guard' ? ['boundary', 'outline', 'footprint', 'points'] : ['boundary', 'outline', 'footprint'];
+  for (const key of keys) {
     const ring = g[key];
     if (Array.isArray(ring) && ring.length > 0 && ring.every(isPoint)) {
       const pts = ring as Point[];

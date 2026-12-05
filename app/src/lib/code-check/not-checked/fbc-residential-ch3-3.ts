@@ -7,6 +7,7 @@
 // escape window (R3-085), stairs and vertical egress (R3-094, R3-096 to R3-105, R3-109), handrails (R3-106 to R3-108),
 // lofts (R3-110), ramps (R3-111) and guards (R3-112) cannot be drawn yet (phase 57, Q-0789).
 // EZD-646 (Q-0789): R3-094 and R3-096 to R3-109 run on the stair, so they leave this list.
+// EZD-648 (Q-0789): R3-110 to R3-112 run on the loft, ramp and guard, so they leave this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
@@ -14,9 +15,6 @@ export const NOT_CHECKED: NotCheckedSlot = {
   ruleIds: [
     'R3-079',
     'R3-085',
-    'R3-110',
-    'R3-111',
-    'R3-112',
   ],
   ninthEditionOnly: ['R3-079'],
 };

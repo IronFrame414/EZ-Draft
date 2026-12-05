@@ -20,6 +20,7 @@ import {
   type RuleOutcome,
   type StairObject,
 } from '@ezdraft/geometry';
+import { isNewGuardOrLoft } from './guard-ramp-loft-rules';
 import { firstMatch, isDemo, kindOf, modelIndex } from './model-index';
 
 type Body = Pick<CodeRule, 'appliesTo' | 'when' | 'test'>;
@@ -196,8 +197,11 @@ export const STAIR_LIGHTING_BODY: Body = {
   test: stairLighting,
 };
 
-/** R3-009's stair trigger (Settled "Other rules that name stairs"): the first New stair. */
-export const firstNewStair = firstMatch('R3-009', (o) => isNewStair(o));
+/**
+ * R3-009's stair trigger (Settled "Other rules that name stairs"): the first New stair. EZD-648 (Settled "R3-009"): or
+ * New guard or loft.
+ */
+export const firstNewStair = firstMatch('R3-009', (o) => isNewStair(o) || isNewGuardOrLoft(o));
 
 /** A live stair is drawn (R3-094: a level is served by a stairway). */
 export const anyLiveStair = (ctx: RuleContext): boolean => ctx.model.objects.some(isLiveStair);

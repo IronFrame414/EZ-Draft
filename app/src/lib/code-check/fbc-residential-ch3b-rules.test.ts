@@ -695,8 +695,8 @@ describe('EZD-611c R3-077 garage in a flood hazard area', () => {
 
 describe('EZD-611c rules on objects the model cannot draw, and Reminders with no trigger in the model, report not checked', () => {
   it('lists exactly the Settled rows 5 and 6 ids of this range, and the Check list names them for both editions', () => {
-    // EZD-646 (Q-0789): R3-046, R3-071 and R3-072 run on the stair.
-    const ids = ['R3-069', 'R3-073', 'R3-074', 'R3-075', 'R3-076', 'R3-078'];
+    // EZD-646 (Q-0789): R3-046, R3-071 and R3-072 run on the stair. EZD-648 (Q-0789): R3-069 runs on the guard.
+    const ids = ['R3-073', 'R3-074', 'R3-075', 'R3-076', 'R3-078'];
     expect([...FBC_R_CH3_2_NOT_CHECKED].sort()).toEqual(ids);
     for (const edition of [FBC8, FBC9]) expect(notCheckedRuleIds(edition)).toEqual(expect.arrayContaining(ids));
   });

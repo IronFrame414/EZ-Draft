@@ -61,6 +61,7 @@ import {
   type Outcome,
   type RuleBody,
 } from './fbc-residential-ch3-rules';
+import { GUARD_RAMP_LOFT_BODIES } from './guard-ramp-loft-rules';
 import {
   codeNumber,
   codeText,
@@ -910,7 +911,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-066': { appliesTo: ['opening'], when: (o) => isNewOpening(o) && isDoor(o), test: safetyGlazing(doorHazard) },
   'R3-067': { appliesTo: ['opening'], when: (o) => isNewOpening(o) && isWindow(o), test: safetyGlazing(nextToDoorHazard) },
   'R3-068': { appliesTo: ['opening'], when: (o) => isNewOpening(o) && isWindow(o), test: safetyGlazing(largePaneHazard) },
-  'R3-069': NEVER_TESTED,
+  'R3-069': GUARD_RAMP_LOFT_BODIES['R3-069'] as RuleBody, // EZD-648: a New guard with glass infill
   'R3-070': { appliesTo: ['opening'], when: isNewOpening, test: safetyGlazing(wetHazard) },
   'R3-071': { appliesTo: ['opening'], when: (o) => isNewOpening(o) && isWindow(o), test: safetyGlazing(stairSideHazard) },
   'R3-072': {

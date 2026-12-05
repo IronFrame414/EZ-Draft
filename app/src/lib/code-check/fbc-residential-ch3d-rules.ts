@@ -55,6 +55,7 @@ import {
   type OpeningObject,
   type RoomObject,
 } from './model-index';
+import { GUARD_RAMP_LOFT_BODIES, hasNewSleepingLoft, hasSleepingLoft } from './guard-ramp-loft-rules';
 import { NOT_CHECKED } from './not-checked/fbc-residential-ch3-4';
 
 const URL_8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-3-building-planning';
@@ -263,8 +264,12 @@ const alarmOnFloor = (o: ModelObject, ctx: RuleContext): Outcome =>
   alarms(ix(ctx)).some((a) => levelOf(a) === levelOf(o)) ? PASS : fail();
 
 // R3-123 (9th Edition only): a smoke alarm in an attached garage (a Garage room of the dwelling). The listed heat
-// detector alternative is not drawn: the user accepts the warning with a note. The sleeping loft part waits for lofts.
+// detector alternative is not drawn: the user accepts the warning with a note. EZD-648 (Settled "R3-123 widened to
+// sleeping lofts"): and the room a sleeping loft is open to, when the loft is New or the alarms are brought up.
 const garageWhenUpgrade = (o: ModelObject, ctx: RuleContext) => isRoom(o) && isGarage(o) && upgrade(ctx);
+const garageOrLoftRoom = (o: ModelObject, ctx: RuleContext) =>
+  garageWhenUpgrade(o, ctx) ||
+  (isRoom(o) && !isDemo(o) && (hasNewSleepingLoft(o, ctx) || (upgrade(ctx) && hasSleepingLoft(o, ctx))));
 
 // The alarms R3-121, 122, 124 and 125 test: every alarm when R3-117 fires, New alarms otherwise (assumptions EZD-630
 // "whole-dwelling").
@@ -492,8 +497,9 @@ const newAirHandler = (o: ModelObject) => o.type === 'hvac' && isNew(o) && kindO
 // ---------------------------------------------------------------------------------------------------------------
 
 const BODIES: Readonly<Record<string, RuleBody>> = {
-  'R3-113': NEVER_TESTED,
-  'R3-114': NEVER_TESTED,
+  // EZD-648: the guard rules (./guard-ramp-loft-rules.ts).
+  'R3-113': GUARD_RAMP_LOFT_BODIES['R3-113'] as RuleBody,
+  'R3-114': GUARD_RAMP_LOFT_BODIES['R3-114'] as RuleBody,
   'R3-115': { appliesTo: ['opening'], when: fallWindow, test: fallProtection },
   'R3-116': NEVER,
   'R3-117': { appliesTo: ['room'], when: (o, ctx) => isAnchorRoom(o, ctx) && upgrade(ctx), test: upgradeNote },
@@ -502,7 +508,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-120': { appliesTo: ['room'], when: firstRoomOfFloor, test: alarmOnFloor },
   'R3-121': { appliesTo: ['device'], when: testedAlarm, test: bathDoorDistance },
   'R3-122': { appliesTo: ['device'], when: testedAlarm, test: cookingDistance },
-  'R3-123': { appliesTo: ['room'], when: garageWhenUpgrade, test: alarmInside },
+  'R3-123': { appliesTo: ['room'], when: garageOrLoftRoom, test: alarmInside },
   'R3-124': { appliesTo: ['device'], when: interconnectApplies, test: interconnect },
   'R3-125': { appliesTo: ['device'], when: testedAlarm, test: alarmPower },
   'R3-126': once('R3-126', ['device'], newAlarm),
@@ -533,7 +539,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     test: projectElevation('lowest_member_elevation', NEED.lowestMemberElevation),
   },
   'R3-145': { appliesTo: ['room'], when: asBuiltApplies },
-  'R3-146': NEVER_TESTED,
+  'R3-146': GUARD_RAMP_LOFT_BODIES['R3-146'] as RuleBody, // EZD-648
   'R3-147': NEVER_TESTED,
   'R3-148': NEVER_TESTED,
   'R3-149': NEVER,

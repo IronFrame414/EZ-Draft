@@ -76,6 +76,7 @@ import {
   type RoomObject,
   type WallObject,
 } from '../model-index';
+import { existingGuardBodies } from '../guard-ramp-loft-rules';
 import { STAIR_NEED } from '../stair-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
@@ -258,6 +259,11 @@ const atLeastLevel2 = (ctx: RuleContext) => levelOf(ctx.model) >= 2;
 const inWorkArea = (room: ModelObject, model: ModelDocument) =>
   room.type === 'room' && workOf(model).roomIds.some((id) => lower(id) === lower(room.id));
 const anyAltered = (ctx: RuleContext) => ix(ctx).scope.anyAltered;
+// EB-039 and EB-042 (EZD-648): guards, lofts and stairs in the work area (a room of it holds them).
+const GUARD_BODIES = existingGuardBodies(
+  (ctx) => levelOf(ctx.model),
+  (o, ctx) => ix(ctx).roomsOf(o).some((r) => inWorkArea(r, ctx.model)),
+);
 
 // Every type the plan draws with a status of its own (a Reminder's "any new work" is the first New one).
 const WORK_TYPES: readonly ObjectType[] = [
@@ -759,11 +765,11 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     when: (o, ctx) => workRoomOf(HABITABLE_AND_HALL, true)(o, ctx) && newlyCreated(o, ctx),
     test: newSpaceCeiling,
   },
-  // Guards cannot be drawn yet (EZD-616 Settled row; phase 57); the stair's EB-041 runs since EZD-646.
-  'EB-039': NEVER_TESTED,
+  // The stair's EB-041 runs since EZD-646; the guards' EB-039 and EB-042 since EZD-648 (../guard-ramp-loft-rules.ts).
+  'EB-039': GUARD_BODIES['EB-039'] as RuleBody,
   'EB-040': { appliesTo: ['room'], when: smokeApplies, test: smokeAlarms },
   'EB-041': { appliesTo: ['stair'], when: existingStairApplies, test: existingHandrail },
-  'EB-042': NEVER_TESTED,
+  'EB-042': GUARD_BODIES['EB-042'] as RuleBody,
   'EB-043': once(
     'EB-043',
     ['beam', 'wall'],

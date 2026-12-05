@@ -95,6 +95,14 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'handrail_profile', place: 'model' },
   { key: 'under_stair_enclosed', place: 'model' },
   { key: 'existing_handrail_sound', place: 'model' },
+  // EZD-648: the guard's and the ramp's own values, entered in their inspectors (schema/guard.ts, schema/ramp.ts).
+  { key: 'guard_infill', place: 'model' },
+  { key: 'guard_height', place: 'model' },
+  { key: 'largest_opening', place: 'model' },
+  { key: 'drop_height', place: 'model' },
+  { key: 'existing_guard_sound', place: 'model' },
+  { key: 'ramp_rise', place: 'model' },
+  { key: 'ramp_run', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -464,7 +472,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'R3-062': ['shower_finish_material', 'shower_finish_height'],
   'R3-064': ['window_type', 'jalousie_slat_thickness', 'jalousie_slat_length'],
   'R3-065': ['glazing_type', 'glazing_category'],
-  'R3-069': NOT_DRAWN, // guard infill: no guard object
+  'R3-069': ['guard_infill'], // EZD-648: the guard's value
   'R3-074': NOT_DRAWN, // skylight: no skylight object
   'R3-076': NOT_DRAWN, // carport: no carport object
   'R3-077': ['flood_zone', 'base_flood_elevation', 'floor_elevation'],
@@ -475,10 +483,10 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'R3-102': ['nosing_projection'], // EZD-646: the stair's value
   'R3-106': ['handrail_height'], // EZD-646: the stair's value
   'R3-108': ['handrail_profile'], // EZD-646: the stair's value
-  'R3-111': NOT_DRAWN, // ramp
-  'R3-112': NOT_DRAWN, // guard: walking surface edges
-  'R3-113': NOT_DRAWN, // guard
-  'R3-114': NOT_DRAWN, // guard infill
+  'R3-111': ['ramp_rise', 'ramp_run'], // EZD-648: the ramp's values
+  'R3-112': ['drop_height'], // EZD-648: the guard's value, else the loft, stair or ramp's own
+  'R3-113': ['guard_height'], // EZD-648: the guard's value
+  'R3-114': ['largest_opening'], // EZD-648: the guard's value
   'R3-115': ['sill_height_above_grade'],
   'R3-122': ['alarm_sensing'],
   'R3-124': ['alarm_interconnect'],
@@ -516,9 +524,9 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
     'glazing_replaced_prior_12_months',
   ],
   'EB-033': ['county', 'year_built', 'glazed_area'],
-  'EB-039': NOT_DRAWN, // existing guard
+  'EB-039': ['existing_guard_sound', 'drop_height'], // EZD-648: the guard's values
   'EB-041': ['existing_handrail_sound'], // EZD-646: the stair's value
-  'EB-042': NOT_DRAWN, // existing guard
+  'EB-042': ['existing_guard_sound'], // EZD-648: the guard's value
   'EB-060': ['net_clear_opening'],
 
   // Florida Residential, construction chapters.
