@@ -114,9 +114,9 @@
       "pin": "C1 every exported route method has a money case and every case names a real method",
       "reaches": [
         "app/src/app/**/route.ts",
-        "app/test-harness/money/route-cases.ts"
+        "app/test-harness/money/cases/**/*.ts"
       ],
-      "read": "the MONEY_ROUTE_CASES entries in app/test-harness/money/route-cases.ts",
+      "read": "the case files in app/test-harness/money/cases/ (one per route, each exporting CASES; EZD-2074), which cases/index.ts collects into MONEY_ROUTE_CASES",
       "sources": [
         "L-061"
       ]

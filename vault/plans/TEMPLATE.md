@@ -95,6 +95,7 @@ File:line is `path:line` or `path:line-line`, several split by commas, each at H
 
 ### Shared lists
 Every app-wide list or count a test pins that the change touches (page counts, route inventories, RLS audit lists, money route cases, tap-target lists, disclaimer page lists, bundle budgets, secret-key client lists), with the expected new value.
+A new or changed API route's money-scan case goes in its own file, `app/test-harness/money/cases/<route folder below app/src/app>.ts` (EZD-2074; the note at the top of `app/test-harness/money/route-cases.ts` says how); never in `route-cases.ts` or `app/src/server/db/money-routes.test.ts`.
 | List | Test file | Current value | New value |
 | --- | --- | --- | --- |
 

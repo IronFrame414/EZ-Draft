@@ -9,11 +9,8 @@ import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { CANARY_CASE, CANARY_FIELDS } from '../../../test-harness/money/canary-route';
 import { MONEY_PAGE_CASES } from '../../../test-harness/money/page-cases';
 import { listPages, uncoveredPages } from '../../../test-harness/money/pages';
-import {
-  expectedStatus,
-  MONEY_ROUTE_CASES,
-  type CaseEnv,
-} from '../../../test-harness/money/route-cases';
+import { MONEY_ROUTE_CASES } from '../../../test-harness/money/cases';
+import { expectedStatus, type CaseEnv } from '../../../test-harness/money/route-cases';
 import { uncoveredRoutes } from '../../../test-harness/money/routes';
 import { runMoneyCase } from '../../../test-harness/money/run-case';
 import { setPermissions } from '../../../test-harness/permissions/grant';
