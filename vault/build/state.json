@@ -740,7 +740,8 @@
     "EZD-632",
     "EZD-910",
     "EZD-429",
-    "EZD-1616"
+    "EZD-1616",
+    "EZD-633"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4042,11 +4043,19 @@
       "ts": "2026-12-05T07:49:18Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-633",
+      "title": "Code rules: NEC Art. 100-230 (4 of 4)",
+      "commit": "dc1b4bc1b",
+      "ts": "2026-12-05T08:27:54Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -4599,28 +4608,6 @@
     }
   },
   "running": {
-    "EZD-633": {
-      "lane": 3,
-      "title": "Code rules: NEC Art. 100-230 (4 of 4)",
-      "started": "2026-12-05T06:05:19Z",
-      "develop": "707daf325",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 39498,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 34814,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 12333,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-814": {
       "lane": 2,
       "title": "Detail library and countertop link",
@@ -4976,31 +4963,5 @@
     }
   ],
   "backups_checked_at": "2026-12-04T11:40:05Z",
-  "interrupted": {},
-  "merge_turn": {
-    "ticket": "EZD-633",
-    "since": "2026-12-05T08:04:08Z",
-    "round": 1,
-    "held": [
-      {
-        "msg": "docs(plans): EZD-911 attempt 1 note (build loop assessment)",
-        "files": [
-          "vault/plans/EZD-911.md"
-        ],
-        "owner": "EZD-911",
-        "ts": "2026-12-05T08:15:52Z"
-      },
-      {
-        "msg": "docs(build): EZD-911 aside",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-911",
-        "ts": "2026-12-05T08:15:57Z"
-      }
-    ]
-  }
+  "interrupted": {}
 }
