@@ -23,6 +23,15 @@
 //   - time is the CPU time of the test's own thread where Node has process.threadCpuUsage, so the garbage collector's
 //     and compiler's helper threads are not counted either.
 // The bound stays 8. A quadratic function's fastest runs still differ 16 times.
+//
+// EZD-2072: the thread's CPU time is not kept the same way on every system. macOS counts it as the thread runs.
+// Linux (the GitHub runner) brings a thread's own figure up to date only on a scheduler tick or when the thread
+// leaves the core, so a run with no tick in it reads 0; the whole process's figure is brought up to date on every
+// read. A 65,536-character scrub is shorter than a tick, so the fastest of 25 small runs read 0 there, was counted
+// as 1 microsecond, and the ratio came out as the large run's microseconds (1994, 2604 and 2901 against 8, CI run
+// 47432278541). So the thread clock is used only where it can time a short run (timesShortRuns, checked once when
+// this file loads); elsewhere the process clock is, as before EZD-2068. The bound, the fastest-run ratio and the
+// median for the 100 ms limit are unchanged.
 export const FACTOR = 4;
 export const RATIO_BOUND = FACTOR * Math.sqrt(FACTOR); // 8
 export const REPS = 7;
@@ -50,17 +59,47 @@ export type Timer = (fn: () => unknown) => number;
 let sink: unknown;
 
 type CpuUsage = { user: number; system: number };
-// Present in this repo's Node (22.23); a Node without it falls back to the whole process's CPU time.
-const threadCpuUsage = (process as { threadCpuUsage?: (previous?: CpuUsage) => CpuUsage })
-  .threadCpuUsage;
-const cpuUsage = (previous?: CpuUsage): CpuUsage =>
-  threadCpuUsage ? threadCpuUsage.call(process, previous) : process.cpuUsage(previous);
+type ReadCpu = (previous?: CpuUsage) => CpuUsage;
+// Present in this repo's Node (22.23); a Node without it uses the whole process's CPU time.
+const threadCpuUsage = (process as { threadCpuUsage?: ReadCpu }).threadCpuUsage;
+
+const timerOf =
+  (read: ReadCpu): Timer =>
+  (fn) => {
+    const start = read();
+    sink = fn();
+    const used = read(start);
+    return (used.user + used.system) / 1000;
+  };
+export const processCpuMs: Timer = timerOf((previous) => process.cpuUsage(previous));
+export const threadCpuMs: Timer | undefined = threadCpuUsage
+  ? timerOf((previous) => threadCpuUsage.call(process, previous))
+  : undefined;
+
+// EZD-2072: a clock is only of use here if it can time one short run. PROBE_RUNS runs of a fixed piece of work, each
+// far longer than a microsecond (the unit both clocks report in) and far shorter than a scheduler tick (1 to 10 ms):
+// work costs CPU time, so a clock that follows the work reads over 0 for every one of them; a clock that only moves
+// on a tick reads 0 for most.
+export const PROBE_RUNS = 16;
+function probeWork(): number {
+  let h = 0;
+  for (let i = 0; i < 20_000; i++) h = (h * 31 + i) | 0;
+  return h;
+}
+export function timesShortRuns(time: Timer): boolean {
+  for (let i = 0; i < PROBE_RUNS; i++) {
+    if (!(time(probeWork) > 0)) return false;
+  }
+  return true;
+}
+
+// The clock every check here uses: the thread's where it can time a short run, else the process's.
+export const cpuClock: 'thread' | 'process' =
+  threadCpuMs && timesShortRuns(threadCpuMs) ? 'thread' : 'process';
+const clockMs: Timer = cpuClock === 'thread' && threadCpuMs ? threadCpuMs : processCpuMs;
 
 export function cpuMs(fn: () => unknown): number {
-  const start = cpuUsage();
-  sink = fn();
-  const used = cpuUsage(start);
-  return (used.user + used.system) / 1000;
+  return clockMs(fn);
 }
 
 export function median(values: number[]): number {

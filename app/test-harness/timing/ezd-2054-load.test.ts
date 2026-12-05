@@ -29,6 +29,8 @@ describe('EZD-2054 linear-time checks under load', () => {
     // this test runs inside every lane's gate, so other lanes' gates are running beside it there.
     // AC-EZD-2068-4: this is the test that turned the gate red on EZD-611b and EZD-617 (ratio 8.20); the gate passes
     // when it does.
+    // AC-EZD-2072-2: the same 10 rounds with one busy process per core still pass on the clock chosen in
+    // linear-time.ts (the thread's on the Mac, the process's where the thread's cannot time a short run).
     const hogs: ChildProcess[] = [];
     for (let i = 0; i < cpus().length; i++) {
       hogs.push(spawn(process.execPath, ['-e', 'for(;;){}'], { stdio: 'ignore' }));
