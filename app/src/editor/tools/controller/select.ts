@@ -319,7 +319,7 @@ export function claimSelectPointer(c: DrawingCore, event: PlanPointerEvent): boo
   return true;
 }
 
-// EZD-644: a garage door has no swing, so it is handled as a window here until its tool (EZD-650).
+// EZD-644, EZD-650: a garage door has no swing, so its chips and handles are a window's (resize along the wall).
 function openingUiKind(kind: string): 'door' | 'window' {
   return kind === 'door' ? 'door' : 'window';
 }

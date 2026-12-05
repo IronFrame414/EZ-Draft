@@ -79,6 +79,7 @@ import {
 import { existingGuardBodies } from '../guard-ramp-loft-rules';
 import { STAIR_NEED } from '../stair-rules';
 import { isNewSkylight, isSkylight, skylightWindLoad } from '../skylight-rules';
+import { garageDoorWindValues, isGarageDoor } from '../garage-door-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -414,17 +415,21 @@ function fallProtection(o: ModelObject): Outcome {
 
 // EB-031: a replacement window or door is rated for the required design pressure (EZD-616 Settled row: the required
 // pressure is typed, no table lookup) and has a product approval.
+// EZD-650 (Settled "Other rules that name garage doors": EB-031 widened): and a New exterior garage door, whose rating
+// and approval are its own values in its inspector's words (../garage-door-rules.ts).
 function windLoad(o: ModelObject): Outcome {
-  const rating = codeNumber(o, 'design_pressure_rating');
+  const garage = isGarageDoor(o) ? garageDoorWindValues(o) : null;
+  const rating = garage === null ? codeNumber(o, 'design_pressure_rating') : garage.rating;
   const required = codeNumber(o, 'required_design_pressure');
   if (rating !== undefined && required !== undefined && rating < required - tol)
     return fail({ ratingPsf: rating, requiredPsf: required });
   if (required === undefined) return missing(NEED.requiredDesignPressure);
-  if (rating === undefined) return missing(NEED.designPressureRating);
-  return codeText(o, 'product_approval') === undefined ? missing(NEED.productApproval) : PASS;
+  if (rating === undefined) return missing(garage?.ratingNeed ?? NEED.designPressureRating);
+  const approval = garage === null ? codeText(o, 'product_approval') : garage.approval;
+  return approval === undefined ? missing(garage?.approvalNeed ?? NEED.productApproval) : PASS;
 }
 const newExteriorOpening = (o: ModelObject, ctx: RuleContext) =>
-  (isWindow(o) || isDoor(o)) && isNew(o) && ix(ctx).isExteriorOpening(o);
+  (isWindow(o) || isDoor(o) || isGarageDoor(o)) && isNew(o) && ix(ctx).isExteriorOpening(o);
 
 // EB-032 and EB-033: replacement glazing within a 12-month period needs no opening protection while the aggregate glazed
 // area replaced (the replaced exterior windows plus the prior 12 months' value) is 25 percent or less of the dwelling's

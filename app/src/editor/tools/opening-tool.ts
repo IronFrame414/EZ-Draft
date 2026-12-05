@@ -4,8 +4,7 @@
 // host wall).
 import {
   coordsEqual,
-  DEFAULT_DOOR_SIZE,
-  DEFAULT_WINDOW_SIZE,
+  defaultOpeningSize,
   DOOR_TARGET_PX,
   doorTargetAt,
   flipHand,
@@ -23,6 +22,7 @@ import {
   type NumberHighs,
   type OpeningData,
   type OpeningFailure,
+  type OpeningKind,
   type OpeningObject,
   type Point,
   type WallObject,
@@ -65,7 +65,8 @@ export type OpeningPress = {
 };
 
 export type OpeningToolState = {
-  kind: 'door' | 'window';
+  // EZD-650: and garage_door, placed as a window is (no swing), at its own size.
+  kind: OpeningKind;
   preview: OpeningData | null;
   previewFailure: OpeningFailure | null;
   flipped: boolean;
@@ -84,7 +85,7 @@ export type OpeningStep = {
 type PointerInput = Extract<OpeningInput, { type: 'pointer' }>;
 type TypedInput = Extract<OpeningInput, { type: 'typed' }>;
 
-export function initialOpeningToolState(kind: 'door' | 'window'): OpeningToolState {
+export function initialOpeningToolState(kind: OpeningKind): OpeningToolState {
   return { kind, preview: null, previewFailure: null, flipped: false, owned: null, press: null };
 }
 
@@ -115,8 +116,7 @@ function failureMessage(reason: OpeningFailure | null): MessageKey {
   return 'office.tools.opening.no_wall';
 }
 
-const defaultWidth = (kind: 'door' | 'window') =>
-  kind === 'door' ? DEFAULT_DOOR_SIZE.width : DEFAULT_WINDOW_SIZE.width;
+const defaultWidth = (kind: OpeningKind) => defaultOpeningSize(kind).width;
 
 // The preview on `host` at `at` with the kind's default width (D:Hover).
 function previewOn(

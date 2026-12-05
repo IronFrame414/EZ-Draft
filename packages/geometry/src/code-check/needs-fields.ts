@@ -110,6 +110,11 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'skylight_curb_height', place: 'model' },
   { key: 'skylight_u_factor', place: 'model' },
   { key: 'skylight_shgc', place: 'model' },
+  // EZD-650: the garage door's own values, entered in its inspector's Code section (schema/opening.ts `glazed`,
+  // `designPressure`, `productApproval`); garage_door_glazed was a door's Code field until the garage door was drawn.
+  { key: 'garage_door_glazed', place: 'model' },
+  { key: 'garage_door_design_pressure', place: 'model' },
+  { key: 'garage_door_product_approval', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -125,7 +130,6 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'nfrc_u_factor', place: [OPENING], input: num('ratio') },
   { key: 'nfrc_shgc', place: [OPENING], input: num('ratio') },
   { key: 'air_infiltration_rate', place: [OPENING], input: num('cfm') },
-  { key: 'garage_door_glazed', place: [DOOR], input: YES_NO },
   {
     key: 'door_construction',
     place: [DOOR],
@@ -460,7 +464,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
     'product_approval',
   ],
   'R3-003': ['wind_borne_debris', 'hvhz', 'county', 'impact_rating'],
-  'R3-004': ['garage_door_glazed', 'impact_rating', 'product_approval'],
+  'R3-004': ['garage_door_glazed', 'impact_rating', 'garage_door_product_approval'], // EZD-650: the garage door's values
   'R3-007': ['flood_zone', 'base_flood_elevation', 'renovation_cost', 'assessed_value'],
   'R3-008': ['seaward_of_cccl'],
   'R3-011': ['fire_separation_distance'],
@@ -553,7 +557,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   ],
   'RC-037': ['product_approval'],
   'RC-038': ['max_approved_size'],
-  'RC-040': ['design_pressure_rating', 'product_approval'],
+  'RC-040': ['garage_door_design_pressure', 'garage_door_product_approval'], // EZD-650: the garage door's values
   'RC-042': ['wind_borne_debris'],
   'RC-054': ['stud_spacing', 'ceiling_framing_spacing'],
   'RC-056': ['ceiling_finish', 'ceiling_framing_spacing'],
@@ -845,10 +849,18 @@ const USED_KEYS: ReadonlySet<string> = new Set([
  * asks about on this object's type and kind. An object no rule asks about gets none, so it shows no Code section.
  */
 export function objectCodeFields(object: ModelObject): CodeField[] {
+  const garage = isGarageDoor(object);
   return CODE_FIELDS.filter(
     (f) =>
       isObjectPlace(f.place) &&
       USED_KEYS.has(f.key) &&
+      (!garage || GARAGE_DOOR_SHARED.has(f.key)) &&
       f.place.some((t) => targetMatches(t, object)),
   );
 }
+
+// EZD-650 (vault/build/assumptions/EZD-650.md): a garage door's glazing, design pressure and product approval are its
+// own values (its inspector's Code fields), and no window or door rule runs on it, so of the opening's Code fields it
+// gets only the two the wind rules it is widened to read (R3-002, EB-031).
+const GARAGE_DOOR_SHARED: ReadonlySet<string> = new Set(['wall_zone', 'required_design_pressure']);
+const isGarageDoor = (o: ModelObject) => o.type === 'opening' && kindOf(o) === 'garage_door';

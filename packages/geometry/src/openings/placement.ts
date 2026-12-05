@@ -2,15 +2,14 @@
 // "withOpeningSize", "doorTargetAt", "openingOwnedAt", "Without moving"; Q-0630 09 rows 1, 3; Q-0633 G12; Q-0641
 // rows 2, 3; Q-0642 row 1; S03d E): the door and window preview on a wall, its size, and the door's arc, hinge dot
 // and owned area. Model inches; 1/64" inclusive compares.
-import type { DoorSwing, OpeningData, Point } from '../schema';
+import type { DoorSwing, OpeningData, OpeningKind, Point } from '../schema';
 import { coordsEqual } from '../tolerance';
 import { wallLength, type WallObject } from '../walls';
 import { doorSymbol } from './door-symbol';
 import {
   autoRoughOpening,
   createOpeningData,
-  DEFAULT_DOOR_SIZE,
-  DEFAULT_WINDOW_SIZE,
+  defaultOpeningSize,
   isVerticalLine,
   leftEndIsLow,
   type OpeningObject,
@@ -24,7 +23,8 @@ export const PRESS_MOVE_PX = 10;
 export type OpeningFailure = 'invalid_input' | 'past_corner' | 'overlap';
 
 export type OpeningPreviewInput = {
-  kind: 'door' | 'window';
+  // EZD-650: and a garage door, placed as a window is (no swing).
+  kind: OpeningKind;
   host: WallObject;
   walls: readonly WallObject[];
   openings: readonly OpeningObject[];
@@ -82,7 +82,7 @@ export function openingPreview(
   if (!r.ok) return { ok: false, reason: r.reason };
   const pointed = swingSideOf(host, point);
   const swing: DoorSwing = i.flipped ? (pointed === 'left' ? 'right' : 'left') : pointed;
-  const height = i.kind === 'door' ? DEFAULT_DOOR_SIZE.height : DEFAULT_WINDOW_SIZE.height;
+  const height = defaultOpeningSize(i.kind).height;
   return {
     ok: true,
     data: withOpeningSize(createOpeningData({ kind: i.kind, host, center: r.center, swing }), {

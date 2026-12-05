@@ -411,6 +411,7 @@ describe('EZD-208a selection controller', () => {
       'text',
       'sketch',
       'revision-cloud', // EZD-232
+      'garage-door', // EZD-650: last of the drawing tools
       'measure',
     ]);
     expect(edit?.disabled).toBe(false);

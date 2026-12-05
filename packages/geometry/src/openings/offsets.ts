@@ -5,7 +5,8 @@
 import type { Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { findWallJoins, wallFaceLines, wallLength, type WallObject } from '../walls';
-import { isVerticalLine, leftEndIsLow, type OpeningObject } from './opening';
+import { isVerticalLine, leftEndIsLow } from './line-ends';
+import type { OpeningObject } from './opening';
 
 const tol = COMPARISON_TOLERANCE_IN;
 

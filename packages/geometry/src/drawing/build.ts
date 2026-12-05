@@ -34,7 +34,7 @@ import { hasLevel } from '../schema';
 import type { DoorHand, DoorSwing, ModelDocument, ModelObject, Point } from '../schema';
 import { tileLayoutPieces, type TileLayoutObject } from '../tile/hosts';
 import { doorSymbolInFrame } from '../openings/door-symbol';
-import { isVerticalLine } from '../openings/opening';
+import { isVerticalLine } from '../openings/line-ends';
 import { coordsEqual, pointsEqual } from '../tolerance';
 import type { FixtureObject, UtilityPointObject } from '../fixtures/fixtures';
 import { fixtureSymbolItems } from '../fixtures/fixture-symbol';
@@ -289,11 +289,16 @@ export function buildDrawingList(
       // EZD-204b door symbol: hinge end from hand, leaf side from swing.
       symbols.push(...doorItems(base, f, sc, w, a.hand!, a.swing!));
     } else {
-      for (const off of [f.oL, f.oR, (f.oL + f.oR) / 2]) {
+      // EZD-650 (AC-EZD-650-1; vault/build/assumptions/EZD-650.md Settled "Garage door symbol"): a garage door is the
+      // wall gap and one dashed line 3 in. inside the inside face, no swing. The wall line is the inside face and the
+      // thickness lies away from the inside, so a wall thick to its left (oR = 0) has the line at -3; a centered wall
+      // takes its left face.
+      const g = a.kind === 'garage_door';
+      for (const off of g ? [f.oR === 0 && f.oL > 0 ? -3 : f.oL + 3] : [f.oL, f.oR, (f.oL + f.oR) / 2]) {
         symbols.push({
           ...base,
           kind: 'line',
-          role: 'beyond',
+          role: g ? 'hidden' : 'beyond',
           from: at(f, sc - w / 2, off),
           to: at(f, sc + w / 2, off),
         });

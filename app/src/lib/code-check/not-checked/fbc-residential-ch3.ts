@@ -1,12 +1,12 @@
 // EZD-611b · Code rules: Florida Residential Ch. 3 (1 of 4): its not-checked rule ids (vault/build/assumptions/EZD-611b.md
 // Settled rows 5 and 6), R3-001 to R3-045. Moved here unchanged from ../not-checked.ts by EZD-2063.
 // EZD-646 (Q-0789): R3-025, R3-030 and R3-045 run on the stair, so they leave this list.
+// EZD-650 (Q-0789): R3-004 runs on the garage door, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-611b',
   ruleIds: [
-    'R3-004',
     'R3-005',
     'R3-006',
     'R3-024',

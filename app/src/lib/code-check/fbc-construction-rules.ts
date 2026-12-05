@@ -57,6 +57,7 @@ import {
 } from './model-index';
 import { FBC_R_CONSTRUCTION_1_NOT_CHECKED } from './not-checked';
 import { isNewSkylight, isSkylight } from './skylight-rules';
+import { GARAGE_DOOR_RC_040, isGarageDoor } from './garage-door-rules';
 
 const CH5 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-5-floors';
 const CH6 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-6-wall-construction';
@@ -453,9 +454,11 @@ function approvedSize(o: ModelObject): RuleOutcome {
 // or has a shutter. A door with its glazed area not set cannot be checked.
 // EZD-649 (Settled "Skylight wind and debris widening"): and a New skylight, read by its impact rating (it has no
 // shutter).
+// EZD-650 (vault/build/assumptions/EZD-650.md): a garage door's glazing protection is R3-004's, so RC-042 leaves it out.
 const debrisApplies = (o: ModelObject, ctx: RuleContext) =>
   isNewSkylight(o) ||
   (o.type === 'opening' &&
+  !isGarageDoor(o) &&
   !isDemo(o) &&
   (isNew(o) || codeYesNo(o, 'replacement_in_existing_opening') === true) &&
   ix(ctx).isExteriorOpening(o));
@@ -521,6 +524,8 @@ const newGlazedOnWall = (o: ModelObject, index: ModelIndex, masonry: boolean) =>
   return host !== undefined && (masonry ? isMasonry(host) : !isMasonry(host) && isFramed(host));
 };
 const PLASTER = /plaster|stucco/i;
+
+const newWindowOrDoor = (o: ModelObject, ctx: RuleContext) => newExteriorOpening(o, ix(ctx)) && !isGarageDoor(o);
 
 const BODIES: Readonly<Record<string, RuleBody>> = {
   'RC-001': { appliesTo: ['room'], when: isAnchorRoom, test: hvhz },
@@ -588,11 +593,13 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'RC-033': NEVER,
   'RC-034': NEVER,
   'RC-035': once('RC-035', ['opening'], (o, index) => newExteriorOpening(o, index)),
-  'RC-036': located('RC-036', ['opening', 'room'], (o, ctx) => newExteriorOpening(o, ix(ctx)), designPressure),
-  'RC-037': { appliesTo: ['opening'], when: (o, ctx) => newExteriorOpening(o, ix(ctx)), test: productApproval },
-  'RC-038': { appliesTo: ['opening'], when: (o, ctx) => newExteriorOpening(o, ix(ctx)), test: approvedSize },
+  // EZD-650 (vault/build/assumptions/EZD-650.md): a garage door's rating and approval are R609.4's (RC-040), read from
+  // its own values, so the window and door sections R609.2 and R609.3 leave it out.
+  'RC-036': located('RC-036', ['opening', 'room'], (o, ctx) => newWindowOrDoor(o, ctx), designPressure),
+  'RC-037': { appliesTo: ['opening'], when: (o, ctx) => newWindowOrDoor(o, ctx), test: productApproval },
+  'RC-038': { appliesTo: ['opening'], when: (o, ctx) => newWindowOrDoor(o, ctx), test: approvedSize },
   'RC-039': NEVER,
-  'RC-040': NEVER_TESTED,
+  'RC-040': GARAGE_DOOR_RC_040 as RuleBody, // EZD-650: on the New garage door (./garage-door-rules.ts)
   'RC-041': NEVER,
   'RC-042': located('RC-042', ['opening', 'room', 'skylight'], debrisApplies, debrisProtection),
   'RC-043': once('RC-043', ['opening'], newGlazedExterior),

@@ -29,6 +29,9 @@ export function numberKeyOf(o: NumberedLike): NumberKey | null {
   if (a === null) return null;
   if (o.type === 'wall') return 'wall';
   if (o.type === 'opening' && (a.kind === 'door' || a.kind === 'window')) return a.kind;
+  // EZD-650 (vault/build/assumptions/EZD-650.md Settled "Garage door number and schedule"): a garage door takes the
+  // door number series (the database's private.object_number_key does the same).
+  if (o.type === 'opening' && a.kind === 'garage_door') return 'door';
   return null;
 }
 

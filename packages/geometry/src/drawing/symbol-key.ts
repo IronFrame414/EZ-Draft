@@ -213,6 +213,9 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
     glyph: { kind: 'wall', status },
   })),
   { id: 'opening.door', group: 'doors', label: 'Door', glyph: { kind: 'door' } },
+  // EZD-650 (vault/build/assumptions/EZD-650.md Settled wording "Opening kind Garage door"; numbered and scheduled
+  // with the doors): an outline, as the other phase 57 objects.
+  { id: 'opening.garage_door', group: 'doors', label: 'Garage door', glyph: { kind: 'outline' } },
   { id: 'opening.window', group: 'windows', label: 'Window', glyph: { kind: 'window' } },
   ...FIXTURE_KINDS.map((k): SystemSymbol => ({
     id: `fixture.${k}`,

@@ -9,8 +9,7 @@ import type {
   OpeningKind,
   Point,
 } from '../schema';
-import { coordsEqual } from '../tolerance';
-import type { WallLine, WallObject } from '../walls/wall';
+import type { WallObject } from '../walls/wall';
 
 export type OpeningObject = Extract<ModelObject, { type: 'opening' }>;
 
@@ -22,16 +21,25 @@ export const DEFAULT_WINDOW_SIZE: Readonly<Size> = Object.freeze({ width: 36, he
 
 export const DEFAULT_WINDOW_SILL_IN = 36;
 
-// EZD-644: a garage door takes the window allowance until its tool (EZD-650) says otherwise
-// (vault/build/assumptions/EZD-644.md).
+// EZD-650 (phase-57 EZD-650 "A 16 ft garage door"; vault/build/assumptions/EZD-650.md): 16 ft by 7 ft, from the floor.
+export const DEFAULT_GARAGE_DOOR_SIZE: Readonly<Size> = Object.freeze({ width: 192, height: 84 });
+
+/** The kind's starting size: a door's, a window's or a garage door's. */
+export function defaultOpeningSize(kind: OpeningKind): Readonly<Size> {
+  return kind === 'door' ? DEFAULT_DOOR_SIZE : kind === 'garage_door' ? DEFAULT_GARAGE_DOOR_SIZE : DEFAULT_WINDOW_SIZE;
+}
+
+// EZD-650 (vault/build/assumptions/EZD-650.md): a garage door is made to the opening, so its rough opening is its size
+// (replaces EZD-644's window allowance).
 export function autoRoughOpening(kind: OpeningKind, size: Size): Size {
+  if (kind === 'garage_door') return { width: size.width, height: size.height };
   return kind === 'door'
     ? { width: size.width + 2, height: size.height + 2.5 }
     : { width: size.width + 0.5, height: size.height + 0.5 };
 }
 
 export function createOpeningData(input: {
-  kind: 'door' | 'window';
+  kind: OpeningKind;
   host: WallObject;
   center: Point;
   swing?: DoorSwing;
@@ -39,7 +47,7 @@ export function createOpeningData(input: {
   status?: ObjectStatus;
 }): OpeningData {
   const door = input.kind === 'door';
-  const size = door ? DEFAULT_DOOR_SIZE : DEFAULT_WINDOW_SIZE;
+  const size = defaultOpeningSize(input.kind);
   return {
     geometry: {
       center: { x: input.center.x, y: input.center.y },
@@ -53,7 +61,7 @@ export function createOpeningData(input: {
       width: size.width,
       height: size.height,
       roughOpening: autoRoughOpening(input.kind, size),
-      sillHeight: door ? 0 : DEFAULT_WINDOW_SILL_IN,
+      sillHeight: input.kind === 'window' ? DEFAULT_WINDOW_SILL_IN : 0,
       swing: door ? (input.swing ?? 'left') : null,
       hand: door ? 'left' : null,
       impactRating: 'not_rated',
@@ -81,10 +89,4 @@ export function isOpeningFlagged(o: OpeningObject): boolean {
   return o.data.geometry.hostWallId === null;
 }
 
-export function isVerticalLine(line: WallLine): boolean {
-  return coordsEqual(line.start.x, line.end.x);
-}
-
-export function leftEndIsLow(d: Point, vertical: boolean): boolean {
-  return vertical ? d.y < 0 : d.x > 0;
-}
+export { isVerticalLine, leftEndIsLow } from './line-ends';

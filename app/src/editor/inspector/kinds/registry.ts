@@ -8,6 +8,7 @@ import { kind as beam } from './beam';
 import { kind as device } from './device';
 import { kind as engineerNote } from './engineer-note';
 import { kind as fireplace } from './fireplace';
+import { kind as garageDoor } from './garage-door';
 import { kind as guard } from './guard';
 import { kind as loft } from './loft';
 import { kind as objects } from './objects';
@@ -25,6 +26,7 @@ export const inspectorKinds: readonly InspectorKind[] = [
   device,
   engineerNote,
   fireplace,
+  garageDoor, // EZD-650
   guard, // EZD-647
   loft,
   objects,

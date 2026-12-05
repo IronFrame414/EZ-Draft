@@ -37,6 +37,7 @@ import {
 import { FBC_R_CH3_NOT_CHECKED } from './not-checked';
 import { FIREBLOCKING_BODY, STAIR_LIGHTING_BODY, UNDER_STAIR_BODY, firstNewStair } from './stair-rules';
 import { isNewSkylight, isSkylight, skylightWindLoad } from './skylight-rules';
+import { garageDoorGlazing, garageDoorWindValues, isGarageDoor, isNewGarageDoor } from './garage-door-rules';
 
 export const FBC_R_CODE = 'FBC-R';
 
@@ -640,8 +641,11 @@ const newExteriorOpening = (o: ModelObject, ctx: RuleContext) =>
 // the site's Vult, exposure, roof height and wall zone by the code's tables, which are not in the catalog: it is
 // entered per opening. Every value the catalog's needs column names is asked for (the three site values once, on the
 // anchor room); a rating already known to be short is a warning whatever else is not set.
+// EZD-650 (phase-57 EZD-650 "widens R3-002 to garage doors"): a garage door's rating and approval are its own values,
+// named in its inspector's words (./garage-door-rules.ts); the required pressure and wall zone are its Code fields.
 function designPressure(o: ModelObject, ctx: RuleContext): Outcome {
-  const rating = codeNumber(o, 'design_pressure_rating');
+  const garage = isGarageDoor(o) ? garageDoorWindValues(o) : null;
+  const rating = garage === null ? codeNumber(o, 'design_pressure_rating') : garage.rating;
   const required = codeNumber(o, 'required_design_pressure');
   if (rating !== undefined && required !== undefined && rating < required) {
     return fail({ ratingPsf: rating, requiredPsf: required });
@@ -651,8 +655,9 @@ function designPressure(o: ModelObject, ctx: RuleContext): Outcome {
   if (projectNumber(ctx, 'mean_roof_height') === undefined) return projectMissing(ctx, NEED.meanRoofHeight);
   if (codeText(o, 'wall_zone') === undefined) return missing(NEED.wallZone);
   if (required === undefined) return missing(NEED.requiredDesignPressure);
-  if (rating === undefined) return missing(NEED.designPressureRating);
-  if (codeText(o, 'product_approval') === undefined) return missing(NEED.productApproval);
+  if (rating === undefined) return missing(garage?.ratingNeed ?? NEED.designPressureRating);
+  const approval = garage === null ? codeText(o, 'product_approval') : garage.approval;
+  if (approval === undefined) return missing(garage?.approvalNeed ?? NEED.productApproval);
   return PASS;
 }
 
@@ -664,6 +669,19 @@ function skylightDesignPressure(o: ModelObject, ctx: RuleContext): Outcome {
   if (projectText(ctx, 'exposure_category') === undefined) return projectMissing(ctx, NEED.exposureCategory);
   if (projectNumber(ctx, 'mean_roof_height') === undefined) return projectMissing(ctx, NEED.meanRoofHeight);
   return skylightWindLoad(o);
+}
+
+// R3-004 (EZD-650; AC-EZD-650-2): a New garage door's glazing in a wind-borne debris region (or the HVHZ) is impact
+// rated or shuttered. The region is asked for as R3-003 asks (once, on the anchor room); the door's part is
+// ./garage-door-rules.ts.
+function garageDoorDebris(o: ModelObject, ctx: RuleContext): Outcome {
+  const wbd = projectYesNo(ctx, 'wind_borne_debris');
+  const hvhz = projectYesNo(ctx, 'hvhz');
+  if (wbd !== true && hvhz !== true) {
+    if (wbd === undefined) return projectMissing(ctx, NEED.windBorneDebris);
+    return hvhz === undefined ? projectMissing(ctx, NEED.county) : PASS;
+  }
+  return garageDoorGlazing(o);
 }
 
 // R3-003: in a wind-borne debris region (or the HVHZ), a glazed opening is impact rated or shown with a shutter. Every
@@ -827,7 +845,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     (o, ctx) => (newExteriorOpening(o, ctx) && (isWindow(o) || isDoor(o))) || isNewSkylight(o),
     debrisProtection,
   ),
-  'R3-004': NEVER_TESTED,
+  // EZD-650: on the New garage door (./garage-door-rules.ts).
+  'R3-004': located('R3-004', ['opening', 'room'], (o) => isNewGarageDoor(o), garageDoorDebris),
   'R3-005': NEVER,
   'R3-006': NEVER,
   'R3-007': { appliesTo: ['room'], when: isAnchorRoom, test: floodHazard },

@@ -18,6 +18,7 @@ import {
   DOOR_TOOL,
   DUCT_TOOL,
   ELECTRICAL_RAIL_TOOL,
+  GARAGE_DOOR_TOOL,
   OFFSET_LEFT_FIELD,
   OFFSET_RIGHT_FIELD,
   OPENING_WIDTH_FIELD,
@@ -85,6 +86,7 @@ describe('EZD-210a tool definitions', () => {
       'room-rect': ROOM_RECT_TOOL,
       door: DOOR_TOOL,
       window: WINDOW_TOOL,
+      'garage-door': GARAGE_DOOR_TOOL, // EZD-650: the window's typed bar with its own icon
       move: MOVE_TOOL,
       duct: DUCT_TOOL, // EZD-743: the Duct run tool's typed bar
     });
@@ -136,7 +138,10 @@ describe('EZD-210a tool definitions', () => {
         label: 'office.tool.revision_cloud',
         shortcut: 'Q',
       },
+      // EZD-650: last of the drawing tools, with no key.
+      { kind: 'tool', id: 'garage-door', icon: 'home_work', label: 'office.tool.garage_door' },
     ]);
+    expect(GARAGE_DOOR_TOOL).toEqual({ ...WINDOW_TOOL, id: 'garage-door', icon: 'home_work' });
     const names: readonly string[] = ICON_NAMES;
     expect(names).toContain('view_column_2');
     expect(names).toContain('rectangle');

@@ -135,6 +135,14 @@ const DOOR = uid(201);
 // A window in room A's south wall (wall 1, outward), centered at x = 60.
 const windowA = (o: Parameters<typeof opening>[4] = {}, at = 60) => opening(WIN, 'window', W1, { x: at, y: -2 }, o);
 const doorA = (o: Parameters<typeof opening>[4] = {}, at = 60) => opening(DOOR, 'door', W1, { x: at, y: -2 }, o);
+// EZD-650: a 96 in. garage door in wall 1, with or without an automatic opener.
+const garageDoorA = (opener: boolean): ModelObject => {
+  const o = opening(uid(203), 'window', W1, { x: 60, y: -2 }, { width: 96, height: 84, sill: 0 }) as Extract<
+    ModelObject,
+    { type: 'opening' }
+  >;
+  return { ...o, data: { ...o.data, attributes: { ...o.data.attributes, kind: 'garage_door', opener } } };
+};
 
 function fixture(id: string, kind: string, center: Point, w: number, d: number, status = 'new', code?: Values): ModelObject {
   const o = {
@@ -696,7 +704,7 @@ describe('EZD-611c R3-077 garage in a flood hazard area', () => {
 describe('EZD-611c rules on objects the model cannot draw, and Reminders with no trigger in the model, report not checked', () => {
   it('lists exactly the Settled rows 5 and 6 ids of this range, and the Check list names them for both editions', () => {
     // EZD-646 (Q-0789): R3-046, R3-071 and R3-072 run on the stair. EZD-648 (Q-0789): R3-069 runs on the guard.
-    const ids = ['R3-073', 'R3-075', 'R3-076', 'R3-078']; // EZD-649: R3-074 runs on the skylight
+    const ids = ['R3-073', 'R3-075', 'R3-076']; // EZD-649: R3-074 runs on the skylight; EZD-650: R3-078 on the garage door
     expect([...FBC_R_CH3_2_NOT_CHECKED].sort()).toEqual(ids);
     for (const edition of [FBC8, FBC9]) expect(notCheckedRuleIds(edition)).toEqual(expect.arrayContaining(ids));
   });
@@ -736,6 +744,12 @@ describe('EZD-611c AC-EZD-611c-3 Reminders', () => {
         opening(uid(202), 'door', W1, { x: 20, y: -2 }, { code: { glazed_area: 5 } }),
       ],
       without: () => [...walls(), room('living'), doorA({ code: { glazed_area: 0 } })],
+    },
+    // EZD-650 (Q-0789; AC-EZD-650-3): a New garage door with an automatic opener brings R3-078; one without does not.
+    {
+      id: 'R3-078',
+      with: () => [...walls(), room('garage'), garageDoorA(true)],
+      without: () => [...walls(), room('garage'), garageDoorA(false)],
     },
     // EZD-646 (Q-0789): a New exterior stair brings R3-046; a New interior one does not.
     {

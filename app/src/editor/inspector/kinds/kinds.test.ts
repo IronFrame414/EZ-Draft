@@ -29,6 +29,7 @@ const ORDER_2_5 = [
   'skylight', // EZD-649: one skylight alone (kinds/skylight.tsx), after the loft
   'device',
   'engineer_note',
+  'garage_door', // EZD-650: one garage door alone (kinds/garage-door.tsx), its opening view and its Code fields
   'wall_opening_bulk',
 ];
 

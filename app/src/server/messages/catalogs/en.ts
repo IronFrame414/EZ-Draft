@@ -2792,6 +2792,8 @@ export const en = {
   'office.tool.room_rect': 'Room rectangle',
   'office.tool.door': 'Door',
   'office.tool.window': 'Window',
+  // EZD-650 (vault/build/assumptions/EZD-650.md Settled wording "Opening kind Garage door").
+  'office.tool.garage_door': 'Garage door',
   'office.tool.move': 'Move',
   // EZD-234 Build (S03 Fixtures, Validation; vault/build/assumptions.md EZD-234 wording): the Fixtures panel and the
   // utilities-to-move list.
@@ -3199,6 +3201,14 @@ export const en = {
   'office.conflicts.object.wall_unnumbered': 'Wall',
   'office.conflicts.object.door_unnumbered': 'Door',
   'office.conflicts.object.window_unnumbered': 'Window',
+  // EZD-650: a garage door takes the door number series (Settled "Garage door number and schedule").
+  'office.conflicts.object.garage_door': 'Garage door {number}',
+  'office.conflicts.object.garage_door_unnumbered': 'Garage door',
+  // EZD-650 (Settled wording "Code: Glazed, Design pressure, Product approval number, Automatic opener").
+  'office.inspector.garage_door.glazed': 'Glazed',
+  'office.inspector.garage_door.design_pressure': 'Design pressure',
+  'office.inspector.garage_door.product_approval': 'Product approval number',
+  'office.inspector.garage_door.opener': 'Automatic opener',
   'office.conflicts.object.room_unnamed': 'Room',
   'office.conflicts.object.floor_unnamed': 'Floor',
   'office.conflicts.object.other': 'Object',

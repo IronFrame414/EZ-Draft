@@ -81,6 +81,7 @@ import {
 import { FBC_R_CH3_2_NOT_CHECKED } from './not-checked';
 import { EXTERIOR_LIGHT_BODY } from './stair-rules';
 import { SKYLIGHT_R3_074 } from './skylight-rules';
+import { GARAGE_DOOR_R3_078 } from './garage-door-rules';
 
 const URL_8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-3-building-planning';
 
@@ -930,7 +931,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     (o, ctx) => o.type === 'room' && roomTypeOf(o) === 'garage' && ix(ctx).scope.isAltered(o),
     garageFlood,
   ),
-  'R3-078': NEVER,
+  'R3-078': GARAGE_DOOR_R3_078 as RuleBody, // EZD-650: a New garage door with an opener (./garage-door-rules.ts)
 };
 
 // R3-061 stands in for EZD-228's company rules at the code minimum (assumptions EZD-228 "Double results").

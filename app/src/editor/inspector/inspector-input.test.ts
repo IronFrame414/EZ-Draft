@@ -354,6 +354,11 @@ describe('EZD-213b inspector input', () => {
       'skylight.u_factor': 'U-factor',
       'skylight.shgc': 'SHGC',
       'skylight.height_above_floor': 'Height above floor',
+      // EZD-650 (Settled wording "Code: Glazed, Design pressure, Product approval number, Automatic opener").
+      'garage_door.glazed': 'Glazed',
+      'garage_door.design_pressure': 'Design pressure',
+      'garage_door.product_approval': 'Product approval number',
+      'garage_door.opener': 'Automatic opener',
       'side.room': 'Into {name}',
       'side.outside': 'Outside',
       'side.up': 'Up on the plan',

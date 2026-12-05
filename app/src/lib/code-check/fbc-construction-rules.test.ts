@@ -620,11 +620,12 @@ describe('EZD-621 Needs data rules', () => {
     });
   });
 
-  it('RC-030, RC-032 (glass block) and RC-040 (garage door) cannot be drawn, so they never run', () => {
+  // EZD-650 (Q-0789): RC-040 runs on the garage door (garage-door-rules.test.ts).
+  it('RC-030 and RC-032 (glass block) cannot be drawn, so they never run', () => {
     const res = run([roomA(), ...walls(), windowA({ code: { required_design_pressure: 40 } }), doorA()], {
       wind_borne_debris: true,
     });
-    for (const id of ['RC-030', 'RC-032', 'RC-040']) {
+    for (const id of ['RC-030', 'RC-032']) {
       expect(of(res, id), id).toEqual([]);
       expect(FBC_R_CONSTRUCTION_1_NOT_CHECKED, id).toContain(id);
     }

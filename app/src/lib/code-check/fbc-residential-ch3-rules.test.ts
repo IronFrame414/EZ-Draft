@@ -781,8 +781,8 @@ describe('EZD-611b R3-035 insulation clearance at recessed lights', () => {
 describe('EZD-611b rules on objects the model cannot draw, and Reminders with no trigger in the model, report not checked', () => {
   it('lists exactly the Settled rows 5 and 6 ids of this range', () => {
     expect([...FBC_R_CH3_NOT_CHECKED].sort()).toEqual(
-      // EZD-646 (Q-0789): R3-025, R3-030 and R3-045 run on the stair.
-      ['R3-004', 'R3-005', 'R3-006', 'R3-024', 'R3-027', 'R3-034', 'R3-036', 'R3-041', 'R3-042'],
+      // EZD-646 (Q-0789): R3-025, R3-030 and R3-045 run on the stair. EZD-650: R3-004 runs on the garage door.
+      ['R3-005', 'R3-006', 'R3-024', 'R3-027', 'R3-034', 'R3-036', 'R3-041', 'R3-042'],
     );
   });
   it('none of them gives a result, even in a model full of new work (garage, shutters, walls, lights, fans)', () => {

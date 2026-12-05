@@ -94,6 +94,13 @@ export function objectLabel(value: { type: string; data: unknown } | null): Obje
           'office.conflicts.object.window',
           'office.conflicts.object.window_unnumbered',
         );
+      // EZD-650: a garage door, numbered in the door series.
+      if (attributes.kind === 'garage_door')
+        return numbered(
+          attributes,
+          'office.conflicts.object.garage_door',
+          'office.conflicts.object.garage_door_unnumbered',
+        );
       return label('office.conflicts.object.other');
     case 'room':
       return named(attributes.name, 'office.conflicts.object.room_unnamed');

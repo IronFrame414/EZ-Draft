@@ -108,7 +108,8 @@ export type InspectorView =
   | {
       kind: 'opening';
       id: string;
-      openingKind: 'door' | 'window';
+      // EZD-650: and garage_door (no swing; its Code values in GarageDoorPanel.tsx).
+      openingKind: 'door' | 'window' | 'garage_door';
       number: number | null;
       rooms: string[];
       host: { number: number | null } | null;
@@ -301,8 +302,8 @@ function openingView(
       };
     }
   }
-  // EZD-644: a garage door has no swing, so it is handled as a window here until its tool (EZD-650).
-  const kind = o.data.attributes.kind === 'door' ? 'door' : 'window';
+  // EZD-650: a garage door is its own kind (no swing, no sill: inspector Size, offset, rough opening and impact).
+  const kind = o.data.attributes.kind;
   return {
     kind: 'opening',
     id: o.id,
@@ -447,7 +448,9 @@ export function inspectorView(
         : kinds.size === 1
           ? kinds.has('door')
             ? 'doors'
-            : 'windows'
+            : kinds.has('window')
+              ? 'windows'
+              : 'objects' // EZD-650: garage doors alone are named as objects
           : 'objects';
   return {
     kind: 'bulk',

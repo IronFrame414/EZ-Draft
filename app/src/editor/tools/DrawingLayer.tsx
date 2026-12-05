@@ -94,7 +94,7 @@ function ChipSlot({
 function chipModeOf(ui: DrawingUi): 'text' | 'entry' | 'tool' {
   if (!ui.enabled) return 'text';
   if (ui.tool === null) return 'entry';
-  if (ui.tool === 'door' || ui.tool === 'window') return 'tool';
+  if (ui.tool === 'door' || ui.tool === 'window' || ui.tool === 'garage-door') return 'tool';
   return 'text';
 }
 

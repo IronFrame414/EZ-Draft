@@ -11,7 +11,7 @@ describe('EZD-2063 AC-EZD-2063-2 a filled not-checked list', () => {
   it('its ids are named for each edition they are registered for, after the lists already there', async () => {
     const { notCheckedRuleIds } = await import('../not-checked');
     const nine = notCheckedRuleIds('fbc9_nec2023');
-    expect(nine).toEqual(expect.arrayContaining(['R3-004', 'R3-078', 'RC-051', 'NE-STUB-1', 'NE-STUB-2']));
+    expect(nine).toEqual(expect.arrayContaining(['R3-005', 'R3-073', 'RC-051', 'NE-STUB-1', 'NE-STUB-2']));
     expect(nine.indexOf('NE-STUB-1')).toBeGreaterThan(nine.indexOf('RC-051'));
     const eight = notCheckedRuleIds('fbc8_nec2020');
     expect(eight).toContain('NE-STUB-1');
