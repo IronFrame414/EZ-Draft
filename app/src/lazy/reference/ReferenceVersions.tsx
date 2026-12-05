@@ -40,7 +40,7 @@ async function fetchJob(jobId: string): Promise<WatchedJob> {
   return ((await res.json()) as { job: WatchedJob }).job;
 }
 
-async function readVersions(projectId: string): Promise<ReferenceVersionRow[] | null> {
+export async function readVersions(projectId: string): Promise<ReferenceVersionRow[] | null> {
   try {
     const res = await fetch(`/api/projects/${projectId}/references`, {
       credentials: 'same-origin',

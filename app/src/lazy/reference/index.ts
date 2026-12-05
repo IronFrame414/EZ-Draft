@@ -20,3 +20,6 @@ export { ReferencePanel } from './ReferencePanel';
 // EZD-907: the markup layer (store, the plan layer with its tool bar, the Markup tab).
 export { createMarkupStore, type MarkupStore } from './markup-store';
 export { MarkupLayer, type MarkupLock } from './MarkupLayer';
+// EZD-909b: the reference diff view (inspector, canvas chip and tags, and the store they share).
+export { ReferenceDiff, DiffTags } from './ReferenceDiff';
+export { createDiffStore, type DiffStore } from './diff';

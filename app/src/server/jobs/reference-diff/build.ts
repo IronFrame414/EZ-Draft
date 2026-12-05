@@ -11,6 +11,10 @@
 //   (those on a level; on the reference's floor when it has one) are checked against each change, through the
 //   Current (to) version's units and alignment.
 // - The row is upserted on (reference_id, from, to): ready with the list, or failed with a stable code.
+// EZD-909b (S11 Change row, Chip; vault/build/assumptions/EZD-909b.md Settled "Change rows and sort", "Canvas tags and
+// chip"): each stored change also carries what the inspector and the canvas tags show, which the layer buffers do not
+// keep: `label` (the block name or text value, null when the entity has neither) and the old and new geometry's boxes
+// in file inches (`oldBox`, `newBox`: [minX, minY, maxX, maxY], null for the side the change has not).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { COMPARISON_TOLERANCE_IN } from '@ezdraft/geometry';
 import type { Database, Json } from '../../db/database.types';
@@ -19,8 +23,8 @@ import { projectCopyOf } from '../../defaults/defaults';
 import { readObject } from '../../storage/objects';
 import { readJobSourceFiles } from '../../storage/source-files';
 import { JobError } from '../errors';
-import { readReferenceEntities, ReferenceReadError } from '../reference-dxf/convert';
-import { markAffected, markupShapes, objectShapes, type Alignment } from './affected';
+import { readReferenceEntities, ReferenceReadError, type ReferenceEntity } from '../reference-dxf/convert';
+import { markAffected, type AffectedChange, markupShapes, objectShapes, type Alignment } from './affected';
 import { diffReferenceEntities } from './diff';
 
 type Db = SupabaseClient<Database>;
@@ -104,6 +108,39 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
   }
 }
 
+export type ChangeBox = [number, number, number, number];
+
+/** The box around an entity's points, in file inches; null without points. */
+export function boxOf(e: ReferenceEntity | null | undefined): ChangeBox | null {
+  if (!e || e.points.length === 0) return null;
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of e.points) {
+    if (p.x < x0) x0 = p.x;
+    if (p.y < y0) y0 = p.y;
+    if (p.x > x1) x1 = p.x;
+    if (p.y > y1) y1 = p.y;
+  }
+  return [x0, y0, x1, y1];
+}
+
+/** EZD-909b: each change with its label and its old and new boxes. */
+export function withPlaces<C extends AffectedChange>(
+  changes: readonly C[],
+  oldEntities: readonly ReferenceEntity[],
+  newEntities: readonly ReferenceEntity[],
+): Array<C & { label: string | null; oldBox: ChangeBox | null; newBox: ChangeBox | null }> {
+  const key = (space: number, layer: string, index: number) => `${space}\u0000${layer}\u0000${index}`;
+  const oldBy = new Map(oldEntities.map((e) => [key(e.space, e.layer, e.index), e]));
+  const newBy = new Map(newEntities.map((e) => [key(e.space, e.layer, e.index), e]));
+  return changes.map((c) => {
+    const o = c.old ? oldBy.get(key(c.space, c.layer, c.old.index)) : undefined;
+    const n = c.new ? newBy.get(key(c.space, c.layer, c.new.index)) : undefined;
+    const e = n ?? o;
+    const label = e?.name ?? e?.value ?? null;
+    return { ...c, label: label === '' ? null : label, oldBox: boxOf(o), newBox: boxOf(n) };
+  });
+}
+
 const isAlignment = (v: unknown): v is NonNullable<Alignment> =>
   typeof v === 'object' &&
   v !== null &&
@@ -169,7 +206,7 @@ export async function buildReferenceDiff(db: Db, input: DiffPairInput): Promise<
         to_version_id: input.toVersionId,
         status: 'ready',
         error: null,
-        changes: affected.changes as unknown as NonNullable<Json>,
+        changes: withPlaces(affected.changes, before.entities, after.entities) as unknown as NonNullable<Json>,
         affected_markup_ids: affected.markupIds,
         affected_object_ids: affected.objectIds,
         tolerance_used: tolerance,

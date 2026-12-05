@@ -620,6 +620,41 @@ export const MONEY_ROUTE_CASES: readonly MoneyRouteCase[] = [
     expectStatus: 404,
     note: 'EZD-908: no reference in the money project, so not found (no money)',
   },
+  // EZD-909b: the change list of a pair of versions of a reference that is not there (404). The answer is entity
+  // layers, types, labels, boxes, values and affected ids (no money).
+  {
+    file: `${API}projects/[id]/references/[refId]/diff/route.ts`,
+    method: 'GET',
+    load: () => import('../../src/app/api/projects/[id]/references/[refId]/diff/route'),
+    request: async (env) => {
+      const refId = randomUUID();
+      return {
+        ...(await get(
+          `/api/projects/${env.projectId}/references/${refId}/diff?from=${randomUUID()}&to=${randomUUID()}`,
+        )()),
+        params: { id: env.projectId, refId },
+      };
+    },
+    expectStatus: 404,
+    note: 'EZD-909b: no reference in the money project, so not found (no money)',
+  },
+  {
+    file: `${API}projects/[id]/references/[refId]/diff/route.ts`,
+    method: 'POST',
+    load: () => import('../../src/app/api/projects/[id]/references/[refId]/diff/route'),
+    request: async (env) => {
+      const refId = randomUUID();
+      return {
+        ...(await sendJson('POST', `/api/projects/${env.projectId}/references/${refId}/diff`, {
+          fromVersionId: randomUUID(),
+          toVersionId: randomUUID(),
+        })()),
+        params: { id: env.projectId, refId },
+      };
+    },
+    expectStatus: 404,
+    note: 'EZD-909b: no reference in the money project, so not found (no money)',
+  },
   // EZD-914: the Supplier files panel. Supplier files are cost files, so a member without See company costs is refused
   // (403, no body). The answers are source_file ids, names, kinds, sizes, supplier name and email, and a signed
   // upload (no money). The complete case makes its own unfinished row and object, so it runs for both members.

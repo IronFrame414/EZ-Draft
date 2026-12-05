@@ -8,6 +8,7 @@
 // the reference panel takes the left panel's floor tabs' place and the status bar adds File and Layers.
 // EZD-907 (S11 Markup tools, Decision 6): in reference mode the markup layer and its tool bar draw over the plan
 // (planLayer), with the viewer's edit lock (held now, and the epoch at the moment of a write).
+// EZD-909b (S11 Layout "Inspector: Reference version ..."): in reference mode the inspector is the reference diff view.
 import { useReferenceDrawing } from '../plan/ReferenceDrawing';
 import { holdsLock } from './lock';
 import type { EditorFeature, EditorFeatureContext } from './types';
@@ -33,6 +34,8 @@ export const feature: EditorFeature = {
       // EZD-903: the Files tab's alignment, with Upload references; the open floor.
       canAlign: ctx.props?.canUploadReferences === true,
       floors: ctx.floors ?? null,
+      // EZD-909b: the diff view's "Set in Defaults" link.
+      canManageDefaults: ctx.canManageDefaults,
     }),
   railProps: (ctx) => {
     const own = ownOf(ctx);
@@ -44,6 +47,7 @@ export const feature: EditorFeature = {
     return panel === null ? {} : { reference: panel };
   },
   stateRow: (ctx) => ownOf(ctx)?.part ?? null,
+  inspector: (ctx) => ownOf(ctx)?.inspector ?? null,
   planLayer: (ctx) => {
     const layer = ownOf(ctx)?.markupLayer ?? null;
     const session = ctx.ready?.session ?? null;
