@@ -4422,7 +4422,8 @@
     "EZD-1607": 1,
     "EZD-1001c": 1,
     "EZD-2075": 1,
-    "EZD-661": 1
+    "EZD-661": 1,
+    "EZD-919": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4894,38 +4895,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-919": {
+      "ts": "2026-12-06T08:10:58Z",
+      "reason": "review still failing after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-919": {
-      "lane": 4,
-      "title": "Compare and resolve mismatches",
-      "started": "2026-12-06T04:31:35Z",
-      "develop": "5cf99dfc6",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 25661,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 47821,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 71191,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 76597,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 86694,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1004": {
       "lane": 1,
       "title": "Section and display modes",
@@ -4935,6 +4913,19 @@
       "groups": [
         {
           "pgid": 38356,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-651": {
+      "lane": 2,
+      "title": "Carport and sauna rooms and their code rules",
+      "started": "2026-12-06T07:57:21Z",
+      "develop": "583da4820",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 49297,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
