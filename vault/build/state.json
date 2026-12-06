@@ -787,7 +787,8 @@
     "EZD-664",
     "EZD-1006",
     "EZD-1420",
-    "EZD-1003"
+    "EZD-1003",
+    "EZD-1101"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4465,6 +4466,14 @@
       "ts": "2026-12-06T22:39:15Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1101",
+      "title": "Render records and jobs",
+      "commit": "103a75f54",
+      "ts": "2026-12-06T23:41:58Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5092,19 +5101,19 @@
     }
   },
   "running": {
-    "EZD-1101": {
-      "lane": 2,
-      "title": "Render records and jobs",
-      "started": "2026-12-06T21:53:34Z",
-      "develop": "8d18c7e93",
+    "EZD-1015": {
+      "lane": 1,
+      "title": "iPad memory guard and states",
+      "started": "2026-12-06T22:39:22Z",
+      "develop": "a4ae25433",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 71522,
+          "pgid": 74038,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 63125,
+          "pgid": 62575,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
