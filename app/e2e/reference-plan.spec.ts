@@ -761,3 +761,191 @@ test.describe('EZD-903 reference alignment', () => {
     expect(near((await cornerSnap(M2))?.point, M2)).toBe(true);
   });
 });
+
+// EZD-906 (S11 Convert layer, Tool: Convert; AC-EZD-906-1 "A converted layer's walls arrive in Import review";
+// vault/build/assumptions/EZD-906.md Settled "The action box's result line", "Convert tool", "How a conversion
+// starts"): an editor (View projects, Edit model; the editor takes the free lock at open) on P1. A-WALL's action box
+// reads "Converts to walls. Original layer stays as reference."; the Convert tool's click on LINE 100 (A-WALL record 0,
+// the fixture's expected JSON `convert.firstRecord`, from (0, 0) to (240, 0)) picks one entity, and Send to Import
+// review queues one import job naming record 0 and opens Import review. The action box's Convert queues A-WALL whole.
+// The job's detection itself is proven against the database (server/references/reference-convert.db.test.ts).
+test.describe('EZD-906 Convert layers', () => {
+  let own: SeededReference | null = null;
+
+  test.afterAll(async () => {
+    try {
+      if (own) await removeSeededReference(adminDb(), own);
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-906-1 the action box and the Convert tool send A-WALL to Import review', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const s = await setup(['view_projects', 'edit_model']);
+    own = s.seeded;
+    const expected = JSON.parse(
+      readFileSync(
+        path.join(findRepoRoot(), 'fixtures/synthetic/architect-plan.dxf.expected.json'),
+        'utf8',
+      ),
+    ) as { convert: { firstRecord: { index: number; from: [number, number]; to: [number, number] } } };
+    const { index, from, to } = expected.convert.firstRecord;
+    const importJobs = async () => {
+      const { data, error } = await adminDb()
+        .from('job')
+        .select('id, payload')
+        .eq('project_id', s.ids.P1)
+        .eq('kind', 'import')
+        .order('created_at');
+      if (error) throw error;
+      return data as Array<{ id: string; payload: { reference?: unknown } }>;
+    };
+
+    await signInAs(s.user.email);
+    const open = async () => {
+      await page.goto(`/projects/${s.ids.P1}`);
+      await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
+        timeout: 30_000,
+      });
+      await expect(
+        page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
+      ).toBeAttached({ timeout: 60_000 });
+      // Model (0, 0) at region px (200, 700), 8/3 px per inch: the drawing is in view.
+      await page.evaluate(() =>
+        (window as unknown as Win).__ezdraftPlan.handle.setView({ x: -75, y: 262.5, ppi: 8 / 3 }),
+      );
+      await page.keyboard.press('Shift+R');
+      await expect(id(page, 'left-panel')).toHaveAttribute('data-mode', 'reference');
+    };
+
+    // The Convert tool: a click on LINE 100's middle picks it.
+    await open();
+    const tool = id(page, 'markup-tool-convert');
+    await expect(tool).toBeEnabled({ timeout: 30_000 });
+    await tool.click();
+    await expect(id(page, 'convert-hint')).toHaveText('Click or drag a box around linework to convert');
+    const box = await page.locator('[data-shell-region="canvas"]').boundingBox();
+    if (!box) throw new Error('canvas region has no box');
+    const mid = await page.evaluate(
+      (m) => (window as unknown as Win).__ezdraftPlan.handle.modelToScreen(m),
+      { x: (from[0] + to[0]) / 2 + 30, y: (from[1] + to[1]) / 2 },
+    );
+    await page.mouse.move(box.x + mid.x, box.y + mid.y);
+    await page.mouse.click(box.x + mid.x, box.y + mid.y);
+    await expect(id(page, 'convert-hint')).toHaveText('1 entity picked');
+    await id(page, 'convert-send').click();
+    await page.waitForURL(new RegExp(`/projects/${s.ids.P1}/import/[0-9a-f-]{36}`), { timeout: 30_000 });
+    let jobs = await importJobs();
+    expect(jobs).toHaveLength(1);
+    expect(page.url()).toContain(`/import/${jobs[0]!.id}`);
+    expect(jobs[0]!.payload.reference).toEqual({
+      sourceFileId: s.seeded.sourceFileId,
+      referenceDrawingId: s.seeded.referenceId,
+      layers: [],
+      picks: [{ layer: 'A-WALL', role: 'walls', ranges: [[index, index]] }],
+    });
+
+    // The action box: A-WALL reads as walls; Convert sends the whole layer.
+    await open();
+    await id(page, 'reference-select-A-WALL').click();
+    await expect(id(page, 'reference-convert-result')).toHaveText(
+      'Converts to walls. Original layer stays as reference.',
+    );
+    await id(page, 'reference-convert-role').selectOption('doors');
+    await expect(id(page, 'reference-convert-result')).toHaveText(
+      'Converts to doors. Original layer stays as reference.',
+    );
+    await id(page, 'reference-convert-role').selectOption('walls');
+    await id(page, 'reference-convert').click();
+    await page.waitForURL(new RegExp(`/projects/${s.ids.P1}/import/[0-9a-f-]{36}`), { timeout: 30_000 });
+    jobs = await importJobs();
+    expect(jobs).toHaveLength(2);
+    expect(jobs[1]!.payload.reference).toEqual({
+      sourceFileId: s.seeded.sourceFileId,
+      referenceDrawingId: s.seeded.referenceId,
+      layers: [{ name: 'A-WALL', role: 'walls' }],
+      picks: [],
+    });
+  });
+
+  // Settled "Convert all and Convert none": the Files tab's Convert… opens EZD-306's dialog without the revision field.
+  // Keep as reference only queues nothing; Convert all queues the layers whose names suggest a role (dxf-layers.ts
+  // keywords, worked by hand over the fixture's layers: A-WALL walls, A-DOOR doors, A-GLAZ windows; no name suggests
+  // rooms).
+  test('EZD-906 the Files tab Convert… keeps the reference or converts every suggested layer', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const s = await setup(['view_projects', 'edit_model']);
+    const importJobs = async () => {
+      const { data, error } = await adminDb()
+        .from('job')
+        .select('id, payload')
+        .eq('project_id', s.ids.P1)
+        .eq('kind', 'import');
+      if (error) throw error;
+      return data as Array<{ id: string; payload: { reference?: { layers: unknown[] } } }>;
+    };
+    try {
+      await signInAs(s.user.email);
+      await page.goto(`/projects/${s.ids.P1}`);
+      await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
+        timeout: 30_000,
+      });
+      await expect(
+        page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
+      ).toBeAttached({ timeout: 60_000 });
+      await page.keyboard.press('Shift+R');
+      await expect(id(page, 'left-panel')).toHaveAttribute('data-mode', 'reference');
+      await id(page, 'reference-tab-files').click();
+
+      await id(page, 'reference-convert-files').click();
+      await expect(id(page, 'dxf-conversion')).toBeVisible();
+      await expect(id(page, 'dxf-rev-label')).toHaveCount(0);
+      await id(page, 'dxf-conversion-none').check();
+      await id(page, 'dxf-conversion-continue').click();
+      await expect(id(page, 'dxf-conversion')).toHaveCount(0);
+      expect(await importJobs()).toEqual([]);
+
+      await id(page, 'reference-convert-files').click();
+      await id(page, 'dxf-conversion-all').check();
+      await id(page, 'dxf-conversion-continue').click();
+      await page.waitForURL(new RegExp(`/projects/${s.ids.P1}/import/[0-9a-f-]{36}`), {
+        timeout: 30_000,
+      });
+      const jobs = await importJobs();
+      expect(jobs).toHaveLength(1);
+      const layers = [...(jobs[0]!.payload.reference?.layers ?? [])] as Array<{ name: string }>;
+      expect(layers.sort((p, q) => p.name.localeCompare(q.name))).toEqual([
+        { name: 'A-DOOR', role: 'doors' },
+        { name: 'A-GLAZ', role: 'windows' },
+        { name: 'A-WALL', role: 'walls' },
+      ]);
+    } finally {
+      await removeSeededReference(adminDb(), s.seeded);
+    }
+  });
+
+  test('EZD-906 without Edit model there is no Convert', async ({ page, signInAs }) => {
+    test.setTimeout(120_000);
+    const s = await setup(['view_projects']);
+    await signInAs(s.user.email);
+    await page.goto(`/projects/${s.ids.P1}`);
+    await expect(
+      page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
+    ).toBeAttached({ timeout: 60_000 });
+    await page.keyboard.press('Shift+R');
+    await expect(id(page, 'left-panel')).toHaveAttribute('data-mode', 'reference');
+    await id(page, 'reference-select-A-WALL').click();
+    await expect(id(page, 'reference-action-box')).toBeVisible();
+    await expect(id(page, 'reference-convert')).toHaveCount(0);
+    await expect(id(page, 'markup-tool-convert')).toHaveCount(0);
+    await removeSeededReference(adminDb(), s.seeded);
+  });
+});

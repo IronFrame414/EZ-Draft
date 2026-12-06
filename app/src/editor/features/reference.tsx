@@ -10,6 +10,7 @@
 // (planLayer), with the viewer's edit lock (held now, and the epoch at the moment of a write).
 // EZD-909b (S11 Layout "Inspector: Reference version ..."): in reference mode the inspector is the reference diff view.
 // EZD-911 (S11 Export markup "Requires Export"): with Export it holds Send markup back (alone with one version).
+// EZD-906 (S11 Permissions "Convert needs Edit model", States view-only): Convert in the panel and the tool bar.
 import { useReferenceDrawing } from '../plan/ReferenceDrawing';
 import { holdsLock } from './lock';
 import type { EditorFeature, EditorFeatureContext } from './types';
@@ -39,6 +40,8 @@ export const feature: EditorFeature = {
       canManageDefaults: ctx.canManageDefaults,
       // EZD-911: Send markup back, with Export.
       canExport: ctx.props?.canExport === true,
+      // EZD-906: Convert shows with Edit model (null without) and is on while the viewer may edit (not view only).
+      convert: ctx.ready?.canEditModel ? ctx.mayEdit : null,
     }),
   railProps: (ctx) => {
     const own = ownOf(ctx);

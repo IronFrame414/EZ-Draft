@@ -30,6 +30,7 @@ const INTERNAL = [
   'import.ready',
   'reference.version_uploaded',
   'reference.version_accepted',
+  'reference.layer_converted',
   'markup.exported',
   'render.completed',
   'render.failed',
@@ -77,7 +78,7 @@ const keysOfKind = (k: string) => keys().filter((n) => kindOf(n) === k);
 describe('EZD-022 event registry', () => {
   it('T1 registry holds every Hooks name @smoke', () => {
     expect(WEBHOOK).toHaveLength(12);
-    expect(INTERNAL).toHaveLength(45);
+    expect(INTERNAL).toHaveLength(46);
     for (const n of WEBHOOK) expect(kindOf(n), n).toBe('webhook');
     for (const n of INTERNAL) expect(kindOf(n), n).toBe('internal');
     for (const n of LOG_ONLY) expect(kindOf(n), n).toBe('log_only');

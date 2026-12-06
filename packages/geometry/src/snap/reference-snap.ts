@@ -38,6 +38,9 @@ export type ReferenceSnapLayer = {
   // layer; an entity's segments are consecutive), and one per entity its DXF type code (the converter's codes).
   segmentEntity?: Uint32Array;
   entityTypes?: Uint8Array;
+  // EZD-906 (Tool: Convert): one per entity, its record index in the layer's buffer (EZD-901a's entity table; the
+  // conversion job reads picks by that index).
+  entityRecord?: Uint32Array;
   // EZD-912 (Q-0786 "Text and hatches are kept as lines and text"): the layer's text, one entry per drawn line of
   // text, read back from the buffer's glyph pens in the worker (app lib/reference/layer-geometry.ts).
   texts?: ReferenceText[];
@@ -55,7 +58,13 @@ export type ReferenceSnapLayer = {
 export type ReferenceText = { x: number; y: number; em: number; rot: number; width: number; text: string };
 
 /** EZD-907: the reference entity a click is on: its layer, DXF type code and segments (xy pairs, plan inches). */
-export type ReferenceEntityHit = { layer: string; type: number | null; segments: number[] };
+export type ReferenceEntityHit = {
+  layer: string;
+  type: number | null;
+  segments: number[];
+  // EZD-906: the entity's record index in its layer's buffer, when the layer keeps it.
+  record?: number;
+};
 
 /** Grid cells across the larger side of a layer's linework (as EZD-901a's snap point grid). */
 export const REFERENCE_SEGMENT_GRID_CELLS = 64;
@@ -179,7 +188,8 @@ export interface ReferenceSnapIndex {
    */
   shownLayers?(): {
     origin: Point;
-    layers: readonly { shown: boolean; layer: ReferenceSnapLayer }[];
+    // EZD-906: each layer's name (the Convert tool's box select, @ezdraft/geometry/detail referenceRecordsIn).
+    layers: readonly { name?: string; shown: boolean; layer: ReferenceSnapLayer }[];
     placement?: { x: number; y: number; rotationDeg: number } | null;
   };
 }
@@ -410,7 +420,8 @@ export function createReferenceSnapIndex(): ReferenceSnapIndex {
         );
       }
       const type = ordinal !== undefined ? (l.entityTypes?.[ordinal] ?? null) : null;
-      return { layer: name, type, segments };
+      // EZD-906: undefined when the layer keeps no record indexes (or the hit has no entity).
+      return { layer: name, type, segments, record: l.entityRecord?.[ordinal ?? -1] };
     },
     shownLayers: () => ({ origin, layers: entries }),
   };

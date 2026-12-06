@@ -155,6 +155,9 @@ export function useReferenceDrawing(o: {
   // EZD-911: the viewer holds Export (Send markup back and Export markup).
   canExport?: boolean;
   floors?: FloorChoice | null;
+  // EZD-906: null or absent without Edit model (no Convert); else whether the viewer may edit now (not view only:
+  // Convert is on).
+  convert?: boolean | null;
 }): ReferenceDrawing {
   const { projectId, plan } = o;
   const status = useMemo(() => createReferenceStatus(), []);
@@ -227,7 +230,6 @@ export function useReferenceDrawing(o: {
     ) : null;
   // EZD-904: the mode only while a reference is drawn.
   const mode = modeOn && drawn;
-  const setMode = useCallback((on: boolean) => setModeOn(on), []);
   // The status bar's Units and loading items, once the module (and its messages) are in; EZD-904: File and Layers in
   // reference mode.
   const statusItems = mod ? (
@@ -239,6 +241,8 @@ export function useReferenceDrawing(o: {
     () => (o.canAlign === true && plan !== null ? { projectId, plan, floors } : null),
     [o.canAlign, plan, projectId, floors],
   );
+  // EZD-906: converting layers and picked entities, with Edit model (the module builds the conversion).
+  const convert = o.convert;
   const panel =
     mode && mod && view ? (
       <mod.ReferencePanel
@@ -247,6 +251,7 @@ export function useReferenceDrawing(o: {
         align={align}
         projectId={projectId}
         markup={markup}
+        convert={convert}
       />
     ) : null;
   const markupLayer = useMemo(
@@ -254,17 +259,34 @@ export function useReferenceDrawing(o: {
       mode && mod && view && markup && plan
         ? (lock: MarkupLock) => (
             <>
-              <mod.MarkupLayer store={markup} view={view} plan={plan} lock={lock} />
+              <mod.MarkupLayer
+                store={markup}
+                view={view}
+                plan={plan}
+                lock={lock}
+                convert={convert}
+              />
               {diff ? <mod.DiffTags store={diff} view={view} plan={plan} /> : null}
             </>
           )
         : null,
-    [mode, mod, view, markup, plan, diff],
+    [mode, mod, view, markup, plan, diff, convert],
   );
   // EZD-911: the module chooses (the diff view, Send markup back alone with Export, or the plan's own inspector).
   const inspector =
     mode && mod && view && diff
       ? mod.referenceInspector({ ...o, listing, view, diff, markup, onDecided: refresh })
       : null;
-  return { part, status, statusItems, drawn, mode, setMode, panel, markupLayer, inspector };
+  // setModeOn is the state setter itself (stable), so it is the mode's setter as it stands.
+  return {
+    part,
+    status,
+    statusItems,
+    drawn,
+    mode,
+    setMode: setModeOn,
+    panel,
+    markupLayer,
+    inspector,
+  };
 }

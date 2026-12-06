@@ -193,6 +193,29 @@
       "reads": "20' 0\""
     }
   ],
+  "convert": {
+    "layer": "A-WALL",
+    "walls": 5,
+    "thicknesses": [
+      4,
+      6,
+      6,
+      6,
+      6
+    ],
+    "firstRecord": {
+      "index": 0,
+      "handle": "100",
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        240,
+        0
+      ]
+    }
+  },
   "revisionOf": "architect-plan.dxf",
   "changes": {
     "note": "Handles stripped: the same changes, matched by layer, type and nearest geometry (EZD-909a)",

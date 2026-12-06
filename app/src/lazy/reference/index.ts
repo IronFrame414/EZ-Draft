@@ -25,3 +25,5 @@ export { ReferenceDiff, DiffTags } from './ReferenceDiff';
 export { createDiffStore, type DiffStore } from './diff';
 // EZD-911: what reference mode puts in the inspector's place (the diff view, or Send markup back alone).
 export { referenceInspector } from './ReferenceInspector';
+// EZD-906: converting reference layers and picked entities through Import review.
+export { referenceConvert } from './convert';

@@ -20,6 +20,7 @@ import {
   DXF_CONVERSIONS,
   DXF_LAYER_ROLES,
   initialChoice,
+  suggestsRole,
   type DxfChoiceState,
   type DxfLayerChoice,
   type DxfLayerRole,
@@ -35,12 +36,22 @@ export type DxfConversionProps = {
   name: string;
   layers: readonly string[];
   onDone: (choice: DxfChoice) => void;
+  // EZD-906 (S11 Convert all / Convert none in the Files tab): a reference already uploaded has its letter, so the
+  // field is left out (default: asked); "Convert all" takes only the layers whose name suggests a role.
+  askRev?: boolean;
+  allSuggested?: boolean;
 };
 
 /** The answer of the dialog: the layers to convert ([] = reference only) and the architect's letter. */
 export type DxfChoice = { layers: DxfLayerChoice[]; revLabel: string };
 
-export function DxfConversionDialog({ name, layers, onDone }: DxfConversionProps): ReactElement {
+export function DxfConversionDialog({
+  name,
+  layers,
+  onDone,
+  askRev = true,
+  allSuggested = false,
+}: DxfConversionProps): ReactElement {
   const t = useT();
   const [state, setState] = useState<DxfChoiceState>(() => initialChoice(layers));
   const [rev, setRev] = useState(ARCH_REV_FIRST);
@@ -67,23 +78,27 @@ export function DxfConversionDialog({ name, layers, onDone }: DxfConversionProps
           <div className={shell.header}>
             <div className={shell.headText}>
               <Dialog.Title className={shell.title}>{t('office.dxf.title', { name })}</Dialog.Title>
-              <Dialog.Description className={shell.subtitle}>{t('office.dxf.sub')}</Dialog.Description>
+              <Dialog.Description className={shell.subtitle}>
+                {t('office.dxf.sub')}
+              </Dialog.Description>
             </div>
           </div>
           <div className={shell.body}>
-            <label className={styles.rev}>
-              <span className={styles.legend}>{t('office.dxf.rev_label')}</span>
-              <input
-                type="text"
-                data-testid="dxf-rev-label"
-                className={styles.revInput}
-                value={rev}
-                maxLength={3}
-                autoComplete="off"
-                aria-invalid={revLabel === null}
-                onChange={(e) => setRev(revInput(e.target.value))}
-              />
-            </label>
+            {askRev ? (
+              <label className={styles.rev}>
+                <span className={styles.legend}>{t('office.dxf.rev_label')}</span>
+                <input
+                  type="text"
+                  data-testid="dxf-rev-label"
+                  className={styles.revInput}
+                  value={rev}
+                  maxLength={3}
+                  autoComplete="off"
+                  aria-invalid={revLabel === null}
+                  onChange={(e) => setRev(revInput(e.target.value))}
+                />
+              </label>
+            ) : null}
             <fieldset className={styles.choices}>
               <legend className={styles.legend}>{t('office.dxf.choice_label')}</legend>
               {DXF_CONVERSIONS.map((c) => (
@@ -160,7 +175,15 @@ export function DxfConversionDialog({ name, layers, onDone }: DxfConversionProps
               className={shell.createButton}
               disabled={!complete || revLabel === null}
               onClick={() => {
-                if (revLabel !== null) onDone({ layers: chosenLayers(state), revLabel });
+                if (revLabel === null) return;
+                const chosen = chosenLayers(state);
+                onDone({
+                  layers:
+                    allSuggested && state.conversion === 'all'
+                      ? chosen.filter((l) => suggestsRole(l.name))
+                      : chosen,
+                  revLabel,
+                });
               }}
             >
               {t('office.dxf.continue')}
@@ -172,7 +195,12 @@ export function DxfConversionDialog({ name, layers, onDone }: DxfConversionProps
   );
 }
 
-type Pending = { seq: number; name: string; layers: string[]; resolve: (choice: DxfChoice) => void };
+type Pending = {
+  seq: number;
+  name: string;
+  layers: string[];
+  resolve: (choice: DxfChoice) => void;
+};
 
 export function useDxfConversion(): {
   chooseLayers: (file: { name: string; layers: string[] }) => Promise<DxfChoice>;

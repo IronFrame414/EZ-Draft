@@ -20,6 +20,10 @@
 // order_report) is read for its lines with pdf.js text and one Claude call (order-report/read); its session's
 // source_kind is supplier (the import_session check has no other fitting kind), its items are order lines and its
 // summary counts them as lines. import.ready's counts stay walls, openings and rooms (an order line is none of them).
+// EZD-906 (S11 Convert layer, Tool: Convert; R26 R25; vault/build/assumptions/EZD-906.md Settled "How a conversion
+// starts"): a reference conversion names its reference version's DXF in `reference`, with the chosen layers and the
+// picked entities. That file is read through server/references/reference-convert.ts (model space, the reference's
+// alignment, the same detector) into a dxf session like EZD-306's.
 import { z } from 'zod';
 import {
   DXF_LAYER_NAME_MAX,
@@ -40,6 +44,14 @@ import { readJobPdfCalibration, readJobSourceFiles } from '../../storage/source-
 import { createJobsDbClient } from '../db';
 import { JobError } from '../errors';
 import type { JobHandler } from '../registry';
+import { ReferenceReadError } from '../reference-dxf/convert';
+import {
+  detectReference,
+  importReferenceSchema,
+  readJobReferenceAlignment,
+  readJobSelection,
+  type ImportReference,
+} from '../../references/reference-convert';
 
 // EZD-307: meshFileIds (Polycam GLBs of the same import) are not read here; Import review reads them from the payload.
 export type ImportDxfFile = { sourceFileId: string; layers: DxfLayerChoice[] };
@@ -47,6 +59,7 @@ export type ImportPayload = {
   sourceFileIds: string[];
   meshFileIds?: string[];
   dxfFiles?: ImportDxfFile[];
+  reference?: ImportReference;
 };
 export type ImportResult = { importSessionIds: string[] };
 
@@ -93,6 +106,7 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
     sourceFileIds: z.array(z.uuid()).min(1).max(IMPORT_MAX_FILES),
     meshFileIds: z.array(z.uuid()).max(IMPORT_MAX_FILES).optional(),
     dxfFiles: z.array(importDxfFileSchema).max(IMPORT_MAX_FILES).optional(),
+    reference: importReferenceSchema.optional(),
   }),
   result: z.object({ importSessionIds: z.array(z.uuid()) }),
   async run(ctx) {
@@ -112,7 +126,9 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
       sourceKind: 'scan' | 'dxf' | 'pdf' | 'supplier';
       layerMap?: LayerMap;
       orderReport?: true;
+      reference?: ImportReference;
     }> = [];
+    const reference = ctx.payload.reference;
     for (const id of ctx.payload.sourceFileIds) {
       const file = byId.get(id.toLowerCase());
       if (!file || !file.uploaded) continue;
@@ -121,7 +137,9 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
       if (file.kind === 'supplier_pdf') scans.push({ file, sourceKind: 'supplier' });
       if (file.kind === 'order_report') scans.push({ file, sourceKind: 'supplier', orderReport: true });
       const chosen = choices.get(id.toLowerCase());
-      if (file.kind === 'dxf' && chosen) {
+      if (file.kind === 'dxf' && reference && reference.sourceFileId.toLowerCase() === id.toLowerCase()) {
+        scans.push({ file, sourceKind: 'dxf', reference });
+      } else if (file.kind === 'dxf' && chosen) {
         scans.push({ file, sourceKind: 'dxf', layerMap: layerMapFromChoice(chosen) });
       }
     }
@@ -129,7 +147,7 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
     const ids: string[] = [];
     const written: string[] = [];
     const counts: ImportCounts = { walls: 0, openings: 0, rooms: 0 };
-    for (const { file, sourceKind, layerMap, orderReport } of scans) {
+    for (const { file, sourceKind, layerMap, orderReport, reference: ref } of scans) {
       const { data: existing, error: existingError } = await db
         .from('import_session')
         .select('id, status')
@@ -152,6 +170,32 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
       };
       if (!bytes) {
         row = { status: 'failed', items: [], summary: {}, error: 'source_missing' };
+      } else if (ref) {
+        const placed = await readJobReferenceAlignment(db, { tenantId, projectId }, ref);
+        if (!placed.found) {
+          row = { status: 'failed', items: [], summary: {}, error: 'reference_not_found' };
+        } else {
+          const picks = await readJobSelection(db, { tenantId, projectId }, ref);
+          if (picks === null) {
+            row = { status: 'failed', items: [], summary: {}, error: 'selection_missing' };
+          } else {
+            try {
+              const detection = await detectReference(
+                bytes,
+                { layers: ref.layers, picks },
+                placed.alignment,
+              );
+              const c = detectionCounts(detection);
+              counts.walls += c.walls;
+              counts.openings += c.openings;
+              counts.rooms += c.rooms;
+              row = { status: 'ready', items: detectionItems(detection), summary: c, error: null };
+            } catch (e) {
+              if (!(e instanceof ReferenceReadError)) throw e;
+              row = { status: 'failed', items: [], summary: {}, error: e.code };
+            }
+          }
+        }
       } else if (orderReport) {
         try {
           const lines = await readOrderReport(ctx, await readPdfPages(bytes));

@@ -14,10 +14,17 @@
 //   Shapes and labels move with the camera by writing their transforms straight onto the elements (11 rule 4).
 // - Pick selects a markup (a shape, a pin or a Markup tab row); a pin shows its bubble "{author} · {n}" and text.
 //   Delete (the button or the Delete key) removes it when the viewer may (Settled "Delete and edit").
+// EZD-906 (S11 Tool: Convert "Click or box-select reference entities to convert. Goes through Import review";
+// vault/build/assumptions/EZD-906.md Settled "Convert tool", "Who may convert"): with Edit model (`convert`) the tool
+// bar ends with Convert, off while view only. A click picks the entity under it (again: drops it); a drag picks every
+// entity wholly inside the box, on shown layers only. Picks are highlighted with "{n} entities picked" and "Send to
+// Import review", which converts them (each with its layer's role) through the convert route. Esc clears the picks,
+// then leaves the tool.
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -30,6 +37,7 @@ import {
   modelInPerPaperIn,
   type ReferenceEntityHit,
 } from '@ezdraft/geometry';
+import { referenceRecordsIn } from '@ezdraft/geometry/detail';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
 import { planAnnotation } from '../../editor/plan/batches';
@@ -41,6 +49,14 @@ import { useOnline } from '../../lib/network/online';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import { applyAlignment } from './alignment';
+import {
+  addPicks,
+  pickedCount,
+  picksBody,
+  type ConvertPicks,
+  type ConvertProp,
+  asConvert,
+} from './convert';
 import {
   MARKUP_TOOLS,
   dimLabel,
@@ -62,6 +78,8 @@ export type MarkupLayerPlan = Pick<
   PlanController,
   'pickPoint' | 'pickPress' | 'handle' | 'onPlanClick' | 'referenceEntityAt'
 >;
+
+const NO_PICKS: ConvertPicks = new Map();
 
 // The DXF type names by the converter's codes, for Pick's "{layer} · {type}".
 const TYPE_NAME = new Map<number, string>(
@@ -199,6 +217,8 @@ export function MarkupLayer(props: {
   view: ReferenceView;
   plan: MarkupLayerPlan;
   lock: MarkupLock;
+  // EZD-906: the Convert tool, with Edit model.
+  convert?: ConvertProp;
 }): ReactElement | null {
   const t = useT();
   const { store, view, plan, lock } = props;
@@ -215,6 +235,16 @@ export function MarkupLayer(props: {
   const groupRef = useRef<SVGGElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const handle = plan.handle;
+  // EZD-906: the Convert tool (on only while the viewer may edit) and its picks.
+  const convert = useMemo(
+    () => asConvert(props.convert, store.projectId, view),
+    [props.convert, store.projectId, view],
+  );
+  const [convertChosen, setConvertChosen] = useState(false);
+  const converting = convertChosen && convert !== null && convert.may;
+  const [picks, setPicks] = useState<ConvertPicks>(NO_PICKS);
+  const [sending, setSending] = useState(false);
+  const [sendFailed, setSendFailed] = useState(false);
 
   // Markups load when reference mode opens (this layer mounts) and for a new reference (Settled "Live updates").
   useEffect(() => {
@@ -254,7 +284,7 @@ export function MarkupLayer(props: {
     [store],
   );
   useEffect(() => {
-    if (tool === 'pick' || form !== null || busy) return;
+    if (tool === 'pick' || form !== null || busy || converting) return;
     // Cloud (Settled "Tool geometry"): a two-corner drag, or a click at each corner (EZD-232's two gestures).
     if (tool === 'cloud' && first === null) {
       return plan.pickPress('reference', CLOUD_DRAG_PX, (a, b) => {
@@ -278,18 +308,49 @@ export function MarkupLayer(props: {
       else if (tool === 'arrow') void add('arrow', { from: first, to: at }, null);
       else void add('dim', { from: first, to: at, length: distance(first, at) }, null);
     });
-  }, [plan, tool, form, first, busy, add]);
+  }, [plan, tool, form, first, busy, add, converting]);
+
+  // EZD-906: Convert: a click picks (or drops) the entity under it; a drag picks every entity inside the box.
+  useEffect(() => {
+    if (!converting) return;
+    return plan.pickPress('reference', CLOUD_DRAG_PX, (a, b) => {
+      if (b === null) {
+        const hit = plan.referenceEntityAt(
+          applyAlignment(view.get().alignment, { x: a.x, y: a.y }),
+          SNAP_CAPTURE_PX,
+        );
+        setPicks((prev) => addPicks(prev, hit === null ? [] : [hit], true));
+      } else {
+        // The reference's own index (file inches, as the press's points); none while it is not drawn here.
+        const shown = plan.handle.referenceSnap?.()?.shownLayers?.();
+        const hits = shown ? referenceRecordsIn(shown, { x: a.x, y: a.y }, { x: b.x, y: b.y }) : [];
+        setPicks((prev) => addPicks(prev, hits, false));
+      }
+    });
+  }, [plan, converting, view]);
+  const send = useCallback(async () => {
+    if (convert === null || pickedCount(picks) === 0) return;
+    setSending(true);
+    setSendFailed(false);
+    try {
+      await convert.start(picksBody(picks));
+    } catch {
+      setSendFailed(true);
+    } finally {
+      setSending(false);
+    }
+  }, [convert, picks]);
 
   // Pick: a canvas click (not on a markup) shows the reference entity under it, or clears it.
   useEffect(() => {
-    if (tool !== 'pick') return;
+    if (tool !== 'pick' || converting) return;
     return plan.onPlanClick((model) => {
       const hit = plan.referenceEntityAt(model, SNAP_CAPTURE_PX);
       setEntity(hit === null ? null : entityPick(hit));
       if (hit !== null) store.select(null);
     });
-  }, [plan, tool, store]);
-  const shownEntity = tool === 'pick' ? entity : null;
+  }, [plan, tool, store, converting]);
+  const shownEntity = tool === 'pick' && !converting ? entity : null;
 
   const selected = s.markups.find((m) => m.id === s.selected) ?? null;
   const deletable =
@@ -312,7 +373,10 @@ export function MarkupLayer(props: {
       const typing =
         e.target instanceof HTMLElement &&
         (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && converting) {
+        if (pickedCount(picks) > 0) setPicks(NO_PICKS);
+        else setConvertChosen(false);
+      } else if (e.key === 'Escape') {
         if (form !== null) setForm(null);
         else if (first !== null) setFirst(null);
         else if (tool !== 'pick') setTool('pick');
@@ -329,7 +393,7 @@ export function MarkupLayer(props: {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [form, first, tool, selected, remove, store]);
+  }, [form, first, tool, selected, remove, store, converting, picks]);
 
   // A Markup tab row's zoom: the view is centred on the markup.
   useEffect(
@@ -402,7 +466,7 @@ export function MarkupLayer(props: {
       ref={rootRef}
       className={styles.layer}
       data-testid="markup-layer"
-      data-tool={tool}
+      data-tool={converting ? 'convert' : tool}
       data-busy={busy}
     >
       <div
@@ -418,12 +482,13 @@ export function MarkupLayer(props: {
               type="button"
               className={`${styles.tool} ${touch.target}`}
               data-testid={`markup-tool-${k}`}
-              aria-pressed={tool === k}
+              aria-pressed={tool === k && !converting}
               disabled={!st.enabled}
               onClick={() => {
                 setTool(k);
                 setFirst(null);
                 setForm(null);
+                setConvertChosen(false);
               }}
             >
               <Icon name={TOOL_ICON[k]} size={18} />
@@ -431,7 +496,50 @@ export function MarkupLayer(props: {
             </button>
           );
         })}
+        {convert !== null ? (
+          <button
+            type="button"
+            className={`${styles.tool} ${touch.target}`}
+            data-testid="markup-tool-convert"
+            aria-pressed={converting}
+            disabled={!convert.may}
+            onClick={() => {
+              setTool('pick');
+              setFirst(null);
+              setForm(null);
+              setEntity(null);
+              setSendFailed(false);
+              setConvertChosen(true);
+            }}
+          >
+            <Icon name="select_all" size={18} />
+            <span>{t('office.reference.tool_convert')}</span>
+          </button>
+        ) : null}
       </div>
+      {converting ? (
+        <div className={styles.note} data-testid="convert-bar">
+          <span data-testid="convert-hint">
+            {pickedCount(picks) === 0
+              ? t('office.reference.convert_hint')
+              : t('office.reference.convert_picked', { count: pickedCount(picks) })}
+          </span>
+          <button
+            type="button"
+            className={styles.post}
+            data-testid="convert-send"
+            disabled={sending || pickedCount(picks) === 0}
+            onClick={() => void send()}
+          >
+            {t('office.reference.convert_send')}
+          </button>
+          {sendFailed ? (
+            <span role="alert" data-testid="convert-failed">
+              {t('office.reference.convert_failed')}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {s.canAdd && !online ? (
         <p className={styles.note} data-testid="markup-offline">
           {t('office.reference.markup_needs_connection')}
@@ -451,6 +559,21 @@ export function MarkupLayer(props: {
           {shownEntity !== null ? (
             <path className={styles.entity} d={shownEntity.d} data-testid="markup-entity-path" />
           ) : null}
+          {converting
+            ? [...picks].flatMap(([layer, records]) =>
+                [...records].map(([record, g]) => {
+                  const hit = entityPick({ layer, type: null, segments: [...g] });
+                  return hit === null ? null : (
+                    <path
+                      key={`${layer}\u0000${record}`}
+                      className={styles.entity}
+                      d={hit.d}
+                      data-testid="convert-picked-path"
+                    />
+                  );
+                }),
+              )
+            : null}
           {s.eye
             ? s.markups.map((m) => {
                 const d = shapePath(m, chord, head);
