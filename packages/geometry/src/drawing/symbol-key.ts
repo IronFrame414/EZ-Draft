@@ -9,6 +9,7 @@ import type { LevelObject, ModelObject } from '../schema';
 import { OBJECT_STATUSES } from '../schema/common';
 import { ACCESS_KINDS, DEVICE_KINDS, HVAC_KINDS } from '../schema/existing-details';
 import { FIXTURE_KINDS } from '../schema/fixture';
+import { VALVE_KINDS, type ValveKind } from '../schema/valve';
 import {
   UTILITY_240_TAG,
   UTILITY_LETTERS,
@@ -80,6 +81,18 @@ const FIXTURE_LABEL: Record<(typeof FIXTURE_KINDS)[number], string> = {
 
 // EZD-2044 (Q-0921): the shower head and handle draw a lettered circle, as the plan does; the other fixtures their
 // outline.
+// EZD-662: the Fixtures panel's words for each valve kind (Settled "Layer and wording").
+const VALVE_LABEL: Record<ValveKind, string> = {
+  rpz: 'Backflow preventer, RPZ',
+  double_check: 'Backflow preventer, double check',
+  pvb: 'Backflow preventer, pressure vacuum breaker',
+  avb: 'Backflow preventer, atmospheric vacuum breaker',
+  mixing: 'Mixing valve',
+  gas_regulator: 'Gas pressure regulator',
+  backwater: 'Backwater valve',
+  aav: 'Air admittance valve',
+};
+
 const fixtureGlyph = (k: (typeof FIXTURE_KINDS)[number]): SymbolGlyph =>
   k === 'shower_head' || k === 'shower_handle'
     ? { kind: 'circle', text: FIXTURE_LETTERS[k]! }
@@ -227,6 +240,13 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
   // EZD-659 (vault/build/assumptions/EZD-659.md Settled wording): a pool and a spa or hot tub.
   { id: 'pool.pool', group: 'plumbing', label: 'Pool', glyph: { kind: 'outline' } },
   { id: 'pool.spa', group: 'plumbing', label: 'Spa or hot tub', glyph: { kind: 'outline' } },
+  // EZD-662 (vault/build/assumptions/EZD-662.md Settled "Layer and wording"): each valve kind, its panel words.
+  ...VALVE_KINDS.map((k): SystemSymbol => ({
+    id: `valve.${k}`,
+    group: 'plumbing',
+    label: VALVE_LABEL[k],
+    glyph: { kind: 'outline' },
+  })),
   // EZD-645 (vault/build/assumptions/EZD-645.md Settled wording "item Stair"; with the walls, as Q-0775 rows it).
   { id: 'stair', group: 'walls', label: 'Stair', glyph: { kind: 'outline' } },
   // EZD-647 (vault/build/assumptions/EZD-647.md Settled wording "Items Guard, Ramp, Loft"; with the stair).
@@ -323,6 +343,8 @@ export function symbolIdOf(o: ModelObject): string | null {
       return `utility_point.${utilitySymbolId(o as UtilityPointObject)}`;
     case 'pool':
       return `pool.${o.data.attributes.kind}`;
+    case 'valve': // EZD-662
+      return `valve.${o.data.attributes.kind}`;
     case 'stair':
     case 'guard': // EZD-647
     case 'ramp':

@@ -28,6 +28,7 @@ const ORDER_2_5 = [
   'loft',
   'skylight', // EZD-649: one skylight alone (kinds/skylight.tsx), after the loft
   'fuel_appliance', // EZD-655: one fuel-burning appliance alone (kinds/fuel-appliance.tsx), after the skylight
+  'valve', // EZD-662: one valve, regulator or backflow device alone (kinds/valve.tsx), after the fuel appliance
   'device',
   'engineer_note',
   'garage_door', // EZD-650: one garage door alone (kinds/garage-door.tsx), its opening view and its Code fields

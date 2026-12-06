@@ -464,6 +464,9 @@ function oneOf(o: ModelObject, key: NeedKey, allowed: ReadonlySet<string>): Rule
   return allowed.has(v) ? { status: 'pass' } : { status: 'fail', values: { [key]: v } };
 }
 
+// EZD-662: the backflow assemblies the code has tested (P2503.8.2).
+const TESTABLE_BACKFLOW: ReadonlySet<string> = new Set(['rpz', 'double_check', 'pvb']);
+
 const isShower = (o: ModelObject) =>
   o.type === 'tile_shower' || (o.type === 'fixture' && o.data.attributes.kind === 'shower_prefab');
 
@@ -497,7 +500,9 @@ export const PLUMBING_1_RULES: readonly CodeRule[] = [
   once('P-006', 'P2503.5.2', CH25, isSetFixture),
   each('P-007', 'P2503.6', CH25, ['tile_shower'], () => true),
   once('P-008', 'P2503.7', CH25, isWaterObject),
-  notDrawn('P-009', 'P2503.8.2', CH25),
+  // EZD-662 (Q-0789; AC-EZD-662-1): a New testable backflow assembly (RPZ, double check, PVB; the catalog's applies_to),
+  // never an atmospheric vacuum breaker.
+  each('P-009', 'P2503.8.2', CH25, ['valve'], (o) => o.type === 'valve' && TESTABLE_BACKFLOW.has(o.data.attributes.kind)),
 
   // P-010 (Settled row 2): a drain utility point serves it, or EZD-729 derives its drain location.
   rule({

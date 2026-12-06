@@ -34,11 +34,19 @@
 // stair (bottom nosing, then the direction going up).
 // EZD-647 (Q-0789; AC-EZD-647-1, -2, -3; vault/build/assumptions/EZD-647.md Settled wording "Items Guard, Ramp, Loft"):
 // Guard, Ramp and Loft follow Stair in that section, each with its hint.
+// EZD-662 (Q-0789; Q-0705; AC-EZD-662-3; vault/build/assumptions/EZD-662.md Settled "Layer and wording"): a Valves
+// section: under Backflow preventer, RPZ, Double check, Pressure vacuum breaker and Atmospheric vacuum breaker, then
+// Mixing valve, Gas pressure regulator, Backwater valve and Air admittance valve; a chosen backflow kind shows Serves
+// (Potable, Irrigation). Choosing one makes the next click place it on its point.
 // EZD-653 (Q-0789; Q-0705; AC-EZD-653-1; vault/build/assumptions/EZD-653.md Settled wording "Section Fireplaces;
 // Masonry fireplace, Factory-built fireplace, Masonry heater"): a Fireplaces section; choosing one makes the next click
 // near a wall place it against that wall.
 import { useEffect, useState } from 'react';
 import {
+  BACKFLOW_VALVE_KINDS,
+  VALVE_KINDS,
+  VALVE_SERVES,
+  type ValveServes,
   FIREPLACE_CONSTRUCTIONS,
   FIXTURE_KINDS,
   PIN_KINDS,
@@ -76,6 +84,7 @@ import {
   type FixtureChoice,
 } from '../../editor/tools/fixture-tool';
 import type { SavedGroupPayload } from '../../editor/edit/arrange-changes';
+import { valveChoice } from '../../editor/tools/valve-tool';
 import styles from './FixturesPanel.module.css';
 import { LengthInput } from '../../components/panel/LengthInput';
 import { EmptyState } from '../../components/panel/PanelParts';
@@ -420,6 +429,7 @@ export function FixturesPanel({
           </p>
         ) : null}
       </div>
+      <ValvesSection choice={choice} onChoose={onChoose} />
       <div className={styles.section} data-testid="fireplaces-section">
         <h3 className={styles.title}>{t('office.fixtures.section_fireplaces')}</h3>
         <div className={styles.kinds}>
@@ -817,5 +827,58 @@ export function UtilitiesToMove({ moved, onClose }: UtilitiesToMoveProps) {
         {t('office.fixtures.move_close')}
       </button>
     </section>
+  );
+}
+
+// EZD-662: the Valves section (see the header).
+const OTHER_VALVE_KINDS = VALVE_KINDS.filter((k) => !(BACKFLOW_VALVE_KINDS as readonly string[]).includes(k));
+
+function ValvesSection({ choice, onChoose }: { choice: FixtureChoice; onChoose: (c: FixtureChoice) => void }) {
+  const t = useT();
+  const chosen = choice.type === 'valve' ? choice : null;
+  const button = (k: (typeof VALVE_KINDS)[number]) => (
+    <button
+      key={k}
+      type="button"
+      className={`${styles.kind} ${touch.hitArea}`}
+      aria-pressed={chosen?.kind === k}
+      data-testid={`fixture-kind-valve-${k}`}
+      onClick={() => onChoose(valveChoice(k, chosen?.serves ?? null))}
+    >
+      {t(`office.fixtures.valve.${k}`)}
+    </button>
+  );
+  return (
+    <div className={styles.section} data-testid="valves-section">
+      <h3 className={styles.title}>{t('office.fixtures.section_valves')}</h3>
+      <span className={styles.label}>{t('office.fixtures.valve_backflow')}</span>
+      <div className={styles.kinds}>{BACKFLOW_VALVE_KINDS.map(button)}</div>
+      <div className={styles.kinds}>{OTHER_VALVE_KINDS.map(button)}</div>
+      {chosen !== null && chosen.serves !== null ? (
+        <label className={styles.field}>
+          <span className={styles.label}>{t('office.fixtures.valve_serves')}</span>
+          <select
+            className={styles.input}
+            data-testid="valve-serves"
+            value={chosen.serves}
+            onChange={(e) => {
+              const v = e.target.value as ValveServes;
+              if (VALVE_SERVES.includes(v)) onChoose(valveChoice(chosen.kind, v));
+            }}
+          >
+            {VALVE_SERVES.map((v) => (
+              <option key={v} value={v}>
+                {t(`office.fixtures.valve_serves.${v}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {chosen !== null ? (
+        <p className={styles.hint} data-testid="valve-hint">
+          {t('office.fixtures.valve_hint')}
+        </p>
+      ) : null}
+    </div>
   );
 }

@@ -7,6 +7,8 @@
 import {
   buildDrawingList,
   plumbingLocationItems,
+  SHEET_ANNOTATION_SCALE,
+  valvePlanItems,
   type DrawingList,
   type FixtureObject,
   type SheetSvg,
@@ -26,8 +28,11 @@ export function plumbingViewportDrawingList(
     { level, dimensionTextPt: SHEET_LABEL_PT, roomHatch: null, roomLabelPt: SHEET_LABEL_PT },
     [],
     {
-      extraItems: (onFloor) =>
-        onFloor.flatMap((o) => (o.type === 'fixture' ? plumbingLocationItems(o as FixtureObject) : [])),
+      // EZD-662: and the valves.
+      extraItems: (onFloor) => [
+        ...onFloor.flatMap((o) => (o.type === 'fixture' ? plumbingLocationItems(o as FixtureObject) : [])),
+        ...valvePlanItems(onFloor, SHEET_ANNOTATION_SCALE),
+      ],
     },
   );
 }

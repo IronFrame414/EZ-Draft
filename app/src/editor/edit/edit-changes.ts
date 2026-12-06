@@ -78,6 +78,7 @@ const DELETE_TYPES: ReadonlySet<string> = new Set([
   'revision_cloud', // EZD-232 (Q-0200 "clouds can also be added or removed by hand")
   'beam', // EZD-516
   'pool', // EZD-659 (AC-EZD-659-3): deletes like a fixture
+  'valve', // EZD-662: deletes like a utility point
   'stair', // EZD-645 (AC-EZD-645-3): deletes like a fixture
   'guard', // EZD-647: a guard, ramp or loft deletes like a fixture
   'ramp',

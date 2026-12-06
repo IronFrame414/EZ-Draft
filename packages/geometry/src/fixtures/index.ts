@@ -10,3 +10,5 @@ export * from './stair-drawing';
 export * from './guard-drawing';
 export * from './ramp-drawing';
 export * from './loft-drawing';
+// EZD-662: the valve mark and its tag.
+export * from './valve-drawing';

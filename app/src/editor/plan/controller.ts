@@ -296,7 +296,8 @@ function needsPlanDetails(objects: Objects): boolean {
     const a = (v.data as { attributes?: { floorLevel?: number; floorFinish?: string } }).attributes;
     if (
       // EZD-811: or a detail callout (drawn by the lazy plan details too).
-      /^(hvac|duct_run|device|access|soffit|chase|detail_callout)$/.test(v.type) ||
+      // EZD-662: or a valve.
+      /^(hvac|duct_run|device|access|soffit|chase|detail_callout|valve)$/.test(v.type) ||
       a?.floorLevel ||
       a?.floorFinish
     )
@@ -423,11 +424,14 @@ export function createPlanController(
         // EZD-603: the left panel's Height notes switch. EZD-604: the circuits, with the chosen circuit and the
         // Home runs chip.
         extraItems: details
-          ? (objs, lvl, pt) =>
-              details.planDetailItems(objs, lvl, pt, {
+          ? (objs, lvl, pt) => [
+              ...details.planDetailItems(objs, lvl, pt, {
                 heightNotes: heightNotesShown.get(),
                 circuits: { all: objects, ...circuitView.get() },
-              })
+              }),
+              // EZD-662: the valves, at the plan's annotation scale.
+              ...details.valvePlanItems(objs, planAnnotation(scale)),
+            ]
           : undefined,
       },
       phase,

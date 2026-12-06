@@ -45,6 +45,7 @@ import {
   type RuleBody,
 } from '../fbc-residential-ch3-rules';
 import { codeNumber, codeText, firstMatch, isAnchorRoom, isDemo, isNew, kindOf, type ModelIndex } from '../model-index';
+import { liveAav, newValve } from '../valve-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -486,9 +487,10 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'P-139': { appliesTo: FIXTURE_TYPES, when: newDrained, test: drainSlope },
   'P-140': { appliesTo: FIXTURE_TYPES, when: newDrained, test: branchCapacity },
   'P-141': located('P-141', [...FIXTURE_TYPES, 'room'], firstMatch('P-141', (o) => isNew(o) && isDischarging(o)), buildingDrain),
-  // Sewage ejectors, backwater valves, pipe bursting and relining are not in the model: not checked.
+  // Sewage ejectors, pipe bursting and relining are not in the model: not checked.
   'P-142': NEVER,
-  'P-143': NEVER,
+  // EZD-662 (Q-0789; AC-EZD-662-2): a Reminder on each New backwater valve.
+  'P-143': each(['valve'], newValve('backwater')),
   'P-144': NEVER,
   'P-145': NEVER,
   'P-146': onDischarging('P-146'),
@@ -513,10 +515,11 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'P-162': each(['fixture'], islandSink),
   'P-163': onDrainWork('P-163'),
   'P-164': { appliesTo: FIXTURE_TYPES, when: newDrained, test: ventMethod },
-  // Air admittance valves (EZD-662) switch these on: not checked.
-  'P-165': NEVER,
-  'P-166': NEVER,
-  'P-167': NEVER,
+  // EZD-662 (Q-0789; AC-EZD-662-2): on each New air admittance valve; P-167 once for the dwelling, on the first air
+  // admittance valve that is not Demo (whole dwelling: shown when any work is in the model).
+  'P-165': each(['valve'], newValve('aav')),
+  'P-166': each(['valve'], newValve('aav')),
+  'P-167': once('P-167', ['valve'], liveAav),
   'P-168': onTrapped('P-168'),
   'P-169': onTrapped('P-169'),
   // EZD-661 (Q-0789; AC-EZD-661-2): trap seal protection, a reminder on each New floor drain.

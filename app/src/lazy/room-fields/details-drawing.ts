@@ -27,6 +27,10 @@ export { ductRunItems } from '../../editor/mechanical/duct-drawing';
 
 export * from '../../editor/ceiling/detail-marks';
 
+// EZD-662 (AC-EZD-662-3; 11 Budgets; EZD-120c B11): the valves' marks and tags, which the plan adds to these details at
+// its annotation scale, so their code is not in the editor's first download.
+export { valvePlanItems } from '@ezdraft/geometry';
+
 // A transition is a line on the rooms layer (so the Rooms eye hides it) with its level step as text at its middle,
 // along the line. Its items carry the first room's id: transitions are not model objects.
 export function transitionItems(

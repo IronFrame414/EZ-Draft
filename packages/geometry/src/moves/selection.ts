@@ -21,6 +21,7 @@ import type { FixtureObject, UtilityPointObject } from '../fixtures/fixtures';
 import { isWallFixture, slideWallFixture } from '../fixtures/wall-fixtures';
 import { moveTileShower, type TileShowerObject } from '../fixtures/tile-shower';
 import { movePool, type PoolObject } from '../fixtures/pool-drawing';
+import type { ValveObject } from '../fixtures/valve-drawing';
 import { moveStair, type StairObject } from '../fixtures/stair-drawing';
 import { moveGuard, type GuardObject } from '../fixtures/guard-drawing';
 import { moveRamp, type RampObject } from '../fixtures/ramp-drawing';
@@ -68,7 +69,9 @@ type Loose =
   | RampObject
   | LoftObject
   // EZD-649: a skylight moves by the delta, its centre.
-  | SkylightObject;
+  | SkylightObject
+  // EZD-662: a valve moves by the delta, its point.
+  | ValveObject;
 
 const isLoose = (o: ModelObject): o is Loose =>
   o.type === 'fixture' ||
@@ -81,6 +84,7 @@ const isLoose = (o: ModelObject): o is Loose =>
   o.type === 'loft' ||
   o.type === 'skylight' ||
   o.type === 'fireplace' || // EZD-653 (AC-EZD-653-3): a fireplace moves by the delta, its opening's middle
+  o.type === 'valve' ||
   o.type === 'device';
 
 const shift = (p: Point, d: Point): Point => ({ x: p.x + d.x, y: p.y + d.y });
@@ -102,7 +106,7 @@ function moveLoose(o: Loose, d: Point): ModelObject {
         geometry: { ...o.data.geometry, center: shift(o.data.geometry.center, d) },
       },
     } as ModelObject;
-  // A utility point or a device: one point.
+  // A utility point, a device or a valve: one point.
   return {
     ...o,
     data: { ...o.data, geometry: { point: shift(o.data.geometry.point, d) } },

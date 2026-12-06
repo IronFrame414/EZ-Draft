@@ -52,6 +52,7 @@ import {
   roomTypeOf,
   type ModelIndex,
 } from '../model-index';
+import { holdsPotableBackflow, newBackflow, newIrrigationBackflow, newValve } from '../valve-rules';
 import { FBC_M2_RULES } from './fbc-mechanical-2';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
@@ -434,7 +435,8 @@ function staticPressure(_o: ModelObject, ctx: RuleContext): Outcome {
 // P-106: a New storage water heater on a closed system (the project's PRV, check valve or backflow preventer) needs an
 // expansion tank; an expansion tank is not modeled, so a closed system warns and an open one passes.
 function thermalExpansion(_o: ModelObject, ctx: RuleContext): Outcome {
-  const closed = projectYesNo(ctx, 'closed_water_system');
+  // EZD-662 (Settled "P-106 closed system"): a potable RPZ, double check or PVB in the model makes it closed.
+  const closed = holdsPotableBackflow(ctx.model.objects) ? true : projectYesNo(ctx, 'closed_water_system');
   if (closed === undefined) return projectMissing(ctx, NEED.closedSystem);
   return closed ? fail({ closedSystem: true }) : PASS;
 }
@@ -482,8 +484,8 @@ const BODIES: Readonly<Record<string, Body>> = {
   'P-073': once('P-073', SUPPLIED_TYPES, newHotCold),
   'P-074': NEVER,
   'P-075': { appliesTo: ['fixture'], when: newFixture('toilet'), test: maceratingDischarge },
-  // Mixing valves (EZD-616 Settled "Rules on things the model cannot draw"; EZD-662): not checked.
-  'P-076': NEVER,
+  // EZD-662 (Q-0789; AC-EZD-662-2): a Reminder on each New mixing valve.
+  'P-076': each(['valve'], newValve('mixing')),
   'P-077': located('P-077', ['fixture', 'tile_shower', 'utility_point'], needsHot, hotSupply),
   'P-078': each(['fixture'], (o) => isNew(o) && isStorageHeater(o)),
   'P-079': { appliesTo: ['fixture'], when: newHeater, test: heaterService },
@@ -506,10 +508,12 @@ const BODIES: Readonly<Record<string, Body>> = {
   'P-094': each(['fixture'], newFixture('lavatory', 'sink', 'tub')),
   'P-095': each(['fixture'], newFixture('toilet')),
   'P-096': each(['fixture'], newFixture('sink')),
-  // Hose bibbs, irrigation and backflow preventers (EZD-662) are not in the model: not checked.
+  // Hose bibbs are not in the model: not checked.
   'P-097': NEVER,
-  'P-098': NEVER,
-  'P-099': NEVER,
+  // EZD-662 (Q-0789; AC-EZD-662-1): on each New backflow preventer set to serve irrigation, and on each New backflow
+  // preventer of any kind.
+  'P-098': each(['valve'], newIrrigationBackflow),
+  'P-099': each(['valve'], newBackflow),
   'P-100': once('P-100', SUPPLIED_TYPES, newSupplied),
   'P-101': { appliesTo: ['fixture'], when: newFixture('lavatory'), test: atMost('faucet_gpm', NEED.faucetGpm, NUM.lavatoryGpm, 'gpm') },
   'P-102': { appliesTo: ['fixture'], when: newFixture('shower_head'), test: atMost('head_gpm', NEED.headGpm, NUM.showerGpm, 'gpm') },
