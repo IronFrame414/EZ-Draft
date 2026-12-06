@@ -34,6 +34,7 @@ const ALL_TOOLS: Record<DrawingToolId, true> = {
   'room-rect': true,
   door: true,
   window: true,
+  'garage-door': true, // EZD-650: the Garage door tool joins DrawingToolId
   move: true,
   fixtures: true,
   dimension: true,

@@ -39,6 +39,7 @@ import {
   type CatalogRead,
   type CatalogReadOutput,
   type ConfidenceLevel,
+  type FieldConfidence,
   type ReadRow,
 } from '../../lib/catalog/catalog-read';
 import {
@@ -367,7 +368,7 @@ export function AddProductCardView({
             ) : null}
             {draft !== null ? (
               <FieldRows
-                read={read}
+                confidence={read.confidence}
                 draft={draft}
                 money={money}
                 onDraft={setDraft}
@@ -485,8 +486,9 @@ function Problem({ draft, field }: { draft: FieldDraft; field: TextField }) {
   );
 }
 
-type FieldRowsProps = {
-  read: CatalogRead;
+// EZD-1607: the item detail card shows the same rows, filled from the saved item (its saved confidence).
+export type FieldRowsProps = {
+  confidence: Partial<Record<ReadRow, FieldConfidence>>;
   draft: FieldDraft;
   money: MoneyView;
   onDraft: (draft: FieldDraft) => void;
@@ -494,7 +496,7 @@ type FieldRowsProps = {
   pickTexture: () => void;
 };
 
-function FieldRows({ read, draft, money, onDraft, pickSpecSheet, pickTexture }: FieldRowsProps) {
+export function FieldRows({ confidence, draft, money, onDraft, pickSpecSheet, pickTexture }: FieldRowsProps) {
   const t = useT();
   const edit = (field: TextField) => (e: { target: { value: string } }) => onDraft(editField(draft, field, e.target.value));
   const fixedSubs = draft.category === null ? undefined : FIXED_SUBCATEGORIES[draft.category];
@@ -504,7 +506,7 @@ function FieldRows({ read, draft, money, onDraft, pickSpecSheet, pickTexture }: 
         {visibleRows(money).map((row) => {
           const level = rowLevel(draft, row);
           const confirmed = rowConfirmed(draft, row);
-          const reason = level === null ? undefined : dotReason(t, level, read.confidence[row]?.reason);
+          const reason = level === null ? undefined : dotReason(t, level, confidence[row]?.reason);
           const tint = level === 'check' || level === 'guess' ? (confirmed ? '' : ` ${styles[level]}`) : '';
           const label = t(ROW_LABELS[row]);
           return (
@@ -699,7 +701,7 @@ function moreKey(row: MoreRow): string {
   }
 }
 
-function MoreRows({ draft, money, onDraft, pickSpecSheet, pickTexture }: Omit<FieldRowsProps, 'read'>) {
+function MoreRows({ draft, money, onDraft, pickSpecSheet, pickTexture }: Omit<FieldRowsProps, 'confidence'>) {
   const t = useT();
   const sell = draftSellCents(draft);
   return (

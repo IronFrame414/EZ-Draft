@@ -183,10 +183,11 @@ describe('EZD-210b ToolRail disabled', () => {
     const off = render(
       <ToolRail top={drawing} bottom={[]} activeId={null} onSelect={fn} disabled />,
     );
-    expect(count(off, '<button')).toBe(10);
-    expect(count(off, 'disabled=""')).toBe(10);
+    // EZD-650: 11 with the Garage door tool.
+    expect(count(off, '<button')).toBe(11);
+    expect(count(off, 'disabled=""')).toBe(11);
     const on = render(<ToolRail top={drawing} bottom={[]} activeId={null} onSelect={fn} />);
-    expect(count(on, '<button')).toBe(10);
+    expect(count(on, '<button')).toBe(11);
     expect(count(on, 'disabled=""')).toBe(0);
     const css = squash(readFileSync(path.join(here, 'ToolRail.module.css'), 'utf8'));
     const rule = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find(

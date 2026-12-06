@@ -120,7 +120,7 @@ const PAPER = '#ffffff';
 const POCHE = '#c8c8c8';
 // As the sheet preview: what is removed is drawn dashed with no poché (EZD-703).
 const FILLED: ReadonlySet<DrawingLayer> = new Set(['existing', 'new']);
-const FRAME_PEN_IN = 0.35 / 25.4;
+export const FRAME_PEN_IN = 0.35 / 25.4;
 const BOX_PEN_IN = 0.18 / 25.4;
 // EZD-718: a revision cloud's pen, the sheet preview's .noteCloud stroke (0.015").
 const CLOUD_PEN_IN = 0.015;
@@ -169,7 +169,8 @@ const pt = (inches: number) => inches * PT_PER_IN;
 // for ones with no Unicode mapping, so the printed 4'-0" would not read back or search as text.
 const TEXT = { lineBreak: false, features: [] as string[] } as const;
 
-function tagged(doc: Doc, tag: string, draw: () => void): void {
+// EZD-815: also the detail PDF's (detail-pdf.ts), so its check dimension carries the same tags.
+export function tagged(doc: SheetDoc, tag: string, draw: () => void): void {
   doc.addContent(`/EZ_${tag.replace(/-/g, '_')} BMC`);
   draw();
   doc.addContent('EMC');

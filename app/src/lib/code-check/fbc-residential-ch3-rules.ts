@@ -35,6 +35,9 @@ import {
   type WallObject,
 } from './model-index';
 import { FBC_R_CH3_NOT_CHECKED } from './not-checked';
+import { FIREBLOCKING_BODY, STAIR_LIGHTING_BODY, UNDER_STAIR_BODY, firstNewStair } from './stair-rules';
+import { isNewSkylight, isSkylight, skylightWindLoad } from './skylight-rules';
+import { garageDoorGlazing, garageDoorWindValues, isGarageDoor, isNewGarageDoor } from './garage-door-rules';
 
 export const FBC_R_CODE = 'FBC-R';
 
@@ -106,8 +109,8 @@ export const FBC_R_CH3_META: Readonly<Record<string, Meta>> = {
   'R3-045': m('automatic', 'new_work', 'R303.7', 'R303.7'),
 };
 
-// Settled rows 5 and 6: registered, never run. R3-004 (garage door), R3-025 (under-stair space) and R3-045 (stair)
-// ask about objects the model cannot draw (phase 57, Q-0789); the Reminders' triggers are not in the model (R3-005
+// Settled rows 5 and 6: registered, never run. R3-004 (garage door) asks about an object the model cannot draw (phase
+// 57, Q-0789; R3-025, R3-030 and R3-045 run on the stair since EZD-646); the Reminders' triggers are not in the model (R3-005
 // plywood panels are not a shutter type; R3-041 is for new dwellings only).
 export { FBC_R_CH3_NOT_CHECKED };
 
@@ -638,8 +641,11 @@ const newExteriorOpening = (o: ModelObject, ctx: RuleContext) =>
 // the site's Vult, exposure, roof height and wall zone by the code's tables, which are not in the catalog: it is
 // entered per opening. Every value the catalog's needs column names is asked for (the three site values once, on the
 // anchor room); a rating already known to be short is a warning whatever else is not set.
+// EZD-650 (phase-57 EZD-650 "widens R3-002 to garage doors"): a garage door's rating and approval are its own values,
+// named in its inspector's words (./garage-door-rules.ts); the required pressure and wall zone are its Code fields.
 function designPressure(o: ModelObject, ctx: RuleContext): Outcome {
-  const rating = codeNumber(o, 'design_pressure_rating');
+  const garage = isGarageDoor(o) ? garageDoorWindValues(o) : null;
+  const rating = garage === null ? codeNumber(o, 'design_pressure_rating') : garage.rating;
   const required = codeNumber(o, 'required_design_pressure');
   if (rating !== undefined && required !== undefined && rating < required) {
     return fail({ ratingPsf: rating, requiredPsf: required });
@@ -649,9 +655,33 @@ function designPressure(o: ModelObject, ctx: RuleContext): Outcome {
   if (projectNumber(ctx, 'mean_roof_height') === undefined) return projectMissing(ctx, NEED.meanRoofHeight);
   if (codeText(o, 'wall_zone') === undefined) return missing(NEED.wallZone);
   if (required === undefined) return missing(NEED.requiredDesignPressure);
-  if (rating === undefined) return missing(NEED.designPressureRating);
-  if (codeText(o, 'product_approval') === undefined) return missing(NEED.productApproval);
+  if (rating === undefined) return missing(garage?.ratingNeed ?? NEED.designPressureRating);
+  const approval = garage === null ? codeText(o, 'product_approval') : garage.approval;
+  if (approval === undefined) return missing(garage?.approvalNeed ?? NEED.productApproval);
   return PASS;
+}
+
+// EZD-649 (Settled "Skylight wind and debris widening", "R3-002's required pressure"): a New skylight is asked for the
+// site's three values (on the anchor room), then its own rating and approval; its required pressure is not in the
+// catalog (./skylight-rules.ts).
+function skylightDesignPressure(o: ModelObject, ctx: RuleContext): Outcome {
+  if (projectNumber(ctx, 'vult') === undefined) return projectMissing(ctx, NEED.vult);
+  if (projectText(ctx, 'exposure_category') === undefined) return projectMissing(ctx, NEED.exposureCategory);
+  if (projectNumber(ctx, 'mean_roof_height') === undefined) return projectMissing(ctx, NEED.meanRoofHeight);
+  return skylightWindLoad(o);
+}
+
+// R3-004 (EZD-650; AC-EZD-650-2): a New garage door's glazing in a wind-borne debris region (or the HVHZ) is impact
+// rated or shuttered. The region is asked for as R3-003 asks (once, on the anchor room); the door's part is
+// ./garage-door-rules.ts.
+function garageDoorDebris(o: ModelObject, ctx: RuleContext): Outcome {
+  const wbd = projectYesNo(ctx, 'wind_borne_debris');
+  const hvhz = projectYesNo(ctx, 'hvhz');
+  if (wbd !== true && hvhz !== true) {
+    if (wbd === undefined) return projectMissing(ctx, NEED.windBorneDebris);
+    return hvhz === undefined ? projectMissing(ctx, NEED.county) : PASS;
+  }
+  return garageDoorGlazing(o);
 }
 
 // R3-003: in a wind-borne debris region (or the HVHZ), a glazed opening is impact rated or shown with a shutter. Every
@@ -801,21 +831,32 @@ const isRoomOfType = (type: string) => (o: ModelObject) => o.type === 'room' && 
 
 const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-001': once('R3-001', ['opening', 'room'], engineeredDesign),
-  'R3-002': located('R3-002', ['opening', 'room'], newExteriorOpening, designPressure),
+  // EZD-649: and New skylights (Settled "Skylight wind and debris widening"); a skylight's impact rating is read as an
+  // opening's.
+  'R3-002': located(
+    'R3-002',
+    ['opening', 'room', 'skylight'],
+    (o, ctx) => newExteriorOpening(o, ctx) || isNewSkylight(o),
+    (o, ctx) => (isSkylight(o) ? skylightDesignPressure(o, ctx) : designPressure(o, ctx)),
+  ),
   'R3-003': located(
     'R3-003',
-    ['opening', 'room'],
-    (o, ctx) => newExteriorOpening(o, ctx) && (isWindow(o) || isDoor(o)),
+    ['opening', 'room', 'skylight'],
+    (o, ctx) => (newExteriorOpening(o, ctx) && (isWindow(o) || isDoor(o))) || isNewSkylight(o),
     debrisProtection,
   ),
-  'R3-004': NEVER_TESTED,
+  // EZD-650: on the New garage door (./garage-door-rules.ts).
+  'R3-004': located('R3-004', ['opening', 'room'], (o) => isNewGarageDoor(o), garageDoorDebris),
   'R3-005': NEVER,
   'R3-006': NEVER,
   'R3-007': { appliesTo: ['room'], when: isAnchorRoom, test: floodHazard },
   'R3-008': { appliesTo: ['room'], when: isAnchorRoom, test: coastalLine },
+  // EZD-646 (Settled "Other rules that name stairs"): a change of use, on the anchor room; else a New stair, on the
+  // first one.
   'R3-009': {
-    appliesTo: ['room'],
-    when: (o, ctx) => projectValue(ctx, 'change_of_use') === true && isAnchorRoom(o, ctx),
+    appliesTo: ['room', 'stair', 'guard', 'loft'], // EZD-648: a New guard or loft as well
+    when: (o, ctx) =>
+      projectValue(ctx, 'change_of_use') === true ? isAnchorRoom(o, ctx) : firstNewStair(o, ctx),
   },
   'R3-010': once('R3-010', ['beam', 'wall'], (o) => (o.type === 'beam' || o.type === 'wall') && isNew(o)),
   'R3-011': located('R3-011', ['opening', 'wall'], newExteriorOpening, lotLine),
@@ -855,12 +896,13 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     test: garageCeiling,
   },
   'R3-024': NEVER,
-  'R3-025': NEVER_TESTED,
+  // EZD-646: the space under a New stair (./stair-rules.ts).
+  'R3-025': UNDER_STAIR_BODY,
   'R3-026': { appliesTo: ['wall'], when: (o) => codeText(o, 'finish_material') !== undefined, test: finishFlammability },
   'R3-027': NEVER,
   'R3-028': once('R3-028', ['wall'], newFramedWall),
   'R3-029': once('R3-029', ['soffit', 'act_grid', 'ceiling_shape'], newSoffitOrDroppedCeiling),
-  'R3-030': NEVER,
+  'R3-030': FIREBLOCKING_BODY,
   'R3-031': once('R3-031', ['duct_run', 'utility_point', 'fixture', 'hvac', 'device'], newPenetration),
   'R3-032': once(
     'R3-032',
@@ -889,7 +931,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-042': NEVER,
   'R3-043': once('R3-043', ['hvac', 'fixture'], (o) => newExhaust(o, true)),
   'R3-044': once('R3-044', ['hvac', 'fixture'], (o) => newExhaust(o, false)),
-  'R3-045': NEVER_TESTED,
+  // EZD-646: an interior stair's light and switch (./stair-rules.ts).
+  'R3-045': STAIR_LIGHTING_BODY,
 };
 
 // The 8th Edition is fbc8_nec2020 (section_now), the 9th fbc9_nec2023 (section_next).

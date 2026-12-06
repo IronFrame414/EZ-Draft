@@ -303,6 +303,9 @@ const STATUS_TYPES: ReadonlySet<string> = new Set([
   'blocking',
   'pool', // EZD-659: a pool or spa has a status as a fixture does
   'stair', // EZD-645: a stair has a status as a fixture does
+  'guard', // EZD-647: a guard, ramp or loft has a status as a fixture does
+  'ramp',
+  'loft',
   'fireplace', // EZD-653: a fireplace has a status as a fixture does
 ]);
 

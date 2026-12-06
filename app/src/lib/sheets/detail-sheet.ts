@@ -449,31 +449,58 @@ export type PreviewSheet = {
   markup: string;
 };
 
+// EZD-815 (vault/build/assumptions/EZD-815.md Settled "Export entry and job": "The EZD-715 job writes it from the same
+// drawing list as the preview"): the preview's page as drawing lists, so the print preview (detailPreview, through
+// sheetSvg) and the detail PDF (server/jobs/pdf-export/detail-pdf.ts, through the PDF writer) draw one thing.
+export type PreviewParts = {
+  // The page, paper inches.
+  width: number;
+  height: number;
+  // The sheet border (24x36 and 11x17); null on the phone page.
+  border: SheetArea | null;
+  // Where the detail sits (its sheet on a sheet page; the page itself on the phone).
+  sheet: string;
+  // The detail's drawing at `scale` (paper inches per model inch), centred in `area` (paper inches, y down).
+  drawing: { list: DrawingList; scale: number; area: SheetArea };
+  // The bubble, blocks and check row, paper inches at scale 1 in the area their own bounds make.
+  paper: { list: DrawingList; area: SheetArea };
+  // The check row's rect on the page (paper inches, y down); null on the phone page and for NTS.
+  check: SheetArea | null;
+};
+
 /**
  * The print preview of detail `id` on `page`: on 24x36 or 11x17 the detail at the spot placing it on `sheet` would
  * give on that paper, inside the sheet border; on the phone page the detail fitted to the width, its notes, bubble
  * and title under it, without the check row (the drawing is not at its scale there).
  */
-export function detailPreview(
+export function detailPreviewParts(
   id: string,
   d: DetailData,
   others: Iterable<PlacedDetail>,
   sheet: string,
   page: PreviewPage,
-): PreviewSheet {
-  const svg = sheetSvg;
+): PreviewParts {
   if (page !== 'phone') {
     const at = placeDetail(id, d, others, sheet, page);
     const parts = detailSheetParts(d, at.sheet, at.position, page);
+    const block = detailBlock(d, page);
     const paper = page === '24x36' ? { width: 36, height: 24 } : { width: 17, height: 11 };
     const margin = paper.height / 48;
     return {
       ...paper,
       border: { x: margin, y: margin, width: paper.width - 2 * margin, height: paper.height - 2 * margin },
       sheet: at.sheet,
-      markup:
-        svg(parts.drawing.list, { scale: parts.drawing.scale, area: parts.drawing.area }).markup +
-        svg(parts.paper.list, { scale: 1, area: parts.paper.area }).markup,
+      drawing: parts.drawing,
+      paper: parts.paper,
+      check:
+        block.check === null
+          ? null
+          : {
+              x: at.position.x + block.check.x,
+              y: at.position.y + block.check.y,
+              width: block.check.width,
+              height: block.check.height,
+            },
     };
   }
   const list = detailPrintList(d);
@@ -503,9 +530,31 @@ export function detailPreview(
     ...PHONE_PAGE_IN,
     border: null,
     sheet,
+    drawing: { list, scale, area: { x, y, width: w, height: drawH } },
+    paper: {
+      list: paperList,
+      area: { x: pb.minX, y: -pb.maxY, width: pb.maxX - pb.minX, height: pb.maxY - pb.minY },
+    },
+    check: null,
+  };
+}
+
+/** The print preview of detail `id` on `page` as SVG markup (detailPreviewParts through sheetSvg). */
+export function detailPreview(
+  id: string,
+  d: DetailData,
+  others: Iterable<PlacedDetail>,
+  sheet: string,
+  page: PreviewPage,
+): PreviewSheet {
+  const parts = detailPreviewParts(id, d, others, sheet, page);
+  return {
+    width: parts.width,
+    height: parts.height,
+    border: parts.border,
+    sheet: parts.sheet,
     markup:
-      svg(list, { scale, area: { x, y, width: w, height: drawH } }).markup +
-      svg(paperList, { scale: 1, area: { x: pb.minX, y: -pb.maxY, width: pb.maxX - pb.minX, height: pb.maxY - pb.minY } })
-        .markup,
+      sheetSvg(parts.drawing.list, { scale: parts.drawing.scale, area: parts.drawing.area }).markup +
+      sheetSvg(parts.paper.list, { scale: 1, area: parts.paper.area }).markup,
   };
 }

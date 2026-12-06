@@ -10,7 +10,8 @@
 // Built the way EZD-621 built RC-001 to RC-054 (whose helpers this file reuses): a value not set is never a pass and is
 // named in the words of its field, on the object that holds it. Fireplaces, chimneys and masonry heaters cannot be
 // drawn (EZD-620 "not drawn" row, Q-0789), and truss work and unvented attics are not in the model: those rules are
-// registered and never run (./not-checked/fbc-construction-2.ts lists them).
+// registered and never run (./not-checked/fbc-construction-2.ts lists them). EZD-654 (Q-0789): RC-083 to RC-108 run on
+// the fireplace (./fireplace-rules.ts); only RC-072, RC-077 and RC-078 stay not checked.
 import {
   isCeilingHvac,
   type CodeRule,
@@ -26,7 +27,6 @@ import type { CodeEdition } from '../code-edition/editions';
 import {
   FBC_R_CODE,
   NEVER,
-  NEVER_TESTED,
   PASS,
   fail,
   ix,
@@ -49,7 +49,21 @@ import {
   type RoomObject,
   type WallObject,
 } from './model-index';
+import {
+  extensionThickness,
+  fireboxDepth,
+  hearthExtension,
+  hearthThickness,
+  listedUnit,
+  mantelClearance,
+  newFactoryBuiltFireplace,
+  newMasonryFireplace,
+  newMasonryHeater,
+  newMasonryOrFactoryBuilt,
+  trimClearance,
+} from './fireplace-rules';
 import { NOT_CHECKED } from './not-checked/fbc-construction-2';
+import { isNewSkylight, isSkylight, skylightTrussCut } from './skylight-rules';
 
 const CH7 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-7-wall-covering';
 const CH8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-8-roof-ceiling-construction';
@@ -375,6 +389,8 @@ const reFramedCeiling = (o: ModelObject, index: ModelIndex) =>
   (isRoom(o) && RE_FRAMED.includes(ceilingTypeOf(o)) && roomInWork(o, index)) ||
   (o.type === 'ceiling_shape' && isNew(o) && ['tray', 'coffer'].includes(kindOf(o) ?? ''));
 
+const FIREPLACE: CodeRule['appliesTo'] = ['fireplace'];
+
 const BODIES: Readonly<Record<string, RuleBody>> = {
   'RC-055': once('RC-055', GYPSUM_TYPES, newGypsum),
   'RC-056': { appliesTo: ['room'], when: textureApplies, test: texturedCeiling },
@@ -404,7 +420,12 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'RC-068': once('RC-068', ['room', 'ceiling_shape'], reFramedCeiling),
   'RC-069': once('RC-069', ['device', 'duct_run', 'hvac'], ceilingPenetration),
   'RC-070': once('RC-070', ['device', 'duct_run', 'hvac', 'access'], (o) => ceilingPenetration(o) || isNewHatch(o)),
-  'RC-071': { appliesTo: ['access', 'fixture', 'hvac'], when: trussApplies, test: noTrussCut },
+  // EZD-649 (Settled "RC-071 about 22-1/2 in."): and a New skylight, by its narrower side.
+  'RC-071': {
+    appliesTo: ['access', 'fixture', 'hvac', 'skylight'],
+    when: (o) => trussApplies(o) || isNewSkylight(o),
+    test: (o) => (isSkylight(o) ? skylightTrussCut(o) : noTrussCut(o)),
+  },
   'RC-072': NEVER,
   'RC-073': once('RC-073', ['room', 'soffit', 'ceiling_shape', 'act_grid'], (o) =>
     isNew(o) && (o.type === 'room' || o.type === 'soffit' || o.type === 'ceiling_shape' || o.type === 'act_grid'),
@@ -419,35 +440,39 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'RC-079': { appliesTo: ['room'], when: accessApplies, test: atticAccess },
   'RC-080': { appliesTo: ['access'], when: isNewHatch, test: accessSize },
   'RC-081': { appliesTo: ['access'], when: isNewHatch, test: accessLocation },
-  'RC-082': once('RC-082', ['hvac', 'fixture'], (o) =>
-    isNew(o) && ((o.type === 'hvac' && kindOf(o) === 'exhaust_fan') || (o.type === 'fixture' && kindOf(o) === 'hood')),
+  // EZD-649: and a New skylight or tubular skylight (the catalog's "skylight or sun tunnel").
+  'RC-082': once('RC-082', ['hvac', 'fixture', 'skylight'], (o) =>
+    isNewSkylight(o) ||
+    (isNew(o) && ((o.type === 'hvac' && kindOf(o) === 'exhaust_fan') || (o.type === 'fixture' && kindOf(o) === 'hood'))),
   ),
-  'RC-083': NEVER,
-  'RC-084': NEVER_TESTED,
-  'RC-085': NEVER,
-  'RC-086': NEVER,
-  'RC-087': NEVER_TESTED,
-  'RC-088': NEVER_TESTED,
-  'RC-089': NEVER_TESTED,
-  'RC-090': NEVER,
-  'RC-091': NEVER,
-  'RC-092': NEVER_TESTED,
-  'RC-093': NEVER_TESTED,
-  'RC-094': NEVER,
-  'RC-095': NEVER,
-  'RC-096': NEVER,
-  'RC-097': NEVER,
-  'RC-098': NEVER,
-  'RC-099': NEVER,
-  'RC-100': NEVER_TESTED,
-  'RC-101': NEVER,
-  'RC-102': NEVER,
-  'RC-103': NEVER,
-  'RC-104': NEVER,
-  'RC-105': NEVER,
-  'RC-106': NEVER,
-  'RC-107': NEVER,
-  'RC-108': NEVER,
+  // EZD-654 (Q-0789; Settled "Reminder triggers and RC-051"): the fireplace rules, on a New fireplace
+  // (./fireplace-rules.ts).
+  'RC-083': once('RC-083', FIREPLACE, newMasonryFireplace),
+  'RC-084': { appliesTo: FIREPLACE, when: newMasonryFireplace, test: fireboxDepth },
+  'RC-085': once('RC-085', FIREPLACE, newMasonryFireplace),
+  'RC-086': once('RC-086', FIREPLACE, newMasonryFireplace),
+  'RC-087': { appliesTo: FIREPLACE, when: newMasonryFireplace, test: hearthThickness },
+  'RC-088': { appliesTo: FIREPLACE, when: newMasonryFireplace, test: extensionThickness },
+  'RC-089': { appliesTo: FIREPLACE, when: newMasonryFireplace, test: hearthExtension },
+  'RC-090': once('RC-090', FIREPLACE, newMasonryFireplace),
+  'RC-091': once('RC-091', FIREPLACE, newMasonryFireplace),
+  'RC-092': { appliesTo: FIREPLACE, when: newMasonryFireplace, test: trimClearance },
+  'RC-093': { appliesTo: FIREPLACE, when: newMasonryFireplace, test: mantelClearance },
+  'RC-094': once('RC-094', FIREPLACE, newMasonryFireplace),
+  'RC-095': once('RC-095', FIREPLACE, newMasonryFireplace),
+  'RC-096': once('RC-096', FIREPLACE, newMasonryHeater),
+  'RC-097': once('RC-097', FIREPLACE, newMasonryFireplace),
+  'RC-098': once('RC-098', FIREPLACE, newMasonryFireplace),
+  'RC-099': once('RC-099', FIREPLACE, newMasonryFireplace),
+  'RC-100': { appliesTo: FIREPLACE, when: newFactoryBuiltFireplace, test: listedUnit },
+  'RC-101': once('RC-101', FIREPLACE, newFactoryBuiltFireplace),
+  'RC-102': once('RC-102', FIREPLACE, newFactoryBuiltFireplace),
+  'RC-103': once('RC-103', FIREPLACE, newFactoryBuiltFireplace),
+  'RC-104': once('RC-104', FIREPLACE, newFactoryBuiltFireplace),
+  'RC-105': once('RC-105', FIREPLACE, newFactoryBuiltFireplace),
+  'RC-106': once('RC-106', FIREPLACE, newFactoryBuiltFireplace),
+  'RC-107': once('RC-107', FIREPLACE, newMasonryOrFactoryBuilt),
+  'RC-108': once('RC-108', FIREPLACE, newMasonryFireplace),
 };
 
 export const FBC_R_CONSTRUCTION_2_RULES: readonly CodeRule[] = Object.entries(FBC_R_CONSTRUCTION_2_META).map(

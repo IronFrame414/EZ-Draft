@@ -41,6 +41,12 @@
 // export.responsibility_acknowledged (output markup_pdf); the DXF layer takes the flag and emits none. Both emit
 // markup.exported (the reference, the version's number, the format and the clouds and comments sent), written by the
 // event log sink; a failed write is reported without failing the export. Same order as above.
+// EZD-815 (08 Exports "Detail | On sheet A5.0 and as PDF | Print preview at 24×36, 11×17, phone | Export";
+// vault/build/assumptions/EZD-815.md Settled "Export entry and job"; Q-0209; AC-EZD-815-1): POST { detail: { detailId,
+// page } } queues the detail PDF run of the export job for one detail of the project at 24x36, 11x17 or phone. It is a
+// PDF export, so it needs acknowledged: true (400 invalid_input without it) and emits export.responsibility_acknowledged
+// (output detail_pdf). A detail the member's session cannot read as a live detail of the project is 404
+// detail_not_found. Same order as above.
 import { z } from 'zod';
 import { SHEET_SET_KINDS } from '@ezdraft/geometry';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -50,6 +56,7 @@ import { emit } from '../../../../../server/events';
 import { reportError } from '../../../../../server/errors/report';
 import { enqueueJob } from '../../../../../server/jobs/enqueue';
 import { MARKUP_FORMATS } from '../../../../../server/jobs/markup-export/formats';
+import { PREVIEW_PAGES } from '../../../../../lib/sheets/detail-sheet';
 import { EXPORT_SPLITS } from '../../../../../server/jobs/pdf-export/file-name';
 import { readScopeVersions } from '../../../../../server/jobs/pdf-export/scope-versions';
 import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
@@ -75,13 +82,19 @@ const bodySchema = z.union([
     acknowledged: z.literal(true).optional(),
     markup: z.strictObject({ versionId: z.uuid(), format: z.enum(MARKUP_FORMATS) }),
   }),
+  z.strictObject({
+    acknowledged: z.literal(true).optional(),
+    detail: z.strictObject({ detailId: z.uuid(), page: z.enum(PREVIEW_PAGES) }),
+  }),
 ]);
 type Body = z.infer<typeof bodySchema>;
 
 // The PDF the tick is for: the permit or client set, the Scope PDF or the markup PDF; null for a DXF (CAD or markup),
 // which emits none.
 const outputOf = (b: Body) =>
-  'cad' in b
+  'detail' in b
+    ? ('detail_pdf' as const)
+    : 'cad' in b
     ? null
     : 'markup' in b
       ? b.markup.format === 'pdf'
@@ -146,6 +159,23 @@ export async function POST(
     // EZD-911: the markup PDF is a PDF export (Q-0209): the tick comes first.
     if ('markup' in body.data && body.data.markup.format === 'pdf' && body.data.acknowledged !== true)
       return fail(400, 'invalid_input');
+    // EZD-815: the detail PDF is a PDF export (Q-0209): the tick comes first; then the detail must be one the member
+    // can read.
+    if ('detail' in body.data) {
+      if (body.data.acknowledged !== true) return fail(400, 'invalid_input');
+      const detailId = body.data.detail.detailId.toLowerCase();
+      body.data.detail.detailId = detailId;
+      const found = await client
+        .from('model_object')
+        .select('object_id')
+        .eq('project_id', id)
+        .eq('object_id', detailId)
+        .eq('type', 'detail')
+        .eq('deleted', false)
+        .maybeSingle();
+      if (found.error) throw found.error;
+      if (found.data === null) return fail(404, 'detail_not_found', 'error.page_not_found');
+    }
     let markup: Awaited<ReturnType<typeof markupVersion>> = null;
     if ('markup' in body.data) {
       markup = await markupVersion(client, id, body.data.markup.versionId.toLowerCase());

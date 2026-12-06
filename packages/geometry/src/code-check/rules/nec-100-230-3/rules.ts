@@ -19,6 +19,7 @@
 // nec-100-230-3.ts; Settled "Triggers" and "Rules on things the model cannot draw"): NE2-107 (new-dwellings-only),
 // NE2-108 (porch, deck or balcony), NE2-112 (accessory buildings), NE2-113 (basements), NE2-115 (foyers).
 import { fixtureOutline } from '../../../fixtures/fixtures';
+import { fireplaceOutline } from '../../../fireplaces/fireplace-symbol';
 import { countertopPieceAreaSqFt } from '../../../countertops/piece';
 import { pointInRing } from '../../../rooms/area';
 import { WIRE_SIZES, type ModelDocument, type ModelObject, type ObjectType, type Point } from '../../../schema';
@@ -497,6 +498,9 @@ function roomLine(model: ModelDocument, room: Room): RoomLineReading {
     } else if (isFixtureOf(STATIONARY_KINDS)(o)) {
       if (piecesOn(model, room).some((p) => pointInRing(o.data.geometry.center, p.data.geometry.outline))) continue;
       raw.push(...shadow(line, fixtureOutline(o.data), NEAR_WALL_IN));
+    } else if (o.type === 'fireplace') {
+      // EZD-654 (Settled "NE2-094 (a fireplace breaks wall space)"): a fireplace breaks the line at its outline (EZD-653).
+      raw.push(...shadow(line, fireplaceOutline(o), NEAR_WALL_IN));
     }
   }
   for (const outline of bareCabinets(model, room)) raw.push(...shadow(line, outline, NEAR_WALL_IN));

@@ -25,12 +25,16 @@
 // placeFixture never places it.
 // EZD-653 (Q-0789; AC-EZD-653-1): a fireplace is placed against a wall (fireplace-tool.ts through
 // controller/fireplace.ts), so placeFixture never places it.
+// EZD-647 (Q-0789; AC-EZD-647-1, -2, -3): a guard (clicks and a double-click, guard-tool.ts), a ramp (its bottom edge
+// then its run, ramp-tool.ts) and a loft (a drag in a room, loft-tool.ts) are placed through controller/fixtures.ts,
+// so placeFixture never places them.
 import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_PAN_SLOPE_IN_PER_FT,
   type AccessKind,
   type CeilingHvacKind,
   type DeviceKind,
+  type SkylightKind,
   parseLength,
   parseStoredObject,
   type DuctSize,
@@ -96,7 +100,16 @@ export type FixtureChoice =
   // EZD-645: a stair, placed by two clicks (bottom nosing, direction of travel).
   | { type: 'stair' }
   // EZD-653: a fireplace of one construction, placed against a wall.
-  | { type: 'fireplace'; construction: FireplaceConstruction };
+  | { type: 'fireplace'; construction: FireplaceConstruction }
+  // EZD-647: a guard, a ramp or a loft, from the Stairs and rails section.
+  | { type: 'guard' }
+  | { type: 'ramp' }
+  | { type: 'loft' };
+
+// EZD-647: a guard, ramp or loft choice from the panel's Stairs and rails section.
+export function stairsRailsChoice(type: 'guard' | 'ramp' | 'loft'): FixtureChoice {
+  return { type };
+}
 
 // EZD-653: a fireplace choice from the panel's Fireplaces section.
 export function fireplaceChoice(construction: FireplaceConstruction): FixtureChoice {
@@ -263,6 +276,7 @@ export function placeFixture(
   if (choice.type === 'duct') return null;
   if (choice.type === 'pool') return null;
   if (choice.type === 'stair') return null;
+  if (choice.type === 'guard' || choice.type === 'ramp' || choice.type === 'loft') return null;
   if (choice.type === 'fireplace') return null;
   if (choice.type === 'fixture' && isWallFixtureKind(choice.kind)) return placeWallFixtureChange(choice, at, ctx);
   const status = ctx.status ?? NEW_OBJECT_STATUS;
@@ -561,7 +575,23 @@ function placeMechanical(
 
 // EZD-507: the ceiling devices, each a device kind or an access kind. EZD-512: or a ceiling hvac kind (the HVAC
 // diffuser or return tool).
-export type CeilingDeviceKind = DeviceKind | AccessKind | CeilingHvacKind;
+// EZD-649 (phase-57 EZD-649 "Skylight and Tubular skylight placed on the RCP tab beside the attic hatch"): or a
+// skylight, chosen in the Access panel tool beside the attic hatch.
+export type CeilingDeviceKind = DeviceKind | AccessKind | CeilingHvacKind | CeilingSkylightKind;
+
+// EZD-649: the Access panel tool's skylight choices, each the skylight kind it places.
+export type CeilingSkylightKind = SkylightKind;
+
+// EZD-649 (vault/build/assumptions/EZD-649.md Open "Skylight starting sizes"): a skylight's starting size, width x
+// depth in inches: a skylight 22 1/2 in. x 46 1/2 in. (a unit that fits between trusses 24 in. on center), a tubular
+// skylight 14 in. x 14 in.
+export const CEILING_SKYLIGHT_SIZES: Readonly<Record<CeilingSkylightKind, { width: number; depth: number }>> = {
+  skylight: { width: 22.5, depth: 46.5 },
+  tubular: { width: 14, depth: 14 },
+};
+
+export const isCeilingSkylightKind = (kind: CeilingDeviceKind): kind is CeilingSkylightKind =>
+  Object.hasOwn(CEILING_SKYLIGHT_SIZES, kind);
 
 // EZD-512 (vault/build/assumptions/EZD-512.md "HVAC kinds, sizes, RCP versus plan"): the starting size of each ceiling
 // hvac kind, width x depth in inches: supply 10" x 4" and return 20" x 20" (EZD-229 values), exhaust fan 10" x 10".
@@ -592,8 +622,31 @@ export function ceilingDeviceData(
   at: Point,
   level: string,
   status: ObjectStatus,
-): { type: 'device' | 'access' | 'hvac'; data: Record<string, unknown> } {
+): { type: 'device' | 'access' | 'hvac' | 'skylight'; data: Record<string, unknown> } {
   const center = { x: at.x, y: at.y };
+  // EZD-649: a skylight at its starting size, not impact rated (an opening's start), its code values not set.
+  if (isCeilingSkylightKind(kind))
+    return {
+      type: 'skylight',
+      data: {
+        geometry: { center, axis: { x: 1, y: 0 } },
+        status,
+        level,
+        attributes: {
+          kind,
+          ...CEILING_SKYLIGHT_SIZES[kind],
+          impactRating: 'not_rated',
+          glazing: null,
+          productApproval: null,
+          roofSlope: null,
+          curbHeight: null,
+          uFactor: null,
+          shgc: null,
+          heightAboveFloor: null,
+          designPressure: null,
+        },
+      },
+    };
   // EZD-512: a ceiling hvac item is mounted in the ceiling, at its starting size, with the given status.
   if (isCeilingHvacKind(kind))
     return {

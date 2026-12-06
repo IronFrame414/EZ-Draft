@@ -76,6 +76,10 @@ import {
   type RoomObject,
   type WallObject,
 } from '../model-index';
+import { existingGuardBodies } from '../guard-ramp-loft-rules';
+import { STAIR_NEED } from '../stair-rules';
+import { isNewSkylight, isSkylight, skylightWindLoad } from '../skylight-rules';
+import { garageDoorWindValues, isGarageDoor } from '../garage-door-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -257,6 +261,11 @@ const atLeastLevel2 = (ctx: RuleContext) => levelOf(ctx.model) >= 2;
 const inWorkArea = (room: ModelObject, model: ModelDocument) =>
   room.type === 'room' && workOf(model).roomIds.some((id) => lower(id) === lower(room.id));
 const anyAltered = (ctx: RuleContext) => ix(ctx).scope.anyAltered;
+// EB-039 and EB-042 (EZD-648): guards, lofts and stairs in the work area (a room of it holds them).
+const GUARD_BODIES = existingGuardBodies(
+  (ctx) => levelOf(ctx.model),
+  (o, ctx) => ix(ctx).roomsOf(o).some((r) => inWorkArea(r, ctx.model)),
+);
 
 // Every type the plan draws with a status of its own (a Reminder's "any new work" is the first New one).
 const WORK_TYPES: readonly ObjectType[] = [
@@ -358,7 +367,8 @@ const ruleOf = (list: readonly CodeRule[], id: string): CodeRule => list.find((r
 // EB-011: replacement glass in a hazardous location is safety glazing, by R3-067, R3-068 and R3-070's location tests
 // (EZD-611c) on a New window flagged as a replacement (R3-086's field). Glass block, louvered windows and jalousies
 // repaired with like materials are excepted (a jalousie window).
-const R3_GLAZING = ['R3-067', 'R3-068', 'R3-070'].map((id) => ruleOf(FBC_R_CH3_2_RULES, id));
+// EZD-646 (Settled "Other rules that name stairs"): and R3-071 and R3-072's location tests at a stair.
+const R3_GLAZING = ['R3-067', 'R3-068', 'R3-070', 'R3-071', 'R3-072'].map((id) => ruleOf(FBC_R_CH3_2_RULES, id));
 function replacementGlazing(o: ModelObject, ctx: RuleContext): Outcome {
   if (codeText(o, 'window_type') === 'jalousie') return PASS;
   let firstMissing: Outcome | null = null;
@@ -368,6 +378,24 @@ function replacementGlazing(o: ModelObject, ctx: RuleContext): Outcome {
     if (r.status === 'missing' && firstMissing === null) firstMissing = r;
   }
   return firstMissing ?? PASS;
+}
+
+// EB-041 (EZD-646; Open row "EB-041 existing stair"): on a Level 3 alteration, an Existing stair with three or more
+// risers has a sound handrail on at least one side: none drawn warns; one drawn is asked whether it is sound (the
+// stair inspector's Existing handrail sound), and not sound warns. In a single-family dwelling a Level 3 work area is
+// more than half the building, so every Existing stair is taken to serve it.
+type Stair = Extract<ModelObject, { type: 'stair' }>;
+const EXISTING_STAIR_RISERS = 3;
+const existingStairApplies = (o: ModelObject, ctx: RuleContext): boolean =>
+  o.type === 'stair' &&
+  statusOf(o) === 'existing' &&
+  o.data.attributes.riserCount >= EXISTING_STAIR_RISERS &&
+  levelOf(ctx.model) >= 3;
+function existingHandrail(o: ModelObject): Outcome {
+  const a = (o as Stair).data.attributes;
+  if (a.handrails === 'none') return fail({ measure: 'handrail' });
+  if (a.existingHandrailSound === null) return missing(STAIR_NEED.existingHandrailSound);
+  return a.existingHandrailSound ? PASS : fail({ measure: 'handrail_sound' });
 }
 
 // EB-025: a replacement window whose clear opening is under 24 in. above the floor, more than 72 in. above the grade
@@ -387,17 +415,21 @@ function fallProtection(o: ModelObject): Outcome {
 
 // EB-031: a replacement window or door is rated for the required design pressure (EZD-616 Settled row: the required
 // pressure is typed, no table lookup) and has a product approval.
+// EZD-650 (Settled "Other rules that name garage doors": EB-031 widened): and a New exterior garage door, whose rating
+// and approval are its own values in its inspector's words (../garage-door-rules.ts).
 function windLoad(o: ModelObject): Outcome {
-  const rating = codeNumber(o, 'design_pressure_rating');
+  const garage = isGarageDoor(o) ? garageDoorWindValues(o) : null;
+  const rating = garage === null ? codeNumber(o, 'design_pressure_rating') : garage.rating;
   const required = codeNumber(o, 'required_design_pressure');
   if (rating !== undefined && required !== undefined && rating < required - tol)
     return fail({ ratingPsf: rating, requiredPsf: required });
   if (required === undefined) return missing(NEED.requiredDesignPressure);
-  if (rating === undefined) return missing(NEED.designPressureRating);
-  return codeText(o, 'product_approval') === undefined ? missing(NEED.productApproval) : PASS;
+  if (rating === undefined) return missing(garage?.ratingNeed ?? NEED.designPressureRating);
+  const approval = garage === null ? codeText(o, 'product_approval') : garage.approval;
+  return approval === undefined ? missing(garage?.approvalNeed ?? NEED.productApproval) : PASS;
 }
 const newExteriorOpening = (o: ModelObject, ctx: RuleContext) =>
-  (isWindow(o) || isDoor(o)) && isNew(o) && ix(ctx).isExteriorOpening(o);
+  (isWindow(o) || isDoor(o) || isGarageDoor(o)) && isNew(o) && ix(ctx).isExteriorOpening(o);
 
 // EB-032 and EB-033: replacement glazing within a 12-month period needs no opening protection while the aggregate glazed
 // area replaced (the replaced exterior windows plus the prior 12 months' value) is 25 percent or less of the dwelling's
@@ -707,7 +739,12 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
       isNew(o) &&
       (isKind(o, 'hvac', 'air_handler') || isKind(o, 'fixture', 'water_heater', 'tub') || o.type === 'countertop_piece'),
   ),
-  'EB-031': { appliesTo: ['opening'], when: newExteriorOpening, test: windLoad },
+  // EZD-649 (Settled "Skylight wind and debris widening"): and a New skylight (../skylight-rules.ts).
+  'EB-031': {
+    appliesTo: ['opening', 'skylight'],
+    when: (o, ctx) => newExteriorOpening(o, ctx) || isNewSkylight(o),
+    test: (o) => (isSkylight(o) ? skylightWindLoad(o) : windLoad(o)),
+  },
   'EB-032': located(
     'EB-032',
     ['room', 'opening'],
@@ -739,11 +776,11 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     when: (o, ctx) => workRoomOf(HABITABLE_AND_HALL, true)(o, ctx) && newlyCreated(o, ctx),
     test: newSpaceCeiling,
   },
-  // Guards and stairs cannot be drawn yet (EZD-616 Settled row; phase 57).
-  'EB-039': NEVER_TESTED,
+  // The stair's EB-041 runs since EZD-646; the guards' EB-039 and EB-042 since EZD-648 (../guard-ramp-loft-rules.ts).
+  'EB-039': GUARD_BODIES['EB-039'] as RuleBody,
   'EB-040': { appliesTo: ['room'], when: smokeApplies, test: smokeAlarms },
-  'EB-041': NEVER_TESTED,
-  'EB-042': NEVER_TESTED,
+  'EB-041': { appliesTo: ['stair'], when: existingStairApplies, test: existingHandrail },
+  'EB-042': GUARD_BODIES['EB-042'] as RuleBody,
   'EB-043': once(
     'EB-043',
     ['beam', 'wall'],

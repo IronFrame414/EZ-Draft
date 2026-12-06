@@ -34,7 +34,7 @@ import { hasLevel } from '../schema';
 import type { DoorHand, DoorSwing, ModelDocument, ModelObject, Point } from '../schema';
 import { tileLayoutPieces, type TileLayoutObject } from '../tile/hosts';
 import { doorSymbolInFrame } from '../openings/door-symbol';
-import { isVerticalLine } from '../openings/opening';
+import { isVerticalLine } from '../openings/line-ends';
 import { coordsEqual, pointsEqual } from '../tolerance';
 import type { FixtureObject, UtilityPointObject } from '../fixtures/fixtures';
 import { fixtureSymbolItems } from '../fixtures/fixture-symbol';
@@ -43,6 +43,10 @@ import { tileShowerItems } from '../fixtures/tile-shower-drawing';
 import type { TileShowerObject } from '../fixtures/tile-shower';
 import { poolItems, type PoolObject } from '../fixtures/pool-drawing';
 import { stairItems, type StairObject } from '../fixtures/stair-drawing';
+import { guardItems, type GuardObject } from '../fixtures/guard-drawing';
+import { rampItems, type RampObject } from '../fixtures/ramp-drawing';
+import { loftItems, type LoftObject } from '../fixtures/loft-drawing';
+import { skylightItems, type SkylightObject } from './skylight-drawing';
 import { fireplaceItems, type FireplaceObject } from '../fireplaces/fireplace-symbol';
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import { wallFaceOffsets } from '../walls/wall';
@@ -57,6 +61,7 @@ import {
   type DrawingList,
   type DrawingView,
   type OmittedObject,
+  type Segment,
 } from './types';
 import { add } from '../vec';
 import { roomInsideBox, wallsOuterBox } from '../dimensions/auto';
@@ -254,8 +259,25 @@ export function buildDrawingList(
 
   const wallFills: DrawingItem[] = [];
   const wallLines: DrawingItem[] = [];
+  // EZD-652 (AC-EZD-652-4; phase-57 EZD-652 "the wall or window drawn with a square grid hatch at 8 in."): a glass
+  // block wall (a Glass block layer) and a glass block window, hatched over the wall fill: a joint across the wall
+  // every 8 in. from its start (the wall is one unit thick, so no joint runs along it). Drawn from the frame and kept
+  // short: this file is in the editor's first load (CLAUDE.md rule 11).
+  const quad = (f: Frame, s0: number, s1: number): Point[] => [
+    at(f, s0, f.oR),
+    at(f, s1, f.oR),
+    at(f, s1, f.oL),
+    at(f, s0, f.oL),
+  ];
+  const glassBlockHatch = (base: { layer: DrawingItem['layer']; objectId: string }, f: Frame, s0: number, s1: number) => {
+    const segments: Segment[] = [];
+    for (let s = 8 * Math.floor(s0 / 8 + 1); s < s1 - 1e-6; s += 8)
+      segments.push({ from: at(f, s, f.oR), to: at(f, s, f.oL) });
+    wallFills.push({ ...base, kind: 'hatch', role: 'beyond', boundary: quad(f, s0, s1), segments });
+  };
   for (const [w, f] of wallFrames) {
     const base = { layer: w.data.status, objectId: w.id };
+    const glass = w.data.attributes.layers.some((l) => l.material === 'glass_block');
     const line = (from: Point, to: Point): DrawingItem => ({
       ...base,
       kind: 'line',
@@ -267,8 +289,9 @@ export function buildDrawingList(
       wallFills.push({
         ...base,
         kind: 'fill',
-        points: [at(f, s0, f.oR), at(f, s1, f.oR), at(f, s1, f.oL), at(f, s0, f.oL)],
+        points: quad(f, s0, s1),
       });
+      if (glass) glassBlockHatch(base, f, s0, s1);
       wallLines.push(line(at(f, s0, f.oL), at(f, s1, f.oL)));
       wallLines.push(line(at(f, s0, f.oR), at(f, s1, f.oR)));
       if (s0 > 0) wallLines.push(line(at(f, s0, f.oR), at(f, s0, f.oL)));
@@ -285,11 +308,17 @@ export function buildDrawingList(
       // EZD-204b door symbol: hinge end from hand, leaf side from swing.
       symbols.push(...doorItems(base, f, sc, w, a.hand!, a.swing!));
     } else {
-      for (const off of [f.oL, f.oR, (f.oL + f.oR) / 2]) {
+      if (a.infill === 'glass_block') glassBlockHatch(base, f, sc - w / 2, sc + w / 2);
+      // EZD-650 (AC-EZD-650-1; vault/build/assumptions/EZD-650.md Settled "Garage door symbol"): a garage door is the
+      // wall gap and one dashed line 3 in. inside the inside face, no swing. The wall line is the inside face and the
+      // thickness lies away from the inside, so a wall thick to its left (oR = 0) has the line at -3; a centered wall
+      // takes its left face.
+      const g = a.kind === 'garage_door';
+      for (const off of g ? [f.oR === 0 && f.oL > 0 ? -3 : f.oL + 3] : [f.oL, f.oR, (f.oL + f.oR) / 2]) {
         symbols.push({
           ...base,
           kind: 'line',
-          role: 'beyond',
+          role: g ? 'hidden' : 'beyond',
           from: at(f, sc - w / 2, off),
           to: at(f, sc + w / 2, off),
         });
@@ -434,6 +463,26 @@ export function buildDrawingList(
     // EZD-645 (AC-EZD-645-1): a stair, its outline, nosings, handrails, walkline arrow and UP, on its status layer.
     if (o.type === 'stair') {
       fixtureItems.push(...stairItems(o as StairObject, v.dimensionTextPt));
+      continue;
+    }
+    // EZD-647 (AC-EZD-647-1, -2, -3): a guard (its line and ticks), a ramp (its outline, arrow and 1:N) and a loft
+    // (its dashed outline and LOFT with its area), each on its status layer.
+    if (o.type === 'guard') {
+      fixtureItems.push(...guardItems(o as GuardObject));
+      continue;
+    }
+    if (o.type === 'ramp') {
+      fixtureItems.push(...rampItems(o as RampObject, v.dimensionTextPt));
+      continue;
+    }
+    if (o.type === 'loft') {
+      fixtureItems.push(...loftItems(o as LoftObject, v.dimensionTextPt));
+      continue;
+    }
+    // EZD-649 (AC-EZD-649-1): a skylight or tubular skylight, its dashed outline and both diagonals, on its status
+    // layer; the RCP keeps the same items (lib/sheets/rcp-kinds.ts).
+    if (o.type === 'skylight') {
+      fixtureItems.push(...skylightItems(o as SkylightObject));
       continue;
     }
     // EZD-653 (AC-EZD-653-1): a fireplace, its hatched masonry, opening line, dashed hearth extension and chimney, on

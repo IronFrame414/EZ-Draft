@@ -16,7 +16,8 @@
 // field, on the object that holds it. A gas-fired appliance is a range, cooktop, dryer or water heater that a gas
 // utility point serves or whose Fuel is natural gas or propane (EZD-616 Settled "Gas-fired appliance", read as EZD-625
 // reads it); the gas utility point stands for the outlet and its shutoff. Gas furnaces, heaters, fireplaces and the other
-// phase 57 objects are left to their switch-on tickets.
+// phase 57 objects are left to their switch-on tickets. EZD-654 (Q-0789): the fireplace brings G-050, G-059, G-070,
+// G-071 (gas logs) and G-072 (vented gas) as Reminders; it is not a gas-served object, so G-049 does not run on it.
 import { type CodeRule, type ModelObject, type RuleContext, type RuleTrigger, type RuleType } from '@ezdraft/geometry';
 import { distanceToWall, roomClearances } from '@ezdraft/geometry/code-check/rules/fbc-mechanical-1';
 import { lowestCabinetOver } from '@ezdraft/geometry/code-check/rules/fbc-mechanical-2';
@@ -45,6 +46,7 @@ import {
   type RuleBody,
 } from '../fbc-residential-ch3-rules';
 import { roomCeiling } from '../fbc-residential-ch3b-rules';
+import { newGasLogsFireplace, newVentedGasFireplace } from '../fireplace-rules';
 import {
   codeNumber,
   codeText,
@@ -726,6 +728,7 @@ const pipingIs =
 
 const GAS = ['fixture'] as CodeRule['appliesTo'];
 const POINT = ['utility_point'] as CodeRule['appliesTo'];
+const FIREPLACE = ['fireplace'] as CodeRule['appliesTo'];
 
 const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-001': once('G-001', GAS, newGas),
@@ -783,7 +786,9 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-047': once('G-047', GAS, newGasWaterHeater),
   'G-048': once('G-048', POINT, newGasPoint),
   'G-049': { appliesTo: GAS, when: shutoffApplies, test: shutoffValve },
-  'G-050': NEVER,
+  // EZD-654 (Q-0789; Settled "Gas-served fireplaces"): a fireplace is not a gas-served object, so G-049 does not run on
+  // it; G-050 is the Reminder, on a New gas log fireplace.
+  'G-050': once('G-050', FIREPLACE, newGasLogsFireplace),
   // Manifolds and the way an appliance is connected (rigid pipe) are not in the model: not checked.
   'G-051': NEVER,
   'G-052': NEVER,
@@ -793,7 +798,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-056': NEVER,
   'G-057': once('G-057', GAS, newGasOf(isCooking)),
   'G-058': once('G-058', GAS, newGasWaterHeater),
-  'G-059': NEVER,
+  'G-059': once('G-059', FIREPLACE, newGasLogsFireplace), // EZD-654
   'G-060': once('G-060', GAS, newGasWaterHeater),
   'G-061': once('G-061', GAS, newGasWaterHeater),
   'G-062': once('G-062', GAS, newGasWaterHeater),
@@ -807,9 +812,10 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   // A condensing (Category II or IV) water heater is not a fixture value: not checked.
   'G-068': NEVER,
   'G-069': once('G-069', GAS, (o, index) => newGasWaterHeater(o, index) && naturalDraft(o)),
-  'G-070': NEVER,
-  'G-071': NEVER,
-  'G-072': NEVER,
+  // EZD-654 (Q-0789): gas logs and the vented gas fireplace.
+  'G-070': once('G-070', FIREPLACE, newGasLogsFireplace),
+  'G-071': once('G-071', FIREPLACE, newGasLogsFireplace),
+  'G-072': once('G-072', FIREPLACE, newVentedGasFireplace),
   'G-073': NEVER,
   'G-074': once('G-074', GAS, newGasDryer),
   'G-075': { appliesTo: GAS, when: (o, ctx) => newGasDryer(o, ix(ctx)), test: dryerExhaust },

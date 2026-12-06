@@ -3,7 +3,8 @@
 // and is refused past a corner or over another opening; a drag re-hosts it near another wall. Returns a centre
 // only; never mutates its input.
 import { hostCorners, placeAtOffset } from '../openings/offsets';
-import { isVerticalLine, leftEndIsLow, type OpeningObject } from '../openings/opening';
+import { isVerticalLine, leftEndIsLow } from '../openings/line-ends';
+import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
 import { wallLength, type WallLine, type WallObject } from '../walls/wall';

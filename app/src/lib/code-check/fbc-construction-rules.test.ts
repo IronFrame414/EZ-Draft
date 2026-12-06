@@ -394,9 +394,11 @@ describe('EZD-621 Automatic rules', () => {
     });
   });
 
-  it('RC-031 interior glass block panel: glass block cannot be drawn, so it never runs', () => {
+  // EZD-652 (Q-0789): RC-031 runs on the glass block wall and window (glass-block-rules.test.ts); a New framed wall and
+  // a window with no glass block raise none.
+  it('RC-031 interior glass block panel: a wall or window with no glass block raises none', () => {
     expect(of(run([roomA(), ...walls({ [W1]: { status: 'new' } }), windowA()]), 'RC-031')).toEqual([]);
-    expect(FBC_R_CONSTRUCTION_1_NOT_CHECKED).toContain('RC-031');
+    expect(FBC_R_CONSTRUCTION_1_NOT_CHECKED).not.toContain('RC-031');
   });
 });
 
@@ -620,13 +622,15 @@ describe('EZD-621 Needs data rules', () => {
     });
   });
 
-  it('RC-030, RC-032 (glass block) and RC-040 (garage door) cannot be drawn, so they never run', () => {
+  // EZD-650 (Q-0789): RC-040 runs on the garage door (garage-door-rules.test.ts).
+  // EZD-652 (Q-0789): RC-030 and RC-032 run on the glass block wall and window (glass-block-rules.test.ts).
+  it('RC-030 and RC-032 (glass block) raise none on a window and door with no glass block', () => {
     const res = run([roomA(), ...walls(), windowA({ code: { required_design_pressure: 40 } }), doorA()], {
       wind_borne_debris: true,
     });
-    for (const id of ['RC-030', 'RC-032', 'RC-040']) {
+    for (const id of ['RC-030', 'RC-032']) {
       expect(of(res, id), id).toEqual([]);
-      expect(FBC_R_CONSTRUCTION_1_NOT_CHECKED, id).toContain(id);
+      expect(FBC_R_CONSTRUCTION_1_NOT_CHECKED, id).not.toContain(id);
     }
   });
 });
@@ -639,6 +643,39 @@ const framedW1 = () => walls({ [W1]: { code: { masonry_wall: false } } });
 const tub = (level = F1, status = 'new') => thing(10, 'fixture', 'tub', { level, status });
 const toilet = (at?: Point) => thing(11, 'fixture', 'toilet', { at });
 const device = (level = F1, status = 'new') => thing(12, 'device', 'receptacle_duplex', { level, status });
+
+// EZD-654: a New masonry fireplace with the given surround.
+const veneerFireplace = (surround: string): ModelObject =>
+  ({
+    id: uid(654),
+    type: 'fireplace',
+    data: {
+      geometry: { center: { x: 60, y: 28 }, axis: { x: -1, y: 0 } },
+      status: 'new',
+      level: F1,
+      attributes: {
+        construction: 'masonry',
+        fuel: 'wood',
+        openingWidth: 36,
+        openingHeight: 24,
+        hearthFront: 20,
+        hearthSides: 12,
+        chimney: 'masonry',
+        surround,
+        glassDoors: false,
+        exteriorAir: false,
+        fireboxDepth: null,
+        rumford: null,
+        hearthThickness: null,
+        extensionThickness: null,
+        fireboxFloorAbove: null,
+        mantelHeight: null,
+        mantelProjection: null,
+        nearestTrim: null,
+        manufacturerModel: null,
+      },
+    },
+  }) as ModelObject;
 
 const REMINDERS: ReadonlyArray<[id: string, present: () => ModelObject[], absent: () => ModelObject[]]> = [
   ['RC-002', () => [...TWO_FLOORS, tub(F2)], () => [...TWO_FLOORS, tub(F1)]],
@@ -700,9 +737,23 @@ const REMINDERS: ReadonlyArray<[id: string, present: () => ModelObject[], absent
     () => [...walls({ [W1]: { status: 'new' } })],
     () => [...walls({ [W1]: { status: 'new', code: { framing_material: 'metal' } } })],
   ],
+  // EZD-652 (Q-0789): the glass block Reminders, on a New wall with a Glass block layer.
+  [
+    'RC-033',
+    () => [...walls({ [W1]: { status: 'new', layers: [{ material: 'glass_block', thickness: 4 }] } })],
+    () => [...walls({ [W1]: { status: 'new' } })],
+  ],
+  [
+    'RC-034',
+    () => [...walls({ [W1]: { status: 'new', layers: [{ material: 'glass_block', thickness: 4 }] } })],
+    () => [...walls({ [W1]: { status: 'new' } })],
+  ],  // EZD-654 (Q-0789; Settled "Reminder triggers and RC-051"): a New fireplace with a masonry veneer surround.
+  ['RC-051', () => [roomA(), veneerFireplace('masonry_veneer')], () => [roomA(), veneerFireplace('tile')]],
 ];
 
-const NEVER_REMINDERS = ['RC-003', 'RC-005', 'RC-006', 'RC-033', 'RC-034', 'RC-039', 'RC-041', 'RC-046', 'RC-048', 'RC-051'];
+// EZD-652 (Q-0789): RC-033 and RC-034 appear with a New glass block wall (REMINDERS above).
+// EZD-654 (Q-0789): RC-051 appears with a New fireplace with a masonry veneer surround (REMINDERS above).
+const NEVER_REMINDERS = ['RC-003', 'RC-005', 'RC-006', 'RC-039', 'RC-041', 'RC-046', 'RC-048'];
 
 describe('EZD-621 Reminders', () => {
   it('every Reminder in the range is either triggered from the model or listed as not checked', () => {

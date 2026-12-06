@@ -18,6 +18,8 @@ import type { LookupFunction } from 'node:net';
 
 export const PAGE_REDIRECTS_MAX = 5;
 export const PAGE_URL_MAX = 2048;
+// EZD-1608 (Settled "What Refresh reads and compares": 404/410 counts as discontinued).
+export const GONE_STATUS: ReadonlySet<number> = new Set([404, 410]);
 
 export type PageReadError = 'page_refused' | 'page_blocked' | 'page_too_big' | 'page_failed';
 
@@ -40,7 +42,8 @@ export type Transport = (req: {
 
 export type PageFetchResult =
   | { ok: true; url: string; contentType: string; body: Uint8Array }
-  | { ok: false; code: PageReadError };
+  // EZD-1608: `status` when the page answered 404 or 410 (gone).
+  | { ok: false; code: PageReadError; status?: number };
 
 type Env = Record<string, string | undefined>;
 
@@ -309,7 +312,12 @@ export async function fetchGuarded(raw: string, opts: FetchGuardedOptions): Prom
       }
       if (res.status !== 200) {
         res.cancel();
-        return { ok: false, code: BLOCKED_STATUS.has(res.status) || (res.status >= 400 && res.status < 500) ? 'page_blocked' : 'page_failed' };
+        // EZD-1608: a page gone (404, 410) names its status, so a price check can tell it from a block.
+        return {
+          ok: false,
+          code: BLOCKED_STATUS.has(res.status) || (res.status >= 400 && res.status < 500) ? 'page_blocked' : 'page_failed',
+          ...(GONE_STATUS.has(res.status) ? { status: res.status } : {}),
+        };
       }
       const contentType = res.headers['content-type'] ?? '';
       if (!opts.types.test(contentType)) {

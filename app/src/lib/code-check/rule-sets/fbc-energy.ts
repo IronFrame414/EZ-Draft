@@ -37,7 +37,6 @@ import { RULES as GEOMETRY_RULES } from '@ezdraft/geometry/code-check/rules/fbc-
 import type { CodeEdition } from '../../code-edition/editions';
 import {
   NEVER,
-  NEVER_TESTED,
   PASS,
   fail,
   isDoor,
@@ -55,6 +54,8 @@ import {
   type Outcome,
   type RuleBody,
 } from '../fbc-residential-ch3-rules';
+import { newWoodFireplace } from '../fireplace-rules';
+import { isNewSkylight, isSkylight, skylightNfrc, skylightRatings } from '../skylight-rules';
 import {
   codeNumber,
   codeText,
@@ -408,6 +409,13 @@ function nfrcLabel(o: ModelObject): Outcome {
   if (codeNumber(o, 'nfrc_u_factor') === undefined) return missing(NEED.nfrcU);
   if (codeNumber(o, 'nfrc_shgc') === undefined) return missing(NEED.nfrcShgc);
   return PASS;
+}
+
+// EN-058 (EZD-649): the skylight's ratings against its zone; the county is the project's.
+function skylightZoneRatings(o: ModelObject, ctx: RuleContext): Outcome {
+  const zone = zoneOf(ctx);
+  if (zone === null) return projectMissing(ctx, NEED.county);
+  return skylightRatings(o, ctx.edition, zone);
 }
 
 // EN-015: labeled air infiltration of a New exterior window at most 0.3 cfm per sq ft, of a New exterior door 0.5 (the
@@ -771,7 +779,13 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
       has(ctx.model, (o) => o.type === 'room' && isNew(o)),
   ),
   'EN-005': once('EN-005', ['wall'], (o, index) => isNew(o) && isOuterWall(o, index)),
-  'EN-006': located('EN-006', ['opening'], newExteriorWindow, nfrcLabel),
+  // EZD-649: and New skylights (Settled "Skylight wind and debris widening").
+  'EN-006': located(
+    'EN-006',
+    ['opening', 'skylight'],
+    (o, ctx) => newExteriorWindow(o, ctx) || isNewSkylight(o),
+    (o) => (isSkylight(o) ? skylightNfrc(o) : nfrcLabel(o)),
+  ),
   'EN-007': located('EN-007', ['wall', 'room'], insulationApplies, insulation),
   'EN-008': located('EN-008', ['room'], reducedApplies, reducedCeiling),
   // Air-permeable attic insulation is not in the model (EZD-616 Settled "Reminder triggers"): not checked.
@@ -784,8 +798,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     (o, index) => isNew(o) && (isOuterWall(o, index) || isExteriorOpening(o, index) || o.type === 'soffit'),
   ),
   'EN-013': onProject(anyAltered),
-  // A fireplace cannot be drawn (EZD-616 Settled "Rules on things the model cannot draw"): not checked.
-  'EN-014': NEVER,
+  // EZD-654 (Q-0789; Settled "Reminder triggers and RC-051"): a New wood-burning fireplace.
+  'EN-014': once('EN-014', ['fireplace'], newWoodFireplace),
   'EN-015': located('EN-015', ['opening'], newExteriorOpening, airLeakage),
   'EN-016': located('EN-016', ['device', 'room'], (o) => isLight(o) && isNew(o), recessedInEnvelope),
   'EN-017': once(
@@ -868,8 +882,9 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'EN-055': onProject(anyAltered),
   'EN-056': located('EN-056', ['room', 'opening'], windowsApply, windowU),
   'EN-057': located('EN-057', ['room', 'opening'], windowsApply, windowShgc),
-  // A skylight cannot be drawn (EZD-620 "not drawn" row): not checked.
-  'EN-058': NEVER_TESTED,
+  // EZD-649: a New skylight's U-factor and SHGC in the county's climate zone (../skylight-rules.ts); no county is asked
+  // for on the anchor room.
+  'EN-058': located('EN-058', ['skylight', 'room'], (o) => isNewSkylight(o), skylightZoneRatings),
   'EN-059': once('EN-059', ['hvac', 'duct_run'], (o) => isNew(o) && (isEquipment(o) || isDuct(o))),
   'EN-060': once('EN-060', ['fixture'], newWaterHeater),
   'EN-061': located('EN-061', ['room', 'device'], lightingRoomApplies, lightingAlteration),

@@ -199,14 +199,14 @@ isOneToOne: false
                   ]
                 },"catalog_item": {
                   Row: {
-                    "ai_confidence": NonNullable<Json>,"allowance_category": string | null,"brand": string | null,"category": string,"created_at": string,"depth": number | null,"finish": string | null,"height": number | null,"id": string,"install_specs": NonNullable<Json>,"is_standard_spec": boolean,"lead_time_days": number | null,"lead_time_text": string | null,"line": string | null,"markup_pct": number | null,"model": string | null,"name": string,"project_id": string | null,"sell_price": number | null,"sku": string | null,"source_url": string | null,"spec_sheet_path": string | null,"subcategory": string | null,"supplier": string | null,"tenant_id": string,"texture_path": string | null,"thumb_path": string | null,"unit_cost": number | null,"updated_at": string,"width": number | null
+                    "ai_confidence": NonNullable<Json>,"allowance_category": string | null,"brand": string | null,"category": string,"created_at": string,"deleted_at": string | null,"depth": number | null,"discontinued_at": string | null,"finish": string | null,"height": number | null,"id": string,"install_specs": NonNullable<Json>,"is_standard_spec": boolean,"lead_time_days": number | null,"lead_time_text": string | null,"line": string | null,"markup_pct": number | null,"model": string | null,"name": string,"project_id": string | null,"sell_price": number | null,"sku": string | null,"source_url": string | null,"spec_sheet_path": string | null,"subcategory": string | null,"supplier": string | null,"tenant_id": string,"texture_path": string | null,"thumb_path": string | null,"unit_cost": number | null,"updated_at": string,"width": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_confidence"?: NonNullable<Json>,"allowance_category"?: string | null,"brand"?: string | null,"category": string,"created_at"?: string,"depth"?: number | null,"finish"?: string | null,"height"?: number | null,"id"?: string,"install_specs"?: NonNullable<Json>,"is_standard_spec"?: boolean,"lead_time_days"?: number | null,"lead_time_text"?: string | null,"line"?: string | null,"markup_pct"?: number | null,"model"?: string | null,"name": string,"project_id"?: string | null,"sell_price"?: number | null,"sku"?: string | null,"source_url"?: string | null,"spec_sheet_path"?: string | null,"subcategory"?: string | null,"supplier"?: string | null,"tenant_id": string,"texture_path"?: string | null,"thumb_path"?: string | null,"unit_cost"?: number | null,"updated_at"?: string,"width"?: number | null
+                    "ai_confidence"?: NonNullable<Json>,"allowance_category"?: string | null,"brand"?: string | null,"category": string,"created_at"?: string,"deleted_at"?: string | null,"depth"?: number | null,"discontinued_at"?: string | null,"finish"?: string | null,"height"?: number | null,"id"?: string,"install_specs"?: NonNullable<Json>,"is_standard_spec"?: boolean,"lead_time_days"?: number | null,"lead_time_text"?: string | null,"line"?: string | null,"markup_pct"?: number | null,"model"?: string | null,"name": string,"project_id"?: string | null,"sell_price"?: number | null,"sku"?: string | null,"source_url"?: string | null,"spec_sheet_path"?: string | null,"subcategory"?: string | null,"supplier"?: string | null,"tenant_id": string,"texture_path"?: string | null,"thumb_path"?: string | null,"unit_cost"?: number | null,"updated_at"?: string,"width"?: number | null
                   }
                   Update: {
-                    "ai_confidence"?: NonNullable<Json>,"allowance_category"?: string | null,"brand"?: string | null,"category"?: string,"created_at"?: string,"depth"?: number | null,"finish"?: string | null,"height"?: number | null,"id"?: string,"install_specs"?: NonNullable<Json>,"is_standard_spec"?: boolean,"lead_time_days"?: number | null,"lead_time_text"?: string | null,"line"?: string | null,"markup_pct"?: number | null,"model"?: string | null,"name"?: string,"project_id"?: string | null,"sell_price"?: number | null,"sku"?: string | null,"source_url"?: string | null,"spec_sheet_path"?: string | null,"subcategory"?: string | null,"supplier"?: string | null,"tenant_id"?: string,"texture_path"?: string | null,"thumb_path"?: string | null,"unit_cost"?: number | null,"updated_at"?: string,"width"?: number | null
+                    "ai_confidence"?: NonNullable<Json>,"allowance_category"?: string | null,"brand"?: string | null,"category"?: string,"created_at"?: string,"deleted_at"?: string | null,"depth"?: number | null,"discontinued_at"?: string | null,"finish"?: string | null,"height"?: number | null,"id"?: string,"install_specs"?: NonNullable<Json>,"is_standard_spec"?: boolean,"lead_time_days"?: number | null,"lead_time_text"?: string | null,"line"?: string | null,"markup_pct"?: number | null,"model"?: string | null,"name"?: string,"project_id"?: string | null,"sell_price"?: number | null,"sku"?: string | null,"source_url"?: string | null,"spec_sheet_path"?: string | null,"subcategory"?: string | null,"supplier"?: string | null,"tenant_id"?: string,"texture_path"?: string | null,"thumb_path"?: string | null,"unit_cost"?: number | null,"updated_at"?: string,"width"?: number | null
                   }
                   Relationships: [
                     {
@@ -217,6 +217,44 @@ isOneToOne: false
       referencedColumns: ["id","tenant_id"]
     },{
       foreignKeyName: "catalog_item_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"catalog_price_check": {
+                  Row: {
+                    "catalog_item_id": string,"created_at": string,"decided_at": string | null,"discontinued": boolean,"id": string,"job_id": string,"project_id": string,"read_unit_cost": number | null,"status": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "catalog_item_id": string,"created_at"?: string,"decided_at"?: string | null,"discontinued"?: boolean,"id"?: string,"job_id": string,"project_id": string,"read_unit_cost"?: number | null,"status"?: string,"tenant_id": string
+                  }
+                  Update: {
+                    "catalog_item_id"?: string,"created_at"?: string,"decided_at"?: string | null,"discontinued"?: boolean,"id"?: string,"job_id"?: string,"project_id"?: string,"read_unit_cost"?: number | null,"status"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catalog_price_check_catalog_item_id_fkey"
+      columns: ["catalog_item_id"]
+isOneToOne: false
+      referencedRelation: "catalog_item"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catalog_price_check_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: true
+      referencedRelation: "job"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catalog_price_check_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "catalog_price_check_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
       referencedRelation: "tenant"
@@ -1343,6 +1381,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"project_price_snapshot": {
+                  Row: {
+                    "captured_at": string,"catalog_item_id": string,"id": string,"project_id": string,"sell_price": number | null,"tenant_id": string,"unit_cost": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "captured_at"?: string,"catalog_item_id": string,"id"?: string,"project_id": string,"sell_price"?: number | null,"tenant_id": string,"unit_cost"?: number | null
+                  }
+                  Update: {
+                    "captured_at"?: string,"catalog_item_id"?: string,"id"?: string,"project_id"?: string,"sell_price"?: number | null,"tenant_id"?: string,"unit_cost"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "project_price_snapshot_catalog_item_id_fkey"
+      columns: ["catalog_item_id"]
+isOneToOne: false
+      referencedRelation: "catalog_item"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "project_price_snapshot_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "project_price_snapshot_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"project_recent": {
                   Row: {
                     "membership_id": string,"opened_at": string,"project_id": string,"tenant_id": string
@@ -1769,6 +1839,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"supplier_suggestion_outcome": {
+                  Row: {
+                    "app_user_id": string | null,"created_at": string,"id": string,"job_id": string,"outcome": string,"project_id": string,"suggestion_index": number,"tag_id": string | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app_user_id"?: string | null,"created_at"?: string,"id"?: string,"job_id": string,"outcome": string,"project_id": string,"suggestion_index": number,"tag_id"?: string | null,"tenant_id": string
+                  }
+                  Update: {
+                    "app_user_id"?: string | null,"created_at"?: string,"id"?: string,"job_id"?: string,"outcome"?: string,"project_id"?: string,"suggestion_index"?: number,"tag_id"?: string | null,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_suggestion_outcome_app_user_id_fkey"
+      columns: ["app_user_id"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_suggestion_outcome_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "job"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_suggestion_outcome_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "supplier_suggestion_outcome_tag_id_fkey"
+      columns: ["tag_id"]
+isOneToOne: false
+      referencedRelation: "markup"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_suggestion_outcome_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sync_conflict": {
                   Row: {
                     "base_seq": number,"created_at": string,"data": Json | null,"deleted": boolean,"id": string,"object_id": string,"project_id": string,"reason": string,"schema_version": number | null,"tenant_id": string,"type": string | null,"updated_at": string,"user_id": string
@@ -1981,6 +2095,9 @@ isOneToOne: false
 "complete_project":
 { Args: { "p_project": string }; Returns: Json
                            },
+"confirm_supplier_suggestion":
+{ Args: { "p_code": string,"p_index": number,"p_job": string,"p_lock_epoch": number,"p_project": string }; Returns: Json
+                           },
 "count_projects":
 { Args: { "p_search"?: string }; Returns: Json
                            },
@@ -2058,6 +2175,11 @@ isOneToOne: false
                            },
 "deactivate_member":
 { Args: { "p_ip"?: unknown,"p_membership_id": string }; Returns: Json
+                           },
+"decide_price_check":
+{ Args: { "p_accept": boolean,"p_check": string }; Returns: {
+              "catalog_item_id": string,"discontinued": boolean,"price_changed": boolean,"project_id": string,"tenant_id": string
+            }[]
                            },
 "decide_reference_version":
 { Args: { "p_decision": string,"p_project": string,"p_version": string }; Returns: undefined
@@ -2492,6 +2614,12 @@ isOneToOne: false
                            },
 "signup_status":
 { Args: { "p_token_sha256": string }; Returns: Json
+                           },
+"skip_supplier_suggestion":
+{ Args: { "p_index": number,"p_job": string,"p_lock_epoch": number,"p_project": string }; Returns: Json
+                           },
+"snapshot_project_prices":
+{ Args: { "p_items": (string)[],"p_project": string }; Returns: number
                            },
 "start_checkpoint_thumbnail":
 { Args: { "p_project": string,"p_version": string }; Returns: string

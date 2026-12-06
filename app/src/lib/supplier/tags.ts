@@ -151,3 +151,25 @@ export function boxPlace(plan: SupplierPlan, boxId: string | null): { run: strin
   }
   return null;
 }
+
+// EZD-918 (S12 Controls Tool: Read codes "AI reads codes and positions; results shown as suggested tags to confirm";
+// Decisions 3 "they show as dashed suggested tags and each needs Confirm"; AC-EZD-918-1; vault/build/assumptions/
+// EZD-918.md Settled "Where suggested tags live until Confirm"): one suggested tag of a Read codes job, never a tag
+// until Confirm. `index` is its place in the job's result; `orderLineNo` the order report line it was matched to.
+export type SuggestedTag = {
+  index: number;
+  x: number;
+  y: number;
+  code: string;
+  orderLineNo: number | null;
+};
+
+/**
+ * The Read codes state of a supplier file (GET /api/projects/[id]/supplier-tags/read-codes): no read yet, a read
+ * running, a read that failed, or a finished read with its suggestions still to Confirm or Skip and how many it found.
+ */
+export type ReadCodesState =
+  | { status: 'none' }
+  | { status: 'running'; jobId: string }
+  | { status: 'failed'; jobId: string }
+  | { status: 'done'; jobId: string; found: number; suggestions: SuggestedTag[] };

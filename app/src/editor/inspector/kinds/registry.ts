@@ -8,10 +8,15 @@ import { kind as beam } from './beam';
 import { kind as device } from './device';
 import { kind as engineerNote } from './engineer-note';
 import { kind as fireplace } from './fireplace';
+import { kind as garageDoor } from './garage-door';
+import { kind as guard } from './guard';
+import { kind as loft } from './loft';
 import { kind as objects } from './objects';
 import { kind as pin } from './pin';
 import { kind as pool } from './pool';
+import { kind as ramp } from './ramp';
 import { kind as room } from './room';
+import { kind as skylight } from './skylight';
 import { kind as stair } from './stair';
 import { kind as switchZone } from './switch-zone';
 
@@ -21,10 +26,15 @@ export const inspectorKinds: readonly InspectorKind[] = [
   device,
   engineerNote,
   fireplace,
+  garageDoor, // EZD-650
+  guard, // EZD-647
+  loft,
   objects,
   pin,
   pool,
+  ramp,
   room,
+  skylight, // EZD-649
   stair,
   switchZone,
 ].sort((a, b) => a.order - b.order);

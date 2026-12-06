@@ -20,6 +20,11 @@ function unit(a: Point, b: Point): Point | null {
   return L <= tol ? null : { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
 }
 
+/** The set moved by `delta` (S05 "Beams in a set move as a set"). EZD-1001c: moved here from beams.ts. */
+export function moveBeamSet(beam: BeamData, delta: Point): BeamData {
+  return { ...beam, geometry: { ...beam.geometry, shift: add(beam.geometry.shift, delta) } };
+}
+
 /** The room's ridge direction: its ridge line, else its longest boundary edge. */
 export function ridgeDirection(room: RoomData): Point {
   const ridge = room.attributes.ceiling?.ridge ?? null;

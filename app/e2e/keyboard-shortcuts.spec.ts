@@ -196,7 +196,8 @@ test.describe('EZD-230 Default key map and full rail', () => {
       .locator('[data-rail-more] [data-rail-tool]')
       .evaluateAll((els) => els.map((e) => e.getAttribute('data-rail-tool')))) as string[];
     expect(more).toContain('catalog');
-    for (const which of more) {
+    // EZD-650: the Garage door tool, the last tool, is not in the 04 table and has no default key.
+    for (const which of more.filter((x) => x !== 'garage-door')) {
       expect(SPEC_KEYS[which], which).toBeDefined();
       await expect(tool(page, which)).toHaveAttribute('aria-keyshortcuts', SPEC_KEYS[which]!);
     }

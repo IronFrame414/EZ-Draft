@@ -12,9 +12,15 @@
 // markup, plus edit lock"; AC-EZD-917-1; vault/build/assumptions/EZD-917.md Settled rows): opening a supplier rendering
 // shows the tool bar, the rendering card with its tags and the plan card; the tag list sits under the files. Tag places
 // a tag on a click and a typed code; Link (or Tag, right after a tag is placed) completes a link on a box click. A
-// selected tag and its box are marked together. Read codes and Compare are EZD-918 and EZD-919 and stay off here.
+// selected tag and its box are marked together. Compare is EZD-919 and stays off here.
+// EZD-918 (S12 Controls Tool: Read codes "AI reads codes and positions; results shown as suggested tags to confirm. AI
+// never edits silently"; Decisions 3; S12 Permissions "Tag, link, Read codes: Add markup, plus edit lock"; S12 States
+// "Offline: Read codes ... disabled with a Needs connection note"; AC-EZD-918-1; vault/build/assumptions/EZD-918.md
+// Settled rows): Read codes on an open supplier image starts the read; while it runs the panel shows "Reading codes…";
+// its suggestions are drawn dashed on the rendering and listed under the tags, each with Confirm (one tag) and Skip.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useT } from '../../../../../lib/messages';
+import { useOnline } from '../../../../../lib/network/online';
 import { EditorFrame } from '../../../../../components/shell/EditorFrame';
 import { EditorHeader } from '../../../../../components/shell/EditorHeader';
 import { HeaderCard } from '../../../../../components/shell/HeaderCard';
@@ -28,12 +34,20 @@ import { SupplierFilesPanel, type SupplierFile } from '../../../../../components
 import { SupplierTagList } from '../../../../../components/supplier/SupplierTagList';
 import { RenderingCard, type RenderingFile } from '../../../../../components/supplier/RenderingCard';
 import { PlanCard } from '../../../../../components/supplier/PlanCard';
+import { SuggestedTags } from '../../../../../components/supplier/SuggestedTags';
+import {
+  decideSuggestion,
+  fetchReadCodes,
+  followReadCodes,
+  startReadCodes,
+} from '../../../../../components/supplier/read-codes-client';
 import tagStyles from '../../../../../components/supplier/SupplierTags.module.css';
 import {
   boxPlace,
   boxStatuses,
   ghostBox,
   selectionOf,
+  type ReadCodesState,
   type SupplierPlan,
   type SupplierTag,
   type TagSelection,
@@ -98,6 +112,12 @@ export function SupplierMarkupScreen({
   // The tag a box click links: the tag just placed with Tag, or the tag clicked with Link.
   const [linking, setLinking] = useState<string | null>(null);
   const [notice, setNotice] = useState<MessageKey | null>(null);
+  // Read codes on the open file: its state, the suggestion selected, the one being decided and a notice for the list.
+  const [read, setRead] = useState<{ fileId: string; state: ReadCodesState } | null>(null);
+  const [pickedSuggestion, setPickedSuggestion] = useState<number | null>(null);
+  const [deciding, setDeciding] = useState<number | null>(null);
+  const [suggestionNotice, setSuggestionNotice] = useState<MessageKey | null>(null);
+  const online = useOnline();
   const projectHref = `/projects/${projectId}`;
   // The edit lock this screen took (S12 Permissions "Tag, link: Add markup, plus edit lock"): taken once, when the
   // first file opens for a viewer who may tag, as the editor's open does (supplier-tags/lock); null when someone else holds
@@ -124,8 +144,16 @@ export function SupplierMarkupScreen({
       setLinking(null);
       setNotice(null);
       setView(1);
+      setRead(null);
+      setPickedSuggestion(null);
+      setSuggestionNotice(null);
       if (!TAGGABLE.has(file.kind)) return setOpened(null);
       setOpened({ state: 'loading', file });
+      if (file.kind === 'image') {
+        void fetchReadCodes(projectId, file.id).then((state) => {
+          if (state !== null) setRead((r) => (r === null || r.fileId === file.id ? { fileId: file.id, state } : r));
+        });
+      }
       try {
         const res = await fetch(`/api/projects/${projectId}/supplier-tags?file=${file.id}`, {
           credentials: 'same-origin',
@@ -170,6 +198,65 @@ export function SupplierMarkupScreen({
   const tags = useMemo(() => ready?.tags ?? [], [ready]);
   // S12 Permissions: Add markup plus the edit lock (EZD-907's rule for clouds); otherwise the tools are off.
   const mayTag = ready !== null && ready.canTag && ready.lockEpoch !== null;
+  const readState = ready !== null && read !== null && read.fileId === ready.file.id ? read.state : null;
+  const runningJob = readState?.status === 'running' ? readState.jobId : null;
+  const readFileId = read?.fileId ?? null;
+
+  // A running read is followed until it finishes (also one found running when the file opened).
+  useEffect(() => {
+    if (runningJob === null || readFileId === null) return;
+    const follow = followReadCodes(projectId, readFileId, runningJob);
+    void follow.done.then((state) => {
+      setRead((r) =>
+        r === null || r.fileId !== readFileId
+          ? r
+          : { fileId: readFileId, state: state ?? { status: 'failed', jobId: runningJob } },
+      );
+    });
+    return follow.stop;
+  }, [projectId, readFileId, runningJob]);
+
+  const readCodes = async () => {
+    if (ready === null || !mayTag || !online) return;
+    const fileId = ready.file.id;
+    setSuggestionNotice(null);
+    setPickedSuggestion(null);
+    const jobId = await startReadCodes(projectId, fileId);
+    setRead({ fileId, state: jobId === null ? { status: 'failed', jobId: '' } : { status: 'running', jobId } });
+  };
+
+  const decide = async (index: number, decision: 'confirm' | 'skip') => {
+    if (ready === null || readState?.status !== 'done' || deciding !== null) return;
+    const fileId = ready.file.id;
+    const jobId = readState.jobId;
+    setDeciding(index);
+    setSuggestionNotice(null);
+    const r = await decideSuggestion(projectId, { jobId, index, decision, lockEpoch: ready.lockEpoch });
+    setDeciding(null);
+    const drop = () =>
+      setRead((x) =>
+        x === null || x.fileId !== fileId || x.state.status !== 'done' || x.state.jobId !== jobId
+          ? x
+          : { fileId, state: { ...x.state, suggestions: x.state.suggestions.filter((s) => s.index !== index) } },
+      );
+    if (r.ok) {
+      drop();
+      if (pickedSuggestion === index) setPickedSuggestion(null);
+      if (r.tag !== null) {
+        putTag(r.tag);
+        setPicked({ tagId: r.tag.id, boxId: null });
+      }
+      return;
+    }
+    if (r.code === 'handled') drop();
+    setSuggestionNotice(
+      r.code === 'handled'
+        ? 'office.supplier.suggestion_handled'
+        : r.code === 'invalid_code'
+          ? 'office.supplier.tag_code_refused'
+          : 'office.supplier.suggestion_failed',
+    );
+  };
   const selection = selectionOf(tags, picked);
   const selectedTag = tags.find((tag) => tag.id === selection.tagId) ?? null;
   const ghost = selectedTag === null ? null : ghostBox(selectedTag, tags, plan);
@@ -313,6 +400,17 @@ export function SupplierMarkupScreen({
               locationOf={locationOf}
             />
           ) : null}
+          {readState !== null ? (
+            <SuggestedTags
+              read={readState}
+              canDecide={mayTag && online}
+              busy={deciding}
+              selectedIndex={pickedSuggestion}
+              notice={suggestionNotice}
+              onSelect={setPickedSuggestion}
+              onDecide={(index, decision) => void decide(index, decision)}
+            />
+          ) : null}
         </SupplierFilesPanel>
       }
       canvas={
@@ -331,10 +429,21 @@ export function SupplierMarkupScreen({
             <div className={tagStyles.toolbar} role="toolbar" aria-label={t('office.supplier.tools_label')}>
               {toolButton('tag', 'sell', 'office.supplier.tool_tag')}
               {toolButton('link', 'add_link', 'office.supplier.tool_link')}
-              <button type="button" className={tagStyles.tool} disabled data-testid="supplier-tool-read-codes">
+              <button
+                type="button"
+                className={tagStyles.tool}
+                disabled={!mayTag || !online || ready.file.kind !== 'image' || runningJob !== null}
+                data-testid="supplier-tool-read-codes"
+                onClick={() => void readCodes()}
+              >
                 <Icon name="auto_awesome" size={18} />
                 {t('office.supplier.tool_read_codes')}
               </button>
+              {!online ? (
+                <span className={tagStyles.offlineNote} data-testid="supplier-read-codes-offline">
+                  {t('office.supplier.read_codes_needs_connection')}
+                </span>
+              ) : null}
               <button type="button" className={tagStyles.tool} disabled data-testid="supplier-tool-compare">
                 <Icon name="compare_arrows" size={18} />
                 {t('office.supplier.tool_compare')}
@@ -358,6 +467,9 @@ export function SupplierMarkupScreen({
                 selectedId={selection.tagId}
                 onSelectTag={onSelectTag}
                 onPlace={tool === 'tag' && mayTag ? place : null}
+                suggestions={readState?.status === 'done' ? readState.suggestions : []}
+                selectedSuggestion={pickedSuggestion}
+                onSelectSuggestion={setPickedSuggestion}
               />
               <PlanCard
                 plan={plan}

@@ -135,12 +135,16 @@ export function DrawingRail({
   const pressedIds = assistant || reference || catalog || pressed.length > 0 ? pressed : undefined;
   const select = rail.tools.find((t) => t.id === 'select');
   // EZD-230 (04 Tool rail "Ceiling | G"; Q-0038): the standard rail with every tool's company key, in the user's order.
+  // EZD-650 (vault/build/assumptions/EZD-650.md): Garage door is the last tool, so the rail of board S03Plan keeps its
+  // order and the button sits under More tools when the rail is full.
+  const garage = rail.tools.filter((t) => t.id === 'garage-door');
   const floorTools = [
-    ...rail.tools,
+    ...rail.tools.filter((t) => t.id !== 'garage-door'),
     ...(surface ? [CEILING_RAIL_TOOL] : []),
     ...(catalog ? [CATALOG_RAIL_TOOL] : []),
     ...(detail ? [DETAIL_RAIL_TOOL] : []),
     ...(reference ? [REFERENCE_RAIL_TOOL] : []),
+    ...garage,
   ];
   const floorTop = orderRailTools(
     bindings ? railToolsWithKeys(floorTools, bindings) : floorTools,

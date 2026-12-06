@@ -19,6 +19,8 @@ import {
   FBC_R_CH3_3_RULES,
   fbcResidentialCh3cRuleSets,
 } from './fbc-residential-ch3c-rules';
+import { loftObject } from './guard-ramp-loft.test-helpers';
+import { stairObject } from './stair.test-helpers';
 import { notCheckedRuleIds } from './not-checked';
 import { appRuleRegistry } from './registry';
 
@@ -59,6 +61,8 @@ const rect = (w: number, d: number, x = 0, y = 0): Point[] => [
 ];
 const A_RING = rect(120, 120);
 const ROOM_A = uid(100);
+// EZD-648: a loft in the middle of room A.
+const LOFT_RING = rect(48, 48, 36, 36);
 const ROOM_B = uid(101);
 const ROOM_C = uid(102);
 const W1 = uid(1);
@@ -495,9 +499,10 @@ describe('EZD-616 R3-095 hallway width', () => {
 // Settled rows "Rules on things the model cannot draw" and "Reminder triggers".
 
 describe('EZD-616 rules on objects the model cannot draw report not checked', () => {
-  it('lists exactly R3-079, R3-085, R3-094 and R3-096 to R3-112, and the Check list names them per edition', () => {
-    const ids = ['R3-079', 'R3-085', 'R3-094'];
-    for (let n = 96; n <= 112; n++) ids.push(`R3-${String(n).padStart(3, '0')}`);
+  // EZD-646 (Q-0789): R3-094 and R3-096 to R3-109 run on the stair; EZD-648 (Q-0789): R3-110 to R3-112 on lofts,
+  // ramps and guards.
+  it('lists exactly R3-079 and R3-085, and the Check list names them per edition', () => {
+    const ids = ['R3-079', 'R3-085'];
     expect([...FBC_R_CH3_3_NOT_CHECKED].sort()).toEqual(ids);
     expect(notCheckedRuleIds(FBC9)).toEqual(expect.arrayContaining(ids));
     expect(notCheckedRuleIds(FBC8)).toEqual(expect.arrayContaining(ids.filter((id) => id !== 'R3-079')));
@@ -527,6 +532,22 @@ describe('EZD-616 AC-EZD-616-3 Reminders', () => {
       id: 'R3-088',
       with: () => [...bedroom({ status: 'existing' }), windowA({ shutter: 'accordion' })],
       without: () => [...bedroom({ status: 'existing' }), windowA()],
+    },
+    // EZD-646 (Q-0789): a New stair brings R3-104 and R3-107; an Existing one does not.
+    ...(['R3-104', 'R3-107'] as const).map((id) => ({
+      id,
+      with: () => [...walls(), room('living', { status: 'existing' }), stairObject(uid(450), F1, {}, { point: { x: 40, y: 20 } })],
+      without: () => [
+        ...walls(),
+        room('living', { status: 'existing' }),
+        stairObject(uid(450), F1, {}, { point: { x: 40, y: 20 }, status: 'existing' }),
+      ],
+    })),
+    // EZD-648 (Q-0789): a New loft reached by a ladder brings R3-110; one reached by a stair does not.
+    {
+      id: 'R3-110',
+      with: () => [...walls(), room('living', { status: 'existing' }), loftObject(uid(460), F1, LOFT_RING, ROOM_A, { access: 'ladder' })],
+      without: () => [...walls(), room('living', { status: 'existing' }), loftObject(uid(460), F1, LOFT_RING, ROOM_A)],
     },
   ];
 

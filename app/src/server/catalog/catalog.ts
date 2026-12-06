@@ -12,8 +12,12 @@ import {
   type CatalogItem,
   type DrawerCatalog,
   type DrawerItem,
+  type ItemConfidence,
+  type ItemDetail,
+  type ItemEdit,
 } from '../../lib/catalog/catalog';
 import { catalogSpecOf, type CatalogSpec } from '../../lib/catalog/catalog-specs';
+import { sellFrom } from '../../lib/catalog/price-check';
 import { effectiveDefaults } from '../../lib/defaults/values';
 import type { Database, Json } from '../db/database.types';
 
@@ -24,6 +28,9 @@ export const CATALOG_COLUMNS =
 export const CATALOG_LIST_MAX = 2000;
 const CATALOG_COST_COLUMNS =
   'id, category, subcategory, line, name, brand, model, width, depth, height, finish, unit_cost';
+// EZD-1607: the plain list also reads deleted_at, to mark the hidden items (`deleted: true`).
+const LIST_COLUMNS = `${CATALOG_COLUMNS}, deleted_at` as const;
+const LIST_COST_COLUMNS = `${CATALOG_COST_COLUMNS}, deleted_at` as const;
 
 type Row = {
   id: string;
@@ -38,6 +45,7 @@ type Row = {
   height: number | null;
   finish: string | null;
   unit_cost?: number | string | null;
+  deleted_at?: string | null;
 };
 
 const num = (v: number | string | null): number | null => (v === null ? null : Number(v));
@@ -57,18 +65,23 @@ export function toCatalogItem(row: Row): CatalogItem | null {
     height: num(row.height),
     finish: row.finish,
     ...(row.unit_cost === undefined ? {} : { unitCost: num(row.unit_cost) }),
+    ...(row.deleted_at == null ? {} : { deleted: true as const }),
   };
 }
 
 // EZD-1606 (S09 Decision 5; AC-EZD-1606-1 "An item saved with the box off appears only in this project"): the list
 // holds the company library (project_id null) and, with `projectId`, that project's own items; never another project's
 // (a member who sees every project would otherwise get them all).
+// EZD-1607 (Settled "Deleting an item that is placed or snapshotted": "Deleted items are not listed, searched or placed;
+// their placed objects and price snapshots keep working"): this list is also how the app names and prices the items
+// already in use (on-screen sheets, Top schedule, the inspectors), so a deleted item stays in it, marked
+// `deleted: true`; the pickers leave marked items out (lib/catalog `liveItems`). The drawer read never holds them.
 export async function listCatalogItems(
   client: SupabaseClient<Database>,
   options: { withCost?: boolean; projectId?: string | null } = {},
 ): Promise<CatalogItem[]> {
   const from = client.from('catalog_item');
-  const picked = options.withCost === true ? from.select(CATALOG_COST_COLUMNS) : from.select(CATALOG_COLUMNS);
+  const picked = options.withCost === true ? from.select(LIST_COST_COLUMNS) : from.select(LIST_COLUMNS);
   const own = options.projectId ?? null;
   const { data, error } = await (own === null
     ? picked.is('project_id', null)
@@ -87,7 +100,8 @@ export async function listCatalogItems(
 // 11): the items, the company row (name and Defaults), and the count of active members holding View projects.
 // unit_cost is read only `withCost` (See company costs) and sell_price only `withSell` (See sell prices); the
 // keys are absent otherwise.
-const DRAWER_COLUMNS = `${CATALOG_COLUMNS}, sku, lead_time_days, created_at, is_standard_spec, thumb_path, project_id`;
+// EZD-1608: discontinued_at, for the card's "Discontinued" tag.
+const DRAWER_COLUMNS = `${CATALOG_COLUMNS}, sku, lead_time_days, created_at, is_standard_spec, thumb_path, project_id, discontinued_at`;
 
 type DrawerRow = Row & {
   sku: string | null;
@@ -97,6 +111,7 @@ type DrawerRow = Row & {
   thumb_path: string | null;
   project_id: string | null;
   sell_price?: number | string | null;
+  discontinued_at?: string | null;
 };
 
 export function toDrawerItem(row: DrawerRow): DrawerItem | null {
@@ -111,6 +126,7 @@ export function toDrawerItem(row: DrawerRow): DrawerItem | null {
     thumbPath: row.thumb_path,
     projectId: row.project_id,
     ...(row.sell_price === undefined ? {} : { sellPrice: num(row.sell_price) }),
+    ...(row.discontinued_at == null ? {} : { discontinued: true as const }),
   };
 }
 
@@ -129,6 +145,8 @@ export async function loadDrawerCatalog(
     client
       .from('catalog_item')
       .select(columns)
+      // EZD-1607 (Settled "Deleted items are not listed, searched or placed").
+      .is('deleted_at', null)
       .order('category', { ascending: true })
       .order('line', { ascending: true })
       .order('model', { ascending: true })
@@ -218,11 +236,8 @@ export type NewItemInput = {
   aiConfidence: Record<string, unknown>;
 };
 
-/** S09 Decision 4: sell = cost × (1 + markup / 100), in dollars, rounded half up to the cent. */
-export function sellFrom(cost: number, markupPct: number): number {
-  const cents = Math.round(cost * 100);
-  return Math.floor((cents * (100 + markupPct)) / 100 + 0.5 + 1e-9) / 100;
-}
+// S09 Decision 4 (EZD-1608 moved it to lib/catalog/price-check.ts, shared with the price check list).
+export { sellFrom };
 
 export async function createCatalogItem(
   client: SupabaseClient<Database>,
@@ -285,4 +300,219 @@ export async function createCatalogItem(
   if (gone.error) throw gone.error;
   const item = toDrawerItem(inserted.data);
   return item === null ? null : { item, tenantId: read.data.tenant_id };
+}
+
+// EZD-1607 (S09 Decisions 4, 8 and 11; Permissions "Cost: See company costs. Sell price, markup and allowance amounts: See
+// sell prices", "Add product, edit fields ...: Edit catalog"; vault/build/assumptions/EZD-1607.md Settled "Item detail
+// layout and edits", "Deleting an item that is placed or snapshotted", "Standard spec star"): the item detail's read, save
+// and Delete. Session client throughout (RLS: the claim tenant; a project-only item needs the project in scope). A
+// deleted item (deleted_at set) is not shown, saved or deleted again: each answers null, as a missing one.
+export type MoneySwitches = { seeCosts: boolean; seeSell: boolean };
+
+const DETAIL_COLUMNS =
+  `${DRAWER_COLUMNS}, supplier, lead_time_text, allowance_category, source_url, install_specs, ai_confidence, texture_path`;
+// The whole row the save compares against (money included; never answered as read here).
+const SAVE_COLUMNS = `${DETAIL_COLUMNS}, unit_cost, markup_pct, sell_price`;
+const THUMB_LINK_SECONDS = 900;
+
+type DetailRow = DrawerRow & {
+  supplier: string | null;
+  lead_time_text: string | null;
+  allowance_category: string | null;
+  source_url: string | null;
+  install_specs: Json;
+  ai_confidence: Json;
+  // EZD-1001c: the 3D texture's storage path.
+  texture_path?: string | null;
+  markup_pct?: number | string | null;
+};
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function confidenceOf(v: Json, seeCosts: boolean): Record<string, ItemConfidence> {
+  const out: Record<string, ItemConfidence> = {};
+  if (!isObject(v)) return out;
+  for (const [row, c] of Object.entries(v)) {
+    // The Price row's reason is page text that can state the price: only with See company costs.
+    if (row === 'price' && !seeCosts) continue;
+    if (!isObject(c)) continue;
+    const level = c.level;
+    if (level !== 'high' && level !== 'check' && level !== 'guess') continue;
+    out[row] = { level, reason: typeof c.reason === 'string' ? c.reason : null };
+  }
+  return out;
+}
+
+async function toItemDetail(
+  client: SupabaseClient<Database>,
+  row: DetailRow,
+  money: MoneySwitches,
+): Promise<ItemDetail | null> {
+  const { unit_cost, sell_price, markup_pct, ...rest } = row;
+  const base = toDrawerItem({
+    ...rest,
+    ...(money.seeCosts ? { unit_cost: unit_cost ?? null } : {}),
+    ...(money.seeSell ? { sell_price: sell_price ?? null } : {}),
+  });
+  if (base === null) return null;
+  // EZD-1001c: the thumbnail and the 3D texture are signed together (independent reads; rule 11).
+  const sign = async (path: string | null | undefined): Promise<string | null> => {
+    if (path == null) return null;
+    const signed = await client.storage.from('media').createSignedUrl(path, THUMB_LINK_SECONDS);
+    return signed.error ? null : signed.data.signedUrl;
+  };
+  const [thumbUrl, textureUrl] = await Promise.all([sign(row.thumb_path), sign(row.texture_path)]);
+  return {
+    ...base,
+    supplier: row.supplier,
+    leadTimeText: row.lead_time_text,
+    allowanceCategory: row.allowance_category,
+    sourceUrl: row.source_url,
+    installSpecs: isObject(row.install_specs) ? row.install_specs : {},
+    aiConfidence: confidenceOf(row.ai_confidence, money.seeCosts),
+    ...(money.seeSell ? { markupPct: markup_pct === undefined ? null : num(markup_pct) } : {}),
+    thumbUrl,
+    textureUrl,
+  };
+}
+
+function detailColumns(money: MoneySwitches): string {
+  return [
+    DETAIL_COLUMNS,
+    ...(money.seeCosts ? ['unit_cost'] : []),
+    ...(money.seeSell ? ['sell_price', 'markup_pct'] : []),
+  ].join(', ');
+}
+
+/** The item detail of a listed (not deleted) item, or null. */
+export async function loadItemDetail(
+  client: SupabaseClient<Database>,
+  id: string,
+  money: MoneySwitches,
+): Promise<ItemDetail | null> {
+  const { data, error } = await client
+    .from('catalog_item')
+    .select(detailColumns(money))
+    .eq('id', id)
+    .is('deleted_at', null)
+    .maybeSingle()
+    .overrideTypes<DetailRow, { merge: false }>();
+  if (error) throw error;
+  return data === null ? null : toItemDetail(client, data, money);
+}
+
+// Edit field → column. Money keys are dropped before this for a member without the switch.
+const EDIT_COLUMNS = {
+  name: 'name',
+  category: 'category',
+  subcategory: 'subcategory',
+  brand: 'brand',
+  model: 'model',
+  sku: 'sku',
+  finish: 'finish',
+  width: 'width',
+  depth: 'depth',
+  height: 'height',
+  unitCost: 'unit_cost',
+  markupPct: 'markup_pct',
+  leadTimeText: 'lead_time_text',
+  leadTimeDays: 'lead_time_days',
+  supplier: 'supplier',
+  allowanceCategory: 'allowance_category',
+  sourceUrl: 'source_url',
+  installSpecs: 'install_specs',
+  isStandardSpec: 'is_standard_spec',
+} as const satisfies Record<keyof ItemEdit, string>;
+
+// Values compared as saved: numerics arrive as strings or numbers, specs as objects with any key order.
+function same(a: unknown, b: unknown): boolean {
+  if (a === null || a === undefined || b === null || b === undefined) return (a ?? null) === (b ?? null);
+  if (typeof a === 'number' || typeof b === 'number') return Number(a) === Number(b);
+  if (isObject(a) && isObject(b)) {
+    const ka = Object.keys(a).sort();
+    const kb = Object.keys(b).sort();
+    return ka.length === kb.length && ka.every((k, i) => k === kb[i] && same(a[k], b[k]));
+  }
+  return a === b;
+}
+
+export type SavedItem = { item: ItemDetail; tenantId: string; projectId: string | null; fields: string[] };
+
+/**
+ * A save of the item detail or a tap on its star. Money: unit_cost only with See company costs, markup_pct only with
+ * See sell prices; money the member cannot see is never changed. When the cost or the markup changes, sell is
+ * cost × (1 + markup / 100) (Decision 4); with no markup (the category default) sell is cleared; with no cost on record
+ * sell stays as it was. `fields` names the changed fields (the event's payload); nothing changed writes nothing.
+ */
+export async function updateCatalogItem(
+  client: SupabaseClient<Database>,
+  id: string,
+  edit: ItemEdit,
+  money: MoneySwitches,
+): Promise<SavedItem | null> {
+  const before = await client
+    .from('catalog_item')
+    .select(`${SAVE_COLUMNS}, tenant_id`)
+    .eq('id', id)
+    .is('deleted_at', null)
+    .maybeSingle()
+    .overrideTypes<DetailRow & { unit_cost: number | string | null; markup_pct: number | string | null; tenant_id: string }, { merge: false }>();
+  if (before.error) throw before.error;
+  if (before.data === null) return null;
+  const old = before.data as unknown as Record<string, unknown>;
+  const allowed: ItemEdit = { ...edit };
+  if (!money.seeCosts) delete allowed.unitCost;
+  if (!money.seeSell) delete allowed.markupPct;
+  const update: Record<string, unknown> = {};
+  const fields: string[] = [];
+  for (const [key, value] of Object.entries(allowed) as [keyof ItemEdit, unknown][]) {
+    if (value === undefined) continue;
+    const column = EDIT_COLUMNS[key];
+    if (same(old[column], value)) continue;
+    update[column] = value;
+    fields.push(key);
+  }
+  if ('unit_cost' in update || 'markup_pct' in update) {
+    const costValue = 'unit_cost' in update ? update.unit_cost : old.unit_cost;
+    const markupValue = 'markup_pct' in update ? update.markup_pct : old.markup_pct;
+    const cost = costValue === null || costValue === undefined ? null : Number(costValue);
+    const markup = markupValue === null || markupValue === undefined ? null : Number(markupValue);
+    const sell = markup === null ? null : cost === null ? undefined : sellFrom(cost, markup);
+    if (sell !== undefined && !same(old.sell_price, sell)) update.sell_price = sell;
+  }
+  const projectId = before.data.project_id;
+  const tenantId = before.data.tenant_id;
+  if (fields.length === 0) {
+    const item = await loadItemDetail(client, id, money);
+    return item === null ? null : { item, tenantId, projectId, fields };
+  }
+  const saved = await client
+    .from('catalog_item')
+    .update(update as Database['public']['Tables']['catalog_item']['Update'])
+    .eq('id', id)
+    .is('deleted_at', null)
+    .select(detailColumns(money))
+    .maybeSingle()
+    .overrideTypes<DetailRow, { merge: false }>();
+  if (saved.error) throw saved.error;
+  if (saved.data === null) return null;
+  const item = await toItemDetail(client, saved.data, money);
+  return item === null ? null : { item, tenantId, projectId, fields };
+}
+
+/** Delete (Settled "Delete hides the item"): sets deleted_at; null when the item is missing or already deleted. */
+export async function deleteCatalogItem(
+  client: SupabaseClient<Database>,
+  id: string,
+): Promise<{ tenantId: string; projectId: string | null; category: string } | null> {
+  const { data, error } = await client
+    .from('catalog_item')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', id)
+    .is('deleted_at', null)
+    .select('tenant_id, project_id, category')
+    .maybeSingle();
+  if (error) throw error;
+  return data === null ? null : { tenantId: data.tenant_id, projectId: data.project_id, category: data.category };
 }

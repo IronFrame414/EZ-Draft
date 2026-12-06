@@ -182,3 +182,16 @@ describe('EZD-366 number bound', () => {
     expect(highs).toEqual({ wall: 2147483646, door: 0, window: 0 });
   });
 });
+
+// EZD-650 (vault/build/assumptions/EZD-650.md Settled "Garage door number and schedule"): a garage door takes the door
+// number series.
+describe('EZD-650 garage door numbers', () => {
+  test('a garage door is keyed as a door, so it follows the doors and never reuses a door number', () => {
+    expect(numberKeyOf(openingLike('garage_door'))).toBe('door');
+    expect(objectNumber(openingLike('garage_door', 3))).toBe(3);
+    const highs = raiseNumberHighs(NO_NUMBERS, [openingLike('door', 2), openingLike('window', 5)]);
+    const r = numberNewObjects([openingLike('garage_door')], highs);
+    expect(numberIn(r.objects[0]!)).toBe(3);
+    expect(r.highs).toEqual({ wall: 0, door: 3, window: 5 });
+  });
+});

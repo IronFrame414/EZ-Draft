@@ -10,6 +10,7 @@
 // Built the way EZD-611b and EZD-611c built Chapter 3 (whose helpers this file reuses): a value not set is never a
 // pass and is named in the words of its field, on the object that holds it. Rules whose object cannot be drawn yet and
 // Reminders whose trigger is not in the model are registered and never run (FBC_R_CONSTRUCTION_1_NOT_CHECKED).
+// EZD-652 (Q-0789): the glass block rules RC-030 to RC-034 run on the glass block wall and window.
 import {
   engineerRequired,
   type CodeRule,
@@ -24,7 +25,6 @@ import type { CodeEdition } from '../code-edition/editions';
 import {
   FBC_R_CODE,
   NEVER,
-  NEVER_TESTED,
   PASS,
   fail,
   isDoor,
@@ -56,6 +56,10 @@ import {
   type WallObject,
 } from './model-index';
 import { FBC_R_CONSTRUCTION_1_NOT_CHECKED } from './not-checked';
+import { isNewSkylight, isSkylight } from './skylight-rules';
+import { GARAGE_DOOR_RC_040, isGarageDoor } from './garage-door-rules';
+import { GLASS_BLOCK_RC_030, GLASS_BLOCK_RC_031, GLASS_BLOCK_RC_032, isNewGlassBlock } from './glass-block-rules';
+import { newVeneerSurround } from './fireplace-rules';
 
 const CH5 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-5-floors';
 const CH6 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-6-wall-construction';
@@ -450,15 +454,24 @@ function approvedSize(o: ModelObject): RuleOutcome {
 
 // RC-042 (Settled row 3): in a wind-borne debris region a new or replacement exterior glazed opening is impact rated
 // or has a shutter. A door with its glazed area not set cannot be checked.
+// EZD-649 (Settled "Skylight wind and debris widening"): and a New skylight, read by its impact rating (it has no
+// shutter).
+// EZD-650 (vault/build/assumptions/EZD-650.md): a garage door's glazing protection is R3-004's, so RC-042 leaves it out.
 const debrisApplies = (o: ModelObject, ctx: RuleContext) =>
-  o.type === 'opening' &&
+  isNewSkylight(o) ||
+  (o.type === 'opening' &&
+  !isGarageDoor(o) &&
   !isDemo(o) &&
   (isNew(o) || codeYesNo(o, 'replacement_in_existing_opening') === true) &&
-  ix(ctx).isExteriorOpening(o);
+  ix(ctx).isExteriorOpening(o));
 function debrisProtection(o: ModelObject, ctx: RuleContext): Outcome {
   const wbd = projectYesNo(ctx, 'wind_borne_debris');
   if (wbd === undefined) return projectMissing(ctx, NEED.windBorneDebris);
   if (!wbd) return PASS;
+  if (isSkylight(o)) {
+    const rating = o.data.attributes.impactRating;
+    return rating === 'not_rated' ? fail({ impactRating: rating }) : PASS;
+  }
   const op = o as OpeningObject;
   if (isDoor(op)) {
     const glazed = codeNumber(op, 'glazed_area');
@@ -513,6 +526,8 @@ const newGlazedOnWall = (o: ModelObject, index: ModelIndex, masonry: boolean) =>
   return host !== undefined && (masonry ? isMasonry(host) : !isMasonry(host) && isFramed(host));
 };
 const PLASTER = /plaster|stucco/i;
+
+const newWindowOrDoor = (o: ModelObject, ctx: RuleContext) => newExteriorOpening(o, ix(ctx)) && !isGarageDoor(o);
 
 const BODIES: Readonly<Record<string, RuleBody>> = {
   'RC-001': { appliesTo: ['room'], when: isAnchorRoom, test: hvhz },
@@ -574,19 +589,23 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     isNew(o) &&
     index.model.objects.some((w) => isWall(w) && !isDemo(w) && isMasonry(w) && levelOf(w) === levelOf(o)),
   ),
-  'RC-030': NEVER_TESTED,
-  'RC-031': NEVER_TESTED,
-  'RC-032': NEVER_TESTED,
-  'RC-033': NEVER,
-  'RC-034': NEVER,
+  // EZD-652 (Q-0789): on the New glass block wall or glass block window (./glass-block-rules.ts); the two Reminders
+  // once, on the first of them.
+  'RC-030': GLASS_BLOCK_RC_030 as RuleBody,
+  'RC-031': GLASS_BLOCK_RC_031 as RuleBody,
+  'RC-032': GLASS_BLOCK_RC_032 as RuleBody,
+  'RC-033': once('RC-033', ['wall', 'opening'], (o) => isNewGlassBlock(o)),
+  'RC-034': once('RC-034', ['wall', 'opening'], (o) => isNewGlassBlock(o)),
   'RC-035': once('RC-035', ['opening'], (o, index) => newExteriorOpening(o, index)),
-  'RC-036': located('RC-036', ['opening', 'room'], (o, ctx) => newExteriorOpening(o, ix(ctx)), designPressure),
-  'RC-037': { appliesTo: ['opening'], when: (o, ctx) => newExteriorOpening(o, ix(ctx)), test: productApproval },
-  'RC-038': { appliesTo: ['opening'], when: (o, ctx) => newExteriorOpening(o, ix(ctx)), test: approvedSize },
+  // EZD-650 (vault/build/assumptions/EZD-650.md): a garage door's rating and approval are R609.4's (RC-040), read from
+  // its own values, so the window and door sections R609.2 and R609.3 leave it out.
+  'RC-036': located('RC-036', ['opening', 'room'], (o, ctx) => newWindowOrDoor(o, ctx), designPressure),
+  'RC-037': { appliesTo: ['opening'], when: (o, ctx) => newWindowOrDoor(o, ctx), test: productApproval },
+  'RC-038': { appliesTo: ['opening'], when: (o, ctx) => newWindowOrDoor(o, ctx), test: approvedSize },
   'RC-039': NEVER,
-  'RC-040': NEVER_TESTED,
+  'RC-040': GARAGE_DOOR_RC_040 as RuleBody, // EZD-650: on the New garage door (./garage-door-rules.ts)
   'RC-041': NEVER,
-  'RC-042': located('RC-042', ['opening', 'room'], debrisApplies, debrisProtection),
+  'RC-042': located('RC-042', ['opening', 'room', 'skylight'], debrisApplies, debrisProtection),
   'RC-043': once('RC-043', ['opening'], newGlazedExterior),
   'RC-044': once('RC-044', ['opening'], (o, index) => newGlazedOnWall(o, index, true)),
   'RC-045': once('RC-045', ['opening'], (o, index) => newGlazedOnWall(o, index, false)),
@@ -599,7 +618,9 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     index.scope.isAltered(o) &&
     (codeText(o, 'finish_material') !== undefined || codeNumber(o, 'paneling_thickness') !== undefined),
   ),
-  'RC-051': NEVER,
+  // EZD-654 (Q-0789; Settled "Reminder triggers and RC-051"): a New fireplace with a masonry veneer surround (an accent
+  // wall of veneer is not modeled).
+  'RC-051': once('RC-051', ['fireplace'], newVeneerSurround),
   'RC-052': once('RC-052', ['wall'], (o, index) =>
     isWall(o) && index.scope.isAltered(o) && PLASTER.test(codeText(o, 'finish_material') ?? ''),
   ),

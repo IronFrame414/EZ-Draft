@@ -5,10 +5,10 @@
 // EZD-634 (vault/build/assumptions/EZD-630.md Settled "Ids that phase 57 switches on", "Rules on things the model
 // cannot draw"): NE3-012 (waits on the stair, EZD-646), NE3-018 (detached or accessory building), NE3-043 (metal-
 // corrugated roof decking is not drawn). The geometry rules' NOT_CHECKED_IDS holds the same list; the slot test
-// compares them.
+// compares them. EZD-646 (Q-0789): NE3-012 runs on the stair, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-634',
-  ruleIds: ['NE3-012', 'NE3-018', 'NE3-043'],
+  ruleIds: ['NE3-018', 'NE3-043'],
 };

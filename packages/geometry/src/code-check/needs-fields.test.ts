@@ -111,7 +111,8 @@ describe('EZD-620 AC-EZD-620-3: needs column → fields', () => {
     expect(fieldsForRule('NE3-188').map((f) => f.key)).toEqual(['ic_rated']);
     expect(fieldsForRule('P-037').map((f) => f.key)).toEqual(['backer_type']);
     expect(fieldsForRule('RC-037').map((f) => f.key)).toEqual(['product_approval']);
-    expect(fieldsForRule('R3-102')).toEqual([]);
+    // EZD-646: the stair is drawn; its nosing projection is the stair's own value.
+    expect(fieldsForRule('R3-102').map((f) => f.key)).toEqual(['nosing_projection']);
   });
 });
 
@@ -160,5 +161,30 @@ describe('EZD-620 the inspector Code section shows only fields a rule asks about
     } as unknown as ModelObject;
     expect(objectCodeFields(text)).toEqual([]);
     expect(objectCodeFields(device('wifi_ap'))).toEqual([]);
+  });
+});
+
+// EZD-650 (phase-57 EZD-650 "under Code: glazed, design pressure, product approval number, automatic opener"): the
+// garage door's code values are its own, so the opening's rated design pressure and product approval are not shown on
+// it twice; R3-004 and RC-040 name the garage door's values.
+describe('EZD-650 garage door code values', () => {
+  const garage = {
+    id: '00000000-0000-4000-8000-00000000e650',
+    type: 'opening',
+    data: { status: 'new', level: LEVEL, geometry: { center: at }, attributes: { kind: 'garage_door' } },
+  } as unknown as ModelObject;
+
+  it('a garage door gets only the wall wind zone and required design pressure; a door still gets its own', () => {
+    expect(objectCodeFields(garage).map((f) => f.key)).toEqual(['wall_zone', 'required_design_pressure']);
+    const door = { ...garage, data: { ...garage.data, attributes: { kind: 'door' } } } as unknown as ModelObject;
+    expect(objectCodeFields(door).map((f) => f.key)).toContain('product_approval');
+  });
+
+  it('R3-004 and RC-040 read the garage door’s own values', () => {
+    expect(RULE_NEEDS['R3-004']).toEqual(['garage_door_glazed', 'impact_rating', 'garage_door_product_approval']);
+    expect(RULE_NEEDS['RC-040']).toEqual(['garage_door_design_pressure', 'garage_door_product_approval']);
+    for (const key of ['garage_door_glazed', 'garage_door_design_pressure', 'garage_door_product_approval']) {
+      expect(CODE_FIELDS.find((f) => f.key === key)?.place).toBe('model');
+    }
   });
 });

@@ -4,7 +4,8 @@
 import type { DoorHand, DoorSwing, Point } from '../schema';
 import { pointsEqual } from '../tolerance';
 import type { WallObject } from '../walls/wall';
-import { isVerticalLine, leftEndIsLow, type OpeningObject } from './opening';
+import { isVerticalLine, leftEndIsLow } from './line-ends';
+import type { OpeningObject } from './opening';
 import { add } from '../vec';
 
 // d = unit direction, n = left normal, faces at n*oL (left) and n*oR (right).

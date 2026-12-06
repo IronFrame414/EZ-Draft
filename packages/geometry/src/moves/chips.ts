@@ -4,7 +4,8 @@
 // Reads and returns only changed objects; never mutates its input.
 import { formatLength, PLAN_DISPLAY_DENOMINATOR } from '../length';
 import { openingOffsets, openingSpan, placeAtOffset } from '../openings/offsets';
-import { isVerticalLine, leftEndIsLow, type OpeningObject } from '../openings/opening';
+import { isVerticalLine, leftEndIsLow } from '../openings/line-ends';
+import type { OpeningObject } from '../openings/opening';
 import type { ModelObject, Point } from '../schema';
 import { COMPARISON_TOLERANCE_IN, coordsEqual } from '../tolerance';
 import { wallFaceLines, wallLength, type WallObject } from '../walls/wall';

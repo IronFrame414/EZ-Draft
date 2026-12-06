@@ -11,7 +11,20 @@
 // EZD-1606 (S09 Controls "Add to catalog | Saves the item; card closes; item appears in grid"): `added` holds the items
 // saved from the Add product card since the drawer read the catalog, shown with the rest. Without a `canEditCatalog`
 // from the host, Add product follows the read's `may.editCatalog`; `onAddProduct` gets the read's `may`.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+// EZD-1610 (S09 States "Offline: browsing cached catalog; Add product and Refresh prices disabled with a 'Needs
+// connection' note", "Empty"; S09 Decision 10; AC-EZD-1610-1; vault/build/assumptions/EZD-1610.md Settled rows): offline,
+// Add product stays in place but is disabled, described by the "Needs connection" note; the grid shows the kept catalog
+// (lib/catalog/drawer-cache.ts) and cards still place. A category or collection with no items shows "No items in this
+// category yet." with Add product (Edit catalog); a search or chip that leaves none shows the "0 results" count only.
+// EZD-1607 (S09 Controls "Product card | Click: opens item detail/edit"; AC-EZD-1607-1 "Starring an item lists it under
+// Standard spec"): a card click calls `onOpenItem` with the read's `may`. An item in `added` with the id of a read item
+// replaces it (a save or a star in the item detail), so the grid, the counts and Standard spec show the change at once;
+// `removed` holds the items deleted since the read.
+// EZD-1608 (S09 Controls "Refresh prices | ... 'In this project' collection", "Price snapshot indicator"; Decision 7;
+// vault/build/assumptions/EZD-1608.md Settled "Refresh all"): with `prices` (the open project's) the cards show their
+// snapshot line, the snapshotted items count as in this project, and the In this project collection shows Refresh all
+// (Edit catalog; disabled offline with the "Needs connection" note) and the change list of every pending result.
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { AsyncView } from '../../components/states/AsyncView';
 import { Skeleton, SkeletonGroup } from '../../components/states/Skeleton';
@@ -23,7 +36,9 @@ import {
   type DrawerItem,
   type DrawerMay,
 } from '../../lib/catalog/catalog';
+import { loadDrawerCatalog, type DrawerCacheKey } from '../../lib/catalog/drawer-cache';
 import { useT } from '../../lib/messages';
+import { useOnline } from '../../lib/network';
 import type { MessageKey } from '../../server/messages/catalog';
 import { type CatalogCounts } from './CatalogStatusItems';
 import {
@@ -38,6 +53,7 @@ import {
 } from './drawer-filter';
 import type { PendingRead } from './AddProductCard';
 import { CATEGORY_ICONS, ProductCard } from './ProductCard';
+import { RefreshPrices, type PriceChecksState } from './PriceChecks';
 import styles from './CatalogDrawer.module.css';
 import type { IconName } from '../../components/icon/icon-names.generated';
 
@@ -60,8 +76,11 @@ export type CatalogDrawerProps = {
   onClose: () => void;
   onAddProduct?: (may: DrawerMay) => void;
   canEditCatalog?: boolean;
-  // EZD-1606: items saved since the read.
+  // EZD-1606: items saved since the read. EZD-1607: also items changed since the read (replacing the read's).
   added?: readonly DrawerItem[];
+  // EZD-1607: a card click opens the item detail; items deleted since the read.
+  onOpenItem?: (item: DrawerItem, may: DrawerMay) => void;
+  removed?: ReadonlySet<string>;
   // The status bar counts, each time they change.
   onCounts?: (counts: CatalogCounts) => void;
   // Today, for Recently added (tests pass a fixed day).
@@ -71,6 +90,12 @@ export type CatalogDrawerProps = {
   pending?: PendingRead | null;
   // EZD-1602: the member may place now (Edit model, the edit lock, the plan shown).
   canPlace?: boolean;
+  // EZD-1610: the member and company the read is kept under for offline browsing; none keeps nothing.
+  cacheKey?: DrawerCacheKey | null;
+  // EZD-1610: the browser's connection (tests pass it; the drawer reads the browser's).
+  online?: boolean;
+  // EZD-1608: the open project's price snapshots and checks (usePriceChecks); none on the test page without a project.
+  prices?: PriceChecksState | null;
 };
 
 export type CatalogDrawerViewProps = CatalogDrawerProps & { catalog: DrawerCatalog };
@@ -86,31 +111,54 @@ export function CatalogDrawerView({
   onAddProduct,
   canEditCatalog: canEditProp,
   added = NO_ITEMS,
+  onOpenItem,
+  removed = NO_IDS,
   onCounts,
   now,
   initialCategory,
   pending = null,
   canPlace = false,
+  online: onlineProp,
+  prices = null,
 }: CatalogDrawerViewProps) {
   const t = useT();
+  const browserOnline = useOnline();
+  const online = onlineProp ?? browserOnline;
+  const offlineNoteId = useId();
+  // EZD-1608 (S09 "Collection row: In this project | Shows items placed in or snapshotted to this project"): the items
+  // snapshotted to the project count as in it.
+  const snapshots = prices?.snapshots;
+  const inIds = useMemo(
+    () => (snapshots === undefined || snapshots.size === 0 ? placedIds : new Set([...placedIds, ...snapshots.keys()])),
+    [placedIds, snapshots],
+  );
   const ctx: DrawerContext = useMemo(
     () => ({
       projectId,
-      placedIds,
+      placedIds: inIds,
       now: now ?? new Date(),
       recentWindowDays: catalog.recentlyAddedWindow,
     }),
-    [projectId, placedIds, now, catalog.recentlyAddedWindow],
+    [projectId, inIds, now, catalog.recentlyAddedWindow],
   );
+  // The "In plan" tag stays the placed items only (EZD-1606): a snapshot alone does not put an item in the plan.
+  const planCtx: DrawerContext = useMemo(() => ({ ...ctx, placedIds }), [ctx, placedIds]);
   const may: DrawerMay = catalog.may ?? { editCatalog: false, seeSellPrices: false };
   const canEditCatalog = canEditProp ?? may.editCatalog;
-  const all = useMemo(
-    () =>
-      added.length === 0
+  const marked = prices?.discontinued;
+  const all = useMemo(() => {
+    const items =
+      marked === undefined || marked.size === 0
         ? catalog.items
-        : [...catalog.items, ...added.filter((a) => !catalog.items.some((i) => i.id === a.id))],
-    [catalog.items, added],
-  );
+        : catalog.items.map((i) => (marked.has(i.id) ? { ...i, discontinued: true as const } : i));
+    if (added.length === 0 && removed.size === 0) return items;
+    const latest = new Map(added.map((a) => [a.id, a]));
+    const read = new Set(catalog.items.map((i) => i.id));
+    return [
+      ...items.map((i) => latest.get(i.id) ?? i),
+      ...[...latest.values()].filter((a) => !read.has(a.id)),
+    ].filter((i) => !removed.has(i.id));
+  }, [catalog.items, added, removed, marked]);
   const visible = useMemo(() => visibleItems(all, ctx), [all, ctx]);
   const counts = useMemo(() => navCounts(visible, ctx), [visible, ctx]);
 
@@ -163,6 +211,8 @@ export function CatalogDrawerView({
   const shown = result.shown.length;
   const allOn = sub === null && !leadTime;
   const { name, sharedWith } = catalog.library;
+  const showAdd = onAddProduct !== undefined && canEditCatalog;
+  const empty = result.total === 0 && pending === null;
 
   return (
     <section
@@ -179,16 +229,29 @@ export function CatalogDrawerView({
               : t('office.catalog_drawer.library', { name, count: sharedWith })}
           </p>
         </div>
-        {onAddProduct !== undefined && canEditCatalog ? (
-          <button
-            type="button"
-            className={styles.addProduct}
-            data-testid="catalog-drawer-add-product"
-            onClick={() => onAddProduct(may)}
-          >
-            <Icon name="add_link" size={18} />
-            {t('office.catalog_drawer.add_product')}
-          </button>
+        {showAdd ? (
+          <span className={styles.addWrap}>
+            <button
+              type="button"
+              className={styles.addProduct}
+              data-testid="catalog-drawer-add-product"
+              disabled={!online}
+              aria-describedby={online ? undefined : offlineNoteId}
+              onClick={() => onAddProduct?.(may)}
+            >
+              <Icon name="add_link" size={18} />
+              {t('office.catalog_drawer.add_product')}
+            </button>
+            {online ? null : (
+              <span
+                id={offlineNoteId}
+                className={styles.offlineNote}
+                data-testid="catalog-drawer-needs-connection"
+              >
+                {t('office.catalog_drawer.needs_connection')}
+              </span>
+            )}
+          </span>
         ) : null}
         <button
           type="button"
@@ -286,10 +349,44 @@ export function CatalogDrawerView({
               onClick={() => setLeadTime(!leadTime)}
             />
           </div>
+          {empty ? (
+            <div className={styles.empty} data-testid="catalog-drawer-empty">
+              <p className={styles.emptyText}>{t('office.catalog_drawer.empty')}</p>
+              {showAdd ? (
+                <button
+                  type="button"
+                  className={styles.addProduct}
+                  data-testid="catalog-drawer-empty-add-product"
+                  disabled={!online}
+                  aria-describedby={online ? undefined : offlineNoteId}
+                  onClick={() => onAddProduct?.(may)}
+                >
+                  <Icon name="add_link" size={18} />
+                  {t('office.catalog_drawer.add_product')}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+          {prices !== null && source.kind === 'collection' && source.collection === 'in_project' ? (
+            <div className={styles.refreshAll}>
+              <RefreshPrices
+                state={prices}
+                target={{ all: true, names: new Map(all.map((i) => [i.id, i.name])) }}
+                canEdit={canEditCatalog}
+                online={online}
+              />
+            </div>
+          ) : null}
           <ul className={styles.grid} data-testid="catalog-drawer-grid">
             {result.shown.map((item) => (
               <li key={item.id}>
-                <ProductCard item={item} inPlan={inProject(item, ctx)} canPlace={canPlace} />
+                <ProductCard
+                  item={item}
+                  inPlan={inProject(item, planCtx)}
+                  canPlace={canPlace}
+                  onOpen={onOpenItem === undefined ? undefined : () => onOpenItem(item, may)}
+                  snapshot={snapshots?.get(item.id)}
+                />
               </li>
             ))}
             {pending !== null ? (
@@ -363,17 +460,19 @@ function Chip(p: { testId: string; on: boolean; label: string; onClick: () => vo
   );
 }
 
-// Loads GET /api/catalog?view=drawer, then shows the drawer.
+// Loads GET /api/catalog?view=drawer, then shows the drawer. EZD-1610: offline, or when the request throws, the
+// answer kept under `cacheKey` is shown (lib/catalog/drawer-cache.ts).
 export function CatalogDrawer(props: CatalogDrawerProps) {
-  const load = useCallback(async (signal: AbortSignal) => {
-    const res = await fetch('/api/catalog?view=drawer', {
-      cache: 'no-store',
-      credentials: 'same-origin',
-      signal,
-    });
-    if (res.status !== 200) throw new Error('catalog_load_failed');
-    return (await res.json()) as DrawerCatalog;
-  }, []);
+  const tenantId = props.cacheKey?.tenantId;
+  const appUserId = props.cacheKey?.appUserId;
+  const load = useCallback(
+    (signal: AbortSignal) =>
+      loadDrawerCatalog(
+        tenantId !== undefined && appUserId !== undefined ? { tenantId, appUserId } : null,
+        { signal, online: typeof navigator === 'undefined' ? true : navigator.onLine },
+      ),
+    [tenantId, appUserId],
+  );
   return (
     <AsyncView
       load={load}

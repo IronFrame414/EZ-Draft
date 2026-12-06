@@ -117,6 +117,39 @@ const withCode = <T extends ModelObject>(o: T, code?: Values): T =>
   (code === undefined ? o : ({ ...o, data: { ...o.data, code } } as T));
 
 type HouseOpts = { wall1?: string; wall1Code?: Values; a?: Partial<{ status: string; ceilingType: string; code: Values }>; level?: string };
+// EZD-654: a New masonry fireplace of the given fuel against wall 1.
+const fireplace = (fuel: string): ModelObject =>
+  ({
+    id: uid(654),
+    type: 'fireplace',
+    data: {
+      geometry: { center: { x: 60, y: 28 }, axis: { x: -1, y: 0 } },
+      status: 'new',
+      level: F1,
+      attributes: {
+        construction: 'masonry',
+        fuel,
+        openingWidth: 36,
+        openingHeight: 24,
+        hearthFront: 20,
+        hearthSides: 12,
+        chimney: 'masonry',
+        surround: 'other',
+        glassDoors: false,
+        exteriorAir: false,
+        fireboxDepth: null,
+        rumford: null,
+        hearthThickness: null,
+        extensionThickness: null,
+        fireboxFloorAbove: null,
+        mantelHeight: null,
+        mantelProjection: null,
+        nearestTrim: null,
+        manufacturerModel: null,
+      },
+    },
+  }) as ModelObject;
+
 function house(o: HouseOpts = {}): ModelObject[] {
   const ws = chain(1, rect(120, 120), 'right', o.level ?? F1).map((w) => {
     const first = w.id === W1;
@@ -290,7 +323,8 @@ describe('EZD-623 Energy Conservation: every catalog rule is registered (AC-EZD-
   });
 
   it('the not-checked ids are the rules whose object or trigger is not in the model, listed in the closing line and never shown', () => {
-    expect([...NOT_CHECKED.ruleIds]).toEqual(['EN-009', 'EN-014', 'EN-028', 'EN-035', 'EN-036', 'EN-040', 'EN-042', 'EN-058', 'EN-063']);
+    // EZD-649: EN-058 runs on the skylight. EZD-654 (Q-0789): EN-014 runs on a New wood-burning fireplace.
+    expect([...NOT_CHECKED.ruleIds]).toEqual(['EN-009', 'EN-028', 'EN-035', 'EN-036', 'EN-040', 'EN-042', 'EN-063']);
     expect(NOT_CHECKED.ninthEditionOnly).toEqual(['EN-036']);
     const ninth = new Set(notCheckedRuleIds(FBC9));
     for (const id of NOT_CHECKED.ruleIds) expect(ninth.has(id), id).toBe(true);
@@ -762,6 +796,12 @@ describe('EZD-623 Reminders appear when their trigger object exists and not othe
       ids: ['EN-054'],
       on: () => run([...house(), light(1)]),
       off: () => run([...house(), light(1, { at: { x: 300, y: 60 } })]),
+    },
+    // EZD-654 (Q-0789; Settled "Reminder triggers and RC-051"): a New wood-burning fireplace.
+    {
+      ids: ['EN-014'],
+      on: () => run([...house(), fireplace('wood')]),
+      off: () => run([...house(), fireplace('gas_logs')]),
     },
   ];
 

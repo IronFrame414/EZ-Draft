@@ -592,3 +592,23 @@ export async function openSupplierFile(
   const url = await signedDownloadUrl(client, { bucket: 'sources', path: data.storage_path });
   return { id: data.id, kind, views: kind === 'image' ? 1 : null, url };
 }
+
+// EZD-918 (S12 Controls Tool: Read codes; vault/build/assumptions/EZD-918.md "Read codes on a supplier PDF"): the
+// supplier image a Read codes job reads. Read through the member's client (RLS); the caller has checked See company
+// costs. Null when the file is not a finished supplier image of the project.
+export async function readSupplierImageFile(
+  client: DbClient,
+  projectId: string,
+  sourceFileId: string,
+): Promise<{ id: string; storagePath: string } | null> {
+  if (!z.uuid().safeParse(sourceFileId).success) return null;
+  const { data, error } = await client
+    .from('source_file')
+    .select('id, kind, storage_path, supplier_name, uploaded_at')
+    .eq('id', sourceFileId)
+    .eq('project_id', projectId)
+    .maybeSingle();
+  if (error) throw new StorageError('storage_unavailable', { cause: error });
+  if (data === null || data.uploaded_at === null || data.kind !== 'image' || data.supplier_name === null) return null;
+  return { id: data.id, storagePath: data.storage_path };
+}

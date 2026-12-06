@@ -213,6 +213,9 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
     glyph: { kind: 'wall', status },
   })),
   { id: 'opening.door', group: 'doors', label: 'Door', glyph: { kind: 'door' } },
+  // EZD-650 (vault/build/assumptions/EZD-650.md Settled wording "Opening kind Garage door"; numbered and scheduled
+  // with the doors): an outline, as the other phase 57 objects.
+  { id: 'opening.garage_door', group: 'doors', label: 'Garage door', glyph: { kind: 'outline' } },
   { id: 'opening.window', group: 'windows', label: 'Window', glyph: { kind: 'window' } },
   ...FIXTURE_KINDS.map((k): SystemSymbol => ({
     id: `fixture.${k}`,
@@ -226,6 +229,10 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
   { id: 'pool.spa', group: 'plumbing', label: 'Spa or hot tub', glyph: { kind: 'outline' } },
   // EZD-645 (vault/build/assumptions/EZD-645.md Settled wording "item Stair"; with the walls, as Q-0775 rows it).
   { id: 'stair', group: 'walls', label: 'Stair', glyph: { kind: 'outline' } },
+  // EZD-647 (vault/build/assumptions/EZD-647.md Settled wording "Items Guard, Ramp, Loft"; with the stair).
+  { id: 'guard', group: 'walls', label: 'Guard', glyph: { kind: 'outline' } },
+  { id: 'ramp', group: 'walls', label: 'Ramp', glyph: { kind: 'outline' } },
+  { id: 'loft', group: 'walls', label: 'Loft', glyph: { kind: 'outline' } },
   // EZD-653 (vault/build/assumptions/EZD-653.md Settled wording; with the heating, vault/build/assumptions/EZD-653.md
   // Open "Symbol key group"): a fireplace by its construction.
   { id: 'fireplace.masonry', group: 'hvac', label: 'Masonry fireplace', glyph: { kind: 'outline' } },
@@ -268,6 +275,10 @@ export const SYSTEM_SYMBOLS: readonly SystemSymbol[] = [
     label: ACCESS_LABEL[k],
     glyph: { kind: 'register', diagonals: 2 },
   })),
+  // EZD-649 (vault/build/assumptions/EZD-649.md Settled wording "Skylight, Tubular skylight"; with the attic hatch, as
+  // it is placed): a box with both diagonals, as the access panel's.
+  { id: 'skylight.skylight', group: 'ceiling', label: 'Skylight', glyph: { kind: 'register', diagonals: 2 } },
+  { id: 'skylight.tubular', group: 'ceiling', label: 'Tubular skylight', glyph: { kind: 'register', diagonals: 2 } },
   { id: 'soffit', group: 'ceiling', label: 'Soffit', glyph: { kind: 'outline' } },
   { id: 'chase', group: 'ceiling', label: 'Chase', glyph: { kind: 'outline' } },
   { id: 'beam', group: 'ceiling', label: 'Beam', glyph: { kind: 'outline' } },
@@ -306,12 +317,17 @@ export function symbolIdOf(o: ModelObject): string | null {
       return `hvac.${o.data.attributes.kind}`;
     case 'access':
       return `access.${o.data.attributes.kind}`;
+    case 'skylight': // EZD-649
+      return `skylight.${o.data.attributes.kind}`;
     case 'utility_point':
       return `utility_point.${utilitySymbolId(o as UtilityPointObject)}`;
     case 'pool':
       return `pool.${o.data.attributes.kind}`;
     case 'stair':
-      return 'stair';
+    case 'guard': // EZD-647
+    case 'ramp':
+    case 'loft':
+      return o.type;
     case 'fireplace':
       return `fireplace.${o.data.attributes.construction}`;
     case 'tile_shower':

@@ -52,6 +52,7 @@ describe('EZD-222 rail keys', () => {
       ['text', 'T'],
       ['sketch', 'S'],
       ['revision-cloud', 'Q'],
+      ['garage-door', undefined], // EZD-650: not in the 04 table, no default key
     ]);
   });
 });
@@ -124,8 +125,9 @@ describe('EZD-230 full rail', () => {
     );
     const ids = shown(html);
     expect(ids).toContain('ceiling');
-    // Assistant is not in the 04 table and has no default key (vault/build/assumptions.md EZD-230).
-    for (const id of ids.filter((x) => x !== 'assistant')) {
+    // Assistant is not in the 04 table and has no default key (vault/build/assumptions.md EZD-230); nor is the Garage
+    // door tool (EZD-650, vault/build/assumptions/EZD-650.md).
+    for (const id of ids.filter((x) => x !== 'assistant' && x !== 'garage-door')) {
       expect(SPEC_KEYS[id], id).toBeDefined();
       const tip = slotFor(html, id)?.[1] ?? '';
       expect(tip, id).toMatch(new RegExp(`<kbd[^>]*>${SPEC_KEYS[id]!.replace(/[?+]/g, '\\$&')}</kbd>$`));

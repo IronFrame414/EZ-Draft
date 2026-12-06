@@ -88,6 +88,45 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'circuit_protection', place: 'model' },
   { key: 'wire_material', place: 'model' },
   { key: 'act_grid', place: 'model' },
+  // EZD-646 (phase-57 EZD-646 "EZD-620's needs map maps Nosing projection, Handrail height and Handrail profile to the
+  // stair's Code fields"): the stair's own values, entered in the stair inspector (schema/stair.ts).
+  { key: 'nosing_projection', place: 'model' },
+  { key: 'handrail_height', place: 'model' },
+  { key: 'handrail_profile', place: 'model' },
+  { key: 'under_stair_enclosed', place: 'model' },
+  { key: 'existing_handrail_sound', place: 'model' },
+  // EZD-648: the guard's and the ramp's own values, entered in their inspectors (schema/guard.ts, schema/ramp.ts).
+  { key: 'guard_infill', place: 'model' },
+  { key: 'guard_height', place: 'model' },
+  { key: 'largest_opening', place: 'model' },
+  { key: 'drop_height', place: 'model' },
+  { key: 'existing_guard_sound', place: 'model' },
+  { key: 'ramp_rise', place: 'model' },
+  { key: 'ramp_run', place: 'model' },
+  // EZD-649: the skylight's own values, entered in its inspector (schema/skylight.ts).
+  { key: 'skylight_glazing', place: 'model' },
+  { key: 'skylight_product_approval', place: 'model' },
+  { key: 'skylight_roof_slope', place: 'model' },
+  { key: 'skylight_curb_height', place: 'model' },
+  { key: 'skylight_u_factor', place: 'model' },
+  { key: 'skylight_shgc', place: 'model' },
+  // EZD-650: the garage door's own values, entered in its inspector's Code section (schema/opening.ts `glazed`,
+  // `designPressure`, `productApproval`); garage_door_glazed was a door's Code field until the garage door was drawn.
+  { key: 'garage_door_glazed', place: 'model' },
+  { key: 'garage_door_design_pressure', place: 'model' },
+  { key: 'garage_door_product_approval', place: 'model' },
+  // EZD-652: the glass block wall's and window's own values, entered in their inspector's Code section
+  // (schema/wall.ts and schema/opening.ts `glassBlockUnit`, schema/opening.ts `designPressure`).
+  { key: 'glass_block_unit', place: 'model' },
+  { key: 'glass_block_design_pressure', place: 'model' },
+  // EZD-654: the fireplace's own values, entered in its inspector (schema/fireplace.ts attributes).
+  { key: 'fireplace_firebox', place: 'model' }, // firebox depth, Rumford, opening width and height
+  { key: 'fireplace_hearth_thickness', place: 'model' },
+  { key: 'fireplace_extension_thickness', place: 'model' }, // and the firebox floor above the extension
+  { key: 'fireplace_hearth_extension', place: 'model' }, // opening width and height, extension front and sides
+  { key: 'fireplace_nearest_trim', place: 'model' },
+  { key: 'fireplace_mantel', place: 'model' }, // mantel height and projection
+  { key: 'fireplace_manufacturer_model', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -103,7 +142,6 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'nfrc_u_factor', place: [OPENING], input: num('ratio') },
   { key: 'nfrc_shgc', place: [OPENING], input: num('ratio') },
   { key: 'air_infiltration_rate', place: [OPENING], input: num('cfm') },
-  { key: 'garage_door_glazed', place: [DOOR], input: YES_NO },
   {
     key: 'door_construction',
     place: [DOOR],
@@ -438,7 +476,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
     'product_approval',
   ],
   'R3-003': ['wind_borne_debris', 'hvhz', 'county', 'impact_rating'],
-  'R3-004': ['garage_door_glazed', 'impact_rating', 'product_approval'],
+  'R3-004': ['garage_door_glazed', 'impact_rating', 'garage_door_product_approval'], // EZD-650: the garage door's values
   'R3-007': ['flood_zone', 'base_flood_elevation', 'renovation_cost', 'assessed_value'],
   'R3-008': ['seaward_of_cccl'],
   'R3-011': ['fire_separation_distance'],
@@ -448,7 +486,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'R3-016': ['rated_separation'],
   'R3-018': ['door_construction'],
   'R3-023': ['ceiling_board', 'ceiling_board_thickness', 'room_above_garage'],
-  'R3-025': NOT_DRAWN, // under-stair space: no stair object
+  'R3-025': ['under_stair_enclosed'], // EZD-646: the stair's value
   'R3-026': ['finish_material', 'flame_spread_index', 'smoke_developed_index'],
   'R3-033': ['floor_above', 'concealed_space_area'],
   'R3-035': ['ic_rated', 'airtight', 'ceiling_insulated'],
@@ -457,21 +495,22 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'R3-062': ['shower_finish_material', 'shower_finish_height'],
   'R3-064': ['window_type', 'jalousie_slat_thickness', 'jalousie_slat_length'],
   'R3-065': ['glazing_type', 'glazing_category'],
-  'R3-069': NOT_DRAWN, // guard infill: no guard object
-  'R3-074': NOT_DRAWN, // skylight: no skylight object
+  'R3-069': ['guard_infill'], // EZD-648: the guard's value
+  // EZD-649: the skylight's values
+  'R3-074': ['skylight_product_approval', 'skylight_glazing', 'skylight_roof_slope', 'skylight_curb_height'],
   'R3-076': NOT_DRAWN, // carport: no carport object
   'R3-077': ['flood_zone', 'base_flood_elevation', 'floor_elevation'],
   'R3-086': ['replacement_in_existing_opening', 'old_window_type', 'window_type'],
   'R3-091': ['landing_width', 'landing_depth'],
   'R3-092': ['threshold_height_interior', 'threshold_height_exterior'],
   'R3-093': ['threshold_height_exterior'],
-  'R3-102': NOT_DRAWN, // stair nosing
-  'R3-106': NOT_DRAWN, // handrail
-  'R3-108': NOT_DRAWN, // handrail
-  'R3-111': NOT_DRAWN, // ramp
-  'R3-112': NOT_DRAWN, // guard: walking surface edges
-  'R3-113': NOT_DRAWN, // guard
-  'R3-114': NOT_DRAWN, // guard infill
+  'R3-102': ['nosing_projection'], // EZD-646: the stair's value
+  'R3-106': ['handrail_height'], // EZD-646: the stair's value
+  'R3-108': ['handrail_profile'], // EZD-646: the stair's value
+  'R3-111': ['ramp_rise', 'ramp_run'], // EZD-648: the ramp's values
+  'R3-112': ['drop_height'], // EZD-648: the guard's value, else the loft, stair or ramp's own
+  'R3-113': ['guard_height'], // EZD-648: the guard's value
+  'R3-114': ['largest_opening'], // EZD-648: the guard's value
   'R3-115': ['sill_height_above_grade'],
   'R3-122': ['alarm_sensing'],
   'R3-124': ['alarm_interconnect'],
@@ -509,9 +548,9 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
     'glazing_replaced_prior_12_months',
   ],
   'EB-033': ['county', 'year_built', 'glazed_area'],
-  'EB-039': NOT_DRAWN, // existing guard
-  'EB-041': NOT_DRAWN, // existing stair handrail
-  'EB-042': NOT_DRAWN, // existing guard
+  'EB-039': ['existing_guard_sound', 'drop_height'], // EZD-648: the guard's values
+  'EB-041': ['existing_handrail_sound'], // EZD-646: the stair's value
+  'EB-042': ['existing_guard_sound'], // EZD-648: the guard's value
   'EB-060': ['net_clear_opening'],
 
   // Florida Residential, construction chapters.
@@ -519,8 +558,8 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'RC-016': ['wall_layers', 'stud_spacing'],
   'RC-025': ['framing_material', 'stud_gauge'],
   'RC-026': ['masonry_wall', 'recess_depth', 'recess_width'],
-  'RC-030': NOT_DRAWN, // glass block
-  'RC-032': ['required_design_pressure'],
+  'RC-030': ['glass_block_unit'], // EZD-652: the glass block wall's or window's values
+  'RC-032': ['glass_block_unit', 'glass_block_design_pressure'], // EZD-652: the glass block window's values
   'RC-036': [
     'vult',
     'exposure_category',
@@ -530,7 +569,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   ],
   'RC-037': ['product_approval'],
   'RC-038': ['max_approved_size'],
-  'RC-040': ['design_pressure_rating', 'product_approval'],
+  'RC-040': ['garage_door_design_pressure', 'garage_door_product_approval'], // EZD-650: the garage door's values
   'RC-042': ['wind_borne_debris'],
   'RC-054': ['stud_spacing', 'ceiling_framing_spacing'],
   'RC-056': ['ceiling_finish', 'ceiling_framing_spacing'],
@@ -538,13 +577,14 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'RC-065': ['paneling_thickness', 'stud_spacing'],
   'RC-075': ['attic_area', 'attic_vent_area_existing', 'attic_vent_area_new'],
   'RC-079': ['attic_present'],
-  'RC-084': NOT_DRAWN, // fireplace
-  'RC-087': NOT_DRAWN, // fireplace
-  'RC-088': NOT_DRAWN, // fireplace
-  'RC-089': NOT_DRAWN, // fireplace
-  'RC-092': NOT_DRAWN, // fireplace
-  'RC-093': NOT_DRAWN, // fireplace
-  'RC-100': NOT_DRAWN, // factory-built fireplace
+  // EZD-654: the fireplace's own values.
+  'RC-084': ['fireplace_firebox'],
+  'RC-087': ['fireplace_hearth_thickness'],
+  'RC-088': ['fireplace_extension_thickness'],
+  'RC-089': ['fireplace_hearth_extension'],
+  'RC-092': ['fireplace_nearest_trim'],
+  'RC-093': ['fireplace_mantel'],
+  'RC-100': ['fireplace_manufacturer_model'],
 
   // Florida Energy Conservation.
   'EN-001': ['renovation_cost', 'assessed_value', 'adds_conditioned_space'],
@@ -571,7 +611,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'EN-051': ['county', 'climate_zone', 'heating_type'],
   'EN-056': ['nfrc_u_factor', 'climate_zone'],
   'EN-057': ['nfrc_shgc'],
-  'EN-058': NOT_DRAWN, // skylight
+  'EN-058': ['skylight_u_factor', 'skylight_shgc'], // EZD-649: the skylight's values
 
   // Florida Residential, mechanical.
   'M-001': ['flood_zone', 'design_flood_elevation', 'equipment_elevation'],
@@ -822,10 +862,18 @@ const USED_KEYS: ReadonlySet<string> = new Set([
  * asks about on this object's type and kind. An object no rule asks about gets none, so it shows no Code section.
  */
 export function objectCodeFields(object: ModelObject): CodeField[] {
+  const garage = isGarageDoor(object);
   return CODE_FIELDS.filter(
     (f) =>
       isObjectPlace(f.place) &&
       USED_KEYS.has(f.key) &&
+      (!garage || GARAGE_DOOR_SHARED.has(f.key)) &&
       f.place.some((t) => targetMatches(t, object)),
   );
 }
+
+// EZD-650 (vault/build/assumptions/EZD-650.md): a garage door's glazing, design pressure and product approval are its
+// own values (its inspector's Code fields), and no window or door rule runs on it, so of the opening's Code fields it
+// gets only the two the wind rules it is widened to read (R3-002, EB-031).
+const GARAGE_DOOR_SHARED: ReadonlySet<string> = new Set(['wall_zone', 'required_design_pressure']);
+const isGarageDoor = (o: ModelObject) => o.type === 'opening' && kindOf(o) === 'garage_door';

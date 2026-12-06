@@ -34,6 +34,9 @@
 // EZD-911 (S11 Export markup; vault/build/assumptions/EZD-911.md Settled "Flow"): a markup run is
 // `{ markup: { versionId, format } }` (markup-export/run.ts): one file, the reference's markup as a PDF overlay or a DXF
 // layer.
+// EZD-815 (vault/build/assumptions/EZD-815.md Settled "Export entry and job"; AC-EZD-815-1): a detail PDF run is
+// `{ detail: { detailId, page } }` (handlers/detail-pdf.ts): one file, the detail's print preview page at 24x36,
+// 11x17 or phone.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { SHEET_SET_KINDS, type SheetSetKind, type StoredObject } from '@ezdraft/geometry';
@@ -66,6 +69,8 @@ import type { JobHandler } from '../registry';
 import { writeScopeFile, type ScopePdfPayload } from './scope-pdf';
 import { writeCadFile, type CadExportPayload } from '../dxf-export/run';
 import { MARKUP_FORMATS, writeMarkupFile, type MarkupExportPayload } from '../markup-export/run';
+import { PREVIEW_PAGES } from '../../../lib/sheets/detail-sheet';
+import { writeDetailFile, type DetailPdfPayload } from './detail-pdf';
 
 type Db = SupabaseClient<Database>;
 
@@ -76,7 +81,8 @@ export type PdfExportPayload =
   | SetExportPayload
   | { scope: ScopePdfPayload }
   | { cad: CadExportPayload }
-  | { markup: MarkupExportPayload };
+  | { markup: MarkupExportPayload }
+  | { detail: DetailPdfPayload };
 
 export type SetExportPayload = {
   set: SheetSetKind;
@@ -193,6 +199,7 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
     z.strictObject({ scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
     z.strictObject({ cad: z.strictObject({ level: z.uuid().nullable() }) }),
     z.strictObject({ markup: z.strictObject({ versionId: z.uuid(), format: z.enum(MARKUP_FORMATS) }) }),
+    z.strictObject({ detail: z.strictObject({ detailId: z.uuid(), page: z.enum(PREVIEW_PAGES) }) }),
   ]),
   result: z.object({
     files: z.array(
@@ -250,6 +257,17 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
         versionId: payload.markup.versionId,
         format: payload.markup.format,
       });
+      await ctx.progress(100);
+      return { done: { files: [file] } };
+    }
+
+    // EZD-815: the detail PDF, one file.
+    if ('detail' in payload) {
+      const file = await writeDetailFile(
+        db,
+        { tenantId, projectId, dir, detailId: payload.detail.detailId, page: payload.detail.page },
+        { readObjects },
+      );
       await ctx.progress(100);
       return { done: { files: [file] } };
     }

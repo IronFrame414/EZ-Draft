@@ -465,4 +465,13 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
     },
   },
   { fn: 'link_supplier_tag', args: { p_project: null, p_tag: null, p_box: null, p_lock_epoch: null } },
+  // EZD-918: Confirm and Skip of a Read codes suggestion, authenticated only.
+  {
+    fn: 'confirm_supplier_suggestion',
+    args: { p_project: null, p_job: null, p_index: null, p_code: null, p_lock_epoch: null },
+  },
+  { fn: 'skip_supplier_suggestion', args: { p_project: null, p_job: null, p_index: null, p_lock_epoch: null } },
+  // EZD-1608: the price snapshot of a save, and Accept or Reject of a price check, authenticated only.
+  { fn: 'snapshot_project_prices', args: { p_project: null, p_items: null } },
+  { fn: 'decide_price_check', args: { p_check: null, p_accept: null } },
 ];

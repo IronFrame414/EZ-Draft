@@ -279,8 +279,9 @@ describe('EZD-633 AC-EZD-633-4 every catalog id NE2-117 to NE2-161 is registered
 });
 
 describe('EZD-633 AC-EZD-633-1 the rules the model cannot draw report not checked', () => {
-  it('NE2-117 (commercial), NE2-124 (stairs, EZD-646) and NE2-136 to 141 (detached buildings) never run', () => {
-    expect(NOT_CHECKED_IDS).toEqual(['NE2-117', 'NE2-124', 'NE2-136', 'NE2-137', 'NE2-138', 'NE2-139', 'NE2-140', 'NE2-141']);
+  // EZD-646 (Q-0789): NE2-124 runs on the stair (below).
+  it('NE2-117 (commercial) and NE2-136 to 141 (detached buildings) never run', () => {
+    expect(NOT_CHECKED_IDS).toEqual(['NE2-117', 'NE2-136', 'NE2-137', 'NE2-138', 'NE2-139', 'NE2-140', 'NE2-141']);
     const everything = [...walledRoom('hallway'), ...switchedLight(), panel(), sub(), door(uid(10), W_BOTTOM, at(60, 0))];
     for (const id of NOT_CHECKED_IDS) for (const e of EDITIONS) none(id, everything, e);
   });
@@ -339,6 +340,69 @@ describe('EZD-633 AC-EZD-633-1 NE2-122 halls and garages', () => {
       failsOn('NE2-122', R1, [...walledRoom('hallway'), ...switchedReceptacle()], e);
       // Another room type is not NE2-122's.
       none('NE2-122', walledRoom('living'), e);
+    }
+  });
+});
+
+// EZD-646 (Q-0789; vault/build/assumptions/EZD-646.md Settled "Other rules that name stairs", "R3-045 and NE2-124
+// switches at top and bottom"): an interior stair is a stairway. A 14-riser stair of 10 in. treads going up +y from
+// (60, 10): its outline is x 42 to 78, y 10 to 140, in room R1 (0 to 120 square).
+const ST = uid(500);
+function stair(o: { riserCount?: number; status?: Status; location?: string } = {}): ModelObject {
+  return {
+    id: ST,
+    type: 'stair',
+    data: {
+      geometry: { point: at(60, 10), axis: { x: 0, y: 1 } },
+      status: o.status ?? 'new',
+      level: F1,
+      attributes: {
+        shape: 'straight',
+        width: 36,
+        riserCount: o.riserCount ?? 14,
+        riserHeight: 7.75,
+        treadDepth: 10,
+        solidRisers: true,
+        handrails: 'one_side',
+        headroom: 80,
+        topLanding: 36,
+        bottomLanding: 36,
+        location: o.location ?? 'interior',
+        nosingProjection: null,
+        handrailHeight: null,
+        handrailProfile: null,
+        underStairEnclosed: null,
+        existingHandrailSound: null,
+      },
+    },
+  } as ModelObject;
+}
+
+describe('EZD-646 NE2-122 a stair is a stairway', () => {
+  it('a New interior stair with no light on a switch leg in its room warns; with one it passes, at both editions', () => {
+    for (const e of EDITIONS) {
+      failsOn('NE2-122', ST, [...walledRoom('living'), stair()], e);
+      none('NE2-122', [...walledRoom('living'), stair(), ...switchedLight()], e);
+      // A light that is on no switch does not count.
+      failsOn('NE2-122', ST, [...walledRoom('living'), stair(), dev(uid(302), 'recessed_light', at(60, 60))], e);
+    }
+  });
+  it('an exterior stair, and an Existing stair in an untouched room, are not checked', () => {
+    none('NE2-122', [...walledRoom('living'), stair({ location: 'exterior' })]);
+    none('NE2-122', [...walledRoom('living', 'existing'), stair({ status: 'existing' })]);
+  });
+});
+
+describe('EZD-646 NE2-124 stair switches at each level', () => {
+  it('six or more risers with no switch in the stair room warns; a switch there passes; five risers is not checked', () => {
+    for (const e of EDITIONS) {
+      expect(one('NE2-124', [...walledRoom('living'), stair({ riserCount: 6 })], e)).toMatchObject({
+        objectId: ST,
+        status: 'fail',
+        values: { measure: 'switch', risers: 6 },
+      });
+      none('NE2-124', [...walledRoom('living'), stair({ riserCount: 6 }), dev(SW, 'switch_3way', at(1, 60))], e);
+      none('NE2-124', [...walledRoom('living'), stair({ riserCount: 5 })], e);
     }
   });
 });

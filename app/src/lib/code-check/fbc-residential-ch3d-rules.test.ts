@@ -553,7 +553,8 @@ describe('EZD-617 R3-150 corrosion-resistant fasteners near salt water (9th Edit
 // Rules on things the model cannot draw, and the new-dwelling rules (Settled row 2).
 
 describe('EZD-617 rules on objects the model cannot draw, and new-dwelling rules, report not checked', () => {
-  const IDS = ['R3-113', 'R3-114', 'R3-116', 'R3-127', 'R3-128', 'R3-129', 'R3-130', 'R3-135', 'R3-137', 'R3-138', 'R3-146', 'R3-147', 'R3-148', 'R3-149'];
+  // EZD-648 (Q-0789): R3-113, R3-114 and R3-146 run on the guard and loft.
+  const IDS = ['R3-116', 'R3-127', 'R3-128', 'R3-129', 'R3-130', 'R3-135', 'R3-137', 'R3-138', 'R3-147', 'R3-148', 'R3-149'];
   it('lists exactly these, and the Check list names them in both editions', () => {
     expect([...FBC_R_CH3_4_NOT_CHECKED].sort()).toEqual(IDS);
     expect(notCheckedRuleIds(FBC9)).toEqual(expect.arrayContaining(IDS));

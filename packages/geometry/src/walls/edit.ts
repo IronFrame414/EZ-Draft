@@ -58,7 +58,10 @@ export function setWallLayer(wall: WallObject, index: number, layer: WallLayer):
   const problem = sizeProblem(layer.thickness);
   if (problem !== null) return refuse(problem);
   const studs = layers.filter((l) => l.material === 'stud').length;
-  if (layers[index]!.material === 'stud' && studs === 1 && layer.material !== 'stud')
+  // EZD-652 (phase-57 EZD-652 "Glass block as a wall layer material ... (a glass block wall or panel)"; samples/v7.json
+  // glass block wall; vault/build/assumptions/EZD-652.md): a glass block wall has no studs, so the only stud layer may
+  // become Glass block; any other material still needs the stud.
+  if (layers[index]!.material === 'stud' && studs === 1 && layer.material !== 'stud' && layer.material !== 'glass_block')
     return refuse('only_stud');
   const next = layers.map((l, i) =>
     i === index ? { material: layer.material, thickness: layer.thickness } : { ...l },

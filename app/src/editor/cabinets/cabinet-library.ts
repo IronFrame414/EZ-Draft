@@ -279,7 +279,8 @@ function widthFromDigits(row: LibraryRow, digits: string): number | null {
 }
 
 // The catalog item of the active vendor line for a row at a width: same line, sub-category and width; null when the
-// line has none (or the row has no sub-category).
+// line has none (or the row has no sub-category). EZD-1607: a deleted item is never placed, and a line with only
+// deleted items is not offered.
 export function libraryCatalogItem(
   items: readonly CatalogItem[],
   line: string | null,
@@ -290,6 +291,7 @@ export function libraryCatalogItem(
   return (
     items.find(
       (i) =>
+        i.deleted !== true &&
         i.category === 'cabinets' &&
         i.line === line &&
         i.subcategory === row.subcategory &&
@@ -302,7 +304,7 @@ export function libraryCatalogItem(
 // The vendor lines of the tenant catalog's cabinets, by name (S04 "Lines come from the tenant catalog").
 export function libraryLines(items: readonly CatalogItem[]): string[] {
   const names = new Set<string>();
-  for (const i of items) if (i.category === 'cabinets' && i.line !== null) names.add(i.line);
+  for (const i of items) if (i.deleted !== true && i.category === 'cabinets' && i.line !== null) names.add(i.line);
   return [...names].sort((a, b) => a.localeCompare(b));
 }
 

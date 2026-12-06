@@ -228,6 +228,16 @@
   cursor: grab;
 }
 
+/* EZD-1607: a card that opens the item detail. A draggable card keeps the grab cursor. */
+.opens:not(.draggable) {
+  cursor: pointer;
+}
+
+.opens:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
+
 .thumb {
   display: flex;
   align-items: center;
@@ -338,4 +348,59 @@
   .close {
     min-height: var(--ez-touch-target);
   }
+}
+
+/* EZD-1610 (S09 States "Offline", "Empty"): the "Needs connection" note under the disabled Add product, and the
+   empty group's line with its Add product. Tokens only. */
+.addWrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.addProduct:disabled {
+  border-color: var(--ez-border);
+  background: var(--ez-surface);
+  color: var(--ez-slate-500);
+  cursor: not-allowed;
+}
+
+.offlineNote {
+  font: 400 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+}
+
+.emptyText {
+  margin: 0;
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+}
+
+/* EZD-1608: a discontinued item's tag and the project price snapshot line on a card; Refresh all over the In this project
+   grid. */
+.discontinued {
+  padding: 1px 6px;
+  border-radius: var(--ez-radius-5);
+  background: var(--ez-slate-100);
+  font: 600 var(--ez-text-11) var(--ez-font-sans);
+  color: var(--ez-slate-500);
+  white-space: nowrap;
+}
+
+.snapshot {
+  font: 400 var(--ez-text-11) var(--ez-font-mono);
+  color: var(--ez-slate-500);
+}
+
+.refreshAll {
+  padding: 0 0 8px;
 }

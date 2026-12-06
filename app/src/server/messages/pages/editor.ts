@@ -59,6 +59,7 @@ export const EDITOR = [
   'office.fixtures.detail.',
   'office.fixtures.invalid',
   'office.fixtures.fireplace_invalid', // EZD-653: a fireplace click off every wall
+  'office.fixtures.loft_outside_room', // EZD-647: a loft dragged off every room
   'office.fixtures.wall_fixture_invalid',
   'office.floors.',
   'office.inspector.empty',

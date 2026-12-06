@@ -17,6 +17,11 @@
 // the grid; Add and place then hides the drawer and its dim and the item follows the cursor over the plan: a click
 // places it as a card drop there does (one edit, selected) and brings the drawer back; Esc cancels. A click that
 // places nothing shows the drop's message and keeps the item at the cursor.
+// EZD-1610 (S09 States "Offline: browsing cached catalog"; vault/build/assumptions/EZD-1610.md): `cacheKey` (the open
+// session's member and company) keeps the drawer's read on the device for offline browsing.
+// EZD-1607 (S09 Controls "Product card | Click: opens item detail/edit"; Decision 8; AC-EZD-1607-1): a card click opens
+// the item detail card where the Add product card floats (one of the two at a time). A save or a star there replaces the
+// item in the grid; Delete takes it out.
 import {
   useEffect,
   useMemo,
@@ -29,8 +34,11 @@ import {
 import { dropCatalogItem } from '../../editor/catalog/catalog-drop';
 import { CATALOG_DRAG_TYPE, catalogDragText } from '../../editor/catalog/catalog-place';
 import type { DrawerItem, DrawerMay } from '../../lib/catalog/catalog';
+import type { DrawerCacheKey } from '../../lib/catalog/drawer-cache';
 import { useT } from '../../lib/messages';
 import { AddProductCard, type PendingRead } from './AddProductCard';
+import { ItemDetailCard } from './ItemDetailCard';
+import { usePriceChecks } from './PriceChecks';
 import { catalogDropTarget } from '../../editor/catalog/drop-target-of';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ModelStore } from '../../editor/model/model-store';
@@ -49,6 +57,8 @@ export type EditorCatalogPartProps =
       // EZD-1602: the editor context a dropped card places its item from; no target while the member may not place
       // (cards do not drag then).
       placeFrom?: EditorFeatureContext | null;
+      // EZD-1610: the member and company the drawer's read is kept under; null while the editor is not ready.
+      cacheKey?: DrawerCacheKey | null;
     }
   | { part: 'status' };
 
@@ -73,6 +83,7 @@ function Drawer({
   store,
   onClose,
   placeFrom = null,
+  cacheKey = null,
 }: Extract<EditorCatalogPartProps, { part: 'drawer' }>) {
   const t = useT();
   const card = useRef<HTMLDivElement>(null);
@@ -82,7 +93,13 @@ function Drawer({
   const [adding, setAdding] = useState<DrawerMay | null>(null);
   const [pending, setPending] = useState<PendingRead | null>(null);
   const [added, setAdded] = useState<readonly DrawerItem[]>([]);
+  // EZD-1607: the open item detail (with whether the member may edit it) and the items deleted since the read.
+  const [detail, setDetail] = useState<{ itemId: string; canEdit: boolean } | null>(null);
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
+  const upsert = (item: DrawerItem) => setAdded((a) => [...a.filter((i) => i.id !== item.id), item]);
   const [placing, setPlacing] = useState<{ text: string; name: string } | null>(null);
+  // EZD-1608: the project's price snapshots and checks, shared by the grid (Refresh all, snapshot lines) and the detail.
+  const prices = usePriceChecks({ projectId });
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const placingNow = placing !== null && place !== null;
   // The member may no longer place (the lock went, the view changed): the placement ends (set while rendering, as React
@@ -101,7 +118,7 @@ function Drawer({
     return () => document.removeEventListener('keydown', onKey, true);
   }, [placingNow]);
   const onSaved = (item: DrawerItem, andPlace: boolean) => {
-    setAdded((a) => [...a, item]);
+    upsert(item);
     const text = andPlace ? catalogDragText(item) : null;
     if (text !== null) {
       setCursor(null);
@@ -161,10 +178,20 @@ function Drawer({
           placedIds={placedIds}
           onClose={onClose}
           onCounts={setCounts}
+          cacheKey={cacheKey}
           canPlace={place !== null}
-          onAddProduct={setAdding}
+          prices={prices}
+          onAddProduct={(may) => {
+            setDetail(null);
+            setAdding(may);
+          }}
           pending={pending}
           added={added}
+          removed={removed}
+          onOpenItem={(item, may) => {
+            setAdding(null);
+            setDetail({ itemId: item.id, canEdit: may.editCatalog });
+          }}
         />
       </div>
       {adding !== null ? (
@@ -176,6 +203,19 @@ function Drawer({
             seeSellPrices={adding.seeSellPrices}
             canPlace={place !== null}
             onSaved={onSaved}
+          />
+        </div>
+      ) : null}
+      {detail !== null ? (
+        <div className={styles.addCard}>
+          <ItemDetailCard
+            key={detail.itemId}
+            itemId={detail.itemId}
+            canEdit={detail.canEdit}
+            onClose={() => setDetail(null)}
+            onChanged={upsert}
+            onDeleted={(id) => setRemoved((r) => new Set([...r, id]))}
+            prices={prices}
           />
         </div>
       ) : null}

@@ -283,6 +283,8 @@ export function compatibleBoxes(
   return items
     .filter(
       (i) =>
+        // EZD-1607: a deleted item is not offered for a swap.
+        i.deleted !== true &&
         i.category === 'cabinets' &&
         i.width !== null &&
         i.width > 0 &&

@@ -9,8 +9,10 @@
 // EZD-1602 (vault/build/assumptions/EZD-1602.md Settled "Pointers owed to EZD-1602"): `?view=specs` is the plan's read
 // of the items' install specs, 200 `{ specs: { [itemId]: { cutout?, volts?, amps? } } }`; no money.
 // EZD-1606 (S09 Decision 5; AC-EZD-1606-1 "An item saved with the box off appears only in this project"): the plain
-// list holds the company library and, with `?project=<id>`, that project's own items; never another project's. The
-// drawer read adds `may: { editCatalog, seeSellPrices }`. POST JSON `{ projectId, library, item }` saves an Add
+// list holds the company library and, with `?project=<id>`, that project's own items; never another project's.
+// (EZD-1607: an item deleted from the catalog stays in the plain list as `deleted: true`, so objects already using it
+// keep their name and cost; the pickers leave it out. The drawer read never holds it.)
+// The drawer read adds `may: { editCatalog, seeSellPrices }`. POST JSON `{ projectId, library, item }` saves an Add
 // product card (S09 "Add to catalog", "Add and place", "Save to company library"): 401, 403 without Edit catalog, 400
 // invalid_input, 403 / 404 project_not_found (out of scope), 404 read_not_found (the card's read is not the caller's),
 // then 201 `{ item }` as the drawer reads it, and catalog_item.created (item id and group, no money).

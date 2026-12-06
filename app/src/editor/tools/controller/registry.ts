@@ -20,6 +20,7 @@ export const DRIVERS: ToolDrivers = {
   'room-rect': roomRectDriver,
   door: openingDriver(),
   window: openingDriver(),
+  'garage-door': openingDriver(), // EZD-650
   move: moveDriver,
   fixtures: fixturesDriver,
   sketch: sketchDriver,

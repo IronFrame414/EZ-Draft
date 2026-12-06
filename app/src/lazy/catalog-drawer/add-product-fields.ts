@@ -8,7 +8,7 @@
 // Name and Category are required. Saving (Save to company library, Add to catalog, Add and place) is EZD-1606: it takes
 // `newItem` of a draft that `canAdd` passes.
 import { FIXTURE_KINDS, parseLength } from '@ezdraft/geometry';
-import { formatInches, type CatalogCategory } from '../../lib/catalog/catalog';
+import { formatInches, type CatalogCategory, type ItemDetail, type ItemEdit } from '../../lib/catalog/catalog';
 import {
   READ_ROWS,
   type CatalogRead,
@@ -396,4 +396,116 @@ export function newItem(
     item.sellPrice = sell === null ? null : sell / 100;
   }
   return item;
+}
+
+// EZD-1607 (S09 Decision 8 "Item detail uses the Add product card layout, filled in"; vault/build/assumptions/EZD-1607.md
+// Settled "Item detail layout and edits"): the card's fields from a saved item. A saved item was confirmed when it was
+// added, so every row counts as confirmed; the dots keep the saved confidence. The Price row is the saved cost, not a
+// page's list price. Money rows follow what the route sent (`unitCost` with See company costs, `markupPct` with See sell
+// prices).
+function twoOf(v: unknown): string {
+  if (typeof v !== 'object' || v === null) return '';
+  const { width, depth } = v as { width?: unknown; depth?: unknown };
+  const w = typeof width === 'number' ? width : null;
+  const d = typeof depth === 'number' ? depth : null;
+  if (w === null && d === null) return '';
+  return [w, d].map((n) => (n === null ? '—' : formatInches(n))).join(' × ');
+}
+
+/** The money rows an item detail shows: what the route sent. */
+export function detailMoney(item: ItemDetail): MoneyView {
+  return { cost: item.unitCost !== undefined, sell: item.sellPrice !== undefined };
+}
+
+export function detailDraft(item: ItemDetail): FieldDraft {
+  const specs = item.installSpecs;
+  const values: Record<TextField, string> = {
+    ...EMPTY_VALUES,
+    name: item.name,
+    brand: item.brand ?? '',
+    model: item.model ?? '',
+    size: sizeOf(item.width, item.depth, item.height),
+    finish: item.finish ?? '',
+    price: item.unitCost === undefined || item.unitCost === null ? '' : moneyText(item.unitCost),
+    leadTime: item.leadTimeText ?? '',
+    subcategory: item.subcategory ?? '',
+    sku: item.sku ?? '',
+    markup: item.markupPct === undefined || item.markupPct === null ? '' : String(item.markupPct),
+    supplier: item.supplier ?? '',
+    roughIn: twoOf(specs.roughIn),
+    cutout: twoOf(specs.cutout),
+    allowanceCategory: item.allowanceCategory ?? '',
+    sourceUrl: item.sourceUrl ?? '',
+    amps: typeof specs.amps === 'number' ? String(specs.amps) : '',
+  };
+  const draft: FieldDraft = {
+    readId: item.id,
+    values,
+    category: item.category,
+    volts: specs.volts === 120 ? '120' : specs.volts === 240 ? '240' : '',
+    utilities: { gas: specs.gas === true, water: specs.water === true, drain: specs.drain === true },
+    specSheet: null,
+    texture: null,
+    levels: {},
+    confirmed: [...READ_ROWS],
+    edited: ['price'],
+  };
+  const levels: Partial<Record<ReadRow, ConfidenceLevel>> = {};
+  for (const row of READ_ROWS) {
+    const level = item.aiConfidence[row]?.level;
+    if (level !== undefined && rowHasValue(draft, row)) levels[row] = level;
+  }
+  return { ...draft, levels };
+}
+
+/** The item detail's Save changes body, or null when the fields cannot be saved (as Add to catalog, `canAdd`). */
+export function itemEdit(draft: FieldDraft, money: MoneyView): ItemEdit | null {
+  const item = newItem(draft, money, {});
+  if (item === null) return null;
+  const {
+    readId: _r,
+    aiConfidence: _c,
+    specSheet: _s,
+    texture: _t,
+    sellPrice: _p,
+    ...edit
+  } = item;
+  void [_r, _c, _s, _t, _p];
+  return edit;
+}
+
+// Values compared after the card's formats (specs as objects with any key order).
+function sameValue(a: unknown, b: unknown): boolean {
+  if (typeof a === 'object' && a !== null && typeof b === 'object' && b !== null) {
+    const ra = a as Record<string, unknown>;
+    const rb = b as Record<string, unknown>;
+    const ka = Object.keys(ra).filter((k) => ra[k] !== undefined).sort();
+    const kb = Object.keys(rb).filter((k) => rb[k] !== undefined).sort();
+    return ka.length === kb.length && ka.every((k, i) => k === kb[i] && sameValue(ra[k], rb[k]));
+  }
+  return a === b;
+}
+
+/**
+ * Save changes' body: only the fields the user changed, judged against the saved item read through the same card
+ * formats. So a field the card shows rounded (a length off the 1/16" grid), a lead time in days with no text, or spec
+ * keys the card does not show are never written back unless their own row is edited. Null when the fields cannot be
+ * saved; an empty object when nothing changed.
+ */
+export function changedEdit(item: ItemDetail, draft: FieldDraft): ItemEdit | null {
+  const money = detailMoney(item);
+  const next = itemEdit(draft, money);
+  if (next === null) return null;
+  const before = itemEdit(detailDraft(item), money);
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(next)) {
+    if (before !== null && sameValue((before as Record<string, unknown>)[key], value)) continue;
+    out[key] = value;
+  }
+  // Lead time text and days travel together (days are read from the text).
+  if ('leadTimeText' in out || 'leadTimeDays' in out) {
+    out.leadTimeText = next.leadTimeText;
+    out.leadTimeDays = next.leadTimeDays;
+  }
+  return out as ItemEdit;
 }

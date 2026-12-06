@@ -17,11 +17,20 @@
 // EZD-1972: every material and the lights come from editor/plan/scene-warmup.ts, which also draws them once with the
 // plan's first frame, so the shader is built before the first open of 3D. A material or light made any other way
 // here would be a shader built on the first open again.
+// EZD-1001c (phase-10.md EZD-1001c; S07 Data shown "finishes as textures"; States "Loading: progressive load;
+// geometry first, textures after"; AC-EZD-1001c-1, -2, -3; vault/build/assumptions/EZD-1001c.md Settled rows): each
+// cabinet run member, countertop, fixture, device and tile shower is one Group named by its object id, built from
+// the solids of geometry/scene3d/object-solids.ts and cached by those derived values, so a moved wall rebuilds its
+// own mesh only. An object with a catalog item is drawn first in its kind's generic material; its finish (the
+// catalog item's texture, else its thumbnail) is asked for through `finishes` and, when it arrives, only the
+// objects that use it are rebuilt with a textured material. A catalog item with no image keeps the generic material.
 import {
   beamBoxes,
   boxTriangles,
+  ceilingHeightAt,
   ceilingShape3d,
   liftTriangles,
+  pointInRing,
   ringSides,
   roomCeiling3d,
   soffit3d,
@@ -32,13 +41,21 @@ import {
   type ModelObject,
   type OpeningData,
   type Point,
+  type RoomCeiling3d,
   type Triangle2,
   type WallData,
   type WallSolid,
 } from '@ezdraft/geometry';
 import {
+  objectSolids,
+  type ObjectSolid,
+  type SolidKind,
+  type SolidSource,
+} from '@ezdraft/geometry/scene3d';
+import {
   Box3,
   BufferGeometry,
+  CanvasTexture,
   Color,
   Float32BufferAttribute,
   Group,
@@ -62,10 +79,23 @@ import { sceneLights, sceneSurfaceMaterial } from '../../editor/plan/scene-warmu
 type Source = { getState(): { objects: Objects }; subscribe(listener: () => void): () => void };
 type Watched = { subscribe(listener: () => void): () => void };
 
+// EZD-1001c: a catalog item's finish as the scene reads it: its image (a texture, else a thumbnail; null when the
+// item has neither) and its height in inches (null when not on record).
+export type Finish3d = { image: unknown; height: number | null };
+// Answers null, or rejects, for an item it cannot read: the object keeps the generic material.
+export type FinishSource = (catalogItemId: string) => Promise<Finish3d | null>;
+
 export type Scene3dStats = {
   // Meshes now in the scene, by kind.
   walls: number;
   floors: number;
+  // EZD-1001c: object groups by kind (one per object id), and how many of them are drawn with a catalog texture.
+  cabinets: number;
+  tops: number;
+  fixtures: number;
+  devices: number;
+  showers: number;
+  textured: number;
   // EZD-1001b: room ceilings, soffits with trays and coffers, and beam sets.
   ceilings: number;
   ceilingParts: number;
@@ -93,6 +123,29 @@ export type Scene3d = {
 
 // `mesh` is null for an object that makes no mesh (a zero-length wall, an unreadable object).
 type Entry = { inputs: readonly unknown[]; mesh: Mesh | null };
+// EZD-1001c: one object's group, with the kind it counts under and whether it wears a catalog texture.
+type Thing = { inputs: readonly unknown[]; group: Group; kind: SolidKind; textured: boolean };
+type LoadedFinish = { material: MeshLambertMaterial | null; height: number | null };
+const STAT_OF_KIND = {
+  cabinet: 'cabinets',
+  top: 'tops',
+  fixture: 'fixtures',
+  device: 'devices',
+  shower: 'showers',
+} as const;
+// The model object types that make a solid, and the run that places the cabinet members.
+const SOLID_TYPES = new Set([
+  'cabinet_run',
+  'cabinet_box',
+  'cabinet_filler',
+  'cabinet_panel',
+  'cabinet_corner',
+  'cabinet_shelf',
+  'countertop_piece',
+  'fixture',
+  'device',
+  'tile_shower',
+]);
 
 const v2 = ([x, y]: readonly [number, number]) => new Vector2(x, y);
 
@@ -141,6 +194,38 @@ function finish(positions: number[], m: Matrix4 | null): BufferGeometry {
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;
+}
+
+// EZD-1001c: texture coordinates for a mesh that can take a catalog texture. Each triangle is seen along the axis
+// its face points most along, and the image spans the mesh's box once in the other two.
+function addUv(g: BufferGeometry): BufferGeometry {
+  const p = g.getAttribute('position').array as ArrayLike<number>;
+  const b = g.boundingBox!;
+  const min = [b.min.x, b.min.y, b.min.z];
+  const size = [b.max.x - b.min.x || 1, b.max.y - b.min.y || 1, b.max.z - b.min.z || 1];
+  const uv: number[] = [];
+  for (let i = 0; i + 8 < p.length; i += 9) {
+    const e1 = [p[i + 3]! - p[i]!, p[i + 4]! - p[i + 1]!, p[i + 5]! - p[i + 2]!];
+    const e2 = [p[i + 6]! - p[i]!, p[i + 7]! - p[i + 1]!, p[i + 8]! - p[i + 2]!];
+    const n = [
+      Math.abs(e1[1]! * e2[2]! - e1[2]! * e2[1]!),
+      Math.abs(e1[2]! * e2[0]! - e1[0]! * e2[2]!),
+      Math.abs(e1[0]! * e2[1]! - e1[1]! * e2[0]!),
+    ];
+    const [u, v] = n[0]! >= n[1]! && n[0]! >= n[2]! ? [1, 2] : n[1]! >= n[2]! ? [0, 2] : [0, 1];
+    for (let k = 0; k < 9; k += 3)
+      uv.push((p[i + k + u]! - min[u]!) / size[u]!, (p[i + k + v]! - min[v]!) / size[v]!);
+  }
+  g.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  return g;
+}
+
+// EZD-1001c: a countertop slab, its outline and cutouts extruded from its underside to its top.
+function slabGeometry(slab: NonNullable<ObjectSolid['slab']>): BufferGeometry {
+  const positions: number[] = [];
+  const loop = (ring: readonly Point[]) => ring.map((p) => [p.x, p.y] as const);
+  extrudeLoops(positions, loop(slab.outer), slab.holes.map(loop), slab.top - slab.bottom);
+  return finish(positions, new Matrix4().makeTranslation(0, 0, slab.bottom));
 }
 
 // The face in the face frame (x along, y up) extruded along +z by the thickness, then placed: face x to `along`,
@@ -226,6 +311,9 @@ export function createScene3d(o: {
   store: Source;
   phase?: (PhaseFilter & Watched) | null;
   floors?: { getState(): { chosenId: string | null } } & Watched;
+  // EZD-1001c: where catalog finishes come from (index.ts gives the catalog's; a test gives a stub). Without it
+  // every object keeps the generic material.
+  finishes?: FinishSource;
 }): Scene3d {
   const object = new Group();
   object.name = 'scene-3d';
@@ -237,6 +325,18 @@ export function createScene3d(o: {
   // EZD-1001b, colours).
   const ceilingMaterial = sceneSurfaceMaterial(rgb('--ez-surface-sunken'));
   const beamMaterial = sceneSurfaceMaterial(rgb('--ez-amber-strong'));
+  // EZD-1001c: the generic material of each kind of object (vault/build/assumptions/EZD-1001c.md, colours), and the
+  // shower glass.
+  const kindMaterial: Record<SolidKind, MeshLambertMaterial> = {
+    cabinet: sceneSurfaceMaterial(rgb('--ez-amber-tint')),
+    top: sceneSurfaceMaterial(rgb('--ez-slate-300')),
+    fixture: sceneSurfaceMaterial(rgb('--ez-canvas-grid')),
+    device: sceneSurfaceMaterial(rgb('--ez-slate-500')),
+    shower: sceneSurfaceMaterial(rgb('--ez-hover')),
+  };
+  const glassMaterial = sceneSurfaceMaterial(rgb('--ez-cobalt-tint'));
+  glassMaterial.transparent = true;
+  glassMaterial.opacity = 0.35;
   object.add(...sceneLights());
 
   // Counts the frames drawn of this scene: an empty mesh is never drawn but is still visited each frame.
@@ -255,6 +355,10 @@ export function createScene3d(o: {
   const ceilings = new Map<string, Entry>();
   const ceilingParts = new Map<string, Entry>();
   const beams = new Map<string, Entry>();
+  const things = new Map<string, Thing>();
+  // EZD-1001c: each catalog item asked for once; 'loading' until its answer is in.
+  const finishes = new Map<string, LoadedFinish | 'loading'>();
+  let disposed = false;
   let built = 0;
   let lastRebuilt: string[] = [];
   let fitted = false;
@@ -301,6 +405,58 @@ export function createScene3d(o: {
     object.add(mesh);
     map.set(id, { inputs, mesh });
     built += 1;
+  };
+
+  const dropThing = (id: string) => {
+    const t = things.get(id);
+    if (t === undefined) return;
+    object.remove(t.group);
+    for (const m of t.group.children) (m as Mesh).geometry.dispose();
+    things.delete(id);
+  };
+
+  // EZD-1001c: the finish of a catalog item once it is in; asks for it the first time it is named.
+  const finishOf = (itemId: string | null): LoadedFinish | null => {
+    if (itemId === null || o.finishes === undefined) return null;
+    const known = finishes.get(itemId);
+    if (known !== undefined) return known === 'loading' ? null : known;
+    finishes.set(itemId, 'loading');
+    const settle = (f: Finish3d | null) => {
+      if (disposed) return;
+      let material: MeshLambertMaterial | null = null;
+      if (f !== null && f.image != null) {
+        const texture = new CanvasTexture(f.image as HTMLCanvasElement);
+        texture.colorSpace = SRGBColorSpace;
+        material = sceneSurfaceMaterial(new Color(0xffffff));
+        material.map = texture;
+      }
+      finishes.set(itemId, { material, height: f?.height ?? null });
+      // Only the objects that use the item have new inputs.
+      if (material !== null || f?.height != null) sync();
+    };
+    o.finishes(itemId).then(settle, () => settle(null));
+    return null;
+  };
+
+  const putThing = (id: string, solid: ObjectSolid, rebuilt: string[]) => {
+    const worn = finishOf(solid.finish)?.material ?? null;
+    const material = worn ?? kindMaterial[solid.kind];
+    const inputs = [JSON.stringify(solid), material];
+    const t = things.get(id);
+    if (t !== undefined && sameInputs(t.inputs, inputs)) return;
+    dropThing(id);
+    const group = new Group();
+    group.name = id;
+    const add = (geometry: BufferGeometry, m: MeshLambertMaterial) => {
+      group.add(new Mesh(addUv(geometry), m));
+      built += 1;
+    };
+    if (solid.boxes.length > 0) add(finish(boxTriangles(solid.boxes), null), material);
+    if (solid.slab !== null) add(slabGeometry(solid.slab), material);
+    if (solid.glass.length > 0) add(finish(boxTriangles(solid.glass), null), glassMaterial);
+    object.add(group);
+    things.set(id, { inputs, group, kind: solid.kind, textured: worn !== null });
+    rebuilt.push(id);
   };
 
   // Home view for the first model with geometry: the model's box seen from the south-west, above.
@@ -438,6 +594,8 @@ export function createScene3d(o: {
       const v = objects.get(id)!;
       return { id, type: v.type, data: v.data } as unknown as ModelObject;
     };
+    // EZD-1001c: each room's ceiling, for the devices that hang from it.
+    const roomCeilings: RoomCeiling3d[] = [];
     const roomByLower = new Map([...roomIds].map((id) => [id.toLowerCase(), id]));
     const levelWalls = levelObjects.filter(
       (x): x is Extract<ModelObject, { type: 'wall' }> => x.type === 'wall',
@@ -446,6 +604,7 @@ export function createScene3d(o: {
       const c = derive(() =>
         roomCeiling3d(asModel(id) as Extract<ModelObject, { type: 'room' }>, levelObjects),
       );
+      if (c !== null) roomCeilings.push(c);
       put(
         ceilings,
         id,
@@ -489,15 +648,52 @@ export function createScene3d(o: {
                 levelWalls,
               ),
             );
+      // EZD-1001c: a beam set's finish (EZD-516 finishItemId) is its catalog texture once that is in.
+      const worn =
+        finishOf((b.data.attributes as { finishItemId?: string | null }).finishItemId ?? null)
+          ?.material ?? beamMaterial;
       put(
         beams,
         id,
-        [JSON.stringify(boxes)],
-        () => (boxes === null || boxes.length === 0 ? null : finish(boxTriangles(boxes), null)),
-        beamMaterial,
+        [JSON.stringify(boxes), worn],
+        () =>
+          boxes === null || boxes.length === 0 ? null : addUv(finish(boxTriangles(boxes), null)),
+        worn,
         rebuilt,
       );
     }
+    // EZD-1001c: cabinets, countertops, fixtures, devices and tile showers. The solids are worked for the open
+    // floor's objects together (a run places its members; a top sits on the boxes under it); an object the phase view
+    // hides gets no group. Nothing is read when the floor has none of them.
+    const sources: SolidSource[] = [];
+    const onLevel = (d: Record<string, unknown>) =>
+      level !== null &&
+      typeof d.level === 'string' &&
+      d.level.toLowerCase() === level.toLowerCase();
+    for (const [id, v] of objects)
+      if (SOLID_TYPES.has(v.type) && onLevel(v.data))
+        sources.push({ id, type: v.type, data: v.data });
+    const thingIds = new Set<string>();
+    if (sources.length > 0) {
+      for (const [id, v] of objects)
+        if (v.type === 'wall' && onLevel(v.data)) sources.push({ id, type: v.type, data: v.data });
+      const solids = derive(() =>
+        objectSolids(sources, {
+          ceilingAt: (p) => {
+            const over = roomCeilings.find((c) => pointInRing(p, c.boundary));
+            return over === undefined ? null : ceilingHeightAt(over.surface, p);
+          },
+          heightOf: (itemId) => finishOf(itemId)?.height ?? null,
+        }),
+      );
+      for (const [id, solid] of solids ?? []) {
+        const v = objects.get(id)!;
+        if (!shown(v.type, v.data)) continue;
+        thingIds.add(id);
+        putThing(id, solid, rebuilt);
+      }
+    }
+    for (const id of [...things.keys()]) if (!thingIds.has(id)) dropThing(id);
     lastRebuilt = rebuilt;
     if (!fitted) fit();
     const nowEmpty = meshCount(walls) === 0 && meshCount(floors) === 0;
@@ -535,25 +731,43 @@ export function createScene3d(o: {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    stats: () => ({
-      walls: meshCount(walls),
-      floors: meshCount(floors),
-      ceilings: meshCount(ceilings),
-      ceilingParts: meshCount(ceilingParts),
-      beams: meshCount(beams),
-      built,
-      lastRebuilt: [...lastRebuilt],
-      frames,
-    }),
+    stats: () => {
+      const count = { cabinets: 0, tops: 0, fixtures: 0, devices: 0, showers: 0, textured: 0 };
+      for (const t of things.values()) {
+        count[STAT_OF_KIND[t.kind]] += 1;
+        if (t.textured) count.textured += 1;
+      }
+      return {
+        walls: meshCount(walls),
+        floors: meshCount(floors),
+        ...count,
+        ceilings: meshCount(ceilings),
+        ceilingParts: meshCount(ceilingParts),
+        beams: meshCount(beams),
+        built,
+        lastRebuilt: [...lastRebuilt],
+        frames,
+      };
+    },
     meshOf: (id) =>
       walls.get(id)?.mesh ??
       floors.get(id)?.mesh ??
       ceilingParts.get(id)?.mesh ??
       beams.get(id)?.mesh ??
+      things.get(id)?.group ??
       undefined,
     ceilingOf: (id) => ceilings.get(id)?.mesh ?? undefined,
     dispose() {
+      disposed = true;
       for (const u of unsubs) u();
+      for (const id of [...things.keys()]) dropThing(id);
+      for (const m of [...Object.values(kindMaterial), glassMaterial]) m.dispose();
+      for (const f of finishes.values()) {
+        if (f === 'loading' || f.material === null) continue;
+        f.material.map?.dispose();
+        f.material.dispose();
+      }
+      finishes.clear();
       for (const id of [...walls.keys()]) drop(walls, id);
       for (const id of [...floors.keys()]) drop(floors, id);
       for (const map of [ceilings, ceilingParts, beams])

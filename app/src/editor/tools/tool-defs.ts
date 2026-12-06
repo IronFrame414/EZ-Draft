@@ -25,6 +25,8 @@ export type DrawingToolId =
   | 'room-rect'
   | 'door'
   | 'window'
+  // EZD-650: the Garage door tool, the door and window tool's third kind (no key).
+  | 'garage-door'
   | 'move'
   | 'fixtures'
   | 'dimension'
@@ -111,6 +113,8 @@ export const WINDOW_TOOL: TypedTool = {
   icon: 'window',
   fields: [OFFSET_LEFT_FIELD, OFFSET_RIGHT_FIELD, OPENING_WIDTH_FIELD],
 };
+// EZD-650 (phase-57 EZD-650 "Garage door as a third kind in the door and window tool"): the door's typed bar.
+export const GARAGE_DOOR_TOOL: TypedTool = { ...WINDOW_TOOL, id: 'garage-door', icon: 'home_work' };
 
 export const DISTANCE_FIELD: TypedLengthField = {
   id: 'distance',
@@ -142,6 +146,7 @@ export const DRAWING_TOOLS: Readonly<Record<TypedDrawingToolId, TypedTool>> = {
   'room-rect': ROOM_RECT_TOOL,
   door: DOOR_TOOL,
   window: WINDOW_TOOL,
+  'garage-door': GARAGE_DOOR_TOOL,
   move: MOVE_TOOL,
   duct: DUCT_TOOL,
 };
@@ -177,6 +182,9 @@ export const DRAWING_RAIL_TOOLS: readonly RailTool[] = [
     label: 'office.tool.revision_cloud',
     shortcut: 'Q',
   },
+  // EZD-650 (vault/build/assumptions/EZD-650.md): last of the drawing tools, with no key, so the rail on board S03Plan
+  // keeps its order; the door and window tool places it.
+  { kind: 'tool', id: 'garage-door', icon: 'home_work', label: 'office.tool.garage_door' },
 ];
 
 // EZD-231 (04 Tool rail Measure; S06 Measure "Allowed in view only"): on every viewer's rail, after the drawing tools.
