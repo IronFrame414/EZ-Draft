@@ -777,7 +777,8 @@
     "EZD-922b",
     "EZD-656",
     "EZD-657",
-    "EZD-906"
+    "EZD-906",
+    "EZD-658"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4375,6 +4376,14 @@
       "ts": "2026-12-06T14:28:48Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-658",
+      "title": "Standby generator code rules switched on",
+      "commit": "b580a44a9",
+      "ts": "2026-12-06T15:38:07Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4995,23 +5004,6 @@
     }
   },
   "running": {
-    "EZD-658": {
-      "lane": 2,
-      "title": "Standby generator code rules switched on",
-      "started": "2026-12-06T13:53:09Z",
-      "develop": "669ac5132",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 67098,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 25093,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-922a": {
       "lane": 1,
       "title": "Reference states (screen 11)",
@@ -5021,6 +5013,19 @@
       "groups": [
         {
           "pgid": 17411,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1005": {
+      "lane": 3,
+      "title": "3D layers",
+      "started": "2026-12-06T15:06:58Z",
+      "develop": "5aeed3bc3",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 93433,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
