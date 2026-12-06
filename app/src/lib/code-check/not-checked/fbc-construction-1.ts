@@ -8,6 +8,7 @@
 // masonry veneer (RC-051) cannot be drawn or are not in the model. Moved here unchanged from ../not-checked.ts by EZD-2063.
 // EZD-650 (Q-0789): RC-040 runs on the garage door, so it leaves this list.
 // EZD-652 (Q-0789): RC-030 to RC-034 run on the glass block wall and window, so they leave this list.
+// EZD-654 (Q-0789): RC-051 runs on a fireplace with a masonry veneer surround, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
@@ -20,6 +21,5 @@ export const NOT_CHECKED: NotCheckedSlot = {
     'RC-041',
     'RC-046',
     'RC-048',
-    'RC-051',
   ],
 };

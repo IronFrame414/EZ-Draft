@@ -488,12 +488,14 @@ describe('EZD-622 Automatic rules', () => {
     });
   });
 
-  it('RC-089 and RC-093 (fireplace) cannot be drawn, so they never run', () => {
+  // EZD-654 (Q-0789): RC-089 and RC-093 run on the fireplace (fireplace-rules.test.ts); a project with no fireplace
+  // raises none.
+  it('RC-089 and RC-093 (fireplace) raise none on a project with no fireplace', () => {
     const busy = [roomA({ status: 'new' }, 'living'), ...walls({ [W1]: { status: 'new' } }), hatch(22, 30)];
     const res = run(busy, { attic_present: true });
     for (const id of ['RC-089', 'RC-093']) {
       expect(of(res, id), id).toEqual([]);
-      expect(FBC_R_CONSTRUCTION_2_NOT_CHECKED, id).toContain(id);
+      expect(FBC_R_CONSTRUCTION_2_NOT_CHECKED, id).not.toContain(id);
     }
   });
 });
@@ -645,11 +647,12 @@ describe('EZD-622 Needs data rules', () => {
     });
   });
 
-  it('RC-084, RC-087, RC-088, RC-092 and RC-100 (fireplace) cannot be drawn, so they never run', () => {
+  // EZD-654 (Q-0789): these run on the fireplace (fireplace-rules.test.ts); a project with no fireplace raises none.
+  it('RC-084, RC-087, RC-088, RC-092 and RC-100 (fireplace) raise none on a project with no fireplace', () => {
     const res = run([roomA({ status: 'new' }, 'living'), ...walls({ [W1]: { status: 'new' } })]);
     for (const id of ['RC-084', 'RC-087', 'RC-088', 'RC-092', 'RC-100']) {
       expect(of(res, id), id).toEqual([]);
-      expect(FBC_R_CONSTRUCTION_2_NOT_CHECKED, id).toContain(id);
+      expect(FBC_R_CONSTRUCTION_2_NOT_CHECKED, id).not.toContain(id);
     }
   });
 });
@@ -708,30 +711,56 @@ const REMINDERS: Case[] = [
   ],
 ];
 
-const NEVER_REMINDERS = [
-  'RC-072',
-  'RC-077',
-  'RC-078',
-  'RC-083',
-  'RC-085',
-  'RC-086',
-  'RC-090',
-  'RC-091',
-  'RC-094',
-  'RC-095',
-  'RC-096',
-  'RC-097',
-  'RC-098',
-  'RC-099',
-  'RC-101',
-  'RC-102',
-  'RC-103',
-  'RC-104',
-  'RC-105',
-  'RC-106',
-  'RC-107',
-  'RC-108',
+// EZD-654 (Q-0789): the fireplace Reminders RC-083 to RC-108 appear with a New fireplace (FIREPLACE_REMINDERS below).
+const NEVER_REMINDERS = ['RC-072', 'RC-077', 'RC-078'];
+
+// EZD-654 (Settled "Reminder triggers and RC-051"): each fireplace Reminder, on a New fireplace of the construction its
+// applies_to names, and not on an existing one.
+type FireplaceOpts = { construction?: string; status?: string };
+const fireplace = (o: FireplaceOpts = {}): ModelObject =>
+  ({
+    id: uid(654),
+    type: 'fireplace',
+    data: {
+      geometry: { center: { x: 60, y: 28 }, axis: { x: -1, y: 0 } },
+      status: o.status ?? 'new',
+      level: F1,
+      attributes: {
+        construction: o.construction ?? 'masonry',
+        fuel: 'wood',
+        openingWidth: 36,
+        openingHeight: 24,
+        hearthFront: 20,
+        hearthSides: 12,
+        chimney: 'masonry',
+        surround: 'other',
+        glassDoors: false,
+        exteriorAir: false,
+        fireboxDepth: null,
+        rumford: null,
+        hearthThickness: null,
+        extensionThickness: null,
+        fireboxFloorAbove: null,
+        mantelHeight: null,
+        mantelProjection: null,
+        nearestTrim: null,
+        manufacturerModel: null,
+      },
+    },
+  }) as ModelObject;
+const fireplaceCase = (id: string, construction: string): Case => [
+  id,
+  () => [roomA(), fireplace({ construction })],
+  () => [roomA(), fireplace({ construction, status: 'existing' })],
 ];
+const FIREPLACE_REMINDERS: Case[] = [
+  ...['RC-083', 'RC-085', 'RC-086', 'RC-090', 'RC-091', 'RC-094', 'RC-095', 'RC-097', 'RC-098', 'RC-099', 'RC-107', 'RC-108'].map(
+    (id) => fireplaceCase(id, 'masonry'),
+  ),
+  fireplaceCase('RC-096', 'masonry_heater'),
+  ...['RC-101', 'RC-102', 'RC-103', 'RC-104', 'RC-105', 'RC-106'].map((id) => fireplaceCase(id, 'factory_built')),
+];
+REMINDERS.push(...FIREPLACE_REMINDERS);
 
 describe('EZD-622 Reminders', () => {
   it('every Reminder in the range is either triggered from the model or listed as not checked', () => {

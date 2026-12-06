@@ -54,6 +54,7 @@ import {
   type Outcome,
   type RuleBody,
 } from '../fbc-residential-ch3-rules';
+import { newWoodFireplace } from '../fireplace-rules';
 import { isNewSkylight, isSkylight, skylightNfrc, skylightRatings } from '../skylight-rules';
 import {
   codeNumber,
@@ -797,8 +798,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     (o, index) => isNew(o) && (isOuterWall(o, index) || isExteriorOpening(o, index) || o.type === 'soffit'),
   ),
   'EN-013': onProject(anyAltered),
-  // A fireplace cannot be drawn (EZD-616 Settled "Rules on things the model cannot draw"): not checked.
-  'EN-014': NEVER,
+  // EZD-654 (Q-0789; Settled "Reminder triggers and RC-051"): a New wood-burning fireplace.
+  'EN-014': once('EN-014', ['fireplace'], newWoodFireplace),
   'EN-015': located('EN-015', ['opening'], newExteriorOpening, airLeakage),
   'EN-016': located('EN-016', ['device', 'room'], (o) => isLight(o) && isNew(o), recessedInEnvelope),
   'EN-017': once(

@@ -644,6 +644,39 @@ const tub = (level = F1, status = 'new') => thing(10, 'fixture', 'tub', { level,
 const toilet = (at?: Point) => thing(11, 'fixture', 'toilet', { at });
 const device = (level = F1, status = 'new') => thing(12, 'device', 'receptacle_duplex', { level, status });
 
+// EZD-654: a New masonry fireplace with the given surround.
+const veneerFireplace = (surround: string): ModelObject =>
+  ({
+    id: uid(654),
+    type: 'fireplace',
+    data: {
+      geometry: { center: { x: 60, y: 28 }, axis: { x: -1, y: 0 } },
+      status: 'new',
+      level: F1,
+      attributes: {
+        construction: 'masonry',
+        fuel: 'wood',
+        openingWidth: 36,
+        openingHeight: 24,
+        hearthFront: 20,
+        hearthSides: 12,
+        chimney: 'masonry',
+        surround,
+        glassDoors: false,
+        exteriorAir: false,
+        fireboxDepth: null,
+        rumford: null,
+        hearthThickness: null,
+        extensionThickness: null,
+        fireboxFloorAbove: null,
+        mantelHeight: null,
+        mantelProjection: null,
+        nearestTrim: null,
+        manufacturerModel: null,
+      },
+    },
+  }) as ModelObject;
+
 const REMINDERS: ReadonlyArray<[id: string, present: () => ModelObject[], absent: () => ModelObject[]]> = [
   ['RC-002', () => [...TWO_FLOORS, tub(F2)], () => [...TWO_FLOORS, tub(F1)]],
   ['RC-004', () => [...TWO_FLOORS, device(F2)], () => [...TWO_FLOORS, device(F1)]],
@@ -714,11 +747,13 @@ const REMINDERS: ReadonlyArray<[id: string, present: () => ModelObject[], absent
     'RC-034',
     () => [...walls({ [W1]: { status: 'new', layers: [{ material: 'glass_block', thickness: 4 }] } })],
     () => [...walls({ [W1]: { status: 'new' } })],
-  ],
+  ],  // EZD-654 (Q-0789; Settled "Reminder triggers and RC-051"): a New fireplace with a masonry veneer surround.
+  ['RC-051', () => [roomA(), veneerFireplace('masonry_veneer')], () => [roomA(), veneerFireplace('tile')]],
 ];
 
 // EZD-652 (Q-0789): RC-033 and RC-034 appear with a New glass block wall (REMINDERS above).
-const NEVER_REMINDERS = ['RC-003', 'RC-005', 'RC-006', 'RC-039', 'RC-041', 'RC-046', 'RC-048', 'RC-051'];
+// EZD-654 (Q-0789): RC-051 appears with a New fireplace with a masonry veneer surround (REMINDERS above).
+const NEVER_REMINDERS = ['RC-003', 'RC-005', 'RC-006', 'RC-039', 'RC-041', 'RC-046', 'RC-048'];
 
 describe('EZD-621 Reminders', () => {
   it('every Reminder in the range is either triggered from the model or listed as not checked', () => {

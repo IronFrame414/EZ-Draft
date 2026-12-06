@@ -116,8 +116,9 @@ describe('EZD-612 results list', () => {
       // EZD-650 (Q-0789): the garage door's R3-004, R3-078 and RC-040 run and leave the lines.
       'Also not checked: R3-005, R3-006, R3-024, R3-027, R3-034, R3-036, R3-041, R3-042, R3-073, R3-075, R3-076',
     );
-    // EZD-652 (Q-0789): the glass block RC-030 to RC-034 run and leave the line.
-    expect(html).toContain('RC-003, RC-005, RC-006, RC-039, RC-041, RC-046, RC-048, RC-051');
+    // EZD-652 (Q-0789): the glass block RC-030 to RC-034 run and leave the line. EZD-654 (Q-0789): RC-051 runs on the
+    // fireplace and leaves it too.
+    expect(html).toContain('RC-003, RC-005, RC-006, RC-039, RC-041, RC-046, RC-048, RC-072');
     const eighth = render(<CheckResultsPanel {...props({ run: { ...RUN, edition: 'fbc8_nec2020' } })} />);
     expect(eighth).toContain('R3-034, R3-041');
     expect(render(<CheckResultsPanel {...props({ run: null })} />)).not.toContain('check-not-checked-rules');
@@ -128,7 +129,9 @@ describe('EZD-612 results list', () => {
     const html = render(<CheckResultsPanel {...props()} />);
     expect(html).toContain('data-testid="check-not-checked-attic-headroom"');
     expect(html).toContain(line);
-    expect(html).toContain('RC-072, RC-077, RC-078, RC-083');
+    // EZD-654 (Q-0789): RC-083 to RC-108 run on the fireplace and leave the line, so RC-078 is followed by the next list.
+    expect(html).toContain('RC-072, RC-077, RC-078, ');
+    expect(html).not.toMatch(/RC-(08[3-9]|09\d|10[0-8])\b/);
     const none = render(<CheckResultsPanel {...props({ run: null })} />);
     expect(none).not.toContain('check-not-checked-attic-headroom');
     expect(none).not.toContain(line);

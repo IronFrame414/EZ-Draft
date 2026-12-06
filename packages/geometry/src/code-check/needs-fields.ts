@@ -119,6 +119,14 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   // (schema/wall.ts and schema/opening.ts `glassBlockUnit`, schema/opening.ts `designPressure`).
   { key: 'glass_block_unit', place: 'model' },
   { key: 'glass_block_design_pressure', place: 'model' },
+  // EZD-654: the fireplace's own values, entered in its inspector (schema/fireplace.ts attributes).
+  { key: 'fireplace_firebox', place: 'model' }, // firebox depth, Rumford, opening width and height
+  { key: 'fireplace_hearth_thickness', place: 'model' },
+  { key: 'fireplace_extension_thickness', place: 'model' }, // and the firebox floor above the extension
+  { key: 'fireplace_hearth_extension', place: 'model' }, // opening width and height, extension front and sides
+  { key: 'fireplace_nearest_trim', place: 'model' },
+  { key: 'fireplace_mantel', place: 'model' }, // mantel height and projection
+  { key: 'fireplace_manufacturer_model', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -569,13 +577,14 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'RC-065': ['paneling_thickness', 'stud_spacing'],
   'RC-075': ['attic_area', 'attic_vent_area_existing', 'attic_vent_area_new'],
   'RC-079': ['attic_present'],
-  'RC-084': NOT_DRAWN, // fireplace
-  'RC-087': NOT_DRAWN, // fireplace
-  'RC-088': NOT_DRAWN, // fireplace
-  'RC-089': NOT_DRAWN, // fireplace
-  'RC-092': NOT_DRAWN, // fireplace
-  'RC-093': NOT_DRAWN, // fireplace
-  'RC-100': NOT_DRAWN, // factory-built fireplace
+  // EZD-654: the fireplace's own values.
+  'RC-084': ['fireplace_firebox'],
+  'RC-087': ['fireplace_hearth_thickness'],
+  'RC-088': ['fireplace_extension_thickness'],
+  'RC-089': ['fireplace_hearth_extension'],
+  'RC-092': ['fireplace_nearest_trim'],
+  'RC-093': ['fireplace_mantel'],
+  'RC-100': ['fireplace_manufacturer_model'],
 
   // Florida Energy Conservation.
   'EN-001': ['renovation_cost', 'assessed_value', 'adds_conditioned_space'],

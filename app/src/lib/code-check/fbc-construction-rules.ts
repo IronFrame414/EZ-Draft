@@ -59,6 +59,7 @@ import { FBC_R_CONSTRUCTION_1_NOT_CHECKED } from './not-checked';
 import { isNewSkylight, isSkylight } from './skylight-rules';
 import { GARAGE_DOOR_RC_040, isGarageDoor } from './garage-door-rules';
 import { GLASS_BLOCK_RC_030, GLASS_BLOCK_RC_031, GLASS_BLOCK_RC_032, isNewGlassBlock } from './glass-block-rules';
+import { newVeneerSurround } from './fireplace-rules';
 
 const CH5 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-5-floors';
 const CH6 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-6-wall-construction';
@@ -617,7 +618,9 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     index.scope.isAltered(o) &&
     (codeText(o, 'finish_material') !== undefined || codeNumber(o, 'paneling_thickness') !== undefined),
   ),
-  'RC-051': NEVER,
+  // EZD-654 (Q-0789; Settled "Reminder triggers and RC-051"): a New fireplace with a masonry veneer surround (an accent
+  // wall of veneer is not modeled).
+  'RC-051': once('RC-051', ['fireplace'], newVeneerSurround),
   'RC-052': once('RC-052', ['wall'], (o, index) =>
     isWall(o) && index.scope.isAltered(o) && PLASTER.test(codeText(o, 'finish_material') ?? ''),
   ),
