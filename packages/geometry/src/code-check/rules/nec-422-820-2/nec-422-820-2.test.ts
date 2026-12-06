@@ -444,11 +444,6 @@ describe('EZD-639 AC-EZD-639-1 and AC-EZD-639-2: Automatic and Needs data rules,
       'NE4-092',
       'NE4-094',
       'NE4-095',
-      'NE4-105',
-      'NE4-106',
-      'NE4-107',
-      'NE4-108',
-      'NE4-110',
     ]);
     for (const id of notRun)
       expect(NEC_422_820_2_RULES.find((r) => r.id === id)?.appliesTo, id).toEqual([]);
@@ -456,6 +451,20 @@ describe('EZD-639 AC-EZD-639-1 and AC-EZD-639-2: Automatic and Needs data rules,
 });
 
 // ---------------------------------------------------------------------------------------------------------------
+
+// EZD-660: a pool or spa, 100 x 100, at x 500 to 600.
+function poolObj(kind: 'pool' | 'spa', o: { status?: Status; indoor?: boolean } = {}): ModelObject {
+  return {
+    id: uid(902),
+    type: 'pool',
+    data: {
+      geometry: { boundary: [at(500, 0), at(600, 0), at(600, 100), at(500, 100)] },
+      status: o.status ?? 'new',
+      level: F1,
+      attributes: { kind, indoor: o.indoor ?? true, selfContained: false, integralGfci: null, rimHeight: null },
+    },
+  } as ModelObject;
+}
 
 describe('EZD-639 AC-EZD-639-3: each Reminder appears when its trigger object exists and not otherwise', () => {
   const cond = (o: FixOpts = {}) => hvac(CO, 'condenser', at(300, 60), 30, 30, o);
@@ -497,6 +506,13 @@ describe('EZD-639 AC-EZD-639-3: each Reminder appears when its trigger object ex
       [panel({ loads: [{ kind: 'fixed_appliance', existing: true }] })],
     ],
     'NE4-137': [[panel({ status: 'new' })], [panel()]],
+    // EZD-660: a New indoor spa (an outdoor one, or an Existing one, does not bring them); a pool, New or Existing.
+    'NE4-104': [[poolObj('spa')], [poolObj('spa', { indoor: false })]],
+    'NE4-109': [[poolObj('spa')], [poolObj('spa', { status: 'existing' })]],
+    'NE4-111': [[poolObj('pool', { status: 'existing' })], [poolObj('spa')]],
+    'NE4-112': [[poolObj('pool')], [poolObj('spa')]],
+    'NE4-113': [[poolObj('pool')], [poolObj('spa')]],
+    'NE4-114': [[poolObj('pool')], [poolObj('spa')]],
   };
   const reminders = CATALOG.filter((c) => c.type === 'Reminder' || AS_REMINDER.has(c.id)).map(
     (c) => c.id,

@@ -5097,6 +5097,9 @@ export const en = {
   'office.check_detail.ne3_056.fail': 'Attic at {t} °F: correct the wire ampacity (Table 310.15(B)(1))',
   'office.check_detail.ne4_076.fail':
     'Generator {kw} kW: size for the loads run at once (manual transfer) or the full transferred load (automatic transfer)',
+  // EZD-660 (wording for Josh in vault/build/assumptions/EZD-660.md): NE4-105 and NE4-110.
+  'office.check_detail.ne4_105.fail': 'No receptacle 6 ft to 10 ft from the inside wall of {object}',
+  'office.check_detail.ne4_110.fail': 'The outlet supplying {object} needs GFCI protection',
   // EZD-637 (Settled EZD-637 rows; wording for Josh in vault/build/assumptions/EZD-637.md): NE3-161, 162, 164, 167,
   // 178, 180, 181 and 188.
   'office.check_detail.ne3_161.fail': 'Bus rating {bus} A is under the {breaker} A breaker that protects it',

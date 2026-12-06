@@ -28,10 +28,14 @@
 //   NE4-129: service work (a New main panel, or the Service upgrade or Like-for-like case). NE4-132: each circuit wired
 //     in EMT or PVC conduit. NE4-133, 134: a circuit with a run length (the voltage-drop calculation runs).
 //   NE4-136, 137: a panel with a New load in its load calc, a New panel, or the Service upgrade case.
+//   EZD-660 (./pool-spa.ts): NE4-104, 109 a New indoor spa; NE4-111 to 114 a live pool, New or Existing (the rules are
+//     about work near a pool, which is most often Existing; AC-EZD-660-3 "a project with a pool").
+// EZD-660 also runs NE4-105 to 108 (an indoor spa against receptacles, lights, fans and switches in its room) and
+//   NE4-110 (Needs data: a New spa's Listed integral GFCI, then its electric point's or circuit's GFCI).
 // Not checked (EZD-630 Settled "Rules on things the model cannot draw", "Ids that phase 57 switches on", "Triggers"):
 //   NE4-066, 070 to 073 (room A/C), 067 (disconnect symbol), 074 to 078 and 081 (standby generator, EZD-658),
 //   079, 080 (portable generator inlet), 082, 083 (solar PV), 084 to 086 (home battery), 087 to 095 (EV charger),
-//   104 to 114 (pool and spa, EZD-660), 125 (fire alarm panel), 126 (new dwellings only), 131 (fiber).
+//   125 (fire alarm panel), 126 (new dwellings only), 131 (fiber).
 import { fixtureOutline } from '../../../fixtures/fixtures';
 import { generalCircuitAmps, voltageDrop } from '../../../rules/voltage-drop';
 import type { ModelDocument, ModelObject, ObjectType } from '../../../schema';
@@ -63,6 +67,20 @@ import {
   type Circuit,
   type Device,
 } from '../nec-240-410-3/nec';
+import {
+  isPool,
+  newIndoorSpa,
+  newSpa,
+  spaGfci,
+  spaLightHeight,
+  spaNearLight,
+  spaNearReceptacle,
+  spaNearSwitch,
+  spaReceptacle,
+  spaReceptacleDistance,
+  spaReceptacleWhen,
+  spaSwitchDistance,
+} from './pool-spa';
 
 export const FBC8 = 'fbc8_nec2020';
 export const FBC9 = 'fbc9_nec2023';
@@ -442,17 +460,6 @@ export const NOT_CHECKED_IDS: readonly string[] = [
   'NE4-093',
   'NE4-094',
   'NE4-095',
-  'NE4-104',
-  'NE4-105',
-  'NE4-106',
-  'NE4-107',
-  'NE4-108',
-  'NE4-109',
-  'NE4-110',
-  'NE4-111',
-  'NE4-112',
-  'NE4-113',
-  'NE4-114',
   'NE4-125',
   'NE4-126',
   'NE4-131',
@@ -773,6 +780,7 @@ const HVAC: readonly ObjectType[] = ['hvac'];
 const DEVICE: readonly ObjectType[] = ['device'];
 const PANEL: readonly ObjectType[] = ['panel'];
 const CIRCUIT: readonly ObjectType[] = ['circuit'];
+const POOL: readonly ObjectType[] = ['pool'];
 
 const RULES_ALL: readonly CodeRule[] = [
   once('NE4-063', HVAC, newOf(isCondenser)),
@@ -816,17 +824,18 @@ const RULES_ALL: readonly CodeRule[] = [
   rule({ id: 'NE4-101', appliesTo: FIXTURE, when: newHydromassageTub }),
   once('NE4-102', FIXTURE, newHydromassageTub),
   once('NE4-103', FIXTURE, newHydromassageTub),
-  notChecked('NE4-104'),
-  notChecked('NE4-105'),
-  notChecked('NE4-106'),
-  notChecked('NE4-107'),
-  notChecked('NE4-108'),
-  notChecked('NE4-109'),
-  notChecked('NE4-110'),
-  notChecked('NE4-111'),
-  notChecked('NE4-112'),
-  notChecked('NE4-113'),
-  notChecked('NE4-114'),
+  // EZD-660: the pool and spa (./pool-spa.ts).
+  once('NE4-104', POOL, newIndoorSpa),
+  rule({ id: 'NE4-105', appliesTo: POOL, when: spaReceptacleWhen, test: spaReceptacle }),
+  rule({ id: 'NE4-106', appliesTo: DEVICE, when: spaNearReceptacle, test: spaReceptacleDistance }),
+  rule({ id: 'NE4-107', appliesTo: DEVICE, when: spaNearLight, test: spaLightHeight }),
+  rule({ id: 'NE4-108', appliesTo: DEVICE, when: spaNearSwitch, test: spaSwitchDistance }),
+  once('NE4-109', POOL, newIndoorSpa),
+  rule({ id: 'NE4-110', appliesTo: POOL, when: newSpa, test: spaGfci }),
+  once('NE4-111', POOL, isPool),
+  once('NE4-112', POOL, isPool),
+  once('NE4-113', POOL, isPool),
+  once('NE4-114', POOL, isPool),
   once('NE4-115', DEVICE, newOf(isLowVoltage)),
   once('NE4-116', DEVICE, newOf(isLowVoltage)),
   once('NE4-117', DEVICE, newOf(isLowVoltage)),

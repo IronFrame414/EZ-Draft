@@ -138,6 +138,8 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   // hvac attributes `kw`, `transfer`).
   { key: 'generator_kw', place: 'model' },
   { key: 'generator_transfer', place: 'model' },
+  // EZD-660: a spa's own Listed integral GFCI, entered in its inspector's Code section (schema/pool.ts `integralGfci`).
+  { key: 'spa_integral_gfci', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -813,7 +815,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'NE4-088': NOT_DRAWN, // EV charger
   'NE4-089': NOT_DRAWN, // EV charger
   'NE4-091': NOT_DRAWN, // EV charger
-  'NE4-110': NOT_DRAWN, // spa
+  'NE4-110': ['spa_integral_gfci'], // EZD-660: the spa's own Listed integral GFCI
   'NE4-121': ['alarm_power'],
 };
 

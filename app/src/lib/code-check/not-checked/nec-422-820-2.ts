@@ -11,6 +11,8 @@
 // EZD-658 (Q-0789; Settled "NE4-078"): NE4-074 to NE4-078 and NE4-081 run on a New standby generator
 // (generator-rules.ts GENERATOR_NEC_RULES), so they leave this list; the geometry list still holds them, and the slot
 // test compares this list with it less those ids. NE4-079 and NE4-080 (portable generator inlet) stay. NE4-121 and NE4-122 are checked, under R3-125 and R3-124.
+// EZD-660 (Q-0789): NE4-104 to NE4-114 run on the pool and spa (geometry rules/nec-422-820-2/pool-spa.ts), so they leave
+// this list and the geometry list together.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
@@ -38,17 +40,6 @@ export const NOT_CHECKED: NotCheckedSlot = {
     'NE4-093',
     'NE4-094',
     'NE4-095',
-    'NE4-104',
-    'NE4-105',
-    'NE4-106',
-    'NE4-107',
-    'NE4-108',
-    'NE4-109',
-    'NE4-110',
-    'NE4-111',
-    'NE4-112',
-    'NE4-113',
-    'NE4-114',
     'NE4-125',
     'NE4-126',
     'NE4-131',
