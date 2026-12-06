@@ -30,6 +30,7 @@ import {
   workingSpaceBlockers,
 } from '@ezdraft/geometry/code-check/rules/fbc-mechanical-1';
 import type { CodeEdition } from '../../code-edition/editions';
+import { newGasFurnace } from '../gas-hvac-rules';
 import {
   NEVER,
   PASS,
@@ -487,10 +488,12 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'M-001': located('M-001', ['hvac', 'fixture', 'room'], newOf(isFloodEquipment), floodElevation),
   'M-002': once('M-002', unitTypes, newOf(isMechanical)),
   'M-003': once('M-003', ['fixture'], (o, index) => o.type === 'fixture' && isNew(o) && gasServed(o, index)),
-  'M-004': { appliesTo: unitTypes, when: newServiced, test: workingSpace },
+  // EZD-656 (Q-0789; phase-57 "Widens to gas furnaces"): M-004 and M-005 also run on a New gas furnace.
+  'M-004': { appliesTo: unitTypes, when: (o, ctx) => newServiced(o) || newGasFurnace(o, ix(ctx)), test: workingSpace },
   'M-005': {
     appliesTo: ['hvac'],
-    when: (o, ctx) => isAirHandler(o) && isNew(o) && newCloset(o, ix(ctx)) !== undefined,
+    when: (o, ctx) =>
+      ((isAirHandler(o) && isNew(o)) || newGasFurnace(o, ix(ctx))) && newCloset(o, ix(ctx)) !== undefined,
     test: closetClearances,
   },
   'M-006': located(

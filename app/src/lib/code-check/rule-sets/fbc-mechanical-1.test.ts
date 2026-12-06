@@ -578,3 +578,28 @@ describe('EZD-624 Reminders: each appears once when its trigger is in the model 
     expect(of(run([...house(), hvac(CU_ID, 'condenser')], {}, FBC8), 'M-042')).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// EZD-656 (Q-0789; phase-57 EZD-656 "Widens to gas furnaces: ... M-004, M-005"): the same numbers as the air handler's
+// (M-004 30 x 30 in.; M-005 3 in. at the sides and back and the closet 12 in. wider), on a New gas furnace.
+describe('EZD-656 M-004 and M-005 on a New gas furnace', () => {
+  const FURN = uid(656);
+  const furnace = (o: UnitOpts = {}, kind = 'gas_furnace') => hvac(FURN, kind, o);
+
+  it('M-004: a gas furnace whose front space crosses a wall fails; one with it clear passes; an oil furnace is not this ticket\'s', () => {
+    expect(of(run([...house(), furnace({ at: { x: 60, y: 30 } })]), 'M-004')).toEqual([
+      expect.objectContaining({ status: 'fail', objectId: FURN, values: { blockedBy: 1 } }),
+    ]);
+    expect(of(run([...house(), furnace()]), 'M-004')).toEqual([]);
+    expect(of(run([...house(), furnace({ at: { x: 60, y: 30 } }, 'oil_furnace')]), 'M-004')).toEqual([]);
+    expect(of(run([...house(), furnace({ at: { x: 60, y: 30 }, status: 'existing' })]), 'M-004')).toEqual([]);
+  });
+
+  it('M-005: a gas furnace in a New closet needs 3 in. at the sides and a closet 12 in. wider than it', () => {
+    const at = (o: UnitOpts) => of(run([...house(), ...closet('new', false), furnace({ at: IN_C, ...o })]), 'M-005');
+    // 24 wide in the 40 in. closet: 8 in. a side; 36 wide: 2 in. a side; 30 wide: 40 < 42.
+    expect(at({ width: 24, depth: 24 })).toEqual([]);
+    expect(at({ width: 36 })[0]).toMatchObject({ status: 'fail', objectId: FURN, values: { measure: 'side', measured: 2, required: 3 } });
+    expect(at({ width: 30 })[0]).toMatchObject({ values: { measure: 'width', measured: 40, required: 42 } });
+  });
+});

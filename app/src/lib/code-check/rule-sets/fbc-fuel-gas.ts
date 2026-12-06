@@ -18,6 +18,9 @@
 // reads it); the gas utility point stands for the outlet and its shutoff. Gas furnaces, heaters, fireplaces and the other
 // phase 57 objects are left to their switch-on tickets. EZD-654 (Q-0789): the fireplace brings G-050, G-059, G-070,
 // G-071 (gas logs) and G-072 (vented gas) as Reminders; it is not a gas-served object, so G-049 does not run on it.
+// EZD-656 (Q-0789; vault/build/assumptions/EZD-656.md): the gas furnaces and heaters (../gas-hvac-rules.ts) switch on
+// G-004, G-007, G-026, G-067, G-073, G-083 to G-087 and G-093, and widen G-013, G-044, G-047, G-049, G-054, G-055, G-058
+// and G-060 to them. It supersedes the EZD-616 to EZD-629 "Gas-fired appliance" row for these kinds.
 import { type CodeRule, type ModelObject, type RuleContext, type RuleTrigger, type RuleType } from '@ezdraft/geometry';
 import { distanceToWall, roomClearances } from '@ezdraft/geometry/code-check/rules/fbc-mechanical-1';
 import { lowestCabinetOver } from '@ezdraft/geometry/code-check/rules/fbc-mechanical-2';
@@ -61,6 +64,30 @@ import {
   type RoomObject,
 } from '../model-index';
 import { newGasSaunaHeater } from '../carport-sauna-rules';
+import {
+  GAS_HVAC_NEED,
+  HVAC,
+  bathBedroomApplies,
+  bathBedroomHeater,
+  hvacIndoorAir,
+  hvacInput,
+  isGasHvac,
+  newCondensingGas,
+  newFurnace,
+  newFurnaceOrBoiler,
+  newGasHvac,
+  newInfraredHeater,
+  newUnitHeater,
+  newUnventedHeater,
+  newVentedGasHvac,
+  newWallFurnace,
+  returnAirApplies,
+  returnAirSource,
+  unventedVolume,
+  unventedVolumeApplies,
+  ventTerminalApplies,
+  ventTerminalClearance,
+} from '../gas-hvac-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -398,11 +425,12 @@ function bathDryerOpening(o: ModelObject): Outcome {
 // ---------------------------------------------------------------------------------------------------------------
 // Combustion air (G-013 to G-016).
 
-// The gas appliances in a room that take their combustion air from it.
+// The gas appliances in a room that take their combustion air from it. EZD-656: and its gas furnaces and heaters that
+// are not direct-vent or outdoor (Settled "More gas rules": G-013 not for directVent).
+const takesRoomAir = (a: ModelObject, index: ModelIndex) =>
+  (gasFired(a, index) && indoorAir(a)) || (isGasHvac(a, index) && hvacIndoorAir(a));
 const indoorAppliances = (room: RoomObject, index: ModelIndex) =>
-  index.model.objects.filter(
-    (a) => gasFired(a, index) && indoorAir(a) && roomsOf(a, index).some((r) => sameId(r, room)),
-  );
+  index.model.objects.filter((a) => takesRoomAir(a, index) && roomsOf(a, index).some((r) => sameId(r, room)));
 // The room's volume (cu ft), its floor area times its lowest ceiling height (assumptions EZD-656 "Room volume"); null
 // when the ceiling height is not known.
 const roomVolume = (room: RoomObject, ctx: RuleContext): number | null => {
@@ -410,15 +438,17 @@ const roomVolume = (room: RoomObject, ctx: RuleContext): number | null => {
   return ceiling === null ? null : floorAreaSqFt(room) * (ceiling.low / 12);
 };
 // The total input of a room's indoor-air appliances, or the first appliance with no input rating.
+// EZD-656: a gas hvac's input is its own Input (Btu/h); it is named in those words.
 const totalInput = (room: RoomObject, index: ModelIndex): number | ModelObject => {
   let total = 0;
   for (const a of indoorAppliances(room, index)) {
-    const btuh = codeNumber(a, 'input_btuh');
+    const btuh = a.type === 'hvac' ? hvacInput(a) : codeNumber(a, 'input_btuh');
     if (btuh === undefined) return a;
     total += btuh;
   }
   return total;
 };
+const inputMissing = (a: ModelObject): Outcome => missingAt(a.type === 'hvac' ? GAS_HVAC_NEED.input : NEED.inputBtuh, a);
 
 // G-013: a room holding a gas appliance that takes its air from the room (New, or the room in the work) has at least
 // 50 cu ft per 1,000 Btu/h of the total input of those appliances. The room alone (assumptions EZD-626).
@@ -431,7 +461,7 @@ const volumeApplies = (o: ModelObject, ctx: RuleContext) => {
 function roomVolumeTest(o: ModelObject, ctx: RuleContext): Outcome {
   const room = o as RoomObject;
   const total = totalInput(room, ix(ctx));
-  if (typeof total !== 'number') return missingAt(NEED.inputBtuh, total);
+  if (typeof total !== 'number') return inputMissing(total);
   const volume = roomVolume(room, ctx);
   if (volume === null) return missing(NEED.ceilingHeight);
   const required = (NUM.cuFtPer1000 * total) / 1000;
@@ -449,7 +479,7 @@ const closetAirApplies = (o: ModelObject, ctx: RuleContext) => {
 function closetOpenings(o: ModelObject, ctx: RuleContext): Outcome {
   const closet = closetOf(o, ix(ctx)) as RoomObject;
   const total = totalInput(closet, ix(ctx));
-  if (typeof total !== 'number') return missingAt(NEED.inputBtuh, total);
+  if (typeof total !== 'number') return inputMissing(total);
   const volume = roomVolume(closet, ctx);
   if (volume !== null && volume >= (NUM.cuFtPer1000 * total) / 1000 - tol) return PASS;
   const area = codeNumber(o, 'combustion_opening_area');
@@ -542,8 +572,11 @@ function csstBonding(_o: ModelObject, ctx: RuleContext): Outcome {
 }
 
 // The outlet rules' subjects: a gas-fired appliance with a gas utility point serving it, the appliance or the point New.
+// EZD-656 (Settled EZD-655/656 "Gas resolver carries more rules"): and a gas furnace or heater.
+const gasSubject = (o: ModelObject, index: ModelIndex) => gasFired(o, index) || isGasHvac(o, index);
+const newGasSubject = (o: ModelObject, index: ModelIndex) => newGas(o, index) || newGasHvac(o, index);
 const served = (o: ModelObject, index: ModelIndex) => {
-  if (!gasFired(o, index)) return false;
+  if (!gasSubject(o, index)) return false;
   const points = pointsServing(o, index);
   return points.length > 0 && (isNew(o) || points.some(isNew));
 };
@@ -569,7 +602,7 @@ function outletLocation(o: ModelObject, ctx: RuleContext): Outcome {
 // appliance no point serves cannot be checked (catalog note: "Becomes DATA if the valve is not drawn").
 const shutoffApplies = (o: ModelObject, ctx: RuleContext) => {
   const index = ix(ctx);
-  return served(o, index) || (newGas(o, index) && pointsServing(o, index).length === 0);
+  return served(o, index) || (newGasSubject(o, index) && pointsServing(o, index).length === 0);
 };
 function shutoffValve(o: ModelObject, ctx: RuleContext): Outcome {
   const index = ix(ctx);
@@ -730,6 +763,7 @@ const pipingIs =
 const GAS = ['fixture'] as CodeRule['appliesTo'];
 const POINT = ['utility_point'] as CodeRule['appliesTo'];
 const FIREPLACE = ['fireplace'] as CodeRule['appliesTo'];
+const GAS_OR_HVAC = ['fixture', 'hvac'] as CodeRule['appliesTo'];
 
 const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-001': once('G-001', GAS, newGas),
@@ -739,17 +773,16 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   // "Rules on things the model cannot draw"; phase 57 switches some on): not checked.
   'G-002': NEVER,
   'G-003': located('G-003', ['fixture', 'room'], floodApplies, floodElevation),
-  'G-004': NEVER,
+  'G-004': once('G-004', HVAC, newCondensingGas), // EZD-656
   'G-005': once('G-005', GAS, onTrusses),
   'G-006': { appliesTo: GAS, when: prohibitedApplies, test: prohibitedRoom },
-  // A Needs data rule: never runs, but the registry asks it for a test.
-  'G-007': NEVER_TESTED,
+  'G-007': { appliesTo: HVAC, when: bathBedroomApplies, test: bathBedroomHeater }, // EZD-656
   'G-008': located('G-008', ['fixture', 'opening'], enclosureApplies, dedicatedEnclosure),
   'G-009': { appliesTo: GAS, when: bathDryerApplies, test: bathDryerOpening },
   'G-010': NEVER,
   'G-011': once('G-011', GAS, (o, index) => gasHere(o, index) && naturalDraft(o)),
   'G-012': once('G-012', ['fixture', 'hvac'], makeupAirTrigger),
-  'G-013': located('G-013', ['room', 'fixture'], volumeApplies, roomVolumeTest),
+  'G-013': located('G-013', ['room', 'fixture', 'hvac'], volumeApplies, roomVolumeTest),
   'G-014': located('G-014', ['fixture'], closetAirApplies, closetOpenings),
   'G-015': { appliesTo: GAS, when: outdoorAirApplies, test: twoOpenings },
   'G-016': { appliesTo: GAS, when: outdoorAirApplies, test: oneOpening },
@@ -762,7 +795,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-023': NEVER,
   'G-024': { appliesTo: GAS, when: (o, ctx) => newGas(o, ix(ctx)), test: listedClearances },
   'G-025': once('G-025', GAS, (o, index) => newGas(o, index) && closerThanListed(o, index) !== null),
-  'G-026': NEVER,
+  'G-026': once('G-026', HVAC, newFurnaceOrBoiler), // EZD-656
   'G-027': once('G-027', POINT, newGasPoint),
   'G-028': onceIf('G-028', ['utility_point', 'fixture'], pipingIs('black_iron', 'csst_arc_resistant'), isGasWork),
   'G-029': located('G-029', ['utility_point', 'fixture', 'room'], firstMatch('G-029', isGasWork), csstBonding),
@@ -781,12 +814,12 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-041': once('G-041', POINT, outdoorGasPoint),
   'G-042': NEVER,
   'G-043': once('G-043', POINT, unusedOutlet),
-  'G-044': { appliesTo: GAS, when: servedApplies, test: outletLocation },
+  'G-044': { appliesTo: GAS_OR_HVAC, when: servedApplies, test: outletLocation },
   'G-045': once('G-045', POINT, newGasPoint),
   'G-046': once('G-046', POINT, newGasPoint),
-  'G-047': once('G-047', GAS, newGasWaterHeater),
+  'G-047': once('G-047', GAS_OR_HVAC, (o, index) => newGasWaterHeater(o, index) || newGasHvac(o, index)),
   'G-048': once('G-048', POINT, newGasPoint),
-  'G-049': { appliesTo: GAS, when: shutoffApplies, test: shutoffValve },
+  'G-049': { appliesTo: GAS_OR_HVAC, when: shutoffApplies, test: shutoffValve },
   // EZD-654 (Q-0789; Settled "Gas-served fireplaces"): a fireplace is not a gas-served object, so G-049 does not run on
   // it; G-050 is the Reminder, on a New gas log fireplace.
   'G-050': once('G-050', FIREPLACE, newGasLogsFireplace),
@@ -794,22 +827,22 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-051': NEVER,
   'G-052': NEVER,
   'G-053': once('G-053', GAS, newGas),
-  'G-054': { appliesTo: GAS, when: servedApplies, test: connectorLength },
-  'G-055': { appliesTo: GAS, when: servedApplies, test: connectorSameRoom },
+  'G-054': { appliesTo: GAS_OR_HVAC, when: servedApplies, test: connectorLength },
+  'G-055': { appliesTo: GAS_OR_HVAC, when: servedApplies, test: connectorSameRoom },
   'G-056': NEVER,
   'G-057': once('G-057', GAS, newGasOf(isCooking)),
-  'G-058': once('G-058', GAS, newGasWaterHeater),
+  'G-058': once('G-058', GAS_OR_HVAC, (o, index) => newGasWaterHeater(o, index) || newGasHvac(o, index)),
   'G-059': once('G-059', FIREPLACE, newGasLogsFireplace), // EZD-654
-  'G-060': once('G-060', GAS, newGasWaterHeater),
+  'G-060': once('G-060', GAS_OR_HVAC, (o, index) => newGasWaterHeater(o, index) || newVentedGasHvac(o, index)),
   'G-061': once('G-061', GAS, newGasWaterHeater),
   'G-062': once('G-062', GAS, newGasWaterHeater),
-  // Vent terminals of fixtures are not drawn (as EZD-625 leaves M-098; phase 57 places them on gas equipment): not
-  // checked. Needs data rules: never run, but the registry asks them for a test.
+  // Vent terminals of fixtures are not drawn (as EZD-625 leaves M-098): not checked. A Needs data rule: never runs, but
+  // the registry asks it for a test. EZD-656: G-067 runs on the vent terminal of a gas furnace or heater (EZD-655).
   'G-063': NEVER_TESTED,
   'G-064': once('G-064', GAS, newGasWaterHeater),
   'G-065': once('G-065', GAS, newGasWaterHeater),
   'G-066': NEVER,
-  'G-067': NEVER_TESTED,
+  'G-067': { appliesTo: HVAC, when: ventTerminalApplies, test: ventTerminalClearance },
   // A condensing (Category II or IV) water heater is not a fixture value: not checked.
   'G-068': NEVER,
   'G-069': once('G-069', GAS, (o, index) => newGasWaterHeater(o, index) && naturalDraft(o)),
@@ -817,7 +850,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-070': once('G-070', FIREPLACE, newGasLogsFireplace),
   'G-071': once('G-071', FIREPLACE, newGasLogsFireplace),
   'G-072': once('G-072', FIREPLACE, newVentedGasFireplace),
-  'G-073': NEVER,
+  'G-073': once('G-073', HVAC, newWallFurnace), // EZD-656
   'G-074': once('G-074', GAS, newGasDryer),
   'G-075': { appliesTo: GAS, when: (o, ctx) => newGasDryer(o, ix(ctx)), test: dryerExhaust },
   'G-076': once('G-076', GAS, dryerByGarage),
@@ -828,19 +861,18 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-081': { appliesTo: GAS, when: (o, ctx) => newVentedGasDryer(o, ix(ctx)), test: dryerDuctLength },
   // EZD-651 (Q-0789): a New gas-fired sauna heater.
   'G-082': once('G-082', ['hvac'], newGasSaunaHeater),
-  // Gas furnaces are phase 57 objects (EZD-616 Settled "Gas-fired appliance"): not checked. G-083 is Automatic and
-  // G-087 Needs data: they never run, but the registry asks them for a test.
-  'G-083': NEVER_TESTED,
-  'G-084': NEVER,
-  'G-085': NEVER,
-  'G-086': NEVER,
-  'G-087': NEVER_TESTED,
+  // EZD-656 (Q-0789): the gas furnace, unit heater and unvented heater.
+  'G-083': { appliesTo: HVAC, when: returnAirApplies, test: returnAirSource },
+  'G-084': once('G-084', HVAC, newFurnace),
+  'G-085': once('G-085', HVAC, newUnitHeater),
+  'G-086': once('G-086', HVAC, newUnventedHeater),
+  'G-087': located('G-087', ['room', 'hvac'], unventedVolumeApplies, unventedVolume),
   'G-088': { appliesTo: GAS, when: (o, ctx) => newGasOf(isCooking)(o, ix(ctx)), test: householdListed },
   'G-089': once('G-089', GAS, newGasOf((o) => isFixture(o, 'range'))),
   'G-090': { appliesTo: GAS, when: gasCookingApplies, test: gasCookingClearance },
   'G-091': once('G-091', GAS, newGasWaterHeater),
   'G-092': NEVER,
-  'G-093': NEVER,
+  'G-093': once('G-093', HVAC, newInfraredHeater), // EZD-656
   'G-094': NEVER,
 };
 

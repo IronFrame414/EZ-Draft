@@ -225,10 +225,11 @@ const fireplace = (fuel: string): ModelObject =>
 const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'needs_data', Reminder: 'reminder' };
 // EZD-654 (Q-0789): G-050, G-059, G-070, G-071 and G-072 run on a New gas log or vented gas fireplace and leave the list.
 // EZD-651 (Q-0789): G-082 runs on a New gas-fired sauna heater and leaves the list.
+// EZD-656 (Q-0789): G-004, G-007, G-026, G-067, G-073, G-083 to G-087 and G-093 run on the gas furnaces and heaters and
+// leave the list.
 const NOT_CHECKED_IDS = [
-  'G-002', 'G-004', 'G-007', 'G-010', 'G-017', 'G-019', 'G-023', 'G-026', 'G-031', 'G-032', 'G-039', 'G-040', 'G-042',
-  'G-051', 'G-052', 'G-056', 'G-063', 'G-066', 'G-067', 'G-068', 'G-073',
-  'G-083', 'G-084', 'G-085', 'G-086', 'G-087', 'G-092', 'G-093', 'G-094',
+  'G-002', 'G-010', 'G-017', 'G-019', 'G-023', 'G-031', 'G-032', 'G-039', 'G-040', 'G-042',
+  'G-051', 'G-052', 'G-056', 'G-063', 'G-066', 'G-068', 'G-092', 'G-094',
 ];
 
 describe('EZD-626 Fuel gas: every catalog rule is registered (AC-EZD-626-4)', () => {
@@ -597,7 +598,52 @@ describe('EZD-626 Reminders: each appears once when its trigger is in the model 
     const o = rectObj(uid(398), 'hvac', 'sauna_heater', { width: 16, depth: 12 }) as Extract<ModelObject, { type: 'hvac' }>;
     return { ...o, data: { ...o.data, attributes: { ...o.data.attributes, fuel } } } as ModelObject;
   };
+  // EZD-656 (Q-0789; AC-EZD-656-4): a New gas furnace or heater of a kind, its attributes as given.
+  const gasHvac = (kind: string, attributes: Values = {}, status = 'new'): ModelObject => {
+    const o = rectObj(uid(656), 'hvac', kind, { width: 22, depth: 30, status }) as Extract<ModelObject, { type: 'hvac' }>;
+    return { ...o, data: { ...o.data, attributes: { ...o.data.attributes, ...attributes } } } as ModelObject;
+  };
   const cases: Case[] = [
+    {
+      ids: ['G-004'],
+      on: () => run([...house(), gasHvac('gas_furnace', { condensing: true })]),
+      off: () => run([...house(), gasHvac('gas_furnace', { condensing: false })]),
+    },
+    {
+      ids: ['G-026', 'G-084'],
+      on: () => run([...house(), gasHvac('gas_furnace')]),
+      off: () => run([...house(), gasHvac('gas_furnace', {}, 'existing')]),
+    },
+    {
+      ids: ['G-026'],
+      on: () => run([...house(), gasHvac('boiler', { fuel: 'natural_gas' })]),
+      off: () => run([...house(), gasHvac('boiler', { fuel: 'oil' })]),
+    },
+    {
+      ids: ['G-073'],
+      on: () => run([...house(), gasHvac('gas_wall_furnace')]),
+      off: () => run([...house(), gasHvac('oil_wall_furnace')]),
+    },
+    {
+      ids: ['G-085'],
+      on: () => run([...house(), gasHvac('gas_unit_heater')]),
+      off: () => run([...house(), gasHvac('gas_furnace')]),
+    },
+    {
+      ids: ['G-086'],
+      on: () => run([...house(), gasHvac('unvented_gas_heater', { inputBtuh: 45000 })]),
+      off: () => run([...house(), gasHvac('gas_wall_furnace')]),
+    },
+    {
+      ids: ['G-093'],
+      on: () => run([...house(), gasHvac('infrared_heater', { fuel: 'lp' })]),
+      off: () => run([...house(), gasHvac('infrared_heater', { fuel: 'electric' })]),
+    },
+    {
+      ids: ['G-047', 'G-058', 'G-060'],
+      on: () => run([...house(), gasHvac('gas_furnace')]),
+      off: () => run([...house(), gasHvac('oil_furnace')]),
+    },
     {
       ids: ['G-082'],
       on: () => run([...house('sauna'), saunaHeater('natural_gas')]),
