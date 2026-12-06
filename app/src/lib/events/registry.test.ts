@@ -60,6 +60,9 @@ const INTERNAL = [
   'code_warning.accepted',
   'design_option.created',
   'design_option.updated',
+  // EZD-1006 (assumptions EZD-1006 Settled "Events": new, internal).
+  'camera_view.saved',
+  'camera_view.deleted',
   'version.sent',
   'version.snapshot_named',
   'version.reverted',
@@ -78,7 +81,7 @@ const keysOfKind = (k: string) => keys().filter((n) => kindOf(n) === k);
 describe('EZD-022 event registry', () => {
   it('T1 registry holds every Hooks name @smoke', () => {
     expect(WEBHOOK).toHaveLength(12);
-    expect(INTERNAL).toHaveLength(46);
+    expect(INTERNAL).toHaveLength(48);
     for (const n of WEBHOOK) expect(kindOf(n), n).toBe('webhook');
     for (const n of INTERNAL) expect(kindOf(n), n).toBe('internal');
     for (const n of LOG_ONLY) expect(kindOf(n), n).toBe('log_only');

@@ -39,6 +39,13 @@
   cursor: pointer;
 }
 
+/* EZD-1006: the board's 1 px rule before Save view. */
+.divider {
+  width: 1px;
+  margin: 4px 2px;
+  background: var(--ez-border);
+}
+
 .tool:hover {
   background: var(--ez-surface-sunken);
 }

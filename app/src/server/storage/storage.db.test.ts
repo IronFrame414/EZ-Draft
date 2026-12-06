@@ -64,6 +64,8 @@ const STORAGE_POLICIES = [
   'storage_exports_issued_select',
   'storage_exports_client_sheets_select',
   'storage_exports_own_job_select',
+  'storage_media_view_thumb_insert',
+  'storage_media_view_thumb_delete',
 ];
 // EZD-721: the select of the member's own export job folder (the header Export menu's downloads).
 const OWN_EXPORT_POLICY = 'storage_exports_own_job_select';
@@ -203,7 +205,9 @@ describe('EZD-132 file storage', () => {
     // client link's own sheet images).
     // EZD-721 (20261201090000): ten, storage_exports_own_job_select added: a select of an export job folder that the
     // member started.
-    expect(names).toHaveLength(10);
+    // EZD-1006 (20261206170000): twelve, storage_media_view_thumb_insert and storage_media_view_thumb_delete added: a
+    // saved 3D view's thumbnail under <tenant>/<project>/views/<view>/, written and removed through the server only.
+    expect(names).toHaveLength(12);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;

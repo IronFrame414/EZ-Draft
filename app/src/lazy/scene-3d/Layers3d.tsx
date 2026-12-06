@@ -6,11 +6,15 @@
 // hidden row is greyed with the crossed eye, as the board's Demo. Display only, never saved. `Panel3d` is the whole 3D
 // left panel once the scene is in: the rows, and "Model synced with plan" at its foot (editor/features/scene-3d.tsx
 // shows "Updating from plan" before).
+// EZD-1006 (S07 Layout "Left panel: Saved views (count, thumbnail list), Layers"): the panel's Saved views list sits
+// above the Layers rows when the editor gives it the project's saved views.
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
 import touch from '../../styles/touch.module.css';
 import { LAYER_SWATCH, type LayerId } from './layers';
+import type { SavedViews } from './saved-views';
+import { SavedViewsList } from './SavedViews';
 import type { Scene3d } from './scene';
 import styles from './Layers3d.module.css';
 
@@ -96,11 +100,20 @@ export function Layers3d({ scene }: { scene: Scene3d }): ReactElement {
   );
 }
 
-export function Panel3d({ scene }: { scene: Scene3d }): ReactElement {
+export function Panel3d({
+  scene,
+  views,
+  canEdit = false,
+}: {
+  scene: Scene3d;
+  views?: SavedViews | null;
+  canEdit?: boolean;
+}): ReactElement {
   const t = useT();
   return (
     <>
       <div className={styles.body} data-testid="scene-3d-panel">
+        {views ? <SavedViewsList views={views} canEdit={canEdit} /> : null}
         <Layers3d scene={scene} />
       </div>
       <p className={styles.sync} data-testid="scene-3d-sync" role="status">

@@ -197,6 +197,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"camera_view": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"eye_height": number | null,"fov": number,"half_height": number | null,"id": string,"mode": string,"name": string,"position": (number)[],"project_id": string,"target": (number)[],"tenant_id": string,"thumb_path": string | null,"up": (number)[],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"eye_height"?: number | null,"fov": number,"half_height"?: number | null,"id"?: string,"mode": string,"name": string,"position": (number)[],"project_id": string,"target": (number)[],"tenant_id": string,"thumb_path"?: string | null,"up": (number)[],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"eye_height"?: number | null,"fov"?: number,"half_height"?: number | null,"id"?: string,"mode"?: string,"name"?: string,"position"?: (number)[],"project_id"?: string,"target"?: (number)[],"tenant_id"?: string,"thumb_path"?: string | null,"up"?: (number)[],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "camera_view_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "camera_view_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "camera_view_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"catalog_item": {
                   Row: {
                     "ai_confidence": NonNullable<Json>,"allowance_category": string | null,"brand": string | null,"category": string,"created_at": string,"deleted_at": string | null,"depth": number | null,"discontinued_at": string | null,"finish": string | null,"height": number | null,"id": string,"install_specs": NonNullable<Json>,"is_standard_spec": boolean,"lead_time_days": number | null,"lead_time_text": string | null,"line": string | null,"markup_pct": number | null,"model": string | null,"name": string,"project_id": string | null,"sell_price": number | null,"sku": string | null,"source_url": string | null,"spec_sheet_path": string | null,"subcategory": string | null,"supplier": string | null,"tenant_id": string,"texture_path": string | null,"thumb_path": string | null,"unit_cost": number | null,"updated_at": string,"width": number | null

@@ -1,0 +1,271 @@
+/* EZD-1006 (board S07ThreeD left panel "Saved views": title and count, rows of a 52 x 36 thumbnail, the name and a
+   mono mode line; the selected row in cobalt tint with its mode line in cobalt; the toolbar's Save view): the saved
+   views list, its row menu, and the Save view name prompt in the toolbar card's look. Colours, radii and type are
+   tokens; lengths are plain px. */
+
+.views {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ez-divider);
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 14px 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.count {
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-400);
+}
+
+.empty {
+  margin: 0;
+  padding: 4px 14px;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.failed {
+  padding: 4px 8px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 6px;
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-radius: var(--ez-radius-8);
+}
+
+.row:hover {
+  background: var(--ez-hover);
+}
+
+.selected,
+.selected:hover {
+  background: var(--ez-cobalt-tint);
+}
+
+.go,
+.renameForm {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.thumb {
+  width: 52px;
+  height: 36px;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-6);
+  background: var(--ez-surface-sunken);
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: var(--ez-text-14);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selected .name {
+  font-weight: 600;
+}
+
+.mode {
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-500);
+}
+
+.selected .mode {
+  color: var(--ez-cobalt-text);
+}
+
+.renameInput {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--ez-cobalt);
+  border-radius: var(--ez-radius-6);
+  font: inherit;
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  margin-right: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ez-slate-500);
+  cursor: pointer;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 4px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+  box-shadow: var(--ez-shadow-popover);
+  z-index: 50;
+}
+
+.menuItem {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--ez-radius-6);
+  background: transparent;
+  text-align: left;
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--ez-hover);
+}
+
+.rowFailed {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0 8px 6px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
+
+/* Save view and its name prompt, under the button. */
+.saveWrap {
+  position: relative;
+  display: flex;
+}
+
+.prompt {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 2;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-12);
+  box-shadow: var(--ez-shadow-popover);
+}
+
+.promptLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.promptInput {
+  padding: 7px 9px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  font: 400 var(--ez-text-14) var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.promptInput:focus {
+  outline: none;
+  border-color: var(--ez-cobalt);
+}
+
+.promptFailed {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
+
+.promptButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.primary,
+.secondary {
+  padding: 7px 12px;
+  border-radius: var(--ez-radius-8);
+  font: 600 var(--ez-text-13) var(--ez-font-sans);
+  cursor: pointer;
+}
+
+.primary {
+  border: 1px solid var(--ez-cobalt);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.secondary {
+  border: 1px solid var(--ez-border);
+  background: var(--ez-surface);
+  color: var(--ez-slate-700);
+}

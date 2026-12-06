@@ -6,6 +6,7 @@
 // the other toolbar buttons come with their own tickets (EZD-1003, EZD-1006). Section places the plane and a second
 // press clears it. The plane's arrow handle is drawn over the viewport at the plane's point and follows the camera;
 // a drag moves the plane along the arrow, and so do the arrow keys, an inch a press. One display mode is pressed.
+// EZD-1006: `children` (Save view) sit at the toolbar's end after a divider, as the board draws it.
 import {
   useCallback,
   useRef,
@@ -13,6 +14,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactElement,
+  type ReactNode,
 } from 'react';
 import { useT } from '../../lib/messages';
 import { DISPLAY_MODES, type Scene3d } from './scene';
@@ -102,7 +104,13 @@ function SectionHandle({ scene }: { scene: Scene3d }): ReactElement | null {
   );
 }
 
-export function Toolbar3d({ scene }: { scene: Scene3d }): ReactElement {
+export function Toolbar3d({
+  scene,
+  children,
+}: {
+  scene: Scene3d;
+  children?: ReactNode;
+}): ReactElement {
   const t = useT();
   const section = scene.section;
   const display = scene.display;
@@ -155,6 +163,12 @@ export function Toolbar3d({ scene }: { scene: Scene3d }): ReactElement {
             </svg>
             {t('office.scene3d.flip')}
           </button>
+        ) : null}
+        {children ? (
+          <>
+            <span className={styles.divider} aria-hidden="true" />
+            {children}
+          </>
         ) : null}
       </div>
       <div

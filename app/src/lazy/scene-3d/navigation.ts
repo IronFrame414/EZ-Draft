@@ -11,6 +11,9 @@
 // - Home is EZD-1001a's default camera (the model seen from the south-west, above); Fit keeps the view direction
 //   and moves the camera until every corner of the visible model's box is in the view.
 // Every change asks for one frame through `onChange`; there is no frame loop.
+// EZD-1006 (AC-EZD-1006-1 "A saved view restores the same camera"; assumptions EZD-1006 Settled "Restores the same
+// camera"): `restore` puts back a saved camera as it was: projection, position, target, up, field of view and, for an
+// ortho view, its half height. It leaves any cube snap, so the next cube press snaps afresh.
 import {
   Box3,
   OrthographicCamera,
@@ -36,6 +39,18 @@ export type CameraState = {
   // Perspective: the camera's distance to the target. Ortho: the half height of the view, in inches.
   distance: number;
   halfHeight: number;
+  // EZD-1006: the perspective camera's vertical field of view, in degrees.
+  fov: number;
+};
+
+// EZD-1006: a camera as a saved view keeps it. `halfHeight` is the ortho view's half height (null in perspective).
+export type SavedCamera = {
+  projection: Projection;
+  position: Xyz;
+  target: Xyz;
+  up: Xyz;
+  fov: number;
+  halfHeight: number | null;
 };
 
 export type Navigation = {
@@ -54,6 +69,8 @@ export type Navigation = {
   home(): void;
   fit(): void;
   setTarget(point: Vector3): void;
+  // EZD-1006: puts back a saved camera.
+  restore(saved: SavedCamera): void;
   subscribe(listener: () => void): () => void;
 };
 
@@ -122,6 +139,7 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
   let width = 1;
   let height = 1;
   let projection: Projection = 'perspective';
+  let fov = FOV_DEG;
   let snapped: CubeView | null = null;
   // The perspective pose before the first snap, given back by a second press of the same view.
   let preSnap: { position: Vector3; target: Vector3; up: Vector3 } | null = null;
@@ -131,7 +149,7 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
   let orthoBack = 1000;
   const listeners = new Set<() => void>();
 
-  const tanHalf = () => Math.tan((FOV_DEG * Math.PI) / 360);
+  const tanHalf = () => Math.tan((fov * Math.PI) / 360);
   const aspect = () => (height > 0 ? width / height : 1);
   const current = (): PerspectiveCamera | OrthographicCamera =>
     projection === 'perspective' ? perspective : ortho;
@@ -228,6 +246,7 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
         distance: cam.position.distanceTo(target),
         halfHeight:
           projection === 'ortho' ? halfHeight : cam.position.distanceTo(target) * tanHalf(),
+        fov,
       };
     },
     setSize(w, h) {
@@ -336,7 +355,7 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
       const box = modelBox();
       const center = box.getCenter(new Vector3());
       const radius = Math.max(box.getSize(new Vector3()).length() / 2, HOME_MIN_RADIUS_IN);
-      const distance = radius / Math.sin((FOV_DEG * Math.PI) / 360);
+      const distance = radius / Math.sin((fov * Math.PI) / 360);
       target.copy(center);
       snapped = null;
       preSnap = null;
@@ -371,6 +390,24 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
         const { up: square } = basis(cam);
         place(cam, cam.position.clone(), square);
       }
+      changed();
+    },
+    restore(saved) {
+      const position = new Vector3(...saved.position);
+      const up = new Vector3(...saved.up);
+      snapped = null;
+      preSnap = null;
+      target.set(...saved.target);
+      fov = saved.fov;
+      perspective.fov = fov;
+      perspective.updateProjectionMatrix();
+      if (saved.projection === 'ortho' && saved.halfHeight !== null && saved.halfHeight > 0) {
+        projection = 'ortho';
+        halfHeight = saved.halfHeight;
+        orthoBack = Math.max(position.distanceTo(target), NEAR);
+        applyOrtho();
+        place(ortho, position, up);
+      } else setPerspective(position, up);
       changed();
     },
     subscribe(listener) {

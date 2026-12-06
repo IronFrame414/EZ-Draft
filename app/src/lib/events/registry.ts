@@ -91,6 +91,10 @@ export const EVENTS = {
   'code_warning.accepted': { kind: 'internal' },
   'design_option.created': { kind: 'internal' },
   'design_option.updated': { kind: 'internal' },
+  // EZD-1006 (S07 Events "camera_view.saved (new), camera_view.deleted (new)"; vault/build/assumptions/EZD-1006.md
+  // Settled "Events"): a saved view made or overwritten, and one deleted; none on rename.
+  'camera_view.saved': { kind: 'internal' },
+  'camera_view.deleted': { kind: 'internal' },
   'version.sent': { kind: 'internal' },
   'version.snapshot_named': { kind: 'internal' },
   'version.reverted': { kind: 'internal' },
@@ -359,6 +363,9 @@ export interface EventPayloads {
   // EZD-1009: the saved option, its group and label, and its status after the save.
   'design_option.created': DesignOptionEvent;
   'design_option.updated': DesignOptionEvent;
+  // EZD-1006: the view's id and, for saved, whether it overwrote an existing view.
+  'camera_view.saved': { viewId: string; overwrite: boolean };
+  'camera_view.deleted': { viewId: string };
   'version.sent': Record<string, unknown>;
   'version.snapshot_named': Record<string, unknown>;
   'version.reverted': Record<string, unknown>;

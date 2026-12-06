@@ -4,8 +4,12 @@
 // EZD-1001c: the scene the editor makes reads its finishes from the catalog (finishes.ts) unless it is given another
 // source.
 // EZD-1005: the project's scan link becomes the Scan mesh row's reader.
+// EZD-1006: `createViews3d` makes the project's saved views for a scene: the list from the camera-views route, and
+// the thumbnail of the scene's next frame, 320 px wide, encoded to WebP by the plan thumbnail's worker (EZD-224b).
+import { encodeThumbnail } from '../../editor/thumbnail/encode-client';
 import { catalogFinishes } from './finishes';
 import { loadScanMesh } from './scan-mesh';
+import { createSavedViews, readViewThumb, type SavedViews } from './saved-views';
 import { createScene3d as createScene, type Scene3d } from './scene';
 
 export type { DisplayMode, Finish3d, FinishSource, Scene3d, Scene3dStats } from './scene';
@@ -17,6 +21,7 @@ export { Layers3d, Panel3d } from './Layers3d';
 export type { LayerId, LayerState } from './layers';
 // EZD-1002: the camera's state, as the 3D dev hook reports it.
 export type { CameraState, CubeView, Projection } from './navigation';
+export type { SavedView, SavedViews } from './saved-views';
 
 type SceneInput = Parameters<typeof createScene>[0];
 
@@ -36,5 +41,17 @@ export function createScene3d(
     floors: c.floors,
     finishes: catalogFinishes(),
     scan: scanUrl == null ? null : () => loadScanMesh(scanUrl),
+  });
+}
+
+export function createViews3d(scene: Scene3d, projectId: string): SavedViews {
+  return createSavedViews({
+    projectId,
+    navigation: scene.navigation,
+    capture: async () => {
+      const image = await scene.afterFrame(readViewThumb);
+      const encoded = await encodeThumbnail(image);
+      return encoded?.bytes ?? null;
+    },
   });
 }

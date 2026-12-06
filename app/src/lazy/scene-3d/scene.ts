@@ -89,12 +89,15 @@ import {
   type Camera,
   type MeshLambertMaterial,
   type Object3D,
+  type WebGLRenderer,
 } from 'three';
 import type { Objects } from '../../editor/model/patches';
 import { objectShownBy, type PhaseFilter } from '../../lib/plan/phase-view';
 import { resolveOpenFloor } from '../../editor/floors/floors';
 import { tokenRgb } from '../../editor/plan/color';
+import { createFrameCapture } from '../../editor/plan/frame-capture';
 import { sceneLights, sceneSurfaceMaterial } from '../../editor/plan/scene-warmup';
+import { CAPTURE_TIMEOUT_MS } from '../../lib/thumbnail/thumbnail';
 import { edgePositions } from './edges';
 import { boxCorners, createNavigation, type Navigation } from './navigation';
 import { createSection, type Section } from './section';
@@ -189,6 +192,10 @@ export type Scene3d = {
   };
   // The shared renderer gives the scene its one-frame request while the scene is shown (render-root.ts).
   setInvalidate(fn: (() => void) | null): void;
+  // EZD-1006: asks for a frame and runs `read` with the renderer once it is drawn, while its drawing buffer still
+  // holds it (EZD-224b's frame capture). Rejects when no frame comes within CAPTURE_TIMEOUT_MS (the scene is not
+  // shown) or the scene is disposed. One read at a time: a second request while one waits gets the first's result.
+  afterFrame(read: (gl: WebGLRenderer) => ImageData): Promise<ImageData>;
   isEmpty(): boolean;
   subscribe(listener: () => void): () => void;
   stats(): Scene3dStats;
@@ -492,8 +499,18 @@ export function createScene3d(o: {
   // flat shaded, which is a second shader for the renderer to build on the first open (about half of its time).
   const probe = new Mesh(finish([], null), wallMaterial);
   probe.frustumCulled = false;
-  probe.onAfterRender = () => {
+  // EZD-1006: the read waiting for the next frame (a saved view's thumbnail), through EZD-224b's frame capture. It runs
+  // in a microtask of the frame's own task, after the whole scene is drawn and before the canvas is shown, so the
+  // drawing buffer still holds the frame.
+  const capture = createFrameCapture<ImageData>({
+    invalidate: () => invalidate?.(),
+    timeoutMs: CAPTURE_TIMEOUT_MS,
+  });
+  let drawnBy: WebGLRenderer | null = null;
+  probe.onAfterRender = (renderer) => {
     frames += 1;
+    drawnBy = renderer;
+    queueMicrotask(() => capture.onFrame());
   };
   object.add(probe);
 
@@ -1161,6 +1178,12 @@ export function createScene3d(o: {
     setInvalidate(fn) {
       invalidate = fn;
     },
+    afterFrame(read) {
+      return capture.request(() => {
+        if (drawnBy === null) throw new Error('scene.no_frame');
+        return read(drawnBy);
+      });
+    },
     isEmpty: () => empty,
     subscribe(listener) {
       listeners.add(listener);
@@ -1212,6 +1235,7 @@ export function createScene3d(o: {
     ceilingOf: (id) => ceilings.get(id)?.mesh ?? undefined,
     dispose() {
       disposed = true;
+      capture.dispose();
       for (const u of unsubs) u();
       for (const id of [...things.keys()]) dropThing(id);
       for (const m of [...Object.values(kindMaterial), glassMaterial]) m.dispose();

@@ -437,6 +437,8 @@ export const es = {
   'field.event.code_warning.accepted': 'Advertencia de código aceptada',
   'field.event.design_option.created': 'Opción de diseño creada',
   'field.event.design_option.updated': 'Opción de diseño actualizada',
+  'field.event.camera_view.saved': 'Vista guardada',
+  'field.event.camera_view.deleted': 'Vista guardada eliminada',
   'field.event.version.sent': 'Versión enviada',
   'field.event.version.snapshot_named': 'Instantánea nombrada',
   'field.event.version.reverted': 'Revertido a una versión',
