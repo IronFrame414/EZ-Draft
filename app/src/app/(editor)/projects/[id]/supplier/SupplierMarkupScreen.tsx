@@ -25,6 +25,11 @@
 // the box and the plan card and fit chip refresh from the answer; Keep plan, flag sends the note and shows Flagged
 // with Copy link. A tag whose line differs from its box shows as a mismatch everywhere. Compare selects the first open
 // mismatch.
+// EZD-922b (S12 States Empty, Loading, View-only, Offline; S12 Validation; AC-EZD-922b-1..5; vault/build/assumptions/
+// EZD-922b.md Settled "View-only", "Offline"): with no supplier files the canvas asks for an upload too; an open order
+// report shows its read state and, while it is read, a bar with the job's percent (OrderReportCard). Without Add
+// markup, or with the lock held elsewhere, Tag, Link, Read codes and Update plan are off and the hint says why; Compare,
+// selection and Flag (Flag to supplier only) stay on. Offline, Read codes, Flag, Read order report and Upload are off.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useT } from '../../../../../lib/messages';
 import { useOnline } from '../../../../../lib/network/online';
@@ -114,15 +119,22 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({
 const TagInspector = lazy(() =>
   import('../../../../../components/supplier/TagInspector').then((m) => ({ default: m.TagInspector })),
 );
+// EZD-922b: the order report card too, downloaded when a report is opened.
+const OrderReportCard = lazy(() =>
+  import('../../../../../components/supplier/OrderReportCard').then((m) => ({ default: m.OrderReportCard })),
+);
 
 export function SupplierMarkupScreen({
   projectId,
   canUpload,
+  canReadReport = false,
   project,
   plan: initialPlan,
 }: {
   projectId: string;
   canUpload: boolean;
+  // EZD-922b: Edit model and See company costs, the import that reads an order report (EZD-916).
+  canReadReport?: boolean;
   project: { name: string; clientName: string | null } | null;
   plan: SupplierPlan;
 }): ReactElement {
@@ -134,6 +146,8 @@ export function SupplierMarkupScreen({
   // The link of each flag sent here (Copy link exists only in the flag's answer).
   const [links, setLinks] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<SupplierFile | null>(null);
+  // EZD-922b: the number of supplier files once the list is read (0: the canvas asks for an upload).
+  const [fileCount, setFileCount] = useState<number | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
   const [view, setView] = useState(1);
@@ -502,6 +516,7 @@ export function SupplierMarkupScreen({
           projectId={projectId}
           canUpload={canUpload}
           onOpen={(file) => void openFile(file)}
+          onFiles={(files) => setFileCount(files.length)}
         >
           {ready !== null ? (
             <SupplierTagList
@@ -525,14 +540,28 @@ export function SupplierMarkupScreen({
         </SupplierFilesPanel>
       }
       canvas={
-        ready === null ? (
+        ready === null && open?.kind === 'order_report' ? (
+          <div className={styles.canvas} data-testid="supplier-canvas">
+            <Suspense fallback={null}>
+              <OrderReportCard
+                key={open.id}
+                projectId={projectId}
+                file={open}
+                canRead={canReadReport}
+                online={online}
+              />
+            </Suspense>
+          </div>
+        ) : ready === null ? (
           <div className={styles.canvas} data-testid="supplier-canvas">
             <p className={styles.hint} role={opened?.state === 'failed' ? 'alert' : undefined}>
               {opened?.state === 'failed'
                 ? t('office.supplier.load_failed')
                 : open
                   ? open.originalName
-                  : t('office.supplier.canvas_hint')}
+                  : fileCount === 0
+                    ? t('office.supplier.canvas_empty')
+                    : t('office.supplier.canvas_hint')}
             </p>
           </div>
         ) : (
@@ -571,7 +600,9 @@ export function SupplierMarkupScreen({
               <p className={tagStyles.toolHint} data-testid="supplier-tool-hint">
                 {notice !== null
                   ? t(notice)
-                  : ready.canTag && ready.lockEpoch === null
+                  : !ready.canTag
+                    ? t('office.supplier.view_only')
+                    : ready.lockEpoch === null
                     ? t('office.supplier.locked')
                     : tool === 'link'
                     ? t('office.supplier.hint_link')
@@ -618,7 +649,8 @@ export function SupplierMarkupScreen({
               projectHref={projectHref}
               onSelectTag={onSelectTag}
               actions={{
-                canUpdate: ready.canUpdatePlan && ready.lockEpoch !== null,
+                // EZD-922b Settled "View-only": no Add markup, or the lock elsewhere, turns Update plan off too.
+                canUpdate: ready.canUpdatePlan && mayTag,
                 canFlag: ready.canFlag,
                 online,
                 busy: acting,

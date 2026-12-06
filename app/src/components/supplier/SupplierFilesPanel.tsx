@@ -10,6 +10,7 @@
 // and the rendering card are later tickets (EZD-917 onward); a file row only becomes the active file here.
 import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useT } from '../../lib/messages';
+import { useOnline } from '../../lib/network/online';
 import type { Refusal, RefusalReason } from '../../lib/imports/upload-files';
 import {
   pickSupplierFiles,
@@ -44,6 +45,8 @@ export type SupplierFilesPanelProps = {
   // Upload references for this project (S12 Permissions "Upload: Upload references").
   canUpload: boolean;
   onOpen?: (file: SupplierFile) => void;
+  // EZD-922b: the files, each time the list is read (the screen's empty canvas asks for an upload).
+  onFiles?: (files: readonly SupplierFile[]) => void;
   fetchImpl?: typeof fetch;
   // EZD-917: what sits under the files and the source note (the open file's tag list, board S12 left panel).
   children?: ReactNode;
@@ -99,6 +102,7 @@ export function SupplierFilesPanel({
   projectId,
   canUpload,
   onOpen,
+  onFiles,
   fetchImpl,
   retryDelaysMs,
   children,
@@ -121,6 +125,12 @@ export function SupplierFilesPanel({
   const [sending, setSending] = useState<{ index: number; total: number } | null>(null);
   const [sendError, setSendError] = useState<{ key: MessageKey; name: string } | null>(null);
   const prefilled = useRef(false);
+  // EZD-922b (S12 States Offline; Settled "Offline": "Upload is disabled as elsewhere").
+  const online = useOnline();
+  const onFilesRef = useRef(onFiles);
+  useEffect(() => {
+    onFilesRef.current = onFiles;
+  }, [onFiles]);
 
   const fetchList = useCallback(async () => {
     try {
@@ -133,6 +143,7 @@ export function SupplierFilesPanel({
       if (res.status !== 200) return setLoad({ state: 'failed' });
       const body = (await res.json()) as { files: SupplierFile[] };
       setLoad({ state: 'ready', files: body.files });
+      onFilesRef.current?.(body.files);
       // The supplier fields start from the newest file's supplier.
       const newest = body.files.find((f) => f.supplierName !== null);
       if (!prefilled.current && newest) {
@@ -232,7 +243,8 @@ export function SupplierFilesPanel({
               type="button"
               data-testid="supplier-upload"
               className={`${styles.upload} ${touch.hitArea}`}
-              disabled={sending !== null}
+              disabled={sending !== null || !online}
+              title={online ? undefined : t('office.supplier.needs_connection')}
               onClick={() => inputRef.current?.click()}
             >
               <Icon name="upload" size={16} />
@@ -328,7 +340,7 @@ export function SupplierFilesPanel({
             type="button"
             data-testid="supplier-send"
             className={`${styles.send} ${touch.hitArea}`}
-            disabled={sending !== null}
+            disabled={sending !== null || !online}
             onClick={() => void uploadAll()}
           >
             {sending

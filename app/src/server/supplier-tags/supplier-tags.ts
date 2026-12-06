@@ -17,6 +17,7 @@ import {
   type SupplierTag,
   type TagStatus,
 } from '../../lib/supplier/tags';
+import { reportReadOf, type ReportReadState } from '../../lib/supplier/report-read';
 import { READ_CODES_MAX_LINES, READ_CODES_PURPOSE, readCodesOutputSchema } from '../jobs/ai-purposes/read-codes';
 
 type Db = SupabaseClient<Database>;
@@ -393,4 +394,23 @@ export async function skipSuggestion(
   if (r.status === 'handled') return { ok: false, code: 'handled' };
   if (r.status !== 'ok') throw new Error('skip_supplier_suggestion_unexpected_result');
   return { ok: true };
+}
+
+// EZD-922b (S12 States "Loading: progress bar ... while reading the order report"; assumptions EZD-916 Settled "How
+// lines are read" "Progress is the job's percent"): the read state of one order report, from the newest import job
+// whose files include it (read through the job select policy; never its payload or result).
+export async function reportReadState(client: Db, projectId: string, sourceFileId: string): Promise<ReportReadState> {
+  if (!z.uuid().safeParse(sourceFileId).success) return { status: 'none' };
+  const job = await client
+    .from('job')
+    .select('id, status, progress')
+    .eq('project_id', projectId)
+    .eq('kind', 'import')
+    .contains('payload', { sourceFileIds: [sourceFileId] })
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (job.error) throw job.error;
+  return reportReadOf(job.data);
 }
