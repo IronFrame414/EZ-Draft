@@ -11,12 +11,13 @@
 // (G-082), unit heaters (G-085), gas lights (G-092), infrared heaters (G-093) and outdoor fire features (G-094).
 // EZD-654 (Q-0789): G-050, G-059, G-070, G-071 and G-072 run on a New gas log or vented gas fireplace, so they leave this
 // list.
+// EZD-651 (Q-0789): G-082 runs on a New gas-fired sauna heater, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-626',
   ruleIds: [
     'G-002', 'G-004', 'G-007', 'G-010', 'G-017', 'G-019', 'G-023', 'G-026', 'G-031', 'G-032', 'G-039', 'G-040',
-    'G-042', 'G-051', 'G-052', 'G-056', 'G-063', 'G-066', 'G-067', 'G-068', 'G-073', 'G-082', 'G-083', 'G-084', 'G-085', 'G-086', 'G-087', 'G-092', 'G-093', 'G-094',
+    'G-042', 'G-051', 'G-052', 'G-056', 'G-063', 'G-066', 'G-067', 'G-068', 'G-073', 'G-083', 'G-084', 'G-085', 'G-086', 'G-087', 'G-092', 'G-093', 'G-094',
   ],
 };

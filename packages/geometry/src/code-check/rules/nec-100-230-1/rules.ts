@@ -16,7 +16,8 @@
 //   NE2-013: a New device, panel, appliance or HVAC unit. NE2-015: a New device or panel. NE2-017: a New panel,
 //     circuit or device.
 //   NE2-018, 024 (9th), 026, 030 (panel Reminders): a New panel, or a panel with a New circuit on it.
-//   NE2-029: such a panel placed on an outside face (no room in front of it). NE2-031: such a panel facing a Garage.
+//   NE2-029: such a panel placed on an outside face (no room in front of it). NE2-031: such a panel facing a Garage
+//   or, EZD-651 (Q-0789; its applies_to "garages, carports"), a Carport.
 //   NE2-033, 034: a New circuit. NE2-035: a New receptacle or light.
 //   NE2-038, 039 (multiwire): a circuit with Shared neutral yes or Shares a neutral with set.
 // Not checked (registered, never run, listed in the closing line; app/src/lib/code-check/not-checked/
@@ -822,7 +823,10 @@ const RULES_ALL: readonly CodeRule[] = [
   rule({ id: 'NE2-028', appliesTo: PANEL, when: panelApplies, test: dedicatedSpace }),
   once('NE2-029', PANEL, (o, model) => panelInWork(o, model) && panelFrame(model, o) !== null && panelFrame(model, o)?.room === null),
   once('NE2-030', PANEL, panelInWork),
-  once('NE2-031', PANEL, (o, model) => panelInWork(o, model) && panelFrame(model, o)?.room?.data.attributes.roomType === 'garage'),
+  once('NE2-031', PANEL, (o, model) => {
+    const roomType = panelInWork(o, model) ? panelFrame(model, o)?.room?.data.attributes.roomType : undefined;
+    return roomType === 'garage' || roomType === 'carport';
+  }),
   rule({ id: 'NE2-032', appliesTo: PANEL, when: (o) => isPanel(o) && isNew(o), test: enclosure }),
   once('NE2-033', CIRCUIT, (o) => isCircuit(o) && isNew(o)),
   once('NE2-034', CIRCUIT, (o) => isCircuit(o) && isNew(o)),

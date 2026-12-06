@@ -60,6 +60,7 @@ import {
   type ModelIndex,
   type RoomObject,
 } from '../model-index';
+import { newElectricSaunaHeater } from '../carport-sauna-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -581,8 +582,9 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'M-099': NEVER,
   'M-100': { appliesTo: ['fixture'], when: cookingApplies, test: cookingClearance },
   'M-101': { appliesTo: ['fixture'], when: newOf(isCooking), test: householdListed },
-  // Saunas, generators and boilers (phase 57 switches them on): not checked.
-  'M-102': NEVER,
+  // EZD-651 (Q-0789): a New electric sauna heater in a Sauna room.
+  'M-102': once('M-102', ['hvac'], newElectricSaunaHeater),
+  // Generators and boilers (phase 57 switches them on): not checked.
   'M-103': NEVER,
   'M-104': NEVER,
   'M-105': once('M-105', ['fixture'], newOf(isWaterHeater)),

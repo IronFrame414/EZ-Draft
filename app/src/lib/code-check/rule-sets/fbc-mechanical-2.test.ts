@@ -190,9 +190,10 @@ const range = (code?: Values, o: UnitOpts = {}) =>
   fixture(RANGE_ID, 'range', { at: { x: 15, y: 13 }, width: 30, depth: 26, ...o, code });
 
 const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'needs_data', Reminder: 'reminder' };
+// EZD-651 (Q-0789): M-102 runs on a New electric sauna heater in a Sauna room and leaves the list.
 const NOT_CHECKED_IDS = [
   'M-064', 'M-065', 'M-081', 'M-083', 'M-085', 'M-090', 'M-091', 'M-092', 'M-093', 'M-094', 'M-095', 'M-096', 'M-097',
-  'M-098', 'M-099', 'M-102', 'M-103', 'M-104', 'M-108',
+  'M-098', 'M-099', 'M-103', 'M-104', 'M-108',
 ];
 
 describe('EZD-625 Mechanical (2 of 2): every catalog rule is registered (AC-EZD-625-4)', () => {
@@ -498,7 +499,17 @@ describe('EZD-625 Automatic and Needs data rules: a failing and a passing fixtur
 describe('EZD-625 Reminders: each appears once when its trigger is in the model and not otherwise (AC-EZD-625-3)', () => {
   type Case = { ids: string[]; on: () => CheckResult[]; off: () => CheckResult[] };
   const DUCT_IDS = ['M-072', 'M-073', 'M-074', 'M-075', 'M-076', 'M-077', 'M-078', 'M-079'];
+  // EZD-651 (Q-0789; AC-EZD-651-2): a New electric sauna heater in a Sauna room; a gas-fired one is G-082's.
+  const saunaHeater = (fuel: string): ModelObject => {
+    const o = rectObj(uid(398), 'hvac', 'sauna_heater', { width: 16, depth: 12 }) as Extract<ModelObject, { type: 'hvac' }>;
+    return { ...o, data: { ...o.data, attributes: { ...o.data.attributes, fuel } } } as ModelObject;
+  };
   const cases: Case[] = [
+    {
+      ids: ['M-102'],
+      on: () => run([...house('sauna'), saunaHeater('electric')]),
+      off: () => run([...house('sauna'), saunaHeater('natural_gas')]),
+    },
     {
       ids: ['M-060'],
       on: () => run([...house(), hood({ hood_type: 'ducted' })]),

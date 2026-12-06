@@ -676,25 +676,33 @@ describe('EZD-611c R3-070 glazing at tubs and showers', () => {
 
 describe('EZD-611c R3-077 garage in a flood hazard area', () => {
   const model = (code?: Values) => [...walls(), room('garage', { code })];
+  // EZD-651 (Settled "R3-076 and R3-077 triggers"): its catalog trigger is change-of-use, so it runs only with the
+  // project's change of use set to yes.
+  const USE = { change_of_use: true };
   it('a garage floor below the base flood elevation fails; at it passes; zone X passes', () => {
-    const p = { flood_zone: 'ae', base_flood_elevation: 8 };
+    const p = { ...USE, flood_zone: 'ae', base_flood_elevation: 8 };
     expect(of(run(model({ floor_elevation: 7 }), p), 'R3-077')).toEqual([
       expect.objectContaining({ status: 'fail', values: { floorFt: 7, baseFloodFt: 8 } }),
     ]);
     expect(of(run(model({ floor_elevation: 8 }), p), 'R3-077')).toEqual([]);
-    expect(of(run(model(), { flood_zone: 'x' }), 'R3-077')).toEqual([]);
+    expect(of(run(model(), { ...USE, flood_zone: 'x' }), 'R3-077')).toEqual([]);
+  });
+  it('EZD-651: with change of use no or not set it does not run', () => {
+    const p = { flood_zone: 'ae', base_flood_elevation: 8 };
+    expect(of(run(model({ floor_elevation: 7 }), p), 'R3-077')).toEqual([]);
+    expect(of(run(model({ floor_elevation: 7 }), { ...p, change_of_use: false }), 'R3-077')).toEqual([]);
   });
   it('AC-EZD-611c-2 Flood zone, Base flood elevation and Floor elevation not set are cannot-check naming them', () => {
-    expect(of(run(model()), 'R3-077')).toEqual([expect.objectContaining({ status: 'cannot_check', need: 'Flood zone' })]);
-    expect(of(run(model(), { flood_zone: 'ae' }), 'R3-077')).toEqual([
+    expect(of(run(model(), USE), 'R3-077')).toEqual([expect.objectContaining({ status: 'cannot_check', need: 'Flood zone' })]);
+    expect(of(run(model(), { ...USE, flood_zone: 'ae' }), 'R3-077')).toEqual([
       expect.objectContaining({ status: 'cannot_check', need: 'Base flood elevation' }),
     ]);
-    expect(of(run(model(), { flood_zone: 'ae', base_flood_elevation: 8 }), 'R3-077')).toEqual([
+    expect(of(run(model(), { ...USE, flood_zone: 'ae', base_flood_elevation: 8 }), 'R3-077')).toEqual([
       expect.objectContaining({ status: 'cannot_check', need: 'Floor elevation', objectId: ROOM_A }),
     ]);
   });
   it('a garage nobody touched is not checked', () => {
-    expect(of(run([...walls(), room('garage', { status: 'existing' })], { flood_zone: 'ae' }), 'R3-077')).toEqual([]);
+    expect(of(run([...walls(), room('garage', { status: 'existing' })], { ...USE, flood_zone: 'ae' }), 'R3-077')).toEqual([]);
   });
 });
 
@@ -704,7 +712,8 @@ describe('EZD-611c R3-077 garage in a flood hazard area', () => {
 describe('EZD-611c rules on objects the model cannot draw, and Reminders with no trigger in the model, report not checked', () => {
   it('lists exactly the Settled rows 5 and 6 ids of this range, and the Check list names them for both editions', () => {
     // EZD-646 (Q-0789): R3-046, R3-071 and R3-072 run on the stair. EZD-648 (Q-0789): R3-069 runs on the guard.
-    const ids = ['R3-073', 'R3-075', 'R3-076']; // EZD-649: R3-074 runs on the skylight; EZD-650: R3-078 on the garage door
+    // EZD-649: R3-074 runs on the skylight; EZD-650: R3-078 on the garage door; EZD-651: R3-076 on the Carport room.
+    const ids = ['R3-073', 'R3-075'];
     expect([...FBC_R_CH3_2_NOT_CHECKED].sort()).toEqual(ids);
     for (const edition of [FBC8, FBC9]) expect(notCheckedRuleIds(edition)).toEqual(expect.arrayContaining(ids));
   });
