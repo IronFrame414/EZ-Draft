@@ -4396,8 +4396,8 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 0,
-  "push_pending": true,
+  "red_streak": 1,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -4508,7 +4508,8 @@
     "EZD-651": 1,
     "EZD-1004": 1,
     "EZD-906": 1,
-    "EZD-1005": 1
+    "EZD-1005": 1,
+    "EZD-922a": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5010,30 +5011,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-922a": {
+      "ts": "2026-12-06T16:40:21Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-922a": {
-      "lane": 1,
-      "title": "Reference states (screen 11)",
-      "started": "2026-12-06T14:29:27Z",
-      "develop": "6b2779e99",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 17411,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 22567,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 6415,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1005": {
       "lane": 3,
       "title": "3D layers",
@@ -5047,6 +5033,20 @@
         },
         {
           "pgid": 88286,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ],
+      "merge_turn_taken": true
+    },
+    "EZD-920": {
+      "lane": 1,
+      "title": "Suggested finishes",
+      "started": "2026-12-06T16:41:09Z",
+      "develop": "d94d2e989",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 67122,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -5353,5 +5353,31 @@
     }
   ],
   "backups_checked_at": "2026-12-06T11:41:02Z",
-  "interrupted": {}
+  "interrupted": {},
+  "merge_turn": {
+    "ticket": "EZD-1005",
+    "since": "2026-12-06T16:40:41Z",
+    "round": 1,
+    "held": [
+      {
+        "msg": "docs(plans): EZD-922a attempt 1 note (build loop assessment)",
+        "files": [
+          "vault/plans/EZD-922a.md"
+        ],
+        "owner": "EZD-922a",
+        "ts": "2026-12-06T16:41:05Z"
+      },
+      {
+        "msg": "docs(build): EZD-922a red",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-922a",
+        "ts": "2026-12-06T16:41:09Z"
+      }
+    ]
+  }
 }
