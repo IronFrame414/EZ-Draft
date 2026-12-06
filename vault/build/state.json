@@ -4489,7 +4489,8 @@
     "EZD-919": 1,
     "EZD-651": 1,
     "EZD-1004": 1,
-    "EZD-906": 1
+    "EZD-906": 1,
+    "EZD-1005": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4985,30 +4986,15 @@
       "reason": "check red after a review fix",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1005": {
+      "ts": "2026-12-06T15:05:10Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-1005": {
-      "lane": 3,
-      "title": "3D layers",
-      "started": "2026-12-06T12:40:05Z",
-      "develop": "edb9d551d",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 76474,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 4856,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 30808,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-658": {
       "lane": 2,
       "title": "Standby generator code rules switched on",
@@ -5018,6 +5004,23 @@
       "groups": [
         {
           "pgid": 67098,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 25093,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-922a": {
+      "lane": 1,
+      "title": "Reference states (screen 11)",
+      "started": "2026-12-06T14:29:27Z",
+      "develop": "6b2779e99",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 17411,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
