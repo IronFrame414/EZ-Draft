@@ -772,7 +772,8 @@
     "EZD-661",
     "EZD-655",
     "EZD-919",
-    "EZD-651"
+    "EZD-651",
+    "EZD-1004"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4330,6 +4331,14 @@
       "ts": "2026-12-06T11:02:14Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1004",
+      "title": "Section and display modes",
+      "commit": "db4b03f4a",
+      "ts": "2026-12-06T11:31:51Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4936,27 +4945,6 @@
     }
   },
   "running": {
-    "EZD-1004": {
-      "lane": 1,
-      "title": "Section and display modes",
-      "started": "2026-12-06T09:14:02Z",
-      "develop": "57b057ceb",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 79990,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 54591,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 72608,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-906": {
       "lane": 3,
       "title": "Convert layers",
@@ -4979,6 +4967,19 @@
       "groups": [
         {
           "pgid": 39634,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-656": {
+      "lane": 2,
+      "title": "Gas furnace and gas heater code rules switched on",
+      "started": "2026-12-06T11:02:57Z",
+      "develop": "335ef0ba4",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 83512,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
