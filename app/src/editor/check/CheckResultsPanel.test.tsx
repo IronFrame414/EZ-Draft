@@ -114,7 +114,8 @@ describe('EZD-612 results list', () => {
       // EZD-646 (Q-0789): the stair's R3-025, R3-030, R3-045, R3-046, R3-071 and R3-072 run and leave the line.
       // EZD-648 (Q-0789): the guard's R3-069 runs and leaves it. EZD-649 (Q-0789): the skylight's R3-074 too.
       // EZD-650 (Q-0789): the garage door's R3-004, R3-078 and RC-040 run and leave the lines.
-      'Also not checked: R3-005, R3-006, R3-024, R3-027, R3-034, R3-036, R3-041, R3-042, R3-073, R3-075, R3-076',
+      // EZD-651 (Q-0789): the Carport room's R3-076 runs and leaves the line.
+      'Also not checked: R3-005, R3-006, R3-024, R3-027, R3-034, R3-036, R3-041, R3-042, R3-073, R3-075',
     );
     // EZD-652 (Q-0789): the glass block RC-030 to RC-034 run and leave the line. EZD-654 (Q-0789): RC-051 runs on the
     // fireplace and leaves it too.

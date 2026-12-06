@@ -34,6 +34,13 @@ export const NOT_MONEY_COLUMNS: ReadonlyArray<{
     column: 'affected_markup_ids',
     reason: 'Ids of reference markups (clouds, comments) on changed areas, not a price markup (S11 Change summary)',
   },
+  // EZD-919 (vault/build/assumptions/EZD-919.md Settled "Keep plan, flag to supplier").
+  {
+    schema: 'public',
+    table: 'supplier_flag',
+    column: 'markup_id',
+    reason: 'Id of the flagged cabinet tag (a markup row), not a price markup (S12 Keep plan, flag to supplier)',
+  },
 ];
 
 export async function unlistedMoneyColumns(

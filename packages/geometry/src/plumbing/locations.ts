@@ -23,7 +23,9 @@ const SUPPLY_OFFSET_IN = 8;
 // of its centre on the wall face (hot on the left facing it, as the sink), and a shower head its mixed supply at its
 // centre. Neither has a drain: the shower or tub below it drains.
 export const SHOWER_VALVE_SUPPLY_OFFSET_IN = 4;
-const LAYOUT: Partial<Record<FixtureKind, readonly [PlumbingLocationKind, number][]>> = {
+// EZD-661 (AC-EZD-661-3; vault/build/assumptions/EZD-661.md): a third number is the inches toward the back from the
+// centre, in place of the back edge: a floor drain's one location is its drain, at its centre, where its grate is.
+const LAYOUT: Partial<Record<FixtureKind, readonly [PlumbingLocationKind, number, number?][]>> = {
   sink: [
     ['hot', -SUPPLY_OFFSET_IN],
     ['drain', 0],
@@ -34,6 +36,7 @@ const LAYOUT: Partial<Record<FixtureKind, readonly [PlumbingLocationKind, number
     ['cold', SHOWER_VALVE_SUPPLY_OFFSET_IN],
   ],
   shower_head: [['mixed', 0]],
+  floor_drain: [['drain', 0, 0]],
 };
 
 export function plumbingLocations(fixture: FixtureObject): PlumbingLocation[] {
@@ -42,10 +45,10 @@ export function plumbingLocations(fixture: FixtureObject): PlumbingLocation[] {
   const { center: c, axis: a } = fixture.data.geometry;
   const n = { x: -a.y, y: a.x };
   const back = fixture.data.attributes.depth / 2;
-  return layout.map(([kind, u]) => ({
+  return layout.map(([kind, u, v = back]) => ({
     fixtureId: fixture.id,
     kind,
-    point: { x: c.x + a.x * u + n.x * back, y: c.y + a.y * u + n.y * back },
+    point: { x: c.x + a.x * u + n.x * v, y: c.y + a.y * u + n.y * v },
   }));
 }
 

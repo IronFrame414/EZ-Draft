@@ -732,8 +732,9 @@ describe('EZD-630 AC-EZD-630-3: each Reminder appears when its trigger object ex
     absent([...walledRoom(), panel()], 'NE2-029');
   });
 
-  it('NE2-031: a panel in the work facing a Garage; not one in a Living room', () => {
+  it('NE2-031: a panel in the work facing a Garage or (EZD-651) a Carport; not one in a Living room', () => {
     onlyOnce([...walledRoom('garage'), panel()], 'NE2-031');
+    onlyOnce([...walledRoom('carport'), panel()], 'NE2-031');
     absent([...walledRoom('living'), panel()], 'NE2-031');
   });
 

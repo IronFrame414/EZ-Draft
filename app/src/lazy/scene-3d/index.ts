@@ -6,8 +6,12 @@
 import { catalogFinishes } from './finishes';
 import { createScene3d as createScene, type Scene3d } from './scene';
 
-export type { Finish3d, FinishSource, Scene3d, Scene3dStats } from './scene';
+export type { DisplayMode, Finish3d, FinishSource, Scene3d, Scene3dStats } from './scene';
+// EZD-1004: the section plane's state, as the 3D dev hook reports it.
+export type { SectionState } from './section';
 export { Scene3dOverlay } from './Scene3dOverlay';
+// EZD-1002: the camera's state, as the 3D dev hook reports it.
+export type { CameraState, CubeView, Projection } from './navigation';
 
 export function createScene3d(o: Parameters<typeof createScene>[0]): Scene3d {
   return createScene({ ...o, finishes: o.finishes ?? catalogFinishes() });

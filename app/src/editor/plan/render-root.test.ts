@@ -228,3 +228,37 @@ describe('EZD-1902 plain Three.js render root', () => {
     await expect(root.captureFrame({} as never)).rejects.toThrow('plan.detached');
   });
 });
+
+// EZD-1002 (S07 Controls "View cube face or corner ... snap to top, front, side or isometric"; vault/build/assumptions/
+// EZD-1002.md Settled "What a face click does": orthographic projection): the shown scene may swap its camera, and a
+// scene that sizes its own cameras is told the canvas size when shown and on resize.
+describe('EZD-1002 the shown scene owns its camera', () => {
+  it('draws with the camera the scene has at each frame, and gives a sizing scene the canvas size', async () => {
+    const { root, gl } = await started({ width: 800, height: 600 });
+    runFrames();
+    const persp = new PerspectiveCamera(50, 1, 1, 1000);
+    const ortho = new OrthographicCamera(-1, 1, 1, -1, 1, 1000);
+    let camera: Camera = persp;
+    const sizes: Array<{ width: number; height: number }> = [];
+    const v = {
+      object: new Group() as Object3D,
+      get camera() {
+        return camera;
+      },
+      setInvalidate: vi.fn<(fn: (() => void) | null) => void>(),
+      setSize: (s: { width: number; height: number }) => sizes.push({ width: s.width, height: s.height }),
+    };
+    root.setScene!(v);
+    expect(sizes).toEqual([{ width: 800, height: 600 }]);
+    runFrames();
+    expect(gl.renders[gl.renders.length - 1]!.camera).toBe(persp);
+    camera = ortho;
+    root.invalidate();
+    runFrames();
+    expect(gl.renders[gl.renders.length - 1]!.camera).toBe(ortho);
+    root.resize({ width: 1000, height: 500 });
+    expect(sizes[sizes.length - 1]).toEqual({ width: 1000, height: 500 });
+    // The scene sizes its own cameras: the orthographic one is not fitted to pixels.
+    expect(ortho.left).toBe(-1);
+  });
+});

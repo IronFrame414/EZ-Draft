@@ -7,7 +7,7 @@ import type { DrawingItem } from '../drawing/types';
 import { DRAWING_FONTS, measureTextPt } from '../drawing/text';
 import type { Point } from '../schema';
 import type { FixtureKind } from '../schema/fixture';
-import { fixtureOutline, type FixtureObject } from './fixtures';
+import type { FixtureObject } from './fixtures';
 
 // Segments per full turn of an oval or a rounded corner's quarter (ovals have no drawing item of their own).
 export const OVAL_SEGMENTS = 32;
@@ -29,7 +29,7 @@ export const FIXTURE_LETTERS: Partial<Record<FixtureKind, string>> = {
   // EZD-2044 (Q-0921, Q-0920 lettered-circle style): the shower head and the shower handle (valve).
   shower_head: 'SH',
   shower_handle: 'V',
-  // EZD-644 (phase-57 EZD-661 "FD"): the floor drain's letters; its cross grate is EZD-661's.
+  // EZD-644 (phase-57 EZD-661 "FD"): the floor drain's letters, drawn over its cross grate (EZD-661).
   floor_drain: 'FD',
 };
 
@@ -48,8 +48,9 @@ export function fixtureSymbolItems(o: FixtureObject, textPt: number): DrawingIte
 
   const line = (p: Local, q: Local) =>
     items.push({ ...base, kind: 'line', role: 'beyond', from: at(p), to: at(q) });
-  const ring = (pts: readonly Local[]) => {
-    for (let i = 0; i < pts.length; i++) line(pts[i]!, pts[(i + 1) % pts.length]!);
+  // A closed run through `pts`, each side drawn by `draw` (a plain line, or the hood's dashes).
+  const ring = (pts: readonly Local[], draw: (p: Local, q: Local) => void = line) => {
+    for (let i = 0; i < pts.length; i++) draw(pts[i]!, pts[(i + 1) % pts.length]!);
   };
   const box = (u0: number, v0: number, u1: number, v1: number): Local[] => [
     { u: u0, v: v1 },
@@ -57,11 +58,8 @@ export function fixtureSymbolItems(o: FixtureObject, textPt: number): DrawingIte
     { u: u1, v: v0 },
     { u: u0, v: v0 },
   ];
-  const outline = () => {
-    const r = fixtureOutline(o.data);
-    for (let i = 0; i < 4; i++)
-      items.push({ ...base, kind: 'line', role: 'beyond', from: r[i]!, to: r[(i + 1) % 4]! });
-  };
+  // The fixture's own outline (fixtures.ts fixtureOutline: the same four corners, in its order).
+  const outline = () => ring(box(-hw, -hd, hw, hd));
   const circle = (p: Local, radius: number) =>
     items.push({ ...base, kind: 'arc', role: 'beyond', center: at(p), radius, startAngle: 0, endAngle: 360 });
   const oval = (p: Local, ru: number, rv: number) => {
@@ -99,13 +97,8 @@ export function fixtureSymbolItems(o: FixtureObject, textPt: number): DrawingIte
   };
   const burners = () => {
     const r = 0.18 * Math.min(W, D);
-    for (const [u, v] of [
-      [-0.25, 0.25],
-      [0.25, 0.25],
-      [0.25, -0.25],
-      [-0.25, -0.25],
-    ] as const)
-      circle({ u: u * W, v: v * D }, r);
+    // One at each quarter point: back left, back right, front right, front left.
+    for (const { u, v } of box(-0.25, -0.25, 0.25, 0.25)) circle({ u: u * W, v: v * D }, r);
   };
   const letters = (text: string) => {
     const font = DRAWING_FONTS['dm-mono-400'];
@@ -169,35 +162,34 @@ export function fixtureSymbolItems(o: FixtureObject, textPt: number): DrawingIte
       circle({ u: 0, v: (v0 + v1) / 2 }, drain);
       break;
     }
-    case 'cooktop':
-      // Set in the countertop, which draws around it: the burners only.
-      burners();
-      break;
     case 'range':
       outline();
+    // falls through
+    case 'cooktop':
+      // A cooktop is set in the countertop, which draws around it: the burners only.
       burners();
       break;
-    case 'hood': {
-      const r = box(-hw, -hd, hw, hd);
-      for (let i = 0; i < 4; i++) dashed(r[i]!, r[(i + 1) % 4]!);
+    case 'hood':
+      ring(box(-hw, -hd, hw, hd), dashed);
       break;
-    }
     case 'water_heater':
-      circle({ u: 0, v: 0 }, Math.min(W, D) / 2);
-      letters(FIXTURE_LETTERS.water_heater!);
-      break;
     case 'shower_head':
     case 'shower_handle':
       // EZD-2044: a circle filling the smaller side with its letters inside, as the utility points (Q-0920).
       circle({ u: 0, v: 0 }, Math.min(W, D) / 2);
       letters(FIXTURE_LETTERS[kind]!);
       break;
+    case 'floor_drain':
+      // EZD-661 (phase-57 EZD-661 "a 6 in. square with a cross grate and FD"; AC-EZD-661-3): its grate, a cross from
+      // the middle of each side to the middle of the opposite one, then the square and FD as the lettered appliances.
+      line({ u: -hw, v: 0 }, { u: hw, v: 0 });
+      line({ u: 0, v: -hd }, { u: 0, v: hd });
+    // falls through
     case 'refrigerator':
     case 'dishwasher':
     case 'disposal':
     case 'washer':
     case 'dryer':
-    case 'floor_drain':
       outline();
       letters(FIXTURE_LETTERS[kind]!);
       break;

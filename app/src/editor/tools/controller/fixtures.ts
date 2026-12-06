@@ -330,7 +330,9 @@ function onFixturePointer(c: DrawingCore, event: PlanPointerEvent): void {
     const onWall = choice.type === 'fixture' && isWallFixtureKind(choice.kind);
     const change = mod.placeFixture(choice, isBlocking || onWall ? event.model : result.point, {
       level,
-      objects: isBlocking || onWall ? c.walls : c.loose,
+      // EZD-655: a utility point reads the hvac too, so a gas point links to the fuel-burning appliance it is placed in
+      // (and an electric one to an air handler or condenser, EZD-630).
+      objects: isBlocking || onWall ? c.walls : choice.type === 'utility' ? [...c.loose, ...c.mechanical] : c.loose,
       newId: c.newId,
       captureIn: captureIn(c),
       status: newStatus(c),

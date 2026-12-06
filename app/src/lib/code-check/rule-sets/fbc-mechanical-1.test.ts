@@ -395,6 +395,11 @@ describe('EZD-624 Automatic and Needs data rules: a failing and a passing fixtur
     expect(at({ impact_protection: false })[0]).toMatchObject({ status: 'fail', objectId: DRYER });
     expect(at()[0]).toMatchObject({ status: 'cannot_check', need: NEED.impactProtection });
     expect(of(run([...house(), dryer()]), 'M-017')).toEqual([]);
+    // EZD-651 (Q-0789): widened to an appliance in a Carport room.
+    const carport = (code?: Values) => of(run([...house(), garage('carport'), dryer(code, { at: IN_B })]), 'M-017');
+    expect(carport({ impact_protection: false })[0]).toMatchObject({ status: 'fail', objectId: DRYER });
+    expect(carport({ impact_protection: true })).toEqual([]);
+    expect(carport()[0]).toMatchObject({ status: 'cannot_check', need: NEED.impactProtection });
   });
 
   it('M-044: a New exhaust fan, hood or vented dryer discharges outdoors; a soffit fails', () => {

@@ -1,0 +1,144 @@
+/* EZD-1002 (S07 Layout "view cube with Home and Fit (corner); control hint strip"; board S07ThreeD): the 3D pointer
+   surface under the other overlays, the view cube card at the canvas's top right with Home and Fit under the cube,
+   and the dark hint strip centred at the bottom. Colours and radii are tokens; lengths are plain px. */
+
+.surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.surface:active {
+  cursor: grabbing;
+}
+
+.cubeCard {
+  position: absolute;
+  top: 60px;
+  right: 32px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 14px 6px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-12);
+  box-shadow: var(--ez-shadow-card);
+}
+
+.cube {
+  display: block;
+  overflow: visible;
+}
+
+.face {
+  cursor: pointer;
+  outline: none;
+}
+
+.face polygon {
+  fill: var(--ez-surface);
+  stroke: var(--ez-cobalt);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.face:first-child polygon {
+  fill: var(--ez-cobalt-tint);
+}
+
+.face text {
+  font-size: var(--ez-text-7);
+  font-weight: 600;
+  fill: var(--ez-slate-700);
+  pointer-events: none;
+}
+
+.face:hover polygon,
+.face:focus-visible polygon,
+.face[aria-pressed='true'] polygon {
+  fill: var(--ez-cobalt-tint);
+  stroke-width: 1.5;
+}
+
+.face[aria-pressed='true'] text {
+  fill: var(--ez-cobalt-text);
+}
+
+.corner {
+  cursor: pointer;
+  outline: none;
+  fill: var(--ez-cobalt);
+}
+
+.corner .cornerHit {
+  fill: transparent;
+}
+
+.corner:hover .cornerHit,
+.corner:focus-visible .cornerHit,
+.corner[aria-pressed='true'] .cornerHit {
+  fill: var(--ez-cobalt-tint);
+}
+
+.cubeButtons {
+  display: flex;
+  gap: 4px;
+}
+
+.iconButton {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ez-radius-6);
+  background: transparent;
+  color: var(--ez-slate-500);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: var(--ez-surface-sunken);
+  color: var(--ez-slate-700);
+}
+
+.homeIcon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (any-pointer: coarse) {
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px;
+  white-space: nowrap;
+  font-size: var(--ez-text-13);
+  color: var(--ez-surface);
+  background: var(--ez-ink);
+  border-radius: var(--ez-radius-999);
+  pointer-events: none;
+}

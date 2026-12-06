@@ -81,6 +81,8 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'climate_zone', place: 'computed' },
   { key: 'hvhz', place: 'computed' },
   { key: 'alteration_level', place: 'computed' },
+  // EZD-651 (Settled "Carport open sides"): the Carport room's edges with no Existing or New wall along them.
+  { key: 'carport_open_sides', place: 'computed' },
 
   // Already in the model.
   { key: 'impact_rating', place: 'model' },
@@ -498,7 +500,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'R3-069': ['guard_infill'], // EZD-648: the guard's value
   // EZD-649: the skylight's values
   'R3-074': ['skylight_product_approval', 'skylight_glazing', 'skylight_roof_slope', 'skylight_curb_height'],
-  'R3-076': NOT_DRAWN, // carport: no carport object
+  'R3-076': ['carport_open_sides'], // EZD-651: worked out from the Carport room's walls
   'R3-077': ['flood_zone', 'base_flood_elevation', 'floor_elevation'],
   'R3-086': ['replacement_in_existing_opening', 'old_window_type', 'window_type'],
   'R3-091': ['landing_width', 'landing_depth'],

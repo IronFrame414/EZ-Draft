@@ -146,7 +146,8 @@ export function applyMove(c: DrawingCore, outcome: MoveOutcome): void {
   const before = moveModels(c);
   const swapped = new Map(outcome.changed.map((o) => [idKey(o.id), o]));
   const after = before.map((o) => swapped.get(idKey(o.id)) ?? o);
-  const fixtureMoved = outcome.changed.some((o) => o.type === 'fixture');
+  // EZD-655: a fuel-burning appliance (hvac) a gas point serves lists its utilities to move too.
+  const fixtureMoved = outcome.changed.some((o) => o.type === 'fixture' || o.type === 'hvac');
   c.store.applyEdit(
     moveEditChanges(
       c.store.getState().objects,

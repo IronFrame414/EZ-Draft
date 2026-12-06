@@ -60,6 +60,7 @@ import {
   type ModelIndex,
   type RoomObject,
 } from '../model-index';
+import { newGasSaunaHeater } from '../carport-sauna-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -825,7 +826,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-079': once('G-079', GAS, newVentedGasDryer),
   'G-080': once('G-080', GAS, newVentedGasDryer),
   'G-081': { appliesTo: GAS, when: (o, ctx) => newVentedGasDryer(o, ix(ctx)), test: dryerDuctLength },
-  'G-082': NEVER,
+  // EZD-651 (Q-0789): a New gas-fired sauna heater.
+  'G-082': once('G-082', ['hvac'], newGasSaunaHeater),
   // Gas furnaces are phase 57 objects (EZD-616 Settled "Gas-fired appliance"): not checked. G-083 is Automatic and
   // G-087 Needs data: they never run, but the registry asks them for a test.
   'G-083': NEVER_TESTED,

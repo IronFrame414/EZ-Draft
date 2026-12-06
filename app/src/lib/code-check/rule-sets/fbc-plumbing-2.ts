@@ -17,7 +17,7 @@
 // only (EZD-616 Settled "Edition sentinels"), so the sets are made per edition. Reminders about one object appear on
 // each New one; those about plumbing work as a whole appear once (EZD-627's rows, same code book).
 import type { CodeRule, ModelObject, RuleContext, RuleSet, RuleTrigger, RuleType } from '@ezdraft/geometry';
-import { plumbingLocations, type FixtureObject } from '@ezdraft/geometry';
+import { fixtureOutline, plumbingLocations, type FixtureObject } from '@ezdraft/geometry';
 import {
   RULES as GEOMETRY_RULES,
   distanceToOutline,
@@ -174,6 +174,13 @@ export const FBC_P2_NEED = {
 } as const;
 const NEED = FBC_P2_NEED;
 
+// EZD-661 (Settled wording row): the floor drain's Code fields in the inspector's own words
+// (office.inspector.floor_drain.*), named when P-066 cannot check.
+export const FLOOR_DRAIN_NEED = {
+  outletSize: 'Outlet size',
+  removableStrainer: 'Removable strainer',
+} as const;
+
 // Numbers from the catalog's check text.
 export const FBC_P2_NUMBERS = {
   pumpAccessSmall: 12, // P-067: an opening at least 12 x 12 in. ...
@@ -188,6 +195,7 @@ export const FBC_P2_NUMBERS = {
   gallonsPerFlush: 1.6, // P-104: maximum 1.6 gallons per flushing cycle
   staticPsi: 80, // P-105: static pressure not over 80 psi
   showerHandleReach: 12, // P-077: a shower handle within 12 in. of a tub or shower serves it (EZD-627's 12 in. reach)
+  floorDrainOutlet: 2, // P-066: outlet at least 2 in.
 } as const;
 const NUM = FBC_P2_NUMBERS;
 
@@ -234,7 +242,35 @@ const locationKinds = (o: ModelObject) =>
   o.type === 'fixture' ? plumbingLocations(o as FixtureObject).map((l) => l.kind) : [];
 
 // ---------------------------------------------------------------------------------------------------------------
-// Automatic rules (P-062, P-077, P-080; P-066 is not checked).
+// Automatic rules (P-062, P-066, P-077, P-080).
+
+// P-066 (EZD-661; AC-EZD-661-1; Settled "P-066 permanently installed appliance"): a New floor drain's outlet at least
+// 2 in. with a removable strainer, its inlet not under a permanently installed appliance. The appliances are a water
+// heater, an air handler and a furnace (vault/build/assumptions/EZD-661.md: the four furnace kinds); a washer, a dryer
+// and other movable fixtures do not count. "Under" is the drain's center inside the appliance's plan outline, on its
+// floor. A demolished appliance is being taken out.
+const FURNACE_KINDS = ['gas_furnace', 'oil_furnace', 'gas_wall_furnace', 'oil_wall_furnace'];
+const isFixedAppliance = (o: ModelObject): boolean =>
+  (o.type === 'fixture' && o.data.attributes.kind === 'water_heater') ||
+  (o.type === 'hvac' && (o.data.attributes.kind === 'air_handler' || FURNACE_KINDS.includes(o.data.attributes.kind)));
+function floorDrain(o: ModelObject, ctx: RuleContext): Outcome {
+  const drain = o as Fixture;
+  const at = drain.data.geometry.center;
+  const under = ctx.model.objects.find(
+    (x) =>
+      lower(x.id) !== lower(o.id) &&
+      isFixedAppliance(x) &&
+      live(x) &&
+      sameLevel(x, o) &&
+      insideOutline(at, fixtureOutline((x as Fixture).data)),
+  );
+  if (under !== undefined) return fail({ under: kindOf(under) ?? under.type });
+  const { outletSize, removableStrainer } = drain.data.attributes;
+  if (outletSize == null) return missing(FLOOR_DRAIN_NEED.outletSize);
+  if (outletSize < NUM.floorDrainOutlet - tol) return fail({ measured: outletSize, required: NUM.floorDrainOutlet });
+  if (removableStrainer == null) return missing(FLOOR_DRAIN_NEED.removableStrainer);
+  return removableStrainer ? PASS : fail({ strainer: false });
+}
 
 // P-062 (Settled "P-062 and P-077"): a New disposal sits under a sink (its center inside the sink's outline), and that
 // sink has a water supply: a water utility point serving it or an EZD-729 supply location. A disposal under no sink
@@ -434,9 +470,8 @@ const BODIES: Readonly<Record<string, Body>> = {
   'P-063': each(['fixture'], newFixture('dishwasher')),
   'P-064': each(['fixture'], newFixture('dishwasher')),
   'P-065': each(['fixture'], newFixture('washer')),
-  // Floor drains (EZD-616 Settled "Rules on things the model cannot draw"; EZD-661 switches it on): not checked. An
-  // Automatic rule: never runs, but the registry asks it for a test.
-  'P-066': NEVER_TESTED,
+  // EZD-661 (Q-0789): runs on each New floor drain.
+  'P-066': { appliesTo: ['fixture'], when: newFixture('floor_drain'), test: floorDrain },
   'P-067': { appliesTo: ['fixture'], when: newFixture('tub'), test: pumpAccess },
   'P-068': NEVER,
   'P-069': NEVER,

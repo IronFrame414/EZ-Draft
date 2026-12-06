@@ -183,3 +183,37 @@ describe('EZD-422 every fixture kind has its own plan symbol', () => {
     }
   });
 });
+
+// EZD-661 AC-EZD-661-3 (phase-57 EZD-661 "Plan symbol: a 6 in. square with a cross grate and FD"): a 6" floor drain at
+// (0, 0) with axis +x has its square from -3 to 3 each way; the grate is the cross from the middle of each side,
+// (-3, 0) to (3, 0) and (0, -3) to (0, 3); FD sits at the center. Worked by hand.
+describe('EZD-661 the floor drain draws its square grate with FD', () => {
+  it('AC-3 the 6" square, its cross grate and FD, all beyond in its status layer', () => {
+    const items = fixtureSymbolItems(fixture('floor_drain', 6, 6), 10);
+    const lines = items.filter((i) => i.kind === 'line').map((i) => (i.kind === 'line' ? [key(i.from), key(i.to)].sort().join(' ') : ''));
+    expect(lines.sort()).toEqual(
+      [
+        ['-3.00,3.00', '3.00,3.00'],
+        ['3.00,-3.00', '3.00,3.00'],
+        ['-3.00,-3.00', '3.00,-3.00'],
+        ['-3.00,-3.00', '-3.00,3.00'],
+        ['-3.00,0.00', '3.00,0.00'],
+        ['0.00,-3.00', '0.00,3.00'],
+      ]
+        .map((p) => p.sort().join(' '))
+        .sort(),
+    );
+    const text = items.filter((i) => i.kind === 'text');
+    expect(text).toHaveLength(1);
+    expect(text[0]).toMatchObject({ text: 'FD', at: { x: 0, y: 0 }, align: 'center' });
+    for (const i of items) expect(i).toMatchObject({ layer: 'new', objectId: fixture('floor_drain').id });
+    for (const i of items) if (i.kind === 'line') expect(i.role).toBe('beyond');
+  });
+
+  it('AC-3 the grate turns with the drain (axis +y): still a cross through the center', () => {
+    const items = fixtureSymbolItems(fixture('floor_drain', 6, 6, { x: 0, y: 1 }, { x: 10, y: 20 }), 10);
+    const lines = items.flatMap((i) => (i.kind === 'line' ? [[key(i.from), key(i.to)].sort().join(' ')] : []));
+    expect(lines).toContain(['10.00,17.00', '10.00,23.00'].sort().join(' '));
+    expect(lines).toContain(['7.00,20.00', '13.00,20.00'].sort().join(' '));
+  });
+});

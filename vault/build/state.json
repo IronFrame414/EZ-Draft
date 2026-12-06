@@ -767,7 +767,13 @@
     "EZD-654",
     "EZD-1001c",
     "EZD-918",
-    "EZD-2075"
+    "EZD-2075",
+    "EZD-1002",
+    "EZD-661",
+    "EZD-655",
+    "EZD-919",
+    "EZD-651",
+    "EZD-1004"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4285,6 +4291,54 @@
       "ts": "2026-12-06T05:16:10Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1002",
+      "title": "Navigation",
+      "commit": "4dc246025",
+      "ts": "2026-12-06T05:51:13Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-661",
+      "title": "Floor drains and their code rules",
+      "commit": "3e2e3eb02",
+      "ts": "2026-12-06T06:42:09Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-655",
+      "title": "Fuel-burning appliances, heaters and generators on the Mechanical layer",
+      "commit": "2957c9bd0",
+      "ts": "2026-12-06T07:56:28Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-919",
+      "title": "Compare and resolve mismatches",
+      "commit": "9344d37a3",
+      "ts": "2026-12-06T10:34:01Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-651",
+      "title": "Carport and sauna rooms and their code rules",
+      "commit": "6329e2e6d",
+      "ts": "2026-12-06T11:02:14Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1004",
+      "title": "Section and display modes",
+      "commit": "db4b03f4a",
+      "ts": "2026-12-06T11:31:51Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4395,7 +4449,10 @@
     "EZD-1607": 1,
     "EZD-1001c": 1,
     "EZD-2075": 1,
-    "EZD-661": 1
+    "EZD-661": 1,
+    "EZD-919": 1,
+    "EZD-651": 1,
+    "EZD-1004": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4867,37 +4924,68 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-919": {
+      "ts": "2026-12-06T08:10:58Z",
+      "reason": "review still failing after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-651": {
+      "ts": "2026-12-06T09:10:12Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-1004": {
+      "ts": "2026-12-06T09:13:11Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-1002": {
+    "EZD-906": {
       "lane": 3,
-      "title": "Navigation",
-      "started": "2026-12-06T04:02:36Z",
-      "develop": "882375f42",
+      "title": "Convert layers",
+      "started": "2026-12-06T10:34:41Z",
+      "develop": "17bc1a611",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 43241,
+          "pgid": 39632,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-919": {
+    "EZD-922b": {
       "lane": 4,
-      "title": "Compare and resolve mismatches",
-      "started": "2026-12-06T04:31:35Z",
-      "develop": "5cf99dfc6",
+      "title": "Supplier markup states (screen 12)",
+      "started": "2026-12-06T10:34:42Z",
+      "develop": "17bc1a611",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 25661,
+          "pgid": 39634,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-656": {
+      "lane": 2,
+      "title": "Gas furnace and gas heater code rules switched on",
+      "started": "2026-12-06T11:02:57Z",
+      "develop": "335ef0ba4",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 83512,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-05T23:41:49Z",
+  "advisories_checked_at": "2026-12-06T05:42:20Z",
   "hold": {
     "EZD-1420": {
       "holders": [

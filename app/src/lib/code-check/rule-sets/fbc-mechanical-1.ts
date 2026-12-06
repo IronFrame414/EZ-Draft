@@ -377,9 +377,12 @@ function ignitionHeight(o: ModelObject): Outcome {
 }
 
 // M-017: an appliance in a garage (its field's objects: range, cooktop, dryer, water heater, air handler) is protected
-// from vehicles or out of their path.
+// from vehicles or out of their path. EZD-651 (Q-0789): widened to an appliance in a Carport room.
+const inCarport = (o: ModelObject, index: ModelIndex) => roomsOf(o, index).some((r) => roomTypeOf(r) === 'carport');
 const impactApplies = (o: ModelObject, ctx: RuleContext) =>
-  isNew(o) && (isFixture(o, 'cooktop', 'range', 'dryer', 'water_heater') || isAirHandler(o)) && inGarage(o, ix(ctx), false);
+  isNew(o) &&
+  (isFixture(o, 'cooktop', 'range', 'dryer', 'water_heater') || isAirHandler(o)) &&
+  (inGarage(o, ix(ctx), false) || inCarport(o, ix(ctx)));
 function impactProtection(o: ModelObject): Outcome {
   const v = codeYesNo(o, 'impact_protection');
   if (v === undefined) return missing(NEED.impactProtection);

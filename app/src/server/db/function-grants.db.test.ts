@@ -23,6 +23,8 @@ const SIGNED_OUT_DEFINERS = [
   'resolve_share_link',
   'sign_in_throttle_settle',
   'sign_in_throttle_take',
+  // EZD-919: the signed-out supplier note page behind a flag's Copy link (S12 Keep plan, flag to supplier).
+  'supplier_note',
   // EZD-1210: the client's email check before signing (S18 Signature card; R24 #32).
   'verify_client_email',
 ];

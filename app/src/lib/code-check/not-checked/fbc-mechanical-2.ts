@@ -6,12 +6,13 @@
 // (M-064, phase 58), indoor grills (M-065), ducts in or near the ground (M-081), under-floor plenums (M-083), outdoor
 // air intakes (M-085), oil and solid-fuel appliances, chimneys, vents and connectors (M-090 to M-099, phase 57), saunas,
 // generators and boilers (M-102 to M-104, phase 57) and water heaters that also heat the house (M-108).
+// EZD-651 (Q-0789): M-102 runs on a New electric sauna heater in a Sauna room, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-625',
   ruleIds: [
     'M-064', 'M-065', 'M-081', 'M-083', 'M-085', 'M-090', 'M-091', 'M-092', 'M-093', 'M-094', 'M-095', 'M-096',
-    'M-097', 'M-098', 'M-099', 'M-102', 'M-103', 'M-104', 'M-108',
+    'M-097', 'M-098', 'M-099', 'M-103', 'M-104', 'M-108',
   ],
 };

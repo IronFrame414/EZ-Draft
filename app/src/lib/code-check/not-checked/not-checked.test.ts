@@ -31,7 +31,8 @@ const read = (file: string) => readFileSync(path.join(__dirname, file), 'utf8');
 // EZD-650 (Q-0789): R3-004, R3-078 and RC-040 run on the garage door and leave the lists.
 const CH3 = ['R3-005', 'R3-006', 'R3-024', 'R3-027', 'R3-034', 'R3-036', 'R3-041', 'R3-042'];
 // EZD-648 (Q-0789): R3-069 runs on the guard and leaves the list.
-const CH3_2 = ['R3-073', 'R3-075', 'R3-076']; // EZD-649: R3-074 runs on the skylight
+// EZD-649: R3-074 runs on the skylight. EZD-651 (Q-0789): R3-076 runs on the Carport room and leaves the list.
+const CH3_2 = ['R3-073', 'R3-075'];
 // EZD-652 (Q-0789): RC-030 to RC-034 run on the glass block wall and window and leave the list.
 // EZD-654 (Q-0789): RC-051 runs on a fireplace with a masonry veneer surround and leaves the list.
 const RC_1 = ['RC-003', 'RC-005', 'RC-006', 'RC-039', 'RC-041', 'RC-046', 'RC-048'];

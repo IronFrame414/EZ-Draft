@@ -1839,6 +1839,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"supplier_flag": {
+                  Row: {
+                    "id": string,"markup_id": string,"note": string,"project_id": string,"sent_at": string,"sent_by": string | null,"sent_package_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"markup_id": string,"note": string,"project_id": string,"sent_at"?: string,"sent_by"?: string | null,"sent_package_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "id"?: string,"markup_id"?: string,"note"?: string,"project_id"?: string,"sent_at"?: string,"sent_by"?: string | null,"sent_package_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_flag_markup_id_fkey"
+      columns: ["markup_id"]
+isOneToOne: false
+      referencedRelation: "markup"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_flag_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "supplier_flag_sent_by_fkey"
+      columns: ["sent_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_flag_sent_package_id_fkey"
+      columns: ["sent_package_id"]
+isOneToOne: false
+      referencedRelation: "sent_package"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_flag_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"supplier_suggestion_outcome": {
                   Row: {
                     "app_user_id": string | null,"created_at": string,"id": string,"job_id": string,"outcome": string,"project_id": string,"suggestion_index": number,"tag_id": string | null,"tenant_id": string
@@ -2242,6 +2286,9 @@ isOneToOne: false
 "finish_import":
 { Args: { "p_job": string,"p_objects": Json,"p_project": string }; Returns: Json
                            },
+"flag_supplier_mismatch":
+{ Args: { "p_expiry_days": number,"p_note": string,"p_project": string,"p_tag": string,"p_token_hash": string }; Returns: Json
+                           },
 "get_my_ai_key":
 { Args: Record<PropertyKey, never>; Returns: {
               "app_user_id": string,"ciphertext": string,"last4": string,"secret_version": number,"tenant_id": string
@@ -2395,6 +2442,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "mark_sent_package_emailed":
+{ Args: { "p_sent_package": string }; Returns: boolean
+                           },
+"mark_supplier_flag_emailed":
 { Args: { "p_sent_package": string }; Returns: boolean
                            },
 "member_scope":
@@ -2598,6 +2648,9 @@ isOneToOne: false
 "set_reference_alignment":
 { Args: { "p_alignment": Json,"p_floor": string,"p_project": string,"p_reference": string }; Returns: undefined
                            },
+"settle_supplier_tag_update":
+{ Args: { "p_lock_epoch": number,"p_project": string,"p_tag": string }; Returns: Json
+                           },
 "sign_in_throttle_settle":
 { Args: { "p_attempt_id": string,"p_ip_attempt_id": string }; Returns: undefined
                            },
@@ -2627,6 +2680,11 @@ isOneToOne: false
 "start_field_photo":
 { Args: { "p_action": string,"p_ext": string,"p_kind": string,"p_project": string }; Returns: Json
                            },
+"supplier_note":
+{ Args: { "p_token_hash": string }; Returns: {
+              "company": string,"note": string,"project_address": string,"sent_at": string
+            }[]
+                           },
 "sweep_edit_locks":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2635,6 +2693,9 @@ isOneToOne: false
                            },
 "sync_field_action":
 { Args: { "p_base_version": string,"p_device": string,"p_id": string,"p_kind": string,"p_ops": Json,"p_photo": string,"p_project": string,"p_queued_at": string }; Returns: Json
+                           },
+"sync_supplier_mismatches":
+{ Args: { "p_open": (string)[],"p_project": string,"p_source_file": string }; Returns: number
                            },
 "system_backup_status":
 { Args: Record<PropertyKey, never>; Returns: {

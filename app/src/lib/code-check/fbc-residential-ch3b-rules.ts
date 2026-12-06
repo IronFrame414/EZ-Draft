@@ -43,7 +43,6 @@ import type { CodeEdition } from '../code-edition/editions';
 import {
   FBC_R_CODE,
   NEVER,
-  NEVER_TESTED,
   PASS,
   fail,
   hasType,
@@ -82,6 +81,7 @@ import { FBC_R_CH3_2_NOT_CHECKED } from './not-checked';
 import { EXTERIOR_LIGHT_BODY } from './stair-rules';
 import { SKYLIGHT_R3_074 } from './skylight-rules';
 import { GARAGE_DOOR_R3_078 } from './garage-door-rules';
+import { CARPORT_R3_076, isSaunaRoom } from './carport-sauna-rules';
 
 const URL_8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-3-building-planning';
 
@@ -707,19 +707,22 @@ function largePaneHazard(o: OpeningObject): Hazard {
 
 // R3-070: glass whose bottom is under 60 in. and within 60 in. horizontally of a tub or shower in the room it opens
 // into. A door's glass counts when its Glazed area is above zero.
+// EZD-651 (Q-0789): widened to saunas. Glass in a wall of a Sauna room is at the sauna's edge (within the 60 in.).
 function wetHazard(o: OpeningObject, ctx: RuleContext): Hazard {
   if (sill(o) >= N.wetSill - tol) return false;
   const index = ix(ctx);
   const rooms = index.roomsOfOpening(o);
   const [a, b] = openingEnds(o, ctx);
-  const near = ctx.model.objects.some(
-    (x) =>
-      live(x) &&
-      sameLevel(x, o) &&
-      (x.type === 'tile_shower' || isFixtureKind(x, 'tub', 'shower_prefab')) &&
-      index.roomsOf(x).some((r) => rooms.some((y) => sameId(r, y))) &&
-      segmentToOutline(a, b, footprintOf(x)) <= N.wetReach + tol,
-  );
+  const near =
+    rooms.some(isSaunaRoom) ||
+    ctx.model.objects.some(
+      (x) =>
+        live(x) &&
+        sameLevel(x, o) &&
+        (x.type === 'tile_shower' || isFixtureKind(x, 'tub', 'shower_prefab')) &&
+        index.roomsOf(x).some((r) => rooms.some((y) => sameId(r, y))) &&
+        segmentToOutline(a, b, footprintOf(x)) <= N.wetReach + tol,
+    );
   if (!near) return false;
   if (isDoor(o)) {
     const glazed = codeNumber(o, 'glazed_area');
@@ -835,6 +838,13 @@ const facesOpenAirApplies = (o: ModelObject, ctx: RuleContext) =>
 // ---------------------------------------------------------------------------------------------------------------
 // Garage in a flood hazard area (R3-077): a garage in the work whose floor is below the base flood elevation is for
 // parking, access and storage only, with flood openings, and may not become living space.
+// EZD-651 (Q-0789; Settled "R3-076 and R3-077 triggers"): widened to Carport rooms, and, its catalog trigger being
+// change-of-use, run only when the project's change of use is yes.
+const floodParkingApplies = (o: ModelObject, ctx: RuleContext) =>
+  o.type === 'room' &&
+  (roomTypeOf(o) === 'garage' || roomTypeOf(o) === 'carport') &&
+  projectValue(ctx, 'change_of_use') === true &&
+  ix(ctx).scope.isAltered(o);
 function garageFlood(o: ModelObject, ctx: RuleContext): Outcome {
   const zone = projectText(ctx, 'flood_zone');
   if (zone === undefined) return projectMissing(ctx, NEED.floodZone);
@@ -924,13 +934,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-073': NEVER,
   'R3-074': SKYLIGHT_R3_074 as RuleBody, // EZD-649: on the skylight (./skylight-rules.ts)
   'R3-075': NEVER,
-  'R3-076': NEVER_TESTED,
-  'R3-077': located(
-    'R3-077',
-    ['room'],
-    (o, ctx) => o.type === 'room' && roomTypeOf(o) === 'garage' && ix(ctx).scope.isAltered(o),
-    garageFlood,
-  ),
+  'R3-076': CARPORT_R3_076 as RuleBody, // EZD-651: on the Carport room (./carport-sauna-rules.ts)
+  'R3-077': located('R3-077', ['room'], floodParkingApplies, garageFlood),
   'R3-078': GARAGE_DOOR_R3_078 as RuleBody, // EZD-650: a New garage door with an opener (./garage-door-rules.ts)
 };
 

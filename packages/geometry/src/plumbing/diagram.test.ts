@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import type { FixtureObject } from '../fixtures/fixtures';
 import type { TileShowerObject } from '../fixtures/tile-shower';
 import type { FixtureKind } from '../schema/fixture';
-import { plumbingDiagram, RISER_STACK_ID, riserBranchId } from './diagram';
+import { plumbingDiagram, plumbingKindLabel, RISER_STACK_ID, riserBranchId } from './diagram';
 
 const F1 = '34234c39-7f4e-4f09-8b77-92e9c457f84b';
 const F2 = '5a1c0e7e-2b5f-4d0a-9d55-1f0c2a6b7e11';
@@ -225,5 +225,28 @@ describe('EZD-730 plumbing diagram', () => {
       expect(drawnIds(plumbingDiagram(objects)).has(id(1))).toBe(false);
       expect(plumbingDiagram([tileShower(8, 'demo')]).items).toEqual([]);
     });
+  });
+});
+
+// EZD-661 AC-EZD-661-3 (Settled "Floor drain in the plumbing diagram": listed with a 2 in. trap (P-174 "floor drain
+// 2 in."); its d.f.u. is not in the catalog, so the d.f.u. cell is blank and not added to totals). Worked by hand: a
+// New lavatory (1 d.f.u., 1-1/4 in.) and a New floor drain on one floor total 1 d.f.u.; 1-1/2 in. carries 3 by P-140,
+// but the drain's 2 in. trap makes the branch 2 in. (P-174 "Trap not larger than the drain it enters").
+describe('EZD-661 floor drain on the plumbing diagram', () => {
+  it('AC-3 a floor drain is a row with a 2 in. trap and no d.f.u., not added to the total', () => {
+    const d = plumbingDiagram([fixture(1, 'lavatory'), fixture(2, 'floor_drain')]);
+    expect(d.rows).toEqual([
+      { objectId: id(1), kind: 'lavatory', status: 'new', level: F1, dfu: 1, trapIn: 1.25 },
+      { objectId: id(2), kind: 'floor_drain', status: 'new', level: F1, dfu: null, trapIn: 2 },
+    ]);
+    expect(d.newDfu).toBe(1);
+    expect(d.branches).toEqual([{ level: F1, dfu: 1, hasNew: true, sizeIn: 2 }]);
+    const texts = d.items.flatMap((i) => (i.kind === 'text' ? [i.text] : []));
+    expect(texts).toEqual(['2" 1 DFU', 'Lavatory 1-1/4"', 'Floor drain 2"']);
+    expect(plumbingKindLabel('floor_drain')).toBe('Floor drain');
+  });
+
+  it('AC-3 a demolished floor drain leaves the diagram', () => {
+    expect(plumbingDiagram([fixture(2, 'floor_drain', 'demo')]).rows).toEqual([]);
   });
 });

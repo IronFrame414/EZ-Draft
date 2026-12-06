@@ -12,6 +12,8 @@ export const SUPPLIER = [
   ...TITLE_BLOCK_FIELDS,
   ...DEFAULTS_ANSWERS,
   'office.notifications.',
+  // EZD-919: the fit chip of the linked box's run (EZD-407 wording).
+  'office.cabinets.fit.',
   'office.ceiling.status.view',
   'office.length.refused',
   'office.rail.',

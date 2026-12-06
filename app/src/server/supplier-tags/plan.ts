@@ -4,13 +4,18 @@
 // laid out by EZD-404's cabinetRunLayout (run inches: x along the run, depth out from the wall).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  cabinetRunFit,
   cabinetRunLayout,
+  cabinetRunSummary,
+  objectLookup,
   parseStoredObject,
   type CabinetRun,
   type CabinetSlot,
   type ModelObject,
 } from '@ezdraft/geometry';
 import type { Database } from '../db/database.types';
+import { effectiveValue } from '../../lib/defaults/values';
+import { loadTenantDefaults } from '../defaults/defaults';
 import type { PlanBox, PlanRun, SupplierPlan } from '../../lib/supplier/tags';
 
 const PAGE = 1000;
@@ -43,28 +48,54 @@ async function readObjects(client: SupabaseClient<Database>, projectId: string):
   }
 }
 
-const boxOf = (s: CabinetSlot): PlanBox => ({
-  id: s.id,
-  code: s.code,
-  row: s.row,
-  isBox: s.kind === 'box',
-  appliance: s.boxType === 'appliance_panel',
-  x: s.x,
-  width: s.width,
-  depth: s.depth,
-});
+// EZD-919: the box's height, face layout and finish come from its stored object (the slot has no face layout).
+const boxOf = (s: CabinetSlot, lookup: ReturnType<typeof objectLookup>): PlanBox => {
+  const o = lookup(s.id);
+  const a = o !== null && 'attributes' in o.data ? (o.data.attributes as Record<string, unknown>) : {};
+  return {
+    id: s.id,
+    code: s.code,
+    row: s.row,
+    isBox: s.kind === 'box',
+    appliance: s.boxType === 'appliance_panel',
+    x: s.x,
+    width: s.width,
+    depth: s.depth,
+    height: typeof a.height === 'number' ? a.height : undefined,
+    faceLayout: typeof a.faceLayout === 'string' ? a.faceLayout : null,
+    finish: typeof a.finish === 'string' ? a.finish : null,
+  };
+};
 
-/** The plan card's runs from the model's objects, in model order (every floor). */
-export function supplierPlanOf(objects: readonly ModelObject[]): SupplierPlan {
+/**
+ * The plan card's runs from the model's objects, in model order (every floor). EZD-919: each run carries its fit
+ * against its wall (EZD-407: base row total, fillers' scribe, the Defaults fit tolerance, null counting as 0).
+ */
+export function supplierPlanOf(objects: readonly ModelObject[], tolerance: number | null = null): SupplierPlan {
+  const lookup = objectLookup(objects);
   const runs: PlanRun[] = objects
     .filter((o): o is CabinetRun => o.type === 'cabinet_run')
     .map((run) => {
       const layout = cabinetRunLayout(run, objects);
+      const summary = cabinetRunSummary(run, lookup);
+      const fit =
+        layout.wall === null
+          ? null
+          : cabinetRunFit({
+              total: summary.total,
+              wallLength: layout.wall.to - layout.wall.from,
+              scribe: summary.scribe,
+              tolerance,
+            });
       return {
         id: run.id,
         name: run.data.attributes.name,
         wall: layout.wall,
-        boxes: [...layout.base, ...layout.upper].map(boxOf),
+        boxes: [...layout.base, ...layout.upper].map((s) => boxOf(s, lookup)),
+        fit:
+          fit === null
+            ? null
+            : { fits: fit.fits, total: fit.total, wallLength: fit.wallLength, scribe: fit.scribe, gap: fit.gap },
       };
     });
   return { runs };
@@ -73,6 +104,16 @@ export function supplierPlanOf(objects: readonly ModelObject[]): SupplierPlan {
 export async function readSupplierPlan(
   client: SupabaseClient<Database>,
   projectId: string,
+  tolerance: number | null = null,
 ): Promise<SupplierPlan> {
-  return supplierPlanOf(await readObjects(client, projectId));
+  return supplierPlanOf(await readObjects(client, projectId), tolerance);
+}
+
+/** EZD-919: the project's working copy objects, as the plan card reads them (Update plan to match builds from them). */
+export const readPlanObjects = readObjects;
+
+/** EZD-919: the Defaults cabinet fit tolerance in inches (EZD-407), null while not set (counts as 0). */
+export async function readFitTolerance(client: SupabaseClient<Database>): Promise<number | null> {
+  const v = effectiveValue('cabinet_fit_tolerance', await loadTenantDefaults(client));
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }

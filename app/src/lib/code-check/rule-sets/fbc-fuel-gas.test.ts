@@ -224,10 +224,11 @@ const fireplace = (fuel: string): ModelObject =>
 
 const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'needs_data', Reminder: 'reminder' };
 // EZD-654 (Q-0789): G-050, G-059, G-070, G-071 and G-072 run on a New gas log or vented gas fireplace and leave the list.
+// EZD-651 (Q-0789): G-082 runs on a New gas-fired sauna heater and leaves the list.
 const NOT_CHECKED_IDS = [
   'G-002', 'G-004', 'G-007', 'G-010', 'G-017', 'G-019', 'G-023', 'G-026', 'G-031', 'G-032', 'G-039', 'G-040', 'G-042',
   'G-051', 'G-052', 'G-056', 'G-063', 'G-066', 'G-067', 'G-068', 'G-073',
-  'G-082', 'G-083', 'G-084', 'G-085', 'G-086', 'G-087', 'G-092', 'G-093', 'G-094',
+  'G-083', 'G-084', 'G-085', 'G-086', 'G-087', 'G-092', 'G-093', 'G-094',
 ];
 
 describe('EZD-626 Fuel gas: every catalog rule is registered (AC-EZD-626-4)', () => {
@@ -591,7 +592,17 @@ describe('EZD-626 Reminders: each appears once when its trigger is in the model 
   const electricWh = () => wh({ fuel: 'electric' });
   const newPoint = () => run([...house(), point(IN_A, null)]);
   const oldPoint = () => run([...house(), point(IN_A, null, 'existing')]);
+  // EZD-651 (Q-0789; AC-EZD-651-2): a New gas-fired sauna heater; an electric one is M-102's.
+  const saunaHeater = (fuel: string): ModelObject => {
+    const o = rectObj(uid(398), 'hvac', 'sauna_heater', { width: 16, depth: 12 }) as Extract<ModelObject, { type: 'hvac' }>;
+    return { ...o, data: { ...o.data, attributes: { ...o.data.attributes, fuel } } } as ModelObject;
+  };
   const cases: Case[] = [
+    {
+      ids: ['G-082'],
+      on: () => run([...house('sauna'), saunaHeater('natural_gas')]),
+      off: () => run([...house('sauna'), saunaHeater('electric')]),
+    },
     { ids: ['G-001', 'G-020', 'G-030', 'G-053'], on: () => run([...house(), wh()]), off: () => run([...house(), electricWh()]) },
     {
       ids: ['G-047', 'G-058', 'G-060', 'G-061', 'G-062', 'G-064', 'G-065', 'G-091'],

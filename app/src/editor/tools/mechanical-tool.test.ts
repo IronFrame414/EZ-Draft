@@ -8,8 +8,8 @@ import { MECHANICAL_KINDS, mechanicalChoice, placeFixture } from './fixture-tool
 import { F1, idSeq, uid } from './test-utils/fixtures';
 
 describe('EZD-731 placing mechanical equipment and registers', () => {
-  it('the panel lists the air handler, condenser, supply and return registers', () => {
-    expect([...MECHANICAL_KINDS]).toEqual(['air_handler', 'condenser', 'supply', 'return']);
+  it('the panel lists the air handler, condenser, supply and return registers first', () => {
+    expect([...MECHANICAL_KINDS].slice(0, 4)).toEqual(['air_handler', 'condenser', 'supply', 'return']);
   });
 
   it.each([

@@ -10,6 +10,7 @@
 // EZD-648 (Q-0789): R3-069 runs on the guard, so it leaves this list.
 // EZD-649 (Q-0789): R3-074 runs on the skylight, so it leaves this list.
 // EZD-650 (Q-0789): R3-078 runs on the garage door, so it leaves this list.
+// EZD-651 (Q-0789): R3-076 runs on the Carport room, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
@@ -17,6 +18,5 @@ export const NOT_CHECKED: NotCheckedSlot = {
   ruleIds: [
     'R3-073',
     'R3-075',
-    'R3-076',
   ],
 };
