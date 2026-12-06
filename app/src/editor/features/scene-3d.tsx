@@ -15,6 +15,8 @@
 // plan" while the scene loads, then the lazy panel (Layers, with their own messages, and "Model synced with plan"). The scene gets the Polycam GLB link the page signed, for the Scan mesh row.
 // EZD-1006 (S07 "Save view", "Saved view row"): with the scene, the project's saved views are made and read; the left
 // panel lists them and, with Edit model (no lock), the canvas toolbar has Save view.
+// EZD-1003 (S07 Controls "Walk", "Look up"; vault/build/assumptions/EZD-1003.md Settled "Eye height", "Walk keys and U
+// are key-map rows"): the canvas gets the key map (walk keys, U) and the Defaults (walk_eye_height).
 import { useEffect, useState } from 'react';
 import type { SavedViews, Scene3d } from '../../lazy/scene-3d';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -131,10 +133,13 @@ export const feature: EditorFeature = {
           scene={scene}
           views={viewsOf(ctx)}
           canEdit={ctx.ready?.canEditModel === true}
+          bindings={ctx.ready?.bindings}
+          defaults={ctx.defaults}
         />
       )
     );
   },
+
   screenLeftPanel: (ctx) => {
     const scene = sceneOf(ctx);
     return scene ? (

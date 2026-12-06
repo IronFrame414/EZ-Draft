@@ -112,7 +112,8 @@ test.describe('EZD-1002 3D navigation', () => {
     test.setTimeout(120_000);
     const mid = await open3d(page, signInAs);
     await expect(tid(page, 'scene-3d-hint')).toHaveText(
-      'Drag to orbit any direction · Shift-drag to pan',
+      // EZD-1003: board S07ThreeD's strip ends with Look up and its key.
+      'Drag to orbit any direction · Shift-drag to pan · Look up U',
     );
 
     // Left-drag: the camera turns about the target at the same distance, and a frame is drawn.

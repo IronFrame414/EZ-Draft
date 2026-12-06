@@ -57,7 +57,12 @@ export function HelpPanel({ bindings, onClose }: { bindings: ShortcutBindings; o
           {SHORTCUT_COMMANDS.map((c) => (
             <div key={c.id} className={styles.item} data-testid="help-shortcut" data-command={c.id}>
               <dt>{t(c.label)}</dt>
-              <dd>{bindings[c.id] ? keyLabel(bindings[c.id]) : t('office.defaults.not_set')}</dd>
+              {/* EZD-1003: a walk key the map does not set reads its default (shortcut-keys.ts bindingsOf). */}
+              <dd>
+                {(bindings[c.id] ?? c.defaultKey)
+                  ? keyLabel(bindings[c.id] ?? c.defaultKey)
+                  : t('office.defaults.not_set')}
+              </dd>
             </div>
           ))}
         </dl>

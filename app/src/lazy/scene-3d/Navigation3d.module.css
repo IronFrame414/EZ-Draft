@@ -142,3 +142,72 @@
   border-radius: var(--ez-radius-999);
   pointer-events: none;
 }
+
+/* EZD-1003 (board S07ThreeD hint "Look up U"): the key in a small outlined box. */
+.key {
+  padding: 0 5px;
+  font: 500 var(--ez-text-11) var(--ez-font-mono);
+  color: var(--ez-surface);
+  border: 1px solid var(--ez-slate-500);
+  border-radius: var(--ez-radius-6);
+}
+
+/* EZD-1003 (S07 Controls "Walk": "iPad: on-screen joystick bottom left moves"): a round pad at the canvas's bottom
+   left, above the canvas, with its knob in the middle until a finger pushes it. */
+.joystick {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  z-index: 1;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  box-shadow: var(--ez-shadow-card);
+  touch-action: none;
+}
+
+.knob {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-cobalt);
+  pointer-events: none;
+}
+
+/* EZD-1003 (S07 Controls "Walk": eye height "editable in the status bar"): Status3d's eye height field in the status
+   bar, sized to its text and set in the bar's type. */
+.eye {
+  padding: 0 4px;
+  font: inherit;
+  color: inherit;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-6);
+}
+
+.eye:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 1px;
+}
+
+/* EZD-1003: Status3d's item, as the status bar draws its items (components/shell/StatusBar.module.css). */
+.statusItem {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.statusLabel {
+  color: var(--ez-slate-300);
+}
+
+.statusValue {
+  color: var(--ez-ink);
+}

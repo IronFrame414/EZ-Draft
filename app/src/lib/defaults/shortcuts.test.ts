@@ -1,6 +1,7 @@
 // EZD-222 (S15d Keyboard shortcuts table, Reset to default map, Reset shortcut (row); 04 Tool rail "Default key",
 // "Shown on"; phase-02.md EZD-222 "Already used by check, browser keys refused"; AC-EZD-222-1). Expected keys come
 // from the 04 table and the S15d default map.
+import { WALK_DEFAULT_KEYS } from './walk-keys';
 import { describe, expect, it } from 'vitest';
 import { checkValue, effectiveValue, formValueOf, parseFormValue } from './values';
 import { defaultRow } from './registry';
@@ -122,13 +123,15 @@ describe('EZD-222 AC-EZD-222-1 rebinding Wall', () => {
 
   it('a stored value that fails the check reads as the default map', () => {
     // EZD-230: a set key wins over another command's default key, which reads as cleared (resolveOverrides).
+    // EZD-1003: the full map also holds the walk keys (walk-keys.ts, kept out of the editor entry's map).
+    const full = { ...DEFAULT_BINDINGS, ...WALK_DEFAULT_KEYS };
     expect(effectiveBindings({ wall: 'R' })).toEqual({
-      ...DEFAULT_BINDINGS,
+      ...full,
       wall: 'R',
       'room-rect': '',
     });
-    expect(effectiveBindings({ wall: 'B', door: 'B' })).toEqual(DEFAULT_BINDINGS);
-    expect(effectiveBindings('nope')).toEqual(DEFAULT_BINDINGS);
+    expect(effectiveBindings({ wall: 'B', door: 'B' })).toEqual(full);
+    expect(effectiveBindings('nope')).toEqual(full);
   });
 });
 
@@ -251,8 +254,10 @@ describe('EZD-230 default key map', () => {
   it('collisions are per view: Pan (Sheets) and Look up (3D) may share a key; Pan and Text (Plan, Sheets) may not', () => {
     expect(refuseKey(DEFAULT_BINDINGS, 'pan', 'U')).toBeNull();
     expect(refuseKey(DEFAULT_BINDINGS, 'pan', 'T')).toBe('used');
-    // Sketch is Plan only, Look up 3D only.
-    expect(refuseKey(DEFAULT_BINDINGS, 'look-up', 'S')).toBeNull();
+    // Sketch is Plan only, Look up 3D only. EZD-1003: S is Walk back in 3D Walk, where Look up still runs, so it is
+    // used there; X (Detail callout, Plan and Sheets) is free for Look up.
+    expect(refuseKey(effectiveBindings({}), 'look-up', 'S')).toBe('used');
+    expect(refuseKey(DEFAULT_BINDINGS, 'look-up', 'X')).toBeNull();
     expect(sharedView('text', 'pan')).toBe('sheets');
   });
 

@@ -8,18 +8,35 @@
 // the orbit target there. The view cube is the board's: TOP, FRONT and RIGHT faces and the corner where they meet;
 // a press snaps to that view and a second press goes back to the free orbit. Home and Fit sit under it. The hint
 // strip shows the mouse gestures, or the touch ones on a coarse pointer.
+// EZD-1003 (S07 Controls "Walk", "Look up", "Keyboard: U", "Control hint strip"; board S07ThreeD; AC-EZD-1003-1, -2;
+// vault/build/assumptions/EZD-1003.md): in Walk a drag turns the head (navigation.orbit does it); the walk keys of the
+// key map and the arrow keys move while held, ahead of the rail's keys (W is Wall outside Walk); U (the key map's Look
+// up) is the Look up preset anywhere in 3D. On a coarse pointer (iPad, Surface) Walk shows the joystick at the bottom
+// left: a push moves as far as the keys would, scaled by how far the knob is pushed. The hint strip ends with Look up
+// and its key, as the board draws it, and in Walk tells how to look and move.
 import {
   useEffect,
+  useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactElement,
 } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useCoarsePointer } from '../../lib/device/useDeviceLayout';
+import {
+  DEFAULT_BINDINGS,
+  commandForKey,
+  keyLabel,
+  type ShortcutBindings,
+} from '../../lib/defaults/shortcut-keys';
+import { isTypingTarget } from '../../editor/typed-entry/typed-entry';
 import { useT } from '../../lib/messages';
-import type { CubeView, ViewFace } from './navigation';
+import type { CameraMode, CubeView, ViewFace } from './navigation';
 import type { Scene3d } from './scene';
+import { createWalkDriver, walkDirectionOf, type WalkDriver } from './walk';
 import styles from './Navigation3d.module.css';
 
 // A tap that moves less than this, and a second tap this close in time and place, make a double-tap.
@@ -262,24 +279,169 @@ function ViewCube({ scene }: { scene: Scene3d }): ReactElement {
   );
 }
 
-function HintStrip(): ReactElement {
+// EZD-1003: orbit or walk, as the camera is now.
+export function useCameraMode(scene: Scene3d): CameraMode {
+  const nav = scene.navigation;
+  return useSyncExternalStore(
+    nav.subscribe,
+    () => nav.state().mode,
+    () => 'orbit' as const,
+  );
+}
+
+// EZD-1003: the walk keys and U, on the window ahead of the rail's keys (capture), while the 3D canvas shows. A walk
+// key is taken (default prevented, not passed on) only in Walk; U runs Look up in Orbit or Walk.
+function useWalkKeys(scene: Scene3d, driver: WalkDriver, bindings: ShortcutBindings) {
+  const keys = useRef(bindings);
+  useEffect(() => {
+    keys.current = bindings;
+  }, [bindings]);
+  useEffect(() => {
+    const nav = scene.navigation;
+    const onDown = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || isTypingTarget(e.target)) return;
+      if (nav.state().mode === 'walk') {
+        const dir = walkDirectionOf(keys.current, e);
+        if (dir !== null) {
+          e.preventDefault();
+          e.stopPropagation();
+          driver.press(e.code || e.key, dir);
+          return;
+        }
+      }
+      if (!e.repeat && commandForKey(keys.current, e) === 'look-up') {
+        e.preventDefault();
+        e.stopPropagation();
+        nav.lookUp();
+      }
+    };
+    const onUp = (e: globalThis.KeyboardEvent) => driver.release(e.code || e.key);
+    const stop = () => driver.stop();
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') driver.stop();
+    };
+    // Leaving Walk lets go of everything held.
+    const offMode = nav.subscribe(() => {
+      if (nav.state().mode !== 'walk' && driver.moving()) driver.stop();
+    });
+    window.addEventListener('keydown', onDown, { capture: true });
+    window.addEventListener('keyup', onUp, { capture: true });
+    window.addEventListener('blur', stop);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('keydown', onDown, { capture: true });
+      window.removeEventListener('keyup', onUp, { capture: true });
+      window.removeEventListener('blur', stop);
+      document.removeEventListener('visibilitychange', onVisibility);
+      offMode();
+      driver.stop();
+    };
+  }, [scene, driver]);
+}
+
+// The joystick's radius and its knob's, in px.
+const STICK_RADIUS_PX = 56;
+
+// EZD-1003 (S07 Controls "Walk": "iPad: on-screen joystick bottom left moves"; Q-0294, Q-0633): a round pad; the knob
+// follows the finger inside the ring, and the push (up is forward) moves the walk camera until the finger lifts.
+function Joystick({ driver }: { driver: WalkDriver }): ReactElement {
+  const t = useT();
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
+  const active = useRef<{ id: number; cx: number; cy: number } | null>(null);
+  const push = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const a = active.current;
+    if (a === null || a.id !== e.pointerId) return;
+    let x = e.clientX - a.cx;
+    let y = e.clientY - a.cy;
+    const r = Math.hypot(x, y);
+    if (r > STICK_RADIUS_PX) {
+      x = (x / r) * STICK_RADIUS_PX;
+      y = (y / r) * STICK_RADIUS_PX;
+    }
+    setKnob({ x, y });
+    driver.stick(x / STICK_RADIUS_PX, -y / STICK_RADIUS_PX);
+  };
+  const down = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (active.current !== null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const r = e.currentTarget.getBoundingClientRect();
+    active.current = { id: e.pointerId, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+    push(e);
+  };
+  const up = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (active.current?.id !== e.pointerId) return;
+    active.current = null;
+    setKnob({ x: 0, y: 0 });
+    driver.stick(0, 0);
+  };
+  return (
+    <div
+      className={styles.joystick}
+      role="img"
+      aria-label={t('office.scene3d_layers.cam.joystick')}
+      data-testid="scene-3d-joystick"
+      onPointerDown={down}
+      onPointerMove={push}
+      onPointerUp={up}
+      onPointerCancel={up}
+    >
+      <span
+        className={styles.knob}
+        style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
+        aria-hidden="true"
+      />
+    </div>
+  );
+}
+
+function HintStrip({ mode, lookUpKey }: { mode: CameraMode; lookUpKey: string }): ReactElement {
   const t = useT();
   const coarse = useCoarsePointer();
+  const text =
+    mode === 'walk'
+      ? coarse
+        ? 'office.scene3d_layers.cam.hint_walk_touch'
+        : 'office.scene3d_layers.cam.hint_walk'
+      : coarse
+        ? 'office.scene3d.hint_touch'
+        : 'office.scene3d.hint';
   return (
     <p className={styles.hint} data-testid="scene-3d-hint">
       <Icon name="open_with" size={16} />
-      <span>{t(coarse ? 'office.scene3d.hint_touch' : 'office.scene3d.hint')}</span>
+      <span>
+        {t(text)}
+        {lookUpKey !== '' ? ` · ${t('office.scene3d_layers.cam.look_up')}` : null}
+      </span>
+      {lookUpKey !== '' ? (
+        <>
+          {' '}
+          <kbd className={styles.key}>{keyLabel(lookUpKey)}</kbd>
+        </>
+      ) : null}
     </p>
   );
 }
 
-export function Navigation3d({ scene }: { scene: Scene3d }): ReactElement {
+export function Navigation3d({
+  scene,
+  bindings = DEFAULT_BINDINGS,
+}: {
+  scene: Scene3d;
+  bindings?: ShortcutBindings;
+}): ReactElement {
   const surface = useSurface(scene);
+  const driver = useMemo(() => createWalkDriver({ navigation: scene.navigation }), [scene]);
+  useWalkKeys(scene, driver, bindings);
+  const mode = useCameraMode(scene);
+  const coarse = useCoarsePointer();
   return (
     <>
       <div ref={surface} className={styles.surface} data-testid="scene-3d-surface" />
       <ViewCube scene={scene} />
-      <HintStrip />
+      {mode === 'walk' && coarse ? <Joystick driver={driver} /> : null}
+      <HintStrip mode={mode} lookUpKey={bindings['look-up'] ?? ''} />
     </>
   );
 }

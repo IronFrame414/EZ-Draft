@@ -17,6 +17,7 @@ import {
   type CeilingKeyId,
   type ShortcutBindings,
 } from './shortcut-keys';
+import { WALK_DEFAULT_KEYS, type WalkKeyId } from './walk-keys';
 
 export {
   DEFAULT_BINDINGS,
@@ -40,7 +41,8 @@ export type ShortcutCommand = {
   defaultKey: string;
   views: readonly ShortcutView[];
   // EZD-516: 'ceiling' for a ceiling rail tool, whose key runs only on the Plan tab's Ceiling and Both views.
-  scope?: 'ceiling';
+  // EZD-1003: 'walk' for a walk movement key, which runs only in 3D Walk.
+  scope?: 'ceiling' | 'walk';
 };
 
 // 04 Tool rail table order; default keys from 04 and S15d Reset to default map.
@@ -70,6 +72,34 @@ const ceilingCmd = (id: CeilingKeyId): ShortcutCommand => ({
   defaultKey: CEILING_DEFAULT_KEYS[id],
   views: PLAN,
   scope: 'ceiling',
+});
+// EZD-1003: kept here, not in shortcut-keys.ts, since only the checks read it (the editor entry's size).
+// The commands whose keys still run in 3D Walk: a walk key may not be one of theirs.
+export const WALK_KEPT_COMMANDS: ReadonlySet<string> = new Set([
+  'select',
+  'help',
+  'undo',
+  'redo',
+  'copy',
+  'paste',
+  'check',
+  'measure',
+  'look-up',
+  'tab-plan',
+  'tab-3d',
+  'tab-sheets',
+  'tab-render',
+  'save',
+]);
+
+// EZD-1003 (S07 Controls "Walk"; vault/build/assumptions/EZD-1003.md Settled "Walk keys and U are key-map rows"): one
+// row per walk movement key, on the 3D tab.
+const walkCmd = (id: WalkKeyId): ShortcutCommand => ({
+  id,
+  label: `office.shortcuts.cmd.${id.replace(/-/g, '_')}` as MessageKey,
+  defaultKey: WALK_DEFAULT_KEYS[id],
+  views: ['3d'],
+  scope: 'walk',
 });
 export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   cmd('select', 'office.tool.select', EVERY_TAB),
@@ -111,6 +141,8 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   cmd('save', 'office.shortcuts.cmd.save', EVERY_TAB),
   // EZD-516: the ceiling rail's tools, in rail order.
   ...(Object.keys(CEILING_DEFAULT_KEYS) as CeilingKeyId[]).map(ceilingCmd),
+  // EZD-1003: the walk movement keys, forward, back, left, right.
+  ...(Object.keys(WALK_DEFAULT_KEYS) as WalkKeyId[]).map(walkCmd),
 ];
 
 // What is stored: the owner's changes only.
@@ -180,11 +212,15 @@ export function effectiveBindings(stored: unknown): ShortcutBindings {
 // Two commands can clash when a view shows both. EZD-516: a ceiling tool's key runs only on the Ceiling and Both
 // views, where the floor tools' keys do nothing, so it clashes with the other ceiling tools and with the commands
 // kept there (Select, Help, Check, the edit keys), never with a floor tool.
+// EZD-1003: a walk key runs only in 3D Walk, where the rail's keys do nothing, so it clashes with the other walk keys
+// and with the commands kept there (WALK_KEPT_COMMANDS), never with a rail tool.
 const shareView = (a: ShortcutCommand, b: ShortcutCommand) => {
   if (!a.views.some((v) => b.views.includes(v))) return false;
   if (a.scope === b.scope) return true;
-  const other = a.scope === 'ceiling' ? b : a;
-  return CEILING_KEPT_COMMANDS.has(other.id);
+  if (a.scope !== undefined && b.scope !== undefined) return false;
+  const scoped = a.scope ?? b.scope;
+  const other = a.scope === undefined ? a : b;
+  return (scoped === 'walk' ? WALK_KEPT_COMMANDS : CEILING_KEPT_COMMANDS).has(other.id);
 };
 
 // The command already using `key` in a view `id` is shown on, or null.
@@ -224,7 +260,11 @@ export function checkOverrides(v: unknown): ShortcutRefusal | null {
     if (key !== '' && !isKeyText(key)) return 'invalid';
     if (isBrowserKey(key)) return 'browser';
   }
-  const bindings: Record<string, string> = { ...DEFAULT_BINDINGS, ...(v as Record<string, string>) };
+  const bindings: Record<string, string> = {
+    ...DEFAULT_BINDINGS,
+    ...WALK_DEFAULT_KEYS,
+    ...(v as Record<string, string>),
+  };
   for (const c of SHORTCUT_COMMANDS) {
     if (usedBy(bindings, c.id, bindings[c.id])) return 'used';
   }

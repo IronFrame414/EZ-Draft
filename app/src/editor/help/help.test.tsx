@@ -92,7 +92,9 @@ describe('EZD-222 Help', () => {
     expect(rows).toContainEqual(['tab-3d', '3D tab', '2']);
     // EZD-516 (S05 Decision 9): and the eleven ceiling rail tools, 34 + 11.
     expect(rows).toContainEqual(['beam', 'Beam', 'B']);
-    expect(rows).toHaveLength(45);
+    // EZD-1003: and the four walk movement keys, 45 + 4.
+    expect(rows).toContainEqual(['walk-forward', 'Walk forward', 'W']);
+    expect(rows).toHaveLength(49);
   });
 });
 

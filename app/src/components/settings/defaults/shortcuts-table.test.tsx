@@ -81,6 +81,11 @@ describe('EZD-222 Keyboard shortcuts table', () => {
       'access-panel',
       'soffit',
       'tag',
+      // EZD-1003: the walk movement keys.
+      'walk-forward',
+      'walk-back',
+      'walk-left',
+      'walk-right',
     ]);
     expect(keyCell(html, 'undo')).toBe('Ctrl+Z');
     expect(keyCell(html, 'wall')).toBe('B');
@@ -93,7 +98,8 @@ describe('EZD-222 Keyboard shortcuts table', () => {
     expect(keyCell(html, 'tab-3d')).toBe('2');
     expect(keyCell(html, 'save')).toBe('Ctrl+S');
     // Board S15dDefaults: subtitle with the command count, the view filter, the note.
-    expect(html).toContain('Click a key, then press the new one · 45 commands');
+    // EZD-1003: 45 + the four walk keys.
+    expect(html).toContain('Click a key, then press the new one · 49 commands');
     const filter = [...html.matchAll(/data-testid="shortcuts-filter-([a-z0-9]+)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]);
     expect(filter).toEqual([
       ['all', 'All'],

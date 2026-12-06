@@ -982,6 +982,19 @@ export const en = {
   'office.scene3d.display.shaded': 'Shaded',
   'office.scene3d.display.lines': 'Lines',
   'office.scene3d.display.xray': 'X-ray',
+  // EZD-1003 (S07 Controls "Walk", "Look up", "Control hint strip"; board S07ThreeD; assumptions EZD-1003): in the 3D
+  // screen's lazy slice (scene3d_layers prefix, loaded with the scene), so the editor page sends none of them.
+  'office.scene3d_layers.cam.orbit': 'Orbit',
+  'office.scene3d_layers.cam.walk': 'Walk',
+  'office.scene3d_layers.cam.look_up': 'Look up',
+  'office.scene3d_layers.cam.hint_walk': 'Drag to look · W A S D or arrows to move',
+  'office.scene3d_layers.cam.hint_walk_touch': 'Drag to look · Joystick to move',
+  'office.scene3d_layers.cam.joystick': 'Walk joystick',
+  'office.scene3d_layers.cam.status.camera': 'Camera',
+  'office.scene3d_layers.cam.status.perspective': 'perspective',
+  'office.scene3d_layers.cam.status.orthographic': 'orthographic',
+  'office.scene3d_layers.cam.status.eye': 'Eye',
+  'office.scene3d_layers.cam.status.eye_height': 'Eye height',
   // EZD-1005 (S07 Layout "Layers (visibility, opacity)"; board S07ThreeD; Q-0775 row names; Q-0500 "Faux beams").
   'office.scene3d_layers.title': 'Layers',
   'office.scene3d_layers.row.walls': 'Walls + openings',
@@ -4760,6 +4773,11 @@ export const en = {
   'office.tool.check': 'Check',
   'office.shortcuts.cmd.pan': 'Pan',
   'office.shortcuts.cmd.look_up': 'Look up',
+  // EZD-1003 (S07 Controls "Walk": movement keys are company settings).
+  'office.shortcuts.cmd.walk_forward': 'Walk forward',
+  'office.shortcuts.cmd.walk_back': 'Walk back',
+  'office.shortcuts.cmd.walk_left': 'Walk left',
+  'office.shortcuts.cmd.walk_right': 'Walk right',
   'office.shortcuts.cmd.tab_plan': 'Plan tab',
   'office.shortcuts.cmd.tab_3d': '3D tab',
   'office.shortcuts.cmd.tab_sheets': 'Sheets tab',

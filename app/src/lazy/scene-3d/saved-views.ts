@@ -31,17 +31,18 @@ export type ViewCamera = Omit<SavedView, 'id' | 'name' | 'thumbUrl'>;
 export const VIEW_NAME_MAX = 80;
 export const VIEW_THUMB_WIDTH = 320;
 
-// The camera now, as a saved view keeps it. Walk comes with EZD-1003; until then a perspective camera is Orbit.
+// The camera now, as a saved view keeps it. EZD-1003: the walk camera is Walk, with its eye height.
 export function viewCameraOf(state: CameraState): ViewCamera {
   const ortho = state.projection === 'ortho';
+  const walk = !ortho && state.mode === 'walk';
   return {
-    mode: ortho ? 'ortho' : 'orbit',
+    mode: ortho ? 'ortho' : walk ? 'walk' : 'orbit',
     position: [...state.position],
     target: [...state.target],
     up: [...state.up],
     fov: state.fov,
     halfHeight: ortho ? state.halfHeight : null,
-    eyeHeight: null,
+    eyeHeight: walk ? state.eyeHeight : null,
   };
 }
 
@@ -53,6 +54,7 @@ export function savedCameraOf(view: ViewCamera): SavedCamera {
     up: view.up,
     fov: view.fov,
     halfHeight: view.mode === 'ortho' ? view.halfHeight : null,
+    walk: view.mode === 'walk' && view.eyeHeight !== null ? { eyeHeight: view.eyeHeight } : null,
   };
 }
 

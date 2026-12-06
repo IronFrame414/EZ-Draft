@@ -7,6 +7,9 @@
 // press clears it. The plane's arrow handle is drawn over the viewport at the plane's point and follows the camera;
 // a drag moves the plane along the arrow, and so do the arrow keys, an inch a press. One display mode is pressed.
 // EZD-1006: `children` (Save view) sit at the toolbar's end after a divider, as the board draws it.
+// EZD-1003 (S07 Controls "Walk", "Look up"; board S07ThreeD): the toolbar starts with Orbit, Walk and Look up, as the
+// board draws them. Orbit and Walk show which camera is on; Look up is a preset (the walk camera aimed straight up)
+// and is never pressed.
 import {
   useCallback,
   useRef,
@@ -17,6 +20,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useT } from '../../lib/messages';
+import { useCameraMode } from './Navigation3d';
 import { DISPLAY_MODES, type Scene3d } from './scene';
 import styles from './Toolbar3d.module.css';
 
@@ -117,6 +121,8 @@ export function Toolbar3d({
   const on = useSyncExternalStore(section.subscribe, section.on, () => false);
   const flipped = useSyncExternalStore(section.subscribe, section.flipped, () => false);
   const mode = useSyncExternalStore(display.subscribe, display.mode, () => 'shaded' as const);
+  const camera = useCameraMode(scene);
+  const nav = scene.navigation;
   return (
     <>
       <div
@@ -125,6 +131,60 @@ export function Toolbar3d({
         aria-label={t('office.scene3d.toolbar')}
         data-testid="scene-3d-toolbar"
       >
+        <button
+          type="button"
+          className={styles.tool}
+          aria-pressed={camera === 'orbit'}
+          data-testid="scene-3d-orbit"
+          onClick={() => nav.orbitMode()}
+        >
+          <svg
+            className={styles.toolIcon}
+            viewBox="0 0 16 16"
+            width={16}
+            height={16}
+            aria-hidden="true"
+          >
+            <path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8M13.5 2.5v3h-3" />
+          </svg>
+          {t('office.scene3d_layers.cam.orbit')}
+        </button>
+        <button
+          type="button"
+          className={styles.tool}
+          aria-pressed={camera === 'walk'}
+          data-testid="scene-3d-walk"
+          onClick={() => nav.walk()}
+        >
+          <svg
+            className={styles.toolIcon}
+            viewBox="0 0 16 16"
+            width={16}
+            height={16}
+            aria-hidden="true"
+          >
+            <path d="M8.5 2.5a1 1 0 1 0 0 .1M7.5 5l-2 3 2 1v4.5M7.5 5l2 2.5 2 .5M7.5 9.5 5 14" />
+          </svg>
+          {t('office.scene3d_layers.cam.walk')}
+        </button>
+        <button
+          type="button"
+          className={styles.tool}
+          data-testid="scene-3d-look-up"
+          onClick={() => nav.lookUp()}
+        >
+          <svg
+            className={styles.toolIcon}
+            viewBox="0 0 16 16"
+            width={16}
+            height={16}
+            aria-hidden="true"
+          >
+            <path d="M8 14V2.5M4 6.5l4-4 4 4" />
+          </svg>
+          {t('office.scene3d_layers.cam.look_up')}
+        </button>
+        <span className={styles.divider} aria-hidden="true" />
         <button
           type="button"
           className={styles.tool}
