@@ -1,0 +1,127 @@
+// EZD-1101 (AC-EZD-1101-1 "A queued render moves through statuses and stores its inputs"; phase-11 EZD-1101 "on
+// completion a job writes the 400 px thumbnail and the 1600 px preview", "failed renders not charged"; S08 States;
+// vault/build/assumptions/EZD-1101.md Settled "Status flow", "Storage", "Thumbnail and preview", "Project delete").
+// The render job, payload { renderId }, queued by public.request_render or public.retry_render.
+//
+// With the secret key, so every query is filtered by the job's tenant and project. The run:
+// 1. The render row, which must still point at this job (a retried row has a newer job). A row that already
+//    finished under this job answers its files again (safe to run twice: no second provider call).
+// 2. pending -> running.
+// 3. The image from the provider (server/renders/generate.ts; EZD-1103 fills it in).
+// 4. server/renders/complete.ts: if the job row and the running render still exist (a project delete removes both),
+//    the full output, a 1600 px preview and a 400 px thumbnail (JPEG, long edge, never enlarged) in the renders bucket
+//    at <tenant>/<project>/<render>/full.<ext>, 1600.jpg and 400.jpg, written with upsert; then running ->
+//    needs_review with the paths and the cost.
+// One try (maxAttempts 1): a provider call costs money, so it is never repeated by the runner. Any failure fails the
+// job, and the job_render_failed trigger fails the render, uncharged; Retry queues a new job.
+import { z } from 'zod';
+import { generateRenderImage } from '../../renders/generate';
+import { completeRender, type RenderDone } from '../../renders/complete';
+import { createJobsDbClient } from '../db';
+import { JobError } from '../errors';
+import type { JobHandler } from '../registry';
+
+export type RenderPayload = { renderId: string };
+
+export type RenderJobResult = RenderDone;
+
+const COLUMNS =
+  'id, status, job_id, tier, model_version_id, camera_view_id, site_photo_id, style, instructions, mask, inputs, ' +
+  'output_path, preview_path, thumb_path';
+
+type RenderRow = {
+  id: string;
+  status: string;
+  job_id: string | null;
+  tier: 'fast' | 'standard' | 'photoreal';
+  model_version_id: string;
+  camera_view_id: string | null;
+  site_photo_id: string | null;
+  style: string | null;
+  instructions: string | null;
+  mask: string | null;
+  inputs: Record<string, unknown>;
+  output_path: string | null;
+  preview_path: string | null;
+  thumb_path: string | null;
+};
+
+export const renderHandler: JobHandler<RenderPayload, never, RenderJobResult> = {
+  kind: 'render',
+  payload: z.strictObject({ renderId: z.uuid() }),
+  result: z.object({
+    renderId: z.uuid(),
+    outputPath: z.string(),
+    previewPath: z.string(),
+    thumbPath: z.string(),
+  }),
+  maxAttempts: 1,
+  async run(ctx) {
+    const projectId = ctx.job.project_id;
+    if (!projectId) throw new JobError('invalid_payload', { retry: false });
+    const tenantId = ctx.job.tenant_id;
+    const renderId = ctx.payload.renderId;
+    const db = createJobsDbClient();
+
+    const read = await db
+      .from('render')
+      .select(COLUMNS)
+      .eq('tenant_id', tenantId)
+      .eq('project_id', projectId)
+      .eq('id', renderId)
+      .maybeSingle();
+    if (read.error) throw read.error;
+    const row = read.data as unknown as RenderRow | null;
+    if (row === null) throw new JobError('render_not_found', { retry: false });
+    if (row.job_id !== ctx.job.id) throw new JobError('render_job_replaced', { retry: false });
+    if (row.status === 'needs_review' && row.output_path && row.preview_path && row.thumb_path) {
+      return {
+        done: {
+          renderId,
+          outputPath: row.output_path,
+          previewPath: row.preview_path,
+          thumbPath: row.thumb_path,
+        },
+      };
+    }
+    if (row.status !== 'pending' && row.status !== 'running') {
+      throw new JobError('render_not_pending', { retry: false });
+    }
+
+    if (row.status === 'pending') {
+      const started = await db
+        .from('render')
+        .update({ status: 'running' })
+        .eq('tenant_id', tenantId)
+        .eq('id', renderId)
+        .eq('job_id', ctx.job.id)
+        .eq('status', 'pending');
+      if (started.error) throw started.error;
+    }
+    await ctx.progress(10);
+
+    const image = await generateRenderImage({
+      tenantId,
+      projectId,
+      renderId,
+      jobId: ctx.job.id,
+      tier: row.tier,
+      modelVersionId: row.model_version_id,
+      cameraViewId: row.camera_view_id,
+      sitePhotoId: row.site_photo_id,
+      style: row.style,
+      instructions: row.instructions,
+      mask: row.mask,
+      inputs: row.inputs,
+      signal: ctx.signal,
+    });
+    await ctx.progress(70);
+
+    const done = await completeRender(
+      db,
+      { tenantId, projectId, renderId, jobId: ctx.job.id },
+      image,
+    );
+    return { done };
+  },
+};

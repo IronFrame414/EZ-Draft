@@ -157,7 +157,8 @@ describe('EZD-009 job runner on the local stack', () => {
         extra: { bucket: 'jobs', path: `${tenantB}/x/y` },
       },
     });
-    const noHandler = await insertJob({ project_id: p1, kind: 'render', payload: {} });
+    // EZD-1101 registered render; thumbnail still has no handler.
+    const noHandler = await insertJob({ project_id: p1, kind: 'thumbnail', payload: {} });
     await runJobs({ queue, onlyTenantId: tenantA });
     for (const job of [bad, foreign]) {
       const row = await jobRow(job.id);

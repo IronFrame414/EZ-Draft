@@ -254,6 +254,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/jobs/handlers/reference-convert.ts',
       // EZD-909a: the reference diff job re-reads two versions' DXF files from the sources bucket, reads the reference's markups and the project's model objects and writes reference_diff rows (no member write policy; S11).
       'app/src/server/jobs/handlers/reference-diff.ts',
+      // EZD-1101: the render job reads and writes the render row and writes the render files to the renders bucket (no member write policy on render or renders; 20261206220000_render.sql).
+      'app/src/server/jobs/handlers/render.ts',
       'app/src/server/jobs/queue.ts',
       'app/src/server/jobs/runner.ts',
       // EZD-2020: the sweep's tunnel alert digest (called from api/jobs/sweep/route.ts) runs claim_tunnel_alert_digest and release_tunnel_alert_digest, granted to service_role only (audit 2026-11-27 X3).

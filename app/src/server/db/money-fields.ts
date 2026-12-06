@@ -131,6 +131,16 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     responseKeys: ['newUnitCost'],
     source: 'EZD-1608; S09 Controls "Refresh prices"; 13b R2',
   },
+  // EZD-1101 (03c render cost_usd; 03b rule 2; 13b R2 "render cost" is See company costs; assumptions EZD-1101 Settled
+  // "cost_usd is a money field"). No route returns it yet; EZD-1111 shows it gated.
+  {
+    schema: 'public',
+    table: 'render',
+    column: 'cost_usd',
+    moneyClass: 'company_cost',
+    responseKeys: [],
+    source: 'EZD-1101; 03c render; 13b R2',
+  },
 ];
 
 export const MONEY_PERMISSIONS: Readonly<Record<MoneyClass, PermissionKey>> = {
