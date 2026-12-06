@@ -8,6 +8,12 @@
 //   is (300,-20), (336,-20), (336,-92), (300,-92): 36" wide, 72" run, rise 72 / 12 = 6" (1:12).
 // - Loft: a drag from (24,-24) to (108,-84) inside the room: (24,-84), (108,-84), (108,-24), (24,-24), over the room.
 // Clicks land on screen pixels, so points are checked to the nearest inch.
+// EZD-2075: this test failed on the GitHub runner at the ramp count (CI run 47584426789); the fault was the app's
+// (app/src/editor/plan/input.ts), so nothing here changed but this note.
+// - AC-EZD-2075-3: this is the test that must pass in the CI gate on the ticket's commit (Linux Chromium, where the
+//   guard's double-click made the ramp's drag a browser drag) and 10 runs in a row on the Mac with one busy process
+//   per core (--repeat-each=10 --workers=1).
+// - AC-EZD-2075-4 (the gate passes): the gate's e2e stage runs this test.
 import type { Point } from '@ezdraft/geometry';
 import type { Locator, Page } from '@playwright/test';
 import {

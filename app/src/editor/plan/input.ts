@@ -13,6 +13,9 @@
 // EZD-233 (S03 "Right-click / long-press: Context menu"; "right-drag: Pan"): a right press released within
 // CONTEXT_MENU_PX of where it went down, with no pan between, goes to `onContextMenu`; so does one touch held still
 // for LONG_PRESS_MS, which cancels its delivered press first, so the touch neither clicks nor drags.
+// EZD-2075: the surface takes no browser text selection and no browser drag. A double-click on it (a guard's end)
+// left a selection in Chromium on Linux and Windows; the next press and drag on the surface then started the
+// browser's own drag of that selection, which cancelled the pointer, so the drag (a ramp's bottom edge) drew nothing.
 import type { Point } from '@ezdraft/geometry';
 import { panBy, regionToModel, wheelZoomFactor, zoomAt, type PlanView } from './view';
 
@@ -321,6 +324,9 @@ export function createPlanInput(o: PlanInputOptions): PlanInput {
     ['click', onClick],
     ['dblclick', onDblClick],
     ['contextmenu', onContextMenu],
+    // EZD-2075: no text selection starts on the surface and no browser drag leaves it.
+    ['selectstart', onContextMenu],
+    ['dragstart', onContextMenu],
   ];
   const keyListeners: Array<[string, (e: Event) => void]> = [
     ['keydown', onKeyDown],
