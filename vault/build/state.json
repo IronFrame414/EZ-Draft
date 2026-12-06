@@ -762,7 +762,8 @@
     "EZD-649",
     "EZD-1608",
     "EZD-2074",
-    "EZD-650"
+    "EZD-650",
+    "EZD-652"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4240,6 +4241,14 @@
       "ts": "2026-12-05T23:42:37Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-652",
+      "title": "Glass block walls and windows and their code rules",
+      "commit": "8766ed232",
+      "ts": "2026-12-06T01:31:31Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4813,6 +4822,35 @@
       "groups": [
         {
           "pgid": 47476,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 53114,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 28689,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 47698,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2075": {
+      "lane": 3,
+      "title": "Fix: the EZD-647 guard, ramp and loft browser test never places the ramp on the GitHub runner",
+      "started": "2026-12-06T00:50:09Z",
+      "develop": "ca373d627",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 90979,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 16665,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
