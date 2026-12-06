@@ -725,10 +725,11 @@ function wetHazard(o: OpeningObject, ctx: RuleContext): Hazard {
         segmentToOutline(a, b, x.data.geometry.boundary) <= N.wetReach + tol,
     ) ||
     ctx.model.objects.some(
+      // EZD-664: the type first, as a floor, sheet set or detail has no level.
       (x) =>
+        (x.type === 'tile_shower' || isFixtureKind(x, 'tub', 'shower_prefab')) &&
         live(x) &&
         sameLevel(x, o) &&
-        (x.type === 'tile_shower' || isFixtureKind(x, 'tub', 'shower_prefab')) &&
         index.roomsOf(x).some((r) => rooms.some((y) => sameId(r, y))) &&
         segmentToOutline(a, b, footprintOf(x)) <= N.wetReach + tol,
     );
