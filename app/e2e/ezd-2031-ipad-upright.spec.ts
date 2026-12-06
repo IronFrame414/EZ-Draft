@@ -472,12 +472,12 @@ test.describe('EZD-2031 the editor runs on an iPad held upright', () => {
       const p = await box(region(page, 'left-panel'));
       expect(p.y + p.height).toBe(at.height - 62);
       await toggle(page).tap();
-      // 3D: no rail and no left panel; the canvas takes the whole body.
+      // 3D: EZD-1005 gave it a left panel (Layers), so, as Sheets, the rail column holds only the fold control.
       await views.getByRole('button', { name: '3D', exact: true }).tap();
       await expect(region(page, 'inspector')).toHaveCount(0);
       await expect
         .poll(() => box(region(page, 'canvas')))
-        .toEqual({ x: 16, y: 92, width: at.width - 32, height: at.height - 62 - 92 });
+        .toEqual({ x: 88, y: 92, width: at.width - 16 - 88, height: at.height - 62 - 92 });
     },
   );
 });

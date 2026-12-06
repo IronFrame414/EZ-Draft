@@ -35,6 +35,13 @@
 // Lines (edge lines only: the surface materials are not drawn) and X-ray (every surface at 30% opacity, with the
 // edge lines). Edge lines are made per mesh the first time a mode needs them (edges.ts) and go with their mesh.
 // Neither is saved. The frame probe keeps a drawn material in Lines, so frames are still counted.
+// EZD-1005 (S07 Layers; AC-EZD-1005-1; vault/build/assumptions/EZD-1005.md): `layers` are the left panel's rows
+// (layers.ts). Each mesh is drawn under one row: its eye shows or hides the mesh, and its opacity is put on the row's
+// materials (times the display mode's), so Ceiling at 50% draws the ceiling material at 0.5 and leaves the beams
+// opaque. A material is first owned by the row that uses it; another row that draws the same material (a demo wall,
+// a finish worn by a cabinet and a beam) gets its own copy, made from the same warm-up material, so a row's opacity
+// never reaches another row. Floors are under no row. The scan mesh (EZD-303's underlay, never picked and not part
+// of Home or Fit) is read the first time its row is turned on, through `scan`.
 import {
   beamBoxes,
   boxTriangles,
@@ -91,6 +98,16 @@ import { sceneLights, sceneSurfaceMaterial } from '../../editor/plan/scene-warmu
 import { edgePositions } from './edges';
 import { boxCorners, createNavigation, type Navigation } from './navigation';
 import { createSection, type Section } from './section';
+import {
+  LAYER_IDS,
+  LAYER_OF_KIND,
+  OPACITY_STEPS,
+  layerDefault,
+  layerOf,
+  nextOpacity,
+  type LayerId,
+  type LayerState,
+} from './layers';
 
 type Source = { getState(): { objects: Objects }; subscribe(listener: () => void): () => void };
 type Watched = { subscribe(listener: () => void): () => void };
@@ -131,6 +148,17 @@ export const XRAY_OPACITY = 0.3;
 // The section frame reaches this far past the model on the plane, in inches.
 const SECTION_FRAME_MARGIN_IN = 12;
 
+export type Scene3dDevHook = {
+  camera(): ReturnType<Navigation['state']> & {
+    view: number[];
+    projectionMatrix: number[];
+    bounds: { min: [number, number, number]; max: [number, number, number] } | null;
+  };
+  section(): ReturnType<Section['state']>;
+  displayMode(): DisplayMode;
+  layers(): (LayerState & { materials: number[] })[];
+};
+
 export type Scene3d = {
   object: Group;
   readonly camera: Camera;
@@ -146,11 +174,28 @@ export type Scene3d = {
     set(mode: DisplayMode): void;
     subscribe(listener: () => void): () => void;
   };
+  // EZD-1005: the layer rows and what each draws.
+  layers: {
+    list(): readonly LayerState[];
+    set(id: LayerId, patch: { visible?: boolean; opacity?: number }): void;
+    cycleOpacity(id: LayerId): void;
+    // The opacity of each material drawn under the row now (the scan mesh's once it is read).
+    materialOpacities(id: LayerId): number[];
+    // True while the scan mesh is being read.
+    scanLoading(): boolean;
+    // True after a scan read failed (a refused or expired link, an unreadable file), until the next read starts.
+    scanFailed(): boolean;
+    subscribe(listener: () => void): () => void;
+  };
   // The shared renderer gives the scene its one-frame request while the scene is shown (render-root.ts).
   setInvalidate(fn: (() => void) | null): void;
   isEmpty(): boolean;
   subscribe(listener: () => void): () => void;
   stats(): Scene3dStats;
+  // The 3D dev hook's readers that need nothing from the editor (kept here for the editor entry's size, EZD-423):
+  // EZD-1002 the camera's state with its view and projection matrices (column major) and the visible model's box;
+  // EZD-1004 the section plane and the display mode; EZD-1005 each Layers row with its materials' opacities.
+  devHook(): Scene3dDevHook;
   meshOf(id: string): Object3D | undefined;
   // EZD-1001b: a room's ceiling mesh (meshOf gives its floor).
   ceilingOf(roomId: string): Object3D | undefined;
@@ -158,9 +203,16 @@ export type Scene3d = {
 };
 
 // `mesh` is null for an object that makes no mesh (a zero-length wall, an unreadable object).
-type Entry = { inputs: readonly unknown[]; mesh: Mesh | null };
+// EZD-1005: `layer` is the row it is drawn under (null for a floor: always shown).
+type Entry = { inputs: readonly unknown[]; mesh: Mesh | null; layer: LayerId | null };
 // EZD-1001c: one object's group, with the kind it counts under and whether it wears a catalog texture.
-type Thing = { inputs: readonly unknown[]; group: Group; kind: SolidKind; textured: boolean };
+type Thing = {
+  inputs: readonly unknown[];
+  group: Group;
+  kind: SolidKind;
+  textured: boolean;
+  layer: LayerId;
+};
 type LoadedFinish = { material: MeshLambertMaterial | null; height: number | null };
 const STAT_OF_KIND = {
   cabinet: 'cabinets',
@@ -357,6 +409,8 @@ export function createScene3d(o: {
   // EZD-1001c: where catalog finishes come from (index.ts gives the catalog's; a test gives a stub). Without it
   // every object keeps the generic material.
   finishes?: FinishSource;
+  // EZD-1005: reads the project's scan mesh (scan-mesh.ts); without it there is no Scan mesh row.
+  scan?: (() => Promise<Object3D>) | null;
 }): Scene3d {
   const object = new Group();
   object.name = 'scene-3d';
@@ -403,6 +457,22 @@ export function createScene3d(o: {
     lines.geometry.dispose();
     edgesOf.delete(mesh);
   };
+  // EZD-1005: each row's eye and opacity; the row that owns each material; each row's copies of other rows' materials.
+  const layerState = new Map<LayerId, LayerState>(LAYER_IDS.map((id) => [id, layerDefault(id)]));
+  const layerListeners = new Set<() => void>();
+  const layerOfMaterial = new Map<MeshLambertMaterial, LayerId>();
+  const copies = new Map<MeshLambertMaterial, Map<LayerId, MeshLambertMaterial>>();
+  const hasScan = o.scan != null;
+  let layerList: readonly LayerState[] = [];
+  const listLayers = () => {
+    layerList = LAYER_IDS.filter((id) => id !== 'scan' || hasScan).map((id) => layerState.get(id)!);
+  };
+  listLayers();
+  let scanObject: Mesh | null = null;
+  let scanBaseOpacity = 1;
+  let scanLoading = false;
+  let scanFailed = false;
+  const shownLayer = (layer: LayerId | null) => layer === null || layerState.get(layer)!.visible;
   let mode: DisplayMode = 'shaded';
   const modeListeners = new Set<() => void>();
   // The frame probe's material while the surface materials are not drawn (Lines); made the first time.
@@ -461,6 +531,7 @@ export function createScene3d(o: {
     make: () => BufferGeometry | null,
     material: MeshLambertMaterial,
     rebuilt: string[],
+    layer: LayerId | null,
   ) => {
     const e = map.get(id);
     if (e !== undefined && sameInputs(e.inputs, inputs)) return;
@@ -475,13 +546,14 @@ export function createScene3d(o: {
     // A room's floor and ceiling are both rebuilt under its one id.
     if (!rebuilt.includes(id)) rebuilt.push(id);
     if (geometry === null) {
-      map.set(id, { inputs, mesh: null });
+      map.set(id, { inputs, mesh: null, layer });
       return;
     }
     const mesh = new Mesh(geometry, material);
     mesh.name = id;
+    mesh.visible = shownLayer(layer);
     object.add(mesh);
-    map.set(id, { inputs, mesh });
+    map.set(id, { inputs, mesh, layer });
     built += 1;
   };
 
@@ -521,10 +593,36 @@ export function createScene3d(o: {
     return null;
   };
 
-  const putThing = (id: string, solid: ObjectSolid, rebuilt: string[]) => {
+  // EZD-1005: the material as drawn under a row: the material itself for the row that first draws it, else that
+  // row's own copy of it (same colour and texture, from the warm-up material).
+  const materialFor = (layer: LayerId, base: MeshLambertMaterial): MeshLambertMaterial => {
+    const owner = layerOfMaterial.get(base);
+    if (owner === undefined) {
+      layerOfMaterial.set(base, layer);
+      dress(base);
+      return base;
+    }
+    if (owner === layer) return base;
+    let mine = copies.get(base);
+    if (mine === undefined) copies.set(base, (mine = new Map()));
+    let copy = mine.get(layer);
+    if (copy === undefined) {
+      copy = sceneSurfaceMaterial(base.color.clone());
+      copy.map = base.map;
+      surfaces.set(copy, { ...surfaces.get(base)! });
+      layerOfMaterial.set(copy, layer);
+      dress(copy);
+      mine.set(layer, copy);
+    }
+    return copy;
+  };
+
+  const putThing = (id: string, solid: ObjectSolid, layer: LayerId, rebuilt: string[]) => {
     const worn = finishOf(solid.finish)?.material ?? null;
-    const material = worn ?? kindMaterial[solid.kind];
-    const inputs = [JSON.stringify(solid), material];
+    const material = materialFor(layer, worn ?? kindMaterial[solid.kind]);
+    // Only an object with glass draws the glass, so only its row owns or copies it.
+    const glass = solid.glass.length > 0 ? materialFor(layer, glassMaterial) : null;
+    const inputs = [JSON.stringify(solid), material, glass];
     const t = things.get(id);
     if (t !== undefined && sameInputs(t.inputs, inputs)) return;
     dropThing(id);
@@ -536,9 +634,10 @@ export function createScene3d(o: {
     };
     if (solid.boxes.length > 0) add(finish(boxTriangles(solid.boxes), null), material);
     if (solid.slab !== null) add(slabGeometry(solid.slab), material);
-    if (solid.glass.length > 0) add(finish(boxTriangles(solid.glass), null), glassMaterial);
+    if (glass !== null) add(finish(boxTriangles(solid.glass), null), glass);
+    group.visible = shownLayer(layer);
     object.add(group);
-    things.set(id, { inputs, group, kind: solid.kind, textured: worn !== null });
+    things.set(id, { inputs, group, kind: solid.kind, textured: worn !== null, layer });
     rebuilt.push(id);
   };
 
@@ -547,7 +646,7 @@ export function createScene3d(o: {
     const box = new Box3();
     object.updateMatrixWorld(true);
     const walk = (node: Object3D) => {
-      if (!node.visible || node === probe) return;
+      if (!node.visible || node === probe || node === scanObject) return;
       if (node instanceof Mesh) {
         const g = node.geometry as BufferGeometry;
         if (g.boundingBox === null) g.computeBoundingBox();
@@ -573,14 +672,17 @@ export function createScene3d(o: {
   function dress(m: MeshLambertMaterial) {
     const base = surfaces.get(m)!;
     const xray = mode === 'xray';
-    const transparent = xray || base.transparent;
+    // EZD-1005: the row's opacity, times the display mode's.
+    const owner = layerOfMaterial.get(m);
+    const factor = owner === undefined ? 1 : layerState.get(owner)!.opacity;
+    const transparent = xray || base.transparent || factor < 1;
     if (m.transparent !== transparent) {
       m.transparent = transparent;
       // The shader is built for an opaque or a see-through material.
       m.needsUpdate = true;
     }
-    m.opacity = xray ? XRAY_OPACITY : base.opacity;
-    m.depthWrite = !xray;
+    m.opacity = (xray ? XRAY_OPACITY : base.opacity) * factor;
+    m.depthWrite = !xray && factor === 1;
     m.visible = mode !== 'lines';
     m.clippingPlanes = section.on() ? clip : null;
   }
@@ -641,8 +743,18 @@ export function createScene3d(o: {
     });
     at.needsUpdate = true;
   };
+  // EZD-1005: the scan mesh with its row's eye and opacity and the section plane.
+  const dressScan = () => {
+    if (scanObject === null) return;
+    const st = layerState.get('scan')!;
+    scanObject.visible = st.visible;
+    const m = scanObject.material as MeshLambertMaterial;
+    m.opacity = scanBaseOpacity * st.opacity;
+    m.clippingPlanes = section.on() ? clip : null;
+  };
   const applyLook = () => {
     for (const m of surfaces.keys()) dress(m);
+    dressScan();
     edgeMaterial.clippingPlanes = section.on() ? clip : null;
     if (mode === 'lines') {
       probeLinesMaterial ??= sceneSurfaceMaterial(rgb('--ez-surface'));
@@ -721,6 +833,7 @@ export function createScene3d(o: {
         : [];
     for (const id of wallIds) {
       const wall = objects.get(id)!;
+      const wallLayer = layerOf('walls', wall.data.status);
       const openings = (hosted.get(id) ?? []).sort((a, b) => (a.id < b.id ? -1 : 1));
       let top: ReturnType<typeof wallTopProfile> = null;
       if (sloped) {
@@ -743,8 +856,9 @@ export function createScene3d(o: {
           );
           return solid === null ? null : wallGeometry(solid);
         },
-        wallMaterial,
+        materialFor(wallLayer, wallMaterial),
         rebuilt,
+        wallLayer,
       );
     }
     for (const id of roomIds) {
@@ -764,6 +878,7 @@ export function createScene3d(o: {
         },
         floorMaterial,
         rebuilt,
+        null,
       );
     }
     // EZD-1001b: the ceiling parts, each keyed by the values derived for it (a room's ceiling by its outline, holes and
@@ -791,16 +906,19 @@ export function createScene3d(o: {
         roomCeiling3d(asModel(id) as Extract<ModelObject, { type: 'room' }>, levelObjects),
       );
       if (c !== null) roomCeilings.push(c);
+      const ceilingLayer = layerOf('ceiling', objects.get(id)!.data.status);
+      const ceilingDrawn = materialFor(ceilingLayer, ceilingMaterial);
       put(
         ceilings,
         id,
-        [JSON.stringify(c)],
+        [JSON.stringify(c), ceilingDrawn],
         () =>
           c === null || c.boundary.length < 3
             ? null
             : ceilingGeometry(c.surface, c.boundary, c.holes),
-        ceilingMaterial,
+        ceilingDrawn,
         rebuilt,
+        ceilingLayer,
       );
     }
     for (const id of partIds) {
@@ -812,13 +930,16 @@ export function createScene3d(o: {
             ? ceilingShape3d(x, levelObjects)
             : null,
       );
+      const partLayer = layerOf('ceiling', objects.get(id)!.data.status);
+      const partDrawn = materialFor(partLayer, ceilingMaterial);
       put(
         ceilingParts,
         id,
-        [JSON.stringify(p)],
+        [JSON.stringify(p), partDrawn],
         () => (p === null ? null : prismGeometry(p)),
-        ceilingMaterial,
+        partDrawn,
         rebuilt,
+        partLayer,
       );
     }
     for (const id of beamIds) {
@@ -835,9 +956,12 @@ export function createScene3d(o: {
               ),
             );
       // EZD-1001c: a beam set's finish (EZD-516 finishItemId) is its catalog texture once that is in.
-      const worn =
+      const beamLayer = layerOf('beams', b.data.status);
+      const worn = materialFor(
+        beamLayer,
         finishOf((b.data.attributes as { finishItemId?: string | null }).finishItemId ?? null)
-          ?.material ?? beamMaterial;
+          ?.material ?? beamMaterial,
+      );
       put(
         beams,
         id,
@@ -846,6 +970,7 @@ export function createScene3d(o: {
           boxes === null || boxes.length === 0 ? null : addUv(finish(boxTriangles(boxes), null)),
         worn,
         rebuilt,
+        beamLayer,
       );
     }
     // EZD-1001c: cabinets, countertops, fixtures, devices and tile showers. The solids are worked for the open
@@ -876,7 +1001,7 @@ export function createScene3d(o: {
         const v = objects.get(id)!;
         if (!shown(v.type, v.data)) continue;
         thingIds.add(id);
-        putThing(id, solid, rebuilt);
+        putThing(id, solid, layerOf(LAYER_OF_KIND[solid.kind], v.data.status), rebuilt);
       }
     }
     for (const id of [...things.keys()]) if (!thingIds.has(id)) dropThing(id);
@@ -912,6 +1037,72 @@ export function createScene3d(o: {
   lastRebuilt = [];
 
   const raycaster = new Raycaster();
+  // EZD-1005: a mesh is drawn when it and every group above it are shown (a hidden row hides the object's group).
+  const drawn = (node: Object3D | null): boolean => {
+    for (let n = node; n !== null && n !== object; n = n.parent) if (!n.visible) return false;
+    return true;
+  };
+  const notifyLayers = () => {
+    listLayers();
+    invalidate?.();
+    for (const l of [...layerListeners]) l();
+  };
+  const showLayers = () => {
+    for (const map of [walls, floors, ceilings, ceilingParts, beams])
+      for (const e of map.values()) if (e.mesh !== null) e.mesh.visible = shownLayer(e.layer);
+    for (const t of things.values()) t.group.visible = shownLayer(t.layer);
+  };
+  const loadScan = () => {
+    if (o.scan == null || scanLoading || scanObject !== null) return;
+    scanLoading = true;
+    scanFailed = false;
+    o.scan().then(
+      (mesh) => {
+        scanLoading = false;
+        if (disposed) {
+          (mesh as Mesh).geometry?.dispose();
+          return;
+        }
+        scanObject = mesh as Mesh;
+        scanObject.raycast = () => {};
+        scanBaseOpacity = (scanObject.material as MeshLambertMaterial).opacity;
+        object.add(scanObject);
+        dressScan();
+        notifyLayers();
+      },
+      () => {
+        scanLoading = false;
+        if (disposed) return;
+        // The row goes back off and the panel says so (the page's signed link lasts 15 minutes: "Reload the page
+        // and try again", as EZD-503's Read heights from scan); the next turn on reads the scan again.
+        scanFailed = true;
+        layerState.set('scan', { ...layerState.get('scan')!, visible: false });
+        notifyLayers();
+      },
+    );
+  };
+  const opacitiesOf = (id: LayerId): number[] => {
+    if (id === 'scan')
+      return scanObject === null ? [] : [(scanObject.material as MeshLambertMaterial).opacity];
+    return [...layerOfMaterial].filter(([, owner]) => owner === id).map(([m]) => m.opacity);
+  };
+  const setLayer = (id: LayerId, patch: { visible?: boolean; opacity?: number }) => {
+    const now = layerState.get(id);
+    if (now === undefined || (id === 'scan' && !hasScan)) return;
+    const visible = patch.visible ?? now.visible;
+    const opacity =
+      patch.opacity !== undefined && OPACITY_STEPS.includes(patch.opacity) ? patch.opacity : now.opacity;
+    if (visible === now.visible && opacity === now.opacity) return;
+    layerState.set(id, { id, visible, opacity });
+    if (id === 'scan') {
+      if (visible) loadScan();
+      dressScan();
+    } else {
+      showLayers();
+      for (const [m, owner] of layerOfMaterial) if (owner === id) dress(m);
+    }
+    notifyLayers();
+  };
   return {
     object,
     get camera() {
@@ -932,7 +1123,7 @@ export function createScene3d(o: {
         .filter(
           (h) =>
             h.object !== probe &&
-            h.object.visible &&
+            drawn(h.object) &&
             (h.object as Mesh).isMesh === true &&
             section.keeps(h.point),
         );
@@ -950,6 +1141,21 @@ export function createScene3d(o: {
       subscribe(listener) {
         modeListeners.add(listener);
         return () => modeListeners.delete(listener);
+      },
+    },
+    layers: {
+      list: () => layerList,
+      set: setLayer,
+      cycleOpacity: (id) => {
+        const now = layerState.get(id);
+        if (now !== undefined) setLayer(id, { opacity: nextOpacity(now.opacity) });
+      },
+      materialOpacities: opacitiesOf,
+      scanLoading: () => scanLoading,
+      scanFailed: () => scanFailed,
+      subscribe(listener) {
+        layerListeners.add(listener);
+        return () => layerListeners.delete(listener);
       },
     },
     setInvalidate(fn) {
@@ -978,6 +1184,24 @@ export function createScene3d(o: {
         frames,
       };
     },
+    devHook: () => ({
+      camera: () => {
+        const cam = nav.camera;
+        cam.updateMatrixWorld(true);
+        const b = bounds();
+        return {
+          ...nav.state(),
+          view: [...cam.matrixWorldInverse.elements],
+          projectionMatrix: [...cam.projectionMatrix.elements],
+          bounds: b.isEmpty()
+            ? null
+            : { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] },
+        };
+      },
+      section: () => section.state(),
+      displayMode: () => mode,
+      layers: () => layerList.map((l) => ({ ...l, materials: opacitiesOf(l.id) })),
+    }),
     meshOf: (id) =>
       walls.get(id)?.mesh ??
       floors.get(id)?.mesh ??
@@ -1007,6 +1231,16 @@ export function createScene3d(o: {
       edgeMaterial.dispose();
       probeLinesMaterial?.dispose();
       modeListeners.clear();
+      // EZD-1005: the rows' copies and the scan mesh.
+      for (const mine of copies.values()) for (const m of mine.values()) m.dispose();
+      copies.clear();
+      if (scanObject !== null) {
+        object.remove(scanObject);
+        scanObject.geometry.dispose();
+        (scanObject.material as MeshLambertMaterial).dispose();
+        scanObject = null;
+      }
+      layerListeners.clear();
       wallMaterial.dispose();
       floorMaterial.dispose();
       ceilingMaterial.dispose();

@@ -235,12 +235,18 @@ describe('EZD-1913c AC-EZD-1913c-1 the 3D and Sheets screens', () => {
     ]);
   });
 
-  it('the real 3D canvas draws its sync footer ("Updating from plan" until the scene is there)', () => {
-    const node = real('scene-3d').screenCanvas!(
-      ctxOf({ chosenView: '3d', own: { 'scene-3d': { scene: null } } }),
+  // EZD-1005: the sync footer moved from the canvas to the 3D left panel, under the Layers rows.
+  it('the real 3D left panel draws its sync footer ("Updating from plan" until the scene is there)', () => {
+    const c = ctxOf({ chosenView: '3d', own: { 'scene-3d': { scene: null } } });
+    expect(real('scene-3d').screenCanvas!(c)).toBeNull();
+    const html = renderToStaticMarkup(
+      <MessagesProvider language="en" messages={catalogFor('office', 'en')}>
+        {real('scene-3d').screenLeftPanel!(c)}
+      </MessagesProvider>,
     );
-    expect(node).toBeTruthy();
-    expect(real('scene-3d').screenLeftPanel).toBeUndefined();
+    expect(html).toContain('data-testid="scene-3d-sync"');
+    expect(html).toContain('Updating from plan');
+    expect(html).not.toContain('scene-3d-layers');
     expect(real('scene-3d').screenStatusStart).toBeUndefined();
   });
 

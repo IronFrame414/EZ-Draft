@@ -30,6 +30,10 @@ const SCENE_FILES = [
   'app:lazy/scene-3d/index.ts',
   'app:lazy/scene-3d/scene.ts',
   'app:lazy/scene-3d/Scene3dOverlay.tsx',
+  // EZD-1005: the Layers rows and the scan mesh reader.
+  'app:lazy/scene-3d/Layers3d.tsx',
+  'app:lazy/scene-3d/layers.ts',
+  'app:lazy/scene-3d/scan-mesh.ts',
   'geometry:scene3d/wall-face.ts',
   // EZD-1001b: the ceiling, soffit, tray and beam meshes.
   'geometry:scene3d/ceiling-mesh.ts',

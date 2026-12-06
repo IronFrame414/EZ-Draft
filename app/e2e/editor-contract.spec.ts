@@ -111,6 +111,7 @@ test.describe('EZD-1901 editor feature contract', () => {
         }),
       )
       // EZD-1002: the 3D camera, for the navigation spec. EZD-1004: the section plane and the display mode.
-      .toEqual(['camera', 'displayMode', 'section', 'stats']);
+      // EZD-1005: and the Layers rows.
+      .toEqual(['camera', 'displayMode', 'layers', 'section', 'stats']);
   });
 });

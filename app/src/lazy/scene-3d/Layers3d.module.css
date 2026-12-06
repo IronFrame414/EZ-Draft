@@ -1,0 +1,103 @@
+/* EZD-1005 (board S07ThreeD left panel "Layers"; the plan's left panel rows, LeftPanel.module.css .lbl, .row, .off):
+   the 3D Layers list. The value sits before the eye; at 100% it is in the hidden-row grey so only a changed value
+   (the board's "50%") stands out. */
+.layers {
+  display: flex;
+  flex-direction: column;
+}
+
+.title {
+  margin: 0;
+  padding: 14px 14px 6px;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 6px;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  border-radius: var(--ez-radius-8);
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.row:hover {
+  background: var(--ez-hover);
+}
+
+.off {
+  color: var(--ez-slate-400);
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--ez-radius-3);
+  border: 1px solid var(--ez-border);
+  flex: none;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.value,
+.eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ez-slate-500);
+  cursor: pointer;
+  flex: none;
+}
+
+.value {
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-11);
+}
+
+.full {
+  color: var(--ez-slate-300);
+}
+
+.off .eye {
+  color: var(--ez-slate-300);
+}
+
+/* Panel3d: the rows scroll above the sync footer, which sits at the left panel's foot. */
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 12px;
+}
+
+.sync {
+  margin: 0;
+  padding: 12px 14px;
+  border-top: 1px solid var(--ez-divider);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+/* The scan could not be read (EZD-503's message), under the rows. */
+.failed {
+  margin: 6px 14px 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}

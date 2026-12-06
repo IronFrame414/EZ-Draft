@@ -10,38 +10,48 @@
 // EZD-2009 (AC-EZD-2009-1): the scene's chunk is downloaded while the editor is idle, after the person's first input.
 // EZD-1911: the 3D dev hook and the editor hook's `scene3dLoaded` stay in dev-hooks.ts; this feature gives them the
 // scene, whether it shows, and whether its module is in (devParts).
+// EZD-1005 (S07 Layout "Left panel: ... Layers (visibility, opacity), footer 'Model synced with plan'"): the 3D
+// screen's left panel holds the Layers rows and the sync footer, which moved there from the canvas: "Updating from
+// plan" while the scene loads, then the lazy panel (Layers, with their own messages, and "Model synced with plan"). The scene gets the Polycam GLB link the page signed, for the Scan mesh row.
 import { useEffect, useState } from 'react';
 import type { Scene3d } from '../../lazy/scene-3d';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useT } from '../../lib/messages';
+import { withScreenMessages } from '../../lib/messages/screen-messages';
 import { loadAfterFirstInput } from '../plan/scene-warmup';
 import { lazyPart } from '../shared/lazy-part';
 import styles from './scene-3d.module.css';
 import type { EditorFeature, EditorFeatureContext } from './types';
 
 // EZD-1001a (11 rule 7): the 3D scene loads on the first press of the 3D tab.
-const scene3dModule = lazyModule(() => import('../../lazy/scene-3d'));
+// EZD-1005: with the Layers rows' own messages.
+const scene3dModule = lazyModule(() =>
+  withScreenMessages(
+    import('../../lib/messages/screens/scene-3d-layers.messages'),
+    import('../../lazy/scene-3d'),
+  ),
+);
 
 // EZD-2009: for the editor dev hook (whether the scene module is in).
 const scene3dLoaded = () => scene3dModule.peek() !== undefined;
 
 const LazyScene3dOverlay = lazyPart(scene3dModule, 'Scene3dOverlay');
+const LazyPanel3d = lazyPart(scene3dModule, 'Panel3d');
 
 export type Scene3dOwn = { readonly scene: Scene3d | null };
 
-const ownOf = (ctx: EditorFeatureContext): Scene3dOwn | undefined =>
-  ctx.own?.get('scene-3d') as Scene3dOwn | undefined;
+const sceneOf = (ctx: EditorFeatureContext): Scene3d | null =>
+  (ctx.own?.get('scene-3d') as Scene3dOwn | undefined)?.scene ?? null;
 
 const shows = (ctx: EditorFeatureContext): boolean =>
   ctx.planUp === true && ctx.chosenView === '3d';
 
 function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
   const page = ctx.page;
+  // EZD-1005: the scene module reads the routed store, the phase and the floors from the controllers itself, and
+  // the Polycam GLB link the page signed for the Scan mesh row (the entry's size, EZD-423).
   const controllers = ctx.ready?.controllers;
-  const routedStore = controllers?.routed ?? null;
-  const phase = controllers?.phase ?? null;
-  const floors = controllers?.floors ?? null;
-  const plan = controllers?.plan ?? null;
+  const meshUrl = ctx.ready?.meshUrl;
   const [opened, setOpened] = useState(false);
   const [scene, setScene] = useState<Scene3d | null>(null);
   // Each press of 3D opens it (after a failed load, the next press tries again).
@@ -53,13 +63,13 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
     [page],
   );
   useEffect(() => {
-    if (!opened || routedStore === null || phase === null || floors === null) return;
+    if (!opened || !controllers) return;
     let live = true;
     let made: Scene3d | null = null;
     scene3dModule.load().then(
       (m) => {
         if (!live) return;
-        made = m.createScene3d({ store: routedStore, phase, floors });
+        made = m.createScene3d(controllers, meshUrl);
         setScene(made);
       },
       () => {
@@ -72,12 +82,11 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
       made?.dispose();
       setScene(null);
     };
-  }, [opened, routedStore, phase, floors]);
+  }, [opened, controllers, meshUrl]);
   const show3d = shows(ctx);
   useEffect(() => {
-    if (plan === null) return;
-    plan.showScene(show3d ? scene : null);
-  }, [plan, show3d, scene]);
+    controllers?.plan.showScene(show3d ? scene : null);
+  }, [controllers, show3d, scene]);
   const can3d = ctx.planUp === true;
   useEffect(() => {
     if (!can3d) return;
@@ -86,11 +95,11 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
   return { scene };
 }
 
-function SyncFooter({ synced }: { synced: boolean }) {
+function SyncFooter() {
   const t = useT();
   return (
     <p className={styles.sync3d} data-testid="scene-3d-sync" role="status">
-      {t(synced ? 'office.scene3d.synced' : 'office.scene3d.updating')}
+      {t('office.scene3d.updating')}
     </p>
   );
 }
@@ -102,13 +111,12 @@ export const feature: EditorFeature = {
   useOwn: useScene3dOwn,
   screen: { view: '3d', available: (ctx) => ctx.planUp === true, shows },
   screenCanvas: (ctx) => {
-    const scene = ownOf(ctx)?.scene ?? null;
-    return (
-      <>
-        {scene !== null ? <LazyScene3dOverlay scene={scene} /> : null}
-        <SyncFooter synced={scene !== null} />
-      </>
-    );
+    const scene = sceneOf(ctx);
+    return scene && <LazyScene3dOverlay scene={scene} />;
   },
-  devParts: (ctx) => ({ scene3d: ownOf(ctx)?.scene ?? null, show3d: shows(ctx), scene3dLoaded }),
+  screenLeftPanel: (ctx) => {
+    const scene = sceneOf(ctx);
+    return scene ? <LazyPanel3d scene={scene} /> : <SyncFooter />;
+  },
+  devParts: (ctx) => ({ scene3d: sceneOf(ctx), show3d: shows(ctx), scene3dLoaded }),
 };

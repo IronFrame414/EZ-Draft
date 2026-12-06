@@ -1,16 +1,10 @@
-/* EZD-1001a (S07 Layout "footer 'Model synced with plan'"; States "Model out of sync"): the 3D sync line, in the
-   mockup's small slate text, at the canvas region's bottom left until the 3D left panel (EZD-1005, EZD-1006) holds
-   it; never catches the pointer. EZD-1913c: moved unchanged from ProjectEditor.module.css. */
+/* EZD-1001a (S07 States "Model out of sync"): "Updating from plan" while the 3D scene loads. EZD-1005: at the foot
+   of the 3D left panel (a flex column, EditorFrame.module.css .leftPanel), where lazy/scene-3d/Layers3d.module.css
+   draws "Model synced with plan" once the scene is in; the mockup's small slate text. */
 .sync3d {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  margin: 0;
-  padding: 6px 10px;
+  margin: auto 0 0;
+  padding: 12px 14px;
+  border-top: 1px solid var(--ez-divider);
   font-size: var(--ez-text-12);
   color: var(--ez-slate-500);
-  background: var(--ez-surface);
-  border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-7);
-  pointer-events: none;
 }

@@ -25,7 +25,7 @@ const HOOKS: Record<string, string[]> = {
   __ezdraftPlan: ['drawn', 'drawnTexts', 'handle', 'phase', 'stats', 'underlay'],
   __ezdraftSelection: ['hoveredId', 'ids'],
   // EZD-1002: the 3D camera, for the navigation spec. EZD-1004: the section plane and the display mode.
-  __ezdraft3d: ['camera', 'displayMode', 'section', 'stats'],
+  __ezdraft3d: ['camera', 'displayMode', 'layers', 'section', 'stats'],
 };
 
 function parts(over: Partial<DevHookParts> = {}): DevHookParts & { applied: unknown[]; flushed: number[] } {
@@ -59,7 +59,11 @@ function parts(over: Partial<DevHookParts> = {}): DevHookParts & { applied: unkn
     plan: plan as unknown as DevHookParts['plan'],
     phase: { phase: 'view' } as unknown as DevHookParts['phase'],
     selection: { getUi: () => ({ ids: ['w-1'] }) } as unknown as DevHookParts['selection'],
-    scene3d: { stats: () => ({ meshes: 3 }) } as unknown as DevHookParts['scene3d'],
+    scene3d: {
+      stats: () => ({ meshes: 3 }),
+      // EZD-1005: the scene brings the hook's camera, section, display mode and Layers readers itself.
+      devHook: () => ({ camera() {}, section() {}, displayMode() {}, layers() {} }),
+    } as unknown as DevHookParts['scene3d'],
     show3d: true,
     scene3dLoaded: () => loaded3d,
     applied,
