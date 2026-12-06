@@ -774,7 +774,8 @@
     "EZD-919",
     "EZD-651",
     "EZD-1004",
-    "EZD-922b"
+    "EZD-922b",
+    "EZD-656"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4348,6 +4349,14 @@
       "ts": "2026-12-06T12:05:45Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-656",
+      "title": "Gas furnace and gas heater code rules switched on",
+      "commit": "f69670fa4",
+      "ts": "2026-12-06T13:09:22Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4961,22 +4970,36 @@
     }
   },
   "running": {
-    "EZD-656": {
-      "lane": 2,
-      "title": "Gas furnace and gas heater code rules switched on",
-      "started": "2026-12-06T11:02:57Z",
-      "develop": "335ef0ba4",
-      "model": "claude-opus-5-5",
+    "EZD-906": {
+      "lane": 1,
+      "title": "Convert layers",
+      "started": "2026-12-06T12:40:04Z",
+      "develop": "edb9d551d",
+      "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 83512,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 41065,
+          "pgid": 76472,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
+    },
+    "EZD-1005": {
+      "lane": 3,
+      "title": "3D layers",
+      "started": "2026-12-06T12:40:05Z",
+      "develop": "edb9d551d",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 76474,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "PERF-TREND": {
+      "lane": 4,
+      "title": "perf trend on develop",
+      "started": "2026-12-06T13:08:07Z"
     }
   },
   "advisories_checked_at": "2026-12-06T11:43:05Z",
@@ -4989,7 +5012,7 @@
       "why": "needs a file held by EZD-1603"
     }
   },
-  "perf_trend_at": "2026-12-05T13:07:25Z",
+  "perf_trend_at": "2026-12-06T13:08:07Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
