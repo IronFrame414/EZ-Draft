@@ -16,12 +16,14 @@ import { requireApiPermission, requirePermission } from '../../../../../../serve
 import { StorageError } from '../../../../../../server/storage';
 import { requireSeeCompanyCosts } from '../../../../../../server/storage/source-files';
 import { linkSupplierTag } from '../../../../../../server/supplier-tags/supplier-tags';
+import { recomputeMismatches } from '../../../../../../server/supplier-tags/mismatch';
 
 export const dynamic = 'force-dynamic';
 
 const headers = { 'Cache-Control': 'no-store' };
 const ROUTE = '/api/projects/[id]/supplier-tags/[tagId]';
 const EMIT_FAILED = 'supplier_tag_linked_emit_failed';
+const RECOMPUTE_FAILED = 'supplier_mismatch_recompute_failed';
 
 const bodySchema = z
   .object({
@@ -79,6 +81,21 @@ export async function PATCH(request: Request, { params }: Ctx): Promise<Response
     } catch (e) {
       try {
         await reportError(new Error(EMIT_FAILED), {
+          source: 'function',
+          location: ROUTE,
+          tags: { 'ezd.cause': errorType(e) },
+        });
+      } catch {
+        /* reportError never throws; guarded as route-failure.ts does */
+      }
+    }
+    // EZD-919 (Settled "Review pill"): the file's open mismatches are recomputed after each link; a failure is reported
+    // and the link stands.
+    try {
+      await recomputeMismatches(client, id, r.sourceFileId);
+    } catch (e) {
+      try {
+        await reportError(new Error(RECOMPUTE_FAILED), {
           source: 'function',
           location: ROUTE,
           tags: { 'ezd.cause': errorType(e) },

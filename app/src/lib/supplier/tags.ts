@@ -30,6 +30,21 @@ export type PlanBox = {
   x: number;
   width: number;
   depth: number;
+  // EZD-919 (S12 Data shown "Plan boxes: run, box index, code, W x D x H, finish, face"): for the linked box card and
+  // the comparison table. Fillers and other members have no face layout.
+  height?: number;
+  faceLayout?: string | null;
+  finish?: string | null;
+};
+
+// EZD-919 (S12 mismatch actions "Recompute run total vs wall length"; EZD-407 fit chip): the run's fit against its
+// wall, as packages/geometry cabinetRunFit answers it. Null for a run off every wall.
+export type PlanRunFit = {
+  fits: boolean;
+  total: number;
+  wallLength: number;
+  scribe: number;
+  gap: number;
 };
 
 export type PlanRun = {
@@ -37,6 +52,7 @@ export type PlanRun = {
   name: string;
   wall: { from: number; to: number } | null;
   boxes: PlanBox[];
+  fit?: PlanRunFit | null;
 };
 
 export type SupplierPlan = { runs: PlanRun[] };

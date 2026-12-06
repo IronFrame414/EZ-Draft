@@ -471,6 +471,16 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
     args: { p_project: null, p_job: null, p_index: null, p_code: null, p_lock_epoch: null },
   },
   { fn: 'skip_supplier_suggestion', args: { p_project: null, p_job: null, p_index: null, p_lock_epoch: null } },
+  // EZD-919: Keep plan, flag to supplier, its email stamp, the tag after Update plan to match and the review pill's
+  // recompute (authenticated); the supplier note page's read (anon only).
+  {
+    fn: 'flag_supplier_mismatch',
+    args: { p_project: null, p_tag: null, p_token_hash: null, p_note: null, p_expiry_days: null },
+  },
+  { fn: 'mark_supplier_flag_emailed', args: { p_sent_package: null } },
+  { fn: 'settle_supplier_tag_update', args: { p_project: null, p_tag: null, p_lock_epoch: null } },
+  { fn: 'sync_supplier_mismatches', args: { p_project: null, p_source_file: null, p_open: null } },
+  { fn: 'supplier_note', args: { p_token_hash: null } },
   // EZD-1608: the price snapshot of a save, and Accept or Reject of a price check, authenticated only.
   { fn: 'snapshot_project_prices', args: { p_project: null, p_items: null } },
   { fn: 'decide_price_check', args: { p_check: null, p_accept: null } },

@@ -452,6 +452,7 @@ export const es = {
   'field.event.detail.created': 'Detalle creado',
   'field.event.detail.updated': 'Detalle actualizado',
   'field.event.supplier_tag.linked': 'Etiqueta de proveedor vinculada',
+  'field.event.supplier_mismatch.flagged': 'Diferencia marcada al proveedor',
   'field.event.user.joined': 'Usuario se unió',
   'field.event.tenant.updated': 'Datos de la empresa actualizados',
   'field.event.tenant.defaults_updated': 'Valores predeterminados actualizados',

@@ -612,3 +612,21 @@ export async function readSupplierImageFile(
   if (data === null || data.uploaded_at === null || data.kind !== 'image' || data.supplier_name === null) return null;
   return { id: data.id, storagePath: data.storage_path };
 }
+
+// EZD-919 (S12 Controls Keep plan, flag to supplier; vault/build/assumptions/EZD-919.md Settled "Keep plan, flag to
+// supplier"): whether a supplier file has a supplier email, so Flag can say "Add the supplier's email to flag this."
+// Read through the member's client (RLS).
+export async function supplierFileHasEmail(
+  client: DbClient,
+  projectId: string,
+  sourceFileId: string,
+): Promise<boolean> {
+  const { data, error } = await client
+    .from('source_file')
+    .select('supplier_contact_email')
+    .eq('id', sourceFileId)
+    .eq('project_id', projectId)
+    .maybeSingle();
+  if (error) throw new StorageError('storage_unavailable', { cause: error });
+  return (data?.supplier_contact_email ?? '').trim() !== '';
+}

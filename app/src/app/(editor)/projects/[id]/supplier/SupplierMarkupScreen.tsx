@@ -18,7 +18,14 @@
 // "Offline: Read codes ... disabled with a Needs connection note"; AC-EZD-918-1; vault/build/assumptions/EZD-918.md
 // Settled rows): Read codes on an open supplier image starts the read; while it runs the panel shows "Reading codes…";
 // its suggestions are drawn dashed on the rendering and listed under the tags, each with Confirm (one tag) and Skip.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+// EZD-919 (S12 Layout "Inspector: tag header; linked box card; 2020 report vs plan comparison; mismatches list; info
+// note; mismatch actions"; S12 Controls Comparison table, Mismatch row, Update plan to match, Keep plan, flag to
+// supplier, Tool: Compare; Decisions 9; AC-EZD-919-1, -2; vault/build/assumptions/EZD-919.md Settled rows): the inspector
+// compares the selected tag's order line with its box and lists the file's open mismatches. Update plan to match swaps
+// the box and the plan card and fit chip refresh from the answer; Keep plan, flag sends the note and shows Flagged
+// with Copy link. A tag whose line differs from its box shows as a mismatch everywhere. Compare selects the first open
+// mismatch.
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useT } from '../../../../../lib/messages';
 import { useOnline } from '../../../../../lib/network/online';
 import { EditorFrame } from '../../../../../components/shell/EditorFrame';
@@ -35,6 +42,14 @@ import { SupplierTagList } from '../../../../../components/supplier/SupplierTagL
 import { RenderingCard, type RenderingFile } from '../../../../../components/supplier/RenderingCard';
 import { PlanCard } from '../../../../../components/supplier/PlanCard';
 import { SuggestedTags } from '../../../../../components/supplier/SuggestedTags';
+import {
+  NO_COMPARE_DATA,
+  openMismatches,
+  planCallouts,
+  planBoxes,
+  shownStatus,
+  type CompareData,
+} from '../../../../../lib/supplier/compare';
 import {
   decideSuggestion,
   fetchReadCodes,
@@ -81,6 +96,9 @@ type Opened =
       tags: SupplierTag[];
       canTag: boolean;
       lockEpoch: number | null;
+      compare: CompareData;
+      canUpdatePlan: boolean;
+      canFlag: boolean;
     };
 
 const TAGGABLE = new Set(['image', 'supplier_pdf']);
@@ -92,11 +110,16 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
+// The inspector is in its own chunk, downloaded when a file is opened (rule 11: the page's first load stays small).
+const TagInspector = lazy(() =>
+  import('../../../../../components/supplier/TagInspector').then((m) => ({ default: m.TagInspector })),
+);
+
 export function SupplierMarkupScreen({
   projectId,
   canUpload,
   project,
-  plan,
+  plan: initialPlan,
 }: {
   projectId: string;
   canUpload: boolean;
@@ -104,6 +127,12 @@ export function SupplierMarkupScreen({
   plan: SupplierPlan;
 }): ReactElement {
   const t = useT();
+  // EZD-919: Update plan to match answers the refreshed plan (boxes and fit chips).
+  const [plan, setPlan] = useState<SupplierPlan>(initialPlan);
+  const [acting, setActing] = useState<'update' | 'flag' | null>(null);
+  const [actionNotice, setActionNotice] = useState<MessageKey | null>(null);
+  // The link of each flag sent here (Copy link exists only in the flag's answer).
+  const [links, setLinks] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<SupplierFile | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
@@ -167,6 +196,9 @@ export function SupplierMarkupScreen({
           tags: SupplierTag[];
           canTag: boolean;
           lockEpoch: number | null;
+          compare?: CompareData;
+          canUpdatePlan?: boolean;
+          canFlag?: boolean;
         };
         let lockEpoch = body.lockEpoch;
         if (body.canTag) {
@@ -186,6 +218,9 @@ export function SupplierMarkupScreen({
           tags: body.tags,
           canTag: body.canTag,
           lockEpoch,
+          compare: body.compare ?? NO_COMPARE_DATA,
+          canUpdatePlan: body.canUpdatePlan === true,
+          canFlag: body.canFlag === true,
         });
       } catch {
         setOpened({ state: 'failed', file });
@@ -195,7 +230,15 @@ export function SupplierMarkupScreen({
   );
 
   const ready = opened?.state === 'ready' ? opened : null;
-  const tags = useMemo(() => ready?.tags ?? [], [ready]);
+  const storedTags = useMemo(() => ready?.tags ?? [], [ready]);
+  const compare = ready?.compare ?? NO_COMPARE_DATA;
+  const boxes = useMemo(() => planBoxes(plan), [plan]);
+  // Decisions 9: a tag whose order line differs from its box shows as a mismatch until it is resolved.
+  const tags = useMemo(
+    () => storedTags.map((tag) => ({ ...tag, status: shownStatus(tag, compare, boxes) })),
+    [storedTags, compare, boxes],
+  );
+  const mismatches = useMemo(() => openMismatches(storedTags, compare, boxes), [storedTags, compare, boxes]);
   // S12 Permissions: Add markup plus the edit lock (EZD-907's rule for clouds); otherwise the tools are off.
   const mayTag = ready !== null && ready.canTag && ready.lockEpoch !== null;
   const readState = ready !== null && read !== null && read.fileId === ready.file.id ? read.state : null;
@@ -327,6 +370,74 @@ export function SupplierMarkupScreen({
   const onSelectTag = (id: string) => {
     setPicked({ tagId: id, boxId: null });
     setLinking(tool === 'link' && mayTag ? id : null);
+    setActionNotice(null);
+  };
+
+  // EZD-919: Update plan to match (Edit model and the lock) and Keep plan, flag (Flag to supplier) on the selected tag.
+  const updatePlan = async () => {
+    if (ready === null || selectedTag === null || ready.lockEpoch === null || acting !== null) return;
+    const tagId = selectedTag.id;
+    setActing('update');
+    setActionNotice(null);
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/supplier-tags/${tagId}/update-plan`,
+        jsonInit('POST', { lockEpoch: ready.lockEpoch }),
+      );
+      if (res.status !== 200) {
+        await res.text().catch(() => '');
+        setActionNotice('office.supplier.update_failed');
+        return;
+      }
+      const body = (await res.json()) as { tag: { id: string; status: SupplierTag['status'] }; plan: SupplierPlan };
+      setPlan(body.plan);
+      const before = storedTags.find((x) => x.id === tagId);
+      if (before) putTag({ ...before, status: body.tag.status });
+    } catch {
+      setActionNotice('office.supplier.update_failed');
+    } finally {
+      setActing(null);
+    }
+  };
+
+  const flag = async () => {
+    if (ready === null || selectedTag === null || acting !== null || !online) return;
+    const tagId = selectedTag.id;
+    setActing('flag');
+    setActionNotice(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/supplier-tags/${tagId}/flag`, jsonInit('POST', {}));
+      if (res.status !== 200) {
+        const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+        setActionNotice(
+          body?.error?.code === 'no_supplier_email' ? 'office.supplier.flag_no_email' : 'office.supplier.flag_failed',
+        );
+        return;
+      }
+      const body = (await res.json()) as { flaggedAt: string; link: string; emailSent: boolean };
+      setLinks((l) => ({ ...l, [tagId]: body.link }));
+      setOpened((o) =>
+        o?.state === 'ready'
+          ? { ...o, compare: { ...o.compare, flags: { ...o.compare.flags, [tagId]: body.flaggedAt } } }
+          : o,
+      );
+      if (!body.emailSent) setActionNotice('office.supplier.flag_email_failed');
+    } catch {
+      setActionNotice('office.supplier.flag_failed');
+    } finally {
+      setActing(null);
+    }
+  };
+
+  const copyLink = async () => {
+    const link = selectedTag === null ? undefined : links[selectedTag.id];
+    if (link === undefined) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setActionNotice('office.supplier.link_copied');
+    } catch {
+      setActionNotice(null);
+    }
   };
 
   const onBox = (boxId: string) => {
@@ -444,7 +555,16 @@ export function SupplierMarkupScreen({
                   {t('office.supplier.read_codes_needs_connection')}
                 </span>
               ) : null}
-              <button type="button" className={tagStyles.tool} disabled data-testid="supplier-tool-compare">
+              <button
+                type="button"
+                className={tagStyles.tool}
+                disabled={mismatches.length === 0}
+                data-testid="supplier-tool-compare"
+                onClick={() => {
+                  const first = mismatches[0];
+                  if (first) onSelectTag(first.tag.id);
+                }}
+              >
                 <Icon name="compare_arrows" size={18} />
                 {t('office.supplier.tool_compare')}
               </button>
@@ -477,10 +597,40 @@ export function SupplierMarkupScreen({
                 selectedBoxId={selection.boxId}
                 ghost={ghost}
                 onBox={onBox}
+                callouts={planCallouts(mismatches)}
               />
             </div>
           </div>
         )
+      }
+      inspectorLabel="office.supplier.inspector_label"
+      inspector={
+        ready !== null ? (
+          <Suspense fallback={null}>
+            <TagInspector
+              tag={selectedTag}
+              tags={tags}
+              plan={plan}
+              data={compare}
+              boxes={boxes}
+              mismatches={mismatches}
+              supplierName={ready.file.supplierName ?? null}
+              projectHref={projectHref}
+              onSelectTag={onSelectTag}
+              actions={{
+                canUpdate: ready.canUpdatePlan && ready.lockEpoch !== null,
+                canFlag: ready.canFlag,
+                online,
+                busy: acting,
+                link: selectedTag === null ? null : (links[selectedTag.id] ?? null),
+                notice: actionNotice,
+                onUpdate: () => void updatePlan(),
+                onFlag: () => void flag(),
+                onCopy: () => void copyLink(),
+              }}
+            />
+          </Suspense>
+        ) : null
       }
       statusBar={
         <StatusBar

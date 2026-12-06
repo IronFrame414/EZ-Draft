@@ -7,6 +7,7 @@
 // EZD-917 (S12 plan card; vault/build/assumptions/EZD-917.md Settled "Plan card"): the plan card's cabinet runs are read
 // here, with the project, and sent as plain rectangles (no geometry code in the page). A failed read is reported and
 // the card shows no runs. The two reads start together (CLAUDE.md rule 11).
+// EZD-919: the runs carry their fit chips at the Defaults fit tolerance, read together with the objects.
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactElement } from 'react';
@@ -20,7 +21,7 @@ import { reportError } from '../../../../../server/errors/report';
 import { pageMessages } from '../../../../../server/messages/page-messages';
 import { can } from '../../../../../server/permissions';
 import { settingsPermissionContext } from '../../../../../server/settings/shell-data';
-import { readSupplierPlan } from '../../../../../server/supplier-tags/plan';
+import { readFitTolerance, readPlanObjects, supplierPlanOf } from '../../../../../server/supplier-tags/plan';
 import type { SupplierPlan } from '../../../../../lib/supplier/tags';
 
 export default async function SupplierMarkupPage({
@@ -46,8 +47,9 @@ export default async function SupplierMarkupPage({
   const client = createSessionClient();
   const [read, planRead] = await Promise.all([
     client.from('project').select('name, customer!project_customer_fk(name)').eq('id', id).maybeSingle(),
-    readSupplierPlan(client, id).then(
-      (plan) => ({ ok: true as const, plan }),
+    // EZD-919: each run carries its fit chip, at the Defaults fit tolerance (read together with the objects).
+    Promise.all([readPlanObjects(client, id), readFitTolerance(client)]).then(
+      ([objects, tolerance]) => ({ ok: true as const, plan: supplierPlanOf(objects, tolerance) }),
       () => ({ ok: false as const }),
     ),
   ]);

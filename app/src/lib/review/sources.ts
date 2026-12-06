@@ -7,6 +7,9 @@
 // vault/build/assumptions/EZD-908.md Settled "New rev badge and the review pill"): an eighth source,
 // reference_revision, after orphan_flag (20261202170000_reference_versions.sql), opened for each new architect
 // version and resolved by Keep or Accept (EZD-910).
+// EZD-919 (S12 Entry points "Mismatch count in the N to review pill"; vault/build/assumptions/EZD-919.md Settled
+// "Review pill"): a ninth source, supplier_mismatch, after reference_revision (20261205233000_supplier_mismatch.sql),
+// opened for each open supplier tag mismatch and resolved by Update plan to match or Keep plan, flag to supplier.
 import type { MessageKey } from '../../server/messages/catalog';
 
 export const REVIEW_SOURCES = [
@@ -18,6 +21,7 @@ export const REVIEW_SOURCES = [
   'code_warning',
   'orphan_flag',
   'reference_revision',
+  'supplier_mismatch',
 ] as const;
 
 export type ReviewSource = (typeof REVIEW_SOURCES)[number];
@@ -31,6 +35,7 @@ export const REVIEW_SOURCE_LABEL_KEYS: Record<ReviewSource, MessageKey> = {
   code_warning: 'office.review_list.source.code_warning',
   orphan_flag: 'office.review_list.source.orphan_flag',
   reference_revision: 'office.review_list.source.arch_rev',
+  supplier_mismatch: 'office.review_list.source.supplier_mismatch',
 };
 
 export const isReviewSource = (v: unknown): v is ReviewSource =>

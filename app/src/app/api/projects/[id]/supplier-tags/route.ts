@@ -8,12 +8,20 @@
 // POST (Add markup; See company costs, as the list, since the code is checked against the order lines): body
 // { sourceFileId, view, x, y, code, lockEpoch }; 201 { tag }. 400 invalid_code when the code is not a cabinet code,
 // catalog model, order line code or typed size; 409 stale_lock_epoch without the lock.
+// EZD-919 (S12 Comparison table; vault/build/assumptions/EZD-919.md Settled "Comparison rows", "Review pill"): GET also
+// answers `compare` (the project's order lines, each tag's line, the flagged tags and whether the file has a supplier
+// email) and, for a viewer with Add markup, recomputes the file's open mismatches into the review pill; POST
+// recomputes them after the tag. A failed recompute is reported and the answer stands.
 // Order as the markups route: 401, 403, 404 for a malformed id, 403 outside the scope, 400, then the definer function
 // under the member's session (it checks the switch, scope and lock again). Never stored (no-store).
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
+import { errorType } from '../../../../../server/errors/fingerprint';
+import { reportError } from '../../../../../server/errors/report';
+import { readCompareData, recomputeMismatches } from '../../../../../server/supplier-tags/mismatch';
+import { readSupplierPlan } from '../../../../../server/supplier-tags/plan';
 import { can, requireApiPermission, requirePermission } from '../../../../../server/permissions';
 import { StorageError } from '../../../../../server/storage';
 import { openSupplierFile, requireSeeCompanyCosts } from '../../../../../server/storage/source-files';
@@ -28,6 +36,24 @@ export const dynamic = 'force-dynamic';
 
 const headers = { 'Cache-Control': 'no-store' };
 const ROUTE = '/api/projects/[id]/supplier-tags';
+const RECOMPUTE_FAILED = 'supplier_mismatch_recompute_failed';
+
+// Best effort: the review pill's recompute never fails the answer (Settled "Review pill").
+async function recompute(run: () => Promise<unknown>): Promise<void> {
+  try {
+    await run();
+  } catch (e) {
+    try {
+      await reportError(new Error(RECOMPUTE_FAILED), {
+        source: 'function',
+        location: ROUTE,
+        tags: { 'ezd.cause': errorType(e) },
+      });
+    } catch {
+      /* reportError never throws; guarded as route-failure.ts does */
+    }
+  }
+}
 
 const fraction = z.number().finite().min(0).max(1);
 const bodySchema = z
@@ -66,12 +92,27 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
       throw e;
     }
     if (file === null) return fail(404, 'source_file_not_found', 'error.file_not_found');
-    const [tags, lockEpoch] = await Promise.all([
+    const [tags, lockEpoch, compare] = await Promise.all([
       listSupplierTags(client, id, file.id),
       writableLockEpoch(client, id, p.session.appUserId),
+      readCompareData(client, id, file.id),
     ]);
+    const canTag = can(p.ctx, 'add_markup', { projectId: id });
+    if (canTag) {
+      await recompute(async () =>
+        recomputeMismatches(client, id, file.id, { tags, data: compare, plan: await readSupplierPlan(client, id) }),
+      );
+    }
     return Response.json(
-      { file, tags, canTag: can(p.ctx, 'add_markup', { projectId: id }), lockEpoch },
+      {
+        file,
+        tags,
+        canTag,
+        lockEpoch,
+        compare,
+        canUpdatePlan: can(p.ctx, 'edit_model', { projectId: id }),
+        canFlag: can(p.ctx, 'flag_to_supplier', { projectId: id }),
+      },
       { status: 200, headers },
     );
   } catch (e) {
@@ -120,6 +161,7 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
       if (r.code === 'invalid_input') return fail(400, 'invalid_input');
       return fail(404, 'source_file_not_found', 'error.file_not_found');
     }
+    await recompute(() => recomputeMismatches(client, id, b.sourceFileId));
     return Response.json(
       {
         tag: { id: r.id, view: b.view, x: b.x, y: b.y, code, status: r.status, boxId: null },

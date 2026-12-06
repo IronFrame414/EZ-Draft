@@ -124,6 +124,9 @@ export const EVENTS = {
   // EZD-917 (S12 Events emitted "supplier_tag.linked (new)"; assumptions EZD-917 Settled "supplier_tag.linked"): the
   // supplier-tags route linked a tag to a plan box; event log only.
   'supplier_tag.linked': { kind: 'log_only' },
+  // EZD-919 (S12 Events emitted "supplier_mismatch.flagged (new)"; assumptions EZD-919 Settled
+  // "supplier_mismatch.flagged"): Keep plan, flag to supplier sent the note; event log only.
+  'supplier_mismatch.flagged': { kind: 'log_only' },
   'user.joined': { kind: 'log_only' },
   'tenant.updated': { kind: 'log_only' },
   // EZD-116 (S15d Events emitted): Settings > Defaults saved; the keys whose stored value changed.
@@ -375,6 +378,8 @@ export interface EventPayloads {
   'detail.updated': { detailId: string; number: number };
   // EZD-917: the tag (a markup row), the plan box it now holds and the supplier file it is on.
   'supplier_tag.linked': { tagId: string; boxId: string; sourceFileId: string };
+  // EZD-919: the flagged tag (a markup row) and the sent_package that carried the note. No money.
+  'supplier_mismatch.flagged': { tagId: string; sentPackageId: string };
   'user.joined': { membershipId: string; appUserId: string; via: 'sign_in' | 'invite_link' };
   'tenant.updated': { fields: TenantField[] };
   'tenant.defaults_updated': { keys: string[] };

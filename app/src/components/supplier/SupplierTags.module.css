@@ -587,3 +587,23 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* EZD-919: the mismatch callout under a plan box (board S12 "2020: B18 + F3" over "plan: B21"). */
+.planCallout rect {
+  fill: var(--ez-amber-tint);
+  stroke: var(--ez-amber);
+  stroke-width: 0.5;
+}
+
+.planCallout line {
+  stroke: var(--ez-amber);
+  stroke-width: 0.5;
+}
+
+.planCallout text {
+  font-size: var(--ez-text-drawing-3-5);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: var(--ez-amber-text);
+  pointer-events: none;
+}
