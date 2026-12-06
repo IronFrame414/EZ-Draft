@@ -4385,7 +4385,8 @@
     "EZD-911": 1,
     "EZD-1607": 1,
     "EZD-1001c": 1,
-    "EZD-2075": 1
+    "EZD-2075": 1,
+    "EZD-661": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4851,30 +4852,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-661": {
+      "ts": "2026-12-06T04:35:35Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-661": {
-      "lane": 2,
-      "title": "Floor drains and their code rules",
-      "started": "2026-12-06T03:04:37Z",
-      "develop": "936ddbeae",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 5097,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 18381,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 19180,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2075": {
       "lane": 1,
       "title": "Fix: the EZD-647 guard, ramp and loft browser test never places the ramp on the GitHub runner",
@@ -4897,6 +4883,19 @@
       "groups": [
         {
           "pgid": 43241,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-919": {
+      "lane": 4,
+      "title": "Compare and resolve mismatches",
+      "started": "2026-12-06T04:31:35Z",
+      "develop": "5cf99dfc6",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 25661,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
