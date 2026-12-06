@@ -783,7 +783,8 @@
     "EZD-1005",
     "EZD-920",
     "EZD-922a",
-    "EZD-662"
+    "EZD-662",
+    "EZD-664"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4429,6 +4430,14 @@
       "ts": "2026-12-06T19:17:06Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-664",
+      "title": "Not checked list after phase 57",
+      "commit": "7ca243b37",
+      "ts": "2026-12-06T20:01:13Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5065,6 +5074,19 @@
       "groups": [
         {
           "pgid": 88148,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1420": {
+      "lane": 2,
+      "title": "Field tasks screen",
+      "started": "2026-12-06T19:17:44Z",
+      "develop": "eb20a77ff",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 26987,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
