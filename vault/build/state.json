@@ -775,7 +775,8 @@
     "EZD-651",
     "EZD-1004",
     "EZD-922b",
-    "EZD-656"
+    "EZD-656",
+    "EZD-657"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4357,6 +4358,14 @@
       "ts": "2026-12-06T13:09:22Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-657",
+      "title": "Oil, solid-fuel and boiler code rules switched on",
+      "commit": "ecee1d099",
+      "ts": "2026-12-06T13:52:59Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4980,6 +4989,10 @@
         {
           "pgid": 76472,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 22079,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -4995,11 +5008,6 @@
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
-    },
-    "PERF-TREND": {
-      "lane": 4,
-      "title": "perf trend on develop",
-      "started": "2026-12-06T13:08:07Z"
     }
   },
   "advisories_checked_at": "2026-12-06T11:43:05Z",
