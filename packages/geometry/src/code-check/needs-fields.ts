@@ -134,6 +134,10 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'hvac_input_btuh', place: 'model' },
   { key: 'hvac_vent_terminal', place: 'model' },
   { key: 'hvac_direct_vent', place: 'model' },
+  // EZD-658: a standby generator's own Generator kW and Transfer, entered in its inspector (schema/existing-details.ts
+  // hvac attributes `kw`, `transfer`).
+  { key: 'generator_kw', place: 'model' },
+  { key: 'generator_transfer', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -804,7 +808,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'NE4-057': NOT_DRAWN, // hard-wired motors (attic fan, pumps)
   'NE4-061': ['mca', 'mocp'],
   'NE4-070': NOT_DRAWN, // room air conditioner
-  'NE4-076': NOT_DRAWN, // generator
+  'NE4-076': ['generator_kw', 'generator_transfer'], // EZD-658: the standby generator's own kW and transfer
   'NE4-085': NOT_DRAWN, // energy storage system
   'NE4-088': NOT_DRAWN, // EV charger
   'NE4-089': NOT_DRAWN, // EV charger

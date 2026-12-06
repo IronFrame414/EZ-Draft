@@ -17,13 +17,14 @@
 // - NE4-122 (R314.4, Reminder): no separate Checklist item; R3-124's result names it (office.check_detail.r3_124.*).
 // - NE4-123 (R314.3, Automatic): the bath-door part is R3-121's result, which names it (office.check_detail.r3_121.fail);
 //   NE4-123 lists the supply-register and fan-blade parts on the alarms R3-121 tests (geometry alarmClearance).
-import type { CodeRule, ModelObject, RuleContext } from '@ezdraft/geometry';
+import type { CodeRule, ModelObject, RuleContext, RuleSet } from '@ezdraft/geometry';
 import {
   alarmClearance,
   nec422820Part2Rule,
   necRuleSets422820Part2,
 } from '@ezdraft/geometry/code-check/rules/nec-422-820-2';
 import { FBC_R_CH3_4_RULES } from '../fbc-residential-ch3d-rules';
+import { GENERATOR_NEC_IDS, GENERATOR_NEC_RULES } from '../generator-rules';
 import { defineRuleSetSlot } from './slot';
 
 const r3 = (id: string): CodeRule => {
@@ -60,9 +61,22 @@ export const APP_RULES: readonly CodeRule[] = [
   }),
 ];
 
+// EZD-658 (Q-0789): the geometry range registers NE4-074 to NE4-078 and NE4-081 as not checked (they apply to
+// nothing); the Standby generator switches them on, so each is put in its place by the rule of generator-rules.ts
+// (same id, code and section), keeping one rule per id and the catalog order.
+const GENERATOR_BY_ID = new Map(GENERATOR_NEC_RULES.map((r) => [r.id, r]));
+const withGeneratorRules = (sets: RuleSet[]): RuleSet[] =>
+  sets.map((set) =>
+    set.rules.some((r) => GENERATOR_BY_ID.has(r.id))
+      ? { ...set, rules: set.rules.map((r) => GENERATOR_BY_ID.get(r.id) ?? r) }
+      : set,
+  );
+/** The ids the Standby generator switches on in this range (EZD-658). */
+export const GENERATOR_IDS: readonly string[] = GENERATOR_NEC_IDS;
+
 export const slot = defineRuleSetSlot({
   ticket: 'EZD-639',
   code: 'NEC',
   part: 'Art. 422-820 (2 of 2)',
-  ruleSets: (editions) => necRuleSets422820Part2(editions, APP_RULES),
+  ruleSets: (editions) => withGeneratorRules(necRuleSets422820Part2(editions, APP_RULES)),
 });

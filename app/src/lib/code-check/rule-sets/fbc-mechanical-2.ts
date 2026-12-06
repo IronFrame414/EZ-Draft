@@ -70,6 +70,7 @@ import {
   newNearMasonryChimney,
   newOilOrSolidFuel,
 } from '../oil-solid-fuel-rules';
+import { newGenerator } from '../generator-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -591,8 +592,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'M-101': { appliesTo: ['fixture'], when: newOf(isCooking), test: householdListed },
   // EZD-651 (Q-0789): a New electric sauna heater in a Sauna room.
   'M-102': once('M-102', ['hvac'], newElectricSaunaHeater),
-  // Generators (phase 57 switches them on): not checked.
-  'M-103': NEVER,
+  // EZD-658 (Q-0789): a New standby generator.
+  'M-103': once('M-103', ['hvac'], newGenerator),
   // EZD-657 (Q-0789): a New boiler, whatever its fuel.
   'M-104': once('M-104', ['hvac'], newBoiler),
   'M-105': once('M-105', ['fixture'], newOf(isWaterHeater)),

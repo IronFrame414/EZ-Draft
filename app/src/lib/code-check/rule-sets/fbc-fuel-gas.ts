@@ -88,6 +88,7 @@ import {
   ventTerminalApplies,
   ventTerminalClearance,
 } from '../gas-hvac-rules';
+import { newGasGenerator, newGasOutdoorGenerator } from '../generator-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -771,7 +772,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   // grade, furnaces, LP tanks, slab and underground piping, regulators, fireplaces, gas logs, wall furnaces, saunas,
   // unit, unvented and infrared heaters, gas lights and outdoor fire features (EZD-616 Settled "Reminder triggers" and
   // "Rules on things the model cannot draw"; phase 57 switches some on): not checked.
-  'G-002': NEVER,
+  'G-002': once('G-002', HVAC, newGasOutdoorGenerator), // EZD-658: a New gas outdoor standby generator
   'G-003': located('G-003', ['fixture', 'room'], floodApplies, floodElevation),
   'G-004': once('G-004', HVAC, newCondensingGas), // EZD-656
   'G-005': once('G-005', GAS, onTrusses),
@@ -779,7 +780,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-007': { appliesTo: HVAC, when: bathBedroomApplies, test: bathBedroomHeater }, // EZD-656
   'G-008': located('G-008', ['fixture', 'opening'], enclosureApplies, dedicatedEnclosure),
   'G-009': { appliesTo: GAS, when: bathDryerApplies, test: bathDryerOpening },
-  'G-010': NEVER,
+  'G-010': once('G-010', HVAC, newGasOutdoorGenerator), // EZD-658
   'G-011': once('G-011', GAS, (o, index) => gasHere(o, index) && naturalDraft(o)),
   'G-012': once('G-012', ['fixture', 'hvac'], makeupAirTrigger),
   'G-013': located('G-013', ['room', 'fixture', 'hvac'], volumeApplies, roomVolumeTest),
@@ -792,14 +793,15 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-020': once('G-020', GAS, newGas),
   'G-021': { appliesTo: GAS, when: ignitionApplies, test: ignitionHeight },
   'G-022': { appliesTo: GAS, when: garageApplies, test: garageMounting },
-  'G-023': NEVER,
+  'G-023': once('G-023', HVAC, newGasOutdoorGenerator), // EZD-658
   'G-024': { appliesTo: GAS, when: (o, ctx) => newGas(o, ix(ctx)), test: listedClearances },
   'G-025': once('G-025', GAS, (o, index) => newGas(o, index) && closerThanListed(o, index) !== null),
   'G-026': once('G-026', HVAC, newFurnaceOrBoiler), // EZD-656
   'G-027': once('G-027', POINT, newGasPoint),
   'G-028': onceIf('G-028', ['utility_point', 'fixture'], pipingIs('black_iron', 'csst_arc_resistant'), isGasWork),
   'G-029': located('G-029', ['utility_point', 'fixture', 'room'], firstMatch('G-029', isGasWork), csstBonding),
-  'G-030': once('G-030', GAS, newGas),
+  // EZD-658 (Settled "G-030"): and a New gas standby generator.
+  'G-030': once('G-030', GAS_OR_HVAC, (o, index) => newGas(o, index) || newGasGenerator(o, index)),
   // Copper or other tubing is not a Gas piping choice, so the piping G-031 names is never in the model: not checked.
   'G-031': NEVER,
   'G-032': NEVER,

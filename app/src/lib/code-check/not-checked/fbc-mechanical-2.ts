@@ -9,9 +9,10 @@
 // EZD-651 (Q-0789): M-102 runs on a New electric sauna heater in a Sauna room, so it leaves this list.
 // EZD-657 (Q-0789): M-090 to M-099 and M-104 run on the oil and solid-fuel appliances and the boiler, so they leave
 // this list.
+// EZD-658 (Q-0789): M-103 runs on a New standby generator, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-625',
-  ruleIds: ['M-064', 'M-065', 'M-081', 'M-083', 'M-085', 'M-103', 'M-108'],
+  ruleIds: ['M-064', 'M-065', 'M-081', 'M-083', 'M-085', 'M-108'],
 };

@@ -227,8 +227,9 @@ const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'ne
 // EZD-651 (Q-0789): G-082 runs on a New gas-fired sauna heater and leaves the list.
 // EZD-656 (Q-0789): G-004, G-007, G-026, G-067, G-073, G-083 to G-087 and G-093 run on the gas furnaces and heaters and
 // leave the list.
+// EZD-658 (Q-0789): G-002, G-010 and G-023 run on a New gas outdoor standby generator and leave the list.
 const NOT_CHECKED_IDS = [
-  'G-002', 'G-010', 'G-017', 'G-019', 'G-023', 'G-031', 'G-032', 'G-039', 'G-040', 'G-042',
+  'G-017', 'G-019', 'G-031', 'G-032', 'G-039', 'G-040', 'G-042',
   'G-051', 'G-052', 'G-056', 'G-063', 'G-066', 'G-068', 'G-092', 'G-094',
 ];
 
@@ -604,6 +605,12 @@ describe('EZD-626 Reminders: each appears once when its trigger is in the model 
     return { ...o, data: { ...o.data, attributes: { ...o.data.attributes, ...attributes } } } as ModelObject;
   };
   const cases: Case[] = [
+    {
+      // EZD-658 (Q-0789): a New gas outdoor standby generator; a diesel one gives none of them.
+      ids: ['G-002', 'G-010', 'G-023', 'G-030'],
+      on: () => run([...house(), gasHvac('generator', { fuel: 'natural_gas', outdoor: true })]),
+      off: () => run([...house(), gasHvac('generator', { fuel: 'diesel', outdoor: true })]),
+    },
     {
       ids: ['G-004'],
       on: () => run([...house(), gasHvac('gas_furnace', { condensing: true })]),

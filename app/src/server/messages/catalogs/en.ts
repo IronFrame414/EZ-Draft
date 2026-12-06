@@ -5095,6 +5095,8 @@ export const en = {
   'office.check_detail.ne3_031.fail': 'Equipment ground: {n} AWG copper for a {b} A breaker',
   'office.check_detail.ne3_027.fail': 'Water pipe bonding jumper: {n} AWG copper for a {s} A service',
   'office.check_detail.ne3_056.fail': 'Attic at {t} °F: correct the wire ampacity (Table 310.15(B)(1))',
+  'office.check_detail.ne4_076.fail':
+    'Generator {kw} kW: size for the loads run at once (manual transfer) or the full transferred load (automatic transfer)',
   // EZD-637 (Settled EZD-637 rows; wording for Josh in vault/build/assumptions/EZD-637.md): NE3-161, 162, 164, 167,
   // 178, 180, 181 and 188.
   'office.check_detail.ne3_161.fail': 'Bus rating {bus} A is under the {breaker} A breaker that protects it',

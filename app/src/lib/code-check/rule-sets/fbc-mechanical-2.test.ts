@@ -192,7 +192,8 @@ const range = (code?: Values, o: UnitOpts = {}) =>
 const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'needs_data', Reminder: 'reminder' };
 // EZD-651 (Q-0789): M-102 runs on a New electric sauna heater in a Sauna room and leaves the list.
 // EZD-657 (Q-0789): M-090 to M-099 and M-104 run on the oil and solid-fuel kinds and the boiler and leave the list.
-const NOT_CHECKED_IDS = ['M-064', 'M-065', 'M-081', 'M-083', 'M-085', 'M-103', 'M-108'];
+// EZD-658 (Q-0789): M-103 runs on a New standby generator and leaves the list.
+const NOT_CHECKED_IDS = ['M-064', 'M-065', 'M-081', 'M-083', 'M-085', 'M-108'];
 
 describe('EZD-625 Mechanical (2 of 2): every catalog rule is registered (AC-EZD-625-4)', () => {
   it('the range is M-058 to M-108: 5 Automatic, 12 Needs data and 34 Reminders, every id registered', () => {
@@ -585,6 +586,12 @@ describe('EZD-625 Reminders: each appears once when its trigger is in the model 
       ids: ['M-104'],
       on: () => run([...house(), hvac(uid(710), 'boiler')]),
       off: () => run([...house(), hvac(uid(710), 'boiler', { status: 'existing' })]),
+    },
+    {
+      // EZD-658: a New standby generator; an Existing one does not.
+      ids: ['M-103'],
+      on: () => run([...house(), hvac(uid(710), 'generator')]),
+      off: () => run([...house(), hvac(uid(710), 'generator', { status: 'existing' })]),
     },
     {
       ids: ['M-105'],

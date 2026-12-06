@@ -554,7 +554,8 @@ describe('EZD-617 R3-150 corrosion-resistant fasteners near salt water (9th Edit
 
 describe('EZD-617 rules on objects the model cannot draw, and new-dwelling rules, report not checked', () => {
   // EZD-648 (Q-0789): R3-113, R3-114 and R3-146 run on the guard and loft.
-  const IDS = ['R3-116', 'R3-127', 'R3-128', 'R3-129', 'R3-130', 'R3-135', 'R3-137', 'R3-138', 'R3-147', 'R3-148', 'R3-149'];
+  // EZD-658 (Q-0789): R3-149 runs on a New standby generator.
+  const IDS = ['R3-116', 'R3-127', 'R3-128', 'R3-129', 'R3-130', 'R3-135', 'R3-137', 'R3-138', 'R3-147', 'R3-148'];
   it('lists exactly these, and the Check list names them in both editions', () => {
     expect([...FBC_R_CH3_4_NOT_CHECKED].sort()).toEqual(IDS);
     expect(notCheckedRuleIds(FBC9)).toEqual(expect.arrayContaining(IDS));
@@ -600,6 +601,12 @@ describe('EZD-617 AC-EZD-617-3 Reminders', () => {
       id: 'R3-136',
       with: () => [...plain(), hvac(uid(700), 'air_handler', { x: 60, y: 60 })],
       without: () => [...plain(), hvac(uid(700), 'supply', { x: 60, y: 60 })],
+    },
+    {
+      // EZD-658: a New standby generator; an Existing one does not.
+      id: 'R3-149',
+      with: () => [...plain(), hvac(uid(700), 'generator', { x: 200, y: 60 })],
+      without: () => [...plain(), hvac(uid(700), 'generator', { x: 200, y: 60 }, 'existing')],
     },
     {
       // A substantial improvement in a flood hazard area; the same project under 50 % gives none.
