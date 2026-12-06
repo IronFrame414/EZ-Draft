@@ -776,7 +776,8 @@
     "EZD-1004",
     "EZD-922b",
     "EZD-656",
-    "EZD-657"
+    "EZD-657",
+    "EZD-906"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4366,6 +4367,14 @@
       "ts": "2026-12-06T13:52:59Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-906",
+      "title": "Convert layers",
+      "commit": "37639c7ff",
+      "ts": "2026-12-06T14:28:48Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4979,23 +4988,6 @@
     }
   },
   "running": {
-    "EZD-906": {
-      "lane": 1,
-      "title": "Convert layers",
-      "started": "2026-12-06T12:40:04Z",
-      "develop": "edb9d551d",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 76472,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 22079,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1005": {
       "lane": 3,
       "title": "3D layers",
@@ -5005,6 +4997,27 @@
       "groups": [
         {
           "pgid": 76474,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 4856,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 30808,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-658": {
+      "lane": 2,
+      "title": "Standby generator code rules switched on",
+      "started": "2026-12-06T13:53:09Z",
+      "develop": "669ac5132",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 67098,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
