@@ -138,4 +138,58 @@ test.describe('EZD-731 Mechanical layout', () => {
     await expect.poll(async () => (await edge(page)).equals(edgeOn)).toBe(true);
     await expect.poll(async () => (await cross(page)).equals(crossOn)).toBe(true);
   });
+  // EZD-655 (AC-EZD-655-1, -2): a gas furnace placed from the Mechanical section is an hvac object at its starting
+  // size (22" x 30", vault/build/assumptions/EZD-644.md), and a gas point clicked inside its outline serves it, read
+  // back after a reload.
+  test('EZD-655 a gas furnace places from the Mechanical section and a gas point inside it serves it', async ({
+    page,
+    signInAs,
+  }) => {
+    const tenant = await createTenant();
+    const ids = await seedFixtureS(tenant);
+    const user = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
+    await setPermissions(tenant, user.membershipId, EDITOR as never);
+    await signInAs(user.email);
+    await page.goto(`/projects/${ids.P1}`);
+    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
+    await page.evaluate(() =>
+      (window as unknown as Window2).__ezdraftPlan.handle.setView({ x: -48, y: 144, ppi: 8 / 3 }),
+    );
+    await page.keyboard.press('f');
+    await id(page, 'mechanical-kind-gas_furnace').click();
+    await clickAt(page, 150, 27);
+    await id(page, 'utility-kind-gas').click();
+    await clickAt(page, 155, 30);
+    const objects = () =>
+      page.evaluate(() => (window as unknown as Window2).__ezdraftEditor.objects());
+    const linked = async () => {
+      const all = await objects();
+      const furnace = all.find(
+        (o) => o.type === 'hvac' && (o.data.attributes as { kind: string }).kind === 'gas_furnace',
+      );
+      const gas = all.find(
+        (o) => o.type === 'utility_point' && (o.data.attributes as { kind: string }).kind === 'gas',
+      );
+      return {
+        size: furnace
+          ? [
+              (furnace.data.attributes as { width: number }).width,
+              (furnace.data.attributes as { depth: number }).depth,
+            ]
+          : null,
+        serves:
+          furnace && gas
+            ? (
+                gas.data.attributes as { servesObjectId: string | null }
+              ).servesObjectId?.toLowerCase() === furnace.id.toLowerCase()
+            : null,
+      };
+    };
+    await expect.poll(linked).toEqual({ size: [22, 30], serves: true });
+    await expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
+    await page.reload();
+    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expect.poll(linked, { timeout: 10000 }).toEqual({ size: [22, 30], serves: true });
+  });
 });

@@ -29,6 +29,7 @@ import {
   type UtilityToMove,
 } from '@ezdraft/geometry';
 import { idKey } from '../shared/ids';
+import { isFuelKind } from './fuel-kinds';
 
 // Starting sizes in the Fixtures panel, each editable before placing (vault/build/assumptions.md EZD-234).
 export const FIXTURE_DEFAULT_SIZES: Readonly<
@@ -201,19 +202,29 @@ export type ServedHvac = Extract<ModelObject, { type: 'hvac' }>;
 export const isServedHvac = (o: ModelObject): o is ServedHvac =>
   o.type === 'hvac' && (o.data.attributes.kind === 'air_handler' || o.data.attributes.kind === 'condenser');
 
+// EZD-655 (tools/fuel-kinds.ts): a gas point may serve a fuel-burning hvac.
+export const isFuelHvac = (o: ModelObject): o is ServedHvac =>
+  o.type === 'hvac' && isFuelKind(o.data.attributes.kind);
+
+// The objects a utility point of `kind` may serve besides fixtures: an electric point an air handler or condenser
+// (EZD-630), a gas point a fuel-burning hvac kind (EZD-655).
+const servesHvac = (kind: UtilityKind, o: ModelObject): o is ServedHvac =>
+  kind === 'electric' ? isServedHvac(o) : kind === 'gas' ? isFuelHvac(o) : false;
+
 // The fixture a point serves; an id that names no live fixture reads as no appliance (Q-0704).
 // EZD-630: or, for an electric point, the air handler or condenser it serves.
+// EZD-655: or, for a gas point, the fuel-burning hvac it serves.
 export function linkedFixture(
   point: UtilityPointObject,
   objects: readonly ModelObject[],
 ): FixtureObject | ServedHvac | null {
   const id = point.data.attributes.servesObjectId;
   if (id === null) return null;
-  const electric = point.data.attributes.kind === 'electric';
+  const kind = point.data.attributes.kind;
   return (
     objects.find(
       (o): o is FixtureObject | ServedHvac =>
-        (isFixture(o) || (electric && isServedHvac(o))) && idKey(o.id) === idKey(id),
+        (isFixture(o) || servesHvac(kind, o)) && idKey(o.id) === idKey(id),
     ) ?? null
   );
 }
@@ -237,17 +248,18 @@ export function fixtureAt(
 
 // EZD-630: the object a new utility point of `kind` placed at `p` serves: the fixture there, or for an electric point
 // the smallest fixture, air handler or condenser whose outline holds it.
+// EZD-655: for a gas point, the smallest fixture or fuel-burning hvac whose outline holds it.
 export function servedAt(
   objects: readonly ModelObject[],
   p: Point,
   level: string,
   kind: UtilityKind,
 ): FixtureObject | ServedHvac | null {
-  if (kind !== 'electric') return fixtureAt(objects, p, level);
+  if (kind !== 'electric' && kind !== 'gas') return fixtureAt(objects, p, level);
   let best: FixtureObject | ServedHvac | null = null;
   let bestArea = Infinity;
   for (const o of objects) {
-    if (!(isFixture(o) || isServedHvac(o)) || idKey(o.data.level) !== idKey(level)) continue;
+    if (!(isFixture(o) || servesHvac(kind, o)) || idKey(o.data.level) !== idKey(level)) continue;
     if (!pointInRing(p, fixtureOutline(o.data))) continue;
     const area = o.data.attributes.width * o.data.attributes.depth;
     if (area < bestArea) {
@@ -269,10 +281,12 @@ export function utilitiesToMove(
 ): { fixtureId: string; utilities: UtilityToMove[] }[] {
   const was = new Map(before.map((o) => [idKey(o.id), o]));
   const out: { fixtureId: string; utilities: UtilityToMove[] }[] = [];
+  // EZD-655: a fuel-burning hvac a gas point serves is an appliance here too.
+  const appliance = (o: ModelObject): o is FixtureObject | ServedHvac => isFixture(o) || isFuelHvac(o);
   for (const f of after) {
-    if (!isFixture(f)) continue;
+    if (!appliance(f)) continue;
     const old = was.get(idKey(f.id));
-    if (old === undefined || !isFixture(old)) continue;
+    if (old === undefined || !appliance(old) || old.type !== f.type) continue;
     const moved =
       !pointsEqual(old.data.geometry.center, f.data.geometry.center) ||
       !sameAxis(old.data.geometry.axis, f.data.geometry.axis);

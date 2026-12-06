@@ -10,7 +10,8 @@
 //   inches; shrunk to fit, never enlarged) above its d.f.u. table: one row per fixture on the diagram (Existing and
 //   New; Demo fixtures are not on it) with its floor, d.f.u. and trap size, and the New fixtures' total (P-126 "added
 //   load").
-// - The equipment schedule: one row per air handler, condenser and exhaust fan in the model (EZD-731, EZD-512), with
+// - The equipment schedule: one row per air handler, condenser and exhaust fan in the model (EZD-731, EZD-512), and per
+//   fuel-burning appliance, heater and standby generator (EZD-655), with
 //   its status, floor and plan size. No capacity, load or sizing column (Q-0780 moved those to v2).
 // English only, like everything printed on a permit sheet (S13 Decision 7). Headings are wording for Josh to confirm
 // (vault/build/assumptions/EZD-738.md). No DOM.
@@ -57,6 +58,20 @@ export const EQUIPMENT_KIND_TEXT = {
   air_handler: 'Air handler',
   condenser: 'Condenser',
   exhaust_fan: 'Exhaust fan',
+  // EZD-655 (Q-0789; phase-57 EZD-655 "they ... are rows on the M2.0 equipment schedule"; vault/build/assumptions/
+  // EZD-655.md Settled wording row): the fuel-burning appliances, heaters and the standby generator.
+  gas_furnace: 'Gas furnace',
+  oil_furnace: 'Oil furnace',
+  boiler: 'Boiler',
+  gas_wall_furnace: 'Gas wall furnace',
+  oil_wall_furnace: 'Oil wall furnace',
+  unvented_gas_heater: 'Unvented gas heater',
+  gas_unit_heater: 'Gas unit heater',
+  infrared_heater: 'Infrared heater',
+  solid_fuel_stove: 'Wood or pellet stove',
+  fireplace_stove: 'Fireplace stove',
+  sauna_heater: 'Sauna heater',
+  generator: 'Standby generator',
 } as const;
 export type EquipmentKind = keyof typeof EQUIPMENT_KIND_TEXT;
 
@@ -201,13 +216,13 @@ export function riserSheetFor(
 
 // ---- The equipment schedule ----
 
-// The schedule's rows: one per air handler, condenser and exhaust fan, in model order.
+// The schedule's rows: one per air handler, condenser and exhaust fan (and EZD-655 fuel-burning kind), in model order.
 export function equipmentRows(objects: Iterable<StoredObject>, floors: readonly SheetFloor[]): string[][] {
   const out: string[][] = [];
   for (const o of parsed(objects)) {
     if (o.type !== 'hvac') continue;
     const kind = o.data.attributes.kind;
-    if (!(kind in EQUIPMENT_KIND_TEXT)) continue;
+    if (!Object.hasOwn(EQUIPMENT_KIND_TEXT, kind)) continue;
     out.push([
       EQUIPMENT_KIND_TEXT[kind as EquipmentKind],
       STATUS_TEXT[o.data.status],

@@ -52,6 +52,7 @@ import {
   type UtilityKind,
 } from '@ezdraft/geometry';
 import type { SavedGroupPayload } from '../edit/arrange-changes';
+import { FUEL_HVAC_KINDS } from './fuel-kinds';
 import type { Change } from '../model/patches';
 import {
   FIXTURE_DEFAULT_SIZES,
@@ -168,11 +169,14 @@ export function parseDuctSize(text: string): DuctSize | null {
 
 // EZD-731: the mechanical kinds in panel order, equipment first, and their starting sizes, width x depth in inches
 // (registers as the existing ones; vault/build/assumptions.md EZD-731).
+// EZD-655 (Q-0789; phase-57 EZD-655; vault/build/assumptions/EZD-655.md Settled rows): the fuel-burning appliances,
+// heaters and the standby generator follow the registers, in the ticket's order, placed the same way.
 export const MECHANICAL_KINDS = [
   'air_handler',
   'condenser',
   'supply',
   'return',
+  ...FUEL_HVAC_KINDS,
 ] as const satisfies readonly HvacKind[];
 export const MECHANICAL_SIZES: Readonly<Record<HvacKind, { width: number; depth: number }>> = {
   air_handler: { width: 22, depth: 22 },
@@ -182,7 +186,7 @@ export const MECHANICAL_SIZES: Readonly<Record<HvacKind, { width: number; depth:
   // EZD-512: the exhaust fan is placed by the ceiling's HVAC tool, not the Fixtures panel (not in MECHANICAL_KINDS).
   exhaust_fan: { width: 10, depth: 10 },
   // EZD-644 (Q-0789): starting sizes of the fuel-burning kinds, typical cabinet sizes (vault/build/assumptions/
-  // EZD-644.md). Their panel rows are EZD-655's, so none is in MECHANICAL_KINDS yet.
+  // EZD-644.md). EZD-655 lists them in MECHANICAL_KINDS.
   gas_furnace: { width: 22, depth: 30 },
   oil_furnace: { width: 22, depth: 30 },
   boiler: { width: 24, depth: 30 },
