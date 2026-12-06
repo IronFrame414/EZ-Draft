@@ -28,6 +28,13 @@
 // Home and Fit). The first model with geometry gets the Home camera. `camera` is whichever camera is drawn now (the
 // orthographic one while a cube view is snapped), read by the shared renderer each frame. `bounds` is the box of the
 // visible model and `pick` the model point under a viewport point (a double-click sets the orbit target there).
+// EZD-1004 (S07 Controls "Section", "Shaded / Lines / X-ray"; AC-EZD-1004-1; vault/build/assumptions/EZD-1004.md
+// Settled rows): `section` is the section plane (section.ts). While it is on, every surface and edge material clips
+// against its one plane (the renderer has local clipping on, render-root.ts), a cobalt frame shows where the plane
+// is, and `pick` skips what is cut away. `display` is the display mode, one of three: Shaded (surfaces, as before),
+// Lines (edge lines only: the surface materials are not drawn) and X-ray (every surface at 30% opacity, with the
+// edge lines). Edge lines are made per mesh the first time a mode needs them (edges.ts) and go with their mesh.
+// Neither is saved. The frame probe keeps a drawn material in Lines, so frames are still counted.
 import {
   beamBoxes,
   boxTriangles,
@@ -63,6 +70,8 @@ import {
   Color,
   Float32BufferAttribute,
   Group,
+  LineBasicMaterial,
+  LineSegments,
   Matrix4,
   Mesh,
   Raycaster,
@@ -79,7 +88,9 @@ import { objectShownBy, type PhaseFilter } from '../../lib/plan/phase-view';
 import { resolveOpenFloor } from '../../editor/floors/floors';
 import { tokenRgb } from '../../editor/plan/color';
 import { sceneLights, sceneSurfaceMaterial } from '../../editor/plan/scene-warmup';
-import { createNavigation, type Navigation } from './navigation';
+import { edgePositions } from './edges';
+import { boxCorners, createNavigation, type Navigation } from './navigation';
+import { createSection, type Section } from './section';
 
 type Source = { getState(): { objects: Objects }; subscribe(listener: () => void): () => void };
 type Watched = { subscribe(listener: () => void): () => void };
@@ -112,6 +123,14 @@ export type Scene3dStats = {
   frames: number;
 };
 
+// EZD-1004: the display mode. One is active.
+export type DisplayMode = 'shaded' | 'lines' | 'xray';
+export const DISPLAY_MODES: readonly DisplayMode[] = ['shaded', 'lines', 'xray'];
+// X-ray draws every surface at this opacity (assumptions Settled "Lines and X-ray").
+export const XRAY_OPACITY = 0.3;
+// The section frame reaches this far past the model on the plane, in inches.
+const SECTION_FRAME_MARGIN_IN = 12;
+
 export type Scene3d = {
   object: Group;
   readonly camera: Camera;
@@ -120,6 +139,13 @@ export type Scene3d = {
   setSize(size: { width: number; height: number }): void;
   bounds(): Box3;
   pick(ndc: { x: number; y: number }): Vector3 | null;
+  // EZD-1004: the section plane, and the display mode.
+  section: Section;
+  display: {
+    mode(): DisplayMode;
+    set(mode: DisplayMode): void;
+    subscribe(listener: () => void): () => void;
+  };
   // The shared renderer gives the scene its one-frame request while the scene is shown (render-root.ts).
   setInvalidate(fn: (() => void) | null): void;
   isEmpty(): boolean;
@@ -203,6 +229,13 @@ function finish(positions: number[], m: Matrix4 | null): BufferGeometry {
   g.computeVertexNormals();
   g.computeBoundingBox();
   g.computeBoundingSphere();
+  return g;
+}
+
+// EZD-1004: line ends (x, y, z per end) as a geometry for LineSegments.
+function finishLines(positions: number[]): BufferGeometry {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(positions, 3));
   return g;
 }
 
@@ -347,6 +380,42 @@ export function createScene3d(o: {
   glassMaterial.opacity = 0.35;
   object.add(...sceneLights());
 
+  // EZD-1004: every surface material with the opacity it has in Shaded; the display mode and the section plane are
+  // put on all of them (`applyLook`). A finish material joins when its texture arrives.
+  const surfaces = new Map<MeshLambertMaterial, { opacity: number; transparent: boolean }>();
+  const addSurface = (m: MeshLambertMaterial) =>
+    surfaces.set(m, { opacity: m.opacity, transparent: m.transparent });
+  for (const m of [
+    wallMaterial,
+    floorMaterial,
+    ceilingMaterial,
+    beamMaterial,
+    ...Object.values(kindMaterial),
+    glassMaterial,
+  ])
+    addSurface(m);
+  const edgeMaterial = new LineBasicMaterial({ color: rgb('--ez-slate-700'), toneMapped: false });
+  const edgesOf = new Map<Mesh, LineSegments>();
+  const dropEdges = (mesh: Mesh) => {
+    const lines = edgesOf.get(mesh);
+    if (lines === undefined) return;
+    mesh.remove(lines);
+    lines.geometry.dispose();
+    edgesOf.delete(mesh);
+  };
+  let mode: DisplayMode = 'shaded';
+  const modeListeners = new Set<() => void>();
+  // The frame probe's material while the surface materials are not drawn (Lines); made the first time.
+  let probeLinesMaterial: MeshLambertMaterial | null = null;
+  // The section frame: the plane's outline around the model.
+  const frameMaterial = new LineBasicMaterial({ color: rgb('--ez-cobalt'), toneMapped: false });
+  const sectionFrame = new LineSegments(finishLines(new Array<number>(24).fill(0)), frameMaterial);
+  sectionFrame.name = 'scene-3d-section';
+  sectionFrame.frustumCulled = false;
+  sectionFrame.raycast = () => {};
+  sectionFrame.visible = false;
+  object.add(sectionFrame);
+
   // Counts the frames drawn of this scene: an empty mesh is never drawn but is still visited each frame.
   let frames = 0;
   // EZD-1972: its geometry has the attributes of every other mesh, with no vertices. A mesh without normals is drawn
@@ -378,6 +447,7 @@ export function createScene3d(o: {
     const e = map.get(id);
     if (e === undefined) return;
     if (e.mesh !== null) {
+      dropEdges(e.mesh);
       object.remove(e.mesh);
       e.mesh.geometry.dispose();
     }
@@ -419,7 +489,10 @@ export function createScene3d(o: {
     const t = things.get(id);
     if (t === undefined) return;
     object.remove(t.group);
-    for (const m of t.group.children) (m as Mesh).geometry.dispose();
+    for (const m of t.group.children) {
+      dropEdges(m as Mesh);
+      (m as Mesh).geometry.dispose();
+    }
     things.delete(id);
   };
 
@@ -437,6 +510,8 @@ export function createScene3d(o: {
         texture.colorSpace = SRGBColorSpace;
         material = sceneSurfaceMaterial(new Color(0xffffff));
         material.map = texture;
+        addSurface(material);
+        dress(material);
       }
       finishes.set(itemId, { material, height: f?.height ?? null });
       // Only the objects that use the item have new inputs.
@@ -485,6 +560,100 @@ export function createScene3d(o: {
     return box;
   };
   const nav = createNavigation({ bounds, onChange: () => invalidate?.() });
+
+  // EZD-1004: the section plane and the display mode, put on the materials and the edge lines.
+  let size = { width: 0, height: 0 };
+  const clip = [] as Section['plane'][];
+  // Every mesh of the model: not the frame probe, not the lines.
+  const eachMesh = (fn: (mesh: Mesh) => void) => {
+    for (const map of [walls, floors, ceilings, ceilingParts, beams])
+      for (const e of map.values()) if (e.mesh !== null) fn(e.mesh);
+    for (const t of things.values()) for (const m of t.group.children) fn(m as Mesh);
+  };
+  function dress(m: MeshLambertMaterial) {
+    const base = surfaces.get(m)!;
+    const xray = mode === 'xray';
+    const transparent = xray || base.transparent;
+    if (m.transparent !== transparent) {
+      m.transparent = transparent;
+      // The shader is built for an opaque or a see-through material.
+      m.needsUpdate = true;
+    }
+    m.opacity = xray ? XRAY_OPACITY : base.opacity;
+    m.depthWrite = !xray;
+    m.visible = mode !== 'lines';
+    m.clippingPlanes = section.on() ? clip : null;
+  }
+  // The edge lines of every mesh while a mode draws them; made once per mesh.
+  const syncEdges = () => {
+    const show = mode !== 'shaded';
+    if (show)
+      eachMesh((mesh) => {
+        if (edgesOf.has(mesh)) return;
+        const lines = new LineSegments(
+          finishLines(edgePositions(mesh.geometry.getAttribute('position').array)),
+          edgeMaterial,
+        );
+        lines.raycast = () => {};
+        mesh.add(lines);
+        edgesOf.set(mesh, lines);
+      });
+    for (const lines of edgesOf.values()) lines.visible = show;
+  };
+  // The plane's outline: the model's box seen along the plane's normal, a margin larger, on the plane.
+  const syncFrame = () => {
+    sectionFrame.visible = section.on();
+    if (!section.on()) return;
+    const plane = section.plane;
+    const n = plane.normal;
+    const u =
+      Math.abs(n.z) > 0.999
+        ? new Vector3(1, 0, 0)
+        : new Vector3(0, 0, 1).cross(n).normalize();
+    const v = n.clone().cross(u).normalize();
+    const origin = n.clone().multiplyScalar(-plane.constant);
+    const box = bounds();
+    let [u0, u1, v0, v1] = [-1, 1, -1, 1];
+    if (!box.isEmpty()) {
+      [u0, u1, v0, v1] = [Infinity, -Infinity, Infinity, -Infinity];
+      for (const c of boxCorners(box)) {
+        const rel = c.sub(origin);
+        u0 = Math.min(u0, rel.dot(u));
+        u1 = Math.max(u1, rel.dot(u));
+        v0 = Math.min(v0, rel.dot(v));
+        v1 = Math.max(v1, rel.dot(v));
+      }
+    }
+    const m = SECTION_FRAME_MARGIN_IN;
+    const corner = (a: number, b: number) =>
+      origin.clone().addScaledVector(u, a).addScaledVector(v, b);
+    const ring = [
+      corner(u0 - m, v0 - m),
+      corner(u1 + m, v0 - m),
+      corner(u1 + m, v1 + m),
+      corner(u0 - m, v1 + m),
+    ];
+    const at = sectionFrame.geometry.getAttribute('position');
+    ring.forEach((p, i) => {
+      const q = ring[(i + 1) % 4]!;
+      at.setXYZ(i * 2, p.x, p.y, p.z);
+      at.setXYZ(i * 2 + 1, q.x, q.y, q.z);
+    });
+    at.needsUpdate = true;
+  };
+  const applyLook = () => {
+    for (const m of surfaces.keys()) dress(m);
+    edgeMaterial.clippingPlanes = section.on() ? clip : null;
+    if (mode === 'lines') {
+      probeLinesMaterial ??= sceneSurfaceMaterial(rgb('--ez-surface'));
+      probe.material = probeLinesMaterial;
+    } else probe.material = wallMaterial;
+    syncEdges();
+    syncFrame();
+    invalidate?.();
+  };
+  const section = createSection({ navigation: nav, size: () => size, onChange: applyLook });
+  clip.push(section.plane);
   // The Home view for the first model with geometry (EZD-1001a's default camera).
   const fit = () => {
     if (bounds().isEmpty()) return;
@@ -712,6 +881,11 @@ export function createScene3d(o: {
     }
     for (const id of [...things.keys()]) if (!thingIds.has(id)) dropThing(id);
     lastRebuilt = rebuilt;
+    // EZD-1004: new meshes get their edge lines while a mode draws them; the section frame follows the model's box.
+    if (rebuilt.length > 0) {
+      syncEdges();
+      syncFrame();
+    }
     if (!fitted) fit();
     const nowEmpty = meshCount(walls) === 0 && meshCount(floors) === 0;
     const emptyChanged = nowEmpty !== empty;
@@ -744,15 +918,39 @@ export function createScene3d(o: {
       return nav.camera;
     },
     navigation: nav,
-    setSize(size) {
-      nav.setSize(size.width, size.height);
+    setSize(next) {
+      size = { width: next.width, height: next.height };
+      nav.setSize(next.width, next.height);
     },
     bounds,
     pick(ndc) {
       raycaster.setFromCamera(new Vector2(ndc.x, ndc.y), nav.camera);
       object.updateMatrixWorld(true);
-      const hits = raycaster.intersectObject(object, true).filter((h) => h.object !== probe && h.object.visible);
+      // EZD-1004: only the model's meshes, and only what the section keeps.
+      const hits = raycaster
+        .intersectObject(object, true)
+        .filter(
+          (h) =>
+            h.object !== probe &&
+            h.object.visible &&
+            (h.object as Mesh).isMesh === true &&
+            section.keeps(h.point),
+        );
       return hits[0]?.point.clone() ?? null;
+    },
+    section,
+    display: {
+      mode: () => mode,
+      set(next) {
+        if (next === mode || !DISPLAY_MODES.includes(next)) return;
+        mode = next;
+        applyLook();
+        for (const l of [...modeListeners]) l();
+      },
+      subscribe(listener) {
+        modeListeners.add(listener);
+        return () => modeListeners.delete(listener);
+      },
     },
     setInvalidate(fn) {
       invalidate = fn;
@@ -804,6 +1002,11 @@ export function createScene3d(o: {
       for (const map of [ceilings, ceilingParts, beams])
         for (const id of [...map.keys()]) drop(map, id);
       probe.geometry.dispose();
+      sectionFrame.geometry.dispose();
+      frameMaterial.dispose();
+      edgeMaterial.dispose();
+      probeLinesMaterial?.dispose();
+      modeListeners.clear();
       wallMaterial.dispose();
       floorMaterial.dispose();
       ceilingMaterial.dispose();

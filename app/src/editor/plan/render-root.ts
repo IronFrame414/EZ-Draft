@@ -128,6 +128,8 @@ export const createPlanRoot: CreateRenderRoot = (canvas, scene) => {
       gl = new WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: true, alpha: false });
       gl.outputColorSpace = SRGBColorSpace;
       gl.toneMapping = ACESFilmicToneMapping;
+      // EZD-1004: the 3D section plane clips through its materials' own clipping planes.
+      gl.localClippingEnabled = true;
       const { r, g, b } = tokenRgb('--ez-canvas');
       gl.setClearColor(new Color().setRGB(r, g, b, SRGBColorSpace), 1);
       root.add(scene.group);

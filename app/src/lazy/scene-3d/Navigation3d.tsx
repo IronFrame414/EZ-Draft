@@ -18,7 +18,7 @@ import {
 import { Icon } from '../../components/icon/Icon';
 import { useCoarsePointer } from '../../lib/device/useDeviceLayout';
 import { useT } from '../../lib/messages';
-import type { CubeView } from './navigation';
+import type { CubeView, ViewFace } from './navigation';
 import type { Scene3d } from './scene';
 import styles from './Navigation3d.module.css';
 
@@ -180,7 +180,12 @@ function ViewCube({ scene }: { scene: Scene3d }): ReactElement {
     () => nav.state().snapped,
     () => null,
   );
-  const press = (view: CubeView) => nav.cube(view);
+  // EZD-1004 (S07 Controls "Section": "click a view cube face to align it"): while there is a section, a face turns
+  // the plane and leaves the camera; the corner still moves the camera.
+  const press = (view: CubeView) => {
+    if (scene.section.on() && view !== CORNER) scene.section.align(view as ViewFace);
+    else nav.cube(view);
+  };
   const keys = (view: CubeView) => (e: KeyboardEvent) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault();
