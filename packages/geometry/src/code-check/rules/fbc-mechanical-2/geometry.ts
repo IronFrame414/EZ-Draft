@@ -8,6 +8,7 @@ import { cabinetRunLayout } from '../../../cabinets/elevation';
 import { fixtureOutline } from '../../../fixtures/fixtures';
 import type { ModelObject, Point } from '../../../schema';
 import { wallFaceLines } from '../../../walls/wall';
+import { doorSymbol } from '../../../openings/door-symbol';
 import { add, dot, sub } from '../../../vec';
 
 const lower = (id: string) => id.toLowerCase();
@@ -119,4 +120,58 @@ export function outlineGap(a: readonly Point[], b: readonly Point[]): number {
       for (let i = 0; i < to.length; i++)
         best = Math.min(best, segmentDistance(p, to[i] as Point, to[(i + 1) % to.length] as Point));
   return best;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// EZD-657 (catalog M-098, M1804.4: "Doors may not swing within 12 in. horizontally of a vent terminal"): the plan
+// distance from a point to the area a door's leaf sweeps, the quarter circle of the EZD-204b door symbol. 0 when the
+// point lies inside it; else the least distance to its two leaf positions and its arc.
+
+/** The quarter circle a door's leaf sweeps (DoorSymbol's hinge, radius and angles, degrees counter-clockwise). */
+export type SwingSector = { hinge: Point; radius: number; startAngle: number; endAngle: number };
+
+const angleIn = (deg: number, s: SwingSector) => {
+  let a = deg;
+  while (a < s.startAngle) a += 360;
+  while (a >= s.startAngle + 360) a -= 360;
+  return a <= s.endAngle;
+};
+const rayEnd = (s: SwingSector, deg: number): Point => ({
+  x: s.hinge.x + s.radius * Math.cos((deg * Math.PI) / 180),
+  y: s.hinge.y + s.radius * Math.sin((deg * Math.PI) / 180),
+});
+function toSegment(p: Point, a: Point, b: Point): number {
+  const d = sub(b, a);
+  const len2 = dot(d, d);
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, dot(sub(p, a), d) / len2));
+  const q = add(a, d, t);
+  return Math.hypot(p.x - q.x, p.y - q.y);
+}
+
+/** M-098: the plan distance (inches) from a point to a door's swing area; 0 inside it. */
+export function pointToSwing(p: Point, s: SwingSector): number {
+  const r = Math.hypot(p.x - s.hinge.x, p.y - s.hinge.y);
+  const deg = (Math.atan2(p.y - s.hinge.y, p.x - s.hinge.x) * 180) / Math.PI;
+  const within = r <= tol || angleIn(deg, s);
+  if (within && r <= s.radius + tol) return 0;
+  const legs = Math.min(
+    toSegment(p, s.hinge, rayEnd(s, s.startAngle)),
+    toSegment(p, s.hinge, rayEnd(s, s.endAngle)),
+  );
+  return within ? Math.min(legs, r - s.radius) : legs;
+}
+
+/** M-098: the swing area of a door (an opening of kind door with a swing), drawn on its host wall; null for a window
+ * or a door with no swing, or one whose host wall is not in the model. */
+export function doorSwingSector(door: ModelObject, objects: readonly ModelObject[]): SwingSector | null {
+  if (door.type !== 'opening') return null;
+  const hostId = door.data.geometry.hostWallId;
+  const host =
+    hostId === null
+      ? null
+      : (objects.find((o): o is Extract<ModelObject, { type: 'wall' }> => o.type === 'wall' && lower(o.id) === lower(hostId)) ??
+        null);
+  if (hostId !== null && host === null) return null;
+  const s = doorSymbol(door, host);
+  return s === null ? null : { hinge: s.hinge, radius: s.radius, startAngle: s.startAngle, endAngle: s.endAngle };
 }

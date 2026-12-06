@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelObject, Point } from '../../../schema';
 import { F1, uid } from '../../../rooms/test-utils/fixtures';
-import { cabinetsOver, lowestCabinetOver, outlineGap } from '.';
+import { cabinetsOver, doorSwingSector, lowestCabinetOver, outlineGap, pointToSwing, type SwingSector } from '.';
 
 type Rect = Extract<ModelObject, { type: 'fixture' }>;
 const range = (at: Point, o: { width?: number; depth?: number } = {}) =>
@@ -82,5 +82,50 @@ describe('EZD-625 outline gap (M-086, M-088)', () => {
     expect(outlineGap(sq(0, 0), sq(130, 0))).toBe(120);
     expect(outlineGap(sq(0, 0), sq(13, 14))).toBe(5);
     expect(outlineGap(sq(0, 0), sq(5, 5))).toBe(0);
+  });
+});
+
+// EZD-657 (catalog M-098: "Doors may not swing within 12 in. horizontally of a vent terminal"): the plan distance from
+// a point to a door's swing area. Hand-worked: a 32 in. leaf hinged at (0, 0) sweeping from +x (0 degrees) to +y (90).
+describe('EZD-657 distance to a door swing (M-098)', () => {
+  const s: SwingSector = { hinge: { x: 0, y: 0 }, radius: 32, startAngle: 0, endAngle: 90 };
+  const near = (a: number, b: number) => expect(a).toBeCloseTo(b, 9);
+
+  it('is 0 inside the swing and on its arc', () => {
+    expect(pointToSwing({ x: 10, y: 10 }, s)).toBe(0);
+    expect(pointToSwing({ x: 0, y: 32 }, s)).toBe(0);
+  });
+
+  it('outside it, the least distance to a leaf position or the arc', () => {
+    near(pointToSwing({ x: 43, y: 0 }, s), 11); // past the closed leaf's end
+    near(pointToSwing({ x: 44, y: 0 }, s), 12);
+    near(pointToSwing({ x: 0, y: -11 }, s), 11); // behind the hinge
+    near(pointToSwing({ x: -12, y: 5 }, s), 12); // beside the open leaf
+    near(pointToSwing({ x: 30, y: 30 }, s), 30 * Math.SQRT2 - 32); // beyond the arc, at 45 degrees
+  });
+
+  it('reads the swing from the door symbol: a 32 in. door at (60, 0), axis +x, hand left, swing right', () => {
+    // Frame d = (1, 0), n = (0, 1), no wall faces: hinge low (hand left on a left-to-right line) at 60 - 16 = 44; the
+    // swing side is -n, so the leaf sweeps from (0, -1) (270 degrees) to (1, 0) (360).
+    const doorAt = (hostWallId: string | null) =>
+      ({
+      id: uid(9),
+      type: 'opening',
+      data: {
+        geometry: { center: { x: 60, y: 0 }, hostWallId, axis: { x: 1, y: 0 } },
+        status: 'existing',
+        level: F1,
+        attributes: {
+          kind: 'door', width: 32, height: 80, roughOpening: { width: 34, height: 82 }, sillHeight: 0, swing: 'right',
+          hand: 'left', impactRating: 'not_rated', shutterType: null, roughOpeningMode: 'auto',
+        },
+      },
+    }) as unknown as ModelObject;
+    const sector = doorSwingSector(doorAt(null), []);
+    expect(sector).toEqual({ hinge: { x: 44, y: 0 }, radius: 32, startAngle: 270, endAngle: 360 });
+    near(pointToSwing({ x: 87, y: 0 }, sector!), 11);
+    near(pointToSwing({ x: 88, y: 0 }, sector!), 12);
+    // A host wall that is not in the model: no swing.
+    expect(doorSwingSector(doorAt(uid(8)), [])).toBeNull();
   });
 });

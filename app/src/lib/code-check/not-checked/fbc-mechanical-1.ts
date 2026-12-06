@@ -6,9 +6,11 @@
 // (M-010), oil-fired furnaces (M-025), electric baseboard, radiant and duct heaters (M-026 to M-028), oil wall furnaces
 // and room heaters (M-029, M-030), down-flow units with no secondary drain (M-033), condensate pumps (M-037), refrigerant
 // piping near the roof deck (M-039), fireplace stoves (M-043) and dryer booster fans (M-052) are not in the model.
+// EZD-657 (Q-0789): M-025, M-029, M-030 and M-043 run on the oil furnace, oil wall furnace, wood or pellet stove and
+// fireplace stove, so they leave this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-624',
-  ruleIds: ['M-010', 'M-025', 'M-026', 'M-027', 'M-028', 'M-029', 'M-030', 'M-033', 'M-037', 'M-039', 'M-043', 'M-052'],
+  ruleIds: ['M-010', 'M-026', 'M-027', 'M-028', 'M-033', 'M-037', 'M-039', 'M-052'],
 };

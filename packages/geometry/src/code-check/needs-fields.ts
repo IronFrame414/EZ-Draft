@@ -646,7 +646,7 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'M-068': ['exhaust_termination'],
   'M-070': ['fan_cfm', 'ventilation_control', 'whole_house_ventilation'],
   'M-086': ['natural_draft'],
-  'M-098': ['vent_terminal_location'],
+  'M-098': ['vent_terminal_location', 'hvac_vent_terminal'], // EZD-657: an oil or solid-fuel appliance's own vent terminal
   'M-101': ['household_listed'],
   'M-106': ['fuel', 'direct_vent'],
 

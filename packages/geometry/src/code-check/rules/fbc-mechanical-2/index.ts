@@ -7,4 +7,13 @@ import type { CodeRule } from '../../engine';
 
 export const RULES: readonly CodeRule[] = [];
 
-export { cabinetsOver, lowestCabinetOver, outlineGap, rectOutline, type CabinetOver } from './geometry';
+export {
+  cabinetsOver,
+  doorSwingSector,
+  lowestCabinetOver,
+  outlineGap,
+  pointToSwing,
+  rectOutline,
+  type CabinetOver,
+  type SwingSector,
+} from './geometry';
