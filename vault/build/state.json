@@ -769,7 +769,8 @@
     "EZD-918",
     "EZD-2075",
     "EZD-1002",
-    "EZD-661"
+    "EZD-661",
+    "EZD-655"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4303,6 +4304,14 @@
       "ts": "2026-12-06T06:42:09Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-655",
+      "title": "Fuel-burning appliances, heaters and generators on the Mechanical layer",
+      "commit": "2957c9bd0",
+      "ts": "2026-12-06T07:56:28Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4905,6 +4914,27 @@
         },
         {
           "pgid": 71191,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 76597,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 86694,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1004": {
+      "lane": 1,
+      "title": "Section and display modes",
+      "started": "2026-12-06T06:42:17Z",
+      "develop": "5a2893e03",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 38356,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
