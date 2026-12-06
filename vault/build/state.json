@@ -771,7 +771,8 @@
     "EZD-1002",
     "EZD-661",
     "EZD-655",
-    "EZD-919"
+    "EZD-919",
+    "EZD-651"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4321,6 +4322,14 @@
       "ts": "2026-12-06T10:34:01Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-651",
+      "title": "Carport and sauna rooms and their code rules",
+      "commit": "6329e2e6d",
+      "ts": "2026-12-06T11:02:14Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4927,23 +4936,6 @@
     }
   },
   "running": {
-    "EZD-651": {
-      "lane": 2,
-      "title": "Carport and sauna rooms and their code rules",
-      "started": "2026-12-06T09:11:15Z",
-      "develop": "908ef650c",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 78059,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 41159,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1004": {
       "lane": 1,
       "title": "Section and display modes",
@@ -4957,6 +4949,36 @@
         },
         {
           "pgid": 54591,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 72608,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-906": {
+      "lane": 3,
+      "title": "Convert layers",
+      "started": "2026-12-06T10:34:41Z",
+      "develop": "17bc1a611",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 39632,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-922b": {
+      "lane": 4,
+      "title": "Supplier markup states (screen 12)",
+      "started": "2026-12-06T10:34:42Z",
+      "develop": "17bc1a611",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 39634,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
