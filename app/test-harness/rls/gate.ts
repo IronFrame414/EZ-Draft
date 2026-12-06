@@ -484,4 +484,9 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-1608: the price snapshot of a save, and Accept or Reject of a price check, authenticated only.
   { fn: 'snapshot_project_prices', args: { p_project: null, p_items: null } },
   { fn: 'decide_price_check', args: { p_check: null, p_accept: null } },
+  // EZD-920: Confirm (and Confirm and apply) of a suggested finish, authenticated only.
+  {
+    fn: 'confirm_supplier_finish',
+    args: { p_project: null, p_job: null, p_kind: null, p_item: null, p_applied: null, p_lock_epoch: null },
+  },
 ];

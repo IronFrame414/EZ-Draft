@@ -1839,6 +1839,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"supplier_finish": {
+                  Row: {
+                    "applied_at": string | null,"catalog_item_id": string,"confirmed_at": string,"confirmed_by": string | null,"id": string,"kind": string,"project_id": string,"source_file_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "applied_at"?: string | null,"catalog_item_id": string,"confirmed_at"?: string,"confirmed_by"?: string | null,"id"?: string,"kind": string,"project_id": string,"source_file_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "applied_at"?: string | null,"catalog_item_id"?: string,"confirmed_at"?: string,"confirmed_by"?: string | null,"id"?: string,"kind"?: string,"project_id"?: string,"source_file_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_finish_catalog_item_id_fkey"
+      columns: ["catalog_item_id"]
+isOneToOne: false
+      referencedRelation: "catalog_item"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_finish_confirmed_by_fkey"
+      columns: ["confirmed_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_finish_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "supplier_finish_source_file_id_fkey"
+      columns: ["source_file_id"]
+isOneToOne: false
+      referencedRelation: "source_file"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_finish_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"supplier_flag": {
                   Row: {
                     "id": string,"markup_id": string,"note": string,"project_id": string,"sent_at": string,"sent_by": string | null,"sent_package_id": string,"tenant_id": string
@@ -2138,6 +2182,9 @@ isOneToOne: false
                            },
 "complete_project":
 { Args: { "p_project": string }; Returns: Json
+                           },
+"confirm_supplier_finish":
+{ Args: { "p_applied": boolean,"p_item": string,"p_job": string,"p_kind": string,"p_lock_epoch": number,"p_project": string }; Returns: Json
                            },
 "confirm_supplier_suggestion":
 { Args: { "p_code": string,"p_index": number,"p_job": string,"p_lock_epoch": number,"p_project": string }; Returns: Json

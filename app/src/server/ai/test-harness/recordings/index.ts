@@ -5,6 +5,7 @@
 // EZD-916 adds the order report read (order-report.ts).
 // EZD-1603 adds the Add product reads (product-page.ts).
 // EZD-918 adds Read codes (read-codes.ts).
+// EZD-920 adds Suggested finishes (suggest-finishes.ts).
 import { panelRecordings } from '../../../jobs/ai-purposes/panel-read-recording';
 import { appraiserRecordings } from '../../../jobs/ai-purposes/property-appraiser-recording';
 import { fieldTaskRecordings } from '../../../jobs/handlers/field-task-draft-recording';
@@ -16,6 +17,7 @@ import { openaiRecordings } from './openai';
 import { orderReportRecordings } from './order-report';
 import { productPageRecordings } from './product-page';
 import { readCodesRecordings } from './read-codes';
+import { suggestFinishesRecordings } from './suggest-finishes';
 
 export const BUILT_IN_RECORDINGS: Record<string, Recording> = {
   ...anthropicRecordings,
@@ -28,4 +30,5 @@ export const BUILT_IN_RECORDINGS: Record<string, Recording> = {
   ...orderReportRecordings,
   ...productPageRecordings,
   ...readCodesRecordings,
+  ...suggestFinishesRecordings,
 };

@@ -30,6 +30,11 @@
 // report shows its read state and, while it is read, a bar with the job's percent (OrderReportCard). Without Add
 // markup, or with the lock held elsewhere, Tag, Link, Read codes and Update plan are off and the hint says why; Compare,
 // selection and Flag (Flag to supplier only) stay on. Offline, Read codes, Flag, Read order report and Upload are off.
+// EZD-920 (S12 Controls "Suggested catalog matches"; Decisions 5 "With no tag selected, the inspector shows Suggested
+// finishes"; Q-0785; AC-EZD-920-1 "Skipped suggestions are not saved"; vault/build/assumptions/EZD-920.md): with no tag
+// selected on an open rendering, the inspector shows its Suggested finishes above the mismatches. The read starts by
+// itself the first time a rendering with none (or a failed one) opens for a viewer who may tag, online; Confirm saves
+// the finish for the file, Confirm and apply also sets it on the model, and Skip only hides the suggestion here.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useT } from '../../../../../lib/messages';
 import { useOnline } from '../../../../../lib/network/online';
@@ -61,6 +66,13 @@ import {
   followReadCodes,
   startReadCodes,
 } from '../../../../../components/supplier/read-codes-client';
+import {
+  confirmFinish,
+  fetchFinishes,
+  followFinishes,
+  startFinishes,
+} from '../../../../../components/supplier/finishes-client';
+import type { FinishKind, FinishesState } from '../../../../../lib/supplier/finishes';
 import tagStyles from '../../../../../components/supplier/SupplierTags.module.css';
 import {
   boxPlace,
@@ -123,6 +135,10 @@ const TagInspector = lazy(() =>
 const OrderReportCard = lazy(() =>
   import('../../../../../components/supplier/OrderReportCard').then((m) => ({ default: m.OrderReportCard })),
 );
+// EZD-920: Suggested finishes too, downloaded when a rendering is opened.
+const SuggestedFinishes = lazy(() =>
+  import('../../../../../components/supplier/SuggestedFinishes').then((m) => ({ default: m.SuggestedFinishes })),
+);
 
 export function SupplierMarkupScreen({
   projectId,
@@ -160,6 +176,13 @@ export function SupplierMarkupScreen({
   const [pickedSuggestion, setPickedSuggestion] = useState<number | null>(null);
   const [deciding, setDeciding] = useState<number | null>(null);
   const [suggestionNotice, setSuggestionNotice] = useState<MessageKey | null>(null);
+  // EZD-920: Suggested finishes of the open rendering, the suggestions skipped here (never saved), the one being saved
+  // and a notice; the files whose read this page has started (a failed read is started again once per page).
+  const [finishes, setFinishes] = useState<{ fileId: string; state: FinishesState } | null>(null);
+  const [skippedFinishes, setSkippedFinishes] = useState<ReadonlySet<string>>(() => new Set());
+  const [finishBusy, setFinishBusy] = useState<string | null>(null);
+  const [finishNotice, setFinishNotice] = useState<{ key: MessageKey; n?: number } | null>(null);
+  const finishesStarted = useRef(new Set<string>());
   const online = useOnline();
   const projectHref = `/projects/${projectId}`;
   // The edit lock this screen took (S12 Permissions "Tag, link: Add markup, plus edit lock"): taken once, when the
@@ -190,11 +213,19 @@ export function SupplierMarkupScreen({
       setRead(null);
       setPickedSuggestion(null);
       setSuggestionNotice(null);
+      setFinishes(null);
+      setSkippedFinishes(new Set());
+      setFinishNotice(null);
       if (!TAGGABLE.has(file.kind)) return setOpened(null);
       setOpened({ state: 'loading', file });
       if (file.kind === 'image') {
         void fetchReadCodes(projectId, file.id).then((state) => {
           if (state !== null) setRead((r) => (r === null || r.fileId === file.id ? { fileId: file.id, state } : r));
+        });
+        void fetchFinishes(projectId, file.id).then((state) => {
+          if (state !== null) {
+            setFinishes((f) => (f === null || f.fileId === file.id ? { fileId: file.id, state } : f));
+          }
         });
       }
       try {
@@ -272,6 +303,78 @@ export function SupplierMarkupScreen({
     });
     return follow.stop;
   }, [projectId, readFileId, runningJob]);
+
+  // EZD-920: the open rendering's Suggested finishes; a running read is followed until it finishes.
+  const finishState = ready !== null && finishes !== null && finishes.fileId === ready.file.id ? finishes.state : null;
+  const finishJob = finishState?.status === 'running' ? finishState.jobId : null;
+  const finishFileId = finishes?.fileId ?? null;
+  useEffect(() => {
+    if (finishJob === null || finishFileId === null) return;
+    const follow = followFinishes(projectId, finishFileId, finishJob);
+    void follow.done.then((state) => {
+      setFinishes((f) =>
+        f === null || f.fileId !== finishFileId
+          ? f
+          : { fileId: finishFileId, state: state ?? { ...f.state, status: 'failed', jobId: finishJob } },
+      );
+    });
+    return follow.stop;
+  }, [projectId, finishFileId, finishJob]);
+
+  // The read starts by itself, once per page and file, for a viewer who may tag (Add markup and the lock), online.
+  const finishStatus = finishState?.status ?? null;
+  const readyImage = ready !== null && ready.file.kind === 'image' ? ready.file.id : null;
+  useEffect(() => {
+    if (readyImage === null || !mayTag || !online) return;
+    if (finishStatus !== 'none' && finishStatus !== 'failed') return;
+    if (finishesStarted.current.has(readyImage)) return;
+    finishesStarted.current.add(readyImage);
+    void startFinishes(projectId, readyImage).then((jobId) => {
+      if (jobId === null) return;
+      setFinishes((f) =>
+        f === null || f.fileId !== readyImage ? f : { fileId: readyImage, state: { ...f.state, status: 'running', jobId } },
+      );
+    });
+  }, [projectId, readyImage, mayTag, online, finishStatus]);
+
+  const decideFinish = async (kind: FinishKind, itemId: string, apply: boolean) => {
+    if (ready === null || ready.lockEpoch === null || finishState?.status !== 'done' || finishBusy !== null) return;
+    const fileId = ready.file.id;
+    const key = `${kind}:${itemId}`;
+    setFinishBusy(key);
+    setFinishNotice(null);
+    const r = await confirmFinish(projectId, {
+      jobId: finishState.jobId,
+      kind,
+      itemId,
+      apply,
+      lockEpoch: ready.lockEpoch,
+    });
+    setFinishBusy(null);
+    if (!r.ok) {
+      setFinishNotice({
+        key: r.code === 'nothing_to_apply' ? 'office.supplier.finish_nothing_to_apply' : 'office.supplier.finish_failed',
+      });
+      return;
+    }
+    setFinishes((f) =>
+      f === null || f.fileId !== fileId
+        ? f
+        : {
+            fileId,
+            state: {
+              ...f.state,
+              kinds: {
+                ...f.state.kinds,
+                [kind]: f.state.kinds[kind].map((row) =>
+                  row.item.id === itemId ? { ...row, confirmed: true, appliedAt: r.appliedAt } : row,
+                ),
+              },
+            },
+          },
+    );
+    if (apply && r.cabinets !== null) setFinishNotice({ key: 'office.supplier.finish_applied', n: r.cabinets });
+  };
 
   const readCodes = async () => {
     if (ready === null || !mayTag || !online) return;
@@ -638,6 +741,22 @@ export function SupplierMarkupScreen({
       inspector={
         ready !== null ? (
           <Suspense fallback={null}>
+            {selectedTag === null && finishState !== null ? (
+              <SuggestedFinishes
+                state={finishState}
+                skipped={skippedFinishes}
+                canConfirm={mayTag && online}
+                canApply={ready.canUpdatePlan && mayTag && online}
+                busy={finishBusy}
+                notice={finishNotice}
+                onConfirm={(kind, itemId, apply) => void decideFinish(kind, itemId, apply)}
+                onSkip={(kind, itemId) => {
+                  // AC-EZD-920-1: a skipped suggestion is not saved; it is only hidden on this screen.
+                  setSkippedFinishes((s) => new Set(s).add(`${kind}:${itemId}`));
+                  setFinishNotice(null);
+                }}
+              />
+            ) : null}
             <TagInspector
               tag={selectedTag}
               tags={tags}
