@@ -782,7 +782,8 @@
     "EZD-660",
     "EZD-1005",
     "EZD-920",
-    "EZD-922a"
+    "EZD-922a",
+    "EZD-662"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4420,6 +4421,14 @@
       "ts": "2026-12-06T18:49:01Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-662",
+      "title": "Valves, regulators and backflow devices and their code rules",
+      "commit": "0bd546123",
+      "ts": "2026-12-06T19:17:06Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5047,15 +5056,15 @@
     }
   },
   "running": {
-    "EZD-662": {
-      "lane": 3,
-      "title": "Valves, regulators and backflow devices and their code rules",
-      "started": "2026-12-06T17:02:02Z",
-      "develop": "83786ff6f",
+    "EZD-1006": {
+      "lane": 1,
+      "title": "Saved views",
+      "started": "2026-12-06T18:49:10Z",
+      "develop": "cd46d2497",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 99177,
+          "pgid": 88148,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
