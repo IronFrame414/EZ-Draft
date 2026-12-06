@@ -779,7 +779,8 @@
     "EZD-657",
     "EZD-906",
     "EZD-658",
-    "EZD-660"
+    "EZD-660",
+    "EZD-1005"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4393,11 +4394,19 @@
       "ts": "2026-12-06T16:29:46Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1005",
+      "title": "3D layers",
+      "commit": "21a049d37",
+      "ts": "2026-12-06T17:01:27Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
-  "push_pending": false,
+  "red_streak": 0,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -5020,24 +5029,6 @@
     }
   },
   "running": {
-    "EZD-1005": {
-      "lane": 3,
-      "title": "3D layers",
-      "started": "2026-12-06T15:06:58Z",
-      "develop": "5aeed3bc3",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 93433,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 88286,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-920": {
       "lane": 1,
       "title": "Suggested finishes",
@@ -5353,31 +5344,5 @@
     }
   ],
   "backups_checked_at": "2026-12-06T11:41:02Z",
-  "interrupted": {},
-  "merge_turn": {
-    "ticket": "EZD-1005",
-    "since": "2026-12-06T16:40:41Z",
-    "round": 1,
-    "held": [
-      {
-        "msg": "docs(plans): EZD-922a attempt 1 note (build loop assessment)",
-        "files": [
-          "vault/plans/EZD-922a.md"
-        ],
-        "owner": "EZD-922a",
-        "ts": "2026-12-06T16:41:05Z"
-      },
-      {
-        "msg": "docs(build): EZD-922a red",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-922a",
-        "ts": "2026-12-06T16:41:09Z"
-      }
-    ]
-  }
+  "interrupted": {}
 }
