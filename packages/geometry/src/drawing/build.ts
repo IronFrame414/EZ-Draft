@@ -61,6 +61,7 @@ import {
   type DrawingList,
   type DrawingView,
   type OmittedObject,
+  type Segment,
 } from './types';
 import { add } from '../vec';
 import { roomInsideBox, wallsOuterBox } from '../dimensions/auto';
@@ -258,8 +259,25 @@ export function buildDrawingList(
 
   const wallFills: DrawingItem[] = [];
   const wallLines: DrawingItem[] = [];
+  // EZD-652 (AC-EZD-652-4; phase-57 EZD-652 "the wall or window drawn with a square grid hatch at 8 in."): a glass
+  // block wall (a Glass block layer) and a glass block window, hatched over the wall fill: a joint across the wall
+  // every 8 in. from its start (the wall is one unit thick, so no joint runs along it). Drawn from the frame and kept
+  // short: this file is in the editor's first load (CLAUDE.md rule 11).
+  const quad = (f: Frame, s0: number, s1: number): Point[] => [
+    at(f, s0, f.oR),
+    at(f, s1, f.oR),
+    at(f, s1, f.oL),
+    at(f, s0, f.oL),
+  ];
+  const glassBlockHatch = (base: { layer: DrawingItem['layer']; objectId: string }, f: Frame, s0: number, s1: number) => {
+    const segments: Segment[] = [];
+    for (let s = 8 * Math.floor(s0 / 8 + 1); s < s1 - 1e-6; s += 8)
+      segments.push({ from: at(f, s, f.oR), to: at(f, s, f.oL) });
+    wallFills.push({ ...base, kind: 'hatch', role: 'beyond', boundary: quad(f, s0, s1), segments });
+  };
   for (const [w, f] of wallFrames) {
     const base = { layer: w.data.status, objectId: w.id };
+    const glass = w.data.attributes.layers.some((l) => l.material === 'glass_block');
     const line = (from: Point, to: Point): DrawingItem => ({
       ...base,
       kind: 'line',
@@ -271,8 +289,9 @@ export function buildDrawingList(
       wallFills.push({
         ...base,
         kind: 'fill',
-        points: [at(f, s0, f.oR), at(f, s1, f.oR), at(f, s1, f.oL), at(f, s0, f.oL)],
+        points: quad(f, s0, s1),
       });
+      if (glass) glassBlockHatch(base, f, s0, s1);
       wallLines.push(line(at(f, s0, f.oL), at(f, s1, f.oL)));
       wallLines.push(line(at(f, s0, f.oR), at(f, s1, f.oR)));
       if (s0 > 0) wallLines.push(line(at(f, s0, f.oR), at(f, s0, f.oL)));
@@ -289,6 +308,7 @@ export function buildDrawingList(
       // EZD-204b door symbol: hinge end from hand, leaf side from swing.
       symbols.push(...doorItems(base, f, sc, w, a.hand!, a.swing!));
     } else {
+      if (a.infill === 'glass_block') glassBlockHatch(base, f, sc - w / 2, sc + w / 2);
       // EZD-650 (AC-EZD-650-1; vault/build/assumptions/EZD-650.md Settled "Garage door symbol"): a garage door is the
       // wall gap and one dashed line 3 in. inside the inside face, no swing. The wall line is the inside face and the
       // thickness lies away from the inside, so a wall thick to its left (oR = 0) has the line at -3; a centered wall

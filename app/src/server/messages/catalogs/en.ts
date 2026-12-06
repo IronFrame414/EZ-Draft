@@ -3209,6 +3209,16 @@ export const en = {
   'office.inspector.garage_door.design_pressure': 'Design pressure',
   'office.inspector.garage_door.product_approval': 'Product approval number',
   'office.inspector.garage_door.opener': 'Automatic opener',
+  // EZD-652 (Settled wording "window infill Glass block; Code: Unit type (Standard, Thin hollow, Thin solid), Unit
+  // thickness, Design wind pressure"; Infill and None: Open wording row).
+  'office.inspector.glass_block.infill': 'Infill',
+  'office.inspector.glass_block.none': 'None',
+  'office.inspector.glass_block.unit_type': 'Unit type',
+  'office.inspector.glass_block.unit.standard': 'Standard',
+  'office.inspector.glass_block.unit.thin': 'Thin hollow',
+  'office.inspector.glass_block.unit.solid_thin': 'Thin solid',
+  'office.inspector.glass_block.unit_thickness': 'Unit thickness',
+  'office.inspector.glass_block.design_pressure': 'Design wind pressure',
   'office.conflicts.object.room_unnamed': 'Room',
   'office.conflicts.object.floor_unnamed': 'Floor',
   'office.conflicts.object.other': 'Object',

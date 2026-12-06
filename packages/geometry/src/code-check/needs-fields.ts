@@ -115,6 +115,10 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'garage_door_glazed', place: 'model' },
   { key: 'garage_door_design_pressure', place: 'model' },
   { key: 'garage_door_product_approval', place: 'model' },
+  // EZD-652: the glass block wall's and window's own values, entered in their inspector's Code section
+  // (schema/wall.ts and schema/opening.ts `glassBlockUnit`, schema/opening.ts `designPressure`).
+  { key: 'glass_block_unit', place: 'model' },
+  { key: 'glass_block_design_pressure', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -546,8 +550,8 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'RC-016': ['wall_layers', 'stud_spacing'],
   'RC-025': ['framing_material', 'stud_gauge'],
   'RC-026': ['masonry_wall', 'recess_depth', 'recess_width'],
-  'RC-030': NOT_DRAWN, // glass block
-  'RC-032': ['required_design_pressure'],
+  'RC-030': ['glass_block_unit'], // EZD-652: the glass block wall's or window's values
+  'RC-032': ['glass_block_unit', 'glass_block_design_pressure'], // EZD-652: the glass block window's values
   'RC-036': [
     'vult',
     'exposure_category',

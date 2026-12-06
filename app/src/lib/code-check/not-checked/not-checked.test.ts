@@ -32,10 +32,8 @@ const read = (file: string) => readFileSync(path.join(__dirname, file), 'utf8');
 const CH3 = ['R3-005', 'R3-006', 'R3-024', 'R3-027', 'R3-034', 'R3-036', 'R3-041', 'R3-042'];
 // EZD-648 (Q-0789): R3-069 runs on the guard and leaves the list.
 const CH3_2 = ['R3-073', 'R3-075', 'R3-076']; // EZD-649: R3-074 runs on the skylight
-const RC_1 = [
-  'RC-003', 'RC-005', 'RC-006', 'RC-030', 'RC-031', 'RC-032', 'RC-033', 'RC-034', 'RC-039', 'RC-041',
-  'RC-046', 'RC-048', 'RC-051',
-];
+// EZD-652 (Q-0789): RC-030 to RC-034 run on the glass block wall and window and leave the list.
+const RC_1 = ['RC-003', 'RC-005', 'RC-006', 'RC-039', 'RC-041', 'RC-046', 'RC-048', 'RC-051'];
 
 describe('EZD-2063 AC-EZD-2063-2 not-checked lists per slot', () => {
   it('one not-checked file per rule set slot, plus EZD-611b\'s, each listed once in ./index.ts', () => {

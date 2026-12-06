@@ -10,6 +10,7 @@
 // Built the way EZD-611b and EZD-611c built Chapter 3 (whose helpers this file reuses): a value not set is never a
 // pass and is named in the words of its field, on the object that holds it. Rules whose object cannot be drawn yet and
 // Reminders whose trigger is not in the model are registered and never run (FBC_R_CONSTRUCTION_1_NOT_CHECKED).
+// EZD-652 (Q-0789): the glass block rules RC-030 to RC-034 run on the glass block wall and window.
 import {
   engineerRequired,
   type CodeRule,
@@ -24,7 +25,6 @@ import type { CodeEdition } from '../code-edition/editions';
 import {
   FBC_R_CODE,
   NEVER,
-  NEVER_TESTED,
   PASS,
   fail,
   isDoor,
@@ -58,6 +58,7 @@ import {
 import { FBC_R_CONSTRUCTION_1_NOT_CHECKED } from './not-checked';
 import { isNewSkylight, isSkylight } from './skylight-rules';
 import { GARAGE_DOOR_RC_040, isGarageDoor } from './garage-door-rules';
+import { GLASS_BLOCK_RC_030, GLASS_BLOCK_RC_031, GLASS_BLOCK_RC_032, isNewGlassBlock } from './glass-block-rules';
 
 const CH5 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-5-floors';
 const CH6 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-6-wall-construction';
@@ -587,11 +588,13 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     isNew(o) &&
     index.model.objects.some((w) => isWall(w) && !isDemo(w) && isMasonry(w) && levelOf(w) === levelOf(o)),
   ),
-  'RC-030': NEVER_TESTED,
-  'RC-031': NEVER_TESTED,
-  'RC-032': NEVER_TESTED,
-  'RC-033': NEVER,
-  'RC-034': NEVER,
+  // EZD-652 (Q-0789): on the New glass block wall or glass block window (./glass-block-rules.ts); the two Reminders
+  // once, on the first of them.
+  'RC-030': GLASS_BLOCK_RC_030 as RuleBody,
+  'RC-031': GLASS_BLOCK_RC_031 as RuleBody,
+  'RC-032': GLASS_BLOCK_RC_032 as RuleBody,
+  'RC-033': once('RC-033', ['wall', 'opening'], (o) => isNewGlassBlock(o)),
+  'RC-034': once('RC-034', ['wall', 'opening'], (o) => isNewGlassBlock(o)),
   'RC-035': once('RC-035', ['opening'], (o, index) => newExteriorOpening(o, index)),
   // EZD-650 (vault/build/assumptions/EZD-650.md): a garage door's rating and approval are R609.4's (RC-040), read from
   // its own values, so the window and door sections R609.2 and R609.3 leave it out.

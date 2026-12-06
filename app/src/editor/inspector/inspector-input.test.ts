@@ -359,6 +359,16 @@ describe('EZD-213b inspector input', () => {
       'garage_door.design_pressure': 'Design pressure',
       'garage_door.product_approval': 'Product approval number',
       'garage_door.opener': 'Automatic opener',
+      // EZD-652 (Settled wording "window infill Glass block; Code: Unit type (Standard, Thin hollow, Thin solid), Unit
+      // thickness, Design wind pressure"; Infill and None: Open wording row).
+      'glass_block.infill': 'Infill',
+      'glass_block.none': 'None',
+      'glass_block.unit_type': 'Unit type',
+      'glass_block.unit.standard': 'Standard',
+      'glass_block.unit.thin': 'Thin hollow',
+      'glass_block.unit.solid_thin': 'Thin solid',
+      'glass_block.unit_thickness': 'Unit thickness',
+      'glass_block.design_pressure': 'Design wind pressure',
       'side.room': 'Into {name}',
       'side.outside': 'Outside',
       'side.up': 'Up on the plan',
