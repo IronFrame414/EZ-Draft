@@ -2144,6 +2144,9 @@ isOneToOne: false
 "acquire_edit_lock":
 { Args: { "p_device_id": string,"p_ip"?: unknown,"p_project": string }; Returns: Json
                            },
+"add_field_task":
+{ Args: { "p_phase": string,"p_phase_position": number,"p_project": string,"p_room": string,"p_room_id": string,"p_text": string }; Returns: string
+                           },
 "add_markup":
 { Args: { "p_geometry": Json,"p_kind": string,"p_lock_epoch": number,"p_project": string,"p_reference": string,"p_text": string }; Returns: Json
                            },
@@ -2307,6 +2310,9 @@ isOneToOne: false
 "decide_reference_version":
 { Args: { "p_decision": string,"p_project": string,"p_version": string }; Returns: undefined
                            },
+"delete_field_task":
+{ Args: { "p_project": string,"p_task": string }; Returns: undefined
+                           },
 "delete_markup":
 { Args: { "p_lock_epoch": number,"p_markup": string,"p_project": string }; Returns: Json
                            },
@@ -2358,6 +2364,9 @@ isOneToOne: false
                            },
 "error_tunnel_take":
 { Args: { "p_events": number,"p_ip_key": string }; Returns: boolean
+                           },
+"field_task_office_check":
+{ Args: { "p_project": string }; Returns: string
                            },
 "finish_company_signup":
 { Args: { "p_customer": string,"p_subscription": string,"p_token_sha256": string,"p_trial_ends_at": string }; Returns: Json
@@ -2529,6 +2538,9 @@ isOneToOne: false
 "member_scope":
 { Args: { "p_membership_id": string }; Returns: Json
                            },
+"move_field_task":
+{ Args: { "p_position": number,"p_project": string,"p_task": string }; Returns: undefined
+                           },
 "name_snapshot":
 { Args: { "p_name": string,"p_project": string,"p_version": string }; Returns: Json
                            },
@@ -2545,6 +2557,9 @@ isOneToOne: false
                            },
 "project_selections":
 { Args: { "p_project": string }; Returns: Json
+                           },
+"publish_field_tasks":
+{ Args: { "p_ids": (string)[],"p_project": string }; Returns: number
                            },
 "reactivate_member":
 { Args: { "p_ip"?: unknown,"p_membership_id": string }; Returns: Json
@@ -2791,6 +2806,9 @@ isOneToOne: false
                            },
 "touch_last_active":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"update_field_task":
+{ Args: { "p_links": Json,"p_project": string,"p_task": string,"p_text": string }; Returns: undefined
                            },
 "update_my_profile":
 { Args: { "p_ipad_input_mode": string,"p_language": string }; Returns: {
