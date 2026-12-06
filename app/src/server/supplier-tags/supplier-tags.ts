@@ -5,9 +5,19 @@
 // markup select policy); writes go only through add_supplier_tag and link_supplier_tag
 // (20261204160000_supplier_tags.sql), which check Add markup, the project scope and the edit lock again.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
 import type { Database } from '../db/database.types';
+import { enqueueJob } from '../jobs/enqueue';
+import { readSupplierImageFile } from '../storage/source-files';
 import { parseCabinetCode } from '../jobs/supplier-pdf/codes';
-import { parseTypedSize, type SupplierTag, type TagStatus } from '../../lib/supplier/tags';
+import {
+  parseTypedSize,
+  type ReadCodesState,
+  type SuggestedTag,
+  type SupplierTag,
+  type TagStatus,
+} from '../../lib/supplier/tags';
+import { READ_CODES_MAX_LINES, READ_CODES_PURPOSE, readCodesOutputSchema } from '../jobs/ai-purposes/read-codes';
 
 type Db = SupabaseClient<Database>;
 
@@ -237,4 +247,150 @@ export async function releaseTagLock(
     throw error;
   }
   return ((data ?? {}) as { status?: unknown }).status === 'released';
+}
+
+// EZD-918 (S12 Controls Tool: Read codes; Decisions 3 "AI proposes tags ... they show as dashed suggested tags and each
+// needs Confirm"; AC-EZD-918-1; vault/build/assumptions/EZD-918.md Settled "Where suggested tags live until Confirm"):
+// starting a Read codes job on a supplier rendering, reading its suggestions still to decide, and Confirm and Skip.
+// Suggestions live only in the job's result; Confirm and Skip go through confirm_supplier_suggestion and
+// skip_supplier_suggestion (20261205210000_supplier_read_codes.sql), which read the suggestion from the job themselves.
+
+export type StartedReadCodes = { ok: true; jobId: string } | { ok: false; code: 'not_found' };
+
+/**
+ * Starts supplier.read_codes on a finished supplier image of the project, with the project's order lines (line number
+ * and code, in line order, at most READ_CODES_MAX_LINES). The caller has checked Add markup, See company costs and the
+ * lock. enqueue_job checks the company and project again.
+ */
+export async function startReadCodes(
+  client: Db,
+  projectId: string,
+  sourceFileId: string,
+  options: { kick?: () => void } = {},
+): Promise<StartedReadCodes> {
+  const f = await readSupplierImageFile(client, projectId, sourceFileId);
+  if (f === null) return { ok: false, code: 'not_found' };
+  const lines = await client
+    .from('order_line')
+    .select('line_no, code')
+    .eq('project_id', projectId)
+    .order('line_no', { ascending: true })
+    .order('id', { ascending: true })
+    .limit(READ_CODES_MAX_LINES);
+  if (lines.error) throw lines.error;
+  const payload = {
+    purpose: READ_CODES_PURPOSE,
+    input: {
+      sourceFileId: f.id,
+      image: { bucket: 'sources', path: f.storagePath },
+      lines: lines.data.map((l) => ({ lineNo: l.line_no, code: l.code })),
+    },
+  };
+  const { id } = await enqueueJob(client, { kind: 'ai_read', projectId, payload }, options);
+  return { ok: true, jobId: id };
+}
+
+/**
+ * The Read codes state of a supplier file: its latest Read codes job (read through the job select policy) and, when it
+ * is done, the suggestions nobody has confirmed or skipped yet, in result order.
+ */
+export async function readCodesState(client: Db, projectId: string, sourceFileId: string): Promise<ReadCodesState> {
+  if (!z.uuid().safeParse(sourceFileId).success) return { status: 'none' };
+  const job = await client
+    .from('job')
+    .select('id, status, result')
+    .eq('project_id', projectId)
+    .eq('kind', 'ai_read')
+    .eq('payload->>purpose', READ_CODES_PURPOSE)
+    .eq('payload->input->>sourceFileId', sourceFileId)
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (job.error) throw job.error;
+  const j = job.data;
+  if (j === null) return { status: 'none' };
+  if (j.status === 'failed') return { status: 'failed', jobId: j.id };
+  if (j.status !== 'done') return { status: 'running', jobId: j.id };
+  const out = readCodesOutputSchema.safeParse((j.result as { output?: unknown } | null)?.output);
+  if (!out.success) return { status: 'failed', jobId: j.id };
+  const decided = await client
+    .from('supplier_suggestion_outcome')
+    .select('suggestion_index')
+    .eq('job_id', j.id);
+  if (decided.error) throw decided.error;
+  const gone = new Set(decided.data.map((d) => d.suggestion_index));
+  const suggestions: SuggestedTag[] = out.data.suggestions.flatMap((s, index) =>
+    gone.has(index) ? [] : [{ index, x: s.x, y: s.y, code: s.code, orderLineNo: s.orderLineNo }],
+  );
+  return { status: 'done', jobId: j.id, found: out.data.suggestions.length, suggestions };
+}
+
+/** The suggestion at `index` of the job, as the browser shows it, or null (read through the job select policy). */
+export async function readSuggestion(
+  client: Db,
+  projectId: string,
+  jobId: string,
+  index: number,
+): Promise<SuggestedTag | null> {
+  const job = await client
+    .from('job')
+    .select('result, status')
+    .eq('id', jobId)
+    .eq('project_id', projectId)
+    .eq('kind', 'ai_read')
+    .eq('payload->>purpose', READ_CODES_PURPOSE)
+    .maybeSingle();
+  if (job.error) throw job.error;
+  if (job.data === null || job.data.status !== 'done') return null;
+  const out = readCodesOutputSchema.safeParse((job.data.result as { output?: unknown } | null)?.output);
+  const s = out.success ? out.data.suggestions[index] : undefined;
+  return s === undefined ? null : { index, x: s.x, y: s.y, code: s.code, orderLineNo: s.orderLineNo };
+}
+
+export type DecideCode = TagWriteCode | 'handled';
+
+export async function confirmSuggestion(
+  client: Db,
+  input: { projectId: string; jobId: string; index: number; code: string; lockEpoch: number | null },
+): Promise<{ ok: true; id: string; status: TagStatus } | { ok: false; code: DecideCode }> {
+  const { data, error } = await rpc(client)('confirm_supplier_suggestion', {
+    p_project: input.projectId,
+    p_job: input.jobId,
+    p_index: input.index,
+    p_code: input.code,
+    p_lock_epoch: input.lockEpoch,
+  });
+  if (error) {
+    const f = failOf(error);
+    if (f) return f;
+    throw error;
+  }
+  const r = data as { status?: string; id?: string; tag_status?: string };
+  if (r.status === 'stale_lock_epoch') return { ok: false, code: 'stale_lock_epoch' };
+  if (r.status === 'handled') return { ok: false, code: 'handled' };
+  if (r.status !== 'ok' || typeof r.id !== 'string') throw new Error('confirm_supplier_suggestion_unexpected_result');
+  return { ok: true, id: r.id, status: r.tag_status as TagStatus };
+}
+
+export async function skipSuggestion(
+  client: Db,
+  input: { projectId: string; jobId: string; index: number; lockEpoch: number | null },
+): Promise<{ ok: true } | { ok: false; code: DecideCode }> {
+  const { data, error } = await rpc(client)('skip_supplier_suggestion', {
+    p_project: input.projectId,
+    p_job: input.jobId,
+    p_index: input.index,
+    p_lock_epoch: input.lockEpoch,
+  });
+  if (error) {
+    const f = failOf(error);
+    if (f) return f;
+    throw error;
+  }
+  const r = data as { status?: string };
+  if (r.status === 'stale_lock_epoch') return { ok: false, code: 'stale_lock_epoch' };
+  if (r.status === 'handled') return { ok: false, code: 'handled' };
+  if (r.status !== 'ok') throw new Error('skip_supplier_suggestion_unexpected_result');
+  return { ok: true };
 }

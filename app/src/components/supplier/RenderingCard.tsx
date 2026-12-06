@@ -5,10 +5,12 @@
 // view within the supplier file", "Opacity | Slider 0–100%, rendering image only"; Decisions 4 "A click is enough to
 // place a tag"; Decisions 7; board S12 rendering card; vault/build/assumptions/EZD-917.md Settled "Views in file"): the
 // rendering card. Tags sit at fractions of the image, so they stay on their cabinet at any card size.
+// EZD-918 (S12 Decisions 3 "they show as dashed suggested tags and each needs Confirm"): Read codes suggestions are drawn
+// dashed on view 1 of an image, "Suggested · {code}"; a click selects the suggestion (Confirm and Skip are in its row).
 import { useEffect, useState, type FormEvent, type MouseEvent, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useT } from '../../lib/messages';
-import { isFlagged, type SupplierTag } from '../../lib/supplier/tags';
+import { isFlagged, type SuggestedTag, type SupplierTag } from '../../lib/supplier/tags';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { SupplierPdf } from '../../lazy/supplier-pdf';
 import { Icon } from '../icon/Icon';
@@ -94,6 +96,10 @@ export type RenderingCardProps = {
   onSelectTag: (id: string) => void;
   // Set while the Tag tool is on and the viewer may tag: a click on the image opens the code entry there.
   onPlace: ((at: { x: number; y: number }, code: string) => Promise<MessageKey | null>) | null;
+  // Read codes suggestions still to decide (image files only, view 1), drawn dashed.
+  suggestions?: readonly SuggestedTag[];
+  selectedSuggestion?: number | null;
+  onSelectSuggestion?: (index: number) => void;
 };
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -106,6 +112,9 @@ export function RenderingCard({
   selectedId,
   onSelectTag,
   onPlace,
+  suggestions = [],
+  selectedSuggestion = null,
+  onSelectSuggestion,
 }: RenderingCardProps): ReactElement {
   const t = useT();
   const [tagsOn, setTagsOn] = useState(true);
@@ -232,6 +241,25 @@ export function RenderingCard({
                       {tag.status === 'not_in_plan'
                         ? t('office.supplier.not_in_plan', { code: tag.code })
                         : tag.code}
+                    </button>
+                  ))
+                : null}
+              {tagsOn && file.kind === 'image' && view === 1
+                ? suggestions.map((s) => (
+                    <button
+                      key={`s${s.index}`}
+                      type="button"
+                      className={styles.suggestedTag}
+                      style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%` }}
+                      data-testid="supplier-suggested-tag"
+                      data-index={s.index}
+                      data-selected={s.index === selectedSuggestion ? 'true' : undefined}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectSuggestion?.(s.index);
+                      }}
+                    >
+                      {t('office.supplier.suggested', { code: s.code })}
                     </button>
                   ))
                 : null}

@@ -227,6 +227,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/jobs/ai-purposes/panel-read.ts',
       // EZD-711: the property appraiser screenshot read stores and reads its image in the jobs bucket (no member policy; S01 "Paste screenshot").
       'app/src/server/jobs/ai-purposes/property-appraiser-screenshot.ts',
+      // EZD-918: Read codes reads the supplier rendering from the sources bucket inside the job (S12 Tool: Read codes).
+      'app/src/server/jobs/ai-purposes/read-codes.ts',
       // EZD-1712: the seat sync job reads a company's office user count and writes its billed seats (billing_seat_sync_read, billing_set_office_seats, service_role only; billing_account has no member policy).
       'app/src/server/jobs/billing-seat-sync.ts',
       'app/src/server/jobs/db.ts',

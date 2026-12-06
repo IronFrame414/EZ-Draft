@@ -186,7 +186,8 @@ test.describe('EZD-917 Tag and link tools', () => {
     const [lock] = await harnessSql()<{ holder: string | null }[]>`
       select holder_app_user_id::text as holder from public.edit_lock where project_id = ${project}::uuid`;
     expect(lock!.holder).toBe(m.appUserId);
-    await expect(tid(page, 'supplier-tool-read-codes')).toBeDisabled();
+    // EZD-918 turns Read codes on for a supplier image (supplier-read-codes.spec.ts).
+    await expect(tid(page, 'supplier-tool-read-codes')).toBeEnabled();
     await expect(tid(page, 'supplier-tool-compare')).toBeDisabled();
 
     // Tag: click a cabinet, type its code, then click its box in the plan (the board's hint).
