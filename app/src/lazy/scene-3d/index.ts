@@ -3,16 +3,38 @@
 // tab. Only files in this folder build 3D meshes.
 // EZD-1001c: the scene the editor makes reads its finishes from the catalog (finishes.ts) unless it is given another
 // source.
+// EZD-1005: the project's scan link becomes the Scan mesh row's reader.
 import { catalogFinishes } from './finishes';
+import { loadScanMesh } from './scan-mesh';
 import { createScene3d as createScene, type Scene3d } from './scene';
 
 export type { DisplayMode, Finish3d, FinishSource, Scene3d, Scene3dStats } from './scene';
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
 export type { SectionState } from './section';
 export { Scene3dOverlay } from './Scene3dOverlay';
+// EZD-1005: the 3D left panel's Layers rows, and the reader of the project's scan mesh for the Scan mesh row.
+export { Layers3d, Panel3d } from './Layers3d';
+export type { LayerId, LayerState } from './layers';
 // EZD-1002: the camera's state, as the 3D dev hook reports it.
 export type { CameraState, CubeView, Projection } from './navigation';
 
-export function createScene3d(o: Parameters<typeof createScene>[0]): Scene3d {
-  return createScene({ ...o, finishes: o.finishes ?? catalogFinishes() });
+type SceneInput = Parameters<typeof createScene>[0];
+
+// The editor entry hands over its controllers and the scan link as they are (the entry's size, EZD-423): the scene
+// reads the routed store, the phase and the floors from them here.
+export function createScene3d(
+  c: {
+    readonly routed: SceneInput['store'];
+    readonly phase: SceneInput['phase'];
+    readonly floors: SceneInput['floors'];
+  },
+  scanUrl?: string | null,
+): Scene3d {
+  return createScene({
+    store: c.routed,
+    phase: c.phase,
+    floors: c.floors,
+    finishes: catalogFinishes(),
+    scan: scanUrl == null ? null : () => loadScanMesh(scanUrl),
+  });
 }

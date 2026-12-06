@@ -409,6 +409,7 @@ export const es = {
   'field.event.import.ready': 'Importación lista para revisar',
   'field.event.reference.version_uploaded': 'Versión de referencia subida',
   'field.event.reference.version_accepted': 'Versión de referencia aceptada',
+  'field.event.reference.layer_converted': 'Capa de referencia convertida',
   // EZD-911: Export markup (wording for Josh, vault/build/assumptions/EZD-911.md).
   'field.event.markup.exported': 'Anotaciones exportadas',
   'field.event.render.completed': 'Render terminado',

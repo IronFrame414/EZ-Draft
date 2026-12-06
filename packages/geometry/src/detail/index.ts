@@ -7,3 +7,5 @@ export * from './callout-drawing';
 export * from './elevation-cut';
 // EZD-912: the architect reference lines a section or callout started on the reference keeps.
 export * from './reference-copy';
+// EZD-906: the Convert tool's box select over the shown reference layers (kept out of the editor's first download).
+export * from './reference-records';

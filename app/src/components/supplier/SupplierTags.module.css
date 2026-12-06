@@ -607,3 +607,74 @@
   fill: var(--ez-amber-text);
   pointer-events: none;
 }
+
+/* EZD-922b (S12 States "Loading: progress bar with lines read while reading the order report"; Q-0781 no board, built
+   in the style of the S12 cards): an open order report in the canvas, its read state and the bar. */
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, 100%);
+  padding: 16px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+  background: var(--ez-surface);
+}
+
+.reportTitle {
+  margin: 0;
+  font: 600 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.reportName {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--ez-text-12-5);
+  color: var(--ez-slate-500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reportBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reportBar progress {
+  flex: 1;
+  height: 6px;
+  accent-color: var(--ez-cobalt);
+}
+
+.reportPercent {
+  min-width: 36px;
+  font-size: var(--ez-text-12-5);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ez-slate-700);
+}
+
+.reportActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reportButton {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-cobalt);
+  font: 600 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-surface);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.reportButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

@@ -144,8 +144,8 @@ export function leftPanelSlot(
   ctx: EditorFeatureContext,
   parts: { sheets: Part; layers: Part },
 ): ReactNode {
-  if (screen.show3d) return null;
-  if (screen.showSheets) return parts.sheets?.() ?? null;
+  // EZD-1005: 3D and Sheets show their screen's own panel (3D: Layers and the sync footer).
+  if (screen.show3d || screen.showSheets) return parts.sheets?.() ?? null;
   if (!screen.showPlan) return null;
   const fill = featureSlot(active, 'leftPanel', ctx);
   if (filled(fill)) return fill;

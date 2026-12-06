@@ -246,6 +246,15 @@ describe('EZD-917 supplier tags', () => {
     expect(await add(asA, '   ')).toEqual({ ok: false, code: 'invalid_input' });
   });
 
+  // EZD-922b (AC-EZD-922b-5 "an invalid tag code is refused"; S12 Validation; assumptions EZD-922b Settled "Numbers for
+  // tests": "HD30" not in the catalog or report, then "X1", both refused; "24 x 30 x 12" accepted). Runs before the
+  // next test puts HD30 on the report.
+  it('AC-EZD-922b-5: HD30 (not in the catalog or report) and X1 are refused; 24 x 30 x 12 is accepted', async () => {
+    expect(await acceptedTagCode(db(asA), pA, 'HD30')).toBeNull();
+    expect(await acceptedTagCode(db(asA), pA, 'X1')).toBeNull();
+    expect(await acceptedTagCode(db(asA), pA, '24 x 30 x 12')).toBe('24 x 30 x 12');
+  });
+
   it('code validation: cabinet codes, catalog models, order line codes and typed sizes; anything else refused', async () => {
     expect(await acceptedTagCode(db(asA), pA, ' sb36 ')).toBe('SB36');
     // F3 is a catalog model of the R23 seed line (EZD-401), not a parser code.

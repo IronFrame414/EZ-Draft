@@ -76,9 +76,11 @@ describe('EZD-1913a AC-EZD-1913a-1, AC-EZD-1913a-3 left panel precedence', () =>
   const left = (screen: EditorScreen, tool: string | null) =>
     shown(leftPanelSlot(screen, on(tool), ctx(tool), parts));
 
-  it('3D shows no left panel, whatever tool is on', () => {
-    expect(leftPanelSlot(THREE_D, on('cabinets'), ctx('cabinets'), parts)).toBeNull();
-    expect(leftPanelSlot(THREE_D, on(null), ctx(null), parts)).toBeNull();
+  // EZD-1005: the 3D screen has its own left panel (Layers and the sync footer), as Sheets does.
+  it('3D shows its screen panel, whatever tool is on', () => {
+    expect(left(THREE_D, 'cabinets')).toEqual(['sheets']);
+    expect(left(THREE_D, null)).toEqual(['sheets']);
+    expect(leftPanelSlot(THREE_D, on(null), ctx(null), { ...parts, sheets: null })).toBeNull();
   });
 
   it('Sheets shows its panel over Cabinets and Countertops', () => {

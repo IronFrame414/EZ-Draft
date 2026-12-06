@@ -29,6 +29,8 @@ export type MarkupInput = {
 };
 
 export type MarkupStore = {
+  // EZD-906: the project (the Convert tool's conversion).
+  readonly projectId: string;
   get(): MarkupStoreState;
   subscribe(listener: () => void): () => void;
   load(referenceId: string): Promise<void>;
@@ -147,6 +149,7 @@ export function createMarkupStore(
   };
 
   return {
+    projectId,
     get: () => state,
     subscribe(listener) {
       listeners.add(listener);

@@ -30,6 +30,8 @@ import {
   workingSpaceBlockers,
 } from '@ezdraft/geometry/code-check/rules/fbc-mechanical-1';
 import type { CodeEdition } from '../../code-edition/editions';
+import { newGasFurnace } from '../gas-hvac-rules';
+import { newFireplaceStove, newOilFurnace, newOilWallFurnace, newSolidFuelStove } from '../oil-solid-fuel-rules';
 import {
   NEVER,
   PASS,
@@ -487,10 +489,12 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'M-001': located('M-001', ['hvac', 'fixture', 'room'], newOf(isFloodEquipment), floodElevation),
   'M-002': once('M-002', unitTypes, newOf(isMechanical)),
   'M-003': once('M-003', ['fixture'], (o, index) => o.type === 'fixture' && isNew(o) && gasServed(o, index)),
-  'M-004': { appliesTo: unitTypes, when: newServiced, test: workingSpace },
+  // EZD-656 (Q-0789; phase-57 "Widens to gas furnaces"): M-004 and M-005 also run on a New gas furnace.
+  'M-004': { appliesTo: unitTypes, when: (o, ctx) => newServiced(o) || newGasFurnace(o, ix(ctx)), test: workingSpace },
   'M-005': {
     appliesTo: ['hvac'],
-    when: (o, ctx) => isAirHandler(o) && isNew(o) && newCloset(o, ix(ctx)) !== undefined,
+    when: (o, ctx) =>
+      ((isAirHandler(o) && isNew(o)) || newGasFurnace(o, ix(ctx))) && newCloset(o, ix(ctx)) !== undefined,
     test: closetClearances,
   },
   'M-006': located(
@@ -527,14 +531,15 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     unitTypes,
     newOf((o) => isCondenser(o) || (isServiced(o) && location(o) === 'outdoors')),
   ),
-  // Oil and solid-fuel furnaces, heaters and stoves, electric baseboard, radiant and duct heaters are not in the model
-  // (EZD-616 Settled "Rules on things the model cannot draw", "Reminder triggers"): not checked.
-  'M-025': NEVER,
+  // EZD-657 (Q-0789): a New oil furnace. Electric baseboard, radiant and duct heaters are not in the model (EZD-616
+  // Settled "Rules on things the model cannot draw", "Reminder triggers"): not checked.
+  'M-025': once('M-025', ['hvac'], newOilFurnace),
   'M-026': NEVER,
   'M-027': NEVER,
   'M-028': NEVER,
-  'M-029': NEVER,
-  'M-030': NEVER,
+  // EZD-657 (Q-0789): a New oil wall furnace; a New wood or pellet stove.
+  'M-029': once('M-029', ['hvac'], newOilWallFurnace),
+  'M-030': once('M-030', ['hvac'], newSolidFuelStove),
   'M-031': once('M-031', ['hvac'], newOf(isAirHandler)),
   'M-032': once('M-032', ['hvac'], overflowCoil),
   'M-033': NEVER,
@@ -551,7 +556,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'M-040': once('M-040', ['hvac'], newOf(isCondenser)),
   'M-041': once('M-041', ['hvac'], newOf(isCondenser)),
   'M-042': once('M-042', ['hvac'], newOf((o) => isHvac(o, 'air_handler', 'condenser'))),
-  'M-043': NEVER,
+  // EZD-657 (Q-0789): a New wood-burning fireplace stove.
+  'M-043': once('M-043', ['hvac'], newFireplaceStove),
   'M-044': { appliesTo: unitTypes, when: exhaustApplies, test: exhaustOutdoors },
   'M-045': { appliesTo: ['fixture'], when: (o) => isDryer(o) && isNew(o), test: dryerOwnExhaust },
   'M-046': { appliesTo: ['fixture'], when: newVentedDryer, test: dryerTermination },

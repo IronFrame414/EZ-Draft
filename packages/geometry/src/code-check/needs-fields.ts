@@ -129,6 +129,17 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'fireplace_nearest_trim', place: 'model' },
   { key: 'fireplace_mantel', place: 'model' }, // mantel height and projection
   { key: 'fireplace_manufacturer_model', place: 'model' },
+  // EZD-656: a gas furnace's or heater's own Input (Btu/h), vent terminal and Direct-vent, entered in its inspector
+  // (schema/existing-details.ts hvac attributes `inputBtuh`, `ventTerminal`, `directVent`).
+  { key: 'hvac_input_btuh', place: 'model' },
+  { key: 'hvac_vent_terminal', place: 'model' },
+  { key: 'hvac_direct_vent', place: 'model' },
+  // EZD-658: a standby generator's own Generator kW and Transfer, entered in its inspector (schema/existing-details.ts
+  // hvac attributes `kw`, `transfer`).
+  { key: 'generator_kw', place: 'model' },
+  { key: 'generator_transfer', place: 'model' },
+  // EZD-660: a spa's own Listed integral GFCI, entered in its inspector's Code section (schema/pool.ts `integralGfci`).
+  { key: 'spa_integral_gfci', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -641,14 +652,14 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'M-068': ['exhaust_termination'],
   'M-070': ['fan_cfm', 'ventilation_control', 'whole_house_ventilation'],
   'M-086': ['natural_draft'],
-  'M-098': ['vent_terminal_location'],
+  'M-098': ['vent_terminal_location', 'hvac_vent_terminal'], // EZD-657: an oil or solid-fuel appliance's own vent terminal
   'M-101': ['household_listed'],
   'M-106': ['fuel', 'direct_vent'],
 
   // Florida Residential, fuel gas.
   'G-003': ['flood_zone', 'design_flood_elevation', 'equipment_elevation'],
   'G-006': ['direct_vent', 'natural_draft', 'input_btuh'],
-  'G-007': NOT_DRAWN, // unvented room heater
+  'G-007': ['hvac_input_btuh'], // EZD-656: the unvented gas heater's own input
   'G-008': ['door_self_closing', 'door_construction', 'combustion_air_outdoors'],
   'G-009': ['combustion_opening_area', 'combustion_opening_to'],
   'G-013': ['input_btuh'],
@@ -660,10 +671,11 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'G-024': ['listed_clearances'],
   'G-029': ['gas_piping'],
   'G-063': ['vent_terminal_location'],
-  'G-067': ['vent_terminal_location', 'input_btuh', 'direct_vent'],
+  // EZD-656: on a gas furnace or heater, its own vent terminal and input.
+  'G-067': ['vent_terminal_location', 'input_btuh', 'direct_vent', 'hvac_vent_terminal', 'hvac_input_btuh', 'hvac_direct_vent'],
   'G-078': ['makeup_air_area'],
   'G-081': ['exhaust_duct_length', 'exhaust_elbows'],
-  'G-087': NOT_DRAWN, // unvented gas appliance
+  'G-087': ['hvac_input_btuh'], // EZD-656: the unvented gas heaters' own input
   'G-088': ['household_listed'],
 
   // Florida Residential, plumbing.
@@ -798,12 +810,12 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'NE4-057': NOT_DRAWN, // hard-wired motors (attic fan, pumps)
   'NE4-061': ['mca', 'mocp'],
   'NE4-070': NOT_DRAWN, // room air conditioner
-  'NE4-076': NOT_DRAWN, // generator
+  'NE4-076': ['generator_kw', 'generator_transfer'], // EZD-658: the standby generator's own kW and transfer
   'NE4-085': NOT_DRAWN, // energy storage system
   'NE4-088': NOT_DRAWN, // EV charger
   'NE4-089': NOT_DRAWN, // EV charger
   'NE4-091': NOT_DRAWN, // EV charger
-  'NE4-110': NOT_DRAWN, // spa
+  'NE4-110': ['spa_integral_gfci'], // EZD-660: the spa's own Listed integral GFCI
   'NE4-121': ['alarm_power'],
 };
 

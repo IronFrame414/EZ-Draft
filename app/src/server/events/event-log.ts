@@ -88,6 +88,8 @@ export const EVENT_LOG: EventLogRules = {
   'reference.version_uploaded': TRANSACTION,
   // EZD-910: public.decide_reference_version writes the row in the accept's own transaction.
   'reference.version_accepted': TRANSACTION,
+  // EZD-906: public.finish_import writes the row in the finish's own transaction.
+  'reference.layer_converted': TRANSACTION,
   // EZD-911: written by the exports route once the markup run is queued, under the member who exported.
   'markup.exported': SINK,
   'render.completed': SINK,

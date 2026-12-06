@@ -56,7 +56,9 @@ describe('EZD-1972 the 3D scene draws with the warmed shader', () => {
     const want = settings(warm.material as Material);
     const materials = new Set(meshesOf(scene.object).map((m) => m.material as Material));
     // Walls, floors, ceilings and beams each have their own material; no beams in the benchmark project.
-    expect(materials.size).toBe(3);
+    // EZD-1005: the benchmark's demo walls draw under the Demo row with its own copy of the wall material, made
+    // from the same warm-up material, so it has the same settings (and the same shader).
+    expect(materials.size).toBe(4);
     for (const m of materials) expect(settings(m)).toEqual(want);
   });
 

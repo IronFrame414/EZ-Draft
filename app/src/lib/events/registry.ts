@@ -52,6 +52,8 @@ export const EVENTS = {
   'reference.version_uploaded': { kind: 'internal' },
   // EZD-910: public.decide_reference_version writes it when a newer version is accepted.
   'reference.version_accepted': { kind: 'internal' },
+  // EZD-906: public.finish_import writes it when a finished import converted reference layers.
+  'reference.layer_converted': { kind: 'internal' },
   // EZD-911: the exports route writes it when an Export markup run is queued.
   'markup.exported': { kind: 'internal' },
   'render.completed': { kind: 'internal', later: 'EZD-1110' },
@@ -276,6 +278,14 @@ export interface EventPayloads {
     fromVersion: number;
     toVersion: number;
     revLabel: string | null;
+  };
+  // EZD-906 (S11 Events; vault/build/assumptions/EZD-906.md Settled "When a layer counts as Converted"): the reference
+  // (its first version's id), the converted version's number, its layers that now hold model objects, and the import.
+  'reference.layer_converted': {
+    referenceId: string;
+    version: number;
+    layers: string[];
+    importSessionId: string;
   };
   // EZD-911 (S11 Export markup; vault/build/assumptions/EZD-911.md Settled "Flow"): the reference, the version shown
   // in the Current select (its number), the format and the markup sent (clouds and comments).

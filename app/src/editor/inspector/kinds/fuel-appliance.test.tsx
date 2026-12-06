@@ -128,3 +128,25 @@ describe('EZD-655 fuel-burning appliance inspector', () => {
     expect(positiveNumber('abc').ok).toBe(false);
   });
 });
+
+// EZD-656 (G-013, G-067; vault/build/assumptions/EZD-656.md): Direct-vent under the appliance's own Code, on the kinds
+// with a vent terminal, in the Code field's words; no second Code section below the panel.
+describe('EZD-656 Direct-vent in the fuel-burning appliance inspector', () => {
+  it('a gas furnace shows Direct-vent under its Code, and only one Code section', () => {
+    const html = render(objects('gas_furnace', { directVent: true }));
+    expect(has(html, 'fuel-direct-vent')).toBe(true);
+    expect(textOf(elements(html, 'fuel-code')[0]!.inner)).toContain('Direct-vent');
+    expect(elements(html, 'fuel-direct-vent')[0]!.inner).toContain('<option value="yes" selected="">Yes</option>');
+    expect(has(html, 'inspector-code')).toBe(false);
+  });
+
+  it('the unvented gas heater and the generator have no Direct-vent', () => {
+    expect(has(render(objects('unvented_gas_heater')), 'fuel-direct-vent')).toBe(false);
+    expect(has(render(objects('generator')), 'fuel-direct-vent')).toBe(false);
+  });
+
+  it('setting it is one change to the appliance\'s directVent', () => {
+    const c = fuelApplianceChange(objects('gas_furnace'), APPLIANCE, { directVent: true });
+    expect(c!.value!.data.attributes).toEqual({ kind: 'gas_furnace', width: 22, depth: 30, directVent: true });
+  });
+});

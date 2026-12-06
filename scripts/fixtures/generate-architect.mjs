@@ -626,6 +626,18 @@ export function architectExpected(variant, { handles, file }) {
     measures: [
       { handle: '102', layer: 'A-WALL', from: [0, 180], to: [240, 180], inches: 240, reads: "20' 0\"" },
     ],
+    // EZD-906 (AC-EZD-906-1; vault/build/assumptions/EZD-906.md Settled "Numbers for AC-EZD-906-1"): converting
+    // A-WALL as walls, hand-worked from the entities above with EZD-302's pairing rule (parallel runs 1 to 12 in
+    // apart are one wall's two faces). LINEs 100-103 (the outer rectangle) and 104-107 (the inner one, 6" in) pair
+    // into the four exterior walls, 6" thick. The partition LWPOLYLINE 108 has two long sides 4" apart (one wall, 4"
+    // thick); its bottom edge lies on LINE 104's face and its top edge is the partition's end cap, so neither is a
+    // wall. Picking A-WALL's first record (LINE 100, index 0 in its buffer) alone gives one single-line wall.
+    convert: {
+      layer: 'A-WALL',
+      walls: 5,
+      thicknesses: [4, 6, 6, 6, 6],
+      firstRecord: { index: 0, handle: '100', from: [0, 0], to: [240, 0] },
+    },
     ...(variant === 'rev'
       ? {
           revisionOf: ARCHITECT_FILE,

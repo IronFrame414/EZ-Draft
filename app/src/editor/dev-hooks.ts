@@ -5,7 +5,14 @@
 // e2e specs read them, so their names and members must not change.
 // EZD-224b (Q-0681 (a)): `__ezdraftEditor.checkpoint()` flushes the save and makes the project's thumbnail.
 import { useEffect } from 'react';
-import type { CameraState, DisplayMode, Scene3d, Scene3dStats, SectionState } from '../lazy/scene-3d';
+import type {
+  CameraState,
+  DisplayMode,
+  LayerState,
+  Scene3d,
+  Scene3dStats,
+  SectionState,
+} from '../lazy/scene-3d';
 import type { ObjectValue } from '../lib/outbox/model-api';
 import type { EditorSession } from './editor-session';
 import type { Change } from './model/patches';
@@ -54,6 +61,8 @@ export type Scene3dTestHook = {
   // EZD-1004: the section plane (null with no section) and the display mode.
   section(): SectionState | null;
   displayMode(): DisplayMode;
+  // EZD-1005: each Layers row with the opacity of every material drawn under it now.
+  layers(): (LayerState & { materials: number[] })[];
 };
 
 export type DevHookWindow = {
@@ -121,23 +130,10 @@ export function installSelectionHook(
 
 export function install3dHook(w: DevHookWindow, o: { scene3d: Scene3d; shown: boolean }): () => void {
   const { scene3d, shown } = o;
+  // The camera, section, display mode and Layers readers come with the lazy scene (scene.ts devHook).
   const hook: Scene3dTestHook = {
+    ...scene3d.devHook(),
     stats: () => ({ ...scene3d.stats(), contexts: webglContextsCreated(), shown }),
-    camera: () => {
-      const cam = scene3d.camera;
-      cam.updateMatrixWorld(true);
-      const b = scene3d.bounds();
-      return {
-        ...scene3d.navigation.state(),
-        view: [...cam.matrixWorldInverse.elements],
-        projectionMatrix: [...cam.projectionMatrix.elements],
-        bounds: b.isEmpty()
-          ? null
-          : { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] },
-      };
-    },
-    section: () => scene3d.section.state(),
-    displayMode: () => scene3d.display.mode(),
   };
   w.__ezdraft3d = hook;
   return () => {

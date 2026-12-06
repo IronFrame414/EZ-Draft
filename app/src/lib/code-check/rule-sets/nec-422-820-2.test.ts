@@ -22,7 +22,7 @@ import { checkDetail, detailKey } from '../../../editor/check/CheckResultsPanel'
 import { notCheckedRuleIds } from '../not-checked';
 import { NOT_CHECKED } from '../not-checked/nec-422-820-2';
 import { CODE_RULE_SETS, appRuleRegistry } from '../registry';
-import { APP_RULES, alarmPowerTest, slot } from './nec-422-820-2';
+import { APP_RULES, GENERATOR_IDS, alarmPowerTest, slot } from './nec-422-820-2';
 
 const sets = slot.ruleSets(CODE_EDITIONS);
 const idsOf = (list: readonly RuleSet[], edition: string) =>
@@ -93,11 +93,13 @@ describe('EZD-639 NEC Art. 422-820 (2 of 2) in the app', () => {
   });
 
   it("the not-checked list is the rules' own", () => {
-    expect(NOT_CHECKED.ruleIds).toEqual([...GEOMETRY_NOT_CHECKED]);
+    // EZD-658: the Standby generator switches NE4-074 to NE4-078 and NE4-081 on in the app; the geometry list keeps them.
+    expect(NOT_CHECKED.ruleIds).toEqual(GEOMETRY_NOT_CHECKED.filter((id) => !GENERATOR_IDS.includes(id)));
     expect(NOT_CHECKED.ninthEditionOnly).toBeUndefined();
-    for (const id of ['NE4-085', 'NE4-104', 'NE4-126'])
+    for (const id of ['NE4-085', 'NE4-126'])
       expect(notCheckedRuleIds(FBC9), id).toContain(id);
-    for (const id of ['NE4-098', 'NE4-121', 'NE4-122', 'NE4-123', 'NE4-135'])
+    // EZD-660: the pool and spa switch NE4-104 to NE4-114 on.
+    for (const id of ['NE4-098', 'NE4-104', 'NE4-114', 'NE4-121', 'NE4-122', 'NE4-123', 'NE4-135'])
       expect(notCheckedRuleIds(FBC9), id).not.toContain(id);
   });
 

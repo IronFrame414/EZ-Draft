@@ -184,6 +184,10 @@ export const SCREEN_MESSAGES = {
     'office.history.link',
     'office.versions.',
   ],
+  // EZD-1005: the 3D Layers rows, loaded with the 3D scene on the first press of 3D.
+  'scene-3d-layers': [
+    'office.scene3d_layers.',
+  ],
 } as const satisfies Record<string, readonly string[]>;
 
 export type MessageScreen = keyof typeof SCREEN_MESSAGES;

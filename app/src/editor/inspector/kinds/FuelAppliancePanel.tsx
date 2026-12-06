@@ -6,6 +6,7 @@
 // on change, a box on Enter or on leaving it. An empty Code box is Not set. The fuel list offers the fuels the kind
 // takes (EZD-644 HVAC_KIND_FUELS). Generator kW and Transfer show for the standby generator only; Condensing and the
 // vent terminal for every kind but the generator, and the vent terminal not for the unvented gas heater (it has none).
+// EZD-656 (G-013, G-067; vault/build/assumptions/EZD-656.md): Direct-vent under Code on the kinds with a vent terminal.
 // Place on exterior wall puts the terminal on the nearest exterior wall to the appliance (tools/vent-terminal.ts).
 // Without Edit model and the lock the fields are disabled. No sizing (Q-0780).
 import { useState, useSyncExternalStore, type ReactElement } from 'react';
@@ -35,7 +36,7 @@ export type FuelAttributes = HvacData['attributes'];
 export type FuelPatch = Partial<
   Pick<
     FuelAttributes,
-    'width' | 'depth' | 'fuel' | 'inputBtuh' | 'condensing' | 'outdoor' | 'kw' | 'transfer'
+    'width' | 'depth' | 'fuel' | 'inputBtuh' | 'condensing' | 'outdoor' | 'directVent' | 'kw' | 'transfer'
   >
 >;
 
@@ -216,7 +217,7 @@ export function FuelAppliancePanel({
       }}
     />
   );
-  const yesNoSelect = (key: 'condensing' | 'outdoor', testId: string, label: MessageKey) => (
+  const yesNoSelect = (key: 'condensing' | 'outdoor' | 'directVent', testId: string, label: MessageKey) => (
     <Select
       testId={testId}
       label={t(label)}
@@ -280,6 +281,10 @@ export function FuelAppliancePanel({
           ? yesNoSelect('condensing', 'fuel-condensing', 'office.inspector.fuel.condensing')
           : null}
         {yesNoSelect('outdoor', 'fuel-outdoor', 'office.inspector.fuel.outdoor')}
+        {/* EZD-656 (G-013, G-067): Direct-vent, on the kinds that have a vent terminal (the Code field's own words). */}
+        {showsVentTerminal(kind)
+          ? yesNoSelect('directVent', 'fuel-direct-vent', 'office.code_object.field.direct_vent')
+          : null}
         {showsGenerator(kind) ? (
           <>
             <div className={styles.grid2}>

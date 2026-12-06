@@ -191,10 +191,9 @@ const range = (code?: Values, o: UnitOpts = {}) =>
 
 const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'needs_data', Reminder: 'reminder' };
 // EZD-651 (Q-0789): M-102 runs on a New electric sauna heater in a Sauna room and leaves the list.
-const NOT_CHECKED_IDS = [
-  'M-064', 'M-065', 'M-081', 'M-083', 'M-085', 'M-090', 'M-091', 'M-092', 'M-093', 'M-094', 'M-095', 'M-096', 'M-097',
-  'M-098', 'M-099', 'M-103', 'M-104', 'M-108',
-];
+// EZD-657 (Q-0789): M-090 to M-099 and M-104 run on the oil and solid-fuel kinds and the boiler and leave the list.
+// EZD-658 (Q-0789): M-103 runs on a New standby generator and leaves the list.
+const NOT_CHECKED_IDS = ['M-064', 'M-065', 'M-081', 'M-083', 'M-085', 'M-108'];
 
 describe('EZD-625 Mechanical (2 of 2): every catalog rule is registered (AC-EZD-625-4)', () => {
   it('the range is M-058 to M-108: 5 Automatic, 12 Needs data and 34 Reminders, every id registered', () => {
@@ -504,6 +503,23 @@ describe('EZD-625 Reminders: each appears once when its trigger is in the model 
     const o = rectObj(uid(398), 'hvac', 'sauna_heater', { width: 16, depth: 12 }) as Extract<ModelObject, { type: 'hvac' }>;
     return { ...o, data: { ...o.data, attributes: { ...o.data.attributes, fuel } } } as ModelObject;
   };
+  // EZD-657: an appliance with a vent terminal on wall 1's outside face, and a fireplace with a masonry chimney.
+  const withVent = (o: ModelObject) =>
+    ({
+      ...o,
+      data: { ...o.data, attributes: { ...(o.data as { attributes: object }).attributes, ventTerminal: { point: { x: 30, y: -4.5 }, hostWallId: W1 } } },
+    }) as ModelObject;
+  const fireplace = () =>
+    ({
+      id: uid(711),
+      type: 'fireplace',
+      data: {
+        geometry: { center: { x: 100, y: 100 }, axis: { x: 1, y: 0 } },
+        status: 'existing',
+        level: F1,
+        attributes: { construction: 'masonry', fuel: 'wood', chimney: 'masonry' },
+      },
+    }) as unknown as ModelObject;
   const cases: Case[] = [
     {
       ids: ['M-102'],
@@ -549,6 +565,33 @@ describe('EZD-625 Reminders: each appears once when its trigger is in the model 
       ids: ['M-087'],
       on: () => run([...house(), ret()]),
       off: () => run([...house(), ret({ status: 'existing' }), sup()]),
+    },
+    // EZD-657 (Q-0789): the oil and solid-fuel appliances and the boiler (the rules are oil-solid-fuel-rules.test.ts's).
+    {
+      ids: ['M-090', 'M-091', 'M-092', 'M-093', 'M-094', 'M-095', 'M-096'],
+      on: () => run([...house(), hvac(uid(710), 'oil_furnace')]),
+      off: () => run([...house(), hvac(uid(710), 'gas_furnace')]),
+    },
+    {
+      ids: ['M-097'],
+      on: () => run([...house(), withVent(hvac(uid(710), 'oil_furnace'))]),
+      off: () => run([...house(), hvac(uid(710), 'oil_furnace')]),
+    },
+    {
+      ids: ['M-099'],
+      on: () => run([...house(), fireplace(), hvac(uid(710), 'oil_furnace')]),
+      off: () => run([...house(), hvac(uid(710), 'oil_furnace')]),
+    },
+    {
+      ids: ['M-104'],
+      on: () => run([...house(), hvac(uid(710), 'boiler')]),
+      off: () => run([...house(), hvac(uid(710), 'boiler', { status: 'existing' })]),
+    },
+    {
+      // EZD-658: a New standby generator; an Existing one does not.
+      ids: ['M-103'],
+      on: () => run([...house(), hvac(uid(710), 'generator')]),
+      off: () => run([...house(), hvac(uid(710), 'generator', { status: 'existing' })]),
     },
     {
       ids: ['M-105'],

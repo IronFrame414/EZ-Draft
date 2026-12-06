@@ -708,6 +708,8 @@ function largePaneHazard(o: OpeningObject): Hazard {
 // R3-070: glass whose bottom is under 60 in. and within 60 in. horizontally of a tub or shower in the room it opens
 // into. A door's glass counts when its Glazed area is above zero.
 // EZD-651 (Q-0789): widened to saunas. Glass in a wall of a Sauna room is at the sauna's edge (within the 60 in.).
+// EZD-660 (Q-0789; phase-57 EZD-660 "widens R3-070 to spas and pools"): and glass within 60 in. horizontally of the
+// water's edge (the inside wall) of a live pool or spa on its level, in any room or none: an outdoor pool is in no room.
 function wetHazard(o: OpeningObject, ctx: RuleContext): Hazard {
   if (sill(o) >= N.wetSill - tol) return false;
   const index = ix(ctx);
@@ -715,6 +717,13 @@ function wetHazard(o: OpeningObject, ctx: RuleContext): Hazard {
   const [a, b] = openingEnds(o, ctx);
   const near =
     rooms.some(isSaunaRoom) ||
+    ctx.model.objects.some(
+      (x) =>
+        x.type === 'pool' &&
+        live(x) &&
+        sameLevel(x, o) &&
+        segmentToOutline(a, b, x.data.geometry.boundary) <= N.wetReach + tol,
+    ) ||
     ctx.model.objects.some(
       (x) =>
         live(x) &&

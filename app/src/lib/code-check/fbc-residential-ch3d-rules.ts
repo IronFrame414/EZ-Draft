@@ -57,6 +57,7 @@ import {
 } from './model-index';
 import { GUARD_RAMP_LOFT_BODIES, hasNewSleepingLoft, hasSleepingLoft } from './guard-ramp-loft-rules';
 import { NOT_CHECKED } from './not-checked/fbc-residential-ch3-4';
+import { newGenerator } from './generator-rules';
 
 const URL_8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-3-building-planning';
 const URL_9 = 'https://codes.iccsafe.org/content/FLRC2026V1.0/chapter-3-building-planning';
@@ -542,7 +543,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'R3-146': GUARD_RAMP_LOFT_BODIES['R3-146'] as RuleBody, // EZD-648
   'R3-147': NEVER_TESTED,
   'R3-148': NEVER_TESTED,
-  'R3-149': NEVER,
+  'R3-149': once('R3-149', ['hvac'], newGenerator), // EZD-658: a New standby generator
   'R3-150': { appliesTo: ['room'], when: saltwaterApplies, test: saltwater },
 };
 

@@ -33,7 +33,6 @@ import type { CodeEdition } from '../../code-edition/editions';
 import {
   FBC_R_CH3_NEED,
   NEVER,
-  NEVER_TESTED,
   PASS,
   fail,
   isDoor,
@@ -61,6 +60,17 @@ import {
   type RoomObject,
 } from '../model-index';
 import { newElectricSaunaHeater } from '../carport-sauna-rules';
+import {
+  doorSwingApplies,
+  doorSwingClearance,
+  newBoiler,
+  newCombustionAir,
+  newConnected,
+  newMechanicalDraftTerminal,
+  newNearMasonryChimney,
+  newOilOrSolidFuel,
+} from '../oil-solid-fuel-rules';
+import { newGenerator } from '../generator-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -567,26 +577,25 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'M-087': once('M-087', ['hvac'], newOf(isReturn)),
   'M-088': located('M-088', ['hvac', 'room'], newOf(isReturn), returnLocation),
   'M-089': { appliesTo: ['room'], when: needsBalance, test: balancedReturn },
-  // Oil and solid-fuel appliances, chimneys, vents and connectors (EZD-616 Settled "Rules on things the model cannot
-  // draw"; phase 57 switches them on): not checked.
-  'M-090': NEVER,
-  'M-091': NEVER,
-  'M-092': NEVER,
-  'M-093': NEVER,
-  'M-094': NEVER,
-  'M-095': NEVER,
-  'M-096': NEVER,
-  'M-097': NEVER,
-  // A Needs data rule: never runs, but the registry asks it for a test.
-  'M-098': NEVER_TESTED,
-  'M-099': NEVER,
+  // EZD-657 (Q-0789): oil and solid-fuel appliances, their vents and connectors (oil-solid-fuel-rules.ts).
+  'M-090': once('M-090', ['hvac'], newCombustionAir),
+  'M-091': once('M-091', ['hvac'], newOilOrSolidFuel),
+  'M-092': once('M-092', ['hvac'], newConnected),
+  'M-093': once('M-093', ['hvac'], newOilOrSolidFuel),
+  'M-094': once('M-094', ['hvac'], newOilOrSolidFuel),
+  'M-095': once('M-095', ['hvac'], newOilOrSolidFuel),
+  'M-096': once('M-096', ['hvac'], newOilOrSolidFuel),
+  'M-097': once('M-097', ['hvac'], newMechanicalDraftTerminal),
+  'M-098': { appliesTo: ['hvac'], when: doorSwingApplies, test: doorSwingClearance },
+  'M-099': once('M-099', ['hvac'], newNearMasonryChimney),
   'M-100': { appliesTo: ['fixture'], when: cookingApplies, test: cookingClearance },
   'M-101': { appliesTo: ['fixture'], when: newOf(isCooking), test: householdListed },
   // EZD-651 (Q-0789): a New electric sauna heater in a Sauna room.
   'M-102': once('M-102', ['hvac'], newElectricSaunaHeater),
-  // Generators and boilers (phase 57 switches them on): not checked.
-  'M-103': NEVER,
-  'M-104': NEVER,
+  // EZD-658 (Q-0789): a New standby generator.
+  'M-103': once('M-103', ['hvac'], newGenerator),
+  // EZD-657 (Q-0789): a New boiler, whatever its fuel.
+  'M-104': once('M-104', ['hvac'], newBoiler),
   'M-105': once('M-105', ['fixture'], newOf(isWaterHeater)),
   'M-106': { appliesTo: ['fixture'], when: waterHeaterApplies, test: waterHeaterRoom },
   'M-107': once('M-107', ['fixture'], newOf((o) => isWaterHeater(o) && codeText(o, 'equipment_location') === 'attic')),

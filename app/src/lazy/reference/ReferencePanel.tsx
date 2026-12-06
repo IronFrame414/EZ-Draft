@@ -19,7 +19,19 @@
 // EZD-907 (S11 Tab: Markup, Layer row: Markup; vault/build/assumptions/EZD-907.md Settled "Markup tab and This project
 // row"): with the markup store, the tabs are Layers, Markup, Files; This project adds the Markup row (eye, "{c} clouds
 // · {p} pins") after EZ model; the Markup tab lists the reference's markup (MarkupTab.tsx).
-import { useState, useSyncExternalStore, type ReactElement } from 'react';
+// EZD-906 (S11 Convert layer, Convert all / Convert none; vault/build/assumptions/EZD-906.md Settled "The action box's
+// result line", "Convert all and Convert none", "Who may convert"): with Edit model (`convert` is given only then) the
+// action box adds "Converts to {role}. Original layer stays as reference.", the role select (the detector's four) and
+// Convert, which sends the layer to Import review; a converted layer's Convert is off, as is every Convert while the
+// session is view only. The Files tab adds "Convert…", EZD-306's conversion dialog for this reference's layers not
+// converted yet (Convert all, Convert some layers, Keep as reference only).
+import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { DxfConversionDialog } from '../../components/imports/DxfConversion';
+import {
+  DXF_LAYER_ROLES,
+  guessLayerRole,
+  type DxfLayerRole,
+} from '../../lib/imports/dxf-layers';
 import { Icon } from '../../components/icon/Icon';
 import { Menu, MenuItem } from '../../components/menu/Menu';
 import { Tab, Tabs } from '../../components/panel/Tabs';
@@ -50,6 +62,7 @@ import { AlignmentSection, type ReferenceAlign } from './AlignmentSection';
 import { ReferenceVersions } from './ReferenceVersions';
 import type { MarkupStore } from './markup-store';
 import { MarkupRow, MarkupTab } from './MarkupTab';
+import { asConvert, type ConvertBody, type ConvertProp, type ReferenceConvert } from './convert';
 
 /** Rows drawn past this many are virtualized (11 rule 9). */
 export const REFERENCE_LIST_VIRTUAL_AFTER = 50;
@@ -103,9 +116,15 @@ export function ReferencePanel(props: {
   projectId?: string;
   // EZD-907: the reference's markup.
   markup?: MarkupStore | null;
+  // EZD-906: converting layers, with Edit model.
+  convert?: ConvertProp;
 }): ReactElement {
   const t = useT();
   const { view, store } = props;
+  const convert = useMemo(
+    () => asConvert(props.convert, props.projectId, view),
+    [props.convert, props.projectId, view],
+  );
   const s = useSyncExternalStore(view.subscribe, view.get, view.get);
   const objects = useSyncExternalStore(
     store?.subscribe ?? noStore,
@@ -140,6 +159,7 @@ export function ReferencePanel(props: {
         <div className={styles.body} role="tabpanel" data-testid="reference-files">
           <span className={styles.lbl}>{t('office.reference.files_current')}</span>
           <ReferenceFileRow state={s} />
+          {convert ? <ConvertFiles convert={convert} state={s} /> : null}
           <AlignmentSection view={view} align={props.align ?? null} store={store} />
           {props.projectId !== undefined ? (
             <ReferenceVersions projectId={props.projectId} canUpload={!!props.align} />
@@ -177,7 +197,12 @@ export function ReferencePanel(props: {
             <LayerList view={view} layers={s.layers} selected={s.selected} />
           </div>
           {selected !== null ? (
-            <ActionBox view={view} layer={selected} opacity={s.opacity} />
+            <ActionBox
+              view={view}
+              layer={selected}
+              opacity={s.opacity}
+              convert={convert}
+            />
           ) : null}
           {selected === null ? <Opacity view={view} opacity={s.opacity} /> : null}
         </>
@@ -337,7 +362,12 @@ function LayerRow(props: {
   );
 }
 
-function ActionBox(props: { view: ReferenceView; layer: ReferenceViewLayer; opacity: number }) {
+function ActionBox(props: {
+  view: ReferenceView;
+  layer: ReferenceViewLayer;
+  opacity: number;
+  convert: ReferenceConvert | null;
+}) {
   const t = useT();
   const { view, layer: l } = props;
   return (
@@ -384,7 +414,116 @@ function ActionBox(props: { view: ReferenceView; layer: ReferenceViewLayer; opac
           </MenuItem>
         </Menu>
       </div>
+      {props.convert ? <ConvertLayer key={l.name} layer={l} convert={props.convert} /> : null}
       <Opacity view={view} opacity={props.opacity} />
+    </div>
+  );
+}
+
+const ROLE_WORD: Record<DxfLayerRole, MessageKey> = {
+  walls: 'office.reference.convert_role_walls',
+  doors: 'office.reference.convert_role_doors',
+  windows: 'office.reference.convert_role_windows',
+  rooms: 'office.reference.convert_role_rooms',
+};
+
+// Runs one conversion: off while it starts; a refusal shows the failed line.
+function useStart(convert: ReferenceConvert) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const run = async (body: ConvertBody) => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await convert.start(body);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, failed, run };
+}
+
+function ConvertLayer(props: { layer: ReferenceViewLayer; convert: ReferenceConvert }) {
+  const t = useT();
+  const { layer: l, convert } = props;
+  const [role, setRole] = useState<DxfLayerRole>(() => guessLayerRole(l.name));
+  const { busy, failed, run } = useStart(convert);
+  return (
+    <div className={styles.convert} data-testid="reference-convert-box">
+      <p className={styles.convertText} data-testid="reference-convert-result">
+        {t('office.reference.convert_result', { role: t(ROLE_WORD[role]) })}
+      </p>
+      <div className={styles.convertRow}>
+        <select
+          className={styles.select}
+          data-testid="reference-convert-role"
+          aria-label={t('office.dxf.role_label', { layer: l.name })}
+          value={role}
+          disabled={l.converted}
+          onChange={(e) => setRole(e.currentTarget.value as DxfLayerRole)}
+        >
+          {DXF_LAYER_ROLES.map((r) => (
+            <option key={r} value={r}>
+              {t(`office.dxf.role_${r}`)}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className={`${styles.convertButton} ${touch.target}`}
+          data-testid="reference-convert"
+          disabled={!convert.may || l.converted || busy}
+          onClick={() => void run({ layers: [{ name: l.name, role }], picks: [] })}
+        >
+          {t('office.reference.convert')}
+        </button>
+      </div>
+      {failed ? (
+        <p className={styles.problem} role="alert" data-testid="reference-convert-failed">
+          {t('office.reference.convert_failed')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+// The Files tab's "Convert…": EZD-306's dialog over the layers not converted yet; Keep as reference only does nothing.
+function ConvertFiles(props: { convert: ReferenceConvert; state: ReferenceViewState }) {
+  const t = useT();
+  const { convert, state } = props;
+  const [open, setOpen] = useState(false);
+  const { busy, failed, run } = useStart(convert);
+  const layers = state.layers.filter((l) => !l.converted).map((l) => l.name);
+  return (
+    <div className={styles.convert}>
+      <button
+        type="button"
+        className={`${styles.convertButton} ${touch.target}`}
+        data-testid="reference-convert-files"
+        disabled={!convert.may || busy || layers.length === 0}
+        onClick={() => setOpen(true)}
+      >
+        {t('office.reference.convert_files')}
+      </button>
+      {failed ? (
+        <p className={styles.problem} role="alert" data-testid="reference-convert-failed">
+          {t('office.reference.convert_failed')}
+        </p>
+      ) : null}
+      {open ? (
+        <DxfConversionDialog
+          name={state.fileName ?? ''}
+          layers={layers}
+          askRev={false}
+          allSuggested
+          onDone={(choice) => {
+            setOpen(false);
+            if (choice.layers.length > 0) void run({ layers: choice.layers, picks: [] });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

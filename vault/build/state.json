@@ -773,7 +773,14 @@
     "EZD-655",
     "EZD-919",
     "EZD-651",
-    "EZD-1004"
+    "EZD-1004",
+    "EZD-922b",
+    "EZD-656",
+    "EZD-657",
+    "EZD-906",
+    "EZD-658",
+    "EZD-660",
+    "EZD-1005"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4339,6 +4346,62 @@
       "ts": "2026-12-06T11:31:51Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-922b",
+      "title": "Supplier markup states (screen 12)",
+      "commit": "af8013103",
+      "ts": "2026-12-06T12:05:45Z",
+      "kind": "ticket",
+      "lane": 4
+    },
+    {
+      "id": "EZD-656",
+      "title": "Gas furnace and gas heater code rules switched on",
+      "commit": "f69670fa4",
+      "ts": "2026-12-06T13:09:22Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-657",
+      "title": "Oil, solid-fuel and boiler code rules switched on",
+      "commit": "ecee1d099",
+      "ts": "2026-12-06T13:52:59Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-906",
+      "title": "Convert layers",
+      "commit": "37639c7ff",
+      "ts": "2026-12-06T14:28:48Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-658",
+      "title": "Standby generator code rules switched on",
+      "commit": "b580a44a9",
+      "ts": "2026-12-06T15:38:07Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-660",
+      "title": "Pool and spa code rules switched on",
+      "commit": "a2a631ae2",
+      "ts": "2026-12-06T16:29:46Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1005",
+      "title": "3D layers",
+      "commit": "21a049d37",
+      "ts": "2026-12-06T17:01:27Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -4452,7 +4515,10 @@
     "EZD-661": 1,
     "EZD-919": 1,
     "EZD-651": 1,
-    "EZD-1004": 1
+    "EZD-1004": 1,
+    "EZD-906": 1,
+    "EZD-1005": 1,
+    "EZD-922a": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -4942,50 +5008,42 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-906": {
+      "ts": "2026-12-06T12:39:00Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-1005": {
+      "ts": "2026-12-06T15:05:10Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-922a": {
+      "ts": "2026-12-06T16:40:21Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-906": {
-      "lane": 3,
-      "title": "Convert layers",
-      "started": "2026-12-06T10:34:41Z",
-      "develop": "17bc1a611",
+    "EZD-920": {
+      "lane": 1,
+      "title": "Suggested finishes",
+      "started": "2026-12-06T16:41:09Z",
+      "develop": "d94d2e989",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 39632,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-922b": {
-      "lane": 4,
-      "title": "Supplier markup states (screen 12)",
-      "started": "2026-12-06T10:34:42Z",
-      "develop": "17bc1a611",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 39634,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-656": {
-      "lane": 2,
-      "title": "Gas furnace and gas heater code rules switched on",
-      "started": "2026-12-06T11:02:57Z",
-      "develop": "335ef0ba4",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 83512,
+          "pgid": 67122,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-06T05:42:20Z",
+  "advisories_checked_at": "2026-12-06T11:43:05Z",
   "hold": {
     "EZD-1420": {
       "holders": [
@@ -4995,7 +5053,7 @@
       "why": "needs a file held by EZD-1603"
     }
   },
-  "perf_trend_at": "2026-12-05T13:07:25Z",
+  "perf_trend_at": "2026-12-06T13:08:07Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -5285,6 +5343,6 @@
       "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-05T11:40:46Z",
+  "backups_checked_at": "2026-12-06T11:41:02Z",
   "interrupted": {}
 }

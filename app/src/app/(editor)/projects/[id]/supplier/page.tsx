@@ -43,6 +43,9 @@ export default async function SupplierMarkupPage({
   const known = ctx !== null && ctx !== 'failed';
   if (known && !can(ctx, 'view_projects', { projectId: id })) notFound();
   const canUpload = known && can(ctx, 'upload_references', { projectId: id });
+  // EZD-922b: reading an order report is an import of it (Edit model and See company costs, EZD-916).
+  const canReadReport =
+    known && can(ctx, 'edit_model', { projectId: id }) && can(ctx, 'see_company_costs', { projectId: id });
   let project: { name: string; clientName: string | null } | null = null;
   const client = createSessionClient();
   const [read, planRead] = await Promise.all([
@@ -73,7 +76,13 @@ export default async function SupplierMarkupPage({
   return (
     <MessagesProvider language="en" messages={pageMessages('supplier')}>
       <StateHost>
-        <SupplierMarkupScreen projectId={id} canUpload={canUpload} project={project} plan={plan} />
+        <SupplierMarkupScreen
+          projectId={id}
+          canUpload={canUpload}
+          canReadReport={canReadReport}
+          project={project}
+          plan={plan}
+        />
       </StateHost>
     </MessagesProvider>
   );

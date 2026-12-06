@@ -213,7 +213,8 @@ describe('EZD-624 Mechanical (1 of 2): every catalog rule is registered (AC-EZD-
   });
 
   it('the not-checked ids are the rules whose object is not in the model, listed in the closing line and never shown', () => {
-    expect([...NOT_CHECKED.ruleIds]).toEqual(['M-010', 'M-025', 'M-026', 'M-027', 'M-028', 'M-029', 'M-030', 'M-033', 'M-037', 'M-039', 'M-043', 'M-052']);
+    // EZD-657 (Q-0789): M-025, M-029, M-030 and M-043 run on the oil and solid-fuel kinds and leave the list.
+    expect([...NOT_CHECKED.ruleIds]).toEqual(['M-010', 'M-026', 'M-027', 'M-028', 'M-033', 'M-037', 'M-039', 'M-052']);
     for (const edition of [FBC8, FBC9]) {
       const listed = new Set(notCheckedRuleIds(edition));
       for (const id of NOT_CHECKED.ruleIds) expect(listed.has(id), id).toBe(true);
@@ -549,6 +550,27 @@ describe('EZD-624 Reminders: each appears once when its trigger is in the model 
       on: () => run([...house(), dryer({ exhaust_duct_length: 26, exhaust_elbows: 2 })]),
       off: () => run([...house(), dryer({ exhaust_duct_length: 25, exhaust_elbows: 2 })]),
     },
+    // EZD-657 (Q-0789): the oil furnace, oil wall furnace, wood or pellet stove and fireplace stove.
+    {
+      ids: ['M-025'],
+      on: () => run([...house(), hvac(uid(710), 'oil_furnace')]),
+      off: () => run([...house(), hvac(uid(710), 'gas_furnace')]),
+    },
+    {
+      ids: ['M-029'],
+      on: () => run([...house(), hvac(uid(710), 'oil_wall_furnace')]),
+      off: () => run([...house(), hvac(uid(710), 'oil_wall_furnace', { status: 'existing' })]),
+    },
+    {
+      ids: ['M-030'],
+      on: () => run([...house(), hvac(uid(710), 'solid_fuel_stove')]),
+      off: () => run([...house(), hvac(uid(710), 'fireplace_stove')]),
+    },
+    {
+      ids: ['M-043'],
+      on: () => run([...house(), hvac(uid(710), 'fireplace_stove')]),
+      off: () => run([...house(), hvac(uid(710), 'solid_fuel_stove')]),
+    },
     {
       ids: ['M-057'],
       on: () => run(house({ wall1Code: { dryer_duct_in_wall: true } })),
@@ -576,5 +598,30 @@ describe('EZD-624 Reminders: each appears once when its trigger is in the model 
 
   it('M-042 is shown only for a 9th Edition permit', () => {
     expect(of(run([...house(), hvac(CU_ID, 'condenser')], {}, FBC8), 'M-042')).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// EZD-656 (Q-0789; phase-57 EZD-656 "Widens to gas furnaces: ... M-004, M-005"): the same numbers as the air handler's
+// (M-004 30 x 30 in.; M-005 3 in. at the sides and back and the closet 12 in. wider), on a New gas furnace.
+describe('EZD-656 M-004 and M-005 on a New gas furnace', () => {
+  const FURN = uid(656);
+  const furnace = (o: UnitOpts = {}, kind = 'gas_furnace') => hvac(FURN, kind, o);
+
+  it('M-004: a gas furnace whose front space crosses a wall fails; one with it clear passes; an oil furnace is not this ticket\'s', () => {
+    expect(of(run([...house(), furnace({ at: { x: 60, y: 30 } })]), 'M-004')).toEqual([
+      expect.objectContaining({ status: 'fail', objectId: FURN, values: { blockedBy: 1 } }),
+    ]);
+    expect(of(run([...house(), furnace()]), 'M-004')).toEqual([]);
+    expect(of(run([...house(), furnace({ at: { x: 60, y: 30 } }, 'oil_furnace')]), 'M-004')).toEqual([]);
+    expect(of(run([...house(), furnace({ at: { x: 60, y: 30 }, status: 'existing' })]), 'M-004')).toEqual([]);
+  });
+
+  it('M-005: a gas furnace in a New closet needs 3 in. at the sides and a closet 12 in. wider than it', () => {
+    const at = (o: UnitOpts) => of(run([...house(), ...closet('new', false), furnace({ at: IN_C, ...o })]), 'M-005');
+    // 24 wide in the 40 in. closet: 8 in. a side; 36 wide: 2 in. a side; 30 wide: 40 < 42.
+    expect(at({ width: 24, depth: 24 })).toEqual([]);
+    expect(at({ width: 36 })[0]).toMatchObject({ status: 'fail', objectId: FURN, values: { measure: 'side', measured: 2, required: 3 } });
+    expect(at({ width: 30 })[0]).toMatchObject({ values: { measure: 'width', measured: 40, required: 42 } });
   });
 });

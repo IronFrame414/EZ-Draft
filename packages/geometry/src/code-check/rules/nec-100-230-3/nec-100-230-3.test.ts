@@ -631,3 +631,14 @@ describe('EZD-632 one result for one defect (EZD-630 Settled grouping row)', () 
     expect(list.map((r) => r.ruleId)).not.toContain('NE2-089');
   });
 });
+
+// EZD-656 (Q-0789; phase-57 EZD-656 "Widens to gas furnaces: ... NE2-116"): the catalog's 25 ft (300 in.) to heating
+// equipment, on a New gas furnace.
+describe('EZD-656 NE2-116 on a New gas furnace', () => {
+  it('a receptacle 300 in. from a New gas furnace passes; 300 1/16 in. warns; an oil furnace is not widened', () => {
+    // A 22 x 30 furnace centered at (0, 0): x -11 to 11. The receptacle at (311, 0) is 300 in. from x 11.
+    none('NE2-116', [hvac(H, 'gas_furnace', at(0, 0), 22, 30), rec(D1, at(311, 0))]);
+    failsOn('NE2-116', H, [hvac(H, 'gas_furnace', at(0, 0), 22, 30), rec(D1, at(311.0625, 0))]);
+    none('NE2-116', [hvac(H, 'oil_furnace', at(0, 0), 22, 30), rec(D1, at(311.0625, 0))]);
+  });
+});

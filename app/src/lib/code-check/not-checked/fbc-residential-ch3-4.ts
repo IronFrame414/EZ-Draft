@@ -7,6 +7,7 @@
 // (R3-147, R3-148), generators (R3-149), elevators (R3-138), foam plastic (R3-128 to R3-130) and work under the slab
 // (R3-135) cannot be drawn or have no trigger in the model; R3-127 and R3-137 apply to new dwellings only.
 // EZD-648 (Q-0789): R3-113, R3-114 and R3-146 run on the guard and loft, so they leave this list.
+// EZD-658 (Q-0789): R3-149 runs on a New standby generator, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
@@ -22,6 +23,5 @@ export const NOT_CHECKED: NotCheckedSlot = {
     'R3-138',
     'R3-147',
     'R3-148',
-    'R3-149',
   ],
 };

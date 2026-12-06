@@ -906,7 +906,8 @@ function hallwayReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   return receptaclesIn(ctx.model, room).length > 0 ? pass : fail({ measure: 'hallway', length: round(long) });
 }
 
-// NE2-116: a receptacle on the same floor within a straight 25 ft of each New air handler or condenser. An attic unit
+// NE2-116: a receptacle on the same floor within a straight 25 ft of each New air handler, condenser or (EZD-656) gas
+// furnace. An attic unit
 // (Equipment location attic; the attic is not drawn) is a Checklist item (EZD-630 not-drawn row).
 function hvacReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const h = o as Hvac;
@@ -1123,8 +1124,13 @@ const RULES_TAIL: readonly CodeRule[] = [
   rule({
     id: 'NE2-116',
     appliesTo: ['hvac'],
+    // EZD-656 (Q-0789; phase-57 "Widens to gas furnaces"): and each New gas furnace.
     when: (o) =>
-      o.type === 'hvac' && isNew(o) && (o.data.attributes.kind === 'air_handler' || o.data.attributes.kind === 'condenser'),
+      o.type === 'hvac' &&
+      isNew(o) &&
+      (o.data.attributes.kind === 'air_handler' ||
+        o.data.attributes.kind === 'condenser' ||
+        o.data.attributes.kind === 'gas_furnace'),
     test: hvacReceptacle,
   }),
 ];

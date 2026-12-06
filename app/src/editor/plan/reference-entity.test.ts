@@ -57,6 +57,8 @@ describe('EZD-907 Pick on a reference entity', () => {
       layer: 'A-WALL',
       type: ENTITY_TYPE_CODES.LINE,
       segments: [240, 180, 0, 180],
+      // EZD-906: its record index in A-WALL's buffer (LINEs 100-108 are the layer's records 0-8, in file order).
+      record: 2,
     });
   });
 
@@ -66,6 +68,7 @@ describe('EZD-907 Pick on a reference entity', () => {
       layer: 'A-WALL',
       type: ENTITY_TYPE_CODES.LWPOLYLINE,
       segments: [120, 6, 124, 6, 124, 6, 124, 100, 124, 100, 120, 100, 120, 100, 120, 6],
+      record: 8,
     });
   });
 

@@ -333,3 +333,37 @@
   font-size: var(--ez-text-13);
   color: var(--ez-red);
 }
+
+/* EZD-906: the action box's convert line, role select and Convert; the Files tab's Convert…. */
+.convert {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.convertText {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.convertRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.convertButton {
+  padding: 5px 12px;
+  border: 1px solid var(--ez-cobalt);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font: 600 var(--ez-text-13) var(--ez-font-sans);
+  cursor: pointer;
+}
+
+.convertButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

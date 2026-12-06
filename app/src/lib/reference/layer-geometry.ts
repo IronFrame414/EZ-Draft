@@ -107,6 +107,8 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
   const plainStraight: boolean[] = [];
   // EZD-907: each linework entity's DXF type code, for Pick's "{layer} · {type}".
   const plainType: number[] = [];
+  // EZD-906 (Tool: Convert): each linework entity's record index in the buffer.
+  const plainRecord: number[] = [];
   const hatch: Array<[number, number]> = [];
   const tris: Array<[number, number]> = [];
   const glyphRanges: Array<[number, number]> = [];
@@ -114,7 +116,7 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
   let hatchSegs = 0;
   let triCount = 0;
   let glyphCount = 0;
-  for (const e of b.entities) {
+  for (const [record, e] of b.entities.entries()) {
     if (e.space !== space) continue;
     if (e.segCount > 0) {
       if (ENTITY_TYPE_CODES[e.type] === HATCH) {
@@ -124,6 +126,7 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
         plain.push([e.segStart, e.segCount]);
         plainStraight.push(STRAIGHT.has(ENTITY_TYPE_CODES[e.type]));
         plainType.push(ENTITY_TYPE_CODES[e.type]);
+        plainRecord.push(record);
         plainSegs += e.segCount;
       }
     }
@@ -245,6 +248,9 @@ export function layerGeometry(b: LayerBuffer, space = 0): ReferenceLayerGeometry
       straight,
       segmentEntity,
       entityTypes: Uint8Array.from(plainType),
+      // Only model space is converted (assumptions/EZD-906.md "a paper-space layout is never read"): a layout's
+      // entities carry no record, so the Convert tool picks nothing while a layout is shown.
+      ...(space === 0 ? { entityRecord: Uint32Array.from(plainRecord) } : {}),
       segmentGrid: referenceSegmentGrid(lines, plainSegs),
       texts: referenceTexts(b, glyphRanges),
       points: b.snapPoints.slice(),
