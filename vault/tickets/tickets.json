@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 918,
+ "count": 919,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29212,6 +29212,26 @@
     "AC-EZD-2074-2",
     "AC-EZD-2074-3",
     "AC-EZD-2074-4"
+   ],
+   "acs_source": "overwatch-2026-12-05"
+  },
+  {
+   "id": "EZD-2075",
+   "phase": 10,
+   "title": "Fix: the EZD-647 guard, ramp and loft browser test never places the ramp on the GitHub runner",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-05: release PR #45 gate (CI run 47584426789) red on both attempts at app/e2e/guard-ramp-loft.spec.ts:160 (expect.poll ramp count, expected 1, received 0; desktop project, e2e devices shard). The test passed on the Mac when EZD-647 merged (51692e610). The CI artifact gate-logs-e2e-1 holds the trace and screenshot.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2075-1",
+    "AC-EZD-2075-2",
+    "AC-EZD-2075-3",
+    "AC-EZD-2075-4"
    ],
    "acs_source": "overwatch-2026-12-05"
   }
