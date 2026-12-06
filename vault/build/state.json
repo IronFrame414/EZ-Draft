@@ -768,7 +768,8 @@
     "EZD-1001c",
     "EZD-918",
     "EZD-2075",
-    "EZD-1002"
+    "EZD-1002",
+    "EZD-661"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4294,6 +4295,14 @@
       "ts": "2026-12-06T05:51:13Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-661",
+      "title": "Floor drains and their code rules",
+      "commit": "3e2e3eb02",
+      "ts": "2026-12-06T06:42:09Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -4888,6 +4897,14 @@
       "groups": [
         {
           "pgid": 25661,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 47821,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 71191,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
