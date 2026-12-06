@@ -780,7 +780,8 @@
     "EZD-906",
     "EZD-658",
     "EZD-660",
-    "EZD-1005"
+    "EZD-1005",
+    "EZD-920"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4402,6 +4403,14 @@
       "ts": "2026-12-06T17:01:27Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-920",
+      "title": "Suggested finishes",
+      "commit": "e5b251e7d",
+      "ts": "2026-12-06T18:20:03Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5029,21 +5038,38 @@
     }
   },
   "running": {
-    "EZD-920": {
-      "lane": 1,
-      "title": "Suggested finishes",
-      "started": "2026-12-06T16:41:09Z",
-      "develop": "d94d2e989",
+    "EZD-922a": {
+      "lane": 2,
+      "title": "Reference states (screen 11)",
+      "started": "2026-12-06T17:02:01Z",
+      "develop": "83786ff6f",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 99175,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 37106,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-662": {
+      "lane": 3,
+      "title": "Valves, regulators and backflow devices and their code rules",
+      "started": "2026-12-06T17:02:02Z",
+      "develop": "83786ff6f",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 67122,
+          "pgid": 99177,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-06T11:43:05Z",
+  "advisories_checked_at": "2026-12-06T17:43:53Z",
   "hold": {
     "EZD-1420": {
       "holders": [
