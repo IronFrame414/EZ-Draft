@@ -180,6 +180,10 @@ export type ItemDetail = DrawerItem & {
   aiConfidence: Record<string, ItemConfidence>;
   markupPct?: number | null;
   thumbUrl: string | null;
+  // EZD-1001c (S07 Data shown "finishes as textures"; vault/build/assumptions/EZD-1001c.md Settled "Texture source"):
+  // a short-lived signed link to the item's texture_path, which the 3D scene draws on the objects that use the item
+  // (the thumbnail when there is none). Always sent by the server; null when the item has no texture.
+  textureUrl?: string | null;
 };
 
 // The fields an item detail save may change (PATCH /api/catalog/[id]); money keys only as the member's switches allow.
@@ -216,8 +220,9 @@ export function drawerItemOf(detail: ItemDetail): DrawerItem {
     aiConfidence: _c,
     markupPct: _m,
     thumbUrl: _t,
+    textureUrl: _x,
     ...item
   } = detail;
-  void [_s, _l, _a, _u, _i, _c, _m, _t];
+  void [_s, _l, _a, _u, _i, _c, _m, _t, _x];
   return item;
 }

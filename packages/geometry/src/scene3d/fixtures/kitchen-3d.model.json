@@ -1,0 +1,824 @@
+{
+ "objects": [
+  {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "type": "floor",
+   "schema_version": 7,
+   "data": {
+    "name": "First floor",
+    "order": 1
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000011",
+   "type": "wall",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "start": {
+      "x": -2.25,
+      "y": -2.25
+     },
+     "end": {
+      "x": 146.25,
+      "y": -2.25
+     }
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "thickness": 4.5,
+     "thicknessSide": "center",
+     "height": 96,
+     "topCutToCeiling": false,
+     "bearing": false,
+     "layers": [
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      },
+      {
+       "material": "stud",
+       "thickness": 3.5
+      },
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000012",
+   "type": "wall",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "start": {
+      "x": 146.25,
+      "y": 0
+     },
+     "end": {
+      "x": 146.25,
+      "y": 120
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "thickness": 4.5,
+     "thicknessSide": "center",
+     "height": 96,
+     "topCutToCeiling": false,
+     "bearing": false,
+     "layers": [
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      },
+      {
+       "material": "stud",
+       "thickness": 3.5
+      },
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000013",
+   "type": "wall",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "start": {
+      "x": 146.25,
+      "y": 122.25
+     },
+     "end": {
+      "x": -2.25,
+      "y": 122.25
+     }
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "thickness": 4.5,
+     "thicknessSide": "center",
+     "height": 96,
+     "topCutToCeiling": false,
+     "bearing": false,
+     "layers": [
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      },
+      {
+       "material": "stud",
+       "thickness": 3.5
+      },
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000014",
+   "type": "wall",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "start": {
+      "x": -2.25,
+      "y": 122.25
+     },
+     "end": {
+      "x": -2.25,
+      "y": -2.25
+     }
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "thickness": 4.5,
+     "thicknessSide": "center",
+     "height": 96,
+     "topCutToCeiling": false,
+     "bearing": false,
+     "layers": [
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      },
+      {
+       "material": "stud",
+       "thickness": 3.5
+      },
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000015",
+   "type": "wall",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "start": {
+      "x": 146.25,
+      "y": -2.25
+     },
+     "end": {
+      "x": 210.75,
+      "y": -2.25
+     }
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "thickness": 4.5,
+     "thicknessSide": "center",
+     "height": 96,
+     "topCutToCeiling": false,
+     "bearing": false,
+     "layers": [
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      },
+      {
+       "material": "stud",
+       "thickness": 3.5
+      },
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000016",
+   "type": "wall",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "start": {
+      "x": 210.75,
+      "y": -2.25
+     },
+     "end": {
+      "x": 210.75,
+      "y": 98.25
+     }
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "thickness": 4.5,
+     "thicknessSide": "center",
+     "height": 96,
+     "topCutToCeiling": false,
+     "bearing": false,
+     "layers": [
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      },
+      {
+       "material": "stud",
+       "thickness": 3.5
+      },
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000017",
+   "type": "wall",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "start": {
+      "x": 210.75,
+      "y": 98.25
+     },
+     "end": {
+      "x": 146.25,
+      "y": 98.25
+     }
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "thickness": 4.5,
+     "thicknessSide": "center",
+     "height": 96,
+     "topCutToCeiling": false,
+     "bearing": false,
+     "layers": [
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      },
+      {
+       "material": "stud",
+       "thickness": 3.5
+      },
+      {
+       "material": "drywall",
+       "thickness": 0.5
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000031",
+   "type": "room",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "boundary": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 144,
+       "y": 0
+      },
+      {
+       "x": 144,
+       "y": 120
+      },
+      {
+       "x": 0,
+       "y": 120
+      }
+     ]
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "name": "Kitchen",
+     "floorLevel": 0,
+     "photos": [],
+     "roomType": "kitchen",
+     "floorFinish": "",
+     "ceilingType": null,
+     "ceiling": null
+    },
+    "closureOverride": null
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000032",
+   "type": "room",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "boundary": [
+      {
+       "x": 148.5,
+       "y": 0
+      },
+      {
+       "x": 208.5,
+       "y": 0
+      },
+      {
+       "x": 208.5,
+       "y": 96
+      },
+      {
+       "x": 148.5,
+       "y": 96
+      }
+     ]
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "name": "Bath",
+     "floorLevel": 0,
+     "photos": [],
+     "roomType": "bath",
+     "floorFinish": "",
+     "ceilingType": null,
+     "ceiling": null
+    },
+    "closureOverride": null
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000041",
+   "type": "cabinet_box",
+   "schema_version": 7,
+   "data": {
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "code": "B36",
+     "boxType": "base",
+     "width": 36,
+     "depth": 24,
+     "height": 34.5,
+     "faceLayout": "doors_2",
+     "hingeSide": "pair",
+     "finishedEnds": "none",
+     "catalogItemId": "c0000000-0000-4000-8000-000000000001",
+     "finish": null
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000042",
+   "type": "cabinet_box",
+   "schema_version": 7,
+   "data": {
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "code": "SB36",
+     "boxType": "sink_base",
+     "width": 36,
+     "depth": 24,
+     "height": 34.5,
+     "faceLayout": "doors_2",
+     "hingeSide": "pair",
+     "finishedEnds": "none",
+     "catalogItemId": null,
+     "finish": null
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000043",
+   "type": "cabinet_box",
+   "schema_version": 7,
+   "data": {
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "code": "T24",
+     "boxType": "tall",
+     "width": 24,
+     "depth": 24,
+     "height": 84,
+     "faceLayout": "doors_2",
+     "hingeSide": "pair",
+     "finishedEnds": "none",
+     "catalogItemId": null,
+     "finish": null
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000044",
+   "type": "cabinet_box",
+   "schema_version": 7,
+   "data": {
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "code": "W3630",
+     "boxType": "wall",
+     "width": 36,
+     "depth": 12,
+     "height": 30,
+     "faceLayout": "doors_2",
+     "hingeSide": "pair",
+     "finishedEnds": "none",
+     "catalogItemId": null,
+     "finish": null
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000045",
+   "type": "cabinet_box",
+   "schema_version": 7,
+   "data": {
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "code": "W3630",
+     "boxType": "wall",
+     "width": 36,
+     "depth": 12,
+     "height": 30,
+     "faceLayout": "doors_2",
+     "hingeSide": "pair",
+     "finishedEnds": "none",
+     "catalogItemId": null,
+     "finish": null
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000051",
+   "type": "cabinet_run",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "hostWallId": "00000000-0000-4000-8000-000000000013",
+     "start": {
+      "x": 0,
+      "y": 120
+     },
+     "axis": {
+      "x": 1,
+      "y": 0
+     }
+    },
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "name": "Kitchen run",
+     "base": [
+      "00000000-0000-4000-8000-000000000041",
+      "00000000-0000-4000-8000-000000000042",
+      "00000000-0000-4000-8000-000000000043"
+     ],
+     "upper": [
+      "00000000-0000-4000-8000-000000000044",
+      "00000000-0000-4000-8000-000000000045"
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000061",
+   "type": "countertop_piece",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "outline": [
+      {
+       "x": 0,
+       "y": 120
+      },
+      {
+       "x": 72,
+       "y": 120
+      },
+      {
+       "x": 72,
+       "y": 94.5
+      },
+      {
+       "x": 0,
+       "y": 94.5
+      }
+     ]
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "label": "A",
+     "name": "Back wall",
+     "materialItemId": "c0000000-0000-4000-8000-000000000002",
+     "thickness": 1.5,
+     "edges": [
+      {
+       "kind": "wall",
+       "overhang": 0,
+       "backsplashHeight": 4,
+       "profileId": null
+      },
+      {
+       "kind": "exposed",
+       "overhang": 0,
+       "backsplashHeight": null,
+       "profileId": null
+      },
+      {
+       "kind": "exposed",
+       "overhang": 1.5,
+       "backsplashHeight": null,
+       "profileId": null
+      },
+      {
+       "kind": "wall",
+       "overhang": 0,
+       "backsplashHeight": null,
+       "profileId": null
+      }
+     ],
+     "cutouts": [
+      {
+       "id": "00000000-0000-4000-8000-000000000062",
+       "kind": "sink",
+       "center": {
+        "x": 54,
+        "y": 108
+       },
+       "axis": {
+        "x": 1,
+        "y": 0
+       },
+       "width": 30,
+       "depth": 18,
+       "fixtureId": "00000000-0000-4000-8000-000000000071"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000071",
+   "type": "fixture",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "center": {
+      "x": 54,
+      "y": 108
+     },
+     "axis": {
+      "x": 1,
+      "y": 0
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "kind": "sink",
+     "width": 30,
+     "depth": 18
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000072",
+   "type": "fixture",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "center": {
+      "x": 120,
+      "y": 107.5
+     },
+     "axis": {
+      "x": 1,
+      "y": 0
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "kind": "range",
+     "width": 30,
+     "depth": 25,
+     "catalogItemId": "c0000000-0000-4000-8000-000000000003"
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000073",
+   "type": "fixture",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "center": {
+      "x": 18,
+      "y": 15
+     },
+     "axis": {
+      "x": 1,
+      "y": 0
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "kind": "refrigerator",
+     "width": 36,
+     "depth": 30
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000074",
+   "type": "fixture",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "center": {
+      "x": 60,
+      "y": 12
+     },
+     "axis": {
+      "x": 1,
+      "y": 0
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "kind": "dishwasher",
+     "width": 24,
+     "depth": 24
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000081",
+   "type": "device",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "point": {
+      "x": 30,
+      "y": 119
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "kind": "receptacle_duplex",
+     "height": 42
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000082",
+   "type": "device",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "point": {
+      "x": 90,
+      "y": 1
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "kind": "receptacle_duplex"
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000083",
+   "type": "device",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "point": {
+      "x": 1,
+      "y": 60
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "kind": "switch_single"
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000084",
+   "type": "device",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "point": {
+      "x": 72,
+      "y": 60
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "kind": "recessed_light"
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000091",
+   "type": "tile_shower",
+   "schema_version": 7,
+   "data": {
+    "geometry": {
+     "footprint": [
+      {
+       "x": 148.5,
+       "y": 60
+      },
+      {
+       "x": 208.5,
+       "y": 60
+      },
+      {
+       "x": 208.5,
+       "y": 96
+      },
+      {
+       "x": 148.5,
+       "y": 96
+      }
+     ]
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "curb": {
+      "height": 4,
+      "width": 4
+     },
+     "niches": [
+      {
+       "width": 12,
+       "height": 24,
+       "bottomHeight": 48,
+       "side": 2
+      }
+     ],
+     "bench": {
+      "width": 18,
+      "depth": 14,
+      "height": 17
+     },
+     "glass": [
+      {
+       "type": "fixed",
+       "length": 30,
+       "side": 0
+      },
+      {
+       "type": "door",
+       "length": 30,
+       "side": 0,
+       "swing": "out"
+      }
+     ],
+     "panSlope": 0.25,
+     "drain": {
+      "type": "center",
+      "at": {
+       "x": 30,
+       "y": 18
+      }
+     }
+    }
+   }
+  }
+ ]
+}

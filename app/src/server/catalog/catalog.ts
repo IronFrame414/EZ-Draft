@@ -310,7 +310,7 @@ export async function createCatalogItem(
 export type MoneySwitches = { seeCosts: boolean; seeSell: boolean };
 
 const DETAIL_COLUMNS =
-  `${DRAWER_COLUMNS}, supplier, lead_time_text, allowance_category, source_url, install_specs, ai_confidence`;
+  `${DRAWER_COLUMNS}, supplier, lead_time_text, allowance_category, source_url, install_specs, ai_confidence, texture_path`;
 // The whole row the save compares against (money included; never answered as read here).
 const SAVE_COLUMNS = `${DETAIL_COLUMNS}, unit_cost, markup_pct, sell_price`;
 const THUMB_LINK_SECONDS = 900;
@@ -322,6 +322,8 @@ type DetailRow = DrawerRow & {
   source_url: string | null;
   install_specs: Json;
   ai_confidence: Json;
+  // EZD-1001c: the 3D texture's storage path.
+  texture_path?: string | null;
   markup_pct?: number | string | null;
 };
 
@@ -354,11 +356,13 @@ async function toItemDetail(
     ...(money.seeSell ? { sell_price: sell_price ?? null } : {}),
   });
   if (base === null) return null;
-  let thumbUrl: string | null = null;
-  if (row.thumb_path !== null) {
-    const signed = await client.storage.from('media').createSignedUrl(row.thumb_path, THUMB_LINK_SECONDS);
-    thumbUrl = signed.error ? null : signed.data.signedUrl;
-  }
+  // EZD-1001c: the thumbnail and the 3D texture are signed together (independent reads; rule 11).
+  const sign = async (path: string | null | undefined): Promise<string | null> => {
+    if (path == null) return null;
+    const signed = await client.storage.from('media').createSignedUrl(path, THUMB_LINK_SECONDS);
+    return signed.error ? null : signed.data.signedUrl;
+  };
+  const [thumbUrl, textureUrl] = await Promise.all([sign(row.thumb_path), sign(row.texture_path)]);
   return {
     ...base,
     supplier: row.supplier,
@@ -369,6 +373,7 @@ async function toItemDetail(
     aiConfidence: confidenceOf(row.ai_confidence, money.seeCosts),
     ...(money.seeSell ? { markupPct: markup_pct === undefined ? null : num(markup_pct) } : {}),
     thumbUrl,
+    textureUrl,
   };
 }
 

@@ -19,9 +19,11 @@ import type {
   RoomData,
   WallData,
 } from '../schema';
-import { add, dot } from '../vec';
+import { dot } from '../vec';
 
 // EZD-1009: the layout and pick shape live in beam-layout.ts (the editor's first download takes only that file).
+// EZD-1001c: so does moveBeamSet, which the editor's move code reads on its first download; with it here, this
+// whole file was in that download (11 Budgets "editor before its lazy parts 500 KB").
 export * from './beam-layout';
 
 const tol = COMPARISON_TOLERANCE_IN;
@@ -31,11 +33,6 @@ const perp = (u: Point): Point => ({ x: -u.y, y: u.x });
 function unit(a: Point, b: Point): Point | null {
   const L = Math.hypot(b.x - a.x, b.y - a.y);
   return L <= tol ? null : { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
-}
-
-/** The set moved by `delta` (S05 "Beams in a set move as a set"). */
-export function moveBeamSet(beam: BeamData, delta: Point): BeamData {
-  return { ...beam, geometry: { ...beam.geometry, shift: add(beam.geometry.shift, delta) } };
 }
 
 /** The walls of the room's level whose face lies along one of the room's boundary edges. EZD-503: exported for the

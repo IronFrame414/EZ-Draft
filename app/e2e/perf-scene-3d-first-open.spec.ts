@@ -8,6 +8,11 @@
 // moves the pointer over the plan first, as a person does on the way to the tab. The second and third tests hold
 // every file under /_next/static back by a fixed 1,500 ms: a click with no input before it pays that wait (the slow
 // condition), and a click after the idle load does not.
+// EZD-1001c (AC-EZD-1001c-4 "first open of 3D on the benchmark project is recorded by the performance check";
+// vault/build/assumptions/EZD-1001c.md Settled "the tab-first-3d row is present after the full scene; trend, not a
+// gate"; Q-0454): the first test's timing, taken with the full scene's code (cabinets, tops, fixtures, devices and
+// finishes) in the chunk, is recorded as the `tab-first-3d` trend row (scripts/perf/budgets.mjs: 1,000 ms): attached
+// to this perf run's report and printed. The row never fails the run; the 1,000 ms gate above it is EZD-1001a's.
 import type { Page } from '@playwright/test';
 import {
   cleanup,
@@ -25,7 +30,7 @@ const FIRST_OPEN_BUDGET_MS = 1000;
 // The fixed delay of the slow-download stub: longer than the budget, so one held file alone breaks it.
 const SLOW_DOWNLOAD_MS = 1500;
 
-type Stats = { walls: number; frames: number; contexts: number; shown: boolean };
+type Stats = { walls: number; ceilings: number; cabinets: number; frames: number; contexts: number; shown: boolean };
 type Win = {
   __ezdraft3d?: { stats(): Stats };
   __ezdraftEditor: { scene3dLoaded(): boolean };
@@ -115,6 +120,21 @@ test.describe('EZD-2009 first open of 3D', () => {
 
     const first = await page.evaluate(() => (window as unknown as Win).__ezdraft3d!.stats());
     expect(first.walls).toBeGreaterThan(0);
+    // AC-EZD-1001c-4: the timed scene is the full one (it counts ceilings and the EZD-1001c object groups; the
+    // benchmark project has walls, rooms and openings only, so no cabinet group), and its time is recorded.
+    expect(first.ceilings).toBeGreaterThan(0);
+    expect(first.cabinets).toBe(0);
+    const row = {
+      id: 'tab-first-3d',
+      kind: 'trend',
+      unit: 'ms',
+      value: Math.round(elapsed),
+      budget: FIRST_OPEN_BUDGET_MS,
+      withinBudget: elapsed <= FIRST_OPEN_BUDGET_MS,
+    };
+    await test.info().attach('tab-first-3d', { body: JSON.stringify(row), contentType: 'application/json' });
+    console.log(`PERF TREND ${JSON.stringify(row)}`);
+    expect(test.info().attachments.map((a) => a.name)).toContain('tab-first-3d');
     // 11 rule 4: drawn into the plan's one renderer.
     expect(first.contexts).toBe(1);
     await expect(tab(page, '3D')).toHaveAttribute('aria-current', 'page');
