@@ -27,3 +27,10 @@ export { createDiffStore, type DiffStore } from './diff';
 export { referenceInspector } from './ReferenceInspector';
 // EZD-906: converting reference layers and picked entities through Import review.
 export { referenceConvert } from './convert';
+// EZD-922a: what the editor's reference hook builds once the module is in (its stores and the mode's parts).
+export {
+  referenceMode,
+  referenceStores,
+  type ReferenceModePlan,
+  type ReferenceStores,
+} from './reference-mode';

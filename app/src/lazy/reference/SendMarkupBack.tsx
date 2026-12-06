@@ -9,7 +9,8 @@
 // PDF overlay is a PDF export, so the Q-0209 tick box shows first and Export markup waits for it (it starts unticked on
 // every export). Export markup runs the markup run of the export job for that version (POST
 // /api/projects/[id]/exports, then GET /api/jobs/[id] until it ends, then the file's signed link) and downloads the
-// file; "Send" is the member sending that file. Offline the button is off.
+// file; "Send" is the member sending that file. Offline the button is off; EZD-922a (Settled "Offline"): with
+// "Needs connection" under it.
 import { useState, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { ResponsibilityBox } from '../../components/shell/ResponsibilityBox';
@@ -163,6 +164,11 @@ export function SendMarkupBack(props: {
       {running ? (
         <p className={styles.note} role="status" data-testid="send-markup-running">
           {t('office.reference.export_preparing')}
+        </p>
+      ) : null}
+      {!online ? (
+        <p className={styles.note} data-testid="send-markup-offline">
+          {t('office.reference.markup_needs_connection')}
         </p>
       ) : null}
       {status === 'failed' ? (

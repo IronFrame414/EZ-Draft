@@ -701,12 +701,12 @@ test.describe('EZD-208b selection', () => {
     await page.reload();
     await openReady(page, pids.P1);
     await view(page);
-    await expect(railTools(page)).toHaveCount(9); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help; EZD-801: plus Detail; EZD-1616: plus Catalog
+    await expect(railTools(page)).toHaveCount(10); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help; EZD-801: plus Detail; EZD-1616: plus Catalog; EZD-922a: plus Reference
     await expect(railTools(page).first()).toHaveAttribute('data-rail-tool', 'select');
     await expect(tool(page, 'select')).toHaveAttribute('aria-pressed', 'true');
     await expect(tool(page, 'select')).toBeEnabled();
     await page.keyboard.press('w');
-    await expect(railTools(page)).toHaveCount(9); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help; EZD-801: plus Detail; EZD-1616: plus Catalog
+    await expect(railTools(page)).toHaveCount(10); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help; EZD-801: plus Detail; EZD-1616: plus Catalog; EZD-922a: plus Reference
     await expect(tool(page, 'select')).toHaveAttribute('aria-pressed', 'true');
     await clickModel(page, DOOR);
     await expectIds(page, [d1]);

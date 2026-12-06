@@ -21,14 +21,21 @@
 // second ready version to compare with (one version keeps the plan's own inspector), and the markup layer is joined
 // by the "Show Arch rev {X} changes" chip and the change tags; both share one diff store, made with the module.
 // EZD-911: the reference module chooses what the inspector place holds (lazy/reference/ReferenceInspector.tsx).
+// EZD-922a (S11 States "Empty", "Error"; R26 R16; vault/build/assumptions/EZD-904.md Settled "Reference mode shell"
+// "until EZD-922a's empty upload prompt ... shows it always"; vault/build/assumptions/EZD-922a.md Settled "Empty and
+// error", "Not drawn readout"): the Reference rail button shows once the plan is up, with or without a reference.
+// Reference mode with no reference drawn loads the module on that first use (a page that never opens the mode still
+// loads nothing more) and shows the module's card in the plan's state row: the upload prompt (Upload DXF, with Upload
+// references), "Couldn't read {name}." with Upload again, or the conversion running; the panel, markup and inspector
+// wait for a drawn reference. The list keeps each row's file name and not-read counts; in reference mode the status
+// bar's Not drawn readout counts the drawn version's.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
-import type { MarkupLock, ReferenceListing, ReferencePartPlan } from '../../lazy/reference';
+import type { MarkupLock, ReferenceListing, ReferenceModePlan } from '../../lazy/reference';
 import type { ModelStore } from '../model/model-store';
 import type { LayerSetting } from '../layers/layer-setting';
 import type { FloorChoice } from '../floors/floors';
-import type { PlanController } from './controller';
 
 // The module brings its own messages (screen "reference"), so a page without a reference sends none of them.
 export const referenceModule = lazyModule(() =>
@@ -38,15 +45,8 @@ export const referenceModule = lazyModule(() =>
   ),
 );
 
-/** The unit names the conversion writes (reference_drawing.units). */
-export const REFERENCE_UNITS = [
-  'inches',
-  'feet',
-  'millimeters',
-  'centimeters',
-  'meters',
-  'unitless',
-] as const;
+// EZD-922a: the unit names the conversion writes moved to the module (lazy/reference/ReferenceStatusItems.tsx), the
+// only reader, so they leave the editor's first load.
 
 export type ReferenceStatus = { units: string; loading: { n: number; m: number } | null } | null;
 export type ReferenceStatusStore = {
@@ -76,24 +76,16 @@ export function createReferenceStatus(): ReferenceStatusStore {
 function listingOf(body: unknown): ReferenceListing | null {
   const b = body as { references?: unknown; converting?: unknown } | null;
   if (!b || !Array.isArray(b.references) || !Array.isArray(b.converting)) return null;
-  // EZD-908: isCurrent kept, so the part draws the current version.
-  const references = b.references.flatMap(
-    (r: { id?: unknown; status?: unknown; isCurrent?: unknown; referenceId?: unknown }) =>
-      typeof r?.id === 'string' && (r.status === 'ready' || r.status === 'failed')
-        ? [
-            {
-              id: r.id,
-              status: r.status as 'ready' | 'failed',
-              ...(r.isCurrent === false ? { isCurrent: false } : {}),
-              // EZD-909b: the reference the version belongs to.
-              ...(typeof r.referenceId === 'string' ? { referenceId: r.referenceId } : {}),
-            },
-          ]
-        : [],
-  );
-  const converting = b.converting.flatMap((j: { jobId?: unknown }) =>
-    typeof j?.jobId === 'string' ? [{ jobId: j.jobId }] : [],
-  );
+  // EZD-908: isCurrent kept, so the part draws the current version; EZD-909b: referenceId groups its versions.
+  // EZD-922a: a row passes as the server sent it (also its fileName and notRead counts, which the module reads), so the
+  // editor's first load stays small; only the id and status are checked.
+  const references = b.references.filter(
+    (r: { id?: unknown; status?: unknown } | null) =>
+      typeof r?.id === 'string' && (r.status === 'ready' || r.status === 'failed'),
+  ) as ReferenceListing['references'];
+  const converting = b.converting.filter(
+    (j: { jobId?: unknown } | null) => typeof j?.jobId === 'string',
+  ) as ReferenceListing['converting'];
   return { references, converting };
 }
 
@@ -118,7 +110,8 @@ export type ReferenceDrawing = {
   part: ReactElement | null;
   status: ReferenceStatusStore;
   statusItems: ReactElement | null;
-  // EZD-904: a ready reference is drawn (the rail shows Reference); reference mode is on, and its turn on or off.
+  // EZD-904: a ready reference is drawn; reference mode is on, and its turn on or off. EZD-922a: the mode opens with
+  // or without a reference.
   drawn: boolean;
   mode: boolean;
   setMode: (on: boolean) => void;
@@ -131,19 +124,11 @@ export type ReferenceDrawing = {
   inspector: ReactElement | null;
 };
 
+const NO_PARTS = { part: null, statusItems: null, panel: null, markupLayer: null, inspector: null };
+
 export function useReferenceDrawing(o: {
   projectId: string;
-  plan:
-    | (ReferencePartPlan &
-        Pick<
-          PlanController,
-          | 'referenceStats'
-          | 'pickPoint'
-          | 'pickPress'
-          | 'handle'
-          | 'onPlanClick'
-          | 'referenceEntityAt'
-        >)
+  plan: ReferenceModePlan
     | null;
   layers?: Pick<LayerSetting, 'setReference'> | null;
   // EZD-904: the model whose objects the EZ model row counts.
@@ -166,12 +151,8 @@ export function useReferenceDrawing(o: {
   const [mod, setMod] = useState(() => referenceModule.peek());
   const refresh = useCallback(() => setReads((n) => n + 1), []);
   const [modeOn, setModeOn] = useState(false);
-  // EZD-904: the view state, made once the module is in.
-  const view = useMemo(() => (mod ? mod.createReferenceView() : null), [mod]);
-  // EZD-907: the markup store, made once the module is in.
-  const markup = useMemo(() => (mod ? mod.createMarkupStore(projectId) : null), [mod, projectId]);
-  // EZD-909b: the diff store, made once the module is in.
-  const diff = useMemo(() => (mod ? mod.createDiffStore() : null), [mod]);
+  // EZD-904/907/909b: the view state, markup store and diff store, made once the module is in.
+  const stores = useMemo(() => (mod ? mod.referenceStores(projectId) : null), [mod, projectId]);
 
   useEffect(() => {
     if (plan === null) return;
@@ -201,8 +182,10 @@ export function useReferenceDrawing(o: {
     layers.setReference(drawn);
     return () => layers.setReference(false);
   }, [layers, drawn]);
+  // EZD-922a: reference mode opens once the plan is up; with no reference drawn the module's part shows its card.
+  const open = modeOn && plan !== null;
   useEffect(() => {
-    if (!needed || mod) return;
+    if (!(needed || open) || mod) return;
     let live = true;
     referenceModule.load().then(
       (m) => {
@@ -213,80 +196,24 @@ export function useReferenceDrawing(o: {
     return () => {
       live = false;
     };
-  }, [needed, mod]);
+  }, [needed, open, mod]);
 
-  const part =
-    plan !== null && listing !== null && needed && mod ? (
-      <mod.ReferencePart
-        projectId={projectId}
-        listing={listing}
-        plan={plan}
-        status={status}
-        devHooks={planHookUp()}
-        onConverted={refresh}
-        {...(view ? { view } : {})}
-        {...(markup ? { onUnits: markup.setUnits } : {})}
-      />
-    ) : null;
-  // EZD-904: the mode only while a reference is drawn.
-  const mode = modeOn && drawn;
-  // The status bar's Units and loading items, once the module (and its messages) are in; EZD-904: File and Layers in
-  // reference mode.
-  const statusItems = mod ? (
-    <mod.ReferenceStatusItems status={status} {...(mode && view ? { view } : {})} />
-  ) : null;
-  const store = o.store ?? null;
-  const floors = o.floors ?? null;
-  const align = useMemo(
-    () => (o.canAlign === true && plan !== null ? { projectId, plan, floors } : null),
-    [o.canAlign, plan, projectId, floors],
-  );
-  // EZD-906: converting layers and picked entities, with Edit model (the module builds the conversion).
-  const convert = o.convert;
-  const panel =
-    mode && mod && view ? (
-      <mod.ReferencePanel
-        view={view}
-        store={store}
-        align={align}
-        projectId={projectId}
-        markup={markup}
-        convert={convert}
-      />
-    ) : null;
-  const markupLayer = useMemo(
-    () =>
-      mode && mod && view && markup && plan
-        ? (lock: MarkupLock) => (
-            <>
-              <mod.MarkupLayer
-                store={markup}
-                view={view}
-                plan={plan}
-                lock={lock}
-                convert={convert}
-              />
-              {diff ? <mod.DiffTags store={diff} view={view} plan={plan} /> : null}
-            </>
-          )
-        : null,
-    [mode, mod, view, markup, plan, diff, convert],
-  );
-  // EZD-911: the module chooses (the diff view, Send markup back alone with Export, or the plan's own inspector).
-  const inspector =
-    mode && mod && view && diff
-      ? mod.referenceInspector({ ...o, listing, view, diff, markup, onDecided: refresh })
-      : null;
+  // EZD-922a: the part, status items, panel, markup layer and inspector are built by the module
+  // (lazy/reference/reference-mode.tsx), so that code loads with it and not with the editor.
+  const parts =
+    mod && stores && plan !== null && listing !== null
+      ? mod.referenceMode({
+          ...o,
+          plan,
+          listing,
+          status,
+          stores,
+          open,
+          drawn,
+          refresh,
+          devHooks: planHookUp(),
+        })
+      : NO_PARTS;
   // setModeOn is the state setter itself (stable), so it is the mode's setter as it stands.
-  return {
-    part,
-    status,
-    statusItems,
-    drawn,
-    mode,
-    setMode: setModeOn,
-    panel,
-    markupLayer,
-    inspector,
-  };
+  return { ...parts, status, drawn, mode: open, setMode: setModeOn };
 }

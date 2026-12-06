@@ -11,6 +11,9 @@
 // EZD-909b (S11 Layout "Inspector: Reference version ..."): in reference mode the inspector is the reference diff view.
 // EZD-911 (S11 Export markup "Requires Export"): with Export it holds Send markup back (alone with one version).
 // EZD-906 (S11 Permissions "Convert needs Edit model", States view-only): Convert in the panel and the tool bar.
+// EZD-922a (S11 States "Empty"; vault/build/assumptions/EZD-904.md Settled "Reference mode shell"): the Reference
+// button shows once the plan is up, with or without a reference; with Upload references the empty canvas offers
+// Upload DXF (and Upload again after an unreadable file).
 import { useReferenceDrawing } from '../plan/ReferenceDrawing';
 import { holdsLock } from './lock';
 import type { EditorFeature, EditorFeatureContext } from './types';
@@ -33,7 +36,7 @@ export const feature: EditorFeature = {
       layers: ctx.ready?.controllers.layers ?? null,
       // EZD-904: the EZ model row's object count.
       store: ctx.store,
-      // EZD-903: the Files tab's alignment, with Upload references; the open floor.
+      // EZD-903: the Files tab's alignment, with Upload references; the open floor. EZD-922a: also Upload DXF.
       canAlign: ctx.props?.canUploadReferences === true,
       floors: ctx.floors ?? null,
       // EZD-909b: the diff view's "Set in Defaults" link.
@@ -45,7 +48,7 @@ export const feature: EditorFeature = {
     }),
   railProps: (ctx) => {
     const own = ownOf(ctx);
-    if (own === undefined || !own.drawn) return {};
+    if (own === undefined) return {};
     return { reference: { on: own.mode, onToggle: () => own.setMode(!own.mode) } };
   },
   leftPanelProps: (ctx) => {

@@ -194,7 +194,7 @@ test.describe('EZD-225 editor states', () => {
     // Hidden, not greyed (Q-0214; Q-0697 decisions 05): Select, Cabinets (EZD-404, view only) and Measure, nothing paused, no note.
     // EZD-601: and Electrical (S06 Permissions: viewing circuits needs View projects only).
     // EZD-412: and Countertops (S04b Permissions: viewing pieces needs View projects only).
-    await expect(rail(V.page).locator('[data-rail="top"] [data-rail-tool]')).toHaveCount(8); // EZD-801: plus Detail; EZD-1616: plus Catalog (S09 Permissions: View projects)
+    await expect(rail(V.page).locator('[data-rail="top"] [data-rail-tool]')).toHaveCount(9); // EZD-801: plus Detail; EZD-1616: plus Catalog (S09 Permissions: View projects); EZD-922a: plus Reference (S11 Permissions: View projects)
     await expect(tool(V.page, 'select')).toBeEnabled();
     await expect(tool(V.page, 'measure')).toBeEnabled();
     for (const id of DRAWING) await expect(tool(V.page, id)).toHaveCount(0);

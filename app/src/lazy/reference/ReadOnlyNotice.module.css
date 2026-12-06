@@ -10,3 +10,57 @@
   color: var(--ez-slate-500);
   pointer-events: none;
 }
+
+/* EZD-922a (S11 States "Empty", "Error"; Q-0781 no board): the canvas card with no reference drawn
+   (ReferenceEmpty.tsx). Its rules live here, in the stylesheet the reference part already loads, so the card adds no
+   stylesheet to the editor page. */
+.card {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 360px;
+  margin: 8px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  font: 400 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.upload:disabled {
+  color: var(--ez-slate-500);
+  cursor: default;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.problem {
+  margin: 0;
+  color: var(--ez-red);
+}

@@ -1255,6 +1255,20 @@ export const en = {
   'office.reference.export_failed': "Couldn't export the markup. Try again.",
   // EZD-911 (Q-0209): the responsibility box before the markup PDF.
   'office.reference.export_acknowledge': 'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.',
+  // EZD-922a (S11 States; R26 R16; board S11 status bar; wording for Josh, vault/build/assumptions/EZD-922a.md).
+  'office.reference.empty_title': 'No architect drawing yet',
+  'office.reference.upload_dxf': 'Upload DXF',
+  'office.reference.unreadable': "Couldn't read {name}.",
+  'office.reference.upload_again': 'Upload again',
+  'office.reference.not_drawn': 'Not drawn',
+  'office.reference.not_drawn_title': 'Entities not drawn',
+  'office.reference.not_drawn_value': '{entities} · {types}',
+  'office.reference.not_drawn_entities': { one: '{count} entity', other: '{count} entities' },
+  'office.reference.not_drawn_types': { one: '{count} type', other: '{count} types' },
+  'office.reference.not_drawn_row': {
+    one: '{count} entity of type {type} not drawn',
+    other: '{count} entities of type {type} not drawn',
+  },
   'office.phase.view': 'View',
   'office.phase.group': 'Phase view',
   'office.phase.existing': 'Existing',
