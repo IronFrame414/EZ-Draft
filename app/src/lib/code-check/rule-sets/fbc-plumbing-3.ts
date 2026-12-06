@@ -513,13 +513,14 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'P-162': each(['fixture'], islandSink),
   'P-163': onDrainWork('P-163'),
   'P-164': { appliesTo: FIXTURE_TYPES, when: newDrained, test: ventMethod },
-  // Air admittance valves (EZD-662) and floor drains (EZD-661) switch these on: not checked.
+  // Air admittance valves (EZD-662) switch these on: not checked.
   'P-165': NEVER,
   'P-166': NEVER,
   'P-167': NEVER,
   'P-168': onTrapped('P-168'),
   'P-169': onTrapped('P-169'),
-  'P-170': NEVER,
+  // EZD-661 (Q-0789; AC-EZD-661-2): trap seal protection, a reminder on each New floor drain.
+  'P-170': each(['fixture'], newFixture('floor_drain')),
   'P-171': onTrapped('P-171'),
   'P-172': onDischarging('P-172'),
   'P-173': each(['room'], likeFixtures),

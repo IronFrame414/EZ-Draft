@@ -64,3 +64,33 @@ describe('EZD-729 plumbing locations', () => {
     ]);
   });
 });
+
+// EZD-661 AC-EZD-661-3 (phase-57 EZD-661 "a drain location on the Plumbing layer (EZD-729 table)";
+// vault/build/assumptions/EZD-661.md): a floor drain gets one drain location, at its center where its grate is. A 6"
+// drain at (100, 50) has its drain at (100, 50), drawn as the 6" diamond, 3" each way: (103, 50), (100, 53),
+// (97, 50), (100, 47). Worked by hand.
+describe('EZD-661 floor drain location', () => {
+  const drain = (): FixtureObject => {
+    const f = fixture('floor_drain', { x: 1, y: 0 });
+    return { ...f, data: { ...f.data, attributes: { kind: 'floor_drain', width: 6, depth: 6 } } };
+  };
+
+  it('AC-3 a floor drain gets one drain location, at its center', () => {
+    expect(plumbingLocations(drain())).toEqual([{ fixtureId: SINK, kind: 'drain', point: { x: 100, y: 50 } }]);
+  });
+
+  it('AC-3 its location draws the 6" diamond, tied to the drain, in its status colour', () => {
+    const items = plumbingLocationItems(drain());
+    expect(items).toHaveLength(4);
+    for (const i of items) expect(i).toMatchObject({ layer: 'new', objectId: SINK, kind: 'line', role: 'beyond' });
+    const corners = items.map((i) => (i.kind === 'line' ? i.from : null));
+    expect(corners).toEqual(
+      expect.arrayContaining([
+        { x: 103, y: 50 },
+        { x: 100, y: 53 },
+        { x: 97, y: 50 },
+        { x: 100, y: 47 },
+      ]),
+    );
+  });
+});

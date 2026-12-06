@@ -183,3 +183,26 @@ describe('sheet preview', () => {
     expect(planInput.area.y + planInput.area.height).toBeLessThan(walls.y);
   });
 });
+
+// EZD-661 AC-EZD-661-3 (Settled "Floor drain in the plumbing diagram": listed with a 2 in. trap (P-174 "floor drain
+// 2 in."); its d.f.u. is not in the catalog, so the d.f.u. cell is blank and not added to totals): a New sink (2) and a
+// New floor drain total 2.
+describe('EZD-661 floor drain in the riser table', () => {
+  it('is a row with no d.f.u. and its 2" trap, not added to the total', () => {
+    const drain = {
+      ...sink(),
+      id: '5a1b2c3d-0661-4e00-8a00-000000000661',
+      data: {
+        geometry: { center: { x: 60, y: 50 }, axis: { x: 1, y: 0 } },
+        status: 'new',
+        level: FLOOR_ID,
+        attributes: { kind: 'floor_drain', width: 6, depth: 6 },
+      },
+    };
+    expect(riserTableRows([...base, sink(), drain], floors)).toEqual([
+      ['Sink', 'New', 'Floor 1', '2', '1-1/2"'],
+      ['Floor drain', 'New', 'Floor 1', '—', '2"'],
+      ['TOTAL DFU ADDED (NEW)', '', '', '2', ''],
+    ]);
+  });
+});

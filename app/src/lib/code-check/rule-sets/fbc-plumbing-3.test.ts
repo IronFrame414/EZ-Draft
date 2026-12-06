@@ -142,7 +142,7 @@ const wall = (start: Point, end: Point, status = 'existing') => {
 const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'needs_data', Reminder: 'reminder' };
 const NOT_CHECKED_IDS = [
   'P-109', 'P-113', 'P-121', 'P-130', 'P-135', 'P-136', 'P-137', 'P-138', 'P-142', 'P-143', 'P-144', 'P-145', 'P-148',
-  'P-149', 'P-150', 'P-159', 'P-160', 'P-161', 'P-165', 'P-166', 'P-167', 'P-170',
+  'P-149', 'P-150', 'P-159', 'P-160', 'P-161', 'P-165', 'P-166', 'P-167',
 ];
 
 describe('EZD-629 Plumbing (3 of 3): every catalog rule is registered (AC-EZD-629-4)', () => {
@@ -459,6 +459,8 @@ describe('EZD-629 Reminders: each appears when its trigger is in the model and n
     { ids: ['P-129'], on: single('toilet'), off: existing('toilet') },
     { ids: ['P-146', 'P-151', 'P-172'], on: single('toilet'), off: single('water_heater') },
     { ids: ['P-153', 'P-154', 'P-168', 'P-169', 'P-171'], on: single('lavatory'), off: single('toilet') },
+    // EZD-661: trap seal protection on a New floor drain.
+    { ids: ['P-170'], on: single('floor_drain'), off: existing('floor_drain') },
     {
       ids: ['P-155'],
       on: () => run([roomA(), fixture('lavatory'), other('lavatory')]),

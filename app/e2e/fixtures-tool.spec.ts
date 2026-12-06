@@ -104,7 +104,7 @@ test.describe('EZD-234 Fixtures tool', () => {
     );
     const panel = id(page, 'fixtures-panel');
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole('button')).toHaveCount(50); // EZD-647: plus Guard, Ramp and Loft. EZD-653: plus the three fireplaces. EZD-645: plus Stair. EZD-659: plus Pool and Spa or hot tub. EZD-2044: plus Shower head and Shower handle. EZD-743: plus the Duct run button. EZD-731: plus the four mechanical kinds. EZD-229: plus the eight existing details. EZD-220: plus the six pin kinds. EZD-227: plus Grab-bar blocking. EZD-226: plus Tile shower
+    await expect(panel.getByRole('button')).toHaveCount(51); // EZD-661: plus Floor drain. EZD-647: plus Guard, Ramp and Loft. EZD-653: plus the three fireplaces. EZD-645: plus Stair. EZD-659: plus Pool and Spa or hot tub. EZD-2044: plus Shower head and Shower handle. EZD-743: plus the Duct run button. EZD-731: plus the four mechanical kinds. EZD-229: plus the eight existing details. EZD-220: plus the six pin kinds. EZD-227: plus Grab-bar blocking. EZD-226: plus Tile shower
     // EZD-233 (Q-0704 "EZD-233 adds that"): the Saved section, empty for a new company.
     await expect(id(page, 'saved-groups-empty')).toBeVisible();
 

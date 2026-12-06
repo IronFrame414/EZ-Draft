@@ -2842,6 +2842,8 @@ export const en = {
   'office.fixtures.kind.water_heater': 'Water heater',
   'office.fixtures.kind.shower_head': 'Shower head',
   'office.fixtures.kind.shower_handle': 'Shower handle',
+  // EZD-661 (Settled wording row "Floor drain").
+  'office.fixtures.kind.floor_drain': 'Floor drain',
   'office.fixtures.mount_height': 'Height above floor',
   'office.fixtures.wall_fixture_hint': 'Height is to its centre from the floor. Click a wall on the side it goes.',
   'office.fixtures.wall_fixture_invalid': 'Enter a size and height above 0, then click on a wall.',
@@ -3242,6 +3244,14 @@ export const en = {
   'office.inspector.glass_block.unit.solid_thin': 'Thin solid',
   'office.inspector.glass_block.unit_thickness': 'Unit thickness',
   'office.inspector.glass_block.design_pressure': 'Design wind pressure',
+  // EZD-661 (Settled wording "Floor drain; Code: Outlet size, Removable strainer, Trap seal protection (Trap primer,
+  // Barrier device, None)").
+  'office.inspector.floor_drain.outlet_size': 'Outlet size',
+  'office.inspector.floor_drain.removable_strainer': 'Removable strainer',
+  'office.inspector.floor_drain.trap_seal': 'Trap seal protection',
+  'office.inspector.floor_drain.trap_seal.trap_primer': 'Trap primer',
+  'office.inspector.floor_drain.trap_seal.barrier_device': 'Barrier device',
+  'office.inspector.floor_drain.trap_seal.none': 'None',
   'office.conflicts.object.room_unnamed': 'Room',
   'office.conflicts.object.floor_unnamed': 'Floor',
   'office.conflicts.object.other': 'Object',

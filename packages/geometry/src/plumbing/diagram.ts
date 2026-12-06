@@ -33,6 +33,9 @@ const KINDS: Readonly<Partial<Record<PlumbingDiagramKind, KindRow>>> = {
   disposal: { label: 'Disposal', dfu: null, trap: null },
   washer: { label: 'Washer', dfu: 2, trap: 2 },
   water_heater: { label: 'Water heater', dfu: null, trap: null },
+  // EZD-661 (Settled "Floor drain in the plumbing diagram"): P-174 "floor drain 2 in."; its d.f.u. is not in the
+  // catalog, so it is blank and not added to the totals.
+  floor_drain: { label: 'Floor drain', dfu: null, trap: 2 },
 };
 
 // EZD-738: a diagram row's fixture name, as the riser labels it (the riser sheet's d.f.u. table prints it too).

@@ -149,7 +149,7 @@ const wh = (code?: Values, o: Opts = {}) => fixture('water_heater', { ...o, code
 
 const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'needs_data', Reminder: 'reminder' };
 const NOT_CHECKED_IDS = [
-  'P-057', 'P-060', 'P-066', 'P-068', 'P-069', 'P-070', 'P-071', 'P-074', 'P-076', 'P-090', 'P-091', 'P-097', 'P-098',
+  'P-057', 'P-060', 'P-068', 'P-069', 'P-070', 'P-071', 'P-074', 'P-076', 'P-090', 'P-091', 'P-097', 'P-098',
   'P-099',
 ];
 
@@ -299,10 +299,11 @@ describe('EZD-628 Automatic rules: a failing and a passing fixture each (AC-EZD-
     expect(of(results, 'P-080')[0]?.values).toMatchObject({ sameAs: 'M-106' });
   });
 
-  it('P-066 (floor drains) is registered as Automatic and reports not checked', () => {
+  // EZD-661 (Q-0789): P-066 runs on the floor drain (its cases in ../floor-drain-rules.test.ts).
+  it('P-066 (floor drains) is registered as Automatic and runs on a New floor drain', () => {
     expect(FBC_P2_RULES.find((r) => r.id === 'P-066')?.type).toBe('automatic');
-    expect(notCheckedRuleIds(FBC9)).toContain('P-066');
-    expect(of(run([fixture('floor_drain', { width: 4, depth: 4 })]), 'P-066')).toEqual([]);
+    expect(notCheckedRuleIds(FBC9)).not.toContain('P-066');
+    expect(of(run([fixture('floor_drain', { width: 4, depth: 4 })]), 'P-066')).toHaveLength(1);
   });
 });
 
