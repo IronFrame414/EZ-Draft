@@ -24,6 +24,10 @@
 // own mesh only. An object with a catalog item is drawn first in its kind's generic material; its finish (the
 // catalog item's texture, else its thumbnail) is asked for through `finishes` and, when it arrives, only the
 // objects that use it are rebuilt with a textured material. A catalog item with no image keeps the generic material.
+// EZD-1002 (S07 Controls; AC-EZD-1002-1, -2, -3): the camera is navigation.ts's (orbit, pan, zoom, view cube snaps,
+// Home and Fit). The first model with geometry gets the Home camera. `camera` is whichever camera is drawn now (the
+// orthographic one while a cube view is snapped), read by the shared renderer each frame. `bounds` is the box of the
+// visible model and `pick` the model point under a viewport point (a double-click sets the orbit target there).
 import {
   beamBoxes,
   boxTriangles,
@@ -61,7 +65,7 @@ import {
   Group,
   Matrix4,
   Mesh,
-  PerspectiveCamera,
+  Raycaster,
   ShapeUtils,
   SRGBColorSpace,
   Vector2,
@@ -75,6 +79,7 @@ import { objectShownBy, type PhaseFilter } from '../../lib/plan/phase-view';
 import { resolveOpenFloor } from '../../editor/floors/floors';
 import { tokenRgb } from '../../editor/plan/color';
 import { sceneLights, sceneSurfaceMaterial } from '../../editor/plan/scene-warmup';
+import { createNavigation, type Navigation } from './navigation';
 
 type Source = { getState(): { objects: Objects }; subscribe(listener: () => void): () => void };
 type Watched = { subscribe(listener: () => void): () => void };
@@ -109,7 +114,12 @@ export type Scene3dStats = {
 
 export type Scene3d = {
   object: Group;
-  camera: Camera;
+  readonly camera: Camera;
+  // EZD-1002: the camera's moves, and the canvas size the renderer gives it.
+  navigation: Navigation;
+  setSize(size: { width: number; height: number }): void;
+  bounds(): Box3;
+  pick(ndc: { x: number; y: number }): Vector3 | null;
   // The shared renderer gives the scene its one-frame request while the scene is shown (render-root.ts).
   setInvalidate(fn: (() => void) | null): void;
   isEmpty(): boolean;
@@ -317,8 +327,6 @@ export function createScene3d(o: {
 }): Scene3d {
   const object = new Group();
   object.name = 'scene-3d';
-  const camera = new PerspectiveCamera(50, 1, 1, 100000);
-  camera.up.set(0, 0, 1);
   const wallMaterial = sceneSurfaceMaterial(rgb('--ez-surface'));
   const floorMaterial = sceneSurfaceMaterial(rgb('--ez-border'));
   // EZD-1001b: ceilings, soffits, trays and coffers share one material; beams have their own (vault/build/assumptions.md
@@ -459,19 +467,28 @@ export function createScene3d(o: {
     rebuilt.push(id);
   };
 
-  // Home view for the first model with geometry: the model's box seen from the south-west, above.
-  const fit = () => {
+  // EZD-1002: the box of every visible mesh (walls, floors, ceilings, beams and objects), not the empty probe.
+  const bounds = (): Box3 => {
     const box = new Box3();
-    for (const e of [...walls.values(), ...floors.values()])
-      if (e.mesh !== null) box.union(e.mesh.geometry.boundingBox!);
-    if (box.isEmpty()) return;
-    const center = box.getCenter(new Vector3());
-    const radius = Math.max(box.getSize(new Vector3()).length() / 2, 12);
-    const distance = radius / Math.sin((camera.fov * Math.PI) / 360);
-    const dir = new Vector3(-0.6, -1, 0.8).normalize();
-    camera.position.copy(center).addScaledVector(dir, distance);
-    camera.lookAt(center);
-    camera.updateProjectionMatrix();
+    object.updateMatrixWorld(true);
+    const walk = (node: Object3D) => {
+      if (!node.visible || node === probe) return;
+      if (node instanceof Mesh) {
+        const g = node.geometry as BufferGeometry;
+        if (g.boundingBox === null) g.computeBoundingBox();
+        if (g.boundingBox !== null && !g.boundingBox.isEmpty())
+          box.union(g.boundingBox.clone().applyMatrix4(node.matrixWorld));
+      }
+      for (const c of node.children) walk(c);
+    };
+    walk(object);
+    return box;
+  };
+  const nav = createNavigation({ bounds, onChange: () => invalidate?.() });
+  // The Home view for the first model with geometry (EZD-1001a's default camera).
+  const fit = () => {
+    if (bounds().isEmpty()) return;
+    nav.home();
     fitted = true;
   };
 
@@ -720,9 +737,23 @@ export function createScene3d(o: {
   sync();
   lastRebuilt = [];
 
+  const raycaster = new Raycaster();
   return {
     object,
-    camera,
+    get camera() {
+      return nav.camera;
+    },
+    navigation: nav,
+    setSize(size) {
+      nav.setSize(size.width, size.height);
+    },
+    bounds,
+    pick(ndc) {
+      raycaster.setFromCamera(new Vector2(ndc.x, ndc.y), nav.camera);
+      object.updateMatrixWorld(true);
+      const hits = raycaster.intersectObject(object, true).filter((h) => h.object !== probe && h.object.visible);
+      return hits[0]?.point.clone() ?? null;
+    },
     setInvalidate(fn) {
       invalidate = fn;
     },

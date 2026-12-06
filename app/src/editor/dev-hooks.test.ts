@@ -24,7 +24,8 @@ const HOOKS: Record<string, string[]> = {
   __ezdraftEditor: ['checkpoint', 'edit', 'objects', 'scene3dLoaded'],
   __ezdraftPlan: ['drawn', 'drawnTexts', 'handle', 'phase', 'stats', 'underlay'],
   __ezdraftSelection: ['hoveredId', 'ids'],
-  __ezdraft3d: ['stats'],
+  // EZD-1002: the 3D camera, for the navigation spec.
+  __ezdraft3d: ['camera', 'stats'],
 };
 
 function parts(over: Partial<DevHookParts> = {}): DevHookParts & { applied: unknown[]; flushed: number[] } {

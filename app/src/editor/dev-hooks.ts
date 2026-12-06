@@ -5,7 +5,7 @@
 // e2e specs read them, so their names and members must not change.
 // EZD-224b (Q-0681 (a)): `__ezdraftEditor.checkpoint()` flushes the save and makes the project's thumbnail.
 import { useEffect } from 'react';
-import type { Scene3d, Scene3dStats } from '../lazy/scene-3d';
+import type { CameraState, Scene3d, Scene3dStats } from '../lazy/scene-3d';
 import type { ObjectValue } from '../lib/outbox/model-api';
 import type { EditorSession } from './editor-session';
 import type { Change } from './model/patches';
@@ -41,7 +41,17 @@ export type SelectionTestHook = {
   hoveredId(): string | null;
 };
 
-export type Scene3dTestHook = { stats(): Scene3dStats & { contexts: number; shown: boolean } };
+// EZD-1002: `camera()` is the 3D camera's state with its view and projection matrices (column major, as three keeps
+// them) and the visible model's box, so a spec can project the box's corners itself.
+export type Scene3dCamera = CameraState & {
+  view: number[];
+  projectionMatrix: number[];
+  bounds: { min: [number, number, number]; max: [number, number, number] } | null;
+};
+export type Scene3dTestHook = {
+  stats(): Scene3dStats & { contexts: number; shown: boolean };
+  camera(): Scene3dCamera;
+};
 
 export type DevHookWindow = {
   __ezdraftEditor?: EditorTestHook;
@@ -110,6 +120,19 @@ export function install3dHook(w: DevHookWindow, o: { scene3d: Scene3d; shown: bo
   const { scene3d, shown } = o;
   const hook: Scene3dTestHook = {
     stats: () => ({ ...scene3d.stats(), contexts: webglContextsCreated(), shown }),
+    camera: () => {
+      const cam = scene3d.camera;
+      cam.updateMatrixWorld(true);
+      const b = scene3d.bounds();
+      return {
+        ...scene3d.navigation.state(),
+        view: [...cam.matrixWorldInverse.elements],
+        projectionMatrix: [...cam.projectionMatrix.elements],
+        bounds: b.isEmpty()
+          ? null
+          : { min: [b.min.x, b.min.y, b.min.z], max: [b.max.x, b.max.y, b.max.z] },
+      };
+    },
   };
   w.__ezdraft3d = hook;
   return () => {

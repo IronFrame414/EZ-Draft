@@ -126,8 +126,11 @@ export const REFERENCE_ZOOM_SETTLE_MS = 150;
 // through the function it is given while shown.
 export type SceneView = {
   object: Object3D;
-  camera: Camera;
+  // EZD-1002: read each frame, so a scene may change its camera (the 3D view cube's orthographic snaps).
+  readonly camera: Camera;
   setInvalidate(fn: (() => void) | null): void;
+  // EZD-1002: told the canvas size when shown and on each resize; a scene that has it sizes its own cameras.
+  setSize?(size: Size): void;
 };
 export type RenderRoot = {
   start(size: Size): Promise<void>;

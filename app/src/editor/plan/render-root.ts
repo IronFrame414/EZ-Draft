@@ -12,6 +12,8 @@
 // EZD-1001a (11 rule 4 "Plan, 3D ... are scenes drawn into it, and a tab switch never creates or destroys a WebGL
 // context"): `setScene` draws another scene (the lazy 3D scene) with its own camera into this same renderer, and
 // `null` brings the plan back with its orthographic camera. Still drawn on demand.
+// EZD-1002: the shown scene's camera is read at each frame (the 3D view cube swaps in an orthographic camera), and
+// a scene with `setSize` is told the canvas size when shown and on each resize, and sizes its own cameras.
 // EZD-1972 (11 Budgets "first open of 3D within 1 second"): the plan's first frame also draws the 3D scene's shader
 // warm-up (scene-warmup.ts), which leaves the scene once drawn, or when the 3D scene is shown before that.
 // EZD-813 (vault/build/assumptions/EZD-813.md Settled "The 3D viewer": "a scene in the editor's shared renderer (no new
@@ -88,7 +90,7 @@ export const createPlanRoot: CreateRenderRoot = (canvas, scene) => {
 
   const draw = () => {
     frame = null;
-    if (gl !== null && !unmounted) gl.render(root, camera);
+    if (gl !== null && !unmounted) gl.render(root, shown !== null ? shown.camera : camera);
   };
   // On demand: one frame on the next animation frame, however many times it is asked for before then.
   const invalidate = () => {
@@ -101,6 +103,7 @@ export const createPlanRoot: CreateRenderRoot = (canvas, scene) => {
     gl.setPixelRatio(planPixelRatio());
     gl.setSize(size.width, size.height, true);
     fitCamera(camera, size);
+    if (size.height > 0) shown?.setSize?.(size);
     scene.setViewport({ dpr: gl.getPixelRatio(), bufferHeight: gl.domElement.height });
     invalidate();
   };
@@ -163,7 +166,9 @@ export const createPlanRoot: CreateRenderRoot = (canvas, scene) => {
       if (view !== null) {
         root.add(view.object);
         scene.group.visible = false;
-        if (view.camera instanceof PerspectiveCamera && size.height > 0) {
+        if (view.setSize !== undefined) {
+          if (size.height > 0) view.setSize(size);
+        } else if (view.camera instanceof PerspectiveCamera && size.height > 0) {
           view.camera.aspect = size.width / size.height;
           view.camera.updateProjectionMatrix();
         }
