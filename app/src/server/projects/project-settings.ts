@@ -24,6 +24,7 @@ import {
   normalizeScopeTrades,
 } from '../../lib/projects/new-project';
 import {
+  WASTE_COMPANY_KEYS,
   isProjectType,
   type FieldErrors,
   type ProjectSettings,
@@ -122,6 +123,13 @@ export async function loadProjectSettings(
     const v = effective[key];
     defaults[key] = typeof v === 'number' ? v : null;
   }
+  // EZD-1612: the company values of the waste and pattern keys, without the project's copy.
+  const companyEffective = effectiveDefaults(stored, {});
+  const company: Record<string, number | null> = {};
+  for (const key of WASTE_COMPANY_KEYS) {
+    const v = companyEffective[key];
+    company[key] = typeof v === 'number' ? v : null;
+  }
   const c = p.customer;
   const contact = seesContact(ctx);
   const editModel = can(ctx, 'edit_model', { projectId: id });
@@ -141,6 +149,7 @@ export async function loadProjectSettings(
         : { id: c.id, name: c.name }
       : null,
     defaults,
+    company,
     codeEdition: {
       own: isCodeEdition(p.code_edition) ? p.code_edition : null,
       effective: projectEdition(p.code_edition, tenant.data?.code_edition ?? null, {

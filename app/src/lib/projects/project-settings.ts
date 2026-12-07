@@ -20,7 +20,7 @@ import {
   type CodeEdition,
   type CompanyEditionDefault,
 } from '../code-edition/editions';
-import { PER_PROJECT_KEYS, defaultRow } from '../defaults/registry';
+import { DEFAULTS_REGISTRY, PER_PROJECT_KEYS, defaultRow } from '../defaults/registry';
 import { formValueOf, parseFormValue } from '../defaults/values';
 import {
   PROJECT_ADDRESS_MAX,
@@ -37,6 +37,14 @@ import {
 // The per-project keys in the dialog, registry order (waste factors, the four overhangs, the cabinet auto-fill
 // and countertop increments; Q-0697 03).
 export const PROJECT_SETTINGS_DEFAULT_KEYS: readonly string[] = PER_PROJECT_KEYS;
+
+// EZD-1612 (S15d Waste factors; Q-0697 03): the six waste keys (copied per project) and the three pattern keys
+// (company only), registry order: the keys the takeoff inspector's "Waste by material" shows.
+export const WASTE_KEYS: readonly string[] = PER_PROJECT_KEYS.filter((k) => k.startsWith('waste_'));
+export const PATTERN_KEYS: readonly string[] = DEFAULTS_REGISTRY.filter((r) => r.key.startsWith('pattern_')).map(
+  (r) => r.key,
+);
+export const WASTE_COMPANY_KEYS: readonly string[] = [...WASTE_KEYS, ...PATTERN_KEYS];
 
 export type ProjectSettingsClient = {
   id: string;
@@ -62,6 +70,10 @@ export type ProjectSettings = {
   // Each per-project key's effective value: the project's copy, else the company's effective value (null is
   // Not set).
   defaults: Record<string, number | null>;
+  // EZD-1612 (S19 inspector "Waste by material", Company column; settled "Project overrides"): the company's
+  // effective value of each waste key and pattern key (null is Not set), so the takeoff inspector can show the
+  // Company column and reset the project to it. Absent in a read from before EZD-1612.
+  company?: Record<string, number | null>;
   // EZD-613 (S15g Decision 2): the project's own code edition (null: none picked, it reads the company default)
   // and the edition it runs.
   // EZD-643 (Q-0765): `auto` is true when the edition follows the permit application date (absent reads false).

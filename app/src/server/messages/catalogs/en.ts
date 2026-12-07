@@ -5639,6 +5639,14 @@ export const en = {
   'office.defaults.row.wire_slack': 'Wire slack',
   // EZD-1611c: the ACT takeoff rows under Ceilings.
   'office.defaults.row.act_waste': 'ACT waste',
+  // EZD-1612: the takeoff inspector's Waste by material (board S19).
+  'office.takeoff.waste.title': 'Waste by material',
+  'office.takeoff.waste.company': 'Company',
+  'office.takeoff.waste.project': 'Project',
+  'office.takeoff.waste.none': 'none',
+  'office.takeoff.waste.note':
+    'Company defaults are set by the owner under Settings › Defaults. Project changes need Edit model and the edit lock.',
+  'office.takeoff.waste.reset': 'Reset to company defaults',
   'office.defaults.row.act_main_spacing': 'ACT main spacing',
   'office.defaults.row.hanger_wire_spacing': 'Hanger wire spacing',
   // EZD-2028 (Q-0907): the reload notice on the field pack (the office prompt's words, office.app.reload_*).

@@ -212,6 +212,26 @@ describe('EZD-130 project settings route', () => {
     expect(((await call('GET', bare)).json as ProjectSettings).defaults.waste_tile).toBe(12);
   });
 
+  it('EZD-1612 GET: the company values of the waste and pattern keys, beside the project copy', async () => {
+    // The tenant has waste_tile 12 (and no pattern); the project's copy has waste_tile 10.
+    state.store = new Map(viewerCookies);
+    const read = (await call('GET', project)).json as ProjectSettings;
+    expect(read.defaults.waste_tile).toBe(10);
+    expect(read.company).toEqual({
+      waste_tile: 12,
+      waste_lvp: null,
+      waste_drywall: null,
+      waste_paint: null,
+      waste_trim: null,
+      waste_countertop: null,
+      pattern_straight: null,
+      pattern_diagonal: null,
+      pattern_herringbone: null,
+    });
+    // Another company's project reads as none.
+    expect((await call('GET', otherProject)).res.status).toBe(404);
+  });
+
   it('PATCH: refuses no permission, bad bodies and values; validation as the New project dialog (AC-5, AC-6)', async () => {
     state.store = new Map(viewerCookies);
     const denied = await call('PATCH', project, { name: 'X' });
