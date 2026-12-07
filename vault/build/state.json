@@ -788,7 +788,8 @@
     "EZD-1006",
     "EZD-1420",
     "EZD-1003",
-    "EZD-1101"
+    "EZD-1101",
+    "EZD-1103"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4474,6 +4475,14 @@
       "ts": "2026-12-06T23:41:58Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1103",
+      "title": "Provider adapters",
+      "commit": "1dbf99847",
+      "ts": "2026-12-07T00:49:35Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5115,11 +5124,28 @@
         {
           "pgid": 62575,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 17609,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1421": {
+      "lane": 3,
+      "title": "Issue field pack",
+      "started": "2026-12-06T23:42:42Z",
+      "develop": "c5528493c",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 2773,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-06T17:43:53Z",
+  "advisories_checked_at": "2026-12-06T23:44:43Z",
   "hold": {},
   "perf_trend_at": "2026-12-06T13:08:07Z",
   "set_aside_history": [
