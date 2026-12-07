@@ -1,0 +1,238 @@
+// EZD-1613 (S19 Controls "Group by Room / Trade"; vault/build/assumptions/EZD-1613.md Settled "Source picker", "Unit
+// cost and Cost columns", "States"): the Takeoff screen's pure answers. Expected values are worked by hand from the
+// lines written here (board S19: Floor tile 118.6 SF at 20% → 142.3 SF, 12 boxes; a $[ ] unit cost per box).
+import { describe, expect, it } from 'vitest';
+import {
+  costQuantity,
+  differingLines,
+  filterLines,
+  groupLines,
+  keyLabel,
+  lineCost,
+  lineItemId,
+  missingWaste,
+  moneyText,
+  qtyText,
+  roomRows,
+  tradeRows,
+  unitKey,
+  viewLineOf,
+  viewLinesOf,
+  type TakeoffViewLine,
+} from './takeoff-lines';
+
+// As the worker gives them (`count`).
+describe('EZD-1613 takeoff lines', () => {
+  const LIVE = [
+    {
+      roomId: 'k',
+      roomName: 'Kitchen',
+      trade: 'tile',
+      item: 'floor_tile',
+      unit: 'SF',
+      qty: 118.6,
+      waste: { material: 'tile', pct: 20 },
+      total: 142.3,
+      count: { unit: 'boxes', value: 12 },
+      sourceIds: ['k'],
+    },
+    {
+      roomId: 'k',
+      roomName: 'Kitchen',
+      trade: 'drywall',
+      item: 'drywall',
+      unit: 'SF',
+      qty: 312,
+      waste: { material: 'drywall', pct: null },
+      total: null,
+      count: { unit: 'sheets', value: null },
+      sourceIds: ['w1', 'w2'],
+    },
+    {
+      roomId: 'k',
+      roomName: 'Kitchen',
+      trade: 'fixtures',
+      item: 'fixture',
+      key: 'sink',
+      unit: 'EA',
+      qty: 1,
+      waste: null,
+      total: null,
+      count: null,
+      sourceIds: ['f1'],
+    },
+    {
+      roomId: null,
+      roomName: null,
+      trade: 'electrical',
+      item: 'wire',
+      key: 'c1',
+      unit: 'LF',
+      qty: 40,
+      waste: { material: 'wire', pct: 15 },
+      total: 46,
+      count: null,
+      sourceIds: ['c1'],
+    },
+    {
+      roomId: 'l',
+      roomName: 'Laundry',
+      trade: 'tile',
+      item: 'floor_tile',
+      unit: 'SF',
+      qty: 38,
+      waste: { material: 'tile', pct: null },
+      total: null,
+      count: { unit: 'boxes', value: null },
+      sourceIds: ['l'],
+    },
+  ];
+
+  const lines = viewLinesOf(LIVE);
+  const byItem = (item: string, room: string | null = 'k') =>
+    lines.find((l) => l.item === item && l.roomId === room)!;
+
+  describe('viewLineOf', () => {
+    it('reads a worker line (count) and a stored line (order) the same way', () => {
+      const live = viewLineOf(LIVE[0]);
+      const { count, ...rest } = LIVE[0]!;
+      const stored = viewLineOf({
+        ...rest,
+        key: null,
+        label: null,
+        order: count,
+        catalogItemId: null,
+      });
+      expect(live).toEqual(stored);
+      expect(live).toMatchObject({
+        id: 'k|tile|floor_tile|',
+        order: { unit: 'boxes', value: 12 },
+        total: 142.3,
+      });
+    });
+
+    it('leaves out what is not a line', () => {
+      expect(viewLinesOf([null, 3, { trade: 'tile' }, LIVE[0]])).toHaveLength(1);
+    });
+  });
+
+  describe('grouping and filters', () => {
+    it('by room: rooms in order, "Not in a room" last, each room by trade in table order', () => {
+      const g = groupLines(lines, 'room');
+      expect(g.map((x) => x.id)).toEqual(['room:k', 'room:l', 'room:-']);
+      expect(g[0]!.parts.map((p) => p.label)).toEqual(['tile', 'drywall', 'fixtures']);
+      expect(g[2]!.roomName).toBeNull();
+    });
+
+    it('by trade: trades in table order, each by room', () => {
+      const g = groupLines(lines, 'trade');
+      expect(g.map((x) => x.id)).toEqual([
+        'trade:tile',
+        'trade:drywall',
+        'trade:fixtures',
+        'trade:electrical',
+      ]);
+      expect(g[0]!.parts.map((p) => p.label)).toEqual(['Kitchen', 'Laundry']);
+    });
+
+    it('filters by room and by unticked trades', () => {
+      expect(
+        filterLines(lines, { room: 'k', hiddenTrades: new Set(['drywall']) }).map((l) => l.item),
+      ).toEqual(['floor_tile', 'fixture']);
+      expect(
+        filterLines(lines, { room: null, hiddenTrades: new Set() }).map((l) => l.item),
+      ).toEqual(['wire']);
+      expect(filterLines(lines, { hiddenTrades: new Set() })).toHaveLength(5);
+    });
+
+    it('room rows carry the floor SF and line count; trade rows the count', () => {
+      expect(roomRows(lines)).toEqual([
+        { id: 'k', name: 'Kitchen', sf: 118.6, count: 3 },
+        { id: 'l', name: 'Laundry', sf: 38, count: 1 },
+        { id: null, name: null, sf: null, count: 1 },
+      ]);
+      expect(tradeRows(lines)).toEqual([
+        { trade: 'tile', count: 2 },
+        { trade: 'drywall', count: 1 },
+        { trade: 'fixtures', count: 1 },
+        { trade: 'electrical', count: 1 },
+      ]);
+    });
+  });
+
+  describe('warnings and the snapshot count', () => {
+    it('lists each material with no waste factor once', () => {
+      expect(missingWaste(lines)).toEqual(['drywall', 'tile']);
+    });
+
+    it('counts lines whose totals differ, and lines in only one takeoff', () => {
+      const changed: TakeoffViewLine[] = lines
+        .filter((l) => l.item !== 'wire')
+        .map((l) => (l.item === 'fixture' ? { ...l, qty: 2 } : l));
+      // Fixture 1 → 2 differs; the wire is only in `lines`.
+      expect(differingLines(lines, changed)).toBe(2);
+      expect(differingLines(lines, lines)).toBe(0);
+    });
+  });
+
+  describe('labels', () => {
+    it('names kinds with the fixture and device words, other keys as they are', () => {
+      expect(keyLabel(byItem('fixture'))).toEqual({ key: 'office.fixtures.kind.sink' });
+      expect(keyLabel({ item: 'device', key: 'smoke_detector' })).toEqual({
+        key: 'office.fixtures.detail.smoke_detector',
+      });
+      expect(keyLabel({ item: 'cabinet', key: 'B36' })).toEqual({ text: 'B36' });
+      expect(keyLabel(byItem('floor_tile'))).toBeNull();
+    });
+
+    it('units', () => {
+      expect(unitKey('SF')).toBe('office.takeoff.unit.sf');
+      expect(unitKey('gallons')).toBe('office.takeoff.unit.gal');
+      expect(unitKey('pieces')).toBe('office.takeoff.unit.pcs');
+      expect(unitKey('EA')).toBe('office.takeoff.unit.ea');
+      expect(qtyText(118.6, 'SF')).toBe('118.6');
+      expect(qtyText(312, 'SF')).toBe('312.0');
+      expect(qtyText(12, 'EA')).toBe('12');
+    });
+  });
+
+  describe('costs (Settled "Unit cost and Cost columns")', () => {
+    const objects: Record<string, { data: Record<string, unknown> }> = {
+      k: { data: { attributes: { floorFinishItemId: 'ITEM-TILE' } } },
+      f1: { data: { attributes: { catalogItemId: 'item-sink' } } },
+      w1: { data: { attributes: {} } },
+      a: { data: { attributes: { catalogItemId: 'x' } } },
+      b: { data: { attributes: { catalogItemId: 'y' } } },
+    };
+    const of = (id: string) => objects[id];
+
+    it('a floor tile line is for its room floor finish; a fixture for its own item', () => {
+      expect(lineItemId(byItem('floor_tile'), of)).toBe('item-tile');
+      expect(lineItemId(byItem('fixture'), of)).toBe('item-sink');
+    });
+
+    it('no item, or two different ones, gives none', () => {
+      expect(lineItemId(byItem('drywall'), of)).toBeNull();
+      expect(lineItemId({ item: 'cabinet', sourceIds: ['a', 'b'] }, of)).toBeNull();
+      expect(lineItemId({ item: 'cabinet', sourceIds: ['gone'] }, of)).toBeNull();
+    });
+
+    it('cost is the order count, else the total, else the quantity, times the unit cost', () => {
+      // 12 boxes × $54.99 = $659.88.
+      expect(lineCost(byItem('floor_tile'), 54.99)).toBe(659.88);
+      // No order: 46 LF (with slack) × $0.50 = $23.00.
+      expect(lineCost(byItem('wire', null), 0.5)).toBe(23);
+      // A count line: 1 × $289.00.
+      expect(lineCost(byItem('fixture'), 289)).toBe(289);
+      expect(lineCost(byItem('fixture'), null)).toBeNull();
+      // Waste not entered: no quantity to buy, so no cost.
+      expect(costQuantity(byItem('drywall'))).toBeNull();
+      expect(lineCost(byItem('drywall'), 12)).toBeNull();
+    });
+
+    it('money text', () => {
+      expect(moneyText(1234.5)).toBe('$1,234.50');
+      expect(moneyText(0)).toBe('$0.00');
+    });
+  });
+});

@@ -160,7 +160,7 @@ test.describe('EZD-218 left panel: Layers and Rooms', () => {
     // then EZD-1420 Tasks (Q-0664).
     const panel = page.locator('[data-shell-region="left-panel"]');
     await expect(panel).toHaveAttribute('aria-label', 'Left panel');
-    await expect(panel.getByRole('tab')).toHaveText(['Layers', 'Rooms', 'Versions', 'Tasks']);
+    await expect(panel.getByRole('tab')).toHaveText(['Layers', 'Rooms', 'Versions', 'Tasks', 'Takeoff']); // EZD-1613: Takeoff after Tasks
     await expect(id(page, 'left-panel-tab-layers')).toHaveAttribute('aria-selected', 'true');
 
     const { room, walls } = await seedRoom(page);

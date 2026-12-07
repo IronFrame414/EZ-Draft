@@ -67,6 +67,7 @@ test.describe('EZD-721 Export menu', () => {
       'Scope PDF',
       'CAD (DXF)',
       'Cabinet schedule (CSV)',
+      'Takeoff', // EZD-1613
     ]);
     // Escape closes the menu.
     await page.keyboard.press('Escape');

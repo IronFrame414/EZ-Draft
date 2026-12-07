@@ -185,6 +185,20 @@ export const SCREEN_MESSAGES = {
     'office.field_tasks.',
     'office.left_panel.room_type.',
   ],
+  // EZD-1613: the Takeoff tab's screen (left panel part, table, inspector), loaded when the tab first opens; the
+  // fixture and device kinds name the count lines; the waste inputs save through Project settings, whose refusals
+  // name the office.project_settings keys below.
+  'takeoff-screen': [
+    'office.fixtures.detail.',
+    'office.fixtures.kind.',
+    'office.project_settings.address_required',
+    'office.project_settings.default_required',
+    'office.project_settings.name_required',
+    'office.project_settings.permit_date_invalid',
+    'office.project_settings.save_failed',
+    'office.project_settings.too_long',
+    'office.takeoff.',
+  ],
   // EZD-2036: the Versions tab's Project history link, loaded with the tab, so the editor page sends nothing new.
   // EZD-2065: and the panel's own words, no longer in the editor page's first messages.
   'versions-panel': [

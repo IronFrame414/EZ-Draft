@@ -86,6 +86,7 @@ test.describe('EZD-735 Scope PDF', () => {
       'Scope PDF',
       'CAD (DXF)',
       'Cabinet schedule (CSV)',
+      'Takeoff', // EZD-1613
     ]);
     await menu.getByRole('menuitem', { name: 'Scope PDF' }).click();
 

@@ -364,3 +364,18 @@ describe('EZD-913 CAD (DXF) entry', () => {
     expect(exportMenuSlice['office.export_menu.needs_connection']).toBe('Needs connection');
   });
 });
+
+// EZD-1613 (S19 Decision 1; assumptions EZD-1613 Settled "Where it opens": "Takeoff" in the Export menu opens the tab).
+describe('EZD-1613 Takeoff entry', () => {
+  it('is listed last, as "Takeoff", only when the editor gives the opener, and its press opens the tab', async () => {
+    expect(exportEntries(inputWith().input).map((e) => e.id)).not.toContain('takeoff');
+    const openTakeoff = vi.fn();
+    const entries = exportEntries(inputWith({ openTakeoff }).input);
+    const last = entries[entries.length - 1]!;
+    expect(last).toMatchObject({ id: 'takeoff', label: 'Takeoff' });
+    expect(last.offlineHint).toBeUndefined();
+    await last.run();
+    expect(openTakeoff).toHaveBeenCalledTimes(1);
+    expect(exportMenuSlice).toHaveProperty(['office.export_menu.takeoff'], 'Takeoff');
+  });
+});

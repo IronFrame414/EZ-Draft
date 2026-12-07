@@ -40,12 +40,14 @@ export type FeatureReady = {
  * - EZD-1991 (Q-0813; Settings > Title block "Open Sheets"): `?view=sheets` opens the editor on its Sheets screen;
  * - EZD-721: the viewer holds Export for this project (the header's Export menu);
  * - EZD-903: the viewer holds Upload references for this project (the reference Files tab's alignment).
+ * - EZD-1613: the viewer holds See company costs (the Takeoff screen's Unit cost and Cost columns).
  */
 export type FeatureProps = {
   readonly conflictsOpen?: boolean;
   readonly canSend?: boolean;
   readonly canExport?: boolean;
   readonly canUploadReferences?: boolean;
+  readonly canSeeCosts?: boolean;
   readonly initialView?: 'sheets';
 };
 
@@ -123,7 +125,15 @@ export type FeatureItem = { readonly order: number; readonly part: Slot };
 export type FeatureLeftPanelProps = Partial<
   Pick<
     LeftPanelProps,
-    'surface' | 'ceiling' | 'electrical' | 'tab' | 'onTab' | 'versions' | 'tasks' | 'reference'
+    | 'surface'
+    | 'ceiling'
+    | 'electrical'
+    | 'tab'
+    | 'onTab'
+    | 'versions'
+    | 'tasks'
+    | 'reference'
+    | 'takeoff'
   >
 >;
 
