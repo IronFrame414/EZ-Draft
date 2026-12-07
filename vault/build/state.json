@@ -791,7 +791,8 @@
     "EZD-1101",
     "EZD-1103",
     "EZD-1015",
-    "EZD-1121"
+    "EZD-1121",
+    "EZD-1421"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4501,6 +4502,14 @@
       "ts": "2026-12-07T02:21:20Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1421",
+      "title": "Issue field pack",
+      "commit": "a5d134a20",
+      "ts": "2026-12-07T02:59:49Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5128,27 +5137,6 @@
     }
   },
   "running": {
-    "EZD-1421": {
-      "lane": 3,
-      "title": "Issue field pack",
-      "started": "2026-12-06T23:42:42Z",
-      "develop": "c5528493c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 2773,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 98577,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 86741,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1007": {
       "lane": 1,
       "title": "Select and apply finish",
@@ -5158,6 +5146,10 @@
       "groups": [
         {
           "pgid": 87694,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 84244,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
