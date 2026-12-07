@@ -17,8 +17,12 @@
 // panel lists them and, with Edit model (no lock), the canvas toolbar has Save view.
 // EZD-1003 (S07 Controls "Walk", "Look up"; vault/build/assumptions/EZD-1003.md Settled "Eye height", "Walk keys and U
 // are key-map rows"): the canvas gets the key map (walk keys, U) and the Defaults (walk_eye_height).
+// EZD-1015 (vault/build/assumptions/EZD-1015.md Settled "Context loss on the shared renderer also stops Plan"): the
+// lazy module's `attach` starts the session's memory guard as soon as the module is in, and makes the scene once 3D
+// is pressed; while the shared canvas's context is lost the feature is on and fills Plan's state row with the inline
+// error and Retry (lazy too: the editor's first download has no room for it, 11 Budgets).
 import { useEffect, useState } from 'react';
-import type { SavedViews, Scene3d } from '../../lazy/scene-3d';
+import type { SavedViews, Scene3d, Scene3dOwn } from '../../lazy/scene-3d';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useT } from '../../lib/messages';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
@@ -41,17 +45,21 @@ const scene3dLoaded = () => scene3dModule.peek() !== undefined;
 
 const LazyScene3dOverlay = lazyPart(scene3dModule, 'Scene3dOverlay');
 const LazyPanel3d = lazyPart(scene3dModule, 'Panel3d');
+const LazyPlanLost = lazyPart(scene3dModule, 'PlanLost');
 
-export type Scene3dOwn = { readonly scene: Scene3d | null; readonly views?: SavedViews | null };
+export type { Scene3dOwn };
 
-const sceneOf = (ctx: EditorFeatureContext): Scene3d | null =>
-  (ctx.own?.get('scene-3d') as Scene3dOwn | undefined)?.scene ?? null;
+const ownOf = (ctx: EditorFeatureContext): Scene3dOwn | undefined =>
+  ctx.own?.get('scene-3d') as Scene3dOwn | undefined;
 
-const viewsOf = (ctx: EditorFeatureContext): SavedViews | null =>
-  (ctx.own?.get('scene-3d') as Scene3dOwn | undefined)?.views ?? null;
+const sceneOf = (ctx: EditorFeatureContext): Scene3d | null => ownOf(ctx)?.scene ?? null;
+
+const viewsOf = (ctx: EditorFeatureContext): SavedViews | null => ownOf(ctx)?.views ?? null;
 
 const shows = (ctx: EditorFeatureContext): boolean =>
   ctx.planUp === true && ctx.chosenView === '3d';
+
+const NONE: Scene3dOwn = { scene: null };
 
 function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
   const page = ctx.page;
@@ -60,8 +68,7 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
   const controllers = ctx.ready?.controllers;
   const meshUrl = ctx.ready?.meshUrl;
   const [opened, setOpened] = useState(false);
-  const [scene, setScene] = useState<Scene3d | null>(null);
-  const [views, setViews] = useState<SavedViews | null>(null);
+  const [own, setOwn] = useState(NONE);
   const projectId = ctx.projectId;
   // Each press of 3D opens it (after a failed load, the next press tries again).
   useEffect(
@@ -71,43 +78,38 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
       }),
     [page],
   );
+  // EZD-2009: the chunk is fetched while the editor is idle after the first input; a press of 3D fetches it at once.
+  // EZD-1015: once it is in, the module's `attach` does the rest (the memory guard; with 3D pressed, the scene).
+  const wanted = opened || ctx.planUp === true;
   useEffect(() => {
-    if (!opened || !controllers) return;
+    if (!wanted || !controllers) return;
     let live = true;
-    let made: Scene3d | null = null;
-    let madeViews: SavedViews | null = null;
-    scene3dModule.load().then(
-      (m) => {
-        if (!live) return;
-        made = m.createScene3d(controllers, meshUrl);
-        madeViews = m.createViews3d(made, projectId);
-        setScene(made);
-        setViews(madeViews);
-        void madeViews.load();
-      },
-      () => {
-        // The footer stays on "Updating from plan"; the next press of 3D tries the load again.
-        if (live) setOpened(false);
-      },
-    );
+    let stop: (() => void) | undefined;
+    const start = () => {
+      scene3dModule.load().then(
+        (m) => {
+          if (live) stop = m.attach(controllers, meshUrl, projectId, opened, setOwn);
+        },
+        () => {
+          // The footer stays on "Updating from plan"; the next press of 3D tries the load again.
+          if (live) setOpened(false);
+        },
+      );
+    };
+    const cancel = opened ? start() : loadAfterFirstInput(start);
     return () => {
       live = false;
-      madeViews?.dispose();
-      made?.dispose();
-      setScene(null);
-      setViews(null);
+      cancel?.();
+      stop?.();
+      setOwn(NONE);
     };
-  }, [opened, controllers, meshUrl, projectId]);
+  }, [wanted, opened, controllers, meshUrl, projectId]);
   const show3d = shows(ctx);
+  const scene = own.scene;
   useEffect(() => {
     controllers?.plan.showScene(show3d ? scene : null);
   }, [controllers, show3d, scene]);
-  const can3d = ctx.planUp === true;
-  useEffect(() => {
-    if (!can3d) return;
-    return loadAfterFirstInput(() => scene3dModule.preload());
-  }, [can3d]);
-  return { scene, views };
+  return own;
 }
 
 function SyncFooter() {
@@ -122,7 +124,10 @@ function SyncFooter() {
 export const feature: EditorFeature = {
   id: 'scene-3d',
   order: 500,
-  active: shows,
+  // EZD-1015: also on while the shared canvas's context is lost, for Plan's inline error.
+  active: (ctx) => shows(ctx) || ownOf(ctx)?.lost === true,
+  stateRow: (ctx) =>
+    ownOf(ctx)?.lost && ctx.ready ? <LazyPlanLost plan={ctx.ready.controllers.plan} /> : null,
   useOwn: useScene3dOwn,
   screen: { view: '3d', available: (ctx) => ctx.planUp === true, shows },
   screenCanvas: (ctx) => {

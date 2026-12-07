@@ -1028,6 +1028,10 @@ export const en = {
   'office.scene3d_layers.views.delete': 'Delete',
   'office.scene3d_layers.views.delete_title': 'Delete "{name}"?',
   'office.scene3d_layers.views.delete_message': 'The saved view is removed for everyone on this project.',
+  // EZD-1015 (S07 States "Error", Validation "Large scene on iPad"; Q-0771 "low-memory warning"): the 3D lighter mode's
+  // warning and its control back to full detail (wording for Josh, vault/build/assumptions/EZD-1015.md).
+  'office.scene3d_layers.memory.warning': 'Low memory. 3D is in a lighter mode: plain colors, no scan mesh.',
+  'office.scene3d_layers.memory.full_detail': 'Full detail',
   'office.plan.zoom_out': 'Zoom out',
   'office.plan.fit': 'Fit to screen',
   'office.plan.empty_hint': 'Draw walls with Wall (W) or Room rectangle (R).',

@@ -42,6 +42,16 @@
 // a finish worn by a cabinet and a beam) gets its own copy, made from the same warm-up material, so a row's opacity
 // never reaches another row. Floors are under no row. The scan mesh (EZD-303's underlay, never picked and not part
 // of Home or Fit) is read the first time its row is turned on, through `scan`.
+// EZD-1015 (S07 States "Error: ... out of memory (iPad Safari limits); show message and a lighter display mode";
+// Validation "warn and offer lighter mode when memory is low"; vault/build/assumptions/EZD-1015.md Settled "What
+// 'lighter mode' is"): `lighter` is the lighter mode: every object and beam set back in its generic material and the
+// catalog textures released (their heights are kept), the scan mesh released and its row off, and a pixel ratio of 1.
+// Lines and X-ray, the section and the layers stay. Its state is the session's memory guard when the editor gives one
+// (`memory`, memory.ts), so a context loss on Plan reaches a scene made later; turning it off asks the catalog for
+// the textures again. The pixel ratio is put on the shared renderer here (`capRatio`), with no code in the editor's
+// first download (11 Budgets): while the scene is shown and lighter the renderer that drew it is at 1, and it gets
+// its own ratio back when the scene stops being shown or the lighter mode ends. The renderer sets its own ratio
+// again on each resize just before `setSize`, so the cap is put back there.
 import {
   beamBoxes,
   boxTriangles,
@@ -141,6 +151,9 @@ export type Scene3dStats = {
   lastRebuilt: string[];
   // Frames the renderer has drawn of this scene.
   frames: number;
+  // EZD-1015: whether the lighter mode is on, and whether the scan mesh is in memory.
+  lighter: boolean;
+  scanLoaded: boolean;
 };
 
 // EZD-1004: the display mode. One is active.
@@ -160,6 +173,10 @@ export type Scene3dDevHook = {
   section(): ReturnType<Section['state']>;
   displayMode(): DisplayMode;
   layers(): (LayerState & { materials: number[] })[];
+  // EZD-1015: the context-loss path (the session guard's; without one, the lighter mode alone), and the lighter mode,
+  // the pixel ratio of the last frame drawn of this scene and whether the shared canvas's context is lost.
+  lowMemory(): void;
+  memory(): { lighter: boolean; pixelRatio: number; contextLost: boolean };
 };
 
 export type Scene3d = {
@@ -206,7 +223,22 @@ export type Scene3d = {
   meshOf(id: string): Object3D | undefined;
   // EZD-1001b: a room's ceiling mesh (meshOf gives its floor).
   ceilingOf(roomId: string): Object3D | undefined;
+  // EZD-1015: the lighter mode.
+  lighter: {
+    on(): boolean;
+    set(on: boolean): void;
+    subscribe(listener: () => void): () => void;
+  };
   dispose(): void;
+};
+
+// EZD-1015: where the lighter mode's state lives (the editor's memory guard, memory.ts).
+export type LighterSource = {
+  lighter(): boolean;
+  setLighter(on: boolean): void;
+  subscribe(listener: () => void): () => void;
+  lost?(): boolean;
+  contextLost?(): void;
 };
 
 // `mesh` is null for an object that makes no mesh (a zero-length wall, an unreadable object).
@@ -220,7 +252,8 @@ type Thing = {
   textured: boolean;
   layer: LayerId;
 };
-type LoadedFinish = { material: MeshLambertMaterial | null; height: number | null };
+// EZD-1015: `dropped` is true for a finish whose texture the lighter mode released (asked for again when it ends).
+type LoadedFinish = { material: MeshLambertMaterial | null; height: number | null; dropped?: boolean };
 const STAT_OF_KIND = {
   cabinet: 'cabinets',
   top: 'tops',
@@ -418,6 +451,8 @@ export function createScene3d(o: {
   finishes?: FinishSource;
   // EZD-1005: reads the project's scan mesh (scan-mesh.ts); without it there is no Scan mesh row.
   scan?: (() => Promise<Object3D>) | null;
+  // EZD-1015: the session's lighter mode; without it the scene keeps its own.
+  memory?: LighterSource | null;
 }): Scene3d {
   const object = new Group();
   object.name = 'scene-3d';
@@ -507,10 +542,34 @@ export function createScene3d(o: {
     timeoutMs: CAPTURE_TIMEOUT_MS,
   });
   let drawnBy: WebGLRenderer | null = null;
+  // EZD-1015: the renderer's own pixel ratio while this scene holds it at 1 (lighter mode); null while it does not.
+  let fullRatio: number | null = null;
+  const capRatio = () => {
+    const r = drawnBy;
+    if (r === null) return;
+    if (lighter && invalidate !== null) {
+      if (r.getPixelRatio() > 1) {
+        fullRatio = r.getPixelRatio();
+        r.setPixelRatio(1);
+      }
+    } else if (fullRatio !== null) {
+      r.setPixelRatio(fullRatio);
+      fullRatio = null;
+    }
+  };
   probe.onAfterRender = (renderer) => {
     frames += 1;
+    // A new renderer (Plan's Retry) has its own ratio.
+    if (renderer !== drawnBy) fullRatio = null;
     drawnBy = renderer;
-    queueMicrotask(() => capture.onFrame());
+    queueMicrotask(() => {
+      capture.onFrame();
+      // EZD-1015: the first frame of a lighter scene tells it its renderer; the next one is at ratio 1.
+      if (lighter && invalidate !== null && renderer.getPixelRatio() > 1) {
+        capRatio();
+        invalidate();
+      }
+    });
   };
   object.add(probe);
 
@@ -529,6 +588,9 @@ export function createScene3d(o: {
   let empty = true;
   let invalidate: (() => void) | null = null;
   const listeners = new Set<() => void>();
+  // EZD-1015: the lighter mode (the session's when `memory` is given).
+  let lighter = o.memory?.lighter() ?? false;
+  const lighterListeners = new Set<() => void>();
 
   const drop = (map: Map<string, Entry>, id: string) => {
     const e = map.get(id);
@@ -586,15 +648,13 @@ export function createScene3d(o: {
   };
 
   // EZD-1001c: the finish of a catalog item once it is in; asks for it the first time it is named.
-  const finishOf = (itemId: string | null): LoadedFinish | null => {
-    if (itemId === null || o.finishes === undefined) return null;
-    const known = finishes.get(itemId);
-    if (known !== undefined) return known === 'loading' ? null : known;
-    finishes.set(itemId, 'loading');
+  // EZD-1015: while lighter, an answer keeps its height and no texture is made.
+  const askFinish = (itemId: string) => {
     const settle = (f: Finish3d | null) => {
       if (disposed) return;
       let material: MeshLambertMaterial | null = null;
-      if (f !== null && f.image != null) {
+      const hasImage = f !== null && f.image != null;
+      if (hasImage && !lighter) {
         const texture = new CanvasTexture(f.image as HTMLCanvasElement);
         texture.colorSpace = SRGBColorSpace;
         material = sceneSurfaceMaterial(new Color(0xffffff));
@@ -602,11 +662,21 @@ export function createScene3d(o: {
         addSurface(material);
         dress(material);
       }
-      finishes.set(itemId, { material, height: f?.height ?? null });
+      const before = finishes.get(itemId);
+      const height = f?.height ?? null;
+      finishes.set(itemId, { material, height, dropped: hasImage && lighter });
       // Only the objects that use the item have new inputs.
-      if (material !== null || f?.height != null) sync();
+      const known = before !== undefined && before !== 'loading' ? before.height : null;
+      if (material !== null || height !== known) sync();
     };
-    o.finishes(itemId).then(settle, () => settle(null));
+    o.finishes!(itemId).then(settle, () => settle(null));
+  };
+  const finishOf = (itemId: string | null): LoadedFinish | null => {
+    if (itemId === null || o.finishes === undefined) return null;
+    const known = finishes.get(itemId);
+    if (known !== undefined) return known === 'loading' ? null : known;
+    finishes.set(itemId, 'loading');
+    askFinish(itemId);
     return null;
   };
 
@@ -1076,8 +1146,14 @@ export function createScene3d(o: {
     o.scan().then(
       (mesh) => {
         scanLoading = false;
-        if (disposed) {
+        // EZD-1015: a scan that arrives after the lighter mode came on is not kept.
+        if (disposed || lighter) {
           (mesh as Mesh).geometry?.dispose();
+          ((mesh as Mesh).material as MeshLambertMaterial | undefined)?.dispose?.();
+          if (!disposed) {
+            layerState.set('scan', { ...layerState.get('scan')!, visible: false });
+            notifyLayers();
+          }
           return;
         }
         scanObject = mesh as Mesh;
@@ -1106,7 +1182,8 @@ export function createScene3d(o: {
   const setLayer = (id: LayerId, patch: { visible?: boolean; opacity?: number }) => {
     const now = layerState.get(id);
     if (now === undefined || (id === 'scan' && !hasScan)) return;
-    const visible = patch.visible ?? now.visible;
+    // EZD-1015: the scan mesh stays off while lighter.
+    const visible = id === 'scan' && lighter ? false : (patch.visible ?? now.visible);
     const opacity =
       patch.opacity !== undefined && OPACITY_STEPS.includes(patch.opacity) ? patch.opacity : now.opacity;
     if (visible === now.visible && opacity === now.opacity) return;
@@ -1120,6 +1197,54 @@ export function createScene3d(o: {
     }
     notifyLayers();
   };
+
+  // EZD-1015: the lighter mode on: generic materials first (a frame never draws a released texture), then the
+  // catalog textures, every row's copy of them and the scan mesh are released.
+  const enterLighter = () => {
+    const released: MeshLambertMaterial[] = [];
+    for (const [id, f] of finishes) {
+      if (f === 'loading' || f.material === null) continue;
+      released.push(f.material);
+      finishes.set(id, { material: null, height: f.height, dropped: true });
+    }
+    sync();
+    for (const m of released) {
+      for (const copy of copies.get(m)?.values() ?? []) {
+        surfaces.delete(copy);
+        layerOfMaterial.delete(copy);
+        copy.dispose();
+      }
+      copies.delete(m);
+      surfaces.delete(m);
+      layerOfMaterial.delete(m);
+      m.map?.dispose();
+      m.dispose();
+    }
+    if (scanObject !== null) {
+      object.remove(scanObject);
+      scanObject.geometry.dispose();
+      (scanObject.material as MeshLambertMaterial).dispose();
+      scanObject = null;
+    }
+    if (hasScan) layerState.set('scan', { ...layerState.get('scan')!, visible: false });
+    notifyLayers();
+  };
+  // Off: the released textures are asked for again; the scan row stays off until turned on.
+  const leaveLighter = () => {
+    for (const [id, f] of finishes) if (f !== 'loading' && f.dropped === true) askFinish(id);
+  };
+  const applyLighter = (on: boolean) => {
+    if (on === lighter || disposed) return;
+    lighter = on;
+    if (on) enterLighter();
+    else leaveLighter();
+    capRatio();
+    invalidate?.();
+    for (const l of [...lighterListeners]) l();
+  };
+  const memory = o.memory ?? null;
+  if (memory !== null) unsubs.push(memory.subscribe(() => applyLighter(memory.lighter())));
+
   return {
     object,
     get camera() {
@@ -1129,6 +1254,9 @@ export function createScene3d(o: {
     setSize(next) {
       size = { width: next.width, height: next.height };
       nav.setSize(next.width, next.height);
+      // EZD-1015: the renderer has just set its own ratio again (render-root.ts applySize).
+      if (invalidate !== null) fullRatio = null;
+      capRatio();
     },
     bounds,
     pick(ndc) {
@@ -1177,6 +1305,8 @@ export function createScene3d(o: {
     },
     setInvalidate(fn) {
       invalidate = fn;
+      // EZD-1015: shown, the lighter ratio; no longer shown, the renderer's own again.
+      capRatio();
     },
     afterFrame(read) {
       return capture.request(() => {
@@ -1205,6 +1335,8 @@ export function createScene3d(o: {
         built,
         lastRebuilt: [...lastRebuilt],
         frames,
+        lighter,
+        scanLoaded: scanObject !== null,
       };
     },
     devHook: () => ({
@@ -1224,6 +1356,15 @@ export function createScene3d(o: {
       section: () => section.state(),
       displayMode: () => mode,
       layers: () => layerList.map((l) => ({ ...l, materials: opacitiesOf(l.id) })),
+      lowMemory: () => {
+        if (memory?.contextLost !== undefined) memory.contextLost();
+        else applyLighter(true);
+      },
+      memory: () => ({
+        lighter,
+        pixelRatio: drawnBy?.getPixelRatio() ?? 0,
+        contextLost: memory?.lost?.() ?? false,
+      }),
     }),
     meshOf: (id) =>
       walls.get(id)?.mesh ??
@@ -1233,6 +1374,17 @@ export function createScene3d(o: {
       things.get(id)?.group ??
       undefined,
     ceilingOf: (id) => ceilings.get(id)?.mesh ?? undefined,
+    lighter: {
+      on: () => lighter,
+      set(on) {
+        if (memory !== null) memory.setLighter(on);
+        else applyLighter(on);
+      },
+      subscribe(listener) {
+        lighterListeners.add(listener);
+        return () => lighterListeners.delete(listener);
+      },
+    },
     dispose() {
       disposed = true;
       capture.dispose();
@@ -1265,6 +1417,7 @@ export function createScene3d(o: {
         scanObject = null;
       }
       layerListeners.clear();
+      lighterListeners.clear();
       wallMaterial.dispose();
       floorMaterial.dispose();
       ceilingMaterial.dispose();

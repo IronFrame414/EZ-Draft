@@ -8,12 +8,14 @@
 // EZD-1003: the company key map (walk keys, U) for the navigation; the walk camera stands at the company's
 // walk_eye_height, re-read on a defaults resync; the camera and its eye height field are drawn into the status bar's
 // end (Status3d), from here so the editor entry carries none of it (11 rule 7; EZD-120c's 500,000-byte budget).
+// EZD-1015: the lighter mode's warning (MemoryWarning) while it is on.
 import { useEffect, useSyncExternalStore, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useDefault, type DefaultReader } from '../../editor/shared/use-default';
 import type { ProjectDefaults } from '../../editor/project-defaults';
 import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { useT } from '../../lib/messages';
+import { MemoryWarning } from './MemoryWarning';
 import { Navigation3d } from './Navigation3d';
 import type { SavedViews } from './saved-views';
 import { SaveViewButton } from './SavedViews';
@@ -59,6 +61,7 @@ export function Scene3dOverlay({
       <Toolbar3d scene={scene}>
         {views && canEdit ? <SaveViewButton views={views} /> : null}
       </Toolbar3d>
+      <MemoryWarning scene={scene} />
       {statusEnd ? createPortal(<Status3d scene={scene} />, statusEnd) : null}
       {empty ? (
         <p data-testid="scene-3d-empty" className={styles.empty}>

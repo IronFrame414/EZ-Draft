@@ -20,6 +20,9 @@
 // WebGL context)"): `renderOffscreen` draws another scene into a small render target of this same renderer and reads
 // its pixels back (linear RGBA, rows bottom first), for a card that shows them on its own 2D canvas. The shown canvas
 // is not touched.
+// EZD-1015 (vault/build/assumptions/EZD-1015.md Settled "What 'lighter mode' is": "pixel ratio 1"): the plan's
+// viewport is given the plan's pixel ratio before the shown scene is told the size, because the 3D scene in its
+// lighter mode lowers the renderer's ratio there and puts it back when it stops being shown (lazy/scene-3d/scene.ts).
 import {
   ACESFilmicToneMapping,
   Color,
@@ -103,8 +106,8 @@ export const createPlanRoot: CreateRenderRoot = (canvas, scene) => {
     gl.setPixelRatio(planPixelRatio());
     gl.setSize(size.width, size.height, true);
     fitCamera(camera, size);
-    if (size.height > 0) shown?.setSize?.(size);
     scene.setViewport({ dpr: gl.getPixelRatio(), bufferHeight: gl.domElement.height });
+    if (size.height > 0) shown?.setSize?.(size);
     invalidate();
   };
 
