@@ -2362,6 +2362,9 @@ isOneToOne: false
 "confirm_supplier_suggestion":
 { Args: { "p_code": string,"p_index": number,"p_job": string,"p_lock_epoch": number,"p_project": string }; Returns: Json
                            },
+"copy_design_option_cost_lines":
+{ Args: { "p_from": string,"p_lock_epoch": number,"p_project": string,"p_to": string }; Returns: Json
+                           },
 "count_projects":
 { Args: { "p_search"?: string }; Returns: Json
                            },
@@ -2909,6 +2912,9 @@ isOneToOne: false
                            },
 "set_default_submittal_profile":
 { Args: { "p_id": string }; Returns: string
+                           },
+"set_design_option_cost_lines":
+{ Args: { "p_lines": Json,"p_lock_epoch": number,"p_option": string,"p_project": string }; Returns: Json
                            },
 "set_phase_default":
 { Args: { "p_phase": string,"p_project": string }; Returns: string

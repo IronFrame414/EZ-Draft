@@ -18,6 +18,9 @@ import type { FeaturePage } from '../../editor/shared/feature-page';
 import { createSelectionPick3d, type Pick3d, type PickSelection } from './pick-3d';
 import type { RailScreen } from '../../editor/tools/DrawingRail';
 import { rail3d } from './rail-3d';
+import type { ModelStore } from '../../editor/model/model-store';
+import { createOptionView, type OptionView } from './option-view';
+import { createOptionCosts, type OptionCosts } from './option-costs';
 
 export type { DisplayMode, Finish3d, FinishSource, LighterSource, Scene3d, Scene3dStats } from './scene';
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
@@ -86,6 +89,11 @@ export type Scene3dOwn = {
   readonly picked?: boolean;
   // EZD-1008: the standard rail's use on the 3D screen (rail-3d.ts), made again when the 3D Measure turns on or off.
   readonly rail?: RailScreen;
+  // EZD-1010: the current design option and the model the scene shows (option-view.ts), the project's option cost
+  // lines, and whether the model has options (the 3D inspector then shows Design options).
+  readonly options?: OptionView;
+  readonly costs?: OptionCosts;
+  readonly hasOptions?: boolean;
 };
 
 // EZD-1015: the feature's one call once this module is in (after the first input, or on the first press of 3D):
@@ -97,6 +105,8 @@ export type Scene3dOwn = {
 // camera on the ids, then the 3D tab pressed as the header does).
 export function attach(
   c: Parameters<typeof createScene3d>[0] & {
+    // EZD-1010: the routed store's edits, which the current option's model passes on (option-view.ts).
+    readonly routed: ModelStore;
     readonly plan: GuardedPlan & { readonly renderOffscreen?: PreviewDraw };
     readonly selection?: PickSelection | null;
   },
@@ -109,7 +119,13 @@ export function attach(
 ): () => void {
   const guard = memoryGuardFor(c.plan);
   const stopWatch = guard.watch();
-  const scene = opened ? createScene3d(c, scanUrl, guard) : null;
+  // EZD-1010: the scene shows the routed model with the current option's patches applied (Plan keeps the working copy).
+  const options = opened ? createOptionView(c.routed) : null;
+  const costs = options === null ? null : createOptionCosts(projectId);
+  const scene =
+    options === null
+      ? null
+      : createScene3d({ routed: options.store, phase: c.phase, floors: c.floors }, scanUrl, guard);
   const views = scene === null ? null : createViews3d(scene, projectId);
   void views?.load();
   const plan = c.plan;
@@ -154,8 +170,12 @@ export function attach(
   // the first pan may start (11 rule 4 "a pan makes no commit"; EZD-207a B3).
   // The pick is told only with a scene.
   // EZD-1008: and the rail with the scene.
+  const hasOptions = () => (options?.getChoice().groups.length ?? 0) > 0;
   const withPick = (own: Scene3dOwn): Scene3dOwn => {
-    const railed = scene === null ? own : { ...own, rail: rail3d(scene.measure, page) };
+    const railed =
+      scene === null || options === null || costs === null
+        ? own
+        : { ...own, rail: rail3d(scene.measure, page), options, costs, hasOptions: hasOptions() };
     return pick === null ? railed : { ...railed, pick, picked: pick.get().picked !== null };
   };
   let measureOn = false;
@@ -171,6 +191,12 @@ export function attach(
     wasPicked = now;
     set(withPick({ scene, views, lost }));
   });
+  let hadOptions = hasOptions();
+  const offOptions = options?.subscribe(() => {
+    if (hasOptions() === hadOptions) return;
+    hadOptions = hasOptions();
+    set(withPick({ scene, views, lost }));
+  });
   if (scene !== null || lost) set(withPick({ scene, views, lost }));
   const off = guard.subscribe(() => {
     if (guard.lost() === lost) return;
@@ -180,6 +206,7 @@ export function attach(
   return () => {
     offMeasure?.();
     offPick?.();
+    offOptions?.();
     linked?.stop();
     off();
     stopWatch();
@@ -192,5 +219,6 @@ export function attach(
     preview?.dispose();
     views?.dispose();
     scene?.dispose();
+    options?.dispose();
   };
 }

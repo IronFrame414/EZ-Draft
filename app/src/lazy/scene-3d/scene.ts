@@ -233,6 +233,9 @@ export type Scene3dDevHook = {
   // EZD-1007: whether a surface wears its catalog texture now, and a model point's viewport point.
   finishShown(id: string, surface: Exclude<PickSurface, null>): boolean;
   ndcOf(point: [number, number, number]): [number, number];
+  // EZD-1010: the lowest and highest z of an object's mesh as drawn now (null with none), so a spec reads which
+  // design option the viewport shows.
+  heightsOf(id: string): [number, number] | null;
 };
 
 export type Scene3d = {
@@ -1814,6 +1817,12 @@ export function createScene3d(o: {
         contextLost: memory?.lost?.() ?? false,
       }),
       finishShown,
+      heightsOf: (id) => {
+        const m = beams.get(id)?.mesh ?? walls.get(id)?.mesh ?? things.get(id)?.group;
+        if (!m) return null;
+        const b = new Box3().setFromObject(m);
+        return b.isEmpty() ? null : [b.min.z, b.max.z];
+      },
       ndcOf: ([x, y, z]) => {
         nav.camera.updateMatrixWorld(true);
         const p = new Vector3(x, y, z).project(nav.camera);

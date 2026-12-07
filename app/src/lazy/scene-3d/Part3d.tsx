@@ -5,10 +5,14 @@
 // instead of four. `canvas` is the overlay, `left` the left panel, `lost` Plan's context-lost error, `inspector` the
 // picked object's inspector (with `Panel`, the editor's lazy inspector panel). EZD-1008: the 3D tab shows the standard
 // rail (features/scene-3d.tsx), so EZD-1012's `rail` part is gone.
+// EZD-1010: `inspector` also holds the Design options (Options3d) while the model has options.
 import type { ReactElement, ReactNode } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { InspectorPanelProps } from '../inspector-panel';
 import { Inspector3d } from './Finish3d';
+import type { OptionCosts } from './option-costs';
+import type { OptionView } from './option-view';
+import { Options3d } from './Options3d';
 import { Panel3d } from './Layers3d';
 import { PlanLost } from './PlanContextLost';
 import type { Scene3d } from './scene';
@@ -23,9 +27,36 @@ export function Part3d({
   part: 'canvas' | 'left' | 'lost' | 'inspector';
   Panel?: (props: InspectorPanelProps) => ReactNode;
 }): ReactElement | null {
-  const scene = (ctx.own?.get('scene-3d') as { scene?: Scene3d | null } | undefined)?.scene ?? null;
+  const own = ctx.own?.get('scene-3d') as
+    | {
+        scene?: Scene3d | null;
+        picked?: boolean;
+        options?: OptionView;
+        costs?: OptionCosts;
+        hasOptions?: boolean;
+      }
+    | undefined;
+  const scene = own?.scene ?? null;
   if (part === 'lost') return ctx.ready ? <PlanLost plan={ctx.ready.controllers.plan} /> : null;
-  if (part === 'inspector') return Panel ? <Inspector3d ctx={ctx} Panel={Panel} /> : null;
+  // EZD-1010: Design options (when the model has options), then the picked object's details, read and edited through
+  // the current option's model (option-view.ts).
+  if (part === 'inspector') {
+    const r = ctx.ready;
+    return (
+      <>
+        {own?.hasOptions && own.options && own.costs && r ? (
+          <Options3d
+            view={own.options}
+            routed={r.controllers.routed}
+            costs={own.costs}
+            canEditModel={r.canEditModel}
+            mayEdit={ctx.mayEdit}
+          />
+        ) : null}
+        {own?.picked && Panel ? <Inspector3d ctx={ctx} Panel={Panel} store={own.options?.store} /> : null}
+      </>
+    );
+  }
   if (scene === null) return null;
   return part === 'canvas' ? (
     <Scene3dOverlay scene={scene} ctx={ctx} />

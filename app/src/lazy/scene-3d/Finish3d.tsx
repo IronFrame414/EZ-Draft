@@ -176,27 +176,32 @@ export const canApplyIn = (ctx: EditorFeatureContext): boolean =>
 // panel, given by the feature: importing it here moved 649 bytes into the editor's first download), then the Finish
 // section. Composed here so the editor's
 // first download carries none of it (11 Budgets).
+// EZD-1010: `store` is the model the 3D scene shows (the current design option's, option-view.ts); without it the
+// working copy.
 export function Inspector3d({
   ctx,
   Panel,
+  store,
 }: {
   ctx: EditorFeatureContext;
   Panel: (props: InspectorPanelProps) => ReactNode;
+  store?: InspectorPanelProps['store'];
 }): ReactElement | null {
   const pick = (ctx.own?.get('scene-3d') as { pick?: Pick3d | null } | undefined)?.pick;
   const r = ctx.ready;
   if (!pick || !r) return null;
+  const model = store ?? r.session.store;
   return (
     <>
       <Panel
-        store={r.session.store}
+        store={model}
         selection={r.controllers.selection}
         canEdit={ctx.mayEdit}
         drawing={null}
         floors={ctx.floors}
         projectId={ctx.projectId}
       />
-      <FinishPanel3d pick={pick} store={r.session.store} canApply={canApplyIn(ctx)} />
+      <FinishPanel3d pick={pick} store={model} canApply={canApplyIn(ctx)} />
     </>
   );
 }

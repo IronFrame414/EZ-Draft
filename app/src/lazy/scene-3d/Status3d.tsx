@@ -8,13 +8,13 @@
 // EZD-1008 (S07 Layout "Status bar adds Camera, Target, Option, Ridge, frame rate"; board S07ThreeD status bar;
 // vault/build/assumptions/EZD-1008.md Settled "Status bar"): after the camera, Target (the name of the room holding the
 // orbit target, "Outside rooms" otherwise), Ridge ("{ridge} · plate {plate}", only for a single-slope or vaulted target
-// room) and the frame rate ("{n} fps" over the last second of movement, shown from the first reading). Option waits for
-// EZD-1010. The frame rate is written to the bar directly, so a camera move makes no React commit (11 rule 4).
+// room) and the frame rate ("{n} fps" over the last second of movement, shown from the first reading). The frame rate is written to the bar directly, so a camera move makes no React commit (11 rule 4).
 import { formatLength, parseLength } from '@ezdraft/geometry';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 import type { FloorChoice } from '../../editor/floors/floors';
 import type { ModelStore } from '../../editor/model/model-store';
 import { useT } from '../../lib/messages';
+import type { OptionView } from './option-view';
 import type { Scene3d } from './scene';
 import { createFpsMeter, targetRoom } from './status-3d';
 import styles from './Navigation3d.module.css';
@@ -151,12 +151,38 @@ function Fps({ scene }: { scene: Scene3d }): ReactElement {
   );
 }
 
+// EZD-1010 (S07 Layout "Status bar adds ... Option"; board S07ThreeD "Option B of 3"; vault/build/assumptions/EZD-1010.md
+// Settled "Current option"): the option the 3D inspector selected, of its group's options; none without options.
+const noChoice = () => () => {};
+const NO_CHOICE = () => null;
+function OptionItem({ options }: { options: OptionView | null }): ReactElement | null {
+  const t = useT();
+  const choice = useSyncExternalStore(
+    options?.subscribe ?? noChoice,
+    options?.getChoice ?? NO_CHOICE,
+    NO_CHOICE,
+  );
+  if (choice === null || choice.group === null || choice.option === null) return null;
+  return (
+    <Item
+      label={t('office.scene3d_layers.options.status_label')}
+      value={t('office.scene3d_layers.options.status_value', {
+        label: choice.option.data.label,
+        n: choice.group.options.length,
+      })}
+      testId="scene-3d-option-status"
+    />
+  );
+}
+
 export function Status3d({
   scene,
   model = null,
+  options = null,
 }: {
   scene: Scene3d;
   model?: Status3dModel | null;
+  options?: OptionView | null;
 }): ReactElement {
   const t = useT();
   const cam = useCameraText(scene);
@@ -191,6 +217,7 @@ export function Status3d({
           testId="scene-3d-target-status"
         />
       )}
+      <OptionItem options={options} />
       {slope === null ? null : (
         <Item
           label={t('office.scene3d_layers.cam.status.ridge')}

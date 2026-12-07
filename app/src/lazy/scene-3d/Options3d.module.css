@@ -1,0 +1,279 @@
+/* EZD-1010 (board S07ThreeD inspector "Design options"): the option cards, cost detail, note and Duplicate option. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ez-text-18);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ez-surface-sunken);
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-12);
+}
+
+.group,
+.groupButton {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.groupButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--ez-text-12);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.groupList {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+}
+
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+}
+
+.card[data-selected='true'] {
+  border: 2px solid var(--ez-cobalt);
+  padding: 9px 11px;
+}
+
+.cardMain {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ez-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.letter {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--ez-radius-4);
+  background: var(--ez-surface-sunken);
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+}
+
+.card[data-selected='true'] .letter {
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+}
+
+.cardText {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.cardName {
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+}
+
+.spec {
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.card[data-selected='true'] .spec {
+  color: var(--ez-cobalt);
+}
+
+.diagram {
+  width: 100%;
+  height: 40px;
+}
+
+.profile {
+  fill: none;
+  stroke: var(--ez-slate-400);
+  stroke-width: 1;
+}
+
+.beam {
+  fill: var(--ez-amber-strong);
+  stroke: none;
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.internal {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-400);
+}
+
+.cost {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ez-text-12);
+}
+
+.table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ez-slate-500);
+  padding: 4px 4px 4px 0;
+}
+
+.table td {
+  padding: 4px 4px 4px 0;
+  border-top: 1px solid var(--ez-divider);
+}
+
+.num {
+  font-family: var(--ez-font-mono);
+  text-align: right;
+}
+
+.addLine {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 6px;
+}
+
+.addLine input {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  font: inherit;
+  font-size: var(--ez-text-12);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.error,
+.warn {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red);
+}
+
+.note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface-sunken);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.secondary {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary:disabled {
+  color: var(--ez-slate-400);
+  cursor: not-allowed;
+}
+
+.link {
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--ez-text-12);
+  color: var(--ez-cobalt);
+  text-align: left;
+  cursor: pointer;
+}

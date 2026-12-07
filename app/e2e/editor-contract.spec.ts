@@ -120,6 +120,8 @@ test.describe('EZD-1901 editor feature contract', () => {
         'finishShown',
         // EZD-1022: the floor rows.
         'floors',
+        // EZD-1010: an object's drawn heights, for the design options spec.
+        'heightsOf',
         'layers',
         'lowMemory',
         'memory',

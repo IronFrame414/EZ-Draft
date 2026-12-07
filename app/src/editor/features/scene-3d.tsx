@@ -150,8 +150,11 @@ export const feature: EditorFeature = {
   },
   screenCanvas: (ctx) => sceneOf(ctx) && <Lazy3d ctx={ctx} part="canvas" />,
   // EZD-1007: while something is picked (the lazy module says so), the inspector part.
+  // EZD-1010: and while the model has design options (the part's Design options).
   screenInspector: (ctx) =>
-    ownOf(ctx)?.picked ? <Lazy3d ctx={ctx} part="inspector" Panel={LazyInspectorPanel} /> : null,
+    ownOf(ctx)?.picked || ownOf(ctx)?.hasOptions ? (
+      <Lazy3d ctx={ctx} part="inspector" Panel={LazyInspectorPanel} />
+    ) : null,
   // EZD-1008: the standard rail on 3D (lazy/scene-3d/rail-3d.ts; EZD-1012's Select and Measure among its tools).
   railProps: (ctx) => (shows(ctx) ? { screen: ownOf(ctx)?.rail } : {}),
   screenLeftPanel: (ctx) => (sceneOf(ctx) ? <Lazy3d ctx={ctx} part="left" /> : <SyncFooter />),

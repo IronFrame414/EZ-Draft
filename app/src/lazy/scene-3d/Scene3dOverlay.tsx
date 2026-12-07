@@ -13,6 +13,7 @@
 // EZD-1007 (S07 Controls "Click object", "Right-click object"; Decision 7; vault/build/assumptions/EZD-1007.md Settled
 // rows): with the session's pick (pick-3d.ts), a click on the viewport picks, a right-click or long press opens the
 // object menu (Object3dMenu), and the picked object's tag is drawn above the point clicked, following the camera.
+// EZD-1010: the status bar's Option item reads the current design option (option-view.ts).
 import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useDefault, type DefaultReader } from '../../editor/shared/use-default';
@@ -27,6 +28,7 @@ import { MemoryWarning } from './MemoryWarning';
 import { Object3dMenu } from './Object3dMenu';
 import { tagText, type Pick3d } from './pick-3d';
 import { Navigation3d } from './Navigation3d';
+import type { OptionView } from './option-view';
 import type { SavedViews } from './saved-views';
 import { SaveViewButton } from './SavedViews';
 import type { Scene3d } from './scene';
@@ -72,7 +74,8 @@ function Tag({ scene, pick, store }: { scene: Scene3d; pick: Pick3d; store: Obje
     place();
     return scene.navigation.subscribe(place);
   }, [scene, picked]);
-  if (picked === null || scene.hidden.has(picked.id)) return null;
+  // EZD-1010: an object the shown option removes has no tag.
+  if (picked === null || scene.hidden.has(picked.id) || !objects.has(picked.id)) return null;
   const text = tagText(objects, picked, {
     beam: t('office.scene3d_layers.tag.beam'),
     wall: (n) =>
@@ -109,7 +112,7 @@ export function Scene3dOverlay({
   const t = useT();
   // With the context, the saved views, Edit model, the key map and the Defaults are read from it.
   const own = ctx?.own?.get('scene-3d') as
-    { pick?: Pick3d | null; views?: SavedViews | null } | undefined;
+    { pick?: Pick3d | null; views?: SavedViews | null; options?: OptionView } | undefined;
   const pick = own?.pick ?? null;
   if (ctx !== undefined) {
     views = own?.views ?? null;
@@ -154,7 +157,7 @@ export function Scene3dOverlay({
         onMenu={pick ? pick.openMenu : undefined}
       />
       <Measure3d scene={scene} bindings={bindings} />
-      {pick && store ? <Tag scene={scene} pick={pick} store={store} /> : null}
+      {pick && store ? <Tag scene={scene} pick={pick} store={own?.options?.store ?? store} /> : null}
       {pick ? (
         <Object3dMenu pick={pick} scene={scene} canApply={canApply} onEditInPlan={onEditInPlan} />
       ) : null}
@@ -162,7 +165,7 @@ export function Scene3dOverlay({
         {views && canEdit ? <SaveViewButton views={views} /> : null}
       </Toolbar3d>
       <MemoryWarning scene={scene} />
-      {statusEnd ? createPortal(<Status3d scene={scene} model={statusModel} />, statusEnd) : null}
+      {statusEnd ? createPortal(<Status3d scene={scene} model={statusModel} options={own?.options ?? null} />, statusEnd) : null}
       {empty ? (
         <p data-testid="scene-3d-empty" className={styles.empty}>
           {t('office.scene3d.empty')}

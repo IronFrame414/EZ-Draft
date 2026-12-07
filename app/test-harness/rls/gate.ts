@@ -545,4 +545,13 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
       p_lock_epoch: null,
     },
   },
+  // EZD-1010: an option's cost lines and Duplicate option's copy of them, authenticated only.
+  {
+    fn: 'set_design_option_cost_lines',
+    args: { p_project: null, p_option: null, p_lines: null, p_lock_epoch: null },
+  },
+  {
+    fn: 'copy_design_option_cost_lines',
+    args: { p_project: null, p_from: null, p_to: null, p_lock_epoch: null },
+  },
 ];

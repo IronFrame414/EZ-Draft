@@ -108,6 +108,7 @@ export const es = {
   'error.pdf_not_ready': 'Ese PDF aún no está listo.',
   'error.thumbnail_invalid': 'No se pudo guardar esa imagen del plano.',
   'error.thumbnail_not_found': 'Esa imagen del plano no está disponible.',
+  'error.design_option_not_found': 'Esa opción de diseño no está disponible.',
   'error.stale_lock_epoch':
     'Otra persona está editando este proyecto ahora, así que estos cambios no se guardaron.',
   'error.save_conflict':
