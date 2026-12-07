@@ -453,6 +453,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'move_field_task', args: { p_project: null, p_task: null, p_position: null } },
   { fn: 'delete_field_task', args: { p_project: null, p_task: null } },
   { fn: 'publish_field_tasks', args: { p_project: null, p_ids: null } },
+  // EZD-1421: Issue field pack, authenticated only.
+  { fn: 'issue_field_pack', args: { p_project: null, p_ip: null } },
   // EZD-717: Issue Rev 0 and Rev N, and the issue's export job record, authenticated only.
   {
     fn: 'issue_permit_set',

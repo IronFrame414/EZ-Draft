@@ -525,3 +525,41 @@
     font-size: var(--ez-text-16);
   }
 }
+
+/* EZD-1421 (board S22FieldTasks: "Issue field pack", the primary button at the right of the Field pack bar). */
+.issue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.issueButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-cobalt);
+  font: var(--ez-text-14) var(--ez-font-sans);
+  font-weight: 600;
+  color: var(--ez-surface);
+  cursor: pointer;
+}
+
+.issueButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.issueRow,
+.issueAsk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.issueAsk {
+  font-size: var(--ez-text-13);
+  color: var(--ez-ink);
+}

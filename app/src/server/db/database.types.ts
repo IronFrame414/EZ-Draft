@@ -2511,6 +2511,9 @@ isOneToOne: false
 "invite_status":
 { Args: { "p_token_sha256": string }; Returns: Json
                            },
+"issue_field_pack":
+{ Args: { "p_ip"?: unknown,"p_project": string }; Returns: Json
+                           },
 "issue_permit_set":
 { Args: { "p_acknowledged"?: boolean,"p_description"?: string,"p_electrical"?: Json,"p_ip"?: unknown,"p_issue_log"?: Json,"p_project": string,"p_sheet_set"?: Json }; Returns: Json
                            },

@@ -116,3 +116,24 @@ export async function fetchJobStatus(jobId: string, f: Fetch = fetch): Promise<s
   });
   return r.ok ? r.body : null;
 }
+
+export type IssuedPack = { issueId: string; notified: number };
+
+/** EZD-1421 (S22 Issue field pack): POST /api/projects/[id]/field-pack/issue. */
+export function issueFieldPack(projectId: string, f: Fetch = fetch) {
+  return call(
+    f,
+    `/api/projects/${encodeURIComponent(projectId)}/field-pack/issue`,
+    { method: 'POST' },
+    (b) => {
+      const o = b as { issueId?: unknown; notified?: unknown } | null;
+      return typeof o?.issueId === 'string' && typeof o.notified === 'number'
+        ? { issueId: o.issueId, notified: o.notified }
+        : null;
+    },
+  );
+}
+
+/** The field pack's address on the phone, the link the crew's email carries (S22 "Copy link"). */
+export const fieldPackPath = (projectId: string) =>
+  `/projects/${encodeURIComponent(projectId)}/field`;

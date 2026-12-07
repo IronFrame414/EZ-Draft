@@ -4162,6 +4162,16 @@ export const en = {
   'office.field_tasks.publish': 'Publish to crew',
   'office.field_tasks.load_failed': 'Tasks could not be loaded.',
   'office.field_tasks.save_failed': 'Not saved. Try again.',
+  // EZD-1421 (S22 Issue field pack; board S22FieldTasks "Issue field pack"; assumptions EZD-1421 wording for Josh).
+  'office.field_tasks.issue': 'Issue field pack',
+  'office.field_tasks.issue_needs': 'Publish a task or send a version first.',
+  'office.field_tasks.issue_confirm': {
+    one: "{count} draft isn't published. Crews won't see it. Issue anyway?",
+    other: "{count} drafts aren't published. Crews won't see them. Issue anyway?",
+  },
+  'office.field_tasks.issue_anyway': 'Issue anyway',
+  'office.field_tasks.issued': 'Field pack issued',
+  'office.field_tasks.copy_link': 'Copy link',
   'office.field_tasks.retry': 'Retry',
   'office.versions.working_copy': 'Working copy',
   'office.versions.group.sent': 'Sent',
@@ -5881,6 +5891,11 @@ export const en = {
   'field.event.field.measurement_rejected': 'Field measurement rejected',
   'field.event.field.measure_sent': 'Field measure sent',
   'field.event.field_pack.issued': 'Field pack issued',
+  // EZD-1421 (S22 Issue field pack "notifies the assigned crew 'New field pack issued' (in-app and email with Copy
+  // link)"; 13b R17): the crew's email, in the recipient's language.
+  'common.notifications.field_pack_issued': 'New field pack issued',
+  'common.notifications.project_line': '{project} · {client}',
+  'common.notifications.open_field_pack': 'Open the field pack',
   'field.event.offline_change.synced': 'Offline change synced',
   'field.event.share_link.expiring': 'Share link expiring soon',
   'field.event.selection.option_chosen': 'Client chose a selection',
