@@ -4626,7 +4626,8 @@
     "EZD-1004": 1,
     "EZD-906": 1,
     "EZD-1005": 1,
-    "EZD-922a": 1
+    "EZD-922a": 1,
+    "EZD-1007": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5134,22 +5135,24 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1007": {
+      "ts": "2026-12-07T03:47:13Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-1007": {
-      "lane": 1,
-      "title": "Select and apply finish",
-      "started": "2026-12-07T01:28:25Z",
-      "develop": "25d316b23",
+    "EZD-1710": {
+      "lane": 2,
+      "title": "Code rule list and verification",
+      "started": "2026-12-07T02:59:56Z",
+      "develop": "19001d861",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 87694,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 84244,
+          "pgid": 90062,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
