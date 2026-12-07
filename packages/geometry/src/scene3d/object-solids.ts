@@ -3,17 +3,35 @@
 // holds an object's finish"): the 3D solids of cabinets, countertops, fixtures, devices and tile showers, as boxes
 // and one slab, with the catalog item that finishes each. The app's lazy 3D scene turns them into meshes.
 // 11 Budgets (editor before its lazy parts 500 KB): this file is read only by the lazy 3D scene and imports types
-// alone, so it puts no module into the editor's first download. The few rules it shares with other modules (the
+// alone (and its sibling code-object-solids.ts, EZD-663, which also imports types alone), so it puts no module into
+// the editor's first download. The few rules it shares with other modules (the
 // cabinet rows' heights, the run's front side, the shower's sides, a device's usual height) are worked here from the
 // same sources and pinned to those modules by object-solids.test.ts.
 import type { Point } from '../schema/common';
 import type { FixtureKind } from '../schema/fixture';
 import type { BeamBox, Vec3 } from './ceiling-mesh';
+import { CODE_SOLID_TYPES, codeObjectSolid } from './code-object-solids';
 
 /** What the solids read of a model object: its id, type and stored data. */
 export type SolidSource = { id: string; type: string; data: unknown };
 
-export type SolidKind = 'cabinet' | 'top' | 'fixture' | 'device' | 'shower';
+// EZD-663: the phase 57 code-rule objects (code-object-solids.ts); `appliance` is a fuel-burning appliance or generator.
+export type SolidKind =
+  | 'cabinet'
+  | 'top'
+  | 'fixture'
+  | 'device'
+  | 'shower'
+  | 'stair'
+  | 'guard'
+  | 'ramp'
+  | 'loft'
+  | 'skylight'
+  | 'garage_door'
+  | 'glass_block'
+  | 'fireplace'
+  | 'appliance'
+  | 'pool';
 
 /** A flat slab: an outline with holes between two heights (a countertop with its cutouts). */
 export type SolidSlab = { outer: Point[]; holes: Point[][]; bottom: number; top: number };
@@ -26,6 +44,8 @@ export type ObjectSolid = {
   /** Shower glass, drawn see-through. */
   glass: BeamBox[];
   slab: SolidSlab | null;
+  /** EZD-663: a pool's or spa's water plane, drawn see-through like the glass. */
+  water?: SolidSlab;
 };
 
 // Board S04's height dimensions (cabinets/elevation.ts): a 1 1/2" countertop over the base boxes, an 18" gap, then
@@ -335,7 +355,8 @@ export type SolidContext = {
 
 /**
  * The solid of every cabinet run member, countertop piece, fixture, device and tile shower in `objects` (one floor's
- * objects, with the walls that host its cabinet runs), by object id. An object the solids cannot read is left out.
+ * objects, with the walls that host its cabinet runs and openings), and of every phase 57 code-rule object
+ * (EZD-663, code-object-solids.ts), by object id. An object the solids cannot read is left out.
  */
 export function objectSolids(
   objects: readonly SolidSource[],
@@ -395,6 +416,8 @@ export function objectSolids(
       const w = num(a.width);
       const dep = num(a.depth);
       const kind = a.kind as FixtureKind;
+      // EZD-663 (AC-EZD-663-2): a floor drain has no 3D.
+      if (kind === 'floor_drain') continue;
       const own = FIXTURE_DISPLAY_HEIGHT_IN[kind];
       if (center === null || axis === null || w === null || dep === null || own === undefined)
         continue;
@@ -438,6 +461,9 @@ export function objectSolids(
       });
     } else if (o.type === 'tile_shower') {
       const s = showerSolid(o);
+      if (s !== null) out.set(o.id, s);
+    } else if ((CODE_SOLID_TYPES as readonly string[]).includes(o.type)) {
+      const s = codeObjectSolid(o, byId, ctx);
       if (s !== null) out.set(o.id, s);
     }
   }

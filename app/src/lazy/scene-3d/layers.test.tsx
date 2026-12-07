@@ -38,6 +38,17 @@ describe('EZD-1005 layer rules', () => {
       fixture: 'fixtures',
       shower: 'fixtures',
       device: 'lighting',
+      // EZD-663 (Q-0775): the phase 57 code-rule objects.
+      stair: 'walls',
+      guard: 'walls',
+      ramp: 'walls',
+      loft: 'walls',
+      garage_door: 'walls',
+      glass_block: 'walls',
+      skylight: 'ceiling',
+      fireplace: 'fixtures',
+      appliance: 'fixtures',
+      pool: 'fixtures',
     });
     expect(layerOf('walls', 'existing')).toBe('walls');
     expect(layerOf('walls', 'new')).toBe('walls');

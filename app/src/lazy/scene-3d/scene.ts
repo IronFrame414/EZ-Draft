@@ -72,6 +72,11 @@
 // is a Layers row of its own (`layers.floors`, one per floor): its eye hides that floor's meshes only, and
 // its opacity is put on that floor's materials, times the type row's. A material is owned by the first (type row,
 // floor) pair that draws it; any other pair draws its own copy, so neither row's opacity reaches another floor.
+// EZD-663 (Q-0789; Q-0775; AC-EZD-663-1, -2, -3; vault/build/assumptions/EZD-663.md): the phase 57 code-rule
+// objects (stairs, guards, ramps, lofts, skylights, garage doors, glass block windows, fireplaces, fuel appliances and
+// generators, pools and spas) are objects like the fixtures: one Group each, named by its id, from the massing of
+// geometry/scene3d/code-object-solids.ts, under the row layers.ts gives its kind. A glass block wall is drawn in a
+// translucent material. Floor drains and valves have no 3D.
 import {
   beamBoxes,
   boxTriangles,
@@ -96,7 +101,9 @@ import {
   type WallSolid,
 } from '@ezdraft/geometry';
 import {
+  CODE_SOLID_TYPES,
   floorElevations,
+  isGlassBlockWall,
   objectSolids,
   type ObjectSolid,
   type SolidKind,
@@ -164,6 +171,9 @@ export type Scene3dStats = {
   fixtures: number;
   devices: number;
   showers: number;
+  // EZD-663: the phase 57 code-rule objects (stairs, guards, ramps, lofts, skylights, garage doors, glass block,
+  // fireplaces, fuel appliances and generators, pools and spas).
+  massing: number;
   textured: number;
   // EZD-1001b: room ceilings, soffits with trays and coffers, and beam sets.
   ceilings: number;
@@ -348,6 +358,16 @@ const STAT_OF_KIND = {
   fixture: 'fixtures',
   device: 'devices',
   shower: 'showers',
+  stair: 'massing',
+  guard: 'massing',
+  ramp: 'massing',
+  loft: 'massing',
+  skylight: 'massing',
+  garage_door: 'massing',
+  glass_block: 'massing',
+  fireplace: 'massing',
+  appliance: 'massing',
+  pool: 'massing',
 } as const;
 // The model object types that make a solid, and the run that places the cabinet members.
 const SOLID_TYPES = new Set([
@@ -361,6 +381,8 @@ const SOLID_TYPES = new Set([
   'fixture',
   'device',
   'tile_shower',
+  // EZD-663: the phase 57 code-rule objects; an opening makes one only as a garage door or a glass block window.
+  ...CODE_SOLID_TYPES,
 ]);
 
 const v2 = ([x, y]: readonly [number, number]) => new Vector2(x, y);
@@ -587,10 +609,26 @@ export function createScene3d(o: {
     fixture: sceneSurfaceMaterial(rgb('--ez-canvas-grid')),
     device: sceneSurfaceMaterial(rgb('--ez-slate-500')),
     shower: sceneSurfaceMaterial(rgb('--ez-hover')),
+    // EZD-663 (vault/build/assumptions/EZD-663.md Open "Colours"): walking surfaces in the floor's colour, panels in
+    // the wall's; skylights and glass block draw only their glass.
+    stair: sceneSurfaceMaterial(rgb('--ez-border')),
+    ramp: sceneSurfaceMaterial(rgb('--ez-border')),
+    loft: sceneSurfaceMaterial(rgb('--ez-border')),
+    guard: sceneSurfaceMaterial(rgb('--ez-surface')),
+    garage_door: sceneSurfaceMaterial(rgb('--ez-surface')),
+    glass_block: sceneSurfaceMaterial(rgb('--ez-surface')),
+    skylight: sceneSurfaceMaterial(rgb('--ez-surface')),
+    fireplace: sceneSurfaceMaterial(rgb('--ez-slate-500')),
+    appliance: sceneSurfaceMaterial(rgb('--ez-canvas-grid')),
+    pool: sceneSurfaceMaterial(rgb('--ez-hover')),
   };
   const glassMaterial = sceneSurfaceMaterial(rgb('--ez-cobalt-tint'));
   glassMaterial.transparent = true;
   glassMaterial.opacity = 0.35;
+  // EZD-663: a glass block wall (EZD-652) is drawn translucent (vault/build/assumptions/EZD-663.md Open "Glass block").
+  const glassBlockMaterial = sceneSurfaceMaterial(rgb('--ez-cobalt-tint'));
+  glassBlockMaterial.transparent = true;
+  glassBlockMaterial.opacity = 0.6;
   object.add(...sceneLights());
 
   // EZD-1004: every surface material with the opacity it has in Shaded; the display mode and the section plane are
@@ -605,6 +643,7 @@ export function createScene3d(o: {
     beamMaterial,
     ...Object.values(kindMaterial),
     glassMaterial,
+    glassBlockMaterial,
   ])
     addSurface(m);
   const edgeMaterial = new LineBasicMaterial({ color: rgb('--ez-slate-700'), toneMapped: false });
@@ -861,7 +900,9 @@ export function createScene3d(o: {
     const worn = finishOf(solid.finish)?.material ?? null;
     const material = materialFor(layer, floor, worn ?? kindMaterial[solid.kind]);
     // Only an object with glass draws the glass, so only its row owns or copies it.
-    const glass = solid.glass.length > 0 ? materialFor(layer, floor, glassMaterial) : null;
+    // EZD-663: a pool's water plane is drawn in the glass too.
+    const glass =
+      solid.glass.length > 0 || solid.water !== undefined ? materialFor(layer, floor, glassMaterial) : null;
     const inputs = [JSON.stringify(solid), material, glass];
     const t = things.get(id);
     if (t !== undefined && sameInputs(t.inputs, inputs)) return;
@@ -874,7 +915,8 @@ export function createScene3d(o: {
     };
     if (solid.boxes.length > 0) add(finish(boxTriangles(solid.boxes), null), material);
     if (solid.slab !== null) add(slabGeometry(solid.slab), material);
-    if (glass !== null) add(finish(boxTriangles(solid.glass), null), glass);
+    if (glass !== null && solid.glass.length > 0) add(finish(boxTriangles(solid.glass), null), glass);
+    if (glass !== null && solid.water !== undefined) add(slabGeometry(solid.water), glass);
     group.visible = shownRow(layer, floor, id);
     group.position.z = elevationOf(floor);
     object.add(group);
@@ -1172,7 +1214,11 @@ export function createScene3d(o: {
           built3d = solid;
           return solid === null ? null : wallGeometry(solid);
         },
-        materialFor(wallLayer, wallFloor, wallMaterial),
+        materialFor(
+          wallLayer,
+          wallFloor,
+          isGlassBlockWall(wall.data.attributes) ? glassBlockMaterial : wallMaterial,
+        ),
         rebuilt,
         wallLayer,
         wallFloor,
@@ -1757,7 +1803,15 @@ export function createScene3d(o: {
     },
     framesDrawn: () => frames,
     stats: () => {
-      const count = { cabinets: 0, tops: 0, fixtures: 0, devices: 0, showers: 0, textured: 0 };
+      const count = {
+        cabinets: 0,
+        tops: 0,
+        fixtures: 0,
+        devices: 0,
+        showers: 0,
+        massing: 0,
+        textured: 0,
+      };
       for (const t of things.values()) {
         count[STAT_OF_KIND[t.kind]] += 1;
         if (t.textured) count.textured += 1;
@@ -1853,7 +1907,7 @@ export function createScene3d(o: {
       capture.dispose();
       for (const u of unsubs) u();
       for (const id of [...things.keys()]) dropThing(id);
-      for (const m of [...Object.values(kindMaterial), glassMaterial]) m.dispose();
+      for (const m of [...Object.values(kindMaterial), glassMaterial, glassBlockMaterial]) m.dispose();
       for (const f of finishes.values()) {
         if (f === 'loading' || f.material === null) continue;
         f.material.map?.dispose();
