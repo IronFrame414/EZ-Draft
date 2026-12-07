@@ -795,7 +795,8 @@
     "EZD-1421",
     "EZD-1012",
     "EZD-1710",
-    "EZD-1017"
+    "EZD-1017",
+    "EZD-1007"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4535,6 +4536,14 @@
       "title": "Inspector 3D preview",
       "commit": "5ccc8987c",
       "ts": "2026-12-07T06:40:06Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1007",
+      "title": "Select and apply finish",
+      "commit": "531a6cee4",
+      "ts": "2026-12-07T08:05:41Z",
       "kind": "ticket",
       "lane": 1
     }
