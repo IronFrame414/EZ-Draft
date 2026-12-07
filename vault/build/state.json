@@ -794,7 +794,8 @@
     "EZD-1121",
     "EZD-1421",
     "EZD-1012",
-    "EZD-1710"
+    "EZD-1710",
+    "EZD-1017"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4528,6 +4529,14 @@
       "ts": "2026-12-07T06:03:31Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1017",
+      "title": "Inspector 3D preview",
+      "commit": "5ccc8987c",
+      "ts": "2026-12-07T06:40:06Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5161,21 +5170,7 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {
-    "EZD-1017": {
-      "lane": 1,
-      "title": "Inspector 3D preview",
-      "started": "2026-12-07T04:42:58Z",
-      "develop": "d98a8fe65",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 72743,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-07T05:45:01Z",
   "hold": {},
   "perf_trend_at": "2026-12-06T13:08:07Z",
