@@ -802,7 +802,8 @@
     "EZD-1010",
     "EZD-663",
     "EZD-1011",
-    "EZD-1611c"
+    "EZD-1611c",
+    "EZD-1612"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4600,6 +4601,14 @@
       "ts": "2026-12-07T15:59:27Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-1612",
+      "title": "Waste factors",
+      "commit": "958d598b8",
+      "ts": "2026-12-07T16:43:52Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5243,6 +5252,23 @@
       "groups": [
         {
           "pgid": 1701,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 8825,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1613": {
+      "lane": 3,
+      "title": "Takeoff screen",
+      "started": "2026-12-07T16:00:50Z",
+      "develop": "e6bd1046a",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 831,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
