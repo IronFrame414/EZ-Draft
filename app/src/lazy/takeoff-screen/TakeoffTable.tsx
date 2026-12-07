@@ -5,9 +5,14 @@
 //   line the inspector's. "Show on plan" (inspector) puts the plan in the table's place with that selection, and
 //   "Back to takeoff" brings the table back.
 // - Unit cost and Cost only with See company costs; a line with no item shows "—".
-// - No Push to EZ Binder estimate (Q-0919). The CSV is EZD-1615's.
+// - No Push to EZ Binder estimate (Q-0919).
+// EZD-1615 (S19 Controls "Export CSV | Header or table | Material list CSV. | Export permission."; S19 Decision 4;
+// AC-EZD-1615-1; vault/build/assumptions/EZD-1615.md Settled "Format", "Cost columns"): with Export only, "Export CSV"
+// in the table's head downloads every line of the shown source (not only the filtered rows), built in the browser;
+// Unit cost and Cost columns only with See company costs. Off until the shown source's lines are worked out.
 import { useEffect, type ReactElement } from 'react';
 import { Tab, Tabs } from '../../components/panel/Tabs';
+import { downloadCsv } from '../../components/shell/export-actions';
 import { useT } from '../../lib/messages';
 import {
   differingLines,
@@ -21,7 +26,15 @@ import {
   type TakeoffViewLine,
 } from '../../lib/takeoff/takeoff-lines';
 import { highlightLine } from '../../lib/takeoff/takeoff-ui';
-import { lineLabel, orderText, roomLabel, timeText, tradeLabel, type T } from './labels';
+import {
+  lineLabel,
+  orderText,
+  roomLabel,
+  takeoffCsvFile,
+  timeText,
+  tradeLabel,
+  type T,
+} from './labels';
 import {
   useTakeoffScreen,
   useTakeoffUi,
@@ -41,6 +54,27 @@ export function pressLine(p: Pick<TakeoffPartProps, 'ui' | 'ready'>, line: Takeo
 export function showOnPlan(p: Pick<TakeoffPartProps, 'ui' | 'ready'>, line: TakeoffViewLine): void {
   pressLine(p, line);
   p.ui.update({ planShown: true });
+}
+
+/** EZD-1615: the shown source's CSV, handed to `save` (the browser's download outside tests). */
+export function exportTakeoffCsv(
+  p: Pick<TakeoffPartProps, 'ui' | 'ready' | 'canSeeCosts'>,
+  unitCostOf: (line: TakeoffViewLine) => number | null,
+  t: T,
+  save: (name: string, csv: string) => void = downloadCsv,
+): void {
+  const s = p.ui.get();
+  if (s.lines === null) return;
+  const file = takeoffCsvFile(
+    {
+      lines: s.lines,
+      source: s.source,
+      projectName: p.ready.session.model.project.name,
+      costs: p.canSeeCosts ? { unitCostOf } : null,
+    },
+    t,
+  );
+  save(file.name, file.csv);
 }
 
 function WasteCell({ line, t }: { line: TakeoffViewLine; t: T }): ReactElement {
@@ -208,6 +242,17 @@ export function TakeoffTable(p: TakeoffPartProps): ReactElement {
             </Tab>
           </Tabs>
         </div>
+        {p.canExport === true ? (
+          <button
+            type="button"
+            className={styles.exportButton}
+            data-testid="takeoff-export-csv"
+            disabled={s.status !== 'ready' || s.lines === null || all.length === 0}
+            onClick={() => exportTakeoffCsv(p, unitCostOf, t)}
+          >
+            {t('office.takeoff.export_csv')}
+          </button>
+        ) : null}
       </div>
       <div className={styles.body}>
         {s.status === 'failed' ? (

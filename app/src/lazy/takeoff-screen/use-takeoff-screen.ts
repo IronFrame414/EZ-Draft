@@ -23,6 +23,8 @@ export type TakeoffPartProps = {
   readonly projectId: string;
   readonly mayEdit: boolean;
   readonly canSeeCosts: boolean;
+  /** EZD-1615: the viewer holds Export (the table's Export CSV). */
+  readonly canExport?: boolean;
 };
 
 export const RECOMPUTE_WAIT_MS = 250;

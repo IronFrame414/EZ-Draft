@@ -148,6 +148,23 @@
   color: var(--ez-slate-500);
 }
 
+/* EZD-1615: the table head's Export CSV. */
+.exportButton {
+  min-height: var(--ez-touch-target);
+  padding: 0 14px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.exportButton:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
 .back {
   position: absolute;
   top: 12px;

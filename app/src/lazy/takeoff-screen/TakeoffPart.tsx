@@ -1,5 +1,6 @@
 // EZD-1613: the Takeoff screen's parts by place, as the feature (editor/features/takeoff.tsx) draws them: the left
 // panel part, the table in the plan's place, and the inspector.
+// EZD-1615: and whether the viewer holds Export (the table's Export CSV).
 import type { ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { FeaturePage } from '../../editor/shared/feature-page';
@@ -31,6 +32,7 @@ export function TakeoffPart({ part, ctx }: TakeoffPartInput): ReactElement | nul
     projectId: ctx.projectId,
     mayEdit: ctx.mayEdit,
     canSeeCosts: !!ctx.props?.canSeeCosts,
+    canExport: ctx.props?.canExport === true,
   };
   if (part === 'panel') return <TakeoffPanel {...p} />;
   if (part === 'inspector') return <TakeoffInspector {...p} />;
