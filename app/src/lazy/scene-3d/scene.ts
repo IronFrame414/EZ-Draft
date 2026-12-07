@@ -57,6 +57,11 @@
 // inches) within the plan's snap radius on screen; `toScreen` is where a model point is drawn on the canvas, in px
 // (null behind the camera), for the measure overlay (Measure3d.tsx), which draws the line as HTML so the scene gains
 // no material (EZD-1972).
+// EZD-1614 (AC-EZD-1614-2 "The same holds in 3D"; vault/build/assumptions/EZD-1614.md Settled "3D drawing and
+// limits"): a tile layout is drawn as lines on its face (scene3d/tile-faces.ts): a wall layout's on that face of its
+// wall mesh, cut around the wall's openings and laid as its elevation lays it; a floor layout's on its room's floor.
+// The lines are children of the face's mesh (its row, floor and hiding), not meshes: no pick, no count. Over 20,000
+// tiles there are no lines and the face keeps its plain finish.
 // EZD-1007 (S07 Controls "Click object", "Right-click object", "Apply finish"; vault/build/assumptions/EZD-1007.md
 // Settled rows): a wall face, a room's floor or ceiling with a catalog finish (wall `finishItemId.left/right`, room
 // `floorFinishItemId`, `ceilingFinishItemId`) is drawn in that item's texture once it is in: the floor and ceiling
@@ -95,6 +100,7 @@ import {
   type OpeningData,
   type Point,
   type RoomCeiling3d,
+  type TileLayoutObject,
   type Triangle2,
   type WallData,
   type WallFaceFinish,
@@ -105,6 +111,7 @@ import {
   floorElevations,
   isGlassBlockWall,
   objectSolids,
+  tileLines3d,
   type ObjectSolid,
   type SolidKind,
   type SolidSource,
@@ -648,6 +655,9 @@ export function createScene3d(o: {
     addSurface(m);
   const edgeMaterial = new LineBasicMaterial({ color: rgb('--ez-slate-700'), toneMapped: false });
   const edgesOf = new Map<Mesh, LineSegments>();
+  // EZD-1614: the tile lines, whole pieces and cut ones.
+  const tileLineMaterial = new LineBasicMaterial({ color: rgb('--ez-slate-400'), toneMapped: false });
+  const tileCutMaterial = new LineBasicMaterial({ color: rgb('--ez-slate-500'), toneMapped: false });
   const dropEdges = (mesh: Mesh) => {
     const lines = edgesOf.get(mesh);
     if (lines === undefined) return;
@@ -771,8 +781,9 @@ export function createScene3d(o: {
       dropEdges(e.mesh);
       object.remove(e.mesh);
       e.mesh.geometry.dispose();
-      // EZD-1007: a wall's face skins.
-      for (const c of e.mesh.children) if (c instanceof Mesh) c.geometry.dispose();
+      // EZD-1007: a wall's face skins. EZD-1614: its tile lines.
+      for (const c of e.mesh.children)
+        if (c instanceof Mesh || c instanceof LineSegments) c.geometry.dispose();
     }
     map.delete(id);
   };
@@ -1043,6 +1054,8 @@ export function createScene3d(o: {
     for (const m of surfaces.keys()) dress(m);
     dressScan();
     edgeMaterial.clippingPlanes = section.on() ? clip : null;
+    tileLineMaterial.clippingPlanes = section.on() ? clip : null;
+    tileCutMaterial.clippingPlanes = section.on() ? clip : null;
     if (mode === 'lines') {
       probeLinesMaterial ??= sceneSurfaceMaterial(rgb('--ez-surface'));
       probe.material = probeLinesMaterial;
@@ -1130,6 +1143,54 @@ export function createScene3d(o: {
     const partIds = new Set<string>();
     const beamIds = new Set<string>();
     const hosted = new Map<string, { id: string; value: unknown }[]>();
+    // EZD-1614: the tile layouts on each wall and room floor (by lower-case id), and the cabinet runs on each wall
+    // (a run's face sets how its elevation, and so the 3D face, lays the wall's tile).
+    const tilesOnWall = new Map<string, TileLayoutObject[]>();
+    const tilesOnRoom = new Map<string, TileLayoutObject[]>();
+    const runsOnWall = new Map<string, ModelObject[]>();
+    const listOf = <T>(map: Map<string, T[]>, key: string, item: T) =>
+      map.set(key, [...(map.get(key) ?? []), item]);
+    for (const [id, v] of objects) {
+      if (v.type === 'tile_layout' && shown('tile_layout', v.data)) {
+        const t = { id, type: 'tile_layout', data: v.data } as unknown as TileLayoutObject;
+        const h = t.data.geometry?.host as { kind?: unknown; wallId?: unknown; roomId?: unknown } | undefined;
+        if (h?.kind === 'wall' && typeof h.wallId === 'string')
+          listOf(tilesOnWall, h.wallId.toLowerCase(), t);
+        else if (h?.kind === 'floor' && typeof h.roomId === 'string')
+          listOf(tilesOnRoom, h.roomId.toLowerCase(), t);
+      } else if (v.type === 'cabinet_run') {
+        const host = (v.data.geometry as { hostWallId?: unknown } | undefined)?.hostWallId;
+        if (typeof host === 'string')
+          listOf(runsOnWall, host.toLowerCase(), {
+            id,
+            type: 'cabinet_run',
+            data: v.data,
+          } as unknown as ModelObject);
+      }
+    }
+    // EZD-1614: a face's tile lines as children of its mesh; a layout the tile code cannot read draws none.
+    const addTileLines = (mesh: Mesh, layouts: readonly TileLayoutObject[], hostObjects: ModelObject[]) => {
+      for (const t of layouts) {
+        let l: ReturnType<typeof tileLines3d> = null;
+        try {
+          l = tileLines3d(t, [...hostObjects, t]);
+        } catch {
+          l = null;
+        }
+        if (l === null) continue;
+        for (const [kind, positions, material] of [
+          ['tile', l.joints, tileLineMaterial],
+          ['tile-cut', l.cuts, tileCutMaterial],
+        ] as const) {
+          if (positions.length === 0) continue;
+          const lines = new LineSegments(finishLines(positions), material);
+          lines.name = `${t.id}:${kind}`;
+          lines.userData.tileLayout = t.id;
+          lines.raycast = () => {};
+          mesh.add(lines);
+        }
+      }
+    };
     for (const [id, v] of objects) {
       if (v.type === 'wall' && shown('wall', v.data)) wallIds.add(id);
       else if (v.type === 'room' && shown('room', v.data)) roomIds.add(id);
@@ -1201,10 +1262,19 @@ export function createScene3d(o: {
           top = null;
         }
       }
+      const wallTiles = tilesOnWall.get(id.toLowerCase()) ?? [];
+      const wallRuns = wallTiles.length === 0 ? [] : (runsOnWall.get(id.toLowerCase()) ?? []);
       put(
         walls,
         id,
-        [wall, ...openings.map((x) => x.value), JSON.stringify(top), leftWorn, rightWorn],
+        [
+          wall,
+          ...openings.map((x) => x.value),
+          JSON.stringify(top),
+          leftWorn,
+          rightWorn,
+          JSON.stringify([wallTiles, wallRuns.map((r) => (r.data as { geometry?: unknown }).geometry)]),
+        ],
         () => {
           const solid = wallSolid(
             { data: wall.data as unknown as WallData },
@@ -1241,6 +1311,19 @@ export function createScene3d(o: {
             mesh.add(skin);
             built += 1;
           }
+          if (wallTiles.length > 0)
+            addTileLines(mesh, wallTiles, [
+              { id, type: 'wall', data: wall.data } as unknown as ModelObject,
+              ...openings.map(
+                (x) =>
+                  ({
+                    id: x.id,
+                    type: 'opening',
+                    data: (x.value as { data: unknown }).data,
+                  }) as unknown as ModelObject,
+              ),
+              ...wallRuns,
+            ]);
         },
       );
     }
@@ -1261,10 +1344,11 @@ export function createScene3d(o: {
       const floorBase = finishOf(roomFinish(id).floor)?.material ?? null;
       const floorWorn = floorBase === null ? null : materialFor(null, roomFloor, floorBase);
       const floorDrawn = floorWorn ?? materialFor(null, roomFloor, floorMaterial);
+      const roomTiles = tilesOnRoom.get(id.toLowerCase()) ?? [];
       put(
         floors,
         id,
-        [room, floorWorn],
+        [room, floorWorn, JSON.stringify(roomTiles)],
         () => {
           const d = room.data as {
             geometry?: { boundary?: { x: number; y: number }[] };
@@ -1279,6 +1363,12 @@ export function createScene3d(o: {
         rebuilt,
         null,
         roomFloor,
+        roomTiles.length === 0
+          ? undefined
+          : (mesh) =>
+              addTileLines(mesh, roomTiles, [
+                { id, type: 'room', data: room.data } as unknown as ModelObject,
+              ]),
       );
     }
     // EZD-1001b: the ceiling parts, each keyed by the values derived for it (a room's ceiling by its outline, holes and
@@ -1922,6 +2012,8 @@ export function createScene3d(o: {
       sectionFrame.geometry.dispose();
       frameMaterial.dispose();
       edgeMaterial.dispose();
+      tileLineMaterial.dispose();
+      tileCutMaterial.dispose();
       probeLinesMaterial?.dispose();
       modeListeners.clear();
       // EZD-1005: the rows' copies and the scan mesh.

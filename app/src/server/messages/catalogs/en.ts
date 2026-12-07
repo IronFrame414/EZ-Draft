@@ -4216,6 +4216,9 @@ export const en = {
   'office.cabinets.tile.set_height': 'Tile to',
   'office.cabinets.tile.start_drag': 'Drag to move the tile start point',
   'office.cabinets.tile.too_many': 'Too many tiles to draw at this size',
+  // EZD-1614: the wall tile's SF and boxes (vault/build/assumptions/EZD-1614.md, wording for Josh to confirm).
+  'office.cabinets.tile.quantity': '{sf} SF · {boxes} boxes',
+  'office.cabinets.tile.quantity_no_waste': '{sf} SF before waste · Set tile waste in Defaults',
   // EZD-406: the box inspector (board S04Cabinets words; others listed in vault/build/assumptions.md EZD-406).
   'office.cabinets.inspector.position': 'Box {n} of {of} in {run}',
   'office.cabinets.inspector.status': 'Status',

@@ -7,3 +7,5 @@ export * from './object-solids';
 export * from './code-object-solids';
 // EZD-1022: where each floor stands in 3D.
 export * from './floor-stack';
+// EZD-1614: tile layouts as lines on their 3D faces.
+export * from './tile-faces';

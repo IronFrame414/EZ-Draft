@@ -16,8 +16,9 @@ export type TileSpec = {
   joint: number;
 };
 
-// A piece of tile inside the region: its outline, and cut when it is less than a whole tile.
-export type TilePiece = { points: Point[]; cut: boolean };
+// A piece of tile inside the region: its outline, and cut when it is less than a whole tile. EZD-1614: `holes` are the
+// parts of the piece an opening takes out (present only when an opening reaches into it).
+export type TilePiece = { points: Point[]; cut: boolean; holes?: Point[][] };
 
 export type TilePieces = {
   pieces: TilePiece[];
