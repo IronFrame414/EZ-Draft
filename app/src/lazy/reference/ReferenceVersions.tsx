@@ -9,6 +9,8 @@
 // opens the dialog (Architect revision prefilled with the next letter, From prefilled with the last name); a DWG gets
 // the DXF prompt. The upload queues the conversion job; its end reads the list again (watched over the project
 // channel, push, never poll). The new version is not current: Keep or Accept is EZD-910's.
+// EZD-922a (S11 States "Offline: ... upload and export need network"; vault/build/assumptions/EZD-922a.md Settled
+// "Offline"): offline, Upload new version stays in place but is off, with "Needs connection".
 import { Dialog } from 'radix-ui';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
@@ -218,7 +220,7 @@ function ReferenceFiles(props: {
           );
         })}
       </ul>
-      {props.canUpload && online ? (
+      {props.canUpload ? (
         <>
           <input
             ref={input}
@@ -242,7 +244,7 @@ function ReferenceFiles(props: {
             size="panel"
             className={`${styles.upload} ${touch.target}`}
             data-testid="reference-upload-version"
-            disabled={props.converting}
+            disabled={props.converting || !online}
             onClick={() => input.current?.click()}
           >
             <Icon name="upload" size={18} />
@@ -250,6 +252,11 @@ function ReferenceFiles(props: {
               props.converting ? 'office.reference.converting' : 'office.reference.upload_version',
             )}
           </PanelButton>
+          {!online ? (
+            <span className={styles.received} data-testid="reference-upload-offline">
+              {t('office.reference.markup_needs_connection')}
+            </span>
+          ) : null}
           {dwg ? (
             <span className={styles.problem} role="alert" data-testid="reference-dwg-prompt">
               {t('office.reference.dwg_prompt')}

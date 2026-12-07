@@ -15,11 +15,12 @@
 // EZD-656 (Q-0789): G-004, G-007, G-026, G-067, G-073, G-083 to G-087 and G-093 run on the gas furnaces and heaters,
 // so they leave this list.
 // EZD-658 (Q-0789): G-002, G-010 and G-023 run on a New gas-fuelled outdoor standby generator, so they leave this list.
+// EZD-662 (Q-0789): G-052 runs on a New gas pressure regulator, so it leaves this list.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-626',
   ruleIds: [
-    'G-017', 'G-019', 'G-031', 'G-032', 'G-039', 'G-040', 'G-042', 'G-051', 'G-052', 'G-056', 'G-063', 'G-066', 'G-068', 'G-092', 'G-094',
+    'G-017', 'G-019', 'G-031', 'G-032', 'G-039', 'G-040', 'G-042', 'G-051', 'G-056', 'G-063', 'G-066', 'G-068', 'G-092', 'G-094',
   ],
 };

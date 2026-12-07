@@ -20,6 +20,7 @@ import { kind as room } from './room';
 import { kind as skylight } from './skylight';
 import { kind as stair } from './stair';
 import { kind as switchZone } from './switch-zone';
+import { kind as valve } from './valve';
 
 export const inspectorKinds: readonly InspectorKind[] = [
   actGrid,
@@ -39,4 +40,5 @@ export const inspectorKinds: readonly InspectorKind[] = [
   skylight, // EZD-649
   stair,
   switchZone,
+  valve, // EZD-662
 ].sort((a, b) => a.order - b.order);

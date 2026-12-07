@@ -84,7 +84,7 @@ test.describe('EZD-1616 Catalog on the standard rail', () => {
     expect(shown.indexOf('ceiling')).toBe(shown.indexOf('more-tools') - 1);
     await more.click();
     const flyout = page.locator('[data-rail-more] [data-rail-tool]');
-    await expect(flyout).toHaveCount(3); // EZD-650: Catalog, Detail and the Garage door tool, the last tool
+    await expect(flyout).toHaveCount(4); // EZD-650: Catalog, Detail and the Garage door tool, the last tool; EZD-922a: and Reference
     await expect(flyout.nth(0)).toHaveAttribute('data-rail-tool', 'catalog');
     await expect(flyout.nth(0)).toHaveText('CatalogP');
     await flyout.nth(0).click();

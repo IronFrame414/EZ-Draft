@@ -290,7 +290,7 @@ test.describe('EZD-210b drawing tools', () => {
     await openReady(page, ids.P1);
     await page.keyboard.press('w');
     await expect(rail(page)).toHaveCount(1);
-    await expect(rail(page).locator('[data-rail-tool]')).toHaveCount(9); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help; EZD-801: plus Detail; EZD-1616: plus Catalog
+    await expect(rail(page).locator('[data-rail-tool]')).toHaveCount(10); // EZD-601: plus Electrical; EZD-412: plus Countertops; EZD-222: plus Help; EZD-801: plus Detail; EZD-1616: plus Catalog; EZD-922a: plus Reference
     await expect(tool(page, 'wall')).toHaveCount(0);
     await expect(id(page, 'typed-bar')).toHaveCount(0);
     await expect(id(page, 'gap-box')).toHaveCount(1);

@@ -1,0 +1,527 @@
+/* EZD-1420: the Tasks tab, the task list over the plan and the task inspector (board S22FieldTasks). */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.draftBox {
+  padding: 10px 12px 4px;
+}
+
+.draftButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--ez-cobalt);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+  font: 600 var(--ez-text-14) var(--ez-font-sans);
+  cursor: pointer;
+}
+
+.draftButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.note {
+  margin: 6px 0 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+  text-align: center;
+}
+
+.error {
+  margin: 6px 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
+
+.failed {
+  padding: 0 14px 6px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
+
+.lbl {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+  padding: 12px 14px 6px;
+}
+
+.rooms,
+.phases {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px;
+}
+
+.phases {
+  padding: 0 0 4px 22px;
+}
+
+.roomRow,
+.phaseRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--ez-radius-8);
+  background: transparent;
+  font: var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.roomRow:hover,
+.phaseRow:hover {
+  background: var(--ez-hover);
+}
+
+.roomName {
+  flex: 1;
+  font-weight: 600;
+}
+
+.roomEmpty {
+  flex: 1;
+  color: var(--ez-slate-500);
+}
+
+.phaseRow > span:first-child {
+  flex: 1;
+}
+
+.phaseOn,
+.phaseOn:hover {
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+  font-weight: 600;
+}
+
+.count {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.warn {
+  display: inline-flex;
+  color: var(--ez-amber-icon);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.footer {
+  margin: auto 8px 8px;
+  padding: 10px 12px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface-sunken);
+  font-size: var(--ez-text-13);
+}
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  color: var(--ez-slate-700);
+}
+
+.link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ez-cobalt-link);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+
+.footer .link {
+  display: inline-block;
+  margin-top: 6px;
+}
+
+/* The task list over the plan. */
+/* The task list and, beside it, the selected task (board S22FieldTasks middle and right columns). */
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  gap: 12px;
+  background: var(--ez-surface-sunken);
+}
+
+.board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stage > .inspector {
+  box-sizing: border-box;
+  width: 320px;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-12);
+  background: var(--ez-surface);
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-12);
+  background: var(--ez-surface);
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 18px 8px;
+}
+
+.title,
+.insTitle {
+  margin: 0;
+  font: 600 var(--ez-text-18) var(--ez-font-sans);
+  color: var(--ez-ink);
+}
+
+.insTitle {
+  font-size: var(--ez-text-16);
+}
+
+.sub {
+  margin: 2px 0 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.actions,
+.insActions {
+  display: flex;
+  gap: 8px;
+}
+
+.button,
+.buttonBlue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  font: var(--ez-text-14) var(--ez-font-sans);
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.buttonBlue {
+  border-color: var(--ez-cobalt);
+  color: var(--ez-cobalt-text);
+}
+
+.button:disabled,
+.buttonBlue:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 18px 12px;
+  color: var(--ez-slate-400);
+}
+
+.chipWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip {
+  padding: 4px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-surface);
+  font: var(--ez-text-13) var(--ez-font-sans);
+  color: var(--ez-slate-700);
+  cursor: pointer;
+}
+
+.chip b {
+  font-weight: 400;
+  color: var(--ez-slate-500);
+}
+
+.chipOn {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+  font-weight: 600;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--ez-text-13) var(--ez-font-sans);
+}
+
+.table th {
+  padding: 8px;
+  border-top: 1px solid var(--ez-divider);
+  border-bottom: 1px solid var(--ez-divider);
+  text-align: left;
+  font-weight: 500;
+  color: var(--ez-slate-500);
+}
+
+.row td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--ez-divider-row);
+  vertical-align: top;
+}
+
+.row {
+  cursor: pointer;
+}
+
+.rowDraft .textButton {
+  color: var(--ez-slate-500);
+}
+
+.rowOn td {
+  background: var(--ez-cobalt-tint);
+}
+
+.handle {
+  width: 24px;
+  color: var(--ez-slate-400);
+  cursor: grab;
+}
+
+.check {
+  width: 16px;
+  height: 16px;
+}
+
+.text {
+  width: 70%;
+}
+
+.textButton {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ez-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.state {
+  white-space: nowrap;
+}
+
+.pill_draft,
+.pill_published,
+.pill_done {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--ez-radius-6);
+  font-size: var(--ez-text-12);
+}
+
+.pill_draft {
+  color: var(--ez-slate-500);
+}
+
+.pill_published {
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+}
+
+.pill_done {
+  background: var(--ez-green-tint);
+  color: var(--ez-ink);
+}
+
+.ai {
+  display: inline-flex;
+  margin-left: 6px;
+  color: var(--ez-cobalt);
+  vertical-align: middle;
+}
+
+.doneBy {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-500);
+}
+
+.newInput {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--ez-cobalt);
+  border-radius: var(--ez-radius-6);
+  font: var(--ez-text-14) var(--ez-font-sans);
+}
+
+.empty {
+  padding: 24px 18px;
+  margin: 0;
+  font-size: var(--ez-text-14);
+  color: var(--ez-slate-500);
+}
+
+.pack {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-12);
+  background: var(--ez-surface);
+  color: var(--ez-slate-700);
+}
+
+.packText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.packText b {
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.unpublished {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+  font-size: var(--ez-text-12);
+}
+
+/* The task inspector. */
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 100%;
+  padding: 14px 16px;
+  font-size: var(--ez-text-13);
+}
+
+.insHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.fieldLabel {
+  margin-top: 8px;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  color: var(--ez-slate-700);
+}
+
+.textarea {
+  min-height: 72px;
+  padding: 8px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  font: var(--ez-text-14) var(--ez-font-sans);
+  color: var(--ez-ink);
+  resize: vertical;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chipMono {
+  padding: 3px 8px;
+  border-radius: var(--ez-radius-6);
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+  font: var(--ez-text-12) var(--ez-font-mono);
+}
+
+.warnLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ez-amber-text);
+  font-size: var(--ez-text-12);
+}
+
+.insFoot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ez-divider);
+}
+
+.insFoot .note {
+  text-align: left;
+}
+
+.pickBar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-dialog);
+  font-size: var(--ez-text-13);
+}
+
+/* EZD-2027 (Q-0905 A): on a touch screen text boxes show at least 16 px, so the page does not zoom on tap. */
+@media (any-pointer: coarse) {
+  .newInput,
+  .textarea {
+    font-size: var(--ez-text-16);
+  }
+}

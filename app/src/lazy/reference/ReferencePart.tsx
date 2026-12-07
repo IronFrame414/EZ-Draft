@@ -18,6 +18,11 @@
 // "Floor"): the files carry the reference's alignment and floor; model space is drawn, snapped and hit where the
 // alignment puts it (a layout is drawn as drawn), and only on its floor. The Files tab's saves come back through the
 // view state.
+// EZD-922a (S11 States "Empty", "Error"; vault/build/assumptions/EZD-922a.md Settled "Empty and error"): in reference
+// mode (`open`) with no ready reference, the part also shows the canvas card (ReferenceEmpty.tsx): the upload prompt,
+// "Couldn't read {name}." with Upload again, or the conversion running; Upload DXF with Upload references
+// (`canUpload`). A queued upload reads the list again (`onConverted`). The editor renders the part in the mode even with
+// nothing to draw, so the card loads with the module, on first use.
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { InlineError } from '../../components/states/InlineError';
 import type { PlanController } from '../../editor/plan/controller';
@@ -30,6 +35,7 @@ import type { ReferenceLayerGeometry } from '../../lib/reference/layer-geometry'
 import { REFERENCE_LAYER_JOB } from '../../lib/reference/layer-job';
 import { LayoutSelect, type LayoutChoice } from './LayoutSelect';
 import { ReadOnlyNotice } from './ReadOnlyNotice';
+import { ReferenceEmpty } from './ReferenceEmpty';
 import {
   layersToLoad,
   loadReference,
@@ -47,7 +53,15 @@ export const REFERENCE_CHUNK_MARK = 'ezd-reference-chunk';
 export type ReferenceListing = {
   // EZD-908: isCurrent false for a version that is not the reference's current one (absent: current).
   // EZD-909b: referenceId groups a reference's versions (absent: the row's own id).
-  references: Array<{ id: string; status: 'ready' | 'failed'; isCurrent?: boolean; referenceId?: string }>;
+  // EZD-922a: the uploaded file's name (for "Couldn't read {name}.") and the entities not drawn, by DXF type.
+  references: Array<{
+    id: string;
+    status: 'ready' | 'failed';
+    isCurrent?: boolean;
+    referenceId?: string;
+    fileName?: string | null;
+    notRead?: Record<string, number>;
+  }>;
   converting: Array<{ jobId: string }>;
 };
 
@@ -130,6 +144,9 @@ export type ReferencePartProps = {
   source?: ReferenceSource;
   // EZD-907: the drawn file's inches per drawing unit, for the markup store (markup is saved in the DXF's units).
   onUnits?: (inchesPerUnit: number) => void;
+  // EZD-922a: reference mode is on; the viewer holds Upload references.
+  open?: boolean;
+  canUpload?: boolean | undefined;
 };
 
 type State = 'loading' | 'ready' | 'failed';
@@ -343,6 +360,14 @@ export function ReferencePart(props: ReferencePartProps): ReactElement {
             setState('loading');
             setChosen({ referenceId, space: next });
           }}
+        />
+      ) : null}
+      {props.open && !listing.references.some((r) => r.status === 'ready') ? (
+        <ReferenceEmpty
+          projectId={projectId}
+          listing={listing}
+          canUpload={props.canUpload === true}
+          onQueued={onConverted ?? (() => {})}
         />
       ) : null}
       {state === 'failed' && referenceId !== null ? (

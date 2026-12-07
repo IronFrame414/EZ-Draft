@@ -55,6 +55,18 @@ const LazyVersionInspector = lazyPart(versionsModule, 'VersionInspector');
 const LazyVersionsStatus = lazyPart(versionsModule, 'VersionsStatus');
 const LazyCleanupSheet = lazyPart(versionsModule, 'CleanupSheet');
 const LazyDiffLayer = lazyPart(versionsModule, 'DiffLayer');
+// EZD-1420 (S22 Entry points "Tasks tab in the Plan left panel (beside Layers, Rooms, Versions)"; Q-0664): the Tasks
+// tab's body, given beside the tab this feature holds. Its code and its messages (screen "field-tasks") load when
+// the tab first opens, so the editor's first load carries only this loader (11 Budgets; CLAUDE.md rule 11).
+const LazyTasks = lazyPart(
+  lazyModule(() =>
+    withScreenMessages(
+      import('../../lib/messages/screens/field-tasks.messages'),
+      import('../../lazy/field-tasks'),
+    ),
+  ),
+  'FieldTasksHost',
+);
 
 const CLEANUP_AGE_DEFAULT = 30;
 
@@ -316,6 +328,7 @@ export const feature: EditorFeature = {
     return {
       tab: own.tab,
       onTab: own.setTab,
+      tasks: <LazyTasks projectId={ctx.projectId} ready={ctx.ready!} />,
       versions:
         versionView !== null ? (
           <LazyVersions

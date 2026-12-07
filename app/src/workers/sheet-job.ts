@@ -50,6 +50,7 @@ import {
   SHEET_VIEWS,
   buildDrawingList,
   SHEET_ANNOTATION_SCALE,
+  valvePlanItems,
   drawingListBounds,
   escapeXml,
   panelSheetEntrySchema,
@@ -196,12 +197,15 @@ export function viewportDrawingList(
     [],
     // EZD-811: the floor's detail callouts print with the plan, each reading its detail's number and sheet.
     {
-      extraItems: (onFloor) =>
-        detailCalloutPlanItems(
+      // EZD-662: and its valves.
+      extraItems: (onFloor) => [
+        ...detailCalloutPlanItems(
           onFloor,
           (id) => shown.find((o) => o.type === 'detail' && o.id.toLowerCase() === id.toLowerCase())?.data,
           SHEET_ANNOTATION_SCALE,
         ),
+        ...valvePlanItems(onFloor, SHEET_ANNOTATION_SCALE),
+      ],
     },
   );
 }

@@ -48,6 +48,7 @@ describe('EZD-009 job handlers', () => {
       'notification_email',
       'project_purge',
       'reference_convert',
+      'render',
       'test',
     ]);
     const text = testFiles(appSrc)

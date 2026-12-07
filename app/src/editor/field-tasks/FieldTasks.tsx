@@ -1,0 +1,597 @@
+// EZD-1420 (S22 Field tasks Layout, Controls, States, Validation; board S22FieldTasks; assumptions EZD-1420): the
+// Tasks tab's parts. FieldTasksPanel is the left panel tab (Draft tasks with AI, the rooms with their phases and
+// counts, the Published / Drafts / Done on site footer). FieldTasksBoard is the task list over the plan (the chosen
+// room's phase: Add task, Publish all drafts, the phase chips, the rows with checkbox, drag handle, English text and
+// state; the Field pack bar with the last issue). FieldTaskInspector is the selected task (English text, linked
+// objects with Pick on plan, photos, Delete, Publish to crew). PickBar shows while objects are picked on the plan.
+// No Spanish column or translation states (Q-0234; the office stays English, Q-0121). Controls the user lacks are
+// hidden (S22 Permissions); offline the tab is read-only with "Needs connection" (S22 States).
+import Link from 'next/link';
+import { useState, type DragEvent, type ReactElement } from 'react';
+import { Icon } from '../../components/icon/Icon';
+import { PanelButton } from '../../components/panel/PanelParts';
+import { packDate } from '../../field-pack/pack-view';
+import { useT } from '../../lib/messages';
+import { hasMissingLink, taskCounts, type OfficeTask } from '../../lib/field-tasks/office';
+import type { MessageKey } from '../../server/messages/catalog';
+import { chosenPhase, type FieldTasksState } from './state';
+import styles from './FieldTasks.module.css';
+
+const STATE_KEY: Record<OfficeTask['status'], MessageKey> = {
+  draft: 'office.field_tasks.state_draft',
+  published: 'office.field_tasks.state_published',
+  done: 'office.field_tasks.state_done',
+};
+
+const ERROR_KEY: Record<NonNullable<FieldTasksState['error']>, MessageKey> = {
+  text_required: 'office.field_tasks.text_required',
+  save_failed: 'office.field_tasks.save_failed',
+};
+
+const ROOM_TYPE_KEY: Record<string, MessageKey> = {
+  kitchen: 'office.left_panel.room_type.kitchen',
+  bath: 'office.left_panel.room_type.bath',
+  laundry: 'office.left_panel.room_type.laundry',
+  other: 'office.left_panel.room_type.other',
+};
+
+export type FieldTasksPanelProps = {
+  state: FieldTasksState;
+  /** The model still has the object (S22 Validation: tasks tied to deleted objects are flagged). */
+  has: (id: string) => boolean;
+  /** The template room type of the chosen room, for the Libraries link. */
+  roomType: string | null;
+};
+
+export function FieldTasksPanel({ state, has, roomType }: FieldTasksPanelProps): ReactElement {
+  const t = useT();
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const counts = taskCounts(state.list?.tasks ?? []);
+  const canEdit = state.list?.canEdit ?? false;
+  const typeKey = ROOM_TYPE_KEY[roomType ?? 'other'] ?? 'office.left_panel.room_type.other';
+  return (
+    <div className={styles.panel} data-testid="field-tasks-panel">
+      {canEdit ? (
+        <div className={styles.draftBox}>
+          <PanelButton
+            className={styles.draftButton}
+            data-testid="field-tasks-draft"
+            disabled={!state.mayEdit || state.drafting}
+            onClick={() => void state.draft()}
+          >
+            <Icon name="auto_awesome" size={16} />
+            {state.drafting ? t('office.field_tasks.drafting') : t('office.field_tasks.draft_ai')}
+          </PanelButton>
+          <p className={styles.note}>
+            {state.online
+              ? t('office.field_tasks.draft_note')
+              : t('office.field_tasks.needs_connection')}
+          </p>
+          {state.draftFailed ? (
+            <p className={styles.error} role="alert">
+              {t('office.field_tasks.draft_failed')}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <div className={styles.lbl}>{t('office.field_tasks.rooms')}</div>
+      {state.failed && state.list === null ? (
+        <div className={styles.failed} role="alert">
+          {t('office.field_tasks.load_failed')}{' '}
+          <button type="button" className={styles.link} onClick={state.reload}>
+            {t('office.field_tasks.retry')}
+          </button>
+        </div>
+      ) : null}
+      <ul className={styles.rooms} data-testid="field-tasks-rooms">
+        {state.groups.map((g) => {
+          const open = !closed.has(g.key);
+          return (
+            <li key={g.key} data-testid="field-tasks-room" data-room={g.name}>
+              <button
+                type="button"
+                className={styles.roomRow}
+                aria-expanded={open}
+                onClick={() =>
+                  setClosed((s) => {
+                    const next = new Set(s);
+                    if (open) next.add(g.key);
+                    else next.delete(g.key);
+                    return next;
+                  })
+                }
+              >
+                <Icon name={open ? 'expand_more' : 'chevron_right'} size={16} />
+                <span className={g.count === 0 ? styles.roomEmpty : styles.roomName}>
+                  {g.name || t('office.field_tasks.room_unnamed')}
+                </span>
+                <span className={styles.count}>
+                  {g.count === 0 ? t('office.field_tasks.no_tasks') : g.count}
+                </span>
+              </button>
+              {open ? (
+                <ul className={styles.phases}>
+                  {g.phases.map((p, i) => {
+                    const on = state.choice?.roomKey === g.key && state.choice.phase === p.name;
+                    const flagged = p.tasks.some((x) => hasMissingLink(x, has));
+                    return (
+                      <li key={p.name}>
+                        <button
+                          type="button"
+                          className={on ? `${styles.phaseRow} ${styles.phaseOn}` : styles.phaseRow}
+                          aria-current={on ? 'true' : undefined}
+                          data-testid="field-tasks-phase"
+                          data-phase={p.name}
+                          onClick={() => state.choose({ roomKey: g.key, phase: p.name })}
+                        >
+                          <span>
+                            {i + 1} · {p.name}
+                          </span>
+                          {flagged ? (
+                            <span
+                              className={styles.warn}
+                              title={t('office.field_tasks.missing_link')}
+                            >
+                              <Icon name="report" size={14} />
+                            </span>
+                          ) : null}
+                          <span className={styles.count}>{p.tasks.length}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <div className={styles.footer} data-testid="field-tasks-counts">
+        <div className={styles.kv}>
+          <span>{t('office.field_tasks.count_published')}</span>
+          <span>{counts.published}</span>
+        </div>
+        {canEdit ? (
+          <div className={styles.kv}>
+            <span>{t('office.field_tasks.count_drafts')}</span>
+            <span>{counts.drafts}</span>
+          </div>
+        ) : null}
+        <div className={styles.kv}>
+          <span>{t('office.field_tasks.count_done')}</span>
+          <span>{counts.done}</span>
+        </div>
+        <Link className={styles.link} href="/settings/libraries">
+          {t('office.field_tasks.template_link', { type: t(typeKey) })}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export type FieldTasksBoardProps = {
+  state: FieldTasksState;
+  has: (id: string) => boolean;
+};
+
+export function FieldTasksBoard({ state, has }: FieldTasksBoardProps): ReactElement | null {
+  const t = useT();
+  // The phase the add row was opened in; it closes when another phase is chosen.
+  const [addingIn, setAddingIn] = useState<string | null>(null);
+  const [newText, setNewText] = useState('');
+  const [dragId, setDragId] = useState<string | null>(null);
+  const at = chosenPhase(state.groups, state.choice);
+  const allDrafts = (state.list?.tasks ?? []).filter((x) => x.status === 'draft');
+  const counts = taskCounts(state.list?.tasks ?? []);
+  const canEdit = state.list?.canEdit ?? false;
+  const edit = canEdit && state.mayEdit;
+  const checkedDrafts = allDrafts.filter((x) => state.checked.has(x.id)).map((x) => x.id);
+  // Publish all drafts publishes the shown phase's drafts (board S22: "Publish all drafts 3" over the phase's three
+  // drafts while 9 are not published), so no draft is published unseen (S22 Decisions 2).
+  const phaseDrafts = (at?.tasks ?? []).filter((x) => x.status === 'draft').map((x) => x.id);
+  const phaseKey = state.choice === null ? null : `${state.choice.roomKey}\n${state.choice.phase}`;
+  const adding = addingIn !== null && addingIn === phaseKey;
+  const setAdding = (on: boolean) => {
+    setAddingIn(on ? phaseKey : null);
+    setNewText('');
+  };
+  if (state.picking) return null;
+  const issue = state.list?.lastIssue ?? null;
+  const drop = (e: DragEvent, index: number) => {
+    e.preventDefault();
+    if (dragId !== null) void state.change(dragId, { position: index });
+    setDragId(null);
+  };
+  const saveNew = async () => {
+    if (await state.add(newText)) setAdding(false);
+  };
+  return (
+    <section className={styles.board} data-testid="field-tasks-board">
+      <div className={styles.main}>
+        {at === null ? (
+          <p className={styles.empty}>{t('office.field_tasks.empty')}</p>
+        ) : (
+          <>
+            <header className={styles.head}>
+              <div>
+                <h2 className={styles.title} data-testid="field-tasks-title">
+                  {t('office.field_tasks.title', {
+                    room: at.room.name || t('office.field_tasks.room_unnamed'),
+                    phase: at.phase,
+                  })}
+                </h2>
+                <p className={styles.sub}>
+                  {t('office.field_tasks.task_count', { count: at.tasks.length })}
+                  {canEdit
+                    ? ` · ${t('office.field_tasks.drafts_to_review', {
+                        count: at.tasks.filter((x) => x.status === 'draft' && x.fromAi).length,
+                      })}`
+                    : ''}
+                </p>
+              </div>
+              {edit ? (
+                <div className={styles.actions}>
+                  {at.room.roomId !== null ? (
+                    <PanelButton
+                      className={styles.button}
+                      data-testid="field-tasks-add"
+                      onClick={() => setAdding(true)}
+                    >
+                      <Icon name="add" size={16} />
+                      {t('office.field_tasks.add')}
+                    </PanelButton>
+                  ) : null}
+                  {checkedDrafts.length > 0 ? (
+                    <PanelButton
+                      className={styles.buttonBlue}
+                      data-testid="field-tasks-publish-selected"
+                      disabled={state.busy}
+                      onClick={() => void state.publish(checkedDrafts)}
+                    >
+                      <Icon name="arrow_upward" size={16} />
+                      {t('office.field_tasks.publish_selected')} <b>{checkedDrafts.length}</b>
+                    </PanelButton>
+                  ) : (
+                    <PanelButton
+                      className={styles.buttonBlue}
+                      data-testid="field-tasks-publish-all"
+                      disabled={state.busy || phaseDrafts.length === 0}
+                      onClick={() => void state.publish(phaseDrafts)}
+                    >
+                      <Icon name="arrow_upward" size={16} />
+                      {t('office.field_tasks.publish_all')} <b>{phaseDrafts.length}</b>
+                    </PanelButton>
+                  )}
+                </div>
+              ) : null}
+            </header>
+            <nav className={styles.chips} aria-label={t('office.field_tasks.phases')}>
+              {at.room.phases.map((p, i) => (
+                <span key={p.name} className={styles.chipWrap}>
+                  {i > 0 ? <Icon name="chevron_right" size={14} /> : null}
+                  <button
+                    type="button"
+                    className={
+                      p.name === at.phase ? `${styles.chip} ${styles.chipOn}` : styles.chip
+                    }
+                    aria-current={p.name === at.phase ? 'true' : undefined}
+                    onClick={() => state.choose({ roomKey: at.room.key, phase: p.name })}
+                  >
+                    {p.name} <b>{p.tasks.length}</b>
+                  </button>
+                </span>
+              ))}
+            </nav>
+            {state.error !== null ? (
+              <p className={styles.error} role="alert">
+                {t(ERROR_KEY[state.error])}
+              </p>
+            ) : null}
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th aria-hidden="true" />
+                  <th aria-hidden="true" />
+                  <th>{t('office.field_tasks.col_english')}</th>
+                  <th>{t('office.field_tasks.col_state')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {at.tasks.map((x, i) => (
+                  <tr
+                    key={x.id}
+                    data-testid="field-task-row"
+                    data-status={x.status}
+                    className={[
+                      styles.row,
+                      x.status === 'draft' ? styles.rowDraft : '',
+                      state.taskId === x.id ? styles.rowOn : '',
+                    ].join(' ')}
+                    onClick={() => state.selectTask(x.id)}
+                    draggable={edit}
+                    onDragStart={() => setDragId(x.id)}
+                    onDragOver={(e) => {
+                      if (dragId !== null) e.preventDefault();
+                    }}
+                    onDrop={(e) => drop(e, i)}
+                  >
+                    <td
+                      className={styles.handle}
+                      title={edit ? t('office.field_tasks.drag') : undefined}
+                    >
+                      {edit ? <Icon name="drag_handle" size={16} /> : null}
+                    </td>
+                    <td>
+                      {edit && x.status === 'draft' ? (
+                        <input
+                          type="checkbox"
+                          className={styles.check}
+                          checked={state.checked.has(x.id)}
+                          aria-label={t('office.field_tasks.select_task', { task: x.textEn })}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => state.toggleChecked(x.id)}
+                        />
+                      ) : null}
+                    </td>
+                    <td className={styles.text}>
+                      <button
+                        type="button"
+                        className={styles.textButton}
+                        onClick={() => state.selectTask(x.id)}
+                      >
+                        {x.textEn}
+                      </button>
+                      {hasMissingLink(x, has) ? (
+                        <span
+                          className={styles.warn}
+                          role="img"
+                          aria-label={t('office.field_tasks.missing_link')}
+                          title={t('office.field_tasks.missing_link')}
+                          data-testid="field-task-missing-link"
+                        >
+                          <Icon name="report" size={14} />
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className={styles.state}>
+                      <span className={styles[`pill_${x.status}`]}>{t(STATE_KEY[x.status])}</span>
+                      {x.status === 'draft' && x.fromAi ? (
+                        <span className={styles.ai} title={t('office.field_tasks.ai_draft')}>
+                          <Icon name="auto_awesome" size={14} />
+                        </span>
+                      ) : null}
+                      {x.done !== null ? (
+                        <span className={styles.doneBy}>
+                          {[x.done.by, x.done.at === '' ? null : packDate(x.done.at, 'en', false)]
+                            .filter((v) => v !== null)
+                            .join(' · ')}
+                        </span>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+                {adding ? (
+                  <tr className={styles.row}>
+                    <td />
+                    <td />
+                    <td colSpan={2}>
+                      <input
+                        className={styles.newInput}
+                        data-testid="field-tasks-new"
+                        autoFocus
+                        maxLength={1000}
+                        placeholder={t('office.field_tasks.new_task')}
+                        aria-label={t('office.field_tasks.new_task')}
+                        value={newText}
+                        onChange={(e) => setNewText(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') void saveNew();
+                          if (e.key === 'Escape') setAdding(false);
+                        }}
+                        onBlur={() => {
+                          if (newText.trim() !== '') void saveNew();
+                          else setAdding(false);
+                        }}
+                      />
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+            {at.tasks.length === 0 && !adding ? (
+              <p className={styles.empty}>{t('office.field_tasks.empty')}</p>
+            ) : null}
+          </>
+        )}
+      </div>
+      <footer className={styles.pack} data-testid="field-tasks-pack">
+        <Icon name="assignment" size={20} />
+        <div className={styles.packText}>
+          <b>{t('office.field_tasks.pack_title')}</b>
+          <span>
+            {issue === null
+              ? t('office.field_tasks.pack_never')
+              : [
+                  t('office.field_tasks.pack_last', {
+                    date: packDate(issue.issuedAt, 'en', false),
+                  }),
+                  issue.versionNo === null
+                    ? null
+                    : t('office.field_tasks.pack_version', { no: issue.versionNo }),
+                  issue.by,
+                  t('office.field_tasks.pack_after_next'),
+                ]
+                  .filter((v) => v !== null)
+                  .join(' · ')}
+          </span>
+        </div>
+        {canEdit && counts.drafts > 0 ? (
+          <span className={styles.unpublished} data-testid="field-tasks-unpublished">
+            <Icon name="info" size={14} />
+            {t('office.field_tasks.pack_unpublished', { count: counts.drafts })}
+          </span>
+        ) : null}
+      </footer>
+    </section>
+  );
+}
+
+export type FieldTaskInspectorProps = {
+  state: FieldTasksState;
+  has: (id: string) => boolean;
+};
+
+export function FieldTaskInspector({ state, has }: FieldTaskInspectorProps): ReactElement | null {
+  const t = useT();
+  const at = chosenPhase(state.groups, state.choice);
+  const task = at?.tasks.find((x) => x.id === state.taskId) ?? null;
+  if (at === null || task === null) return null;
+  const edit = (state.list?.canEdit ?? false) && state.mayEdit;
+  const n = at.tasks.indexOf(task) + 1;
+  const missing = task.linkedObjects.filter((id) => !has(id)).length;
+  return (
+    <aside className={styles.inspector} data-testid="field-task-inspector">
+      <div className={styles.insHead}>
+        <div>
+          <h2 className={styles.insTitle}>
+            {t('office.field_tasks.title', {
+              room: at.room.name || t('office.field_tasks.room_unnamed'),
+              phase: at.phase,
+            })}
+          </h2>
+          <p className={styles.sub}>
+            {t('office.field_tasks.task_of', { n, count: at.tasks.length })}
+          </p>
+        </div>
+        <span className={styles[`pill_${task.status}`]}>{t(STATE_KEY[task.status])}</span>
+      </div>
+      <label className={styles.fieldLabel} htmlFor="field-task-text">
+        {t('office.field_tasks.english')}
+      </label>
+      <TaskText
+        key={`${task.id}\n${task.textEn}`}
+        saved={task.textEn}
+        readOnly={!edit}
+        onSave={(text) => void state.change(task.id, { text })}
+      />
+      {state.error !== null ? (
+        <p className={styles.error} role="alert">
+          {t(ERROR_KEY[state.error])}
+        </p>
+      ) : null}
+      <div className={styles.fieldLabel}>{t('office.field_tasks.linked')}</div>
+      <div className={styles.links}>
+        {task.linkedObjects.length > 0 ? (
+          <span className={styles.chipMono}>
+            {t('office.field_tasks.linked_objects', { count: task.linkedObjects.length - missing })}
+          </span>
+        ) : null}
+        {missing > 0 ? (
+          <span className={styles.warnLine} role="alert">
+            <Icon name="report" size={14} />
+            {t('office.field_tasks.missing_link')}
+          </span>
+        ) : null}
+        {edit ? (
+          <PanelButton
+            className={styles.button}
+            data-testid="field-task-pick"
+            onClick={state.startPick}
+          >
+            <Icon name="add" size={14} />
+            {t('office.field_tasks.pick')}
+          </PanelButton>
+        ) : null}
+      </div>
+      <div className={styles.fieldLabel}>{t('office.field_tasks.photos')}</div>
+      <p className={styles.sub}>
+        {task.photos === 0
+          ? t('office.field_tasks.no_photos')
+          : t('office.field_tasks.photo_count', { count: task.photos })}
+      </p>
+      <div className={styles.insFoot}>
+        <p className={styles.note}>{t('office.field_tasks.reach_note')}</p>
+        {edit ? (
+          <div className={styles.insActions}>
+            <PanelButton
+              className={styles.button}
+              data-testid="field-task-delete"
+              disabled={state.busy}
+              onClick={() => void state.remove(task.id)}
+            >
+              <Icon name="delete" size={16} />
+              {t('office.field_tasks.delete')}
+            </PanelButton>
+            {task.status === 'draft' ? (
+              <PanelButton
+                className={styles.buttonBlue}
+                data-testid="field-task-publish"
+                disabled={state.busy}
+                onClick={() => void state.publish([task.id])}
+              >
+                <Icon name="group" size={16} />
+                {t('office.field_tasks.publish')}
+              </PanelButton>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </aside>
+  );
+}
+
+// The English text, saved when it loses focus; an emptied text goes back to the saved one (a task needs text).
+function TaskText({
+  saved,
+  readOnly,
+  onSave,
+}: {
+  saved: string;
+  readOnly: boolean;
+  onSave: (text: string) => void;
+}): ReactElement {
+  const [text, setText] = useState(saved);
+  return (
+    <textarea
+      id="field-task-text"
+      className={styles.textarea}
+      data-testid="field-task-text"
+      value={text}
+      maxLength={1000}
+      readOnly={readOnly}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => {
+        const next = text.trim();
+        if (next === saved) return;
+        if (next === '') setText(saved);
+        else onSave(next);
+      }}
+    />
+  );
+}
+
+export type PickBarProps = {
+  state: FieldTasksState;
+  /** The objects selected on the plan now. */
+  picked: () => readonly string[];
+};
+
+export function PickBar({ state, picked }: PickBarProps): ReactElement | null {
+  const t = useT();
+  if (!state.picking) return null;
+  return (
+    <div className={styles.pickBar} role="status" data-testid="field-task-pick-bar">
+      <span>{t('office.field_tasks.pick_note')}</span>
+      <PanelButton className={styles.button} onClick={() => void state.endPick(null)}>
+        {t('office.field_tasks.pick_cancel')}
+      </PanelButton>
+      <PanelButton
+        className={styles.buttonBlue}
+        data-testid="field-task-pick-done"
+        onClick={() => void state.endPick(picked())}
+      >
+        {t('office.field_tasks.pick_done')}
+      </PanelButton>
+    </div>
+  );
+}

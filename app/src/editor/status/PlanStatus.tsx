@@ -52,7 +52,8 @@ const switchClass = `${styles.switchRow} ${touch.hitArea}`;
 
 // Decided "Popover": a trigger and a dialog rendered only while open, inside the item. Document listeners only
 // while open: Escape (focus back to the trigger), a press outside the item, focus moving outside the item.
-function StatusPopover({
+// EZD-922a: exported for the reference's Not drawn readout (lazy/reference/ReferenceStatusItems.tsx).
+export function StatusPopover({
   testId,
   label,
   value,

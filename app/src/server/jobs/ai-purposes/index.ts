@@ -6,10 +6,12 @@
 // EZD-1603: the Add product reads (product page link, pasted page text, screenshot), registered in production too.
 // EZD-1608: the price check (Refresh prices), registered in production too.
 // EZD-918: Read codes on a supplier rendering (supplier.read_codes), registered in production too.
+// EZD-920: Suggested finishes on a supplier rendering (supplier.suggest_finishes), registered in production too.
 import type { ZodType } from 'zod';
 import type { ZodMiniType } from 'zod/mini';
 import type { AiJobContext } from '../../ai';
 import { readCodesPurpose } from './read-codes';
+import { suggestFinishesPurpose } from './suggest-finishes';
 import {
   catalogCheckPricePurpose,
   catalogReadPagePurpose,
@@ -43,6 +45,7 @@ export function getAiPurposes(): Record<string, AiPurpose<unknown, unknown>> {
     catalogReadScreenshotPurpose,
     catalogCheckPricePurpose,
     readCodesPurpose,
+    suggestFinishesPurpose,
   ]) {
     purposes[p.purpose] = p as unknown as AiPurpose<unknown, unknown>;
   }

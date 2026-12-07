@@ -168,7 +168,9 @@ export type LooseObject =
   | StairObject
   | FireplaceObject
   // EZD-647 (AC-EZD-647-1, -2, -3): a guard, ramp or loft is loose too, so it moves as a fixture.
-  | Extract<ModelObject, { type: 'guard' | 'ramp' | 'loft' }>;
+  | Extract<ModelObject, { type: 'guard' | 'ramp' | 'loft' }>
+  // EZD-662: a valve is loose too, so it moves as a utility point.
+  | Extract<ModelObject, { type: 'valve' }>;
 
 const LOOSE_TYPES: ReadonlySet<string> = new Set([
   'fixture',
@@ -180,6 +182,7 @@ const LOOSE_TYPES: ReadonlySet<string> = new Set([
   'guard',
   'ramp',
   'loft',
+  'valve',
 ]);
 const isLooseObject = (o: ModelObject): o is LooseObject => LOOSE_TYPES.has(o.type);
 

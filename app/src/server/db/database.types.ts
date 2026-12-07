@@ -197,6 +197,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"camera_view": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"eye_height": number | null,"fov": number,"half_height": number | null,"id": string,"mode": string,"name": string,"position": (number)[],"project_id": string,"target": (number)[],"tenant_id": string,"thumb_path": string | null,"up": (number)[],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"eye_height"?: number | null,"fov": number,"half_height"?: number | null,"id"?: string,"mode": string,"name": string,"position": (number)[],"project_id": string,"target": (number)[],"tenant_id": string,"thumb_path"?: string | null,"up": (number)[],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"eye_height"?: number | null,"fov"?: number,"half_height"?: number | null,"id"?: string,"mode"?: string,"name"?: string,"position"?: (number)[],"project_id"?: string,"target"?: (number)[],"tenant_id"?: string,"thumb_path"?: string | null,"up"?: (number)[],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "camera_view_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "camera_view_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "camera_view_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"catalog_item": {
                   Row: {
                     "ai_confidence": NonNullable<Json>,"allowance_category": string | null,"brand": string | null,"category": string,"created_at": string,"deleted_at": string | null,"depth": number | null,"discontinued_at": string | null,"finish": string | null,"height": number | null,"id": string,"install_specs": NonNullable<Json>,"is_standard_spec": boolean,"lead_time_days": number | null,"lead_time_text": string | null,"line": string | null,"markup_pct": number | null,"model": string | null,"name": string,"project_id": string | null,"sell_price": number | null,"sku": string | null,"source_url": string | null,"spec_sheet_path": string | null,"subcategory": string | null,"supplier": string | null,"tenant_id": string,"texture_path": string | null,"thumb_path": string | null,"unit_cost": number | null,"updated_at": string,"width": number | null
@@ -1559,6 +1591,80 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"render": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"camera_view_id": string | null,"client_ready_at": string | null,"client_ready_by": string | null,"code": string | null,"cost_usd": number | null,"created_at": string,"created_by": string | null,"design_option_id": string | null,"error_text": string | null,"id": string,"inputs": NonNullable<Json>,"instructions": string | null,"job_id": string | null,"mask": string | null,"model_changed": boolean,"model_version_id": string,"name": string | null,"output_path": string | null,"preview_path": string | null,"previous_render_id": string | null,"project_id": string,"render_no": number,"site_photo_id": string | null,"status": string,"style": string | null,"tenant_id": string,"thumb_path": string | null,"tier": string,"updated_at": string,"visible_object_ids": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"camera_view_id"?: string | null,"client_ready_at"?: string | null,"client_ready_by"?: string | null,"code"?: string | null,"cost_usd"?: number | null,"created_at"?: string,"created_by"?: string | null,"design_option_id"?: string | null,"error_text"?: string | null,"id"?: string,"inputs"?: NonNullable<Json>,"instructions"?: string | null,"job_id"?: string | null,"mask"?: string | null,"model_changed"?: boolean,"model_version_id": string,"name"?: string | null,"output_path"?: string | null,"preview_path"?: string | null,"previous_render_id"?: string | null,"project_id": string,"render_no": number,"site_photo_id"?: string | null,"status"?: string,"style"?: string | null,"tenant_id": string,"thumb_path"?: string | null,"tier": string,"updated_at"?: string,"visible_object_ids"?: (string)[]
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"camera_view_id"?: string | null,"client_ready_at"?: string | null,"client_ready_by"?: string | null,"code"?: string | null,"cost_usd"?: number | null,"created_at"?: string,"created_by"?: string | null,"design_option_id"?: string | null,"error_text"?: string | null,"id"?: string,"inputs"?: NonNullable<Json>,"instructions"?: string | null,"job_id"?: string | null,"mask"?: string | null,"model_changed"?: boolean,"model_version_id"?: string,"name"?: string | null,"output_path"?: string | null,"preview_path"?: string | null,"previous_render_id"?: string | null,"project_id"?: string,"render_no"?: number,"site_photo_id"?: string | null,"status"?: string,"style"?: string | null,"tenant_id"?: string,"thumb_path"?: string | null,"tier"?: string,"updated_at"?: string,"visible_object_ids"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "render_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_camera_view_id_fkey"
+      columns: ["camera_view_id"]
+isOneToOne: false
+      referencedRelation: "camera_view"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_client_ready_by_fkey"
+      columns: ["client_ready_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "job"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_model_version_id_fkey"
+      columns: ["model_version_id"]
+isOneToOne: false
+      referencedRelation: "model_version"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_previous_render_id_fkey"
+      columns: ["previous_render_id"]
+isOneToOne: false
+      referencedRelation: "render"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_project_id_design_option_id_fkey"
+      columns: ["project_id","design_option_id"]
+isOneToOne: false
+      referencedRelation: "model_object"
+      referencedColumns: ["project_id","object_id"]
+    },{
+      foreignKeyName: "render_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "render_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"render_allowance": {
                   Row: {
                     "amount_usd": number,"balance_usd": number,"created_at": string,"last_refilled_at": string,"refill_amount_usd": number,"tenant_id": string,"updated_at": string
@@ -1575,6 +1681,44 @@ isOneToOne: false
       foreignKeyName: "render_allowance_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: true
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"render_comment": {
+                  Row: {
+                    "author_user_id": string | null,"client_name": string | null,"created_at": string,"id": string,"kind": string,"pin_xy": (number)[],"project_id": string,"render_id": string,"resolved": boolean,"tenant_id": string,"text": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_user_id"?: string | null,"client_name"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"pin_xy": (number)[],"project_id": string,"render_id": string,"resolved"?: boolean,"tenant_id": string,"text": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "author_user_id"?: string | null,"client_name"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"pin_xy"?: (number)[],"project_id"?: string,"render_id"?: string,"resolved"?: boolean,"tenant_id"?: string,"text"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "render_comment_author_user_id_fkey"
+      columns: ["author_user_id"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_comment_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "render_comment_render_id_fkey"
+      columns: ["render_id"]
+isOneToOne: false
+      referencedRelation: "render"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_comment_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
       referencedRelation: "tenant"
       referencedColumns: ["id"]
     }
@@ -1839,6 +1983,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"supplier_finish": {
+                  Row: {
+                    "applied_at": string | null,"catalog_item_id": string,"confirmed_at": string,"confirmed_by": string | null,"id": string,"kind": string,"project_id": string,"source_file_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "applied_at"?: string | null,"catalog_item_id": string,"confirmed_at"?: string,"confirmed_by"?: string | null,"id"?: string,"kind": string,"project_id": string,"source_file_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "applied_at"?: string | null,"catalog_item_id"?: string,"confirmed_at"?: string,"confirmed_by"?: string | null,"id"?: string,"kind"?: string,"project_id"?: string,"source_file_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_finish_catalog_item_id_fkey"
+      columns: ["catalog_item_id"]
+isOneToOne: false
+      referencedRelation: "catalog_item"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_finish_confirmed_by_fkey"
+      columns: ["confirmed_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_finish_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "supplier_finish_source_file_id_fkey"
+      columns: ["source_file_id"]
+isOneToOne: false
+      referencedRelation: "source_file"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "supplier_finish_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"supplier_flag": {
                   Row: {
                     "id": string,"markup_id": string,"note": string,"project_id": string,"sent_at": string,"sent_by": string | null,"sent_package_id": string,"tenant_id": string
@@ -2068,6 +2256,9 @@ isOneToOne: false
 "acquire_edit_lock":
 { Args: { "p_device_id": string,"p_ip"?: unknown,"p_project": string }; Returns: Json
                            },
+"add_field_task":
+{ Args: { "p_phase": string,"p_phase_position": number,"p_project": string,"p_room": string,"p_room_id": string,"p_text": string }; Returns: string
+                           },
 "add_markup":
 { Args: { "p_geometry": Json,"p_kind": string,"p_lock_epoch": number,"p_project": string,"p_reference": string,"p_text": string }; Returns: Json
                            },
@@ -2138,6 +2329,9 @@ isOneToOne: false
                            },
 "complete_project":
 { Args: { "p_project": string }; Returns: Json
+                           },
+"confirm_supplier_finish":
+{ Args: { "p_applied": boolean,"p_item": string,"p_job": string,"p_kind": string,"p_lock_epoch": number,"p_project": string }; Returns: Json
                            },
 "confirm_supplier_suggestion":
 { Args: { "p_code": string,"p_index": number,"p_job": string,"p_lock_epoch": number,"p_project": string }; Returns: Json
@@ -2228,6 +2422,9 @@ isOneToOne: false
 "decide_reference_version":
 { Args: { "p_decision": string,"p_project": string,"p_version": string }; Returns: undefined
                            },
+"delete_field_task":
+{ Args: { "p_project": string,"p_task": string }; Returns: undefined
+                           },
 "delete_markup":
 { Args: { "p_lock_epoch": number,"p_markup": string,"p_project": string }; Returns: Json
                            },
@@ -2279,6 +2476,9 @@ isOneToOne: false
                            },
 "error_tunnel_take":
 { Args: { "p_events": number,"p_ip_key": string }; Returns: boolean
+                           },
+"field_task_office_check":
+{ Args: { "p_project": string }; Returns: string
                            },
 "finish_company_signup":
 { Args: { "p_customer": string,"p_subscription": string,"p_token_sha256": string,"p_trial_ends_at": string }; Returns: Json
@@ -2450,6 +2650,9 @@ isOneToOne: false
 "member_scope":
 { Args: { "p_membership_id": string }; Returns: Json
                            },
+"move_field_task":
+{ Args: { "p_position": number,"p_project": string,"p_task": string }; Returns: undefined
+                           },
 "name_snapshot":
 { Args: { "p_name": string,"p_project": string,"p_version": string }; Returns: Json
                            },
@@ -2466,6 +2669,12 @@ isOneToOne: false
                            },
 "project_selections":
 { Args: { "p_project": string }; Returns: Json
+                           },
+"publish_field_tasks":
+{ Args: { "p_ids": (string)[],"p_project": string }; Returns: number
+                           },
+"queue_render":
+{ Args: { "p_render": string }; Returns: Json
                            },
 "reactivate_member":
 { Args: { "p_ip"?: unknown,"p_membership_id": string }; Returns: Json
@@ -2534,6 +2743,9 @@ isOneToOne: false
               "diff_id": string,"queued": boolean,"status": string
             }[]
                            },
+"request_render":
+{ Args: { "p_camera_view"?: string,"p_design_option"?: string,"p_inputs"?: Json,"p_instructions"?: string,"p_name"?: string,"p_previous_render"?: string,"p_project": string,"p_queue"?: boolean,"p_site_photo"?: string,"p_style"?: string,"p_tier": string,"p_visible_object_ids"?: (string)[] }; Returns: Json
+                           },
 "resend_field_measure_request":
 { Args: { "p_project": string }; Returns: Json
                            },
@@ -2556,6 +2768,9 @@ isOneToOne: false
                            },
 "retry_import":
 { Args: { "p_job": string,"p_project": string }; Returns: Json
+                           },
+"retry_render":
+{ Args: { "p_render": string }; Returns: Json
                            },
 "revert_to_version":
 { Args: { "p_label": string,"p_lock_epoch": number,"p_objects": Json,"p_project": string,"p_version": string }; Returns: Json
@@ -2712,6 +2927,9 @@ isOneToOne: false
                            },
 "touch_last_active":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"update_field_task":
+{ Args: { "p_links": Json,"p_project": string,"p_task": string,"p_text": string }; Returns: undefined
                            },
 "update_my_profile":
 { Args: { "p_ipad_input_mode": string,"p_language": string }; Returns: {

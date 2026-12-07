@@ -178,6 +178,11 @@ export const SCREEN_MESSAGES = {
     'office.scope_match.',
     'office.sheets.',
   ],
+  // EZD-1420: the Tasks tab, task list and task inspector, loaded when the Tasks tab first opens.
+  'field-tasks': [
+    'office.field_tasks.',
+    'office.left_panel.room_type.',
+  ],
   // EZD-2036: the Versions tab's Project history link, loaded with the tab, so the editor page sends nothing new.
   // EZD-2065: and the panel's own words, no longer in the editor page's first messages.
   'versions-panel': [

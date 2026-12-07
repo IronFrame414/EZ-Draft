@@ -11,8 +11,18 @@
 // - Home is EZD-1001a's default camera (the model seen from the south-west, above); Fit keeps the view direction
 //   and moves the camera until every corner of the visible model's box is in the view.
 // Every change asks for one frame through `onChange`; there is no frame loop.
+// EZD-1006 (AC-EZD-1006-1 "A saved view restores the same camera"; assumptions EZD-1006 Settled "Restores the same
+// camera"): `restore` puts back a saved camera as it was: projection, position, target, up, field of view and, for an
+// ortho view, its half height. It leaves any cube snap, so the next cube press snaps afresh.
+// EZD-1003 (S07 Controls "Walk", "Look up"; Decision 1; AC-EZD-1003-1; vault/build/assumptions/EZD-1003.md Settled
+// "Eye height", "Look up"): the walk camera. It stands at the eye height (the company's walk_eye_height, 66" unless
+// set; the status bar edits it for this session) and keeps a heading and a pitch: a drag turns the head, a move goes
+// along the heading on the level, so its height never changes. Walk starts at the orbit target's plan point facing
+// the way the camera faced. Look up is that camera pitched straight up with its heading kept; a drag down brings it
+// back to level. Home, Fit, a cube press and Orbit leave it; pan, zoom and a double-click target do nothing in it.
 import {
   Box3,
+  Matrix4,
   OrthographicCamera,
   PerspectiveCamera,
   Quaternion,
@@ -24,6 +34,8 @@ export type ViewFace = 'top' | 'bottom' | 'front' | 'back' | 'left' | 'right';
 export type ViewCorner = `${'front' | 'back'}-${'left' | 'right'}-${'top' | 'bottom'}`;
 export type CubeView = ViewFace | ViewCorner;
 export type Projection = 'perspective' | 'ortho';
+// EZD-1003: the free orbit (and its snapped views), or the walk camera.
+export type CameraMode = 'orbit' | 'walk';
 type Xyz = readonly [number, number, number];
 
 export type CameraState = {
@@ -36,6 +48,26 @@ export type CameraState = {
   // Perspective: the camera's distance to the target. Ortho: the half height of the view, in inches.
   distance: number;
   halfHeight: number;
+  // EZD-1006: the perspective camera's vertical field of view, in degrees.
+  fov: number;
+  // EZD-1003: orbit or walk; the walk camera's eye height (inches); its heading (radians from +x, counter-clockwise)
+  // and pitch (radians up from level), both 0 in the orbit.
+  mode: CameraMode;
+  eyeHeight: number;
+  heading: number;
+  pitch: number;
+};
+
+// EZD-1006: a camera as a saved view keeps it. `halfHeight` is the ortho view's half height (null in perspective).
+export type SavedCamera = {
+  projection: Projection;
+  position: Xyz;
+  target: Xyz;
+  up: Xyz;
+  fov: number;
+  halfHeight: number | null;
+  // EZD-1003: a walk view: the eye height it was saved at.
+  walk?: { eyeHeight: number } | null;
 };
 
 export type Navigation = {
@@ -54,6 +86,18 @@ export type Navigation = {
   home(): void;
   fit(): void;
   setTarget(point: Vector3): void;
+  // EZD-1006: puts back a saved camera.
+  restore(saved: SavedCamera): void;
+  // EZD-1003: the walk camera. `walk` starts it (at the target's plan point, heading kept); `orbitMode` leaves it,
+  // orbiting about the point it looked at. `look` turns the head by pixels of drag; `move` steps along the heading
+  // (forward) and square to it (right), in inches, on the level. `lookUp` is the Look up preset.
+  walk(): void;
+  orbitMode(): void;
+  look(dx: number, dy: number): void;
+  move(forward: number, right: number): void;
+  lookUp(): void;
+  // This session's eye height, in inches; the walk camera moves to it.
+  setEyeHeight(inches: number): void;
   subscribe(listener: () => void): () => void;
 };
 
@@ -71,6 +115,10 @@ export const HOME_DIRECTION: Xyz = [-0.6, -1, 0.8];
 const HOME_MIN_RADIUS_IN = 12;
 const NEAR = 1;
 const FAR = 100000;
+// EZD-1003: the company default eye height (registry walk_eye_height, 5'-6") until the editor gives the setting.
+export const DEFAULT_EYE_HEIGHT_IN = 66;
+// The walk camera's target sits this far ahead of the eye, so Orbit from Walk turns about a point in the room.
+export const WALK_TARGET_IN = 120;
 
 const Z_UP = new Vector3(0, 0, 1);
 const NORTH = new Vector3(0, 1, 0);
@@ -101,6 +149,21 @@ export function cubeDirection(view: CubeView): { from: Vector3; up: Vector3 } {
 }
 
 const xyz = (v: Vector3): Xyz => [v.x, v.y, v.z];
+const HALF_PI = Math.PI / 2;
+const clampPitch = (p: number) => Math.min(HALF_PI, Math.max(-HALF_PI, p));
+
+// EZD-1003: the walk camera's forward, right and up for a heading and pitch. Right is level (square to the heading),
+// so the pose holds straight up and straight down.
+export function walkBasis(heading: number, pitch: number) {
+  const level = new Vector3(Math.cos(heading), Math.sin(heading), 0);
+  const forward = level
+    .clone()
+    .multiplyScalar(Math.cos(pitch))
+    .add(new Vector3(0, 0, Math.sin(pitch)));
+  const right = new Vector3(Math.sin(heading), -Math.cos(heading), 0);
+  const up = right.clone().cross(forward).normalize();
+  return { level, forward, right, up };
+}
 
 // The 8 corners of a box.
 export function boxCorners(box: Box3): Vector3[] {
@@ -122,6 +185,7 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
   let width = 1;
   let height = 1;
   let projection: Projection = 'perspective';
+  let fov = FOV_DEG;
   let snapped: CubeView | null = null;
   // The perspective pose before the first snap, given back by a second press of the same view.
   let preSnap: { position: Vector3; target: Vector3; up: Vector3 } | null = null;
@@ -130,8 +194,13 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
   let halfHeight = 120;
   let orthoBack = 1000;
   const listeners = new Set<() => void>();
+  // EZD-1003: the walk camera's state.
+  let mode: CameraMode = 'orbit';
+  let eyeHeight = DEFAULT_EYE_HEIGHT_IN;
+  let heading = 0;
+  let pitch = 0;
 
-  const tanHalf = () => Math.tan((FOV_DEG * Math.PI) / 360);
+  const tanHalf = () => Math.tan((fov * Math.PI) / 360);
   const aspect = () => (height > 0 ? width / height : 1);
   const current = (): PerspectiveCamera | OrthographicCamera =>
     projection === 'perspective' ? perspective : ortho;
@@ -207,6 +276,44 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
     place(perspective, position, up);
   };
 
+  // EZD-1003: puts the perspective camera at the walk pose: the eye at (x, y, eye height), turned by heading and
+  // pitch, its target WALK_TARGET_IN ahead.
+  const placeWalk = (x: number, y: number) => {
+    const { forward, right, up } = walkBasis(heading, pitch);
+    projection = 'perspective';
+    perspective.position.set(x, y, eyeHeight);
+    perspective.up.copy(up);
+    perspective.quaternion.setFromRotationMatrix(
+      new Matrix4().makeBasis(right, up, forward.clone().negate()),
+    );
+    perspective.updateMatrixWorld(true);
+    target.copy(perspective.position).addScaledVector(forward, WALK_TARGET_IN);
+  };
+
+  // The heading the camera faces: its forward on the level, or its up's when it looks straight down or up.
+  const headingNow = (): number => {
+    const { forward, up } = basis(current());
+    const flat = Math.hypot(forward.x, forward.y) > 1e-6 ? forward : up.multiplyScalar(-Math.sign(forward.z));
+    return Math.hypot(flat.x, flat.y) > 1e-6 ? Math.atan2(flat.y, flat.x) : HALF_PI;
+  };
+
+  // Starts the walk camera at the target's plan point (keeping the heading), unless it already walks.
+  const startWalk = () => {
+    if (mode === 'walk') return;
+    heading = headingNow();
+    pitch = 0;
+    mode = 'walk';
+    snapped = null;
+    preSnap = null;
+    placeWalk(target.x, target.y);
+  };
+  const leaveWalk = () => {
+    if (mode !== 'walk') return;
+    mode = 'orbit';
+    heading = 0;
+    pitch = 0;
+  };
+
   const setOrthoView = (forward: Vector3, up: Vector3) => {
     projection = 'ortho';
     applyOrtho();
@@ -228,6 +335,11 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
         distance: cam.position.distanceTo(target),
         halfHeight:
           projection === 'ortho' ? halfHeight : cam.position.distanceTo(target) * tanHalf(),
+        fov,
+        mode,
+        eyeHeight,
+        heading,
+        pitch,
       };
     },
     setSize(w, h) {
@@ -241,6 +353,8 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
     },
     orbit(dx, dy) {
       if (dx === 0 && dy === 0) return;
+      // EZD-1003: in Walk a drag turns the head.
+      if (mode === 'walk') return nav.look(dx, dy);
       // The free orbit is perspective: an orbit from a snapped view leaves it at the same direction and scale.
       if (projection === 'ortho') {
         const { forward, up } = basis(ortho);
@@ -260,7 +374,7 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
       changed();
     },
     pan(dx, dy) {
-      if (dx === 0 && dy === 0) return;
+      if ((dx === 0 && dy === 0) || mode === 'walk') return;
       const cam = current();
       const { up, right } = basis(cam);
       const perPixel =
@@ -274,7 +388,7 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
       changed();
     },
     zoom(factor, ndc) {
-      if (!(factor > 0) || factor === 1) return;
+      if (!(factor > 0) || factor === 1 || mode === 'walk') return;
       const cam = current();
       const { forward, up, right } = basis(cam);
       if (projection === 'ortho') {
@@ -307,6 +421,7 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
       nav.zoom(2 ** (deltaY / WHEEL_PIXELS_PER_DOUBLING), ndc);
     },
     cube(view) {
+      leaveWalk();
       if (snapped === view && preSnap !== null) {
         const back = preSnap;
         snapped = null;
@@ -333,10 +448,11 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
       changed();
     },
     home() {
+      leaveWalk();
       const box = modelBox();
       const center = box.getCenter(new Vector3());
       const radius = Math.max(box.getSize(new Vector3()).length() / 2, HOME_MIN_RADIUS_IN);
-      const distance = radius / Math.sin((FOV_DEG * Math.PI) / 360);
+      const distance = radius / Math.sin((fov * Math.PI) / 360);
       target.copy(center);
       snapped = null;
       preSnap = null;
@@ -347,6 +463,7 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
       changed();
     },
     fit() {
+      leaveWalk();
       const cam = current();
       const { forward, up } = basis(cam);
       const fitted = fitBox(modelBox(), forward, up);
@@ -359,6 +476,7 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
       changed();
     },
     setTarget(point) {
+      if (mode === 'walk') return;
       const cam = current();
       const { up } = basis(cam);
       if (projection === 'ortho') {
@@ -371,6 +489,75 @@ export function createNavigation(o: { bounds: () => Box3; onChange: () => void }
         const { up: square } = basis(cam);
         place(cam, cam.position.clone(), square);
       }
+      changed();
+    },
+    restore(saved) {
+      const position = new Vector3(...saved.position);
+      const up = new Vector3(...saved.up);
+      snapped = null;
+      preSnap = null;
+      leaveWalk();
+      target.set(...saved.target);
+      fov = saved.fov;
+      perspective.fov = fov;
+      perspective.updateProjectionMatrix();
+      // EZD-1003: a walk view stands at its eye height, facing its target.
+      if (saved.walk != null && saved.projection === 'perspective') {
+        const forward = target.clone().sub(position).normalize();
+        eyeHeight = saved.walk.eyeHeight;
+        mode = 'walk';
+        pitch = clampPitch(Math.asin(Math.max(-1, Math.min(1, forward.z))));
+        const flat = Math.hypot(forward.x, forward.y) > 1e-6 ? forward : up.clone().multiplyScalar(-Math.sign(forward.z));
+        heading = Math.atan2(flat.y, flat.x);
+        placeWalk(position.x, position.y);
+        changed();
+        return;
+      }
+      if (saved.projection === 'ortho' && saved.halfHeight !== null && saved.halfHeight > 0) {
+        projection = 'ortho';
+        halfHeight = saved.halfHeight;
+        orthoBack = Math.max(position.distanceTo(target), NEAR);
+        applyOrtho();
+        place(ortho, position, up);
+      } else setPerspective(position, up);
+      changed();
+    },
+    walk() {
+      if (mode === 'walk') return;
+      startWalk();
+      changed();
+    },
+    orbitMode() {
+      if (mode !== 'walk') return;
+      leaveWalk();
+      changed();
+    },
+    look(dx, dy) {
+      if (mode !== 'walk' || (dx === 0 && dy === 0)) return;
+      const k = ORBIT_RADIANS_PER_HEIGHT / height;
+      heading -= dx * k;
+      pitch = clampPitch(pitch - dy * k);
+      placeWalk(perspective.position.x, perspective.position.y);
+      changed();
+    },
+    move(forward, right) {
+      if (mode !== 'walk' || (forward === 0 && right === 0)) return;
+      const { level, right: side } = walkBasis(heading, pitch);
+      const x = perspective.position.x + level.x * forward + side.x * right;
+      const y = perspective.position.y + level.y * forward + side.y * right;
+      placeWalk(x, y);
+      changed();
+    },
+    lookUp() {
+      startWalk();
+      pitch = HALF_PI;
+      placeWalk(perspective.position.x, perspective.position.y);
+      changed();
+    },
+    setEyeHeight(inches) {
+      if (!(inches > 0) || !Number.isFinite(inches) || inches === eyeHeight) return;
+      eyeHeight = inches;
+      if (mode === 'walk') placeWalk(perspective.position.x, perspective.position.y);
       changed();
     },
     subscribe(listener) {

@@ -89,6 +89,7 @@ import {
   ventTerminalClearance,
 } from '../gas-hvac-rules';
 import { newGasGenerator, newGasOutdoorGenerator } from '../generator-rules';
+import { newValve } from '../valve-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -827,7 +828,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-050': once('G-050', FIREPLACE, newGasLogsFireplace),
   // Manifolds and the way an appliance is connected (rigid pipe) are not in the model: not checked.
   'G-051': NEVER,
-  'G-052': NEVER,
+  // EZD-662 (Q-0789; AC-EZD-662-2): a Reminder on each New gas pressure regulator.
+  'G-052': { appliesTo: ['valve'], when: (o) => newValve('gas_regulator')(o) },
   'G-053': once('G-053', GAS, newGas),
   'G-054': { appliesTo: GAS_OR_HVAC, when: servedApplies, test: connectorLength },
   'G-055': { appliesTo: GAS_OR_HVAC, when: servedApplies, test: connectorSameRoom },

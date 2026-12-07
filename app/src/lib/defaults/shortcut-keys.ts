@@ -124,13 +124,12 @@ export function keyLabel(key: string): string {
 }
 
 // The editor's map from the effective value (already checked by the server): its keys over the defaults.
+// EZD-1003: every key the value sets is kept, so the walk keys (walk-keys.ts, outside the editor entry) arrive too; a
+// walk key it does not set reads its default where it is used.
 export function bindingsOf(effective: unknown): ShortcutBindings {
   const own = typeof effective === 'object' && effective !== null && !Array.isArray(effective) ? effective : {};
   const out: Record<string, string> = { ...DEFAULT_KEYS, ...CEILING_DEFAULT_KEYS };
-  for (const id of Object.keys(out)) {
-    const v = (own as Record<string, unknown>)[id];
-    if (typeof v === 'string') out[id] = v;
-  }
+  for (const [id, v] of Object.entries(own)) if (typeof v === 'string') out[id] = v;
   return out;
 }
 

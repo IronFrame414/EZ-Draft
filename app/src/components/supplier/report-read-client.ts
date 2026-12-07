@@ -87,11 +87,18 @@ export function followReportRead(
     release?.();
   };
   const done = new Promise<ReportReadState | null>((resolve) => {
+    // EZD-922a: a read started before a pushed percent can answer after it, with the older percent; the push is the
+    // newer one, so that read's percent is dropped (the bar would otherwise fall back and stay there).
+    let pushes = 0;
     const check = () => {
       if (settled) return;
+      const pushesAtStart = pushes;
       void fetchReportRead(projectId, fileId, fetchImpl).then((read) => {
         if (settled || read === null) return;
-        if (read.status === 'running' && read.jobId === jobId) return onPercent(read.percent);
+        if (read.status === 'running' && read.jobId === jobId) {
+          if (pushes === pushesAtStart) onPercent(read.percent);
+          return;
+        }
         end();
         resolve(read);
       });
@@ -104,6 +111,7 @@ export function followReportRead(
           ch.handle.on('job.progress', (p) => {
             if (p.jobId !== jobId) return;
             if (p.status === 'done' || p.status === 'failed') return check();
+            pushes += 1;
             onPercent(percentOf(p.progress));
           }),
           ch.handle.onResync(() => check()),

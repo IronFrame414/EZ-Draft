@@ -19,6 +19,10 @@
 //   row carries its reference, version and whether it is the current one, and current versions come first, so the
 //   plan draws the current version, never a newer one still waiting for Keep or Accept. The rows also carry the
 //   letter, the From name, the decision and the received time, for the Files tab's versions.
+// - EZD-922a (S11 States "Unreadable file: error message with Upload again"; R26 R16 "N entities of type X not drawn";
+//   vault/build/assumptions/EZD-922a.md Settled "Empty and error", "Not drawn readout"): each list row also carries the
+//   uploaded file's name (source_file.original_name, for "Couldn't read {name}.") and its stored not-read counts by
+//   entity type (reference_drawing.not_read, EZD-901a), for the status bar's Not drawn readout.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { readObject, SIGNED_DOWNLOAD_SECONDS } from '../storage/objects';
@@ -41,6 +45,9 @@ export type ReferenceRow = {
   sourceName: string | null;
   decision: 'kept' | 'accepted' | null;
   receivedAt: string | null;
+  // EZD-922a: the uploaded file's name (null when unknown) and the entities not drawn, by DXF type.
+  fileName: string | null;
+  notRead: Record<string, number>;
 };
 export type ReferenceList = { references: ReferenceRow[]; converting: Array<{ jobId: string }> };
 
@@ -94,6 +101,21 @@ function layerRows(v: unknown): ReferenceLayerRow[] {
   }));
 }
 
+const originalName = (source: unknown): string | null => {
+  const name = (source as { original_name?: unknown } | null)?.original_name;
+  return typeof name === 'string' && name !== '' ? name : null;
+};
+
+/** EZD-922a: reference_drawing.not_read as stored (type -> count); anything not a positive whole count is left out. */
+export function notReadCounts(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const [type, n] of Object.entries(v as Record<string, unknown>)) {
+    if (typeof n === 'number' && Number.isInteger(n) && n > 0) out[type] = n;
+  }
+  return out;
+}
+
 const uploadedAt = (source: unknown): string | null => {
   const at = (source as { uploaded_at?: unknown } | null)?.uploaded_at;
   return typeof at === 'string' ? at : null;
@@ -104,7 +126,7 @@ export async function listProjectReferences(db: Db, projectId: string): Promise<
     db
       .from('reference_drawing')
       .select(
-        'id, status, error, units, layer_state, created_at, reference_id, version_no, is_current, rev_label, source_name, decision, source_file(uploaded_at)',
+        'id, status, error, units, layer_state, created_at, reference_id, version_no, is_current, rev_label, source_name, decision, not_read, source_file(uploaded_at, original_name)',
       )
       .eq('project_id', projectId)
       .order('is_current', { ascending: false })
@@ -137,6 +159,8 @@ export async function listProjectReferences(db: Db, projectId: string): Promise<
       sourceName: r.source_name,
       decision: (r.decision as 'kept' | 'accepted' | null) ?? null,
       receivedAt: uploadedAt(r.source_file),
+      fileName: originalName(r.source_file),
+      notRead: notReadCounts(r.not_read),
     })),
     converting: jobs.data.map((j) => ({ jobId: j.id })),
   };

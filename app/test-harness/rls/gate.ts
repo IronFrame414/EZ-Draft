@@ -51,7 +51,10 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'list_share_links', args: { p_project: null } },
   // EZD-417: the edge profile library (seeds a company's first read) and Edit offered edges (authenticated only).
   { fn: 'edge_profile_library', args: {} },
-  { fn: 'save_edge_offer', args: { p_project: null, p_piece: null, p_choices: null, p_rates: null } },
+  {
+    fn: 'save_edge_offer',
+    args: { p_project: null, p_piece: null, p_choices: null, p_rates: null },
+  },
   // EZD-711: the property appraiser import's save (authenticated only).
   {
     fn: 'set_property_record',
@@ -82,7 +85,10 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
     args: { p_project: null, p_version: null, p_lock_epoch: null, p_objects: null, p_label: null },
   },
   // EZD-123: the cleanup sheet's Save choices (authenticated only).
-  { fn: 'save_cleanup_choices', args: { p_project: null, p_lock_epoch: null, p_keep: null, p_delete: null } },
+  {
+    fn: 'save_cleanup_choices',
+    args: { p_project: null, p_lock_epoch: null, p_keep: null, p_delete: null },
+  },
   // EZD-5601 step 2 (vault/plans/EZD-5601.md): the user's own Anthropic key functions, authenticated only.
   { fn: 'get_my_ai_key', args: {} },
   {
@@ -242,15 +248,28 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'save_appliance_rating_defaults', args: { p_rows: [] } },
   // EZD-1102: the Render models write path, authenticated only.
   { fn: 'save_render_settings', args: { p_tiers: [], p_allowance: null } },
+  // EZD-1101: request and retry a render, authenticated only.
+  { fn: 'request_render', args: { p_project: null, p_tier: 'fast' } },
+  { fn: 'retry_render', args: { p_render: null } },
+  { fn: 'queue_render', args: { p_render: null } },
   // EZD-712: the Sheet presets (submittal profile) write paths, authenticated only.
   { fn: 'create_submittal_profile', args: { p_department: 'Gate', p_source: null } },
-  { fn: 'update_submittal_profile', args: { p_id: '00000000-0000-0000-0000-000000000000', p_changes: {} } },
+  {
+    fn: 'update_submittal_profile',
+    args: { p_id: '00000000-0000-0000-0000-000000000000', p_changes: {} },
+  },
   { fn: 'set_default_submittal_profile', args: { p_id: '00000000-0000-0000-0000-000000000000' } },
-  { fn: 'archive_submittal_profile', args: { p_id: '00000000-0000-0000-0000-000000000000', p_archived: true } },
+  {
+    fn: 'archive_submittal_profile',
+    args: { p_id: '00000000-0000-0000-0000-000000000000', p_archived: true },
+  },
   { fn: 'delete_submittal_profile', args: { p_id: '00000000-0000-0000-0000-000000000000' } },
   {
     fn: 'set_project_submittal_profile',
-    args: { p_project: '00000000-0000-0000-0000-000000000000', p_profile: '00000000-0000-0000-0000-000000000000' },
+    args: {
+      p_project: '00000000-0000-0000-0000-000000000000',
+      p_profile: '00000000-0000-0000-0000-000000000000',
+    },
   },
   // EZD-113 section 3 (vault/plans/EZD-113.md): the customer list, authenticated only.
   { fn: 'list_customers', args: { p_search: '', p_archived: false, p_page: 1 } },
@@ -418,8 +437,27 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'create_field_measure_import', args: { p_project: null, p_change: null, p_items: null } },
   // EZD-1409: the phone's Edit text of a field task, authenticated only.
   { fn: 'edit_field_task', args: { p_project: null, p_task: null, p_text: null } },
+  // EZD-1420: the office's Add task, edit, reorder, delete and publish of field tasks, authenticated only.
+  {
+    fn: 'add_field_task',
+    args: {
+      p_project: null,
+      p_room_id: null,
+      p_room: null,
+      p_phase: null,
+      p_phase_position: null,
+      p_text: null,
+    },
+  },
+  { fn: 'update_field_task', args: { p_project: null, p_task: null, p_text: null, p_links: null } },
+  { fn: 'move_field_task', args: { p_project: null, p_task: null, p_position: null } },
+  { fn: 'delete_field_task', args: { p_project: null, p_task: null } },
+  { fn: 'publish_field_tasks', args: { p_project: null, p_ids: null } },
   // EZD-717: Issue Rev 0 and Rev N, and the issue's export job record, authenticated only.
-  { fn: 'issue_permit_set', args: { p_project: null, p_description: null, p_electrical: null, p_ip: null } },
+  {
+    fn: 'issue_permit_set',
+    args: { p_project: null, p_description: null, p_electrical: null, p_ip: null },
+  },
   { fn: 'attach_permit_revision_export', args: { p_revision: null, p_job: null } },
   // EZD-903: the reference's alignment and floor, authenticated only.
   {
@@ -464,13 +502,19 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
       p_lock_epoch: null,
     },
   },
-  { fn: 'link_supplier_tag', args: { p_project: null, p_tag: null, p_box: null, p_lock_epoch: null } },
+  {
+    fn: 'link_supplier_tag',
+    args: { p_project: null, p_tag: null, p_box: null, p_lock_epoch: null },
+  },
   // EZD-918: Confirm and Skip of a Read codes suggestion, authenticated only.
   {
     fn: 'confirm_supplier_suggestion',
     args: { p_project: null, p_job: null, p_index: null, p_code: null, p_lock_epoch: null },
   },
-  { fn: 'skip_supplier_suggestion', args: { p_project: null, p_job: null, p_index: null, p_lock_epoch: null } },
+  {
+    fn: 'skip_supplier_suggestion',
+    args: { p_project: null, p_job: null, p_index: null, p_lock_epoch: null },
+  },
   // EZD-919: Keep plan, flag to supplier, its email stamp, the tag after Update plan to match and the review pill's
   // recompute (authenticated); the supplier note page's read (anon only).
   {
@@ -484,4 +528,16 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-1608: the price snapshot of a save, and Accept or Reject of a price check, authenticated only.
   { fn: 'snapshot_project_prices', args: { p_project: null, p_items: null } },
   { fn: 'decide_price_check', args: { p_check: null, p_accept: null } },
+  // EZD-920: Confirm (and Confirm and apply) of a suggested finish, authenticated only.
+  {
+    fn: 'confirm_supplier_finish',
+    args: {
+      p_project: null,
+      p_job: null,
+      p_kind: null,
+      p_item: null,
+      p_applied: null,
+      p_lock_epoch: null,
+    },
+  },
 ];

@@ -328,7 +328,7 @@ test.describe('EZD-207a plan canvas', () => {
     await openReady(page, ids.P1);
     await expect(page.locator('[data-shell-region="rail"]')).toHaveCount(1);
     // EZD-601: plus Electrical, on every viewer's rail. EZD-412: and Countertops.
-    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]')).toHaveCount(9); // EZD-222: plus Help; EZD-801: plus Detail; EZD-1616: plus Catalog
+    await expect(page.locator('[data-shell-region="rail"] [data-rail-tool]')).toHaveCount(10); // EZD-222: plus Help; EZD-801: plus Detail; EZD-1616: plus Catalog; EZD-922a: plus Reference
     await expect(
       page.locator('[data-shell-region="rail"] [data-rail-tool]').first(),
     ).toHaveAttribute('data-rail-tool', 'select');

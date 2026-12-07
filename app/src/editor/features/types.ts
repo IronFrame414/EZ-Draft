@@ -117,7 +117,7 @@ export type FeatureItem = { readonly order: number; readonly part: Slot };
 export type FeatureLeftPanelProps = Partial<
   Pick<
     LeftPanelProps,
-    'surface' | 'ceiling' | 'electrical' | 'tab' | 'onTab' | 'versions' | 'reference'
+    'surface' | 'ceiling' | 'electrical' | 'tab' | 'onTab' | 'versions' | 'tasks' | 'reference'
   >
 >;
 

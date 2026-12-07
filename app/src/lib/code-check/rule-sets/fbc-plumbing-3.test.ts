@@ -140,9 +140,10 @@ const wall = (start: Point, end: Point, status = 'existing') => {
 };
 
 const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'needs_data', Reminder: 'reminder' };
+// EZD-662 (Q-0789): P-143, P-165, P-166 and P-167 run on the valves (../valve-rules.test.ts) and leave the list.
 const NOT_CHECKED_IDS = [
-  'P-109', 'P-113', 'P-121', 'P-130', 'P-135', 'P-136', 'P-137', 'P-138', 'P-142', 'P-143', 'P-144', 'P-145', 'P-148',
-  'P-149', 'P-150', 'P-159', 'P-160', 'P-161', 'P-165', 'P-166', 'P-167',
+  'P-109', 'P-113', 'P-121', 'P-130', 'P-135', 'P-136', 'P-137', 'P-138', 'P-142', 'P-144', 'P-145', 'P-148',
+  'P-149', 'P-150', 'P-159', 'P-160', 'P-161',
 ];
 
 describe('EZD-629 Plumbing (3 of 3): every catalog rule is registered (AC-EZD-629-4)', () => {
@@ -439,7 +440,23 @@ describe('EZD-629 Reminders: each appears when its trigger is in the model and n
   // A 30 x 22 sink at (60, 60): its back edge at y = 71; a wall along y = 72, or far off at y = 200.
   const sinkBy = (wallY: number) => () =>
     run([roomA(), fixture('sink', { width: 30, depth: 22 }), wall({ x: 0, y: wallY }, { x: 240, y: wallY })]);
+  // EZD-662 (Q-0789): a valve at (60, 60), New unless given; backflow kinds serve potable unless given.
+  const valve = (kind: string, status = 'new', serves: string | null = null): ModelObject =>
+    ({
+      id: uid(390),
+      type: 'valve',
+      data: {
+        geometry: { point: { x: 60, y: 60 } },
+        status,
+        level: F1,
+        attributes: { kind, serves: ['rpz', 'double_check', 'pvb', 'avb'].includes(kind) ? (serves ?? 'potable') : null },
+      },
+    }) as ModelObject;
   const cases: Case[] = [
+    // EZD-662 (Q-0789): a New backwater valve; a New air admittance valve (P-167 for the dwelling; a Demo one is gone).
+    { ids: ['P-143'], on: () => run([roomA(), valve('backwater')]), off: () => run([roomA(), valve('backwater', 'existing')]) },
+    { ids: ['P-165', 'P-166'], on: () => run([roomA(), valve('aav')]), off: () => run([roomA(), valve('aav', 'existing')]) },
+    { ids: ['P-167'], on: () => run([roomA(), valve('aav')]), off: () => run([roomA(), fixture('toilet'), valve('aav', 'demo')]) },
     { ids: ['P-110', 'P-112', 'P-115', 'P-118'], on: single('toilet'), off: existing('toilet') },
     { ids: ['P-110', 'P-112', 'P-115', 'P-118'], on: () => run([roomA(), utility('water')]), off: () => run([roomA(), fixture('range')]) },
     {

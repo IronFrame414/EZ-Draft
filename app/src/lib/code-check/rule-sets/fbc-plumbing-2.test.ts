@@ -148,9 +148,9 @@ const tileShower = () =>
 const wh = (code?: Values, o: Opts = {}) => fixture('water_heater', { ...o, code });
 
 const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'needs_data', Reminder: 'reminder' };
+// EZD-662 (Q-0789): P-076, P-098 and P-099 run on the valves (../valve-rules.test.ts) and leave the list.
 const NOT_CHECKED_IDS = [
-  'P-057', 'P-060', 'P-068', 'P-069', 'P-070', 'P-071', 'P-074', 'P-076', 'P-090', 'P-091', 'P-097', 'P-098',
-  'P-099',
+  'P-057', 'P-060', 'P-068', 'P-069', 'P-070', 'P-071', 'P-074', 'P-090', 'P-091', 'P-097',
 ];
 
 describe('EZD-628 Plumbing (2 of 3): every catalog rule is registered (AC-EZD-628-4)', () => {
@@ -473,7 +473,27 @@ describe('EZD-628 Reminders: each appears when its trigger is in the model and n
   type Case = { ids: string[]; on: () => CheckResult[]; off: () => CheckResult[]; edition?: string };
   const single = (kind: string, code?: Values) => () => run([roomA(), fixture(kind, { code })]);
   const existing = (kind: string) => () => run([roomA(), fixture(kind, { status: 'existing' })]);
+  // EZD-662 (Q-0789): a valve at (60, 60), New unless given; backflow kinds serve potable unless given.
+  const valve = (kind: string, status = 'new', serves: string | null = null): ModelObject =>
+    ({
+      id: uid(390),
+      type: 'valve',
+      data: {
+        geometry: { point: { x: 60, y: 60 } },
+        status,
+        level: F1,
+        attributes: { kind, serves: ['rpz', 'double_check', 'pvb', 'avb'].includes(kind) ? (serves ?? 'potable') : null },
+      },
+    }) as ModelObject;
   const cases: Case[] = [
+    // EZD-662 (Q-0789): a New mixing valve, a New backflow preventer, one serving irrigation.
+    { ids: ['P-076'], on: () => run([roomA(), valve('mixing')]), off: () => run([roomA(), valve('mixing', 'existing')]) },
+    { ids: ['P-099'], on: () => run([roomA(), valve('avb')]), off: () => run([roomA(), valve('avb', 'existing')]) },
+    {
+      ids: ['P-098'],
+      on: () => run([roomA(), valve('pvb', 'new', 'irrigation')]),
+      off: () => run([roomA(), valve('pvb', 'new', 'potable')]),
+    },
     { ids: ['P-053', 'P-054', 'P-095'], on: single('toilet'), off: existing('toilet') },
     { ids: ['P-056'], on: single('tub'), off: existing('tub') },
     { ids: ['P-059', 'P-096'], on: single('sink'), off: existing('sink') },

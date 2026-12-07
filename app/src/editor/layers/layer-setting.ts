@@ -50,8 +50,12 @@ export type LayerState = Readonly<{
 
 const isStatus = (s: unknown): s is ObjectStatus => s === 'existing' || s === 'demo' || s === 'new';
 
+// EZD-662 (AC-EZD-662-3; Settled "Layer and wording": all kinds on the Plumbing layer, the gas regulator too): every
+// valve, regulator and backflow device.
 const inPlumbing = (type: string, kind: unknown) =>
-  type === PLUMBING_LOCATION_TYPE || (type === 'utility_point' && (kind === 'water' || kind === 'drain'));
+  type === PLUMBING_LOCATION_TYPE ||
+  type === 'valve' ||
+  (type === 'utility_point' && (kind === 'water' || kind === 'drain'));
 
 // `kind` is the object's attributes.kind, when it has one.
 export function objectLayers(type: string, status: unknown, kind?: unknown): LayerId[] {

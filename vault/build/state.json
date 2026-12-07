@@ -780,7 +780,15 @@
     "EZD-906",
     "EZD-658",
     "EZD-660",
-    "EZD-1005"
+    "EZD-1005",
+    "EZD-920",
+    "EZD-922a",
+    "EZD-662",
+    "EZD-664",
+    "EZD-1006",
+    "EZD-1420",
+    "EZD-1003",
+    "EZD-1101"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4402,6 +4410,70 @@
       "ts": "2026-12-06T17:01:27Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-920",
+      "title": "Suggested finishes",
+      "commit": "e5b251e7d",
+      "ts": "2026-12-06T18:20:03Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-922a",
+      "title": "Reference states (screen 11)",
+      "commit": "5937bb5fa",
+      "ts": "2026-12-06T18:49:01Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-662",
+      "title": "Valves, regulators and backflow devices and their code rules",
+      "commit": "0bd546123",
+      "ts": "2026-12-06T19:17:06Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-664",
+      "title": "Not checked list after phase 57",
+      "commit": "7ca243b37",
+      "ts": "2026-12-06T20:01:13Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-1006",
+      "title": "Saved views",
+      "commit": "41751e231",
+      "ts": "2026-12-06T20:40:02Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1420",
+      "title": "Field tasks screen",
+      "commit": "6aefe8cf2",
+      "ts": "2026-12-06T21:52:44Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1003",
+      "title": "Walk and Look up",
+      "commit": "1336b9aa1",
+      "ts": "2026-12-06T22:39:15Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1101",
+      "title": "Render records and jobs",
+      "commit": "103a75f54",
+      "ts": "2026-12-06T23:41:58Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5029,30 +5101,26 @@
     }
   },
   "running": {
-    "EZD-920": {
+    "EZD-1015": {
       "lane": 1,
-      "title": "Suggested finishes",
-      "started": "2026-12-06T16:41:09Z",
-      "develop": "d94d2e989",
+      "title": "iPad memory guard and states",
+      "started": "2026-12-06T22:39:22Z",
+      "develop": "a4ae25433",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 67122,
+          "pgid": 74038,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 62575,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-06T11:43:05Z",
-  "hold": {
-    "EZD-1420": {
-      "holders": [
-        "EZD-1603"
-      ],
-      "ts": "2026-12-03T20:51:03Z",
-      "why": "needs a file held by EZD-1603"
-    }
-  },
+  "advisories_checked_at": "2026-12-06T17:43:53Z",
+  "hold": {},
   "perf_trend_at": "2026-12-06T13:08:07Z",
   "set_aside_history": [
     {

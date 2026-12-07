@@ -228,9 +228,10 @@ const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'ne
 // EZD-656 (Q-0789): G-004, G-007, G-026, G-067, G-073, G-083 to G-087 and G-093 run on the gas furnaces and heaters and
 // leave the list.
 // EZD-658 (Q-0789): G-002, G-010 and G-023 run on a New gas outdoor standby generator and leave the list.
+// EZD-662 (Q-0789): G-052 runs on a New gas pressure regulator (../valve-rules.test.ts) and leaves the list.
 const NOT_CHECKED_IDS = [
   'G-017', 'G-019', 'G-031', 'G-032', 'G-039', 'G-040', 'G-042',
-  'G-051', 'G-052', 'G-056', 'G-063', 'G-066', 'G-068', 'G-092', 'G-094',
+  'G-051', 'G-056', 'G-063', 'G-066', 'G-068', 'G-092', 'G-094',
 ];
 
 describe('EZD-626 Fuel gas: every catalog rule is registered (AC-EZD-626-4)', () => {
@@ -604,7 +605,21 @@ describe('EZD-626 Reminders: each appears once when its trigger is in the model 
     const o = rectObj(uid(656), 'hvac', kind, { width: 22, depth: 30, status }) as Extract<ModelObject, { type: 'hvac' }>;
     return { ...o, data: { ...o.data, attributes: { ...o.data.attributes, ...attributes } } } as ModelObject;
   };
+  // EZD-662 (Q-0789): a valve at (60, 60), New unless given; backflow kinds serve potable unless given.
+  const valve = (kind: string, status = 'new', serves: string | null = null): ModelObject =>
+    ({
+      id: uid(390),
+      type: 'valve',
+      data: {
+        geometry: { point: { x: 60, y: 60 } },
+        status,
+        level: F1,
+        attributes: { kind, serves: ['rpz', 'double_check', 'pvb', 'avb'].includes(kind) ? (serves ?? 'potable') : null },
+      },
+    }) as ModelObject;
   const cases: Case[] = [
+    // EZD-662 (Q-0789): a New gas pressure regulator; an Existing one gives none.
+    { ids: ['G-052'], on: () => run([...house(), valve('gas_regulator')]), off: () => run([...house(), valve('gas_regulator', 'existing')]) },
     {
       // EZD-658 (Q-0789): a New gas outdoor standby generator; a diesel one gives none of them.
       ids: ['G-002', 'G-010', 'G-023', 'G-030'],

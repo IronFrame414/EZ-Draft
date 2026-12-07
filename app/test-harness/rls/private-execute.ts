@@ -26,6 +26,21 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
     { fn: 'private.api_request_gate()', reason: GATE },
     { fn: 'private.app_user_id()', reason: POLICY_HELPER },
     {
+      fn: 'private.camera_view_granted()',
+      reason:
+        'Called by the camera_view insert, update and delete policies as the querying member: their own Edit model switch (EZD-1006).',
+    },
+    {
+      fn: 'private.camera_view_thumb_allowed(text)',
+      reason:
+        'Called by the media saved-view thumbnail insert policy as the uploading member (EZD-1006).',
+    },
+    {
+      fn: 'private.camera_view_thumb_removable(text)',
+      reason:
+        'Called by the media saved-view thumbnail delete policy as the removing member (EZD-1006).',
+    },
+    {
       fn: 'private.can_see_invite_link(uuid)',
       reason:
         'Called by list_users (security invoker) as the viewing member for canCopyLink: last sender or active Owner preset (EZD-105; Q-0706).',

@@ -9,21 +9,56 @@
 // EZD-903 (S11 Layout "status bar adds File, Units, Layers, Aligned"; vault/build/assumptions/EZD-903.md Settled
 // "Aligned readout"): in reference mode Aligned after Layers: "Not aligned", "2 points · {residual} offset" or
 // "1 point · {rotation}° · {residual} offset".
+// EZD-922a (R26 R16 "unsupported entity types are counted and shown per reference as "N entities of type X not
+// drawn""; board S11 status bar "Not drawn 3 entities · 1 type"; vault/build/assumptions/EZD-922a.md Settled "Not
+// drawn readout"): in reference mode, with the drawn version's not-read counts (from `listing`'s current ready
+// version, as the part draws, or `notRead`), "Not drawn" with
+// "{n} entities · {t} types" after Aligned, hidden at 0. It opens an EZD-219 popover listing, most first,
+// "{n} entities of type {X} not drawn".
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { StatusItem } from '../../components/shell/StatusBar';
 import styles from '../../editor/status/PlanStatus.module.css';
-import { REFERENCE_UNITS, type ReferenceStatusStore } from '../../editor/plan/ReferenceDrawing';
+import { StatusPopover } from '../../editor/status/PlanStatus';
+import type { ReferenceStatusStore } from '../../editor/plan/ReferenceDrawing';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import { alignedReadout } from './alignment';
 import { layerCounts, type ReferenceView } from './reference-view';
+import type { ReferenceListing } from './ReferencePart';
+
+// The unit names the conversion writes (reference_drawing.units). EZD-922a: moved here from
+// editor/plan/ReferenceDrawing.tsx, its only reader, so they load with the module.
+export const REFERENCE_UNITS = [
+  'inches',
+  'feet',
+  'millimeters',
+  'centimeters',
+  'meters',
+  'unitless',
+] as const;
 
 const noView = () => () => {};
+
+/** EZD-922a: the not-read counts as rows, most first (then by type name), and their totals. */
+export function notDrawnRows(notRead: Readonly<Record<string, number>>): {
+  rows: Array<{ type: string; count: number }>;
+  entities: number;
+  types: number;
+} {
+  const rows = Object.entries(notRead)
+    .filter(([, n]) => Number.isInteger(n) && n > 0)
+    .map(([type, count]) => ({ type, count }))
+    .sort((a, b) => b.count - a.count || (a.type < b.type ? -1 : a.type > b.type ? 1 : 0));
+  return { rows, entities: rows.reduce((sum, r) => sum + r.count, 0), types: rows.length };
+}
 const noState = () => null;
 
 export function ReferenceStatusItems(props: {
   status: ReferenceStatusStore;
   view?: ReferenceView;
+  // EZD-922a: the drawn version's entities not drawn, by DXF type (reference mode only).
+  notRead?: Readonly<Record<string, number>>;
+  listing?: ReferenceListing | null;
 }): ReactElement | null {
   const t = useT();
   const { status, view } = props;
@@ -37,6 +72,10 @@ export function ReferenceStatusItems(props: {
   const counts = v === null ? null : layerCounts(v);
   const aligned = v === null ? null : alignedReadout(v.alignment);
   const unit = (REFERENCE_UNITS as readonly string[]).includes(s.units) ? s.units : 'unitless';
+  const notRead =
+    props.notRead ??
+    props.listing?.references.find((r) => r.status === 'ready' && r.isCurrent !== false)?.notRead;
+  const notDrawn = notRead && typeof notRead === 'object' ? notDrawnRows(notRead) : null;
   return (
     <>
       {s.loading !== null ? (
@@ -77,6 +116,34 @@ export function ReferenceStatusItems(props: {
               : t(aligned.key, aligned.params)}
           </span>
         </StatusItem>
+      ) : null}
+      {notDrawn !== null && notDrawn.entities > 0 ? (
+        <StatusPopover
+          testId="status-reference-not-drawn"
+          label="office.reference.not_drawn"
+          value={t('office.reference.not_drawn_value', {
+            entities: t('office.reference.not_drawn_entities', { count: notDrawn.entities }),
+            types: t('office.reference.not_drawn_types', { count: notDrawn.types }),
+          })}
+          dialogLabel="office.reference.not_drawn_title"
+          focusSelector="[data-not-drawn-list]"
+        >
+          {() => (
+            <div className={styles.group} role="list" tabIndex={-1} data-not-drawn-list="">
+              {notDrawn.rows.map((r) => (
+                <div
+                  key={r.type}
+                  role="listitem"
+                  className={styles.option}
+                  data-testid="status-reference-not-drawn-row"
+                  data-type={r.type}
+                >
+                  {t('office.reference.not_drawn_row', { count: r.count, type: r.type })}
+                </div>
+              ))}
+            </div>
+          )}
+        </StatusPopover>
       ) : null}
     </>
   );

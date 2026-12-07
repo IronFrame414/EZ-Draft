@@ -25,6 +25,8 @@
 // placeFixture never places it.
 // EZD-653 (Q-0789; AC-EZD-653-1): a fireplace is placed against a wall (fireplace-tool.ts through
 // controller/fireplace.ts), so placeFixture never places it.
+// EZD-662 (Q-0789; AC-EZD-662-3): a valve, regulator or backflow device is a tenth choice; a click places it on its
+// point (valve-tool.ts).
 // EZD-647 (Q-0789; AC-EZD-647-1, -2, -3): a guard (clicks and a double-click, guard-tool.ts), a ramp (its bottom edge
 // then its run, ramp-tool.ts) and a loft (a drag in a room, loft-tool.ts) are placed through controller/fixtures.ts,
 // so placeFixture never places them.
@@ -54,6 +56,7 @@ import {
 import type { SavedGroupPayload } from '../edit/arrange-changes';
 import { FUEL_HVAC_KINDS } from './fuel-kinds';
 import type { Change } from '../model/patches';
+import { placeValve, type ValveChoice } from './valve-tool';
 import {
   FIXTURE_DEFAULT_SIZES,
   servedAt,
@@ -105,7 +108,9 @@ export type FixtureChoice =
   // EZD-647: a guard, a ramp or a loft, from the Stairs and rails section.
   | { type: 'guard' }
   | { type: 'ramp' }
-  | { type: 'loft' };
+  | { type: 'loft' }
+  // EZD-662: a valve, regulator or backflow device of one kind, placed by a click on its point.
+  | ValveChoice;
 
 // EZD-647: a guard, ramp or loft choice from the panel's Stairs and rails section.
 export function stairsRailsChoice(type: 'guard' | 'ramp' | 'loft'): FixtureChoice {
@@ -282,6 +287,9 @@ export function placeFixture(
   if (choice.type === 'stair') return null;
   if (choice.type === 'guard' || choice.type === 'ramp' || choice.type === 'loft') return null;
   if (choice.type === 'fireplace') return null;
+  // EZD-662: a valve on the clicked point.
+  if (choice.type === 'valve')
+    return placeValve(choice, at, { level: ctx.level, newId: ctx.newId, status: ctx.status ?? NEW_OBJECT_STATUS });
   if (choice.type === 'fixture' && isWallFixtureKind(choice.kind)) return placeWallFixtureChange(choice, at, ctx);
   const status = ctx.status ?? NEW_OBJECT_STATUS;
   const id = ctx.newId();

@@ -122,6 +122,9 @@ export const EVENT_LOG: EventLogRules = {
   'code_warning.accepted': SINK,
   'design_option.created': SINK,
   'design_option.updated': SINK,
+  // EZD-1006: written on the project after the save or delete has committed.
+  'camera_view.saved': SINK,
+  'camera_view.deleted': SINK,
   // EZD-121 (Q-0700 03): written by send_to_client in the send transaction.
   'version.sent': TRANSACTION,
   'version.snapshot_named': SINK,

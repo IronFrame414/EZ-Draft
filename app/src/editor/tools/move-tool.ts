@@ -304,7 +304,9 @@ export function previewShapes(
       );
       shape = room === undefined ? null : beamSetPickShape(o.data, room.data);
     } else if (o.type === 'fixture' || o.type === 'skylight') shape = fixturePickShape(o); // EZD-649: or a skylight
-    else if (o.type === 'utility_point') shape = utilityPointPickShape(o);
+    // EZD-662: a valve picks as a utility point, by the 6" square holding its mark.
+    else if (o.type === 'utility_point' || o.type === 'valve')
+      shape = utilityPointPickShape(o as Parameters<typeof utilityPointPickShape>[0]);
     else if (o.type === 'tile_shower') shape = tileShowerPickShape(o);
     // EZD-659: a pool or spa by its coping ring.
     else if (o.type === 'pool') shape = poolPickShape(o);

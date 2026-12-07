@@ -129,11 +129,12 @@ type LooseObject =
   | Extract<ModelObject, { type: 'guard' | 'ramp' | 'loft' }> // EZD-647
   | Extract<ModelObject, { type: 'skylight' }> // EZD-649
   | FireplaceObject
+  | Extract<ModelObject, { type: 'valve' }> // EZD-662: a valve picks as a utility point, by the 6" square holding its mark
   | PinObject
   | DetailObject
   | NoteObject;
 const isLoose = (o: ModelObject): o is LooseObject =>
-  /^(fixture|utility_point|tile_shower|pool|stair|guard|ramp|loft|skylight|fireplace|pin|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
+  /^(fixture|utility_point|tile_shower|pool|stair|guard|ramp|loft|skylight|fireplace|valve|pin|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
 
 /** EZD-511: the start mark's pick box half size, in model inches. */
 export const ACT_START_PICK_IN = 6;

@@ -30,6 +30,8 @@
 // EZD-232: stored revision clouds draw on `dimensions` with the stored dimensions and notes (revision-cloud.ts).
 // EZD-811: stored detail callouts are drawn through `options.extraItems` (detail/callout-drawing.ts), so their code is
 // not in the editor's first download.
+// EZD-662 (11 Budgets; EZD-120c B11): so are valves (fixtures/valve-drawing.ts valvePlanItems): the plan's lazy details,
+// the floor plan and the plumbing sheets pass them.
 import { hasLevel } from '../schema';
 import type { DoorHand, DoorSwing, ModelDocument, ModelObject, Point } from '../schema';
 import { tileLayoutPieces, type TileLayoutObject } from '../tile/hosts';

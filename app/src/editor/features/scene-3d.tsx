@@ -13,8 +13,12 @@
 // EZD-1005 (S07 Layout "Left panel: ... Layers (visibility, opacity), footer 'Model synced with plan'"): the 3D
 // screen's left panel holds the Layers rows and the sync footer, which moved there from the canvas: "Updating from
 // plan" while the scene loads, then the lazy panel (Layers, with their own messages, and "Model synced with plan"). The scene gets the Polycam GLB link the page signed, for the Scan mesh row.
+// EZD-1006 (S07 "Save view", "Saved view row"): with the scene, the project's saved views are made and read; the left
+// panel lists them and, with Edit model (no lock), the canvas toolbar has Save view.
+// EZD-1003 (S07 Controls "Walk", "Look up"; vault/build/assumptions/EZD-1003.md Settled "Eye height", "Walk keys and U
+// are key-map rows"): the canvas gets the key map (walk keys, U) and the Defaults (walk_eye_height).
 import { useEffect, useState } from 'react';
-import type { Scene3d } from '../../lazy/scene-3d';
+import type { SavedViews, Scene3d } from '../../lazy/scene-3d';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useT } from '../../lib/messages';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
@@ -38,10 +42,13 @@ const scene3dLoaded = () => scene3dModule.peek() !== undefined;
 const LazyScene3dOverlay = lazyPart(scene3dModule, 'Scene3dOverlay');
 const LazyPanel3d = lazyPart(scene3dModule, 'Panel3d');
 
-export type Scene3dOwn = { readonly scene: Scene3d | null };
+export type Scene3dOwn = { readonly scene: Scene3d | null; readonly views?: SavedViews | null };
 
 const sceneOf = (ctx: EditorFeatureContext): Scene3d | null =>
   (ctx.own?.get('scene-3d') as Scene3dOwn | undefined)?.scene ?? null;
+
+const viewsOf = (ctx: EditorFeatureContext): SavedViews | null =>
+  (ctx.own?.get('scene-3d') as Scene3dOwn | undefined)?.views ?? null;
 
 const shows = (ctx: EditorFeatureContext): boolean =>
   ctx.planUp === true && ctx.chosenView === '3d';
@@ -54,6 +61,8 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
   const meshUrl = ctx.ready?.meshUrl;
   const [opened, setOpened] = useState(false);
   const [scene, setScene] = useState<Scene3d | null>(null);
+  const [views, setViews] = useState<SavedViews | null>(null);
+  const projectId = ctx.projectId;
   // Each press of 3D opens it (after a failed load, the next press tries again).
   useEffect(
     () =>
@@ -66,11 +75,15 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
     if (!opened || !controllers) return;
     let live = true;
     let made: Scene3d | null = null;
+    let madeViews: SavedViews | null = null;
     scene3dModule.load().then(
       (m) => {
         if (!live) return;
         made = m.createScene3d(controllers, meshUrl);
+        madeViews = m.createViews3d(made, projectId);
         setScene(made);
+        setViews(madeViews);
+        void madeViews.load();
       },
       () => {
         // The footer stays on "Updating from plan"; the next press of 3D tries the load again.
@@ -79,10 +92,12 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
     );
     return () => {
       live = false;
+      madeViews?.dispose();
       made?.dispose();
       setScene(null);
+      setViews(null);
     };
-  }, [opened, controllers, meshUrl]);
+  }, [opened, controllers, meshUrl, projectId]);
   const show3d = shows(ctx);
   useEffect(() => {
     controllers?.plan.showScene(show3d ? scene : null);
@@ -92,7 +107,7 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
     if (!can3d) return;
     return loadAfterFirstInput(() => scene3dModule.preload());
   }, [can3d]);
-  return { scene };
+  return { scene, views };
 }
 
 function SyncFooter() {
@@ -112,11 +127,26 @@ export const feature: EditorFeature = {
   screen: { view: '3d', available: (ctx) => ctx.planUp === true, shows },
   screenCanvas: (ctx) => {
     const scene = sceneOf(ctx);
-    return scene && <LazyScene3dOverlay scene={scene} />;
+    return (
+      scene && (
+        <LazyScene3dOverlay
+          scene={scene}
+          views={viewsOf(ctx)}
+          canEdit={ctx.ready?.canEditModel === true}
+          bindings={ctx.ready?.bindings}
+          defaults={ctx.defaults}
+        />
+      )
+    );
   },
+
   screenLeftPanel: (ctx) => {
     const scene = sceneOf(ctx);
-    return scene ? <LazyPanel3d scene={scene} /> : <SyncFooter />;
+    return scene ? (
+      <LazyPanel3d scene={scene} views={viewsOf(ctx)} canEdit={ctx.ready?.canEditModel === true} />
+    ) : (
+      <SyncFooter />
+    );
   },
   devParts: (ctx) => ({ scene3d: sceneOf(ctx), show3d: shows(ctx), scene3dLoaded }),
 };

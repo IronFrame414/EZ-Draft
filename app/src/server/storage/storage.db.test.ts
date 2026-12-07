@@ -64,7 +64,12 @@ const STORAGE_POLICIES = [
   'storage_exports_issued_select',
   'storage_exports_client_sheets_select',
   'storage_exports_own_job_select',
+  'storage_media_view_thumb_insert',
+  'storage_media_view_thumb_delete',
+  'storage_renders_select',
 ];
+// EZD-1101: the one renders policy, a select by project scope.
+const RENDERS_POLICY = 'storage_renders_select';
 // EZD-721: the select of the member's own export job folder (the header Export menu's downloads).
 const OWN_EXPORT_POLICY = 'storage_exports_own_job_select';
 // EZD-2032: the one policy for anon, a select the signed-out server signs a live client link's sheet images with.
@@ -203,7 +208,11 @@ describe('EZD-132 file storage', () => {
     // client link's own sheet images).
     // EZD-721 (20261201090000): ten, storage_exports_own_job_select added: a select of an export job folder that the
     // member started.
-    expect(names).toHaveLength(10);
+    // EZD-1006 (20261206170000): twelve, storage_media_view_thumb_insert and storage_media_view_thumb_delete added: a
+    // saved 3D view's thumbnail under <tenant>/<project>/views/<view>/, written and removed through the server only.
+    // EZD-1101 (20261206220000): thirteen, storage_renders_select added, the one renders policy: a select by project
+    // scope (the render job writes with the secret key).
+    expect(names).toHaveLength(13);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -217,7 +226,17 @@ describe('EZD-132 file storage', () => {
         continue;
       }
       const exportsPolicy = p.policyname === 'storage_exports_issued_select' || p.policyname === OWN_EXPORT_POLICY;
-      const closed = exportsPolicy ? ['renders', 'jobs'] : ['renders', 'exports', 'jobs'];
+      const rendersPolicy = p.policyname === RENDERS_POLICY;
+      const closed = exportsPolicy
+        ? ['renders', 'jobs']
+        : rendersPolicy
+          ? ['exports', 'jobs', 'sources', 'media']
+          : ['renders', 'exports', 'jobs'];
+      if (rendersPolicy) {
+        expect(p.cmd).toBe('SELECT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'renders'");
+      }
       if (p.policyname === OWN_EXPORT_POLICY) {
         expect(p.cmd).toBe('SELECT');
         expect(text).toContain('created_by');
