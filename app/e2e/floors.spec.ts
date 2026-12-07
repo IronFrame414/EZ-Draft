@@ -288,11 +288,53 @@ test.describe('EZD-6001 floors', () => {
     const { ids, user } = await fixtureS();
     await signInAs(user.email);
     await openReady(page, ids.P1);
-    // The trigger with the list closed (the open list sits just above it), then the floor option and Add, Rename
-    // and Delete in the open list.
+    // The trigger with the list closed (the open list sits just above it), then the floor option and Add, Rename,
+    // Floor-to-floor height (EZD-1022) and Delete in the open list.
     expect(await expectTouchTargets(page, id(page, 'floor-control'))).toBe(1);
     await trigger(page).click();
     await expect(id(page, 'floor-list')).toBeVisible();
-    expect(await expectTouchTargets(page, id(page, 'floor-list'))).toBe(4);
+    // EZD-1022: the edit items load on the first input.
+    await expect(id(page, 'floor-delete')).toBeVisible();
+    expect(await expectTouchTargets(page, id(page, 'floor-list'))).toBe(5);
+  });
+
+  // EZD-1022 (Q-0776; AC-EZD-1022-1; vault/build/assumptions/EZD-1022.md Settled "Floor-to-floor height storage",
+  // "Wording for Josh"): the floor tools type the open floor's floor-to-floor height in the Q-0561 formats; 9'-1 1/8"
+  // is 109 1/8". It is saved, shown again in the field after a reload, and an empty field clears it.
+  test('EZD-1022 B8 the floor-to-floor height is typed, saved and cleared', async ({ page, signInAs }) => {
+    const { ids, user } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    const f1 = await floorIdNamed(page, 'Floor 1');
+    const heightOf = async () =>
+      (await objects(page)).find((o) => o.id === f1)?.data.heightToNext ?? null;
+
+    await trigger(page).click();
+    await id(page, 'floor-height').click();
+    const input = id(page, 'floor-height-input');
+    await expect(input).toBeFocused();
+    await expect(input).toHaveAttribute('placeholder', 'Tallest wall');
+    await expect(input).toHaveAttribute('aria-label', 'Floor-to-floor height');
+    await expect(input).toHaveValue('');
+    // A refused entry keeps the field open with the length field's message.
+    await input.fill('abc');
+    await input.press('Enter');
+    await expect(id(page, 'floor-height-error')).toBeVisible();
+    await expect(input).toBeVisible();
+    await input.fill(`9'-1 1/8"`);
+    await input.press('Enter');
+    await expect(trigger(page)).toHaveText('Floor 1');
+    expect(await heightOf()).toBe(109.125);
+    await saved(page);
+
+    await page.reload();
+    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    expect(await heightOf()).toBe(109.125);
+    await trigger(page).click();
+    await id(page, 'floor-height').click();
+    await expect(id(page, 'floor-height-input')).toHaveValue(`9' 1 1/8"`);
+    await id(page, 'floor-height-input').fill('');
+    await id(page, 'floor-height-input').press('Enter');
+    await expect.poll(heightOf).toBeNull();
   });
 });

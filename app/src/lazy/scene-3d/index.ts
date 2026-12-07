@@ -15,13 +15,23 @@ import { createScene3d as createScene, type LighterSource, type Scene3d } from '
 import { createInspectorPreview, type PreviewDraw } from './preview';
 import { previewLink } from '../../editor/inspector/preview-3d';
 import type { FeaturePage } from '../../editor/shared/feature-page';
+import { createSelectionPick3d, type Pick3d, type PickSelection } from './pick-3d';
+import type { RailScreen } from '../../editor/tools/DrawingRail';
+import { rail3d } from './rail-3d';
+import type { ModelStore } from '../../editor/model/model-store';
+import { createOptionView, type OptionView } from './option-view';
+import { createOptionCosts, type OptionCosts } from './option-costs';
+import { currentOption, optionRequest } from '../../editor/ceiling/make-options';
 
 export type { DisplayMode, Finish3d, FinishSource, LighterSource, Scene3d, Scene3dStats } from './scene';
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
 export type { SectionState } from './section';
 export { Scene3dOverlay } from './Scene3dOverlay';
-// EZD-1012: the 3D tab's rail (Select and Measure).
-export { Rail3d } from './Measure3d';
+// EZD-1007: the 3D inspector's Finish section, and the session's pick.
+export { FinishPanel3d, Inspector3d } from './Finish3d';
+export { Part3d } from './Part3d';
+export type { Pick3d, Pick3dState } from './pick-3d';
+export type { Picked3d, PickSurface } from './scene';
 // EZD-1015: Plan's inline error while the shared canvas's context is lost.
 export { PlanLost } from './PlanContextLost';
 // EZD-1005: the 3D left panel's Layers rows, and the reader of the project's scan mesh for the Scan mesh row.
@@ -40,7 +50,8 @@ export function createScene3d(
   c: {
     readonly routed: SceneInput['store'];
     readonly phase: SceneInput['phase'];
-    readonly floors: SceneInput['floors'];
+    // EZD-1022: the editor's floor view, which a 3D pick on another floor opens.
+    readonly floors: (NonNullable<SceneInput['floors']> & { setOpenFloor?(id: string | null): void }) | undefined;
   },
   scanUrl?: string | null,
   memory?: LighterSource | null,
@@ -73,6 +84,17 @@ export type Scene3dOwn = {
   readonly scene: Scene3d | null;
   readonly views?: SavedViews | null;
   readonly lost?: boolean;
+  // EZD-1007: what is picked in the scene.
+  readonly pick?: Pick3d | null;
+  // EZD-1007: whether something is picked now (the inspector place follows it).
+  readonly picked?: boolean;
+  // EZD-1008: the standard rail's use on the 3D screen (rail-3d.ts), made again when the 3D Measure turns on or off.
+  readonly rail?: RailScreen;
+  // EZD-1010: the current design option and the model the scene shows (option-view.ts), the project's option cost
+  // lines, and whether the model has options (the 3D inspector then shows Design options).
+  readonly options?: OptionView;
+  readonly costs?: OptionCosts;
+  readonly hasOptions?: boolean;
 };
 
 // EZD-1015: the feature's one call once this module is in (after the first input, or on the first press of 3D):
@@ -84,7 +106,10 @@ export type Scene3dOwn = {
 // camera on the ids, then the 3D tab pressed as the header does).
 export function attach(
   c: Parameters<typeof createScene3d>[0] & {
+    // EZD-1010: the routed store's edits, which the current option's model passes on (option-view.ts).
+    readonly routed: ModelStore;
     readonly plan: GuardedPlan & { readonly renderOffscreen?: PreviewDraw };
+    readonly selection?: PickSelection | null;
   },
   scanUrl: string | null | undefined,
   projectId: string,
@@ -95,7 +120,13 @@ export function attach(
 ): () => void {
   const guard = memoryGuardFor(c.plan);
   const stopWatch = guard.watch();
-  const scene = opened ? createScene3d(c, scanUrl, guard) : null;
+  // EZD-1010: the scene shows the routed model with the current option's patches applied (Plan keeps the working copy).
+  const options = opened ? createOptionView(c.routed) : null;
+  const costs = options === null ? null : createOptionCosts(projectId);
+  const scene =
+    options === null
+      ? null
+      : createScene3d({ routed: options.store, phase: c.phase, floors: c.floors }, scanUrl, guard);
   const views = scene === null ? null : createViews3d(scene, projectId);
   void views?.load();
   const plan = c.plan;
@@ -121,16 +152,97 @@ export function attach(
           },
         };
   if (mine !== null) previewLink.set(mine);
+  // EZD-1011: Make options on the RCP asks for its group (make-options.ts `optionRequest`). Without the option view
+  // yet (3D not pressed), the request presses 3D and stays for the attach that makes the view; with it, the group is
+  // opened, the option selected, the camera put on the beam set and the 3D tab shown.
+  const takeRequest = () => {
+    const req = optionRequest.get();
+    if (req === null || mine === null) return;
+    if (options === null) {
+      mine.want();
+      page?.viewPressed.notify('3d');
+      page?.view.set('3d');
+      return;
+    }
+    optionRequest.set(null);
+    options.openGroup(req.groupId);
+    if (req.optionId !== null) options.select(req.optionId);
+    mine.open(req.ids);
+  };
+  const offRequest = optionRequest.subscribe(takeRequest);
+  takeRequest();
+  // EZD-1011: the current option and the model it shows, for the RCP's Beam finish (Settled "Beam finish becomes the
+  // selection item of the current option").
+  const publishOption = () => {
+    const o = options?.getChoice().option ?? null;
+    currentOption.set(
+      options === null || o === null
+        ? null
+        : { groupId: o.data.groupId, optionId: o.id, label: o.data.label, store: options.store },
+    );
+  };
+  const offCurrent = options?.subscribe(publishOption);
+  publishOption();
+  // EZD-1007: the pick, kept as one with the editor's selection (pick-3d.ts).
+  const linked =
+    scene === null
+      ? null
+      : createSelectionPick3d({
+          scene,
+          selection: c.selection ?? null,
+          // EZD-1022: a pick on another floor opens that floor first.
+          openFloorOf: (id) => {
+            const level = c.routed.getState().objects.get(id)?.data.level;
+            if (typeof level === 'string') c.floors?.setOpenFloor?.(level);
+          },
+        });
+  const pick = linked?.pick ?? null;
   let lost = guard.lost();
   // Nothing to tell yet when 3D was not pressed and the context is there: no React commit for the idle load, which
   // the first pan may start (11 rule 4 "a pan makes no commit"; EZD-207a B3).
-  if (scene !== null || lost) set({ scene, views, lost });
+  // The pick is told only with a scene.
+  // EZD-1008: and the rail with the scene.
+  const hasOptions = () => (options?.getChoice().groups.length ?? 0) > 0;
+  const withPick = (own: Scene3dOwn): Scene3dOwn => {
+    const railed =
+      scene === null || options === null || costs === null
+        ? own
+        : { ...own, rail: rail3d(scene.measure, page), options, costs, hasOptions: hasOptions() };
+    return pick === null ? railed : { ...railed, pick, picked: pick.get().picked !== null };
+  };
+  let measureOn = false;
+  const offMeasure = scene?.measure.subscribe(() => {
+    if (scene.measure.on() === measureOn) return;
+    measureOn = scene.measure.on();
+    set(withPick({ scene, views, lost }));
+  });
+  let wasPicked = false;
+  const offPick = pick?.subscribe(() => {
+    const now = pick.get().picked !== null;
+    if (now === wasPicked) return;
+    wasPicked = now;
+    set(withPick({ scene, views, lost }));
+  });
+  let hadOptions = hasOptions();
+  const offOptions = options?.subscribe(() => {
+    if (hasOptions() === hadOptions) return;
+    hadOptions = hasOptions();
+    set(withPick({ scene, views, lost }));
+  });
+  if (scene !== null || lost) set(withPick({ scene, views, lost }));
   const off = guard.subscribe(() => {
     if (guard.lost() === lost) return;
     lost = guard.lost();
-    set({ scene, views, lost });
+    set(withPick({ scene, views, lost }));
   });
   return () => {
+    offMeasure?.();
+    offPick?.();
+    offOptions?.();
+    offRequest();
+    offCurrent?.();
+    if (options !== null) currentOption.set(null);
+    linked?.stop();
     off();
     stopWatch();
     // Taken back a task later unless the next attach (the scene made on a preview's ask, or on a press of 3D) has put
@@ -142,5 +254,6 @@ export function attach(
     preview?.dispose();
     views?.dispose();
     scene?.dispose();
+    options?.dispose();
   };
 }

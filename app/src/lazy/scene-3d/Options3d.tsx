@@ -1,0 +1,404 @@
+'use client';
+// EZD-1010 (S07 Layout "Inspector: Design options (A/B/C cards), selected object details, actions"; S07 Controls
+// "Option card A / B / C", "Option status pill", "Option cost detail", "Info note", "Duplicate option"; S07 Permissions;
+// board S07ThreeD inspector; AC-EZD-1010-1, -2; vault/build/assumptions/EZD-1010.md Settled rows): the 3D inspector's
+// Design options. The header names the group (a list of groups when there are more) and shows the status pill; each
+// card shows label, name, spec, mini diagram (the option's beam set in Section A-A, EZD-506), "Internal · not shown to
+// client" and, with See company costs, the cost (A "Base", else "+$x" or "−$x" against A). A click on a card shows that
+// option in the viewport; a click on the cost opens the cost detail (lines of every option of the group; with Edit
+// model, the lock and See company costs, Add line and Remove for the selected option). Duplicate option copies the
+// selected option into the lowest unused letter (Edit model; disabled at three or without the lock). Send options to
+// client, Copy link and Render A/B/C wait for EZD-1206 and the render tickets (Settled row).
+import {
+  beamSetSection,
+  parseStoredObject,
+  type BeamData,
+  type ModelObject,
+  type SectionPoint,
+} from '@ezdraft/geometry';
+import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactElement } from 'react';
+import type { ModelStore } from '../../editor/model/model-store';
+import type { Objects } from '../../editor/model/patches';
+import { useT } from '../../lib/messages';
+import type { OptionCosts } from './option-costs';
+import { duplicateCurrent, type OptionView } from './option-view';
+import {
+  applyOption,
+  costDelta,
+  dollars,
+  freeLabel,
+  lineCents,
+  optionBeamId,
+  optionSpec,
+  type DesignOption,
+  type OptionGroup,
+  type SpecWords,
+} from './options';
+import styles from './Options3d.module.css';
+
+type Source = Pick<ModelStore, 'getState' | 'subscribe' | 'applyEdit'>;
+
+// The beam set's Section A-A (EZD-506) as a small drawing: the room's profile and the beams the cut shows.
+function MiniSection({ objects, beamId }: { objects: Objects; beamId: string | null }): ReactElement | null {
+  const section = useMemo(() => {
+    const v = beamId === null ? undefined : objects.get(beamId);
+    if (v === undefined || v.type !== 'beam') return null;
+    const level = v.data['level'];
+    const same: ModelObject[] = [];
+    for (const [id, o] of objects) {
+      if (o.data['level'] !== level) continue;
+      const r = parseStoredObject({ id, type: o.type, schema_version: o.schemaVersion, data: o.data });
+      if (r.ok) same.push(r.object);
+    }
+    return beamSetSection(v.data as BeamData, same);
+  }, [objects, beamId]);
+  if (section === null || section.width <= 0) return null;
+  const W = 240;
+  const H = 40;
+  const top = Math.max(...section.profile.map((p) => p.z), ...section.beams.flat().map((p) => p.z), 1);
+  const X = (x: number) => (x / section.width) * W;
+  const Y = (z: number) => H - (z / top) * (H - 2);
+  const pts = (ps: readonly SectionPoint[]) =>
+    ps.map((p) => `${Math.round(X(p.x) * 10) / 10},${Math.round(Y(p.z) * 10) / 10}`).join(' ');
+  return (
+    <svg
+      className={styles.diagram}
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="xMidYMid meet"
+      aria-hidden="true"
+      data-testid="scene-3d-option-diagram"
+    >
+      <polyline className={styles.profile} points={pts(section.profile)} />
+      {section.beams.map((b, i) => (
+        <polygon key={i} className={styles.beam} points={pts(b)} />
+      ))}
+    </svg>
+  );
+}
+
+function CostDetail({
+  group,
+  selected,
+  costs,
+  canEdit,
+}: {
+  group: OptionGroup;
+  selected: DesignOption;
+  costs: OptionCosts;
+  canEdit: boolean;
+}): ReactElement | null {
+  const t = useT();
+  const state = useSyncExternalStore(costs.subscribe, costs.get, costs.get);
+  const [item, setItem] = useState('');
+  const [qty, setQty] = useState('');
+  const [unit, setUnit] = useState('');
+  const [failed, setFailed] = useState(false);
+  if (state.kind !== 'shown') return null;
+  const lines = state.lines;
+  const ofOption = (id: string) => lines.filter((l) => l.optionId.toLowerCase() === id.toLowerCase());
+  const mine = ofOption(selected.id).map((l) => ({ item: l.item, qty: l.qty, unitCost: l.unitCost }));
+  const save = async (next: typeof mine) => {
+    setFailed(!(await costs.save(selected.id, next)));
+  };
+  const add = (e: FormEvent) => {
+    e.preventDefault();
+    const q = Number(qty);
+    const u = Number(unit);
+    if (item.trim().length === 0 || item.length > 200 || !(q > 0) || !(u >= 0) || unit.trim() === '') {
+      setFailed(true);
+      return;
+    }
+    void save([...mine, { item, qty: q, unitCost: u }]).then(() => {
+      setItem('');
+      setQty('');
+      setUnit('');
+    });
+  };
+  const rows = group.options.flatMap((o) => ofOption(o.id).map((l) => ({ o, l })));
+  return (
+    <section className={styles.detail} data-testid="scene-3d-option-cost-detail">
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            <th scope="col">{t('office.scene3d_layers.options.cost.option')}</th>
+            <th scope="col">{t('office.scene3d_layers.options.cost.item')}</th>
+            <th scope="col">{t('office.scene3d_layers.options.cost.qty')}</th>
+            <th scope="col">{t('office.scene3d_layers.options.cost.each')}</th>
+            <th scope="col">{t('office.scene3d_layers.options.cost.total')}</th>
+            {canEdit ? <th scope="col" /> : null}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ o, l }) => (
+            <tr key={l.id} data-testid="scene-3d-option-cost-line">
+              <td>{o.data.label}</td>
+              <td>{l.item}</td>
+              <td className={styles.num}>{l.qty}</td>
+              <td className={styles.num}>{dollars(Math.round(l.unitCost * 100))}</td>
+              <td className={styles.num}>{dollars(lineCents(l.qty, l.unitCost))}</td>
+              {canEdit ? (
+                <td>
+                  {o.id === selected.id ? (
+                    <button
+                      type="button"
+                      className={styles.link}
+                      onClick={() =>
+                        void save(
+                          ofOption(selected.id)
+                            .filter((x) => x.id !== l.id)
+                            .map((x) => ({ item: x.item, qty: x.qty, unitCost: x.unitCost })),
+                        )
+                      }
+                    >
+                      {t('office.scene3d_layers.options.cost.remove')}
+                    </button>
+                  ) : null}
+                </td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length === 0 ? <p className={styles.muted}>{t('office.scene3d_layers.options.cost.empty')}</p> : null}
+      {canEdit ? (
+        <form className={styles.addLine} onSubmit={add}>
+          <input
+            aria-label={t('office.scene3d_layers.options.cost.item')}
+            value={item}
+            maxLength={200}
+            onChange={(e) => setItem(e.currentTarget.value)}
+            data-testid="scene-3d-option-cost-item"
+          />
+          <input
+            aria-label={t('office.scene3d_layers.options.cost.qty')}
+            inputMode="decimal"
+            value={qty}
+            onChange={(e) => setQty(e.currentTarget.value)}
+            data-testid="scene-3d-option-cost-qty"
+          />
+          <input
+            aria-label={t('office.scene3d_layers.options.cost.each')}
+            inputMode="decimal"
+            value={unit}
+            onChange={(e) => setUnit(e.currentTarget.value)}
+            data-testid="scene-3d-option-cost-unit"
+          />
+          <button type="submit" className={styles.secondary} data-testid="scene-3d-option-cost-add">
+            {t('office.scene3d_layers.options.cost.add_line')}
+          </button>
+        </form>
+      ) : null}
+      {failed ? (
+        <p className={styles.error} role="alert">
+          {t('office.scene3d_layers.options.cost.failed')}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function Card({
+  group,
+  option,
+  working,
+  selected,
+  onSelect,
+  costs,
+  onCost,
+  words,
+}: {
+  group: OptionGroup;
+  option: DesignOption;
+  working: Objects;
+  selected: boolean;
+  onSelect: () => void;
+  costs: OptionCosts;
+  onCost: () => void;
+  words: SpecWords;
+}): ReactElement {
+  const t = useT();
+  const state = useSyncExternalStore(costs.subscribe, costs.get, costs.get);
+  const shown = useMemo(() => applyOption(working, option.data.modelDelta).objects, [working, option]);
+  const beamId = optionBeamId(group, option);
+  const spec = optionSpec(shown, beamId, words);
+  const label = option.data.label;
+  const cost =
+    state.kind !== 'shown'
+      ? null
+      : (costDelta(group, option, state.lines) ?? t('office.scene3d_layers.options.base'));
+  return (
+    <li className={styles.card} data-selected={selected} data-testid={`scene-3d-option-${label}`}>
+      <button
+        type="button"
+        className={styles.cardMain}
+        aria-pressed={selected}
+        onClick={onSelect}
+        data-testid={`scene-3d-option-select-${label}`}
+      >
+        <span className={styles.letter}>{label}</span>
+        <span className={styles.cardText}>
+          <span className={styles.cardName}>{option.data.name}</span>
+          {spec === null ? null : <span className={styles.spec}>{spec}</span>}
+        </span>
+      </button>
+      {spec === null ? null : <MiniSection objects={shown} beamId={beamId} />}
+      <div className={styles.cardFoot}>
+        <span className={styles.internal} data-testid={`scene-3d-option-internal-${label}`}>
+          {t('office.scene3d_layers.options.internal')}
+        </span>
+        {cost === null ? null : (
+          <button
+            type="button"
+            className={styles.cost}
+            onClick={onCost}
+            data-testid={`scene-3d-option-cost-${label}`}
+          >
+            {cost}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+const STATUS_KEYS = {
+  draft: 'office.scene3d_layers.options.status.draft',
+  sent: 'office.scene3d_layers.options.status.sent',
+  approved: 'office.scene3d_layers.options.status.approved',
+  archived: 'office.scene3d_layers.options.status.archived',
+} as const;
+
+export function Options3d({
+  view,
+  routed,
+  costs,
+  canEditModel,
+  mayEdit,
+  newId = () => crypto.randomUUID(),
+}: {
+  view: OptionView;
+  /** The working model (the routed store), which the cards apply each option's patches to. */
+  routed: Source;
+  costs: OptionCosts;
+  /** The viewer holds Edit model. */
+  canEditModel: boolean;
+  /** Edit model, the lock and the working copy shown. */
+  mayEdit: boolean;
+  newId?: () => string;
+}): ReactElement | null {
+  const t = useT();
+  const choice = useSyncExternalStore(view.subscribe, view.getChoice, view.getChoice);
+  const working = useSyncExternalStore(
+    routed.subscribe,
+    () => routed.getState().objects,
+    () => routed.getState().objects,
+  );
+  const costState = useSyncExternalStore(costs.subscribe, costs.get, costs.get);
+  const [detail, setDetail] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
+  useEffect(() => {
+    void costs.load();
+  }, [costs]);
+  const words: SpecWords = useMemo(
+    () => ({
+      placement: {
+        level_in_vault: t('office.scene3d_layers.options.placement.level'),
+        follow_slope: t('office.scene3d_layers.options.placement.slope'),
+        on_flat: t('office.scene3d_layers.options.placement.flat'),
+      },
+      oc: (spacing) => t('office.scene3d_layers.options.oc', { spacing }),
+      count: (n) => (n === 1 ? t('office.scene3d_layers.options.count_one') : t('office.scene3d_layers.options.count', { n })),
+    }),
+    [t],
+  );
+  const { group, option, groups } = choice;
+  if (group === null || option === null) return null;
+  const full = freeLabel(group) === null;
+  const duplicate = () => void duplicateCurrent(view, routed, costs, newId());
+  return (
+    <section className={styles.panel} data-testid="scene-3d-options">
+      <header className={styles.header}>
+        <h2 className={styles.title}>{t('office.scene3d_layers.options.title')}</h2>
+        <span className={styles.pill} data-testid="scene-3d-options-status">
+          {t(STATUS_KEYS[option.data.status])}
+        </span>
+      </header>
+      {groups.length > 1 ? (
+        <div className={styles.groups}>
+          <button
+            type="button"
+            className={styles.groupButton}
+            aria-expanded={listOpen}
+            onClick={() => setListOpen((o) => !o)}
+            data-testid="scene-3d-options-group"
+          >
+            {group.name}
+          </button>
+          {listOpen ? (
+            <ul className={styles.groupList} aria-label={t('office.scene3d_layers.options.groups')}>
+              {groups.map((g) => (
+                <li key={g.id}>
+                  <button
+                    type="button"
+                    className={styles.link}
+                    aria-current={g.id === group.id}
+                    onClick={() => {
+                      view.openGroup(g.id);
+                      setListOpen(false);
+                    }}
+                  >
+                    {g.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : (
+        <p className={styles.group} data-testid="scene-3d-options-group">
+          {group.name}
+        </p>
+      )}
+      <ul className={styles.cards}>
+        {group.options.map((o) => (
+          <Card
+            key={o.id}
+            group={group}
+            option={o}
+            working={working}
+            selected={o.id === option.id}
+            onSelect={() => view.select(o.id)}
+            costs={costs}
+            onCost={() => setDetail((d) => !d)}
+            words={words}
+          />
+        ))}
+      </ul>
+      {choice.skipped.length > 0 ? (
+        <p className={styles.warn} data-testid="scene-3d-option-skipped">
+          {t('office.scene3d_layers.options.skipped', {
+            object: t('office.scene3d_layers.options.skipped_object'),
+          })}
+        </p>
+      ) : null}
+      {detail && costState.kind === 'shown' ? (
+        <CostDetail group={group} selected={option} costs={costs} canEdit={canEditModel && mayEdit} />
+      ) : null}
+      <p className={styles.note}>{t('office.scene3d_layers.options.note')}</p>
+      {canEditModel ? (
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.secondary}
+            disabled={full || !mayEdit}
+            title={full ? t('office.scene3d_layers.options.limit') : undefined}
+            onClick={duplicate}
+            data-testid="scene-3d-option-duplicate"
+          >
+            {t('office.scene3d_layers.options.duplicate')}
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}

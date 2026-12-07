@@ -13,6 +13,7 @@ import type { FixtureKind } from '../schema';
 import { ceilingHeightAt, ceilingSurface } from '../scene3d/ceiling-mesh';
 import { dist } from '../vec';
 import { DEFAULT_WALL_HEIGHT_IN } from '../walls/wall';
+import { actTakeoff, type TakeoffActLine, type TakeoffActSettings } from './act';
 import {
   roomFinishTakeoff,
   roundUpTenth,
@@ -539,24 +540,27 @@ export function countTakeoff(
   return out;
 }
 
-export type TakeoffAllSettings = TakeoffSettings & TakeoffCountSettings;
-export type TakeoffAnyLine = TakeoffLine | TakeoffCountLine;
+// EZD-1611c: the ACT settings are optional; a missing one reads the formulas table's number.
+export type TakeoffAllSettings = TakeoffSettings & TakeoffCountSettings & TakeoffActSettings;
+export type TakeoffAnyLine = TakeoffLine | TakeoffCountLine | TakeoffActLine;
 
 // The whole takeoff: per room (model order, then "Not in a room"), the room-finish lines (EZD-1611a) and then these,
-// so every room keeps the formulas table's order.
+// so every room keeps the formulas table's order. EZD-1611c: the ACT lines (09i's last rows) come last.
 export function takeoff(
   objects: readonly ModelObject[],
   settings: TakeoffAllSettings,
 ): TakeoffAnyLine[] {
   const finishes = roomFinishTakeoff(objects, settings);
   const counts = countTakeoff(objects, settings);
+  const act = actTakeoff(objects, settings);
   const roomIds: (string | null)[] = [];
-  for (const l of [...finishes, ...counts]) if (!roomIds.includes(l.roomId)) roomIds.push(l.roomId);
+  for (const l of [...finishes, ...counts, ...act]) if (!roomIds.includes(l.roomId)) roomIds.push(l.roomId);
   const order = (id: string | null) =>
     id === null ? Infinity : objects.findIndex((o) => o.id === id);
   roomIds.sort((a, b) => order(a) - order(b));
   return roomIds.flatMap((id) => [
     ...finishes.filter((l) => l.roomId === id),
     ...counts.filter((l) => l.roomId === id),
+    ...act.filter((l) => l.roomId === id),
   ]);
 }

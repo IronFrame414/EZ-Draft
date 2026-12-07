@@ -60,3 +60,21 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-1022: the floor-to-floor height field and its refusal, under the field as the status bar's other notes. */
+.heightField {
+  position: relative;
+  display: inline-flex;
+}
+
+.heightError {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  padding: 2px 6px;
+  border-radius: var(--ez-radius-5);
+  background: var(--ez-surface);
+  color: var(--ez-red-text);
+  font-size: var(--ez-text-11);
+  white-space: nowrap;
+}

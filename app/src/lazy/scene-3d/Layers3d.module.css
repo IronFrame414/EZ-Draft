@@ -48,6 +48,11 @@
   flex: none;
 }
 
+/* EZD-1022: a floor row's swatch is an empty outline (a floor has no colour of its own). */
+.floorSwatch {
+  background: transparent;
+}
+
 .name {
   flex: 1;
   min-width: 0;
@@ -100,4 +105,16 @@
   margin: 6px 14px 0;
   font-size: var(--ez-text-12);
   color: var(--ez-red-text);
+}
+
+/* EZD-1007: "Show hidden ({n})" under the rows, a quiet text button in the row text's colour. */
+.showHidden {
+  margin: 6px 14px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--ez-text-12);
+  font-weight: 500;
+  color: var(--ez-cobalt-text);
+  cursor: pointer;
 }

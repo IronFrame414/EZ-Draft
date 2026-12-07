@@ -14,3 +14,59 @@
   color: var(--ez-slate-500);
   pointer-events: none;
 }
+
+/* EZD-1007 (Q-0771 "the 3D right-click menu", in the style of EZD-233's edit menu, EditMenu.module.css): the object
+   menu at the pointer. */
+.menu {
+  position: fixed;
+  z-index: 40;
+  min-width: 196px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-10);
+  box-shadow: var(--ez-shadow-popover);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: var(--ez-text-13);
+  text-align: left;
+  color: var(--ez-ink);
+  background: none;
+  border: none;
+  border-radius: var(--ez-radius-7);
+  cursor: pointer;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--ez-hover);
+  outline: none;
+}
+
+@media (any-pointer: coarse) {
+  .menuItem {
+    min-height: var(--ez-touch-target);
+  }
+}
+
+/* EZD-1007 (S07 "Tag shown on canvas", board S07ThreeD's beam tag): the picked object's tag, above its point, never
+   catching the pointer. */
+.tag {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 8px));
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: var(--ez-radius-7);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-11);
+  white-space: nowrap;
+  pointer-events: none;
+}

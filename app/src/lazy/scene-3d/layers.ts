@@ -49,6 +49,19 @@ export const LAYER_OF_KIND: Readonly<Record<SolidKind, LayerId>> = {
   fixture: 'fixtures',
   shower: 'fixtures',
   device: 'lighting',
+  // EZD-663 (Q-0775; phase-57 EZD-663 scope): stairs, guards, ramps, lofts, garage doors and glass block with Walls +
+  // openings; skylights with the Ceiling; fireplaces, fuel appliances and generators, pools and spas with Fixtures +
+  // appliances.
+  stair: 'walls',
+  guard: 'walls',
+  ramp: 'walls',
+  loft: 'walls',
+  garage_door: 'walls',
+  glass_block: 'walls',
+  skylight: 'ceiling',
+  fireplace: 'fixtures',
+  appliance: 'fixtures',
+  pool: 'fixtures',
 };
 
 // An object marked for demolition is drawn under Demo, whatever it is; anything else under its own row.

@@ -19,7 +19,7 @@ const parse = (change: (d: { geometry: Rec; attributes: Rec; status: unknown }) 
 describe('EZD-510 switch_zone schema', () => {
   it('is a new type at the current version; the v7 sample parses whole', () => {
     expect(OBJECT_TYPES).toContain('switch_zone');
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     expect(parseModelDocument(structuredClone(v7)).ok).toBe(true);
   });
 

@@ -54,7 +54,8 @@ type FeatureSlot =
   | 'inspectorOver'
   | 'headerSubtitle'
   | 'headerEnd'
-  | 'saveBanner';
+  | 'saveBanner'
+  | 'screenInspector';
 
 /** The features on now, lower `order` first. */
 export function activeFeatures(
@@ -174,7 +175,9 @@ function inspectorPart(
   ctx: EditorFeatureContext,
   parts: { version: Part; fixtures: Part; selection: Part },
 ): ReactNode {
-  if (screen.show3d || screen.showSheets || !screen.showPlan) return null;
+  // EZD-1007 (S07 Layout "Inspector: ... selected object details"): the 3D screen's own inspector part.
+  if (screen.show3d) return featureSlot(active, 'screenInspector', ctx);
+  if (screen.showSheets || !screen.showPlan) return null;
   if (parts.version !== null) return parts.version();
   const fill = featureSlot(active, 'inspector', ctx);
   if (filled(fill)) return fill;
@@ -314,6 +317,10 @@ export const knownView = (list: readonly EditorFeature[], v: EditorView): boolea
 /** True while the feature whose screen shows hides the plan canvas (it stays mounted). */
 export const planHidden = (list: readonly EditorFeature[], ctx: EditorFeatureContext): boolean =>
   screenFeature(list, ctx)?.screen?.hidesPlan === true;
+
+/** EZD-1008: true while the screen that shows keeps the standard rail (3D). */
+export const standardRailShows = (list: readonly EditorFeature[], ctx: EditorFeatureContext): boolean =>
+  screenFeature(list, ctx)?.screen?.standardRail?.(ctx) === true;
 
 /** The showing screen's fill of one of its slots, or null (EZD-704: a covering screen's `screenRail` takes the rail's place; null without one). */
 export function screenPart(

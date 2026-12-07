@@ -3,8 +3,8 @@
 // a saved version) on the first open of the 3D tab, then kept current per changed object: each wall's mesh is
 // cached by its id with the values it was built from (the wall and its hosted openings), and a store change
 // rebuilds only the meshes whose inputs changed. Walls are their face extruded through the thickness
-// (`wallSolid`, no CSG); room floors are flat at their floor level. The open floor only (Q-0776; EZD-1022 stacks
-// floors). No frame loop: a change asks the shared renderer for one frame.
+// (`wallSolid`, no CSG); room floors are flat at their floor level. No frame loop: a change asks the shared renderer
+// for one frame.
 // EZD-504 (S05 States "walls under a slope get their top edge cut to match ... in 3D"): a wall under a single slope
 // or vaulted room takes the ceiling's profile as its top (wallTopProfile). The profile is part of the wall's cache
 // inputs, so a ceiling change (a room edit) rebuilds the walls under it.
@@ -57,6 +57,26 @@
 // inches) within the plan's snap radius on screen; `toScreen` is where a model point is drawn on the canvas, in px
 // (null behind the camera), for the measure overlay (Measure3d.tsx), which draws the line as HTML so the scene gains
 // no material (EZD-1972).
+// EZD-1007 (S07 Controls "Click object", "Right-click object", "Apply finish"; vault/build/assumptions/EZD-1007.md
+// Settled rows): a wall face, a room's floor or ceiling with a catalog finish (wall `finishItemId.left/right`, room
+// `floorFinishItemId`, `ceilingFinishItemId`) is drawn in that item's texture once it is in: the floor and ceiling
+// take the textured material, and a wall face gets a skin (its face outline a hair off the face) in it, so the wall's
+// own mesh, edges and layer stay as they were. `pickObjects` lists the objects under a viewport point, the smallest
+// first, among those in front of and including the nearest wall, floor or ceiling (repeated clicks cycle outward);
+// `hidden` hides objects for the session (Right-click Hide; "Show hidden" in Layers).
+// EZD-1022 (Q-0776; AC-EZD-1022-1, -2, -3; vault/build/assumptions/EZD-1022.md Settled rows): every floor is shown,
+// stacked. A floor's meshes are built as before (each floor's walls, rooms, ceilings and objects worked out with that
+// floor's own objects only) and stand at the floor's elevation (geometry/scene3d/floor-stack.ts) through their
+// position, so picking, Measure snaps, Fit and the section read them where they are drawn. The Defaults wall height
+// (`setWallHeight`, 96" until the editor gives it) stands in for a floor with no height typed and no walls. Each floor
+// is a Layers row of its own (`layers.floors`, one per floor): its eye hides that floor's meshes only, and
+// its opacity is put on that floor's materials, times the type row's. A material is owned by the first (type row,
+// floor) pair that draws it; any other pair draws its own copy, so neither row's opacity reaches another floor.
+// EZD-663 (Q-0789; Q-0775; AC-EZD-663-1, -2, -3; vault/build/assumptions/EZD-663.md): the phase 57 code-rule
+// objects (stairs, guards, ramps, lofts, skylights, garage doors, glass block windows, fireplaces, fuel appliances and
+// generators, pools and spas) are objects like the fixtures: one Group each, named by its id, from the massing of
+// geometry/scene3d/code-object-solids.ts, under the row layers.ts gives its kind. A glass block wall is drawn in a
+// translucent material. Floor drains and valves have no 3D.
 import {
   beamBoxes,
   boxTriangles,
@@ -77,9 +97,13 @@ import {
   type RoomCeiling3d,
   type Triangle2,
   type WallData,
+  type WallFaceFinish,
   type WallSolid,
 } from '@ezdraft/geometry';
 import {
+  CODE_SOLID_TYPES,
+  floorElevations,
+  isGlassBlockWall,
   objectSolids,
   type ObjectSolid,
   type SolidKind,
@@ -108,7 +132,7 @@ import {
 } from 'three';
 import type { Objects } from '../../editor/model/patches';
 import { objectShownBy, type PhaseFilter } from '../../lib/plan/phase-view';
-import { resolveOpenFloor } from '../../editor/floors/floors';
+import { listFloors } from '../../editor/floors/floors';
 import { tokenRgb } from '../../editor/plan/color';
 import { createFrameCapture } from '../../editor/plan/frame-capture';
 import { sceneLights, sceneSurfaceMaterial } from '../../editor/plan/scene-warmup';
@@ -147,6 +171,9 @@ export type Scene3dStats = {
   fixtures: number;
   devices: number;
   showers: number;
+  // EZD-663: the phase 57 code-rule objects (stairs, guards, ramps, lofts, skylights, garage doors, glass block,
+  // fireplaces, fuel appliances and generators, pools and spas).
+  massing: number;
   textured: number;
   // EZD-1001b: room ceilings, soffits with trays and coffers, and beam sets.
   ceilings: number;
@@ -169,8 +196,38 @@ export const DISPLAY_MODES: readonly DisplayMode[] = ['shaded', 'lines', 'xray']
 export const XRAY_OPACITY = 0.3;
 // The section frame reaches this far past the model on the plane, in inches.
 const SECTION_FRAME_MARGIN_IN = 12;
+// EZD-1022: the Defaults wall height (registry wall_height, 96") until the editor gives the company's.
+export const DEFAULT_WALL_HEIGHT_IN = 96;
+// EZD-1022: a floor's Layers row: the floor's id and name (its order in the list), its eye and opacity.
+export type FloorLayerState = {
+  readonly id: string;
+  readonly name: string;
+  readonly visible: boolean;
+  readonly opacity: number;
+};
+const FLOOR_ROW_DEFAULT = Object.freeze({ visible: true, opacity: 1 });
+
+// EZD-1007: a wall's face finishes; absent reads as none on both faces (here, not in the schema, which the editor's
+// first download holds: 11 Budgets).
+export const NO_WALL_FINISH: WallFaceFinish = Object.freeze({ left: null, right: null });
+export function wallFaceFinish(attributes: { finishItemId?: WallFaceFinish | null }): WallFaceFinish {
+  return attributes.finishItemId ?? NO_WALL_FINISH;
+}
+
+// EZD-1007: the surface of an object a pick or a finish names: a wall's face, a room's floor or ceiling, or the
+// object as a whole.
+export type PickSurface = 'left' | 'right' | 'floor' | 'ceiling' | null;
+export type Picked3d = {
+  id: string;
+  type: string;
+  surface: PickSurface;
+  point: Vector3;
+};
 
 export type Scene3dDevHook = {
+  // EZD-1022: each floor row with its elevation, its materials' opacities and how many of its meshes and object
+  // groups are drawn now.
+  floors(): (FloorLayerState & { elevation: number; materials: number[]; drawn: number })[];
   camera(): ReturnType<Navigation['state']> & {
     view: number[];
     projectionMatrix: number[];
@@ -183,6 +240,12 @@ export type Scene3dDevHook = {
   // the pixel ratio of the last frame drawn of this scene and whether the shared canvas's context is lost.
   lowMemory(): void;
   memory(): { lighter: boolean; pixelRatio: number; contextLost: boolean };
+  // EZD-1007: whether a surface wears its catalog texture now, and a model point's viewport point.
+  finishShown(id: string, surface: Exclude<PickSurface, null>): boolean;
+  ndcOf(point: [number, number, number]): [number, number];
+  // EZD-1010: the lowest and highest z of an object's mesh as drawn now (null with none), so a spec reads which
+  // design option the viewport shows.
+  heightsOf(id: string): [number, number] | null;
 };
 
 export type Scene3d = {
@@ -197,6 +260,18 @@ export type Scene3d = {
   measure: MeasureTool3d;
   pickSnap(ndc: { x: number; y: number }): Snap3d | null;
   toScreen(p: Xyz): { x: number; y: number } | null;
+  // EZD-1007: every object under a viewport point, the smallest first (see the header).
+  pickObjects(ndc: { x: number; y: number }): Picked3d[];
+  // EZD-1007: whether that surface is drawn in a catalog texture now.
+  finishShown(id: string, surface: Exclude<PickSurface, null>): boolean;
+  // EZD-1007: objects hidden for the session (Right-click Hide).
+  hidden: {
+    hide(id: string): void;
+    showAll(): void;
+    count(): number;
+    has(id: string): boolean;
+    subscribe(listener: () => void): () => void;
+  };
   // EZD-1004: the section plane, and the display mode.
   section: Section;
   display: {
@@ -211,6 +286,11 @@ export type Scene3d = {
     cycleOpacity(id: LayerId): void;
     // The opacity of each material drawn under the row now (the scan mesh's once it is read).
     materialOpacities(id: LayerId): number[];
+    // EZD-1022: the floor rows (one per floor), in the floors' order, and their eye, opacity and materials.
+    floors(): readonly FloorLayerState[];
+    setFloor(id: string, patch: { visible?: boolean; opacity?: number }): void;
+    cycleFloorOpacity(id: string): void;
+    floorMaterialOpacities(id: string): number[];
     // True while the scan mesh is being read.
     scanLoading(): boolean;
     // True after a scan read failed (a refused or expired link, an unreadable file), until the next read starts.
@@ -218,6 +298,10 @@ export type Scene3d = {
     subscribe(listener: () => void): () => void;
   };
   // The shared renderer gives the scene its one-frame request while the scene is shown (render-root.ts).
+  // EZD-1022: the Defaults wall height, for a floor with no height typed and no walls (96" until given); and where a
+  // floor stands (null for an id that is not a floor).
+  setWallHeight(inches: number): void;
+  elevationOf(floorId: string): number | null;
   setInvalidate(fn: (() => void) | null): void;
   // EZD-1006: asks for a frame and runs `read` with the renderer once it is drawn, while its drawing buffer still
   // holds it (EZD-224b's frame capture). Rejects when no frame comes within CAPTURE_TIMEOUT_MS (the scene is not
@@ -226,6 +310,8 @@ export type Scene3d = {
   isEmpty(): boolean;
   subscribe(listener: () => void): () => void;
   stats(): Scene3dStats;
+  /** EZD-1008: the frames drawn of this scene so far (stats().frames, read on each camera move for the frame rate). */
+  framesDrawn(): number;
   // The 3D dev hook's readers that need nothing from the editor (kept here for the editor entry's size, EZD-423):
   // EZD-1002 the camera's state with its view and projection matrices (column major) and the visible model's box;
   // EZD-1004 the section plane and the display mode; EZD-1005 each Layers row with its materials' opacities.
@@ -253,7 +339,8 @@ export type LighterSource = {
 
 // `mesh` is null for an object that makes no mesh (a zero-length wall, an unreadable object).
 // EZD-1005: `layer` is the row it is drawn under (null for a floor: always shown).
-type Entry = { inputs: readonly unknown[]; mesh: Mesh | null; layer: LayerId | null };
+// EZD-1022: `floor` is the floor it stands on (its level id in lower case), with that floor's row.
+type Entry = { inputs: readonly unknown[]; mesh: Mesh | null; layer: LayerId | null; floor: string | null };
 // EZD-1001c: one object's group, with the kind it counts under and whether it wears a catalog texture.
 type Thing = {
   inputs: readonly unknown[];
@@ -261,6 +348,7 @@ type Thing = {
   kind: SolidKind;
   textured: boolean;
   layer: LayerId;
+  floor: string | null;
 };
 // EZD-1015: `dropped` is true for a finish whose texture the lighter mode released (asked for again when it ends).
 type LoadedFinish = { material: MeshLambertMaterial | null; height: number | null; dropped?: boolean };
@@ -270,6 +358,16 @@ const STAT_OF_KIND = {
   fixture: 'fixtures',
   device: 'devices',
   shower: 'showers',
+  stair: 'massing',
+  guard: 'massing',
+  ramp: 'massing',
+  loft: 'massing',
+  skylight: 'massing',
+  garage_door: 'massing',
+  glass_block: 'massing',
+  fireplace: 'massing',
+  appliance: 'massing',
+  pool: 'massing',
 } as const;
 // The model object types that make a solid, and the run that places the cabinet members.
 const SOLID_TYPES = new Set([
@@ -283,6 +381,8 @@ const SOLID_TYPES = new Set([
   'fixture',
   'device',
   'tile_shower',
+  // EZD-663: the phase 57 code-rule objects; an opening makes one only as a garage door or a glass block window.
+  ...CODE_SOLID_TYPES,
 ]);
 
 const v2 = ([x, y]: readonly [number, number]) => new Vector2(x, y);
@@ -375,30 +475,58 @@ function slabGeometry(slab: NonNullable<ObjectSolid['slab']>): BufferGeometry {
 
 // The face in the face frame (x along, y up) extruded along +z by the thickness, then placed: face x to `along`,
 // face y to model up, face z to `through`, from the left face's start.
-export function wallGeometry(solid: WallSolid): BufferGeometry {
+type Loop2 = readonly (readonly [number, number])[];
+
+// The wall's face as loop sets (an outer loop and its holes) in the face frame.
+function faceLoops(solid: WallSolid): { outer: Loop2; holes: Loop2[] }[] {
   const f = solid.face;
-  const positions: number[] = [];
-  if (f.kind === 'outline') extrudeLoops(positions, f.outer, f.holes, solid.thickness);
-  else if (f.kind === 'pieces') {
-    for (const piece of f.pieces) extrudeLoops(positions, piece, [], solid.thickness);
-  } else {
-    for (const r of f.rects) {
-      const loop: [number, number][] = [
-        [r.x0, r.y0],
-        [r.x1, r.y0],
-        [r.x1, r.y1],
-        [r.x0, r.y1],
-      ];
-      extrudeLoops(positions, loop, [], solid.thickness);
-    }
-  }
+  if (f.kind === 'outline') return [{ outer: f.outer, holes: f.holes }];
+  if (f.kind === 'pieces') return f.pieces.map((piece) => ({ outer: piece, holes: [] }));
+  return f.rects.map((r) => ({
+    outer: [
+      [r.x0, r.y0],
+      [r.x1, r.y0],
+      [r.x1, r.y1],
+      [r.x0, r.y1],
+    ],
+    holes: [],
+  }));
+}
+
+function faceMatrix(solid: WallSolid): Matrix4 {
   const m = new Matrix4().makeBasis(
     new Vector3(solid.along.x, solid.along.y, 0),
     new Vector3(0, 0, 1),
     new Vector3(solid.through.x, solid.through.y, 0),
   );
   m.setPosition(solid.origin.x, solid.origin.y, 0);
-  return finish(positions, m);
+  return m;
+}
+
+export function wallGeometry(solid: WallSolid): BufferGeometry {
+  const positions: number[] = [];
+  for (const l of faceLoops(solid)) extrudeLoops(positions, l.outer, l.holes, solid.thickness);
+  return finish(positions, faceMatrix(solid));
+}
+
+// EZD-1007: how far a face's finish skin stands off the face, in inches (clear of the face in the depth buffer).
+export const FINISH_SKIN_IN = 0.05;
+
+// EZD-1007: one face of the wall (left at the face frame's z 0, right at the thickness), a skin's width off it,
+// facing out, with texture coordinates.
+export function wallFaceGeometry(solid: WallSolid, face: 'left' | 'right'): BufferGeometry {
+  const positions: number[] = [];
+  const z = face === 'left' ? -FINISH_SKIN_IN : solid.thickness + FINISH_SKIN_IN;
+  for (const l of faceLoops(solid)) {
+    const contour = l.outer.map(v2);
+    const holePoints = l.holes.map((h) => h.map(v2));
+    const all = [...contour, ...holePoints.flat()];
+    for (const [i, j, k] of ShapeUtils.triangulateShape(contour, holePoints)) {
+      const [a, b, c] = face === 'left' ? [all[i]!, all[j]!, all[k]!] : [all[i]!, all[k]!, all[j]!];
+      positions.push(a.x, a.y, z, b.x, b.y, z, c.x, c.y, z);
+    }
+  }
+  return addUv(finish(positions, faceMatrix(solid)));
 }
 
 function floorGeometry(
@@ -455,6 +583,7 @@ const sameInputs = (a: readonly unknown[], b: readonly unknown[]) =>
 export function createScene3d(o: {
   store: Source;
   phase?: (PhaseFilter & Watched) | null;
+  // EZD-1022: no longer read; every floor is shown, stacked.
   floors?: { getState(): { chosenId: string | null } } & Watched;
   // EZD-1001c: where catalog finishes come from (index.ts gives the catalog's; a test gives a stub). Without it
   // every object keeps the generic material.
@@ -480,10 +609,26 @@ export function createScene3d(o: {
     fixture: sceneSurfaceMaterial(rgb('--ez-canvas-grid')),
     device: sceneSurfaceMaterial(rgb('--ez-slate-500')),
     shower: sceneSurfaceMaterial(rgb('--ez-hover')),
+    // EZD-663 (vault/build/assumptions/EZD-663.md Open "Colours"): walking surfaces in the floor's colour, panels in
+    // the wall's; skylights and glass block draw only their glass.
+    stair: sceneSurfaceMaterial(rgb('--ez-border')),
+    ramp: sceneSurfaceMaterial(rgb('--ez-border')),
+    loft: sceneSurfaceMaterial(rgb('--ez-border')),
+    guard: sceneSurfaceMaterial(rgb('--ez-surface')),
+    garage_door: sceneSurfaceMaterial(rgb('--ez-surface')),
+    glass_block: sceneSurfaceMaterial(rgb('--ez-surface')),
+    skylight: sceneSurfaceMaterial(rgb('--ez-surface')),
+    fireplace: sceneSurfaceMaterial(rgb('--ez-slate-500')),
+    appliance: sceneSurfaceMaterial(rgb('--ez-canvas-grid')),
+    pool: sceneSurfaceMaterial(rgb('--ez-hover')),
   };
   const glassMaterial = sceneSurfaceMaterial(rgb('--ez-cobalt-tint'));
   glassMaterial.transparent = true;
   glassMaterial.opacity = 0.35;
+  // EZD-663: a glass block wall (EZD-652) is drawn translucent (vault/build/assumptions/EZD-663.md Open "Glass block").
+  const glassBlockMaterial = sceneSurfaceMaterial(rgb('--ez-cobalt-tint'));
+  glassBlockMaterial.transparent = true;
+  glassBlockMaterial.opacity = 0.6;
   object.add(...sceneLights());
 
   // EZD-1004: every surface material with the opacity it has in Shaded; the display mode and the section plane are
@@ -498,6 +643,7 @@ export function createScene3d(o: {
     beamMaterial,
     ...Object.values(kindMaterial),
     glassMaterial,
+    glassBlockMaterial,
   ])
     addSurface(m);
   const edgeMaterial = new LineBasicMaterial({ color: rgb('--ez-slate-700'), toneMapped: false });
@@ -512,8 +658,18 @@ export function createScene3d(o: {
   // EZD-1005: each row's eye and opacity; the row that owns each material; each row's copies of other rows' materials.
   const layerState = new Map<LayerId, LayerState>(LAYER_IDS.map((id) => [id, layerDefault(id)]));
   const layerListeners = new Set<() => void>();
-  const layerOfMaterial = new Map<MeshLambertMaterial, LayerId>();
-  const copies = new Map<MeshLambertMaterial, Map<LayerId, MeshLambertMaterial>>();
+  // EZD-1022: a material's row is its (type row, floor) pair; a floor's room floors are under no type row.
+  type Row = { layer: LayerId | null; floor: string | null };
+  const rowKey = (layer: LayerId | null, floor: string | null) => `${layer ?? ''}|${floor ?? ''}`;
+  const rowOfMaterial = new Map<MeshLambertMaterial, Row>();
+  const copies = new Map<MeshLambertMaterial, Map<string, MeshLambertMaterial>>();
+  // EZD-1022: each floor's row (eye and opacity, for the session), its elevation, and the rows as listed.
+  const floorState = new Map<string, { visible: boolean; opacity: number }>();
+  const floorStateOf = (floor: string) => floorState.get(floor) ?? FLOOR_ROW_DEFAULT;
+  let elevations = new Map<string, number>();
+  let wallHeight = DEFAULT_WALL_HEIGHT_IN;
+  let floorList: readonly FloorLayerState[] = [];
+  const elevationOf = (floor: string | null) => (floor === null ? 0 : (elevations.get(floor) ?? 0));
   const hasScan = o.scan != null;
   let layerList: readonly LayerState[] = [];
   const listLayers = () => {
@@ -525,6 +681,9 @@ export function createScene3d(o: {
   let scanLoading = false;
   let scanFailed = false;
   const shownLayer = (layer: LayerId | null) => layer === null || layerState.get(layer)!.visible;
+  const shownFloor = (floor: string | null) => floor === null || floorStateOf(floor).visible;
+  const shownRow = (layer: LayerId | null, floor: string | null, id: string) =>
+    shownLayer(layer) && shownFloor(floor) && !hiddenIds.has(id);
   let mode: DisplayMode = 'shaded';
   const modeListeners = new Set<() => void>();
   // The frame probe's material while the surface materials are not drawn (Lines); made the first time.
@@ -589,6 +748,9 @@ export function createScene3d(o: {
   const ceilingParts = new Map<string, Entry>();
   const beams = new Map<string, Entry>();
   const things = new Map<string, Thing>();
+  // EZD-1007: objects hidden for the session.
+  const hiddenIds = new Set<string>();
+  const hiddenListeners = new Set<() => void>();
   // EZD-1001c: each catalog item asked for once; 'loading' until its answer is in.
   const finishes = new Map<string, LoadedFinish | 'loading'>();
   let disposed = false;
@@ -609,6 +771,8 @@ export function createScene3d(o: {
       dropEdges(e.mesh);
       object.remove(e.mesh);
       e.mesh.geometry.dispose();
+      // EZD-1007: a wall's face skins.
+      for (const c of e.mesh.children) if (c instanceof Mesh) c.geometry.dispose();
     }
     map.delete(id);
   };
@@ -621,6 +785,9 @@ export function createScene3d(o: {
     material: MeshLambertMaterial,
     rebuilt: string[],
     layer: LayerId | null,
+    floor: string | null,
+    // EZD-1007: adds the mesh's own parts once it is made (a wall's face skins).
+    dressMesh?: (mesh: Mesh) => void,
   ) => {
     const e = map.get(id);
     if (e !== undefined && sameInputs(e.inputs, inputs)) return;
@@ -635,14 +802,16 @@ export function createScene3d(o: {
     // A room's floor and ceiling are both rebuilt under its one id.
     if (!rebuilt.includes(id)) rebuilt.push(id);
     if (geometry === null) {
-      map.set(id, { inputs, mesh: null, layer });
+      map.set(id, { inputs, mesh: null, layer, floor });
       return;
     }
     const mesh = new Mesh(geometry, material);
     mesh.name = id;
-    mesh.visible = shownLayer(layer);
+    mesh.visible = shownRow(layer, floor, id);
+    mesh.position.z = elevationOf(floor);
+    dressMesh?.(mesh);
     object.add(mesh);
-    map.set(id, { inputs, mesh, layer });
+    map.set(id, { inputs, mesh, layer, floor });
     built += 1;
   };
 
@@ -692,33 +861,48 @@ export function createScene3d(o: {
 
   // EZD-1005: the material as drawn under a row: the material itself for the row that first draws it, else that
   // row's own copy of it (same colour and texture, from the warm-up material).
-  const materialFor = (layer: LayerId, base: MeshLambertMaterial): MeshLambertMaterial => {
-    const owner = layerOfMaterial.get(base);
+  // EZD-1007: a room's floor is under no type row (`layer` null): it draws its own copy of a finish material, so no
+  // type row's opacity reaches it. EZD-1022: the row is the (type row, floor) pair.
+  const materialFor = (
+    layer: LayerId | null,
+    floor: string | null,
+    base: MeshLambertMaterial,
+  ): MeshLambertMaterial => {
+    const owner = rowOfMaterial.get(base);
     if (owner === undefined) {
-      layerOfMaterial.set(base, layer);
+      rowOfMaterial.set(base, { layer, floor });
       dress(base);
       return base;
     }
-    if (owner === layer) return base;
+    if (owner.layer === layer && owner.floor === floor) return base;
     let mine = copies.get(base);
     if (mine === undefined) copies.set(base, (mine = new Map()));
-    let copy = mine.get(layer);
+    const key = rowKey(layer, floor);
+    let copy = mine.get(key);
     if (copy === undefined) {
       copy = sceneSurfaceMaterial(base.color.clone());
       copy.map = base.map;
       surfaces.set(copy, { ...surfaces.get(base)! });
-      layerOfMaterial.set(copy, layer);
+      rowOfMaterial.set(copy, { layer, floor });
       dress(copy);
-      mine.set(layer, copy);
+      mine.set(key, copy);
     }
     return copy;
   };
 
-  const putThing = (id: string, solid: ObjectSolid, layer: LayerId, rebuilt: string[]) => {
+  const putThing = (
+    id: string,
+    solid: ObjectSolid,
+    layer: LayerId,
+    floor: string | null,
+    rebuilt: string[],
+  ) => {
     const worn = finishOf(solid.finish)?.material ?? null;
-    const material = materialFor(layer, worn ?? kindMaterial[solid.kind]);
+    const material = materialFor(layer, floor, worn ?? kindMaterial[solid.kind]);
     // Only an object with glass draws the glass, so only its row owns or copies it.
-    const glass = solid.glass.length > 0 ? materialFor(layer, glassMaterial) : null;
+    // EZD-663: a pool's water plane is drawn in the glass too.
+    const glass =
+      solid.glass.length > 0 || solid.water !== undefined ? materialFor(layer, floor, glassMaterial) : null;
     const inputs = [JSON.stringify(solid), material, glass];
     const t = things.get(id);
     if (t !== undefined && sameInputs(t.inputs, inputs)) return;
@@ -731,10 +915,12 @@ export function createScene3d(o: {
     };
     if (solid.boxes.length > 0) add(finish(boxTriangles(solid.boxes), null), material);
     if (solid.slab !== null) add(slabGeometry(solid.slab), material);
-    if (glass !== null) add(finish(boxTriangles(solid.glass), null), glass);
-    group.visible = shownLayer(layer);
+    if (glass !== null && solid.glass.length > 0) add(finish(boxTriangles(solid.glass), null), glass);
+    if (glass !== null && solid.water !== undefined) add(slabGeometry(solid.water), glass);
+    group.visible = shownRow(layer, floor, id);
+    group.position.z = elevationOf(floor);
     object.add(group);
-    things.set(id, { inputs, group, kind: solid.kind, textured: worn !== null, layer });
+    things.set(id, { inputs, group, kind: solid.kind, textured: worn !== null, layer, floor });
     rebuilt.push(id);
   };
 
@@ -769,9 +955,13 @@ export function createScene3d(o: {
   function dress(m: MeshLambertMaterial) {
     const base = surfaces.get(m)!;
     const xray = mode === 'xray';
-    // EZD-1005: the row's opacity, times the display mode's.
-    const owner = layerOfMaterial.get(m);
-    const factor = owner === undefined ? 1 : layerState.get(owner)!.opacity;
+    // EZD-1005: the row's opacity, times the display mode's. EZD-1022: times the floor row's.
+    const owner = rowOfMaterial.get(m);
+    const factor =
+      owner === undefined
+        ? 1
+        : (owner.layer === null ? 1 : layerState.get(owner.layer)!.opacity) *
+          (owner.floor === null ? 1 : floorStateOf(owner.floor).opacity);
     const transparent = xray || base.transparent || factor < 1;
     if (m.transparent !== transparent) {
       m.transparent = transparent;
@@ -870,15 +1060,69 @@ export function createScene3d(o: {
     fitted = true;
   };
 
+  // EZD-1022: each floor's elevation, from the floors' typed heights, their walls and the Defaults wall height, and
+  // the floor rows (one per floor) in the floors' order; the panel is told when the rows change.
+  const syncFloors = (objects: Objects, entries: ReturnType<typeof listFloors>) => {
+    const stackWalls: { level: string; height: number }[] = [];
+    for (const v of objects.values()) {
+      if (v.type !== 'wall') continue;
+      const h = (v.data.attributes as { height?: unknown } | undefined)?.height;
+      if (typeof v.data.level === 'string' && typeof h === 'number' && Number.isFinite(h) && h > 0)
+        stackWalls.push({ level: v.data.level, height: h });
+    }
+    elevations = floorElevations(
+      entries.map((f) => {
+        const h = (objects.get(f.id)!.data as { heightToNext?: unknown }).heightToNext;
+        return { id: f.id, order: f.order, heightToNext: typeof h === 'number' ? h : null };
+      }),
+      stackWalls,
+      wallHeight,
+    );
+    const next = entries.map((f) => ({
+      id: f.id,
+      name: f.name,
+      ...floorStateOf(f.id.toLowerCase()),
+    }));
+    const same =
+      next.length === floorList.length &&
+      next.every((r, i) => {
+        const was = floorList[i]!;
+        return r.id === was.id && r.name === was.name && r.visible === was.visible && r.opacity === was.opacity;
+      });
+    if (!same) {
+      floorList = next;
+      for (const l of [...layerListeners]) l();
+    }
+  };
+  // EZD-1022: every mesh and object group at its floor's elevation; true when one moved.
+  const placeFloors = (): boolean => {
+    let moved = false;
+    const place = (node: Object3D, floor: string | null) => {
+      const z = elevationOf(floor);
+      if (node.position.z === z) return;
+      node.position.z = z;
+      moved = true;
+    };
+    for (const map of [walls, floors, ceilings, ceilingParts, beams])
+      for (const e of map.values()) if (e.mesh !== null) place(e.mesh, e.floor);
+    for (const t of things.values()) place(t.group, t.floor);
+    return moved;
+  };
+
   const sync = () => {
     const objects = o.store.getState().objects;
-    const level = resolveOpenFloor(objects, o.floors?.getState().chosenId ?? null);
+    // EZD-1022: every floor, stacked; an object stands on the floor its level names.
+    const floorEntries = listFloors(objects);
+    const floorKeys = new Set(floorEntries.map((f) => f.id.toLowerCase()));
+    const floorOf = (d: Record<string, unknown>): string | null => {
+      const l = typeof d.level === 'string' ? d.level.toLowerCase() : null;
+      return l !== null && floorKeys.has(l) ? l : null;
+    };
     const phase = o.phase ?? null;
     const shown = (type: string, d: Record<string, unknown>) =>
-      level !== null &&
-      typeof d.level === 'string' &&
-      d.level.toLowerCase() === level.toLowerCase() &&
+      floorOf(d) !== null &&
       objectShownBy(phase, type, d.status, (d.attributes as { kind?: unknown } | undefined)?.kind);
+    syncFloors(objects, floorEntries);
 
     const wallIds = new Set<string>();
     const roomIds = new Set<string>();
@@ -907,33 +1151,49 @@ export function createScene3d(o: {
     for (const id of [...ceilings.keys()]) if (!roomIds.has(id)) drop(ceilings, id);
     for (const id of [...ceilingParts.keys()]) if (!partIds.has(id)) drop(ceilingParts, id);
     for (const id of [...beams.keys()]) if (!beamIds.has(id)) drop(beams, id);
-    // EZD-504: the open floor's walls and rooms, read for the wall tops only when a room's ceiling is sloped.
-    const sloped = [...roomIds].some((id) => {
+    const floorOfId = (id: string) => floorOf(objects.get(id)!.data);
+    // EZD-504: each floor's walls and rooms, read for the wall tops only when a room's ceiling on it is sloped.
+    // EZD-1022: per floor, so a floor's ceilings and wall tops never read another floor's rooms.
+    const sloped = new Set<string>();
+    for (const id of roomIds) {
       const a = objects.get(id)!.data.attributes as
         { ceilingType?: unknown; ceiling?: { ridge?: unknown } | null } | undefined;
-      return (
+      if (
         (a?.ceilingType === 'single_slope' || a?.ceilingType === 'vaulted') &&
         a.ceiling?.ridge != null
-      );
-    });
-    // EZD-1001b: read for the ceilings too (the plate height and the tray holes) whenever there is a room.
-    const levelObjects: ModelObject[] =
-      roomIds.size > 0
-        ? [...wallIds, ...roomIds, ...partIds].map(
-            (id) =>
-              ({
-                id,
-                type: objects.get(id)!.type,
-                data: objects.get(id)!.data,
-              }) as unknown as ModelObject,
-          )
-        : [];
+      )
+        sloped.add(floorOfId(id)!);
+    }
+    // EZD-1001b: read for the ceilings too (the plate height and the tray holes) whenever the floor has a room.
+    const floorsWithRooms = new Set([...roomIds].map(floorOfId));
+    const levelObjectsOf = new Map<string | null, ModelObject[]>();
+    for (const id of [...wallIds, ...roomIds, ...partIds]) {
+      const f = floorOfId(id);
+      if (!floorsWithRooms.has(f)) continue;
+      const list = levelObjectsOf.get(f) ?? [];
+      list.push({ id, type: objects.get(id)!.type, data: objects.get(id)!.data } as unknown as ModelObject);
+      levelObjectsOf.set(f, list);
+    }
+    const levelObjectsFor = (f: string | null): ModelObject[] => levelObjectsOf.get(f) ?? [];
     for (const id of wallIds) {
       const wall = objects.get(id)!;
+      const wallFloor = floorOfId(id);
+      const levelObjects = levelObjectsFor(wallFloor);
       const wallLayer = layerOf('walls', wall.data.status);
+      // EZD-1007: each face's finish, drawn under the wall's row.
+      const faces = wallFaceFinish(
+        (wall.data.attributes ?? {}) as Parameters<typeof wallFaceFinish>[0],
+      );
+      const faceWorn = (itemId: string | null) => {
+        const m = finishOf(itemId)?.material ?? null;
+        return m === null ? null : materialFor(wallLayer, wallFloor, m);
+      };
+      const leftWorn = faceWorn(faces.left);
+      const rightWorn = faceWorn(faces.right);
+      let built3d: WallSolid | null = null;
       const openings = (hosted.get(id) ?? []).sort((a, b) => (a.id < b.id ? -1 : 1));
       let top: ReturnType<typeof wallTopProfile> = null;
-      if (sloped) {
+      if (wallFloor !== null && sloped.has(wallFloor)) {
         try {
           top = wallTopProfile({ id, data: wall.data as unknown as WallData }, levelObjects);
         } catch {
@@ -944,26 +1204,67 @@ export function createScene3d(o: {
       put(
         walls,
         id,
-        [wall, ...openings.map((x) => x.value), JSON.stringify(top)],
+        [wall, ...openings.map((x) => x.value), JSON.stringify(top), leftWorn, rightWorn],
         () => {
           const solid = wallSolid(
             { data: wall.data as unknown as WallData },
             openings.map((x) => ({ data: (x.value as { data: unknown }).data as OpeningData })),
             top,
           );
+          built3d = solid;
           return solid === null ? null : wallGeometry(solid);
         },
-        materialFor(wallLayer, wallMaterial),
+        materialFor(
+          wallLayer,
+          wallFloor,
+          isGlassBlockWall(wall.data.attributes) ? glassBlockMaterial : wallMaterial,
+        ),
         rebuilt,
         wallLayer,
+        wallFloor,
+        (mesh) => {
+          const solid = built3d;
+          if (solid === null) return;
+          mesh.userData.wallFrame = {
+            origin: solid.origin,
+            through: solid.through,
+            thickness: solid.thickness,
+          };
+          for (const [face, worn] of [
+            ['left', leftWorn],
+            ['right', rightWorn],
+          ] as const) {
+            if (worn === null) continue;
+            const skin = new Mesh(wallFaceGeometry(solid, face), worn);
+            skin.name = `${id}:${face}`;
+            skin.userData.face = face;
+            mesh.add(skin);
+            built += 1;
+          }
+        },
       );
     }
+    // EZD-1007: a room's floor and ceiling finish items.
+    const roomFinish = (id: string) => {
+      const a = (objects.get(id)!.data.attributes ?? {}) as {
+        floorFinishItemId?: string | null;
+        ceilingFinishItemId?: string | null;
+      };
+      return { floor: a.floorFinishItemId ?? null, ceiling: a.ceilingFinishItemId ?? null };
+    };
     for (const id of roomIds) {
       const room = objects.get(id)!;
+      const roomFloor = floorOfId(id);
+      // Floors are under no row: the finish is drawn in the floors' own copy of its material, never the one a
+      // row owns (a wall face with the same item makes the base the Walls row's, with that row's opacity).
+      // EZD-1022: under the floor's row only.
+      const floorBase = finishOf(roomFinish(id).floor)?.material ?? null;
+      const floorWorn = floorBase === null ? null : materialFor(null, roomFloor, floorBase);
+      const floorDrawn = floorWorn ?? materialFor(null, roomFloor, floorMaterial);
       put(
         floors,
         id,
-        [room],
+        [room, floorWorn],
         () => {
           const d = room.data as {
             geometry?: { boundary?: { x: number; y: number }[] };
@@ -971,11 +1272,13 @@ export function createScene3d(o: {
           };
           const boundary = d.geometry?.boundary;
           if (!Array.isArray(boundary) || boundary.length < 3) return null;
-          return floorGeometry(boundary, d.attributes?.floorLevel ?? 0);
+          const g = floorGeometry(boundary, d.attributes?.floorLevel ?? 0);
+          return floorWorn === null ? g : addUv(g);
         },
-        floorMaterial,
+        floorDrawn,
         rebuilt,
         null,
+        roomFloor,
       );
     }
     // EZD-1001b: the ceiling parts, each keyed by the values derived for it (a room's ceiling by its outline, holes and
@@ -992,34 +1295,39 @@ export function createScene3d(o: {
       const v = objects.get(id)!;
       return { id, type: v.type, data: v.data } as unknown as ModelObject;
     };
-    // EZD-1001c: each room's ceiling, for the devices that hang from it.
-    const roomCeilings: RoomCeiling3d[] = [];
+    // EZD-1001c: each room's ceiling, for the devices that hang from it (EZD-1022: by floor).
+    const roomCeilings = new Map<string | null, RoomCeiling3d[]>();
     const roomByLower = new Map([...roomIds].map((id) => [id.toLowerCase(), id]));
-    const levelWalls = levelObjects.filter(
-      (x): x is Extract<ModelObject, { type: 'wall' }> => x.type === 'wall',
-    );
+    const levelWallsFor = (f: string | null) =>
+      levelObjectsFor(f).filter((x): x is Extract<ModelObject, { type: 'wall' }> => x.type === 'wall');
     for (const id of roomIds) {
+      const roomFloor = floorOfId(id);
       const c = derive(() =>
-        roomCeiling3d(asModel(id) as Extract<ModelObject, { type: 'room' }>, levelObjects),
+        roomCeiling3d(asModel(id) as Extract<ModelObject, { type: 'room' }>, levelObjectsFor(roomFloor)),
       );
-      if (c !== null) roomCeilings.push(c);
+      if (c !== null) roomCeilings.set(roomFloor, [...(roomCeilings.get(roomFloor) ?? []), c]);
       const ceilingLayer = layerOf('ceiling', objects.get(id)!.data.status);
-      const ceilingDrawn = materialFor(ceilingLayer, ceilingMaterial);
+      const ceilingWorn = finishOf(roomFinish(id).ceiling)?.material ?? null;
+      const ceilingDrawn = materialFor(ceilingLayer, roomFloor, ceilingWorn ?? ceilingMaterial);
       put(
         ceilings,
         id,
         [JSON.stringify(c), ceilingDrawn],
-        () =>
-          c === null || c.boundary.length < 3
-            ? null
-            : ceilingGeometry(c.surface, c.boundary, c.holes),
+        () => {
+          if (c === null || c.boundary.length < 3) return null;
+          const g = ceilingGeometry(c.surface, c.boundary, c.holes);
+          return ceilingWorn === null ? g : addUv(g);
+        },
         ceilingDrawn,
         rebuilt,
         ceilingLayer,
+        roomFloor,
       );
     }
     for (const id of partIds) {
       const x = asModel(id);
+      const partFloor = floorOfId(id);
+      const levelObjects = levelObjectsFor(partFloor);
       const p = derive(() =>
         x.type === 'soffit'
           ? soffit3d(x, levelObjects)
@@ -1028,7 +1336,7 @@ export function createScene3d(o: {
             : null,
       );
       const partLayer = layerOf('ceiling', objects.get(id)!.data.status);
-      const partDrawn = materialFor(partLayer, ceilingMaterial);
+      const partDrawn = materialFor(partLayer, partFloor, ceilingMaterial);
       put(
         ceilingParts,
         id,
@@ -1037,10 +1345,13 @@ export function createScene3d(o: {
         partDrawn,
         rebuilt,
         partLayer,
+        partFloor,
       );
     }
     for (const id of beamIds) {
       const b = asModel(id) as Extract<ModelObject, { type: 'beam' }>;
+      const beamFloor = floorOfId(id);
+      const levelWalls = levelWallsFor(beamFloor);
       const roomId = roomByLower.get(String(b.data.geometry?.roomId ?? '').toLowerCase());
       const boxes =
         roomId === undefined
@@ -1056,6 +1367,7 @@ export function createScene3d(o: {
       const beamLayer = layerOf('beams', b.data.status);
       const worn = materialFor(
         beamLayer,
+        beamFloor,
         finishOf((b.data.attributes as { finishItemId?: string | null }).finishItemId ?? null)
           ?.material ?? beamMaterial,
       );
@@ -1068,27 +1380,31 @@ export function createScene3d(o: {
         worn,
         rebuilt,
         beamLayer,
+        beamFloor,
       );
     }
-    // EZD-1001c: cabinets, countertops, fixtures, devices and tile showers. The solids are worked for the open
-    // floor's objects together (a run places its members; a top sits on the boxes under it); an object the phase view
-    // hides gets no group. Nothing is read when the floor has none of them.
-    const sources: SolidSource[] = [];
-    const onLevel = (d: Record<string, unknown>) =>
-      level !== null &&
-      typeof d.level === 'string' &&
-      d.level.toLowerCase() === level.toLowerCase();
-    for (const [id, v] of objects)
-      if (SOLID_TYPES.has(v.type) && onLevel(v.data))
-        sources.push({ id, type: v.type, data: v.data });
+    // EZD-1001c: cabinets, countertops, fixtures, devices and tile showers. The solids are worked for each floor's
+    // objects together (a run places its members; a top sits on the boxes under it); an object the phase view hides
+    // gets no group. Nothing is read for a floor with none of them.
+    const sourcesOf = new Map<string, SolidSource[]>();
+    for (const [id, v] of objects) {
+      if (!SOLID_TYPES.has(v.type)) continue;
+      const f = floorOf(v.data);
+      if (f === null) continue;
+      const list = sourcesOf.get(f) ?? [];
+      list.push({ id, type: v.type, data: v.data });
+      sourcesOf.set(f, list);
+    }
     const thingIds = new Set<string>();
-    if (sources.length > 0) {
+    for (const [floor, sources] of sourcesOf) {
       for (const [id, v] of objects)
-        if (v.type === 'wall' && onLevel(v.data)) sources.push({ id, type: v.type, data: v.data });
+        if (v.type === 'wall' && floorOf(v.data) === floor)
+          sources.push({ id, type: v.type, data: v.data });
+      const ceilingsHere = roomCeilings.get(floor) ?? [];
       const solids = derive(() =>
         objectSolids(sources, {
           ceilingAt: (p) => {
-            const over = roomCeilings.find((c) => pointInRing(p, c.boundary));
+            const over = ceilingsHere.find((c) => pointInRing(p, c.boundary));
             return over === undefined ? null : ceilingHeightAt(over.surface, p);
           },
           heightOf: (itemId) => finishOf(itemId)?.height ?? null,
@@ -1098,21 +1414,21 @@ export function createScene3d(o: {
         const v = objects.get(id)!;
         if (!shown(v.type, v.data)) continue;
         thingIds.add(id);
-        putThing(id, solid, layerOf(LAYER_OF_KIND[solid.kind], v.data.status), rebuilt);
+        putThing(id, solid, layerOf(LAYER_OF_KIND[solid.kind], v.data.status), floor, rebuilt);
       }
     }
     for (const id of [...things.keys()]) if (!thingIds.has(id)) dropThing(id);
+    // EZD-1022: a changed floor-to-floor height moves the floors above it without a rebuild.
+    const moved = placeFloors();
     lastRebuilt = rebuilt;
     // EZD-1004: new meshes get their edge lines while a mode draws them; the section frame follows the model's box.
-    if (rebuilt.length > 0) {
-      syncEdges();
-      syncFrame();
-    }
+    if (rebuilt.length > 0) syncEdges();
+    if (rebuilt.length > 0 || moved) syncFrame();
     if (!fitted) fit();
     const nowEmpty = meshCount(walls) === 0 && meshCount(floors) === 0;
     const emptyChanged = nowEmpty !== empty;
     empty = nowEmpty;
-    if (rebuilt.length > 0 || emptyChanged) invalidate?.();
+    if (rebuilt.length > 0 || moved || emptyChanged) invalidate?.();
     if (emptyChanged) for (const l of [...listeners]) l();
   };
 
@@ -1134,6 +1450,17 @@ export function createScene3d(o: {
   lastRebuilt = [];
 
   const raycaster = new Raycaster();
+  // EZD-1007: whether that surface is drawn in a catalog texture now.
+  const finishShown = (id: string, surface: Exclude<PickSurface, null>): boolean => {
+    const textured = (m: unknown) => m != null && (m as MeshLambertMaterial).map != null;
+    if (surface === 'left' || surface === 'right') {
+      const mesh = walls.get(id)?.mesh;
+      const skin = mesh?.children.find((c) => c.userData.face === surface) as Mesh | undefined;
+      return skin !== undefined && textured(skin.material);
+    }
+    const mesh = (surface === 'floor' ? floors : ceilings).get(id)?.mesh;
+    return mesh != null && textured(mesh.material);
+  };
   // EZD-1012: the Measure tool, and each mesh geometry's edge lines (local inches), made the first time it is snapped to.
   const measure = createMeasureTool3d();
   const snapEdges = new WeakMap<BufferGeometry, number[]>();
@@ -1180,8 +1507,8 @@ export function createScene3d(o: {
   };
   const showLayers = () => {
     for (const map of [walls, floors, ceilings, ceilingParts, beams])
-      for (const e of map.values()) if (e.mesh !== null) e.mesh.visible = shownLayer(e.layer);
-    for (const t of things.values()) t.group.visible = shownLayer(t.layer);
+      for (const [id, e] of map) if (e.mesh !== null) e.mesh.visible = shownRow(e.layer, e.floor, id);
+    for (const [id, t] of things) t.group.visible = shownRow(t.layer, t.floor, id);
   };
   const loadScan = () => {
     if (o.scan == null || scanLoading || scanObject !== null) return;
@@ -1221,7 +1548,26 @@ export function createScene3d(o: {
   const opacitiesOf = (id: LayerId): number[] => {
     if (id === 'scan')
       return scanObject === null ? [] : [(scanObject.material as MeshLambertMaterial).opacity];
-    return [...layerOfMaterial].filter(([, owner]) => owner === id).map(([m]) => m.opacity);
+    return [...rowOfMaterial].filter(([, owner]) => owner.layer === id).map(([m]) => m.opacity);
+  };
+  // EZD-1022: a floor row's eye and opacity, as a type row's; the floor's id in any case.
+  const floorMaterialOpacities = (id: string): number[] => {
+    const floor = id.toLowerCase();
+    return [...rowOfMaterial].filter(([, owner]) => owner.floor === floor).map(([m]) => m.opacity);
+  };
+  const setFloor = (id: string, patch: { visible?: boolean; opacity?: number }) => {
+    const floor = id.toLowerCase();
+    if (!floorList.some((r) => r.id.toLowerCase() === floor)) return;
+    const now = floorStateOf(floor);
+    const visible = patch.visible ?? now.visible;
+    const opacity =
+      patch.opacity !== undefined && OPACITY_STEPS.includes(patch.opacity) ? patch.opacity : now.opacity;
+    if (visible === now.visible && opacity === now.opacity) return;
+    floorState.set(floor, { visible, opacity });
+    floorList = floorList.map((r) => (r.id.toLowerCase() === floor ? { ...r, visible, opacity } : r));
+    showLayers();
+    for (const [m, owner] of rowOfMaterial) if (owner.floor === floor) dress(m);
+    notifyLayers();
   };
   const setLayer = (id: LayerId, patch: { visible?: boolean; opacity?: number }) => {
     const now = layerState.get(id);
@@ -1237,7 +1583,7 @@ export function createScene3d(o: {
       dressScan();
     } else {
       showLayers();
-      for (const [m, owner] of layerOfMaterial) if (owner === id) dress(m);
+      for (const [m, owner] of rowOfMaterial) if (owner.layer === id) dress(m);
     }
     notifyLayers();
   };
@@ -1255,12 +1601,12 @@ export function createScene3d(o: {
     for (const m of released) {
       for (const copy of copies.get(m)?.values() ?? []) {
         surfaces.delete(copy);
-        layerOfMaterial.delete(copy);
+        rowOfMaterial.delete(copy);
         copy.dispose();
       }
       copies.delete(m);
       surfaces.delete(m);
-      layerOfMaterial.delete(m);
+      rowOfMaterial.delete(m);
       m.map?.dispose();
       m.dispose();
     }
@@ -1330,6 +1676,73 @@ export function createScene3d(o: {
       });
     },
     toScreen,
+    pickObjects(ndc) {
+      raycaster.setFromCamera(new Vector2(ndc.x, ndc.y), nav.camera);
+      object.updateMatrixWorld(true);
+      const hits = raycaster
+        .intersectObject(object, true)
+        .filter(
+          (h) =>
+            h.object !== probe &&
+            h.object !== scanObject &&
+            drawn(h.object) &&
+            (h.object as Mesh).isMesh === true &&
+            section.keeps(h.point),
+        );
+      const out: (Picked3d & { size: number })[] = [];
+      for (const h of hits) {
+        let top: Object3D = h.object;
+        while (top.parent !== null && top.parent !== object) top = top.parent;
+        if (top.parent !== object) continue;
+        const id = top.name;
+        const v = o.store.getState().objects.get(id);
+        if (v === undefined) continue;
+        let surface: PickSurface = null;
+        if (walls.get(id)?.mesh === top) {
+          const f = top.userData.wallFrame as
+            { origin: Point; through: Point; thickness: number } | undefined;
+          const skin = h.object.userData.face as 'left' | 'right' | undefined;
+          if (skin !== undefined) surface = skin;
+          else if (f !== undefined) {
+            const depth = (h.point.x - f.origin.x) * f.through.x + (h.point.y - f.origin.y) * f.through.y;
+            surface = depth < f.thickness / 2 ? 'left' : 'right';
+          }
+        } else if (floors.get(id)?.mesh === top) surface = 'floor';
+        else if (ceilings.get(id)?.mesh === top) surface = 'ceiling';
+        if (out.some((x) => x.id === id && x.surface === surface)) continue;
+        const box = new Box3().setFromObject(top);
+        const size = box.isEmpty() ? 0 : box.min.distanceTo(box.max);
+        out.push({ id, type: v.type, surface, point: h.point.clone(), size });
+        // Nothing behind the nearest wall, floor or ceiling is offered.
+        if (v.type === 'wall' || v.type === 'room') break;
+      }
+      return out
+        .sort((a, b) => a.size - b.size)
+        .map(({ id, type, surface, point }) => ({ id, type, surface, point }));
+    },
+    finishShown,
+    hidden: {
+      hide(id) {
+        if (hiddenIds.has(id)) return;
+        hiddenIds.add(id);
+        showLayers();
+        invalidate?.();
+        for (const l of [...hiddenListeners]) l();
+      },
+      showAll() {
+        if (hiddenIds.size === 0) return;
+        hiddenIds.clear();
+        showLayers();
+        invalidate?.();
+        for (const l of [...hiddenListeners]) l();
+      },
+      count: () => hiddenIds.size,
+      has: (id) => hiddenIds.has(id),
+      subscribe(listener) {
+        hiddenListeners.add(listener);
+        return () => hiddenListeners.delete(listener);
+      },
+    },
     section,
     display: {
       mode: () => mode,
@@ -1352,6 +1765,13 @@ export function createScene3d(o: {
         if (now !== undefined) setLayer(id, { opacity: nextOpacity(now.opacity) });
       },
       materialOpacities: opacitiesOf,
+      floors: () => floorList,
+      setFloor,
+      cycleFloorOpacity: (id) => {
+        const row = floorList.find((r) => r.id.toLowerCase() === id.toLowerCase());
+        if (row !== undefined) setFloor(id, { opacity: nextOpacity(row.opacity) });
+      },
+      floorMaterialOpacities,
       scanLoading: () => scanLoading,
       scanFailed: () => scanFailed,
       subscribe(listener) {
@@ -1359,6 +1779,12 @@ export function createScene3d(o: {
         return () => layerListeners.delete(listener);
       },
     },
+    setWallHeight(inches) {
+      if (!(Number.isFinite(inches) && inches > 0) || inches === wallHeight) return;
+      wallHeight = inches;
+      sync();
+    },
+    elevationOf: (floorId) => elevations.get(floorId.toLowerCase()) ?? null,
     setInvalidate(fn) {
       invalidate = fn;
       // EZD-1015: shown, the lighter ratio; no longer shown, the renderer's own again.
@@ -1375,8 +1801,17 @@ export function createScene3d(o: {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    framesDrawn: () => frames,
     stats: () => {
-      const count = { cabinets: 0, tops: 0, fixtures: 0, devices: 0, showers: 0, textured: 0 };
+      const count = {
+        cabinets: 0,
+        tops: 0,
+        fixtures: 0,
+        devices: 0,
+        showers: 0,
+        massing: 0,
+        textured: 0,
+      };
       for (const t of things.values()) {
         count[STAT_OF_KIND[t.kind]] += 1;
         if (t.textured) count.textured += 1;
@@ -1412,6 +1847,20 @@ export function createScene3d(o: {
       section: () => section.state(),
       displayMode: () => mode,
       layers: () => layerList.map((l) => ({ ...l, materials: opacitiesOf(l.id) })),
+      floors: () =>
+        floorList.map((r) => {
+          const floor = r.id.toLowerCase();
+          let count = 0;
+          for (const map of [walls, floors, ceilings, ceilingParts, beams])
+            for (const e of map.values()) if (e.floor === floor && e.mesh?.visible === true) count += 1;
+          for (const t of things.values()) if (t.floor === floor && t.group.visible) count += 1;
+          return {
+            ...r,
+            elevation: elevationOf(floor),
+            materials: floorMaterialOpacities(floor),
+            drawn: count,
+          };
+        }),
       lowMemory: () => {
         if (memory?.contextLost !== undefined) memory.contextLost();
         else applyLighter(true);
@@ -1421,6 +1870,18 @@ export function createScene3d(o: {
         pixelRatio: drawnBy?.getPixelRatio() ?? 0,
         contextLost: memory?.lost?.() ?? false,
       }),
+      finishShown,
+      heightsOf: (id) => {
+        const m = beams.get(id)?.mesh ?? walls.get(id)?.mesh ?? things.get(id)?.group;
+        if (!m) return null;
+        const b = new Box3().setFromObject(m);
+        return b.isEmpty() ? null : [b.min.z, b.max.z];
+      },
+      ndcOf: ([x, y, z]) => {
+        nav.camera.updateMatrixWorld(true);
+        const p = new Vector3(x, y, z).project(nav.camera);
+        return [p.x, p.y];
+      },
     }),
     meshOf: (id) =>
       walls.get(id)?.mesh ??
@@ -1446,7 +1907,7 @@ export function createScene3d(o: {
       capture.dispose();
       for (const u of unsubs) u();
       for (const id of [...things.keys()]) dropThing(id);
-      for (const m of [...Object.values(kindMaterial), glassMaterial]) m.dispose();
+      for (const m of [...Object.values(kindMaterial), glassMaterial, glassBlockMaterial]) m.dispose();
       for (const f of finishes.values()) {
         if (f === 'loading' || f.material === null) continue;
         f.material.map?.dispose();

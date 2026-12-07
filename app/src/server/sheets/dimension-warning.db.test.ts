@@ -18,6 +18,7 @@ import {
   signIn,
   type Session,
 } from '../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { acknowledgeDimensions } from '../../lib/sheets/issue-checklist';
 import { defaultSheetSetData } from '../../lib/sheets/sheet-set';
 import type { Database } from '../db/database.types';
@@ -94,7 +95,12 @@ describe('EZD-724 an issue acknowledges the drawn-only dimensions on the permit 
     return v!.model_json.objects.find((o) => o.id === setId)?.data.acknowledgedDimensions;
   };
 
+  // EZD-1611c: an issue queues a takeoff_snapshot job (the permit_revision trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     const tenant = await createTenant();
     const m = await createMember({ tenantId: tenant, scope: 'all' });
     await setPermissions(tenant, m.membershipId, [...PERMS]);
@@ -108,8 +114,12 @@ describe('EZD-724 an issue acknowledges the drawn-only dimensions on the permit 
   }, 180000);
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   const issueWith = (s: Session, project: string, id: string, dims: string[]) =>

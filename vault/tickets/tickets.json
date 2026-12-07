@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 919,
+ "count": 920,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29234,6 +29234,26 @@
     "AC-EZD-2075-4"
    ],
    "acs_source": "overwatch-2026-12-05"
+  },
+  {
+   "id": "EZD-2076",
+   "phase": 10,
+   "title": "Fix: the 3D browser tests on the GitHub runner wait for the first drawn frame and the touch walk",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-07: release PR #51 gate red (CI runs 47840442542 and 47837743545); develop CI also red after EZD-1022, EZD-1012 and EZD-1121. Failing on the GitHub runner only: scene-3d-navigation.spec.ts:108 and :206, scene-3d-rail.spec.ts:262 and :300, scene-3d-section.spec.ts:177 and :252 (desktop, e2e devices shard 2): expect.poll of window.__ezdraft3d.stats().frames > 0 times out at 5 s with 0 frames (navigation.spec.ts:93 and the same wait in the other files, 10 spec files use it); scene-3d-walk.spec.ts:201 (surface, shard 3): the touch-joystick walk poll at :237 (> 12) times out. Also seen once: assistant-photo.spec.ts:190 (HEIC decode, shard 1). All pass on the Mac. Artifacts gate-logs-e2e-2 and -3 hold traces.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2076-1",
+    "AC-EZD-2076-2",
+    "AC-EZD-2076-3",
+    "AC-EZD-2076-4"
+   ],
+   "acs_source": "overwatch-2026-12-07"
   }
  ],
  "recut_applied": "2026-10-20"

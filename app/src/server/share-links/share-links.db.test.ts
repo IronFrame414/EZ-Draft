@@ -19,6 +19,7 @@ import {
   signIn,
   type Session,
 } from '../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { POST as resolveRoute } from '../../app/api/share-links/resolve/route';
 import type { Database } from '../db/database.types';
 import { clearStubOutbox } from '../email/test-harness/stub-transport';
@@ -80,7 +81,12 @@ describe('EZD-1201 share links (database)', () => {
   let otherS: Session;
   let senderId = '';
 
+  // EZD-1611c: a send queues a takeoff_snapshot job (the model_version trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     tenant = await createTenant();
     otherTenant = await createTenant();
     projects = await createProjects(tenant, 3);
@@ -109,8 +115,12 @@ describe('EZD-1201 share links (database)', () => {
   }, 180000);
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   async function send(projectId = projects[0]) {

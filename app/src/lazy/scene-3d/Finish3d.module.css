@@ -1,0 +1,82 @@
+/* EZD-1007 (S07 "Apply finish"; Q-0771 "finish picker" in the style of the nearest board): the 3D inspector's Finish
+   section, drawn as the beam inspector's Client selections tile (InspectorPanel.module.css .section, .selection). */
+
+.section {
+  border-top: 1px solid var(--ez-divider);
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.head {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  text-align: left;
+}
+
+button.selection {
+  cursor: pointer;
+}
+
+.swatch {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ez-radius-8);
+  border: 1px dashed var(--ez-border);
+  box-sizing: border-box;
+}
+
+.swatch[data-picked='true'] {
+  border-style: solid;
+  background: var(--ez-slate-400);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--ez-text-14);
+  font-weight: 500;
+}
+
+.value {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--ez-text-12);
+  font-weight: 500;
+  color: var(--ez-cobalt-text);
+  cursor: pointer;
+}

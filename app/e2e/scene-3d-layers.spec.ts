@@ -3,8 +3,10 @@
 // mesh layer"; board S07ThreeD; Q-0775; vault/build/assumptions/EZD-1005.md Settled rows). Untagged, so desktop
 // 1600 x 1000. The benchmark project (POST /api/benchmark/project, EZD-237) in its own company, opened by a member
 // with View projects, Edit model and System status; it has rooms with ceilings and no beams, so one beam set is put
-// on a room of each floor through the editor hook (the open floor's is drawn). The material opacities are read
-// through the 3D dev hook. The benchmark has no Polycam scan, so there is no Scan mesh row.
+// on a room of each floor through the editor hook (EZD-1022: both floors are drawn, stacked). The material opacities
+// are read through the 3D dev hook. The benchmark has no Polycam scan, so there is no Scan mesh row.
+// EZD-1022 (Q-0776; AC-EZD-1022-3): the benchmark's two floors are a Layers row each, after the type rows; hiding the
+// second hides only its objects, and its value steps its opacity as the other rows.
 import type { Page } from '@playwright/test';
 import {
   cleanup,
@@ -16,17 +18,21 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
+import { open3dTab } from './helpers/scene-3d';
 
 type Obj = { id: string; type: string; schemaVersion: number; data: Record<string, unknown> };
 type Layer = { id: string; visible: boolean; opacity: number; materials: number[] };
+type FloorRow = Layer & { name: string; elevation: number; drawn: number };
 type Win = {
-  __ezdraft3d?: { stats(): { frames: number; beams: number; ceilings: number }; layers(): Layer[] };
+  __ezdraft3d?: {
+    stats(): { frames: number; beams: number; ceilings: number };
+    layers(): Layer[];
+    floors(): FloorRow[];
+  };
   __ezdraftEditor: { objects(): Obj[]; edit(changes: unknown[]): string[] };
 };
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
-const tab = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
 const layers = (page: Page) =>
   page.evaluate(() => (window as unknown as Win).__ezdraft3d!.layers());
 const layer = async (page: Page, id: string) => (await layers(page)).find((l) => l.id === id)!;
@@ -105,15 +111,10 @@ test.describe('EZD-1005 3D layers', () => {
       w.__ezdraftEditor.edit(changes);
     });
 
-    await tab(page, '3D').click();
-    await expect
-      .poll(async () =>
-        page.evaluate(() => (window as unknown as Win).__ezdraft3d?.stats().frames ?? 0),
-      )
-      .toBeGreaterThan(0);
+    await open3dTab(page);
     await expect
       .poll(async () => page.evaluate(() => (window as unknown as Win).__ezdraft3d!.stats().beams))
-      .toBe(1);
+      .toBe(2);
 
     // The left panel: Layers, the decided rows in the board's order, and the sync footer under them.
     const panel = tid(page, 'scene-3d-layers');
@@ -126,6 +127,8 @@ test.describe('EZD-1005 3D layers', () => {
       /^Fixtures \+ appliances/,
       /^Lighting \+ devices/,
       /^Demo/,
+      /^Floor 1/,
+      /^Floor 2/,
     ]);
     await expect(tid(page, 'scene-3d-layer-scan')).toHaveCount(0);
     await expect(tid(page, 'scene-3d-sync')).toHaveText('Model synced with plan');
@@ -157,6 +160,33 @@ test.describe('EZD-1005 3D layers', () => {
     await tid(page, 'scene-3d-layer-eye-demo').click();
     await expect(tid(page, 'scene-3d-layer-demo')).toHaveAttribute('data-visible', 'true');
     expect((await layer(page, 'demo')).visible).toBe(true);
+
+    // AC-EZD-1022-3: the Floor 2 row's eye hides Floor 2's objects only; its value steps its opacity.
+    const floorRows = () => page.evaluate(() => (window as unknown as Win).__ezdraft3d!.floors());
+    const [f1, f2] = await floorRows();
+    expect([f1!.name, f2!.name]).toEqual(['Floor 1', 'Floor 2']);
+    expect(f1!.elevation).toBe(0);
+    expect(f2!.elevation).toBeGreaterThan(0);
+    expect(f1!.drawn).toBeGreaterThan(0);
+    expect(f2!.drawn).toBeGreaterThan(0);
+    const floor2Eye = tid(page, `scene-3d-floor-eye-${f2!.id}`);
+    await expect(floor2Eye).toHaveAttribute('aria-label', 'Hide Floor 2');
+    await floor2Eye.click();
+    await expect(tid(page, `scene-3d-floor-${f2!.id}`)).toHaveAttribute('data-visible', 'false');
+    const hidden = await floorRows();
+    expect(hidden[1]!.drawn).toBe(0);
+    expect(hidden[0]!.drawn).toBe(f1!.drawn);
+    await floor2Eye.click();
+    await expect(tid(page, `scene-3d-floor-${f2!.id}`)).toHaveAttribute('data-visible', 'true');
+    const floor2Value = tid(page, `scene-3d-floor-opacity-${f2!.id}`);
+    await expect(floor2Value).toHaveText('100%');
+    await floor2Value.click();
+    await expect(floor2Value).toHaveText('75%');
+    const stepped = await floorRows();
+    expect(stepped[1]!.materials.length).toBeGreaterThan(0);
+    // Floor 2's own materials at 75%, times their type row (Ceiling at 50%).
+    for (const o of stepped[1]!.materials) expect([0.75, 0.375]).toContain(o);
+    for (const o of stepped[0]!.materials) expect([1, 0.5]).toContain(o);
     await page.goto('about:blank');
   });
 });

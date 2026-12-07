@@ -20,7 +20,7 @@ const parse = (change: (d: { geometry: Rec; attributes: Rec; status: unknown }) 
 describe('EZD-511 act_grid schema', () => {
   it('is a new type at the current version; both samples hold one and parse whole', () => {
     expect(OBJECT_TYPES).toContain('act_grid');
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     expect(parseModelDocument(structuredClone(v6)).ok).toBe(true);
     expect(parseModelDocument(structuredClone(v7)).ok).toBe(true);
     const grid = sample();

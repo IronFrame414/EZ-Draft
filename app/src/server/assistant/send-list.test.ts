@@ -49,9 +49,11 @@ const allLeaves = (): string[] => [
 ];
 
 // D-Classify: the 8 'never' keys, plus EZD-234's room floor level and photos and EZD-218's room type, floor finish
-// and ceiling type, and EZD-501's twelve room ceiling leaves; the other 36 are 'send'.
+// and ceiling type, EZD-501's twelve room ceiling leaves and EZD-1022's floor height; the other 36 are 'send'.
 const NEVER = [
   'floor.name',
+  // EZD-1022: the floor-to-floor height (3D stack only).
+  'floor.heightToNext',
   'wall.attributes.lengthSource',
   // EZD-644 (Q-0789): the glass block and garage door code data, not on the Q-0637 send list.
   'wall.attributes.glassBlockUnit.unitType',
@@ -68,6 +70,10 @@ const NEVER = [
   'opening.attributes.roughOpeningMode',
   // EZD-1602: the catalog link is an id.
   'opening.attributes.catalogItemId',
+  'wall.attributes.finishItemId.left',
+  'wall.attributes.finishItemId.right',
+  'room.attributes.floorFinishItemId',
+  'room.attributes.ceilingFinishItemId',
   'room.closureOverride.who',
   'room.closureOverride.when',
   'room.closureOverride.gap.x',
@@ -133,14 +139,14 @@ const V4_LAYERS = [
 describe('EZD-5602 send list', () => {
   it('T2 classification: every schema leaf is classified, nothing else is, and each object type has a projector', () => {
     const leaves = allLeaves();
-    expect(leaves).toHaveLength(79);
-    expect(new Set(leaves).size).toBe(79);
+    expect(leaves).toHaveLength(84);
+    expect(new Set(leaves).size).toBe(84);
     expect(Object.keys(SEND_CLASSIFICATION).sort()).toEqual([...leaves].sort());
     const expected = Object.fromEntries(
       leaves.map((leaf) => [leaf, NEVER.includes(leaf) ? 'never' : 'send']),
     );
     expect({ ...SEND_CLASSIFICATION }).toEqual(expected);
-    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(43);
+    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(48);
     expect(leaves).toContain('wall.attributes.layers[].material');
 
     // A new stored field shows up unclassified.

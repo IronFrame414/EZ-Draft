@@ -89,6 +89,8 @@ export const SCREEN_MESSAGES = {
   'inspector-panel': [
     // EZD-516: the beam inspector's Client selections section.
     'office.beam_finish.',
+    // EZD-1011: Make options A / B / C and the new options' names (inspector only, not every office page).
+    'office.beam_options.',
     'office.code.',
     'office.code_object.',
   ],
@@ -192,6 +194,11 @@ export const SCREEN_MESSAGES = {
   // EZD-1005: the 3D Layers rows, loaded with the 3D scene on the first press of 3D.
   'scene-3d-layers': [
     'office.scene3d_layers.',
+    // EZD-1007: the 3D inspector's Finish picker (components/catalog/CatalogPicker.tsx).
+    'office.catalog.categories',
+    'office.catalog.empty',
+    'office.catalog.line',
+    'office.catalog.load_failed',
   ],
 } as const satisfies Record<string, readonly string[]>;
 

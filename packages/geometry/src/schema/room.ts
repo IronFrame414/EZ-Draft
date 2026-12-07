@@ -92,6 +92,8 @@ export const closureOverrideSchema = z.strictObject({
 });
 export type ClosureOverride = z.infer<typeof closureOverrideSchema>;
 
+const finishItemId = z.optional(z.nullable(z.uuid()));
+
 export const roomDataSchema = z.strictObject({
   geometry: z.strictObject({ boundary: z.array(pointSchema).check(z.minLength(3)) }),
   status: objectStatusSchema,
@@ -102,6 +104,11 @@ export const roomDataSchema = z.strictObject({
     photos: z.array(z.uuid()),
     roomType: z.nullable(z.enum(ROOM_TYPES)),
     floorFinish: z.string(),
+    // EZD-1007 (S07 "Apply finish"; vault/build/assumptions/EZD-1007.md Settled "Walls have no finish field"): the
+    // catalog finish of the floor and of the ceiling, null for none. Optional, absent is none, so every stored room
+    // stays valid and the version stays (migrate.ts rule); `floorFinish` stays the typed text (EZD-1611a).
+    floorFinishItemId: finishItemId,
+    ceilingFinishItemId: finishItemId,
     ceilingType: z.nullable(z.enum(CEILING_TYPES)),
     ceiling: z.nullable(roomCeilingSchema),
     // EZD-514: absent is Unknown.

@@ -31,6 +31,13 @@ export type GlassBlockUnit = z.infer<typeof glassBlockUnitSchema>;
 export const WALL_LENGTH_SOURCES = ['scan', 'pdf'] as const;
 export type WallLengthSource = (typeof WALL_LENGTH_SOURCES)[number];
 
+// EZD-1007 (S07 "Apply finish"; vault/build/assumptions/EZD-1007.md Settled "Walls have no finish field"): the catalog
+// finish worn by each face of the wall, left and right walking start to end (the faces `layers` runs between); null is
+// no finish. Optional, absent reads as no finish on either face, so every stored wall stays valid and the version
+// stays (migrate.ts rule; vault/build/assumptions/EZD-1007.md Open row replacing the Settled schema step).
+const finishId = z.nullable(z.uuid());
+export type WallFaceFinish = { left: string | null; right: string | null };
+
 export const wallLayerSchema = z.strictObject({
   material: z.enum(WALL_MATERIALS),
   thickness: z.number().check(z.positive()),
@@ -54,6 +61,8 @@ export const wallDataSchema = z
       lengthSource: z.optional(z.enum(WALL_LENGTH_SOURCES)),
       // EZD-644: optional, absent reads as not given, so every stored wall stays valid and the version stays.
       glassBlockUnit: z.optional(z.nullable(glassBlockUnitSchema)),
+      // EZD-1007: the finish on each face; absent is none.
+      finishItemId: z.optional(z.strictObject({ left: finishId, right: finishId })),
     }),
   })
   .check(

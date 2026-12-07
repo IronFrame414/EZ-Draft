@@ -19,6 +19,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { open3dTab } from './helpers/scene-3d';
 
 const REPO = existsSync(path.join(process.cwd(), 'packages')) ? process.cwd() : path.join(process.cwd(), '..');
 const KITCHEN = JSON.parse(
@@ -95,8 +96,7 @@ async function openKitchen(page: Page, signInAs: (email: string) => Promise<unkn
       objects.map((o) => ({ id: o.id, value: { type: o.type, schemaVersion: o.schema_version, data: o.data } })),
     );
   }, KITCHEN);
-  await tab(page, '3D').click();
-  await expect.poll(async () => (await stats3d(page))?.frames ?? 0).toBeGreaterThan(0);
+  await open3dTab(page);
   // Full detail first: the two catalog textures, at the device's pixel ratio, no warning.
   await expect.poll(async () => (await stats3d(page))!.textured).toBe(2);
   const before = await memory(page);

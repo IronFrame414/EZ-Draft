@@ -17,6 +17,7 @@ import {
   type Member,
   type Session,
 } from '../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { describeTenantIsolation } from '../../../test-harness/rls/isolation';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
@@ -87,7 +88,12 @@ describe('EZD-111 send to client (database)', () => {
   let plainS: Session;
   let listedS: Session;
 
+  // EZD-1611c: a send queues a takeoff_snapshot job (the model_version trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     tenant = await createTenant();
     [pApproved, pDraft, pNone, pHold, pEmpty, pFail, pDays, pUnlisted] = await createProjects(tenant, 8);
     const sql = harnessSql();
@@ -122,8 +128,12 @@ describe('EZD-111 send to client (database)', () => {
   });
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   const d1Tokens: string[] = [];

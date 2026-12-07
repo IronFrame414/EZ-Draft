@@ -214,7 +214,7 @@ describe('EZD-232 Revision cloud through the drawing controller', () => {
     const c = t.clouds();
     expect(c).toHaveLength(1);
     expect(c[0]!.data).toEqual(EXPECTED);
-    expect(t.store.getState().objects.get(c[0]!.id)?.schemaVersion).toBe(7);
+    expect(t.store.getState().objects.get(c[0]!.id)?.schemaVersion).toBe(8);
     expect(t.link.select).toHaveBeenLastCalledWith([c[0]!.id]);
     // The tool stays on for the next cloud.
     expect(t.controller.getUi().tool).toBe('revision-cloud');

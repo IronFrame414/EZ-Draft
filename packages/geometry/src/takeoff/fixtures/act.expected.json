@@ -1,0 +1,193 @@
+{
+ "settings": {
+  "actWaste": 5,
+  "actMainSpacingIn": 48,
+  "hangerSpacingIn": 48,
+  "actMinBorder": "1/2"
+ },
+ "lines": [
+  {
+   "roomId": "00000000-0000-4000-8000-000000000031",
+   "roomName": "Office",
+   "trade": "ceiling",
+   "item": "act_tile",
+   "key": "2x4",
+   "unit": "EA",
+   "qty": 18,
+   "waste": {
+    "material": "act",
+    "pct": 5
+   },
+   "total": 19,
+   "count": null,
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000051"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000031",
+   "roomName": "Office",
+   "trade": "ceiling",
+   "item": "act_main",
+   "key": "2x4",
+   "unit": "LF",
+   "qty": 36,
+   "waste": null,
+   "total": null,
+   "count": {
+    "unit": "pieces",
+    "value": 3
+   },
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000051"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000031",
+   "roomName": "Office",
+   "trade": "ceiling",
+   "item": "act_cross_tee_4",
+   "key": "2x4",
+   "unit": "EA",
+   "qty": 15,
+   "waste": null,
+   "total": 15,
+   "count": null,
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000051"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000031",
+   "roomName": "Office",
+   "trade": "ceiling",
+   "item": "act_wall_angle",
+   "key": "2x4",
+   "unit": "LF",
+   "qty": 44,
+   "waste": null,
+   "total": null,
+   "count": {
+    "unit": "pieces",
+    "value": 4
+   },
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000051"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000031",
+   "roomName": "Office",
+   "trade": "ceiling",
+   "item": "act_hanger_wire",
+   "key": "2x4",
+   "unit": "EA",
+   "qty": 9,
+   "waste": null,
+   "total": 9,
+   "count": null,
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000051"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000032",
+   "roomName": "Hall",
+   "trade": "ceiling",
+   "item": "act_tile",
+   "key": "2x2",
+   "unit": "EA",
+   "qty": 15,
+   "waste": {
+    "material": "act",
+    "pct": 5
+   },
+   "total": 16,
+   "count": null,
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000052"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000032",
+   "roomName": "Hall",
+   "trade": "ceiling",
+   "item": "act_main",
+   "key": "2x2",
+   "unit": "LF",
+   "qty": 20,
+   "waste": null,
+   "total": null,
+   "count": {
+    "unit": "pieces",
+    "value": 2
+   },
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000052"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000032",
+   "roomName": "Hall",
+   "trade": "ceiling",
+   "item": "act_cross_tee_4",
+   "key": "2x2",
+   "unit": "EA",
+   "qty": 8,
+   "waste": null,
+   "total": 8,
+   "count": null,
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000052"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000032",
+   "roomName": "Hall",
+   "trade": "ceiling",
+   "item": "act_cross_tee_2",
+   "key": "2x2",
+   "unit": "EA",
+   "qty": 8,
+   "waste": null,
+   "total": 8,
+   "count": null,
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000052"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000032",
+   "roomName": "Hall",
+   "trade": "ceiling",
+   "item": "act_wall_angle",
+   "key": "2x2",
+   "unit": "LF",
+   "qty": 32,
+   "waste": null,
+   "total": null,
+   "count": {
+    "unit": "pieces",
+    "value": 3
+   },
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000052"
+   ]
+  },
+  {
+   "roomId": "00000000-0000-4000-8000-000000000032",
+   "roomName": "Hall",
+   "trade": "ceiling",
+   "item": "act_hanger_wire",
+   "key": "2x2",
+   "unit": "EA",
+   "qty": 6,
+   "waste": null,
+   "total": 6,
+   "count": null,
+   "sourceIds": [
+    "00000000-0000-4000-8000-000000000052"
+   ]
+  }
+ ]
+}

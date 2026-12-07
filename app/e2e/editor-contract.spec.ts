@@ -113,6 +113,21 @@ test.describe('EZD-1901 editor feature contract', () => {
       )
       // EZD-1002: the 3D camera, for the navigation spec. EZD-1004: the section plane and the display mode.
       // EZD-1005: and the Layers rows. EZD-1015: the low-memory call and the memory reader.
-      .toEqual(['camera', 'displayMode', 'layers', 'lowMemory', 'memory', 'section', 'stats']);
+      // EZD-1007: whether a surface wears its finish texture, and a model point's viewport point.
+      .toEqual([
+        'camera',
+        'displayMode',
+        'finishShown',
+        // EZD-1022: the floor rows.
+        'floors',
+        // EZD-1010: an object's drawn heights, for the design options spec.
+        'heightsOf',
+        'layers',
+        'lowMemory',
+        'memory',
+        'ndcOf',
+        'section',
+        'stats',
+      ]);
   });
 });

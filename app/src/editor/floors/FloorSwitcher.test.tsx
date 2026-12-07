@@ -76,3 +76,12 @@ describe('EZD-6001 floor switcher', () => {
     expect(Object.keys(es).some((k) => k.startsWith('office.floors.'))).toBe(false);
   });
 });
+
+// EZD-1022 (vault/build/assumptions/EZD-1022.md Settled "Wording for Josh"): the floor tools' height field wording.
+describe('EZD-1022 floor-to-floor height wording', () => {
+  it('names the field "Floor-to-floor height" with the placeholder "Tallest wall", English only', () => {
+    expect(en['office.floors.height']).toBe('Floor-to-floor height');
+    expect(en['office.floors.height_placeholder']).toBe('Tallest wall');
+    expect(Object.keys(es).some((k) => k.startsWith('office.floors.'))).toBe(false);
+  });
+});

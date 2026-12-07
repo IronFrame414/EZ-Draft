@@ -25,8 +25,18 @@
 // asks for the scene on Plan as a press of 3D does, and it is kept when 3D is pressed; the lazy module does the rest.
 // EZD-1012 (04 Tool rail Measure "Every editor tab"; vault/build/assumptions/EZD-1012.md Settled "The rail Measure
 // (Shift+L) works on 3D"): the 3D screen's rail (lazy, with the scene): Select and Measure for every viewer.
+// EZD-1007 (S07 Controls "Click object", "Right-click object", "Apply finish", "Selected object details"; Layout
+// "Inspector: ... selected object details"; vault/build/assumptions/EZD-1007.md Settled rows): a pick in 3D selects
+// the object in the editor's selection, and the 3D inspector shows the same panel as Plan for it (edits through the
+// same paths) with, for a wall face, floor, ceiling or top, the Finish section. Apply finish needs Edit model and the
+// edit lock. Edit in plan opens Plan with the object selected and shown (EZD-207b showObject).
+// EZD-1008 (S07 Layout "Tool rail: standard rail plus the code Check button. Drawing tools switch to the Plan tab with
+// that tool active"; 04 Tool rail "Shown on"; AC-EZD-1008-1; vault/build/assumptions/EZD-1008.md Settled "Rail on 3D",
+// "Check results on 3D"): the 3D screen keeps the standard rail (standardRail), used as lazy/scene-3d/rail-3d.ts makes
+// it with the scene. The code check's pill and list show on 3D too.
 import { useEffect, useState } from 'react';
-import type { SavedViews, Scene3d, Scene3dOwn } from '../../lazy/scene-3d';
+import type { Scene3d, Scene3dOwn } from '../../lazy/scene-3d';
+import { LazyInspectorPanel } from '../editor-lazy-parts';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useT } from '../../lib/messages';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
@@ -47,10 +57,9 @@ const scene3dModule = lazyModule(() =>
 // EZD-2009: for the editor dev hook (whether the scene module is in).
 const scene3dLoaded = () => scene3dModule.peek() !== undefined;
 
-const LazyScene3dOverlay = lazyPart(scene3dModule, 'Scene3dOverlay');
-const LazyPanel3d = lazyPart(scene3dModule, 'Panel3d');
-const LazyPlanLost = lazyPart(scene3dModule, 'PlanLost');
-const LazyRail3d = lazyPart(scene3dModule, 'Rail3d');
+// EZD-1007: one lazy part for the 3D screen's canvas overlay, left panel, rail, inspector and Plan's context-lost error
+// (lazy/scene-3d/Part3d.tsx reads what each needs from the context: the entry's size, 11 Budgets).
+const Lazy3d = lazyPart(scene3dModule, 'Part3d');
 
 export type { Scene3dOwn };
 
@@ -58,8 +67,6 @@ const ownOf = (ctx: EditorFeatureContext): Scene3dOwn | undefined =>
   ctx.own?.get('scene-3d') as Scene3dOwn | undefined;
 
 const sceneOf = (ctx: EditorFeatureContext): Scene3d | null => ownOf(ctx)?.scene ?? null;
-
-const viewsOf = (ctx: EditorFeatureContext): SavedViews | null => ownOf(ctx)?.views ?? null;
 
 const shows = (ctx: EditorFeatureContext): boolean =>
   ctx.planUp === true && ctx.chosenView === '3d';
@@ -132,35 +139,24 @@ export const feature: EditorFeature = {
   // EZD-1015: also on while the shared canvas's context is lost, for Plan's inline error.
   active: (ctx) => shows(ctx) || ownOf(ctx)?.lost === true,
   stateRow: (ctx) =>
-    ownOf(ctx)?.lost && ctx.ready ? <LazyPlanLost plan={ctx.ready.controllers.plan} /> : null,
+    ownOf(ctx)?.lost && ctx.ready ? <Lazy3d ctx={ctx} part="lost" /> : null,
   useOwn: useScene3dOwn,
-  screen: { view: '3d', available: (ctx) => ctx.planUp === true, shows },
-  screenCanvas: (ctx) => {
-    const scene = sceneOf(ctx);
-    return (
-      scene && (
-        <LazyScene3dOverlay
-          scene={scene}
-          views={viewsOf(ctx)}
-          canEdit={ctx.ready?.canEditModel === true}
-          bindings={ctx.ready?.bindings}
-          defaults={ctx.defaults}
-        />
-      )
-    );
+  // EZD-1008: the standard rail once the scene's rail use is in (none while the scene loads, as before).
+  screen: {
+    view: '3d',
+    available: (ctx) => ctx.planUp === true,
+    shows,
+    standardRail: (ctx) => ownOf(ctx)?.rail !== undefined,
   },
-
-  screenRail: (ctx) => {
-    const scene = sceneOf(ctx);
-    return scene && <LazyRail3d scene={scene} bindings={ctx.ready?.bindings} />;
-  },
-  screenLeftPanel: (ctx) => {
-    const scene = sceneOf(ctx);
-    return scene ? (
-      <LazyPanel3d scene={scene} views={viewsOf(ctx)} canEdit={ctx.ready?.canEditModel === true} />
-    ) : (
-      <SyncFooter />
-    );
-  },
+  screenCanvas: (ctx) => sceneOf(ctx) && <Lazy3d ctx={ctx} part="canvas" />,
+  // EZD-1007: while something is picked (the lazy module says so), the inspector part.
+  // EZD-1010: and while the model has design options (the part's Design options).
+  screenInspector: (ctx) =>
+    ownOf(ctx)?.picked || ownOf(ctx)?.hasOptions ? (
+      <Lazy3d ctx={ctx} part="inspector" Panel={LazyInspectorPanel} />
+    ) : null,
+  // EZD-1008: the standard rail on 3D (lazy/scene-3d/rail-3d.ts; EZD-1012's Select and Measure among its tools).
+  railProps: (ctx) => (shows(ctx) ? { screen: ownOf(ctx)?.rail } : {}),
+  screenLeftPanel: (ctx) => (sceneOf(ctx) ? <Lazy3d ctx={ctx} part="left" /> : <SyncFooter />),
   devParts: (ctx) => ({ scene3d: sceneOf(ctx), show3d: shows(ctx), scene3dLoaded }),
 };

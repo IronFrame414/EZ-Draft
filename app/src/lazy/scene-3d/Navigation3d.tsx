@@ -51,8 +51,22 @@ const DOUBLE_TAP_PX = 24;
 type Pointer = { x: number; y: number; startX: number; startY: number; at: number };
 type Drag = 'orbit' | 'pan' | null;
 
-function useSurface(scene: Scene3d) {
+// EZD-1007 (S07 Controls "Click object", "Right-click object"; vault/build/assumptions/EZD-1007.md Settled "Right-click
+// menu and lock", "Picking"): a click or tap that does not move (a drag still orbits) picks, and a right-click or a
+// long press opens the object menu (EZD-233's long press). `ndc` is the viewport point, `client` the page point.
+export type SurfaceHandlers = {
+  onPick?: (ndc: { x: number; y: number }, client: { x: number; y: number }, at: number) => void;
+  onMenu?: (ndc: { x: number; y: number }, client: { x: number; y: number }) => void;
+};
+// EZD-233's long press.
+export const LONG_PRESS_MS = 500;
+
+function useSurface(scene: Scene3d, handlers: SurfaceHandlers = {}) {
   const ref = useRef<HTMLDivElement | null>(null);
+  const handlersRef = useRef(handlers);
+  useEffect(() => {
+    handlersRef.current = handlers;
+  });
   useEffect(() => {
     const el = ref.current;
     if (el === null) return;
@@ -80,6 +94,14 @@ function useSurface(scene: Scene3d) {
       const hit = scene.pick(ndc(local(e)));
       if (hit !== null) nav.setTarget(hit);
     };
+    const client = (e: { clientX: number; clientY: number }) => ({ x: e.clientX, y: e.clientY });
+    // EZD-1007: whether the last right-button press moved (a pan), so its context menu is not opened.
+    let rightMoved = false;
+    let longPress: ReturnType<typeof setTimeout> | null = null;
+    const stopLongPress = () => {
+      if (longPress !== null) clearTimeout(longPress);
+      longPress = null;
+    };
     const touches = () => [...pointers.values()];
     const twoFinger = () => {
       const [a, b] = touches() as [Pointer, Pointer];
@@ -105,6 +127,23 @@ function useSurface(scene: Scene3d) {
         at: e.timeStamp,
       });
       if (e.pointerType !== 'mouse' && pointers.size === 2) pinch = twoFinger();
+      if (e.pointerType === 'mouse' && e.button === 2) rightMoved = false;
+      // EZD-1007: one finger held still opens the object menu.
+      stopLongPress();
+      if (
+        e.pointerType !== 'mouse' &&
+        pointers.size === 1 &&
+        handlersRef.current.onMenu &&
+        !scene.measure.on()
+      ) {
+        const at = { clientX: e.clientX, clientY: e.clientY };
+        longPress = setTimeout(() => {
+          longPress = null;
+          pointers.clear();
+          lastTap = null;
+          handlersRef.current.onMenu?.(ndc(local(at)), client(at));
+        }, LONG_PRESS_MS);
+      }
     };
     const onMove = (e: PointerEvent) => {
       const p = pointers.get(e.pointerId);
@@ -116,6 +155,11 @@ function useSurface(scene: Scene3d) {
       const dy = e.clientY - p.y;
       p.x = e.clientX;
       p.y = e.clientY;
+      const far = Math.hypot(e.clientX - p.startX, e.clientY - p.startY) >= TAP_SLOP_PX;
+      if (far) {
+        stopLongPress();
+        if (e.pointerType === 'mouse' && mouseDrag === 'pan') rightMoved = true;
+      }
       if (e.pointerType === 'mouse') {
         if (mouseDrag === 'orbit') nav.orbit(dx, dy);
         else if (mouseDrag === 'pan') nav.pan(dx, dy);
@@ -139,11 +183,16 @@ function useSurface(scene: Scene3d) {
       const p = pointers.get(e.pointerId);
       if (p === undefined) return;
       pointers.delete(e.pointerId);
+      stopLongPress();
       const still = Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < TAP_SLOP_PX;
       if (e.pointerType === 'mouse') {
         const orbiting = mouseDrag === 'orbit';
         mouseDrag = null;
-        if (e.type === 'pointerup' && orbiting && still && scene.measure.on()) measureAt(e);
+        if (e.type === 'pointerup' && orbiting && still) {
+          if (scene.measure.on()) measureAt(e);
+          // EZD-1007: with Select, a left click that did not move picks.
+          else if (!e.shiftKey) handlersRef.current.onPick?.(ndc(local(e)), client(e), e.timeStamp);
+        }
         return;
       }
       pinch = pointers.size === 2 ? twoFinger() : null;
@@ -156,6 +205,8 @@ function useSurface(scene: Scene3d) {
         measureAt(e);
         return;
       }
+      // EZD-1007: with Select, a tap picks.
+      handlersRef.current.onPick?.(ndc(local(e)), client(e), e.timeStamp);
       const tap = { x: e.clientX, y: e.clientY, at: e.timeStamp };
       if (
         lastTap !== null &&
@@ -172,7 +223,12 @@ function useSurface(scene: Scene3d) {
       const scale = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1;
       nav.wheel(e.deltaY * scale, ndc(local(e)));
     };
-    const onContext = (e: Event) => e.preventDefault();
+    const onContext = (e: MouseEvent) => {
+      e.preventDefault();
+      // EZD-1007: with Select, a right-click (not the end of a right-drag pan) opens the object menu.
+      if (rightMoved || scene.measure.on()) return;
+      handlersRef.current.onMenu?.(ndc(local(e)), client(e));
+    };
     const onDouble = (e: MouseEvent) => {
       if (!scene.measure.on()) setTargetAt(e);
     };
@@ -192,6 +248,7 @@ function useSurface(scene: Scene3d) {
       el.removeEventListener('wheel', onWheel);
       el.removeEventListener('contextmenu', onContext);
       el.removeEventListener('dblclick', onDouble);
+      stopLongPress();
     };
   }, [scene]);
   return ref;
@@ -449,11 +506,13 @@ function HintStrip({ mode, lookUpKey }: { mode: CameraMode; lookUpKey: string })
 export function Navigation3d({
   scene,
   bindings = DEFAULT_BINDINGS,
+  onPick,
+  onMenu,
 }: {
   scene: Scene3d;
   bindings?: ShortcutBindings;
-}): ReactElement {
-  const surface = useSurface(scene);
+} & SurfaceHandlers): ReactElement {
+  const surface = useSurface(scene, { onPick, onMenu });
   const driver = useMemo(() => createWalkDriver({ navigation: scene.navigation }), [scene]);
   useWalkKeys(scene, driver, bindings);
   const mode = useCameraMode(scene);

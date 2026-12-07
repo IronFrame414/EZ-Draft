@@ -39,12 +39,12 @@ const edit = (
 describe('EZD-733 tile layout schema', () => {
   it('tile_layout is a model type; a new type keeps version 7; both samples parse and step to 7 unchanged', () => {
     expect(OBJECT_TYPES).toContain('tile_layout');
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     expect(TILE_PATTERNS).toEqual(['straight', 'diagonal', 'herringbone']);
     for (const o of samples()) {
       expect(ok(o)).toBe(true);
       const m = migrateStoredObject(o)!;
-      expect(m.schema_version).toBe(7);
+      expect(m.schema_version).toBe(8);
       expect(m.data).toEqual(o.data);
     }
     expect(parseModelDocument(structuredClone(v6)).ok).toBe(true);

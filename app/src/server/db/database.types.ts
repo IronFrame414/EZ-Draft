@@ -2173,6 +2173,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"takeoff": {
+                  Row: {
+                    "computed_at": string,"id": string,"lines": NonNullable<Json>,"model_version_id": string,"project_id": string,"schema_version": number,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "computed_at"?: string,"id"?: string,"lines": NonNullable<Json>,"model_version_id": string,"project_id": string,"schema_version": number,"tenant_id": string
+                  }
+                  Update: {
+                    "computed_at"?: string,"id"?: string,"lines"?: NonNullable<Json>,"model_version_id"?: string,"project_id"?: string,"schema_version"?: number,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "takeoff_model_version_id_fkey"
+      columns: ["model_version_id"]
+isOneToOne: true
+      referencedRelation: "model_version"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "takeoff_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "takeoff_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tenant": {
                   Row: {
                     "billing_exempt": boolean,"code_edition": string | null,"contact": NonNullable<Json>,"created_at": string,"defaults": NonNullable<Json>,"id": string,"license_no": string | null,"logo_path": string | null,"name": string,"onboarding_step": string | null,"terms_accepted_at": string | null,"title_block": NonNullable<Json>,"updated_at": string
@@ -2361,6 +2393,9 @@ isOneToOne: false
                            },
 "confirm_supplier_suggestion":
 { Args: { "p_code": string,"p_index": number,"p_job": string,"p_lock_epoch": number,"p_project": string }; Returns: Json
+                           },
+"copy_design_option_cost_lines":
+{ Args: { "p_from": string,"p_lock_epoch": number,"p_project": string,"p_to": string }; Returns: Json
                            },
 "count_projects":
 { Args: { "p_search"?: string }; Returns: Json
@@ -2898,6 +2933,9 @@ isOneToOne: false
               "changed": (string)[],"tenant_id": string
             }[]
                            },
+"save_takeoff_snapshot":
+{ Args: { "p_lines": Json,"p_project": string,"p_schema_version": number,"p_tenant": string,"p_version": string }; Returns: boolean
+                           },
 "send_test_notification":
 { Args: { "p_kind": string,"p_membership_id": string,"p_payload": Json,"p_project_id": string }; Returns: string
                            },
@@ -2909,6 +2947,9 @@ isOneToOne: false
                            },
 "set_default_submittal_profile":
 { Args: { "p_id": string }; Returns: string
+                           },
+"set_design_option_cost_lines":
+{ Args: { "p_lines": Json,"p_lock_epoch": number,"p_option": string,"p_project": string }; Returns: Json
                            },
 "set_phase_default":
 { Args: { "p_phase": string,"p_project": string }; Returns: string

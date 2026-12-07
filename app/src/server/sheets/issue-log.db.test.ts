@@ -22,6 +22,7 @@ import {
   signIn,
   type Session,
 } from '../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { acceptCodeWarning } from '../code-check/check-run';
 import type { Database } from '../db/database.types';
 import { issuePermitSet, loadPermitRevisions } from './issue-revision';
@@ -76,7 +77,12 @@ describe('EZD-725 accepted warnings in the issue log (database)', () => {
     return row!.id;
   };
 
+  // EZD-1611c: an issue queues a takeoff_snapshot job (the permit_revision trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     tenant = await createTenant();
     const a = await createMember({ tenantId: tenant, scope: 'all' });
     await setPermissions(tenant, a.membershipId, [...ISSUER]);
@@ -94,8 +100,12 @@ describe('EZD-725 accepted warnings in the issue log (database)', () => {
   }, 180000);
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   it('AC-EZD-725-1 a warning accepted with a note appears with that note in the issued revision log', async () => {

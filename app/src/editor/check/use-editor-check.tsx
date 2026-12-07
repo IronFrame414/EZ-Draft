@@ -8,6 +8,7 @@ import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { EditorSession } from '../editor-session';
 import type { EditorControllers } from '../session/create-controllers';
+import type { FeaturePage } from '../shared/feature-page';
 import { lazyPart } from '../shared/lazy-part';
 import { useCommandKey } from '../shared/use-command-key';
 import { CheckPill } from './CheckPill';
@@ -32,6 +33,8 @@ export type EditorCheckDeps = {
   readonly plan: EditorControllers['plan'] | null;
   readonly layers: EditorControllers['layers'] | null;
   readonly selection: EditorControllers['selection'] | null;
+  /** EZD-1008: the editor page, whose Plan tab Go to opens from another tab (3D). */
+  readonly page?: Pick<FeaturePage, 'view' | 'viewPressed'>;
 };
 
 export type EditorCheck = {
@@ -50,6 +53,7 @@ export function useEditorCheck({
   plan,
   layers,
   selection,
+  page,
 }: EditorCheckDeps): EditorCheck {
   const sync = session?.sync ?? null;
   const flushEdits = useCallback(async () => {
@@ -75,10 +79,18 @@ export function useEditorCheck({
         const eyes = layers.eyes() as Record<string, boolean>;
         if (eyes[status] === false) layers.setEye(status as never, true);
       }
+      // EZD-1008 (vault/build/assumptions/EZD-1008.md Settled "Check results on 3D"): from another tab, Plan opens
+      // with the object selected, and shown once Plan draws (as the 3D inspector's Edit in plan, EZD-1007).
+      const switched = page !== undefined && page.view.get() !== 'plan';
+      if (switched) {
+        page.viewPressed.notify('plan');
+        page.view.set('plan');
+      }
       selection?.select([id]);
-      plan.handle.showObject(id);
+      if (switched) requestAnimationFrame(() => plan.handle.showObject(id));
+      else plan.handle.showObject(id);
     },
-    [plan, session, layers, selection],
+    [plan, session, layers, selection, page],
   );
   const checkObjectName = useCallback(
     (id: string): string | null => {

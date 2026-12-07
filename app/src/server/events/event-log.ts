@@ -59,7 +59,8 @@ export const EVENT_LOG: EventLogRules = {
   // EZD-718: the permit_revision insert trigger writes the row in the send's or issue's own transaction.
   'revision.created': TRANSACTION,
   'change_order.sent': SINK,
-  'takeoff.updated': SINK,
+  // EZD-1611c: public.save_takeoff_snapshot writes the row in the same transaction as the takeoff row.
+  'takeoff.updated': TRANSACTION,
   'model.exported': SINK,
   'field_task.completed': SINK,
   'field.conflict_flagged': SINK,

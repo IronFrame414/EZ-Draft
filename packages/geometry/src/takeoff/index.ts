@@ -3,3 +3,5 @@
 export * from './takeoff';
 // EZD-1611b: countertops, cabinets, fixtures, devices and wire, and the whole takeoff.
 export * from './counts';
+// EZD-1611c: the ACT ceiling lines.
+export * from './act';

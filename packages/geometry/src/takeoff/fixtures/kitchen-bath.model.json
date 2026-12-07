@@ -3,16 +3,17 @@
   {
    "id": "00000000-0000-4000-8000-000000000001",
    "type": "floor",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "name": "First floor",
-    "order": 1
+    "order": 1,
+    "heightToNext": null
    }
   },
   {
    "id": "00000000-0000-4000-8000-000000000011",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "start": {
@@ -52,7 +53,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000012",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "start": {
@@ -92,7 +93,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000013",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "start": {
@@ -132,7 +133,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000014",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "start": {
@@ -172,7 +173,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000015",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "start": {
@@ -212,7 +213,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000016",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "start": {
@@ -252,7 +253,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000017",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "start": {
@@ -292,7 +293,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000018",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "start": {
@@ -332,7 +333,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000019",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "start": {
@@ -372,7 +373,7 @@
   {
    "id": "00000000-0000-4000-8000-00000000001a",
    "type": "wall",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "start": {
@@ -412,7 +413,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000021",
    "type": "opening",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "center": {
@@ -444,7 +445,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000022",
    "type": "opening",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "center": {
@@ -476,7 +477,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000023",
    "type": "opening",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "center": {
@@ -508,7 +509,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000031",
    "type": "room",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "boundary": [
@@ -547,7 +548,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000032",
    "type": "room",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "boundary": [
@@ -586,7 +587,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000033",
    "type": "room",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "boundary": [
@@ -625,7 +626,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000041",
    "type": "cabinet_box",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
@@ -646,7 +647,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000042",
    "type": "cabinet_box",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
@@ -667,7 +668,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000044",
    "type": "cabinet_box",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "status": "new",
     "level": "00000000-0000-4000-8000-000000000001",
@@ -688,7 +689,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000051",
    "type": "cabinet_run",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "hostWallId": "00000000-0000-4000-8000-000000000013",
@@ -715,7 +716,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000052",
    "type": "cabinet_run",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "hostWallId": "00000000-0000-4000-8000-000000000016",
@@ -741,7 +742,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000061",
    "type": "tile_layout",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "host": {
@@ -766,7 +767,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000062",
    "type": "tile_layout",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "host": {
@@ -791,7 +792,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000063",
    "type": "tile_layout",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "host": {
@@ -818,7 +819,7 @@
   {
    "id": "00000000-0000-4000-8000-000000000071",
    "type": "tile_shower",
-   "schema_version": 7,
+   "schema_version": 8,
    "data": {
     "geometry": {
      "footprint": [

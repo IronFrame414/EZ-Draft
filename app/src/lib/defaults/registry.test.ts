@@ -346,7 +346,17 @@ describe('EZD-228 Bath clearances default', () => {
 describe('EZD-509 CU, LLF and the light target per room type', () => {
   it('are Ceilings rows after the fan clearance, Not set by default, stored and not per project', () => {
     const keys = DEFAULTS_REGISTRY.filter((r) => r.group === 'ceilings').map((r) => r.key);
-    expect(keys).toEqual(['act_min_border', 'fan_blade_clearance', 'light_targets', 'light_cu', 'light_llf']);
+    // EZD-1611c puts its three ACT takeoff rows after ACT minimum border.
+    expect(keys).toEqual([
+      'act_min_border',
+      'act_waste',
+      'act_main_spacing',
+      'hanger_wire_spacing',
+      'fan_blade_clearance',
+      'light_targets',
+      'light_cu',
+      'light_llf',
+    ]);
     for (const k of ['light_targets', 'light_cu', 'light_llf']) {
       expect(effectiveValue(k, {}), k).toBeNull();
       expect(STORABLE_KEYS, k).toContain(k);

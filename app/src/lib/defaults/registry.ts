@@ -360,6 +360,35 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     choices: ['1/4', '1/3', '1/2'],
     default: '1/2',
   }),
+  // EZD-1611c (09i Takeoff rules: "ACT tile ... | Waste 5%", "ACT mains ... | Mains at 4 ft", "Hanger wire | One per 4 ft
+  // along each main | 4 ft spacing"; vault/build/assumptions/EZD-1611c.md Settled "ACT lines"): the ACT takeoff's
+  // numbers, company only.
+  row({
+    key: 'act_waste',
+    group: 'ceilings',
+    label: L('act_waste'),
+    type: 'percent',
+    unit: '%',
+    default: 5,
+  }),
+  row({
+    key: 'act_main_spacing',
+    group: 'ceilings',
+    label: L('act_main_spacing'),
+    type: 'length',
+    unit: 'in',
+    default: 48,
+    positive: true,
+  }),
+  row({
+    key: 'hanger_wire_spacing',
+    group: 'ceilings',
+    label: L('hanger_wire_spacing'),
+    type: 'length',
+    unit: 'in',
+    default: 48,
+    positive: true,
+  }),
   row({
     key: 'fan_blade_clearance',
     group: 'ceilings',

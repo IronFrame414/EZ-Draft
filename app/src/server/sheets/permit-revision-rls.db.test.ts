@@ -18,6 +18,7 @@ import {
   signIn,
   type Session,
 } from '../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { describeTenantIsolation } from '../../../test-harness/rls/isolation';
 import type { Database } from '../db/database.types';
 import { attachRevisionExport, issuedPdf, issuePermitSet, loadPermitRevisions } from './issue-revision';
@@ -68,7 +69,12 @@ describe('EZD-717 permit_revision and electrical_calc RLS', () => {
     let jobId = '';
     let otherJob = '';
 
+    // EZD-1611c: an issue queues a takeoff_snapshot job (the permit_revision trigger), so the file holds the shared
+    // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+    let releaseQueue: (() => Promise<void>) | undefined;
+
     beforeAll(async () => {
+      releaseQueue = await holdJobQueueShared();
       tA = await createTenant();
       [pA, pHidden] = await createProjects(tA, 2);
       const ma = await createMember({ tenantId: tA, scope: 'all' });
@@ -142,8 +148,12 @@ describe('EZD-717 permit_revision and electrical_calc RLS', () => {
       await adminDb()
         .storage.from('exports')
         .remove([`${tA}/${pA}/${jobId}/combined.pdf`, `${tA}/${pA}/${otherJob}/combined.pdf`]);
-      await cleanup();
-      await closeHarness();
+      try {
+        await cleanup();
+        await closeHarness();
+      } finally {
+        await releaseQueue?.();
+      }
     });
 
     it("another company's member cannot issue on the project, record its export or see its revisions", async () => {

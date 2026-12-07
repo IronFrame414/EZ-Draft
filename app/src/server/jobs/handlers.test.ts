@@ -49,6 +49,7 @@ describe('EZD-009 job handlers', () => {
       'project_purge',
       'reference_convert',
       'render',
+      'takeoff_snapshot',
       'test',
     ]);
     const text = testFiles(appSrc)

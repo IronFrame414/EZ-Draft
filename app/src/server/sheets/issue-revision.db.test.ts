@@ -21,6 +21,7 @@ import {
   signIn,
   type Session,
 } from '../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import type { Database } from '../db/database.types';
 import { readVersionObjects } from '../jobs/handlers/pdf-export';
 import { issuePermitSet, loadPermitRevisions } from './issue-revision';
@@ -104,7 +105,12 @@ describe('EZD-717 issue Rev 0 and Rev N (database)', () => {
   };
   const wallEnd = (doc: Doc, wallId: string) => doc.objects.find((o) => o.id === wallId)?.data.geometry?.end?.x;
 
+  // EZD-1611c: an issue queues a takeoff_snapshot job (the permit_revision trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     tenant = await createTenant();
     const a = await createMember({ tenantId: tenant, scope: 'all' });
     await setPermissions(tenant, a.membershipId, [...BASE, 'issue_permit_sets', 'issue_revisions']);
@@ -122,8 +128,12 @@ describe('EZD-717 issue Rev 0 and Rev N (database)', () => {
   }, 180000);
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   it('AC-EZD-717-1 @smoke after Rev 0 the set is locked and edits go to a working copy', async () => {

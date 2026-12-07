@@ -112,7 +112,7 @@ describe('EZD-644 code-rule object types', () => {
   });
 
   test('AC-EZD-644-2: every committed sample of every version still parses and the version is still 7', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     const samples = [v1, v2, v3, v4, v5, v6, v7] as unknown as Doc[];
     samples.forEach((doc, i) => {
       expect(doc.objects.length).toBeGreaterThan(0);

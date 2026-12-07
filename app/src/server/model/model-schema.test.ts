@@ -274,10 +274,10 @@ describe('EZD-202 model object schema on save', () => {
     }
   }, 120000);
 
-  it('A3 type, version: schemaVersion 8 and type elevator are refused, nothing is written', async () => {
+  it('A3 type, version: schemaVersion 9 and type elevator are refused, nothing is written', async () => {
     const before = await rows(project);
     const v = randomUUID();
-    expectRefused(await send(project, [up(v, 'wall', wallData(floor1), 0, 8)]), [
+    expectRefused(await send(project, [up(v, 'wall', wallData(floor1), 0, 9)]), [
       { id: v, issue: 'unknown_schema_version' },
     ]);
     const t = randomUUID();

@@ -14,10 +14,12 @@
 // no ceiling type.
 // EZD-501 (S05 Data shown; phase-05 EZD-501 "default flat at wall height"): v6 to v7 gives every room
 // `ceiling: null`, a flat ceiling at its wall height.
+// EZD-1022 (Q-0776; vault/build/assumptions/EZD-1022.md Settled "Floor-to-floor height storage"): v7 to v8 gives
+// every floor `heightToNext: null`, no floor-to-floor height typed (the floor's tallest wall).
 import { coordsEqual } from '../tolerance';
 import type { StoredObject } from './index';
 
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 8;
 
 // Takes an object at `schema_version` n and returns a new object at n + 1; never mutates its input.
 export type MigrateStep = (obj: Readonly<StoredObject>) => StoredObject;
@@ -143,6 +145,15 @@ const migrateV6ToV7: MigrateStep = (obj) => {
   return { id: obj.id, type: obj.type, schema_version: 7, data };
 };
 
+// Copies `data` only (one level); every other subtree is shared by reference.
+const migrateV7ToV8: MigrateStep = (obj) => {
+  const data = obj.data;
+  if (obj.type === 'floor' && isRecord(data)) {
+    return { id: obj.id, type: obj.type, schema_version: 8, data: { ...data, heightToNext: null } };
+  }
+  return { id: obj.id, type: obj.type, schema_version: 8, data };
+};
+
 export const MIGRATIONS: Readonly<Record<number, MigrateStep>> = {
   1: migrateV1ToV2,
   2: migrateV2ToV3,
@@ -150,6 +161,7 @@ export const MIGRATIONS: Readonly<Record<number, MigrateStep>> = {
   4: migrateV4ToV5,
   5: migrateV5ToV6,
   6: migrateV6ToV7,
+  7: migrateV7ToV8,
 };
 
 // null when the version is not an integer in 1..CURRENT_SCHEMA_VERSION or a step is missing; an object already

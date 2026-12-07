@@ -24,6 +24,7 @@ import {
   signIn,
   type Session,
 } from '../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { GET } from '../../app/api/c/[token]/route';
 import { versionLabel } from '../../components/client/client-page-model';
 import type { Database } from '../db/database.types';
@@ -95,7 +96,12 @@ describe('EZD-1202 client page data', () => {
     return { t, ps, session: await signIn(sender.email) };
   }
 
+  // EZD-1611c: a send queues a takeoff_snapshot job (the model_version trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     const a = await setup('Worth Properties', 3);
     tenant = a.t;
     projects = a.ps;
@@ -114,8 +120,12 @@ describe('EZD-1202 client page data', () => {
   }, 240000);
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   it('AC-EZD-1202-1 @smoke the page shows the sent version label: the third send is "Version 3 · sent Sep 26"', async () => {
