@@ -800,7 +800,8 @@
     "EZD-1008",
     "EZD-1022",
     "EZD-1010",
-    "EZD-663"
+    "EZD-663",
+    "EZD-1011"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4582,6 +4583,14 @@
       "ts": "2026-12-07T14:05:09Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1011",
+      "title": "Make options from the RCP",
+      "commit": "cbfa5ff2d",
+      "ts": "2026-12-07T15:11:24Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5216,19 +5225,6 @@
     }
   },
   "running": {
-    "EZD-1011": {
-      "lane": 1,
-      "title": "Make options from the RCP",
-      "started": "2026-12-07T13:07:23Z",
-      "develop": "ec810edbf",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 5462,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1611c": {
       "lane": 3,
       "title": "Takeoff: ACT, option costs and snapshot",
@@ -5238,6 +5234,18 @@
       "groups": [
         {
           "pgid": 5889,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 35594,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 36104,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 94014,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
