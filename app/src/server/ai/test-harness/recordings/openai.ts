@@ -3,24 +3,28 @@
 import type { Recording } from '../recorded-fetch';
 import { STUB_PNG_B64 } from './image';
 
-export const openaiRecordings: Record<string, Recording> = {
-  'openai/test.image_edit': {
-    provider: 'openai',
-    purpose: 'test.image_edit',
-    source: 'synthetic',
-    exchanges: [
-      {
-        match: { method: 'POST', url: 'https://api.openai.com/v1/images/edits' },
-        response: {
-          status: 200,
-          headers: { 'x-request-id': 'oai_stub_1' },
-          json: {
-            created: 1760000000,
-            data: [{ b64_json: STUB_PNG_B64 }],
-            usage: { input_tokens: 300, output_tokens: 1056, total_tokens: 1356 },
-          },
+const imageEdit = (purpose: string): Recording => ({
+  provider: 'openai',
+  purpose,
+  source: 'synthetic',
+  exchanges: [
+    {
+      match: { method: 'POST', url: 'https://api.openai.com/v1/images/edits' },
+      response: {
+        status: 200,
+        headers: { 'x-request-id': 'oai_stub_1' },
+        json: {
+          created: 1760000000,
+          data: [{ b64_json: STUB_PNG_B64 }],
+          usage: { input_tokens: 300, output_tokens: 1056, total_tokens: 1356 },
         },
       },
-    ],
-  },
+    },
+  ],
+});
+
+// EZD-1121 adds the render purpose (server/jobs/handlers/render-provider.ts).
+export const openaiRecordings: Record<string, Recording> = {
+  'openai/test.image_edit': imageEdit('test.image_edit'),
+  'openai/render.generate': imageEdit('render.generate'),
 };

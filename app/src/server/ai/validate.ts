@@ -37,6 +37,7 @@ const imageEditRequestSchema = z.object({
   mask: image.optional(),
   references: z.array(image).max(4).optional(),
   outputSize: z.enum(['1k', '2k', '4k']).optional(),
+  quality: z.enum(['low', 'medium', 'high']).optional(),
 });
 
 export function validateClaudeRequest(req: ClaudeRequest): void {

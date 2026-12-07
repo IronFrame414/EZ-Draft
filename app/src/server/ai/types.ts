@@ -40,6 +40,8 @@ export type ImageEditRequest = {
   mask?: AiImage;
   references?: AiImage[]; // at most 4
   outputSize?: '1k' | '2k' | '4k';
+  // EZD-1121 (Settled "Quality per tier"): the tier's quality. The OpenAI adapter sends it; the others ignore it.
+  quality?: 'low' | 'medium' | 'high';
 };
 
 export type ImageEditResult = {

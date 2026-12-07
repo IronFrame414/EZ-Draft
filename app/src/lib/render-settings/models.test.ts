@@ -25,9 +25,10 @@ const three = (fast = 'gemini-3.1-flash-lite-image-1k') => [
 ];
 
 describe('EZD-1102 render tiers and models', () => {
-  it('has the three S15f tiers in order and a Gemini-only production list', () => {
+  it('has the three S15f tiers in order and a Gemini and OpenAI production list', () => {
     expect(RENDER_TIERS).toEqual(['fast', 'standard', 'photoreal']);
-    expect(availableModels(true).every((m) => m.provider === 'gemini')).toBe(true);
+    // EZD-1121 (R26 R21): the second provider, OpenAI image edits, is selectable per tier.
+    expect(new Set(availableModels(true).map((m) => m.provider))).toEqual(new Set(['gemini', 'openai']));
     expect(availableModels(true).some((m) => m.devOnly)).toBe(false);
     expect(availableModels(false).map((m) => m.key)).toContain('stub-image-1k');
   });

@@ -53,6 +53,17 @@ export const RENDER_MODELS: readonly RenderModel[] = [
     label: 'Gemini 3.1 Flash Image 4K',
     devOnly: false,
   },
+  // EZD-1121 (R26 R21; vault/build/assumptions/EZD-1121.md): OpenAI image edits at 1K only; the quality comes from the
+  // tier (Fast low, Standard medium, Photoreal high) and the size from the guide image's aspect. The id is the edit
+  // reference's default model, read 2026-12-06 (gpt-image-2 itself is marked Deprecated on its model page).
+  {
+    key: 'gpt-image-2.6-sunburst-1k',
+    provider: 'openai',
+    modelId: 'gpt-image-2.6-sunburst',
+    outputSize: '1k',
+    label: 'GPT Image 2.6 Sunburst',
+    devOnly: false,
+  },
   {
     key: 'stub-image-1k',
     provider: 'stub',

@@ -22,6 +22,10 @@ import { JobError } from '../errors';
 
 export const RENDER_PURPOSE = 'render.generate';
 
+// EZD-1121 (Settled "Quality per tier"; S15f "GPT Image 2 low" for Fast, "high" for Photoreal): the quality a tier
+// asks for. Only the OpenAI adapter sends it.
+export const TIER_QUALITY = { fast: 'low', standard: 'medium', photoreal: 'high' } as const;
+
 // The starting instruction (S08 Validation "Exact items must hold: room geometry, product look, placement and
 // size"; "Model-view renders use the 3D guide image for placement"). Prompt text, not shown to users.
 export const RENDER_BASE_INSTRUCTION =
@@ -95,6 +99,7 @@ export async function generateWithProvider(req: RenderImageRequest): Promise<Ren
       image: guide,
       ...(mask ? { mask } : {}),
       outputSize: model.outputSize,
+      quality: TIER_QUALITY[req.tier],
     },
   );
   return {
