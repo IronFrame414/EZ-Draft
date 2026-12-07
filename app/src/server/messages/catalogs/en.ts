@@ -4494,6 +4494,12 @@ export const en = {
   'office.beam_finish.selections': 'Client selections',
   'office.beam_finish.title': 'Beam finish',
   'office.beam_finish.pick': 'Pick a finish',
+  // EZD-1011: Make options A / B / C (board S05Ceiling), the new group's name and its options' names.
+  'office.beam_options.make': 'Make options A / B / C',
+  'office.beam_options.group': '{room} · faux beams',
+  'office.beam_options.name_a': 'Current ceiling',
+  'office.beam_options.name_b': 'Option B',
+  'office.beam_options.name_c': 'Option C',
   // EZD-601: the electrical mode and its left panel (board S06Electrical; S06 Controls; assumptions EZD-601).
   'office.tool.electrical': 'Electrical',
   'office.electrical.tabs': 'Electrical panel tabs',

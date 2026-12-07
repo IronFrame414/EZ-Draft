@@ -21,6 +21,7 @@ import { rail3d } from './rail-3d';
 import type { ModelStore } from '../../editor/model/model-store';
 import { createOptionView, type OptionView } from './option-view';
 import { createOptionCosts, type OptionCosts } from './option-costs';
+import { currentOption, optionRequest } from '../../editor/ceiling/make-options';
 
 export type { DisplayMode, Finish3d, FinishSource, LighterSource, Scene3d, Scene3dStats } from './scene';
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
@@ -151,6 +152,37 @@ export function attach(
           },
         };
   if (mine !== null) previewLink.set(mine);
+  // EZD-1011: Make options on the RCP asks for its group (make-options.ts `optionRequest`). Without the option view
+  // yet (3D not pressed), the request presses 3D and stays for the attach that makes the view; with it, the group is
+  // opened, the option selected, the camera put on the beam set and the 3D tab shown.
+  const takeRequest = () => {
+    const req = optionRequest.get();
+    if (req === null || mine === null) return;
+    if (options === null) {
+      mine.want();
+      page?.viewPressed.notify('3d');
+      page?.view.set('3d');
+      return;
+    }
+    optionRequest.set(null);
+    options.openGroup(req.groupId);
+    if (req.optionId !== null) options.select(req.optionId);
+    mine.open(req.ids);
+  };
+  const offRequest = optionRequest.subscribe(takeRequest);
+  takeRequest();
+  // EZD-1011: the current option and the model it shows, for the RCP's Beam finish (Settled "Beam finish becomes the
+  // selection item of the current option").
+  const publishOption = () => {
+    const o = options?.getChoice().option ?? null;
+    currentOption.set(
+      options === null || o === null
+        ? null
+        : { groupId: o.data.groupId, optionId: o.id, label: o.data.label, store: options.store },
+    );
+  };
+  const offCurrent = options?.subscribe(publishOption);
+  publishOption();
   // EZD-1007: the pick, kept as one with the editor's selection (pick-3d.ts).
   const linked =
     scene === null
@@ -207,6 +239,9 @@ export function attach(
     offMeasure?.();
     offPick?.();
     offOptions?.();
+    offRequest();
+    offCurrent?.();
+    if (options !== null) currentOption.set(null);
     linked?.stop();
     off();
     stopWatch();

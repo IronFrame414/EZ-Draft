@@ -11,6 +11,12 @@
 // "Beam finish", "Faux walnut, hand-hewn"; AC-EZD-516-1): the Client selections section with the Beam finish tile.
 // A press opens the catalog picker on the Trim and beams group; the picked item is stored on the set and its name
 // shows on the tile. Making it the selection item of an option is EZD-1011 (AC-EZD-516-4).
+// EZD-1011 (S05 Controls "Make options A / B / C | Inspector, bottom"; S05 States "Make options disabled" while locked;
+// board S05Ceiling "Make options A / B / C"; AC-EZD-1011-1; vault/build/assumptions/EZD-1011.md Settled rows): the
+// Make options button at the bottom (Edit model and the lock; shown disabled without them) makes the room's options A,
+// B and C in one edit (or finds the room's group) and opens them in 3D with B selected (make-options.ts). While B or C
+// of a group holding this set is the 3D screen's current option, the Beam finish tile reads and writes that option's
+// patch of the set; otherwise the working set.
 import {
   useEffect,
   useState,
@@ -24,6 +30,7 @@ import {
   BEAM_MATCHES,
   BEAM_PLACEMENTS,
 } from '@ezdraft/geometry';
+import { currentOption, finishTarget, makeOptions, optionRequest } from '../../ceiling/make-options';
 import { CatalogPicker } from '../../../components/catalog/CatalogPicker';
 import { Icon } from '../../../components/icon/Icon';
 import type { CatalogCategory, CatalogItem } from '../../../lib/catalog/catalog';
@@ -34,6 +41,7 @@ import { beamEdit, beamView, type BeamEdit, type BeamView } from '../../tools/be
 import { BeamSection } from '../BeamSection';
 import styles from '../InspectorPanel.module.css';
 import { LengthInput } from '../../../components/panel/LengthInput';
+import { PanelButton } from '../../../components/panel/PanelParts';
 
 export type BeamPanelProps = {
   store: Pick<ModelStore, 'getState' | 'subscribe' | 'applyEdit'>;
@@ -41,6 +49,8 @@ export type BeamPanelProps = {
   canEdit: boolean;
   // Tests pass their own; the page reads GET /api/catalog.
   loadCatalog?: () => Promise<CatalogItem[]>;
+  // EZD-1011: the ids of the new design options (tests pass their own).
+  newId?: () => string;
 };
 
 // Q-0768: faux beam finishes pick from the Trim and beams group.
@@ -186,6 +196,7 @@ export function BeamPanel({
   beamId,
   canEdit,
   loadCatalog = fetchCatalogItems,
+  newId = () => crypto.randomUUID(),
 }: BeamPanelProps): ReactElement | null {
   const t = useT();
   const objects = useSyncExternalStore(
@@ -197,8 +208,17 @@ export function BeamPanel({
   const [picking, setPicking] = useState(false);
   const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
   const view = beamView(objects, beamId);
+  // EZD-1011: the model the finish is read from and written to (the current option's while B or C holds this set).
+  const current = useSyncExternalStore(currentOption.subscribe, currentOption.get, currentOption.get);
+  const target = finishTarget(current, store, beamId);
+  const targetObjects = useSyncExternalStore(
+    target.subscribe,
+    () => target.getState().objects,
+    () => target.getState().objects,
+  );
   // The picked finish's name is read from the catalog once, when it is not known yet (DevicePanel precedent).
-  const finishId = view?.finishItemId ?? null;
+  const shownView = beamView(targetObjects, beamId);
+  const finishId = shownView !== null ? shownView.finishItemId : (view?.finishItemId ?? null);
   const known = finishId === null || names.has(finishId);
   useEffect(() => {
     if (known) return;
@@ -223,8 +243,32 @@ export function BeamPanel({
   const onText = (field: TextField, text: string) => apply({ field, text });
   const pickFinish = (item: CatalogItem) => {
     setNames((m) => new Map(m).set(item.id, item.name));
-    setRefusal(apply({ field: 'finishItemId', value: item.id }));
+    const r = beamEdit(target.getState().objects, beamId, { field: 'finishItemId', value: item.id });
+    if (r.ok) target.applyEdit([r.change]);
+    setRefusal(r.ok ? null : r.messageKey);
     setPicking(false);
+  };
+  // EZD-1011: Make options (one edit), then the 3D screen opens the group with B selected.
+  const makeOptionsNow = () => {
+    const room = view.roomName;
+    const made = makeOptions(
+      store.getState().objects,
+      beamId,
+      {
+        group: (room === null ? t('office.beam.title') : t('office.beam_options.group', { room })).slice(0, 80),
+        a: t('office.beam_options.name_a'),
+        b: t('office.beam_options.name_b'),
+        c: t('office.beam_options.name_c'),
+      },
+      newId,
+    );
+    if (made === null) return;
+    if (made.kind === 'create') store.applyEdit([...made.changes]);
+    optionRequest.set({
+      groupId: made.groupId,
+      optionId: made.kind === 'create' ? made.bId : null,
+      ids: [beamId],
+    });
   };
   const finishText = finishId === null ? t('office.beam_finish.pick') : (names.get(finishId) ?? '');
   const finishTile = (
@@ -391,6 +435,16 @@ export function BeamPanel({
             onPick={pickFinish}
           />
         ) : null}
+      </div>
+      <div className={styles.section}>
+        <PanelButton
+          size="panel"
+          data-testid="beam-make-options"
+          disabled={!canEdit}
+          onClick={makeOptionsNow}
+        >
+          {t('office.beam_options.make')}
+        </PanelButton>
       </div>
     </div>
   );

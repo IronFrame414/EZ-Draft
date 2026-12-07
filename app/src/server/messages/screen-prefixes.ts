@@ -89,6 +89,8 @@ export const SCREEN_MESSAGES = {
   'inspector-panel': [
     // EZD-516: the beam inspector's Client selections section.
     'office.beam_finish.',
+    // EZD-1011: Make options A / B / C and the new options' names (inspector only, not every office page).
+    'office.beam_options.',
     'office.code.',
     'office.code_object.',
   ],
