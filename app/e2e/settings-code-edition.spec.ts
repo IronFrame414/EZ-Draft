@@ -144,3 +144,101 @@ test.describe('EZD-613 Settings > Code edition', () => {
     await network.set(page, 'on');
   });
 });
+
+// EZD-1710 (AC-EZD-1710-1, AC-EZD-1710-3; S15g; board S15gCode; vault/build/assumptions/EZD-1710.md Settled rows).
+// Expected values: 09c (1,248 catalog rules), R3-049's check text (70 sq ft), the board's columns, chips and panel
+// labels, and the Settled wording.
+test.describe('EZD-1710 Code check rules list', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-1710-1: the list holds every registered rule; search, chips and Mark verified', async ({
+    page,
+    signInAs,
+  }) => {
+    const tenant = await open(signInAs, page);
+    const list = tid(page, 'code-rules-list');
+    await expect(list).toBeVisible();
+    const total = Number(await list.getAttribute('data-rows'));
+    // 1,248 catalog rules (09c) plus the company rules.
+    expect(total).toBeGreaterThan(1248);
+    await expect(tid(page, 'code-rules-draft')).toHaveText(`${total} draft`);
+    await expect(page.locator('[data-settings-status="rules"]')).toContainText(`${total} · 0 verified · ${total} draft`);
+    // The list draws a window of rows, not all of them.
+    expect(await tid(page, 'code-rule-row').count()).toBeLessThan(60);
+    await expect(tid(page, 'code-edition-rule-count').first()).toContainText('rules');
+
+    await tid(page, 'code-rules-search').fill('R3-049');
+    await expect(list).toHaveAttribute('data-rows', '1');
+    const row = page.locator('[data-testid="code-rule-row"][data-rule-id="R3-049"]');
+    await expect(row).toContainText('Minimum room area');
+    await expect(row).toContainText('R304.1');
+    await expect(row).toContainText('FBC-R 8th / 9th');
+    await expect(row).toContainText('Draft');
+
+    await row.click();
+    const detail = tid(page, 'code-rule-detail');
+    await expect(detail).toContainText('Floor area at least 70 sq ft.');
+    await expect(detail).toContainText('When the drawing does not meet the check');
+    await expect(detail).toContainText('Our wording, no code text.');
+    await tid(page, 'code-rule-note').fill('9th Edition, p. 3-12');
+    const saved = page.waitForResponse(
+      (r) => r.url().endsWith('/api/settings/code-rules/R3-049') && r.request().method() === 'POST',
+    );
+    await tid(page, 'code-rule-mark-verified').click();
+    expect((await saved).status()).toBe(200);
+    await expect(row.getByTestId('code-rule-status')).toHaveAttribute('data-verified', 'true');
+    await expect(tid(page, 'code-rules-verified')).toHaveText('1 verified');
+    const [review] = await harnessSql()`
+      select note, verified_at from public.code_rule_review where tenant_id = ${tenant}::uuid and rule_id = 'R3-049'`;
+    expect(review?.note).toBe('9th Edition, p. 3-12');
+    expect(review?.verified_at).not.toBeNull();
+
+    // The Draft chip leaves the verified rule out; Company lists the company rules.
+    await tid(page, 'code-rules-search').fill('');
+    await page.locator('[data-testid="code-rules-chip"][data-filter="draft"]').click();
+    await expect(list).toHaveAttribute('data-rows', String(total - 1));
+    await page.locator('[data-testid="code-rules-chip"][data-filter="company"]').click();
+    await expect(page.locator('[data-testid="code-rule-row"]').first()).toContainText('Company rule');
+
+    // Edit rule: a new 9th Edition section clears the verification.
+    await tid(page, 'code-rules-search').fill('R3-049');
+    await page.locator('[data-testid="code-rules-chip"][data-filter="all"]').click();
+    await row.click();
+    await tid(page, 'code-rule-edit').click();
+    await tid(page, 'code-rule-section-input').fill('R304.1.1');
+    await tid(page, 'code-rule-edit-save').click();
+    await expect(row).toContainText('R304.1.1');
+    await expect(row.getByTestId('code-rule-status')).toHaveAttribute('data-verified', 'false');
+  });
+
+  test('the print page lists every rule with its sections, status and verifier', async ({ page, signInAs }) => {
+    const tenant = await open(signInAs, page);
+    await harnessSql()`
+      insert into public.code_rule_review (tenant_id, rule_id, verified_at) values (${tenant}::uuid, 'R3-050', now())`;
+    await tid(page, 'code-rules-print').click();
+    await expect(page).toHaveURL(/\/settings\/code-edition\/print$/);
+    await expect(tid(page, 'code-rules-print-title')).toContainText('EZ Draft code rules · ');
+    expect(await tid(page, 'code-rules-print-row').count()).toBeGreaterThan(1248);
+    const r050 = page.locator('[data-testid="code-rules-print-row"][data-rule-id="R3-050"]');
+    await expect(r050).toContainText('R304.2');
+    await expect(r050).toContainText('Minimum room dimension');
+    await expect(r050).toContainText('Verified');
+    await expect(tid(page, 'code-rules-print-button')).toBeVisible();
+  });
+
+  test('without settings_code_edition the print page shows no access', async ({ page, signInAs }) => {
+    const tenant = await createTenant();
+    const member = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, member.membershipId, ['settings_company'] as never);
+    await signInAs(member.email);
+    await page.goto('/settings/code-edition/print');
+    await expect(tid(page, 'no-access')).toContainText(NO_ACCESS);
+    await expect(tid(page, 'code-rules-print-sheet')).toHaveCount(0);
+  });
+});

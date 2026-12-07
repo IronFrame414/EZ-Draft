@@ -1,0 +1,97 @@
+/* EZD-1710 (Settled "Printable table"): the printable rule table, Letter. On paper only the sheet shows. Colors from
+   tokens only (C10). */
+.sheet {
+  padding: 14px 22px 22px;
+}
+.title {
+  margin: 0 0 12px;
+  font-size: var(--ez-text-16);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--ez-text-11);
+  color: var(--ez-ink);
+}
+.table th,
+.table td {
+  padding: 4px 6px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--ez-divider);
+  text-align: left;
+  vertical-align: top;
+}
+.table th {
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+.mono {
+  font-family: var(--ez-font-mono);
+}
+/* Column widths: ID, code, 8th, 9th, title, check, type, source, status, verified by, date. */
+.table th:nth-child(1) {
+  width: 6%;
+}
+.table th:nth-child(2) {
+  width: 5%;
+}
+.table th:nth-child(3),
+.table th:nth-child(4) {
+  width: 9%;
+}
+.table th:nth-child(5) {
+  width: 12%;
+}
+.table th:nth-child(6) {
+  width: 28%;
+}
+.table th:nth-child(7),
+.table th:nth-child(8),
+.table th:nth-child(9) {
+  width: 7%;
+}
+.table th:nth-child(10) {
+  width: 6%;
+}
+.table th:nth-child(11) {
+  width: 4%;
+}
+
+@page {
+  size: letter landscape;
+  margin: 0.4in;
+}
+/* Only while this page is shown (body:has(.sheet)), so the rule never reaches another page's print. The shell's
+   chrome is taken out and its fixed heights and clipping undone, so every row prints. */
+@media print {
+  :global(body):has(.sheet) :global([data-settings-region]):not(:has(.sheet)) {
+    display: none !important;
+  }
+  :global(body):has(.sheet) :global(*):has(.sheet) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: none !important;
+  }
+  :global(body):has(.sheet) main > :not(:has(.sheet)) {
+    display: none !important;
+  }
+  .sheet {
+    padding: 0;
+  }
+  .table thead {
+    display: table-header-group;
+  }
+  .table tr {
+    break-inside: avoid;
+  }
+}

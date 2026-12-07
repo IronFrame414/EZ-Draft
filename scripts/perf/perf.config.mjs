@@ -149,6 +149,15 @@ export default {
       'contents.editor',
       OFFICE,
     ),
+    // EZD-1710: the printable code rule table, a server-rendered page in the Settings shell; it takes the office page
+    // download budget and the office first-load contents, as the Settings section pages do.
+    ...realPage(
+      'settings-code-edition-print',
+      '/settings/code-edition/print',
+      'download.projects-settings',
+      'contents.office',
+      OFFICE,
+    ),
     { id: 'entry-contents:auth-confirm', url: '/auth/confirm' },
     // Q-0072 (a): the invite page is a sign-in page; a token that is no invite opens it signed out.
     ...realPage('invite', '/invite/not-a-token', 'download.sign-in', 'contents.sign-in'),

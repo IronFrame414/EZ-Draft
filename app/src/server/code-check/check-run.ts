@@ -1,6 +1,6 @@
 // EZD-611a (09c Code check engine; 03c code_check_run "Run on demand and at issue"; R26 R19): one code check of a
 // project, under the member's session so RLS applies. It reads the project's effective edition (EZD-613), the rules a
-// licensed person has verified (code_rule.verified_at), runs the engine and stores the run through
+// licensed person in this company has verified (code_rule_review, EZD-1710), runs the engine and stores the run through
 // record_code_check_run (Run code check and sight of the project; 20261123100050_create_code_check_run.sql). It never
 // changes the model. EZD-612 calls it from the Check button. EZD-643 (AC-EZD-643-1; Q-0765): the edition is the
 // project's stored one (FBC 9th ed. with NEC 2023 or FBC 8th ed. with NEC 2020), so the engine runs only that
@@ -17,7 +17,8 @@ import {
 } from '@ezdraft/geometry';
 import { projectEdition, type CodeEdition } from '../../lib/code-edition/editions';
 import { acceptAllowed } from '../../lib/code-check/no-accept';
-import { appRuleRegistry, verifiedRuleIdsOf } from '../../lib/code-check/registry';
+import { appRuleRegistry, CODE_RULE_SETS, verifiedRuleIdsOf } from '../../lib/code-check/registry';
+import { registeredRuleIds } from '../../lib/code-check/rule-list';
 import { codeCheckDefaults } from '../../lib/defaults/check-values';
 import { codeFieldValuesOf } from '../../lib/projects/code-fields';
 import { loadTenantDefaults, projectCopyOf } from '../defaults/defaults';
@@ -35,11 +36,14 @@ type Client = SupabaseClient<Database>;
 // Read in pages: the API returns at most 1,000 rows a call and the catalog alone holds 1,248 rules.
 const PAGE = 1000;
 
+// EZD-1710 (Settled "Where Mark verified ... are stored", "How the tag goes away"): the rules this company has marked
+// verified, from its own code_rule_review rows (RLS: one company never reads another's). code_rule.verified_at stays
+// unused.
 export async function loadVerifiedRuleIds(client: Client): Promise<Set<string>> {
   const rows: { rule_id: string; verified_at: string | null }[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await client
-      .from('code_rule')
+      .from('code_rule_review')
       .select('rule_id, verified_at')
       .not('verified_at', 'is', null)
       .order('id')
@@ -49,6 +53,24 @@ export async function loadVerifiedRuleIds(client: Client): Promise<Set<string>> 
     if (data.length < PAGE) break;
   }
   return verifiedRuleIdsOf(rows);
+}
+
+// EZD-1710 (AC-EZD-1710-3): a stored run's tag is read at display time, so marking a rule verified takes the tag off
+// its warnings at once (and a section edit that clears the verification puts it back). Only rules the registry holds
+// are re-read; a result that is not a code rule (the scope of work match) keeps its own value.
+let registeredIds: Set<string> | null = null;
+const registered = (): Set<string> => (registeredIds ??= registeredRuleIds(CODE_RULE_SETS));
+
+export function retagResults(
+  results: readonly CheckResult[],
+  verified: ReadonlySet<string>,
+  registeredSet: ReadonlySet<string>,
+): CheckResult[] {
+  return results.map((r) =>
+    registeredSet.has(r.ruleId) && r.unverified !== !verified.has(r.ruleId)
+      ? { ...r, unverified: !verified.has(r.ruleId) }
+      : r,
+  );
 }
 
 export async function recordCodeCheckRun(
@@ -178,11 +200,12 @@ export async function latestCodeCheckRun(client: Client, projectId: string): Pro
     .maybeSingle();
   if (error) throw error;
   if (data === null) return null;
+  const verified = await loadVerifiedRuleIds(client);
   return {
     runId: data.id,
     edition: data.edition,
     createdAt: data.created_at,
-    results: data.warnings as unknown as CheckResult[],
+    results: retagResults(data.warnings as unknown as CheckResult[], verified, registered()),
     accepted: data.accepted_notes as unknown as AcceptedWarning[],
   };
 }

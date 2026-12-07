@@ -166,6 +166,13 @@ export const DISCLAIMER_PAGES: readonly DisclaimerPage[] = [
     signedIn: true,
     placement: 'bar',
   },
+  // EZD-1710: the printable code rule table, inside the same Settings shell.
+  {
+    file: 'src/app/(office)/settings/code-edition/print/page.tsx',
+    path: '/settings/code-edition/print',
+    signedIn: true,
+    placement: 'bar',
+  },
   {
     file: 'src/app/(office)/settings/catalog/page.tsx',
     path: '/settings/catalog',

@@ -163,3 +163,10 @@
     box-sizing: content-box;
   }
 }
+/* EZD-1710: the rule count beside each rule set (board "67 rules"). */
+.ruleCount {
+  margin-left: auto;
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}

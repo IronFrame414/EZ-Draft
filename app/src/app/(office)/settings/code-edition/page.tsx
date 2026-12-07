@@ -2,6 +2,8 @@
 // settings_code_edition the no-access line in place (HTTP 200, URL unchanged); a failed load is reported
 // (`code_edition_load_failed`) and shows the inline error with Retry. This static folder takes precedence over
 // [section].
+// EZD-1710: the rule count per edition comes from the engine registry here, on the server, so the page's own code
+// carries no rule set; the rule list loads from /api/settings/code-rules.
 import { connection } from 'next/server';
 import {
   CodeEditionLoadError,
@@ -13,6 +15,8 @@ import type { CodeEditionSettings } from '../../../../lib/code-edition/editions'
 import { requireSession } from '../../../../server/auth/session';
 import { createSessionClient } from '../../../../server/auth/supabase-server';
 import { loadCodeEditionSettings } from '../../../../server/code-edition/code-edition';
+import { CODE_RULE_SETS } from '../../../../lib/code-check/registry';
+import { ruleCountsByEdition } from '../../../../lib/code-check/rule-list';
 import { reportError } from '../../../../server/errors/report';
 import { can } from '../../../../server/permissions';
 import { settingsPermissionContext } from '../../../../server/settings/shell-data';
@@ -44,5 +48,5 @@ export default async function Page() {
     });
     return <CodeEditionLoadError />;
   }
-  return <CodeEditionPage initial={settings} />;
+  return <CodeEditionPage initial={settings} ruleCounts={ruleCountsByEdition(CODE_RULE_SETS)} />;
 }
