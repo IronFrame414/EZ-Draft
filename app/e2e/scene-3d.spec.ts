@@ -22,6 +22,7 @@ import {
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { open3dTab } from './helpers/scene-3d';
 
 // The same wall the EZD-237 benchmark run drags.
 const WALL = benchmarkObjectId(562);
@@ -135,8 +136,7 @@ test.describe('EZD-1001a 3D scene core', () => {
     for (const file of SCENE_FILES) expect(modules).not.toContain(file);
     // Not loaded before 3D is pressed.
     expect(await stats3d(page)).toBeNull();
-    await tab(page, '3D').click();
-    await expect.poll(async () => (await stats3d(page))?.frames ?? 0).toBeGreaterThan(0);
+    await open3dTab(page);
     await page.goto('about:blank');
   });
 
@@ -150,8 +150,7 @@ test.describe('EZD-1001a 3D scene core', () => {
 
     // EZD-2009: the 1,000 ms timing is taken in e2e/perf-scene-3d-first-open.spec.ts (the perf project, one
     // worker). Here 3D is opened and its first frame waited for.
-    await tab(page, '3D').click();
-    await expect.poll(async () => (await stats3d(page))?.frames ?? 0).toBeGreaterThan(0);
+    await open3dTab(page);
 
     const first = (await stats3d(page))!;
     expect(first.walls).toBeGreaterThan(0);
@@ -272,8 +271,7 @@ test.describe('EZD-1001c 3D cabinets, fixtures, devices and finishes', () => {
       return fresh.get('00000000-0000-4000-8000-000000000012')!;
     }, KITCHEN);
 
-    await tab(page, '3D').click();
-    await expect.poll(async () => (await stats3d(page))?.frames ?? 0).toBeGreaterThan(0);
+    await open3dTab(page);
 
     // AC-EZD-1001c-1: one group per cabinet, top, fixture, device and shower; the catalog is asked once per item and
     // nothing is textured while its answers are out.

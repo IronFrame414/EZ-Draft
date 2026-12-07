@@ -17,6 +17,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
+import { open3dTab, walkedAhead } from './helpers/scene-3d';
 
 type Xyz = [number, number, number];
 type Cam = {
@@ -34,8 +35,6 @@ type Win = { __ezdraft3d?: { stats(): { frames: number; shown: boolean }; camera
 const EYE_IN = 66;
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
-const tab = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
 const camera = (page: Page) =>
   page.evaluate(() => (window as unknown as Win).__ezdraft3d!.camera());
 const shown = (page: Page) =>
@@ -67,13 +66,7 @@ async function open3d(
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', {
     timeout: 30_000,
   });
-  await tab(page, '3D').click();
-  await expect
-    .poll(
-      async () =>
-        await page.evaluate(() => (window as unknown as Win).__ezdraft3d?.stats().frames ?? 0),
-    )
-    .toBeGreaterThan(0);
+  await open3dTab(page);
   await expect(tid(page, 'scene-3d-surface')).toBeVisible();
 }
 
@@ -120,11 +113,7 @@ test.describe('EZD-1003 Walk and Look up', () => {
     // Hold W (one keydown, no key repeat): the camera walks on while it is held.
     await tid(page, 'scene-3d-surface').hover();
     await page.keyboard.down('w');
-    await expect
-      .poll(async () => alongHeading(start, await camera(page), start.heading).ahead, {
-        timeout: 5_000,
-      })
-      .toBeGreaterThan(12);
+    expect(await walkedAhead(page, start, 12)).toBeGreaterThan(12);
     await page.keyboard.up('w');
     const walked = await camera(page);
     const way = alongHeading(start, walked, start.heading);
@@ -187,11 +176,7 @@ test.describe('EZD-1003 Walk and Look up', () => {
     expect(start.position[2]).toBeCloseTo(60, 6);
     await tid(page, 'scene-3d-surface').hover();
     await page.keyboard.down('w');
-    await expect
-      .poll(async () => alongHeading(start, await camera(page), start.heading).ahead, {
-        timeout: 5_000,
-      })
-      .toBeGreaterThan(12);
+    expect(await walkedAhead(page, start, 12)).toBeGreaterThan(12);
     await page.keyboard.up('w');
     const walked = await camera(page);
     expect(alongHeading(start, walked, start.heading).across).toBe(true);
@@ -230,11 +215,7 @@ test.describe('EZD-1003 Walk and Look up', () => {
       });
     await touch('touchStart', cx, cy);
     for (const d of [10, 20, 30, 40, 50]) await touch('touchMove', cx, cy - d);
-    await expect
-      .poll(async () => alongHeading(start, await camera(page), start.heading).ahead, {
-        timeout: 5_000,
-      })
-      .toBeGreaterThan(12);
+    expect(await walkedAhead(page, start, 12)).toBeGreaterThan(12);
     await touch('touchEnd', cx, cy - 50);
     const walked = await camera(page);
     expect(alongHeading(start, walked, start.heading).across).toBe(true);

@@ -19,6 +19,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { scene3dReady } from './helpers/scene-3d';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type Win = {
@@ -132,9 +133,7 @@ test.describe('EZD-1011 Make options from the RCP', () => {
 
     // The 3D tab opens with the group's three options and B selected.
     await expect(tab(page, '3D')).toHaveAttribute('aria-current', 'page', { timeout: 30_000 });
-    await expect
-      .poll(() => page.evaluate(() => (window as unknown as Win).__ezdraft3d?.stats().frames ?? 0), { timeout: 30_000 })
-      .toBeGreaterThan(0);
+    await scene3dReady(page);
     await expect(id(page, 'scene-3d-options')).toBeVisible();
     await expect(id(page, 'scene-3d-options-group')).toHaveText('Family room · faux beams');
     for (const label of ['A', 'B', 'C']) await expect(id(page, `scene-3d-option-select-${label}`)).toBeVisible();

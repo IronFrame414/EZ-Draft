@@ -16,6 +16,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
+import { open3dTab } from './helpers/scene-3d';
 
 type Xyz = [number, number, number];
 type Cam = {
@@ -32,8 +33,6 @@ type Win = { __ezdraft3d?: { stats(): { frames: number }; camera(): Cam } };
 
 const TOLERANCE = 1e-6;
 const tid = (page: Page, id: string) => page.getByTestId(id);
-const tab = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
 const camera = (page: Page) =>
   page.evaluate(() => (window as unknown as Win).__ezdraft3d!.camera());
 
@@ -60,12 +59,7 @@ async function show3d(page: Page) {
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', {
     timeout: 30_000,
   });
-  await tab(page, '3D').click();
-  await expect
-    .poll(async () =>
-      page.evaluate(() => (window as unknown as Win).__ezdraft3d?.stats().frames ?? 0),
-    )
-    .toBeGreaterThan(0);
+  await open3dTab(page);
   await expect(tid(page, 'scene-3d-surface')).toBeVisible();
   await expect(tid(page, 'scene-3d-views')).not.toHaveAttribute('aria-busy', 'true');
 }

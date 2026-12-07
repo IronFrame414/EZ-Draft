@@ -18,6 +18,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { open3dTab } from './helpers/scene-3d';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -37,8 +38,6 @@ type Win = {
 };
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
-const tab = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
 const railTool = (page: Page, which: string) =>
   page.locator(`[data-shell-region="rail"] [data-rail-tool="${which}"]`);
 const readout3d = (page: Page) => id(page, 'scene-3d-measure-readout');
@@ -108,10 +107,7 @@ async function measureOnPlan(page: Page) {
 }
 
 async function open3dTop(page: Page) {
-  await tab(page, '3D').click();
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as Win).__ezdraft3d?.stats().frames ?? 0))
-    .toBeGreaterThan(0);
+  await open3dTab(page);
   await id(page, 'scene-3d-cube-top').click();
   await expect(id(page, 'scene-3d-cube-top')).toHaveAttribute('aria-pressed', 'true');
 }

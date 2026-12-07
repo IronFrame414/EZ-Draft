@@ -20,6 +20,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { open3dTab } from './helpers/scene-3d';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type Win = {
@@ -93,10 +94,7 @@ function box() {
 
 // Opens 3D and returns the page point of a model point on the 3D canvas.
 async function open3d(page: Page) {
-  await tab(page, '3D').click();
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as Win).__ezdraft3d?.stats().frames ?? 0))
-    .toBeGreaterThan(0);
+  await open3dTab(page);
 }
 
 async function pagePoint(page: Page, p: [number, number, number]) {
