@@ -124,6 +124,9 @@ export function Scene3dOverlay({
     const c = ctx?.ready?.controllers;
     const page = ctx?.page;
     if (!c || !page) return;
+    // EZD-1022: an object on another floor (every floor shows in 3D) opens Plan on its floor.
+    const level = store?.getState().objects.get(id)?.data.level;
+    if (typeof level === 'string') c.floors.setOpenFloor(level);
     page.viewPressed.notify('plan');
     page.view.set('plan');
     c.selection.select([id]);

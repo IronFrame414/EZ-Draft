@@ -48,6 +48,11 @@
   flex: none;
 }
 
+/* EZD-1022: a floor row's swatch is an empty outline (a floor has no colour of its own). */
+.floorSwatch {
+  background: transparent;
+}
+
 .name {
   flex: 1;
   min-width: 0;

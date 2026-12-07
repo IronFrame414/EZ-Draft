@@ -28,7 +28,7 @@ describe('EZD-601 panel and circuit schema', () => {
   it('panel and circuit are new types at the current version; the v7 sample parses whole', () => {
     expect(OBJECT_TYPES).toContain('panel');
     expect(OBJECT_TYPES).toContain('circuit');
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     expect(parseModelDocument(structuredClone(v7)).ok).toBe(true);
   });
 
@@ -112,7 +112,7 @@ describe('EZD-606 existing panel fields', () => {
 
   it('a panel stored before EZD-606 (no brand, label photo or appliances) still parses', () => {
     expect(parse('panel', () => {})).toBe(true);
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
   });
 
   it('brand is a non-empty name or null; the label photo is a file id or null', () => {
@@ -180,7 +180,7 @@ describe('EZD-607 panel load calc inputs', () => {
   };
 
   it('a panel without loadCalc stays valid at the current version; one with it parses', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     expect(parse('panel', (d) => delete d.attributes.loadCalc)).toBe(true);
     expect(parse('panel', (d) => (d.attributes.loadCalc = structuredClone(calc)))).toBe(true);
   });

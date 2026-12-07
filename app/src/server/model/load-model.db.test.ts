@@ -162,7 +162,10 @@ describe('EZD-120b loadModel', () => {
                 ],
               },
             }
-          : r.data;
+          : r.type === 'floor'
+            ? // EZD-1022: the v7 to v8 step gives a floor no floor-to-floor height.
+              { ...(r.data as Record<string, unknown>), heightToNext: null }
+            : r.data;
       expect(got).toEqual({
         id: r.object_id,
         type: r.type,

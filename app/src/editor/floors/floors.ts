@@ -2,6 +2,8 @@
 // D-Case; Q-0509; Q-0508; Q-0690 (a)): the project's floors read from the model, the open floor the canvas shows,
 // and the changes that add, rename and delete a floor. The chosen floor is held for this editor session only: every
 // open starts on the lowest floor. No DOM.
+// EZD-1022 (Q-0776; vault/build/assumptions/EZD-1022.md Settled "Floor-to-floor height storage"): each floor's
+// floor-to-floor height (inches, null when none is typed), and the change that types or clears it. A rename keeps it.
 import { CURRENT_SCHEMA_VERSION, parseStoredObject } from '@ezdraft/geometry';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Change, Objects } from '../model/patches';
@@ -26,7 +28,7 @@ export function listFloors(objects: Objects): FloorEntry[] {
   return out.sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
-function findFloor(objects: Objects, id: string): FloorEntry | undefined {
+export function findFloor(objects: Objects, id: string): FloorEntry | undefined {
   const want = idKey(id);
   return listFloors(objects).find((f) => idKey(f.id) === want);
 }
@@ -73,6 +75,20 @@ export function addFloorChange(objects: Objects, id: string, name: string): Chan
   };
 }
 
+// EZD-1022: the floor's typed floor-to-floor height in inches; null when none is typed or the id is not a floor.
+export function floorHeightToNext(objects: Objects, id: string): number | null {
+  const floor = findFloor(objects, id);
+  if (floor === undefined) return null;
+  const v = objects.get(floor.id)!;
+  const r = parseStoredObject({ id: floor.id, type: v.type, schema_version: v.schemaVersion, data: v.data });
+  return r.ok && r.object.type === 'floor' ? (r.object.data.heightToNext ?? null) : null;
+}
+
+// The floor's data with a name, order and floor-to-floor height; a floor with no height typed keeps the key out.
+export function floorData(name: string, order: number, heightToNext: number | null) {
+  return heightToNext === null ? { name, order } : { name, order, heightToNext };
+}
+
 // D-Rename: null (no edit) for an empty name, the same name or an id that is not a floor.
 export function renameFloorChange(objects: Objects, id: string, name: string): Change | null {
   const trimmed = name.trim();
@@ -83,7 +99,7 @@ export function renameFloorChange(objects: Objects, id: string, name: string): C
     value: {
       type: 'floor',
       schemaVersion: CURRENT_SCHEMA_VERSION,
-      data: { name: trimmed, order: floor.order },
+      data: floorData(trimmed, floor.order, floorHeightToNext(objects, floor.id)),
     },
   };
 }

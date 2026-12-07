@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { uid } from '../rooms/test-utils/fixtures';
 import { deepFreeze } from '../walls/test-utils/fixtures';
-import { CURRENT_SCHEMA_VERSION, migrateStoredObject } from './migrate';
+import { CURRENT_SCHEMA_VERSION, MIGRATIONS, migrateStoredObject } from './migrate';
 import {
   newRoomAttributes,
   parseModelDocument,
@@ -115,22 +115,22 @@ describe('EZD-501 ceiling data per room', () => {
   });
 
   it('v6 → v7 gives a room no stored ceiling, leaves other objects as they were, and keeps the input', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     const room = deepFreeze(v6Room());
     const m = migrateStoredObject(room);
-    expect(m?.schema_version).toBe(7);
+    expect(m?.schema_version).toBe(8);
     expect((m?.data as { attributes: Rec }).attributes).toEqual({
       ...((room.data as { attributes: Rec }).attributes as Rec),
       ceiling: null,
     });
     const wall = deepFreeze(objectsOf(v6).find((o) => o.type === 'wall')!);
-    expect(migrateStoredObject(wall)).toEqual({ ...wall, schema_version: 7 });
+    expect(migrateStoredObject(wall)).toEqual({ ...wall, schema_version: 8 });
   });
 
   it('v7.json is v6.json one step on, then a vaulted room; it parses whole', () => {
     const six = objectsOf(v6);
     const seven = objectsOf(v7);
-    expect(six.map((o) => migrateStoredObject(o))).toEqual(seven.slice(0, six.length));
+    expect(six.map((o) => MIGRATIONS[6]!(o))).toEqual(seven.slice(0, six.length));
     const vaulted = seven[six.length]!;
     // EZD-644 (Q-0789): then one sample of each of the 8 code-rule types and of each of the 17 new kinds.
     expect(seven.length).toBe(six.length + 1 + 8 + 17);

@@ -40,7 +40,7 @@ const ok = (data: unknown) => parse(data).ok;
 describe('EZD-801 detail schema', () => {
   it('is an object type with no level, and a new one keeps the schema version', () => {
     expect(OBJECT_TYPES).toContain('detail');
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     const r = parse(base());
     expect(r.ok).toBe(true);
     if (!r.ok) return;

@@ -1080,6 +1080,8 @@ export const en = {
     other: 'The {count} objects on this floor will be deleted with it.',
   },
   'office.floors.delete_confirm': 'Delete floor',
+  'office.floors.height': 'Floor-to-floor height',
+  'office.floors.height_placeholder': 'Tallest wall',
   'office.status.scale': 'Scale',
   'office.status.snap': 'Snap',
   'office.status.cursor': 'Cursor',

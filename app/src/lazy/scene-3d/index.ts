@@ -46,7 +46,8 @@ export function createScene3d(
   c: {
     readonly routed: SceneInput['store'];
     readonly phase: SceneInput['phase'];
-    readonly floors: SceneInput['floors'];
+    // EZD-1022: the editor's floor view, which a 3D pick on another floor opens.
+    readonly floors: (NonNullable<SceneInput['floors']> & { setOpenFloor?(id: string | null): void }) | undefined;
   },
   scanUrl?: string | null,
   memory?: LighterSource | null,
@@ -136,7 +137,17 @@ export function attach(
   if (mine !== null) previewLink.set(mine);
   // EZD-1007: the pick, kept as one with the editor's selection (pick-3d.ts).
   const linked =
-    scene === null ? null : createSelectionPick3d({ scene, selection: c.selection ?? null });
+    scene === null
+      ? null
+      : createSelectionPick3d({
+          scene,
+          selection: c.selection ?? null,
+          // EZD-1022: a pick on another floor opens that floor first.
+          openFloorOf: (id) => {
+            const level = c.routed.getState().objects.get(id)?.data.level;
+            if (typeof level === 'string') c.floors?.setOpenFloor?.(level);
+          },
+        });
   const pick = linked?.pick ?? null;
   let lost = guard.lost();
   // Nothing to tell yet when 3D was not pressed and the context is there: no React commit for the idle load, which

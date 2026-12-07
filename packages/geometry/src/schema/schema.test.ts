@@ -54,6 +54,14 @@ describe('EZD-202 model document schema', () => {
       ],
       ['kind skylight', 'opening', (o) => void (attrsOf(o).kind = 'skylight')],
       ['floor order 0', 'floor', (o) => void (dataOf(o).order = 0)],
+      // EZD-1022 (Q-0776): a floor-to-floor height is a positive number of inches, or null.
+      // (at v8: the v7 to v8 step sets null on an older floor)
+      ['floor height 0', 'floor', (o) => void ((o.schema_version = 8), (dataOf(o).heightToNext = 0))],
+      [
+        'floor height "109"',
+        'floor',
+        (o) => void ((o.schema_version = 8), (dataOf(o).heightToNext = '109')),
+      ],
     ];
     for (const [name, type, mutate] of cases) {
       const obj = JSON.parse(JSON.stringify(firstOf(sample(), type))) as StoredObject;
@@ -80,11 +88,11 @@ describe('EZD-202 model document schema', () => {
       ok: false,
       issue: { id: wall.id, issue: 'unknown_type' },
     });
-    expect(parseStoredObject({ ...wall, type: 'elevator', schema_version: 8 })).toEqual({
+    expect(parseStoredObject({ ...wall, type: 'elevator', schema_version: 9 })).toEqual({
       ok: false,
       issue: { id: wall.id, issue: 'unknown_schema_version' },
     });
-    for (const version of [8, 0, 1.5]) {
+    for (const version of [9, 0, 1.5]) {
       expect(parseStoredObject({ ...wall, schema_version: version }), String(version)).toEqual({
         ok: false,
         issue: { id: wall.id, issue: 'unknown_schema_version' },
@@ -137,5 +145,16 @@ describe('EZD-202 model document schema', () => {
     expect(
       (parsed?.data as unknown as { geometry: { start: { x: number } } }).geometry.start.x,
     ).toBe(150.03);
+  });
+
+  // EZD-1022 (Q-0776; Settled "Floor-to-floor height storage"): typed inches or null; absent reads as not typed.
+  test('EZD-1022 floor heightToNext: 109.125, null and absent all parse', () => {
+    const floor = JSON.parse(JSON.stringify(firstOf(sample(), 'floor'))) as StoredObject;
+    for (const h of [109.125, null, undefined]) {
+      const o = { ...(JSON.parse(JSON.stringify(floor)) as StoredObject), schema_version: 8 };
+      if (h === undefined) delete dataOf(o).heightToNext;
+      else dataOf(o).heightToNext = h;
+      expect(parseStoredObject(o).ok, String(h)).toBe(true);
+    }
   });
 });

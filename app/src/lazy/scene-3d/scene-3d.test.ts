@@ -49,7 +49,8 @@ function fixture(): Map<string, ObjectValue> {
     [B, wallValue({ x: 0, y: 96 }, { x: 120, y: 96 })],
     [C, wallValue({ x: 120, y: 96 }, { x: 120, y: 0 })],
     [D, wallValue({ x: 120, y: 0 }, { x: 0, y: 0 })],
-    // A wall on the second floor: not the open floor, so not in the scene.
+    // A wall on the second floor. EZD-1022 (Q-0776): every floor is in the scene, the second standing on the first's
+    // tallest wall (96").
     [UP, wallValue({ x: 0, y: 0 }, { x: 60, y: 0 }, FLOOR_2)],
     [
       DOOR,
@@ -105,15 +106,18 @@ function moved(objects: Objects, id: string, dx: number) {
 }
 
 describe('EZD-1001a 3D scene core', () => {
-  it('builds one mesh per wall and room of the open floor', () => {
+  it('builds one mesh per wall and room of every floor', () => {
     const store = createModelStore({ objects: fixture() });
     const scene = createScene3d({ store });
     const s = scene.stats();
-    expect(s.walls).toBe(4);
+    expect(s.walls).toBe(5);
     expect(s.floors).toBe(1);
     // EZD-1001b: the room also builds its ceiling mesh.
-    expect(s.built).toBe(6);
-    expect(scene.meshOf(UP)).toBeUndefined();
+    expect(s.built).toBe(7);
+    // EZD-1022: the second floor's wall stands on the first floor's tallest wall, 96" up.
+    expect(scene.meshOf(UP)).toBeDefined();
+    expect(scene.meshOf(UP)!.position.z).toBe(96);
+    expect(scene.meshOf(D)!.position.z).toBe(0);
     expect(scene.isEmpty()).toBe(false);
     // Wall D runs west along y = 0; walking west the right hand points north: x 0..120, y 0..4.5, z 0..96.
     expect(corners(boxOf(scene.meshOf(D)))).toEqual([0, 0, 0, 120, 4.5, 96]);
@@ -133,7 +137,7 @@ describe('EZD-1001a 3D scene core', () => {
 
     const s = scene.stats();
     expect(s.lastRebuilt).toEqual([C]);
-    expect(s.built).toBe(7);
+    expect(s.built).toBe(8);
     for (const id of [A, B, D, ROOM]) {
       expect(scene.meshOf(id)).toBe(before.get(id));
       expect((scene.meshOf(id) as Mesh).geometry).toBe(geometries.get(id));
@@ -187,15 +191,15 @@ describe('EZD-1001a 3D scene core', () => {
     scene.subscribe(listener);
     store.applyEdit([{ id: A, value: null }]);
     expect(scene.meshOf(A)).toBeUndefined();
-    expect(scene.stats().walls).toBe(3);
+    expect(scene.stats().walls).toBe(4);
     expect(scene.isEmpty()).toBe(false);
-    store.applyEdit([B, C, D, ROOM, DOOR].map((id) => ({ id, value: null })));
+    store.applyEdit([B, C, D, UP, ROOM, DOOR].map((id) => ({ id, value: null })));
     expect(scene.isEmpty()).toBe(true);
     expect(listener).toHaveBeenCalledTimes(1);
     scene.dispose();
   });
 
-  it('follows the phase view and the open floor', () => {
+  it('follows the phase view; every floor shows whichever floor is open (EZD-1022)', () => {
     const objects = fixture();
     objects.set(B, wallValue({ x: 0, y: 96 }, { x: 120, y: 96 }, FLOOR, 'demo'));
     const store = createModelStore({ objects });
@@ -219,8 +223,9 @@ describe('EZD-1001a 3D scene core', () => {
     expect(scene.stats().lastRebuilt).toEqual([B]);
     chosenId = FLOOR_2;
     for (const l of floorListeners) l();
-    expect(scene.stats().walls).toBe(1);
+    expect(scene.stats().walls).toBe(5);
     expect(scene.meshOf(UP)).toBeDefined();
+    expect(scene.meshOf(A)).toBeDefined();
     scene.dispose();
   });
 });

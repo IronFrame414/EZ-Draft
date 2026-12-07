@@ -118,6 +118,8 @@ test.describe('EZD-1901 editor feature contract', () => {
         'camera',
         'displayMode',
         'finishShown',
+        // EZD-1022: the floor rows.
+        'floors',
         'layers',
         'lowMemory',
         'memory',

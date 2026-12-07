@@ -6,6 +6,7 @@
 // it is listed here (T2). No project, customer or client name is read.
 // EZD-234 Build (Q-0704; vault/build/assumptions.md EZD-234): the room's floor level and photo ids are not sent, and
 // the phase 10 types have a projector that sends nothing until a ticket decides what of them the assistant reads.
+// EZD-1022: a floor's floor-to-floor height is not sent.
 import {
   roomAreaSqFt,
   type ModelObject,
@@ -48,6 +49,8 @@ export const ROOM_LABEL_WORDS = [
 export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   'floor.name': 'never',
   'floor.order': 'send',
+  // EZD-1022: the floor-to-floor height is for the 3D stack only; the assistant draws one floor's plan.
+  'floor.heightToNext': 'never',
   'wall.geometry.start.x': 'send',
   'wall.geometry.start.y': 'send',
   'wall.geometry.end.x': 'send',

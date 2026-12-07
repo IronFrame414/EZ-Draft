@@ -1,8 +1,8 @@
 // EZD-1972 (AC-EZD-1972-1): the 3D scene of the benchmark project asks the renderer for the shader the plan's first
 // frame already built (editor/plan/scene-warmup.ts). three picks a shader by the material's settings, the mesh's
 // attributes and the number of lights of each kind, so the first open of 3D builds no shader only while every mesh
-// and light of the scene matches the warm-up in those three. The counts are the benchmark mix (EZD-236): the open
-// floor is one of 2 equal floors, so 1516 / 2 walls and 720 / 2 rooms, each room with a floor and a ceiling.
+// and light of the scene matches the warm-up in those three. The counts are the benchmark mix (EZD-236): 2 equal
+// floors, both shown (EZD-1022), so 1516 walls and 720 rooms, each room with a floor and a ceiling.
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { BENCHMARK_MIX, generateBenchmarkModel } from '@ezdraft/geometry/benchmark';
 import { AmbientLight, DirectionalLight, Light, Mesh, type Material, type Object3D } from 'three';
@@ -43,13 +43,14 @@ describe('EZD-1972 the 3D scene draws with the warmed shader', () => {
   const warmup = createSceneWarmup(() => {});
   const warm = meshesOf(warmup.object)[0]!;
 
-  it('the benchmark scene is the open floor: 758 walls, 360 floors and 360 ceilings', () => {
+  // EZD-1022 (Q-0776): every floor is shown, stacked, so both of the benchmark's floors.
+  it('the benchmark scene is both floors: 1516 walls, 720 floors and 720 ceilings', () => {
     const s = scene.stats();
-    expect(s.walls).toBe(BENCHMARK_MIX.wall / 2);
-    expect(s.floors).toBe(BENCHMARK_MIX.room / 2);
-    expect(s.ceilings).toBe(BENCHMARK_MIX.room / 2);
+    expect(s.walls).toBe(BENCHMARK_MIX.wall);
+    expect(s.floors).toBe(BENCHMARK_MIX.room);
+    expect(s.ceilings).toBe(BENCHMARK_MIX.room);
     // Every one is drawn in the scene's group, with the frame probe.
-    expect(meshesOf(scene.object)).toHaveLength(758 + 360 + 360 + 1);
+    expect(meshesOf(scene.object)).toHaveLength(1516 + 720 + 720 + 1);
   });
 
   it('every mesh has the warm-up material settings', () => {
@@ -57,8 +58,9 @@ describe('EZD-1972 the 3D scene draws with the warmed shader', () => {
     const materials = new Set(meshesOf(scene.object).map((m) => m.material as Material));
     // Walls, floors, ceilings and beams each have their own material; no beams in the benchmark project.
     // EZD-1005: the benchmark's demo walls draw under the Demo row with its own copy of the wall material, made
-    // from the same warm-up material, so it has the same settings (and the same shader).
-    expect(materials.size).toBe(4);
+    // from the same warm-up material, so it has the same settings (and the same shader). EZD-1022: each of the 2
+    // floors draws its own copy of each (its floor row's opacity), made the same way.
+    expect(materials.size).toBe(8);
     for (const m of materials) expect(settings(m)).toEqual(want);
   });
 

@@ -122,9 +122,12 @@ export type PickSelection = {
 // the selection as it stands then is remembered; when the selection is changed by anything else (another object
 // selected in Plan, Escape, the object deleted or off the floor), the pick is dropped without touching the selection
 // again, so the Finish section and the tag never stand under another object's panel. Returns the pick and the stop.
+// EZD-1022 (Settled "Picking ... work on every shown floor"): every floor shows in 3D, and the selection holds the open
+// floor's objects only, so a pick first opens the picked object's floor (`openFloorOf`).
 export function createSelectionPick3d(o: {
   scene: Pick<Scene3d, 'pickObjects'>;
   selection: PickSelection | null;
+  openFloorOf?: (id: string) => void;
 }): { pick: Pick3d; stop(): void } {
   const selection = o.selection;
   let expected: readonly string[] | null = null;
@@ -137,7 +140,10 @@ export function createSelectionPick3d(o: {
       following = true;
       try {
         if (p === null) selection.clear();
-        else selection.select([p.id]);
+        else {
+          o.openFloorOf?.(p.id);
+          selection.select([p.id]);
+        }
       } finally {
         following = false;
       }

@@ -10,12 +10,14 @@ import {
   addFloorChange,
   createFloorView,
   deleteFloorChanges,
+  floorHeightToNext,
   listFloors,
   nextFloorOrder,
   objectsOnFloor,
   renameFloorChange,
   resolveOpenFloor,
 } from './floors';
+import { floorHeightChange } from './floor-height';
 
 const F1 = '00000000-0000-4000-8000-0000000000f1';
 const F2 = '00000000-0000-4000-8000-0000000000f2';
@@ -153,5 +155,61 @@ describe('EZD-6001 floors', () => {
     expect(ids(F2)).toEqual(new Set([id(2)]));
     expect(ids(null)).toEqual(new Set([id(1)]));
     expect(openFloorId(o, F2)).toBe(F2);
+  });
+});
+
+// EZD-1022 (Q-0776; vault/build/assumptions/EZD-1022.md Settled "Floor-to-floor height storage"): the floor's
+// floor-to-floor height is typed in the floor tools (inches, null when not typed); a rename keeps it. 9'-1 1/8" is
+// 109 1/8" (AC-EZD-1022-1).
+describe('EZD-1022 floor-to-floor height', () => {
+  const typed = (name: string, order: number, heightToNext: number): ObjectValue => ({
+    type: 'floor',
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    data: { name, order, heightToNext },
+  });
+
+  it('reads a typed height, and null when none is typed or the id is not a floor', () => {
+    const o = map([
+      [F1, typed('Main', 1, 109.125)],
+      [F2, floor('Up', 2)],
+      [id(1), wall(F1)],
+    ]);
+    expect(floorHeightToNext(o, F1)).toBe(109.125);
+    expect(floorHeightToNext(o, F1.toUpperCase())).toBe(109.125);
+    expect(floorHeightToNext(o, F2)).toBeNull();
+    expect(floorHeightToNext(o, id(1))).toBeNull();
+  });
+
+  it('types and clears the height; no edit for the same height, a height not above 0 or an id not a floor', () => {
+    const o = map([
+      [F1, floor('Main', 1)],
+      [F2, typed('Up', 2, 120)],
+    ]);
+    expect(floorHeightChange(o, F1, 109.125)).toEqual({
+      id: F1,
+      value: {
+        type: 'floor',
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        data: { name: 'Main', order: 1, heightToNext: 109.125 },
+      },
+    });
+    expect(floorHeightChange(o, F2, null)).toEqual({
+      id: F2,
+      value: { type: 'floor', schemaVersion: CURRENT_SCHEMA_VERSION, data: { name: 'Up', order: 2 } },
+    });
+    expect(floorHeightChange(o, F2, 120)).toBeNull();
+    expect(floorHeightChange(o, F1, null)).toBeNull();
+    expect(floorHeightChange(o, F1, 0)).toBeNull();
+    expect(floorHeightChange(o, F1, Number.NaN)).toBeNull();
+    expect(floorHeightChange(o, 'unknown', 96)).toBeNull();
+  });
+
+  it('a rename keeps the typed height', () => {
+    const o = map([[F1, typed('Main', 1, 109.125)]]);
+    expect(renameFloorChange(o, F1, 'First')?.value?.data).toEqual({
+      name: 'First',
+      order: 1,
+      heightToNext: 109.125,
+    });
   });
 });

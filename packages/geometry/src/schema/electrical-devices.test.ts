@@ -19,7 +19,7 @@ const device = (attributes: Record<string, unknown>) => ({
 
 describe('EZD-602 electrical device kinds', () => {
   it('the device type holds the receptacles, switches and low-voltage devices, at version 7', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     for (const kind of [
       'receptacle_duplex',
       'receptacle_240v',
@@ -55,7 +55,7 @@ describe('EZD-602 electrical device kinds', () => {
 // height, circuit)"): the per-device note toggle, its label and the device's height, all optional at version 7.
 describe('EZD-603 device height notes', () => {
   it('a device keeps its height note toggle, label and height, and a device without them stays valid', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     expect(
       parseStoredObject(
         device({ kind: 'receptacle_duplex', heightNote: true, heightLabel: 'MW', height: 66 }),
@@ -80,7 +80,7 @@ describe('EZD-603 device height notes', () => {
 // EZD-605): a switch keeps the switching zone it controls, optional at version 7.
 describe('EZD-605 switch zone link', () => {
   it('a switch keeps its zone (or none), and a device without one stays valid', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     expect(
       parseStoredObject(
         device({ kind: 'switch_single', zone: '00000000-0000-4000-8000-000000000010' }),

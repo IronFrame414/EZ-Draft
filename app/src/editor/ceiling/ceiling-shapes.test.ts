@@ -300,6 +300,6 @@ describe('EZD-513 AC-2 soffit, tray, coffer and crown', () => {
         () => SHAPE_ID,
       ),
     ).toBeNull();
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
   });
 });

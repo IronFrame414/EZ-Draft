@@ -31,7 +31,7 @@ describe('EZD-513 ceiling_shape and ceiling_tag', () => {
   it('are new types at the current version, so stored models still parse', () => {
     expect(OBJECT_TYPES).toContain('ceiling_shape');
     expect(OBJECT_TYPES).toContain('ceiling_tag');
-    expect(CURRENT_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
     expect((v7 as { schemaVersion?: number }).schemaVersion ?? 7).toBe(7);
   });
 
