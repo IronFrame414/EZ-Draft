@@ -21,6 +21,8 @@
 // lazy module's `attach` starts the session's memory guard as soon as the module is in, and makes the scene once 3D
 // is pressed; while the shared canvas's context is lost the feature is on and fills Plan's state row with the inline
 // error and Retry (lazy too: the editor's first download has no room for it, 11 Budgets).
+// EZD-1012 (04 Tool rail Measure "Every editor tab"; vault/build/assumptions/EZD-1012.md Settled "The rail Measure
+// (Shift+L) works on 3D"): the 3D screen's rail (lazy, with the scene): Select and Measure for every viewer.
 import { useEffect, useState } from 'react';
 import type { SavedViews, Scene3d, Scene3dOwn } from '../../lazy/scene-3d';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -46,6 +48,7 @@ const scene3dLoaded = () => scene3dModule.peek() !== undefined;
 const LazyScene3dOverlay = lazyPart(scene3dModule, 'Scene3dOverlay');
 const LazyPanel3d = lazyPart(scene3dModule, 'Panel3d');
 const LazyPlanLost = lazyPart(scene3dModule, 'PlanLost');
+const LazyRail3d = lazyPart(scene3dModule, 'Rail3d');
 
 export type { Scene3dOwn };
 
@@ -145,6 +148,10 @@ export const feature: EditorFeature = {
     );
   },
 
+  screenRail: (ctx) => {
+    const scene = sceneOf(ctx);
+    return scene && <LazyRail3d scene={scene} bindings={ctx.ready?.bindings} />;
+  },
   screenLeftPanel: (ctx) => {
     const scene = sceneOf(ctx);
     return scene ? (

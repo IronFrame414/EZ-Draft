@@ -52,6 +52,11 @@
 // first download (11 Budgets): while the scene is shown and lighter the renderer that drew it is at 1, and it gets
 // its own ratio back when the scene stops being shown or the lighter mode ends. The renderer sets its own ratio
 // again on each resize just before `setSize`, so the cap is put back there.
+// EZD-1012 (S07 Controls "Measure"; vault/build/assumptions/EZD-1012.md Settled rows): `measure` is the 3D Measure
+// tool (measure.ts). `pickSnap` is `pick` snapped to the hit mesh's corners and edges (its edges.ts lines, in world
+// inches) within the plan's snap radius on screen; `toScreen` is where a model point is drawn on the canvas, in px
+// (null behind the camera), for the measure overlay (Measure3d.tsx), which draws the line as HTML so the scene gains
+// no material (EZD-1972).
 import {
   beamBoxes,
   boxTriangles,
@@ -111,6 +116,7 @@ import { CAPTURE_TIMEOUT_MS } from '../../lib/thumbnail/thumbnail';
 import { edgePositions } from './edges';
 import { boxCorners, createNavigation, type Navigation } from './navigation';
 import { createSection, type Section } from './section';
+import { createMeasureTool3d, snapMeasurePoint, type MeasureTool3d, type Snap3d, type Xyz } from './measure';
 import {
   LAYER_IDS,
   LAYER_OF_KIND,
@@ -187,6 +193,10 @@ export type Scene3d = {
   setSize(size: { width: number; height: number }): void;
   bounds(): Box3;
   pick(ndc: { x: number; y: number }): Vector3 | null;
+  // EZD-1012: the Measure tool, the snapped pick and a model point on the canvas (px).
+  measure: MeasureTool3d;
+  pickSnap(ndc: { x: number; y: number }): Snap3d | null;
+  toScreen(p: Xyz): { x: number; y: number } | null;
   // EZD-1004: the section plane, and the display mode.
   section: Section;
   display: {
@@ -1124,6 +1134,40 @@ export function createScene3d(o: {
   lastRebuilt = [];
 
   const raycaster = new Raycaster();
+  // EZD-1012: the Measure tool, and each mesh geometry's edge lines (local inches), made the first time it is snapped to.
+  const measure = createMeasureTool3d();
+  const snapEdges = new WeakMap<BufferGeometry, number[]>();
+  const snapEdgesOf = (g: BufferGeometry): number[] => {
+    let e = snapEdges.get(g);
+    if (e === undefined) {
+      const flat = g.index === null ? g : g.toNonIndexed();
+      e = edgePositions(flat.getAttribute('position').array);
+      if (flat !== g) flat.dispose();
+      snapEdges.set(g, e);
+    }
+    return e;
+  };
+  const toScreen = (p: Xyz): { x: number; y: number } | null => {
+    const v = new Vector3(p[0], p[1], p[2]).project(nav.camera);
+    if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || v.z < -1 || v.z > 1) return null;
+    return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height };
+  };
+  // EZD-1004: only the model's meshes, and only what the section keeps.
+  const meshHit = (ndc: { x: number; y: number }) => {
+    raycaster.setFromCamera(new Vector2(ndc.x, ndc.y), nav.camera);
+    object.updateMatrixWorld(true);
+    return (
+      raycaster
+        .intersectObject(object, true)
+        .find(
+          (h) =>
+            h.object !== probe &&
+            drawn(h.object) &&
+            (h.object as Mesh).isMesh === true &&
+            section.keeps(h.point),
+        ) ?? null
+    );
+  };
   // EZD-1005: a mesh is drawn when it and every group above it are shown (a hidden row hides the object's group).
   const drawn = (node: Object3D | null): boolean => {
     for (let n = node; n !== null && n !== object; n = n.parent) if (!n.visible) return false;
@@ -1260,20 +1304,32 @@ export function createScene3d(o: {
     },
     bounds,
     pick(ndc) {
-      raycaster.setFromCamera(new Vector2(ndc.x, ndc.y), nav.camera);
-      object.updateMatrixWorld(true);
-      // EZD-1004: only the model's meshes, and only what the section keeps.
-      const hits = raycaster
-        .intersectObject(object, true)
-        .filter(
-          (h) =>
-            h.object !== probe &&
-            drawn(h.object) &&
-            (h.object as Mesh).isMesh === true &&
-            section.keeps(h.point),
-        );
-      return hits[0]?.point.clone() ?? null;
+      return meshHit(ndc)?.point.clone() ?? null;
     },
+    measure,
+    pickSnap(ndc) {
+      const hit = meshHit(ndc);
+      if (hit === null) return null;
+      const mesh = hit.object as Mesh;
+      const local = snapEdgesOf(mesh.geometry);
+      const world = new Array<number>(local.length);
+      const v = new Vector3();
+      for (let i = 0; i + 2 < local.length; i += 3) {
+        v.set(local[i]!, local[i + 1]!, local[i + 2]!).applyMatrix4(mesh.matrixWorld);
+        world[i] = v.x;
+        world[i + 1] = v.y;
+        world[i + 2] = v.z;
+      }
+      const { origin, direction } = raycaster.ray;
+      return snapMeasurePoint({
+        hit: [hit.point.x, hit.point.y, hit.point.z],
+        edges: world,
+        cursor: { x: ((ndc.x + 1) / 2) * size.width, y: ((1 - ndc.y) / 2) * size.height },
+        ray: { origin: [origin.x, origin.y, origin.z], dir: [direction.x, direction.y, direction.z] },
+        toScreen,
+      });
+    },
+    toScreen,
     section,
     display: {
       mode: () => mode,
@@ -1416,6 +1472,7 @@ export function createScene3d(o: {
         (scanObject.material as MeshLambertMaterial).dispose();
         scanObject = null;
       }
+      measure.set(false);
       layerListeners.clear();
       lighterListeners.clear();
       wallMaterial.dispose();

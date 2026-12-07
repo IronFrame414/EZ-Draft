@@ -17,6 +17,8 @@ export type { DisplayMode, Finish3d, FinishSource, LighterSource, Scene3d, Scene
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
 export type { SectionState } from './section';
 export { Scene3dOverlay } from './Scene3dOverlay';
+// EZD-1012: the 3D tab's rail (Select and Measure).
+export { Rail3d } from './Measure3d';
 // EZD-1015: Plan's inline error while the shared canvas's context is lost.
 export { PlanLost } from './PlanContextLost';
 // EZD-1005: the 3D left panel's Layers rows, and the reader of the project's scan mesh for the Scan mesh row.

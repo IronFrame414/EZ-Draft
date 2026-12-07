@@ -1,0 +1,49 @@
+/* EZD-1012 (S07 Controls "Measure"; 04 Tool rail Measure): the 3D measure over the viewport, drawn as the Plan tool's
+   measure (DrawingTools.module.css .chip, .chipText): a cobalt line with dots at its ends, the snapped point under the
+   cursor, and the cobalt distance chip 16 px above the line's middle. Never takes a pointer. Colours, radii and type
+   are tokens; lengths are plain px. */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.line {
+  stroke: var(--ez-cobalt);
+  stroke-width: 2px;
+}
+
+.end {
+  fill: var(--ez-cobalt);
+}
+
+.hover {
+  fill: var(--ez-surface);
+  stroke: var(--ez-cobalt);
+  stroke-width: 2px;
+}
+
+.chipSlot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font: 400 var(--ez-text-13) var(--ez-font-mono);
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+}
