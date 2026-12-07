@@ -12,7 +12,14 @@ import { Icon } from '../../components/icon/Icon';
 import { PanelButton } from '../../components/panel/PanelParts';
 import { packDate } from '../../field-pack/pack-view';
 import { useT } from '../../lib/messages';
-import { hasMissingLink, taskCounts, type OfficeTask } from '../../lib/field-tasks/office';
+import { fieldPackPath, issueFieldPack } from '../../lib/field-tasks/client';
+import {
+  canIssue,
+  hasMissingLink,
+  taskCounts,
+  type FieldTasksList,
+  type OfficeTask,
+} from '../../lib/field-tasks/office';
 import type { MessageKey } from '../../server/messages/catalog';
 import { chosenPhase, type FieldTasksState } from './state';
 import styles from './FieldTasks.module.css';
@@ -170,11 +177,19 @@ export function FieldTasksPanel({ state, has, roomType }: FieldTasksPanelProps):
 }
 
 export type FieldTasksBoardProps = {
+  projectId: string;
+  /** Shows a toast with the message (the editor's own, FeatureReady.onMessage). */
+  onMessage: (key: MessageKey) => void;
   state: FieldTasksState;
   has: (id: string) => boolean;
 };
 
-export function FieldTasksBoard({ state, has }: FieldTasksBoardProps): ReactElement | null {
+export function FieldTasksBoard({
+  projectId,
+  onMessage,
+  state,
+  has,
+}: FieldTasksBoardProps): ReactElement | null {
   const t = useT();
   // The phase the add row was opened in; it closes when another phase is chosen.
   const [addingIn, setAddingIn] = useState<string | null>(null);
@@ -431,8 +446,128 @@ export function FieldTasksBoard({ state, has }: FieldTasksBoardProps): ReactElem
             {t('office.field_tasks.pack_unpublished', { count: counts.drafts })}
           </span>
         ) : null}
+        {canEdit && state.list !== null ? (
+          <IssuePackButton
+            projectId={projectId}
+            onMessage={onMessage}
+            list={state.list}
+            online={state.online}
+            drafts={counts.drafts}
+            reload={state.reload}
+          />
+        ) : null}
       </footer>
     </section>
+  );
+}
+
+type IssuePackButtonProps = {
+  projectId: string;
+  onMessage: (key: MessageKey) => void;
+  list: FieldTasksList;
+  online: boolean;
+  drafts: number;
+  reload: () => void;
+};
+
+/** EZD-1421 (S22 Controls "Issue field pack"; assumptions EZD-1421 Settled "Issue rules", wording): the Field pack
+ * bar's primary button. Needs a published task or a sent version; offline it is disabled with "Needs connection";
+ * drafts left unpublished ask to confirm, in the bar; a done issue shows the "Field pack issued" toast and Copy link.
+ * The toast is the editor's own and the ask is drawn here, so this lazy tab imports no toast or dialog code (rule 11:
+ * importing them here moved code into the editor's first load). */
+function IssuePackButton({
+  projectId,
+  onMessage,
+  list,
+  online,
+  drafts,
+  reload,
+}: IssuePackButtonProps): ReactElement {
+  const t = useT();
+  const [asking, setAsking] = useState(false);
+  const [issuing, setIssuing] = useState(false);
+  const [issued, setIssued] = useState(false);
+  const ready = canIssue(list);
+  const issue = async () => {
+    setAsking(false);
+    setIssuing(true);
+    const r = await issueFieldPack(projectId);
+    setIssuing(false);
+    if (!r.ok) {
+      onMessage(
+        r.code === 'nothing_to_issue'
+          ? 'office.field_tasks.issue_needs'
+          : 'office.field_tasks.save_failed',
+      );
+      return;
+    }
+    setIssued(true);
+    reload();
+    onMessage('office.field_tasks.issued');
+  };
+  if (asking)
+    return (
+      <div
+        className={styles.issueAsk}
+        role="group"
+        aria-label={t('office.field_tasks.issue')}
+        data-testid="field-tasks-issue-confirm"
+      >
+        <span>{t('office.field_tasks.issue_confirm', { count: drafts })}</span>
+        <button type="button" className={styles.button} onClick={() => setAsking(false)}>
+          {t('common.cancel')}
+        </button>
+        <button
+          type="button"
+          className={styles.issueButton}
+          data-testid="field-tasks-issue-anyway"
+          autoFocus
+          onClick={() => void issue()}
+        >
+          {t('office.field_tasks.issue_anyway')}
+        </button>
+      </div>
+    );
+  const note = !online
+    ? 'office.field_tasks.needs_connection'
+    : ready
+      ? null
+      : 'office.field_tasks.issue_needs';
+  return (
+    <div className={styles.issue}>
+      <div className={styles.issueRow}>
+        {issued ? (
+          <button
+            type="button"
+            className={styles.button}
+            data-testid="field-tasks-copy-link"
+            onClick={() =>
+              void navigator.clipboard
+                ?.writeText(location.origin + fieldPackPath(projectId))
+                .catch(() => {})
+            }
+          >
+            <Icon name="content_copy" size={16} />
+            {t('office.field_tasks.copy_link')}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={styles.issueButton}
+          data-testid="field-tasks-issue"
+          disabled={note !== null || issuing}
+          onClick={() => (drafts > 0 ? setAsking(true) : void issue())}
+        >
+          <Icon name="upload" size={16} />
+          {t('office.field_tasks.issue')}
+        </button>
+      </div>
+      {note === null ? null : (
+        <span className={styles.note} data-testid="field-tasks-issue-note">
+          {t(note)}
+        </span>
+      )}
+    </div>
   );
 }
 

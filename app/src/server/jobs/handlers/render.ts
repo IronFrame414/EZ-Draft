@@ -7,7 +7,7 @@
 // 1. The render row, which must still point at this job (a retried row has a newer job). A row that already
 //    finished under this job answers its files again (safe to run twice: no second provider call).
 // 2. pending -> running.
-// 3. The image from the provider (server/renders/generate.ts; EZD-1103 fills it in).
+// 3. The image from the provider (server/renders/generate.ts; EZD-1103: the tier's model through server/ai).
 // 4. server/renders/complete.ts: if the job row and the running render still exist (a project delete removes both),
 //    the full output, a 1600 px preview and a 400 px thumbnail (JPEG, long edge, never enlarged) in the renders bucket
 //    at <tenant>/<project>/<render>/full.<ext>, 1600.jpg and 400.jpg, written with upsert; then running ->
@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { generateRenderImage } from '../../renders/generate';
 import { completeRender, type RenderDone } from '../../renders/complete';
 import { createJobsDbClient } from '../db';
+import { storeExtraRenders } from './render-provider';
 import { JobError } from '../errors';
 import type { JobHandler } from '../registry';
 
@@ -114,14 +115,17 @@ export const renderHandler: JobHandler<RenderPayload, never, RenderJobResult> = 
       mask: row.mask,
       inputs: row.inputs,
       signal: ctx.signal,
+      job: ctx.job,
+      db,
+      timeLeft: () => ctx.timeLeft(),
+      sleep: (ms) => ctx.sleep(ms),
     });
     await ctx.progress(70);
 
-    const done = await completeRender(
-      db,
-      { tenantId, projectId, renderId, jobId: ctx.job.id },
-      image,
-    );
+    const ref = { tenantId, projectId, renderId, jobId: ctx.job.id };
+    const done = await completeRender(db, ref, image);
+    // EZD-1103: extra images in the answer become their own Needs review rows at the tier price.
+    await storeExtraRenders(db, ref, image.extraImages ?? []);
     return { done };
   },
 };

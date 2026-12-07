@@ -15,7 +15,7 @@ import { chosenPhase, useFieldTasks } from './state';
 export type FieldTasksHostProps = {
   projectId: string;
   /** The open session (its model store) and its controllers (the plan's selection). */
-  ready: Pick<FeatureReady, 'session' | 'controllers'>;
+  ready: Pick<FeatureReady, 'session' | 'controllers' | 'onMessage'>;
 };
 
 const canvasRegion = () =>
@@ -51,7 +51,12 @@ export function FieldTasksHost({ projectId, ready }: FieldTasksHostProps): React
               <PickBar state={state} picked={() => selection.getUi().ids} />
             ) : (
               <div className={styles.stage}>
-                <FieldTasksBoard state={state} has={has} />
+                <FieldTasksBoard
+                  projectId={projectId}
+                  onMessage={ready.onMessage}
+                  state={state}
+                  has={has}
+                />
                 <FieldTaskInspector state={state} has={has} />
               </div>
             ),

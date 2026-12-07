@@ -427,6 +427,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"code_rule_review": {
+                  Row: {
+                    "created_at": string,"id": string,"note": string | null,"rule_id": string,"section_next_override": string | null,"tenant_id": string,"updated_at": string,"verified_at": string | null,"verified_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"note"?: string | null,"rule_id": string,"section_next_override"?: string | null,"tenant_id": string,"updated_at"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"note"?: string | null,"rule_id"?: string,"section_next_override"?: string | null,"tenant_id"?: string,"updated_at"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "code_rule_review_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "code_rule_review_verified_by_fkey"
+      columns: ["verified_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"company_signup": {
                   Row: {
                     "company_name": string,"consumed_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"ip_key_hash": string | null,"person_name": string,"tenant_id": string | null,"terms_accepted_at": string,"token_sha256": string
@@ -2462,6 +2488,24 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"edit_code_rule":
+{ Args: { "p_note": string,"p_rule_id": string,"p_section_next": string }; Returns: {
+              "created_at": string,
+"id": string,
+"note": string | null,
+"rule_id": string,
+"section_next_override": string | null,
+"tenant_id": string,
+"updated_at": string,
+"verified_at": string | null,
+"verified_by": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "code_rule_review"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "edit_field_task":
 { Args: { "p_project": string,"p_task": string,"p_text": string }; Returns: Json
                            },
@@ -2510,6 +2554,9 @@ isOneToOne: false
                            },
 "invite_status":
 { Args: { "p_token_sha256": string }; Returns: Json
+                           },
+"issue_field_pack":
+{ Args: { "p_ip"?: unknown,"p_project": string }; Returns: Json
                            },
 "issue_permit_set":
 { Args: { "p_acknowledged"?: boolean,"p_description"?: string,"p_electrical"?: Json,"p_ip"?: unknown,"p_issue_log"?: Json,"p_project": string,"p_sheet_set"?: Json }; Returns: Json
@@ -2641,6 +2688,24 @@ isOneToOne: false
 "mark_all_notifications_read":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"mark_code_rule_verified":
+{ Args: { "p_note": string,"p_rule_id": string }; Returns: {
+              "created_at": string,
+"id": string,
+"note": string | null,
+"rule_id": string,
+"section_next_override": string | null,
+"tenant_id": string,
+"updated_at": string,
+"verified_at": string | null,
+"verified_by": string | null
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "code_rule_review"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "mark_sent_package_emailed":
 { Args: { "p_sent_package": string }; Returns: boolean
                            },

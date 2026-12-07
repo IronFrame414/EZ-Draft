@@ -14,6 +14,7 @@ import { FieldTaskInspector, FieldTasksBoard, FieldTasksPanel } from './FieldTas
 import { phaseShown, type FieldTasksState } from './state';
 
 const KITCHEN = 'k1';
+const PROJECT = '00000000-0000-4000-8000-000000000001';
 
 const task = (o: Partial<OfficeTask> & Pick<OfficeTask, 'id' | 'textEn'>): OfficeTask => ({
   roomId: KITCHEN,
@@ -49,7 +50,13 @@ const TASKS = [
 ];
 
 function stateOf(
-  o: { canEdit?: boolean; online?: boolean; taskId?: string | null; tasks?: OfficeTask[] } = {},
+  o: {
+    canEdit?: boolean;
+    online?: boolean;
+    taskId?: string | null;
+    tasks?: OfficeTask[];
+    hasSentVersion?: boolean;
+  } = {},
 ) {
   const tasks = o.tasks ?? TASKS;
   const canEdit = o.canEdit ?? true;
@@ -58,6 +65,7 @@ function stateOf(
     tasks: canEdit ? tasks : tasks.filter((t) => t.status !== 'draft'),
     templates: [],
     lastIssue: { issuedAt: '2026-10-08T15:00:00Z', by: 'Josh Bishop', versionNo: 2 },
+    hasSentVersion: o.hasSentVersion ?? false,
   };
   const groups = groupTasks(
     [{ id: KITCHEN, name: 'Kitchen', roomType: 'kitchen' }],
@@ -138,7 +146,9 @@ describe('EZD-1420 Tasks tab', () => {
 
 describe('EZD-1420 task list', () => {
   it('shows the chosen phase with its tasks in order, states, Add task and Publish all drafts', () => {
-    const html = render(<FieldTasksBoard state={stateOf()} has={has} />);
+    const html = render(
+      <FieldTasksBoard projectId={PROJECT} onMessage={() => {}} state={stateOf()} has={has} />,
+    );
     expect(html).toContain('Kitchen · Rough-in');
     expect(html).toContain('4 tasks · 2 AI drafts to review');
     const rows = [...html.matchAll(/data-testid="field-task-row" data-status="([a-z]+)"/g)].map(
@@ -158,13 +168,22 @@ describe('EZD-1420 task list', () => {
   });
 
   it('flags a task whose linked object was deleted', () => {
-    const html = render(<FieldTasksBoard state={stateOf()} has={has} />);
+    const html = render(
+      <FieldTasksBoard projectId={PROJECT} onMessage={() => {}} state={stateOf()} has={has} />,
+    );
     expect(html.match(/data-testid="field-task-missing-link"/g)).toHaveLength(1);
     expect(html).toContain('A linked object was deleted. Check this task.');
   });
 
   it('crew sees published and done tasks only, with no edit controls', () => {
-    const html = render(<FieldTasksBoard state={stateOf({ canEdit: false })} has={has} />);
+    const html = render(
+      <FieldTasksBoard
+        projectId={PROJECT}
+        onMessage={() => {}}
+        state={stateOf({ canEdit: false })}
+        has={has}
+      />,
+    );
     expect(html).not.toContain('Add task');
     expect(html).not.toContain('Publish all drafts');
     expect(html).not.toContain('type="checkbox"');
@@ -176,7 +195,14 @@ describe('EZD-1420 task list', () => {
   });
 
   it('a room with no tasks shows the empty line', () => {
-    const html = render(<FieldTasksBoard state={stateOf({ tasks: [] })} has={has} />);
+    const html = render(
+      <FieldTasksBoard
+        projectId={PROJECT}
+        onMessage={() => {}}
+        state={stateOf({ tasks: [] })}
+        has={has}
+      />,
+    );
     expect(html).toContain('Draft tasks with AI or add a task');
   });
 });
@@ -205,5 +231,76 @@ describe('EZD-1420 task inspector', () => {
     expect(crew).toContain('readOnly=""');
     expect(crew).not.toContain('Delete');
     expect(crew).not.toContain('Pick on plan');
+  });
+});
+
+// EZD-1421 (S22 Controls "Issue field pack": the Field pack bar's primary button; "Needs at least one published task
+// or a sent version. Offline: disabled with a 'Needs connection' note"; Permissions: Edit field tasks, controls the
+// user lacks are hidden; assumptions EZD-1421 wording "Publish a task or send a version first.").
+describe('EZD-1421 Issue field pack button', () => {
+  const button = (html: string) =>
+    html.match(/<button[^>]*data-testid="field-tasks-issue"[^>]*>/)?.[0] ?? null;
+
+  it('shows Issue field pack in the Field pack bar, enabled with a published task', () => {
+    const html = render(
+      <FieldTasksBoard projectId={PROJECT} onMessage={() => {}} state={stateOf()} has={has} />,
+    );
+    expect(html).toContain('Issue field pack');
+    const b = button(html);
+    expect(b).not.toBeNull();
+    expect(b).not.toContain('disabled');
+    expect(html).not.toContain('data-testid="field-tasks-issue-note"');
+  });
+
+  it('is disabled with "Needs connection" offline', () => {
+    const html = render(
+      <FieldTasksBoard
+        projectId={PROJECT}
+        onMessage={() => {}}
+        state={stateOf({ online: false })}
+        has={has}
+      />,
+    );
+    expect(button(html)).toContain('disabled');
+    expect(html).toMatch(/data-testid="field-tasks-issue-note">Needs connection</);
+  });
+
+  it('with no published task and no sent version it is disabled with the reason', () => {
+    const drafts = TASKS.filter((x) => x.status === 'draft');
+    const html = render(
+      <FieldTasksBoard
+        projectId={PROJECT}
+        onMessage={() => {}}
+        state={stateOf({ tasks: drafts })}
+        has={has}
+      />,
+    );
+    expect(button(html)).toContain('disabled');
+    expect(html).toContain('Publish a task or send a version first.');
+  });
+
+  it('a sent version is enough without a published task', () => {
+    const drafts = TASKS.filter((x) => x.status === 'draft');
+    const html = render(
+      <FieldTasksBoard
+        projectId={PROJECT}
+        onMessage={() => {}}
+        state={stateOf({ tasks: drafts, hasSentVersion: true })}
+        has={has}
+      />,
+    );
+    expect(button(html)).not.toContain('disabled');
+  });
+
+  it('is hidden without Edit field tasks', () => {
+    const html = render(
+      <FieldTasksBoard
+        projectId={PROJECT}
+        onMessage={() => {}}
+        state={stateOf({ canEdit: false })}
+        has={has}
+      />,
+    );
+    expect(html).not.toContain('Issue field pack');
   });
 });

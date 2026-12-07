@@ -15,7 +15,7 @@
 // the queue (on open and after each send): they show unticked with "Not saved to the office. Retry", and Retry puts
 // the check back in the queue and sends it. When the field sender cannot start, the Tasks tab says why its controls
 // are missing (only to a member who holds one), and the start is tried again when the network comes back.
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useFieldSender, useOutboxActor } from '../components/outbox/OutboxDrain';
 import { PhoneFrame } from '../components/phone/PhoneFrame';
 import { Skeleton } from '../components/states/Skeleton';
@@ -29,6 +29,7 @@ import { createFieldPackCache } from '../lib/pwa/project-cache-field';
 import type { FieldAction } from '../lib/outbox/field-action';
 import type { FieldPackView as PackData } from './types';
 import { FieldPackView } from './FieldPackView';
+import { cameOnline, newerPack } from './pack-refresh';
 import { shownChecks, type TaskOverlay } from './tasks-view';
 import type { CheckResult, PhotoResult, TaskActions } from './TasksPanel';
 
@@ -69,19 +70,41 @@ export function FieldPackScreen({
   // installs (version-fetch.ts) even when this screen renders first; a newer build then shows the reload notice.
   const fetchPack = useMemo(() => cache.wrap((...a) => globalThis.fetch(...a)), [cache]);
 
+  // EZD-1421: the pack on screen, so a reconnect can tell a newer issue.
+  const shown = useRef<PackData | null>(null);
   const load = useCallback(
     async (signal: AbortSignal): Promise<PackData> => {
       const res = await fetchPack(packUrl, { signal, credentials: 'same-origin' });
       if (!res.ok) throw new Error(`field pack ${res.status}`);
-      return (await res.json()) as PackData;
+      const body = (await res.json()) as PackData;
+      shown.current = body;
+      return body;
     },
     [fetchPack, packUrl],
   );
 
+  // EZD-1421 (07 field_pack.issued "phones refresh the cached pack"): back online, read the pack again and show a
+  // newer issue.
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    const back = cameOnline(wasOnline.current, online);
+    wasOnline.current = online;
+    if (!back) return;
+    const ctl = new AbortController();
+    void newerPack(fetchPack, packUrl, shown.current, ctl.signal).then((next) => {
+      if (next === null || ctl.signal.aborted) return;
+      shown.current = next;
+      setFresh(next);
+    });
+    return () => ctl.abort();
+  }, [online, fetchPack, packUrl]);
+
   useEffect(
     () =>
       cache.fresh((href, body) => {
-        if (new URL(href).pathname === packUrl) setFresh(body as PackData);
+        if (new URL(href).pathname !== packUrl) return;
+        shown.current = body as PackData;
+        setFresh(body as PackData);
       }),
     [cache, packUrl],
   );

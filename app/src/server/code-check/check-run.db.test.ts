@@ -148,6 +148,17 @@ describe('EZD-611a code_rule, code_check_run and record_code_check_run', () => {
           companyRule(tenantB, 'CO-611A-2', true),
         ]),
     );
+    // EZD-1710 (Settled "Where Mark verified ... are stored"): a company's verification is its code_rule_review row;
+    // the same two rules are verified there as above.
+    await admin(
+      'code_rule_review',
+      adminDb()
+        .from('code_rule_review')
+        .insert([
+          { tenant_id: tenantA, rule_id: 'CO-611A-1', verified_at: new Date().toISOString() },
+          { tenant_id: tenantB, rule_id: 'CO-611A-2', verified_at: new Date().toISOString() },
+        ]),
+    );
   }, 120000);
 
   afterAll(async () => {

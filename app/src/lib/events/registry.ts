@@ -70,7 +70,9 @@ export const EVENTS = {
   'field.measurement_approved': { kind: 'internal', later: 'EZD-1413' },
   'field.measurement_rejected': { kind: 'internal', later: 'EZD-1413' },
   'field.measure_sent': { kind: 'internal' },
-  'field_pack.issued': { kind: 'internal', later: 'EZD-1421' },
+  // EZD-1421 (07 field_pack.issued; S22 Issue field pack): written as the event_log row by issue_field_pack in the
+  // issue's transaction.
+  'field_pack.issued': { kind: 'internal' },
   // EZD-1402 (phase-14 EZD-1402 "offline_change.synced"): a queued field action recorded on reconnect.
   'offline_change.synced': { kind: 'internal' },
   // EZD-1201 (07 share_link.expiring): written as the event_log row by sweep_share_link_reminders.
@@ -332,7 +334,13 @@ export interface EventPayloads {
     id: string;
     kind: 'measurement' | 'task_check' | 'photo_pin' | 'field_measure_send' | 'task_photo';
   };
-  'field_pack.issued': Record<string, unknown>;
+  'field_pack.issued': {
+    projectId: string;
+    fieldPackIssueId: string;
+    modelVersionId: string;
+    tasks: number;
+    notified: number;
+  };
   'share_link.expiring': { projectId: string; expiresAt: string };
   'selection.option_chosen': {
     projectId: string;

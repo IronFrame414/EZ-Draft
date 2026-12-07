@@ -242,6 +242,9 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'update_tenant_defaults', args: { p_set: {}, p_remove: [] } },
   // EZD-613: the Code edition write path, authenticated only.
   { fn: 'update_tenant_code_edition', args: { p_code_edition: null, p_optional_load_calc: null } },
+  // EZD-1710: Mark verified and Edit rule on a code rule, authenticated only.
+  { fn: 'mark_code_rule_verified', args: { p_rule_id: 'R3-049', p_note: null } },
+  { fn: 'edit_code_rule', args: { p_rule_id: 'R3-049', p_section_next: null, p_note: null } },
   // EZD-709: the Title block write path, authenticated only.
   { fn: 'update_tenant_title_block', args: { p_show_company: true } },
   // EZD-614: the Appliance rating defaults write path (Settings > Catalog), authenticated only.
@@ -453,6 +456,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'move_field_task', args: { p_project: null, p_task: null, p_position: null } },
   { fn: 'delete_field_task', args: { p_project: null, p_task: null } },
   { fn: 'publish_field_tasks', args: { p_project: null, p_ids: null } },
+  // EZD-1421: Issue field pack, authenticated only.
+  { fn: 'issue_field_pack', args: { p_project: null, p_ip: null } },
   // EZD-717: Issue Rev 0 and Rev N, and the issue's export job record, authenticated only.
   {
     fn: 'issue_permit_set',

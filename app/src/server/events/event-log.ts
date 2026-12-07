@@ -106,7 +106,8 @@ export const EVENT_LOG: EventLogRules = {
   'field.measurement_approved': SINK,
   'field.measurement_rejected': SINK,
   'field.measure_sent': SINK,
-  'field_pack.issued': SINK,
+  // EZD-1421: written by issue_field_pack in the issue's transaction.
+  'field_pack.issued': TRANSACTION,
   'offline_change.synced': SINK,
   // EZD-1201: written by sweep_share_link_reminders in the reminder transaction.
   'share_link.expiring': TRANSACTION,

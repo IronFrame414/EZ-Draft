@@ -50,7 +50,18 @@ export function getAiMode(env: Env = process.env): AiMode {
   return mode;
 }
 
-export function getProviderKey(provider: AiProvider, env: Env = process.env): string {
+/** EZD-1103: the stub image model always runs on its recording, in either mode, and never in production. */
+export function getStubProviderMode(env: Env = process.env): 'stub' {
+  if (env.VERCEL_ENV === 'production') {
+    throw new AiError('ai_stub_not_allowed', { retry: false, provider: 'stub' });
+  }
+  return 'stub';
+}
+
+export function getProviderKey(
+  provider: Exclude<AiProvider, 'stub'>,
+  env: Env = process.env,
+): string {
   const value = env[PROVIDER_KEY_ENV[provider]];
   if (value === undefined || value.trim() === '') {
     throw new AiError('ai_key_not_set', { retry: false, provider });

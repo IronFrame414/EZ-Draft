@@ -427,6 +427,10 @@ export const es = {
   'field.event.field.measurement_rejected': 'Medida de campo rechazada',
   'field.event.field.measure_sent': 'Medición de campo enviada',
   'field.event.field_pack.issued': 'Paquete de campo emitido',
+  // EZD-1421: el correo de la cuadrilla (S22 Issue field pack; 13b R17).
+  'common.notifications.field_pack_issued': 'Nuevo paquete de obra emitido',
+  'common.notifications.project_line': '{project} · {client}',
+  'common.notifications.open_field_pack': 'Abrir el paquete de obra',
   'field.event.offline_change.synced': 'Cambio sin conexión sincronizado',
   'field.event.share_link.expiring': 'Enlace compartido por vencer',
   'field.event.selection.option_chosen': 'El cliente eligió una selección',

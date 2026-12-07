@@ -4,6 +4,11 @@
 // `__ezdraftSelection` and `__ezdraft3d` up once their parts are ready and takes each away when its parts go. Many
 // e2e specs read them, so their names and members must not change.
 // EZD-224b (Q-0681 (a)): `__ezdraftEditor.checkpoint()` flushes the save and makes the project's thumbnail.
+// EZD-1015 (AC-EZD-1015-1 "Calling the test hook, or firing a WebGL context-lost event, shows the warning and switches
+// to the lighter mode"; Settled "the test hook fires the same path"): `__ezdraft3d.lowMemory()` takes the path the
+// shared canvas's webglcontextlost handler takes (Plan's inline error with Retry, the 3D's warning and lighter mode),
+// and `memory()` reads (both come with the lazy scene's devHook, for the editor entry's size) the lighter mode, the pixel ratio of the last frame drawn
+// and whether the shared canvas's context is lost.
 import { useEffect } from 'react';
 import type {
   CameraState,
@@ -57,6 +62,10 @@ export type Scene3dCamera = CameraState & {
 };
 export type Scene3dTestHook = {
   stats(): Scene3dStats & { contexts: number; shown: boolean };
+  // EZD-1015: the context-loss path (the lighter mode and its warning, Plan's inline error); and the lighter mode, the pixel ratio of the last
+  // frame drawn and whether the shared canvas's context is lost.
+  lowMemory(): void;
+  memory(): { lighter: boolean; pixelRatio: number; contextLost: boolean };
   camera(): Scene3dCamera;
   // EZD-1004: the section plane (null with no section) and the display mode.
   section(): SectionState | null;

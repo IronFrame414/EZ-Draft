@@ -14,7 +14,11 @@ export const SETTINGS = [
   'office.benchmark.',
   // EZD-1602: the appliance ratings source reads the catalog items' install specs (/api/catalog?view=specs).
   'office.catalog.category.',
+  // EZD-1710: the company rules' names in the Code edition rule list (the Check panel's own, 9 keys).
+  'office.check.rule.',
   'office.code_edition.',
+  // EZD-1710: the code rule list, rule panel and print page.
+  'office.code_rules.',
   'office.company.',
   'office.customers.',
   'office.field_measure_request.',

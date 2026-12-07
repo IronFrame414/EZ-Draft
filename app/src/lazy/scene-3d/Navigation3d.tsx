@@ -14,6 +14,10 @@
 // up) is the Look up preset anywhere in 3D. On a coarse pointer (iPad, Surface) Walk shows the joystick at the bottom
 // left: a push moves as far as the keys would, scaled by how far the knob is pushed. The hint strip ends with Look up
 // and its key, as the board draws it, and in Walk tells how to look and move.
+// EZD-1012 (S07 Controls "Measure"; 04 Tool rail Measure; vault/build/assumptions/EZD-1012.md): while the Measure tool
+// is on, a press and lift that moved less than TAP_SLOP_PX (a click or a tap) places a measure point, snapped to the
+// mesh under it (scene.pickSnap); a drag still orbits or pans, and a double-click or double-tap does not set the
+// orbit target. A mouse moving with no button held moves the snapped point under the cursor (the measure overlay).
 import {
   useEffect,
   useMemo,
@@ -66,6 +70,12 @@ function useSurface(scene: Scene3d) {
       x: p.w > 0 ? (p.x / p.w) * 2 - 1 : 0,
       y: p.h > 0 ? 1 - (p.y / p.h) * 2 : 0,
     });
+    const snapAt = (e: { clientX: number; clientY: number }) => scene.pickSnap(ndc(local(e)));
+    // EZD-1012: a click or tap places a measure point (nothing happens off the model).
+    const measureAt = (e: { clientX: number; clientY: number }) => {
+      const at = snapAt(e);
+      if (at !== null) scene.measure.press(at);
+    };
     const setTargetAt = (e: { clientX: number; clientY: number }) => {
       const hit = scene.pick(ndc(local(e)));
       if (hit !== null) nav.setTarget(hit);
@@ -98,7 +108,10 @@ function useSurface(scene: Scene3d) {
     };
     const onMove = (e: PointerEvent) => {
       const p = pointers.get(e.pointerId);
-      if (p === undefined) return;
+      if (p === undefined) {
+        if (e.pointerType === 'mouse' && scene.measure.on()) scene.measure.move(snapAt(e));
+        return;
+      }
       const dx = e.clientX - p.x;
       const dy = e.clientY - p.y;
       p.x = e.clientX;
@@ -126,14 +139,21 @@ function useSurface(scene: Scene3d) {
       const p = pointers.get(e.pointerId);
       if (p === undefined) return;
       pointers.delete(e.pointerId);
+      const still = Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < TAP_SLOP_PX;
       if (e.pointerType === 'mouse') {
+        const orbiting = mouseDrag === 'orbit';
         mouseDrag = null;
+        if (e.type === 'pointerup' && orbiting && still && scene.measure.on()) measureAt(e);
         return;
       }
       pinch = pointers.size === 2 ? twoFinger() : null;
-      const still = Math.hypot(e.clientX - p.startX, e.clientY - p.startY) < TAP_SLOP_PX;
       if (e.type !== 'pointerup' || !still || pointers.size > 0) {
         lastTap = null;
+        return;
+      }
+      if (scene.measure.on()) {
+        lastTap = null;
+        measureAt(e);
         return;
       }
       const tap = { x: e.clientX, y: e.clientY, at: e.timeStamp };
@@ -153,7 +173,9 @@ function useSurface(scene: Scene3d) {
       nav.wheel(e.deltaY * scale, ndc(local(e)));
     };
     const onContext = (e: Event) => e.preventDefault();
-    const onDouble = (e: MouseEvent) => setTargetAt(e);
+    const onDouble = (e: MouseEvent) => {
+      if (!scene.measure.on()) setTargetAt(e);
+    };
 
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointermove', onMove);

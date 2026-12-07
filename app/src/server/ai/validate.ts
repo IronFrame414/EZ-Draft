@@ -30,10 +30,14 @@ const claudeRequestSchema = z.object({
 
 const imageEditRequestSchema = z.object({
   purpose,
-  provider: z.enum(['gemini', 'openai', 'bfl']),
+  provider: z.enum(['gemini', 'openai', 'bfl', 'stub']),
   model: z.string().regex(/^[a-z0-9][a-z0-9.-]{0,99}$/),
   instruction: z.string().min(1),
   image,
+  mask: image.optional(),
+  references: z.array(image).max(4).optional(),
+  outputSize: z.enum(['1k', '2k', '4k']).optional(),
+  quality: z.enum(['low', 'medium', 'high']).optional(),
 });
 
 export function validateClaudeRequest(req: ClaudeRequest): void {

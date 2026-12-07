@@ -5,6 +5,9 @@
 // key from the job id). The email is English with no company (a system email, ARCH Email); its link is the
 // notification's stored link on the app address. A failed send is retried by the job queue.
 // It has no acting user, so sentBy is null and no sender copy is sent (EZD-389, Q-0739).
+// EZD-1421 (13b R17; assumptions EZD-1421 Settled "Spanish notification for crew"): a field_pack_issued email goes to
+// crew, so it is written in the recipient's language (common.notifications.*: shared words with a Spanish copy), and
+// its link is the field pack's address.
 import { z } from 'zod';
 import {
   notificationTitle,
@@ -67,14 +70,20 @@ export const notificationEmailHandler: JobHandler<
 
     const { data: user, error: userError } = await db
       .from('app_user')
-      .select('email')
+      .select('email, language')
       .eq('id', row.user_id)
       .single();
     if (userError) throw userError;
 
-    const t = getT('office', 'en');
-    const title = notificationTitle(row.kind as NotificationKind, row.payload as NotificationParams);
-    const titleText = t(title.key, title.params);
+    const crew = row.kind === 'field_pack_issued';
+    const t = crew ? getT('field', user.language === 'es' ? 'es' : 'en') : getT('office', 'en');
+    let titleText: string;
+    if (crew) {
+      titleText = t('common.notifications.field_pack_issued');
+    } else {
+      const title = notificationTitle(row.kind as NotificationKind, row.payload as NotificationParams);
+      titleText = t(title.key, title.params);
+    }
     const paragraphs = [titleText];
 
     // D6: the project line only when the project exists in the tenant and the membership may see it.
@@ -113,7 +122,10 @@ export const notificationEmailHandler: JobHandler<
         paragraphs.push(
           clientName === null
             ? project.name
-            : t('office.notifications.project_line', { project: project.name, client: clientName }),
+            : t(crew ? 'common.notifications.project_line' : 'office.notifications.project_line', {
+                project: project.name,
+                client: clientName,
+              }),
         );
       }
     }
@@ -123,7 +135,10 @@ export const notificationEmailHandler: JobHandler<
       sentBy: null,
       subject: toSubjectLine(titleText),
       paragraphs,
-      link: { url: appOrigin(process.env) + row.link, label: t('office.notifications.email_link') },
+      link: {
+        url: appOrigin(process.env) + row.link,
+        label: t(crew ? 'common.notifications.open_field_pack' : 'office.notifications.email_link'),
+      },
       idempotencyKey: 'notification_email:' + ctx.job.id,
     });
     if (result.status === 'failed')

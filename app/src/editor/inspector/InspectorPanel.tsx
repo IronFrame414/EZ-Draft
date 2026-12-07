@@ -50,6 +50,7 @@ import './EngineerNoteForm';
 import './FramingKnown';
 import { inspectorKinds } from './kinds/registry';
 import { CodeSection } from './CodeSection';
+import { InspectorPreview3d } from './InspectorPreview3d';
 import type { InspectorContentProps, InspectorKindContext } from './kinds/types';
 
 export { InspectorContent } from './kinds/objects';
@@ -208,17 +209,27 @@ export function InspectorPanel({
     shownSurface,
     idsKey,
   };
+  // EZD-1017 (board S03Plan; Settled "Which inspectors show the preview"): the live 3D preview of the selection, last,
+  // so it sits above the inspector's footer (More); it hides itself when nothing selected has 3D geometry.
+  const preview = <InspectorPreview3d key="preview-3d" ids={selected.ids} />;
   // Today's order (editor plan 2.5): the first kind that names an object is shown; the last always does.
   for (const kind of inspectorKinds) {
     const id = kind.match(ctx);
     if (id === null) continue;
     const panel = <kind.Panel key={kind.id} ctx={ctx} id={id} content={content} />;
     // EZD-620: the Code section of one selected object a rule asks about, under its panel (rooms: the Rooms tab).
-    if (ctx.ids.length !== 1) return panel;
+    if (ctx.ids.length !== 1)
+      return (
+        <>
+          {panel}
+          {preview}
+        </>
+      );
     return (
       <>
         {panel}
         <CodeSection key={`code-${ctx.ids[0]}`} store={store} objects={objects} id={ctx.ids[0]!} canEdit={canEdit} />
+        {preview}
       </>
     );
   }

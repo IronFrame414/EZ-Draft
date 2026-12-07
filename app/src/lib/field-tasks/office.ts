@@ -32,6 +32,8 @@ export type FieldTasksList = {
   tasks: OfficeTask[];
   templates: TaskTemplate[];
   lastIssue: LastIssue | null;
+  /** EZD-1421 (S22 Issue field pack "Needs at least one published task or a sent version"): a version was sent. */
+  hasSentVersion: boolean;
 };
 
 /** A room of the model, as the Tasks tab lists it. */
@@ -169,4 +171,9 @@ export function roomsOf(objects: Iterable<readonly [string, StoredLike]>): TaskR
     });
   }
   return out;
+}
+
+/** EZD-1421 (S22 Issue field pack rules): Issue needs at least one published task or a sent version. */
+export function canIssue(list: FieldTasksList): boolean {
+  return list.hasSentVersion || list.tasks.some((t) => t.status === 'published');
 }

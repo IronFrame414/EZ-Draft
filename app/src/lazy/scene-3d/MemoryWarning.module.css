@@ -1,0 +1,33 @@
+/* EZD-1015 (S07 States "Error"; Q-0771 "low-memory warning"): the lighter mode's warning card, centred at the top of
+   the 3D canvas under the toolbar row, in the shared banner's shape (components/states/banner.module.css) with the
+   amber of a warning. Colours, radii and type are tokens; lengths are plain px. */
+
+.warning {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(560px, calc(100% - 40px));
+  padding: 10px 12px 10px 14px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-amber-strong);
+  border-radius: var(--ez-radius-10);
+  box-shadow: var(--ez-shadow-card);
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--ez-amber-strong);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}

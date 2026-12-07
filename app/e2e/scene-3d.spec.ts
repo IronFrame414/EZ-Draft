@@ -40,6 +40,10 @@ const SCENE_FILES = [
   // EZD-1001c: the cabinet, countertop, fixture, device and shower solids, and the catalog finishes.
   'geometry:scene3d/object-solids.ts',
   'app:lazy/scene-3d/finishes.ts',
+  // EZD-1015: the low-memory warning, the memory guard and Plan's context-lost error.
+  'app:lazy/scene-3d/MemoryWarning.tsx',
+  'app:lazy/scene-3d/memory.ts',
+  'app:lazy/scene-3d/PlanContextLost.tsx',
   // EZD-1001c: the beam heights, warnings and new-set code (the first download takes beam-layout.ts only; EZD-1009).
   'geometry:ceiling/beams.ts',
 ];

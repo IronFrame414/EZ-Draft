@@ -234,7 +234,11 @@ test.describe('EZD-1980 touch targets of at least 44 px on iPad', () => {
       await signInAs(email);
       await page.goto('/settings/code-edition');
       await expect(tid(page, 'code-edition-form')).toBeVisible();
+      // EZD-1710: the rule list, its chips and search, and the rule panel are checked too.
+      await expect(tid(page, 'code-rules-list')).toBeVisible();
       await expectAllTouchTargets(page, settingsPage(page, 'code_edition'));
+      await tid(page, 'code-rule-row').first().click();
+      await expectAllTouchTargets(page, tid(page, 'code-rule-detail'));
     },
   );
 

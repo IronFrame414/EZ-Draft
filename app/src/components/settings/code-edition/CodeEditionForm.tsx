@@ -6,7 +6,9 @@
 // switch). Save in the header writes both; existing projects keep their own edition. The rule list, Mark verified
 // and the rule counts are EZD-1710 (assumptions EZD-613). Offline: read-only. EZD-643 (Q-0220; Q-0765; board
 // S15gCode): the select also offers FBC 8th ed. with NEC 2020 and "By permit date (automatic)", which shows the
-// board's two lines (from 12/31/26 the 9th Edition, before it the 8th).
+// board's two lines (from 12/31/26 the 9th Edition, before it the 8th). EZD-1710 (vault/build/assumptions/
+// EZD-1710.md Settled rows): the rule count per edition, the Code check rules list (CodeRules.tsx) with its rule
+// panel beside the card, the Rules entry in the status bar and the Print rules link.
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -27,6 +29,8 @@ import { OfflineBanner } from '../../states/OfflineBanner';
 import { StateButton } from '../../states/StateButton';
 import { SettingsMain, useSettingsStatus, type SettingsStatusEntry } from '../SettingsShell';
 import { useUnsavedChanges } from '../unsaved-changes';
+import { ruleCounts as countRules } from '../../../lib/code-check/rule-list';
+import { RuleDetail, RuleTable, useCodeRules } from './CodeRules';
 import styles from './CodeEditionForm.module.css';
 
 type Form = { edition: CompanyEditionDefault; optionalLoadCalc: boolean };
@@ -47,9 +51,12 @@ export function statusDefaultLabel(e: CompanyEditionDefault): MessageKey {
 
 export function CodeEditionPage({
   initial,
+  ruleCounts = {},
   fetchImpl,
 }: {
   initial: CodeEditionSettings;
+  // EZD-1710: the rules the registry holds per edition (read on the server).
+  ruleCounts?: Readonly<Record<string, number>>;
   fetchImpl?: typeof fetch;
 }) {
   const t = useT();
@@ -62,6 +69,13 @@ export function CodeEditionPage({
   });
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const rules = useCodeRules(fetchImpl);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = rules.rules.find((r) => r.id === selectedId) ?? null;
+  const counts = useMemo(
+    () => (rules.status === 'ready' ? countRules(rules.rules) : null),
+    [rules.status, rules.rules],
+  );
 
   const changes = changesOf(saved, form);
   const dirty = changes !== null;
@@ -105,8 +119,21 @@ export function CodeEditionPage({
         label: 'office.code_edition.status_default',
         value: t(statusDefaultLabel(saved.edition)),
       },
+      ...(counts === null
+        ? []
+        : [
+            {
+              id: 'rules',
+              label: 'office.code_rules.status_rules' as const,
+              value: t('office.code_rules.status_rules_value', {
+                count: counts.total,
+                verified: counts.verified,
+                draft: counts.draft,
+              }),
+            },
+          ]),
     ],
-    [t, saved.edition],
+    [t, saved.edition, counts],
   );
   useSettingsStatus(statusItems);
 
@@ -123,6 +150,7 @@ export function CodeEditionPage({
   );
 
   return (
+    <>
     <SettingsMain
       section="code_edition"
       title="office.settings.section.code_edition"
@@ -183,6 +211,11 @@ export function CodeEditionPage({
                 <li key={e} className={styles.ruleSet} data-edition={e}>
                   <Icon name="check_circle" size={18} />
                   {t(editionLabel(e))}
+                  {ruleCounts[e] !== undefined ? (
+                    <span className={styles.ruleCount} data-testid="code-edition-rule-count">
+                      {t('office.code_rules.rule_set_count', { count: ruleCounts[e] })}
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -212,8 +245,21 @@ export function CodeEditionPage({
             </p>
           </section>
         </div>
+        <RuleTable state={rules} selectedId={selectedId} onSelect={setSelectedId} />
       </div>
     </SettingsMain>
+    {selected === null ? null : (
+      <RuleDetail
+        key={selected.id}
+        rule={selected}
+        userName={rules.userName}
+        readOnly={readOnly}
+        fetchImpl={fetchImpl}
+        onSaved={(patch) => rules.update(selected.id, patch)}
+        onClose={() => setSelectedId(null)}
+      />
+    )}
+    </>
   );
 }
 

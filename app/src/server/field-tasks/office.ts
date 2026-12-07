@@ -28,7 +28,7 @@ export async function readOfficeTasks(
   projectId: string,
   canEdit: boolean,
 ): Promise<FieldTasksList | null> {
-  const [project, rows, templates, issue] = await Promise.all([
+  const [project, rows, templates, issue, sent] = await Promise.all([
     client.from('project').select('id').eq('id', projectId).maybeSingle(),
     client
       .from('field_task')
@@ -50,12 +50,20 @@ export async function readOfficeTasks(
       .order('id', { ascending: false })
       .limit(1)
       .maybeSingle(),
+    // EZD-1421: Issue field pack needs a published task or a sent version (S22 Controls).
+    client
+      .from('model_version')
+      .select('id')
+      .eq('project_id', projectId)
+      .eq('is_sent', true)
+      .limit(1),
   ]);
   if (project.error) throw project.error;
   if (project.data === null) return null;
   if (rows.error) throw rows.error;
   if (templates.error) throw templates.error;
   if (issue.error) throw issue.error;
+  if (sent.error) throw sent.error;
 
   const userIds = new Set<string>();
   for (const r of rows.data) if (r.done_by !== null) userIds.add(r.done_by);
@@ -124,6 +132,7 @@ export async function readOfficeTasks(
       .map((row) => templateOf(row.data))
       .filter((t): t is TaskTemplate => t !== null),
     lastIssue,
+    hasSentVersion: sent.data.length > 0,
   };
 }
 

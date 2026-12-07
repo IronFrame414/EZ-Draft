@@ -9,12 +9,14 @@
 // for Duplicate, Save as group, Delete; hidden without it"; S05 Decision 7; AC-EZD-516-2;
 // vault/build/assumptions/EZD-516.md Settled "More menu"): on the Ceiling and Both views the More menu ('ceiling-more')
 // holds Duplicate, Save as group and Delete. Show in 3D stays hidden until the 3D view (EZD-1001a-c).
+// EZD-1017: Show in 3D is listed between Save as group and Delete (S05 D7 order), the same action as Open 3D.
 import { chosenFloor, type FloorChoice } from '../../editor/floors/floors';
 import {
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type ReactElement,
 } from 'react';
@@ -40,6 +42,7 @@ import { openFloorId } from '../../editor/plan/batches';
 import { inAnyGroup } from '../../editor/selection/groups';
 import type { SelectionController } from '../../editor/selection/selection-controller';
 import styles from './EditMenu.module.css';
+import { previewLink } from '../../editor/inspector/preview-3d';
 import { PanelButton } from '../../components/panel/PanelParts';
 
 export type EditMenuRequest = { kind: 'canvas' | 'more' | 'ceiling-more'; at: Point };
@@ -137,6 +140,7 @@ function EditMenu({
   const many = ids.length > 1;
   const grouped = inAnyGroup(store.getState().objects, ids);
   const canvas = request.kind === 'canvas';
+  const link = useSyncExternalStore(previewLink.subscribe, previewLink.get, previewLink.get);
 
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
@@ -262,6 +266,9 @@ function EditMenu({
           done(() => edit.duplicate('center')),
         )}
         {item('save-group', 'office.edit.save_group', some, onSaveGroup)}
+        {/* EZD-1017 (S05 More "Show in 3D"; Settled "S05 More 'Show in 3D' has no builder"): the 3D tab with the camera
+            on the selection, as the inspector preview's Open 3D; listed once the 3D module is in. */}
+        {link !== null ? item('show-3d', 'office.edit.show_3d', some, () => done(() => link.open(ids))) : null}
         {separator('s1')}
         {item('delete', 'office.selection.delete', some, () => done(() => edit.deleteSelection()))}
       </div>,

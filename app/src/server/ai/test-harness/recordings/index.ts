@@ -6,6 +6,7 @@
 // EZD-1603 adds the Add product reads (product-page.ts).
 // EZD-918 adds Read codes (read-codes.ts).
 // EZD-920 adds Suggested finishes (suggest-finishes.ts).
+// EZD-1103 adds the stub image model (stub.ts) and the render purpose.
 import { panelRecordings } from '../../../jobs/ai-purposes/panel-read-recording';
 import { appraiserRecordings } from '../../../jobs/ai-purposes/property-appraiser-recording';
 import { fieldTaskRecordings } from '../../../jobs/handlers/field-task-draft-recording';
@@ -17,6 +18,7 @@ import { openaiRecordings } from './openai';
 import { orderReportRecordings } from './order-report';
 import { productPageRecordings } from './product-page';
 import { readCodesRecordings } from './read-codes';
+import { stubRecordings } from './stub';
 import { suggestFinishesRecordings } from './suggest-finishes';
 
 export const BUILT_IN_RECORDINGS: Record<string, Recording> = {
@@ -24,6 +26,7 @@ export const BUILT_IN_RECORDINGS: Record<string, Recording> = {
   ...geminiRecordings,
   ...openaiRecordings,
   ...bflRecordings,
+  ...stubRecordings,
   ...fieldTaskRecordings,
   ...appraiserRecordings,
   ...panelRecordings,

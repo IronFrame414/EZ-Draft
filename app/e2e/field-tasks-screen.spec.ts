@@ -232,4 +232,62 @@ test.describe('EZD-1420 Field tasks screen', () => {
       await phone.context.close();
     }
   });
+
+  // EZD-1421 (S22 Controls "Issue field pack"; Validation "issuing with unpublished drafts asks to confirm"; Decisions 4;
+  // AC-EZD-1421-1 "After Issue, a Crew user assigned to the project gets the notification and sees the new tasks";
+  // AC-EZD-1421-2 "an unassigned user gets nothing"; assumptions EZD-1421 wording "{n} drafts aren't published. Crews
+  // won't see them. Issue anyway?", toast "Field pack issued" with "Copy link").
+  test('AC-EZD-1421-1 Issue field pack notifies the assigned crew, who see the new tasks; AC-EZD-1421-2 others get nothing', async ({
+    page,
+    browser,
+    signInAs: signInOffice,
+  }) => {
+    test.setTimeout(120_000);
+    const { tenant, project, kitchen, office, crew } = await setup();
+    const [elsewhere] = (await createProjects(tenant, 1)) as [string];
+    const unassigned = await createMember({
+      tenantId: tenant,
+      scope: 'listed',
+      listed: [elsewhere],
+    });
+    await setPermissions(tenant, unassigned.membershipId, CREW as never);
+    const sql = harnessSql();
+    for (const [text, status, pos] of [
+      ['Move the sink drain', 'published', 0],
+      ['Run the dishwasher circuit', 'draft', 1],
+    ] as const)
+      await sql`insert into public.field_task
+        (tenant_id, project_id, room_id, room, phase, phase_position, position, text_en, status)
+        values (${tenant}::uuid, ${project}::uuid, ${kitchen}::uuid, 'Kitchen', 'Rough-in', 1, ${pos}, ${text}, ${status})`;
+
+    await signInOffice(office.email);
+    await openTasks(page, project);
+    await phase(page, 'Rough-in').click();
+    await page.getByTestId('field-tasks-issue').click();
+    // One draft is left unpublished: Issue asks first.
+    const ask = page.getByTestId('field-tasks-issue-confirm');
+    await expect(ask).toContainText("1 draft isn't published. Crews won't see it. Issue anyway?");
+    await ask.getByRole('button', { name: 'Issue anyway' }).click();
+    await expect(page.getByText('Field pack issued')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+
+    const kinds = async (userId: string) =>
+      (
+        await sql<{ kind: string }[]>`select kind from public.notification
+          where user_id = ${userId}::uuid and project_id = ${project}::uuid`
+      ).map((r) => r.kind);
+    await expect.poll(() => kinds(crew.appUserId)).toEqual(['field_pack_issued']);
+    expect(await kinds(unassigned.appUserId)).toEqual([]);
+    expect(await kinds(office.appUserId)).toEqual([]);
+
+    const phone = await crewPhone(browser, crew.email);
+    try {
+      await phoneTasks(phone.page, project);
+      const phases = phone.page.getByTestId('tasks').locator('section');
+      await expect(phases.locator('h2')).toHaveText(['Rough-in']);
+      await expect(phases.nth(0).locator('li')).toHaveText([/Move the sink drain/]);
+    } finally {
+      await phone.context.close();
+    }
+  });
 });

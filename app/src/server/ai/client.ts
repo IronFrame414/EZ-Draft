@@ -7,7 +7,14 @@
 import type { ZodType } from 'zod';
 import type { TokenUsage } from '../../lib/assistant/cost';
 import { JOB_RUN_BUDGET_MS } from '../jobs/config';
-import { getAiMode, getProviderBaseUrl, getProviderKey, STUB_KEY, type AiMode } from './config';
+import {
+  getAiMode,
+  getProviderBaseUrl,
+  getProviderKey,
+  getStubProviderMode,
+  STUB_KEY,
+  type AiMode,
+} from './config';
 import { AiError } from './errors';
 import type { UserAiKey } from './key-check';
 import {
@@ -20,6 +27,7 @@ import { bflEditImage } from './providers/bfl';
 import { geminiEditImage } from './providers/gemini';
 import type { AdapterContext } from './providers/http';
 import { openaiEditImage } from './providers/openai';
+import { stubEditImage } from './providers/stub';
 import { createRecordedFetch, StubMismatchError } from './test-harness/recorded-fetch';
 import { getStubRecording } from './test-harness/stub';
 import type {
@@ -43,7 +51,7 @@ type Prepared = {
 };
 
 function prepare(ctx: AiJobContext, provider: AiProvider, purpose: string, env: Env): Prepared {
-  const mode = getAiMode(env);
+  const mode = provider === 'stub' ? getStubProviderMode(env) : getAiMode(env);
   let apiKey: string;
   let callFetch: typeof fetch;
   let mismatch = false;
@@ -59,7 +67,7 @@ function prepare(ctx: AiJobContext, provider: AiProvider, purpose: string, env: 
       }
     }) as typeof fetch;
   } else {
-    apiKey = getProviderKey(provider, env);
+    apiKey = getProviderKey(provider as Exclude<AiProvider, 'stub'>, env);
     const live = globalThis.fetch;
     callFetch = ((input: string | URL | Request, init?: RequestInit) =>
       live(input, init)) as typeof fetch;
@@ -136,18 +144,27 @@ export async function editImage(
 ): Promise<ImageEditResult> {
   const env = opts.env ?? process.env;
   validateImageEditRequest(req);
-  const mode = getAiMode(env);
+  // The mode is checked before the base URL, as before EZD-1103.
+  if (req.provider === 'stub') getStubProviderMode(env);
+  else getAiMode(env);
   const baseUrl =
     req.provider === 'gemini' || req.provider === 'bfl'
       ? getProviderBaseUrl(req.provider, env)
       : null;
-  const { run } = prepare(ctx, req.provider, req.purpose, env);
+  const { mode, run } = prepare(ctx, req.provider, req.purpose, env);
   const result = await run((adapter) => {
     if (req.provider === 'gemini') return geminiEditImage(adapter, baseUrl as string, req);
     if (req.provider === 'bfl') return bflEditImage(adapter, baseUrl as string, req);
+    if (req.provider === 'stub') return stubEditImage(adapter, req);
     return openaiEditImage(adapter, req);
   });
-  return { ...result, provider: req.provider, modelId: req.model, mode };
+  return {
+    ...result,
+    extraImages: result.extraImages ?? [],
+    provider: req.provider,
+    modelId: req.model,
+    mode,
+  };
 }
 
 export type UserKeyCallContext = { signal: AbortSignal; budgetMs: number };

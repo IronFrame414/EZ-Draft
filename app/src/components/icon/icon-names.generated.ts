@@ -78,6 +78,7 @@ export const ICON_NAMES = [
   'notifications',
   'notifications_off',
   'offline_pin',
+  'open_in_full',
   'open_with',
   'person',
   'person_book',

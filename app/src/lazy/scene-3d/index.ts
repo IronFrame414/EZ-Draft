@@ -10,12 +10,20 @@ import { encodeThumbnail } from '../../editor/thumbnail/encode-client';
 import { catalogFinishes } from './finishes';
 import { loadScanMesh } from './scan-mesh';
 import { createSavedViews, readViewThumb, type SavedViews } from './saved-views';
-import { createScene3d as createScene, type Scene3d } from './scene';
+import { memoryGuardFor, type GuardedPlan } from './memory';
+import { createScene3d as createScene, type LighterSource, type Scene3d } from './scene';
+import { createInspectorPreview, type PreviewDraw } from './preview';
+import { previewLink } from '../../editor/inspector/preview-3d';
+import type { FeaturePage } from '../../editor/shared/feature-page';
 
-export type { DisplayMode, Finish3d, FinishSource, Scene3d, Scene3dStats } from './scene';
+export type { DisplayMode, Finish3d, FinishSource, LighterSource, Scene3d, Scene3dStats } from './scene';
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
 export type { SectionState } from './section';
 export { Scene3dOverlay } from './Scene3dOverlay';
+// EZD-1012: the 3D tab's rail (Select and Measure).
+export { Rail3d } from './Measure3d';
+// EZD-1015: Plan's inline error while the shared canvas's context is lost.
+export { PlanLost } from './PlanContextLost';
 // EZD-1005: the 3D left panel's Layers rows, and the reader of the project's scan mesh for the Scan mesh row.
 export { Layers3d, Panel3d } from './Layers3d';
 export type { LayerId, LayerState } from './layers';
@@ -27,6 +35,7 @@ type SceneInput = Parameters<typeof createScene>[0];
 
 // The editor entry hands over its controllers and the scan link as they are (the entry's size, EZD-423): the scene
 // reads the routed store, the phase and the floors from them here.
+// EZD-1015: `memory` is the session's memory guard (memory.ts), which holds the lighter mode.
 export function createScene3d(
   c: {
     readonly routed: SceneInput['store'];
@@ -34,6 +43,7 @@ export function createScene3d(
     readonly floors: SceneInput['floors'];
   },
   scanUrl?: string | null,
+  memory?: LighterSource | null,
 ): Scene3d {
   return createScene({
     store: c.routed,
@@ -41,6 +51,7 @@ export function createScene3d(
     floors: c.floors,
     finishes: catalogFinishes(),
     scan: scanUrl == null ? null : () => loadScanMesh(scanUrl),
+    memory: memory ?? null,
   });
 }
 
@@ -54,4 +65,82 @@ export function createViews3d(scene: Scene3d, projectId: string): SavedViews {
       return encoded?.bytes ?? null;
     },
   });
+}
+
+// EZD-1015: what the 3D feature keeps for the editor (features/scene-3d.tsx): the scene and its saved views once 3D
+// was pressed, and whether the shared canvas's context is lost.
+export type Scene3dOwn = {
+  readonly scene: Scene3d | null;
+  readonly views?: SavedViews | null;
+  readonly lost?: boolean;
+};
+
+// EZD-1015: the feature's one call once this module is in (after the first input, or on the first press of 3D):
+// the session's memory guard starts listening; with `opened` the scene and its saved views are made, lighter from
+// the start after a context loss. `set` is told the scene, the views and whether the context is lost, now and when
+// the loss starts or ends. Returns the stop (the scene and views are disposed; the guard keeps its state).
+// EZD-1017: with the scene, the inspectors' preview, drawn through the plan's offscreen draw (the shared renderer), and
+// the link the inspectors read (`previewLink`): the preview, `want` (the feature makes the scene) and `open` (the
+// camera on the ids, then the 3D tab pressed as the header does).
+export function attach(
+  c: Parameters<typeof createScene3d>[0] & {
+    readonly plan: GuardedPlan & { readonly renderOffscreen?: PreviewDraw };
+  },
+  scanUrl: string | null | undefined,
+  projectId: string,
+  opened: boolean,
+  set: (own: Scene3dOwn) => void,
+  page?: Pick<FeaturePage, 'view' | 'viewPressed'>,
+  setOpened?: (opened: true) => void,
+): () => void {
+  const guard = memoryGuardFor(c.plan);
+  const stopWatch = guard.watch();
+  const scene = opened ? createScene3d(c, scanUrl, guard) : null;
+  const views = scene === null ? null : createViews3d(scene, projectId);
+  void views?.load();
+  const plan = c.plan;
+  const preview =
+    scene === null || plan.renderOffscreen === undefined
+      ? null
+      : createInspectorPreview({
+          scene,
+          store: c.routed,
+          draw: (object, camera, width, height) =>
+            plan.renderOffscreen!(object, camera, width, height),
+        });
+  const mine =
+    page === undefined || setOpened === undefined
+      ? null
+      : {
+          preview,
+          want: () => setOpened(true),
+          open(ids: readonly string[]) {
+            preview?.focus(ids);
+            page.viewPressed.notify('3d');
+            page.view.set('3d');
+          },
+        };
+  if (mine !== null) previewLink.set(mine);
+  let lost = guard.lost();
+  // Nothing to tell yet when 3D was not pressed and the context is there: no React commit for the idle load, which
+  // the first pan may start (11 rule 4 "a pan makes no commit"; EZD-207a B3).
+  if (scene !== null || lost) set({ scene, views, lost });
+  const off = guard.subscribe(() => {
+    if (guard.lost() === lost) return;
+    lost = guard.lost();
+    set({ scene, views, lost });
+  });
+  return () => {
+    off();
+    stopWatch();
+    // Taken back a task later unless the next attach (the scene made on a preview's ask, or on a press of 3D) has put
+    // its own, so the inspectors' boxes stay mounted through the swap.
+    if (mine !== null)
+      setTimeout(() => {
+        if (previewLink.get() === mine) previewLink.set(null);
+      }, 0);
+    preview?.dispose();
+    views?.dispose();
+    scene?.dispose();
+  };
 }
