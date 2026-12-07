@@ -796,7 +796,8 @@
     "EZD-1012",
     "EZD-1710",
     "EZD-1017",
-    "EZD-1007"
+    "EZD-1007",
+    "EZD-1008"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4544,6 +4545,14 @@
       "title": "Select and apply finish",
       "commit": "531a6cee4",
       "ts": "2026-12-07T08:05:41Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1008",
+      "title": "Rail on the 3D tab",
+      "commit": "a27145470",
+      "ts": "2026-12-07T10:07:57Z",
       "kind": "ticket",
       "lane": 1
     }
