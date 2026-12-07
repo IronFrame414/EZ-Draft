@@ -804,7 +804,8 @@
     "EZD-1011",
     "EZD-1611c",
     "EZD-1612",
-    "EZD-2076"
+    "EZD-2076",
+    "EZD-1613"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4618,6 +4619,14 @@
       "ts": "2026-12-07T17:10:30Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1613",
+      "title": "Takeoff screen",
+      "commit": "da0477864",
+      "ts": "2026-12-07T18:20:26Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5252,21 +5261,25 @@
     }
   },
   "running": {
-    "EZD-1613": {
-      "lane": 3,
-      "title": "Takeoff screen",
-      "started": "2026-12-07T16:00:50Z",
-      "develop": "e6bd1046a",
+    "EZD-1614": {
+      "lane": 1,
+      "title": "Tile layout preview",
+      "started": "2026-12-07T17:10:38Z",
+      "develop": "8db0774a1",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 831,
+          "pgid": 35952,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 64534,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-07T11:45:18Z",
+  "advisories_checked_at": "2026-12-07T17:45:39Z",
   "hold": {},
   "perf_trend_at": "2026-12-07T13:08:15Z",
   "set_aside_history": [
