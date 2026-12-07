@@ -23,6 +23,11 @@ import { useMemo, useSyncExternalStore } from 'react';
 // vault/build/assumptions/EZD-1616.md): with `catalog`, the Catalog button follows Ceiling in the top group for every
 // viewer (S09 Permissions "View catalog drawer: View projects"); its press opens or closes the drawer, and it shows
 // pressed while the drawer is open. Its key (P) is the catalog feature's (features/catalog.tsx).
+// EZD-1008 (S07 Layout "Tool rail: standard rail plus the code Check button. Drawing tools switch to the Plan tab with
+// that tool active"; 04 Tool rail "Shown on"; vault/build/assumptions/EZD-1008.md Settled "Rail on 3D"): with `screen`
+// (the 3D tab), the rail shows only the tools that screen lists, in the same order and states; the screen takes each
+// press first (3D: Select and Measure stay on 3D, a drawing tool opens Plan and the press then turns it on here), and
+// says which tool shows on. The ceiling rail, the Detail and Reference buttons and their keys are off there.
 import { orderRailTools, type RailTool } from '../../components/shell/rail-types';
 import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { railToolsWithKeys } from '../help/rail-keys';
@@ -69,6 +74,18 @@ export type DrawingRailProps = {
   bindings?: ShortcutBindings;
   order?: readonly string[];
   onReorder?: (ids: string[]) => void;
+  // EZD-1008: a covering screen that shows this rail (3D); without it the rail is Plan's.
+  screen?: RailScreen | null;
+};
+
+/** EZD-1008: a covering screen's use of the standard rail. */
+export type RailScreen = {
+  /** The tool ids the screen shows (top and bottom groups); the rest are left out. */
+  readonly tools: readonly string[];
+  /** The tool shown on. */
+  readonly activeId: string;
+  /** Takes a press first: true when the screen used it, false to let the rail do what it does on Plan. */
+  readonly onSelect: (id: string) => boolean;
 };
 
 // EZD-222 (04 Tool rail "Help | ? | Shortcuts and help | Every editor tab"; S03 Help "Rail, bottom"; board S03Plan):
@@ -109,20 +126,25 @@ export function DrawingRail({
   surface,
   help,
   check,
-  detail,
-  reference,
+  detail: planDetail,
+  reference: planReference,
   catalog,
   bindings,
   order,
   onReorder,
+  screen,
 }: DrawingRailProps) {
+  // EZD-1008: on a screen the Detail and Reference buttons, and their keys, are off (04 Tool rail: Plan only).
+  const detail = screen ? null : planDetail;
+  const reference = screen ? null : planReference;
+  const onScreen = (t: RailTool) => !screen || screen.tools.includes(t.id ?? '');
   const ui = useStoreValue<DrawingController, DrawingUi | null>(drawing, (d) => d.getUi(), null);
   const shown = useStoreValue(surface, (s) => s.get(), null);
   const bottom = [
     ...(assistant ? [ASSISTANT_RAIL_TOOL] : []),
     ...(check ? [checkRailTool(check.shortcut)] : []),
     ...(help ? [helpRailTool(help.shortcut)] : []),
-  ];
+  ].filter(onScreen);
   // EZD-2035: on the cabinet run screen the Detail button shows pressed while it arms the elevation's section line.
   const sectionArmed = useSyncExternalStore(elevationSection.subscribe, elevationSection.get, () => false);
   const onCabinets = ui?.tool === 'cabinets';
@@ -149,9 +171,10 @@ export function DrawingRail({
   const floorTop = orderRailTools(
     bindings ? railToolsWithKeys(floorTools, bindings) : floorTools,
     order ?? [],
-  );
+  ).filter(onScreen);
   // EZD-230: the Ceiling key does what its button does, while the button is on (not during Adjust or loading).
   const ceilingOn =
+    !screen &&
     surface !== undefined &&
     surface !== null &&
     !rail.disabled &&
@@ -194,7 +217,7 @@ export function DrawingRail({
   const referenceOn =
     reference !== undefined && reference !== null && !rail.disabled && rail.only === undefined;
   useCommandKey(bindings, 'reference', referenceOn && reference?.onToggle);
-  if (surface && shown !== null && shown.surface !== 'floor' && select !== undefined) {
+  if (!screen && surface && shown !== null && shown.surface !== 'floor' && select !== undefined) {
     const ceiling = ceilingRail(select, rail, bindings);
     return (
       <ToolRail
@@ -220,11 +243,13 @@ export function DrawingRail({
   return (
     <ToolRail
       top={floorTop}
-      onReorder={rail.disabled || rail.only !== undefined ? undefined : onReorder}
+      // EZD-1008: the order is changed on Plan, where every tool shows.
+      onReorder={screen || rail.disabled || rail.only !== undefined ? undefined : onReorder}
       bottom={bottom}
-      activeId={ui?.tool ?? 'select'}
+      activeId={screen?.activeId ?? ui?.tool ?? 'select'}
       pressedIds={pressedIds}
       onSelect={(id) => {
+        if (screen?.onSelect(id) === true) return;
         if (assistant && id === 'assistant') assistant.onToggle();
         else if (help && id === 'help') help.onOpen();
         else if (check && id === 'check') check.onRun();
@@ -235,7 +260,11 @@ export function DrawingRail({
           selection?.selectTool();
           surface.setSurface('ceiling');
         } else if (id === 'select') selection?.selectTool();
-        else drawing?.selectTool(id as DrawingToolId);
+        else {
+          // EZD-1008: a drawing tool pressed on a screen (3D) opens Plan on the floor plan, where the tool is.
+          if (screen) surface?.setSurface('floor');
+          drawing?.selectTool(id as DrawingToolId);
+        }
       }}
       disabled={rail.disabled}
       only={rail.only}

@@ -13,7 +13,7 @@
 // EZD-1007 (S07 Controls "Click object", "Right-click object"; Decision 7; vault/build/assumptions/EZD-1007.md Settled
 // rows): with the session's pick (pick-3d.ts), a click on the viewport picks, a right-click or long press opens the
 // object menu (Object3dMenu), and the picked object's tag is drawn above the point clicked, following the camera.
-import { useEffect, useRef, useSyncExternalStore, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useDefault, type DefaultReader } from '../../editor/shared/use-default';
 import type { ProjectDefaults } from '../../editor/project-defaults';
@@ -135,6 +135,12 @@ export function Scene3dOverlay({
   }, [scene, eyeHeight]);
   // The status bar's end (components/shell/StatusBar.tsx), which the 3D screen leaves empty.
   const statusEnd = useSyncExternalStore(noSubscribe, findStatusEnd, () => null);
+  // EZD-1008: the status bar's Target and Ridge read the routed store and the open floor.
+  const controllers = ctx?.ready?.controllers;
+  const statusModel = useMemo(
+    () => (controllers ? { store: controllers.routed, floors: controllers.floors } : null),
+    [controllers],
+  );
   const empty = useSyncExternalStore(scene.subscribe, scene.isEmpty, scene.isEmpty);
   return (
     <>
@@ -153,7 +159,7 @@ export function Scene3dOverlay({
         {views && canEdit ? <SaveViewButton views={views} /> : null}
       </Toolbar3d>
       <MemoryWarning scene={scene} />
-      {statusEnd ? createPortal(<Status3d scene={scene} />, statusEnd) : null}
+      {statusEnd ? createPortal(<Status3d scene={scene} model={statusModel} />, statusEnd) : null}
       {empty ? (
         <p data-testid="scene-3d-empty" className={styles.empty}>
           {t('office.scene3d.empty')}

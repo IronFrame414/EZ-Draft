@@ -93,6 +93,11 @@ export type FeatureScreen = {
   readonly shows: (ctx: EditorFeatureContext) => boolean;
   /** While it shows, the plan canvas stays mounted but is not shown (EZD-702a). */
   readonly hidesPlan?: boolean;
+  /**
+   * EZD-1008 (S07 Layout "Tool rail: standard rail plus the code Check button"): while it shows, the rail is the
+   * standard one (with the screen's `railProps().screen`), and the code check's pill and list show, as on Plan.
+   */
+  readonly standardRail?: (ctx: EditorFeatureContext) => boolean;
 };
 
 /** EZD-1913c: the header props a feature fills. */
@@ -103,8 +108,9 @@ export type FeatureHeaderProps = Partial<
 /** EZD-1913c: the rail props a feature fills (the Assistant toggle, Help). */
 // EZD-904: and the Reference button (features/reference.tsx).
 // EZD-1616: and the Catalog button (features/catalog.tsx).
+// EZD-1008: and a covering screen's use of the standard rail (features/scene-3d.tsx).
 export type FeatureRailProps = Partial<
-  Pick<DrawingRailProps, 'assistant' | 'help' | 'reference' | 'catalog'>
+  Pick<DrawingRailProps, 'assistant' | 'help' | 'reference' | 'catalog' | 'screen'>
 >;
 
 /** EZD-1913c: what a feature gives the dev and test hooks (dev-hooks.ts installs them; their names stay). */

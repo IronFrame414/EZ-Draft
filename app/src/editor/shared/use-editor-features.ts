@@ -18,6 +18,7 @@ import {
   editsAllowed,
   featureFlag,
   shownView,
+  standardRailShows,
   useFeatureLeave,
   useFeatureOwn,
   useFeaturePages,
@@ -36,6 +37,11 @@ export type EditorFeatures<S> = {
   readonly screen: EditorScreen;
   /** A feature's screen covers the plan. */
   readonly covered: boolean;
+  /**
+   * EZD-1008: a feature's screen covers the plan with its own rail in the rail place (Sheets, EZD-704); false on Plan
+   * and on a screen that keeps the standard rail (3D), which also shows the code check's pill and list.
+   */
+  readonly ownRail: boolean;
 };
 
 /**
@@ -69,5 +75,6 @@ export function useEditorFeatures<S extends { paused?: unknown } | null>(
     quiet: featureFlag(features, 'quietsSaveBanners', featureCtx),
     screen: editorScreen(featureCtx),
     covered: featureCtx.shownView !== 'plan',
+    ownRail: featureCtx.shownView !== 'plan' && !standardRailShows(features, featureCtx),
   };
 }

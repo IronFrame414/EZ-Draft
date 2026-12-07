@@ -266,6 +266,8 @@ export type Scene3d = {
   isEmpty(): boolean;
   subscribe(listener: () => void): () => void;
   stats(): Scene3dStats;
+  /** EZD-1008: the frames drawn of this scene so far (stats().frames, read on each camera move for the frame rate). */
+  framesDrawn(): number;
   // The 3D dev hook's readers that need nothing from the editor (kept here for the editor entry's size, EZD-423):
   // EZD-1002 the camera's state with its view and projection matrices (column major) and the visible model's box;
   // EZD-1004 the section plane and the display mode; EZD-1005 each Layers row with its materials' opacities.
@@ -1597,6 +1599,7 @@ export function createScene3d(o: {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    framesDrawn: () => frames,
     stats: () => {
       const count = { cabinets: 0, tops: 0, fixtures: 0, devices: 0, showers: 0, textured: 0 };
       for (const t of things.values()) {

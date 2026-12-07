@@ -30,6 +30,10 @@
 // the object in the editor's selection, and the 3D inspector shows the same panel as Plan for it (edits through the
 // same paths) with, for a wall face, floor, ceiling or top, the Finish section. Apply finish needs Edit model and the
 // edit lock. Edit in plan opens Plan with the object selected and shown (EZD-207b showObject).
+// EZD-1008 (S07 Layout "Tool rail: standard rail plus the code Check button. Drawing tools switch to the Plan tab with
+// that tool active"; 04 Tool rail "Shown on"; AC-EZD-1008-1; vault/build/assumptions/EZD-1008.md Settled "Rail on 3D",
+// "Check results on 3D"): the 3D screen keeps the standard rail (standardRail), used as lazy/scene-3d/rail-3d.ts makes
+// it with the scene. The code check's pill and list show on 3D too.
 import { useEffect, useState } from 'react';
 import type { Scene3d, Scene3dOwn } from '../../lazy/scene-3d';
 import { LazyInspectorPanel } from '../editor-lazy-parts';
@@ -137,13 +141,19 @@ export const feature: EditorFeature = {
   stateRow: (ctx) =>
     ownOf(ctx)?.lost && ctx.ready ? <Lazy3d ctx={ctx} part="lost" /> : null,
   useOwn: useScene3dOwn,
-  screen: { view: '3d', available: (ctx) => ctx.planUp === true, shows },
+  // EZD-1008: the standard rail once the scene's rail use is in (none while the scene loads, as before).
+  screen: {
+    view: '3d',
+    available: (ctx) => ctx.planUp === true,
+    shows,
+    standardRail: (ctx) => ownOf(ctx)?.rail !== undefined,
+  },
   screenCanvas: (ctx) => sceneOf(ctx) && <Lazy3d ctx={ctx} part="canvas" />,
   // EZD-1007: while something is picked (the lazy module says so), the inspector part.
   screenInspector: (ctx) =>
     ownOf(ctx)?.picked ? <Lazy3d ctx={ctx} part="inspector" Panel={LazyInspectorPanel} /> : null,
-  // EZD-1012: the 3D rail (Select and Measure).
-  screenRail: (ctx) => sceneOf(ctx) && <Lazy3d ctx={ctx} part="rail" />,
+  // EZD-1008: the standard rail on 3D (lazy/scene-3d/rail-3d.ts; EZD-1012's Select and Measure among its tools).
+  railProps: (ctx) => (shows(ctx) ? { screen: ownOf(ctx)?.rail } : {}),
   screenLeftPanel: (ctx) => (sceneOf(ctx) ? <Lazy3d ctx={ctx} part="left" /> : <SyncFooter />),
   devParts: (ctx) => ({ scene3d: sceneOf(ctx), show3d: shows(ctx), scene3dLoaded }),
 };

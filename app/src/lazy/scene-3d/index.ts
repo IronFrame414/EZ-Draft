@@ -16,13 +16,13 @@ import { createInspectorPreview, type PreviewDraw } from './preview';
 import { previewLink } from '../../editor/inspector/preview-3d';
 import type { FeaturePage } from '../../editor/shared/feature-page';
 import { createSelectionPick3d, type Pick3d, type PickSelection } from './pick-3d';
+import type { RailScreen } from '../../editor/tools/DrawingRail';
+import { rail3d } from './rail-3d';
 
 export type { DisplayMode, Finish3d, FinishSource, LighterSource, Scene3d, Scene3dStats } from './scene';
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
 export type { SectionState } from './section';
 export { Scene3dOverlay } from './Scene3dOverlay';
-// EZD-1012: the 3D tab's rail (Select and Measure).
-export { Rail3d } from './Measure3d';
 // EZD-1007: the 3D inspector's Finish section, and the session's pick.
 export { FinishPanel3d, Inspector3d } from './Finish3d';
 export { Part3d } from './Part3d';
@@ -83,6 +83,8 @@ export type Scene3dOwn = {
   readonly pick?: Pick3d | null;
   // EZD-1007: whether something is picked now (the inspector place follows it).
   readonly picked?: boolean;
+  // EZD-1008: the standard rail's use on the 3D screen (rail-3d.ts), made again when the 3D Measure turns on or off.
+  readonly rail?: RailScreen;
 };
 
 // EZD-1015: the feature's one call once this module is in (after the first input, or on the first press of 3D):
@@ -140,8 +142,17 @@ export function attach(
   // Nothing to tell yet when 3D was not pressed and the context is there: no React commit for the idle load, which
   // the first pan may start (11 rule 4 "a pan makes no commit"; EZD-207a B3).
   // The pick is told only with a scene.
-  const withPick = (own: Scene3dOwn): Scene3dOwn =>
-    pick === null ? own : { ...own, pick, picked: pick.get().picked !== null };
+  // EZD-1008: and the rail with the scene.
+  const withPick = (own: Scene3dOwn): Scene3dOwn => {
+    const railed = scene === null ? own : { ...own, rail: rail3d(scene.measure, page) };
+    return pick === null ? railed : { ...railed, pick, picked: pick.get().picked !== null };
+  };
+  let measureOn = false;
+  const offMeasure = scene?.measure.subscribe(() => {
+    if (scene.measure.on() === measureOn) return;
+    measureOn = scene.measure.on();
+    set(withPick({ scene, views, lost }));
+  });
   let wasPicked = false;
   const offPick = pick?.subscribe(() => {
     const now = pick.get().picked !== null;
@@ -156,6 +167,7 @@ export function attach(
     set(withPick({ scene, views, lost }));
   });
   return () => {
+    offMeasure?.();
     offPick?.();
     linked?.stop();
     off();

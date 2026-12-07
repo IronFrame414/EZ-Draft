@@ -3,19 +3,15 @@
 // Distance between two points; no model change | Every editor tab"; S06 Measure "Allowed in view only";
 // AC-EZD-1012-1; vault/build/assumptions/EZD-1012.md Settled "The rail Measure (Shift+L) works on 3D ... no desktop
 // toolbar button"): the 3D tab's Measure.
-// - `Rail3d` is the 3D tab's rail: Select and Measure, each with the company's key, for every viewer (Measure needs
-//   no Edit model). Select, or Measure pressed again, turns Measure off. The drawing tools join it with EZD-1008.
+// - EZD-1008: the 3D tab's rail is the standard rail (features/scene-3d.tsx): Measure there turns this Measure on or
+//   off, and Select turns it off, for every viewer (Measure needs no Edit model).
 // - `Measure3d` draws the measure over the viewport as the Plan tool does (a line, its distance chip 16 px above the
 //   middle) and the snapped point under the cursor, projected from the model each time the camera, the measure or the
 //   canvas size changes. It writes the drawing through refs, so a camera move or a pointer move makes no React commit
 //   (11 rule 4). It takes the keys on the window ahead of the rail's (capture): the key map's Measure (Shift+L) turns
 //   Measure on, its Select (V) turns it off, and Esc drops the measure, or with none turns Measure off. Leaving 3D
 //   turns Measure off.
-import { useEffect, useRef, useSyncExternalStore, type ReactElement } from 'react';
-import { ToolRail } from '../../components/shell/ToolRail';
-import { railToolsWithKeys } from '../../editor/help/rail-keys';
-import { SELECT_RAIL_TOOL } from '../../editor/selection/selection-controller';
-import { MEASURE_RAIL_TOOL } from '../../editor/tools/tool-defs';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { isTypingTarget } from '../../editor/typed-entry/typed-entry';
 import {
   DEFAULT_BINDINGS,
@@ -30,25 +26,6 @@ import styles from './Measure3d.module.css';
 const CHIP_ABOVE_PX = 16;
 const END_RADIUS_PX = 3.5;
 const HOVER_RADIUS_PX = 5;
-
-export function Rail3d({
-  scene,
-  bindings = DEFAULT_BINDINGS,
-}: {
-  scene: Scene3d;
-  bindings?: ShortcutBindings;
-}): ReactElement {
-  const measure = scene.measure;
-  const on = useSyncExternalStore(measure.subscribe, measure.on, () => false);
-  return (
-    <ToolRail
-      top={railToolsWithKeys([SELECT_RAIL_TOOL, MEASURE_RAIL_TOOL], bindings)}
-      bottom={[]}
-      activeId={on ? MEASURE_RAIL_TOOL.id : SELECT_RAIL_TOOL.id}
-      onSelect={(id) => measure.set(id === MEASURE_RAIL_TOOL.id && !on)}
-    />
-  );
-}
 
 function useMeasureKeys(scene: Scene3d, bindings: ShortcutBindings) {
   const keys = useRef(bindings);

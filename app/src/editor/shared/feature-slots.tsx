@@ -318,6 +318,10 @@ export const knownView = (list: readonly EditorFeature[], v: EditorView): boolea
 export const planHidden = (list: readonly EditorFeature[], ctx: EditorFeatureContext): boolean =>
   screenFeature(list, ctx)?.screen?.hidesPlan === true;
 
+/** EZD-1008: true while the screen that shows keeps the standard rail (3D). */
+export const standardRailShows = (list: readonly EditorFeature[], ctx: EditorFeatureContext): boolean =>
+  screenFeature(list, ctx)?.screen?.standardRail?.(ctx) === true;
+
 /** The showing screen's fill of one of its slots, or null (EZD-704: a covering screen's `screenRail` takes the rail's place; null without one). */
 export function screenPart(
   list: readonly EditorFeature[],

@@ -997,6 +997,13 @@ export const en = {
   'office.scene3d_layers.cam.status.orthographic': 'orthographic',
   'office.scene3d_layers.cam.status.eye': 'Eye',
   'office.scene3d_layers.cam.status.eye_height': 'Eye height',
+  // EZD-1008 (S07 Layout "Status bar adds Camera, Target, Option, Ridge, frame rate"; board S07ThreeD; assumptions
+  // EZD-1008 Settled "Status bar").
+  'office.scene3d_layers.cam.status.target': 'Target',
+  'office.scene3d_layers.cam.status.outside_rooms': 'Outside rooms',
+  'office.scene3d_layers.cam.status.ridge': 'Ridge',
+  'office.scene3d_layers.cam.status.plate': 'plate',
+  'office.scene3d_layers.cam.status.fps': '{n} fps',
   // EZD-1005 (S07 Layout "Layers (visibility, opacity)"; board S07ThreeD; Q-0775 row names; Q-0500 "Faux beams").
   'office.scene3d_layers.title': 'Layers',
   'office.scene3d_layers.row.walls': 'Walls + openings',

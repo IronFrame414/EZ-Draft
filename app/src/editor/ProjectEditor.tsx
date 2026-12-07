@@ -190,7 +190,7 @@ export function ProjectEditor({
     runCheck,
     keyOn: checkKeyOn,
     parts: checkParts,
-  } = useEditorCheck({ projectId, ready: editorReady, session, bindings, plan, layers, selection });
+  } = useEditorCheck({ projectId, ready: editorReady, session, bindings, plan, layers, selection, page });
 
   // EZD-1913c: the header tab chosen, and a press of one (each feature hears every press; Plan and the features' tabs
   // are chosen).
@@ -237,7 +237,7 @@ export function ProjectEditor({
   };
   // EZD-1913a to EZD-1913c: the features' context, whether this viewer may edit now, and the features on now
   // (shared/use-editor-features.ts).
-  const { mayEdit, spec, featureCtx, active, screenOn, limited, quiet, screen, covered } =
+  const { mayEdit, spec, featureCtx, active, screenOn, limited, quiet, screen, covered, ownRail } =
     useEditorFeatures(baseCtx, holdsAtOpen, (canEditNow) =>
       editorRail({
         editor: state.kind,
@@ -438,7 +438,7 @@ export function ProjectEditor({
     <>
       {screenPart(features, featureCtx, 'screenCanvas')}
       {stateArea}
-      {canvasEnd(false)}
+      {canvasEnd(!ownRail)}
     </>
   ) : showPlan ? (
     <>
@@ -557,7 +557,7 @@ export function ProjectEditor({
       full={
         <EditorFrame
           header={header}
-          rail={covered ? screenPart(features, featureCtx, 'screenRail') : rail}
+          rail={ownRail ? screenPart(features, featureCtx, 'screenRail') : rail}
           leftPanel={leftPanel ?? undefined}
           leftPanelLabel={leftPanel === null ? undefined : 'office.shell.left_panel'}
           canvas={canvas}
