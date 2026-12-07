@@ -127,9 +127,12 @@ const jpeg = (w: number, h: number) =>
 async function pick(page: Page, name: string, mimeType: string, buffer: Buffer) {
   await id(page, 'assistant-photo-input').setInputFiles({ name, mimeType, buffer });
 }
+// EZD-2076: the thumbnail row is up as soon as the photo starts being prepared (it holds "Preparing"), so the 30 s
+// this wait gives the preparation (the HEIC decode took over 5 s on the GitHub runner, CI run 47837743545) are on
+// the end of the preparing, not only on the row.
 async function attached(page: Page) {
   await expect(id(page, 'assistant-photo-thumb')).toBeVisible({ timeout: 30_000 });
-  await expect(id(page, 'assistant-photo-preparing')).toHaveCount(0);
+  await expect(id(page, 'assistant-photo-preparing')).toHaveCount(0, { timeout: 30_000 });
 }
 
 // The bytes of the `photo` part of a multipart request, or null when there is none.

@@ -1,0 +1,70 @@
+// EZD-2076 (AC-EZD-2076-2): the one way the browser specs open the 3D tab and wait for it, in place of each file's own
+// `expect.poll(... __ezdraft3d?.stats().frames ...)`.
+// What the CI traces showed (runs 47840442542 and 47837743545, e2e devices shards 2 and 3): the 3D view does not
+// stall. After the press the lazy `scene-3d` code (80 to 90 requests, every one passed through the test harness's
+// request routing, into a browser with an empty cache) comes from the one `next start` server the four workers
+// share; the first frame was drawn 4.4 to 5.2 s after the press, and the test's reads of the busy page took up to
+// 3.3 s each. The old wait gave the load and the first frame 5 s together and sampled once a second, so it gave up
+// with the frame drawn or about to be.
+// So the wait is in two parts, each on what the app reports:
+// 1. the scene is in and shown: the 3D dev hook is there with `stats().shown` true (editor/dev-hooks.ts puts it up
+//    when the lazy module has made the scene; until then the left panel reads "Updating from plan"). The app sets
+//    no time limit on that load, so the specs give it the 30 s they give the editor's own load
+//    (`data-editor-state`, `data-plan-state`);
+// 2. its first frame is drawn: `stats().frames` over 0 within 5 s, the limit the specs always had, counted on the
+//    page's clock (scene-3d-read.ts).
+import { expect, type expectTouchTargets } from '../../test-harness/e2e/test';
+import { readScene3dOver } from './scene-3d-read';
+
+// The load of the lazy 3D code and the making of the scene: the specs' limit for the editor's load.
+export const SCENE_3D_LOAD_TIMEOUT_MS = 30_000;
+// The first frame of a scene that is shown, and a walk's first 12": the limits these waits had before.
+export const SCENE_3D_FRAME_TIMEOUT_MS = 5_000;
+export const SCENE_3D_WALK_TIMEOUT_MS = 5_000;
+
+// Playwright's Page, read off the harness (only *.spec.ts files import @playwright/test: conventions C7).
+type Page = Parameters<typeof expectTouchTargets>[0];
+
+type Win = { __ezdraft3d?: { stats(): { shown: boolean } } };
+
+const tab3d = (page: Page) =>
+  page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: '3D', exact: true });
+
+// After a press of 3D: the scene is in and shown, and its first frame is drawn.
+export async function scene3dReady(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () => (window as unknown as Win).__ezdraft3d?.stats().shown === true,
+    null,
+    { timeout: SCENE_3D_LOAD_TIMEOUT_MS, polling: 100 },
+  );
+  const frames = await page.evaluate(readScene3dOver, {
+    reading: { what: 'frames' as const },
+    over: 0,
+    limitMs: SCENE_3D_FRAME_TIMEOUT_MS,
+  });
+  expect(frames, 'frames drawn of the 3D scene').toBeGreaterThan(0);
+}
+
+// Presses the 3D tab and waits until the scene is drawn.
+export async function open3dTab(page: Page): Promise<void> {
+  await tab3d(page).click();
+  await scene3dReady(page);
+}
+
+// How far (model inches) the camera has gone from `start` along its heading: the value once it is over `over`, or
+// the value after 5 s on the page's clock.
+export function walkedAhead(
+  page: Page,
+  start: { position: readonly number[]; heading: number },
+  over: number,
+): Promise<number> {
+  return page.evaluate(readScene3dOver, {
+    reading: {
+      what: 'ahead' as const,
+      from: [start.position[0]!, start.position[1]!] as const,
+      heading: start.heading,
+    },
+    over,
+    limitMs: SCENE_3D_WALK_TIMEOUT_MS,
+  });
+}

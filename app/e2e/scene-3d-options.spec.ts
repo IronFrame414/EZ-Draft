@@ -17,6 +17,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { open3dTab } from './helpers/scene-3d';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type Win = {
@@ -25,8 +26,6 @@ type Win = {
 };
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
-const tab = (page: Page, name: string) =>
-  page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
 
 const ROOM = '40000000-0000-4000-8000-000000001010';
 const BEAM = '50000000-0000-4000-8000-000000001010';
@@ -131,10 +130,7 @@ async function setUp(page: Page, signInAs: (email: string) => Promise<unknown>, 
       OPT_B,
     },
   );
-  await tab(page, '3D').click();
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as Win).__ezdraft3d?.stats().frames ?? 0))
-    .toBeGreaterThan(0);
+  await open3dTab(page);
 }
 
 const heights = (page: Page) =>
