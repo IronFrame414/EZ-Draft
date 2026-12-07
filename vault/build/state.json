@@ -798,7 +798,8 @@
     "EZD-1017",
     "EZD-1007",
     "EZD-1008",
-    "EZD-1022"
+    "EZD-1022",
+    "EZD-1010"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4562,6 +4563,14 @@
       "title": "Stacked floors in 3D",
       "commit": "3cfb5e046",
       "ts": "2026-12-07T11:55:48Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1010",
+      "title": "Options inspector",
+      "commit": "b0fd65b8c",
+      "ts": "2026-12-07T13:06:49Z",
       "kind": "ticket",
       "lane": 1
     }
