@@ -4744,7 +4744,8 @@
     "EZD-906": 1,
     "EZD-1005": 1,
     "EZD-922a": 1,
-    "EZD-1007": 1
+    "EZD-1007": 1,
+    "EZD-1614": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5258,22 +5259,24 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1614": {
+      "ts": "2026-12-07T18:57:04Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-1614": {
-      "lane": 1,
-      "title": "Tile layout preview",
-      "started": "2026-12-07T17:10:38Z",
-      "develop": "8db0774a1",
+    "EZD-1615": {
+      "lane": 2,
+      "title": "Takeoff CSV",
+      "started": "2026-12-07T18:21:01Z",
+      "develop": "8fc666172",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 35952,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 64534,
+          "pgid": 22563,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
