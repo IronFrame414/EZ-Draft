@@ -9,7 +9,14 @@
 import { countertopScheduleRows } from '../countertops/schedule';
 import { pointInRing } from '../rooms/area';
 import type { DeviceKind, ModelObject, Point } from '../schema';
-import type { FixtureKind } from '../schema';
+import type {
+  FireplaceConstruction,
+  FixtureKind,
+  HvacKind,
+  PoolKind,
+  SkylightKind,
+  ValveKind,
+} from '../schema';
 import { ceilingHeightAt, ceilingSurface } from '../scene3d/ceiling-mesh';
 import { dist } from '../vec';
 import { DEFAULT_WALL_HEIGHT_IN } from '../walls/wall';
@@ -34,6 +41,8 @@ export const TAKEOFF_COUNT_ITEMS = [
   'countertop_edge',
   'cabinet',
   'fixture',
+  // EZD-2033: the phase 57 objects (stairs, skylights, garage doors, valves and the rest), one count line per kind.
+  'code_object',
   'device',
   'wire',
 ] as const;
@@ -45,6 +54,7 @@ export const TAKEOFF_COUNT_TRADE: Readonly<Record<TakeoffCountItem, TakeoffCount
   countertop_edge: 'countertops',
   cabinet: 'cabinets',
   fixture: 'fixtures',
+  code_object: 'fixtures',
   device: 'electrical',
   wire: 'electrical',
 };
@@ -90,6 +100,8 @@ export const TAKEOFF_FIXTURE_KINDS = [
   // EZD-2044 (AC-EZD-2044-4).
   'shower_head',
   'shower_handle',
+  // EZD-2033 (AC-EZD-2033-1): the floor drain EZD-644 adds.
+  'floor_drain',
 ] as const satisfies readonly FixtureKind[];
 export const TAKEOFF_DEVICE_KINDS = [
   'smoke_detector',
@@ -109,6 +121,60 @@ export const TAKEOFF_DEVICE_KINDS = [
   'tv',
   'doorbell',
 ] as const satisfies readonly DeviceKind[];
+
+// EZD-2033 (Q-0912, Q-0789; AC-EZD-2033-1; vault/build/assumptions/EZD-2033.md): the phase 57 object types and kinds
+// (EZD-644), each a count line (EA, no material quantities) under Fixtures, item `code_object`, in this order. The key
+// names the type or kind; a type with kinds gives one line per kind. The fuel-burning appliances, heaters and the
+// generator are the hvac kinds EZD-644 adds (the registers, air handler, condenser and exhaust fan are not counted).
+export const TAKEOFF_SKYLIGHT_KEYS = {
+  skylight: 'skylight',
+  tubular: 'tubular_skylight',
+} as const satisfies Readonly<Record<SkylightKind, string>>;
+export const TAKEOFF_FIREPLACE_KEYS = {
+  masonry: 'masonry_fireplace',
+  factory_built: 'factory_built_fireplace',
+  masonry_heater: 'masonry_heater',
+} as const satisfies Readonly<Record<FireplaceConstruction, string>>;
+export const TAKEOFF_HVAC_KINDS = [
+  'gas_furnace',
+  'oil_furnace',
+  'boiler',
+  'gas_wall_furnace',
+  'oil_wall_furnace',
+  'unvented_gas_heater',
+  'gas_unit_heater',
+  'infrared_heater',
+  'solid_fuel_stove',
+  'fireplace_stove',
+  'sauna_heater',
+  'generator',
+] as const satisfies readonly HvacKind[];
+export const TAKEOFF_POOL_KINDS = ['pool', 'spa'] as const satisfies readonly PoolKind[];
+export const TAKEOFF_VALVE_KINDS = [
+  'rpz',
+  'double_check',
+  'pvb',
+  'avb',
+  'mixing',
+  'gas_regulator',
+  'backwater',
+  'aav',
+] as const satisfies readonly ValveKind[];
+export const TAKEOFF_CODE_OBJECT_KEYS = [
+  'stair',
+  'guard',
+  'ramp',
+  'loft',
+  ...Object.values(TAKEOFF_SKYLIGHT_KEYS),
+  'garage_door',
+  'glass_block_wall',
+  'glass_block_window',
+  ...Object.values(TAKEOFF_FIREPLACE_KEYS),
+  ...TAKEOFF_HVAC_KINDS,
+  ...TAKEOFF_POOL_KINDS,
+  ...TAKEOFF_VALVE_KINDS,
+] as const;
+export type TakeoffCodeObjectKey = (typeof TAKEOFF_CODE_OBJECT_KEYS)[number];
 
 // No height on the panel object: the wire starts 60" above the floor (assumptions EZD-1611b; the settled example).
 export const WIRE_PANEL_HEIGHT_IN = 60;
@@ -285,7 +351,7 @@ export function countTakeoff(
   });
   const countOne = (
     room: Room | null,
-    item: 'cabinet' | 'fixture' | 'device',
+    item: 'cabinet' | 'fixture' | 'code_object' | 'device',
     k: string,
     groupKey: string,
     order: number,
@@ -417,6 +483,110 @@ export function countTakeoff(
       const at = (TAKEOFF_DEVICE_KINDS as readonly string[]).indexOf(kind);
       if (at < 0) continue;
       countOne(roomAt(o.data.geometry.point, o.data.level), 'device', kind, kind, at, o.id);
+    }
+  }
+
+  // EZD-2033: the phase 57 objects, New only (as fixtures), by type and kind, in the room on their own level holding
+  // their point: a point or centre as placed; a ramp's, loft's or pool's outline centroid; a guard's point halfway
+  // along it. A garage door, a glass block window and a glass block wall sit on a wall line, so each tries its point,
+  // then a point just off each face of the wall (left first), as a cabinet tries each side of its run.
+  const codeObject = (room: Room | null, k: TakeoffCodeObjectKey, id: string) =>
+    countOne(room, 'code_object', k, k, TAKEOFF_CODE_OBJECT_KEYS.indexOf(k), id);
+  const halfwayAlong = (pts: readonly Point[]): Point => {
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) total += dist(pts[i - 1]!, pts[i]!);
+    let left = total / 2;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      const d = dist(a, b);
+      if (left <= d && d > 0) return { x: a.x + ((b.x - a.x) * left) / d, y: a.y + ((b.y - a.y) * left) / d };
+      left -= d;
+    }
+    return pts[0]!;
+  };
+  const roomBeside = (p: Point, level: string, w: Wall | null): Room | null => {
+    const own = roomAt(p, level);
+    if (own !== null || w === null) return own;
+    const { start, end } = w.data.geometry;
+    const len = dist(start, end);
+    if (len === 0) return null;
+    const off = w.data.attributes.thickness / 2 + 1;
+    const nx = -(end.y - start.y) / len;
+    const ny = (end.x - start.x) / len;
+    return (
+      roomAt({ x: p.x + nx * off, y: p.y + ny * off }, level) ??
+      roomAt({ x: p.x - nx * off, y: p.y - ny * off }, level)
+    );
+  };
+  const isKey = <K extends string>(list: readonly K[], v: string): v is K =>
+    (list as readonly string[]).includes(v);
+  for (const o of objects) {
+    if (!('status' in o.data) || o.data.status !== 'new') continue;
+    switch (o.type) {
+      case 'stair':
+        codeObject(roomAt(o.data.geometry.point, o.data.level), 'stair', o.id);
+        break;
+      case 'guard':
+        codeObject(roomAt(halfwayAlong(o.data.geometry.points), o.data.level), 'guard', o.id);
+        break;
+      case 'ramp':
+        codeObject(roomAt(centroid(o.data.geometry.boundary), o.data.level), 'ramp', o.id);
+        break;
+      case 'loft':
+        codeObject(roomAt(centroid(o.data.geometry.boundary), o.data.level), 'loft', o.id);
+        break;
+      case 'skylight':
+        codeObject(
+          roomAt(o.data.geometry.center, o.data.level),
+          TAKEOFF_SKYLIGHT_KEYS[o.data.attributes.kind],
+          o.id,
+        );
+        break;
+      case 'fireplace':
+        codeObject(
+          roomAt(o.data.geometry.center, o.data.level),
+          TAKEOFF_FIREPLACE_KEYS[o.data.attributes.construction],
+          o.id,
+        );
+        break;
+      case 'hvac':
+        if (isKey(TAKEOFF_HVAC_KINDS, o.data.attributes.kind))
+          codeObject(roomAt(o.data.geometry.center, o.data.level), o.data.attributes.kind, o.id);
+        break;
+      case 'pool':
+        codeObject(roomAt(centroid(o.data.geometry.boundary), o.data.level), o.data.attributes.kind, o.id);
+        break;
+      case 'valve':
+        codeObject(roomAt(o.data.geometry.point, o.data.level), o.data.attributes.kind, o.id);
+        break;
+      case 'opening': {
+        const a = o.data.attributes;
+        const k: TakeoffCodeObjectKey | null =
+          a.kind === 'garage_door'
+            ? 'garage_door'
+            : a.kind === 'window' && a.infill === 'glass_block'
+              ? 'glass_block_window'
+              : null;
+        if (k === null) break;
+        const hostId = o.data.geometry.hostWallId;
+        const host = hostId === null ? undefined : byId.get(key(hostId));
+        codeObject(
+          roomBeside(o.data.geometry.center, o.data.level, host?.type === 'wall' ? host : null),
+          k,
+          o.id,
+        );
+        break;
+      }
+      case 'wall': {
+        if (!o.data.attributes.layers.some((l) => l.material === 'glass_block')) break;
+        const { start, end } = o.data.geometry;
+        const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+        codeObject(roomBeside(mid, o.data.level, o), 'glass_block_wall', o.id);
+        break;
+      }
+      default:
+        break;
     }
   }
 

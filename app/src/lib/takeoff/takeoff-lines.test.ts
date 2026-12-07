@@ -185,6 +185,14 @@ describe('EZD-1613 takeoff lines', () => {
       expect(keyLabel(byItem('floor_tile'))).toBeNull();
     });
 
+    it('EZD-2033: a phase 57 object line is named by its type or kind in the takeoff words', () => {
+      expect(keyLabel({ item: 'code_object', key: 'stair' })).toEqual({ key: 'office.takeoff.object.stair' });
+      expect(keyLabel({ item: 'code_object', key: 'tubular_skylight' })).toEqual({
+        key: 'office.takeoff.object.tubular_skylight',
+      });
+      expect(keyLabel({ item: 'fixture', key: 'floor_drain' })).toEqual({ key: 'office.fixtures.kind.floor_drain' });
+    });
+
     it('units', () => {
       expect(unitKey('SF')).toBe('office.takeoff.unit.sf');
       expect(unitKey('gallons')).toBe('office.takeoff.unit.gal');

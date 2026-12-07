@@ -3,6 +3,7 @@
 // EZD-1615: and the CSV's words (takeoffCsvFile).
 import {
   itemKey,
+  KEY_ONLY_ITEMS,
   keyLabel,
   qtyText,
   tradeKey,
@@ -19,12 +20,14 @@ import type { MessageKey } from '../../server/messages/catalog';
 
 export type T = (key: MessageKey, params?: Readonly<Record<string, string | number>>) => string;
 
-/** "Floor tile", "Fixture · Sink", "Cabinet · B36", "ACT tile · 2x2". */
+/** "Floor tile", "Fixture · Sink", "Cabinet · B36", "ACT tile · 2x2"; EZD-2033: "Stair", "Tubular skylight". */
 export function lineLabel(line: TakeoffViewLine, t: T): string {
   const k = keyLabel(line);
+  const named = k === null ? null : 'key' in k ? t(k.key) : k.text;
+  if (named !== null && KEY_ONLY_ITEMS.includes(line.item)) return named;
   const own = t(itemKey(line.item));
-  if (k === null) return own;
-  return `${own} · ${'key' in k ? t(k.key) : k.text}`;
+  if (named === null) return own;
+  return `${own} · ${named}`;
 }
 
 export const tradeLabel = (trade: string, t: T): string => t(tradeKey(trade));

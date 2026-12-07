@@ -6,6 +6,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
+import { TAKEOFF_CODE_OBJECT_KEYS } from '@ezdraft/geometry/takeoff';
 import type { FeatureReady } from '../../editor/features/types';
 import type { Objects } from '../../editor/model/patches';
 import { MessagesProvider } from '../../lib/messages';
@@ -16,6 +17,7 @@ import { SCREEN_MESSAGES } from '../../server/messages/screen-prefixes';
 import { runTakeoff, takeoffSettingsFrom } from '../../workers/takeoff-job';
 import model from '../../../../packages/geometry/src/takeoff/fixtures/act.model.json';
 import expected from '../../../../packages/geometry/src/takeoff/fixtures/act.expected.json';
+import { takeoffCsvFile } from './labels';
 import { TakeoffPanel } from './TakeoffPanel';
 import { takeoffUiOf } from './TakeoffPart';
 import { TakeoffTable, pressLine, showOnPlan } from './TakeoffTable';
@@ -296,5 +298,78 @@ describe('EZD-1613 Takeoff screen', () => {
     const page = {} as Parameters<typeof takeoffUiOf>[0];
     expect(takeoffUiOf(page)).toBe(takeoffUiOf(page));
     expect(takeoffUiOf({} as typeof page)).not.toBe(takeoffUiOf(page));
+  });
+});
+
+// EZD-2033 (AC-EZD-2033-3; Q-0912; vault/build/assumptions/EZD-2033.md wording rows): the phase 57 count lines show on
+// the Takeoff screen and in the CSV with the other fixture lines, named in the screen's own words, and pressing one
+// selects its objects on the plan (as AC-EZD-1613-1). Lines and labels are written here and in the wording rows.
+describe('EZD-2033 phase 57 object lines on the Takeoff screen', () => {
+  const BATH = '00000000-0000-4000-8000-0000000000c1';
+  const HALL = '00000000-0000-4000-8000-0000000000c2';
+  const ea = (roomId: string, roomName: string, item: string, key: string, ids: string[]) => ({
+    roomId,
+    roomName,
+    trade: 'fixtures',
+    item,
+    key,
+    unit: 'EA',
+    qty: ids.length,
+    waste: null,
+    total: ids.length,
+    count: null,
+    sourceIds: ids,
+  });
+  const P57 = viewLinesOf([
+    ea(BATH, 'Bath', 'fixture', 'floor_drain', ['d1', 'd2']),
+    ea(BATH, 'Bath', 'code_object', 'skylight', ['s1']),
+    ea(HALL, 'Hall', 'code_object', 'stair', ['st1', 'st2']),
+  ]);
+
+  it('every phase 57 line key has its words in the Takeoff screen’s messages', () => {
+    for (const k of TAKEOFF_CODE_OBJECT_KEYS) {
+      const text = messages[`office.takeoff.object.${k}`];
+      expect(typeof text === 'string' && text.length > 0, k).toBe(true);
+    }
+    expect(messages['office.fixtures.kind.floor_drain']).toBe('Floor drain');
+  });
+
+  it('the table shows Stair, Skylight and Fixture · Floor drain under Fixtures with their counts', () => {
+    const html = draw('table', propsWith({ lines: P57 }));
+    expect(count(html, 'data-testid="takeoff-line"')).toBe(3);
+    expect(html).toContain('<td>Stair</td>');
+    expect(html).toContain('<td>Skylight</td>');
+    expect(html).toContain('<td>Fixture · Floor drain</td>');
+    expect(html).toContain('Fixtures');
+  });
+
+  it('pressing the Stair line selects both stairs on the plan', () => {
+    const p = propsWith({ lines: P57 });
+    pressLine(p, P57[2]!);
+    expect(p.select).toHaveBeenCalledWith(['st1', 'st2']);
+    expect(p.showObject).toHaveBeenCalledWith('st1');
+    expect(draw('inspector', p)).toContain('Stair');
+  });
+
+  it('the CSV has the lines with the other fixture lines, in the table’s words', () => {
+    const t = (key: string, params?: Readonly<Record<string, string | number>>) => {
+      const m = messages[key];
+      if (typeof m === 'string')
+        return m.replace(/\{(\w+)\}/g, (_, n: string) => String(params?.[n] ?? `{${n}}`));
+      if (m !== undefined && typeof m === 'object' && params?.count !== undefined) {
+        const forms = m as { one?: string; other: string };
+        const f = params.count === 1 && forms.one !== undefined ? forms.one : forms.other;
+        return f.replace(/\{(\w+)\}/g, (_, n: string) => String(params?.[n] ?? `{${n}}`));
+      }
+      return key;
+    };
+    const { csv } = takeoffCsvFile(
+      { lines: P57, source: { kind: 'live' }, projectName: 'Smith', costs: null },
+      t as Parameters<typeof takeoffCsvFile>[1],
+    );
+    const rows = csv.split('\r\n');
+    expect(rows.some((r) => r.startsWith('Bath,Fixtures,Fixture · Floor drain,') && r.includes(',2,ea,'))).toBe(true);
+    expect(rows.some((r) => r.startsWith('Bath,Fixtures,Skylight,') && r.includes(',1,ea,'))).toBe(true);
+    expect(rows.some((r) => r.startsWith('Hall,Fixtures,Stair,') && r.includes(',2,ea,'))).toBe(true);
   });
 });

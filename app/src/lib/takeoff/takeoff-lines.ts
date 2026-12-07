@@ -99,18 +99,24 @@ export const TAKEOFF_TRADES = [
 export const tradeKey = (trade: string): MessageKey =>
   `office.takeoff.trade.${trade}` as MessageKey;
 
+/** EZD-2033: the items whose key label is the whole line label (no "{item} · " before it). */
+export const KEY_ONLY_ITEMS: readonly string[] = ['code_object'];
+
 /** The line's own label (Settled wording "line labels"). */
 export const itemKey = (item: string): MessageKey => `office.takeoff.item.${item}` as MessageKey;
 
 /**
  * What names the line after its label: a cabinet's code, a fixture's or a device's kind, a wire's circuit, an ACT
- * grid's module. Kinds read the fixture and device words the inspector already uses; null for none.
+ * grid's module, a phase 57 object's type or kind (EZD-2033, its whole label). Kinds read the fixture and device words the inspector already uses; null for none.
  */
 export function keyLabel(
   line: Pick<TakeoffViewLine, 'item' | 'key'>,
 ): { readonly key: MessageKey } | { readonly text: string } | null {
   if (line.key === null || line.key === '') return null;
   if (line.item === 'fixture') return { key: `office.fixtures.kind.${line.key}` as MessageKey };
+  // EZD-2033: a phase 57 object's line is named by its type or kind alone ("Stair", "Tubular skylight").
+  if (line.item === 'code_object')
+    return { key: `office.takeoff.object.${line.key}` as MessageKey };
   if (line.item === 'device') return { key: `office.fixtures.detail.${line.key}` as MessageKey };
   return { text: line.key };
 }
