@@ -16,6 +16,7 @@ import {
   createTenant,
   harnessSql,
 } from '../../../../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../../../../test-harness/jobs/queue-lock';
 import {
   createSessionClient,
   type SessionCookieJar,
@@ -85,7 +86,12 @@ describe('EZD-1208 project selections route', () => {
   let noView: Map<string, string>;
   let otherCompany: Map<string, string>;
 
+  // EZD-1611c: a send queues a takeoff_snapshot job (the model_version trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     tenant = await createTenant();
     const otherTenant = await createTenant();
     [project, unlisted] = await createProjects(tenant, 2);
@@ -121,8 +127,12 @@ describe('EZD-1208 project selections route', () => {
   });
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   it("a member with View projects reads the project's choices, with no price field", async () => {

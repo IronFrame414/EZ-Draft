@@ -28,7 +28,9 @@ export const EVENTS = {
   // Rev 1+ is numbered; delivery to EZ Binder stays out of v1 (Q-0190).
   'revision.created': { kind: 'webhook' },
   'change_order.sent': { kind: 'webhook', notInV1: 'Q-0190' },
-  'takeoff.updated': { kind: 'webhook', later: 'EZD-1611c' },
+  // EZD-1611c: written to the event log by public.save_takeoff_snapshot when the takeoff_snapshot job stores a sent
+  // or issued version's takeoff; delivery to EZ Binder stays out of v1 (Q-0190).
+  'takeoff.updated': { kind: 'webhook' },
   'model.exported': { kind: 'webhook', later: 'EZD-1014' },
   // EZD-1409 (07 field_task.completed "task, room, photos, by, at"): a task checked off on a phone, once synced.
   'field_task.completed': { kind: 'webhook' },
@@ -234,7 +236,15 @@ export interface EventPayloads {
   'selection.approved': Record<string, unknown>;
   'revision.created': Record<string, unknown>;
   'change_order.sent': Record<string, unknown>;
-  'takeoff.updated': Record<string, unknown>;
+  // EZD-1611c (assumptions EZD-1611c "When and how the row is written"): the project, the sent or issued version
+  // (its Version N and Rev N numbers, null when it has none) and the number of lines only.
+  'takeoff.updated': {
+    projectId: string;
+    modelVersionId: string;
+    versionNo: number | null;
+    revNo: number | null;
+    lineCount: number;
+  };
   'model.exported': Record<string, unknown>;
   'field_task.completed': {
     projectId: string;

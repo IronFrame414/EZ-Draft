@@ -16,6 +16,7 @@ import {
   signIn,
   type Session,
 } from '../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import type { Database } from '../db/database.types';
 import { clearStubOutbox } from '../email/test-harness/stub-transport';
 import { sendToClient } from '../sends/sends';
@@ -37,7 +38,12 @@ describe('EZD-2006 client link views are logged at most once per link per hour (
   let companyName = '';
   let s: Session;
 
+  // EZD-1611c: a send queues a takeoff_snapshot job (the model_version trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     tenant = await createTenant();
     [projectId] = await createProjects(tenant, 1);
     const sql = harnessSql();
@@ -53,8 +59,12 @@ describe('EZD-2006 client link views are logged at most once per link per hour (
   }, 180000);
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   const db = () => s.serverDb as unknown as SupabaseClient<Database>;

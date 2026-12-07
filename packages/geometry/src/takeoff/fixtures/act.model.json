@@ -1,0 +1,194 @@
+{
+ "objects": [
+  {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "type": "floor",
+   "schema_version": 8,
+   "data": {
+    "name": "First floor",
+    "order": 1,
+    "heightToNext": null
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000031",
+   "type": "room",
+   "schema_version": 8,
+   "data": {
+    "geometry": {
+     "boundary": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 144,
+       "y": 0
+      },
+      {
+       "x": 144,
+       "y": 120
+      },
+      {
+       "x": 0,
+       "y": 120
+      }
+     ]
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "name": "Office",
+     "floorLevel": 0,
+     "photos": [],
+     "roomType": "other",
+     "floorFinish": "",
+     "ceilingType": null,
+     "ceiling": null
+    },
+    "closureOverride": null
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000032",
+   "type": "room",
+   "schema_version": 8,
+   "data": {
+    "geometry": {
+     "boundary": [
+      {
+       "x": 200,
+       "y": 0
+      },
+      {
+       "x": 320,
+       "y": 0
+      },
+      {
+       "x": 320,
+       "y": 72
+      },
+      {
+       "x": 200,
+       "y": 72
+      }
+     ]
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "name": "Hall",
+     "floorLevel": 0,
+     "photos": [],
+     "roomType": "other",
+     "floorFinish": "",
+     "ceilingType": null,
+     "ceiling": null
+    },
+    "closureOverride": null
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000033",
+   "type": "room",
+   "schema_version": 8,
+   "data": {
+    "geometry": {
+     "boundary": [
+      {
+       "x": 400,
+       "y": 0
+      },
+      {
+       "x": 496,
+       "y": 0
+      },
+      {
+       "x": 496,
+       "y": 96
+      },
+      {
+       "x": 400,
+       "y": 96
+      }
+     ]
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "name": "Storage",
+     "floorLevel": 0,
+     "photos": [],
+     "roomType": "other",
+     "floorFinish": "",
+     "ceilingType": null,
+     "ceiling": null
+    },
+    "closureOverride": null
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000051",
+   "type": "act_grid",
+   "schema_version": 8,
+   "data": {
+    "geometry": {
+     "roomId": "00000000-0000-4000-8000-000000000031",
+     "start": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "module": "2x4",
+     "direction": "with_long_wall",
+     "balanced": true
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000052",
+   "type": "act_grid",
+   "schema_version": 8,
+   "data": {
+    "geometry": {
+     "roomId": "00000000-0000-4000-8000-000000000032",
+     "start": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    "status": "new",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "module": "2x2",
+     "direction": "with_long_wall",
+     "balanced": true
+    }
+   }
+  },
+  {
+   "id": "00000000-0000-4000-8000-000000000053",
+   "type": "act_grid",
+   "schema_version": 8,
+   "data": {
+    "geometry": {
+     "roomId": "00000000-0000-4000-8000-000000000033",
+     "start": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    "status": "existing",
+    "level": "00000000-0000-4000-8000-000000000001",
+    "attributes": {
+     "module": "2x4",
+     "direction": "with_long_wall",
+     "balanced": true
+    }
+   }
+  }
+ ]
+}

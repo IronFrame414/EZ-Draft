@@ -19,6 +19,7 @@ import {
   signIn,
   type Session,
 } from '../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import type { Database, Json } from '../db/database.types';
 import { listProjects } from '../projects/projects';
 import { sendToClient } from './sends';
@@ -69,7 +70,12 @@ describe('EZD-121 sent versions and numbering (database)', () => {
   let s2: Session;
   let otherS: Session;
 
+  // EZD-1611c: a send queues a takeoff_snapshot job (the model_version trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     tenant = await createTenant();
     [pCount, pRace, p149, pSame, pFreeze, pDelete, pList, pNever] = await createProjects(tenant, 8);
     const sql = harnessSql();
@@ -90,8 +96,12 @@ describe('EZD-121 sent versions and numbering (database)', () => {
   }, 180000);
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   it('V1 @smoke two sends give Version 1 and Version 2, a third Version 3 (AC-EZD-121-1)', async () => {

@@ -14,6 +14,7 @@ import {
   createTenant,
   harnessSql,
 } from '../../../../../../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../../../../../../test-harness/jobs/queue-lock';
 
 const state = vi.hoisted(() => ({ store: new Map<string, string>() }));
 
@@ -54,7 +55,12 @@ describe('EZD-122 Name snapshot route', () => {
   let editorCookies: Map<string, string>;
   let viewerCookies: Map<string, string>;
 
+  // EZD-1611c: a send queues a takeoff_snapshot job (the model_version trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     tenant = await createTenant();
     [project] = await createProjects(tenant, 1);
     const editor = await createMember({ tenantId: tenant, scope: 'all' });
@@ -80,8 +86,12 @@ describe('EZD-122 Name snapshot route', () => {
   });
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   it('R3 refuses no session, a viewer, an empty name and a sent row; names a working row', async () => {

@@ -17,6 +17,7 @@ import {
   signIn,
   type Session,
 } from '../../../../../../test-harness/rls/fixtures';
+import { holdJobQueueShared } from '../../../../../../test-harness/jobs/queue-lock';
 import { createSessionClient, type SessionCookieJar } from '../../../../../server/auth/supabase-server';
 import { acceptCodeWarning } from '../../../../../server/code-check/check-run';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -130,7 +131,12 @@ describe('EZD-717 /api/projects/[id]/issue', () => {
   let viewer: Map<string, string>;
   let otherCompany: Map<string, string>;
 
+  // EZD-1611c: an issue queues a takeoff_snapshot job (the permit_revision trigger), so the file holds the shared
+  // job-queue lock until its rows are cleaned up (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     const tenant = await createTenant();
     const tenantB = await createTenant();
     const a = await createMember({ tenantId: tenant, scope: 'all' });
@@ -166,8 +172,12 @@ describe('EZD-717 /api/projects/[id]/issue', () => {
   });
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   it('401 with no session, 403 without an issue key, 404 for a malformed id or another company', async () => {

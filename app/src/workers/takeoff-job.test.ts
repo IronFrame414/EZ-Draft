@@ -74,12 +74,31 @@ describe('EZD-1611a takeoff job', () => {
       paintSqFtPerGallon: 350,
       countertopWaste: null,
       wireSlack: 15,
+      // EZD-1611c: the ACT rows' defaults (09i: waste 5%, mains and hanger wire at 4 ft; minimum border 1/2).
+      actWaste: 5,
+      actMainSpacingIn: 48,
+      hangerSpacingIn: 48,
+      actMinBorder: '1/2',
     });
     // A countertop waste and a wire slack entered are read as typed; 0 slack stays 0.
     const more = { ...stored, waste_countertop: 10, wire_slack: 0 };
     expect(takeoffSettingsFrom((k) => effectiveValue(k, more))).toMatchObject({
       countertopWaste: 10,
       wireSlack: 0,
+    });
+  });
+
+  it('EZD-1611c reads the ACT numbers from Defaults and returns the ACT fixture lines', () => {
+    const act = read('act.expected.json') as { settings: Record<string, unknown>; lines: unknown[] };
+    const actModel = read('act.model.json') as { objects: unknown[] };
+    const settings = takeoffSettingsFrom((k) => effectiveValue(k, {}));
+    expect(runTakeoff({ objects: actModel.objects, settings })).toEqual(act.lines);
+    const typed = { act_waste: 10, act_main_spacing: 24, hanger_wire_spacing: 72, act_min_border: '1/3' };
+    expect(takeoffSettingsFrom((k) => effectiveValue(k, typed))).toMatchObject({
+      actWaste: 10,
+      actMainSpacingIn: 24,
+      hangerSpacingIn: 72,
+      actMinBorder: '1/3',
     });
   });
 
