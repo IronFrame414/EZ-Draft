@@ -1,7 +1,9 @@
-// EZD-1101: the one place the render job gets its image. EZD-1103 (Provider adapters) fills it in with the tier's
-// configured model through server/ai editImage (stub provider in tests); until then a render job fails with
-// render_provider_missing, uncharged. Tests replace this module with a stub (CLAUDE.md rule 5).
-import { JobError } from '../jobs/errors';
+// EZD-1101: the one place the render job gets its image. EZD-1103 (Provider adapters) fills it in: the tier's
+// configured model through server/ai editImage (jobs/handlers/render-provider.ts, under server/jobs because only jobs
+// import server/ai). Tests replace this module with a stub (CLAUDE.md rule 5) or run it on the AI stub recordings.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '../db/database.types';
+import type { JobContext } from '../jobs/registry';
 import type { RenderImageType } from './paths';
 
 export type RenderImageRequest = {
@@ -18,10 +20,24 @@ export type RenderImageRequest = {
   mask: string | null;
   inputs: Record<string, unknown>;
   signal: AbortSignal;
+  // EZD-1103: the rest of the job context the AI client takes (its time budget and sleep).
+  job: JobContext<unknown, unknown>['job'];
+  // The job's secret-key client (made in jobs/handlers/render.ts), for the tier row, the guide image and the mask.
+  db: SupabaseClient<Database>;
+  timeLeft(): number;
+  sleep(ms: number): Promise<void>;
 };
 
-export type RenderImage = { bytes: Uint8Array; contentType: RenderImageType; costUsd: number };
+export type RenderImage = {
+  bytes: Uint8Array;
+  contentType: RenderImageType;
+  costUsd: number;
+  // EZD-1103 (Settled "Image count 1–4"): further images in the same answer; each becomes its own render row at the
+  // tier price.
+  extraImages?: { bytes: Uint8Array; contentType: RenderImageType; costUsd: number }[];
+};
 
-export const generateRenderImage: (req: RenderImageRequest) => Promise<RenderImage> = async () => {
-  throw new JobError('render_provider_missing', { retry: false });
+export const generateRenderImage = async (req: RenderImageRequest): Promise<RenderImage> => {
+  const { generateWithProvider } = await import('../jobs/handlers/render-provider');
+  return generateWithProvider(req);
 };

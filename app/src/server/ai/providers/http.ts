@@ -17,6 +17,8 @@ export type AdapterContext = {
 /** What an image adapter returns; the client adds provider, model id and mode. */
 export type ImageAdapterResult = {
   image: AiImage;
+  /** EZD-1103: further images in the same answer (Gemini, stub); absent means none. */
+  extraImages?: AiImage[];
   usage: { inputTokens: number | null; outputTokens: number | null; images: number };
   requestId: string | null;
 };

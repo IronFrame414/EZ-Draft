@@ -117,6 +117,34 @@ export async function requestRender(
   };
 }
 
+// EZD-1103 (Settled "Image count 1–4"): Generate with an image count of N makes N renders, each its own row (the next
+// render_no), job and cost; EZD-1109 adds the count control. Each request takes its own checkpoint. The first refusal
+// stops the rest and is answered with the renders already made.
+export const MAX_RENDER_COUNT = 4;
+
+export type RequestRendersResult =
+  | { ok: true; renders: Extract<RequestRenderResult, { ok: true }>[] }
+  | (Extract<RequestRenderResult, { ok: false }> & {
+      renders: Extract<RequestRenderResult, { ok: true }>[];
+    });
+
+export async function requestRenders(
+  client: Client,
+  req: RenderRequest,
+  count: number,
+): Promise<RequestRendersResult> {
+  if (!Number.isInteger(count) || count < 1 || count > MAX_RENDER_COUNT) {
+    return { ok: false, code: 'invalid_input', renders: [] };
+  }
+  const renders: Extract<RequestRenderResult, { ok: true }>[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const r = await requestRender(client, req);
+    if (!r.ok) return { ...r, renders };
+    renders.push(r);
+  }
+  return { ok: true, renders };
+}
+
 export async function retryRender(client: Client, renderId: string): Promise<RetryRenderResult> {
   const { data, error } = await client.rpc('retry_render', { p_render: renderId });
   if (error) {
