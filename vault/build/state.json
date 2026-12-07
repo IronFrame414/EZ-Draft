@@ -797,7 +797,8 @@
     "EZD-1710",
     "EZD-1017",
     "EZD-1007",
-    "EZD-1008"
+    "EZD-1008",
+    "EZD-1022"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4555,6 +4556,14 @@
       "ts": "2026-12-07T10:07:57Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1022",
+      "title": "Stacked floors in 3D",
+      "commit": "3cfb5e046",
+      "ts": "2026-12-07T11:55:48Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5189,7 +5198,7 @@
     }
   },
   "running": {},
-  "advisories_checked_at": "2026-12-07T05:45:01Z",
+  "advisories_checked_at": "2026-12-07T11:45:18Z",
   "hold": {},
   "perf_trend_at": "2026-12-06T13:08:07Z",
   "set_aside_history": [
@@ -5481,6 +5490,6 @@
       "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-06T11:41:02Z",
+  "backups_checked_at": "2026-12-07T11:41:15Z",
   "interrupted": {}
 }
