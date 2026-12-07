@@ -4,7 +4,7 @@
 // tier's model saved in Settings > Render models (render_tier_model, S15f), through server/ai editImage:
 // 1. The company's row for the render's tier, mapped to the model registry (lib/render-settings/registry.ts). No row, or
 //    a model no longer in the registry, fails the job before anything is sent.
-// 2. The guide image (renders/<tenant>/<project>/<render>/guide.png) and the mask (render.mask), uploaded before the
+// 2. The guide image (renders/<tenant>/<project>/<render>/guide.png; EZD-1107: else a site photo's display copy) and the mask (render.mask), uploaded before the
 //    render was queued. The guide is re-encoded (metadata stripped) before it leaves (Settled "Images sent").
 // 3. One editImage call: the model id, the guide, the mask, the instruction and the model's output size.
 // 4. Cost: the tier's price per render saved in S15f, for each image (null price: $0).
@@ -18,6 +18,8 @@ import type { AiImage } from '../../ai';
 import type { Database } from '../../db/database.types';
 import type { RenderImage, RenderImageRequest } from '../../renders/generate';
 import { RENDERS_BUCKET, renderFiles } from '../../renders/paths';
+import { MEDIA_BUCKET, sitePhotoDisplayPath } from '../../site-photos/paths';
+import { readJobSourceFiles } from '../../storage/source-files';
 import { JobError } from '../errors';
 
 export const RENDER_PURPOSE = 'render.generate';
@@ -50,10 +52,35 @@ export function renderInstruction(style: string | null, instructions: string | n
 
 type Db = SupabaseClient<Database>;
 
-async function download(db: Db, path: string, missing: string): Promise<Uint8Array> {
-  const { data, error } = await db.storage.from(RENDERS_BUCKET).download(path);
+async function download(
+  db: Db,
+  path: string,
+  missing: string,
+  bucket: string = RENDERS_BUCKET,
+): Promise<Uint8Array> {
+  const { data, error } = await db.storage.from(bucket).download(path);
   if (error || !data) throw new JobError(missing, { retry: false });
   return new Uint8Array(await data.arrayBuffer());
+}
+
+// EZD-1107 (S08 Validation "A site-photo render keeps the photo's angle"; S08 Decision 5 "A photo plus text
+// instruction renders with no alignment step"; AC-EZD-1107-1): the guide image. One uploaded to the render's folder
+// wins (a model view's 3D guide image, uploaded at Generate); a site-photo render with none is guided by the photo
+// itself, its display copy (media/<tenant>/<project>/photo/<id>.jpg), aligned or not. The photo must be one of the
+// render's project's photo source files.
+async function guideImage(req: RenderImageRequest, guidePath: string): Promise<Uint8Array> {
+  const db = req.db;
+  const own = await db.storage.from(RENDERS_BUCKET).download(guidePath);
+  if (!own.error && own.data) return new Uint8Array(await own.data.arrayBuffer());
+  if (req.sitePhotoId === null) throw new JobError('render_guide_missing', { retry: false });
+  const [photo] = await readJobSourceFiles(db, req, [req.sitePhotoId]);
+  if (photo?.kind !== 'photo') throw new JobError('render_guide_missing', { retry: false });
+  return download(
+    db,
+    sitePhotoDisplayPath(req.tenantId, req.projectId, req.sitePhotoId),
+    'render_guide_missing',
+    MEDIA_BUCKET,
+  );
 }
 
 async function asPng(bytes: Uint8Array, unreadable: string): Promise<AiImage> {
@@ -81,10 +108,7 @@ export async function generateWithProvider(req: RenderImageRequest): Promise<Ren
   const costUsd = price === null || price === undefined ? 0 : Number(price);
 
   const files = renderFiles(req, 'image/png');
-  const guide = await asPng(
-    await download(db, files.guide, 'render_guide_missing'),
-    'render_guide_unreadable',
-  );
+  const guide = await asPng(await guideImage(req, files.guide), 'render_guide_unreadable');
   const mask = req.mask
     ? await asPng(await download(db, req.mask, 'render_mask_missing'), 'render_mask_unreadable')
     : undefined;

@@ -1069,6 +1069,16 @@ export const en = {
   'office.render_setup.preview.disclaimer': 'For illustration; drawings govern',
   'office.render_setup.preview.processing': 'Preparing photo…',
   'office.render_setup.status.angle': 'Angle',
+  // EZD-1107 (S08 Layout labels "After · style preview"; S08 Controls "Split handle", "Align to model"; wording for Josh,
+  // vault/build/assumptions/EZD-1106.md and EZD-1107.md).
+  'office.render_setup.preview.after': 'After · style preview',
+  'office.render_setup.preview.split': 'Before and after',
+  'office.render_setup.align.button': 'Align to model',
+  'office.render_setup.align.hint': 'Drag each corner to the matching corner in the photo',
+  'office.render_setup.align.clear': 'Clear alignment',
+  'office.render_setup.align.none': 'Not aligned · placement is approximate',
+  'office.render_setup.align.done': 'Aligned to model',
+  'office.render_setup.align.corner': 'Corner {n}',
   // EZD-1015 (S07 States "Error", Validation "Large scene on iPad"; Q-0771 "low-memory warning"): the 3D lighter mode's
   // warning and its control back to full detail (wording for Josh, vault/build/assumptions/EZD-1015.md).
   'office.scene3d_layers.memory.warning': 'Low memory. 3D is in a lighter mode: plain colors, no scan mesh.',

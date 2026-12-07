@@ -14,9 +14,11 @@ import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { useT } from '../../lib/messages';
 import type { SavedViews } from '../scene-3d/saved-views';
 import type { Scene3d } from '../scene-3d/scene';
-import { chooseAngle, shortDay, type Angle, type RenderSetupState } from './angle';
+import type { AlignRoom } from './align-room';
+import { chooseAngle, type Angle, type RenderSetupState } from './angle';
 import type { Scene3dParts } from './scene-3d-link';
 import type { SetupData } from './setup-data';
+import { SplitPreview } from './SplitPreview';
 import { StepBar, useSetup } from './StepBar';
 import styles from './RenderSetup.module.css';
 
@@ -118,9 +120,18 @@ function SaveAngle({
   );
 }
 
-function Preview({ angle, views }: { angle: Angle | null; views: SetupData }): ReactElement {
+function Preview({
+  angle,
+  setup,
+  data,
+  room,
+}: {
+  angle: Angle | null;
+  setup: ValueStore<RenderSetupState>;
+  data: SetupData;
+  room: AlignRoom | null;
+}): ReactElement {
   const t = useT();
-  const d = useSyncExternalStore(views.subscribe, views.get, views.get);
   if (angle === null) {
     return (
       <div className={styles.preview} data-testid="render-preview">
@@ -128,38 +139,32 @@ function Preview({ angle, views }: { angle: Angle | null; views: SetupData }): R
       </div>
     );
   }
-  if (angle.kind === 'photo') {
-    return (
-      <div className={styles.preview} data-testid="render-preview">
-        {angle.displayUrl ? (
-          <img
-            src={angle.displayUrl}
-            alt={angle.name}
-            data-testid="render-before"
-            onError={() => void views.refreshPhoto(angle.sitePhotoId)}
-          />
-        ) : (
-          <p className={styles.prompt}>{t('office.render_setup.preview.processing')}</p>
-        )}
-        <span className={styles.previewLabel} data-testid="render-before-label">
-          {t('office.render_setup.preview.before_photo', {
-            date: shortDay(angle.createdAt),
-          })}
-        </span>
-        <span className={styles.disclaimer}>{t('office.render_setup.preview.disclaimer')}</span>
-      </div>
-    );
+  return <SplitPreview angle={angle} setup={setup} data={data} room={room} />;
+}
+
+// EZD-1107: the shaded model as drawn now (Model view, just before Use this angle hands the renderer back), as a
+// page-local image for the After side; null when no frame comes.
+async function stillOf(scene: Scene3d): Promise<string | null> {
+  try {
+    const frame = await scene.afterFrame((gl) => {
+      const src = gl.domElement;
+      const c = document.createElement('canvas');
+      c.width = src.width;
+      c.height = src.height;
+      const g = c.getContext('2d');
+      if (g === null) throw new Error('render_setup.still_2d');
+      g.drawImage(src, 0, 0);
+      return g.getImageData(0, 0, c.width, c.height);
+    });
+    const c = document.createElement('canvas');
+    c.width = frame.width;
+    c.height = frame.height;
+    c.getContext('2d')?.putImageData(frame, 0, 0);
+    const blob = await new Promise<Blob | null>((done) => c.toBlob(done, 'image/jpeg', 0.85));
+    return blob === null ? null : URL.createObjectURL(blob);
+  } catch {
+    return null;
   }
-  const thumb =
-    angle.kind === 'view'
-      ? (d.views.list.find((v) => v.id === angle.cameraViewId)?.thumbUrl ?? null)
-      : null;
-  return (
-    <div className={styles.preview} data-testid="render-preview">
-      {thumb ? <img src={thumb} alt="" /> : null}
-      <span className={styles.disclaimer}>{t('office.render_setup.preview.disclaimer')}</span>
-    </div>
-  );
 }
 
 export function RenderCanvas({
@@ -170,6 +175,7 @@ export function RenderCanvas({
   views,
   canSaveAngle,
   bindings,
+  room = null,
 }: {
   setup: ValueStore<RenderSetupState>;
   data: SetupData;
@@ -178,6 +184,8 @@ export function RenderCanvas({
   views: SavedViews | null;
   canSaveAngle: boolean;
   bindings: ShortcutBindings | undefined;
+  /** EZD-1107: the room Align to model's handles stand for (align-room.ts). */
+  room?: AlignRoom | null;
 }): ReactElement {
   const t = useT();
   const state = useSetup(setup);
@@ -211,13 +219,10 @@ export function RenderCanvas({
               data-testid="render-use-angle"
               onClick={() => {
                 if (live === null) return;
-                setup.set(
-                  chooseAngle(setup.get(), {
-                    kind: 'camera',
-                    source: 'model',
-                    camera: live.parts.viewCameraOf(live.scene.navigation.state()),
-                  }),
-                );
+                const camera = live.parts.viewCameraOf(live.scene.navigation.state());
+                void stillOf(live.scene).then((still) => {
+                  setup.set(chooseAngle(setup.get(), { kind: 'camera', source: 'model', camera, still }));
+                });
               }}
             >
               {t('office.render_setup.use_angle')}
@@ -228,7 +233,7 @@ export function RenderCanvas({
           </div>
         </>
       ) : (
-        <Preview angle={state.angle} views={data} />
+        <Preview angle={state.angle} setup={setup} data={data} room={room} />
       )}
     </div>
   );

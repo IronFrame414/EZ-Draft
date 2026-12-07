@@ -5,6 +5,7 @@
 // lives in the page only (vault/build/assumptions/EZD-1106.md Open "Setup kept in the page"); EZD-1109's Generate
 // sends the angle as RenderRequest's cameraViewId or sitePhotoId, or an unsaved camera in its inputs.
 import type { ViewCamera } from '../scene-3d/saved-views';
+import type { Alignment } from './alignment';
 
 /** The chosen angle: a saved view, an unsaved camera (Model view or the 3D tab's camera), or a site photo. */
 export type Angle =
@@ -13,6 +14,8 @@ export type Angle =
       readonly kind: 'camera';
       readonly source: 'model' | 'current3d';
       readonly camera: ViewCamera;
+      /** EZD-1107: the shaded model drawn from this camera when it was chosen (a page-local image link), if any. */
+      readonly still?: string | null;
     }
   | {
       readonly kind: 'photo';
@@ -33,6 +36,10 @@ export type RenderSetupState = {
   readonly step: StepId;
   /** The preview area is the orbitable model view (Model view (orbit)). */
   readonly orbit: boolean;
+  /** EZD-1107: the chosen photo's optional Align to model; none until its four corners are dragged. */
+  readonly alignment?: Alignment | null;
+  /** EZD-1107: the style preset the preview is tinted with (its tiles are EZD-1108's); Daylight until one is picked. */
+  readonly style?: string | null;
 };
 
 export const INITIAL_SETUP: RenderSetupState = { angle: null, step: 'angle', orbit: false };
@@ -56,9 +63,12 @@ export function goToStep(s: RenderSetupState, id: StepId): RenderSetupState {
   return { ...s, step: id };
 }
 
-/** Choosing an angle leaves the model view and moves on to Step 2 (Style). */
+/**
+ * Choosing an angle leaves the model view and moves on to Step 2 (Style). EZD-1107: an alignment belongs to its photo,
+ * so a new angle drops it.
+ */
 export function chooseAngle(s: RenderSetupState, angle: Angle): RenderSetupState {
-  return { ...s, angle, orbit: false, step: 'style' };
+  return { ...s, angle, orbit: false, step: 'style', alignment: null };
 }
 
 /** The key of the angle's own name, where it has none (an unsaved camera). */
