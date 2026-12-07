@@ -201,11 +201,14 @@ test.describe('EZD-516 beam finish, More menu, canvas', () => {
     await placeBeams(page);
     const [first] = await beams(page);
 
-    // More on the ceiling plan: Duplicate, Save as group and Delete; Show in 3D waits for the 3D view.
+    // More on the ceiling plan: Duplicate, Save as group, Show in 3D (EZD-1017, once the 3D module is in) and Delete.
     await id(page, 'inspector-more').click();
     const menu = id(page, 'more-menu');
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole('menuitem')).toHaveText(['Duplicate', 'Save as group', 'Delete']);
+    await expect(menu.getByRole('menuitem')).toHaveText(
+      ['Duplicate', 'Save as group', 'Show in 3D', 'Delete'],
+      { timeout: 15_000 },
+    );
 
     // Duplicate: a second set with the same fields, selected, in one undo step.
     await id(page, 'menu-duplicate').click();

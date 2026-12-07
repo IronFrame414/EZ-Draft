@@ -202,6 +202,14 @@ export type PlanController = {
   captureThumbnail(): Promise<ThumbnailCapture | null>;
   // EZD-1001a: draw `view` (the 3D scene) instead of the plan in the same renderer; null draws the plan again.
   showScene(view: SceneView | null): void;
+  // EZD-1017 (vault/build/assumptions/EZD-1017.md Settled "Shared renderer while on Plan"): the root's offscreen draw
+  // (EZD-813) for the inspector's 3D preview; null while the canvas is not ready. The shown canvas is not touched.
+  renderOffscreen?(
+    object: Object3D,
+    camera: Camera,
+    width: number,
+    height: number,
+  ): { width: number; height: number; pixels: Uint8Array } | null;
   atlasFailed(): boolean;
   subscribeAtlasFailed(listener: () => void): () => void;
   // EZD-304: the calibrated PDF page under the plan for tracing; null removes it.
@@ -1187,6 +1195,9 @@ export function createPlanController(
         redraw();
       }
     },
+    // The root draws nothing (null) before it starts and after it unmounts.
+    renderOffscreen: (object, camera, width, height) =>
+      root?.renderOffscreen?.(object, camera, width, height) ?? null,
     async captureThumbnail() {
       // EZD-1001a: the thumbnail is of the plan; none is taken while the 3D scene is drawn.
       if (root === null || !ready || shownScene !== null) return null;

@@ -54,6 +54,7 @@ import {
 } from './CabinetSchedule';
 import styles from './BoxInspector.module.css';
 import { EmptyState } from '../../components/panel/PanelParts';
+import { InspectorPreview3d } from '../../editor/inspector/InspectorPreview3d';
 
 export type CatalogLoad = () => Promise<CatalogItem[]>;
 
@@ -428,6 +429,8 @@ function BoxPanel({
       ) : null}
 
       <span className={styles.grow} />
+      {/* EZD-1017 (board S03Plan): the live 3D preview above the footer's actions. */}
+      <InspectorPreview3d ids={[box.id]} />
       <footer className={styles.footer}>
         <button
           type="button"

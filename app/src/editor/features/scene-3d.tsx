@@ -21,6 +21,8 @@
 // lazy module's `attach` starts the session's memory guard as soon as the module is in, and makes the scene once 3D
 // is pressed; while the shared canvas's context is lost the feature is on and fills Plan's state row with the inline
 // error and Retry (lazy too: the editor's first download has no room for it, 11 Budgets).
+// EZD-1017 (S03 Live 3D preview, Open 3D): the module also gets the page and `setOpened`: the first inspector preview
+// asks for the scene on Plan as a press of 3D does, and it is kept when 3D is pressed; the lazy module does the rest.
 // EZD-1012 (04 Tool rail Measure "Every editor tab"; vault/build/assumptions/EZD-1012.md Settled "The rail Measure
 // (Shift+L) works on 3D"): the 3D screen's rail (lazy, with the scene): Select and Measure for every viewer.
 import { useEffect, useState } from 'react';
@@ -91,7 +93,7 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
     const start = () => {
       scene3dModule.load().then(
         (m) => {
-          if (live) stop = m.attach(controllers, meshUrl, projectId, opened, setOwn);
+          if (live) stop = m.attach(controllers, meshUrl, projectId, opened, setOwn, page, setOpened);
         },
         () => {
           // The footer stays on "Updating from plan"; the next press of 3D tries the load again.
@@ -106,7 +108,7 @@ function useScene3dOwn(ctx: EditorFeatureContext): Scene3dOwn {
       stop?.();
       setOwn(NONE);
     };
-  }, [wanted, opened, controllers, meshUrl, projectId]);
+  }, [wanted, opened, controllers, meshUrl, projectId, page]);
   const show3d = shows(ctx);
   const scene = own.scene;
   useEffect(() => {

@@ -961,6 +961,8 @@ export const en = {
   'office.scene3d.synced': 'Model synced with plan',
   'office.scene3d.updating': 'Updating from plan',
   'office.scene3d.empty': 'Draw walls in Plan to see 3D',
+  // EZD-1017 (board S03Plan inspector, aria "Open 3D"): the inspector 3D preview's button.
+  'office.scene3d.open_3d': 'Open 3D',
   // EZD-1002 (S07 Controls "View cube", "Home", "Fit to screen", "Control hint strip"; board S07ThreeD).
   'office.scene3d.cube.top': 'TOP',
   'office.scene3d.cube.front': 'FRONT',
@@ -3500,6 +3502,8 @@ export const en = {
   'office.edit.group': 'Group',
   'office.edit.ungroup': 'Ungroup',
   'office.edit.save_group': 'Save as group',
+  // EZD-1017 (S05 More "Show in 3D"; EZD-516 wording, approved Q-0803).
+  'office.edit.show_3d': 'Show in 3D',
   'office.edit.set_status': 'Set status',
   'office.edit.status.existing': 'Existing',
   'office.edit.status.demo': 'Demo',

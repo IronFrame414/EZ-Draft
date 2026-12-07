@@ -107,6 +107,8 @@ const EXPECTED_ICONS = [
   'notifications',
   'notifications_off',
   'offline_pin',
+  // EZD-1017: the inspector 3D preview's Open 3D (board S03Plan).
+  'open_in_full',
   'open_with',
   'person',
   'person_book',

@@ -7,7 +7,7 @@
 // step). The live 3D preview is EZD-1017; the status pill, size fields and More are not part of this ticket.
 import { InlineDialog } from '../../a11y/InlineDialog';
 import { useMemo, useState, type ReactElement } from 'react';
-import type { ModelObject } from '@ezdraft/geometry';
+import { cabinetRowMembers, objectLookup, type ModelObject } from '@ezdraft/geometry';
 import { CatalogPickerView } from '../../components/catalog/CatalogPicker';
 import type { CatalogCategory, CatalogItem } from '../../lib/catalog/catalog';
 import { useT } from '../../lib/messages';
@@ -24,6 +24,7 @@ import {
 import type { CatalogState } from './BoxInspector';
 import { CabinetScheduleView } from './CabinetSchedule';
 import styles from './RunInspector.module.css';
+import { InspectorPreview3d } from '../../editor/inspector/InspectorPreview3d';
 
 export type RunInspectorProps = {
   view: CabinetView;
@@ -48,6 +49,16 @@ export function RunInspector({
   const [picking, setPicking] = useState<Picking | null>(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const run = useMemo(() => runInspectorView(view, objects), [view, objects]);
+  // EZD-1017: the run and its boxes and panels in the 3D preview.
+  const previewIds = useMemo(() => {
+    const lookup = objectLookup(objects);
+    return [
+      view.run.id,
+      ...(['base', 'upper'] as const).flatMap((row) =>
+        cabinetRowMembers(view.run, row, lookup).map((m) => m.id),
+      ),
+    ];
+  }, [view, objects]);
   const items = catalog.kind === 'ready' ? catalog.items : [];
 
   const contents = [
@@ -158,6 +169,8 @@ export function RunInspector({
       </section>
 
       <span className={styles.grow} />
+      {/* EZD-1017 (board S03Plan): the live 3D preview above the footer's primary action. */}
+      <InspectorPreview3d ids={previewIds} />
       <footer className={styles.footer}>
         {/* EZD-409: every viewer opens the schedule (S04 Permissions "View projects"). */}
         <button
