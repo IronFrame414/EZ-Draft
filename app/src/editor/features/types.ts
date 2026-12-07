@@ -187,6 +187,8 @@ export type EditorFeature = {
   readonly screenLeftPanel?: Slot;
   readonly screenStatusStart?: Slot;
   readonly screenStatusEnd?: Slot;
+  /** EZD-1007 (S07 Layout "Inspector"): the screen's inspector part (3D: the selected object's details). */
+  readonly screenInspector?: Slot;
   /** EZD-704 (S13 Layout "rail is replaced by Sheet tools"): the screen's own rail, in the shell's rail place. */
   readonly screenRail?: Slot;
   /** EZD-1913c: takes the inspector place on every screen (EZD-5603a: an open Assistant). */

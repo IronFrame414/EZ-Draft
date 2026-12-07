@@ -57,6 +57,13 @@
 // inches) within the plan's snap radius on screen; `toScreen` is where a model point is drawn on the canvas, in px
 // (null behind the camera), for the measure overlay (Measure3d.tsx), which draws the line as HTML so the scene gains
 // no material (EZD-1972).
+// EZD-1007 (S07 Controls "Click object", "Right-click object", "Apply finish"; vault/build/assumptions/EZD-1007.md
+// Settled rows): a wall face, a room's floor or ceiling with a catalog finish (wall `finishItemId.left/right`, room
+// `floorFinishItemId`, `ceilingFinishItemId`) is drawn in that item's texture once it is in: the floor and ceiling
+// take the textured material, and a wall face gets a skin (its face outline a hair off the face) in it, so the wall's
+// own mesh, edges and layer stay as they were. `pickObjects` lists the objects under a viewport point, the smallest
+// first, among those in front of and including the nearest wall, floor or ceiling (repeated clicks cycle outward);
+// `hidden` hides objects for the session (Right-click Hide; "Show hidden" in Layers).
 import {
   beamBoxes,
   boxTriangles,
@@ -77,6 +84,7 @@ import {
   type RoomCeiling3d,
   type Triangle2,
   type WallData,
+  type WallFaceFinish,
   type WallSolid,
 } from '@ezdraft/geometry';
 import {
@@ -170,6 +178,23 @@ export const XRAY_OPACITY = 0.3;
 // The section frame reaches this far past the model on the plane, in inches.
 const SECTION_FRAME_MARGIN_IN = 12;
 
+// EZD-1007: a wall's face finishes; absent reads as none on both faces (here, not in the schema, which the editor's
+// first download holds: 11 Budgets).
+export const NO_WALL_FINISH: WallFaceFinish = Object.freeze({ left: null, right: null });
+export function wallFaceFinish(attributes: { finishItemId?: WallFaceFinish | null }): WallFaceFinish {
+  return attributes.finishItemId ?? NO_WALL_FINISH;
+}
+
+// EZD-1007: the surface of an object a pick or a finish names: a wall's face, a room's floor or ceiling, or the
+// object as a whole.
+export type PickSurface = 'left' | 'right' | 'floor' | 'ceiling' | null;
+export type Picked3d = {
+  id: string;
+  type: string;
+  surface: PickSurface;
+  point: Vector3;
+};
+
 export type Scene3dDevHook = {
   camera(): ReturnType<Navigation['state']> & {
     view: number[];
@@ -183,6 +208,9 @@ export type Scene3dDevHook = {
   // the pixel ratio of the last frame drawn of this scene and whether the shared canvas's context is lost.
   lowMemory(): void;
   memory(): { lighter: boolean; pixelRatio: number; contextLost: boolean };
+  // EZD-1007: whether a surface wears its catalog texture now, and a model point's viewport point.
+  finishShown(id: string, surface: Exclude<PickSurface, null>): boolean;
+  ndcOf(point: [number, number, number]): [number, number];
 };
 
 export type Scene3d = {
@@ -197,6 +225,18 @@ export type Scene3d = {
   measure: MeasureTool3d;
   pickSnap(ndc: { x: number; y: number }): Snap3d | null;
   toScreen(p: Xyz): { x: number; y: number } | null;
+  // EZD-1007: every object under a viewport point, the smallest first (see the header).
+  pickObjects(ndc: { x: number; y: number }): Picked3d[];
+  // EZD-1007: whether that surface is drawn in a catalog texture now.
+  finishShown(id: string, surface: Exclude<PickSurface, null>): boolean;
+  // EZD-1007: objects hidden for the session (Right-click Hide).
+  hidden: {
+    hide(id: string): void;
+    showAll(): void;
+    count(): number;
+    has(id: string): boolean;
+    subscribe(listener: () => void): () => void;
+  };
   // EZD-1004: the section plane, and the display mode.
   section: Section;
   display: {
@@ -375,30 +415,58 @@ function slabGeometry(slab: NonNullable<ObjectSolid['slab']>): BufferGeometry {
 
 // The face in the face frame (x along, y up) extruded along +z by the thickness, then placed: face x to `along`,
 // face y to model up, face z to `through`, from the left face's start.
-export function wallGeometry(solid: WallSolid): BufferGeometry {
+type Loop2 = readonly (readonly [number, number])[];
+
+// The wall's face as loop sets (an outer loop and its holes) in the face frame.
+function faceLoops(solid: WallSolid): { outer: Loop2; holes: Loop2[] }[] {
   const f = solid.face;
-  const positions: number[] = [];
-  if (f.kind === 'outline') extrudeLoops(positions, f.outer, f.holes, solid.thickness);
-  else if (f.kind === 'pieces') {
-    for (const piece of f.pieces) extrudeLoops(positions, piece, [], solid.thickness);
-  } else {
-    for (const r of f.rects) {
-      const loop: [number, number][] = [
-        [r.x0, r.y0],
-        [r.x1, r.y0],
-        [r.x1, r.y1],
-        [r.x0, r.y1],
-      ];
-      extrudeLoops(positions, loop, [], solid.thickness);
-    }
-  }
+  if (f.kind === 'outline') return [{ outer: f.outer, holes: f.holes }];
+  if (f.kind === 'pieces') return f.pieces.map((piece) => ({ outer: piece, holes: [] }));
+  return f.rects.map((r) => ({
+    outer: [
+      [r.x0, r.y0],
+      [r.x1, r.y0],
+      [r.x1, r.y1],
+      [r.x0, r.y1],
+    ],
+    holes: [],
+  }));
+}
+
+function faceMatrix(solid: WallSolid): Matrix4 {
   const m = new Matrix4().makeBasis(
     new Vector3(solid.along.x, solid.along.y, 0),
     new Vector3(0, 0, 1),
     new Vector3(solid.through.x, solid.through.y, 0),
   );
   m.setPosition(solid.origin.x, solid.origin.y, 0);
-  return finish(positions, m);
+  return m;
+}
+
+export function wallGeometry(solid: WallSolid): BufferGeometry {
+  const positions: number[] = [];
+  for (const l of faceLoops(solid)) extrudeLoops(positions, l.outer, l.holes, solid.thickness);
+  return finish(positions, faceMatrix(solid));
+}
+
+// EZD-1007: how far a face's finish skin stands off the face, in inches (clear of the face in the depth buffer).
+export const FINISH_SKIN_IN = 0.05;
+
+// EZD-1007: one face of the wall (left at the face frame's z 0, right at the thickness), a skin's width off it,
+// facing out, with texture coordinates.
+export function wallFaceGeometry(solid: WallSolid, face: 'left' | 'right'): BufferGeometry {
+  const positions: number[] = [];
+  const z = face === 'left' ? -FINISH_SKIN_IN : solid.thickness + FINISH_SKIN_IN;
+  for (const l of faceLoops(solid)) {
+    const contour = l.outer.map(v2);
+    const holePoints = l.holes.map((h) => h.map(v2));
+    const all = [...contour, ...holePoints.flat()];
+    for (const [i, j, k] of ShapeUtils.triangulateShape(contour, holePoints)) {
+      const [a, b, c] = face === 'left' ? [all[i]!, all[j]!, all[k]!] : [all[i]!, all[k]!, all[j]!];
+      positions.push(a.x, a.y, z, b.x, b.y, z, c.x, c.y, z);
+    }
+  }
+  return addUv(finish(positions, faceMatrix(solid)));
 }
 
 function floorGeometry(
@@ -589,6 +657,9 @@ export function createScene3d(o: {
   const ceilingParts = new Map<string, Entry>();
   const beams = new Map<string, Entry>();
   const things = new Map<string, Thing>();
+  // EZD-1007: objects hidden for the session.
+  const hiddenIds = new Set<string>();
+  const hiddenListeners = new Set<() => void>();
   // EZD-1001c: each catalog item asked for once; 'loading' until its answer is in.
   const finishes = new Map<string, LoadedFinish | 'loading'>();
   let disposed = false;
@@ -609,6 +680,8 @@ export function createScene3d(o: {
       dropEdges(e.mesh);
       object.remove(e.mesh);
       e.mesh.geometry.dispose();
+      // EZD-1007: a wall's face skins.
+      for (const c of e.mesh.children) if (c instanceof Mesh) c.geometry.dispose();
     }
     map.delete(id);
   };
@@ -621,6 +694,8 @@ export function createScene3d(o: {
     material: MeshLambertMaterial,
     rebuilt: string[],
     layer: LayerId | null,
+    // EZD-1007: adds the mesh's own parts once it is made (a wall's face skins).
+    dressMesh?: (mesh: Mesh) => void,
   ) => {
     const e = map.get(id);
     if (e !== undefined && sameInputs(e.inputs, inputs)) return;
@@ -640,7 +715,8 @@ export function createScene3d(o: {
     }
     const mesh = new Mesh(geometry, material);
     mesh.name = id;
-    mesh.visible = shownLayer(layer);
+    mesh.visible = shownLayer(layer) && !hiddenIds.has(id);
+    dressMesh?.(mesh);
     object.add(mesh);
     map.set(id, { inputs, mesh, layer });
     built += 1;
@@ -714,6 +790,20 @@ export function createScene3d(o: {
     return copy;
   };
 
+  // EZD-1007: the floors' copy of a finish material (same texture), under no row, so no row's opacity reaches it.
+  const floorCopies = new Map<MeshLambertMaterial, MeshLambertMaterial>();
+  const floorFinishMaterial = (base: MeshLambertMaterial): MeshLambertMaterial => {
+    let copy = floorCopies.get(base);
+    if (copy === undefined) {
+      copy = sceneSurfaceMaterial(base.color.clone());
+      copy.map = base.map;
+      surfaces.set(copy, { ...surfaces.get(base)! });
+      dress(copy);
+      floorCopies.set(base, copy);
+    }
+    return copy;
+  };
+
   const putThing = (id: string, solid: ObjectSolid, layer: LayerId, rebuilt: string[]) => {
     const worn = finishOf(solid.finish)?.material ?? null;
     const material = materialFor(layer, worn ?? kindMaterial[solid.kind]);
@@ -732,7 +822,7 @@ export function createScene3d(o: {
     if (solid.boxes.length > 0) add(finish(boxTriangles(solid.boxes), null), material);
     if (solid.slab !== null) add(slabGeometry(solid.slab), material);
     if (glass !== null) add(finish(boxTriangles(solid.glass), null), glass);
-    group.visible = shownLayer(layer);
+    group.visible = shownLayer(layer) && !hiddenIds.has(id);
     object.add(group);
     things.set(id, { inputs, group, kind: solid.kind, textured: worn !== null, layer });
     rebuilt.push(id);
@@ -931,6 +1021,17 @@ export function createScene3d(o: {
     for (const id of wallIds) {
       const wall = objects.get(id)!;
       const wallLayer = layerOf('walls', wall.data.status);
+      // EZD-1007: each face's finish, drawn under the wall's row.
+      const faces = wallFaceFinish(
+        (wall.data.attributes ?? {}) as Parameters<typeof wallFaceFinish>[0],
+      );
+      const faceWorn = (itemId: string | null) => {
+        const m = finishOf(itemId)?.material ?? null;
+        return m === null ? null : materialFor(wallLayer, m);
+      };
+      const leftWorn = faceWorn(faces.left);
+      const rightWorn = faceWorn(faces.right);
+      let built3d: WallSolid | null = null;
       const openings = (hosted.get(id) ?? []).sort((a, b) => (a.id < b.id ? -1 : 1));
       let top: ReturnType<typeof wallTopProfile> = null;
       if (sloped) {
@@ -944,26 +1045,59 @@ export function createScene3d(o: {
       put(
         walls,
         id,
-        [wall, ...openings.map((x) => x.value), JSON.stringify(top)],
+        [wall, ...openings.map((x) => x.value), JSON.stringify(top), leftWorn, rightWorn],
         () => {
           const solid = wallSolid(
             { data: wall.data as unknown as WallData },
             openings.map((x) => ({ data: (x.value as { data: unknown }).data as OpeningData })),
             top,
           );
+          built3d = solid;
           return solid === null ? null : wallGeometry(solid);
         },
         materialFor(wallLayer, wallMaterial),
         rebuilt,
         wallLayer,
+        (mesh) => {
+          const solid = built3d;
+          if (solid === null) return;
+          mesh.userData.wallFrame = {
+            origin: solid.origin,
+            through: solid.through,
+            thickness: solid.thickness,
+          };
+          for (const [face, worn] of [
+            ['left', leftWorn],
+            ['right', rightWorn],
+          ] as const) {
+            if (worn === null) continue;
+            const skin = new Mesh(wallFaceGeometry(solid, face), worn);
+            skin.name = `${id}:${face}`;
+            skin.userData.face = face;
+            mesh.add(skin);
+            built += 1;
+          }
+        },
       );
     }
+    // EZD-1007: a room's floor and ceiling finish items.
+    const roomFinish = (id: string) => {
+      const a = (objects.get(id)!.data.attributes ?? {}) as {
+        floorFinishItemId?: string | null;
+        ceilingFinishItemId?: string | null;
+      };
+      return { floor: a.floorFinishItemId ?? null, ceiling: a.ceilingFinishItemId ?? null };
+    };
     for (const id of roomIds) {
       const room = objects.get(id)!;
+      // Floors are under no row: the finish is drawn in the floors' own copy of its material, never the one a
+      // row owns (a wall face with the same item makes the base the Walls row's, with that row's opacity).
+      const floorBase = finishOf(roomFinish(id).floor)?.material ?? null;
+      const floorWorn = floorBase === null ? null : floorFinishMaterial(floorBase);
       put(
         floors,
         id,
-        [room],
+        [room, floorWorn],
         () => {
           const d = room.data as {
             geometry?: { boundary?: { x: number; y: number }[] };
@@ -971,9 +1105,10 @@ export function createScene3d(o: {
           };
           const boundary = d.geometry?.boundary;
           if (!Array.isArray(boundary) || boundary.length < 3) return null;
-          return floorGeometry(boundary, d.attributes?.floorLevel ?? 0);
+          const g = floorGeometry(boundary, d.attributes?.floorLevel ?? 0);
+          return floorWorn === null ? g : addUv(g);
         },
-        floorMaterial,
+        floorWorn ?? floorMaterial,
         rebuilt,
         null,
       );
@@ -1004,15 +1139,17 @@ export function createScene3d(o: {
       );
       if (c !== null) roomCeilings.push(c);
       const ceilingLayer = layerOf('ceiling', objects.get(id)!.data.status);
-      const ceilingDrawn = materialFor(ceilingLayer, ceilingMaterial);
+      const ceilingWorn = finishOf(roomFinish(id).ceiling)?.material ?? null;
+      const ceilingDrawn = materialFor(ceilingLayer, ceilingWorn ?? ceilingMaterial);
       put(
         ceilings,
         id,
         [JSON.stringify(c), ceilingDrawn],
-        () =>
-          c === null || c.boundary.length < 3
-            ? null
-            : ceilingGeometry(c.surface, c.boundary, c.holes),
+        () => {
+          if (c === null || c.boundary.length < 3) return null;
+          const g = ceilingGeometry(c.surface, c.boundary, c.holes);
+          return ceilingWorn === null ? g : addUv(g);
+        },
         ceilingDrawn,
         rebuilt,
         ceilingLayer,
@@ -1134,6 +1271,17 @@ export function createScene3d(o: {
   lastRebuilt = [];
 
   const raycaster = new Raycaster();
+  // EZD-1007: whether that surface is drawn in a catalog texture now.
+  const finishShown = (id: string, surface: Exclude<PickSurface, null>): boolean => {
+    const textured = (m: unknown) => m != null && (m as MeshLambertMaterial).map != null;
+    if (surface === 'left' || surface === 'right') {
+      const mesh = walls.get(id)?.mesh;
+      const skin = mesh?.children.find((c) => c.userData.face === surface) as Mesh | undefined;
+      return skin !== undefined && textured(skin.material);
+    }
+    const mesh = (surface === 'floor' ? floors : ceilings).get(id)?.mesh;
+    return mesh != null && textured(mesh.material);
+  };
   // EZD-1012: the Measure tool, and each mesh geometry's edge lines (local inches), made the first time it is snapped to.
   const measure = createMeasureTool3d();
   const snapEdges = new WeakMap<BufferGeometry, number[]>();
@@ -1180,8 +1328,9 @@ export function createScene3d(o: {
   };
   const showLayers = () => {
     for (const map of [walls, floors, ceilings, ceilingParts, beams])
-      for (const e of map.values()) if (e.mesh !== null) e.mesh.visible = shownLayer(e.layer);
-    for (const t of things.values()) t.group.visible = shownLayer(t.layer);
+      for (const [id, e] of map)
+        if (e.mesh !== null) e.mesh.visible = shownLayer(e.layer) && !hiddenIds.has(id);
+    for (const [id, t] of things) t.group.visible = shownLayer(t.layer) && !hiddenIds.has(id);
   };
   const loadScan = () => {
     if (o.scan == null || scanLoading || scanObject !== null) return;
@@ -1259,6 +1408,12 @@ export function createScene3d(o: {
         copy.dispose();
       }
       copies.delete(m);
+      const floorCopy = floorCopies.get(m);
+      if (floorCopy !== undefined) {
+        surfaces.delete(floorCopy);
+        floorCopy.dispose();
+        floorCopies.delete(m);
+      }
       surfaces.delete(m);
       layerOfMaterial.delete(m);
       m.map?.dispose();
@@ -1330,6 +1485,73 @@ export function createScene3d(o: {
       });
     },
     toScreen,
+    pickObjects(ndc) {
+      raycaster.setFromCamera(new Vector2(ndc.x, ndc.y), nav.camera);
+      object.updateMatrixWorld(true);
+      const hits = raycaster
+        .intersectObject(object, true)
+        .filter(
+          (h) =>
+            h.object !== probe &&
+            h.object !== scanObject &&
+            drawn(h.object) &&
+            (h.object as Mesh).isMesh === true &&
+            section.keeps(h.point),
+        );
+      const out: (Picked3d & { size: number })[] = [];
+      for (const h of hits) {
+        let top: Object3D = h.object;
+        while (top.parent !== null && top.parent !== object) top = top.parent;
+        if (top.parent !== object) continue;
+        const id = top.name;
+        const v = o.store.getState().objects.get(id);
+        if (v === undefined) continue;
+        let surface: PickSurface = null;
+        if (walls.get(id)?.mesh === top) {
+          const f = top.userData.wallFrame as
+            { origin: Point; through: Point; thickness: number } | undefined;
+          const skin = h.object.userData.face as 'left' | 'right' | undefined;
+          if (skin !== undefined) surface = skin;
+          else if (f !== undefined) {
+            const depth = (h.point.x - f.origin.x) * f.through.x + (h.point.y - f.origin.y) * f.through.y;
+            surface = depth < f.thickness / 2 ? 'left' : 'right';
+          }
+        } else if (floors.get(id)?.mesh === top) surface = 'floor';
+        else if (ceilings.get(id)?.mesh === top) surface = 'ceiling';
+        if (out.some((x) => x.id === id && x.surface === surface)) continue;
+        const box = new Box3().setFromObject(top);
+        const size = box.isEmpty() ? 0 : box.min.distanceTo(box.max);
+        out.push({ id, type: v.type, surface, point: h.point.clone(), size });
+        // Nothing behind the nearest wall, floor or ceiling is offered.
+        if (v.type === 'wall' || v.type === 'room') break;
+      }
+      return out
+        .sort((a, b) => a.size - b.size)
+        .map(({ id, type, surface, point }) => ({ id, type, surface, point }));
+    },
+    finishShown,
+    hidden: {
+      hide(id) {
+        if (hiddenIds.has(id)) return;
+        hiddenIds.add(id);
+        showLayers();
+        invalidate?.();
+        for (const l of [...hiddenListeners]) l();
+      },
+      showAll() {
+        if (hiddenIds.size === 0) return;
+        hiddenIds.clear();
+        showLayers();
+        invalidate?.();
+        for (const l of [...hiddenListeners]) l();
+      },
+      count: () => hiddenIds.size,
+      has: (id) => hiddenIds.has(id),
+      subscribe(listener) {
+        hiddenListeners.add(listener);
+        return () => hiddenListeners.delete(listener);
+      },
+    },
     section,
     display: {
       mode: () => mode,
@@ -1421,6 +1643,12 @@ export function createScene3d(o: {
         pixelRatio: drawnBy?.getPixelRatio() ?? 0,
         contextLost: memory?.lost?.() ?? false,
       }),
+      finishShown,
+      ndcOf: ([x, y, z]) => {
+        nav.camera.updateMatrixWorld(true);
+        const p = new Vector3(x, y, z).project(nav.camera);
+        return [p.x, p.y];
+      },
     }),
     meshOf: (id) =>
       walls.get(id)?.mesh ??
@@ -1465,6 +1693,7 @@ export function createScene3d(o: {
       modeListeners.clear();
       // EZD-1005: the rows' copies and the scan mesh.
       for (const mine of copies.values()) for (const m of mine.values()) m.dispose();
+      for (const m of floorCopies.values()) m.dispose();
       copies.clear();
       if (scanObject !== null) {
         object.remove(scanObject);

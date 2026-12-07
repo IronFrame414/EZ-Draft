@@ -15,6 +15,7 @@ import { createScene3d as createScene, type LighterSource, type Scene3d } from '
 import { createInspectorPreview, type PreviewDraw } from './preview';
 import { previewLink } from '../../editor/inspector/preview-3d';
 import type { FeaturePage } from '../../editor/shared/feature-page';
+import { createSelectionPick3d, type Pick3d, type PickSelection } from './pick-3d';
 
 export type { DisplayMode, Finish3d, FinishSource, LighterSource, Scene3d, Scene3dStats } from './scene';
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
@@ -22,6 +23,11 @@ export type { SectionState } from './section';
 export { Scene3dOverlay } from './Scene3dOverlay';
 // EZD-1012: the 3D tab's rail (Select and Measure).
 export { Rail3d } from './Measure3d';
+// EZD-1007: the 3D inspector's Finish section, and the session's pick.
+export { FinishPanel3d, Inspector3d } from './Finish3d';
+export { Part3d } from './Part3d';
+export type { Pick3d, Pick3dState } from './pick-3d';
+export type { Picked3d, PickSurface } from './scene';
 // EZD-1015: Plan's inline error while the shared canvas's context is lost.
 export { PlanLost } from './PlanContextLost';
 // EZD-1005: the 3D left panel's Layers rows, and the reader of the project's scan mesh for the Scan mesh row.
@@ -73,6 +79,10 @@ export type Scene3dOwn = {
   readonly scene: Scene3d | null;
   readonly views?: SavedViews | null;
   readonly lost?: boolean;
+  // EZD-1007: what is picked in the scene.
+  readonly pick?: Pick3d | null;
+  // EZD-1007: whether something is picked now (the inspector place follows it).
+  readonly picked?: boolean;
 };
 
 // EZD-1015: the feature's one call once this module is in (after the first input, or on the first press of 3D):
@@ -85,6 +95,7 @@ export type Scene3dOwn = {
 export function attach(
   c: Parameters<typeof createScene3d>[0] & {
     readonly plan: GuardedPlan & { readonly renderOffscreen?: PreviewDraw };
+    readonly selection?: PickSelection | null;
   },
   scanUrl: string | null | undefined,
   projectId: string,
@@ -121,16 +132,32 @@ export function attach(
           },
         };
   if (mine !== null) previewLink.set(mine);
+  // EZD-1007: the pick, kept as one with the editor's selection (pick-3d.ts).
+  const linked =
+    scene === null ? null : createSelectionPick3d({ scene, selection: c.selection ?? null });
+  const pick = linked?.pick ?? null;
   let lost = guard.lost();
   // Nothing to tell yet when 3D was not pressed and the context is there: no React commit for the idle load, which
   // the first pan may start (11 rule 4 "a pan makes no commit"; EZD-207a B3).
-  if (scene !== null || lost) set({ scene, views, lost });
+  // The pick is told only with a scene.
+  const withPick = (own: Scene3dOwn): Scene3dOwn =>
+    pick === null ? own : { ...own, pick, picked: pick.get().picked !== null };
+  let wasPicked = false;
+  const offPick = pick?.subscribe(() => {
+    const now = pick.get().picked !== null;
+    if (now === wasPicked) return;
+    wasPicked = now;
+    set(withPick({ scene, views, lost }));
+  });
+  if (scene !== null || lost) set(withPick({ scene, views, lost }));
   const off = guard.subscribe(() => {
     if (guard.lost() === lost) return;
     lost = guard.lost();
-    set({ scene, views, lost });
+    set(withPick({ scene, views, lost }));
   });
   return () => {
+    offPick?.();
+    linked?.stop();
     off();
     stopWatch();
     // Taken back a task later unless the next attach (the scene made on a preview's ask, or on a press of 3D) has put

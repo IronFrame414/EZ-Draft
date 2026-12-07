@@ -68,6 +68,10 @@ const NEVER = [
   'opening.attributes.roughOpeningMode',
   // EZD-1602: the catalog link is an id.
   'opening.attributes.catalogItemId',
+  'wall.attributes.finishItemId.left',
+  'wall.attributes.finishItemId.right',
+  'room.attributes.floorFinishItemId',
+  'room.attributes.ceilingFinishItemId',
   'room.closureOverride.who',
   'room.closureOverride.when',
   'room.closureOverride.gap.x',
@@ -133,14 +137,14 @@ const V4_LAYERS = [
 describe('EZD-5602 send list', () => {
   it('T2 classification: every schema leaf is classified, nothing else is, and each object type has a projector', () => {
     const leaves = allLeaves();
-    expect(leaves).toHaveLength(79);
-    expect(new Set(leaves).size).toBe(79);
+    expect(leaves).toHaveLength(83);
+    expect(new Set(leaves).size).toBe(83);
     expect(Object.keys(SEND_CLASSIFICATION).sort()).toEqual([...leaves].sort());
     const expected = Object.fromEntries(
       leaves.map((leaf) => [leaf, NEVER.includes(leaf) ? 'never' : 'send']),
     );
     expect({ ...SEND_CLASSIFICATION }).toEqual(expected);
-    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(43);
+    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(47);
     expect(leaves).toContain('wall.attributes.layers[].material');
 
     // A new stored field shows up unclassified.

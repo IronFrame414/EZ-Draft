@@ -192,6 +192,11 @@ export const SCREEN_MESSAGES = {
   // EZD-1005: the 3D Layers rows, loaded with the 3D scene on the first press of 3D.
   'scene-3d-layers': [
     'office.scene3d_layers.',
+    // EZD-1007: the 3D inspector's Finish picker (components/catalog/CatalogPicker.tsx).
+    'office.catalog.categories',
+    'office.catalog.empty',
+    'office.catalog.line',
+    'office.catalog.load_failed',
   ],
 } as const satisfies Record<string, readonly string[]>;
 

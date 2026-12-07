@@ -10,14 +10,22 @@
 // end (Status3d), from here so the editor entry carries none of it (11 rule 7; EZD-120c's 500,000-byte budget).
 // EZD-1015: the lighter mode's warning (MemoryWarning) while it is on.
 // EZD-1012: the Measure tool's drawing and keys (Measure3d), over the navigation surface.
-import { useEffect, useSyncExternalStore, type ReactElement } from 'react';
+// EZD-1007 (S07 Controls "Click object", "Right-click object"; Decision 7; vault/build/assumptions/EZD-1007.md Settled
+// rows): with the session's pick (pick-3d.ts), a click on the viewport picks, a right-click or long press opens the
+// object menu (Object3dMenu), and the picked object's tag is drawn above the point clicked, following the camera.
+import { useEffect, useRef, useSyncExternalStore, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useDefault, type DefaultReader } from '../../editor/shared/use-default';
 import type { ProjectDefaults } from '../../editor/project-defaults';
 import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { useT } from '../../lib/messages';
 import { Measure3d } from './Measure3d';
+import type { Objects } from '../../editor/model/patches';
+import type { EditorFeatureContext } from '../../editor/features/types';
+import { canApplyIn } from './Finish3d';
 import { MemoryWarning } from './MemoryWarning';
+import { Object3dMenu } from './Object3dMenu';
+import { tagText, type Pick3d } from './pick-3d';
 import { Navigation3d } from './Navigation3d';
 import type { SavedViews } from './saved-views';
 import { SaveViewButton } from './SavedViews';
@@ -36,20 +44,91 @@ const readEyeHeight: DefaultReader<number | null> = (d) => {
   return typeof v === 'number' && v > 0 ? v : null;
 };
 
+type ObjectsSource = { getState(): { objects: Objects }; subscribe(l: () => void): () => void };
+
+// EZD-1007: the picked object's tag at its point on the canvas (the point projected by the camera drawn now).
+function Tag({ scene, pick, store }: { scene: Scene3d; pick: Pick3d; store: ObjectsSource }) {
+  const t = useT();
+  const state = useSyncExternalStore(pick.subscribe, pick.get, pick.get);
+  const objects = useSyncExternalStore(
+    store.subscribe,
+    () => store.getState().objects,
+    () => store.getState().objects,
+  );
+  const ref = useRef<HTMLParagraphElement | null>(null);
+  const picked = state.picked;
+  // Any camera move re-projects the tag through its element, with no React commit (11 rule 4: per-pointer-move
+  // values go through refs).
+  useEffect(() => {
+    if (picked === null) return;
+    const place = () => {
+      const el = ref.current;
+      if (el === null) return;
+      const p = picked.point.clone().project(scene.camera);
+      el.hidden = p.z > 1 || p.z < -1;
+      el.style.left = `${((p.x + 1) / 2) * 100}%`;
+      el.style.top = `${((1 - p.y) / 2) * 100}%`;
+    };
+    place();
+    return scene.navigation.subscribe(place);
+  }, [scene, picked]);
+  if (picked === null || scene.hidden.has(picked.id)) return null;
+  const text = tagText(objects, picked, {
+    beam: t('office.scene3d_layers.tag.beam'),
+    wall: (n) =>
+      n === null
+        ? t('office.scene3d_layers.tag.wall_unnumbered')
+        : t('office.scene3d_layers.tag.wall', { number: n }),
+    aff: (height) => t('office.scene3d_layers.tag.aff', { height }),
+    object: t('office.scene3d_layers.tag.object'),
+  });
+  return (
+    <p ref={ref} className={styles.tag} data-testid="scene-3d-tag">
+      {text}
+    </p>
+  );
+}
+
 export function Scene3dOverlay({
   scene,
   views,
   canEdit = false,
   bindings,
   defaults,
+  ctx,
 }: {
   scene: Scene3d;
   views?: SavedViews | null;
   canEdit?: boolean;
   bindings?: ShortcutBindings;
   defaults?: Pick<ProjectDefaults, 'get' | 'subscribe'> | null;
+  // EZD-1007: the editor's feature context: the session's pick (this feature's own state), the model it reads,
+  // whether Apply finish is offered, and what Edit in plan needs. Read here, not in the editor entry (11 Budgets).
+  ctx?: EditorFeatureContext;
 }): ReactElement {
   const t = useT();
+  // With the context, the saved views, Edit model, the key map and the Defaults are read from it.
+  const own = ctx?.own?.get('scene-3d') as
+    { pick?: Pick3d | null; views?: SavedViews | null } | undefined;
+  const pick = own?.pick ?? null;
+  if (ctx !== undefined) {
+    views = own?.views ?? null;
+    canEdit = ctx.ready?.canEditModel === true;
+    bindings = ctx.ready?.bindings;
+    defaults = ctx.defaults;
+  }
+  const store = ctx?.ready?.session.store ?? null;
+  const canApply = ctx !== undefined && canApplyIn(ctx);
+  // Edit in plan: Plan with the object selected, and shown once Plan draws (EZD-207b showObject).
+  const onEditInPlan = (id: string) => {
+    const c = ctx?.ready?.controllers;
+    const page = ctx?.page;
+    if (!c || !page) return;
+    page.viewPressed.notify('plan');
+    page.view.set('plan');
+    c.selection.select([id]);
+    requestAnimationFrame(() => c.plan.handle.showObject(id));
+  };
   const eyeHeight = useDefault(defaults, readEyeHeight);
   useEffect(() => {
     if (eyeHeight !== null) scene.navigation.setEyeHeight(eyeHeight);
@@ -59,8 +138,17 @@ export function Scene3dOverlay({
   const empty = useSyncExternalStore(scene.subscribe, scene.isEmpty, scene.isEmpty);
   return (
     <>
-      <Navigation3d scene={scene} bindings={bindings} />
+      <Navigation3d
+        scene={scene}
+        bindings={bindings}
+        onPick={pick ? pick.click : undefined}
+        onMenu={pick ? pick.openMenu : undefined}
+      />
       <Measure3d scene={scene} bindings={bindings} />
+      {pick && store ? <Tag scene={scene} pick={pick} store={store} /> : null}
+      {pick ? (
+        <Object3dMenu pick={pick} scene={scene} canApply={canApply} onEditInPlan={onEditInPlan} />
+      ) : null}
       <Toolbar3d scene={scene}>
         {views && canEdit ? <SaveViewButton views={views} /> : null}
       </Toolbar3d>

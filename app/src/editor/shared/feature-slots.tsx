@@ -54,7 +54,8 @@ type FeatureSlot =
   | 'inspectorOver'
   | 'headerSubtitle'
   | 'headerEnd'
-  | 'saveBanner';
+  | 'saveBanner'
+  | 'screenInspector';
 
 /** The features on now, lower `order` first. */
 export function activeFeatures(
@@ -174,7 +175,9 @@ function inspectorPart(
   ctx: EditorFeatureContext,
   parts: { version: Part; fixtures: Part; selection: Part },
 ): ReactNode {
-  if (screen.show3d || screen.showSheets || !screen.showPlan) return null;
+  // EZD-1007 (S07 Layout "Inspector: ... selected object details"): the 3D screen's own inspector part.
+  if (screen.show3d) return featureSlot(active, 'screenInspector', ctx);
+  if (screen.showSheets || !screen.showPlan) return null;
   if (parts.version !== null) return parts.version();
   const fill = featureSlot(active, 'inspector', ctx);
   if (filled(fill)) return fill;

@@ -8,8 +8,12 @@
 // shows "Updating from plan" before).
 // EZD-1006 (S07 Layout "Left panel: Saved views (count, thumbnail list), Layers"): the panel's Saved views list sits
 // above the Layers rows when the editor gives it the project's saved views.
+// EZD-1007 (S07 Controls "Right-click object ... Hide"; vault/build/assumptions/EZD-1007.md Settled "Right-click menu
+// and lock": "Hide: session only, 'Show hidden ({n})' in Layers"): while objects are hidden, a button under the rows
+// shows them all again.
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
+import type { EditorFeatureContext } from '../../editor/features/types';
 import { useT } from '../../lib/messages';
 import touch from '../../styles/touch.module.css';
 import { LAYER_SWATCH, type LayerId } from './layers';
@@ -42,6 +46,7 @@ export function Layers3d({ scene }: { scene: Scene3d }): ReactElement {
     scene.layers.scanFailed,
     scene.layers.scanFailed,
   );
+  const hidden = useSyncExternalStore(scene.hidden.subscribe, scene.hidden.count, scene.hidden.count);
   return (
     <section className={styles.layers} data-testid="scene-3d-layers" aria-labelledby="scene-3d-layers-title">
       <h2 id="scene-3d-layers-title" className={styles.title}>
@@ -91,6 +96,16 @@ export function Layers3d({ scene }: { scene: Scene3d }): ReactElement {
           );
         })}
       </ul>
+      {hidden > 0 ? (
+        <button
+          type="button"
+          className={`${styles.showHidden} ${touch.target}`}
+          data-testid="scene-3d-show-hidden"
+          onClick={() => scene.hidden.showAll()}
+        >
+          {t('office.scene3d_layers.show_hidden', { n: hidden })}
+        </button>
+      ) : null}
       {failed ? (
         <p className={styles.failed} data-testid="scene-3d-layer-scan-failed" role="alert">
           {t('office.ceiling.editor.scan_failed')}
@@ -104,12 +119,20 @@ export function Panel3d({
   scene,
   views,
   canEdit = false,
+  ctx,
 }: {
   scene: Scene3d;
   views?: SavedViews | null;
   canEdit?: boolean;
+  // EZD-1007: the editor's feature context; with it the saved views and Edit model are read from it (the editor
+  // entry's size, 11 Budgets).
+  ctx?: EditorFeatureContext;
 }): ReactElement {
   const t = useT();
+  if (ctx !== undefined) {
+    views = (ctx.own?.get('scene-3d') as { views?: SavedViews | null } | undefined)?.views ?? null;
+    canEdit = ctx.ready?.canEditModel === true;
+  }
   return (
     <>
       <div className={styles.body} data-testid="scene-3d-panel">
