@@ -803,7 +803,8 @@
     "EZD-663",
     "EZD-1011",
     "EZD-1611c",
-    "EZD-1612"
+    "EZD-1612",
+    "EZD-2076"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4609,6 +4610,14 @@
       "ts": "2026-12-07T16:43:52Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2076",
+      "title": "Fix: the 3D browser tests on the GitHub runner wait for the first drawn frame and the touch walk",
+      "commit": "043c7d1e4",
+      "ts": "2026-12-07T17:10:30Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5243,23 +5252,6 @@
     }
   },
   "running": {
-    "EZD-2076": {
-      "lane": 1,
-      "title": "Fix: the 3D browser tests on the GitHub runner wait for the first drawn frame and the touch walk",
-      "started": "2026-12-07T15:11:31Z",
-      "develop": "8686e7526",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 1701,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 8825,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1613": {
       "lane": 3,
       "title": "Takeoff screen",
