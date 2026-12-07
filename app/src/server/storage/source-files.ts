@@ -630,3 +630,21 @@ export async function supplierFileHasEmail(
   if (error) throw new StorageError('storage_unavailable', { cause: error });
   return (data?.supplier_contact_email ?? '').trim() !== '';
 }
+
+// EZD-1106 (S08 Data shown "site photos (source_file, type photo) with date and usage"; vault/build/assumptions/
+// EZD-1106.md Settled "Which photos are listed"): the project's uploaded site photos, newest first, read through the
+// caller's client (RLS decides the project).
+export type SitePhotoFile = { id: string; originalName: string; createdAt: string };
+
+export async function listSitePhotoFiles(client: DbClient, projectId: string): Promise<SitePhotoFile[]> {
+  const { data, error } = await client
+    .from('source_file')
+    .select('id, original_name, created_at')
+    .eq('project_id', projectId)
+    .eq('kind', 'photo')
+    .not('uploaded_at', 'is', null)
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false });
+  if (error) throw new StorageError('storage_unavailable', { cause: error });
+  return data.map((r) => ({ id: r.id, originalName: r.original_name, createdAt: r.created_at }));
+}

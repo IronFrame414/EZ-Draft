@@ -159,8 +159,9 @@ describe('EZD-1913c AC-EZD-1913c-1 the 3D and Sheets screens', () => {
     expect(real('sheets').screen?.view).toBe('sheets');
   });
 
-  it('the header tabs are Plan, 3D, Sheets with the plan canvas up, and Plan, Sheets without it', () => {
-    expect(editorViews(features, ctxOf({ planUp: true }))).toEqual(['plan', '3d', 'sheets']);
+  // EZD-1106 adds Render after Sheets with the plan canvas up (board S08Render: Plan, 3D, Sheets, Render).
+  it('the header tabs are Plan, 3D, Sheets, Render with the plan canvas up, and Plan, Sheets without it', () => {
+    expect(editorViews(features, ctxOf({ planUp: true }))).toEqual(['plan', '3d', 'sheets', 'render']);
     expect(editorViews(features, ctxOf({ planUp: false }))).toEqual(['plan', 'sheets']);
   });
 
@@ -174,20 +175,21 @@ describe('EZD-1913c AC-EZD-1913c-1 the 3D and Sheets screens', () => {
       show3d: true,
       showSheets: false,
       showPlan: true,
+      showScreen: false,
     });
     expect(editorScreen(ctxOf({ chosenView: 'sheets', planUp: false }))).toEqual({
       show3d: false,
       showSheets: true,
       showPlan: false,
+      showScreen: false,
     });
   });
 
-  it('only Sheets hides the plan canvas (kept mounted); a press takes Plan, 3D or Sheets only', () => {
+  it('only Sheets hides the plan canvas (kept mounted); a press takes Plan, 3D, Sheets or Render', () => {
     expect(planHidden(features, ctxOf({ chosenView: 'sheets' }))).toBe(true);
     expect(planHidden(features, ctxOf({ chosenView: '3d' }))).toBe(false);
     expect(planHidden(features, ctxOf({ chosenView: 'plan' }))).toBe(false);
-    for (const v of ['plan', '3d', 'sheets'] as const) expect(knownView(features, v)).toBe(true);
-    expect(knownView(features, 'render')).toBe(false);
+    for (const v of ['plan', '3d', 'sheets', 'render'] as const) expect(knownView(features, v)).toBe(true);
   });
 
   it('a screen that shows covers the left panel, inspector and status with its own parts (stand-ins)', () => {

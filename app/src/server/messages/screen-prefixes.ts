@@ -135,6 +135,19 @@ export const SCREEN_MESSAGES = {
   'reference': [
     'office.reference.',
   ],
+  // EZD-1106: the Render tab's setup (Step 1: angle), loaded when Render is first pressed; it reuses the 3D saved
+  // views' title, mode lines and name prompt.
+  'render-setup': [
+    'office.render_setup.',
+    'office.scene3d_layers.views.title',
+    'office.scene3d_layers.views.mode_',
+    'office.scene3d_layers.views.load_failed',
+    'office.scene3d_layers.views.name_label',
+    'office.scene3d_layers.views.name_default',
+    'office.scene3d_layers.views.save_failed',
+    // Model view's pointer surface and hint strip (lazy/scene-3d/Navigation3d.tsx).
+    'office.scene3d_layers.cam.',
+  ],
   // EZD-2065 (AC-EZD-2065-1): the room fields, floor tile, transitions and photos, loaded with the room fields (with
   // room-fields, room-fields-module.ts) rather than with the editor page. A list of its own: together with the room
   // Code section's messages (room-fields) one slice would hold more than a tenth of the catalog.

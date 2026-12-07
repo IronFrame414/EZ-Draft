@@ -1,6 +1,7 @@
 // EZD-207a Build step 4 (vault/plans/EZD-207a.md Decided "Colour maths"; CSS Color 4 OKLab/OKLCH): design-token
-// colours as sRGB channels 0..1 for the plan canvas. Reads TOKENS (app/src/styles/tokens.ts), never the DOM.
-import { TOKENS } from '../../styles/tokens';
+// colours as sRGB channels 0..1 for the plan canvas. Reads the colour tokens (app/src/styles/color-tokens.ts, the
+// values tokens.ts is built from; EZD-1106), never the DOM.
+import { COLOR_TOKENS } from '../../styles/color-tokens';
 
 export type Rgb = { r: number; g: number; b: number };
 
@@ -41,8 +42,10 @@ export function parseCssColor(value: string): Rgb | null {
 }
 
 export function tokenRgb(name: `--ez-${string}`): Rgb {
-  const token = TOKENS.find((t) => t.name === name);
-  const rgb = token ? parseCssColor(token.value) : null;
+  const value = Object.hasOwn(COLOR_TOKENS, name)
+    ? (COLOR_TOKENS as Record<string, string>)[name]
+    : undefined;
+  const rgb = value === undefined ? null : parseCssColor(value);
   if (rgb === null) throw new Error(`unknown colour token ${name}`);
   return rgb;
 }

@@ -40,6 +40,11 @@ export type { LayerId, LayerState } from './layers';
 // EZD-1002: the camera's state, as the 3D dev hook reports it.
 export type { CameraState, CubeView, Projection } from './navigation';
 export type { SavedView, SavedViews } from './saved-views';
+// EZD-1106: what the Render tab's Model view and Current 3D camera use (lazy/render-setup loads this module by import()
+// once the scene is made): the 3D pointer surface, the camera as a view keeps it, its mode line and the 3D rail's tools.
+export { Navigation3d } from './Navigation3d';
+export { modeLineOf, viewCameraOf } from './saved-views';
+export { RAIL_3D_TOOLS } from './rail-3d';
 
 type SceneInput = Parameters<typeof createScene>[0];
 

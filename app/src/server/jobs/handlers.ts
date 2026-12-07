@@ -14,6 +14,7 @@
 // EZD-909a adds diff (the change list between two reference versions), production included.
 // EZD-1611c adds takeoff_snapshot (the takeoff of a sent version), production included.
 // EZD-1101 adds render (one AI render: provider image, 1600 px preview and 400 px thumbnail), production included.
+// EZD-1106 adds site_photo_display (a site photo's JPEG display copy), production included.
 import { billingSeatSyncHandler } from './billing-seat-sync';
 import { aiReadHandler } from './handlers/ai-read';
 import { cleanupHandler } from './handlers/cleanup';
@@ -26,6 +27,7 @@ import { projectPurgeHandler } from './handlers/project-purge';
 import { referenceConvertHandler } from './handlers/reference-convert';
 import { referenceDiffHandler } from './handlers/reference-diff';
 import { renderHandler } from './handlers/render';
+import { sitePhotoDisplayHandler } from './handlers/site-photo-display';
 import { testJobHandler } from './handlers/test-job';
 import { takeoffSnapshotHandler } from './handlers/takeoff-snapshot';
 import type { JobHandlers } from './registry';
@@ -45,6 +47,7 @@ export function getHandlers(): JobHandlers {
       project_purge: projectPurgeHandler,
       reference_convert: referenceConvertHandler,
       render: renderHandler,
+      site_photo_display: sitePhotoDisplayHandler,
       takeoff_snapshot: takeoffSnapshotHandler,
     };
   return {
@@ -60,6 +63,7 @@ export function getHandlers(): JobHandlers {
     project_purge: projectPurgeHandler,
     reference_convert: referenceConvertHandler,
     render: renderHandler,
+    site_photo_display: sitePhotoDisplayHandler,
     takeoff_snapshot: takeoffSnapshotHandler,
     test: testJobHandler,
   };

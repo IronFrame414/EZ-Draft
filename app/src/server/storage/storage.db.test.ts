@@ -212,7 +212,9 @@ describe('EZD-132 file storage', () => {
     // saved 3D view's thumbnail under <tenant>/<project>/views/<view>/, written and removed through the server only.
     // EZD-1101 (20261206220000): thirteen, storage_renders_select added, the one renders policy: a select by project
     // scope (the render job writes with the secret key).
-    expect(names).toHaveLength(13);
+    // EZD-1106 (20261207160000): fourteen, storage_media_site_photo_insert added: the browser's JPEG of a site photo
+    // under <tenant>/<project>/photo/, through a server-signed upload only, for the photo's starter with a render switch.
+    expect(names).toHaveLength(14);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;

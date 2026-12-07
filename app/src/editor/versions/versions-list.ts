@@ -3,9 +3,9 @@
 // pure. Rows arrive newest first. Sent rows read "Version N" with their date and recipient; snapshot rows read their
 // name with date and author; working rows read their date and time with their cause and author (a revert row's
 // cause line is its stored "Revert from …" label). Three working rows show, then "+ K older".
-import type { MessageParams } from '../../lib/messages/types';
 import type { VersionCause, VersionRow } from '../../lib/versions/versions';
 import type { MessageKey } from '../../server/messages/catalog';
+import { versionDate, type Text } from './version-title';
 
 export const WORKING_SHOWN = 3;
 
@@ -31,31 +31,8 @@ export function groupVersions(rows: readonly VersionRow[]): VersionGroups {
   };
 }
 
-const plain = (s: string) => s.replace(new RegExp('[\\u202f\\u00a0]', 'g'), ' ');
-
-// "Oct 10" and "4:12 PM" in the viewer's time zone (or the one given, for tests).
-export function versionDate(iso: string, timeZone?: string): { date: string; time: string } {
-  const d = new Date(iso);
-  return {
-    date: plain(
-      new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric' }).format(d),
-    ),
-    time: plain(
-      new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(d),
-    ),
-  };
-}
-
-export type Text = { key: MessageKey; params?: MessageParams } | { text: string };
-
-// The row's title: "Version N", the snapshot name, or "Oct 10 · 4:12 PM".
-export function versionTitle(row: VersionRow, timeZone?: string): Text {
-  if (row.isSent && row.versionNo !== null)
-    return { key: 'office.versions.version', params: { n: row.versionNo } };
-  if (row.isSnapshot && row.label !== null) return { text: row.label };
-  const { date, time } = versionDate(row.createdAt, timeZone);
-  return { key: 'office.versions.when', params: { date, time } };
-}
+// EZD-1106: the title and its date are in version-title.ts (the editor's first download needs only them).
+export { versionDate, versionTitle, type Text } from './version-title';
 
 const CAUSE_KEY: Record<Exclude<VersionCause, 'revert'>, MessageKey> = {
   stop_editing: 'office.versions.cause.stop_editing',

@@ -344,7 +344,8 @@ describe('EZD-1913b useFeaturePages', () => {
       return null;
     }
     renderToStaticMarkup(<Host />);
-    expect(spy).toHaveBeenCalledWith(['ceiling', 'electrical', 'reference']);
+    // EZD-1106: the Render tab's page hook (its setup store) joins the list.
+    expect(spy).toHaveBeenCalledWith(['ceiling', 'electrical', 'reference', 'render']);
   });
 });
 
