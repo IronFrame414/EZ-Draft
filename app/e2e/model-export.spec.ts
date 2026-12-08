@@ -7,6 +7,8 @@
 // The GLB holds what the editor has: a wall drawn and not yet saved is in it, since the export drains the outbox first.
 import { CURRENT_SCHEMA_VERSION, createWallData } from '@ezdraft/geometry';
 import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { IfcAPI, IFCWALL } from 'web-ifc';
 import {
   cleanup,
   closeHarness,
@@ -124,5 +126,41 @@ test.describe('EZD-1014 GLB and USDZ export', () => {
     // A zip whose first entry is the .usda (local file header 'PK\x03\x04'; its name at byte 30).
     expect(usdzBytes.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
     expect(usdzBytes.subarray(30, 30 + usdzBytes.readUInt16LE(26)).toString('latin1')).toMatch(/\.usd[ac]$/);
+  });
+
+  // EZD-1021 (AC-EZD-1021-1; vault/build/assumptions/EZD-1021.md Settled "parsed with web-ifc"; "a 120" wall is 3048
+  // mm"): the Export menu's IFC entry downloads a file web-ifc opens, with the wall just drawn at its true length.
+  test('EZD-1021 AC-1 the Export menu downloads an IFC file that opens with the model\'s wall', async ({ page, signInAs }) => {
+    const tenant = await createTenant();
+    const ids = await seedFixtureS(tenant);
+    const user = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, user.membershipId, ['view_projects', 'edit_model', 'export'] as never);
+    await signInAs(user.email);
+    await page.goto(`/projects/${ids.P1}`);
+    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    const wallsBefore = await page.evaluate(
+      () => (window as unknown as EditorHook).__ezdraftEditor.objects().filter((o) => o.type === 'wall').length,
+    );
+    await seedWall(page);
+
+    await id(page, 'header-export').click();
+    const downloading = page.waitForEvent('download', { timeout: 60000 });
+    await page.getByRole('menuitem', { name: 'BIM model (IFC)' }).click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe('Model.ifc');
+    const bytes = readFileSync(await download.path());
+    expect(bytes.subarray(0, 13).toString('latin1')).toBe('ISO-10303-21;');
+
+    const api = new IfcAPI();
+    await api.Init();
+    const model = api.OpenModel(new Uint8Array(bytes));
+    expect(api.GetModelSchema(model)).toBe('IFC4');
+    const walls = api.GetLineIDsWithType(model, IFCWALL);
+    // The seeded wall, and any wall the project already had that is not Demo.
+    expect(walls.size()).toBeGreaterThanOrEqual(1);
+    expect(walls.size()).toBeLessThanOrEqual(wallsBefore + 1);
+    // The new wall's profile: 120" = 3048 mm along its own x.
+    expect(bytes.toString('latin1')).toContain('IFCCARTESIANPOINT((3048.,0.))');
+    api.CloseModel(model);
   });
 });

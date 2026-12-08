@@ -58,10 +58,12 @@ describe('EZD-236 benchmark project (database)', () => {
     t = await fixtureT();
   }, 120_000);
 
+  // EZD-1021: the same limit as beforeAll. The cleanup deletes about 11 tenants and 21,000 objects, which runs past the
+  // 10 s default in a loaded full run (vault/plans/EZD-1021.md Attempt 1).
   afterAll(async () => {
     await cleanup();
     await closeHarness();
-  });
+  }, 120_000);
 
   it('EZD-236 D1 writes rows: the project, 3,000 objects, floors from the model', T, async () => {
     const { data, error } = await call(t.db);

@@ -61,6 +61,7 @@ describe('EZD-721 Export menu entries', () => {
       'Scope PDF',
       'CAD (DXF)',
       '3D model (GLB, USDZ)', // EZD-1014
+      'BIM model (IFC)', // EZD-1021
       'Cabinet schedule (CSV)',
     ]);
   });

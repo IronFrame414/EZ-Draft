@@ -909,6 +909,11 @@ export const en = {
   'office.export_menu.model_3d': '3D model (GLB, USDZ)',
   'office.export_menu.generating_model': 'Generating 3D model…',
   'office.export_menu.model_too_large': 'The 3D model is over 50 MB, too large to export.',
+  // EZD-1021 (Q-0220; Q-0771): the IFC entry, its progress toast, and the file's and its IfcProject's names.
+  'office.export_menu.model_ifc': 'BIM model (IFC)',
+  'office.export_menu.generating_ifc': 'Generating IFC…',
+  'office.export_menu.ifc_file': 'Model.ifc',
+  'office.export_menu.ifc_name': 'Model',
   // EZD-815 (vault/build/assumptions/EZD-815.md Settled "Export entry and job"; wording for Josh there).
   'office.export_menu.detail_pdf': 'Detail (PDF)',
   'office.export_menu.detail_page': 'Page size',

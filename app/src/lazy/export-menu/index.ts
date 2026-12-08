@@ -38,6 +38,11 @@
 // CAD (DXF) (08 Exports order). It says "Generating 3D model…", runs the export (model-export-run runModelExport; the
 // exporters, gltf-transform and the Draco worker load on its first press, lazy/exporters) and lists both files with
 // Download all. It needs the server, so it is disabled offline with "Needs connection".
+// EZD-1021 (Q-0220 "In v1: ... IFC export"; Q-0771 "3D model and IFC export entries" built with no board in the style
+// of this menu; vault/build/assumptions/EZD-1021.md Settled "Proposed model only, from the Export menu with Export
+// permission; no event"): BIM model (IFC), after the 3D model. It says "Generating IFC…", has the IFC worker write the
+// file from the open model (ifc-export-run; the writer loads with the worker on its press) and downloads it. Built in
+// the browser, so it works offline and stores nothing. Not a PDF: no box.
 import { createElement } from 'react';
 import type { ExportEntry, ExportFilesResult, ExportPanelResult } from '../../components/shell/ExportMenu';
 import { PermitPdfDialog } from '../../components/shell/PermitPdfDialog';
@@ -56,6 +61,7 @@ import {
   type ExportDeps,
   type ExportSync,
 } from '../../components/shell/export-actions';
+import { downloadIfc, ifcInWorker, type IfcFileInput } from './ifc-export-run';
 import { runModelExport } from './model-export-run';
 import type { Objects } from '../../editor/model/patches';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -88,6 +94,8 @@ export type ExportEntriesInput = {
   /** EZD-1613: opens the Takeoff tab; absent: no Takeoff entry. */
   readonly openTakeoff?: () => void;
   readonly deps?: ExportDeps;
+  /** EZD-1021: writes the IFC file of the objects; absent: the IFC worker. */
+  readonly makeIfc?: (objects: Objects, input: IfcFileInput) => Promise<Uint8Array>;
 };
 
 /** The menu's entries, in the 08 Exports order. */
@@ -221,6 +229,20 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
       downloadAll: () => void downloadAll(files, deps),
     };
   };
+  const modelIfc = async (): Promise<void> => {
+    const objects = input.objects();
+    if (objects === null) return;
+    toast('office.export_menu.generating_ifc');
+    try {
+      const bytes = await (input.makeIfc ?? ifcInWorker)(objects, {
+        projectId,
+        name: t('office.export_menu.ifc_name'),
+      });
+      downloadIfc(bytes, t('office.export_menu.ifc_file'), deps.download);
+    } catch {
+      toast('office.export_menu.failed');
+    }
+  };
   const detailId = input.detail?.() ?? null;
   const detailPages: readonly { value: DetailPage; label: string }[] = [
     { value: '24x36', label: t('office.export_menu.detail_page_24_36') },
@@ -291,6 +313,7 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
       offlineHint: t('office.export_menu.needs_connection'),
       run: model3d,
     },
+    { id: 'model_ifc', label: t('office.export_menu.model_ifc'), run: modelIfc },
     { id: 'cabinet_csv', label: t('office.export_menu.cabinet_csv'), run: cabinetCsv },
     ...(input.openTakeoff === undefined
       ? []
