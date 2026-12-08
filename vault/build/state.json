@@ -837,7 +837,8 @@
     "EZD-1112",
     "EZD-1701",
     "EZD-1113",
-    "EZD-1411"
+    "EZD-1411",
+    "EZD-1114"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4915,6 +4916,14 @@
       "ts": "2026-12-08T22:39:46Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1114",
+      "title": "Two-step approval",
+      "commit": "ffa9d046f",
+      "ts": "2026-12-08T23:28:26Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5597,7 +5606,21 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1424": {
+      "lane": 2,
+      "title": "Field measure from the field pack",
+      "started": "2026-12-08T22:40:42Z",
+      "develop": "95601fa8c",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 93198,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-08T18:12:33Z",
   "hold": {},
   "perf_trend_at": "2026-12-08T13:09:07Z",
