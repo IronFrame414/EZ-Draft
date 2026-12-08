@@ -12,6 +12,10 @@
 // EZD-1602 (S09 Controls "Product card drag"; 03-data-model.md#Q-0704; vault/build/assumptions/EZD-1602.md): a
 // fixture or appliance placed from the catalog links its item in `catalogItemId` (null: none). An optional field,
 // absent reading as null, so every stored fixture stays valid and the version stays (migrate.ts rule; as EZD-644).
+// EZD-665 (Q-0791; vault/build/assumptions/EZD-665.md Settled "Schema step for phase 58", "Field lists"): the microwave
+// and the wall oven join as kinds, with `mount` (microwave only) and `connection` (microwave and wall oven only),
+// absent or null reading as not given. A value on any other kind is refused. Added enum values and optional fields
+// only, so the version stays.
 import * as z from 'zod/mini';
 import { levelSchema, objectStatusSchema, pointSchema, unitVectorSchema } from './common';
 
@@ -33,6 +37,8 @@ export const FIXTURE_KINDS = [
   'shower_head',
   'shower_handle',
   'floor_drain',
+  'microwave',
+  'wall_oven',
 ] as const;
 export type FixtureKind = (typeof FIXTURE_KINDS)[number];
 
@@ -48,6 +54,15 @@ export const isWallFixtureKind = (kind: string): kind is WallFixtureKind =>
 
 export const TRAP_SEAL_PROTECTIONS = ['trap_primer', 'barrier_device', 'none'] as const;
 export type TrapSealProtection = (typeof TRAP_SEAL_PROTECTIONS)[number];
+
+// EZD-665: how a microwave is mounted, and how a microwave or wall oven is wired.
+export const MICROWAVE_MOUNTS = ['over_range', 'countertop', 'built_in', 'drawer'] as const;
+export type MicrowaveMount = (typeof MICROWAVE_MOUNTS)[number];
+export const APPLIANCE_CONNECTIONS = ['hardwired', 'cord'] as const;
+export type ApplianceConnection = (typeof APPLIANCE_CONNECTIONS)[number];
+export const CONNECTION_FIXTURE_KINDS = ['microwave', 'wall_oven'] as const satisfies readonly FixtureKind[];
+
+const given = (v: unknown): boolean => v !== undefined && v !== null;
 
 export const fixtureDataSchema = z
   .strictObject({
@@ -67,6 +82,8 @@ export const fixtureDataSchema = z
       removableStrainer: z.optional(z.nullable(z.boolean())),
       trapSealProtection: z.optional(z.nullable(z.enum(TRAP_SEAL_PROTECTIONS))),
       catalogItemId: z.optional(z.nullable(z.uuid())),
+      mount: z.optional(z.nullable(z.enum(MICROWAVE_MOUNTS))),
+      connection: z.optional(z.nullable(z.enum(APPLIANCE_CONNECTIONS))),
     }),
   })
   .check(
@@ -76,6 +93,13 @@ export const fixtureDataSchema = z
       return wall
         ? d.geometry.hostWallId !== undefined
         : d.geometry.hostWallId === undefined && d.attributes.height === undefined;
+    }),
+    // EZD-665: a mount only on a microwave, a connection only on a microwave or wall oven.
+    z.refine((d) => {
+      const kind = d.attributes.kind;
+      if (given(d.attributes.mount) && kind !== 'microwave') return false;
+      const wired = (CONNECTION_FIXTURE_KINDS as readonly string[]).includes(kind);
+      return wired || !given(d.attributes.connection);
     }),
   );
 export type FixtureData = z.infer<typeof fixtureDataSchema>;

@@ -9,3 +9,5 @@ export type {
 } from '../../editor/versions/VersionsPanel';
 // EZD-123: the version cleanup sheet loads with the same module, when a project with due rows opens.
 export { CleanupSheet, type CleanupSheetProps } from '../../editor/versions/CleanupSheet';
+// EZD-665: its read and save load with it, so the editor's first load does not carry them.
+export { fetchCleanup, postCleanup } from '../../editor/versions/cleanup-api';

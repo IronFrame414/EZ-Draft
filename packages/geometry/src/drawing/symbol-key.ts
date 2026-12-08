@@ -77,6 +77,9 @@ const FIXTURE_LABEL: Record<(typeof FIXTURE_KINDS)[number], string> = {
   shower_handle: 'Shower handle',
   // EZD-644 (Q-0789; phase-57 EZD-661 "Floor drain").
   floor_drain: 'Floor drain',
+  // EZD-665 (assumptions EZD-666 wording row).
+  microwave: 'Microwave',
+  wall_oven: 'Wall oven',
 };
 
 // EZD-2044 (Q-0921): the shower head and handle draw a lettered circle, as the plan does; the other fixtures their
@@ -133,6 +136,9 @@ const DEVICE_LABEL: Record<(typeof DEVICE_KINDS)[number], string> = {
   data: 'Data outlet',
   tv: 'TV outlet',
   doorbell: 'Doorbell',
+  // EZD-665 (assumptions EZD-668 and EZD-671 wording rows).
+  ev_charger: 'EV charger',
+  disconnect: 'Disconnect',
 };
 
 const DEVICE_GROUP: Record<(typeof DEVICE_KINDS)[number], SymbolGroup> = {
@@ -152,6 +158,8 @@ const DEVICE_GROUP: Record<(typeof DEVICE_KINDS)[number], SymbolGroup> = {
   data: 'low_voltage',
   tv: 'low_voltage',
   doorbell: 'low_voltage',
+  ev_charger: 'electrical',
+  disconnect: 'electrical',
 };
 
 // EZD-2043 (Q-0920; AC-EZD-2043-3): one row per utility point symbol, drawn as the plan draws it
@@ -207,6 +215,8 @@ function deviceGlyph(kind: (typeof DEVICE_KINDS)[number]): SymbolGlyph {
   if (kind === 'receptacle_duplex') return { kind: 'duplex' };
   if (kind === 'ceiling_fan') return { kind: 'fan' };
   if (kind === 'recessed_light') return { kind: 'circle', text: null };
+  // EZD-665: an outline, as the phase 57 objects, until EZD-668 and EZD-671 draw their DS and EV boxes.
+  if (kind === 'ev_charger' || kind === 'disconnect') return { kind: 'outline' };
   return { kind: 'circle', text: DEVICE_KEY_TEXT[kind] };
 }
 

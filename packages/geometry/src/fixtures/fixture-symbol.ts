@@ -31,6 +31,10 @@ export const FIXTURE_LETTERS: Partial<Record<FixtureKind, string>> = {
   shower_handle: 'V',
   // EZD-644 (phase-57 EZD-661 "FD"): the floor drain's letters, drawn over its cross grate (EZD-661).
   floor_drain: 'FD',
+  // EZD-665 (Q-0791; assumptions EZD-666 wording row "plan letters MW, WO"): drawn as the lettered appliances until
+  // EZD-666 dashes an Over the range or Built-in microwave's outline.
+  microwave: 'MW',
+  wall_oven: 'WO',
 };
 
 // u runs along the width (+ is along `axis`), v along the depth (+ is the back, - the front), both from the center.
@@ -190,6 +194,8 @@ export function fixtureSymbolItems(o: FixtureObject, textPt: number): DrawingIte
     case 'disposal':
     case 'washer':
     case 'dryer':
+    case 'microwave':
+    case 'wall_oven':
       outline();
       letters(FIXTURE_LETTERS[kind]!);
       break;

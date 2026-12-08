@@ -93,8 +93,8 @@ describe('EZD-218 room edits', () => {
     const o = objects();
     expect(roomAttributeChange(o, uid(1), 'name', '   ')).toBeNull();
     expect(roomAttributeChange(o, uid(99), 'name', 'Den')).toBeNull();
-    // EZD-620: garage is a room type now (Q-0762); sunroom is not.
-    expect(roomAttributeChange(o, uid(1), 'roomType', 'sunroom')).toBeNull();
+    // EZD-620: garage is a room type now (Q-0762); EZD-665: sunroom is too (Q-0791), solarium is not.
+    expect(roomAttributeChange(o, uid(1), 'roomType', 'solarium')).toBeNull();
     expect(roomAttributeChange(o, uid(1), 'ceilingType', 'cathedral')).toBeNull();
     expect(roomAttributeChange(o, uid(1), 'name', 'Kitchen')).toBeNull();
     expect(roomAttributeChange(o, uid(1), 'roomType', null)).toBeNull();

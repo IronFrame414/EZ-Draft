@@ -32,6 +32,10 @@ describe('EZD-1408 field task templates', () => {
       // EZD-644 (Q-0789): plus Carport and Sauna, before Other.
       'carport',
       'sauna',
+      // EZD-665 (Q-0791): plus Porch or lanai, Sunroom and Foyer, before Other.
+      'porch_lanai',
+      'sunroom',
+      'foyer',
       'other',
     ]);
     expect(names(defaultPhases())).toEqual(['Demo', 'Rough-in', 'Inspection', 'Drywall', 'Finish']);
@@ -107,8 +111,8 @@ describe('EZD-1408 field task templates', () => {
       phases: [{ id: 'p1', name: 'Demo', tasks: ['Pull the dryer'] }],
     };
     expect(templateOf(data)).toEqual(data);
-    // EZD-620: garage is a room type now (Q-0762); sunroom is not.
-    expect(templateOf({ roomType: 'sunroom', phases: data.phases })).toBeNull();
+    // EZD-620: garage is a room type now (Q-0762); EZD-665: sunroom is too (Q-0791), solarium is not.
+    expect(templateOf({ roomType: 'solarium', phases: data.phases })).toBeNull();
     expect(templateOf({ roomType: 'laundry', phases: [] })).toBeNull();
     expect(templateOf({ roomType: 'laundry', phases: [{ id: 1, name: 'x' }] })).toBeNull();
     expect(templateOf(null)).toBeNull();

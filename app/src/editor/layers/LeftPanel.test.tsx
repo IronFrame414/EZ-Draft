@@ -147,9 +147,10 @@ describe('EZD-218 left panel', () => {
     expect(textOf(one(html, 'room-area').inner)).toBe('165 sf');
     const type = one(html, 'room-type');
     expect(type.tag).toBe('select');
-    // EZD-620: Q-0762's five more room types. EZD-644 (Q-0789): Carport and Sauna.
+    // EZD-620: Q-0762's five more room types. EZD-644 (Q-0789): Carport and Sauna. EZD-665 (Q-0791): Porch or
+    // lanai, Sunroom and Foyer.
     expect(textOf(type.inner)).toBe(
-      'Not setKitchenBathLaundryBedroomLivingHallwayGarageCloset or storageCarportSaunaOther',
+      'Not setKitchenBathLaundryBedroomLivingHallwayGarageCloset or storageCarportSaunaPorch or lanaiSunroomFoyerOther',
     );
     const ceiling = one(html, 'room-ceiling-type');
     expect(textOf(ceiling.inner)).toBe('Not setFlatSingle slopeVaulted/cathedralTrayCoffered');

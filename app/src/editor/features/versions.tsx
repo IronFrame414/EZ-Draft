@@ -33,7 +33,6 @@ import { lazyPart } from '../shared/lazy-part';
 import { useStoreValue } from '../shared/use-store-value';
 import { newerVersionNo, versionLabel } from '../version-label';
 import type { CleanupList } from '../../lib/versions/cleanup';
-import { fetchCleanup, postCleanup } from '../versions/cleanup-api';
 import { hubVersionEvents } from '../versions/version-events';
 import type { VersionView, VersionViewState } from '../versions/version-view';
 import { versionTitle } from '../versions/version-title';
@@ -181,17 +180,29 @@ function useVersionsOwn(ctx: EditorFeatureContext): VersionsOwn {
     if (session === null || !canEditModel || session.model.project.cleanupDue !== true) return;
     if (cleanupRead.current === projectId) return;
     cleanupRead.current = projectId;
-    void fetchCleanup(projectId).then((r) => {
-      if (!r.ok || r.list.rows.length === 0) return;
-      setCleanup(r.list);
-      setCleanupOpen(true);
-    });
+    // EZD-665: the cleanup read and save load with the sheet's module, only for a project with due rows, so the
+    // editor's first load does not carry them (11 Budgets; CLAUDE.md rule 11). A failed load reads as a failed read.
+    void versionsModule
+      .load()
+      .then((m) => m.fetchCleanup(projectId))
+      .then(
+        (r) => {
+          if (!r.ok || r.list.rows.length === 0) return;
+          setCleanup(r.list);
+          setCleanupOpen(true);
+        },
+        () => undefined,
+      );
   }, [session, canEditModel, projectId]);
   const saveCleanup = async (choices: CleanupChoices) => {
     if (session === null || cleanupSaving) return;
     setCleanupSaving(true);
     setCleanupError(null);
-    const r = await postCleanup(projectId, { lockEpoch: session.model.lockEpoch, ...choices });
+    // The sheet is open, so its module is loaded; a failed load reads as a failed save.
+    const r = await versionsModule
+      .load()
+      .then((m) => m.postCleanup(projectId, { lockEpoch: session.model.lockEpoch, ...choices }))
+      .catch(() => ({ ok: false as const, code: 'network_failed' }));
     setCleanupSaving(false);
     if (!r.ok) {
       setCleanupError(versionErrorKey(r.code));

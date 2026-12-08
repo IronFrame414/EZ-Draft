@@ -41,6 +41,10 @@ const ROOM_ICON: Record<RoomType, IconName> = {
   // EZD-644 (Q-0789): carport and sauna, from the icons the app already has.
   carport: 'roofing',
   sauna: 'hvac',
+  // EZD-665 (Q-0791): porch or lanai, sunroom and foyer, from the icons the app already has.
+  porch_lanai: 'home_work',
+  sunroom: 'window',
+  foyer: 'door_front',
 };
 
 const roomTypeLabel = (r: RoomType): MessageKey => `office.left_panel.room_type.${r}`;

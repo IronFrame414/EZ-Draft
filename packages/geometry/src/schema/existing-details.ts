@@ -135,8 +135,32 @@ export const DEVICE_KINDS = [
   'data',
   'tv',
   'doorbell',
+  // EZD-665 (Q-0791; vault/build/assumptions/EZD-665.md Settled "EV charger and disconnect as device kinds"): the EV
+  // charger and the A/C and appliance disconnect, placed from the S06 device toolbar. Added enum values only.
+  'ev_charger',
+  'disconnect',
 ] as const;
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
+
+// EZD-665 (Settled "Field lists": NE4-087 to NE4-095, NE4-067): the EV charger's and the disconnect's fields. Every
+// one is optional and nullable, absent or null reading as not given; a value on any other kind is refused.
+export const EV_CONNECTIONS = ['hardwired', 'receptacle'] as const;
+export type EvConnection = (typeof EV_CONNECTIONS)[number];
+export const EV_RECEPTACLE_RATINGS = ['125v_15a', '125v_20a', '250v_30a', '250v_50a', 'other'] as const;
+export type EvReceptacleRating = (typeof EV_RECEPTACLE_RATINGS)[number];
+export const EV_VOLTS = [120, 240] as const;
+export const EV_LOAD_MANAGEMENT = ['none', 'ems', 'adjustable_setting'] as const;
+export type EvLoadManagement = (typeof EV_LOAD_MANAGEMENT)[number];
+export const EV_CHARGER_FIELDS = [
+  'connection',
+  'receptacleRating',
+  'volts',
+  'outputAmps',
+  'loadManagement',
+  'holsterHeight',
+  'inUseCover',
+] as const;
+export const DISCONNECT_FIELDS = ['servesObjectId', 'lockable'] as const;
 // EZD-507: the kinds that carry a fixture type (S05 "Fixture type tag edit ... on a light"; board S05Ceiling fixture
 // schedule "A 4" can", "F Fan 52""; vault/build/assumptions.md EZD-507).
 export const FIXTURE_TYPE_DEVICE_KINDS = [
@@ -180,9 +204,43 @@ export const deviceDataSchema = z.strictObject({
     // EZD-605): on a switch, the switching zone it controls. Its switch leg runs to the lights inside that zone, worked
     // out from the outline, so a zone edit is a leg edit. Absent or null: no leg. Optional, so the version stays.
     zone: z.optional(z.nullable(z.uuid())),
+    // EZD-665: EV charger only. Output amps and holster height (inches above the floor) are positive numbers.
+    connection: z.optional(z.nullable(z.enum(EV_CONNECTIONS))),
+    receptacleRating: z.optional(z.nullable(z.enum(EV_RECEPTACLE_RATINGS))),
+    volts: z.optional(z.nullable(z.union([z.literal(120), z.literal(240)]))),
+    outputAmps: z.optional(z.nullable(z.number().check(z.positive()))),
+    loadManagement: z.optional(z.nullable(z.enum(EV_LOAD_MANAGEMENT))),
+    holsterHeight: z.optional(z.nullable(z.number().check(z.positive()))),
+    inUseCover: z.optional(z.nullable(z.boolean())),
+    // EZD-665: disconnect only. The one object it serves; an id that names no object reads as serving nothing
+    // (disconnectServes), as a utility point's does.
+    servesObjectId: z.optional(z.nullable(z.uuid())),
+    lockable: z.optional(z.nullable(z.boolean())),
   }),
-});
+}).check(
+  z.refine((d) => {
+    const a = d.attributes as Record<string, unknown>;
+    const given = (k: string) => a[k] !== undefined && a[k] !== null;
+    if (d.attributes.kind !== 'ev_charger' && EV_CHARGER_FIELDS.some(given)) return false;
+    if (d.attributes.kind !== 'disconnect' && DISCONNECT_FIELDS.some(given)) return false;
+    return true;
+  }),
+);
 export type DeviceData = z.infer<typeof deviceDataSchema>;
+
+/**
+ * EZD-665: the object a disconnect serves, or null when it is not a disconnect, names nothing, or names an id that is
+ * no object in `objects` (ids compared without case, as the code check's sameId).
+ */
+export function disconnectServes<T extends { id: string }>(
+  device: Pick<DeviceData, 'attributes'>,
+  objects: readonly T[],
+): T | null {
+  const id = device.attributes.kind === 'disconnect' ? device.attributes.servesObjectId : null;
+  if (id === undefined || id === null) return null;
+  const wanted = id.toLowerCase();
+  return objects.find((o) => o.id.toLowerCase() === wanted) ?? null;
+}
 
 export const ACCESS_KINDS = ['attic_hatch', 'access_panel'] as const;
 export type AccessKind = (typeof ACCESS_KINDS)[number];

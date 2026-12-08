@@ -77,6 +77,10 @@ describe('EZD-218 room fields', () => {
       // EZD-644 (Q-0789): plus Carport and Sauna, before Other.
       'carport',
       'sauna',
+      // EZD-665 (Q-0791): plus Porch or lanai, Sunroom and Foyer, before Other.
+      'porch_lanai',
+      'sunroom',
+      'foyer',
       'other',
     ]);
     expect(CEILING_TYPES).toEqual(['flat', 'single_slope', 'vaulted', 'tray', 'coffered']);
@@ -109,7 +113,7 @@ describe('EZD-218 room fields', () => {
         c,
       ).toBe(true);
     expect(withAttrs((a) => (a.floorFinish = 'Porcelain tile'))).toBe(true);
-    expect(withAttrs((a) => (a.roomType = 'sunroom'))).toBe(false);
+    expect(withAttrs((a) => (a.roomType = 'solarium'))).toBe(false);
     expect(withAttrs((a) => (a.ceilingType = 'cathedral'))).toBe(false);
     expect(withAttrs((a) => delete a.roomType)).toBe(false);
     expect(withAttrs((a) => delete a.floorFinish)).toBe(false);

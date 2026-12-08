@@ -54,6 +54,9 @@ export const FIXTURE_DEFAULT_SIZES: Readonly<
   shower_handle: { width: 6, depth: 6 },
   // EZD-644 (phase-57 EZD-661 "a 6 in. square").
   floor_drain: { width: 6, depth: 6 },
+  // EZD-665: common sizes, a 30 in. over-the-range microwave and a 30 in. wall oven (assumptions EZD-665).
+  microwave: { width: 30, depth: 16 },
+  wall_oven: { width: 30, depth: 24 },
 };
 
 // Where the fixture's front faces on the plan (+y is north, up on screen).

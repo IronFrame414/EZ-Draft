@@ -336,6 +336,10 @@ export const en = {
   // EZD-644 (Q-0789): the two room types phase 57 adds.
   'office.left_panel.room_type.carport': 'Carport',
   'office.left_panel.room_type.sauna': 'Sauna',
+  // EZD-665 (Q-0791; assumptions EZD-670 wording row): the three room types phase 58 adds.
+  'office.left_panel.room_type.porch_lanai': 'Porch or lanai',
+  'office.left_panel.room_type.sunroom': 'Sunroom',
+  'office.left_panel.room_type.foyer': 'Foyer',
   // EZD-620: the code data fields (Code section of the wizard, Project settings, the inspector and the Rooms tab).
   'office.code.section': 'Code',
   'office.code.yes': 'Yes',
@@ -3205,6 +3209,9 @@ export const en = {
   'office.fixtures.kind.shower_handle': 'Shower handle',
   // EZD-661 (Settled wording row "Floor drain").
   'office.fixtures.kind.floor_drain': 'Floor drain',
+  // EZD-665 (Q-0791; assumptions EZD-666 wording row): the Fixtures panel lists every fixture kind.
+  'office.fixtures.kind.microwave': 'Microwave',
+  'office.fixtures.kind.wall_oven': 'Wall oven',
   'office.fixtures.mount_height': 'Height above floor',
   'office.fixtures.wall_fixture_hint': 'Height is to its centre from the floor. Click a wall on the side it goes.',
   'office.fixtures.wall_fixture_invalid': 'Enter a size and height above 0, then click on a wall.',
@@ -4791,6 +4798,9 @@ export const en = {
   'office.fixtures.detail.data': 'Data',
   'office.fixtures.detail.tv': 'TV',
   'office.fixtures.detail.doorbell': 'Doorbell',
+  // EZD-665 (Q-0791; assumptions EZD-668 and EZD-671 wording rows).
+  'office.fixtures.detail.ev_charger': 'EV charger',
+  'office.fixtures.detail.disconnect': 'Disconnect',
   // EZD-412 (S04b): the Countertops tool and its screen; board text "Trace cabinets", "Draw outline".
   'office.tool.countertops': 'Countertops',
   'office.countertops.region': 'Countertops',

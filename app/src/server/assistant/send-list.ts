@@ -135,6 +135,8 @@ export const SEND_CLASSIFICATION: Readonly<Record<string, 'send' | 'never'>> = {
   'room.attributes.framing.lines[].end.x': 'never',
   'room.attributes.framing.lines[].end.y': 'never',
   'room.attributes.framing.lines[].spacing': 'never',
+  // EZD-665: not on the Q-0637 send list, as the room type (vault/build/assumptions/EZD-665.md).
+  'room.attributes.sunroomCategory': 'never',
   'room.closureOverride.who': 'never',
   'room.closureOverride.when': 'never',
   'room.closureOverride.gap.x': 'never',

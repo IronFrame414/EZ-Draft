@@ -155,6 +155,9 @@ const DEVICE_LABEL: Readonly<Record<(typeof DEVICE_KINDS)[number], MessageKey>> 
   data: 'office.fixtures.detail.data',
   tv: 'office.fixtures.detail.tv',
   doorbell: 'office.fixtures.detail.doorbell',
+  // EZD-665 (Q-0791): the EV charger and the disconnect.
+  ev_charger: 'office.fixtures.detail.ev_charger',
+  disconnect: 'office.fixtures.detail.disconnect',
 };
 
 const PROTECTION_LABEL: Readonly<Record<CircuitProtection, MessageKey>> = {
