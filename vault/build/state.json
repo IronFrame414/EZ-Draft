@@ -823,7 +823,8 @@
     "EZD-1109",
     "EZD-671",
     "EZD-669",
-    "EZD-2034"
+    "EZD-2034",
+    "EZD-1019"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4789,6 +4790,14 @@
       "ts": "2026-12-08T10:52:21Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-1019",
+      "title": "AR viewing",
+      "commit": "8fa198934",
+      "ts": "2026-12-08T11:18:42Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5458,23 +5467,6 @@
     }
   },
   "running": {
-    "EZD-1019": {
-      "lane": 1,
-      "title": "AR viewing",
-      "started": "2026-12-08T08:57:28Z",
-      "develop": "42b7795b1",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 15928,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 82699,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1110": {
       "lane": 4,
       "title": "Renders list and notifications",
