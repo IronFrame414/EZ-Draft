@@ -18,6 +18,10 @@
 // assumptions.md EZD-733): the wall tile bar under the header (Add wall tile, then pattern, tile size, joint, start
 // point and set height) and the tile drawn behind the elevation, cut pieces shaded and dashed. The start point is
 // typed in the bar or dragged on the elevation; each change is one undo step. Edits need Edit model and the lock.
+// EZD-1614 (AC-EZD-1614-1 "wall tile is cut around openings in the elevation"; vault/build/assumptions/EZD-1614.md):
+// a piece an opening reaches into is drawn with the opening as a hole and its lines from tilePieceEdges (no line runs
+// through the opening), and the tile bar shows the layout's SF with waste and boxes from the takeoff (EZD-1611a
+// tileLayoutTakeoff, with the takeoff's own Defaults reading), or its SF before waste while the tile waste is not set.
 // EZD-408 (S04 Controls "Auto-fill run | Canvas header | Fills the selected wall run with real boxes in 3" increments
 // plus fillers at walls and appliances; shows result for confirmation | Existing boxes are replaced only after
 // confirm. Any box can be swapped after"; AC-EZD-408-1; vault/build/assumptions.md EZD-408): Auto-fill draws the
@@ -43,10 +47,17 @@ import {
   cabinetSteppedWidth,
   parseLength,
   TILE_PATTERNS,
+  tilePieceEdges,
   type CabinetSlot,
   type ModelObject,
+  type Point,
   type TilePattern,
+  type TilePiece,
 } from '@ezdraft/geometry';
+import { tileLayoutTakeoff } from '@ezdraft/geometry/takeoff';
+import { takeoffSettingsFrom } from '../../workers/takeoff-job';
+import type { ProjectDefaults } from '../../editor/project-defaults';
+import { editorDefaults, useDefault } from '../../editor/shared/use-default';
 import { StatusItem } from '../../components/shell/StatusBar';
 import { ElevationSectionLayer, useCabinetSection, type CabinetSectionProps } from './ElevationSection';
 import { elevationSection } from '../../editor/details/elevation-section';
@@ -116,7 +127,23 @@ export type CabinetRunViewProps = {
   fitTolerance?: number | null;
   // EZD-408: the Defaults "Cabinet auto-fill increment" in inches (3" when not given).
   autoFillIncrement?: number | null;
+  // EZD-1614: the project's Defaults, read here for the takeoff's tile numbers (waste_tile, pattern_*,
+  // tile_box_coverage) so the reading stays in this lazy chunk (11 Budgets); `tileDefaults` gives them by key instead.
+  defaults?: Pick<ProjectDefaults, 'get' | 'subscribe'> | null;
+  tileDefaults?: Readonly<Record<string, unknown>> | null;
 };
+
+// EZD-1614: a tile layout's quantity on the tile bar (geometry takeoff.ts tileLayoutTakeoff).
+export type CabinetTileQuantity = { measured: number; sf: number | null; boxes: number | null };
+const TILE_TAKEOFF_KEYS = [
+  'waste_tile',
+  'pattern_straight',
+  'pattern_diagonal',
+  'pattern_herringbone',
+  'tile_box_coverage',
+] as const;
+const tileTakeoffDefaults = (d: Readonly<Record<string, unknown>>): Record<string, unknown> =>
+  Object.fromEntries(TILE_TAKEOFF_KEYS.map((k) => [k, d[k] ?? null]));
 
 // The shared selection store, or one of the screen's own when none is given.
 export function useCabinetSelectionStore(given?: CabinetSelectionStore): CabinetSelectionStore {
@@ -183,9 +210,21 @@ export function CabinetRunView({
   selectionStore,
   fitTolerance = null,
   autoFillIncrement = null,
+  defaults = null,
+  tileDefaults = null,
 }: CabinetRunViewProps): ReactElement {
   const selStore = useCabinetSelectionStore(selectionStore);
   const { objects, parsed, floorId, view, runId } = useCabinetModel(store, floors, selStore);
+  // EZD-1614: the wall tile's SF and boxes, as the takeoff counts them.
+  const tileId = view?.layout.tile?.id ?? null;
+  const projectTileDefaults = useDefault(defaults, tileTakeoffDefaults);
+  // EZD-408: the Defaults "Cabinet auto-fill increment", read here unless the prop gives it.
+  const defaultIncrement = useDefault(defaults, editorDefaults.autoFillIncrement);
+  const tileQuantity = useMemo((): CabinetTileQuantity | null => {
+    if (tileId === null) return null;
+    const d = tileDefaults ?? projectTileDefaults;
+    return tileLayoutTakeoff(parsed, takeoffSettingsFrom((k) => d[k]), tileId);
+  }, [parsed, tileDefaults, projectTileDefaults, tileId]);
   // EZD-408: the Auto-fill result waiting for Confirm, for the model it was made from.
   const [filling, setFilling] = useState<{ objects: Objects; changes: Change[] } | null>(null);
   const fill = filling !== null && filling.objects === objects && canEdit ? filling : null;
@@ -373,7 +412,7 @@ export function CabinetRunView({
             const r = cabinetAutoFillChanges(
               view,
               parsed,
-              autoFillIncrement ?? 3,
+              autoFillIncrement ?? defaultIncrement ?? 3,
               newId ?? (() => crypto.randomUUID()),
             );
             if (r.changes.length === 0) return;
@@ -431,6 +470,7 @@ export function CabinetRunView({
       fitTolerance={fitTolerance}
       autoFill={autoFill}
       tile={tile}
+      tileQuantity={tileQuantity}
       selection={selection}
       onInput={(i) => {
         if (i.type === 'click') setMenu(null);
@@ -535,6 +575,8 @@ export type CabinetRunScreenProps = {
   onEntryClose?: () => void;
   menu?: CabinetMenuProps | null;
   tile?: CabinetTileHandlers;
+  // EZD-1614: the wall tile's SF and boxes; null when the takeoff does not count it.
+  tileQuantity?: CabinetTileQuantity | null;
   // EZD-407: the Defaults fit tolerance in inches; null while not set (counts as 0).
   fitTolerance?: number | null;
   autoFill?: CabinetAutoFillHandlers;
@@ -611,6 +653,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
     onEntryClose,
     menu = null,
     tile,
+    tileQuantity = null,
     fitTolerance = null,
     autoFill,
     onLibraryDrop,
@@ -731,7 +774,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
           onClose={onEntryClose}
         />
       ) : null}
-      {view.layout.face !== null ? <WallTileBar view={view} tile={tile} /> : null}
+      {view.layout.face !== null ? <WallTileBar view={view} tile={tile} quantity={tileQuantity} /> : null}
       <RunDrawing
         view={view}
         selection={selection}
@@ -826,9 +869,11 @@ function TileLength({
 function WallTileBar({
   view,
   tile,
+  quantity,
 }: {
   view: CabinetView;
   tile?: CabinetTileHandlers;
+  quantity: CabinetTileQuantity | null;
 }): ReactElement {
   const t = useT();
   const layout = view.layout.tile;
@@ -919,12 +964,55 @@ function WallTileBar({
         disabled={disabled}
         onValue={(n) => edit({ height: n })}
       />
+      {quantity !== null ? (
+        <span className={styles.tileQuantity} data-testid="cabinet-tile-quantity">
+          {quantity.sf !== null && quantity.boxes !== null
+            ? t('office.cabinets.tile.quantity', {
+                sf: quantity.sf.toFixed(1),
+                boxes: String(quantity.boxes),
+              })
+            : t('office.cabinets.tile.quantity_no_waste', { sf: quantity.measured.toFixed(1) })}
+        </span>
+      ) : null}
       {layout.tooMany ? (
         <span className={styles.entryRefused} role="status" data-testid="cabinet-tile-too-many">
           {t('office.cabinets.tile.too_many')}
         </span>
       ) : null}
     </div>
+  );
+}
+
+// EZD-1614: a piece an opening reaches into: its area less the opening (even-odd fill) and its lines, none of them
+// through the opening.
+function HoledTilePiece({
+  piece,
+  openings,
+  yAt,
+}: {
+  piece: TilePiece;
+  openings: readonly { x0: number; y0: number; x1: number; y1: number }[];
+  yAt: (y: number) => number;
+}): ReactElement {
+  const ring = (r: readonly Point[]) =>
+    `M${r.map((q) => `${q.x},${yAt(q.y)}`).join('L')}Z`;
+  const lines = tilePieceEdges(piece, openings)
+    .map(([a, b]) => `M${a.x},${yAt(a.y)}L${b.x},${yAt(b.y)}`)
+    .join('');
+  return (
+    <g
+      data-tile-cut="true"
+      data-tile-holes={piece.holes?.length ?? 0}
+      data-x0={Math.min(...piece.points.map((q) => q.x))}
+      data-y0={Math.min(...piece.points.map((q) => q.y))}
+    >
+      <path
+        d={[piece.points, ...(piece.holes ?? [])].map(ring).join('')}
+        fillRule="evenodd"
+        className={styles.tileCutFill}
+      />
+      <path d={lines} className={styles.tileCutEdge} data-tile-edges="" />
+    </g>
   );
 }
 
@@ -1310,16 +1398,25 @@ function RunDrawing({
       <g data-testid="cabinet-elevation">
         {layout.tile !== null ? (
           <g data-testid="cabinet-tile" data-tile-id={layout.tile.id}>
-            {layout.tile.pieces.map((p, i) => (
-              <polygon
-                key={i}
-                points={p.points.map((q) => `${q.x},${yAt(q.y)}`).join(' ')}
-                className={p.cut ? styles.tileCut : styles.tilePiece}
-                data-tile-cut={p.cut ? 'true' : 'false'}
-                data-x0={Math.min(...p.points.map((q) => q.x))}
-                data-y0={Math.min(...p.points.map((q) => q.y))}
-              />
-            ))}
+            {layout.tile.pieces.map((p, i) =>
+              p.holes === undefined ? (
+                <polygon
+                  key={i}
+                  points={p.points.map((q) => `${q.x},${yAt(q.y)}`).join(' ')}
+                  className={p.cut ? styles.tileCut : styles.tilePiece}
+                  data-tile-cut={p.cut ? 'true' : 'false'}
+                  data-x0={Math.min(...p.points.map((q) => q.x))}
+                  data-y0={Math.min(...p.points.map((q) => q.y))}
+                />
+              ) : (
+                <HoledTilePiece
+                  key={i}
+                  piece={p}
+                  openings={layout.tile!.openings}
+                  yAt={yAt}
+                />
+              ),
+            )}
           </g>
         ) : null}
         {windows.map((w) => (

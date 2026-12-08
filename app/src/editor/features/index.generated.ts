@@ -12,9 +12,11 @@ import { feature as exportMenu } from './export-menu';
 import { feature as help } from './help';
 import { feature as lock } from './lock';
 import { feature as reference } from './reference';
+import { feature as render } from './render';
 import { feature as scene3d } from './scene-3d';
 import { feature as send } from './send';
 import { feature as sheets } from './sheets';
+import { feature as takeoff } from './takeoff';
 import { feature as upload } from './upload';
 import { feature as versions } from './versions';
 
@@ -30,9 +32,11 @@ export const features: readonly EditorFeature[] = [
   help,
   lock,
   reference,
+  render,
   scene3d,
   send,
   sheets,
+  takeoff,
   upload,
   versions,
 ].sort((a, b) => a.order - b.order);

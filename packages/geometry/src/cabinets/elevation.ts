@@ -5,10 +5,18 @@
 // in order, walked from the same list as `cabinetRunTotal`, so it adds to the run total. Nothing is rounded (03g).
 // EZD-733 (AC-EZD-733-1 "Changing the start point moves the cuts on the elevation"; vault/build/assumptions.md
 // EZD-733): the tile layout on the face of the host wall the run stands against, drawn in the elevation's x and y.
+// EZD-1614 (AC-EZD-1614-1 "wall tile is cut around openings in the elevation"; AC-EZD-1614-2): the wall's openings are
+// cut out of that tile, and the 3D scene draws the same pieces (`wallTilePieces3d`).
 import type { CabinetFaceLayout, CabinetRow, ModelObject, Point, TileWallSide } from '../schema';
-import { tileLayoutRegion, tileSpecOf, wallTileLayout, type TileLayoutObject } from '../tile/hosts';
+import {
+  tileLayoutRegion,
+  tileSpecOf,
+  wallTileLayout,
+  type TileLayoutObject,
+} from '../tile/hosts';
 import { COMPARISON_TOLERANCE_IN } from '../tolerance';
-import { tilePieces, type TilePiece, type TileSpec } from '../tile/layout';
+import { tilePieces, type TilePiece, type TilePieces, type TileSpec } from '../tile/layout';
+import { cutTileOpenings, wallTileOpenings, type TileOpening } from '../tile/openings';
 import {
   cabinetRowMembers,
   cabinetRunTotal,
@@ -86,6 +94,8 @@ export type CabinetTile = {
   tooMany: boolean;
   start: Point;
   height: number;
+  // EZD-1614: the wall's openings cut out of the tile, in the elevation's x and y (tile/layout.ts tilePieceEdges).
+  openings: TileOpening[];
 };
 
 const lower = (s: string) => s.toLowerCase();
@@ -346,10 +356,18 @@ function elevationTile(
   // Laid out in the elevation's own x and y, so the start point is the lower-left corner of a whole tile as the
   // elevation shows it, whichever way the wall was drawn (a mirrored layout would start one joint off).
   const start = toElevation(face, t.data.geometry.start);
-  const r = tilePieces(
-    region.map((q) => toElevation(face, q)),
-    tileSpecOf(t),
-    start,
+  const openings = wallTileOpenings(t, objects).map((o) => {
+    const a = toElevation(face, { x: o.x0, y: o.y0 });
+    const b = toElevation(face, { x: o.x1, y: o.y1 });
+    return { x0: Math.min(a.x, b.x), y0: o.y0, x1: Math.max(a.x, b.x), y1: o.y1 };
+  });
+  const r = cutTileOpenings(
+    tilePieces(
+      region.map((q) => toElevation(face, q)),
+      tileSpecOf(t),
+      start,
+    ),
+    openings,
   );
   return {
     id: t.id,
@@ -358,6 +376,52 @@ function elevationTile(
     tooMany: r.tooMany,
     start,
     height: t.data.geometry.host.height,
+    openings,
+  };
+}
+
+// EZD-1614 (AC-EZD-1614-2 "The same holds in 3D"): a wall tile layout's pieces in the wall frame, laid out as its
+// elevation lays them: from the face of the first cabinet run (model order) standing against that face of the wall,
+// mapped back to the wall frame, so the 3D face shows the elevation's pieces and cuts; laid in the wall frame itself
+// when no run stands there. Openings are cut out. Null for a floor layout or a wall that is gone.
+export function wallTilePieces3d(
+  t: TileLayoutObject,
+  objects: readonly ModelObject[],
+): (TilePieces & { openings: TileOpening[] }) | null {
+  const host = t.data.geometry.host;
+  if (host.kind !== 'wall') return null;
+  const wall = objects.find((o) => o.type === 'wall' && lower(o.id) === lower(host.wallId));
+  if (wall === undefined || wall.type !== 'wall') return null;
+  const key = lower(wall.id);
+  let face: CabinetWallFace = { wallId: wall.id, side: host.side, offset: 0, along: 1 };
+  for (const o of objects) {
+    if (o.type !== 'cabinet_run') continue;
+    const g = o.data.geometry;
+    if (g.hostWallId === null || lower(g.hostWallId) !== key) continue;
+    const f = wallFace(
+      wall.id,
+      wall.data.geometry.start,
+      wall.data.geometry.end,
+      wall.data.attributes.thicknessSide,
+      g.start,
+      g.axis,
+    );
+    if (f.side === host.side) {
+      face = f;
+      break;
+    }
+  }
+  const tile = elevationTile(t, objects, face);
+  if (tile === null) return null;
+  const back = (p: Point) => wallStartFromElevation(face, p);
+  return {
+    tooMany: tile.tooMany,
+    openings: wallTileOpenings(t, objects),
+    pieces: tile.pieces.map((p) => ({
+      ...p,
+      points: p.points.map(back),
+      ...(p.holes === undefined ? {} : { holes: p.holes.map((h) => h.map(back)) }),
+    })),
   };
 }
 

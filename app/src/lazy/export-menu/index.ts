@@ -29,6 +29,9 @@
 // together). Its press opens the Scope PDF's dialog with a Page size select (24x36, 11x17, Phone) and the
 // responsibility box; Export runs the job for the open detail and downloads its one file. It needs the server, so it
 // is disabled offline with "Needs connection", as CAD (DXF) is.
+// EZD-1613 (S19 Decision 1 "Takeoff opens from a Takeoff item in the header Export menu"; vault/build/assumptions/
+// EZD-1613.md Settled "Where it opens"): Takeoff, last, opens the Plan left panel's Takeoff tab (`openTakeoff`); it is
+// listed only when the editor gives that opener. It works offline (the takeoff is computed in the browser).
 import { createElement } from 'react';
 import type { ExportEntry, ExportFilesResult, ExportPanelResult } from '../../components/shell/ExportMenu';
 import { PermitPdfDialog } from '../../components/shell/PermitPdfDialog';
@@ -71,6 +74,8 @@ export type ExportEntriesInput = {
   /** EZD-815: the open detail's id, read when the menu opens; absent or null: no detail open, no Detail (PDF). */
   readonly detail?: () => string | null;
   readonly toast: (key: MessageKey) => void;
+  /** EZD-1613: opens the Takeoff tab; absent: no Takeoff entry. */
+  readonly openTakeoff?: () => void;
   readonly deps?: ExportDeps;
 };
 
@@ -235,5 +240,8 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
       run: cadDxf,
     },
     { id: 'cabinet_csv', label: t('office.export_menu.cabinet_csv'), run: cabinetCsv },
+    ...(input.openTakeoff === undefined
+      ? []
+      : [{ id: 'takeoff', label: t('office.export_menu.takeoff'), run: input.openTakeoff }]),
   ];
 }

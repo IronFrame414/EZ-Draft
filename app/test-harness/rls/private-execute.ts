@@ -75,6 +75,10 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
     },
     { fn: 'private.session_is_live()', reason: ONE_OFF },
     {
+      fn: 'private.site_photo_upload_allowed(text)',
+      reason: 'Called by the media site photo insert policy as the signing member (EZD-1106).',
+    },
+    {
       fn: 'private.storage_request_from_server()',
       reason:
         'Called by the media logo insert and delete policies as the uploading member (EZD-295).',

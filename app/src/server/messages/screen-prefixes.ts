@@ -135,6 +135,19 @@ export const SCREEN_MESSAGES = {
   'reference': [
     'office.reference.',
   ],
+  // EZD-1106: the Render tab's setup (Step 1: angle), loaded when Render is first pressed; it reuses the 3D saved
+  // views' title, mode lines and name prompt.
+  'render-setup': [
+    'office.render_setup.',
+    'office.scene3d_layers.views.title',
+    'office.scene3d_layers.views.mode_',
+    'office.scene3d_layers.views.load_failed',
+    'office.scene3d_layers.views.name_label',
+    'office.scene3d_layers.views.name_default',
+    'office.scene3d_layers.views.save_failed',
+    // Model view's pointer surface and hint strip (lazy/scene-3d/Navigation3d.tsx).
+    'office.scene3d_layers.cam.',
+  ],
   // EZD-2065 (AC-EZD-2065-1): the room fields, floor tile, transitions and photos, loaded with the room fields (with
   // room-fields, room-fields-module.ts) rather than with the editor page. A list of its own: together with the room
   // Code section's messages (room-fields) one slice would hold more than a tenth of the catalog.
@@ -184,6 +197,20 @@ export const SCREEN_MESSAGES = {
   'field-tasks': [
     'office.field_tasks.',
     'office.left_panel.room_type.',
+  ],
+  // EZD-1613: the Takeoff tab's screen (left panel part, table, inspector), loaded when the tab first opens; the
+  // fixture and device kinds name the count lines; the waste inputs save through Project settings, whose refusals
+  // name the office.project_settings keys below.
+  'takeoff-screen': [
+    'office.fixtures.detail.',
+    'office.fixtures.kind.',
+    'office.project_settings.address_required',
+    'office.project_settings.default_required',
+    'office.project_settings.name_required',
+    'office.project_settings.permit_date_invalid',
+    'office.project_settings.save_failed',
+    'office.project_settings.too_long',
+    'office.takeoff.',
   ],
   // EZD-2036: the Versions tab's Project history link, loaded with the tab, so the editor page sends nothing new.
   // EZD-2065: and the panel's own words, no longer in the editor page's first messages.

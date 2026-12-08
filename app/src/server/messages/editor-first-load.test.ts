@@ -160,7 +160,7 @@ describe('EZD-2065 AC-3: every editor prefix has a first-load user', () => {
   });
 
   it('fails, naming the prefix, when a prefix only lazy screens use is put back on the editor page', () => {
-    const back = listing(['office.engineer.', 'office.pin.', 'office.versions.cleanup.'], uses);
+    const back = listing(['office.engineer.', 'office.pin.', 'office.versions.when'], uses);
     expect(lazyOnly(back)).toEqual(['office.engineer.', 'office.pin.']);
     expect(back.find((r) => r.prefix === 'office.engineer.')?.lazy).toMatch(/^editor\/inspector\//);
   });

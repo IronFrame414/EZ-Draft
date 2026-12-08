@@ -8,6 +8,7 @@
 // EZD-1712 adds billing_seat_sync (the Stripe extra office seat quantity of a billed company, Q-0237).
 // EZD-1611c adds takeoff_snapshot (the takeoff of a sent version, 03c takeoff).
 // EZD-909a gives diff its handler: the change list between two versions of an architect reference (S11).
+// EZD-1106 adds site_photo_display (a site photo's JPEG display copy, at most 2048 px long edge, S08).
 export const JOB_KINDS = [
   'import',
   'export',
@@ -25,6 +26,8 @@ export const JOB_KINDS = [
   'billing_seat_sync',
   // EZD-1611c: the takeoff of a sent version, stored once (queued by the model_version send trigger).
   'takeoff_snapshot',
+  // EZD-1106: a site photo's display copy (queued when its upload completes).
+  'site_photo_display',
 ] as const;
 
 export const JOB_STATUSES = ['queued', 'running', 'done', 'failed'] as const;

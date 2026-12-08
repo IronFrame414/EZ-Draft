@@ -36,6 +36,8 @@ export type EditorScreen = {
   readonly show3d: boolean;
   readonly showSheets: boolean;
   readonly showPlan: boolean;
+  /** EZD-1106: another feature's screen shows (Render): its own left panel, inspector and status items. */
+  readonly showScreen?: boolean;
 };
 
 /** A part ProjectEditor can show now, or null when it cannot (its inputs are not there). */
@@ -146,7 +148,8 @@ export function leftPanelSlot(
   parts: { sheets: Part; layers: Part },
 ): ReactNode {
   // EZD-1005: 3D and Sheets show their screen's own panel (3D: Layers and the sync footer).
-  if (screen.show3d || screen.showSheets) return parts.sheets?.() ?? null;
+  if (screen.show3d || screen.showSheets || screen.showScreen === true)
+    return parts.sheets?.() ?? null;
   if (!screen.showPlan) return null;
   const fill = featureSlot(active, 'leftPanel', ctx);
   if (filled(fill)) return fill;
@@ -176,7 +179,9 @@ function inspectorPart(
   parts: { version: Part; fixtures: Part; selection: Part },
 ): ReactNode {
   // EZD-1007 (S07 Layout "Inspector: ... selected object details"): the 3D screen's own inspector part.
-  if (screen.show3d) return featureSlot(active, 'screenInspector', ctx);
+  // EZD-1106: and another screen's (Render).
+  if (screen.show3d || screen.showScreen === true)
+    return featureSlot(active, 'screenInspector', ctx);
   if (screen.showSheets || !screen.showPlan) return null;
   if (parts.version !== null) return parts.version();
   const fill = featureSlot(active, 'inspector', ctx);
@@ -253,7 +258,7 @@ export function statusStartSlot(
   parts: { sheets: Part; planReady: boolean } & StatusStartParts,
 ): ReactNode {
   const { sheets, planReady, ...plan } = parts;
-  if (screen.showSheets) return sheets?.() ?? null;
+  if (screen.showSheets || screen.showScreen === true) return sheets?.() ?? null;
   if (screen.show3d || !screen.showPlan || !planReady) return undefined;
   return placed(STATUS_START_ORDER, plan, active, 'statusStart', ctx);
 }
@@ -265,7 +270,7 @@ export function statusEndSlot(
   ctx: EditorFeatureContext,
   parts: { sheets: Part; planEnd: Part },
 ): ReactNode {
-  if (screen.showSheets) return parts.sheets?.() ?? null;
+  if (screen.showSheets || screen.showScreen === true) return parts.sheets?.() ?? null;
   if (screen.show3d || !screen.showPlan) return undefined;
   return placed(STATUS_END_ORDER, { planEnd: parts.planEnd }, active, 'statusEnd', ctx);
 }
@@ -290,6 +295,7 @@ export function editorScreen(ctx: EditorFeatureContext): EditorScreen {
     show3d: ctx.shownView === '3d',
     showSheets: ctx.shownView === 'sheets',
     showPlan: ctx.planUp === true,
+    showScreen: ctx.shownView !== undefined && !['plan', '3d', 'sheets'].includes(ctx.shownView),
   };
 }
 
@@ -319,8 +325,10 @@ export const planHidden = (list: readonly EditorFeature[], ctx: EditorFeatureCon
   screenFeature(list, ctx)?.screen?.hidesPlan === true;
 
 /** EZD-1008: true while the screen that shows keeps the standard rail (3D). */
-export const standardRailShows = (list: readonly EditorFeature[], ctx: EditorFeatureContext): boolean =>
-  screenFeature(list, ctx)?.screen?.standardRail?.(ctx) === true;
+export const standardRailShows = (
+  list: readonly EditorFeature[],
+  ctx: EditorFeatureContext,
+): boolean => screenFeature(list, ctx)?.screen?.standardRail?.(ctx) === true;
 
 /** The showing screen's fill of one of its slots, or null (EZD-704: a covering screen's `screenRail` takes the rail's place; null without one). */
 export function screenPart(

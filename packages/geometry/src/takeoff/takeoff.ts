@@ -542,3 +542,30 @@ export function roomFinishTakeoff(
   }
   return out;
 }
+
+// EZD-1614 (vault/build/assumptions/EZD-1614.md Settled "What is left after EZD-733": "the layout's SF and boxes on
+// the tile layout bar, from the EZD-1611a functions (no second formula)"; 09i Data shown "floor and wall tile SF with
+// waste"): one tile layout's floor or wall tile lines of the takeoff above, summed: the SF with waste and the boxes,
+// both null while the tile waste or the pattern adjustment is not entered, and the measured SF before waste. Null
+// when the layout has no line (it is not New, or its host is gone).
+export function tileLayoutTakeoff(
+  objects: readonly ModelObject[],
+  settings: TakeoffSettings,
+  layoutId: string,
+): { measured: number; sf: number | null; boxes: number | null } | null {
+  const lines = roomFinishTakeoff(objects, settings).filter(
+    (l) =>
+      (l.item === 'floor_tile' || l.item === 'wall_tile') &&
+      l.sourceIds[0] !== undefined &&
+      same(l.sourceIds[0], layoutId),
+  );
+  if (lines.length === 0) return null;
+  const sum = (xs: (number | null)[]) =>
+    xs.some((x) => x === null) ? null : xs.reduce<number>((s, x) => s + (x ?? 0), 0);
+  const sf = sum(lines.map((l) => l.total));
+  return {
+    measured: roundUpTenth(lines.reduce((s, l) => s + l.qty, 0)),
+    sf: sf === null ? null : roundUpTenth(sf),
+    boxes: sum(lines.map((l) => l.count?.value ?? null)),
+  };
+}

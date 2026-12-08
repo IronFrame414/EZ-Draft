@@ -256,6 +256,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/jobs/handlers/reference-diff.ts',
       // EZD-1101: the render job reads and writes the render row and writes the render files to the renders bucket (no member write policy on render or renders; 20261206220000_render.sql).
       'app/src/server/jobs/handlers/render.ts',
+      // EZD-1106: the site photo display job reads the browser's JPEG and writes the display copy to the media bucket and removes the upload (no member update or delete policy on media; 20261207160000_site_photo_display.sql).
+      'app/src/server/jobs/handlers/site-photo-display.ts',
       // EZD-1611c: the takeoff snapshot job reads the sent version, the company and project Defaults and writes the takeoff row through save_takeoff_snapshot (service_role only; no member write policy on takeoff).
       'app/src/server/jobs/handlers/takeoff-snapshot.ts',
       'app/src/server/jobs/queue.ts',

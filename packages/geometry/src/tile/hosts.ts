@@ -2,6 +2,8 @@
 // pieces there. A floor layout covers its room's boundary on the plan; a wall layout covers one face of its wall from
 // the floor to its set height, over the wall's whole line, in the wall frame (x along the wall from its start point,
 // y up from the floor). Cabinets, fixtures and openings are drawn over the tile, not cut out of it (assumptions.md).
+// EZD-1614 (AC-EZD-1614-1; vault/build/assumptions/EZD-1614.md): the openings in a wall layout's face, which the
+// elevation and the 3D scene cut out of the tile (tile/openings.ts wallTileOpenings, cutTileOpenings).
 import type { ModelObject, Point, TileLayoutData } from '../schema';
 import { tilePieces, type TilePieces, type TileSpec } from './layout';
 

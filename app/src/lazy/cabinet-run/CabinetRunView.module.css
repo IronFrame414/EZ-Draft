@@ -387,6 +387,26 @@ button.fitChip {
   vector-effect: non-scaling-stroke;
 }
 
+/* EZD-1614: a piece an opening reaches into: the cut fill less the opening, and its lines as a cut piece's. */
+.tileCutFill {
+  fill: var(--ez-surface-sunken);
+  stroke: none;
+}
+
+.tileCutEdge {
+  fill: none;
+  stroke: var(--ez-slate-500);
+  stroke-width: 0.75px;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* EZD-1614: the layout's SF and boxes on the tile bar. */
+.tileQuantity {
+  color: var(--ez-ink);
+  font-variant-numeric: tabular-nums;
+}
+
 .tileStart {
   fill: var(--ez-surface);
   stroke: var(--ez-ink);

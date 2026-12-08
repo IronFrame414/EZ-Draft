@@ -49,6 +49,7 @@ describe('EZD-009 job handlers', () => {
       'project_purge',
       'reference_convert',
       'render',
+      'site_photo_display',
       'takeoff_snapshot',
       'test',
     ]);

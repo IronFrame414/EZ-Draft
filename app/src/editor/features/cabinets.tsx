@@ -46,9 +46,9 @@ function selectionOf(store: Store): CabinetSelectionStore {
 type PartProps = { ctx: EditorFeatureContext; store: Store };
 
 function CabinetRunOverlay({ ctx, store }: PartProps): ReactNode {
-  // EZD-407: the Defaults "Cabinet fit" tolerance for the fit chip; EZD-408: the "Cabinet auto-fill increment".
+  // EZD-407: the Defaults "Cabinet fit" tolerance for the fit chip. EZD-408, EZD-1614: the lazy screen reads the
+  // "Cabinet auto-fill increment" and the tile takeoff Defaults itself from `defaults`.
   const fitTolerance = useDefault(ctx.defaults, editorDefaults.fitTolerance);
-  const autoFillIncrement = useDefault(ctx.defaults, editorDefaults.autoFillIncrement);
   // EZD-405: boxes are edited here with Edit model and the lock.
   return (
     <LazyCabinetRun
@@ -57,7 +57,7 @@ function CabinetRunOverlay({ ctx, store }: PartProps): ReactNode {
       canEdit={ctx.mayEdit}
       selectionStore={selectionOf(store)}
       fitTolerance={fitTolerance}
-      autoFillIncrement={autoFillIncrement}
+      defaults={ctx.defaults}
     />
   );
 }

@@ -58,3 +58,14 @@ describe('EZD-721 editor page Export permission', () => {
     expect('canExport' in (await propsWith('failed'))).toBe(false);
   });
 });
+
+// EZD-1613 (S19 Permissions "Unit costs and totals: See company costs"; 13b R2; assumptions EZD-1613 Settled "Unit
+// cost and Cost columns"): the Takeoff screen's cost columns follow `canSeeCosts`, given only with the switch.
+describe('EZD-1613 editor page See company costs', () => {
+  it('gives canSeeCosts only to a member with See company costs', async () => {
+    expect((await propsWith(member(['view_projects', 'see_company_costs']))).canSeeCosts).toBe(true);
+    expect('canSeeCosts' in (await propsWith(member(['view_projects', 'see_sell_prices'])))).toBe(false);
+    expect('canSeeCosts' in (await propsWith(null))).toBe(false);
+    expect('canSeeCosts' in (await propsWith('failed'))).toBe(false);
+  });
+});

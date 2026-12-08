@@ -11,12 +11,18 @@
 // share the part of the drawing area under the plan (lib/sheets/trade-tables.ts tileSheetPlan) in a grid
 // (lib/sheets/elevation-sheet.ts elevationCells), each at 1/2" = 1'-0" (09h elevations) or smaller to fit, with its own
 // scale bar and check dimension.
+// EZD-1614 (AC-EZD-1614-1 "wall tile is cut around openings in the elevation"): the wall's openings are cut out of the
+// layout's pieces (tile/layout.ts cutTileOpenings) and the pieces are drawn by their lines (tilePieceEdges), so no tile
+// line runs through a door or window.
 import {
   SHEET_SIZES,
   cabinetRunLayout,
+  cutTileOpenings,
   splitPrintMarkBand,
   tileLayoutPieces,
   tileLayoutRegion,
+  tilePieceEdges,
+  wallTileOpenings,
   type DrawingItem,
   type DrawingList,
   type ModelObject,
@@ -70,8 +76,10 @@ function wallTileItems(t: TileLayoutObject, objects: readonly ModelObject[]): Dr
   const wall = objects.find((o) => o.type === 'wall' && lower(o.id) === lower(host.wallId));
   if (wall === undefined || wall.type !== 'wall') return [];
   const region = tileLayoutRegion(t, objects);
-  const tiles = tileLayoutPieces(t, objects);
-  if (region === null || tiles === null) return [];
+  const laid = tileLayoutPieces(t, objects);
+  if (region === null || laid === null) return [];
+  const openings = wallTileOpenings(t, objects);
+  const tiles = cutTileOpenings(laid, openings);
   const { start, end } = wall.data.geometry;
   const X = faceFrame(objects, wall.id, host.side, Math.hypot(end.x - start.x, end.y - start.y));
   const at = (p: Point): Point => ({ x: X(p.x), y: p.y });
@@ -83,7 +91,7 @@ function wallTileItems(t: TileLayoutObject, objects: readonly ModelObject[]): Dr
       objectId: t.id,
       boundary: region.map(at),
       segments: tiles.pieces.flatMap((piece) =>
-        piece.points.map((from, i) => ({ from: at(from), to: at(piece.points[(i + 1) % piece.points.length]!) })),
+        tilePieceEdges(piece, openings).map(([from, to]) => ({ from: at(from), to: at(to) })),
       ),
     },
   ];

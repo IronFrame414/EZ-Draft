@@ -107,6 +107,9 @@ export default async function EditorPage({
     ctx !== null && ctx !== 'failed' && can(ctx, 'upload_references', { projectId: id })
       ? { canUploadReferences: true }
       : {};
+  // EZD-1613 (S19 Permissions "Unit costs and totals: See company costs"; 13b R2): the Takeoff screen's cost columns.
+  const costs =
+    ctx !== null && ctx !== 'failed' && can(ctx, 'see_company_costs') ? { canSeeCosts: true } : {};
   // EZD-416: Settings → Defaults decides the countertop panel's "Change in company settings" link.
   const defaultsLink =
     ctx !== null && ctx !== 'failed' && can(ctx, 'settings_defaults')
@@ -126,6 +129,7 @@ export default async function EditorPage({
           {...references}
           {...send}
           {...exportMenu}
+          {...costs}
           {...defaultsLink}
           {...view}
         />

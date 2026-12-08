@@ -1,0 +1,85 @@
+// EZD-1106 (S08 Controls "Step bar: Angle / Style / Generate" "Shows progress. Click a done step to go back to it. |
+// Step 1 shows check and chosen angle name when done. Steps 2 and 3 locked until an angle is chosen.", "Saved view
+// tile", "Model view (orbit)", "Current 3D camera · Use", "Site photo drop zone / browse", "Uploaded photo row"; S08
+// States "No angle chosen: steps 2 and 3 locked"; AC-EZD-1106-1): the render setup's angle and steps, pure. The setup
+// lives in the page only (vault/build/assumptions/EZD-1106.md Open "Setup kept in the page"); EZD-1109's Generate
+// sends the angle as RenderRequest's cameraViewId or sitePhotoId, or an unsaved camera in its inputs.
+import type { ViewCamera } from '../scene-3d/saved-views';
+import type { Alignment } from './alignment';
+
+/** The chosen angle: a saved view, an unsaved camera (Model view or the 3D tab's camera), or a site photo. */
+export type Angle =
+  | { readonly kind: 'view'; readonly cameraViewId: string; readonly name: string }
+  | {
+      readonly kind: 'camera';
+      readonly source: 'model' | 'current3d';
+      readonly camera: ViewCamera;
+      /** EZD-1107: the shaded model drawn from this camera when it was chosen (a page-local image link), if any. */
+      readonly still?: string | null;
+    }
+  | {
+      readonly kind: 'photo';
+      readonly sitePhotoId: string;
+      readonly name: string;
+      readonly displayUrl: string | null;
+      readonly createdAt: string | null;
+    };
+
+export type StepId = 'angle' | 'style' | 'generate';
+export const STEPS: readonly StepId[] = ['angle', 'style', 'generate'];
+
+/** done: passed, with a check; current: the one shown; open: may be clicked; locked: not until an angle is chosen. */
+export type StepState = 'done' | 'current' | 'open' | 'locked';
+
+export type RenderSetupState = {
+  readonly angle: Angle | null;
+  readonly step: StepId;
+  /** The preview area is the orbitable model view (Model view (orbit)). */
+  readonly orbit: boolean;
+  /** EZD-1107: the chosen photo's optional Align to model; none until its four corners are dragged. */
+  readonly alignment?: Alignment | null;
+  /** EZD-1107: the style preset the preview is tinted with (its tiles are EZD-1108's); Daylight until one is picked. */
+  readonly style?: string | null;
+};
+
+export const INITIAL_SETUP: RenderSetupState = { angle: null, step: 'angle', orbit: false };
+
+/** Each step's state: Steps 2 and 3 are locked until an angle is chosen; Step 1 is done once one is. */
+export function stepStates(s: Pick<RenderSetupState, 'angle' | 'step'>): Record<StepId, StepState> {
+  const at = STEPS.indexOf(s.step);
+  const out = {} as Record<StepId, StepState>;
+  STEPS.forEach((id, i) => {
+    if (id !== 'angle' && s.angle === null) out[id] = 'locked';
+    else if (id === s.step) out[id] = 'current';
+    else if (id === 'angle' || i < at) out[id] = 'done';
+    else out[id] = 'open';
+  });
+  return out;
+}
+
+/** A step press: a locked step does nothing; any other step is shown. */
+export function goToStep(s: RenderSetupState, id: StepId): RenderSetupState {
+  if (stepStates(s)[id] === 'locked' || s.step === id) return s;
+  return { ...s, step: id };
+}
+
+/**
+ * Choosing an angle leaves the model view and moves on to Step 2 (Style). EZD-1107: an alignment belongs to its photo,
+ * so a new angle drops it.
+ */
+export function chooseAngle(s: RenderSetupState, angle: Angle): RenderSetupState {
+  return { ...s, angle, orbit: false, step: 'style', alignment: null };
+}
+
+/** The key of the angle's own name, where it has none (an unsaved camera). */
+export function angleIsUnsaved(a: Angle): a is Extract<Angle, { kind: 'camera' }> {
+  return a.kind === 'camera';
+}
+
+/** A photo's day as the board writes it ("Oct 2"); '' when unknown. */
+export function shortDay(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return '';
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(at);
+}

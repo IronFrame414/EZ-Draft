@@ -3,11 +3,13 @@
 // check again); without it the header has no Export button and no entries. The entries and their messages load on the
 // first press of Export (lazy/export-menu), so the editor page sends none of them (Q-0814).
 // EZD-913: the CAD (DXF) entry reads the open floor at press time (null: none chosen, the lowest).
+// EZD-1613 (S19 Decision 1; assumptions EZD-1613 Settled "Where it opens"): the Takeoff entry opens the Takeoff tab.
 import type { ReactElement } from 'react';
 import { ExportMenu } from '../../components/shell/ExportMenu';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useT } from '../../lib/messages';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
+import { openTakeoff } from './takeoff';
 import type { EditorFeature, EditorFeatureContext } from './types';
 
 const exportMenuModule = lazyModule(() =>
@@ -29,6 +31,7 @@ function ExportHeader({ ctx }: { ctx: EditorFeatureContext }): ReactElement | nu
         objects: () => ctx.store?.getState().objects ?? null,
         level: () => ctx.floors?.getState().chosenId ?? null,
         toast: (key) => ctx.ready?.onMessage(key),
+        openTakeoff: () => openTakeoff(ctx),
       });
   };
   return <ExportMenu load={load} />;

@@ -804,7 +804,13 @@
     "EZD-1011",
     "EZD-1611c",
     "EZD-1612",
-    "EZD-2076"
+    "EZD-2076",
+    "EZD-1613",
+    "EZD-1615",
+    "EZD-2033",
+    "EZD-1106",
+    "EZD-1614",
+    "EZD-1107"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4618,6 +4624,54 @@
       "ts": "2026-12-07T17:10:30Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1613",
+      "title": "Takeoff screen",
+      "commit": "da0477864",
+      "ts": "2026-12-07T18:20:26Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-1615",
+      "title": "Takeoff CSV",
+      "commit": "db7764c96",
+      "ts": "2026-12-07T19:26:47Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2033",
+      "title": "Takeoff: a count line for each phase 57 object kind",
+      "commit": "b066aede9",
+      "ts": "2026-12-07T21:00:17Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1106",
+      "title": "Step 1: angle",
+      "commit": "350a70b49",
+      "ts": "2026-12-07T22:06:23Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1614",
+      "title": "Tile layout preview",
+      "commit": "a45ee0512",
+      "ts": "2026-12-07T22:38:37Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1107",
+      "title": "Preview and optional alignment",
+      "commit": "785f4dbb7",
+      "ts": "2026-12-07T23:40:48Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4735,7 +4789,9 @@
     "EZD-906": 1,
     "EZD-1005": 1,
     "EZD-922a": 1,
-    "EZD-1007": 1
+    "EZD-1007": 1,
+    "EZD-1614": 1,
+    "EZD-665": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5249,24 +5305,49 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1614": {
+      "ts": "2026-12-07T18:57:04Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-665": {
+      "ts": "2026-12-07T20:19:51Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-1613": {
+    "EZD-665": {
+      "lane": 1,
+      "title": "Electrical object types",
+      "started": "2026-12-07T22:38:44Z",
+      "develop": "8e49c781b",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 1029,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1014": {
       "lane": 3,
-      "title": "Takeoff screen",
-      "started": "2026-12-07T16:00:50Z",
-      "develop": "e6bd1046a",
+      "title": "GLB and USDZ export",
+      "started": "2026-12-07T22:38:45Z",
+      "develop": "8e49c781b",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 831,
+          "pgid": 1031,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-07T11:45:18Z",
+  "advisories_checked_at": "2026-12-07T17:45:39Z",
   "hold": {},
   "perf_trend_at": "2026-12-07T13:08:15Z",
   "set_aside_history": [
