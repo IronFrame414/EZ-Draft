@@ -816,7 +816,8 @@
     "EZD-1014",
     "EZD-666",
     "EZD-1018",
-    "EZD-667"
+    "EZD-667",
+    "EZD-1013"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4726,6 +4727,14 @@
       "ts": "2026-12-08T04:45:24Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1013",
+      "title": "Phone 3D viewer",
+      "commit": "82a7d0044",
+      "ts": "2026-12-08T05:29:34Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5402,6 +5411,10 @@
         {
           "pgid": 97915,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 97189,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -5415,18 +5428,9 @@
         {
           "pgid": 44343,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-1013": {
-      "lane": 3,
-      "title": "Phone 3D viewer",
-      "started": "2026-12-08T03:36:22Z",
-      "develop": "2827880da",
-      "model": "claude-fable-5-2",
-      "groups": [
+        },
         {
-          "pgid": 46017,
+          "pgid": 23088,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
