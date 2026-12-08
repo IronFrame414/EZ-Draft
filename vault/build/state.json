@@ -838,7 +838,8 @@
     "EZD-1701",
     "EZD-1113",
     "EZD-1411",
-    "EZD-1114"
+    "EZD-1114",
+    "EZD-1424"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4924,6 +4925,14 @@
       "ts": "2026-12-08T23:28:26Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1424",
+      "title": "Field measure from the field pack",
+      "commit": "30defb12e",
+      "ts": "2026-12-08T23:57:59Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5607,15 +5616,15 @@
     }
   },
   "running": {
-    "EZD-1424": {
-      "lane": 2,
-      "title": "Field measure from the field pack",
-      "started": "2026-12-08T22:40:42Z",
-      "develop": "95601fa8c",
+    "EZD-737": {
+      "lane": 1,
+      "title": "Scope PDF with renders",
+      "started": "2026-12-08T23:28:59Z",
+      "develop": "03467e147",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 93198,
+          "pgid": 93983,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
