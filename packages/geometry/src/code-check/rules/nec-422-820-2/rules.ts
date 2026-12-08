@@ -21,7 +21,9 @@
 // assumptions/EZD-639.md). Each appears once, on the first object in model order that meets it, except NE4-101 and
 // NE4-132, which appear on each object:
 //   NE4-063, 068, 069: a New condenser (the compressor; NE4-068 only when its MOCP is not typed, "without MOCP
-//     marking"). NE4-064 (9th only), 065: a New air handler or condenser.
+//     marking"). NE4-064 (9th only), 065: a New air handler or condenser, or (EZD-669) a New disconnect serving one.
+// EZD-669 (Q-0791; ./disconnect.ts): NE4-067 runs on each New air handler and condenser: a disconnect serving it within
+//   sight, with a clear working space in front of it. It leaves the not-checked list.
 //   NE4-096: a panel whose load calc holds a New EV charger load. NE4-097, 100, 102, 103: a New hydromassage tub.
 //   NE4-115 to 120: a New low-voltage device (data, TV, doorbell, speaker). NE4-127, 128: a New data or TV outlet.
 //     NE4-130: a New TV outlet (coax).
@@ -33,7 +35,7 @@
 // EZD-660 also runs NE4-105 to 108 (an indoor spa against receptacles, lights, fans and switches in its room) and
 //   NE4-110 (Needs data: a New spa's Listed integral GFCI, then its electric point's or circuit's GFCI).
 // Not checked (EZD-630 Settled "Rules on things the model cannot draw", "Ids that phase 57 switches on", "Triggers"):
-//   NE4-066, 070 to 073 (room A/C), 067 (disconnect symbol), 074 to 078 and 081 (standby generator, EZD-658),
+//   NE4-066, 070 to 073 (room A/C), 074 to 078 and 081 (standby generator, EZD-658),
 //   079, 080 (portable generator inlet), 082, 083 (solar PV), 084 to 086 (home battery), 087 to 095 (EV charger),
 //   125 (fire alarm panel), 126 (new dwellings only), 131 (fiber).
 import { fixtureOutline } from '../../../fixtures/fixtures';
@@ -81,6 +83,7 @@ import {
   spaReceptacleWhen,
   spaSwitchDistance,
 } from './pool-spa';
+import { disconnectWorkingSpace, disconnectsServing, inSight, isDisconnect, servedBy } from './disconnect';
 
 export const FBC8 = 'fbc8_nec2020';
 export const FBC9 = 'fbc9_nec2023';
@@ -108,6 +111,8 @@ export const NEC_422_820_2_NEED = {
   electric_point: 'Electric point',
   circuit: 'Circuit',
   blade_span: 'Blade span',
+  // EZD-669 (NE4-067): the room's ceiling height over the disconnect's working space (NE2-022's name).
+  ceiling_height: 'Ceiling height',
 } as const;
 type NeedKey = keyof typeof NEC_422_820_2_NEED;
 export const missing2 = (key: NeedKey): RuleOutcome => ({
@@ -433,7 +438,6 @@ export const APP_RULE_IDS: readonly string[] = ['NE4-121', 'NE4-122', 'NE4-123']
 /** Registered, never run: the model cannot draw their object, or phase 57 writes their check (closing line). */
 export const NOT_CHECKED_IDS: readonly string[] = [
   'NE4-066',
-  'NE4-067',
   'NE4-070',
   'NE4-071',
   'NE4-072',
@@ -554,6 +558,13 @@ const isHvacOf =
 const isCondenser = isHvacOf('condenser');
 const isAcUnit = isHvacOf('air_handler', 'condenser');
 const newOf = (pred: (o: ModelObject) => boolean) => (o: ModelObject) => isNew(o) && pred(o);
+// EZD-669: a New disconnect serving an air handler or condenser.
+const newAcDisconnect = (o: ModelObject, model: ModelDocument) => {
+  if (!isDisconnect(o) || !isNew(o)) return false;
+  const unit = servedBy(model, o);
+  return unit !== null && isAcUnit(unit);
+};
+const newAcOrItsDisconnect = (o: ModelObject, model: ModelDocument) => newOf(isAcUnit)(o) || newAcDisconnect(o, model);
 
 // The tub fixture's Hydromassage (jetted) field (EZD-630 Settled "Values the Automatic rules read": "Tub fixture:
 // Hydromassage (NE4-098, 099, 101)"). Not ticked, or not set, is an ordinary tub, as Replacement on a receptacle is
@@ -757,6 +768,21 @@ function voltageDropNote(o: ModelObject, ctx: RuleContext): RuleOutcome {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// A/C disconnect (NE4-067; EZD-669, ./disconnect.ts). No disconnect serving the unit, none within sight, or the
+// working space in front of the one within sight not clear each warn; a room with no ceiling height known names it.
+// Any disconnect serving the unit that meets every part passes.
+function acDisconnect(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const all = disconnectsServing(ctx.model, o);
+  if (all.length === 0) return fail({ measure: 'no_disconnect' });
+  const seen = all.filter((d) => inSight(ctx.model, d, o));
+  if (seen.length === 0) return fail({ measure: 'in_sight' });
+  const spaces = seen.map((d) => disconnectWorkingSpace(ctx.model, d));
+  if (spaces.includes('clear')) return pass;
+  if (spaces.includes('ceiling_unknown')) return missing2('ceiling_height');
+  return fail({ measure: 'working_space', part: spaces.includes('floor') ? 'floor' : 'height' });
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Reminder triggers.
 
 const newLoads = (p: Panel) =>
@@ -781,13 +807,14 @@ const DEVICE: readonly ObjectType[] = ['device'];
 const PANEL: readonly ObjectType[] = ['panel'];
 const CIRCUIT: readonly ObjectType[] = ['circuit'];
 const POOL: readonly ObjectType[] = ['pool'];
+const HVAC_OR_DEVICE: readonly ObjectType[] = ['hvac', 'device'];
 
 const RULES_ALL: readonly CodeRule[] = [
   once('NE4-063', HVAC, newOf(isCondenser)),
-  once('NE4-064', HVAC, newOf(isAcUnit)),
-  once('NE4-065', HVAC, newOf(isAcUnit)),
+  once('NE4-064', HVAC_OR_DEVICE, newAcOrItsDisconnect),
+  once('NE4-065', HVAC_OR_DEVICE, newAcOrItsDisconnect),
   notChecked('NE4-066'),
-  notChecked('NE4-067'),
+  rule({ id: 'NE4-067', appliesTo: HVAC, when: newOf(isAcUnit), test: acDisconnect }),
   once('NE4-068', HVAC, condenserWithoutMocp),
   once('NE4-069', HVAC, newOf(isCondenser)),
   notChecked('NE4-070'),

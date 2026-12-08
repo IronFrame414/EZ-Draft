@@ -431,7 +431,6 @@ describe('EZD-639 AC-EZD-639-1 and AC-EZD-639-2: Automatic and Needs data rules,
       (c) => c.type !== 'Reminder' && NOT_CHECKED_IDS.includes(c.id),
     ).map((c) => c.id);
     expect(notRun).toEqual([
-      'NE4-067',
       'NE4-070',
       'NE4-072',
       'NE4-076',

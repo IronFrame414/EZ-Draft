@@ -487,6 +487,9 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
       await elevationBox(page, ids.SB36!).click();
       await expect(tid(page, 'box-inspector-title')).toHaveText('SB36 · Sink base');
       await expect(tid(page, 'box-inspector-schedule')).toBeVisible();
+      // The Item row turns into a button when the catalog has loaded; counting before that and checking after it
+      // found one control more than was counted (EZD-669 gate runs). Wait for it, so it is counted and checked.
+      await expect(page.locator('button[data-testid="box-inspector-item"]')).toBeVisible();
       expect(await expectAllTouchTargets(page, tid(page, 'box-inspector'))).toBeGreaterThanOrEqual(
         8,
       );
@@ -569,6 +572,9 @@ test.describe('EZD-2003 touch targets of at least 44 px on iPad', () => {
       await elevationBox(page, ids.SB36!).click();
       await expect(tid(page, 'box-inspector-title')).toHaveText('SB36 · Sink base');
       await expect(tid(page, 'box-inspector-schedule')).toBeVisible();
+      // The Item row turns into a button when the catalog has loaded; counting before that and checking after it
+      // found one control more than was counted (EZD-669 gate runs). Wait for it, so it is counted and checked.
+      await expect(page.locator('button[data-testid="box-inspector-item"]')).toBeVisible();
       expect(await narrow('box-inspector')).toBeGreaterThanOrEqual(8);
       await tid(page, 'box-inspector-swap').click();
       await expect(tid(page, 'box-inspector-swap-item').first()).toBeVisible();
