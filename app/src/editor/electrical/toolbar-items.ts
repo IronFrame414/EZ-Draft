@@ -9,6 +9,8 @@ export const DEVICE_TOOLBAR_ITEMS = [
   'low-voltage',
   'detector',
   'fan',
+  // EZD-668 (phase-58 EZD-668 "A Disconnect item on the S06 device toolbar beside Panel"): last, so beside Panel.
+  'disconnect',
 ] as const;
 export type DeviceToolbarItem = (typeof DEVICE_TOOLBAR_ITEMS)[number];
 
@@ -19,6 +21,7 @@ export const TOOLBAR_KINDS: Readonly<Record<DeviceToolbarItem, readonly string[]
   'low-voltage': ['data', 'tv', 'doorbell', 'speaker', 'camera', 'wifi_ap'],
   detector: ['smoke_detector', 'co_detector', 'smoke_co_detector'],
   fan: ['ceiling_fan'],
+  disconnect: ['disconnect'],
 };
 
 /** The kind the item places next: the page's choice, else the item's first kind. */

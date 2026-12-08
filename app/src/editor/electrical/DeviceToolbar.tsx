@@ -13,6 +13,7 @@
 // draws that switch's leg.
 // EZD-630 (vault/build/assumptions/EZD-630.md Settled "Panel position"): the Panel item after the device items, before
 // Switch leg; while it is armed a click on a wall puts a panel there (panel-tool.ts).
+// EZD-668 (phase-58 EZD-668): the Disconnect item, the last device item, so beside Panel; it places a disconnect.
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -44,6 +45,8 @@ const ICON: Readonly<Record<DeviceToolbarItem, IconName>> = {
   'low-voltage': 'speaker',
   detector: 'notifications',
   fan: 'hvac',
+  // EZD-668: a disconnect is a lockable switch (vault/build/assumptions/EZD-668.md Open "Disconnect icon").
+  disconnect: 'lock',
 };
 
 const itemKey = (item: DeviceToolbarItem) =>

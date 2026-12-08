@@ -90,6 +90,12 @@ export const VENT_TERMINAL_RADIUS_IN = 2;
 // on a wall draws as the panelboard mark, its rectangle in the wall behind the face it faces with one diagonal. A panel
 // on no wall draws nothing.
 export const HEIGHT_NOTE_GAP_IN = 2;
+// EZD-668 (phase-58 EZD-668 "Plan symbol: a 6 in. by 4 in. box with one diagonal and the tag DS (standard drafting
+// mark), in the drawing list on its status layer"; vault/build/assumptions/EZD-668.md Settled "Disconnect symbol": "A 6
+// in. by 4 in. box with one diagonal and DS beside it, drawn at the device point; no line to the served object"): the
+// box is centred on the point, 6 in. along x and 4 in. along y; DS sits to its right, its height note after DS.
+export const DISCONNECT_BOX_IN = { width: 6, depth: 4 } as const;
+export const DISCONNECT_TEXT = 'DS';
 export function existingDetailItems(
   objects: readonly ModelObject[],
   textPt: number,
@@ -163,12 +169,45 @@ export function existingDetailItems(
     } else if (o.type === 'device') {
       const center = o.data.geometry.point;
       const kind = o.data.attributes.kind;
-      // EZD-665: the EV charger and the disconnect draw nothing here until EZD-671 and EZD-668 give them symbols.
-      if (kind === 'ev_charger' || kind === 'disconnect') continue;
+      // EZD-665: the EV charger draws nothing here until EZD-671 gives it its symbol.
+      if (kind === 'ev_charger') continue;
       const note = opts.heightNotes === false ? null : heightNoteText(o.data.attributes);
+      // EZD-668: a disconnect's box with one diagonal and DS beside it.
+      let dsEnd = 0;
+      if (kind === 'disconnect') {
+        const hw = DISCONNECT_BOX_IN.width / 2;
+        const hd = DISCONNECT_BOX_IN.depth / 2;
+        const ring = [
+          { x: center.x - hw, y: center.y - hd },
+          { x: center.x + hw, y: center.y - hd },
+          { x: center.x + hw, y: center.y + hd },
+          { x: center.x - hw, y: center.y + hd },
+        ] as const;
+        ringItems(ring, 'beyond');
+        out.push(line('beyond', ring[0], ring[2]));
+        const widthPt = measureTextPt(font, DISCONNECT_TEXT, textPt);
+        const widthIn = widthPt * PT_TO_MODEL_IN;
+        out.push({
+          ...base,
+          kind: 'text',
+          text: DISCONNECT_TEXT,
+          font: 'dm-mono-400',
+          sizePt: textPt,
+          widthPt,
+          at: { x: center.x + hw + HEIGHT_NOTE_GAP_IN + widthIn / 2, y: center.y },
+          rotationDeg: 0,
+          align: 'center',
+        });
+        dsEnd = hw + HEIGHT_NOTE_GAP_IN + widthIn;
+      }
       if (note !== null) {
         const widthPt = measureTextPt(font, note, textPt);
-        const r = kind === 'ceiling_fan' ? FAN_RADIUS_IN : DETECTOR_RADIUS_IN;
+        const r =
+          kind === 'disconnect'
+            ? dsEnd
+            : kind === 'ceiling_fan'
+              ? FAN_RADIUS_IN
+              : DETECTOR_RADIUS_IN;
         out.push({
           ...base,
           kind: 'text',
@@ -184,6 +223,7 @@ export function existingDetailItems(
           align: 'center',
         });
       }
+      if (kind === 'disconnect') continue;
       const circle = (radius: number): DrawingItem => ({
         ...base,
         kind: 'arc',

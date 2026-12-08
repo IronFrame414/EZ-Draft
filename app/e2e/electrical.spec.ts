@@ -934,3 +934,127 @@ test.describe('EZD-608 load calc inspector', () => {
     await expect(inspector).toHaveCount(0);
   });
 });
+
+// EZD-668 AC-EZD-668-1, -2 (phase-58 EZD-668 "A Disconnect item on the S06 device toolbar beside Panel", "Serves (set
+// by clicking an air handler or condenser (EZD-731) or a fixture after choosing Serves; it names the served object),
+// Lockable, height", "a 6 in. by 4 in. box with one diagonal and the tag DS ... in the drawing list on its status
+// layer"; vault/build/assumptions/EZD-668.md Settled wording "Device toolbar item Disconnect; inspector Serves,
+// Lockable; plan tag DS").
+test.describe('EZD-668 disconnect', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  const CONDENSER = '6a010000-0000-4000-8000-000000000668';
+  const saved = (page: Page) =>
+    expect(tid(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
+
+  test('AC-1, AC-2 placed from the toolbar, Serves the clicked condenser, draws DS and survives reload', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await fixtureS(EDITOR);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await page.keyboard.press('e');
+    await seed(page);
+    // A 30 in. condenser outside the Kitchen's bottom edge (EZD-731 starting size).
+    await page.evaluate(
+      ({ v, id }) => {
+        const hook = (window as unknown as Hook).__ezdraftEditor;
+        const floor = hook.objects().find((o) => o.type === 'floor')!.id;
+        hook.edit([
+          {
+            id,
+            value: {
+              type: 'hvac',
+              schemaVersion: v,
+              data: {
+                geometry: { center: { x: 100, y: 200 }, axis: { x: 1, y: 0 } },
+                status: 'new',
+                level: floor,
+                attributes: { kind: 'condenser', width: 30, depth: 30 },
+              },
+            },
+          },
+        ]);
+      },
+      { v: CURRENT_SCHEMA_VERSION, id: CONDENSER },
+    );
+    await page.evaluate(() => (window as unknown as Hook).__ezdraftPlan.handle.fit());
+
+    // Place it on the Kitchen's bottom wall line; it is selected and its inspector shows.
+    await tid(page, 'device-tool-disconnect').click();
+    await expect(tid(page, 'device-tool-disconnect')).toHaveAttribute('aria-pressed', 'true');
+    await clickModel(page, { x: 100, y: 168 });
+    await expect.poll(async () => (await placedDevices(page)).length).toBe(1);
+    const [ds] = await placedDevices(page);
+    expect(ds!.attributes).toEqual({ kind: 'disconnect' });
+    await expect(tid(page, 'inspector-title')).toHaveText('Disconnect');
+    await expect(tid(page, 'device-disconnect-serves')).toHaveText('Nothing');
+
+    // Choose, then click the condenser.
+    await tid(page, 'device-disconnect-choose').click();
+    await expect(tid(page, 'device-disconnect-hint')).toBeVisible();
+    await clickModel(page, { x: 100, y: 205 });
+    await expect(tid(page, 'device-disconnect-serves')).toHaveText('Condenser');
+    await expect(tid(page, 'device-disconnect-hint')).toHaveCount(0);
+    // The pick click placed nothing and kept the disconnect selected.
+    expect(await placedDevices(page)).toHaveLength(1);
+    await expect(tid(page, 'inspector-title')).toHaveText('Disconnect');
+    // Lockable and height.
+    await tid(page, 'device-disconnect-lockable').selectOption('yes');
+    await tid(page, 'device-height').fill('48');
+    await tid(page, 'device-height').press('Enter');
+    const want = { kind: 'disconnect', servesObjectId: CONDENSER, lockable: true, height: 48 };
+    await expect
+      .poll(async () => (await placedDevices(page)).find((d) => d.id === ds!.id)?.attributes)
+      .toEqual(want);
+    // DS beside its box on the plan.
+    const dsText = () =>
+      page.evaluate(
+        (id) =>
+          (
+            window as unknown as {
+              __ezdraftPlan: { drawnTexts(): Array<{ objectId: string; text: string }> };
+            }
+          ).__ezdraftPlan
+            .drawnTexts()
+            .filter((t) => t.objectId === id)
+            .map((t) => t.text),
+        ds!.id,
+      );
+    await expect.poll(dsText).toEqual(['DS']);
+
+    // Saved: after a reload every value is back, and the inspector names the condenser.
+    await saved(page);
+    await page.reload();
+    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
+    await expect
+      .poll(async () => (await placedDevices(page)).find((d) => d.id === ds!.id)?.attributes)
+      .toEqual(want);
+    await expect.poll(dsText).toEqual(['DS']);
+
+    // With no toolbar item armed (a reload disarms it): select the disconnect, it names the condenser; Clear, then
+    // Choose and click the condenser again.
+    await page.keyboard.press('e');
+    await expect(tid(page, 'device-tool-disconnect')).toHaveAttribute('aria-pressed', 'false');
+    await tid(page, 'electrical-tab-devices').click();
+    await page.locator(`[data-testid="device-row"][data-device-id="${ds!.id}"]`).click();
+    await expect(tid(page, 'device-disconnect-serves')).toHaveText('Condenser');
+    await expect(tid(page, 'device-disconnect-lockable')).toHaveValue('yes');
+    await tid(page, 'device-disconnect-clear').click();
+    await expect(tid(page, 'device-disconnect-serves')).toHaveText('Nothing');
+    await page.evaluate(() => (window as unknown as Hook).__ezdraftPlan.handle.fit());
+    await tid(page, 'device-disconnect-choose').click();
+    await clickModel(page, { x: 100, y: 205 });
+    await expect(tid(page, 'device-disconnect-serves')).toHaveText('Condenser');
+    await expect(tid(page, 'inspector-title')).toHaveText('Disconnect');
+    expect(await placedDevices(page)).toHaveLength(1);
+  });
+});

@@ -285,6 +285,10 @@ const sameAxis = (a: Point, b: Point) => pointsEqual(a, b);
 // For each fixture that moved from `before` to `after`, its linked utility points that stayed where they were, with
 // the distance from the fixture's new outline. A fixture that did not move, was deleted or has no linked points that
 // stayed gives no entry. Fixtures and points are in `after` model order.
+// EZD-668 (phase-58 EZD-668 "Moving a served object lists the disconnect to move, as EZD-234's utility points";
+// vault/build/assumptions/EZD-668.md Settled "What a disconnect may serve"): and the disconnects serving it that stayed
+// where they were, after its utility points. An air handler or condenser lists only its disconnects (its electric
+// points are listed as before EZD-668, which is not at all).
 export function utilitiesToMove(
   before: readonly ModelObject[],
   after: readonly ModelObject[],
@@ -292,7 +296,8 @@ export function utilitiesToMove(
   const was = new Map(before.map((o) => [idKey(o.id), o]));
   const out: { fixtureId: string; utilities: UtilityToMove[] }[] = [];
   // EZD-655: a fuel-burning hvac a gas point serves is an appliance here too.
-  const appliance = (o: ModelObject): o is FixtureObject | ServedHvac => isFixture(o) || isFuelHvac(o);
+  const appliance = (o: ModelObject): o is FixtureObject | ServedHvac =>
+    isFixture(o) || isFuelHvac(o) || isServedHvac(o);
   for (const f of after) {
     if (!appliance(f)) continue;
     const old = was.get(idKey(f.id));
@@ -303,8 +308,9 @@ export function utilitiesToMove(
     if (!moved) continue;
     const ring = fixtureOutline(f.data);
     const utilities: UtilityToMove[] = [];
+    const pointsToo = isFixture(f) || isFuelHvac(f);
     for (const u of after) {
-      if (!isUtilityPoint(u)) continue;
+      if (!pointsToo || !isUtilityPoint(u)) continue;
       const serves = u.data.attributes.servesObjectId;
       if (serves === null || idKey(serves) !== idKey(f.id)) continue;
       const prior = was.get(idKey(u.id));
@@ -314,6 +320,19 @@ export function utilitiesToMove(
         pointId: u.id,
         kind: u.data.attributes.kind,
         distance: distanceToOutline(u.data.geometry.point, ring),
+      });
+    }
+    for (const d of after) {
+      if (d.type !== 'device' || d.data.attributes.kind !== 'disconnect') continue;
+      const serves = d.data.attributes.servesObjectId;
+      if (serves === undefined || serves === null || idKey(serves) !== idKey(f.id)) continue;
+      const prior = was.get(idKey(d.id));
+      if (prior === undefined || prior.type !== 'device') continue;
+      if (!pointsEqual(prior.data.geometry.point, d.data.geometry.point)) continue;
+      utilities.push({
+        pointId: d.id,
+        kind: 'disconnect',
+        distance: distanceToOutline(d.data.geometry.point, ring),
       });
     }
     if (utilities.length > 0) out.push({ fixtureId: f.id, utilities });

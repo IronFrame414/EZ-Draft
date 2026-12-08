@@ -816,7 +816,8 @@ export function UtilitiesToMove({ moved, onClose }: UtilitiesToMoveProps) {
           m.utilities.map((u) => (
             <li key={u.pointId} data-testid="utility-to-move" data-point={u.pointId}>
               {t('office.fixtures.move_row', {
-                kind: t(utilityKey(u.kind)),
+                // EZD-668: a disconnect serving the moved object is listed by its own name.
+                kind: t(u.kind === 'disconnect' ? detailKey('disconnect') : utilityKey(u.kind)),
                 distance: formatChipDistance(u.distance),
               })}
             </li>

@@ -254,6 +254,41 @@ describe('EZD-708b every device the toolbar places prints on E1.0', () => {
   });
 });
 
+// EZD-668 (phase-58 EZD-668 "in the drawing list on its status layer, so the plan, the electrical sheet (EZD-702b) and
+// PDF print it"; vault/build/assumptions/EZD-668.md Settled "Disconnect symbol"): by hand, a disconnect at (60, 30) has
+// its 6 in. by 4 in. box corners at (57, 28), (63, 28), (63, 32), (57, 32) and its diagonal from (57, 28) to (63, 32).
+describe('EZD-668 a disconnect prints on E1.0', () => {
+  it('its box, one diagonal and DS, on its status layer, with its circuit tag', async () => {
+    const DS = '96680000-1111-4111-8111-111111111111';
+    const disconnect = stored(DS, 'device', {
+      geometry: { point: P(60, 30) },
+      status: 'existing',
+      level: F1,
+      attributes: { kind: 'disconnect', circuit: C14, lockable: true },
+    });
+    const [vp] = inputsFor([...BASE, disconnect], 'E1.0');
+    expect((await runSheetJob(vp)).shown).toContain(DS);
+    const items = electricalViewportDrawingList([...BASE, disconnect], F1, 'proposed').items.filter(
+      (i) => i.objectId === DS,
+    );
+    const lines = items
+      .filter((i): i is Extract<DrawingItem, { kind: 'line' }> => i.kind === 'line')
+      .filter((l) => l.layer === 'existing')
+      .map((l) => [l.from, l.to]);
+    const [a, b, c, d] = [P(57, 28), P(63, 28), P(63, 32), P(57, 32)];
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        [a, b],
+        [b, c],
+        [c, d],
+        [d, a],
+        [a, c],
+      ]),
+    );
+    expect(texts(items, DS)).toEqual(expect.arrayContaining(['DS', '14']));
+  });
+});
+
 describe('EZD-708b the EC verification note on the electrical sheets', () => {
   it('E1.0 and E2.0 carry the note; architectural sheets do not', async () => {
     expect(isElectricalSheet('E1.0')).toBe(true);
