@@ -50,6 +50,8 @@ export type StartBody = {
   inputs: Record<string, unknown>;
   guide: boolean;
   mask: boolean;
+  /** EZD-1113: Rerun with tweak's source render; sent only for a rerun. */
+  previousRenderId?: string;
 };
 
 type MaskInput = NonNullable<DirectionInputs['direct']['mask']>;
@@ -147,6 +149,7 @@ export function startBody(
     inputs: boundedInputs(setupInputs(s)),
     guide: o.guide,
     mask: dir.direct.mask !== null,
+    ...(s.previousRenderId == null ? {} : { previousRenderId: s.previousRenderId }),
   };
 }
 

@@ -72,3 +72,45 @@ export function panToPin(
   const s = zoom / 100;
   return { x: -(pin.x - 0.5) * box.width * s || 0, y: -(pin.y - 0.5) * box.height * s || 0 };
 }
+
+// EZD-1113 (S08b Controls "Mark area to fix | Paint a mask on the image for a targeted fix. | Render permission.",
+// "Fix marked area | ... Enabled only when a mask exists.", "Regenerate | Reruns with the same settings, or opens
+// settings to tweak.", "Compare to previous | Render card segment | Side-by-side with the previous version";
+// S08b Validation "Fix marked area requires a mask"; AC-EZD-1113-1).
+
+/** The Mark area brush: its diameter in screen pixels at the zoom it is painted (the Render setup's Paint mask starting size, BRUSH_START). */
+export const MASK_BRUSH_PX = 32;
+
+/** One painted stroke: its points as fractions 0-1 of the image (as comment pins), its brush as a fraction of the
+ * image's width, so the mask holds whether the preview or the full file is shown. */
+export type MaskStroke = { readonly size: number; readonly points: readonly (readonly [number, number])[] };
+
+/** A mask exists once anything is painted. */
+export function maskExists(strokes: readonly MaskStroke[]): boolean {
+  return strokes.some((k) => k.points.length > 0);
+}
+
+/** Fix marked area is enabled only when a mask exists (AC-EZD-1113-1), on a finished render, online, not busy. */
+export function canFix(o: {
+  finished: boolean;
+  online: boolean;
+  busy: boolean;
+  strokes: readonly MaskStroke[];
+}): boolean {
+  return o.finished && o.online && !o.busy && maskExists(o.strokes);
+}
+
+/** The brush as a fraction of the image's width, for an image drawn `shownWidth` screen pixels wide. */
+export function brushFraction(shownWidth: number): number {
+  return shownWidth <= 0 ? 0 : MASK_BRUSH_PX / shownWidth;
+}
+
+/** Rerun with tweak: the Render setup (08) with this render's settings copied (S08 Controls "Rerun with tweak"). */
+export function rerunHref(projectId: string, renderId: string): string {
+  return `/projects/${encodeURIComponent(projectId)}?view=render&rerun=${encodeURIComponent(renderId)}`;
+}
+
+/** A render's own page. */
+export function renderHref(projectId: string, renderId: string): string {
+  return `/projects/${encodeURIComponent(projectId)}/renders/${encodeURIComponent(renderId)}`;
+}

@@ -1293,6 +1293,22 @@ export const en = {
   'office.render_view.comments.resolved': 'Resolved',
   'office.render_view.comments.unknown': 'Former member',
   'office.render_view.comments.action_failed': "Couldn't update the comment. Try again.",
+  // EZD-1113: Mark area to fix, Fix marked area, Regenerate, Rerun with tweak, Compare to previous.
+  'office.render_view.mark_area': 'Mark area to fix',
+  'office.render_view.mask_hint': 'Paint over the area to fix. Press Esc when done.',
+  'office.render_view.mask_clear': 'Clear marked area',
+  'office.render_view.fix': 'Fix marked area',
+  'office.render_view.fix_needs_mask': 'Mark an area to fix first',
+  'office.render_view.fix_instruction': 'Instruction (optional)',
+  'office.render_view.fix_instruction_placeholder': 'What should change in the marked area?',
+  'office.render_view.fix_cost': 'Est. {cost}',
+  'office.render_view.regenerate': 'Regenerate',
+  'office.render_view.rerun': 'Change settings and rerun',
+  'office.render_view.working': 'Starting…',
+  'office.render_view.action_failed': "Couldn't start the new render. Try again.",
+  'office.render_view.mode.compare': 'Compare',
+  'office.render_view.compare.previous': 'Previous',
+  'office.render_view.compare.this': 'This version',
   // EZD-1015 (S07 States "Error", Validation "Large scene on iPad"; Q-0771 "low-memory warning"): the 3D lighter mode's
   // warning and its control back to full detail (wording for Josh, vault/build/assumptions/EZD-1015.md).
   'office.scene3d_layers.memory.warning': 'Low memory. 3D is in a lighter mode: plain colors, no scan mesh.',

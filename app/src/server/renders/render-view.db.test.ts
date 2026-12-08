@@ -288,4 +288,18 @@ describe('EZD-1111 render view and render codes', () => {
     });
     expect(await codeOf(k6)).toBe('K06');
   });
+
+  // EZD-1113 (S08b Compare to previous "Side-by-side with the previous version of the same render";
+  // vault/build/assumptions/EZD-1113.md Settled "Compare to previous": "hidden when none").
+  it('EZD-1113 Compare to previous: the previous render and its preview link; none without one', async () => {
+    const fixed = await insertRender({ no: 20, view: kitchenView, previous: r.k2!, files: true });
+    const view = (await readRenderView(db(sA), pA, fixed, { canSeeCosts: false }))!;
+    expect(view.previous?.id).toBe(r.k2);
+    expect(view.previous?.previewUrl).toMatch(
+      new RegExp(`/sign/renders/${tA}/${pA}/${r.k2}/1600\\.jpg\\?token=`),
+    );
+    expect((await readRenderView(db(sA), pA, r.k2!, { canSeeCosts: false }))!.previous).toBeNull();
+    // The previous render has no image yet: nothing to compare.
+    expect((await readRenderView(db(sA), pA, r.rerun!, { canSeeCosts: false }))!.previous).toBeNull();
+  });
 });

@@ -66,6 +66,9 @@ export type RenderView = {
   /** EZD-1112: the render's comment pins, numbered in creation order (server/renders/comments.ts forViewer decides
    * who may resolve or delete each before they leave the server). */
   comments: RenderComment[];
+  /** EZD-1113 (S08b Compare to previous): the render this one was made from (Fix, Regenerate, Rerun), with a link to its
+   * 1600 px preview; null when it has none or the previous one has no image. */
+  previous?: { id: string; previewUrl: string } | null;
 };
 
 /** The renders shown on the filmstrip. */
@@ -100,11 +103,14 @@ type RenderRow = {
   created_by: string | null;
   preview_path: string | null;
   output_path: string | null;
+  previous: { id: string; preview_path: string | null } | null;
 };
 
+// EZD-1113: the previous render (previous_render_id) comes embedded, read under the same RLS.
 const COLUMNS =
   'id, project_id, tenant_id, code, name, render_no, tier, status, model_changed, error_text, style, instructions, ' +
-  'model_version_id, design_option_id, site_photo_id, created_at, created_by, preview_path, output_path';
+  'model_version_id, design_option_id, site_photo_id, created_at, created_by, preview_path, output_path, ' +
+  'previous:previous_render_id(id, preview_path)';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -170,8 +176,10 @@ export async function readRenderView(
 
   const dir = `${r.tenant_id}/${r.project_id}/${r.id}`;
   const guidePath = `${dir}/guide.png`;
+  const previousPath = r.previous?.preview_path ?? null;
   const renderPaths = [
     ...(r.preview_path === null ? [] : [r.preview_path]),
+    ...(previousPath === null ? [] : [previousPath]),
     guidePath,
     ...(strip.data ?? []).flatMap((t) => (t.thumb_path === null ? [] : [t.thumb_path])),
   ];
@@ -268,7 +276,10 @@ export async function readRenderView(
     filmstrip,
     selections,
     comments,
+    previous: null,
   };
+  const previousUrl = previousPath === null ? null : (renderUrls.get(previousPath) ?? null);
+  if (r.previous != null && previousUrl !== null) view.previous = { id: r.previous.id, previewUrl: previousUrl };
   if (o.canSeeCosts) view.costUsd = r.cost_usd == null ? null : Number(r.cost_usd);
   return view;
 }
