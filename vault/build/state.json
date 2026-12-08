@@ -836,7 +836,8 @@
     "EZD-1406",
     "EZD-1112",
     "EZD-1701",
-    "EZD-1113"
+    "EZD-1113",
+    "EZD-1411"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4906,10 +4907,18 @@
       "ts": "2026-12-08T21:32:08Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1411",
+      "title": "Field pack PDF",
+      "commit": "305453241",
+      "ts": "2026-12-08T22:39:46Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
+  "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
