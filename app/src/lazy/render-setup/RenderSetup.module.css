@@ -941,3 +941,133 @@ button.row {
   opacity: 0.5;
   cursor: default;
 }
+
+/* EZD-1110: the Renders strip under the preview (board S08Render). */
+.renders {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rendersTitle {
+  flex: none;
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-13);
+}
+
+.rendersNote {
+  color: var(--ez-red-text);
+  font-size: var(--ez-text-12);
+}
+
+.rendersRows {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0 2px;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.renderRow,
+.renderInSetup {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--ez-divider);
+  border-radius: 10px;
+  background: var(--ez-surface);
+}
+
+.renderInSetup {
+  gap: 8px;
+  border-style: dashed;
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-13);
+}
+
+.renderThumb {
+  flex: none;
+  width: 52px;
+  height: 36px;
+  border-radius: 4px;
+  background: var(--ez-surface-sunken);
+  object-fit: cover;
+}
+
+.renderText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.renderName {
+  color: var(--ez-ink);
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.renderMeta {
+  color: var(--ez-slate-500);
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-11);
+  white-space: nowrap;
+}
+
+.renderPill {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ez-surface-sunken);
+  color: var(--ez-slate-700);
+  font-size: var(--ez-text-12);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.renderPill[data-tone='review'] {
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+}
+
+.renderPill[data-tone='good'] {
+  background: var(--ez-green-tint);
+  color: var(--ez-green);
+}
+
+.renderPill[data-tone='bad'] {
+  background: var(--ez-red-tint);
+  color: var(--ez-red-text);
+}
+
+.renderPill[data-tone='running'] {
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-deep);
+}
+
+.renderRetry {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--ez-divider);
+  border-radius: 8px;
+  background: var(--ez-surface);
+  color: var(--ez-cobalt);
+  font: inherit;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.renderRetry:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

@@ -63,8 +63,10 @@ export const EVENTS = {
   // EZD-1109: the renders route writes it when Generate queues a render (S08 Events emitted; not in the Hooks internal
   // list, so log only).
   'render.requested': { kind: 'log_only' },
-  'render.completed': { kind: 'internal', later: 'EZD-1110' },
-  'render.failed': { kind: 'internal', later: 'EZD-1110' },
+  // EZD-1110: written to the event log by the render_finished trigger (20261208130000_render_finished.sql) when a
+  // render becomes Needs review or fails.
+  'render.completed': { kind: 'internal' },
+  'render.failed': { kind: 'internal' },
   'render.approved': { kind: 'internal', later: 'EZD-1114' },
   'render.client_ready': { kind: 'internal', later: 'EZD-1114' },
   'render.rejected': { kind: 'internal', later: 'EZD-1114' },

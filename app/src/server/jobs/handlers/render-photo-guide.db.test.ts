@@ -125,7 +125,8 @@ describe('EZD-1107 an unaligned photo + text render', () => {
     const q = await queueRender(db(sA), r.renderId);
     if (!q.ok) throw new Error(q.code);
     const summary = await runJobs({ onlyTenantId: tA });
-    expect(summary.done).toBe(1);
+    // EZD-1110: the finished photoreal render also queues the requester's notification email (same pass).
+    expect(summary.done).toBe(2);
 
     const requests = lastStubRequests('stub');
     expect(requests).toHaveLength(1);

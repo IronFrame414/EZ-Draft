@@ -7,7 +7,14 @@
 // canvas for Step 1. In Model view the 3D scene is drawn by the editor's one renderer under this part (the render
 // feature shows it, editor/features/render.tsx) and the 3D tab's pointer surface (Navigation3d) orbits it. With a site
 // photo the preview shows its JPEG display copy as Before. The After side and the split are EZD-1107's.
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { previewLink } from '../../editor/inspector/preview-3d';
 import type { ValueStore } from '../../editor/shared/value-store';
 import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
@@ -181,6 +188,7 @@ export function RenderCanvas({
   canSaveAngle,
   bindings,
   room = null,
+  renders = null,
 }: {
   setup: ValueStore<RenderSetupState>;
   data: SetupData;
@@ -191,6 +199,8 @@ export function RenderCanvas({
   bindings: ShortcutBindings | undefined;
   /** EZD-1107: the room Align to model's handles stand for (align-room.ts). */
   room?: AlignRoom | null;
+  /** EZD-1110: the Renders list under the preview. */
+  renders?: ReactNode;
 }): ReactElement {
   const t = useT();
   const state = useSetup(setup);
@@ -246,6 +256,7 @@ export function RenderCanvas({
       ) : (
         <Preview angle={state.angle} setup={setup} data={data} room={room} pickModel={pickModel} />
       )}
+      {renders}
     </div>
   );
 }

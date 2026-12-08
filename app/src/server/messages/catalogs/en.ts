@@ -1178,6 +1178,31 @@ export const en = {
   'office.render_setup.generate.offline':
     "You're offline. Generate works again when you're back online.",
   'office.render_setup.status.tier': 'Tier',
+  // EZD-1110 (board S08Render Renders strip "Renders", "Render 1 · Daylight", "Standard · Oct 8", "Render 3 · in setup";
+  // S08 Controls "Renders list row" pills; S08 States pending, failed and Retry; other lines wording for Josh,
+  // vault/build/assumptions/EZD-1110.md): the Renders list under the preview.
+  'office.render_setup.renders.title': 'Renders',
+  'office.render_setup.renders.row_name': 'Render {n} · {style}',
+  'office.render_setup.renders.row_name_plain': 'Render {n}',
+  'office.render_setup.renders.row_meta': '{tier} · {date}',
+  'office.render_setup.renders.in_setup': 'Render {n} · in setup',
+  'office.render_setup.renders.status.pending': 'Queued · {time}',
+  'office.render_setup.renders.status.running': 'Rendering {progress}% · {time}',
+  'office.render_setup.renders.status.failed': 'Failed',
+  'office.render_setup.renders.status.needs_review': 'Needs review',
+  'office.render_setup.renders.status.approved': 'Approved',
+  'office.render_setup.renders.status.rejected': 'Rejected',
+  'office.render_setup.renders.status.client_ready': 'Client-ready',
+  'office.render_setup.renders.status.outdated': 'Outdated',
+  'office.render_setup.renders.status.hidden': 'Hidden',
+  'office.render_setup.renders.model_changed': 'Model changed',
+  'office.render_setup.renders.time.fast': '~30 s',
+  'office.render_setup.renders.time.standard': '~2 min',
+  'office.render_setup.renders.time.photoreal': '~6 min',
+  'office.render_setup.renders.failed_note': "Didn't finish. Not charged.",
+  'office.render_setup.renders.retry': 'Retry',
+  'office.render_setup.renders.retry_failed': "Couldn't retry. Try again.",
+  'office.render_setup.renders.load_failed': "Couldn't load renders.",
   // EZD-1015 (S07 States "Error", Validation "Large scene on iPad"; Q-0771 "low-memory warning"): the 3D lighter mode's
   // warning and its control back to full detail (wording for Josh, vault/build/assumptions/EZD-1015.md).
   'office.scene3d_layers.memory.warning': 'Low memory. 3D is in a lighter mode: plain colors, no scan mesh.',

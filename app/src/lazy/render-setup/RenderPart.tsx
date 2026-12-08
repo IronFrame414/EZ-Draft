@@ -5,6 +5,7 @@
 // EZD-1107: the canvas also gets the room Align to model's handles stand for (align-room.ts).
 // EZD-1108: and the inspector (Step 2: style and direction) and the status bar's Style.
 // EZD-1109: the inspector's Quality cards and Generate, and the status bar's Tier; one Generate state per page's setup.
+// EZD-1110: the canvas's Renders list under the preview; one list per page's setup.
 import { useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -16,6 +17,8 @@ import { AnglePanel } from './AnglePanel';
 import { generateFor } from './generate';
 import { TierStatus } from './GenerateButton';
 import { AngleStatus, RenderCanvas } from './RenderSetup';
+import { RendersList } from './RendersList';
+import { rendersListFor } from './renders-list';
 import { StylePanel, StyleStatus } from './StylePanel';
 import { useScene3dParts } from './scene-3d-link';
 import { setupDataFor } from './setup-data';
@@ -87,6 +90,13 @@ export function RenderPart({
       canSaveAngle={ctx.ready?.canEditModel === true}
       bindings={ctx.ready?.bindings}
       room={room}
+      renders={
+        <RendersList
+          setup={setup}
+          list={rendersListFor(ctx.projectId, setup)}
+          generate={generate}
+        />
+      }
     />
   );
 }
