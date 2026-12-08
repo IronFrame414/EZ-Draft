@@ -147,8 +147,9 @@ function Preview({
 }
 
 // EZD-1107: the shaded model as drawn now (Model view, just before Use this angle hands the renderer back), as a
-// page-local image for the After side; null when no frame comes.
-async function stillOf(scene: Scene3d): Promise<string | null> {
+// page-local image for the After side; null when no frame comes. EZD-1109: also the Current 3D camera's, as the guide
+// image Generate uploads.
+export async function stillOf(scene: Scene3d): Promise<string | null> {
   try {
     const frame = await scene.afterFrame((gl) => {
       const src = gl.domElement;
@@ -229,7 +230,9 @@ export function RenderCanvas({
                 if (live === null) return;
                 const camera = live.parts.viewCameraOf(live.scene.navigation.state());
                 void stillOf(live.scene).then((still) => {
-                  setup.set(chooseAngle(setup.get(), { kind: 'camera', source: 'model', camera, still }));
+                  setup.set(
+                    chooseAngle(setup.get(), { kind: 'camera', source: 'model', camera, still }),
+                  );
                 });
               }}
             >

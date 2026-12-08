@@ -60,6 +60,9 @@ export const EVENTS = {
   'reference.layer_converted': { kind: 'internal' },
   // EZD-911: the exports route writes it when an Export markup run is queued.
   'markup.exported': { kind: 'internal' },
+  // EZD-1109: the renders route writes it when Generate queues a render (S08 Events emitted; not in the Hooks internal
+  // list, so log only).
+  'render.requested': { kind: 'log_only' },
   'render.completed': { kind: 'internal', later: 'EZD-1110' },
   'render.failed': { kind: 'internal', later: 'EZD-1110' },
   'render.approved': { kind: 'internal', later: 'EZD-1114' },
@@ -425,6 +428,12 @@ export interface EventPayloads {
   'tenant.title_block_updated': { keys: 'show_company'[] };
   'sheet.updated': { sheet: string; panelId: string };
   'catalog.settings_updated': { section: 'appliance_ratings'; applianceTypes: string[] };
+  // EZD-1109: one render Generate queued, its tier and how many images that press asked for.
+  'render.requested': {
+    renderId: string;
+    tier: 'fast' | 'standard' | 'photoreal';
+    count: number;
+  };
   // EZD-1102: the tiers whose model or cost changed, and whether the allowance changed.
   'render.model_config_updated': {
     tiers: ('fast' | 'standard' | 'photoreal')[];

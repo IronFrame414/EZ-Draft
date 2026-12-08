@@ -603,7 +603,12 @@ button.row {
   display: block;
   width: 100%;
   height: 34px;
-  background: linear-gradient(160deg, var(--ez-surface) 0%, var(--ez-surface-sunken) 60%, var(--ez-divider) 100%);
+  background: linear-gradient(
+    160deg,
+    var(--ez-surface) 0%,
+    var(--ez-surface-sunken) 60%,
+    var(--ez-divider) 100%
+  );
 }
 
 .presetTint {
@@ -836,4 +841,103 @@ button.row {
 .finishPopBody {
   min-height: 0;
   overflow: auto;
+}
+
+/* ---- EZD-1109: Quality cards and Generate (board S08Render) ---- */
+.tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tierCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--ez-divider);
+  border-radius: 10px;
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tierCard[aria-checked='true'] {
+  border: 2px solid var(--ez-cobalt);
+  padding: 9px 13px;
+}
+
+.tierRadio {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--ez-slate-700);
+  border-radius: 50%;
+}
+
+.tierCard[aria-checked='true'] .tierRadio {
+  border: 4px solid var(--ez-cobalt);
+}
+
+.tierNote {
+  display: block;
+  font-size: var(--ez-text-12);
+  color: var(--ez-amber-text);
+}
+
+.tierCost {
+  margin-left: auto;
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-12);
+}
+
+.tierCard[aria-checked='true'] .tierCost {
+  color: var(--ez-cobalt);
+}
+
+.countField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.countSelect {
+  min-height: 32px;
+  padding: 2px 8px;
+  border: 1px solid var(--ez-divider);
+  border-radius: 6px;
+  background: var(--ez-surface);
+  font: inherit;
+}
+
+.generate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 14px 14px;
+}
+
+.generateButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font: inherit;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.generateButton:disabled {
+  opacity: 0.5;
+  cursor: default;
 }

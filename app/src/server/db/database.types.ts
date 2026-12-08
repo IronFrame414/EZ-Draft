@@ -2969,6 +2969,9 @@ isOneToOne: false
 "set_reference_alignment":
 { Args: { "p_alignment": Json,"p_floor": string,"p_project": string,"p_reference": string }; Returns: undefined
                            },
+"set_render_mask":
+{ Args: { "p_render": string }; Returns: Json
+                           },
 "settle_supplier_tag_update":
 { Args: { "p_lock_epoch": number,"p_project": string,"p_tag": string }; Returns: Json
                            },

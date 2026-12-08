@@ -425,6 +425,7 @@ export const es = {
   'field.event.reference.layer_converted': 'Capa de referencia convertida',
   // EZD-911: Export markup (wording for Josh, vault/build/assumptions/EZD-911.md).
   'field.event.markup.exported': 'Anotaciones exportadas',
+  'field.event.render.requested': 'Render solicitado',
   'field.event.render.completed': 'Render terminado',
   'field.event.render.failed': 'Render fallido',
   'field.event.render.approved': 'Render aprobado',

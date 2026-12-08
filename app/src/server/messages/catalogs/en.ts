@@ -1148,6 +1148,28 @@ export const en = {
   'office.render_setup.approval.ready': 'Mark client-ready',
   'office.render_setup.approval.per_role': '. Set per role.',
   'office.render_setup.status.style': 'Style',
+  // EZD-1109 (S08 Controls "Quality", "Generate"; board S08Render; wording not on the board for Josh,
+  // vault/build/assumptions/EZD-1109.md).
+  'office.render_setup.quality.title': 'Quality',
+  'office.render_setup.quality.name.fast': 'Fast',
+  'office.render_setup.quality.name.standard': 'Standard',
+  'office.render_setup.quality.name.photoreal': 'Photoreal',
+  'office.render_setup.quality.hint.fast': 'Quick check · ~30 s',
+  'office.render_setup.quality.hint.standard': 'Client review · {size} · ~2 min',
+  'office.render_setup.quality.hint.photoreal': 'Sheets R1.0 · {size} · ~6 min',
+  'office.render_setup.quality.no_model': 'No model set. Choose one in Settings · Render models.',
+  'office.render_setup.quality.count': 'Images',
+  'office.render_setup.quality.load_failed': "Quality tiers couldn't be loaded.",
+  'office.render_setup.generate.button': 'Generate',
+  'office.render_setup.generate.button_cost': 'Generate · {cost}',
+  'office.render_setup.generate.queued': {
+    one: 'Render queued. It shows in Renders when it is done.',
+    other: '{count} renders queued. They show in Renders when they are done.',
+  },
+  'office.render_setup.generate.failed': "The render couldn't be started. Try again.",
+  'office.render_setup.generate.offline':
+    "You're offline. Generate works again when you're back online.",
+  'office.render_setup.status.tier': 'Tier',
   // EZD-1015 (S07 States "Error", Validation "Large scene on iPad"; Q-0771 "low-memory warning"): the 3D lighter mode's
   // warning and its control back to full detail (wording for Josh, vault/build/assumptions/EZD-1015.md).
   'office.scene3d_layers.memory.warning': 'Low memory. 3D is in a lighter mode: plain colors, no scan mesh.',
@@ -6202,6 +6224,7 @@ export const en = {
   'field.event.reference.layer_converted': 'Reference layer converted',
   // EZD-911: Export markup (wording for Josh, vault/build/assumptions/EZD-911.md).
   'field.event.markup.exported': 'Markup exported',
+  'field.event.render.requested': 'Render requested',
   'field.event.render.completed': 'Render completed',
   'field.event.render.failed': 'Render failed',
   'field.event.render.approved': 'Render approved',

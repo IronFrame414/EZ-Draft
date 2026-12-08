@@ -14,6 +14,7 @@ import type { ModeLine } from '../scene-3d/saved-views';
 import type { Scene3d } from '../scene-3d/scene';
 import type { Scene3dParts } from './scene-3d-link';
 import { chooseAngle, shortDay, type RenderSetupState } from './angle';
+import { stillOf } from './RenderSetup';
 import type { SetupData } from './setup-data';
 import { SitePhotoDrop } from './SitePhotoDrop';
 import { useSetup } from './StepBar';
@@ -158,13 +159,16 @@ export function AnglePanel({
             data-testid="render-current-camera-use"
             onClick={() => {
               if (live === null) return;
-              setup.set(
-                chooseAngle(setup.get(), {
-                  kind: 'camera',
-                  source: 'current3d',
-                  camera: live.parts.viewCameraOf(live.scene.navigation.state()),
-                }),
-              );
+              // EZD-1109: the shaded model as drawn from this camera now, the guide image Generate uploads. An angle
+              // chosen while the still is drawn wins.
+              const camera = live.parts.viewCameraOf(live.scene.navigation.state());
+              const was = setup.get().angle;
+              void stillOf(live.scene).then((still) => {
+                if (setup.get().angle !== was) return;
+                setup.set(
+                  chooseAngle(setup.get(), { kind: 'camera', source: 'current3d', camera, still }),
+                );
+              });
             }}
           >
             {t('office.render_setup.use')}

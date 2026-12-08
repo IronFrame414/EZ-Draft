@@ -73,6 +73,10 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
         'Granted to authenticated with the realtime_can_* helpers (EZD-018, 20261022120000_create_realtime_topic_helpers.sql).',
     },
     {
+      fn: 'private.render_input_upload_allowed(text)',
+      reason: 'Called by the renders guide image and mask insert policy as the signing member (EZD-1109).',
+    },
+    {
       fn: 'private.require_api_gate()',
       reason:
         'Called by the <table>_api_gate restrictive policies as the querying user (EZD-190; Q-0330).',

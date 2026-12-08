@@ -4,6 +4,7 @@
 // scene and its saved views are the scene-3d feature's (made on the first press of 3D, or of Model view here).
 // EZD-1107: the canvas also gets the room Align to model's handles stand for (align-room.ts).
 // EZD-1108: and the inspector (Step 2: style and direction) and the status bar's Style.
+// EZD-1109: the inspector's Quality cards and Generate, and the status bar's Tier; one Generate state per page's setup.
 import { useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -12,6 +13,8 @@ import type { Scene3dOwn } from '../scene-3d';
 import { alignRoom } from './align-room';
 import type { RenderSetupState } from './angle';
 import { AnglePanel } from './AnglePanel';
+import { generateFor } from './generate';
+import { TierStatus } from './GenerateButton';
 import { AngleStatus, RenderCanvas } from './RenderSetup';
 import { StylePanel, StyleStatus } from './StylePanel';
 import { useScene3dParts } from './scene-3d-link';
@@ -55,16 +58,25 @@ export function RenderPart({
   if (own === undefined) return null;
   const setup = own.setup;
   const data = setupDataFor(ctx.projectId, setup);
+  // EZD-1109 (Settled "Current option"): the design option shown in 3D (EZD-1010), read at the press.
+  const generate = generateFor(ctx.projectId, setup, data);
+  const own3d = ctx.own;
+  generate.setDesignOption(() => {
+    const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
+    return s3?.options?.getChoice().option?.id ?? null;
+  });
   if (part === 'left') return <AnglePanel setup={setup} data={data} scene={scene} parts={parts} />;
   if (part === 'status')
     return (
       <>
         <AngleStatus setup={setup} />
         <StyleStatus setup={setup} />
+        <TierStatus setup={setup} generate={generate} />
       </>
     );
   // EZD-1108: Step 2's inspector (style, the four ways to direct the render, selections, approval note).
-  if (part === 'inspector') return <StylePanel setup={setup} objects={objects} />;
+  if (part === 'inspector')
+    return <StylePanel setup={setup} objects={objects} generate={generate} />;
   return (
     <RenderCanvas
       setup={setup}

@@ -93,6 +93,8 @@ export const EVENT_LOG: EventLogRules = {
   'reference.layer_converted': TRANSACTION,
   // EZD-911: written by the exports route once the markup run is queued, under the member who exported.
   'markup.exported': SINK,
+  // EZD-1109 (S08 Events emitted): Generate queued a render, on the project.
+  'render.requested': SINK,
   'render.completed': SINK,
   'render.failed': SINK,
   'render.approved': SINK,

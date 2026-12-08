@@ -255,6 +255,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'request_render', args: { p_project: null, p_tier: 'fast' } },
   { fn: 'retry_render', args: { p_render: null } },
   { fn: 'queue_render', args: { p_render: null } },
+  // EZD-1109: point an unqueued render at its uploaded mask, authenticated only.
+  { fn: 'set_render_mask', args: { p_render: null } },
   // EZD-712: the Sheet presets (submittal profile) write paths, authenticated only.
   { fn: 'create_submittal_profile', args: { p_department: 'Gate', p_source: null } },
   {
