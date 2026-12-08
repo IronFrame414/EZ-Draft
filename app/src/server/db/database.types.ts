@@ -823,14 +823,14 @@ isOneToOne: false
                   ]
                 },"field_pack_issue": {
                   Row: {
-                    "id": string,"issued_at": string,"issued_by": string | null,"model_version_id": string,"note": string | null,"project_id": string,"task_ids": (string)[],"tenant_id": string
+                    "id": string,"issued_at": string,"issued_by": string | null,"model_version_id": string,"note": string | null,"pdf_job_id": string | null,"project_id": string,"task_ids": (string)[],"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id": string,"note"?: string | null,"project_id": string,"task_ids"?: (string)[],"tenant_id": string
+                    "id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id": string,"note"?: string | null,"pdf_job_id"?: string | null,"project_id": string,"task_ids"?: (string)[],"tenant_id": string
                   }
                   Update: {
-                    "id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id"?: string,"note"?: string | null,"project_id"?: string,"task_ids"?: (string)[],"tenant_id"?: string
+                    "id"?: string,"issued_at"?: string,"issued_by"?: string | null,"model_version_id"?: string,"note"?: string | null,"pdf_job_id"?: string | null,"project_id"?: string,"task_ids"?: (string)[],"tenant_id"?: string
                   }
                   Relationships: [
                     {
@@ -844,6 +844,12 @@ isOneToOne: false
       columns: ["model_version_id"]
 isOneToOne: false
       referencedRelation: "model_version"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_pack_issue_pdf_job_id_fkey"
+      columns: ["pdf_job_id"]
+isOneToOne: false
+      referencedRelation: "job"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "field_pack_issue_project_id_tenant_id_fkey"

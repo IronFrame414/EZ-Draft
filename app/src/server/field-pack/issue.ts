@@ -3,6 +3,8 @@
 // office's Issue field pack, through public.issue_field_pack under the caller's session. The function checks Edit
 // field tasks and scope, writes the field_pack_issue, notifies the assigned crew and writes the field_pack.issued
 // event_log row in one transaction.
+// EZD-1411 (Settled "Responsibility box", "Offline Save PDF"): the insert also queues the export job that writes the
+// issue's PDFs (20261208231100_field_pack_pdf.sql); its id is read back here so the route can log the tick with it.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { Database } from '../db/database.types';
@@ -16,6 +18,10 @@ export type IssuedPack = {
   issuedAt: string;
   modelVersionId: string;
   notified: number;
+  // EZD-1411: the export job writing the issue's PDFs; null when it could not be read back.
+  pdfJobId: string | null;
+  // The issue's company, for the event's meta.
+  tenantId: string | null;
 };
 
 export type IssueResult = { ok: true; value: IssuedPack } | { ok: false; code: IssueRefusal };
@@ -44,6 +50,8 @@ export async function issueFieldPack(
     throw error;
   }
   const a = answer.parse(data);
+  const job = await client.from('field_pack_issue').select('pdf_job_id, tenant_id').eq('id', a.issue_id).maybeSingle();
+  if (job.error) throw job.error;
   return {
     ok: true,
     value: {
@@ -51,6 +59,8 @@ export async function issueFieldPack(
       issuedAt: a.issued_at,
       modelVersionId: a.model_version_id,
       notified: a.notified,
+      pdfJobId: job.data?.pdf_job_id ?? null,
+      tenantId: job.data?.tenant_id ?? null,
     },
   };
 }

@@ -111,8 +111,14 @@ test.describe('EZD-1111 Render view', () => {
     await expect(page).toHaveURL(new RegExp(`/renders/${c.withPhoto}$`));
     await imageLoaded(page);
     await expect(tid(page, 'render-mode-before')).toBeEnabled();
-    await tid(page, 'render-mode-before').click();
-    await expect(tid(page, 'render-image')).toHaveAttribute('src', /\/sign\/media\/.+\/photo\/.+\.jpg/);
+    // The tile is a plain link (full page load), and Before is already enabled in the server HTML,
+    // so a click can land before the page is interactive. Click again until the photo shows.
+    await expect(async () => {
+      await tid(page, 'render-mode-before').click();
+      await expect(tid(page, 'render-image')).toHaveAttribute('src', /\/sign\/media\/.+\/photo\/.+\.jpg/, {
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 30_000 });
     await tid(page, 'render-mode-split').click();
     await expect(tid(page, 'render-split')).toBeVisible();
     await expect(tid(page, 'render-split-handle')).toBeAttached();

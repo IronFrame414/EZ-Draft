@@ -263,6 +263,8 @@ test.describe('EZD-1420 Field tasks screen', () => {
     await signInOffice(office.email);
     await openTasks(page, project);
     await phase(page, 'Rough-in').click();
+    // EZD-1411: Issue waits for the responsibility box.
+    await page.getByTestId('field-tasks-issue-acknowledge').check();
     await page.getByTestId('field-tasks-issue').click();
     // One draft is left unpublished: Issue asks first.
     const ask = page.getByTestId('field-tasks-issue-confirm');

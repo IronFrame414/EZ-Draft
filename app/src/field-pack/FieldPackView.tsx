@@ -13,6 +13,7 @@
 // download within its budget (11 Budgets download.field-pack).
 // EZD-1406: the Measure tab (MeasurePanel), loaded on its first tap too; it follows the room chip and the Layers
 // switches, and compares with the tolerance the pack carries.
+// EZD-1411: the Measure sheet's Save PDF is told which PDF is this pack's (`pdf`: the project, the issue, the language).
 import { useCallback, useId, useState, type ReactNode } from 'react';
 import { Disclaimer } from '../components/disclaimer/Disclaimer';
 import { Icon } from '../components/icon/Icon';
@@ -267,6 +268,7 @@ export function FieldPackView({
                 layers={layers}
                 onToggle={onToggle}
                 {...(pack.tolerance === undefined ? {} : { tolerance: pack.tolerance })}
+                pdf={projectId === '' ? null : { projectId, issueId: pack.issueId, language }}
               />
             )}
           </LazyPart>

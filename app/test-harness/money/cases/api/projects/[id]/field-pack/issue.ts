@@ -9,10 +9,11 @@ export const CASES: readonly MoneyCaseEntry[] = [
     method: 'POST',
     load: () => import('../../../../../../../src/app/api/projects/[id]/field-pack/issue/route'),
     request: async (env) => ({
-      ...(await sendJson('POST', `/api/projects/${env.projectId}/field-pack/issue`, {})()),
+      // EZD-1411 (Q-0209): the issue carries the responsibility tick.
+      ...(await sendJson('POST', `/api/projects/${env.projectId}/field-pack/issue`, { acknowledged: true })()),
       params: { id: env.projectId },
     }),
     expectStatus: 200,
-    note: 'EZD-1421: issues the field pack; 200 { issueId, issuedAt, modelVersionId, notified } (no money)',
+    note: 'EZD-1421: issues the field pack; 200 { issueId, issuedAt, modelVersionId, notified, pdfJobId } (no money)',
   },
 ];

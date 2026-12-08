@@ -133,6 +133,27 @@ async function warmFieldParts(hrefs) {
   }
   return stored;
 }
+async function warmFieldPdf(href) {
+  const page = new URL(href, location.origin);
+  page.hash = '';
+  const m = /^\/projects\/([^/]+)\/field\/?$/.exec(page.pathname);
+  if (page.origin !== location.origin || !m) return false;
+  const cache = await caches.open(PROJECT_CACHE);
+  const held = await cache.match(page.href, { ignoreVary: true });
+  const language = held && /<html[^>]*\slang="es"/.test(await held.text()) ? 'es' : 'en';
+  const api = location.origin + `/api/projects/${m[1]}/field-pack`;
+  const read = await fetch(api, { credentials: 'same-origin', cache: 'no-store' });
+  if (!read.ok) return false;
+  const body = await read.json();
+  const issue = body && body.pack ? body.pack.issueId : null;
+  if (typeof issue !== 'string') return false;
+  const key = api + '/pdf/' + encodeURIComponent(issue) + '/' + language;
+  if (await cache.match(key, { ignoreVary: true })) return false;
+  const pdf = await fetch(key, { credentials: 'same-origin', cache: 'no-store' });
+  if (!pdf.ok || !(pdf.headers.get('content-type') || '').startsWith('application/pdf')) return false;
+  await cache.put(key, pdf);
+  return true;
+}
 async function readBudgetMb() {
   try {
     const res = await fetch('/api/settings/defaults', { credentials: 'same-origin', cache: 'no-store' });
@@ -189,6 +210,12 @@ async function onWarmMessage(data) {
       /^\/projects\/[^/]+\/field\/?$/.test(new URL(data.page, location.origin).pathname)
     )
       await warmFieldParts(data.files);
+  } catch {
+    // stored after the next load
+  }
+  try {
+    // EZD-1411: the field pack page's load also stores the issue's PDF for Save PDF.
+    if (typeof data.page === 'string') await warmFieldPdf(data.page);
   } catch {
     // stored after the next load
   }

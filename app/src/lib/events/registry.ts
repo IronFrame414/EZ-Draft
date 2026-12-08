@@ -85,6 +85,9 @@ export const EVENTS = {
   // EZD-1421 (07 field_pack.issued; S22 Issue field pack): written as the event_log row by issue_field_pack in the
   // issue's transaction.
   'field_pack.issued': { kind: 'internal' },
+  // EZD-1411 (S17 Events "field_pack.pdf_saved (new)"; assumptions EZD-1411 Settled "Offline Save PDF"): Save PDF on
+  // the phone, a pdf_saved field action (queued offline), emitted by the field-actions route when it is recorded.
+  'field_pack.pdf_saved': { kind: 'internal' },
   // EZD-1402 (phase-14 EZD-1402 "offline_change.synced"): a queued field action recorded on reconnect.
   'offline_change.synced': { kind: 'internal' },
   // EZD-1201 (07 share_link.expiring): written as the event_log row by sweep_share_link_reminders.
@@ -229,6 +232,9 @@ export const EVENTS = {
   // queued. Actor, time and IP are the row's own.
   'plan_set.responsibility_acknowledged': { kind: 'log_only' },
   'export.responsibility_acknowledged': { kind: 'log_only' },
+  // EZD-1411 (Q-0209; assumptions EZD-1411 Settled "Responsibility box"): the tick on Issue field pack, where the field
+  // pack PDFs are made; emitted by the issue route once the issue is written.
+  'field_pack.responsibility_acknowledged': { kind: 'log_only' },
 } as const satisfies Record<string, EventEntry>;
 
 export type EventName = keyof typeof EVENTS;
@@ -353,8 +359,10 @@ export interface EventPayloads {
   };
   'offline_change.synced': {
     id: string;
-    kind: 'measurement' | 'task_check' | 'photo_pin' | 'field_measure_send' | 'task_photo';
+    kind: 'measurement' | 'task_check' | 'photo_pin' | 'field_measure_send' | 'task_photo' | 'pdf_saved';
   };
+  // EZD-1411: which issue's PDF, in which language, and the field action that recorded it.
+  'field_pack.pdf_saved': { projectId: string; fieldPackIssueId: string; language: 'en' | 'es'; changeId: string };
   'field_pack.issued': {
     projectId: string;
     fieldPackIssueId: string;
@@ -534,5 +542,11 @@ export interface EventPayloads {
     // EZD-911: markup_pdf, the Export markup PDF overlay. EZD-815: detail_pdf, the Detail (PDF) of the open detail.
     output: 'permit_set' | 'client_set' | 'scope_pdf' | 'markup_pdf' | 'detail_pdf';
     jobId: string;
+  };
+  'field_pack.responsibility_acknowledged': {
+    action: 'issue';
+    output: 'field_pack';
+    fieldPackIssueId: string;
+    jobId: string | null;
   };
 }

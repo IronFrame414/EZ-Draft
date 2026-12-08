@@ -114,6 +114,8 @@ export const EVENT_LOG: EventLogRules = {
   'field.measure_sent': SINK,
   // EZD-1421: written by issue_field_pack in the issue's transaction.
   'field_pack.issued': TRANSACTION,
+  // EZD-1411: written after the Save PDF field action is recorded.
+  'field_pack.pdf_saved': SINK,
   'offline_change.synced': SINK,
   // EZD-1201: written by sweep_share_link_reminders in the reminder transaction.
   'share_link.expiring': TRANSACTION,
@@ -294,6 +296,8 @@ export const EVENT_LOG: EventLogRules = {
   // EZD-736: an issue's tick is written by issue_permit_set in the issue's transaction; an export's by the sink.
   'plan_set.responsibility_acknowledged': TRANSACTION,
   'export.responsibility_acknowledged': SINK,
+  // EZD-1411: the tick on Issue field pack, written after the issue commits.
+  'field_pack.responsibility_acknowledged': SINK,
 };
 
 // The first x-forwarded-for entry when it is one IPv4 or IPv6 address (no port, brackets or zone id), else

@@ -4619,6 +4619,8 @@ export const en = {
     other: "{count} drafts aren't published. Crews won't see them. Issue anyway?",
   },
   'office.field_tasks.issue_anyway': 'Issue anyway',
+  // EZD-1411 (Q-0209): the responsibility box above Issue field pack.
+  'office.field_tasks.acknowledge': 'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.',
   'office.field_tasks.issued': 'Field pack issued',
   'office.field_tasks.copy_link': 'Copy link',
   'office.field_tasks.retry': 'Retry',
@@ -5605,6 +5607,10 @@ export const en = {
   'field.pack.tab.measure': 'Measure',
   'field.pack.tab.tasks': 'Tasks',
   'field.pack.tab.photo': 'Photo',
+  // EZD-1411 (S17 Save PDF; wording for Josh in vault/build/assumptions/EZD-1411.md).
+  'field.pack.save_pdf': 'Save PDF',
+  'field.pack.pdf_not_saved': "The PDF isn't saved on this phone yet. Connect to download it.",
+  'field.pack.pdf_failed': "Couldn't save the PDF.",
   'field.pack.open_tasks': { one: '{count} open task', other: '{count} open tasks' },
   'field.pack.tasks_tab_open': { one: 'Tasks, {count} open task', other: 'Tasks, {count} open tasks' },
   'field.pack.none': 'No field pack issued yet.',
@@ -6607,6 +6613,8 @@ export const en = {
   'field.event.billing.status_changed': 'Billing status changed',
   'field.event.plan_set.responsibility_acknowledged': 'Responsibility acknowledged for issue',
   'field.event.export.responsibility_acknowledged': 'Responsibility acknowledged for export',
+  'field.event.field_pack.responsibility_acknowledged': 'Responsibility acknowledged for field pack',
+  'field.event.field_pack.pdf_saved': 'Field pack PDF saved',
   // EZD-1613 (board S19; vault/build/assumptions/EZD-1613.md Settled "Wording for Josh" and Open rows): the Takeoff tab,
   // its Export menu entry and the Takeoff screen.
   'office.left_panel.tab.takeoff': 'Takeoff',
