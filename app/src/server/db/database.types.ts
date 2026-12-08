@@ -3054,6 +3054,9 @@ isOneToOne: false
 "update_project_settings":
 { Args: { "p_changes": Json,"p_lock_epoch"?: number,"p_project": string }; Returns: Json
                            },
+"update_render_label":
+{ Args: { "p_code"?: string,"p_name"?: string,"p_render": string }; Returns: Json
+                           },
 "update_role":
 { Args: { "p_granted": (string)[],"p_ip"?: unknown,"p_name": string,"p_role_id": string }; Returns: Json
                            },

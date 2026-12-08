@@ -54,6 +54,7 @@ export async function fieldPerfSession(
     rooms: ['Kitchen', 'Pantry'],
     taskCount: 3,
   });
+  await seedPerfRender(tenant, projectId);
   const member = await createMember({ tenantId: tenant, scope: 'listed', listed: [projectId] });
   await setPermissions(tenant, member.membershipId, [...MEASURER] as never);
   const context = await browser.newContext({ baseURL });
@@ -84,6 +85,22 @@ export async function fieldPerfSession(
   }
 }
 
+// EZD-1111 (Q-0814 "every route measured at its real page"): one finished render in the seeded project, so the Render
+// view (/projects/<id>/renders/<id>) opens as Josh sees it. Its id is the project's own id (a fresh id each run that
+// perf.config.mjs can name as {project}); its files are not uploaded, so the page draws its frame with no image.
+async function seedPerfRender(tenant: string, projectId: string): Promise<void> {
+  const sql = harnessSql();
+  const [v] = await sql<{ id: string }[]>`
+    insert into public.model_version (project_id, tenant_id, model_json, schema_version)
+    values (${projectId}::uuid, ${tenant}::uuid, '{"objects":[]}'::jsonb, 1) returning id`;
+  const dir = `${tenant}/${projectId}/${projectId}`;
+  await sql`
+    insert into public.render (id, tenant_id, project_id, model_version_id, tier, style, render_no, status, name,
+      output_path, preview_path, thumb_path, cost_usd)
+    values (${projectId}::uuid, ${tenant}::uuid, ${projectId}::uuid, ${v!.id}::uuid, 'standard', 'Daylight', 1,
+      'needs_review', 'Kitchen from family room', ${`${dir}/full.png`}, ${`${dir}/1600.jpg`}, ${`${dir}/400.jpg`}, 0.06)`;
+}
+
 // EZD-2000: the office member's saved session (every right, every project); Projects and the editor open first.
 async function officeSession(
   browser: BrowserLike,
@@ -97,7 +114,7 @@ async function officeSession(
   try {
     const page = await context.newPage();
     await signInAs(page, member.email);
-    for (const p of ['/', `/projects/${projectId}`]) {
+    for (const p of ['/', `/projects/${projectId}`, `/projects/${projectId}/renders/${projectId}`]) {
       const resp = await page.goto(p);
       if (resp?.status() !== 200 || new URL(page.url()).pathname !== p) {
         throw new Error(`perf office session: ${p} answered ${resp?.status()} at ${page.url()}`);

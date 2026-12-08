@@ -251,3 +251,17 @@ describe('EZD-1110 Renders list', () => {
     expect(strip(list)).toContain('Couldn&#x27;t load renders.');
   });
 });
+
+// EZD-1111 (S08b Entry points "Renders list row on Render setup (08)"): each row's name opens its Render view.
+describe('EZD-1111 Renders list row opens the Render view', () => {
+  it("the row's name links to /projects/<project>/renders/<render>", async () => {
+    const list = await loaded({
+      renders: [row({ id: 'r9', renderNo: 2, style: 'Daylight' })],
+      nextRenderNo: 3,
+      retryTiers: [],
+    });
+    expect(list.viewHref('r9')).toBe('/projects/p1/renders/r9');
+    const out = strip(list);
+    expect(out).toMatch(/<a[^>]*href="\/projects\/p1\/renders\/r9"[^>]*>Render 2 · Daylight<\/a>/);
+  });
+});

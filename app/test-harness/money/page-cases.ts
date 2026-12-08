@@ -15,6 +15,8 @@ const PAGE_FILES = [
   'app/src/app/(editor)/projects/[id]/history/page.tsx',
   'app/src/app/(editor)/projects/[id]/import/[jobId]/page.tsx',
   'app/src/app/(editor)/projects/[id]/page.tsx',
+  // EZD-1111: the Render view, of the render the sweep seeds (its id is the project's).
+  'app/src/app/(editor)/projects/[id]/renders/[renderId]/page.tsx',
   'app/src/app/(editor)/projects/[id]/supplier/page.tsx',
   // EZD-814: the detail editor in library mode (Settings > Libraries Open and Add).
   'app/src/app/(editor)/settings/libraries/details/[detailId]/page.tsx',
@@ -125,6 +127,9 @@ function pathsFor(file: string, env: { projectId: string }): string[] {
       base
         .replace('[id]', env.projectId)
         .replace('[jobId]', '00000000-0000-4000-8000-000000000000')
+        // EZD-1111: the sweep seeds one finished render in its project whose id is the project's own
+        // (e2e/money-pages.spec.ts), so the Render view opens with a real cost to withhold.
+        .replace('[renderId]', env.projectId)
         // EZD-801: the detail editor's Empty state.
         .replace('[detailId]', 'new'),
     ];

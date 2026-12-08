@@ -24,7 +24,7 @@ import { pageMessages } from '../../../../server/messages/page-messages';
 import { fieldMeasureReviewJob } from '../../../../server/field-measure/review-redirect';
 
 // EZD-299 Build step 10 (vault/plans/EZD-299.md Decided D-Page; C14): `?conflicts=open` opens the conflict list.
-// EZD-1991: `?view=sheets` opens the Sheets screen.
+// EZD-1991: `?view=sheets` opens the Sheets screen. EZD-1111: `?view=render` opens the Render tab.
 export default async function EditorPage({
   params,
   searchParams,
@@ -87,7 +87,13 @@ export default async function EditorPage({
   // EZD-313 (S02 Decisions): `?imported=walls.windows.doors.rooms` shows the Finish import notice once.
   const imported = parseImported(query?.imported);
   // EZD-1991 (Q-0813): `?view=sheets` opens the Sheets screen (Settings > Title block "Open Sheets").
-  const view = query?.view === 'sheets' ? { initialView: 'sheets' as const } : {};
+  // EZD-1111 (S08b Controls "New render | Filmstrip, last tile | Opens Render setup (08)"): `?view=render` opens Render.
+  const view =
+    query?.view === 'sheets'
+      ? { initialView: 'sheets' as const }
+      : query?.view === 'render'
+        ? { initialView: 'render' as const }
+        : {};
   if (ctx === 'failed') {
     await reportError(new Error('editor_permissions_load_failed'), {
       source: 'function',

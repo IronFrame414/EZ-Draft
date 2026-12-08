@@ -4,7 +4,7 @@
 // tier, date, status pill (Needs review, Approved, Rejected, Client-ready, Model changed, Outdated, Hidden)"; S08
 // States "Render pending (queued / running): row shows progress and estimated time; editor stays usable", "Render
 // failed: row shows error and Retry", "Permission-denied: tiers and actions the user lacks are hidden"; Q-0771 "failed
-// row"; vault/build/assumptions/EZD-1110.md). The row opens Render view (08b) once EZD-1111 builds it.
+// row"; vault/build/assumptions/EZD-1110.md). EZD-1111: the row's name opens its Render view (08b).
 import { useEffect, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -96,12 +96,12 @@ export function RendersList({
               <span className={styles.renderThumb} aria-hidden="true" />
             )}
             <span className={styles.renderText}>
-              <span className={styles.renderName}>
+              <a className={styles.renderName} href={list.viewHref(r.id)} data-testid="render-row-open">
                 {r.name ??
                   (r.style
                     ? t('office.render_setup.renders.row_name', { n: r.renderNo, style: r.style })
                     : t('office.render_setup.renders.row_name_plain', { n: r.renderNo }))}
-              </span>
+              </a>
               <span className={styles.renderMeta}>
                 {r.status === 'failed'
                   ? t('office.render_setup.renders.failed_note')
