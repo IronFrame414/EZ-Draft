@@ -8,6 +8,9 @@
 // EZD-1405 (S17 Tab: Plan, Tab: 3D; Data shown "Selected finishes (no prices)"): the issue's version objects, so the
 // phone draws the plan and the 3D view (offline too, from its stored copy), and the names of the catalog finishes
 // they name. Names only: no cost or price column is read.
+// EZD-1406 (S17 Tab: Measure; Tolerance notice "Tolerance = the one company tolerance in 15d"): the Measure tab's snap
+// targets (field-pack/measure-targets.ts) and the company's effective Measurement tolerance (1/2" while Not set, the
+// helper Import review and Field measure use), sent with the pack so the tab works offline.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import type {
@@ -18,7 +21,11 @@ import type {
   FieldPackTask,
   FieldPackView,
 } from '../../field-pack/types';
-import { fieldPlanData } from '../../field-pack/plan/plan-drawing';
+import { fieldPlanData, parseObjects } from '../../field-pack/plan/plan-drawing';
+import { measureTargets } from '../../field-pack/measure-targets';
+import { effectiveValue } from '../../lib/defaults/values';
+import { reviewTolerance } from '../../lib/imports/review-conflicts';
+import { loadTenantDefaults } from '../defaults/defaults';
 import { readVersion } from '../versions/versions';
 
 export type { FieldPack, FieldPackRoom, FieldPackTask, FieldPackView };
@@ -66,12 +73,19 @@ export async function readFieldPack(client: Client, projectId: string): Promise<
     schema_version: o.schemaVersion,
     data: o.data,
   }));
-  const [tasks, finishNames] = await Promise.all([
+  const [tasks, finishNames, defaults] = await Promise.all([
     readTasks(client, projectId, issue.data.task_ids),
     readFinishNames(client, objects),
+    loadTenantDefaults(client),
   ]);
   // EZD-1405: the Plan tab's drawing is built here, so the phone's first download holds no drawing code.
-  const model: FieldPackModel = { objects, finishNames, plan: fieldPlanData(objects, finishNames) };
+  // EZD-1406: so are the Measure tab's snap targets.
+  const model: FieldPackModel = {
+    objects,
+    finishNames,
+    plan: fieldPlanData(objects, finishNames),
+    measure: measureTargets(parseObjects(objects)),
+  };
   const no = version.data?.version_no ?? null;
   return {
     ...base,
@@ -84,6 +98,7 @@ export async function readFieldPack(client: Client, projectId: string): Promise<
       openTasks: tasks.filter((t) => t.done === null).length,
       tasks,
       model,
+      tolerance: reviewTolerance(effectiveValue('measurement_tolerance', defaults)),
     },
   };
 }

@@ -1,0 +1,514 @@
+'use client';
+// EZD-1406 (S17 Tab: Measure; Layout "Bottom sheet (Measure tab): result, comparison, tolerance notice, actions";
+// Controls "Plan canvas: tap point", "Plan canvas: drag point", "Measured value field", "Highlighted object",
+// "Measurement labels", "Measurement readout", "Tolerance notice"; States "Within tolerance" / "Over tolerance";
+// AC-EZD-1406-1; vault/build/assumptions/EZD-1406.md Settled rows; board S17Field): the Measure tab, loaded on its
+// first tap (LazyPart.tsx). The plan canvas (the Plan tab's drawing, following the room chip and the Layers switches)
+// takes two taps, A then B, each snapped to a wall or cabinet (measure.ts); a third tap starts over and a placed point
+// drags. The sheet under it reads the object and code when both points are on one object, the measured value (typed
+// in the Measured field, else the tapped span), the drawing value and the delta pill, amber with the notice when the
+// delta is over the company tolerance. No laser (Q-0759). Send measurement, Flag conflict (EZD-1407) and Save PDF
+// (EZD-1411) join the sheet with their tickets.
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactElement,
+} from 'react';
+import { Icon } from '../components/icon/Icon';
+import { useT } from '../lib/messages';
+import { DEFAULT_MEASUREMENT_TOLERANCE_IN } from '../lib/imports/measurement-tolerance';
+import {
+  NO_POINTS,
+  SNAP_CAPTURE_PX,
+  compare,
+  dragPoint,
+  drawingSpan,
+  formatDelta,
+  formatMeasure,
+  measuredTarget,
+  readMeasured,
+  snapPoint,
+  tapPoints,
+  type MeasurePoints,
+} from './measure';
+import { ALL_ROOMS } from './pack-view';
+import { LayersButton } from './PlanPanel';
+import { MarkSvg, viewBoxOf, type ViewBox } from './plan/DrawingSvg';
+import { PLAN_MARGIN_IN, PanZoom, shownMarks, type PanTool } from './plan/FieldPlan';
+import planCanvas from './plan/FieldPlan.module.css';
+import type { FieldPlanData } from './plan/plan-drawing';
+import type { FieldLayer } from './plan-layers';
+import type { FieldPackModel, MeasureTarget } from './types';
+import planStyles from './PlanPanel.module.css';
+import styles from './MeasurePanel.module.css';
+
+// A press within this many pixels of a placed point drags it.
+const GRAB_PX = 22;
+// A finger that moves less than this many pixels between press and lift is a tap.
+const TAP_SLOP_PX = 8;
+
+type ModelPt = { x: number; y: number };
+const lower = (s: string) => s.toLowerCase();
+
+/** The floor the plan shows for a room chip (null for All): the room's floor, else the first floor (as FieldPlan). */
+function planFloorLevel(plan: FieldPlanData, room: string | null): string | null {
+  const chosen = room === null ? undefined : plan.rooms.find((r) => lower(r.id) === lower(room));
+  return chosen?.level ?? plan.firstLevel;
+}
+
+// A screen point to model inches (y up), through the box as drawn (preserveAspectRatio xMidYMid meet).
+function toModel(e: ReactPointerEvent<SVGSVGElement>, box: ViewBox): ModelPt {
+  const r = e.currentTarget.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0)
+    return { x: box.x + box.width / 2, y: -(box.y + box.height / 2) };
+  const k = Math.min(r.width / box.width, r.height / box.height);
+  const ox = r.left + (r.width - box.width * k) / 2;
+  const oy = r.top + (r.height - box.height * k) / 2;
+  return { x: box.x + (e.clientX - ox) / k, y: -(box.y + (e.clientY - oy) / k) };
+}
+
+// Model inches per screen pixel for the drawn box.
+function uppOf(e: ReactPointerEvent<SVGSVGElement>, box: ViewBox): number {
+  const r = e.currentTarget.getBoundingClientRect();
+  return r.width === 0 || r.height === 0
+    ? box.width / 360
+    : Math.max(box.width / r.width, box.height / r.height);
+}
+
+type CanvasTool = {
+  onTap: (at: ModelPt, upp: number) => void;
+  grab: (at: ModelPt, upp: number) => 'a' | 'b' | null;
+  onDrag: (which: 'a' | 'b', at: ModelPt, upp: number) => void;
+  overlay: (upp: number) => ReactElement;
+};
+
+// The Measure canvas: the Plan tab's drawing of the chosen room in the same pan and zoom, where a one-finger tap goes
+// to the tool, a press on a placed point drags it, any other one-finger drag pans and two fingers pinch.
+function MeasureCanvas({
+  plan,
+  room,
+  layers,
+  tool,
+}: {
+  plan: FieldPlanData;
+  room: string | null;
+  layers: ReadonlySet<string>;
+  tool: CanvasTool;
+}): ReactElement {
+  const t = useT();
+  const level = planFloorLevel(plan, room);
+  const chosen = room === null ? undefined : plan.rooms.find((r) => lower(r.id) === lower(room));
+  const floor = plan.floors.find((f) => level !== null && lower(f.level) === lower(level));
+  const items = floor === undefined ? [] : shownMarks(floor.items, layers);
+  const fit = chosen?.box ?? floor?.bounds ?? null;
+  const base = fit === null ? null : viewBoxOf(fit, PLAN_MARGIN_IN);
+  const fingers = useRef(new Set<number>());
+  const press = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    moved: boolean;
+    grab: 'a' | 'b' | null;
+  } | null>(null);
+  const wrap = useRef<HTMLDivElement | null>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = wrap.current;
+    if (el === null || typeof ResizeObserver === 'undefined') return;
+    const o = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect();
+      setSize(r.width > 0 && r.height > 0 ? { w: r.width, h: r.height } : null);
+    });
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  const pan: PanTool = {
+    down(e, box) {
+      fingers.current.add(e.pointerId);
+      press.current =
+        fingers.current.size === 1
+          ? {
+              id: e.pointerId,
+              x: e.clientX,
+              y: e.clientY,
+              moved: false,
+              grab: tool.grab(toModel(e, box), uppOf(e, box)),
+            }
+          : // A second finger: a pinch, not a tap or a drag.
+            null;
+    },
+    move(e, box) {
+      const p = press.current;
+      if (p === null || p.id !== e.pointerId) return false;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TAP_SLOP_PX) p.moved = true;
+      if (p.grab === null) return false;
+      tool.onDrag(p.grab, toModel(e, box), uppOf(e, box));
+      return true;
+    },
+    up(e, box) {
+      fingers.current.delete(e.pointerId);
+      const p = press.current;
+      if (p === null || p.id !== e.pointerId) return;
+      press.current = null;
+      if (e.type === 'pointerup' && !p.moved && p.grab === null)
+        tool.onTap(toModel(e, box), uppOf(e, box));
+    },
+    // Before the first layout: the phone canvas's width, about 360 px.
+    overlay: (box) =>
+      tool.overlay(
+        size === null ? box.width / 360 : Math.max(box.width / size.w, box.height / size.h),
+      ),
+  };
+  return (
+    <div ref={wrap} className={planCanvas.canvas} data-testid="field-plan-canvas">
+      {base === null ? (
+        <p className={planCanvas.empty}>{t('field.plan.no_drawing')}</p>
+      ) : (
+        <PanZoom
+          key={`${room ?? 'all'}|${level ?? ''}`}
+          base={base}
+          label={t('field.plan.drawing')}
+          testId="measure-svg"
+          tool={pan}
+        >
+          {items.map((item, i) => (
+            <MarkSvg key={i} m={item} />
+          ))}
+        </PanZoom>
+      )}
+    </div>
+  );
+}
+
+export function MeasurePanel({
+  model,
+  room,
+  layers,
+  onToggle,
+  tolerance = DEFAULT_MEASUREMENT_TOLERANCE_IN,
+  initialPoints = NO_POINTS,
+  initialTyped = '',
+}: {
+  model: FieldPackModel | undefined;
+  room: string;
+  layers: ReadonlySet<FieldLayer>;
+  onToggle: (layer: FieldLayer) => void;
+  // The company tolerance the pack carries (inches); 1/2" for a pack stored before EZD-1406.
+  tolerance?: number;
+  // Tests start with points placed and a value typed.
+  initialPoints?: MeasurePoints;
+  initialTyped?: string;
+}): ReactElement {
+  const t = useT();
+  const roomId = room === ALL_ROOMS ? null : room;
+  const level = model?.plan === undefined ? null : planFloorLevel(model.plan, roomId);
+  const targets = useMemo<MeasureTarget[]>(
+    () => (level === null ? [] : (model?.measure?.[level.toLowerCase()] ?? [])),
+    [model, level],
+  );
+  // Cabinets the plan's drawing leaves out (the A3.0 drawing list draws no cabinet boxes yet) are outlined with their
+  // code on the Measure canvas, so the crew sees what a point snaps to.
+  const undrawn = useMemo<MeasureTarget[]>(() => {
+    const floor = model?.plan.floors.find(
+      (f) => level !== null && f.level.toLowerCase() === level.toLowerCase(),
+    );
+    const drawn = new Set((floor?.items ?? []).map((m) => m.id.toLowerCase()));
+    return targets.filter((x) => x.name !== 'wall' && !drawn.has(x.id.toLowerCase()));
+  }, [model, level, targets]);
+  const [points, setPoints] = useState<MeasurePoints>(initialPoints);
+  const [typed, setTyped] = useState(initialTyped);
+  const field = useRef<HTMLInputElement | null>(null);
+  const fieldId = useId();
+  const errorId = useId();
+
+  // A new room or floor starts over.
+  const where = `${room}|${level ?? ''}`;
+  const [shownWhere, setShownWhere] = useState(where);
+  if (shownWhere !== where) {
+    setShownWhere(where);
+    setPoints(NO_POINTS);
+    setTyped('');
+  }
+
+  const both = points.a !== null && points.b !== null;
+  // "Focused after A and B are set".
+  const bSet = points.b !== null;
+  useEffect(() => {
+    if (bSet) field.current?.focus();
+  }, [bSet]);
+
+  const onTap = (at: ModelPt, upp: number) => {
+    const next = tapPoints(points, snapPoint(targets, at, SNAP_CAPTURE_PX * upp));
+    // A third tap starts a new measurement: the typed value goes with the old one.
+    if (next.b === null) setTyped('');
+    setPoints(next);
+  };
+  const grab = (at: ModelPt, upp: number): 'a' | 'b' | null => {
+    const near = (p: ModelPt | undefined) =>
+      p !== undefined && Math.hypot(p.x - at.x, p.y - at.y) <= GRAB_PX * upp;
+    if (near(points.b?.at)) return 'b';
+    if (near(points.a?.at)) return 'a';
+    return null;
+  };
+  const onDrag = (which: 'a' | 'b', at: ModelPt, upp: number) => {
+    setPoints((s) => dragPoint(s, which, snapPoint(targets, at, SNAP_CAPTURE_PX * upp)));
+  };
+
+  const span = drawingSpan(points);
+  const read = readMeasured(typed);
+  const measured = span === null ? null : typeof read === 'number' ? read : span;
+  const result = span === null || measured === null ? null : compare(span, measured, tolerance);
+  const targetId = measuredTarget(points);
+  const target =
+    targetId === null
+      ? undefined
+      : targets.find((x) => x.id.toLowerCase() === targetId.toLowerCase());
+
+  const tool: CanvasTool = {
+    onTap,
+    grab,
+    onDrag,
+    overlay: (upp) => (
+      <MeasureOverlay points={points} target={target} result={result} undrawn={undrawn} upp={upp} />
+    ),
+  };
+
+  if (model?.plan === undefined) {
+    return (
+      <div className={styles.panel} data-testid="measure-panel" data-state="no-drawing">
+        <p className={styles.note}>{t('field.plan.no_drawing')}</p>
+      </div>
+    );
+  }
+
+  const label = [
+    ...(target === undefined ? [] : [t(`field.pack.measure.object.${target.name}`)]),
+    ...(target?.code ? [target.code] : []),
+    t('field.pack.measure.a_to_b'),
+  ].join(' · ');
+
+  return (
+    <div className={styles.panel} data-testid="measure-panel" data-state="ready">
+      <div className={styles.canvasAt}>
+        <MeasureCanvas plan={model.plan} room={roomId} layers={layers} tool={tool} />
+        <div className={planStyles.layersAt}>
+          <LayersButton layers={layers} onToggle={onToggle} />
+        </div>
+        <p className={styles.hint} data-testid="measure-hint">
+          {t('field.pack.measure.hint')}
+        </p>
+      </div>
+      <section
+        className={styles.sheet}
+        data-testid="measure-sheet"
+        data-state={both ? 'measured' : 'empty'}
+      >
+        <span className={styles.grabber} aria-hidden="true" />
+        {result === null ? (
+          <p className={styles.empty}>{t('field.pack.measure.hint')}</p>
+        ) : (
+          <>
+            <div className={styles.readout}>
+              <div className={styles.result}>
+                <p className={styles.label} data-testid="measure-label">
+                  {label}
+                </p>
+                <p className={styles.value} data-testid="measure-value">
+                  {formatMeasure(result.measured)}
+                </p>
+              </div>
+              <div className={styles.compare}>
+                <p className={styles.drawing} data-testid="measure-drawing">
+                  {t('field.pack.measure.drawing')} <strong>{formatMeasure(result.drawing)}</strong>
+                </p>
+                <span
+                  className={result.over ? `${styles.delta} ${styles.deltaOver}` : styles.delta}
+                  data-testid="measure-delta"
+                  data-over={result.over ? 'true' : 'false'}
+                >
+                  {formatDelta(result.delta)}
+                </span>
+              </div>
+            </div>
+            {result.over ? (
+              <div className={styles.notice} role="status" data-testid="tolerance-notice">
+                <Icon name="info" size={18} />
+                <p className={styles.noticeText}>
+                  {t('field.pack.measure.notice', { tolerance: formatMeasure(tolerance) })}
+                </p>
+              </div>
+            ) : null}
+          </>
+        )}
+        <div className={styles.fieldRow}>
+          <label className={styles.fieldLabel} htmlFor={fieldId}>
+            {t('field.pack.measure.measured')}
+          </label>
+          <input
+            ref={field}
+            id={fieldId}
+            className={styles.field}
+            type="text"
+            autoComplete="off"
+            spellCheck={false}
+            data-testid="measured-field"
+            disabled={!both}
+            value={typed}
+            aria-invalid={read === 'refused'}
+            aria-describedby={read === 'refused' ? errorId : undefined}
+            placeholder={span === null ? undefined : formatMeasure(span)}
+            onChange={(e) => setTyped(e.target.value)}
+          />
+        </div>
+        {read === 'refused' ? (
+          <p className={styles.error} id={errorId} role="alert" data-testid="measured-refused">
+            {t('field.pack.measure.refused')}
+          </p>
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
+// The measure drawn over the plan (SVG space, y down): the measured object outlined blue dashed, the line from A to
+// B with its two points, the measured value pill and the drawing value under it (board S17Field).
+function svgPoints(t: MeasureTarget): string[] {
+  const out: string[] = [];
+  for (let i = 0; i + 1 < t.outline.length; i += 2)
+    out.push(`${t.outline[i]},${-t.outline[i + 1]!}`);
+  return out;
+}
+
+function MeasureOverlay({
+  points,
+  target,
+  result,
+  undrawn,
+  upp,
+}: {
+  points: MeasurePoints;
+  target: MeasureTarget | undefined;
+  result: ReturnType<typeof compare> | null;
+  undrawn: readonly MeasureTarget[];
+  upp: number;
+}): ReactElement {
+  const t = useT();
+  const px = (v: number) => v * upp;
+  const outline = target === undefined ? [] : svgPoints(target);
+  const a = points.a?.at;
+  const b = points.b?.at;
+  const mid =
+    a !== undefined && b !== undefined ? { x: (a.x + b.x) / 2, y: -(a.y + b.y) / 2 } : null;
+  const valueText = result === null ? '' : formatMeasure(result.measured);
+  const pillW = px(12 + valueText.length * 7.5);
+  return (
+    <g data-testid="measure-overlay" pointerEvents="none">
+      {undrawn.map((c) => {
+        const v = svgPoints(c);
+        const xs = c.outline.filter((_, i) => i % 2 === 0);
+        const ys = c.outline.filter((_, i) => i % 2 === 1);
+        const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+        const cy = -(Math.min(...ys) + Math.max(...ys)) / 2;
+        return (
+          <g key={c.id} data-testid="measure-cabinet" data-object-id={c.id}>
+            <polygon className={styles.cabinet} points={v.join(' ')} strokeWidth={px(1)} />
+            {c.code === null ? null : (
+              <text
+                className={styles.cabinetCode}
+                x={cx}
+                y={cy + px(3)}
+                fontSize={px(8)}
+                textAnchor="middle"
+              >
+                {c.code}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {outline.length > 0 ? (
+        <polygon
+          className={styles.target}
+          data-testid="measure-target"
+          points={outline.join(' ')}
+          strokeWidth={px(1.5)}
+          strokeDasharray={`${px(4)} ${px(3)}`}
+        />
+      ) : null}
+      {a !== undefined && b !== undefined ? (
+        <line className={styles.line} x1={a.x} y1={-a.y} x2={b.x} y2={-b.y} strokeWidth={px(1.5)} />
+      ) : null}
+      {(
+        [
+          ['a', a],
+          ['b', b],
+        ] as const
+      ).map(([k, p]) =>
+        p === undefined ? null : (
+          <g key={k} data-testid={`measure-point-${k}`} data-x={p.x} data-y={p.y}>
+            <circle className={styles.point} cx={p.x} cy={-p.y} r={px(8)} strokeWidth={px(1.5)} />
+            <line
+              className={styles.line}
+              x1={p.x - px(8)}
+              y1={-p.y}
+              x2={p.x + px(8)}
+              y2={-p.y}
+              strokeWidth={px(1)}
+            />
+            <line
+              className={styles.line}
+              x1={p.x}
+              y1={-p.y - px(8)}
+              x2={p.x}
+              y2={-p.y + px(8)}
+              strokeWidth={px(1)}
+            />
+            <text
+              className={styles.pointLabel}
+              x={p.x}
+              y={-p.y - px(12)}
+              fontSize={px(10)}
+              textAnchor="middle"
+            >
+              {t(k === 'a' ? 'field.pack.measure.point_a' : 'field.pack.measure.point_b')}
+            </text>
+          </g>
+        ),
+      )}
+      {mid !== null && result !== null ? (
+        <g data-testid="measure-labels">
+          <rect
+            className={styles.pill}
+            x={mid.x - pillW / 2}
+            y={mid.y + px(10)}
+            width={pillW}
+            height={px(18)}
+            rx={px(9)}
+          />
+          <text
+            className={styles.pillText}
+            x={mid.x}
+            y={mid.y + px(23)}
+            fontSize={px(11)}
+            textAnchor="middle"
+          >
+            {valueText}
+          </text>
+          <text
+            className={styles.dwgText}
+            x={mid.x}
+            y={mid.y + px(40)}
+            fontSize={px(9)}
+            textAnchor="middle"
+          >
+            {t('field.pack.measure.dwg', { value: formatMeasure(result.drawing) })}
+          </text>
+        </g>
+      ) : null}
+    </g>
+  );
+}

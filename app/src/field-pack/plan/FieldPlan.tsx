@@ -8,6 +8,8 @@
 // A detail bubble opens that detail read only (EZD-801's printed drawing); under the plan the room's elevations
 // (EZD-707) open read only the same way, with pan and zoom, and its selected finishes are listed, with no prices.
 // The opened view (PlanViews.tsx) loads on the first tap (LazyPart.tsx), so the page's first download leaves it out.
+// EZD-1406: the Measure tab (MeasurePanel.tsx, loaded on its tap) draws the plan in the same PanZoom with a `tool`
+// that sees the pointer first and draws over the plan; its logic stays in its own chunk.
 import {
   useRef,
   useState,
@@ -38,7 +40,7 @@ export type FieldPlanProps = {
 
 const MIN_SCALE = 0.25;
 // The plan's margin around the room or floor, model inches (the auto dimensions stand 18" and 36" off the walls).
-const PLAN_MARGIN_IN = 48;
+export const PLAN_MARGIN_IN = 48;
 
 const lower = (s: string) => s.toLowerCase();
 
@@ -186,15 +188,25 @@ export function FieldPlan({
 
 // The plan's own view: the fitted box, scaled about its middle and panned. One finger drags it, two fingers pinch it
 // (S17 "Plan canvas: pinch / two-finger drag"), and the + and − buttons step the zoom.
-function PanZoom({
+/** EZD-1406: a tool over the plan: it sees each pointer first (`move` true keeps the plan from panning). */
+export type PanTool = {
+  down: (e: ReactPointerEvent<SVGSVGElement>, box: ViewBox) => void;
+  move: (e: ReactPointerEvent<SVGSVGElement>, box: ViewBox) => boolean;
+  up: (e: ReactPointerEvent<SVGSVGElement>, box: ViewBox) => void;
+  overlay: (box: ViewBox) => ReactNode;
+};
+
+export function PanZoom({
   base,
   label,
   testId,
+  tool,
   children,
 }: {
   base: ViewBox;
   label: string;
   testId: string;
+  tool?: PanTool;
   children: ReactNode;
 }): ReactElement {
   const [view, setView] = useState({ scale: 1, dx: 0, dy: 0 });
@@ -218,11 +230,16 @@ function PanZoom({
     setView((v) => ({ ...v, scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, v.scale * f)) }));
   const onDown = (e: ReactPointerEvent<SVGSVGElement>) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    tool?.down(e, box);
   };
   const onMove = (e: ReactPointerEvent<SVGSVGElement>) => {
     const was = pointers.current.get(e.pointerId);
     if (was === undefined) return;
     const now = { x: e.clientX, y: e.clientY };
+    if (tool?.move(e, box)) {
+      pointers.current.set(e.pointerId, now);
+      return;
+    }
     const others = [...pointers.current.entries()].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
     if (others.length === 1) {
       const o = others[0]!;
@@ -239,6 +256,7 @@ function PanZoom({
   };
   const onUp = (e: ReactPointerEvent<SVGSVGElement>) => {
     pointers.current.delete(e.pointerId);
+    tool?.up(e, box);
   };
   return (
     <>
@@ -257,6 +275,7 @@ function PanZoom({
         onPointerLeave={onUp}
       >
         {children}
+        {tool?.overlay(box)}
       </svg>
       <ZoomButtons onIn={() => zoomBy(ZOOM_STEP)} onOut={() => zoomBy(1 / ZOOM_STEP)} styles={styles} />
     </>

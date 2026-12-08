@@ -14,6 +14,8 @@ export const tasksPanelModule = lazyModule(() => import('./TasksTab'));
 export const view3dModule = lazyModule(() => import('./View3dPanel'));
 export const layersSheetModule = lazyModule(() => import('./LayersSheet'));
 export const planViewsModule = lazyModule(() => import('./plan/PlanViews'));
+// EZD-1406: the Measure tab.
+export const measureModule = lazyModule(() => import('./MeasurePanel'));
 
 /** The part once its code has loaded; `busy` while it loads; the failed line with Retry when it could not. */
 export function LazyPart<T>({

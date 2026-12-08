@@ -11,6 +11,8 @@
 // (View3dPanel, loaded on the tab's first tap: LazyPart.tsx); both follow the room chip. The Layers switches live here
 // for this visit (plan-layers.ts). The Tasks tab's panel loads on its first tap too, which keeps the page's first
 // download within its budget (11 Budgets download.field-pack).
+// EZD-1406: the Measure tab (MeasurePanel), loaded on its first tap too; it follows the room chip and the Layers
+// switches, and compares with the tolerance the pack carries.
 import { useCallback, useId, useState, type ReactNode } from 'react';
 import { Disclaimer } from '../components/disclaimer/Disclaimer';
 import { Icon } from '../components/icon/Icon';
@@ -25,7 +27,7 @@ import type { TaskDeps } from './task-actions';
 import type { TaskActions } from './TasksPanel';
 import { PlanPanel } from './PlanPanel';
 import { DEFAULT_LAYERS, toggleLayer, type FieldLayer } from './plan-layers';
-import { LazyPart, tasksPanelModule, view3dModule } from './LazyPart';
+import { LazyPart, measureModule, tasksPanelModule, view3dModule } from './LazyPart';
 import type { Phone3dModule } from './View3dPanel';
 import { Skeleton } from '../components/states/Skeleton';
 import type { LazyModule } from '../lib/lazy/lazy-module';
@@ -248,6 +250,23 @@ export function FieldPackView({
                 room={room}
                 onPlan={toPlan}
                 {...(phone3dModule === undefined ? {} : { module: phone3dModule })}
+              />
+            )}
+          </LazyPart>
+        ) : null}
+        {current === 'measure' ? (
+          <LazyPart
+            module={measureModule}
+            failed="field.pack.load_failed"
+            busy={<Skeleton height="560px" radius="md" />}
+          >
+            {(m) => (
+              <m.MeasurePanel
+                model={pack.model}
+                room={room}
+                layers={layers}
+                onToggle={onToggle}
+                {...(pack.tolerance === undefined ? {} : { tolerance: pack.tolerance })}
               />
             )}
           </LazyPart>
