@@ -275,12 +275,16 @@ const hasStudLayer = (w: WallObject) => w.data.attributes.layers.some((l) => l.m
 
 const roomOfType = (rooms: readonly RoomObject[]) => rooms.find((r) => roomTypeOf(r) !== null && roomTypeOf(r) !== 'other');
 
-// A device's or panel's location class: its own, else the room it is in.
+// A device's or panel's location class: its own, else the room it is in; a Porch or lanai room not typed is damp.
 function locationOf(o: ModelObject, index: ModelIndex): { value: string | undefined; room: RoomObject | undefined } {
   const own = codeText(o, 'location_class');
   const room = index.roomsOf(o)[0];
   if (own !== undefined) return { value: own, room };
-  return { value: room === undefined ? undefined : codeText(room, 'location_class'), room };
+  const typed = room === undefined ? undefined : codeText(room, 'location_class');
+  // EZD-670 (Q-0791; assumptions EZD-670 Settled "Porch or lanai location"): with no Location typed, a Porch or lanai
+  // room is damp (as the geometry deviceLocation).
+  const porch = index.roomsOf(o).some((r) => roomTypeOf(r) === 'porch_lanai');
+  return { value: typed ?? (porch ? 'damp' : undefined), room };
 }
 
 // Distance from a point to a polygon: 0 inside it.

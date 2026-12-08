@@ -545,8 +545,9 @@ describe('EZD-632 AC-EZD-632-1: baths, laundry, garages, hallways, HVAC (NE2-106
     failsOn('NE2-106', F, [...bath, rec(D1, at(76.0625, 12))]);
   });
 
-  it('NE2-107, 108, 112, 113, 115 (new dwellings only; porches, accessory buildings, basements, foyers are not drawn) report not checked', () => {
-    expect([...NOT_CHECKED_IDS].sort()).toEqual(['NE2-107', 'NE2-108', 'NE2-112', 'NE2-113', 'NE2-115']);
+  // EZD-670 (Q-0791): NE2-108 and NE2-115 run on Porch or lanai and Foyer rooms (../../porch-sunroom-foyer.test.ts).
+  it('NE2-107, 112, 113 (new dwellings only; accessory buildings, basements are not drawn) report not checked', () => {
+    expect([...NOT_CHECKED_IDS].sort()).toEqual(['NE2-107', 'NE2-112', 'NE2-113']);
     for (const id of NOT_CHECKED_IDS) {
       expect(RULE(id).appliesTo, id).toEqual([]);
       none(id, [ROOM(null), rec(D1, at(60, 0))]);

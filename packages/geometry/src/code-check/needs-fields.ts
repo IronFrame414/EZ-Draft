@@ -149,6 +149,10 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'generator_transfer', place: 'model' },
   // EZD-660: a spa's own Listed integral GFCI, entered in its inspector's Code section (schema/pool.ts `integralGfci`).
   { key: 'spa_integral_gfci', place: 'model' },
+  // EZD-670 (Q-0791; phase-58 EZD-670 "EZD-620's needs map maps Sunroom category (I to V) to the Sunroom field"): a
+  // Sunroom room's own Sunroom category (schema/room.ts `sunroomCategory`), entered in the Rooms tab's Code section
+  // and shown only on a Sunroom.
+  { key: 'sunroom_category', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -234,7 +238,6 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'floor_elevation', place: [ROOM], input: num('ft') },
   { key: 'flood_vent_count', place: [ROOM], input: num('count', true) },
   { key: 'flood_vent_area', place: [ROOM], input: num('sq_in') },
-  { key: 'sunroom_category', place: [ROOM], input: pick('i', 'ii', 'iii', 'iv', 'v') },
   {
     key: 'location_class',
     place: [ROOM, BOX, PANEL],

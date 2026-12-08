@@ -17,12 +17,15 @@
 // with no receptacle serving it.
 // Not checked (registered, never run, listed in the closing line; app/src/lib/code-check/not-checked/
 // nec-100-230-3.ts; Settled "Triggers" and "Rules on things the model cannot draw"): NE2-107 (new-dwellings-only),
-// NE2-108 (porch, deck or balcony), NE2-112 (accessory buildings), NE2-113 (basements), NE2-115 (foyers).
+// NE2-112 (accessory buildings), NE2-113 (basements).
+// EZD-670 (Q-0791; vault/build/assumptions/EZD-670.md Settled rows): NE2-108 runs on each Porch or lanai room and
+// NE2-115 on each Foyer; NE2-092 to 096 also read Sunroom rooms, and at the 9th Edition leave out a Category I or II
+// Sunroom (NE2-005).
 import { fixtureOutline } from '../../../fixtures/fixtures';
 import { fireplaceOutline } from '../../../fireplaces/fireplace-symbol';
 import { countertopPieceAreaSqFt } from '../../../countertops/piece';
 import { pointInRing } from '../../../rooms/area';
-import { WIRE_SIZES, type ModelDocument, type ModelObject, type ObjectType, type Point } from '../../../schema';
+import { WIRE_SIZES, sunroomCategory, type ModelDocument, type ModelObject, type ObjectType, type Point } from '../../../schema';
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleType } from '../../engine';
 import { alterationScope, type AlterationScope } from '../../scope';
 import { reach } from '../nec-100-230-2/rules';
@@ -75,6 +78,7 @@ import {
   type Line,
   type Piece,
 } from './geometry';
+import { insideOrOnEdge, porchAlongDwelling, roomAreaExactSqFt } from './porch-foyer';
 
 export const FBC8 = 'fbc8_nec2020';
 export const FBC9 = 'fbc9_nec2023';
@@ -125,6 +129,11 @@ export const NEC_100_230_3_NUMBERS = {
   hallwayLength: 120,
   // NE2-116: within 25 ft of the equipment.
   hvacReach: 300,
+  // NE2-108: not more than 6 ft 6 in. above the porch's walking surface.
+  porchHeight: 78,
+  // NE2-115: foyers larger than 60 sq ft; each wall space 3 ft or more wide.
+  foyerArea: 60,
+  foyerWallSpace: 36,
 } as const;
 const N = NEC_100_230_3_NUMBERS;
 
@@ -147,6 +156,8 @@ export const NEC_100_230_3_NEED = {
   wire: 'Wire',
   ampacity: 'Wire ampacity (Table 310.16)',
   nameplate_amps: 'Nameplate amperes',
+  // EZD-670 (Settled "NE2-108 within 4 in."): a porch with no edge along a wall of another room is not tested.
+  porch_along_dwelling: 'Porch drawn along a wall of the house',
 } as const;
 type NeedKey = keyof typeof NEC_100_230_3_NEED;
 const missing = (key: NeedKey): RuleOutcome => ({ status: 'missing', need: NEC_100_230_3_NEED[key] });
@@ -209,7 +220,7 @@ export const NINTH_EDITION_ONLY: ReadonlySet<string> = new Set(['NE2-083']);
 export const NINTH_EDITION_REMINDER: ReadonlySet<string> = new Set(['NE2-103']);
 
 /** Registered, never run: the model cannot draw their object, or new dwellings only (the closing line). */
-export const NOT_CHECKED_IDS: readonly string[] = ['NE2-107', 'NE2-108', 'NE2-112', 'NE2-113', 'NE2-115'];
+export const NOT_CHECKED_IDS: readonly string[] = ['NE2-107', 'NE2-112', 'NE2-113'];
 
 // ---------------------------------------------------------------------------------------------------------------
 // Model readings.
@@ -480,11 +491,18 @@ const pieceApplies = (o: ModelObject, ctx: RuleContext): o is Piece =>
 // ---------------------------------------------------------------------------------------------------------------
 // The room's wall line (NE2-092 to 096).
 
-/** Whether the 6 ft rule applies: Kitchen, Living, Bedroom; null when the room's type is not set (Other or none). */
-function spacingRoom(model: ModelDocument, room: Room): boolean | null {
+/**
+ * Whether the 6 ft rule applies: Kitchen, Living, Bedroom and (EZD-670) Sunroom; null when the room's type is not set
+ * (Other or none). At the 9th Edition a Category I or II Sunroom needs no receptacles (NE2-005).
+ */
+function spacingRoom(model: ModelDocument, room: Room, edition: string): boolean | null {
   if (isKitchen(model, room)) return true;
   const t = room.data.attributes.roomType;
   if (t === 'living' || t === 'bedroom') return true;
+  if (t === 'sunroom') {
+    const cat = sunroomCategory(room.data.attributes);
+    return !(edition === FBC9 && (cat === 'i' || cat === 'ii'));
+  }
   if (t === null || t === 'other') return isBathroom(model, room) || isLaundry(model, room) ? false : null;
   return false;
 }
@@ -496,12 +514,20 @@ type RoomLineReading = {
   counter: Interval[];
 };
 
-function roomLine(model: ModelDocument, room: Room): RoomLineReading {
+// EZD-670 (Settled "NE2-115 wall space and area"): for a foyer a window whose sill height is 0 (a door-side window to
+// the floor) breaks the line too.
+const floorWindow = (o: ModelObject) =>
+  o.type === 'opening' && o.data.attributes.kind === 'window' && (o.data.attributes as { sillHeight?: number }).sillHeight === 0;
+
+function roomLine(model: ModelDocument, room: Room, floorWindows = false): RoomLineReading {
   const line = makeLine(room.data.geometry.boundary, true);
   const raw: Interval[] = [];
   for (const o of model.objects) {
     if (!live(o) || !sameLevel(o, room)) continue;
-    if (o.type === 'opening' && (o.data.attributes.kind === 'door' || o.data.attributes.kind === 'garage_door')) {
+    if (
+      o.type === 'opening' &&
+      (o.data.attributes.kind === 'door' || o.data.attributes.kind === 'garage_door' || (floorWindows && floorWindow(o)))
+    ) {
       const pr = project(line, o.data.geometry.center);
       if (pr.dist <= DOOR_REACH_IN + tol) raw.push([pr.s - o.data.attributes.width / 2, pr.s + o.data.attributes.width / 2]);
     } else if (isFixtureOf(STATIONARY_KINDS)(o)) {
@@ -605,7 +631,7 @@ const spacingRule = (id: string) =>
   rule({
     id,
     appliesTo: ROOM,
-    when: (o, ctx) => o.type === 'room' && live(o) && altered(ctx.model, o) && spacingRoom(ctx.model, o) === true,
+    when: (o, ctx) => o.type === 'room' && live(o) && altered(ctx.model, o) && spacingRoom(ctx.model, o, ctx.edition) === true,
     test: (o, ctx) => {
       const { base, causes } = spacingCause(ctx.model, o as Room, ctx.edition);
       return causes.has(id) ? spacingValues(base) : pass;
@@ -615,7 +641,7 @@ const spacingRule = (id: string) =>
 // NE2-093: the room's wall spacing is short and no single clause (092, 094, 095, 096) explains it.
 function wallSpacingRule(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const room = o as Room;
-  const applies = spacingRoom(ctx.model, room);
+  const applies = spacingRoom(ctx.model, room, ctx.edition);
   if (applies === null) return missing('room_type');
   const { base, causes } = spacingCause(ctx.model, room, ctx.edition);
   if (spacingOk(base) || causes.size > 0) return pass;
@@ -919,6 +945,34 @@ function hallwayReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
   return receptaclesIn(ctx.model, room).length > 0 ? pass : fail({ measure: 'hallway', length: round(long) });
 }
 
+// NE2-108 (EZD-670): a porch within 4 in. of the dwelling (an edge along a wall that bounds another room) has a
+// receptacle inside or on the edge of its outline not more than 6 ft 6 in. above its floor (the room's floorLevel). A
+// receptacle with no height is taken as placed within reach. A porch along no such wall is not tested and says so.
+function porchReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const room = o as Room;
+  if (!porchAlongDwelling(ctx.model, room)) return missing('porch_along_dwelling');
+  const floor = room.data.attributes.floorLevel;
+  const ok = ctx.model.objects.some((d) => {
+    if (!isDevice(d) || !isReceptacle(d) || !live(d) || !sameLevel(d, room) || !insideOrOnEdge(d.data.geometry.point, room)) return false;
+    const h = heightOf(d);
+    return h === null || h - floor <= N.porchHeight + tol;
+  });
+  return ok ? pass : fail({ measure: 'porch_receptacle' });
+}
+
+// NE2-115 (EZD-670): a foyer larger than 60 sq ft has a receptacle in each wall space 3 ft or more wide. Doorways and
+// windows to the floor (sill height 0) break the wall line (a Foyer-typed room is never part of a hallway).
+function foyerReceptacles(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const room = o as Room;
+  if (roomAreaExactSqFt(room) <= N.foyerArea + tol / 144) return pass;
+  const r = roomLine(ctx.model, room, true);
+  const L = r.line.length;
+  const at = receptaclesIn(ctx.model, room).map((d) => project(r.line, d.data.geometry.point).s);
+  const bare = r.spaces.filter((sp) => sp.to - sp.from >= N.foyerWallSpace - tol && !at.some((s) => inSpace(sp, s, L) !== null));
+  if (bare.length === 0) return pass;
+  return fail({ measure: 'foyer_wall_space', spaces: bare.length, width: round(Math.max(...bare.map((sp) => sp.to - sp.from))) });
+}
+
 // NE2-116: a receptacle on the same floor within a straight 25 ft of each New air handler, condenser or (EZD-656) gas
 // furnace. An attic unit
 // (Equipment location attic; the attic is not drawn) is a Checklist item (EZD-630 not-drawn row).
@@ -1102,7 +1156,7 @@ const RULES_COMMON: readonly CodeRule[] = [
   rule({
     id: 'NE2-093',
     appliesTo: ROOM,
-    when: (o, ctx) => o.type === 'room' && live(o) && altered(ctx.model, o) && spacingRoom(ctx.model, o) !== false,
+    when: (o, ctx) => o.type === 'room' && live(o) && altered(ctx.model, o) && spacingRoom(ctx.model, o, ctx.edition) !== false,
     test: wallSpacingRule,
   }),
   spacingRule('NE2-094'),
@@ -1126,14 +1180,14 @@ const RULES_TAIL: readonly CodeRule[] = [
   pieceRule('NE2-105', behindRule('NE2-105')),
   rule({ id: 'NE2-106', appliesTo: ['fixture'], when: basinApplies, test: basinReceptacle }),
   notChecked('NE2-107'),
-  notChecked('NE2-108'),
+  roomRule('NE2-108', (_m, r) => r.data.attributes.roomType === 'porch_lanai', porchReceptacle),
   roomRule('NE2-109', isLaundry, laundryReceptacle),
   roomRule('NE2-110', (_m, r) => r.data.attributes.roomType === 'garage', garageEquipment),
   roomRule('NE2-111', (_m, r) => r.data.attributes.roomType === 'garage', garageBays),
   notChecked('NE2-112'),
   notChecked('NE2-113'),
   roomRule('NE2-114', (_m, r) => r.data.attributes.roomType === 'hallway', hallwayReceptacle),
-  notChecked('NE2-115'),
+  roomRule('NE2-115', (_m, r) => r.data.attributes.roomType === 'foyer', foyerReceptacles),
   rule({
     id: 'NE2-116',
     appliesTo: ['hvac'],

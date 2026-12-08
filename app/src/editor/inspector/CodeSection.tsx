@@ -6,7 +6,7 @@
 // (objectCodeFields); an object no rule asks about shows no section. Values are kept in the object's `data.code`;
 // each change is one undo step. Folded until opened, under the object's own panel. Without Edit model the values
 // show as text. A room's section is in the Rooms tab (RoomFields), as the inspector never edits a room (EZD-218).
-import { useState, type ReactElement } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { objectCodeFields, type CodeField } from '@ezdraft/geometry/code-check';
 import type { ModelObject } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
@@ -71,9 +71,11 @@ export type CodeSectionProps = {
   objects: Objects;
   id: string;
   canEdit: boolean;
+  // EZD-670: fields kept on the object itself (a Sunroom's Sunroom category), shown first in the section.
+  children?: ReactNode;
 };
 
-export function CodeSection({ store, objects, id, canEdit }: CodeSectionProps): ReactElement | null {
+export function CodeSection({ store, objects, id, canEdit, children }: CodeSectionProps): ReactElement | null {
   const t = useT();
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, MessageKey>>({});
@@ -85,7 +87,7 @@ export function CodeSection({ store, objects, id, canEdit }: CodeSectionProps): 
     setErrors({});
   }
   const fields = codeFieldsFor(objects, id);
-  if (fields.length === 0) return null;
+  if (fields.length === 0 && !children) return null;
   const values = codeValuesOf(find(objects, id)?.value.data ?? {});
 
   const commit = (f: CodeField, text: string) => {
@@ -173,6 +175,7 @@ export function CodeSection({ store, objects, id, canEdit }: CodeSectionProps): 
     <details className={styles.section} data-testid="inspector-code">
       <summary className={styles.summary}>{t('office.code.section')}</summary>
       <div className={styles.grid}>
+        {children}
         {fields.map((f) => (
           <label key={f.key} className={styles.field}>
             {t(codeFieldLabel(f))}

@@ -13,6 +13,7 @@ import {
   CEILING_TYPES,
   parseLength,
   ROOM_TYPES,
+  SUNROOM_CATEGORIES,
   TILE_PATTERNS,
   type TilePattern,
 } from '@ezdraft/geometry';
@@ -38,6 +39,8 @@ import {
 import { pinUploadOf, type PinUploadState as Upload } from '../inspector/pin-uploads';
 import type { ModelStore } from '../model/model-store';
 import { CodeSection } from '../inspector/CodeSection';
+import codeStyles from '../inspector/CodeSection.module.css';
+import type { Change, Objects } from '../model/patches';
 import {
   floorTileAddChange,
   floorTileChange,
@@ -618,8 +621,10 @@ export function RoomFields({
         ceilingText(row.ceilingType),
       )}
       <FloorTile row={row} canEdit={canEdit} store={store} />
-      {/* EZD-620: the room's code data values. */}
-      <CodeSection store={store} objects={store.getState().objects} id={row.id} canEdit={canEdit} />
+      {/* EZD-620: the room's code data values. EZD-670: a Sunroom's own Sunroom category first. */}
+      <CodeSection store={store} objects={store.getState().objects} id={row.id} canEdit={canEdit}>
+        {row.roomType === 'sunroom' ? <SunroomCategory row={row} canEdit={canEdit} store={store} /> : null}
+      </CodeSection>
       <RoomPhotos
         row={row}
         photos={photos}
@@ -630,5 +635,65 @@ export function RoomFields({
         {...(retryDelaysMs ? { retryDelaysMs } : {})}
       />
     </div>
+  );
+}
+
+// EZD-670 (Q-0791; phase-58 EZD-670 "a Sunroom shows Sunroom category (Category I to V) under its Code section";
+// NE2-005 needs): the room's own `sunroomCategory` (schema/room.ts), kept on the room so it survives a type change
+// (assumptions EZD-665). Not set clears it. One change is one model edit.
+const categoryOf = (objects: Objects, id: string): string | null => {
+  const v = [...objects].find(([k]) => k.toLowerCase() === id.toLowerCase())?.[1];
+  const c = (v?.data as { attributes?: { sunroomCategory?: unknown } } | undefined)?.attributes?.sunroomCategory;
+  return typeof c === 'string' ? c : null;
+};
+
+export function sunroomCategoryChange(objects: Objects, id: string, value: string | null): Change | null {
+  const found = [...objects].find(([k]) => k.toLowerCase() === id.toLowerCase());
+  if (found === undefined || found[1].type !== 'room') return null;
+  if (value !== null && !(SUNROOM_CATEGORIES as readonly string[]).includes(value)) return null;
+  if (categoryOf(objects, id) === value) return null;
+  const [key, before] = found;
+  const attributes = { ...(before.data as { attributes: Record<string, unknown> }).attributes, sunroomCategory: value };
+  return { id: key, value: { ...before, data: { ...before.data, attributes } } };
+}
+
+function SunroomCategory({
+  row,
+  canEdit,
+  store,
+}: {
+  row: RoomRow;
+  canEdit: boolean;
+  store: Pick<ModelStore, 'getState' | 'applyEdit'>;
+}): ReactElement {
+  const t = useT();
+  const value = categoryOf(store.getState().objects, row.id);
+  const label = (v: string) => t(`office.code_object.option.category_${v}` as MessageKey);
+  return (
+    <label className={codeStyles.field}>
+      {t('office.code_object.field.sunroom_category')}
+      {canEdit ? (
+        <select
+          className={codeStyles.input}
+          data-testid="room-sunroom-category"
+          value={value ?? ''}
+          onChange={(e) => {
+            const change = sunroomCategoryChange(store.getState().objects, row.id, e.target.value === '' ? null : e.target.value);
+            if (change !== null) store.applyEdit([change]);
+          }}
+        >
+          <option value="">{t('office.code.not_set')}</option>
+          {SUNROOM_CATEGORIES.map((v) => (
+            <option key={v} value={v}>
+              {label(v)}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <span className={codeStyles.value} data-testid="room-sunroom-category">
+          {value === null ? t('office.code.not_set') : label(value)}
+        </span>
+      )}
+    </label>
   );
 }

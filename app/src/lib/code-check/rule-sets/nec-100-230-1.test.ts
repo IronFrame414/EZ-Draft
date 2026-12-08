@@ -47,9 +47,11 @@ describe('EZD-630 rule set slot', () => {
 // Here: the slot's not-checked list is the rules' own, every rule runs in the app's full registry with no clash, and the
 // Check panel text the rules use is in the catalog.
 describe('EZD-630 NEC Art. 100-230 (1 of 4) in the app', () => {
-  it('the not-checked list is NE2-004, NE2-005 (9th Edition only) and NE2-040, as the rules say', () => {
+  // EZD-670 (Q-0791): NE2-005 runs on Sunroom rooms, so it leaves the list.
+  it('the not-checked list is NE2-004 and NE2-040, as the rules say', () => {
     expect([...NOT_CHECKED.ruleIds].sort()).toEqual([...GEOMETRY_NOT_CHECKED].sort());
-    expect(NOT_CHECKED.ninthEditionOnly).toEqual(['NE2-005']);
+    expect(NOT_CHECKED.ruleIds).toEqual(['NE2-004', 'NE2-040']);
+    expect(NOT_CHECKED.ninthEditionOnly).toBeUndefined();
   });
 
   it('the app registry holds NE2-001 to NE2-047 (NE2-005 and NE2-024 at the 9th Edition only)', () => {

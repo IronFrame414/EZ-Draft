@@ -49,6 +49,7 @@ import {
 import { NOT_CHECKED } from './not-checked/fbc-residential-ch3-3';
 import { GUARD_RAMP_LOFT_BODIES } from './guard-ramp-loft-rules';
 import { STAIR_BODIES, anyLiveStair } from './stair-rules';
+import { windowFaces } from './porch-sunroom-foyer-rules';
 
 const URL_8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-3-building-planning';
 const URL_9 = 'https://codes.iccsafe.org/content/FLRC2026V1.0/chapter-3-building-planning';
@@ -172,13 +173,14 @@ const escapeBedroom = (o: ModelObject, ctx: RuleContext): o is RoomObject =>
 // The window does not open (fixed) or opens onto an enclosed porch or sunroom: it is no escape opening (catalog R3-080
 // note). Window faces not set is asked only when no other opening of the room serves.
 const NOT_OPEN_AIR = ['enclosed_porch', 'sunroom'];
-const isClosedWindow = (w: OpeningObject) =>
-  codeText(w, 'window_type') === 'fixed' || NOT_OPEN_AIR.includes(codeText(w, 'window_faces') ?? '');
+// EZD-670: what the window faces as R3-047 reads it (from a Porch or lanai or Sunroom room along its wall, else typed).
+const isClosedWindow = (w: OpeningObject, ctx: RuleContext) =>
+  codeText(w, 'window_type') === 'fixed' || NOT_OPEN_AIR.includes(windowFaces(w, ctx) ?? '');
 
 const exteriorOf = (room: RoomObject, ctx: RuleContext) => ix(ctx).exteriorOpeningsOf(room);
 // The room's windows that may be its escape opening.
 const escapeWindows = (room: RoomObject, ctx: RuleContext) =>
-  exteriorOf(room, ctx).filter((o) => isWindow(o) && !isClosedWindow(o));
+  exteriorOf(room, ctx).filter((o) => isWindow(o) && !isClosedWindow(o, ctx));
 const exteriorDoors = (room: RoomObject, ctx: RuleContext) => exteriorOf(room, ctx).filter((o) => isDoor(o));
 
 // R3-080: at least one operable escape opening (a window or door) opening directly outdoors.
@@ -186,7 +188,7 @@ function escapeOpening(o: ModelObject, ctx: RuleContext): Outcome {
   const room = o as RoomObject;
   if (exteriorDoors(room, ctx).length > 0) return PASS;
   const windows = escapeWindows(room, ctx);
-  if (windows.some((w) => codeText(w, 'window_faces') !== undefined)) return PASS;
+  if (windows.some((w) => windowFaces(w, ctx) !== undefined)) return PASS;
   const unknown = windows[0];
   return unknown === undefined ? fail() : missingAt(NEED.windowFaces, unknown);
 }

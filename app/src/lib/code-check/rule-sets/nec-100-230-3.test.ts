@@ -47,9 +47,10 @@ describe('EZD-632 rule set slot', () => {
 // Here: the slot's not-checked list is the rules' own, every rule runs in the app's full registry with no clash, and the
 // Check panel line the rules use is in the catalog.
 describe('EZD-632 NEC Art. 100-230 (3 of 4) in the app', () => {
-  it('the not-checked list is NE2-107, 108, 112, 113 and 115, as the rules say', () => {
+  // EZD-670 (Q-0791): NE2-108 and NE2-115 run on Porch or lanai and Foyer rooms, so they leave the list.
+  it('the not-checked list is NE2-107, 112 and 113, as the rules say', () => {
     expect([...NOT_CHECKED.ruleIds].sort()).toEqual([...GEOMETRY_NOT_CHECKED].sort());
-    expect(NOT_CHECKED.ruleIds).toEqual(['NE2-107', 'NE2-108', 'NE2-112', 'NE2-113', 'NE2-115']);
+    expect(NOT_CHECKED.ruleIds).toEqual(['NE2-107', 'NE2-112', 'NE2-113']);
   });
 
   it('the app registry holds NE2-083 to NE2-116 (NE2-083 at the 9th Edition only)', () => {

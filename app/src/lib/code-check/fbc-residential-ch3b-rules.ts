@@ -79,6 +79,7 @@ import {
 } from './model-index';
 import { FBC_R_CH3_2_NOT_CHECKED } from './not-checked';
 import { EXTERIOR_LIGHT_BODY } from './stair-rules';
+import { planWindowFaces, windowFaces } from './porch-sunroom-foyer-rules';
 import { SKYLIGHT_R3_074 } from './skylight-rules';
 import { GARAGE_DOOR_R3_078 } from './garage-door-rules';
 import { CARPORT_R3_076, isSaunaRoom } from './carport-sauna-rules';
@@ -824,8 +825,10 @@ function jalousie(o: ModelObject): Outcome {
 
 // R3-047: a new outer window of a habitable room opens onto open air. A roofed porch at least 65 percent open passes;
 // a sunroom passes in the 9th Edition, and in the 8th when more than 40 percent open; an enclosed porch fails.
+// EZD-670 (Q-0791): what the window faces is read from a Porch or lanai or Sunroom room along its wall when there is one
+// (./porch-sunroom-foyer-rules.ts); how open that space is stays typed.
 function facesOpenAir(o: ModelObject, ctx: RuleContext): Outcome {
-  const faces = codeText(o, 'window_faces');
+  const faces = windowFaces(o as OpeningObject, ctx);
   if (faces === undefined) return missing(NEED.windowFaces);
   if (faces === 'open_yard') return PASS;
   if (faces === 'enclosed_porch') return fail({ faces });
@@ -840,7 +843,8 @@ function facesOpenAir(o: ModelObject, ctx: RuleContext): Outcome {
 const facesOpenAirApplies = (o: ModelObject, ctx: RuleContext) =>
   isWindow(o) &&
   isNew(o) &&
-  ix(ctx).isExteriorOpening(o) &&
+  // EZD-670: or a window onto a Porch or lanai or Sunroom room.
+  (ix(ctx).isExteriorOpening(o) || planWindowFaces(o as OpeningObject, ctx) !== undefined) &&
   ix(ctx)
     .roomsOfOpening(o)
     .some((r) => isRoomTypeKnown(r) && HABITABLE.includes(roomTypeOf(r) as RoomType));

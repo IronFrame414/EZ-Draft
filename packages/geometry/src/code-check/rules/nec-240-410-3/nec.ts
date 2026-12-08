@@ -125,6 +125,12 @@ export function roomsAt(model: ModelDocument, p: Point, self: ModelObject): Room
 
 export const deviceRooms = (model: ModelDocument, d: Device): Room[] => roomsAt(model, d.data.geometry.point, d);
 
+// EZD-670 (Q-0791; vault/build/assumptions/EZD-670.md Settled "Porch or lanai location"): a Porch or lanai room is
+// outdoors (NE2-047, NE2-061) and damp, not wet (NE3-151 names receptacles under roofed porches and lanais).
+export const isPorch = (r: Room) => r.data.attributes.roomType === 'porch_lanai';
+/** Outdoors: in no room, or in a Porch or lanai room (EZD-670). */
+export const outdoorsIn = (rooms: readonly Room[]) => rooms.length === 0 || rooms.some(isPorch);
+
 const fixtureCenter = (o: ModelObject): Point | null => {
   if (o.type === 'fixture') return o.data.geometry.center;
   if (o.type === 'tile_shower') {
@@ -172,7 +178,7 @@ const isLocation = (v: unknown): v is Location => v === 'dry' || v === 'damp' ||
 
 /**
  * A device's location: its own Location value when typed; else outdoors (in no room) is wet; else its room's
- * Location value; else dry, or null when `unknownIndoors` is asked and no room says (NE3-118's missing value).
+ * Location value; else damp in a Porch or lanai room (EZD-670); else dry, or null when `unknownIndoors` is asked and no room says (NE3-118's missing value).
  */
 export function deviceLocation(model: ModelDocument, d: Device, unknownIndoors = false): Location | null {
   const own = codeValue(d, 'location_class');
@@ -183,6 +189,8 @@ export function deviceLocation(model: ModelDocument, d: Device, unknownIndoors =
   if (typed.includes('wet')) return 'wet';
   if (typed.includes('damp')) return 'damp';
   if (typed.includes('dry')) return 'dry';
+  // EZD-670: a Porch or lanai room with no Location value of its own is damp.
+  if (rs.some(isPorch)) return 'damp';
   return unknownIndoors ? null : 'dry';
 }
 

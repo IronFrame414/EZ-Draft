@@ -719,6 +719,10 @@ export const en = {
   'office.code_object.option.casement': 'Casement',
   'office.code_object.option.category_i': 'Category I',
   'office.code_object.option.category_ii': 'Category II',
+  // EZD-670 (Q-0791; NE2-005 needs "Sunroom category (I to V)"): with category_i and _ii above.
+  'office.code_object.option.category_iii': 'Category III',
+  'office.code_object.option.category_iv': 'Category IV',
+  'office.code_object.option.category_v': 'Category V',
   'office.code_object.option.cement_board': 'Cement board',
   'office.code_object.option.cfl': 'CFL',
   'office.code_object.option.closet': 'Closet',
