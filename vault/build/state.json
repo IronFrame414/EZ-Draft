@@ -824,7 +824,8 @@
     "EZD-671",
     "EZD-669",
     "EZD-2034",
-    "EZD-1019"
+    "EZD-1019",
+    "EZD-1110"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4798,6 +4799,14 @@
       "ts": "2026-12-08T11:18:42Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1110",
+      "title": "Renders list and notifications",
+      "commit": "356a90b59",
+      "ts": "2026-12-08T11:46:19Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -5467,23 +5476,6 @@
     }
   },
   "running": {
-    "EZD-1110": {
-      "lane": 4,
-      "title": "Renders list and notifications",
-      "started": "2026-12-08T09:37:17Z",
-      "develop": "c631cadd1",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 87425,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 83017,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-670": {
       "lane": 2,
       "title": "Porch or lanai, Sunroom and Foyer rooms and their code rules",
@@ -5493,6 +5485,27 @@
       "groups": [
         {
           "pgid": 22026,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 19601,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 20231,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1405": {
+      "lane": 1,
+      "title": "Plan and 3D tabs",
+      "started": "2026-12-08T11:18:49Z",
+      "develop": "955570441",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 65306,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -5790,6 +5803,6 @@
       "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-07T11:41:15Z",
+  "backups_checked_at": "2026-12-08T11:41:51Z",
   "interrupted": {}
 }
