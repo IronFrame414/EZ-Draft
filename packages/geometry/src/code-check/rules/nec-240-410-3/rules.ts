@@ -36,6 +36,7 @@ import {
   codeValue,
   deviceLocation,
   deviceRooms,
+  outdoorsIn,
   distanceToEdge,
   gfciProtected,
   holdsTubOrShower,
@@ -152,7 +153,7 @@ function outlinesOf(model: ModelDocument, self: ModelObject, pick: (o: ModelObje
 /** True when the receptacle is in a location 210.8 lists (as the EZD-630 and EZD-631 rows read it). */
 export function inGfciLocation(model: ModelDocument, d: Device, edition: string): boolean {
   const rooms = deviceRooms(model, d);
-  if (rooms.length === 0) return true; // NE2-047 outdoors.
+  if (outdoorsIn(rooms)) return true; // NE2-047 outdoors (EZD-670: a Porch or lanai room too).
   const where = deviceLocation(model, d);
   if (where === 'damp' || where === 'wet') return true; // NE2-056.
   const p = d.data.geometry.point;
@@ -173,7 +174,8 @@ export function inGfciLocation(model: ModelDocument, d: Device, edition: string)
   return nearest(p, near) <= N.gfciReach + tol;
 }
 
-const AFCI_TYPES: ReadonlySet<string> = new Set(['kitchen', 'living', 'bedroom', 'closet', 'hallway', 'laundry']);
+// EZD-670 (Q-0791): Sunroom and Foyer join NE2-068's rooms (as nec-100-230-2's list).
+const AFCI_TYPES: ReadonlySet<string> = new Set(['kitchen', 'living', 'bedroom', 'closet', 'hallway', 'laundry', 'sunroom', 'foyer']);
 
 /** NE2-068 rooms: true, false, or null when the room's type is not set (Other reads "Room type not set"). */
 function inAfciRoom(model: ModelDocument, d: Device): boolean | null {
@@ -359,7 +361,8 @@ function switchNearWet(o: ModelObject, ctx: RuleContext): boolean {
   if (!isSwitch(o) || !isNew(o)) return false;
   if (codeValue(o, 'location_class') !== undefined) return true;
   const rooms = deviceRooms(ctx.model, o);
-  if (rooms.length === 0) return true;
+  // EZD-670 (Q-0791): a Porch or lanai room is outdoors (and damp), as in no room.
+  if (outdoorsIn(rooms)) return true;
   return rooms.some((r) => holdsTubOrShower(ctx.model, r) || codeValue(r, 'location_class') !== undefined);
 }
 

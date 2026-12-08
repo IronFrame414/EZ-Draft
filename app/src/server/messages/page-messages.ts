@@ -18,6 +18,7 @@ import { SUPPLIER } from './pages/supplier';
 import { DETAIL } from './pages/detail';
 import { NOT_FOUND } from './pages/not-found';
 import { HISTORY } from './pages/history';
+import { RENDER_VIEW } from './pages/render-view';
 import { SHARED_PREFIXES } from './pages/shared';
 
 /** Every page gets these: route answers name error.* keys (message_key), and common.* is shared wording. */
@@ -34,6 +35,7 @@ export const PAGE_MESSAGES = {
   detail: DETAIL,
   not_found: NOT_FOUND,
   history: HISTORY,
+  render_view: RENDER_VIEW,
 } as const satisfies Record<string, readonly string[]>;
 
 export type MessagePage = keyof typeof PAGE_MESSAGES;

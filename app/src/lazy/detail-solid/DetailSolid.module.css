@@ -1,0 +1,30 @@
+/* EZD-1405: a detail's 3D pieces in the field pack's read-only detail view (DetailSolid.tsx), under the drawing.
+   Colours, radii and type are tokens; lengths are plain px. */
+.solid {
+  padding: 8px 16px 16px;
+  background: var(--ez-surface);
+  border-top: 1px solid var(--ez-border);
+}
+
+.solidTitle {
+  margin: 0 0 4px;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.solidCanvas {
+  display: block;
+  width: 100%;
+  height: 180px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-canvas);
+  touch-action: none;
+}
+
+.solidHint {
+  margin: 4px 0 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}

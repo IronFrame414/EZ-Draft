@@ -73,7 +73,7 @@ describe('EZD-1611b countertop, cabinet, fixture, device and wire takeoff', () =
         id: uid(n),
         data: { ...o.data, attributes: { ...(o.data as { attributes: object }).attributes, kind } },
       }) as unknown as ModelObject;
-    const more = [...objects, later(sink, 0x7f, 'microwave'), later(light, 0x8f, 'ev_charger')];
+    const more = [...objects, later(sink, 0x7f, 'trash_compactor'), later(light, 0x8f, 'central_vacuum')];
     expect(countTakeoff(more, settings)).toEqual(expected.lines);
   });
 

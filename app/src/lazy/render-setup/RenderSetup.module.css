@@ -1013,6 +1013,13 @@ button.row {
   font-size: var(--ez-text-13);
   font-weight: 600;
   white-space: nowrap;
+  text-decoration: none;
+}
+
+/* EZD-1111: the row's name opens its Render view. */
+.renderName:hover {
+  color: var(--ez-cobalt);
+  text-decoration: underline;
 }
 
 .renderMeta {

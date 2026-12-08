@@ -782,7 +782,8 @@ describe('EZD-611b rules on objects the model cannot draw, and Reminders with no
   it('lists exactly the Settled rows 5 and 6 ids of this range', () => {
     expect([...FBC_R_CH3_NOT_CHECKED].sort()).toEqual(
       // EZD-646 (Q-0789): R3-025, R3-030 and R3-045 run on the stair. EZD-650: R3-004 runs on the garage door.
-      ['R3-005', 'R3-006', 'R3-024', 'R3-027', 'R3-034', 'R3-036', 'R3-041', 'R3-042'],
+      // EZD-670 (Q-0791): R3-006 appears on a Porch or lanai or Sunroom room (case below).
+      ['R3-005', 'R3-024', 'R3-027', 'R3-034', 'R3-036', 'R3-041', 'R3-042'],
     );
   });
   it('none of them gives a result, even in a model full of new work (garage, shutters, walls, lights, fans)', () => {
@@ -837,6 +838,9 @@ describe('EZD-611b AC-EZD-611b-3 Reminders', () => {
       without: () => [...base('bedroom'), point(uid(351), 'device', 'receptacle_duplex', { x: 60, y: 60 })],
     },
     { id: 'R3-028', with: () => [...wallsA('new'), room(ROOM_A, A_RING, 'living')], without: () => base() },
+    // EZD-670 (Q-0791): a Porch or lanai room with New walls along its edges brings R3-006; with its walls as they are,
+    // not.
+    { id: 'R3-006', with: () => [...wallsA('new'), room(ROOM_A, A_RING, 'porch_lanai')], without: () => base('porch_lanai') },
     // EZD-646 (Q-0789): a New stair brings R3-030; an Existing one does not.
     {
       id: 'R3-030',

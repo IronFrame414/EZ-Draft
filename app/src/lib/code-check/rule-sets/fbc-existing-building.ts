@@ -39,7 +39,6 @@ import { RULES as GEOMETRY_RULES } from '@ezdraft/geometry/code-check/rules/fbc-
 import type { CodeEdition } from '../../code-edition/editions';
 import {
   FBC_R_CH3_RULES,
-  NEVER,
   NEVER_TESTED,
   PASS,
   fail,
@@ -80,6 +79,7 @@ import { existingGuardBodies } from '../guard-ramp-loft-rules';
 import { STAIR_NEED } from '../stair-rules';
 import { isNewSkylight, isSkylight, skylightWindLoad } from '../skylight-rules';
 import { garageDoorWindValues, isGarageDoor } from '../garage-door-rules';
+import { enclosedPorchOrSunroom } from '../porch-sunroom-foyer-rules';
 import { defineRuleSetSlot, slotRuleSets } from './slot';
 
 const FBC8 = 'fbc8_nec2020';
@@ -757,8 +757,9 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
     (o, ctx) => isAnchorRoom(o, ctx) && hasNewExteriorWindow(ctx),
     hvhzGlazing,
   ),
-  // An enclosed porch or sunroom: no such room type yet (EZD-616 Settled row "Reminder triggers"; phase 58).
-  'EB-034': NEVER,
+  // EZD-670 (Q-0791): an enclosed porch or sunroom: a Porch or lanai or Sunroom room with a New wall or opening along
+  // its edges.
+  'EB-034': { appliesTo: ['room'], when: enclosedPorchOrSunroom },
   'EB-035': onProject(anyAltered),
   'EB-036': once('EB-036', WORK_TYPES, (o, index) => isNew(o) && levelOf(index.model) >= 2),
   // A window added (New, not a replacement) to a room that is not itself New, on a Level 2 project.

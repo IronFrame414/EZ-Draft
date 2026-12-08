@@ -306,7 +306,8 @@ describe('EZD-618 Existing Building: every catalog rule is registered (AC-EZD-61
   it('the not-checked ids are the rules whose object cannot be drawn, listed in the closing line and never shown', () => {
     // EZD-646 (Q-0789): EB-041 runs on the Existing stair (stair-rules.test.ts).
     // EZD-648 (Q-0789): EB-039 and EB-042 run on guards, lofts and stairs.
-    expect([...NOT_CHECKED.ruleIds]).toEqual(['EB-034']);
+    // EZD-670 (Q-0791): EB-034 appears on a Porch or lanai or Sunroom room (Reminder cases), so the list is empty.
+    expect([...NOT_CHECKED.ruleIds]).toEqual([]);
     const listed = new Set(notCheckedRuleIds(FBC9));
     for (const id of NOT_CHECKED.ruleIds) expect(listed.has(id), id).toBe(true);
     const results = run([...house({ level: 3 }), windowA(), device(DEV, 'receptacle_duplex', IN_A)], {
@@ -679,6 +680,8 @@ describe('EZD-618 Reminders appear when their trigger object exists and not othe
       with: () => house({ level: 2 }),
       without: () => house({ level: 2 }).filter((o) => o.id !== ROOM_B),
     },
+    // EZD-670 (Q-0791): room A typed Porch or lanai with its New wall brings EB-034; with every wall Existing, not.
+    { ids: ['EB-034'], with: () => house({ level: 2, a: 'porch_lanai' }), without: () => house({ level: 1, a: 'porch_lanai' }) },
     { ids: ['EB-009', 'EB-013'], with: () => [...nothing(), pin('damage_moisture')], without: () => [...nothing(), pin('protect')] },
     {
       ids: ['EB-014'],

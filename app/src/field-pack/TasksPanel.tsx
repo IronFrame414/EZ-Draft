@@ -14,9 +14,9 @@ import { NotSavedLine } from '../field-measure/NotSavedLine';
 import notes from '../field-measure/NotSaved.module.css';
 import { useT } from '../lib/messages';
 import type { Language } from '../lib/messages/types';
-import { doneTime, groupTasks, taskText } from './tasks-view';
+import { doneTime, groupTasks, taskText } from './tasks-rows';
 import type { FieldPackTask } from './types';
-import styles from './FieldPack.module.css';
+import styles from './TasksPanel.module.css';
 
 export type PhotoResult = 'ok' | 'type' | 'size' | 'failed';
 // EZD-2025: ok once the check is stored on the phone; failed when it could not be stored.

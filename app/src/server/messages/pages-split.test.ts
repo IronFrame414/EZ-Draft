@@ -399,6 +399,8 @@ const DEVELOP: Record<MessagePage, readonly string[]> = {
   ],
   // EZD-2036: the Project history page came after the split, so it held nothing on develop.
   history: [],
+  // EZD-1111: the Render view page came after the split, so it held nothing on develop.
+  render_view: [],
 };
 
 const PAGES = Object.keys(DEVELOP) as MessagePage[];

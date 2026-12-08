@@ -28,7 +28,8 @@ describe('EZD-1102 render tiers and models', () => {
   it('has the three S15f tiers in order and a Gemini and OpenAI production list', () => {
     expect(RENDER_TIERS).toEqual(['fast', 'standard', 'photoreal']);
     // EZD-1121 (R26 R21): the second provider, OpenAI image edits, is selectable per tier.
-    expect(new Set(availableModels(true).map((m) => m.provider))).toEqual(new Set(['gemini', 'openai']));
+    // EZD-2038 (Q-0917): the third provider, Flux Kontext (BFL), is selectable too.
+    expect(new Set(availableModels(true).map((m) => m.provider))).toEqual(new Set(['gemini', 'openai', 'bfl']));
     expect(availableModels(true).some((m) => m.devOnly)).toBe(false);
     expect(availableModels(false).map((m) => m.key)).toContain('stub-image-1k');
   });
@@ -45,6 +46,25 @@ describe('EZD-1102 render tiers and models', () => {
       'gemini-3.1-flash-image-4k',
     );
     expect(modelOfRow({ provider: 'gemini', model_id: 'retired-model', output_size: '1k' })).toBeNull();
+  });
+
+  it('AC-EZD-2038-2: offers Flux Kontext pro and max in production, mapped to the BFL model ids', () => {
+    // Q-0917 and S15f: "Flux Kontext pro" (Standard) and "Flux Kontext max" (Photoreal); the ids are BFL's endpoint
+    // names (docs.bfl.ai Kontext image editing; vault/build/assumptions/EZD-2038.md).
+    const flux = availableModels(true).filter((m) => m.provider === 'bfl');
+    expect(flux.map((m) => [m.key, m.modelId, m.outputSize, m.label])).toEqual([
+      ['flux-kontext-pro-1k', 'flux-kontext-pro', '1k', 'Flux Kontext pro'],
+      ['flux-kontext-max-1k', 'flux-kontext-max', '1k', 'Flux Kontext max'],
+    ]);
+    expect(modelOfRow({ provider: 'bfl', model_id: 'flux-kontext-max', output_size: '1k' })?.key).toBe(
+      'flux-kontext-max-1k',
+    );
+    const tiers = [
+      { tier: 'fast', model: 'gemini-3.1-flash-lite-image-1k' },
+      { tier: 'standard', model: 'flux-kontext-pro-1k', costUsdPerRender: 0.04 },
+      { tier: 'photoreal', model: 'flux-kontext-max-1k', costUsdPerRender: 0.08 },
+    ];
+    expect(parseRenderModelsPatch({ tiers }, availableModels(true))).toEqual({ ok: true, patch: { tiers } });
   });
 
   it('the migration checks the same provider and output-size lists', () => {

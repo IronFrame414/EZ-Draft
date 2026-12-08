@@ -17,6 +17,44 @@ export type FieldPackTask = {
   photos: number;
 };
 
+// EZD-1405 (S17 Tab: Plan, Tab: 3D; vault/build/assumptions/EZD-1405.md Settled "What the Plan tab draws"): the
+// issue's model version as stored objects, drawn on the phone (Plan) and in 3D, and the names of the catalog
+// finishes they name (no prices: S17 Data shown "Selected finishes (no prices)").
+import type { FieldPlanData } from './plan/plan-drawing';
+
+export type FieldPackObject = { id: string; type: string; schema_version: number; data: unknown };
+export type FieldPackModel = {
+  objects: FieldPackObject[];
+  finishNames: Record<string, string>;
+  // The Plan tab's drawing, built on the server (plan/plan-drawing.ts fieldPlanData).
+  plan: FieldPlanData;
+  // EZD-1406: the Measure tab's snap targets by floor id, built on the server (measure-targets.ts). Missing in a pack
+  // this phone stored before EZD-1406, read as none (points stay where they are tapped).
+  measure?: Record<string, MeasureTarget[]>;
+};
+
+// EZD-1406 (S17 "Plan canvas: tap point ... snaps to walls, corners and cabinets"; vault/build/assumptions/EZD-1406.md
+// Settled "Snaps"): one thing a measure point snaps to, a wall or a cabinet box, as its outline (model inches, y up:
+// x0, y0, x1, y1, ...). Its corners, the middles of its sides and its sides are the snaps. `name` picks its name in
+// the readout (field.pack.measure.object.<name>); `code` is a cabinet's code (SB36), null for a wall.
+export type MeasureTarget = { id: string; name: MeasureTargetName; code: string | null; outline: number[] };
+export const MEASURE_TARGET_NAMES = [
+  'wall',
+  'base',
+  'wall_cabinet',
+  'tall',
+  'vanity',
+  'sink_base',
+  'drawer_base',
+  'corner_blind',
+  'appliance_panel',
+  'filler',
+  'panel',
+  'corner',
+  'shelf',
+] as const;
+export type MeasureTargetName = (typeof MEASURE_TARGET_NAMES)[number];
+
 export type FieldPack = {
   issueId: string;
   // The sent version the pack was issued from ("Version N"); null for a version with no send number
@@ -30,6 +68,12 @@ export type FieldPack = {
   // EZD-1409: the pack's published and done tasks in phase order. Missing in a pack this phone stored before
   // EZD-1409 (lib/pwa/project-cache.ts), read as none.
   tasks?: FieldPackTask[];
+  // EZD-1405: the drawing. Missing in a pack this phone stored before EZD-1405, read as no drawing.
+  model?: FieldPackModel;
+  // EZD-1406 (S17 Tolerance notice "Tolerance = the one company tolerance in 15d"): the company's effective
+  // Measurement tolerance in inches, 1/2" while it is Not set (lib/imports/review-conflicts.ts reviewTolerance).
+  // Missing in a pack this phone stored before EZD-1406, read as 1/2".
+  tolerance?: number;
 };
 
 export type FieldPackView = {

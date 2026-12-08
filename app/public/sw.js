@@ -97,6 +97,42 @@ async function warmFiles(hrefs) {
   }
   return stored;
 }
+async function warmFieldParts(hrefs) {
+  const most = 200;
+  const cache = await caches.open(STATIC_CACHE);
+  const seen = new Set();
+  let round = [];
+  for (const href of hrefs) {
+    if (typeof href !== 'string') continue;
+    const url = new URL(href, location.origin);
+    url.hash = '';
+    if (url.origin !== location.origin || !isStaticPath(url.pathname) || seen.has(url.href)) continue;
+    seen.add(url.href);
+    round.push(url.href);
+  }
+  let stored = 0;
+  while (round.length > 0 && stored < most) {
+    const named = [];
+    for (const u of round) {
+      const at = u.lastIndexOf('/static/chunks/');
+      if (at < 0 || !new URL(u).pathname.endsWith('.js')) continue;
+      const held = await cache.match(u);
+      if (!held) continue;
+      const text = await held.text();
+      for (const name of text.match(/static\/chunks\/[A-Za-z0-9._~-]+\.(?:js|css)/g) || []) {
+        const part = u.slice(0, at + 1) + name;
+        if (seen.has(part) || stored + named.length >= most) continue;
+        seen.add(part);
+        named.push(part);
+      }
+    }
+    if (named.length === 0) break;
+    await warmFiles(named);
+    stored += named.length;
+    round = named;
+  }
+  return stored;
+}
 async function readBudgetMb() {
   try {
     const res = await fetch('/api/settings/defaults', { credentials: 'same-origin', cache: 'no-store' });
@@ -142,6 +178,17 @@ async function onWarmMessage(data) {
   }
   try {
     if (Array.isArray(data.files)) await warmFiles(data.files);
+  } catch {
+    // stored after the next load
+  }
+  try {
+    // EZD-1405: the field pack page's load (the message that names the page) also stores its tap-loaded parts.
+    if (
+      typeof data.page === 'string' &&
+      Array.isArray(data.files) &&
+      /^\/projects\/[^/]+\/field\/?$/.test(new URL(data.page, location.origin).pathname)
+    )
+      await warmFieldParts(data.files);
   } catch {
     // stored after the next load
   }

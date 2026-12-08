@@ -64,6 +64,25 @@ export const RENDER_MODELS: readonly RenderModel[] = [
     label: 'GPT Image 2.6 Sunburst',
     devOnly: false,
   },
+  // EZD-2038 (Q-0917; S15f "Flux Kontext pro" in Standard, "Flux Kontext max" in Photoreal; vault/build/assumptions/
+  // EZD-2038.md): Black Forest Labs' Kontext edit endpoints, /v1/flux-kontext-pro and /v1/flux-kontext-max. Kontext
+  // outputs are about one megapixel, so 1K only.
+  {
+    key: 'flux-kontext-pro-1k',
+    provider: 'bfl',
+    modelId: 'flux-kontext-pro',
+    outputSize: '1k',
+    label: 'Flux Kontext pro',
+    devOnly: false,
+  },
+  {
+    key: 'flux-kontext-max-1k',
+    provider: 'bfl',
+    modelId: 'flux-kontext-max',
+    outputSize: '1k',
+    label: 'Flux Kontext max',
+    devOnly: false,
+  },
   {
     key: 'stub-image-1k',
     provider: 'stub',

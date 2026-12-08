@@ -21,12 +21,17 @@
 //   NE2-033, 034: a New circuit. NE2-035: a New receptacle or light.
 //   NE2-038, 039 (multiwire): a circuit with Shared neutral yes or Shares a neutral with set.
 // Not checked (registered, never run, listed in the closing line; app/src/lib/code-check/not-checked/
-// nec-100-230-1.ts): NE2-004 (buildings other than one- and two-family), NE2-005 (sunrooms are not drawn), NE2-040
-// (one voltage system is all the model holds).
+// nec-100-230-1.ts): NE2-004 (buildings other than one- and two-family), NE2-040 (one voltage system is all the model
+// holds).
+// EZD-670 (Q-0791; vault/build/assumptions/EZD-670.md): NE2-005 runs (9th Edition only) on each Sunroom room in the
+// alteration scope and asks for its Sunroom category; the exemption it states is read by NE2-092 to 096
+// (../nec-100-230-3). A receptacle in a Porch or lanai room is outdoors for NE2-047.
 import { fixtureOutline } from '../../../fixtures/fixtures';
 import { pointInRing } from '../../../rooms/area';
 import type { ModelDocument, ModelObject, ObjectType, Point } from '../../../schema';
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleTrigger, RuleType } from '../../engine';
+import { alterationScope, type AlterationScope } from '../../scope';
+import { sunroomCategory } from '../../../schema';
 import {
   circuitOf,
   codeValue,
@@ -41,6 +46,7 @@ import {
   isSwitch,
   live,
   numberOf,
+  outdoorsIn,
   sameId,
   sameLevel,
   switchLeg,
@@ -204,7 +210,7 @@ export const NEC_100_230_1_META: Readonly<Record<string, Meta>> = {
 export const NINTH_EDITION_ONLY: ReadonlySet<string> = new Set(['NE2-005', 'NE2-024']);
 
 /** Registered, never run: the model cannot draw their object or trigger (listed in the closing "not checked" line). */
-export const NOT_CHECKED_IDS: readonly string[] = ['NE2-004', 'NE2-005', 'NE2-040'];
+export const NOT_CHECKED_IDS: readonly string[] = ['NE2-004', 'NE2-040'];
 
 const sectionOf = (id: string) => `${id} ${NEC_100_230_1_META[id]?.now ?? ''}`.trim();
 
@@ -443,7 +449,7 @@ function gfciReasons(model: ModelDocument, d: Device, edition: string): string[]
   if (d.data.attributes.kind === 'receptacle_240v' && inGfciLocation(model, d, edition)) out.push('NE2-044');
   if (rooms.some((r) => isBathroom(model, r))) out.push('NE2-045');
   if (rooms.some((r) => r.data.attributes.roomType === 'garage')) out.push('NE2-046');
-  if (rooms.length === 0) out.push('NE2-047');
+  if (outdoorsIn(rooms)) out.push('NE2-047'); // EZD-670: a Porch or lanai room is outdoors.
   return out;
 }
 
@@ -668,7 +674,11 @@ function enclosure(o: ModelObject, ctx: RuleContext): RuleOutcome {
   if (where === null) {
     const frame = panelFrame(ctx.model, p);
     if (frame === null) return missing('location_class');
-    where = frame.room === null ? 'wet' : (textOf(codeValue(frame.room, 'location_class')) ?? 'dry');
+    // EZD-670 (Q-0791): a Porch or lanai room with no Location typed is damp.
+    where =
+      frame.room === null
+        ? 'wet'
+        : (textOf(codeValue(frame.room, 'location_class')) ?? (frame.room.data.attributes.roomType === 'porch_lanai' ? 'damp' : 'dry'));
   }
   if (where === 'dry') return pass;
   const type = textOf(codeValue(p, 'enclosure_type'));
@@ -738,6 +748,22 @@ function twoCircuits(o: ModelObject, ctx: RuleContext): RuleOutcome {
   return tie ? pass : fail({ measure: 'handle_tie' });
 }
 
+// NE2-005 (9th Edition; EZD-670): a Sunroom room in the alteration scope; its Sunroom category (the room's own value,
+// schema/room.ts sunroomCategory) is asked, and with it set the rule passes (the exemption is NE2-092 to 096's).
+const scopes = new WeakMap<ModelDocument, AlterationScope>();
+function altered(model: ModelDocument, o: ModelObject): boolean {
+  let s = scopes.get(model);
+  if (s === undefined) {
+    s = alterationScope(model);
+    scopes.set(model, s);
+  }
+  return s.isAltered(o);
+}
+const sunroomInWork = (o: ModelObject, ctx: RuleContext) =>
+  o.type === 'room' && live(o) && o.data.attributes.roomType === 'sunroom' && altered(ctx.model, o);
+const sunroomCategoryGiven = (o: ModelObject): RuleOutcome =>
+  o.type === 'room' && sunroomCategory(o.data.attributes) !== null ? pass : missing('sunroom_category');
+
 // ---------------------------------------------------------------------------------------------------------------
 // The rules, in catalog order.
 
@@ -752,11 +778,7 @@ const RULES_ALL: readonly CodeRule[] = [
   once('NE2-002', ELECTRICAL, isElectricalWork),
   rule({ id: 'NE2-003', appliesTo: ['hvac'], when: isOutdoorCondenser, test: outdoorHvacGfci, replaces: gfciReplaces('NE2-003') }),
   notChecked('NE2-004'),
-  notChecked('NE2-005', (o) => {
-    const v = textOf(codeValue(o, 'sunroom_category'));
-    if (v === null) return missing('sunroom_category');
-    return pass;
-  }),
+  rule({ id: 'NE2-005', appliesTo: ['room'], when: sunroomInWork, test: sunroomCategoryGiven }),
   rule({ id: 'NE2-006', appliesTo: ['room'], test: classNote('bathroom', isBathroom, 'bath'), severity: 'note' }),
   rule({ id: 'NE2-007', appliesTo: ['room'], test: classNote('kitchen', isKitchen, 'kitchen'), severity: 'note' }),
   rule({ id: 'NE2-008', appliesTo: ['room'], when: (_o, ctx) => ctx.project.change_of_use === true, test: habitable }),

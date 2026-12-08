@@ -15,6 +15,7 @@ import {
   closeHarness,
   createMember,
   createProjects,
+  harnessSql,
   createTenant,
   deniedMoneyClasses,
   expect,
@@ -33,8 +34,8 @@ import {
 // EZD-1404: the field pack page makes 50. EZD-1202: the client link page makes 51. EZD-801: the detail editor makes 52.
 // EZD-1713: the onboarding page, the sign-up link page and the sign-up form make 55. EZD-2036: Project history makes 56.
 // EZD-814: the library detail editor makes 57. EZD-1710: the code rule print page makes 58.
-// EZD-1014: the /dev/model-viewer test page makes 59.
-const EXPECTED_PATHS = 59;
+// EZD-1014: the /dev/model-viewer test page makes 59. EZD-1111: the Render view page makes 60.
+const EXPECTED_PATHS = 60;
 const TABS = 6;
 
 // EZD-1950: the 50 paths of the sweep before EZD-1950, in MONEY_PAGE_CASES order (page-cases.ts PAGE_FILES; the
@@ -53,6 +54,8 @@ function sweptPaths(projectId: string): string[] {
     `/projects/${projectId}/history`,
     `/projects/${projectId}/import/00000000-0000-4000-8000-000000000000`,
     `/projects/${projectId}`,
+    // EZD-1111: the Render view of the render seeded below (its id is the project's own).
+    `/projects/${projectId}/renders/${projectId}`,
     `/projects/${projectId}/supplier`,
     // EZD-814: the detail editor in library mode (Add).
     '/settings/libraries/details/new',
@@ -119,6 +122,18 @@ const DENIED: Record<'see_company_costs' | 'see_sell_prices', string[]> = {
 async function openEveryPage(sessions: Sessions, without: keyof typeof DENIED): Promise<void> {
   const tenant = await createTenant();
   const [projectId] = await createProjects(tenant, 1);
+  // EZD-1111: one finished render with a cost (render.cost_usd, a company cost), so the Render view page has a money
+  // field to withhold. Its files are not uploaded; the page draws its frame with no image.
+  const sql = harnessSql();
+  const [version] = await sql<{ id: string }[]>`
+    insert into public.model_version (project_id, tenant_id, model_json, schema_version)
+    values (${projectId}::uuid, ${tenant}::uuid, '{"objects":[]}'::jsonb, 1) returning id`;
+  const dir = `${tenant}/${projectId}/${projectId}`;
+  await sql`
+    insert into public.render (id, tenant_id, project_id, model_version_id, tier, style, render_no, status, name,
+      output_path, preview_path, thumb_path, cost_usd)
+    values (${projectId}::uuid, ${tenant}::uuid, ${projectId}::uuid, ${version!.id}::uuid, 'standard', 'Daylight', 1,
+      'needs_review', 'Kitchen', ${`${dir}/full.png`}, ${`${dir}/1600.jpg`}, ${`${dir}/400.jpg`}, 0.06)`;
   const member = await createMember({ tenantId: tenant, scope: 'all' });
   const granted = PERMISSION_KEYS.filter((k) => k !== without);
   await setPermissions(tenant, member.membershipId, granted);

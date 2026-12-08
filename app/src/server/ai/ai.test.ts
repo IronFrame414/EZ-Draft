@@ -466,7 +466,61 @@ describe('EZD-021 AI client and stub providers', () => {
     expect(slow.sleeps).toHaveLength(2);
   });
 
-  // T10 ------------------------------------------------------------------------------------------------------
+  // EZD-2038 (Kontext image editing page and API reference, docs.bfl.ai, read 2026-12-08): the edit body asks for a
+  // PNG; "Reasoning" and "Generating" are waited on like "Pending"; "Task not found" is unreadable.
+  it('EZD-2038 Flux Kontext request body and in-progress statuses', async () => {
+    const POLL = 'https://api.bfl.ai/v1/get_result?id=bfl_stub_1';
+    const exchanges = (...statuses: string[]): RecordedExchange[] => [
+      {
+        match: { method: 'POST', url: 'https://api.bfl.ai/v1/*' },
+        response: { status: 200, json: { id: 'bfl_stub_1', polling_url: POLL } },
+      },
+      ...statuses.map(
+        (status): RecordedExchange => ({
+          match: { method: 'GET', url: POLL },
+          response: {
+            status: 200,
+            json:
+              status === 'Ready'
+                ? { id: 'bfl_stub_1', status, result: { sample: 'https://delivery.bfl.ai/k.png' } }
+                : { id: 'bfl_stub_1', status },
+          },
+        }),
+      ),
+      {
+        match: { method: 'GET', url: 'https://delivery.bfl.ai/k.png' },
+        response: { status: 200, headers: { 'content-type': 'image/png' }, base64: STUB_PNG_B64 },
+      },
+    ];
+    const maxReq = imageReq('bfl', 'flux-kontext-max');
+    setStubRecording(
+      'bfl',
+      'test.image_edit',
+      recording('bfl', 'test.image_edit', exchanges('Reasoning', 'Generating', 'Ready')),
+    );
+    const ctx = makeAiTestContext();
+    const result = await editImage(ctx, maxReq);
+    const requests = lastStubRequests('bfl');
+    expect(requests[0].url).toBe('https://api.bfl.ai/v1/flux-kontext-max');
+    expect(jsonBody(requests[0])).toEqual({
+      prompt: 'Paint the walls white',
+      input_image: STUB_PNG_B64,
+      output_format: 'png',
+    });
+    expect(ctx.sleeps).toEqual([1000, 1000]);
+    expectStubPng(result.image);
+    expect(result.provider).toBe('bfl');
+    expect(result.modelId).toBe('flux-kontext-max');
+
+    setStubRecording(
+      'bfl',
+      'test.image_edit',
+      recording('bfl', 'test.image_edit', exchanges('Task not found')),
+    );
+    await expectAiError(editImage(makeAiTestContext(), maxReq), 'ai_bad_response', false);
+  });
+
+  // T10------------------------------------------------------------------------------------------------------
   it('EZD-021 T10 stub lookup', async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'ezd021-stub-'));
     try {

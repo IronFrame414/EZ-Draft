@@ -1,0 +1,219 @@
+/* EZD-1406 (board S17Field): the Measure tab. The plan canvas (FieldPlan.module.css) with the Layers button at its
+   top right, the zoom at its bottom right and the hint at its bottom left; under it the bottom sheet with the readout
+   (label, measured value, Drawing value, delta pill), the tolerance notice and the Measured field. The measure over
+   the plan is cobalt; an over-tolerance delta and its notice are amber. Colours, radii and type are tokens; lengths
+   are plain px. */
+
+.panel {
+  position: relative;
+}
+
+.note {
+  margin: 0;
+  padding: 24px 16px;
+  font-size: var(--ez-text-14);
+  color: var(--ez-slate-500);
+  text-align: center;
+}
+
+.canvasAt {
+  position: relative;
+}
+
+.hint {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  margin: 0;
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+  pointer-events: none;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 16px 16px;
+  border-radius: var(--ez-radius-14) var(--ez-radius-14) 0 0;
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-card);
+}
+
+.grabber {
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-slate-300);
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--ez-text-14);
+  color: var(--ez-slate-500);
+}
+
+.readout {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.result {
+  min-width: 0;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-700);
+}
+
+.value {
+  margin: 2px 0 0;
+  font-size: var(--ez-text-28);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.compare {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.drawing {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.drawing strong {
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--ez-radius-999);
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  color: var(--ez-slate-700);
+  background: var(--ez-surface-sunken);
+}
+
+.deltaOver {
+  color: var(--ez-amber-text);
+  background: var(--ez-amber-tint);
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--ez-amber-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+}
+
+.noticeText {
+  margin: 0;
+  font-size: var(--ez-text-13);
+}
+
+.fieldRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fieldLabel {
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-700);
+}
+
+/* 16 px so a phone does not zoom in on focus (EZD-2027). */
+.field {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--ez-touch-target);
+  padding: 8px 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  font-family: var(--ez-font-sans);
+  font-size: var(--ez-text-16);
+  color: var(--ez-ink);
+  background: var(--ez-surface);
+}
+
+.field:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 1px;
+}
+
+.field[aria-invalid='true'] {
+  border-color: var(--ez-red);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-red-text);
+}
+
+/* The measure over the plan (SVG). */
+.target {
+  fill: var(--ez-cobalt-tint);
+  fill-opacity: 0.5;
+  stroke: var(--ez-cobalt);
+}
+
+.line {
+  stroke: var(--ez-cobalt);
+}
+
+.point {
+  fill: none;
+  stroke: var(--ez-cobalt);
+}
+
+.pointLabel {
+  fill: var(--ez-cobalt);
+  font-family: var(--ez-font-mono);
+}
+
+.pill {
+  fill: var(--ez-cobalt);
+}
+
+.pillText {
+  fill: var(--ez-surface);
+  font-family: var(--ez-font-mono);
+  font-weight: 600;
+}
+
+.dwgText {
+  fill: var(--ez-slate-500);
+  font-family: var(--ez-font-mono);
+}
+
+/* A cabinet the plan's drawing leaves out, outlined so the crew sees what to tap. */
+.cabinet {
+  fill: var(--ez-surface);
+  stroke: var(--ez-slate-700);
+}
+
+.cabinetCode {
+  fill: var(--ez-slate-700);
+  font-family: var(--ez-font-mono);
+}

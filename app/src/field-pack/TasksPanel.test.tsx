@@ -3,11 +3,12 @@
 // lacks are hidden"; assumptions EZD-1409 wording "No tasks in this field pack yet.", "Done by {name} · {date time}").
 // Static markup, as FieldPackView.test.tsx; the taps are covered by e2e/field-pack-tasks.spec.ts.
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../lib/messages';
 import { catalogFor } from '../server/messages/catalog';
 import { FieldPackView } from './FieldPackView';
 import { ALL_ROOMS } from './pack-view';
+import { tasksPanelModule } from './LazyPart';
 import { TasksPanel, type TaskActions } from './TasksPanel';
 import type { FieldPackTask, FieldPackView as PackData } from './types';
 
@@ -62,6 +63,10 @@ function render(
 }
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+// EZD-1405: the Tasks tab's panel loads on the tab's first tap (LazyPart.tsx); here it is loaded before the markup
+// is drawn.
+beforeAll(() => tasksPanelModule.load());
 
 describe('EZD-1409 Tasks tab', () => {
   it('AC-EZD-1409-1 tasks show under their phase headings in trade order', () => {

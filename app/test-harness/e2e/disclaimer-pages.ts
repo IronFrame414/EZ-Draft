@@ -101,6 +101,14 @@ export const DISCLAIMER_PAGES: readonly DisclaimerPage[] = [
     signedIn: true,
     placement: 'page',
   },
+  // EZD-1111: the Render view; a render that does not exist is not found, which shows the line on the page (the view's
+  // own footer line is checked in app/e2e/render-view.spec.ts).
+  {
+    file: 'src/app/(editor)/projects/[id]/renders/[renderId]/page.tsx',
+    path: '/projects/00000000-0000-4000-8000-000000000000/renders/00000000-0000-4000-8000-000000000000',
+    signedIn: true,
+    placement: 'page',
+  },
   // EZD-307: Import review; an import that does not exist still shows the status bar with the line.
   {
     file: 'src/app/(editor)/projects/[id]/import/[jobId]/page.tsx',

@@ -139,6 +139,16 @@ export default {
       'contents.editor',
       OFFICE,
     ),
+    // EZD-1111: the Render view of the render the perf session seeds in its project, whose id is the project's own
+    // (app/e2e/perf-field-session.ts); a header and one screen with no heavy library, so it takes the office page
+    // download budget (Q-0586) and the editor route group's first-load contents, as Project history does.
+    ...realPage(
+      'render-view',
+      '/projects/{project}/renders/{project}',
+      'download.projects-settings',
+      'contents.editor',
+      OFFICE,
+    ),
     // EZD-801: the detail editor; `new` opens its Empty state with the same page code.
     ...realPage('detail-editor', '/projects/{project}/details/new', 'download.editor', 'contents.editor', OFFICE),
     // EZD-814: the detail editor in library mode (Settings > Libraries Add), the same page code in the editor group.

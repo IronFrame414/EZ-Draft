@@ -28,6 +28,7 @@ import {
   codeValue,
   deviceLocation,
   deviceRooms,
+  outdoorsIn,
   gfciProtected,
   isBathroom,
   isDeviceOf,
@@ -212,8 +213,9 @@ const GFCI_APPLIANCES_8: ReadonlySet<string> = new Set(['dishwasher']);
 // NE2-079: the appliances that plug into a receptacle behind them.
 const CORD_APPLIANCES: ReadonlySet<string> = new Set(['refrigerator', 'dishwasher', 'disposal', 'washer', 'dryer', 'range', 'cooktop', 'hood']);
 // NE2-068 room types (Settled "NE2-063 to 066 and 068 required circuits"): Kitchen, Living, Bedroom, Closet or
-// storage, Hallway, Laundry. Bath and Garage are not; Other or no type cannot be told.
-const AFCI_TYPES: ReadonlySet<string> = new Set(['kitchen', 'living', 'bedroom', 'closet', 'hallway', 'laundry']);
+// storage, Hallway, Laundry. Bath and Garage are not; Other or no type cannot be told. EZD-670 (Q-0791; assumptions
+// EZD-670 Settled "NE2-068 for Foyer"): and Sunroom (named) and Foyer (read as "hallways ... and similar").
+const AFCI_TYPES: ReadonlySet<string> = new Set(['kitchen', 'living', 'bedroom', 'closet', 'hallway', 'laundry', 'sunroom', 'foyer']);
 
 const hasGfci = (p: unknown) => p === 'gfci' || p === 'dual';
 const hasAfci = (p: unknown) => p === 'afci' || p === 'dual';
@@ -509,7 +511,8 @@ type GfciReason = { id: string; holds: boolean | null };
 /** The receptacle GFCI rules of this slot (catalog order), each true, false, or null when its value is not set. */
 function receptacleGfci(model: ModelDocument, d: Device, edition: string): GfciReason[] {
   const rooms = deviceRooms(model, d);
-  const indoors = rooms.length > 0;
+  // EZD-670 (Settled "Ids that stay as built"): NE2-056 is for indoor rooms; a Porch or lanai room is outdoors.
+  const indoors = !outdoorsIn(rooms);
   const kitchen = rooms.some((r) => isKitchen(model, r));
   const bathroom = rooms.some((r) => isBathroom(model, r));
   const sinkReach = () => reach(model, d, edition, sinkOutlines(model, d));
@@ -575,8 +578,19 @@ const gfciAppliance = (o: ModelObject, ctx: RuleContext) => {
 // NE2-061 (Needs data, listed HVAC equipment): an outdoor outlet on a circuit of 50 A or less needs GFCI. Outdoor
 // receptacles are NE2-047's (EZD-630, first in the group); here the hardwired ones: an outdoor condenser (its electric
 // point), unless listed HVAC equipment (Florida E3408.1), and an outdoor electric point serving anything else.
-const outdoors = (model: ModelDocument, self: ModelObject, p: Point) => roomsAt(model, p, self).length === 0;
+// EZD-670: a point in a Porch or lanai room is outdoors.
+const outdoors = (model: ModelDocument, self: ModelObject, p: Point) => outdoorsIn(roomsAt(model, p, self));
+// EZD-672 (Q-0791; Settled "NE2-061 needs value for a charger"): and a New Hard-wired EV charger outdoors, whose
+// listed-HVAC value reads no, so it is asked nothing: on a circuit over 50 A it passes, else it needs GFCI (its own
+// protection or its circuit's).
+const isHardwiredCharger = (o: ModelObject): o is Device =>
+  o.type === 'device' && o.data.attributes.kind === 'ev_charger' && o.data.attributes.connection === 'hardwired';
 function outdoorOutlet(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  if (isHardwiredCharger(o)) {
+    const c = circuitOf(ctx.model, o);
+    if (c !== null && c.data.attributes.breaker > N.outdoorMaxAmps) return pass;
+    return gfciProtected(ctx.model, o) ? pass : fail({ measure: 'gfci' });
+  }
   let point: UtilityPoint | null;
   if (o.type === 'hvac') {
     const listed = yesNo(o, 'listed_hvac');
@@ -593,6 +607,7 @@ function outdoorOutlet(o: ModelObject, ctx: RuleContext): RuleOutcome {
 }
 function outdoorOutletApplies(o: ModelObject, ctx: RuleContext): boolean {
   if (!live(o)) return false;
+  if (isHardwiredCharger(o)) return isNew(o) && outdoors(ctx.model, o, o.data.geometry.point);
   if (o.type === 'hvac') {
     if (o.data.attributes.kind !== 'condenser' || !outdoors(ctx.model, o, o.data.geometry.center)) return false;
     const point = pointServing(ctx.model, o, 'electric');
@@ -686,7 +701,7 @@ function garageCircuit(o: ModelObject, ctx: RuleContext): RuleOutcome {
   if (list.length === 0) return pass;
   const cs = circuitsOfAll(ctx.model, list);
   if (cs === null) return missing('circuit');
-  const outdoorReceptacle = (d: Device) => isReceptacle(d) && deviceRooms(ctx.model, d).length === 0;
+  const outdoorReceptacle = (d: Device) => isReceptacle(d) && outdoorsIn(deviceRooms(ctx.model, d));
   let singleBayWould = false;
   for (const c of cs.filter(is20)) {
     const { devices, points } = outletsLessSwitches(ctx.model, c);
@@ -974,7 +989,7 @@ const RULES_ALL: readonly CodeRule[] = [
     const h = servesHvac(ctx.model, o);
     return h !== null && (isNew(o) || isNew(h));
   }),
-  rule({ id: 'NE2-061', appliesTo: ['hvac', 'utility_point'], when: outdoorOutletApplies, test: outdoorOutlet, replaces: gfciReplaces('NE2-061') }),
+  rule({ id: 'NE2-061', appliesTo: ['hvac', 'utility_point', 'device'], when: outdoorOutletApplies, test: outdoorOutlet, replaces: gfciReplaces('NE2-061') }),
   once('NE2-062', ['panel'], panelInWork),
   roomRule('NE2-063', isKitchen, smallAppliance),
   roomRule('NE2-064', isLaundry, laundryCircuit),

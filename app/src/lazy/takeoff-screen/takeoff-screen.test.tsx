@@ -373,3 +373,71 @@ describe('EZD-2033 phase 57 object lines on the Takeoff screen', () => {
     expect(rows.some((r) => r.startsWith('Hall,Fixtures,Stair,') && r.includes(',2,ea,'))).toBe(true);
   });
 });
+
+// EZD-673 (AC-EZD-673-4; Q-0791; vault/build/assumptions/EZD-673.md Settled wording "Takeoff line labels Microwave,
+// Wall oven, EV charger, Disconnect"): the phase 58 kinds are fixture and device lines named in the screen's own words,
+// in the table and the CSV, with their counts. Lines and labels are written here and in the Settled wording row.
+describe('EZD-673 phase 58 kinds on the Takeoff screen', () => {
+  const KITCHEN = '00000000-0000-4000-8000-0000000000d1';
+  const GARAGE = '00000000-0000-4000-8000-0000000000d2';
+  const ea = (roomId: string, roomName: string, trade: string, item: string, key: string, ids: string[]) => ({
+    roomId,
+    roomName,
+    trade,
+    item,
+    key,
+    unit: 'EA',
+    qty: ids.length,
+    waste: null,
+    total: ids.length,
+    count: null,
+    sourceIds: ids,
+  });
+  const P58 = viewLinesOf([
+    ea(KITCHEN, 'Kitchen', 'fixtures', 'fixture', 'microwave', ['m1']),
+    ea(KITCHEN, 'Kitchen', 'fixtures', 'fixture', 'wall_oven', ['w1', 'w2']),
+    ea(GARAGE, 'Garage', 'electrical', 'device', 'ev_charger', ['e1', 'e2']),
+    ea(GARAGE, 'Garage', 'electrical', 'device', 'disconnect', ['d1']),
+  ]);
+
+  it('the screen’s messages hold Microwave, Wall oven, EV charger and Disconnect', () => {
+    expect(messages['office.fixtures.kind.microwave']).toBe('Microwave');
+    expect(messages['office.fixtures.kind.wall_oven']).toBe('Wall oven');
+    expect(messages['office.fixtures.detail.ev_charger']).toBe('EV charger');
+    expect(messages['office.fixtures.detail.disconnect']).toBe('Disconnect');
+  });
+
+  it('the table names each line by its kind with its count', () => {
+    const html = draw('table', propsWith({ lines: P58 }));
+    expect(count(html, 'data-testid="takeoff-line"')).toBe(4);
+    expect(html).toContain('<td>Fixture · Microwave</td>');
+    expect(html).toContain('<td>Fixture · Wall oven</td>');
+    expect(html).toContain('<td>Device · EV charger</td>');
+    expect(html).toContain('<td>Device · Disconnect</td>');
+  });
+
+  it('the CSV has the four lines in the table’s words with their counts', () => {
+    const t = (key: string, params?: Readonly<Record<string, string | number>>) => {
+      const m = messages[key];
+      if (typeof m === 'string')
+        return m.replace(/\{(\w+)\}/g, (_, n: string) => String(params?.[n] ?? `{${n}}`));
+      if (m !== undefined && typeof m === 'object' && params?.count !== undefined) {
+        const forms = m as { one?: string; other: string };
+        const f = params.count === 1 && forms.one !== undefined ? forms.one : forms.other;
+        return f.replace(/\{(\w+)\}/g, (_, n: string) => String(params?.[n] ?? `{${n}}`));
+      }
+      return key;
+    };
+    const { csv } = takeoffCsvFile(
+      { lines: P58, source: { kind: 'live' }, projectName: 'Smith', costs: null },
+      t as Parameters<typeof takeoffCsvFile>[1],
+    );
+    const rows = csv.split('\r\n');
+    const has = (start: string, qty: number) =>
+      rows.some((r) => r.startsWith(start) && r.includes(`,${qty},ea,`));
+    expect(has('Kitchen,Fixtures,Fixture · Microwave,', 1)).toBe(true);
+    expect(has('Kitchen,Fixtures,Fixture · Wall oven,', 2)).toBe(true);
+    expect(has('Garage,Electrical,Device · EV charger,', 2)).toBe(true);
+    expect(has('Garage,Electrical,Device · Disconnect,', 1)).toBe(true);
+  });
+});

@@ -102,6 +102,9 @@ export const TAKEOFF_FIXTURE_KINDS = [
   'shower_handle',
   // EZD-2033 (AC-EZD-2033-1): the floor drain EZD-644 adds.
   'floor_drain',
+  // EZD-673 (Q-0791, Q-0912; AC-EZD-673-4): the microwave and wall oven EZD-666 adds.
+  'microwave',
+  'wall_oven',
 ] as const satisfies readonly FixtureKind[];
 export const TAKEOFF_DEVICE_KINDS = [
   'smoke_detector',
@@ -120,6 +123,9 @@ export const TAKEOFF_DEVICE_KINDS = [
   'data',
   'tv',
   'doorbell',
+  // EZD-673 (Q-0791, Q-0912; AC-EZD-673-4): the EV charger (EZD-671) and the disconnect (EZD-668).
+  'ev_charger',
+  'disconnect',
 ] as const satisfies readonly DeviceKind[];
 
 // EZD-2033 (Q-0912, Q-0789; AC-EZD-2033-1; vault/build/assumptions/EZD-2033.md): the phase 57 object types and kinds

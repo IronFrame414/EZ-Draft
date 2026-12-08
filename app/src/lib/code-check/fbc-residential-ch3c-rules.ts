@@ -13,6 +13,7 @@
 // Built the way EZD-611b and EZD-611c built R3-001 to R3-078 (whose helpers this file reuses): a value not set is
 // never a pass and is named in the words of its field, on the object that holds it.
 import type { CodeRule, ModelObject, Point, RuleContext, RuleSet, RuleTrigger, RuleType } from '@ezdraft/geometry';
+import { newEvChargerRooms } from '@ezdraft/geometry/code-check/rules/nec-422-820-2';
 import type { CodeEdition } from '../code-edition/editions';
 import {
   FBC_R_CODE,
@@ -49,6 +50,7 @@ import {
 import { NOT_CHECKED } from './not-checked/fbc-residential-ch3-3';
 import { GUARD_RAMP_LOFT_BODIES } from './guard-ramp-loft-rules';
 import { STAIR_BODIES, anyLiveStair } from './stair-rules';
+import { windowFaces } from './porch-sunroom-foyer-rules';
 
 const URL_8 = 'https://codes.iccsafe.org/content/FLRC2023P1/chapter-3-building-planning';
 const URL_9 = 'https://codes.iccsafe.org/content/FLRC2026V1.0/chapter-3-building-planning';
@@ -172,13 +174,14 @@ const escapeBedroom = (o: ModelObject, ctx: RuleContext): o is RoomObject =>
 // The window does not open (fixed) or opens onto an enclosed porch or sunroom: it is no escape opening (catalog R3-080
 // note). Window faces not set is asked only when no other opening of the room serves.
 const NOT_OPEN_AIR = ['enclosed_porch', 'sunroom'];
-const isClosedWindow = (w: OpeningObject) =>
-  codeText(w, 'window_type') === 'fixed' || NOT_OPEN_AIR.includes(codeText(w, 'window_faces') ?? '');
+// EZD-670: what the window faces as R3-047 reads it (from a Porch or lanai or Sunroom room along its wall, else typed).
+const isClosedWindow = (w: OpeningObject, ctx: RuleContext) =>
+  codeText(w, 'window_type') === 'fixed' || NOT_OPEN_AIR.includes(windowFaces(w, ctx) ?? '');
 
 const exteriorOf = (room: RoomObject, ctx: RuleContext) => ix(ctx).exteriorOpeningsOf(room);
 // The room's windows that may be its escape opening.
 const escapeWindows = (room: RoomObject, ctx: RuleContext) =>
-  exteriorOf(room, ctx).filter((o) => isWindow(o) && !isClosedWindow(o));
+  exteriorOf(room, ctx).filter((o) => isWindow(o) && !isClosedWindow(o, ctx));
 const exteriorDoors = (room: RoomObject, ctx: RuleContext) => exteriorOf(room, ctx).filter((o) => isDoor(o));
 
 // R3-080: at least one operable escape opening (a window or door) opening directly outdoors.
@@ -186,7 +189,7 @@ function escapeOpening(o: ModelObject, ctx: RuleContext): Outcome {
   const room = o as RoomObject;
   if (exteriorDoors(room, ctx).length > 0) return PASS;
   const windows = escapeWindows(room, ctx);
-  if (windows.some((w) => codeText(w, 'window_faces') !== undefined)) return PASS;
+  if (windows.some((w) => windowFaces(w, ctx) !== undefined)) return PASS;
   const unknown = windows[0];
   return unknown === undefined ? fail() : missingAt(NEED.windowFaces, unknown);
 }
@@ -500,8 +503,14 @@ const shutteredEscape = (o: ModelObject, index: ModelIndex) =>
 
 // ---------------------------------------------------------------------------------------------------------------
 
+// R3-079 (EZD-672, Q-0791; Settled "Parts not modeled and Reminder triggers"): its EV charging part, on a New EV
+// charger in a Garage room (9th Edition only, as registered), its room read as the NEC device rules read it (a charger
+// on the Garage's wall is in the Garage). The vehicle-lift part stays not placed.
+const newChargerInGarage = (o: ModelObject, index: ModelIndex) =>
+  newEvChargerRooms(index.model, o).some((r) => roomTypeOf(r) === 'garage');
+
 const BODIES: Readonly<Record<string, RuleBody>> = {
-  'R3-079': NEVER,
+  'R3-079': once('R3-079', ['device'], newChargerInGarage),
   'R3-080': located('R3-080', ['room', 'opening'], escapeBedroom, escapeOpening),
   'R3-081': once('R3-081', ['opening'], newBedroomEscape),
   'R3-082': located('R3-082', ['room', 'opening'], escapeBedroom, windowRule(netClearArea)),

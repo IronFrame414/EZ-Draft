@@ -48,7 +48,8 @@ export type FeatureProps = {
   readonly canExport?: boolean;
   readonly canUploadReferences?: boolean;
   readonly canSeeCosts?: boolean;
-  readonly initialView?: 'sheets';
+  // EZD-1991: Sheets; EZD-1111: Render (the Render view's New render opens Render setup).
+  readonly initialView?: 'sheets' | 'render';
 };
 
 /** What a feature reads to decide whether it is on and what it draws. Later tickets add fields as features need them. */

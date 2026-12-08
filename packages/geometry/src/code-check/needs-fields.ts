@@ -126,6 +126,13 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'garage_door_glazed', place: 'model' },
   { key: 'garage_door_design_pressure', place: 'model' },
   { key: 'garage_door_product_approval', place: 'model' },
+  // EZD-672 (phase-58 EZD-672 "EZD-620's needs map maps the needs strings of NE4-088, NE4-089 and NE4-091 to the
+  // charger's fields"): the EV charger's own values, entered in its inspector (EZD-671; schema existing-details.ts
+  // outputAmps, loadManagement, connection, receptacleRating).
+  { key: 'ev_output_amps', place: 'model' },
+  { key: 'ev_load_management', place: 'model' },
+  { key: 'ev_connection', place: 'model' },
+  { key: 'ev_receptacle_rating', place: 'model' },
   // EZD-652: the glass block wall's and window's own values, entered in their inspector's Code section
   // (schema/wall.ts and schema/opening.ts `glassBlockUnit`, schema/opening.ts `designPressure`).
   { key: 'glass_block_unit', place: 'model' },
@@ -149,6 +156,10 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'generator_transfer', place: 'model' },
   // EZD-660: a spa's own Listed integral GFCI, entered in its inspector's Code section (schema/pool.ts `integralGfci`).
   { key: 'spa_integral_gfci', place: 'model' },
+  // EZD-670 (Q-0791; phase-58 EZD-670 "EZD-620's needs map maps Sunroom category (I to V) to the Sunroom field"): a
+  // Sunroom room's own Sunroom category (schema/room.ts `sunroomCategory`), entered in the Rooms tab's Code section
+  // and shown only on a Sunroom.
+  { key: 'sunroom_category', place: 'model' },
 
   // Openings.
   { key: 'wall_zone', place: [OPENING], input: pick('zone_4', 'zone_5') },
@@ -234,7 +245,6 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'floor_elevation', place: [ROOM], input: num('ft') },
   { key: 'flood_vent_count', place: [ROOM], input: num('count', true) },
   { key: 'flood_vent_area', place: [ROOM], input: num('sq_in') },
-  { key: 'sunroom_category', place: [ROOM], input: pick('i', 'ii', 'iii', 'iv', 'v') },
   {
     key: 'location_class',
     place: [ROOM, BOX, PANEL],
@@ -821,9 +831,11 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'NE4-070': NOT_DRAWN, // room air conditioner
   'NE4-076': ['generator_kw', 'generator_transfer'], // EZD-658: the standby generator's own kW and transfer
   'NE4-085': NOT_DRAWN, // energy storage system
-  'NE4-088': NOT_DRAWN, // EV charger
-  'NE4-089': NOT_DRAWN, // EV charger
-  'NE4-091': NOT_DRAWN, // EV charger
+  // EZD-672: the EV charger's own fields ("EVSE output amperes (or adjusted setting)", "EVSE setting / EMS present",
+  // "EVSE connection type and receptacle rating").
+  'NE4-088': ['ev_output_amps'],
+  'NE4-089': ['ev_load_management'],
+  'NE4-091': ['ev_connection', 'ev_receptacle_rating'],
   'NE4-110': ['spa_integral_gfci'], // EZD-660: the spa's own Listed integral GFCI
   'NE4-121': ['alarm_power'],
 };

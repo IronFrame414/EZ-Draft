@@ -27,6 +27,8 @@ export type RendersListState = {
 };
 
 export type RendersList = {
+  /** EZD-1111: the Render view of a row (S08b Entry points "Renders list row on Render setup (08)"). */
+  viewHref(renderId: string): string;
   get(): RendersListState;
   subscribe(listener: () => void): () => void;
   /** Reads the angle's list (and keeps reading while a row runs). */
@@ -112,6 +114,8 @@ export function createRendersList(d: RendersListDeps): RendersList {
   }
 
   return {
+    viewHref: (renderId) =>
+      `/projects/${encodeURIComponent(d.projectId)}/renders/${encodeURIComponent(renderId)}`,
     get: () => state,
     subscribe: (l) => listeners.add(l),
     async load(angle) {

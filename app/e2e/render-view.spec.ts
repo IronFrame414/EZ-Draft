@@ -1,0 +1,202 @@
+// EZD-1111 (AC-EZD-1111-1 "Before and Split are disabled for a render with no site photo"; AC-EZD-1111-2 "opening a
+// render requests the preview, not the full file"; S08b Controls segment, Zoom, Filmstrip thumbnail, New render, Metadata
+// rows; S08b Data shown; phase-11 EZD-1111 "the 1600 px preview shows first and the full file loads only above 100%
+// zoom"; vault/build/assumptions/EZD-1111.md). Untagged, so desktop 1600 x 1000 in Chromium. Each test has its own
+// company with fixture S (P1) and two finished renders written straight to the database and storage (no render job, no
+// provider: CLAUDE.md rule 5): K-01 of an unsaved camera with no site photo, and a site photo render with its display
+// copy.
+import { randomUUID } from 'node:crypto';
+import type { Page, Request } from '@playwright/test';
+import sharp from 'sharp';
+import {
+  adminDb,
+  cleanup,
+  closeHarness,
+  createMember,
+  createTenant,
+  expect,
+  harnessSql,
+  setPermissions,
+  test,
+} from '../test-harness/e2e/test';
+import { seedFixtureS } from '../test-harness/projects-fixture';
+
+const tid = (page: Page, id: string) => page.getByTestId(id);
+
+function image(width: number, height: number, background: string, format: 'png' | 'jpeg'): Promise<Buffer> {
+  const s = sharp({ create: { width, height, channels: 3, background } });
+  return (format === 'png' ? s.png() : s.jpeg()).toBuffer();
+}
+
+async function upload(bucket: string, path: string, body: Buffer, contentType: string) {
+  const r = await adminDb().storage.from(bucket).upload(path, body, { contentType, upsert: true });
+  if (r.error) throw r.error;
+}
+
+async function company(keys: string[]) {
+  const tenant = await createTenant();
+  const ids = await seedFixtureS(tenant);
+  const projectId = ids.P1;
+  const sql = harnessSql();
+  const [v] = await sql<{ id: string }[]>`
+    insert into public.model_version (project_id, tenant_id, model_json, schema_version)
+    values (${projectId}::uuid, ${tenant}::uuid, '{"objects":[]}'::jsonb, 1) returning id`;
+  const full = await image(2400, 1600, '#2c3e66', 'png');
+  const preview = await image(1600, 1067, '#2c3e66', 'jpeg');
+  const thumb = await image(400, 267, '#2c3e66', 'jpeg');
+  const photo = await image(1200, 800, '#c8a27a', 'jpeg');
+
+  async function render(no: number, sitePhotoId: string | null, code: string): Promise<string> {
+    const id = randomUUID();
+    const dir = `${tenant}/${projectId}/${id}`;
+    await sql`
+      insert into public.render (id, tenant_id, project_id, model_version_id, tier, style, instructions, render_no,
+        status, site_photo_id, code, name, output_path, preview_path, thumb_path, cost_usd)
+      values (${id}::uuid, ${tenant}::uuid, ${projectId}::uuid, ${v!.id}::uuid, 'photoreal', 'Bright transitional',
+        'Pendants on', ${no}, 'needs_review', ${sitePhotoId}::uuid, ${code}, 'Kitchen from family room',
+        ${`${dir}/full.png`}, ${`${dir}/1600.jpg`}, ${`${dir}/400.jpg`}, 0.14)`;
+    await upload('renders', `${dir}/full.png`, full, 'image/png');
+    await upload('renders', `${dir}/1600.jpg`, preview, 'image/jpeg');
+    await upload('renders', `${dir}/400.jpg`, thumb, 'image/jpeg');
+    return id;
+  }
+
+  const photoId = randomUUID();
+  await upload('media', `${tenant}/${projectId}/photo/${photoId}.jpg`, photo, 'image/jpeg');
+  const noPhoto = await render(1, null, 'K01');
+  const withPhoto = await render(2, photoId, 'R01');
+  const m = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
+  await setPermissions(tenant, m.membershipId, keys as never);
+  return { tenant, projectId, email: m.email, noPhoto, withPhoto };
+}
+
+/** Every request the page makes from now on. */
+function recordRequests(page: Page): string[] {
+  const urls: string[] = [];
+  page.on('request', (r: Request) => urls.push(r.url()));
+  return urls;
+}
+
+async function imageLoaded(page: Page) {
+  const img = tid(page, 'render-image');
+  await expect(img).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth), { timeout: 15_000 })
+    .toBeGreaterThan(0);
+  return img;
+}
+
+test.describe('EZD-1111 Render view', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-1111-1 Before and Split are disabled for a render with no site photo', async ({ page, signInAs }) => {
+    test.setTimeout(120_000);
+    const c = await company(['view_projects', 'run_photoreal_renders']);
+    await signInAs(c.email);
+    await page.goto(`/projects/${c.projectId}/renders/${c.noPhoto}`);
+    await imageLoaded(page);
+    await expect(tid(page, 'render-mode-render')).toHaveAttribute('aria-checked', 'true');
+    await expect(tid(page, 'render-mode-before')).toBeDisabled();
+    await expect(tid(page, 'render-mode-split')).toBeDisabled();
+    await expect(tid(page, 'render-mode-render')).toBeEnabled();
+
+    // The site photo render, opened from the filmstrip: Before shows the photo, Split the slider.
+    await tid(page, 'render-filmstrip').getByText('R-01 · 1').click();
+    await expect(page).toHaveURL(new RegExp(`/renders/${c.withPhoto}$`));
+    await imageLoaded(page);
+    await expect(tid(page, 'render-mode-before')).toBeEnabled();
+    await tid(page, 'render-mode-before').click();
+    await expect(tid(page, 'render-image')).toHaveAttribute('src', /\/sign\/media\/.+\/photo\/.+\.jpg/);
+    await tid(page, 'render-mode-split').click();
+    await expect(tid(page, 'render-split')).toBeVisible();
+    await expect(tid(page, 'render-split-handle')).toBeAttached();
+  });
+
+  test('AC-EZD-1111-2 opening a render requests the preview, not the full file; above 100% the full file loads', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const c = await company(['view_projects', 'run_photoreal_renders', 'see_company_costs']);
+    await signInAs(c.email);
+    const urls = recordRequests(page);
+    await page.goto(`/projects/${c.projectId}/renders/${c.noPhoto}`);
+    const img = await imageLoaded(page);
+    await expect(img).toHaveAttribute('src', /\/sign\/renders\/.+\/1600\.jpg/);
+    expect(urls.some((u) => /\/1600\.jpg/.test(u))).toBe(true);
+    expect(urls.filter((u) => /\/full\.png|file=full/.test(u))).toEqual([]);
+    await expect(tid(page, 'render-zoom-value')).toHaveText('100%');
+
+    // Zoom out stays on the preview; zoom in above 100% asks for the full file once.
+    await tid(page, 'render-zoom-out').click();
+    await expect(tid(page, 'render-zoom-value')).toHaveText('75%');
+    expect(urls.filter((u) => /\/full\.png|file=full/.test(u))).toEqual([]);
+    await tid(page, 'render-zoom-value').click();
+    await expect(tid(page, 'render-zoom-value')).toHaveText('100%');
+    const asked = page.waitForResponse((r) => r.url().includes('file=full') && r.status() === 200);
+    await tid(page, 'render-zoom-in').click();
+    await expect(tid(page, 'render-zoom-value')).toHaveText('125%');
+    await asked;
+    await expect(tid(page, 'render-image')).toHaveAttribute('src', /\/sign\/renders\/.+\/full\.png/);
+    await expect(tid(page, 'render-caption')).toContainText('2400 × 1600');
+
+    // S08b Data shown and Decision 5: the inspector rows, the cost for See company costs, the label on the image.
+    await expect(tid(page, 'render-subtitle')).toHaveText('K-01 · Render 1 of 1 · Photoreal');
+    await expect(tid(page, 'render-meta-style')).toContainText('Bright transitional');
+    await expect(tid(page, 'render-meta-instruction')).toContainText('Pendants on');
+    await expect(tid(page, 'render-meta-cost')).toContainText('$0.14');
+    await expect(tid(page, 'render-label')).toHaveText('AI rendering · For illustration; drawings govern');
+    await expect(tid(page, 'render-status')).toHaveText('Needs review');
+  });
+
+  test('S08b Decision 5 and Permissions: no cost, no code edit and no New render without the switches', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const c = await company(['view_projects']);
+    await signInAs(c.email);
+    await page.goto(`/projects/${c.projectId}/renders/${c.noPhoto}`);
+    await imageLoaded(page);
+    await expect(tid(page, 'render-meta-generated')).toBeVisible();
+    await expect(tid(page, 'render-meta-cost')).toHaveCount(0);
+    await expect(tid(page, 'render-edit-label')).toHaveCount(0);
+    await expect(tid(page, 'render-new')).toHaveCount(0);
+    expect(await page.content()).not.toContain('0.14');
+    // EZD-136 (Q-0208): the disclaimer line closes the page (no status bar here).
+    await expect(tid(page, 'disclaimer')).toHaveAttribute('data-placement', 'page');
+  });
+
+  test('S08b Data shown: the code is editable and unique; New render opens Render setup', async ({ page, signInAs }) => {
+    test.setTimeout(180_000);
+    const c = await company(['view_projects', 'run_photoreal_renders']);
+    await signInAs(c.email);
+    await page.goto(`/projects/${c.projectId}/renders/${c.noPhoto}`);
+    await imageLoaded(page);
+    await tid(page, 'render-edit-label').click();
+    // R-01 belongs to the other angle.
+    await tid(page, 'render-code-input').fill('R-01');
+    await tid(page, 'render-label-save').click();
+    await expect(tid(page, 'render-label-error')).toHaveText('Another angle uses that code.');
+    await tid(page, 'render-code-input').fill('k-07');
+    await tid(page, 'render-name-input').fill('Island view');
+    await tid(page, 'render-label-save').click();
+    await expect(tid(page, 'render-subtitle')).toHaveText('K-07 · Render 1 of 1 · Photoreal');
+    await expect(tid(page, 'render-title')).toHaveText('Island view');
+    await page.reload();
+    await expect(tid(page, 'render-subtitle')).toHaveText('K-07 · Render 1 of 1 · Photoreal');
+
+    await tid(page, 'render-new').click();
+    await expect(page).toHaveURL(new RegExp(`/projects/${c.projectId}\\?view=render$`));
+    await expect(tid(page, 'render-angle-panel')).toBeVisible({ timeout: 60_000 });
+    // The Renders list's row opens the Render view again.
+    await page.getByTestId('render-row-open').filter({ hasText: 'Island view' }).click();
+    await expect(page).toHaveURL(new RegExp(`/renders/${c.noPhoto}$`));
+  });
+});

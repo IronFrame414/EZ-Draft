@@ -358,9 +358,9 @@ describe('EZD-630 AC-EZD-630-1 and AC-EZD-630-2: Automatic and Needs data rules,
     none('NE2-003', [...walledRoom(), hvac(uid(500), 'condenser', at(60, 60), 30, 30, { listed_hvac: false })]);
   });
 
-  it('NE2-005 (not checked: sunrooms are not drawn) reports not checked: it never runs', () => {
-    expect(NOT_CHECKED_IDS).toContain('NE2-005');
-    none('NE2-005', [room(R1, rect(0, 0, 120, 120), 'living', { sunroom_category: 'i' })]);
+  // EZD-670 (Q-0791): NE2-005 runs on Sunroom rooms (../../porch-sunroom-foyer.test.ts); on any other room it does not.
+  it('NE2-005 runs only on a Sunroom room', () => {
+    expect(NOT_CHECKED_IDS).not.toContain('NE2-005');
     none('NE2-005', [room(R1, rect(0, 0, 120, 120), 'living')]);
   });
 
@@ -549,6 +549,15 @@ describe('EZD-630 AC-EZD-630-1 and AC-EZD-630-2: Automatic and Needs data rules,
     none('NE2-032', [...walledRoom(), panel()]);
     failsOn('NE2-032', P, [...walledRoom('garage', 96, { location_class: 'damp' }), panel({ code: { enclosure_type: 'nema_1' } })]);
     cannot('NE2-032', 'Location', [...walledRoom(), panel({ point: { x: 0, y: 0 } })]);
+  });
+
+  // EZD-670 (Q-0791): a Porch or lanai room with no Location typed is damp; typed dry still wins.
+  it('NE2-032: a New NEMA 1 panel facing a Porch or lanai room warns as damp', () => {
+    expect(one('NE2-032', [...walledRoom('porch_lanai'), panel({ code: { enclosure_type: 'nema_1' } })])).toMatchObject({
+      status: 'fail',
+      values: { location: 'damp', enclosure: 'nema_1' },
+    });
+    none('NE2-032', [...walledRoom('porch_lanai', 96, { location_class: 'dry' }), panel({ code: { enclosure_type: 'nema_1' } })]);
   });
 
   it('NE2-036: partners in spaces 5 and 7 pass; 5 and 9 warn; a partner on another panel warns; no partner names it', () => {

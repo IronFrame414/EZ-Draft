@@ -177,3 +177,53 @@ describe('EZD-1102 Render models page markup', () => {
     expect(text(err)).toContain("Couldn't load render model settings.");
   });
 });
+
+// EZD-2038 (AC-EZD-2038-2; Q-0917; S15f Controls "Standard: Gemini 3.1 Flash Image 1K, Flux Kontext pro; about $0.04 to
+// $0.07" and "Photoreal: ... Flux Kontext max ...; about $0.08 to $0.15+"; board S15fRender shows "Flux Kontext max" in
+// the Photoreal select). The costs are the low ends of the S15f ranges.
+describe('EZD-2038 Flux Kontext in the tier selects', () => {
+  const FLUX: RenderModelsSettings = {
+    ...SET,
+    tiers: [
+      { tier: 'fast', model: 'gemini-3.1-flash-lite-image-1k', costUsdPerRender: 0.03 },
+      { tier: 'standard', model: 'flux-kontext-pro-1k', costUsdPerRender: 0.04 },
+      { tier: 'photoreal', model: 'flux-kontext-max-1k', costUsdPerRender: 0.08 },
+    ],
+  };
+  const options = (html: string, tier: string) => {
+    const select = new RegExp(`<select[^>]*data-testid="render-models-${tier}-model"[^>]*>([\\s\\S]*?)</select>`).exec(
+      html,
+    )![1];
+    return [...select.matchAll(/<option value="([^"]*)"([^>]*)>([^<]*)<\/option>/g)].map((m) => ({
+      value: m[1],
+      selected: /selected/.test(m[2]),
+      label: m[3],
+    }));
+  };
+
+  it('AC-EZD-2038-2: Standard and Photoreal offer Flux Kontext pro and max with their cost per render', () => {
+    const html = render(<RenderModelsPage initial={FLUX} />);
+    for (const tier of ['standard', 'photoreal']) {
+      const labels = options(html, tier).map((o) => o.label);
+      expect(labels, tier).toContain('Flux Kontext pro');
+      expect(labels, tier).toContain('Flux Kontext max');
+    }
+    expect(options(html, 'standard').find((o) => o.selected)?.label).toBe('Flux Kontext pro');
+    expect(options(html, 'photoreal').find((o) => o.selected)?.label).toBe('Flux Kontext max');
+    expect(openTag(html, 'render-models-standard-cost')).toContain('value="0.04"');
+    expect(openTag(html, 'render-models-photoreal-cost')).toContain('value="0.08"');
+    expect(/data-testid="render-models-photoreal-output"[^>]*>([^<]*)</.exec(html)?.[1]).toBe('1K');
+
+    const form = formOf(FLUX);
+    expect(patchOf(form, true, false)).toEqual({
+      ok: true,
+      patch: {
+        tiers: [
+          { tier: 'fast', model: 'gemini-3.1-flash-lite-image-1k', costUsdPerRender: 0.03 },
+          { tier: 'standard', model: 'flux-kontext-pro-1k', costUsdPerRender: 0.04 },
+          { tier: 'photoreal', model: 'flux-kontext-max-1k', costUsdPerRender: 0.08 },
+        ],
+      },
+    });
+  });
+});

@@ -4,15 +4,8 @@
 // fixture tasks below.
 import { describe, expect, it } from 'vitest';
 import { ALL_ROOMS } from './pack-view';
-import {
-  doneTime,
-  groupTasks,
-  NO_OVERLAY,
-  openCount,
-  overlayTasks,
-  shownChecks,
-  taskText,
-} from './tasks-view';
+import { doneTime, groupTasks, taskText } from './tasks-rows';
+import { NO_OVERLAY, openCount, overlayTasks, shownChecks } from './tasks-view';
 import type { FieldPackTask } from './types';
 
 const task = (o: Partial<FieldPackTask> & Pick<FieldPackTask, 'id' | 'phase' | 'phasePosition'>): FieldPackTask => ({

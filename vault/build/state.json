@@ -825,7 +825,15 @@
     "EZD-669",
     "EZD-2034",
     "EZD-1019",
-    "EZD-1110"
+    "EZD-1110",
+    "EZD-2038",
+    "EZD-670",
+    "EZD-672",
+    "EZD-1405",
+    "EZD-1111",
+    "EZD-673",
+    "EZD-674",
+    "EZD-1406"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4807,6 +4815,70 @@
       "ts": "2026-12-08T11:46:19Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-2038",
+      "title": "Third render provider: Flux Kontext",
+      "commit": "7b21795db",
+      "ts": "2026-12-08T12:57:57Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-670",
+      "title": "Porch or lanai, Sunroom and Foyer rooms and their code rules",
+      "commit": "d0c6ee53a",
+      "ts": "2026-12-08T13:35:13Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-672",
+      "title": "EV charger code rules switched on",
+      "commit": "4b2013b5e",
+      "ts": "2026-12-08T15:53:56Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1405",
+      "title": "Plan and 3D tabs",
+      "commit": "78172814b",
+      "ts": "2026-12-08T16:31:57Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1111",
+      "title": "Render view",
+      "commit": "571c8294b",
+      "ts": "2026-12-08T17:05:26Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-673",
+      "title": "Load calc and takeoff read the new kinds",
+      "commit": "76cc0e86d",
+      "ts": "2026-12-08T18:01:56Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-674",
+      "title": "Not checked list after phase 58",
+      "commit": "3069d3832",
+      "ts": "2026-12-08T18:50:28Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-1406",
+      "title": "Measure tab",
+      "commit": "b5ddbe39e",
+      "ts": "2026-12-08T19:18:46Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -4929,7 +5001,8 @@
     "EZD-665": 1,
     "EZD-1021": 1,
     "EZD-1013": 1,
-    "EZD-1109": 1
+    "EZD-1109": 1,
+    "EZD-1405": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5473,47 +5546,36 @@
       "reason": "check red after a review fix",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1405": {
+      "ts": "2026-12-08T14:28:13Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-670": {
-      "lane": 2,
-      "title": "Porch or lanai, Sunroom and Foyer rooms and their code rules",
-      "started": "2026-12-08T10:20:21Z",
-      "develop": "a49fd7a2b",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 22026,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 19601,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 20231,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-1405": {
+    "EZD-1112": {
       "lane": 1,
-      "title": "Plan and 3D tabs",
-      "started": "2026-12-08T11:18:49Z",
-      "develop": "955570441",
+      "title": "Comment pins",
+      "started": "2026-12-08T17:06:02Z",
+      "develop": "deb1c2169",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 65306,
+          "pgid": 76861,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 18535,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-08T06:11:03Z",
+  "advisories_checked_at": "2026-12-08T18:12:33Z",
   "hold": {},
-  "perf_trend_at": "2026-12-07T13:08:15Z",
+  "perf_trend_at": "2026-12-08T13:09:07Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",

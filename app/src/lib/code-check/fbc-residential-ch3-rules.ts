@@ -35,6 +35,7 @@ import {
   type WallObject,
 } from './model-index';
 import { FBC_R_CH3_NOT_CHECKED } from './not-checked';
+import { enclosedPorchOrSunroom } from './porch-sunroom-foyer-rules';
 import { FIREBLOCKING_BODY, STAIR_LIGHTING_BODY, UNDER_STAIR_BODY, firstNewStair } from './stair-rules';
 import { isNewSkylight, isSkylight, skylightWindLoad } from './skylight-rules';
 import { garageDoorGlazing, garageDoorWindValues, isGarageDoor, isNewGarageDoor } from './garage-door-rules';
@@ -848,7 +849,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   // EZD-650: on the New garage door (./garage-door-rules.ts).
   'R3-004': located('R3-004', ['opening', 'room'], (o) => isNewGarageDoor(o), garageDoorDebris),
   'R3-005': NEVER,
-  'R3-006': NEVER,
+  // EZD-670 (Q-0791): on a Porch or lanai or Sunroom room with a New wall or opening along its edges.
+  'R3-006': { appliesTo: ['room'], when: enclosedPorchOrSunroom },
   'R3-007': { appliesTo: ['room'], when: isAnchorRoom, test: floodHazard },
   'R3-008': { appliesTo: ['room'], when: isAnchorRoom, test: coastalLine },
   // EZD-646 (Settled "Other rules that name stairs"): a change of use, on the anchor room; else a New stair, on the

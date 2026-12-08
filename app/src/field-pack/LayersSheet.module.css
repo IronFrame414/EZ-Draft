@@ -1,0 +1,90 @@
+/* EZD-1405 (board S17Field): the Layers bottom sheet with one switch per layer; loaded with the sheet on the Layers
+   button's first tap. Colours, radii and type are tokens; lengths are plain px. */
+
+.sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 15;
+  padding: 8px 16px 24px;
+  border-top: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-14) var(--ez-radius-14) 0 0;
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-dialog);
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheetTitle {
+  margin: 0;
+  font-size: var(--ez-text-17);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.sheetClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.toggles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--ez-border);
+  background: transparent;
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-16);
+  text-align: left;
+  cursor: pointer;
+}
+
+.switch {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-slate-300);
+}
+
+.switch::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-switch-knob);
+  content: '';
+}
+
+.toggle[aria-checked='true'] .switch {
+  background: var(--ez-cobalt);
+}
+
+.toggle[aria-checked='true'] .switch::after {
+  left: 19px;
+}
