@@ -8,6 +8,7 @@
 // EZD-630: one electric utility point alone shows its Circuit and GFCI/AFCI above it the same way.
 // EZD-652: one glass block wall or one window alone shows its glass block fields (Infill, Code) below it.
 // EZD-661: one floor drain alone shows its Code fields (outlet size, removable strainer, trap seal protection) below it.
+// EZD-666: one microwave or wall oven alone shows its Width, Depth, Mount (microwave) and Connection below it.
 import type { ReactElement } from 'react';
 import { InspectorEmpty } from '../InspectorEmpty';
 import { BulkPanel } from './BulkPanel';
@@ -17,6 +18,7 @@ import type { InspectorContentProps, InspectorKind, InspectorKindProps } from '.
 import { ElectricPointSection } from './electric-point';
 import { FloorDrainSection } from './floor-drain';
 import { GlassBlockSection } from './glass-block';
+import { MicrowaveOvenSection } from './microwave-oven';
 import { WallFixtureSection } from './wall-fixture';
 import { WallPanel } from './WallPanel';
 
@@ -42,6 +44,7 @@ function Panel({ ctx, content }: InspectorKindProps) {
       <WallFixtureSection ctx={ctx} id={ctx.ids[0]!} />
       <ElectricPointSection ctx={ctx} id={ctx.ids[0]!} />
       {shown}
+      <MicrowaveOvenSection ctx={ctx} id={ctx.ids[0]!} />
       <GlassBlockSection ctx={ctx} id={ctx.ids[0]!} />
       <FloorDrainSection ctx={ctx} id={ctx.ids[0]!} />
     </>
