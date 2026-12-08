@@ -43,3 +43,32 @@ export function modeEnabled(mode: ViewMode, v: ModeView): boolean {
 export function isFinished(status: RenderView['status']): boolean {
   return status !== 'pending' && status !== 'running' && status !== 'failed';
 }
+
+// EZD-1112 (S08b Add comment pin "Next click on the image drops a numbered pin"; Comment list item "Click highlights and
+// scrolls to the pin"; vault/build/assumptions/EZD-1112.md Settled "Pins": "pin_xy as fractions 0-1 of the image").
+
+/** Where a click lands on the image as it is drawn now (zoom and pan included): fractions 0-1 from its left and top
+ * edges, or null for a click outside the image. */
+export function pinAt(
+  rect: { left: number; top: number; width: number; height: number },
+  clientX: number,
+  clientY: number,
+): { x: number; y: number } | null {
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  const x = (clientX - rect.left) / rect.width;
+  const y = (clientY - rect.top) / rect.height;
+  if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+  return { x, y };
+}
+
+/** The pan that brings the pin at (x, y) to the middle of the image's box at this zoom (the transform scales about the
+ * box centre); 0, 0 at 100% and below, where the whole image shows. */
+export function panToPin(
+  box: { width: number; height: number },
+  zoom: number,
+  pin: { x: number; y: number },
+): { x: number; y: number } {
+  if (zoom <= ZOOM_FIT) return { x: 0, y: 0 };
+  const s = zoom / 100;
+  return { x: -(pin.x - 0.5) * box.width * s || 0, y: -(pin.y - 0.5) * box.height * s || 0 };
+}

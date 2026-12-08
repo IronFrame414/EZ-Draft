@@ -9,13 +9,16 @@
 // phase-11 EZD-1111 "filmstrip with New render (thumbnails only, off-screen tiles loaded lazily); the 1600 px preview
 // shows first and the full file loads only above 100% zoom or on Download"; AC-EZD-1111-1, -2; board S08bRenderView;
 // vault/build/assumptions/EZD-1111.md). The Render view of one render at /projects/[id]/renders/[renderId].
-// Comments (EZD-1112), Mark area / Fix / Regenerate (EZD-1113), Approve / Mark client-ready (EZD-1114), Download
+// EZD-1112: comment pins (Add comment pin in the tools bar, the pins and popover over the image, the inspector's
+// Comments block; Comments.tsx). Mark area / Fix / Regenerate (EZD-1113), Approve / Mark client-ready (EZD-1114), Download
 // (EZD-1116) and Send image (EZD-1213) are their tickets' and are not drawn here.
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
   type ReactNode,
@@ -30,11 +33,14 @@ import { useOnline } from '../../../../../../lib/network/online';
 import type { MessageKey } from '../../../../../../server/messages/catalog';
 import type { RenderView } from '../../../../../../server/renders/view';
 import type { SelectionRow } from '../../../../../../lib/renders/selections';
+import { CommentsSection, PinLayer, type ImageBox } from './Comments';
 import {
   formatCode,
   isFinished,
   modeEnabled,
   needsFull,
+  panToPin,
+  pinAt,
   VIEW_MODES,
   ZOOM_FIT,
   zoomIn,
@@ -108,8 +114,14 @@ export function RenderViewScreen({
   const [label, setLabel] = useState({ code: view.code, name: view.name });
   const [editing, setEditing] = useState(false);
   const [retry, setRetry] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const [comments, setComments] = useState(view.comments);
+  const [activePin, setActivePin] = useState<string | null>(null);
+  const [pinning, setPinning] = useState(false);
+  const [draft, setDraft] = useState<{ x: number; y: number } | null>(null);
+  const [box, setBox] = useState<ImageBox | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
 
   const projectId = view.projectId;
@@ -154,8 +166,38 @@ export function RenderViewScreen({
     return () => area.removeEventListener('wheel', onWheel);
   }, []);
 
+  // EZD-1112: the image's layout box, for the pin layer (kept as the card or the image resizes).
+  const measure = useCallback(() => {
+    const img = imageRef.current;
+    setBox(
+      img === null || img.offsetWidth === 0
+        ? null
+        : { left: img.offsetLeft, top: img.offsetTop, width: img.offsetWidth, height: img.offsetHeight },
+    );
+  }, []);
+  useLayoutEffect(() => {
+    measure();
+    const area = areaRef.current;
+    if (area === null || typeof ResizeObserver === 'undefined') return;
+    const o = new ResizeObserver(measure);
+    o.observe(area);
+    return () => o.disconnect();
+  }, [measure, mode]);
+
+  // Esc leaves Add comment pin and drops an unsaved pin.
+  useEffect(() => {
+    if (!pinning && draft === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setPinning(false);
+      setDraft(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pinning, draft]);
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (zoom <= ZOOM_FIT || mode === 'split') return;
+    if (zoom <= ZOOM_FIT || mode === 'split' || pinning) return;
     drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
@@ -181,6 +223,30 @@ export function RenderViewScreen({
     mode === 'before' ? view.beforeUrl : mode === 'model' ? view.modelUrl : renderSrc;
   const code = formatCode(label.code);
   const transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})`;
+  const commentsUrl = `${base}/comments`;
+  const canPin = finished && online && renderSrc !== null;
+  const showPins = finished && mode === 'render' && renderSrc !== null && box !== null;
+
+  // Add comment pin: the next click on the image drops the pin (S08b Controls).
+  const onImageClick = (e: ReactMouseEvent<HTMLImageElement>) => {
+    if (!pinning || mode !== 'render') {
+      setActivePin(null);
+      return;
+    }
+    const at = pinAt(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY);
+    if (at === null) return;
+    setPinning(false);
+    setActivePin(null);
+    setDraft(at);
+  };
+
+  // A comment list item: highlight its pin and bring it into view.
+  const goToPin = (c: { id: string; x: number; y: number }) => {
+    setMode('render');
+    setActivePin(c.id);
+    if (box !== null) setPan(panToPin(box, zoom, c));
+    cardRef.current?.scrollIntoView?.({ block: 'nearest' });
+  };
 
   const retryRender = async () => {
     setRetry('busy');
@@ -220,6 +286,7 @@ export function RenderViewScreen({
               className={styles.area}
               ref={areaRef}
               data-zoomed={zoom > ZOOM_FIT ? '' : undefined}
+              data-pinning={pinning ? '' : undefined}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
               onPointerUp={onPointerUp}
@@ -278,6 +345,7 @@ export function RenderViewScreen({
                 </div>
               ) : (
                 <img
+                  ref={imageRef}
                   className={styles.image}
                   src={shown}
                   alt={view.name ?? ''}
@@ -285,7 +353,9 @@ export function RenderViewScreen({
                   style={{ transform }}
                   data-testid="render-image"
                   data-mode={mode}
+                  onClick={onImageClick}
                   onLoad={(e) => {
+                    measure();
                     if (mode === 'render' && full.state === 'ready') {
                       const img = e.currentTarget;
                       setSize({ w: img.naturalWidth, h: img.naturalHeight });
@@ -293,6 +363,32 @@ export function RenderViewScreen({
                   }}
                 />
               )}
+              {showPins ? (
+                <PinLayer
+                  box={box}
+                  transform={transform}
+                  zoom={zoom}
+                  comments={comments}
+                  activeId={activePin}
+                  onSelect={setActivePin}
+                  draft={draft}
+                  draftN={comments.length + 1}
+                  online={online}
+                  commentsUrl={commentsUrl}
+                  fetchImpl={fetchImpl}
+                  onSaved={(next, id) => {
+                    setComments(next);
+                    setDraft(null);
+                    setActivePin(id);
+                  }}
+                  onCancel={() => setDraft(null)}
+                />
+              ) : null}
+              {pinning ? (
+                <span className={styles.pinHint} role="status" data-testid="render-pin-hint">
+                  {t('office.render_view.pin_hint')}
+                </span>
+              ) : null}
               {full.state === 'loading' ? (
                 <span className={styles.loadingFull} role="status" data-testid="render-loading-full">
                   {t('office.render_view.loading_full')}
@@ -368,6 +464,23 @@ export function RenderViewScreen({
                 <Icon name="add" size={18} />
               </button>
               <span className={styles.toolDivider} aria-hidden="true" />
+              <button
+                type="button"
+                className={styles.tool}
+                onClick={() => {
+                  setMode('render');
+                  setDraft(null);
+                  setActivePin(null);
+                  setPinning((on) => !on);
+                }}
+                disabled={!canPin}
+                aria-pressed={pinning}
+                aria-label={t('office.render_view.add_pin')}
+                title={t('office.render_view.add_pin')}
+                data-testid="render-add-pin"
+              >
+                <Icon name="chat_bubble" size={18} />
+              </button>
               <button
                 type="button"
                 className={styles.tool}
@@ -528,6 +641,19 @@ export function RenderViewScreen({
               ))}
             </dl>
           </section>
+
+          <CommentsSection
+            comments={comments}
+            activeId={activePin}
+            online={online}
+            commentsUrl={commentsUrl}
+            fetchImpl={fetchImpl}
+            onSelect={goToPin}
+            onChanged={(next) => {
+              setComments(next);
+              if (activePin !== null && !next.some((c) => c.id === activePin)) setActivePin(null);
+            }}
+          />
         </aside>
       </main>
     </div>

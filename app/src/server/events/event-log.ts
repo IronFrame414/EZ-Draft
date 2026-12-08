@@ -104,6 +104,8 @@ export const EVENT_LOG: EventLogRules = {
   'render.model_changed': SINK,
   'render.outdated': SINK,
   'render.hidden_from_client': SINK,
+  // EZD-1112: public.create_render_comment writes the row in the pin's own transaction, on the project.
+  'render.comment_created': TRANSACTION,
   'translation.created': SINK,
   'translation.approved': SINK,
   'field.measurement_submitted': SINK,

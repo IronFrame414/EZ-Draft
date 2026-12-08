@@ -485,3 +485,195 @@
   background: var(--ez-cobalt);
   color: var(--ez-surface);
 }
+
+/* ---- EZD-1112: comment pins (board S08bRenderView .pin: a 26 px cobalt tear with a 2 px white ring, its point at the
+   bottom left; the popover a white overlay card; client pins in a second colour) ---- */
+.area[data-pinning] {
+  cursor: crosshair;
+}
+
+.pinHint {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ez-surface);
+  color: var(--ez-slate-700);
+  font-size: var(--ez-text-12);
+  box-shadow: var(--ez-shadow-floating);
+  pointer-events: none;
+}
+
+.pinLayer {
+  position: absolute;
+  transform-origin: center center;
+  pointer-events: none;
+}
+
+.pinAt {
+  position: absolute;
+  transform-origin: 0 100%;
+  pointer-events: auto;
+}
+
+.pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid var(--ez-surface);
+  border-radius: 50% 50% 50% 4px;
+  background: var(--ez-cobalt);
+  box-shadow: var(--ez-shadow-segment);
+  color: var(--ez-surface);
+  font: inherit;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.pin[data-kind='client'] {
+  background: var(--ez-amber);
+}
+
+.pin[data-resolved] {
+  opacity: 0.55;
+}
+
+.pin[data-active] {
+  outline: 2px solid var(--ez-cobalt-deep);
+  outline-offset: 1px;
+}
+
+.pin[data-small] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  font-size: var(--ez-text-11);
+  cursor: inherit;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 240px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-floating);
+  color: var(--ez-slate-700);
+  font-size: var(--ez-text-13);
+  box-sizing: border-box;
+}
+
+.popoverHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.popoverName {
+  color: var(--ez-ink);
+  font-weight: 600;
+}
+
+.popoverName[data-kind='client'] {
+  color: var(--ez-amber-text);
+}
+
+.popoverTime {
+  color: var(--ez-slate-400);
+  font-size: var(--ez-text-12);
+  white-space: nowrap;
+}
+
+.popoverText {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.commentBox {
+  gap: 8px;
+  width: 260px;
+}
+
+.commentInput {
+  min-height: 64px;
+  padding: 6px 10px;
+  border: 1px solid var(--ez-divider);
+  border-radius: 8px;
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  resize: vertical;
+}
+
+.resolvedTag {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ez-green-tint);
+  color: var(--ez-slate-700);
+  font-size: var(--ez-text-12);
+}
+
+.commentList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commentItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 8px;
+}
+
+.commentItem[data-active] {
+  background: var(--ez-cobalt-tint);
+}
+
+.commentItem[data-resolved] .commentText {
+  color: var(--ez-slate-400);
+}
+
+.commentMain {
+  display: flex;
+  gap: 8px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.commentText {
+  color: var(--ez-slate-700);
+  font-size: var(--ez-text-13);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.commentActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-left: 30px;
+}

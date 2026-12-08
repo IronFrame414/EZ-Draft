@@ -2422,6 +2422,9 @@ isOneToOne: false
               "project_id": string,"tenant_id": string
             }[]
                            },
+"create_render_comment":
+{ Args: { "p_render": string,"p_text": string,"p_x": number,"p_y": number }; Returns: Json
+                           },
 "create_role":
 { Args: { "p_granted": (string)[],"p_ip"?: unknown,"p_name": string }; Returns: Json
                            },
@@ -2499,6 +2502,9 @@ isOneToOne: false
                            },
 "delete_project":
 { Args: { "p_confirm_name": string,"p_project": string }; Returns: Json
+                           },
+"delete_render_comment":
+{ Args: { "p_comment": string }; Returns: Json
                            },
 "delete_role":
 { Args: { "p_ip"?: unknown,"p_role_id": string }; Returns: Json
@@ -2968,6 +2974,9 @@ isOneToOne: false
                            },
 "set_reference_alignment":
 { Args: { "p_alignment": Json,"p_floor": string,"p_project": string,"p_reference": string }; Returns: undefined
+                           },
+"set_render_comment_resolved":
+{ Args: { "p_comment": string,"p_resolved": boolean }; Returns: Json
                            },
 "set_render_mask":
 { Args: { "p_render": string }; Returns: Json

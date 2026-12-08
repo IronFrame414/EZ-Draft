@@ -14,6 +14,7 @@ import { selectionsOf, type Selection } from '../../lib/renders/selections';
 import { listEdgeProfiles } from '../countertops/edge-profiles';
 import { MEDIA_BUCKET, sitePhotoDisplayPath, sitePhotoUploadPath } from '../site-photos/paths';
 import { SIGNED_DOWNLOAD_SECONDS, StorageError } from '../storage/objects';
+import { readRenderComments, type RenderComment } from './comments';
 import { RENDERS_BUCKET } from './paths';
 import type { RenderStatus, RenderTier } from './renders';
 
@@ -62,6 +63,9 @@ export type RenderView = {
   modelUrl: string | null;
   filmstrip: FilmstripTile[];
   selections: Selection[];
+  /** EZD-1112: the render's comment pins, numbered in creation order (server/renders/comments.ts forViewer decides
+   * who may resolve or delete each before they leave the server). */
+  comments: RenderComment[];
 };
 
 /** The renders shown on the filmstrip. */
@@ -147,8 +151,8 @@ export async function readRenderView(
 ): Promise<RenderView | null> {
   if (!UUID.test(projectId) || !UUID.test(renderId)) return null;
   const cols = o.canSeeCosts ? `${COLUMNS}, cost_usd` : COLUMNS;
-  // The render, the filmstrip and the selections do not depend on each other: they start together.
-  const [one, strip, selections] = await Promise.all([
+  // The render, the filmstrip, the selections and the comments do not depend on each other: they start together.
+  const [one, strip, selections, comments] = await Promise.all([
     client.from('render').select(cols).eq('project_id', projectId).eq('id', renderId).maybeSingle(),
     client
       .from('render')
@@ -157,6 +161,7 @@ export async function readRenderView(
       .order('render_no', { ascending: false })
       .limit(FILMSTRIP_LIMIT),
     readSelections(client, projectId),
+    readRenderComments(client, renderId),
   ]);
   if (one.error) throw one.error;
   if (strip.error) throw strip.error;
@@ -262,6 +267,7 @@ export async function readRenderView(
     modelUrl: renderUrls.get(guidePath) ?? null,
     filmstrip,
     selections,
+    comments,
   };
   if (o.canSeeCosts) view.costUsd = r.cost_usd == null ? null : Number(r.cost_usd);
   return view;

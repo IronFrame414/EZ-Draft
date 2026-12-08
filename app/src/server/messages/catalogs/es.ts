@@ -495,6 +495,7 @@ export const es = {
   'field.event.render.model_changed': 'Modelo de render cambiado',
   'field.event.render.outdated': 'Render desactualizado',
   'field.event.render.hidden_from_client': 'Render oculto al cliente',
+  'field.event.render.comment_created': 'Comentario agregado al render',
   'field.event.translation.created': 'Traducción creada',
   'field.event.translation.approved': 'Traducción aprobada',
   'field.event.field.measurement_submitted': 'Medida de campo enviada',

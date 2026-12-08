@@ -73,6 +73,9 @@ export const EVENTS = {
   'render.model_changed': { kind: 'internal', later: 'EZD-1115' },
   'render.outdated': { kind: 'internal', later: 'EZD-1115' },
   'render.hidden_from_client': { kind: 'internal', later: 'EZD-1114' },
+  // EZD-1112 (vault/build/assumptions/EZD-1112.md Settled "Pins": "render.comment_created goes to the event log
+  // only"): written by public.create_render_comment (20261208210000_render_comment_write.sql).
+  'render.comment_created': { kind: 'log_only' },
   'translation.created': { kind: 'internal', later: 'EZD-1502' },
   'translation.approved': { kind: 'internal', notInV1: 'Q-0234' },
   'field.measurement_submitted': { kind: 'internal', later: 'EZD-1407' },
@@ -436,6 +439,8 @@ export interface EventPayloads {
     tier: 'fast' | 'standard' | 'photoreal';
     count: number;
   };
+  // EZD-1112: written in SQL only (public.create_render_comment); the render and the new pin.
+  'render.comment_created': { renderId: string; commentId: string };
   // EZD-1102: the tiers whose model or cost changed, and whether the allowance changed.
   'render.model_config_updated': {
     tiers: ('fast' | 'standard' | 'photoreal')[];

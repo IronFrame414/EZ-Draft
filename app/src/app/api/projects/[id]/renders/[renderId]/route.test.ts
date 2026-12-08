@@ -65,17 +65,17 @@ describe('EZD-1111 render view route', () => {
 
   it('AC-EZD-1111-2: opening reads the view (preview links) and never asks for the full file', async () => {
     guard.mockResolvedValueOnce(permitted(['view_projects']));
-    vi.mocked(readRenderView).mockResolvedValue({ id: R, previewUrl: 'https://x/1600.jpg' } as never);
+    vi.mocked(readRenderView).mockResolvedValue({ id: R, previewUrl: 'https://x/1600.jpg', comments: [] } as never);
     const res = await get();
     expect(res.status).toBe(200);
     expect(guard).toHaveBeenCalledWith('view_projects');
-    expect(await res.json()).toEqual({ id: R, previewUrl: 'https://x/1600.jpg' });
+    expect(await res.json()).toEqual({ id: R, previewUrl: 'https://x/1600.jpg', comments: [] });
     expect(renderFullUrl).not.toHaveBeenCalled();
     expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 
   it('S08b Decision 5: the cost is read only with See company costs', async () => {
-    vi.mocked(readRenderView).mockResolvedValue({ id: R } as never);
+    vi.mocked(readRenderView).mockResolvedValue({ id: R, comments: [] } as never);
     guard.mockResolvedValueOnce(permitted(['view_projects']));
     await get();
     expect(vi.mocked(readRenderView).mock.calls[0]?.[3]).toEqual({ canSeeCosts: false });

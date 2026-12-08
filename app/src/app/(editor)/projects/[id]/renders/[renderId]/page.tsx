@@ -19,6 +19,7 @@ import { createSessionClient } from '../../../../../../server/auth/supabase-serv
 import { reportError } from '../../../../../../server/errors/report';
 import { pageMessages } from '../../../../../../server/messages/page-messages';
 import { can } from '../../../../../../server/permissions';
+import { forViewer } from '../../../../../../server/renders/comments';
 import { readRenderView, type RenderView } from '../../../../../../server/renders/view';
 import { settingsPermissionContext } from '../../../../../../server/settings/shell-data';
 import { RenderViewScreen } from './RenderViewScreen';
@@ -54,7 +55,14 @@ export default async function RenderViewPage({
   }
   const known = ctx !== null && ctx !== 'failed';
   if (view === null || (known && !can(ctx, 'view_projects', { projectId: id }))) notFound();
-  const shown: RenderView = { ...view };
+  // EZD-1112: who may resolve or delete each pin (its author, or Edit model); no user ids leave the server.
+  const shown: RenderView = {
+    ...view,
+    comments: forViewer(view.comments, {
+      appUserId: known ? ctx.appUserId : null,
+      editModel: known && can(ctx, 'edit_model', { projectId: id }),
+    }),
+  };
   if (!known || !can(ctx, 'see_company_costs', { projectId: id })) delete shown.costUsd;
   const canEdit = known && can(ctx, RUN_KEY[view.tier], { projectId: id });
   const canRender = known && Object.values(RUN_KEY).some((k) => can(ctx, k, { projectId: id }));

@@ -59,6 +59,7 @@ const view = (over: Partial<RenderView> = {}): RenderView => ({
     { row: 'hardware', value: null, status: 'open' },
     { row: 'grout', value: null, status: 'open' },
   ],
+  comments: [],
   ...over,
 });
 
