@@ -485,7 +485,8 @@ function equipmentGround(o: ModelObject): RuleOutcome {
 // point's (EZD-630 Settled). The value lives on the circuit, so the circuit is asked; a New appliance with no electric
 // point, or a point with no circuit, is told so on the appliance (as NE2-059). An existing 3-wire circuit warns, since a
 // new or relocated appliance outlet is new circuit work (its note); the user may accept it with a note.
-const FOUR_WIRE_KINDS: ReadonlySet<string> = new Set(['range', 'cooktop', 'dryer']);
+// EZD-667 (Q-0791; phase-58 EZD-667 "NE3-034 (EZD-634; wall oven)"): and the wall oven (its applies_to "oven").
+const FOUR_WIRE_KINDS: ReadonlySet<string> = new Set(['range', 'cooktop', 'dryer', 'wall_oven']);
 const isFourWireAppliance = (o: ModelObject): o is Fixture => o.type === 'fixture' && FOUR_WIRE_KINDS.has(o.data.attributes.kind);
 /** The live ranges, cooktops and dryers whose electric point is on the circuit. */
 const appliancesOn = (model: ModelDocument, c: Circuit): Fixture[] =>

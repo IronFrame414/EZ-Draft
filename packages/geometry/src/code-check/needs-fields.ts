@@ -72,6 +72,15 @@ import {
   WINDOW_TYPES,
 } from './fields/helpers';
 
+// EZD-667 (Q-0791; phase-58 EZD-667 "EZD-620's needs map maps the needs strings of M-101, G-088, NE3-034, NE4-037 and
+// NE4-039 to the microwave and wall oven Code fields"; assumptions/EZD-666.md "EZD-667 maps the needs"): the microwave
+// and wall oven take only the appliance fields their own rules read (R34): the wall oven its household listing (M-101,
+// G-088), nameplate and marked maximum breaker (NE4-018) and disconnect method (NE4-037); the microwave its nameplate
+// amperes (NE2-086) and disconnect method (NE4-037, Hard-wired). NE3-034's field is the circuit's and NE4-039's the
+// receptacle's, as for every appliance.
+const WALL_OVEN = t('fixture', 'wall_oven');
+const MICROWAVE_OVEN = t('fixture', 'microwave', 'wall_oven');
+
 
 // EZD-2061: the code rule tickets' own fields (./fields/<slot>.ts) follow every field below.
 export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
@@ -325,7 +334,7 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   },
   { key: 'vent_terminal_location', place: FUEL_EQUIPMENT, input: TEXT },
   { key: 'listed_clearances', place: FUEL_EQUIPMENT, input: TEXT },
-  { key: 'household_listed', place: [APPLIANCES], input: YES_NO },
+  { key: 'household_listed', place: [APPLIANCES, WALL_OVEN], input: YES_NO },
   {
     key: 'heating_type',
     place: [AIR_HANDLER],
@@ -462,14 +471,14 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
     place: [ATTIC_HATCH],
     input: pick('scuttle', 'pull_down_stair', 'permanent_stair'),
   },
-  { key: 'nameplate_amps', place: [APPLIANCES], input: num('amps') },
-  { key: 'nameplate_watts', place: [APPLIANCES], input: num('watts') },
-  { key: 'nameplate_volts', place: [APPLIANCES], input: num('volts', true) },
-  { key: 'max_breaker', place: [APPLIANCES], input: num('amps', true) },
+  { key: 'nameplate_amps', place: [APPLIANCES, MICROWAVE_OVEN], input: num('amps') },
+  { key: 'nameplate_watts', place: [APPLIANCES, WALL_OVEN], input: num('watts') },
+  { key: 'nameplate_volts', place: [APPLIANCES, WALL_OVEN], input: num('volts', true) },
+  { key: 'max_breaker', place: [APPLIANCES, WALL_OVEN], input: num('amps', true) },
   { key: 'cord_connected', place: [DISPOSAL, DISHWASHER], input: YES_NO },
   {
     key: 'disconnect_method',
-    place: [APPLIANCES, AIR_HANDLER, CONDENSER],
+    place: [APPLIANCES, AIR_HANDLER, CONDENSER, MICROWAVE_OVEN],
     input: pick('local_switch', 'in_sight_panel', 'breaker_lock', 'cord_and_plug'),
   },
 ]);

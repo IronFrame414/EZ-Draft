@@ -21,7 +21,7 @@
 //     case is Service upgrade. NE4-008: a panel whose load calc holds a New EV charger load.
 //   NE4-010: a New motor or refrigeration appliance (disposal, dishwasher, washer, dryer, refrigerator, hood) or a New
 //     air handler or condenser. NE4-013: a New appliance. NE4-017: a New range or cooktop. NE4-019: a New water
-//     heater. NE4-023: a New dishwasher, disposal, hood or water heater. NE4-027: a New cooktop.
+//     heater. NE4-023: a New dishwasher, disposal, hood or water heater. NE4-027: a New cooktop or wall oven (EZD-667).
 //   NE4-031 to 034: a New ceiling fan. NE4-035, 041, 042: a New appliance, air handler or condenser. NE4-036: a New
 //     exhaust fan. NE4-040: a New range. NE4-050: a New air handler. NE4-058, 059: a New disposal that is not
 //     cord-connected (a hard-wired motor).
@@ -240,8 +240,8 @@ const APPLIANCE_KINDS = kinds('cooktop', 'range', 'hood', 'refrigerator', 'dishw
 const FASTENED_KINDS = kinds('cooktop', 'range', 'hood', 'dishwasher', 'disposal', 'water_heater');
 // NE4-014: household ranges and cooking appliances may be sized by Table 220.55 (the load calculation), not here.
 const COOKING_KINDS = kinds('cooktop', 'range');
-// NE4-018: the single non-motor appliances the model draws (the wall oven is not a fixture kind).
-const NON_MOTOR_KINDS = kinds('water_heater', 'range', 'cooktop');
+// NE4-018: the single non-motor appliances the model draws. EZD-667 (Q-0791): and the wall oven (its applies_to).
+const NON_MOTOR_KINDS = kinds('water_heater', 'range', 'cooktop', 'wall_oven');
 const MOTOR_KINDS = kinds('disposal', 'dishwasher', 'washer', 'dryer', 'refrigerator', 'hood');
 // NE4-039: the appliances a receptacle can sit behind (cord-connected appliances of its applies_to).
 const CORD_KINDS = kinds('dishwasher', 'disposal', 'hood', 'refrigerator', 'washer', 'dryer', 'range');
@@ -252,6 +252,17 @@ const fixtureKind = (k: string) => (o: ModelObject): o is Fixture => isFixtureOf
 const isDishwasher = fixtureKind('dishwasher');
 const isDisposal = fixtureKind('disposal');
 const isHood = fixtureKind('hood');
+// EZD-667 (Q-0791; phase-58 EZD-667; assumptions/EZD-667.md): the microwave and wall oven by their Mount and Connection
+// (schema/fixture.ts). Connection Hard-wired is permanently connected; Cord and plug, or not given, may plug in.
+const isMicrowave = fixtureKind('microwave');
+const isWallOven = fixtureKind('wall_oven');
+const connectionOf = (o: ModelObject) => (o.type === 'fixture' ? (o.data.attributes.connection ?? null) : null);
+const isOverRangeMicrowave = (o: ModelObject): o is Fixture => isMicrowave(o) && o.data.attributes.mount === 'over_range';
+// NE4-028: an Over the range microwave that is not hard-wired plugs into a receptacle in its bay, as a hood does.
+const isCordOverRangeMicrowave = (o: ModelObject): o is Fixture => isOverRangeMicrowave(o) && connectionOf(o) !== 'hardwired';
+// NE4-037: a wall oven not set Cord and plug, and a microwave set Hard-wired.
+const isPermanentOvenOrMicrowave = (o: ModelObject) =>
+  (isWallOven(o) && connectionOf(o) !== 'cord') || (isMicrowave(o) && connectionOf(o) === 'hardwired');
 const isHvacOf = (...k: string[]) => (o: ModelObject): o is Hvac => o.type === 'hvac' && k.includes(o.data.attributes.kind);
 const isAirHandler = isHvacOf('air_handler');
 const isAcUnit = isHvacOf('air_handler', 'condenser');
@@ -560,7 +571,8 @@ function disposerCord(o: ModelObject, ctx: RuleContext): RuleOutcome {
 const dishwasherReceptacle = (o: ModelObject, ctx: RuleContext): RuleOutcome =>
   receptaclesInBay(ctx.model, o as Fixture).length > 0 ? fail({ measure: 'receptacle_behind' }) : pass;
 
-// NE4-028 (Settled "NE4-020, 025, 028"): a receptacle inside or above the hood's outline is the only device on its
+// NE4-028 (Settled "NE4-020, 025, 028"; EZD-667: the same for an Over the range microwave that is not hard-wired):
+// a receptacle inside or above the hood's outline is the only device on its
 // circuit. The hood's own electric point on that circuit is the hood itself, not another load. A hood with no
 // receptacle there is hard-wired and passes.
 function hoodReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
@@ -573,8 +585,15 @@ function hoodReceptacle(o: ModelObject, ctx: RuleContext): RuleOutcome {
 }
 
 // NE4-039: a receptacle behind a cord-connected appliance is its disconnect only when it is accessible.
+// EZD-667 (Q-0791): and a microwave that is not hard-wired.
 const behindAppliance = (model: ModelDocument, d: Device) =>
-  model.objects.some((f) => isFixtureOf(CORD_KINDS)(f) && live(f) && sameLevel(f, d) && inBay(f, d.data.geometry.point));
+  model.objects.some(
+    (f) =>
+      (isFixtureOf(CORD_KINDS)(f) || (isMicrowave(f) && connectionOf(f) !== 'hardwired')) &&
+      live(f) &&
+      sameLevel(f, d) &&
+      inBay(f as Fixture, d.data.geometry.point),
+  );
 function receptacleAccessible(o: ModelObject): RuleOutcome {
   const v = yesNo(o, 'accessible');
   if (v === null) return missing('accessible');
@@ -737,8 +756,13 @@ const RULES_ALL: readonly CodeRule[] = [
   rule({ id: 'NE4-024', appliesTo: FIXTURE, when: newKind('disposal'), test: disposerCord }),
   rule({ id: 'NE4-025', appliesTo: FIXTURE, when: (o, ctx) => isDishwasher(o) && bayInWork(ctx.model, o), test: dishwasherReceptacle }),
   notChecked('NE4-026'),
-  once('NE4-027', FIXTURE, newKind('cooktop')),
-  rule({ id: 'NE4-028', appliesTo: FIXTURE, when: (o, ctx) => isHood(o) && bayInWork(ctx.model, o), test: hoodReceptacle }),
+  once('NE4-027', FIXTURE, newKind('cooktop', 'wall_oven')),
+  rule({
+    id: 'NE4-028',
+    appliesTo: FIXTURE,
+    when: (o, ctx) => (isHood(o) || (isCordOverRangeMicrowave(o) && live(o))) && bayInWork(ctx.model, o as Fixture),
+    test: hoodReceptacle,
+  }),
   rule({ id: 'NE4-029', appliesTo: DEVICE, when: newFan, test: fanBox }),
   rule({ id: 'NE4-030', appliesTo: DEVICE, when: newFan, test: fanTubZone }),
   once('NE4-031', DEVICE, newFan),
@@ -750,7 +774,11 @@ const RULES_ALL: readonly CodeRule[] = [
   rule({
     id: 'NE4-037',
     appliesTo: FIXTURE,
-    when: (o) => isNew(o) && (isFixtureOf(kinds('water_heater', 'cooktop'))(o) || (isDishwasher(o) && yesNo(o, 'cord_connected') === false)),
+    when: (o) =>
+      isNew(o) &&
+      (isFixtureOf(kinds('water_heater', 'cooktop'))(o) ||
+        (isDishwasher(o) && yesNo(o, 'cord_connected') === false) ||
+        isPermanentOvenOrMicrowave(o)),
     test: disconnect(false),
   }),
   rule({ id: 'NE4-038', appliesTo: FIXTURE, when: hardWiredDisposal, test: disconnect(false) }),

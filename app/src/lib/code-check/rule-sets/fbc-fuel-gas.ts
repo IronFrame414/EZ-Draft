@@ -661,7 +661,11 @@ function dryerDuctLength(o: ModelObject): Outcome {
   return eq > NUM.dryerMaxFt + tol ? fail({ lengthFt: r2(eq), maxFt: NUM.dryerMaxFt }) : PASS;
 }
 
-// G-088: a New gas range or cooktop is listed for household use.
+// G-088: a New gas range or cooktop is listed for household use. EZD-667 (Q-0791; phase-58 EZD-667 "G-088 (EZD-626;
+// wall oven served by a gas utility point)"): and a New wall oven a live gas utility point serves. The wall oven is not
+// one of the gas-fired kinds the other gas rules read (EZD-616 Settled "Gas-fired appliance"), so only G-088 takes it.
+const newGasWallOven = (o: ModelObject, index: ModelIndex) =>
+  isFixture(o, 'wall_oven') && live(o) && isNew(o) && pointsServing(o, index).length > 0;
 function householdListed(o: ModelObject): Outcome {
   const v = codeYesNo(o, 'household_listed');
   if (v === undefined) return missing(NEED.householdListed);
@@ -871,7 +875,11 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'G-085': once('G-085', HVAC, newUnitHeater),
   'G-086': once('G-086', HVAC, newUnventedHeater),
   'G-087': located('G-087', ['room', 'hvac'], unventedVolumeApplies, unventedVolume),
-  'G-088': { appliesTo: GAS, when: (o, ctx) => newGasOf(isCooking)(o, ix(ctx)), test: householdListed },
+  'G-088': {
+    appliesTo: GAS,
+    when: (o, ctx) => newGasOf(isCooking)(o, ix(ctx)) || newGasWallOven(o, ix(ctx)),
+    test: householdListed,
+  },
   'G-089': once('G-089', GAS, newGasOf((o) => isFixture(o, 'range'))),
   'G-090': { appliesTo: GAS, when: gasCookingApplies, test: gasCookingClearance },
   'G-091': once('G-091', GAS, newGasWaterHeater),

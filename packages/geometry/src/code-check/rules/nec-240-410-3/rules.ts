@@ -324,7 +324,9 @@ const CORD_KINDS: ReadonlySet<string> = new Set(['disposal', 'dishwasher']);
 const cordConnected = (o: ModelObject) => isFixtureOf(CORD_KINDS)(o) && yesNo(o, 'cord_connected') === true;
 const isPendant = (o: ModelObject) =>
   isDeviceOf(new Set(['recessed_light']))(o) && textOf(codeValue(o, 'luminaire_type')) === 'pendant';
+// EZD-667 (Q-0791; phase-58 EZD-667 "NE3-112 (EZD-636; microwave Reminder)"): and the microwave (its applies_to).
 const PLUG_APPLIANCES: ReadonlySet<string> = new Set([
+  'microwave',
   'range',
   'cooktop',
   'hood',

@@ -124,6 +124,11 @@ const hvac = (id: string, kind: string, o: UnitOpts = {}) => rectObj(id, 'hvac',
 const fixture = (id: string, kind: string, o: UnitOpts = {}) => rectObj(id, 'fixture', kind, o);
 const fan = (code?: Values, o: UnitOpts = {}) => hvac(FAN, 'exhaust_fan', { ...o, code });
 const hood = (code?: Values, o: UnitOpts = {}) => fixture(HOOD, 'hood', { ...o, code });
+// EZD-667: a 30 x 15 in. microwave with its Mount.
+const microwave = (mount: string) => {
+  const f = fixture(uid(720), 'microwave', { width: 30, depth: 15 }) as Extract<ModelObject, { type: 'fixture' }>;
+  return { ...f, data: { ...f.data, attributes: { ...f.data.attributes, mount } } } as unknown as ModelObject;
+};
 const dryer = (code?: Values, o: UnitOpts = {}) => fixture(DRYER, 'dryer', { ...o, code });
 const wh = (code?: Values, o: UnitOpts = {}) => fixture(WH, 'water_heater', { ...o, code });
 // A 10 x 10 in. return or supply register.
@@ -193,7 +198,8 @@ const TYPE: Record<string, string> = { Automatic: 'automatic', 'Needs data': 'ne
 // EZD-651 (Q-0789): M-102 runs on a New electric sauna heater in a Sauna room and leaves the list.
 // EZD-657 (Q-0789): M-090 to M-099 and M-104 run on the oil and solid-fuel kinds and the boiler and leave the list.
 // EZD-658 (Q-0789): M-103 runs on a New standby generator and leaves the list.
-const NOT_CHECKED_IDS = ['M-064', 'M-065', 'M-081', 'M-083', 'M-085', 'M-108'];
+// EZD-667 (Q-0791): M-064 runs on a New Over the range microwave and leaves the list.
+const NOT_CHECKED_IDS = ['M-065', 'M-081', 'M-083', 'M-085', 'M-108'];
 
 describe('EZD-625 Mechanical (2 of 2): every catalog rule is registered (AC-EZD-625-4)', () => {
   it('the range is M-058 to M-108: 5 Automatic, 12 Needs data and 34 Reminders, every id registered', () => {
@@ -592,6 +598,12 @@ describe('EZD-625 Reminders: each appears once when its trigger is in the model 
       ids: ['M-103'],
       on: () => run([...house(), hvac(uid(710), 'generator')]),
       off: () => run([...house(), hvac(uid(710), 'generator', { status: 'existing' })]),
+    },
+    {
+      // EZD-667 (Q-0791): a New Over the range microwave; a New Countertop one does not.
+      ids: ['M-064'],
+      on: () => run([...house(), microwave('over_range')]),
+      off: () => run([...house(), microwave('countertop')]),
     },
     {
       ids: ['M-105'],

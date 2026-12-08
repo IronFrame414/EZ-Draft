@@ -321,7 +321,9 @@ function bathDoorDistance(o: ModelObject, ctx: RuleContext): Outcome {
 // fails, 20 ft or more passes, between them the sensing is asked. The 10 ft of an ionization alarm with a silencing
 // switch and the "would prevent a required location" exception are not modeled: the user accepts the warning with a
 // note.
-const COOKING = ['range', 'cooktop'];
+// EZD-667 (Q-0791; vault/build/assumptions/EZD-667.md Settled "R3-122 cooking appliances"): a wall oven is a
+// permanently installed cooking appliance; a microwave is not counted.
+const COOKING = ['range', 'cooktop', 'wall_oven'];
 function toAppliance(p: Point, f: Extract<ModelObject, { type: 'fixture' }>): number {
   const { center, axis } = f.data.geometry;
   const n = { x: -axis.y, y: axis.x };
