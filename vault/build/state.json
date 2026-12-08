@@ -830,7 +830,8 @@
     "EZD-670",
     "EZD-672",
     "EZD-1405",
-    "EZD-1111"
+    "EZD-1111",
+    "EZD-673"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4852,6 +4853,14 @@
       "ts": "2026-12-08T17:05:26Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-673",
+      "title": "Load calc and takeoff read the new kinds",
+      "commit": "76cc0e86d",
+      "ts": "2026-12-08T18:01:56Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5527,7 +5536,34 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1112": {
+      "lane": 1,
+      "title": "Comment pins",
+      "started": "2026-12-08T17:06:02Z",
+      "develop": "deb1c2169",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 76861,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1406": {
+      "lane": 2,
+      "title": "Measure tab",
+      "started": "2026-12-08T17:06:03Z",
+      "develop": "deb1c2169",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 76863,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-08T12:11:51Z",
   "hold": {},
   "perf_trend_at": "2026-12-08T13:09:07Z",
