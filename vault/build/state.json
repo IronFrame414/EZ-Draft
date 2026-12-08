@@ -814,7 +814,8 @@
     "EZD-665",
     "EZD-1108",
     "EZD-1014",
-    "EZD-666"
+    "EZD-666",
+    "EZD-1018"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4708,6 +4709,14 @@
       "ts": "2026-12-08T02:19:24Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1018",
+      "title": "Spike: AR on iPhone and iPad",
+      "commit": "b87323cd4",
+      "ts": "2026-12-08T03:15:26Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5356,23 +5365,6 @@
     }
   },
   "running": {
-    "EZD-1018": {
-      "lane": 2,
-      "title": "Spike: AR on iPhone and iPad",
-      "started": "2026-12-08T01:51:21Z",
-      "develop": "61c6b5cb6",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 67507,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 1744,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1013": {
       "lane": 3,
       "title": "Phone 3D viewer",
@@ -5382,6 +5374,10 @@
       "groups": [
         {
           "pgid": 67509,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 99814,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -5395,6 +5391,19 @@
       "groups": [
         {
           "pgid": 67751,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-667": {
+      "lane": 1,
+      "title": "Microwave and wall oven code rules switched on",
+      "started": "2026-12-08T02:20:38Z",
+      "develop": "b884857df",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 72550,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
