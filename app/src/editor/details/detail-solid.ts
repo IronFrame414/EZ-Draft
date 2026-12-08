@@ -32,9 +32,17 @@ export function extrusionGeometry(polygon: readonly Point[], length: number): Bu
   return new ExtrudeGeometry(shape, { depth: length, bevelEnabled: false, steps: 1, curveSegments: 1 });
 }
 
+/** A piece to show: its profile polygon in detail inches and its length (detail-extrude.ts shownExtrusions). */
+export type SolidPiece = { id: string; polygon: readonly Point[]; length: number };
+
 /** The detail's pieces as meshes, one per stored extrusion whose profile still closes. */
 export function extrusionMeshes(d: DetailData): Mesh[] {
-  return shownExtrusions(d).map((e) => {
+  return pieceMeshes(shownExtrusions(d));
+}
+
+/** EZD-1405: the meshes of pieces already worked out (the field pack's read-only detail view gets them from the server). */
+export function pieceMeshes(shown: readonly SolidPiece[]): Mesh[] {
+  return shown.map((e) => {
     const mesh = new Mesh(extrusionGeometry(e.polygon, e.length), new MeshLambertMaterial({ color: 0xd9c7a3 }));
     mesh.name = e.id;
     return mesh;
@@ -46,6 +54,8 @@ export type SolidView = {
   camera: PerspectiveCamera;
   /** Puts the detail's pieces in the scene and frames them (an orbit already made is kept). */
   show(d: DetailData): void;
+  /** EZD-1405: the same for pieces already worked out. */
+  showPieces(shown: readonly SolidPiece[]): void;
   /** Drag to orbit on `element`; `onChange` asks for a frame. Returns the stop. */
   orbit(element: HTMLElement, onChange: () => void): () => void;
   dispose(): void;
@@ -77,8 +87,11 @@ export function createSolidView(): SolidView {
     scene,
     camera,
     show(d) {
+      this.showPieces(shownExtrusions(d));
+    },
+    showPieces(shown) {
       clear();
-      for (const mesh of extrusionMeshes(d)) {
+      for (const mesh of pieceMeshes(shown)) {
         pieces.add(mesh);
         const edges = new LineSegments(
           new EdgesGeometry(mesh.geometry),

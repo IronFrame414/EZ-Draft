@@ -6,6 +6,7 @@
 // (FieldPackScreen) so the phone keeps a copy for offline use; the service worker keeps this page.
 // EZD-1409 (S17 Task row: checkbox "Hidden without Check off tasks", edit text "Edit field tasks"): the task controls
 // follow the person's switches for this project, and their name shows on the tasks they check.
+// EZD-1405: the page's messages also carry the 3D tab's view cube and Home labels (field-pack/page-messages.ts).
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactElement } from 'react';
@@ -13,13 +14,12 @@ import { OutboxDrain } from '../../../../../components/outbox/OutboxDrain';
 import { FIELD_RELOAD_KEYS, ReloadPrompt } from '../../../../../components/pwa/ReloadPrompt';
 import { StateHost } from '../../../../../components/states/StateHost';
 import { FieldPackScreen } from '../../../../../field-pack/FieldPackScreen';
+import { fieldPackMessages } from '../../../../../field-pack/page-messages';
 import { MessagesProvider } from '../../../../../lib/messages';
 import type { Language } from '../../../../../lib/messages/types';
 import { requireSession } from '../../../../../server/auth/session';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { loadOutboxActor } from '../../../../../server/outbox/actor';
-import { catalogFor } from '../../../../../server/messages/catalog';
-import { withoutEventNames } from '../../../../../server/messages/pages/history';
 import { can, getPermissionContext } from '../../../../../server/permissions';
 import { valueOf } from '../../../../../server/settled';
 // EZD-2028 (Q-0907): the reload notice (03b Architecture rule 12) shows on the field pack too, in the user's
@@ -55,7 +55,7 @@ export default async function FieldPackPage({
   const language: Language = user.data?.language === 'es' ? 'es' : 'en';
   const actor = valueOf(actorRead);
   return (
-    <MessagesProvider language={language} messages={withoutEventNames(catalogFor('field', language))}>
+    <MessagesProvider language={language} messages={fieldPackMessages(language)}>
       <StateHost>
         <OutboxDrain actor={actor} notice={<ReloadPrompt keys={FIELD_RELOAD_KEYS} />}>
           <FieldPackScreen

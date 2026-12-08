@@ -13,6 +13,11 @@
 // EZD-1019 (vault/spikes/EZD-1018.md Decision "Viewing"; vault/build/assumptions/EZD-1019.md Settled "Parts that do
 // not wait on the spike"): the tool column ends with View in AR (lazy/ar-view), shown only where the browser opens AR
 // Quick Look (iPhone and iPad Safari); it opens the routed store's model.
+// EZD-1405 (S17 Tab: 3D "Full 3D view with orbit; measure between two points"; board S17c3DPhone; vault/build/
+// assumptions/EZD-1405.md Settled "3D tab contents"): `field` shows the viewer inside the field pack's 3D tab: no
+// header or saved views (the pack's own header, room chips and tab bar stand around it); a room chip aims the camera
+// at that room; a tap on an object (Orbit on) opens the S17c object card (name, where, width, depth, height, finish,
+// no price) with a Plan button; a finished measurement shows in the sheet with a delete and New.
 import {
   useEffect,
   useRef,
@@ -20,7 +25,8 @@ import {
   useSyncExternalStore,
   type ReactElement,
 } from 'react';
-import { ACESFilmicToneMapping, Color, SRGBColorSpace, Scene, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Color, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from 'three';
+import { formatLength } from '@ezdraft/geometry';
 import { Icon } from '../../components/icon/Icon';
 import { InlineError } from '../../components/states/InlineError';
 import { tokenRgb } from '../../editor/plan/color';
@@ -29,6 +35,7 @@ import { useT } from '../../lib/messages';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import touch from '../../styles/touch.module.css';
 import type { SavedViews, Scene3d } from '../scene-3d';
+import type { ObjectCardInfo } from './object-card';
 import styles from './PhoneViewer3d.module.css';
 
 export type Scene3dModule = typeof import('../scene-3d');
@@ -52,6 +59,19 @@ export type PhoneViewer3dProps = {
   readonly module?: LazyModule<Scene3dModule>;
   // Tests give a renderer stand-in (jsdom has no WebGL); the app makes a WebGLRenderer on the canvas.
   readonly createRenderer?: (canvas: HTMLCanvasElement) => PhoneRenderer;
+  // EZD-1405: inside the field pack's 3D tab.
+  readonly field?: FieldMode;
+};
+
+/** EZD-1405: the field pack's 3D tab. */
+export type FieldMode = {
+  // The chosen room chip (null for All) and where each room's middle is, plan inches.
+  readonly room: string | null;
+  readonly roomCenter: (roomId: string) => { x: number; y: number } | null;
+  // The object card of a tapped object; null when it has none.
+  readonly card: (id: string) => ObjectCardInfo | null;
+  // The card's Plan button: the Plan tab.
+  readonly onPlan: () => void;
 };
 
 /** What the viewer needs of a renderer. */
@@ -84,6 +104,7 @@ export function PhoneViewer3d({
   onClose,
   module = scene3dModule,
   createRenderer = webglRenderer,
+  field,
 }: PhoneViewer3dProps): ReactElement {
   const t = useT();
   const [mod, setMod] = useState(() => module.peek());
@@ -105,7 +126,14 @@ export function PhoneViewer3d({
     };
   }, [module, mod, attempt]);
   return (
-    <div className={styles.viewer} data-testid="phone-3d" role="region" aria-label={t('field.phone3d.title')}>
+    <div
+      className={field === undefined ? styles.viewer : `${styles.viewer} ${styles.field}`}
+      data-testid="phone-3d"
+      data-mode={field === undefined ? 'editor' : 'field'}
+      role="region"
+      aria-label={t('field.phone3d.title')}
+    >
+      {field === undefined ? (
       <header className={styles.header}>
         <button
           type="button"
@@ -118,6 +146,7 @@ export function PhoneViewer3d({
         </button>
         <h1 className={styles.title}>{title}</h1>
       </header>
+      ) : null}
       {failed ? (
         <div className={styles.state}>
           <InlineError
@@ -139,6 +168,7 @@ export function PhoneViewer3d({
           meshUrl={meshUrl}
           createRenderer={createRenderer}
           onFail={() => setFailed(true)}
+          field={field}
         />
       )}
     </div>
@@ -152,6 +182,7 @@ function Viewer({
   meshUrl,
   createRenderer,
   onFail,
+  field,
 }: {
   mod: Scene3dModule;
   controllers: PhoneViewer3dProps['controllers'];
@@ -159,25 +190,42 @@ function Viewer({
   meshUrl: string | null;
   createRenderer: (canvas: HTMLCanvasElement) => PhoneRenderer;
   onFail: () => void;
+  field: FieldMode | undefined;
 }): ReactElement {
-  const [own, setOwn] = useState<{ scene: Scene3d; views: SavedViews } | null>(null);
+  const [own, setOwn] = useState<{ scene: Scene3d; views: SavedViews | null } | null>(null);
+  const inField = field !== undefined;
   // The scene and its saved views live while the viewer is open; they are shown from the next task (the effect makes
   // them, as the 3D feature's attach does, and tells React by callback).
   useEffect(() => {
     let live = true;
     const scene = mod.createScene3d(controllers, meshUrl, null);
-    const views = mod.createViews3d(scene, projectId);
-    void views.load();
+    // EZD-1405: the field pack shows no saved views.
+    const views = inField ? null : mod.createViews3d(scene, projectId);
+    if (views !== null) void views.load();
     queueMicrotask(() => {
       if (live) setOwn({ scene, views });
     });
     return () => {
       live = false;
       setOwn(null);
-      views.dispose();
+      views?.dispose();
       scene.dispose();
     };
-  }, [mod, controllers, projectId, meshUrl]);
+  }, [mod, controllers, projectId, meshUrl, inField]);
+  // EZD-1405: a room chip aims the camera at the room's middle, a counter top's height up (All: the whole model).
+  const room = field?.room ?? null;
+  const roomCenter = field?.roomCenter;
+  useEffect(() => {
+    const sc = own?.scene;
+    if (sc === undefined || roomCenter === undefined) return;
+    if (room === null) {
+      sc.navigation.home();
+      return;
+    }
+    const c = roomCenter(room);
+    if (c !== null) sc.navigation.setTarget(new Vector3(c.x, c.y, ROOM_TARGET_HEIGHT_IN));
+  }, [own, room, roomCenter]);
+  const [picked, setPicked] = useState<string | null>(null);
   const host = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const scene = own?.scene ?? null;
@@ -237,10 +285,27 @@ function Viewer({
       <div ref={host} className={styles.viewport} data-testid="phone-3d-viewport">
         <canvas ref={canvas} className={styles.canvas} data-testid="phone-3d-canvas" />
         {own !== null ? (
-          <Overlay mod={mod} scene={own.scene} projectId={projectId} model={controllers.routed} />
+          <Overlay
+            mod={mod}
+            scene={own.scene}
+            projectId={projectId}
+            model={controllers.routed}
+            onPick={
+              field === undefined
+                ? undefined
+                : (ndc) => {
+                    if (own.scene.measure.on()) return;
+                    const hit = own.scene.pickObjects(ndc)[0];
+                    setPicked(hit === undefined ? null : hit.id);
+                  }
+            }
+          />
         ) : null}
       </div>
-      {own !== null ? <ViewsSheet mod={mod} views={own.views} /> : null}
+      {own !== null && own.views !== null ? <ViewsSheet mod={mod} views={own.views} /> : null}
+      {own !== null && field !== undefined ? (
+        <FieldSheet scene={own.scene} field={field} picked={picked} onClosePicked={() => setPicked(null)} />
+      ) : null}
     </>
   );
 }
@@ -266,11 +331,13 @@ function Overlay({
   scene,
   projectId,
   model,
+  onPick,
 }: {
   mod: Scene3dModule;
   scene: Scene3d;
   projectId: string;
   model: PhoneViewer3dProps['controllers']['routed'];
+  onPick?: (ndc: { x: number; y: number }) => void;
 }): ReactElement {
   const t = useT();
   const measureOn = useMeasureOn(scene);
@@ -278,7 +345,7 @@ function Overlay({
   return (
     <>
       <Measure3d scene={scene} />
-      <Navigation3d scene={scene} fit={false} hints={false} />
+      <Navigation3d scene={scene} fit={false} hints={false} {...(onPick === undefined ? {} : { onPick })} />
       <div className={styles.tools}>
         <button
           type="button"
@@ -362,5 +429,133 @@ export function ViewsSheet({
         </div>
       ) : null}
     </div>
+  );
+}
+
+// EZD-1405: the camera aims this high above the floor at a chosen room (a counter top's height, S04 34 1/2").
+const ROOM_TARGET_HEIGHT_IN = 36;
+
+function useMeasureState(scene: Scene3d) {
+  return useSyncExternalStore(
+    scene.measure.subscribe,
+    () => scene.measure.state(),
+    () => scene.measure.state(),
+  );
+}
+
+// EZD-1405 (board S17c3DPhone): the field pack's 3D sheet: the tapped object's card (tag, name, where; Width, Depth,
+// Height, Finish; Plan; close) and the finished measurement (M1, its length, delete, New).
+function FieldSheet({
+  scene,
+  field,
+  picked,
+  onClosePicked,
+}: {
+  scene: Scene3d;
+  field: FieldMode;
+  picked: string | null;
+  onClosePicked: () => void;
+}): ReactElement | null {
+  const t = useT();
+  const m = useMeasureState(scene);
+  const card = picked === null ? null : field.card(picked);
+  const done = m.from !== null && m.to !== null && m.fixed;
+  if (card === null && !done) return null;
+  return (
+    <div className={styles.fieldSheet} data-testid="pack-3d-sheet">
+      <span className={styles.grip} aria-hidden="true" />
+      {card !== null ? <ObjectCard card={card} onPlan={field.onPlan} onClose={onClosePicked} /> : null}
+      {done && m.from !== null && m.to !== null ? (
+        <div className={styles.measureRow} data-testid="pack-3d-measure">
+          <span className={styles.measureTag}>M1</span>
+          <span className={styles.measureValue}>
+            {formatLength(
+              Math.hypot(m.to[0] - m.from[0], m.to[1] - m.from[1], m.to[2] - m.from[2]),
+              16,
+            )}
+          </span>
+          <button
+            type="button"
+            className={`${styles.iconButton} ${touch.target}`}
+            aria-label={t('field.phone3d.measure_delete')}
+            data-testid="pack-3d-measure-delete"
+            onClick={() => {
+              scene.measure.escape();
+            }}
+          >
+            <Icon name="delete" size={20} />
+          </button>
+          <button
+            type="button"
+            className={`${styles.newButton} ${touch.target}`}
+            data-testid="pack-3d-measure-new"
+            onClick={() => {
+              scene.measure.escape();
+              scene.measure.set(true);
+            }}
+          >
+            <Icon name="straighten" size={18} />
+            {t('field.phone3d.measure_new')}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function ObjectCard({
+  card,
+  onPlan,
+  onClose,
+}: {
+  card: ObjectCardInfo;
+  onPlan: () => void;
+  onClose: () => void;
+}): ReactElement {
+  const t = useT();
+  const cells: [string, string | null][] = [
+    [t('field.phone3d.width'), card.width],
+    [t('field.phone3d.depth'), card.depth],
+    [t('field.phone3d.height'), card.height],
+    [t('field.phone3d.finish'), card.finish],
+  ];
+  return (
+    <section className={styles.card} data-testid="pack-3d-card" aria-label={card.name}>
+      <header className={styles.cardHeader}>
+        {card.tag !== null ? <span className={styles.cardTag}>{card.tag}</span> : null}
+        <div className={styles.cardTitles}>
+          <h2 className={styles.cardName}>{card.name}</h2>
+          {card.where !== null ? <p className={styles.cardWhere}>{card.where}</p> : null}
+        </div>
+        <button
+          type="button"
+          className={`${styles.planButton} ${touch.target}`}
+          data-testid="pack-3d-card-plan"
+          onClick={onPlan}
+        >
+          <Icon name="grid_on" size={18} />
+          {t('field.phone3d.plan')}
+        </button>
+        <button
+          type="button"
+          className={`${styles.iconButton} ${touch.target}`}
+          aria-label={t('field.phone3d.close')}
+          data-testid="pack-3d-card-close"
+          onClick={onClose}
+        >
+          <Icon name="close" size={20} />
+        </button>
+      </header>
+      <dl className={styles.cardCells}>
+        {cells
+          .filter((c): c is [string, string] => c[1] !== null)
+          .map(([label, value]) => (
+            <div key={label} className={styles.cardCell}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+      </dl>
+    </section>
   );
 }

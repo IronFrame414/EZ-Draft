@@ -17,6 +17,19 @@ export type FieldPackTask = {
   photos: number;
 };
 
+// EZD-1405 (S17 Tab: Plan, Tab: 3D; vault/build/assumptions/EZD-1405.md Settled "What the Plan tab draws"): the
+// issue's model version as stored objects, drawn on the phone (Plan) and in 3D, and the names of the catalog
+// finishes they name (no prices: S17 Data shown "Selected finishes (no prices)").
+import type { FieldPlanData } from './plan/plan-drawing';
+
+export type FieldPackObject = { id: string; type: string; schema_version: number; data: unknown };
+export type FieldPackModel = {
+  objects: FieldPackObject[];
+  finishNames: Record<string, string>;
+  // The Plan tab's drawing, built on the server (plan/plan-drawing.ts fieldPlanData).
+  plan: FieldPlanData;
+};
+
 export type FieldPack = {
   issueId: string;
   // The sent version the pack was issued from ("Version N"); null for a version with no send number
@@ -30,6 +43,8 @@ export type FieldPack = {
   // EZD-1409: the pack's published and done tasks in phase order. Missing in a pack this phone stored before
   // EZD-1409 (lib/pwa/project-cache.ts), read as none.
   tasks?: FieldPackTask[];
+  // EZD-1405: the drawing. Missing in a pack this phone stored before EZD-1405, read as no drawing.
+  model?: FieldPackModel;
 };
 
 export type FieldPackView = {

@@ -195,6 +195,49 @@ export async function warmFiles(hrefs) {
   return stored;
 }
 
+// EZD-1405 (S17 States "Offline: fully usable after first load"; 11 Budgets download.field-pack): the field pack
+// page loads the parts that open on a tap (the 3D tab and its viewer, the Layers sheet, the detail and elevation
+// views) only when they are tapped, so the page never names them here. The page's script files name their parts'
+// files ("static/chunks/<name>.js" or ".css", as the build writes them), so after the page's own files are stored
+// the worker reads those names from the stored scripts and stores the named files too, then the files those name,
+// until no new name turns up or 200 are stored. Answers how many it stored.
+export async function warmFieldParts(hrefs) {
+  const most = 200;
+  const cache = await caches.open(STATIC_CACHE);
+  const seen = new Set();
+  let round = [];
+  for (const href of hrefs) {
+    if (typeof href !== 'string') continue;
+    const url = new URL(href, location.origin);
+    url.hash = '';
+    if (url.origin !== location.origin || !isStaticPath(url.pathname) || seen.has(url.href)) continue;
+    seen.add(url.href);
+    round.push(url.href);
+  }
+  let stored = 0;
+  while (round.length > 0 && stored < most) {
+    const named = [];
+    for (const u of round) {
+      const at = u.lastIndexOf('/static/chunks/');
+      if (at < 0 || !new URL(u).pathname.endsWith('.js')) continue;
+      const held = await cache.match(u);
+      if (!held) continue;
+      const text = await held.text();
+      for (const name of text.match(/static\/chunks\/[A-Za-z0-9._~-]+\.(?:js|css)/g) || []) {
+        const part = u.slice(0, at + 1) + name;
+        if (seen.has(part) || stored + named.length >= most) continue;
+        seen.add(part);
+        named.push(part);
+      }
+    }
+    if (named.length === 0) break;
+    await warmFiles(named);
+    stored += named.length;
+    round = named;
+  }
+  return stored;
+}
+
 // The company's budget in megabytes (GET /api/settings/defaults, any member), or the default.
 export async function readBudgetMb() {
   try {
@@ -264,6 +307,17 @@ export async function onWarmMessage(data) {
     // stored after the next load
   }
   try {
+    // EZD-1405: the field pack page's load (the message that names the page) also stores its tap-loaded parts.
+    if (
+      typeof data.page === 'string' &&
+      Array.isArray(data.files) &&
+      /^\/projects\/[^/]+\/field\/?$/.test(new URL(data.page, location.origin).pathname)
+    )
+      await warmFieldParts(data.files);
+  } catch {
+    // stored after the next load
+  }
+  try {
     await pruneProjects(typeof data.openProject === 'string' ? data.openProject : null);
   } catch {
     // trimmed after the next load
@@ -308,6 +362,7 @@ export const WORKER_FUNCTIONS = [
   planEviction,
   warmPageCopy,
   warmFiles,
+  warmFieldParts,
   readBudgetMb,
   pruneProjects,
   onWarmMessage,

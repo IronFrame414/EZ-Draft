@@ -5,14 +5,20 @@
 // EZD-1409 (S17 Tab: Tasks "Task list grouped by trade phase"; Task row; S22 Decisions 2 drafts stay hidden from
 // crew): the issue's tasks, read live so checks show, published and done only, in phase order then task order, with
 // the name of who checked each done one. The open count is the published ones.
+// EZD-1405 (S17 Tab: Plan, Tab: 3D; Data shown "Selected finishes (no prices)"): the issue's version objects, so the
+// phone draws the plan and the 3D view (offline too, from its stored copy), and the names of the catalog finishes
+// they name. Names only: no cost or price column is read.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import type {
   FieldPack,
+  FieldPackModel,
+  FieldPackObject,
   FieldPackRoom,
   FieldPackTask,
   FieldPackView,
 } from '../../field-pack/types';
+import { fieldPlanData } from '../../field-pack/plan/plan-drawing';
 import { readVersion } from '../versions/versions';
 
 export type { FieldPack, FieldPackRoom, FieldPackTask, FieldPackView };
@@ -54,7 +60,18 @@ export async function readFieldPack(client: Client, projectId: string): Promise<
     const name = (o.data as { attributes?: { name?: unknown } }).attributes?.name;
     if (typeof name === 'string' && name !== '') rooms.push({ id: o.id, name });
   }
-  const tasks = await readTasks(client, projectId, issue.data.task_ids);
+  const objects: FieldPackObject[] = (doc?.doc.objects ?? []).map((o) => ({
+    id: o.id,
+    type: o.type,
+    schema_version: o.schemaVersion,
+    data: o.data,
+  }));
+  const [tasks, finishNames] = await Promise.all([
+    readTasks(client, projectId, issue.data.task_ids),
+    readFinishNames(client, objects),
+  ]);
+  // EZD-1405: the Plan tab's drawing is built here, so the phone's first download holds no drawing code.
+  const model: FieldPackModel = { objects, finishNames, plan: fieldPlanData(objects, finishNames) };
   const no = version.data?.version_no ?? null;
   return {
     ...base,
@@ -66,8 +83,42 @@ export async function readFieldPack(client: Client, projectId: string): Promise<
       rooms,
       openTasks: tasks.filter((t) => t.done === null).length,
       tasks,
+      model,
     },
   };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// The catalog finish fields of the model (EZD-1007 wall faces, floors and ceilings; beam sets; tops; cabinet items).
+const FINISH_KEY = /^(finishItemId|floorFinishItemId|ceilingFinishItemId|finishCatalogItemId|materialItemId|catalogItemId|left|right)$/;
+
+function finishIds(value: unknown, key: string | null, out: Set<string>, inFinish: boolean): void {
+  if (typeof value === 'string') {
+    if (inFinish && UUID.test(value)) out.add(value.toLowerCase());
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const v of value) finishIds(v, key, out, false);
+    return;
+  }
+  if (value === null || typeof value !== 'object') return;
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    // `left` and `right` count only inside a wall's finishItemId.
+    const finish = k === 'left' || k === 'right' ? key === 'finishItemId' : FINISH_KEY.test(k);
+    finishIds(v, k, out, finish);
+  }
+}
+
+// The names of the catalog items the objects name as finishes, by id (lower case). The caller's catalog only (RLS).
+async function readFinishNames(client: Client, objects: readonly FieldPackObject[]): Promise<Record<string, string>> {
+  const ids = new Set<string>();
+  for (const o of objects) finishIds(o.data, null, ids, false);
+  if (ids.size === 0) return {};
+  const rows = await client.from('catalog_item').select('id, name').in('id', [...ids]);
+  if (rows.error) throw rows.error;
+  const out: Record<string, string> = {};
+  for (const r of rows.data) if (r.name?.trim()) out[r.id.toLowerCase()] = r.name.trim();
+  return out;
 }
 
 async function readTasks(client: Client, projectId: string, ids: string[]): Promise<FieldPackTask[]> {

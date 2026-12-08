@@ -1,0 +1,136 @@
+/* EZD-1405 (board S17Field): the phone Plan tab. The plan canvas on the grid with the zoom buttons at the bottom
+   right (the Layers button at its top right is the field pack's); under it the Elevations and Finishes lists; a detail
+   or an elevation opens over the tab, read only. Colours, radii and type are tokens; lengths are plain px. */
+
+.plan {
+  display: flex;
+  flex-direction: column;
+}
+
+.canvas {
+  position: relative;
+  height: 420px;
+  overflow: hidden;
+  background-color: var(--ez-canvas);
+  background-image:
+    linear-gradient(var(--ez-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ez-border) 1px, transparent 1px);
+  background-size: 16px 16px;
+  border-bottom: 1px solid var(--ez-border);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.bubble {
+  cursor: pointer;
+}
+
+.bubble:focus-visible circle {
+  stroke: var(--ez-cobalt);
+  stroke-width: 2px;
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 16px;
+  font-size: var(--ez-text-14);
+  color: var(--ez-slate-500);
+  text-align: center;
+}
+
+.zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-floating);
+}
+
+.zoomButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.zoomButton + .zoomButton {
+  border-top: 1px solid var(--ez-border);
+}
+
+.list {
+  padding: 12px 16px 4px;
+}
+
+.heading {
+  margin: 0 0 6px;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  color: var(--ez-slate-700);
+}
+
+.none {
+  margin: 0;
+  font-size: var(--ez-text-14);
+  color: var(--ez-slate-500);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--ez-border);
+  background: transparent;
+  color: var(--ez-ink);
+  font: inherit;
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-14);
+  text-align: left;
+  cursor: pointer;
+}
+
+.finishes {
+  margin: 0;
+}
+
+.finish {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--ez-border);
+  font-size: var(--ez-text-14);
+}
+
+.finish dt {
+  color: var(--ez-slate-500);
+}
+
+.finish dd {
+  margin: 0;
+  color: var(--ez-ink);
+  text-align: right;
+}

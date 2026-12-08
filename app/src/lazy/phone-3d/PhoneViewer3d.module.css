@@ -209,3 +209,152 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* EZD-1405 (board S17c3DPhone): inside the field pack's 3D tab the viewer fills the tab, not the screen; the sheet
+   under the viewport holds the tapped object's card and the finished measurement. */
+.field {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  height: 560px;
+  padding-bottom: 0;
+}
+
+.fieldSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 16px 16px;
+  border-top: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-14) var(--ez-radius-14) 0 0;
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-dialog);
+}
+
+.fieldSheet > .grip {
+  align-self: center;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cardTag {
+  padding: 6px 10px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-deep);
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+}
+
+.cardTitles {
+  flex: 1;
+  min-width: 0;
+}
+
+.cardName {
+  margin: 0;
+  font-size: var(--ez-text-17);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.cardWhere {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.planButton,
+.newButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-14);
+  cursor: pointer;
+}
+
+.newButton {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ez-slate-500);
+  cursor: pointer;
+}
+
+.cardCells {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+}
+
+.cardCell dt {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.cardCell dd {
+  margin: 0;
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
+}
+
+.measureRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--ez-radius-10);
+  background: var(--ez-canvas);
+}
+
+.measureTag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+}
+
+.measureValue {
+  flex: 1;
+  font-family: var(--ez-font-mono);
+  font-size: var(--ez-text-18);
+  font-weight: 600;
+  color: var(--ez-ink);
+}

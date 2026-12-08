@@ -3,3 +3,6 @@
 // It reaches the 3D scene module (lazy/scene-3d) by import() once it is open.
 export { PhoneViewer3d } from './PhoneViewer3d';
 export type { PhoneViewer3dProps } from './PhoneViewer3d';
+// EZD-1405: the field pack's 3D tab (PhoneViewer3d `field`) and its object card.
+export type { FieldMode } from './PhoneViewer3d';
+export { objectCard, type CardObject, type CardRoom, type ObjectCardInfo } from './object-card';

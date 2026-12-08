@@ -5,6 +5,8 @@
 // browser tests and the database and route tests (later field pack tickets reuse it).
 // EZD-1409: the issue's tasks are field_task rows. `taskCount` seeds that many published tasks in phase Demo of the
 // first room ("Task 1", "Task 2", ...); `tasks` seeds the given ones (room by name, default the first room).
+// EZD-1405: `objects` adds more stored objects to the version (walls, details, callouts ...); `floor` names the floor
+// id they stand on (default a new one), so they can be built before the call.
 import { randomUUID } from 'node:crypto';
 import { CURRENT_SCHEMA_VERSION, newRoomAttributes } from '@ezdraft/geometry';
 import type { Sql } from 'postgres';
@@ -37,9 +39,11 @@ export async function seedFieldPack(
     taskCount?: number;
     tasks?: SeedTask[];
     issuedAt?: string;
+    objects?: Array<{ id: string; type: string; schema_version: number; data: unknown }>;
+    floor?: string;
   },
 ): Promise<SeededFieldPack> {
-  const floor = randomUUID();
+  const floor = o.floor ?? randomUUID();
   const rooms = (o.rooms ?? ['Kitchen']).map((name) => ({ id: randomUUID(), name }));
   const objects = [
     {
@@ -67,6 +71,7 @@ export async function seedFieldPack(
         closureOverride: null,
       },
     })),
+    ...(o.objects ?? []),
   ];
   const versionNo = o.versionNo ?? 1;
   const [version] = await sql<{ id: string }[]>`

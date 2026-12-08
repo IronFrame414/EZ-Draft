@@ -7,7 +7,11 @@
 // The tab contents are EZD-1405 (Plan, 3D), EZD-1406 (Measure), EZD-1409 (Tasks) and EZD-1410 (Photo).
 // EZD-1409: the Tasks tab (TasksPanel) shows the pack's tasks with this phone's checks, photos and edits laid over
 // them (tasks-view.ts); the tab badge counts the open ones.
-import { useId, useState, type ReactNode } from 'react';
+// EZD-1405: the Plan tab (PlanPanel: the drawing, its Layers sheet, elevations, finishes, detail bubbles) and the 3D tab
+// (View3dPanel, loaded on the tab's first tap: LazyPart.tsx); both follow the room chip. The Layers switches live here
+// for this visit (plan-layers.ts). The Tasks tab's panel loads on its first tap too, which keeps the page's first
+// download within its budget (11 Budgets download.field-pack).
+import { useCallback, useId, useState, type ReactNode } from 'react';
 import { Disclaimer } from '../components/disclaimer/Disclaimer';
 import { Icon } from '../components/icon/Icon';
 import { PhoneFrame } from '../components/phone/PhoneFrame';
@@ -17,7 +21,14 @@ import type { Language } from '../lib/messages/types';
 import type { FieldPackView as PackData } from './types';
 import { ALL_ROOMS, packDate, packTitle, packTabs, type FieldPackTab } from './pack-view';
 import { NO_OVERLAY, openCount, overlayTasks, type TaskOverlay } from './tasks-view';
-import { TasksPanel, type TaskActions } from './TasksPanel';
+import type { TaskDeps } from './task-actions';
+import type { TaskActions } from './TasksPanel';
+import { PlanPanel } from './PlanPanel';
+import { DEFAULT_LAYERS, toggleLayer, type FieldLayer } from './plan-layers';
+import { LazyPart, tasksPanelModule, view3dModule } from './LazyPart';
+import type { Phone3dModule } from './View3dPanel';
+import { Skeleton } from '../components/states/Skeleton';
+import type { LazyModule } from '../lib/lazy/lazy-module';
 import styles from './FieldPack.module.css';
 
 const TAB_ICON: Record<FieldPackTab, Parameters<typeof Icon>[0]['name']> = {
@@ -37,7 +48,11 @@ export function FieldPackView({
   initialRoom = ALL_ROOMS,
   overlay = NO_OVERLAY,
   taskActions = null,
+  taskDeps = null,
   senderFailed = false,
+  phone3dModule,
+  initialLayers = DEFAULT_LAYERS,
+  projectId = '',
 }: {
   data: PackData;
   language: Language;
@@ -47,15 +62,26 @@ export function FieldPackView({
   initialTab?: FieldPackTab;
   initialRoom?: string;
   overlay?: TaskOverlay;
-  // The task row controls; null shows the tasks with no controls.
+  // The task row controls, ready made (tests); null leaves them to `taskDeps`.
   taskActions?: TaskActions | null;
+  // EZD-1405: the screen's state for the task row controls, which are made when the Tasks tab loads (TasksTab.tsx);
+  // null (and no `taskActions`) shows the tasks with no controls.
+  taskDeps?: TaskDeps | null;
   // EZD-2025 (AC-EZD-2025-4): the field sender could not start; the Tasks tab says why its controls are missing.
   senderFailed?: boolean;
+  // EZD-1405: tests give the 3D tab's lazy module; the app loads it.
+  phone3dModule?: LazyModule<Phone3dModule>;
+  initialLayers?: ReadonlySet<FieldLayer>;
+  // EZD-1405: the project, for the 3D viewer's View in AR.
+  projectId?: string;
 }) {
   const t = useT();
   const [tab, setTab] = useState<FieldPackTab>(initialTab);
   const [room, setRoom] = useState(initialRoom);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [layers, setLayers] = useState<ReadonlySet<FieldLayer>>(initialLayers);
+  const onToggle = useCallback((layer: FieldLayer) => setLayers((on) => toggleLayer(on, layer)), []);
+  const toPlan = useCallback(() => setTab('plan'), []);
   const panelId = useId();
   const pack = data.pack;
   const title = packTitle(data.projectName, data.clientName);
@@ -200,15 +226,46 @@ export function FieldPackView({
         data-tab={current}
         data-room={room}
       >
-        {current === 'tasks' ? (
-          <TasksPanel
-            tasks={tasks}
+        {current === 'plan' ? (
+          <PlanPanel
+            model={pack.model}
             room={room}
-            language={language}
-            canPhoto={canPhoto}
-            actions={taskActions}
-            senderFailed={senderFailed}
+            layers={layers}
+            onToggle={onToggle}
           />
+        ) : null}
+        {current === '3d' ? (
+          <LazyPart
+            module={view3dModule}
+            failed="field.phone3d.load_failed"
+            busy={<Skeleton height="560px" radius="md" />}
+          >
+            {(m) => (
+              <m.View3dPanel
+                projectId={projectId}
+                title={title}
+                model={pack.model}
+                room={room}
+                onPlan={toPlan}
+                {...(phone3dModule === undefined ? {} : { module: phone3dModule })}
+              />
+            )}
+          </LazyPart>
+        ) : null}
+        {current === 'tasks' ? (
+          <LazyPart module={tasksPanelModule} failed="field.pack.load_failed">
+            {(m) => (
+              <m.TasksTab
+                deps={taskDeps}
+                tasks={tasks}
+                room={room}
+                language={language}
+                canPhoto={canPhoto}
+                actions={taskActions}
+                senderFailed={senderFailed}
+              />
+            )}
+          </LazyPart>
         ) : null}
       </section>
       <Disclaimer placement="page" />
