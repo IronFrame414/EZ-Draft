@@ -815,7 +815,8 @@
     "EZD-1108",
     "EZD-1014",
     "EZD-666",
-    "EZD-1018"
+    "EZD-1018",
+    "EZD-667"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4717,6 +4718,14 @@
       "ts": "2026-12-08T03:15:26Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-667",
+      "title": "Microwave and wall oven code rules switched on",
+      "commit": "dc4f47683",
+      "ts": "2026-12-08T04:45:24Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5379,19 +5388,6 @@
     }
   },
   "running": {
-    "EZD-667": {
-      "lane": 1,
-      "title": "Microwave and wall oven code rules switched on",
-      "started": "2026-12-08T02:20:38Z",
-      "develop": "b884857df",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 72550,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-668": {
       "lane": 2,
       "title": "Disconnect on the device toolbar",
@@ -5401,6 +5397,10 @@
       "groups": [
         {
           "pgid": 33331,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 97915,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -5414,6 +5414,19 @@
       "groups": [
         {
           "pgid": 44343,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1013": {
+      "lane": 3,
+      "title": "Phone 3D viewer",
+      "started": "2026-12-08T03:36:22Z",
+      "develop": "2827880da",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 46017,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
