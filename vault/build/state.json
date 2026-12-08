@@ -827,7 +827,8 @@
     "EZD-1019",
     "EZD-1110",
     "EZD-2038",
-    "EZD-670"
+    "EZD-670",
+    "EZD-672"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4825,10 +4826,18 @@
       "ts": "2026-12-08T13:35:13Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-672",
+      "title": "EV charger code rules switched on",
+      "commit": "4b2013b5e",
+      "ts": "2026-12-08T15:53:56Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
+  "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5501,23 +5510,32 @@
     }
   },
   "running": {
-    "EZD-672": {
-      "lane": 2,
-      "title": "EV charger code rules switched on",
-      "started": "2026-12-08T13:35:55Z",
-      "develop": "56c12a7fb",
+    "EZD-1405": {
+      "lane": 1,
+      "title": "Plan and 3D tabs",
+      "started": "2026-12-08T14:30:12Z",
+      "develop": "a37a0e927",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 48408,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1111": {
+      "lane": 3,
+      "title": "Render view",
+      "started": "2026-12-08T14:30:13Z",
+      "develop": "a37a0e927",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 11452,
+          "pgid": 48410,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 46820,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 47780,
+          "pgid": 8725,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
