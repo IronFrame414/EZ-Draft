@@ -4874,7 +4874,8 @@
     "EZD-1614": 1,
     "EZD-665": 1,
     "EZD-1021": 1,
-    "EZD-1013": 1
+    "EZD-1013": 1,
+    "EZD-1109": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5412,22 +5413,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1109": {
+      "ts": "2026-12-08T07:28:12Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-1109": {
-      "lane": 1,
-      "title": "Tiers and Generate",
-      "started": "2026-12-08T05:30:14Z",
-      "develop": "bd1f44a7c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 55595,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2034": {
       "lane": 3,
       "title": "Company rules C-01 to C-10, each with an on/off switch in Defaults",
@@ -5437,6 +5431,32 @@
       "groups": [
         {
           "pgid": 34812,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-669": {
+      "lane": 2,
+      "title": "Disconnect code rules switched on",
+      "started": "2026-12-08T06:40:00Z",
+      "develop": "ae1720dac",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 4242,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-671": {
+      "lane": 4,
+      "title": "EV charger on the device toolbar",
+      "started": "2026-12-08T06:40:34Z",
+      "develop": "ae1720dac",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 6968,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
