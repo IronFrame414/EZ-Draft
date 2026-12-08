@@ -10,6 +10,9 @@
 // session's routed store. The phone has no plan canvas, so the viewer draws the scene with its own renderer, set up as
 // the editor's shared one is (editor/plan/render-root.ts): sRGB output, ACES tone mapping, local clipping, the
 // canvas colour; one frame on request (scene.setInvalidate). What it takes from three the scene module already loads.
+// EZD-1019 (vault/spikes/EZD-1018.md Decision "Viewing"; vault/build/assumptions/EZD-1019.md Settled "Parts that do
+// not wait on the spike"): the tool column ends with View in AR (lazy/ar-view), shown only where the browser opens AR
+// Quick Look (iPhone and iPad Safari); it opens the routed store's model.
 import {
   useEffect,
   useRef,
@@ -233,7 +236,9 @@ function Viewer({
     <>
       <div ref={host} className={styles.viewport} data-testid="phone-3d-viewport">
         <canvas ref={canvas} className={styles.canvas} data-testid="phone-3d-canvas" />
-        {own !== null ? <Overlay mod={mod} scene={own.scene} /> : null}
+        {own !== null ? (
+          <Overlay mod={mod} scene={own.scene} projectId={projectId} model={controllers.routed} />
+        ) : null}
       </div>
       {own !== null ? <ViewsSheet mod={mod} views={own.views} /> : null}
     </>
@@ -250,10 +255,26 @@ function useMeasureOn(scene: Scene3d): boolean {
 
 // Over the viewport: the pointer surface and the view cube with Home (Navigation3d), the Measure overlay, the Orbit and
 // Measure buttons (top left, S17c) and the touch hints (bottom, S17c).
-function Overlay({ mod, scene }: { mod: Scene3dModule; scene: Scene3d }): ReactElement {
+const AR_LABELS = {
+  view: 'field.phone3d.view_ar',
+  preparing: 'field.phone3d.ar_preparing',
+  failed: 'field.phone3d.ar_failed',
+} as const;
+
+function Overlay({
+  mod,
+  scene,
+  projectId,
+  model,
+}: {
+  mod: Scene3dModule;
+  scene: Scene3d;
+  projectId: string;
+  model: PhoneViewer3dProps['controllers']['routed'];
+}): ReactElement {
   const t = useT();
   const measureOn = useMeasureOn(scene);
-  const { Navigation3d, Measure3d } = mod;
+  const { Navigation3d, Measure3d, LazyViewInAr } = mod;
   return (
     <>
       <Measure3d scene={scene} />
@@ -281,6 +302,13 @@ function Overlay({ mod, scene }: { mod: Scene3dModule; scene: Scene3d }): ReactE
         >
           <Icon name="straighten" size={20} />
         </button>
+        <LazyViewInAr
+          projectId={projectId}
+          model={model}
+          labels={AR_LABELS}
+          className={`${styles.tool} ${styles.arTool} ${touch.target}`}
+          iconSize={20}
+        />
       </div>
       <ul className={styles.hints} aria-label={t('field.phone3d.hints')} data-testid="phone-3d-hints">
         <li className={styles.hint}>

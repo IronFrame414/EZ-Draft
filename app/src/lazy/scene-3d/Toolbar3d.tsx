@@ -10,9 +10,14 @@
 // EZD-1003 (S07 Controls "Walk", "Look up"; board S07ThreeD): the toolbar starts with Orbit, Walk and Look up, as the
 // board draws them. Orbit and Walk show which camera is on; Look up is a preset (the walk camera aimed straight up)
 // and is never pressed.
+// EZD-1019 (vault/spikes/EZD-1018.md Decision "Viewing"; vault/build/assumptions/EZD-1019.md Settled "Parts that do
+// not wait on the spike"): with `ar` (the project and its model), the toolbar ends with View in AR after a divider,
+// shown only where the browser opens AR Quick Look (iPad and iPhone Safari; lazy/ar-view).
 import {
   useCallback,
+  useEffect,
   useRef,
+  useState,
   useSyncExternalStore,
   type KeyboardEvent,
   type PointerEvent,
@@ -20,6 +25,8 @@ import {
   type ReactNode,
 } from 'react';
 import { useT } from '../../lib/messages';
+import type { ArModel, ViewInArProps } from '../ar-view';
+import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useCameraMode } from './Navigation3d';
 import { DISPLAY_MODES, type Scene3d } from './scene';
 import styles from './Toolbar3d.module.css';
@@ -108,12 +115,54 @@ function SectionHandle({ scene }: { scene: Scene3d }): ReactElement | null {
   );
 }
 
+// EZD-1019: View in AR's module, loaded only where the browser opens AR Quick Look (the same feature test as
+// ar-link.ts arSupported), so no other browser loads it.
+const arViewModule = lazyModule(() => import('../ar-view'));
+const noSubscribe = () => () => {};
+const arLinksOpen = () => {
+  try {
+    return document.createElement('a').relList?.supports?.('ar') === true;
+  } catch {
+    return false;
+  }
+};
+const notOnServer = () => false;
+
+/** EZD-1019: View in AR (lazy/ar-view) once its module is in; nothing where AR Quick Look is not there. */
+export function LazyViewInAr(props: ViewInArProps): ReactElement | null {
+  const shown = useSyncExternalStore(noSubscribe, props.supported ?? arLinksOpen, notOnServer);
+  const [mod, setMod] = useState(() => arViewModule.peek());
+  useEffect(() => {
+    if (!shown || mod !== undefined) return;
+    let live = true;
+    arViewModule.load().then(
+      (m) => {
+        if (live) setMod(m);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [shown, mod]);
+  if (!shown || mod === undefined) return null;
+  return <mod.ViewInAr {...props} />;
+}
+
+const AR_LABELS = {
+  view: 'office.scene3d_layers.ar.view',
+  preparing: 'office.scene3d_layers.ar.preparing',
+  failed: 'office.scene3d_layers.ar.failed',
+} as const;
+
 export function Toolbar3d({
   scene,
   children,
+  ar,
 }: {
   scene: Scene3d;
   children?: ReactNode;
+  ar?: { readonly projectId: string; readonly model: ArModel } | null;
 }): ReactElement {
   const t = useT();
   const section = scene.section;
@@ -229,6 +278,17 @@ export function Toolbar3d({
             <span className={styles.divider} aria-hidden="true" />
             {children}
           </>
+        ) : null}
+        {ar ? (
+          <LazyViewInAr
+            projectId={ar.projectId}
+            model={ar.model}
+            labels={AR_LABELS}
+            className={styles.tool}
+            before={<span className={styles.divider} aria-hidden="true" />}
+            iconClassName={styles.toolIcon}
+            showLabel
+          />
         ) : null}
       </div>
       <div

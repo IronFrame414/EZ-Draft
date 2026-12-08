@@ -260,6 +260,10 @@ export const en = {
   'field.phone3d.hint_pinch': 'Pinch',
   'field.phone3d.saved_views': 'Saved views',
   'field.phone3d.load_failed': "Couldn't open the 3D view.",
+  // EZD-1019: View in AR in the phone 3D viewer.
+  'field.phone3d.view_ar': 'View in AR',
+  'field.phone3d.ar_preparing': 'Preparing AR…',
+  'field.phone3d.ar_failed': "Couldn't open AR. Try again.",
   'office.header.wordmark_ez': 'ez',
   'office.header.wordmark_draft': 'draft',
   'office.header.views': 'Views',
@@ -1015,6 +1019,10 @@ export const en = {
   'office.scene3d_layers.cam.orbit': 'Orbit',
   'office.scene3d_layers.cam.walk': 'Walk',
   'office.scene3d_layers.cam.look_up': 'Look up',
+  // EZD-1019: View in AR on the 3D toolbar.
+  'office.scene3d_layers.ar.view': 'View in AR',
+  'office.scene3d_layers.ar.preparing': 'Preparing AR…',
+  'office.scene3d_layers.ar.failed': "Couldn't open AR. Try again.",
   'office.scene3d_layers.cam.hint_walk': 'Drag to look · W A S D or arrows to move',
   'office.scene3d_layers.cam.hint_walk_touch': 'Drag to look · Joystick to move',
   'office.scene3d_layers.cam.joystick': 'Walk joystick',

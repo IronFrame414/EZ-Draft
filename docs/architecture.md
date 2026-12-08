@@ -722,6 +722,7 @@ EZD-020 (vault/plans/EZD-020.md Steps 1-4); 11 Performance (Budgets Download siz
 | --- | --- | --- |
 | `scene-3d/` | perspective 3D scene and meshes (`### 3D scene (EZD-1001a)`) | EZD-1001a; EZD-1013 (phone viewer) reuses it or adds `phone-3d/` |
 | `phone-3d/` | the phone 3D viewer (its own renderer; reaches `scene-3d/` by `import()`), loaded on the phone notice's View in 3D | EZD-1013 |
+| `ar-view/` | View in AR (AR Quick Look link to the model's USDZ; loads the USDZ exporter by `import()` on a local build), loaded by `scene-3d/` only where `relList.supports('ar')` | EZD-1019 |
 | `pathtracer/` | three-gpu-pathtracer | EZD-1105 |
 | `pdf/` | pdf.js underlay | EZD-304 |
 | `dxf-writer/` | DXF writer (browser use only, if any) | EZD-913 |

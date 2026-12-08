@@ -1,0 +1,26 @@
+/* EZD-1019: the hidden AR Quick Look link (kept in the page, not display:none, so its click opens AR) and the line
+   under the entry when the link could not be made. */
+.link {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.failed {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 2;
+  padding: 6px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-card);
+  color: var(--ez-red-text);
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  white-space: nowrap;
+}
