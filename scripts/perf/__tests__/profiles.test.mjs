@@ -114,10 +114,12 @@ describe('EZD-207c perf profiles and gesture', () => {
       assert.ok(Object.hasOwn(ALL_PROFILES, m.profile), `${id} profile ${m.profile}`);
     });
     for (const m of MEASUREMENTS) {
-      if (!panRows.includes(m) && !WORKER_IDS.includes(m.id)) assert.equal(m.profile, null, m.id);
+      // EZD-1701: the editor rows carry their profile too.
+      if (!panRows.includes(m) && !WORKER_IDS.includes(m.id) && m.collector !== 'editor') assert.equal(m.profile, null, m.id);
       assert.ok(Object.hasOwn(BUDGETS, m.budget), `${m.id} budget ${m.budget}`);
     }
-    assert.equal(MEASUREMENTS.find((m) => m.id === 'draw-calls-per-frame').status, 'pending');
+    // EZD-1701: the last pending row is measured on the editor collector.
+    assert.equal(MEASUREMENTS.find((m) => m.id === 'draw-calls-per-frame').status, 'active');
   });
 
   test('EZD-207c N3 iPad frame rule', async () => {

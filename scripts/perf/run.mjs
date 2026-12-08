@@ -1,14 +1,16 @@
 // EZD-017 Step 8 (vault/plans/EZD-017.md R0, K1-K4): the perf check CLI, run by the gate as `pnpm run perf`.
 // node scripts/perf/run.mjs [--base-url <url>] [--config <file>] [--pan-url <path>] [--only <id,id>] [--out <dir>]
-//   [--storage-state <file>] [--project <uuid>] [--office-storage-state <file>]
+//   [--storage-state <file>] [--project <uuid>] [--office-storage-state <file>] [--benchmark-project <uuid>]
 // EZD-1998: --project fills `{project}` in config URLs, so the field rows measure the real pages of a seeded project;
 // --storage-state is a Playwright storage state (a signed-in session) those rows' pages open with. Other rows open
 // signed out. EZD-2000: --office-storage-state is the signed-in office session the rows with `session: 'office'` open
-// with (Projects, Settings, the editor of the seeded project).
+// with (Projects, Settings, the editor of the seeded project). EZD-1701: --benchmark-project fills `{benchmark}`, the
+// seeded benchmark project the editor rows open with the office session; the trend rows over their budget are listed
+// after PERF PASS or PERF FAIL as `PERF TREND OVER BUDGET: <id> <value> > <budget>`.
 // Exit 0 pass; 1 any fail or error, or a run error; 2 usage error (no results file).
 import path from 'node:path';
 import process from 'node:process';
-import { UsageError, runCheck } from './check.mjs';
+import { UsageError, runCheck, trendOverLines } from './check.mjs';
 
 const FLAGS = {
   '--base-url': 'baseUrl',
@@ -19,6 +21,7 @@ const FLAGS = {
   '--storage-state': 'storageState',
   '--project': 'project',
   '--office-storage-state': 'officeStorageState',
+  '--benchmark-project': 'benchmarkProject',
 };
 
 function parseArgs(argv) {
@@ -61,6 +64,8 @@ async function main() {
     const bad = results.measurements.filter((r) => r.status === 'fail' || r.status === 'error');
     process.stdout.write(`PERF FAIL: ${bad.map((r) => r.id).join(', ')}\n`);
   }
+  // EZD-1701 (AC-EZD-1701-1): the trend rows marked over budget, for the ticket report.
+  for (const line of trendOverLines(results.measurements)) process.stdout.write(`${line}\n`);
   return exitCode;
 }
 

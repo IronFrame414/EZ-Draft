@@ -190,7 +190,17 @@ const ROWS = [
     rule: 'value <= changed',
     source: '11 rules 2, 4; EZD-1001a/c rows',
   },
-  { id: 'draw-calls.frame', kind: 'gate', unit: 'count', value: null, source: '11 rule 4; EZD-901b row' },
+  // EZD-1701 (vault/build/assumptions/EZD-1701.md Settled "draw-calls.frame has value null"): a relative rule, as
+  // rows-per-save: one draw call per visible layer and kind, plus one per instanced symbol group (the collector's
+  // `allowed`, scripts/perf/editor-run.mjs allowedDrawCalls).
+  {
+    id: 'draw-calls.frame',
+    kind: 'gate',
+    unit: 'relative',
+    value: null,
+    rule: 'value <= allowed',
+    source: '11 rule 4; EZD-901b row; EZD-901b assumptions "One draw call per layer"',
+  },
   // EZD-020 Step 6: forbidden categories found in an entry's bundle (eslint-rules/boundaries.mjs ENTRY_RULES).
   contents('office', '11 rule 7; EZD-117a row ("loads no editor code")'),
   contents(

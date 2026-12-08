@@ -4,6 +4,7 @@
 // EZD-235b Build step 9: the two worker-job long-task rows.
 // EZD-901b (AC-EZD-901b-3; 11 Budgets "a 150,000-entity reference DXF"): the pan and zoom over the benchmark with its
 // reference drawing (perf.config.mjs gives these rows their page), on the pan budgets.
+// EZD-1701 (AC-EZD-1701-1): the last pending rows made active on the editor collector (editor-run.mjs).
 
 const row = (id, budget, status, collector, owner, profile = null) =>
   Object.freeze({ id, budget, status, owner, collector, profile });
@@ -132,12 +133,22 @@ export const MEASUREMENTS = Object.freeze([
   // EZD-2000 (AC-EZD-2000-1 (1)): /auth/confirm's first-load contents, as /sign-in's.
   row('entry-contents:auth-confirm', 'contents.sign-in', 'active', 'js-contents', 'EZD-2000 (Q-0814)'),
   row('entry-contents:sign-in', 'contents.sign-in', 'active', 'js-contents', "EZD-020; EZD-007's page, no repoint"),
-  row('draw-calls-per-frame', 'draw-calls.frame', 'pending', null, 'EZD-1701 (no source gives a number; EZD-207c)'),
-  row('buffers-rebuilt-per-edit', 'buffers-per-edit', 'pending', null, 'EZD-207 / EZD-1001a'),
-  row('rows-written-per-save', 'rows-per-save', 'pending', null, 'EZD-120b'),
-  row('project-open-ms', 'open.cached', 'pending', null, 'EZD-120b / EZD-236 (adds open.cold)'),
-  row('tab-switch-ms', 'tab-switch', 'pending', null, 'EZD-1001a / EZD-1001c (adds tab-first-3d)'),
-  row('autosave-ms', 'autosave', 'pending', null, 'EZD-120b'),
-  row('tool-pick-ms', 'tool-pick', 'pending', null, 'EZD-230'),
-  row('projects-first-cards-ms', 'projects.first-cards', 'pending', null, 'EZD-117b'),
+  // EZD-1701 (AC-EZD-1701-1): the editor rows, measured on the benchmark project in the real editor (perf.config.mjs
+  // `{benchmark}`; scripts/perf/editor-run.mjs). The counts are gate rows at the desktop and iPad profiles (the iPad
+  // counts at 1x, as EZD-356, R26 R10); the times are trend rows at the desktop profile.
+  ...[
+    ['draw-calls-per-frame', 'draw-calls.frame'],
+    ['buffers-rebuilt-per-edit', 'buffers-per-edit'],
+    ['rows-written-per-save', 'rows-per-save'],
+  ].flatMap(([id, budget]) => [
+    row(id, budget, 'active', 'editor', 'EZD-1701', 'desktop'),
+    row(`${id}:ipad`, budget, 'active', 'editor', 'EZD-1701; counts at 1x as EZD-356 (R26 R10)', 'ipad-1x'),
+  ]),
+  row('project-open-ms', 'open.cached', 'active', 'editor', 'EZD-1701', 'desktop'),
+  row('project-open-cold-ms', 'open.cold', 'active', 'editor', 'EZD-1701', 'desktop'),
+  row('tab-switch-ms', 'tab-switch', 'active', 'editor', 'EZD-1701', 'desktop'),
+  row('tab-first-3d-ms', 'tab-first-3d', 'active', 'editor', 'EZD-1701; EZD-1001c', 'desktop'),
+  row('autosave-ms', 'autosave', 'active', 'editor', 'EZD-1701', 'desktop'),
+  row('tool-pick-ms', 'tool-pick', 'active', 'editor', 'EZD-1701', 'desktop'),
+  row('projects-first-cards-ms', 'projects.first-cards', 'active', 'editor', 'EZD-1701', 'desktop'),
 ]);
