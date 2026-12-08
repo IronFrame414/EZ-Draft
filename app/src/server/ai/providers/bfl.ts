@@ -3,6 +3,10 @@
 // come from the provider's answer, so they must be https on bfl.ai (or a subdomain) or on the configured base
 // URL's host, or the key could leave for another host. A bounded wait inside a server job, not a browser
 // polling the app (11 rule 11); no repeating timer.
+// EZD-2038 (Kontext image editing page, docs.bfl.ai, read 2026-12-08): the edit body is `prompt`, `input_image`
+// (base64) and `output_format` "png", so the render is stored as full.png like the other adapters (the default is
+// jpeg). Kontext has no mask field and matches the input image's size, so mask, references and size are not sent.
+// "Reasoning" and "Generating" are in-progress statuses like "Pending"; "Task not found" is ai_bad_response.
 import { AiError } from '../errors';
 import type { AiImage, ImageEditRequest } from '../types';
 import {
@@ -74,7 +78,11 @@ export async function bflEditImage(
     await send(ctx, 'bfl', `${baseUrl}/v1/${req.model}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-key': ctx.apiKey },
-      body: JSON.stringify({ prompt: req.instruction, input_image: toBase64(req.image.data) }),
+      body: JSON.stringify({
+        prompt: req.instruction,
+        input_image: toBase64(req.image.data),
+        output_format: 'png',
+      }),
     }),
     'bfl',
   );
@@ -91,6 +99,8 @@ export async function bflEditImage(
     if (!isRecord(answer)) throw bad();
     switch (answer.status) {
       case 'Pending':
+      case 'Reasoning':
+      case 'Generating':
         if (ctx.timeLeft() <= POLL_MS) throw timeout();
         await ctx.sleep(POLL_MS);
         continue;

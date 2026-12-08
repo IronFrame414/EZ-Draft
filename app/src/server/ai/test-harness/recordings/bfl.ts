@@ -37,4 +37,35 @@ export const bflRecordings: Record<string, Recording> = {
       },
     ],
   },
+  // EZD-2038: the render purpose (server/jobs/handlers/render-provider.ts). Submit, then Ready at the first poll, so
+  // the render job test does not wait a poll interval; then the delivered sample.
+  'bfl/render.generate': {
+    provider: 'bfl',
+    purpose: 'render.generate',
+    source: 'synthetic',
+    exchanges: [
+      {
+        match: { method: 'POST', url: 'https://api.bfl.ai/v1/*' },
+        response: {
+          status: 200,
+          json: { id: 'bfl_render_1', polling_url: 'https://api.bfl.ai/v1/get_result?id=bfl_render_1' },
+        },
+      },
+      {
+        match: { method: 'GET', url: 'https://api.bfl.ai/v1/get_result?id=bfl_render_1' },
+        response: {
+          status: 200,
+          json: {
+            id: 'bfl_render_1',
+            status: 'Ready',
+            result: { sample: 'https://delivery.bfl.ai/stub/render.png' },
+          },
+        },
+      },
+      {
+        match: { method: 'GET', url: 'https://delivery.bfl.ai/stub/render.png' },
+        response: { status: 200, headers: { 'content-type': 'image/png' }, base64: STUB_PNG_B64 },
+      },
+    ],
+  },
 };
