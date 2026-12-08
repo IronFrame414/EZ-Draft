@@ -811,7 +811,8 @@
     "EZD-1106",
     "EZD-1614",
     "EZD-1107",
-    "EZD-665"
+    "EZD-665",
+    "EZD-1108"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4681,6 +4682,14 @@
       "ts": "2026-12-08T00:39:20Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1108",
+      "title": "Step 2: style and direction",
+      "commit": "f29779945",
+      "ts": "2026-12-08T01:08:08Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5343,22 +5352,22 @@
         {
           "pgid": 98192,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 35897,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-1108": {
-      "lane": 2,
-      "title": "Step 2: style and direction",
-      "started": "2026-12-07T23:41:22Z",
-      "develop": "f7a0159b8",
+    "EZD-666": {
+      "lane": 1,
+      "title": "Microwave and wall oven fixtures",
+      "started": "2026-12-08T00:39:59Z",
+      "develop": "f411aad47",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 34353,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 568,
+          "pgid": 1893,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
