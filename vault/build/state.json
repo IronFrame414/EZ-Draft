@@ -831,7 +831,8 @@
     "EZD-672",
     "EZD-1405",
     "EZD-1111",
-    "EZD-673"
+    "EZD-673",
+    "EZD-674"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4861,6 +4862,14 @@
       "ts": "2026-12-08T18:01:56Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-674",
+      "title": "Not checked list after phase 58",
+      "commit": "3069d3832",
+      "ts": "2026-12-08T18:50:28Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5547,6 +5556,10 @@
         {
           "pgid": 76861,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 18535,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -5560,11 +5573,15 @@
         {
           "pgid": 76863,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 54477,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-08T12:11:51Z",
+  "advisories_checked_at": "2026-12-08T18:12:33Z",
   "hold": {},
   "perf_trend_at": "2026-12-08T13:09:07Z",
   "set_aside_history": [
