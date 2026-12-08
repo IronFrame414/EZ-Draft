@@ -833,7 +833,8 @@
     "EZD-1111",
     "EZD-673",
     "EZD-674",
-    "EZD-1406"
+    "EZD-1406",
+    "EZD-1112"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4879,6 +4880,14 @@
       "ts": "2026-12-08T19:18:46Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1112",
+      "title": "Comment pins",
+      "commit": "e8acacc6b",
+      "ts": "2026-12-08T19:42:02Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5555,19 +5564,15 @@
     }
   },
   "running": {
-    "EZD-1112": {
-      "lane": 1,
-      "title": "Comment pins",
-      "started": "2026-12-08T17:06:02Z",
-      "develop": "deb1c2169",
+    "EZD-1701": {
+      "lane": 2,
+      "title": "Performance targets",
+      "started": "2026-12-08T19:19:21Z",
+      "develop": "77a837ef3",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 76861,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 18535,
+          "pgid": 92663,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
