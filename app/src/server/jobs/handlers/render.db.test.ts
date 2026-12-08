@@ -152,7 +152,8 @@ describe('EZD-1101 render job', () => {
     expect((await row(r.renderId)).status).toBe('pending');
 
     const summary = await runJobs({ onlyTenantId: tA });
-    expect(summary.done).toBe(1);
+    // EZD-1110: the finished photoreal render queues the requester's notification email, run in the same pass.
+    expect(summary.done).toBe(2);
 
     // The provider was called once, while the render was running, with the stored inputs.
     expect(stub.calls).toHaveLength(1);

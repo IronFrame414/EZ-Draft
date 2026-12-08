@@ -69,6 +69,7 @@ const STORAGE_POLICIES = [
   'storage_renders_select',
   'storage_exports_model_insert',
   'storage_exports_model_select',
+  'storage_renders_input_insert',
 ];
 // EZD-1014: the 3D model files of one saved version, written through a server-signed upload and read back.
 const MODEL_POLICIES = ['storage_exports_model_insert', 'storage_exports_model_select'];
@@ -220,7 +221,9 @@ describe('EZD-132 file storage', () => {
     // under <tenant>/<project>/photo/, through a server-signed upload only, for the photo's starter with a render switch.
     // EZD-1014 (20261207180000): sixteen, storage_exports_model_insert and storage_exports_model_select added: the 3D
     // model files under exports/<tenant>/<project>/model/<version>/, signed by the server for a member with Export.
-    expect(names).toHaveLength(16);
+    // EZD-1109 (20261208100000): seventeen, storage_renders_input_insert added: a render's guide.png and mask.png under
+    // renders/<tenant>/<project>/<render>/, signed by the server for the render's requester before it is queued.
+    expect(names).toHaveLength(17);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -237,13 +240,19 @@ describe('EZD-132 file storage', () => {
         p.policyname === 'storage_exports_issued_select' ||
         p.policyname === OWN_EXPORT_POLICY ||
         MODEL_POLICIES.includes(p.policyname);
-      const rendersPolicy = p.policyname === RENDERS_POLICY;
+      // EZD-1109: the renders guide image and mask insert is a renders policy too (closed to the other buckets).
+      const rendersPolicy = p.policyname === RENDERS_POLICY || p.policyname === 'storage_renders_input_insert';
       const closed = exportsPolicy
         ? ['renders', 'jobs']
         : rendersPolicy
           ? ['exports', 'jobs', 'sources', 'media']
           : ['renders', 'exports', 'jobs'];
-      if (rendersPolicy) {
+      if (p.policyname === 'storage_renders_input_insert') {
+        expect(p.cmd).toBe('INSERT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'renders'");
+        expect(text).toContain('render_input_upload_allowed(name)');
+      } else if (rendersPolicy) {
         expect(p.cmd).toBe('SELECT');
         expect(p.roles).toEqual(['authenticated']);
         expect(text).toContain("bucket_id = 'renders'");

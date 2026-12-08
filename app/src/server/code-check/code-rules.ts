@@ -71,11 +71,15 @@ export async function loadRuleReviews(client: Client): Promise<ReviewRow[]> {
   return rows;
 }
 
-// A company rule's name: the Check panel's own (office.check.rule.<id>), else its id.
+// A company rule's name: the Check panel's own (office.check.rule.<id>, else its list name office.check_panel.rule.<id>,
+// which EZD-2034's C-01 to C-10 use), else its id.
 export function companyRuleTitle(ruleId: string): string {
-  const key = `office.check.rule.${ruleId.toLowerCase().replace(/-/g, '_')}`;
-  const name: unknown = (en as Record<string, unknown>)[key];
-  return typeof name === 'string' ? name : ruleId;
+  const id = ruleId.toLowerCase().replace(/-/g, '_');
+  for (const key of [`office.check.rule.${id}`, `office.check_panel.rule.${id}`]) {
+    const name: unknown = (en as Record<string, unknown>)[key];
+    if (typeof name === 'string') return name;
+  }
+  return ruleId;
 }
 
 export async function loadCodeRuleList(

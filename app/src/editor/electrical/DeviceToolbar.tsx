@@ -13,6 +13,8 @@
 // draws that switch's leg.
 // EZD-630 (vault/build/assumptions/EZD-630.md Settled "Panel position"): the Panel item after the device items, before
 // Switch leg; while it is armed a click on a wall puts a panel there (panel-tool.ts).
+// EZD-671 (phase-58 EZD-671): the EV charger item, after Fan and before Disconnect; it places an EV charger.
+// EZD-668 (phase-58 EZD-668): the Disconnect item, the last device item, so beside Panel; it places a disconnect.
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -44,6 +46,11 @@ const ICON: Readonly<Record<DeviceToolbarItem, IconName>> = {
   'low-voltage': 'speaker',
   detector: 'notifications',
   fan: 'hvac',
+  // EZD-668: a disconnect is a lockable switch (vault/build/assumptions/EZD-668.md Open "Disconnect icon").
+  disconnect: 'lock',
+  // EZD-671: the icon set has no car or charging station; a charger is power (vault/build/assumptions/EZD-671.md Open
+  // "EV charger icon").
+  'ev-charger': 'bolt',
 };
 
 const itemKey = (item: DeviceToolbarItem) =>

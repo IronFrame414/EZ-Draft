@@ -7,6 +7,14 @@
 // company settings under Defaults", "Hosted ceiling item left off any ceiling surface: red flag"; Q-0630 "the words
 // show in the inspector on click"; AC-EZD-515-1; vault/build/assumptions.md EZD-515): a fan's Blade span, and the
 // flag lines of a fan closer than the clearance or a hosted ceiling item off any ceiling.
+// EZD-668 (phase-58 EZD-668 "Inspector in the S06 and S03d style (Q-0705, Q-0790): Serves (set by clicking an air
+// handler or condenser (EZD-731) or a fixture after choosing Serves; it names the served object), Lockable, height";
+// vault/build/assumptions/EZD-668.md): a disconnect's Serves and Lockable; its height is the height note's. Each change
+// is one edit (one undo step).
+// EZD-671 (phase-58 EZD-671 "Inspector in the S06 and S03d style (Q-0705, Q-0790): Connection (Hard-wired, Receptacle),
+// Receptacle and In-use cover (shown for Receptacle only), Volts, Output amps, Load management, Holster height";
+// vault/build/assumptions/EZD-671.md Settled wording row): an EV charger's section. Each change is one edit (one undo
+// step); its height is the height note's.
 import {
   fanClearanceWarnings,
   formatLength,
@@ -26,6 +34,10 @@ import type { CatalogItem } from '../../../lib/catalog/catalog';
 import { useT } from '../../../lib/messages';
 import type { MessageKey } from '../../../server/messages/catalog';
 import { heightNoteEdit, heightNoteView, type HeightNoteEdit } from '../../electrical/height-note';
+import { disconnectChange, type DisconnectPatch } from '../../electrical/disconnect';
+import { evChargerEdit, evChargerView, type EvChargerEdit } from './ev-charger-view';
+import { disconnectView } from './disconnect-view';
+import { servesPick } from '../../electrical/serves-pick';
 import { levelModelObjects } from '../inspector-edits';
 import type { ModelStore } from '../../model/model-store';
 import type { Objects } from '../../model/patches';
@@ -233,6 +245,208 @@ export function CeilingFlags({
   );
 }
 
+const NOT_SET = 'not_set';
+const yesNoValue = (v: boolean | null) => (v === true ? 'yes' : v === false ? 'no' : NOT_SET);
+const yesNoOf = (v: string): boolean | null => (v === 'yes' ? true : v === 'no' ? false : null);
+
+/** EZD-668: a disconnect's Serves and Lockable, or nothing when the device is not a disconnect. */
+export function DisconnectSection({
+  store,
+  objects,
+  deviceId,
+  canEdit,
+}: {
+  store: Pick<ModelStore, 'getState' | 'applyEdit'>;
+  objects: Objects;
+  deviceId: string;
+  canEdit: boolean;
+}): ReactElement | null {
+  const t = useT();
+  const pick = useSyncExternalStore(servesPick.subscribe, servesPick.get, servesPick.get);
+  const view = disconnectView(objects, deviceId);
+  // A pick left open for this disconnect ends when it leaves the inspector or editing stops.
+  useEffect(
+    () => () => {
+      if (servesPick.get().disconnect === deviceId) servesPick.set({ disconnect: null });
+    },
+    [deviceId],
+  );
+  if (view === null) return null;
+  const choosing = pick.disconnect === deviceId;
+  const apply = (patch: DisconnectPatch) => {
+    const change = disconnectChange(store.getState().objects, deviceId, patch);
+    if (change !== null) store.applyEdit([change]);
+  };
+  return (
+    <div className={styles.section} data-testid="device-disconnect">
+      <div className={styles.field}>
+        {t('office.inspector.disconnect.serves')}
+        <span data-testid="device-disconnect-serves">
+          {view.served === null
+            ? t('office.inspector.disconnect.serves_none')
+            : t(view.served.label)}
+        </span>
+        {canEdit ? (
+          <span>
+            <button
+              type="button"
+              className={styles.select}
+              data-testid="device-disconnect-choose"
+              aria-pressed={choosing}
+              disabled={!pick.available}
+              title={
+                pick.available ? undefined : t('office.inspector.disconnect.choose_electrical')
+              }
+              onClick={() => servesPick.set({ disconnect: choosing ? null : deviceId })}
+            >
+              {t(
+                choosing
+                  ? 'office.inspector.disconnect.cancel'
+                  : 'office.inspector.disconnect.choose',
+              )}
+            </button>
+            {view.served === null ? null : (
+              <button
+                type="button"
+                className={styles.select}
+                data-testid="device-disconnect-clear"
+                onClick={() => apply({ servesObjectId: null })}
+              >
+                {t('office.inspector.disconnect.clear')}
+              </button>
+            )}
+          </span>
+        ) : null}
+        {choosing && canEdit ? (
+          <span className={styles.hint} data-testid="device-disconnect-hint">
+            {t('office.inspector.disconnect.pick_hint')}
+          </span>
+        ) : null}
+      </div>
+      <label className={styles.field}>
+        {t('office.inspector.disconnect.lockable')}
+        <select
+          className={styles.select}
+          data-testid="device-disconnect-lockable"
+          value={yesNoValue(view.lockable)}
+          disabled={!canEdit}
+          onChange={(e) => apply({ lockable: yesNoOf(e.target.value) })}
+        >
+          <option value={NOT_SET}>{t('office.code.not_set')}</option>
+          <option value="yes">{t('office.code.yes')}</option>
+          <option value="no">{t('office.code.no')}</option>
+        </select>
+      </label>
+    </div>
+  );
+}
+
+const EV_SELECTS = {
+  connection: { options: ['hardwired', 'receptacle'], key: 'connection' },
+  receptacleRating: {
+    options: ['125v_15a', '125v_20a', '250v_30a', '250v_50a', 'other'],
+    key: 'receptacle',
+  },
+  volts: { options: [120, 240], key: 'volts' },
+  loadManagement: { options: ['none', 'ems', 'adjustable_setting'], key: 'load_management' },
+} as const;
+type EvSelectField = keyof typeof EV_SELECTS;
+
+/** EZD-671: an EV charger's fields, or nothing when the device is not an EV charger. */
+export function EvChargerSection({
+  store,
+  objects,
+  deviceId,
+  canEdit,
+}: {
+  store: Pick<ModelStore, 'getState' | 'applyEdit'>;
+  objects: Objects;
+  deviceId: string;
+  canEdit: boolean;
+}): ReactElement | null {
+  const t = useT();
+  const view = evChargerView(objects, deviceId);
+  if (view === null) return null;
+  const apply = (edit: EvChargerEdit): MessageKey | null => {
+    const r = evChargerEdit(store.getState().objects, deviceId, edit);
+    if (!r.ok) return r.messageKey;
+    store.applyEdit([r.change]);
+    return null;
+  };
+  const onText = (field: 'outputAmps' | 'holsterHeight', text: string) => apply({ field, text });
+  const select = (field: EvSelectField) => {
+    const { options, key } = EV_SELECTS[field];
+    const value = view[field];
+    return (
+      <label className={styles.field}>
+        {t(`office.inspector.ev_charger.${key}` as MessageKey)}
+        <select
+          className={styles.select}
+          data-testid={`device-ev-${field}`}
+          value={value === null ? NOT_SET : String(value)}
+          disabled={!canEdit}
+          onChange={(e) => {
+            const v = e.target.value;
+            const picked =
+              v === NOT_SET
+                ? null
+                : ((options as readonly (string | number)[]).find((o) => String(o) === v) ?? null);
+            apply({ field, value: picked } as EvChargerEdit);
+          }}
+        >
+          <option value={NOT_SET}>{t('office.code.not_set')}</option>
+          {options.map((o) => (
+            <option key={o} value={String(o)}>
+              {t(`office.inspector.ev_charger.${key}.${o}` as MessageKey)}
+            </option>
+          ))}
+        </select>
+      </label>
+    );
+  };
+  const receptacle = view.connection === 'receptacle';
+  return (
+    <div className={styles.section} data-testid="device-ev-charger">
+      {select('connection')}
+      {receptacle ? select('receptacleRating') : null}
+      {receptacle ? (
+        <label className={styles.field}>
+          {t('office.inspector.ev_charger.in_use_cover')}
+          <select
+            className={styles.select}
+            data-testid="device-ev-inUseCover"
+            value={yesNoValue(view.inUseCover)}
+            disabled={!canEdit}
+            onChange={(e) => apply({ field: 'inUseCover', value: yesNoOf(e.target.value) })}
+          >
+            <option value={NOT_SET}>{t('office.code.not_set')}</option>
+            <option value="yes">{t('office.code.yes')}</option>
+            <option value="no">{t('office.code.no')}</option>
+          </select>
+        </label>
+      ) : null}
+      {select('volts')}
+      <div className={styles.grid2}>
+        <TypeText
+          field="outputAmps"
+          label="office.inspector.ev_charger.output_amps"
+          value={view.outputAmps}
+          disabled={!canEdit}
+          onText={onText}
+        />
+        <TypeText
+          field="holsterHeight"
+          label="office.inspector.ev_charger.holster_height"
+          value={view.holsterHeight}
+          disabled={!canEdit}
+          onText={onText}
+        />
+      </div>
+      {select('loadManagement')}
+    </div>
+  );
+}
+
 export function DevicePanel({
   store,
   deviceId,
@@ -311,6 +525,8 @@ export function DevicePanel({
         )}
       </div>
       <CeilingFlags objects={objects} id={deviceId} canEdit={canEdit} fanClearance={fanClearance} />
+      <DisconnectSection store={store} objects={objects} deviceId={deviceId} canEdit={canEdit} />
+      <EvChargerSection store={store} objects={objects} deviceId={deviceId} canEdit={canEdit} />
       {view === null ? null : (
         <div className={styles.section} data-testid="device-type">
           <span className={styles.head}>{t('office.device.type.heading')}</span>

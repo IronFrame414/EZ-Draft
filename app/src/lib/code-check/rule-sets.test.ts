@@ -42,6 +42,8 @@ const SLOTS: ReadonlyArray<[ticket: string, code: string, part: string]> = [
   ['EZD-637', 'NEC', 'Art. 240-410 (4 of 4)'],
   ['EZD-638', 'NEC', 'Art. 422-820 (1 of 2)'],
   ['EZD-639', 'NEC', 'Art. 422-820 (2 of 2)'],
+  // EZD-2034 (Q-0913): the company rules C-01 to C-10.
+  ['EZD-2034', 'company', 'C-01 to C-10'],
 ];
 
 const DIR = path.join(__dirname, 'rule-sets');

@@ -16,6 +16,10 @@ export const SETTINGS = [
   'office.catalog.category.',
   // EZD-1710: the company rules' names in the Code edition rule list (the Check panel's own, 9 keys).
   'office.check.rule.',
+  // EZD-2034: the Company rules rows of Settings > Defaults.
+  'office.company_rules.',
+  // EZD-2034: and the names of company rules C-01 to C-10, kept with the Check list's (office.check_panel.rule.*).
+  'office.check_panel.rule.',
   'office.code_edition.',
   // EZD-1710: the code rule list, rule panel and print page.
   'office.code_rules.',

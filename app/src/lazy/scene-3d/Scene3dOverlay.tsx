@@ -14,6 +14,7 @@
 // rows): with the session's pick (pick-3d.ts), a click on the viewport picks, a right-click or long press opens the
 // object menu (Object3dMenu), and the picked object's tag is drawn above the point clicked, following the camera.
 // EZD-1010: the status bar's Option item reads the current design option (option-view.ts).
+// EZD-1019: the toolbar's View in AR reads the project and the routed store's model (the model the export writes).
 import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useDefault, type DefaultReader } from '../../editor/shared/use-default';
@@ -147,6 +148,11 @@ export function Scene3dOverlay({
     () => (controllers ? { store: controllers.routed, floors: controllers.floors } : null),
     [controllers],
   );
+  const projectId = ctx?.projectId;
+  const ar = useMemo(
+    () => (controllers && projectId ? { projectId, model: controllers.routed } : null),
+    [controllers, projectId],
+  );
   const empty = useSyncExternalStore(scene.subscribe, scene.isEmpty, scene.isEmpty);
   return (
     <>
@@ -161,7 +167,7 @@ export function Scene3dOverlay({
       {pick ? (
         <Object3dMenu pick={pick} scene={scene} canApply={canApply} onEditInPlan={onEditInPlan} />
       ) : null}
-      <Toolbar3d scene={scene}>
+      <Toolbar3d scene={scene} ar={ar}>
         {views && canEdit ? <SaveViewButton views={views} /> : null}
       </Toolbar3d>
       <MemoryWarning scene={scene} />

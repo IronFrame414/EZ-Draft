@@ -49,6 +49,8 @@ export { RAIL_3D_TOOLS } from './rail-3d';
 // the Measure overlay and the saved views list for its bottom sheet.
 export { Measure3d } from './Measure3d';
 export { SavedViewsList } from './SavedViews';
+// EZD-1019: View in AR, for the phone 3D viewer's tool column (lazy/ar-view, loaded by import() where AR Quick Look is).
+export { LazyViewInAr } from './Toolbar3d';
 
 type SceneInput = Parameters<typeof createScene>[0];
 

@@ -7,14 +7,18 @@
 // EZD-604: the Circuit item arms the Circuit tool (circuit-tool.ts) instead of a placing receiver.
 // EZD-605: the Switch leg item arms the Switch leg tool (switch-leg-tool.ts).
 // EZD-630: the Panel item arms the Panel tool (panel-tool.ts).
+// EZD-668: while the inspector's Serves Choose is open for a disconnect (serves-pick.ts), the next plan click goes to
+// the Serves pick (serves-pick-tool.ts) ahead of any armed item; it is offered only while these tools are here and not paused.
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
 import type { Point } from '@ezdraft/geometry';
 import { circuitToolReceiver } from './circuit-tool';
 import { circuitView } from './circuit-view';
+import { servesPickReceiver } from './serves-pick-tool';
 import { deviceMenuAt, toolbarDeviceReceiver, type ToolbarReceiverDeps } from './device-toolbar';
 import { DeviceMenu, type DeviceMenuRequest } from './DeviceMenu';
 import { DeviceToolbar } from './DeviceToolbar';
 import { panelToolReceiver } from './panel-tool';
+import { servesPick } from './serves-pick';
 import { switchLegToolReceiver } from './switch-leg-tool';
 import type { ReceiverSlot } from './receiver-slot';
 import { CIRCUIT_TOOL, PANEL_TOOL, SWITCH_LEG_TOOL } from './toolbar-items';
@@ -46,9 +50,35 @@ export function DeviceTools({ slot, paused, handle, selection }: DeviceToolsProp
   const base = useSyncExternalStore(slot.subscribe, readBase, readBase);
   const [menu, setMenu] = useState<DeviceMenuRequest | null>(null);
   const close = useCallback(() => setMenu(null), []);
+  const picking = useSyncExternalStore(
+    servesPick.subscribe,
+    () => servesPick.get().disconnect,
+    () => null,
+  );
+
+  // EZD-668: the Serves pick is offered while these tools can take its click.
+  useEffect(() => {
+    const live = !paused && base !== null;
+    servesPick.set(live ? { available: true } : { available: false, disconnect: null });
+    return () => servesPick.set({ available: false, disconnect: null });
+  }, [paused, base]);
 
   useEffect(() => {
-    if (paused || armed === 'none' || base === null) return;
+    if (paused || base === null || picking === null) return;
+    slot.setState({
+      tool: servesPickReceiver({
+        store: base.store,
+        chosenFloor: base.chosenFloor,
+        disconnect: () => servesPick.get().disconnect,
+        done: () => servesPick.set({ disconnect: null }),
+        onMessage: base.onMessage,
+      }),
+    });
+    return () => slot.setState({ tool: null });
+  }, [paused, picking, base, slot]);
+
+  useEffect(() => {
+    if (paused || armed === 'none' || base === null || picking !== null) return;
     slot.setState({
       tool:
         armed === 'circuit'
@@ -78,7 +108,7 @@ export function DeviceTools({ slot, paused, handle, selection }: DeviceToolsProp
               : toolbarDeviceReceiver({ ...base, toolbar }),
     });
     return () => slot.setState({ tool: null });
-  }, [paused, armed, base, slot, toolbar, selection]);
+  }, [paused, armed, base, slot, toolbar, selection, picking]);
 
   useEffect(() => {
     if (paused || base === null) return;

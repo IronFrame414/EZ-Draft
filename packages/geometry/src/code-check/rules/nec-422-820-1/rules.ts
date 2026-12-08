@@ -34,6 +34,7 @@ import type { ModelDocument, ModelObject, ObjectType, Point } from '../../../sch
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleTrigger, RuleType } from '../../engine';
 import { NEC_100_230_1_NUMBERS } from '../nec-100-230-1/rules';
 import { panelFrame } from '../nec-100-230-1/panel';
+import { disconnectInSight } from '../nec-422-820-2/disconnect';
 import {
   alongOutline,
   codeValue,
@@ -655,10 +656,13 @@ function acTubZone(o: ModelObject, ctx: RuleContext): RuleOutcome {
 // ---------------------------------------------------------------------------------------------------------------
 // Disconnects (NE4-037, 038, 048) and the A/C nameplate (NE4-061).
 
+// EZD-669 (Q-0791): a unit that a disconnect serves within sight (../nec-422-820-2/disconnect.ts) passes, with no
+// Disconnect method typed; otherwise the rules run as built.
 // Disconnect method In-sight panel holds when the panel of the unit's circuit is placed on the unit's floor within
 // 50 ft of it; Cord and plug is not a disconnect for a hard-wired unit (`hardWired`, the air handler's heat strips).
 function disconnect(hardWired: boolean) {
   return (o: ModelObject, ctx: RuleContext): RuleOutcome => {
+    if (disconnectInSight(ctx.model, o) !== null) return pass;
     const method = textOf(codeValue(o, 'disconnect_method'));
     if (method === null) return missing('disconnect_method');
     if (method === 'cord_and_plug') return hardWired ? fail({ measure: 'disconnect', method }) : pass;

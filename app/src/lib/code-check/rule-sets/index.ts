@@ -22,6 +22,8 @@ import { slot as nec2404103 } from './nec-240-410-3';
 import { slot as nec2404104 } from './nec-240-410-4';
 import { slot as nec4228201 } from './nec-422-820-1';
 import { slot as nec4228202 } from './nec-422-820-2';
+// EZD-2034: the company rules C-01 to C-10 (Q-0913).
+import { slot as companyRules } from './company-rules';
 import type { RuleSetSlot } from './slot';
 
 export const RULE_SET_SLOTS: readonly RuleSetSlot[] = [
@@ -47,4 +49,5 @@ export const RULE_SET_SLOTS: readonly RuleSetSlot[] = [
   nec2404104,
   nec4228201,
   nec4228202,
+  companyRules,
 ];

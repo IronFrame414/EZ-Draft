@@ -934,3 +934,231 @@ test.describe('EZD-608 load calc inspector', () => {
     await expect(inspector).toHaveCount(0);
   });
 });
+
+// EZD-668 AC-EZD-668-1, -2 (phase-58 EZD-668 "A Disconnect item on the S06 device toolbar beside Panel", "Serves (set
+// by clicking an air handler or condenser (EZD-731) or a fixture after choosing Serves; it names the served object),
+// Lockable, height", "a 6 in. by 4 in. box with one diagonal and the tag DS ... in the drawing list on its status
+// layer"; vault/build/assumptions/EZD-668.md Settled wording "Device toolbar item Disconnect; inspector Serves,
+// Lockable; plan tag DS").
+test.describe('EZD-668 disconnect', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  const CONDENSER = '6a010000-0000-4000-8000-000000000668';
+  const saved = (page: Page) =>
+    expect(tid(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
+
+  test('AC-1, AC-2 placed from the toolbar, Serves the clicked condenser, draws DS and survives reload', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await fixtureS(EDITOR);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await page.keyboard.press('e');
+    await seed(page);
+    // A 30 in. condenser outside the Kitchen's bottom edge (EZD-731 starting size).
+    await page.evaluate(
+      ({ v, id }) => {
+        const hook = (window as unknown as Hook).__ezdraftEditor;
+        const floor = hook.objects().find((o) => o.type === 'floor')!.id;
+        hook.edit([
+          {
+            id,
+            value: {
+              type: 'hvac',
+              schemaVersion: v,
+              data: {
+                geometry: { center: { x: 100, y: 200 }, axis: { x: 1, y: 0 } },
+                status: 'new',
+                level: floor,
+                attributes: { kind: 'condenser', width: 30, depth: 30 },
+              },
+            },
+          },
+        ]);
+      },
+      { v: CURRENT_SCHEMA_VERSION, id: CONDENSER },
+    );
+    await page.evaluate(() => (window as unknown as Hook).__ezdraftPlan.handle.fit());
+
+    // Place it on the Kitchen's bottom wall line; it is selected and its inspector shows.
+    await tid(page, 'device-tool-disconnect').click();
+    await expect(tid(page, 'device-tool-disconnect')).toHaveAttribute('aria-pressed', 'true');
+    await clickModel(page, { x: 100, y: 168 });
+    await expect.poll(async () => (await placedDevices(page)).length).toBe(1);
+    const [ds] = await placedDevices(page);
+    expect(ds!.attributes).toEqual({ kind: 'disconnect' });
+    await expect(tid(page, 'inspector-title')).toHaveText('Disconnect');
+    await expect(tid(page, 'device-disconnect-serves')).toHaveText('Nothing');
+
+    // Choose, then click the condenser.
+    await tid(page, 'device-disconnect-choose').click();
+    await expect(tid(page, 'device-disconnect-hint')).toBeVisible();
+    await clickModel(page, { x: 100, y: 205 });
+    await expect(tid(page, 'device-disconnect-serves')).toHaveText('Condenser');
+    await expect(tid(page, 'device-disconnect-hint')).toHaveCount(0);
+    // The pick click placed nothing and kept the disconnect selected.
+    expect(await placedDevices(page)).toHaveLength(1);
+    await expect(tid(page, 'inspector-title')).toHaveText('Disconnect');
+    // Lockable and height.
+    await tid(page, 'device-disconnect-lockable').selectOption('yes');
+    await tid(page, 'device-height').fill('48');
+    await tid(page, 'device-height').press('Enter');
+    const want = { kind: 'disconnect', servesObjectId: CONDENSER, lockable: true, height: 48 };
+    await expect
+      .poll(async () => (await placedDevices(page)).find((d) => d.id === ds!.id)?.attributes)
+      .toEqual(want);
+    // DS beside its box on the plan.
+    const dsText = () =>
+      page.evaluate(
+        (id) =>
+          (
+            window as unknown as {
+              __ezdraftPlan: { drawnTexts(): Array<{ objectId: string; text: string }> };
+            }
+          ).__ezdraftPlan
+            .drawnTexts()
+            .filter((t) => t.objectId === id)
+            .map((t) => t.text),
+        ds!.id,
+      );
+    await expect.poll(dsText).toEqual(['DS']);
+
+    // Saved: after a reload every value is back, and the inspector names the condenser.
+    await saved(page);
+    await page.reload();
+    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
+    await expect
+      .poll(async () => (await placedDevices(page)).find((d) => d.id === ds!.id)?.attributes)
+      .toEqual(want);
+    await expect.poll(dsText).toEqual(['DS']);
+
+    // With no toolbar item armed (a reload disarms it): select the disconnect, it names the condenser; Clear, then
+    // Choose and click the condenser again.
+    await page.keyboard.press('e');
+    await expect(tid(page, 'device-tool-disconnect')).toHaveAttribute('aria-pressed', 'false');
+    await tid(page, 'electrical-tab-devices').click();
+    await page.locator(`[data-testid="device-row"][data-device-id="${ds!.id}"]`).click();
+    await expect(tid(page, 'device-disconnect-serves')).toHaveText('Condenser');
+    await expect(tid(page, 'device-disconnect-lockable')).toHaveValue('yes');
+    await tid(page, 'device-disconnect-clear').click();
+    await expect(tid(page, 'device-disconnect-serves')).toHaveText('Nothing');
+    await page.evaluate(() => (window as unknown as Hook).__ezdraftPlan.handle.fit());
+    await tid(page, 'device-disconnect-choose').click();
+    await clickModel(page, { x: 100, y: 205 });
+    await expect(tid(page, 'device-disconnect-serves')).toHaveText('Condenser');
+    await expect(tid(page, 'inspector-title')).toHaveText('Disconnect');
+    expect(await placedDevices(page)).toHaveLength(1);
+  });
+});
+
+// EZD-671 AC-EZD-671-1, -2 (phase-58 EZD-671 "An EV charger item on the S06 device toolbar"; "Connection (Hard-wired,
+// Receptacle), Receptacle and In-use cover (shown for Receptacle only), Volts, Output amps, Load management, Holster
+// height"; "a 12 in. by 6 in. box with EV ... in the drawing list on its status layer"; vault/build/assumptions/EZD-671.md
+// Settled wording row).
+test.describe('EZD-671 EV charger', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  const saved = (page: Page) =>
+    expect(tid(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
+
+  test('AC-1, AC-2 placed from the toolbar, Receptacle fields only for Receptacle, draws EV and survives reload', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await fixtureS(EDITOR);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await page.keyboard.press('e');
+    await seed(page);
+    await page.evaluate(() => (window as unknown as Hook).__ezdraftPlan.handle.fit());
+
+    await tid(page, 'device-tool-ev-charger').click();
+    await expect(tid(page, 'device-tool-ev-charger')).toHaveAttribute('aria-pressed', 'true');
+    await clickModel(page, { x: 100, y: 168 });
+    await expect.poll(async () => (await placedDevices(page)).length).toBe(1);
+    const [ev] = await placedDevices(page);
+    expect(ev!.attributes).toEqual({ kind: 'ev_charger' });
+    await expect(tid(page, 'inspector-title')).toHaveText('EV charger');
+
+    // Receptacle and In-use cover show only for a Receptacle connection.
+    await expect(tid(page, 'device-ev-receptacleRating')).toHaveCount(0);
+    await expect(tid(page, 'device-ev-inUseCover')).toHaveCount(0);
+    await tid(page, 'device-ev-connection').selectOption('hardwired');
+    await expect(tid(page, 'device-ev-receptacleRating')).toHaveCount(0);
+    await tid(page, 'device-ev-connection').selectOption('receptacle');
+    await tid(page, 'device-ev-receptacleRating').selectOption('250v_50a');
+    await tid(page, 'device-ev-inUseCover').selectOption('yes');
+    await tid(page, 'device-ev-volts').selectOption('240');
+    await tid(page, 'device-outputAmps').fill('40');
+    await tid(page, 'device-outputAmps').press('Enter');
+    await tid(page, 'device-holsterHeight').fill('48');
+    await tid(page, 'device-holsterHeight').press('Enter');
+    await tid(page, 'device-ev-loadManagement').selectOption('ems');
+    const want = {
+      kind: 'ev_charger',
+      connection: 'receptacle',
+      receptacleRating: '250v_50a',
+      inUseCover: true,
+      volts: 240,
+      outputAmps: 40,
+      holsterHeight: 48,
+      loadManagement: 'ems',
+    };
+    await expect
+      .poll(async () => (await placedDevices(page)).find((d) => d.id === ev!.id)?.attributes)
+      .toEqual(want);
+    const evText = () =>
+      page.evaluate(
+        (id) =>
+          (
+            window as unknown as {
+              __ezdraftPlan: { drawnTexts(): Array<{ objectId: string; text: string }> };
+            }
+          ).__ezdraftPlan
+            .drawnTexts()
+            .filter((t) => t.objectId === id)
+            .map((t) => t.text),
+        ev!.id,
+      );
+    await expect.poll(evText).toEqual(['EV']);
+
+    await saved(page);
+    await page.reload();
+    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
+    await expect
+      .poll(async () => (await placedDevices(page)).find((d) => d.id === ev!.id)?.attributes)
+      .toEqual(want);
+    await expect.poll(evText).toEqual(['EV']);
+
+    // Selected again, the inspector shows every value; Hard-wired hides the receptacle fields.
+    await page.keyboard.press('e');
+    await tid(page, 'electrical-tab-devices').click();
+    await page.locator(`[data-testid="device-row"][data-device-id="${ev!.id}"]`).click();
+    await expect(tid(page, 'inspector-title')).toHaveText('EV charger');
+    await expect(tid(page, 'device-ev-connection')).toHaveValue('receptacle');
+    await expect(tid(page, 'device-ev-receptacleRating')).toHaveValue('250v_50a');
+    await expect(tid(page, 'device-ev-inUseCover')).toHaveValue('yes');
+    await expect(tid(page, 'device-ev-volts')).toHaveValue('240');
+    await expect(tid(page, 'device-outputAmps')).toHaveValue('40');
+    await expect(tid(page, 'device-holsterHeight')).toHaveValue(`4' 0"`);
+    await expect(tid(page, 'device-ev-loadManagement')).toHaveValue('ems');
+    await tid(page, 'device-ev-connection').selectOption('hardwired');
+    await expect(tid(page, 'device-ev-receptacleRating')).toHaveCount(0);
+    await expect(tid(page, 'device-ev-inUseCover')).toHaveCount(0);
+  });
+});

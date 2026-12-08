@@ -7,7 +7,14 @@
 // canvas for Step 1. In Model view the 3D scene is drawn by the editor's one renderer under this part (the render
 // feature shows it, editor/features/render.tsx) and the 3D tab's pointer surface (Navigation3d) orbits it. With a site
 // photo the preview shows its JPEG display copy as Before. The After side and the split are EZD-1107's.
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { previewLink } from '../../editor/inspector/preview-3d';
 import type { ValueStore } from '../../editor/shared/value-store';
 import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
@@ -147,8 +154,9 @@ function Preview({
 }
 
 // EZD-1107: the shaded model as drawn now (Model view, just before Use this angle hands the renderer back), as a
-// page-local image for the After side; null when no frame comes.
-async function stillOf(scene: Scene3d): Promise<string | null> {
+// page-local image for the After side; null when no frame comes. EZD-1109: also the Current 3D camera's, as the guide
+// image Generate uploads.
+export async function stillOf(scene: Scene3d): Promise<string | null> {
   try {
     const frame = await scene.afterFrame((gl) => {
       const src = gl.domElement;
@@ -180,6 +188,7 @@ export function RenderCanvas({
   canSaveAngle,
   bindings,
   room = null,
+  renders = null,
 }: {
   setup: ValueStore<RenderSetupState>;
   data: SetupData;
@@ -190,6 +199,8 @@ export function RenderCanvas({
   bindings: ShortcutBindings | undefined;
   /** EZD-1107: the room Align to model's handles stand for (align-room.ts). */
   room?: AlignRoom | null;
+  /** EZD-1110: the Renders list under the preview. */
+  renders?: ReactNode;
 }): ReactElement {
   const t = useT();
   const state = useSetup(setup);
@@ -229,7 +240,9 @@ export function RenderCanvas({
                 if (live === null) return;
                 const camera = live.parts.viewCameraOf(live.scene.navigation.state());
                 void stillOf(live.scene).then((still) => {
-                  setup.set(chooseAngle(setup.get(), { kind: 'camera', source: 'model', camera, still }));
+                  setup.set(
+                    chooseAngle(setup.get(), { kind: 'camera', source: 'model', camera, still }),
+                  );
                 });
               }}
             >
@@ -243,6 +256,7 @@ export function RenderCanvas({
       ) : (
         <Preview angle={state.angle} setup={setup} data={data} room={room} pickModel={pickModel} />
       )}
+      {renders}
     </div>
   );
 }

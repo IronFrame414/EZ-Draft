@@ -254,6 +254,96 @@ describe('EZD-708b every device the toolbar places prints on E1.0', () => {
   });
 });
 
+// EZD-668 (phase-58 EZD-668 "in the drawing list on its status layer, so the plan, the electrical sheet (EZD-702b) and
+// PDF print it"; vault/build/assumptions/EZD-668.md Settled "Disconnect symbol"): by hand, a disconnect at (60, 30) has
+// its 6 in. by 4 in. box corners at (57, 28), (63, 28), (63, 32), (57, 32) and its diagonal from (57, 28) to (63, 32).
+describe('EZD-668 a disconnect prints on E1.0', () => {
+  it('its box, one diagonal and DS, on its status layer, with its circuit tag', async () => {
+    const DS = '96680000-1111-4111-8111-111111111111';
+    const disconnect = stored(DS, 'device', {
+      geometry: { point: P(60, 30) },
+      status: 'existing',
+      level: F1,
+      attributes: { kind: 'disconnect', circuit: C14, lockable: true },
+    });
+    const [vp] = inputsFor([...BASE, disconnect], 'E1.0');
+    expect((await runSheetJob(vp)).shown).toContain(DS);
+    const items = electricalViewportDrawingList([...BASE, disconnect], F1, 'proposed').items.filter(
+      (i) => i.objectId === DS,
+    );
+    const lines = items
+      .filter((i): i is Extract<DrawingItem, { kind: 'line' }> => i.kind === 'line')
+      .filter((l) => l.layer === 'existing')
+      .map((l) => [l.from, l.to]);
+    const [a, b, c, d] = [P(57, 28), P(63, 28), P(63, 32), P(57, 32)];
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        [a, b],
+        [b, c],
+        [c, d],
+        [d, a],
+        [a, c],
+      ]),
+    );
+    expect(texts(items, DS)).toEqual(expect.arrayContaining(['DS', '14']));
+  });
+});
+
+// EZD-671 AC-EZD-671-3 (phase-58 EZD-671 "in the drawing list on its status layer, so the plan, the electrical sheet
+// (EZD-702b) and PDF print it; EZD-603's height note works on it"; vault/build/assumptions/EZD-671.md Settled "EV
+// charger symbol", Open "Which wall face"): by hand, an EV charger at (60, 30), on no wall, has its 12 in. by 6 in. box
+// corners at (54, 27), (66, 27), (66, 33), (54, 33) and EV at (60, 30); with its note on at 48 in. it reads +48".
+describe('EZD-671 an EV charger prints on E1.0', () => {
+  const EV = '96710000-1111-4111-8111-111111111111';
+  const charger = (heightNote: boolean) =>
+    stored(EV, 'device', {
+      geometry: { point: P(60, 30) },
+      status: 'existing',
+      level: F1,
+      attributes: {
+        kind: 'ev_charger',
+        circuit: C14,
+        connection: 'hardwired',
+        height: 48,
+        heightNote,
+      },
+    });
+
+  it('its box and EV, on its status layer, with its circuit tag, in the sheet SVG', async () => {
+    const [vp] = inputsFor([...BASE, charger(false)], 'E1.0');
+    const svg = await runSheetJob(vp);
+    expect(svg.shown).toContain(EV);
+    expect(svg.markup).toContain('>EV<');
+    const items = electricalViewportDrawingList(
+      [...BASE, charger(false)],
+      F1,
+      'proposed',
+    ).items.filter((i) => i.objectId === EV);
+    const lines = items
+      .filter((i): i is Extract<DrawingItem, { kind: 'line' }> => i.kind === 'line')
+      .filter((l) => l.layer === 'existing')
+      .map((l) => [l.from, l.to]);
+    const [a, b, c, d] = [P(54, 27), P(66, 27), P(66, 33), P(54, 33)];
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        [a, b],
+        [b, c],
+        [c, d],
+        [d, a],
+      ]),
+    );
+    expect(texts(items, EV)).toEqual(expect.arrayContaining(['EV', '14']));
+    expect(texts(items, EV)).not.toContain('+48"');
+  });
+
+  it('its height note prints when toggled on', async () => {
+    const [vp] = inputsFor([...BASE, charger(true)], 'E1.0');
+    expect((await runSheetJob(vp)).markup).toContain('+48&quot;');
+    const items = electricalViewportDrawingList([...BASE, charger(true)], F1, 'proposed').items;
+    expect(texts(items, EV)).toEqual(expect.arrayContaining(['EV', '+48"']));
+  });
+});
+
 describe('EZD-708b the EC verification note on the electrical sheets', () => {
   it('E1.0 and E2.0 carry the note; architectural sheets do not', async () => {
     expect(isElectricalSheet('E1.0')).toBe(true);

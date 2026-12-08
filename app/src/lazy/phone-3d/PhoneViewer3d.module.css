@@ -200,3 +200,12 @@
   padding-top: 4px;
   border-bottom: 0;
 }
+
+/* EZD-1019: View in AR's line icon, drawn in the button's colour. */
+.arTool path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

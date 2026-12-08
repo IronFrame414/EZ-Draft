@@ -150,7 +150,8 @@ describe('EZD-1121 OpenAI render adapter', () => {
     it(`AC-EZD-1121-1 ${tier}: sends the OpenAI model id with the guide image, mask and instruction and stores the returned image`, async () => {
       const r = await prepare(tier);
       const summary = await runJobs({ onlyTenantId: tA });
-      expect(summary.done).toBe(1);
+      // EZD-1110: a finished photoreal render also queues the requester's notification email (same pass).
+      expect(summary.done).toBe(tier === 'photoreal' ? 2 : 1);
 
       const requests = lastStubRequests('openai');
       expect(requests).toHaveLength(1);

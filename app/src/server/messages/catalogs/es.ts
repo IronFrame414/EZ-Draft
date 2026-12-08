@@ -258,6 +258,10 @@ export const es = {
   'field.phone3d.hint_pinch': 'Pellizcar',
   'field.phone3d.saved_views': 'Vistas guardadas',
   'field.phone3d.load_failed': 'No se pudo abrir la vista 3D.',
+  // EZD-1019: View in AR in the phone 3D viewer.
+  'field.phone3d.view_ar': 'Ver en RA',
+  'field.phone3d.ar_preparing': 'Preparando RA…',
+  'field.phone3d.ar_failed': 'No se pudo abrir la RA. Inténtalo de nuevo.',
   // EZD-111 (vault/plans/EZD-111.md section 6): agent-written Spanish, checked at the field check (Q-0030 (a)).
   'error.send_no_client': 'Este proyecto no tiene un cliente con correo.',
   // EZD-122: agent-written Spanish, checked at the field check (Q-0030 (a)).
@@ -425,6 +429,7 @@ export const es = {
   'field.event.reference.layer_converted': 'Capa de referencia convertida',
   // EZD-911: Export markup (wording for Josh, vault/build/assumptions/EZD-911.md).
   'field.event.markup.exported': 'Anotaciones exportadas',
+  'field.event.render.requested': 'Render solicitado',
   'field.event.render.completed': 'Render terminado',
   'field.event.render.failed': 'Render fallido',
   'field.event.render.approved': 'Render aprobado',

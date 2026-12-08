@@ -13,13 +13,14 @@
 // test compares this list with it less those ids. NE4-079 and NE4-080 (portable generator inlet) stay. NE4-121 and NE4-122 are checked, under R3-125 and R3-124.
 // EZD-660 (Q-0789): NE4-104 to NE4-114 run on the pool and spa (geometry rules/nec-422-820-2/pool-spa.ts), so they leave
 // this list and the geometry list together.
+// EZD-669 (Q-0791): NE4-067 runs on each New air handler and condenser (a disconnect serving it within sight, with its
+// working space), so it leaves this list and the geometry list together.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
   ticket: 'EZD-639',
   ruleIds: [
     'NE4-066',
-    'NE4-067',
     'NE4-070',
     'NE4-071',
     'NE4-072',

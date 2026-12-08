@@ -99,6 +99,29 @@ test.describe('EZD-116 Settings > Defaults', () => {
     expect(await stored(tenant)).toEqual({ measurement_tolerance: 150, waste_tile: 10 });
   });
 
+  // EZD-2034 (AC-EZD-2034-1; Q-0913): the Company rules group, every rule on by default; a switch turned off saves
+  // like any other Default and stays off after a reload.
+  test('EZD-2034 Company rules: turn C-03 off and set the spare spaces, save, reload', async ({ page, signInAs }) => {
+    const tenant = await open(signInAs, page);
+    const group = page.locator('[data-testid="defaults-group"][data-group="company_rules"]');
+    await expect(group).toContainText('Company rules');
+    await expect(group.locator('[role="switch"][aria-checked="true"]')).toHaveCount(10);
+    await expect(tid(page, 'defaults-input-company_rule_dw_disposal_shared')).toHaveAttribute('aria-checked', 'false');
+    await expect(tid(page, 'defaults-input-company_rule_spare_spaces')).toHaveValue('2');
+
+    await tid(page, 'defaults-input-company_rule_c03').click();
+    await expect(tid(page, 'defaults-input-company_rule_c03')).toHaveAttribute('aria-checked', 'false');
+    await tid(page, 'defaults-input-company_rule_spare_spaces').fill('4');
+    await tid(page, 'defaults-save').click();
+    await expect(tid(page, 'defaults-unsaved')).toBeHidden();
+    expect(await stored(tenant)).toEqual({ company_rule_c03: false, company_rule_spare_spaces: 4 });
+
+    await page.reload();
+    await expect(tid(page, 'defaults-input-company_rule_c03')).toHaveAttribute('aria-checked', 'false');
+    await expect(tid(page, 'defaults-input-company_rule_c04')).toHaveAttribute('aria-checked', 'true');
+    await expect(tid(page, 'defaults-input-company_rule_spare_spaces')).toHaveValue('4');
+  });
+
   test('AC-6 Search defaults filters rows by label across groups and clears back', async ({
     page,
     signInAs,

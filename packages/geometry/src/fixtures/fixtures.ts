@@ -25,8 +25,10 @@ export function fixtureOutline(data: {
 }
 
 // One utility point of a moved appliance that stayed put, with its distance from the appliance's new outline.
+// EZD-668 (phase-58 EZD-668 "Moving a served object lists the disconnect to move, as EZD-234's utility points"): or a
+// disconnect device that serves it, kind 'disconnect'.
 export type UtilityToMove = {
   pointId: string;
-  kind: UtilityPointData['attributes']['kind'];
+  kind: UtilityPointData['attributes']['kind'] | 'disconnect';
   distance: number;
 };

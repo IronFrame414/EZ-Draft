@@ -172,3 +172,31 @@ export async function queueRender(client: Client, renderId: string): Promise<Que
   kickJobRunner();
   return { ok: true, renderId: String(row.render_id), jobId: String(row.job_id) };
 }
+
+// EZD-1109 (20261208100000_render_generate_uploads.sql): point a pending, unqueued render the caller requested at its
+// uploaded mask.png, before queueRender.
+export type SetRenderMaskResult =
+  | { ok: true; renderId: string; mask: string }
+  | {
+      ok: false;
+      code:
+        'permission_denied' | 'render_not_found' | 'render_already_queued' | 'render_mask_missing';
+    };
+
+export async function setRenderMask(
+  client: Client,
+  renderId: string,
+): Promise<SetRenderMaskResult> {
+  const { data, error } = await client.rpc('set_render_mask', { p_render: renderId });
+  if (error) {
+    if (error.code === '42501') return { ok: false, code: 'permission_denied' };
+    if (error.code === '22023') return { ok: false, code: 'render_already_queued' };
+    if (error.code === 'P0002' && error.message === 'render_mask_missing')
+      return { ok: false, code: 'render_mask_missing' };
+    if (error.code === 'P0002' || error.code === '22P02')
+      return { ok: false, code: 'render_not_found' };
+    throw error;
+  }
+  const row = asRecord(data);
+  return { ok: true, renderId: String(row.render_id), mask: String(row.mask) };
+}

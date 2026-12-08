@@ -204,7 +204,8 @@ describe('EZD-1103 render provider adapters', () => {
       const saved = SAVED[tier];
       const r = await prepare(tier);
       const summary = await runJobs({ onlyTenantId: tA });
-      expect(summary.done).toBe(1);
+      // EZD-1110: a finished photoreal render also queues the requester's notification email (same pass).
+      expect(summary.done).toBe(tier === 'photoreal' ? 2 : 1);
 
       const requests = lastStubRequests(saved.provider);
       expect(requests).toHaveLength(1);
@@ -312,7 +313,8 @@ describe('EZD-1103 render provider adapters', () => {
     });
     const r = await prepare('photoreal', { withMask: false });
     const summary = await runJobs({ onlyTenantId: tA });
-    expect(summary.done).toBe(1);
+    // EZD-1110: plus the requester's notification email (one per Generate, not per extra image).
+    expect(summary.done).toBe(2);
     expect(lastStubRequests('stub')).toHaveLength(1);
 
     const first = await renderRow(r.renderId);

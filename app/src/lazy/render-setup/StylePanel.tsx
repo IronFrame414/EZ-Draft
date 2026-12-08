@@ -4,7 +4,8 @@
 // "Direct: Tap surface", "Direct: Type instruction", "Direct: Paint mask", "Selections list", "Approval note"; board
 // S08Render inspector; AC-EZD-1108-1, -2; vault/build/assumptions/EZD-1108.md). The Render screen's inspector: the
 // style tiles (drawn in CSS, so a press loads nothing and asks nothing), the four ways to direct the render and their
-// inputs, the selections not visible in the render and the approval note. Quality and Generate are EZD-1109's.
+// inputs, the selections not visible in the render and the approval note. EZD-1109: the Quality cards (after the
+// direction, as the board) and Generate (under the approval note).
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -14,6 +15,9 @@ import type { ValueStore } from '../../editor/shared/value-store';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { RenderSetupState } from './angle';
+import type { Generate } from './generate';
+import { GenerateButton } from './GenerateButton';
+import { QualityPanel } from './QualityPanel';
 import {
   BRUSH_MAX,
   BRUSH_MIN,
@@ -177,10 +181,13 @@ function ToolBody({ setup }: { setup: ValueStore<RenderSetupState> }): ReactElem
 export function StylePanel({
   setup,
   objects,
+  generate = null,
 }: {
   setup: ValueStore<RenderSetupState>;
   /** The model shown, for the selections list. */
   objects: Objects | null;
+  /** EZD-1109: the page's Quality and Generate state (generate.ts). */
+  generate?: Generate | null;
 }): ReactElement {
   const t = useT();
   const state = useSetup(setup);
@@ -263,6 +270,7 @@ export function StylePanel({
         </div>
         <ToolBody setup={setup} />
       </section>
+      {generate !== null ? <QualityPanel generate={generate} /> : null}
       <section className={styles.section} aria-labelledby="render-selections-title">
         <div className={styles.selections} data-testid="render-selections">
           <div className={styles.selectionsHead}>
@@ -302,6 +310,7 @@ export function StylePanel({
           {t('office.render_setup.approval.per_role')}
         </span>
       </p>
+      {generate !== null ? <GenerateButton setup={setup} generate={generate} /> : null}
     </div>
   );
 }
