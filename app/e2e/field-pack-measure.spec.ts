@@ -112,4 +112,24 @@ test.describe('EZD-1406 Measure tab', () => {
       await expect(field).toHaveValue('');
     },
   );
+
+  // EZD-1424 (AC-EZD-1424-1 "The Measure tab opens Field measure for the project"; S17 Tab: Measure; S17b Entry
+  // points "Field pack → Measure tab → Field measure"; assumptions EZD-1424 Settled "Button": shown with View
+  // projects). The same crew member (View projects only) taps Field measure at the top of the Measure tab.
+  test(
+    'AC-EZD-1424-1 the Measure tab opens Field measure for the project',
+    { tag: ['@phone'] },
+    async ({ page, signInAs }) => {
+      const { project, crew } = await setup();
+      await signInAs(crew.email);
+      await page.goto(`/projects/${project}/field`);
+      await page.getByRole('tab', { name: 'Measure' }).click();
+      const entry = page.getByRole('link', { name: 'Field measure' });
+      await expect(entry).toBeVisible();
+      await entry.click();
+      await expect(page).toHaveURL(new RegExp(`/projects/${project}/field-measure$`));
+      await expect(page.getByTestId('field-measure')).toBeVisible();
+    },
+  );
 });
+

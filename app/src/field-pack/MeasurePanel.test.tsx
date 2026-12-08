@@ -125,3 +125,36 @@ describe('EZD-1406 Measure tab', () => {
     expect(render({ model: undefined })).toContain('data-state="no-drawing"');
   });
 });
+
+// EZD-1424 (AC-EZD-1424-1 "The Measure tab opens Field measure for the project"; S17 Tab: Measure "A Field measure
+// button at the top of the tab opens 17b"; S17b Entry points; vault/build/assumptions/EZD-1424.md Settled "Button",
+// "Wording": "Field measure", Spanish alongside). The tap itself is covered by e2e/field-pack-measure.spec.ts.
+describe('EZD-1424 Field measure from the Measure tab', () => {
+  const HREF = '/projects/3f2c1b9a-0d4e-4b7a-9c1d-2e3f4a5b6c7d/field-measure';
+  const entry = (html: string) => html.match(/<a[^>]*data-testid="field-measure-entry"[^>]*>.*?<\/a>/)?.[0];
+
+  it('AC-EZD-1424-1: the top of the tab links to the project\'s Field measure', () => {
+    const html = render({ fieldMeasure: HREF });
+    const a = entry(html);
+    expect(a).toBeDefined();
+    expect(a).toContain(`href="${HREF}"`);
+    expect(a).toMatch(/>Field measure<\/a>$/);
+    // At the top: before the canvas and the sheet.
+    expect(html.indexOf('field-measure-entry')).toBeLessThan(html.indexOf('measure-svg'));
+    expect(html.indexOf('field-measure-entry')).toBeLessThan(html.indexOf('measure-sheet'));
+  });
+
+  it('reads "Medición en obra" in Spanish', () => {
+    expect(entry(render({ fieldMeasure: HREF }, 'es'))).toMatch(/>Medición en obra<\/a>$/);
+  });
+
+  it('shows on a pack with no drawing too', () => {
+    const html = render({ model: undefined, fieldMeasure: HREF });
+    expect(html).toContain('data-state="no-drawing"');
+    expect(entry(html)).toContain(`href="${HREF}"`);
+  });
+
+  it('is hidden when the screen names no project', () => {
+    expect(render()).not.toContain('field-measure-entry');
+  });
+});

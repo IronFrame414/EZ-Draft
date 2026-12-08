@@ -15,6 +15,11 @@
 // stored copy to the phone (pdf-copy.ts) and, once saved, queues a pdf_saved field action (View projects), which the
 // field-actions route records as field_pack.pdf_saved. Offline with no stored copy it says so; a failure says so
 // with Retry. All of it is here, in the part loaded on the Measure tab's first tap, not in the page's first download.
+// EZD-1424 (S17 Tab: Measure "A Field measure button at the top of the tab opens 17b for room shapes"; S17b Entry
+// points "Field pack → Measure tab → Field measure"; AC-EZD-1424-1; vault/build/assumptions/EZD-1424.md Settled): a
+// Field measure button at the top of the tab, shown whenever the screen names the project (`fieldMeasure`), opens
+// the project's Field measure screen (EZD-1419 route). It needs View projects, as the tab does; 17b decides Send.
+import Link from 'next/link';
 import {
   useEffect,
   useId,
@@ -203,6 +208,7 @@ export function MeasurePanel({
   initialTyped = '',
   pdf = null,
   savePdf = null,
+  fieldMeasure = null,
 }: {
   model: FieldPackModel | undefined;
   room: string;
@@ -217,6 +223,8 @@ export function MeasurePanel({
   pdf?: PackPdf | null;
   // Tests give the save itself.
   savePdf?: (() => Promise<SavePdfResult>) | null;
+  // EZD-1424: the project's Field measure address; null (no project) hides the button.
+  fieldMeasure?: string | null;
 }): ReactElement {
   const t = useT();
   const roomId = room === ALL_ROOMS ? null : room;
@@ -292,9 +300,20 @@ export function MeasurePanel({
     ),
   };
 
+  const entry =
+    fieldMeasure === null ? null : (
+      <div className={styles.entryAt}>
+        <Link className={styles.entry} href={fieldMeasure} data-testid="field-measure-entry">
+          <Icon name="straighten" size={18} />
+          {t('field.measure.title')}
+        </Link>
+      </div>
+    );
+
   if (model?.plan === undefined) {
     return (
       <div className={styles.panel} data-testid="measure-panel" data-state="no-drawing">
+        {entry}
         <p className={styles.note}>{t('field.plan.no_drawing')}</p>
       </div>
     );
@@ -308,6 +327,7 @@ export function MeasurePanel({
 
   return (
     <div className={styles.panel} data-testid="measure-panel" data-state="ready">
+      {entry}
       <div className={styles.canvasAt}>
         <MeasureCanvas plan={model.plan} room={roomId} layers={layers} tool={tool} />
         <div className={planStyles.layersAt}>

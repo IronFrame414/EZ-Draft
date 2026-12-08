@@ -257,3 +257,24 @@
   fill: var(--ez-slate-700);
   font-family: var(--ez-font-mono);
 }
+
+/* EZD-1424: the Field measure button at the top of the tab, in the Save PDF button's style. */
+.entryAt {
+  display: flex;
+  padding: 8px 16px;
+}
+
+.entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ez-touch-target);
+  padding: 8px 14px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font-family: var(--ez-font-sans);
+  font-size: var(--ez-text-16);
+  text-decoration: none;
+}
