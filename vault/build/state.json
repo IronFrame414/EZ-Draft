@@ -818,7 +818,8 @@
     "EZD-1018",
     "EZD-667",
     "EZD-1013",
-    "EZD-1021"
+    "EZD-1021",
+    "EZD-668"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4744,6 +4745,14 @@
       "ts": "2026-12-08T06:10:54Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-668",
+      "title": "Disconnect on the device toolbar",
+      "commit": "044ed09d4",
+      "ts": "2026-12-08T06:39:30Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5406,31 +5415,6 @@
     }
   },
   "running": {
-    "EZD-668": {
-      "lane": 2,
-      "title": "Disconnect on the device toolbar",
-      "started": "2026-12-08T03:15:34Z",
-      "develop": "7c18dec42",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 33331,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 97915,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 97189,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 28833,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1109": {
       "lane": 1,
       "title": "Tiers and Generate",
@@ -5443,9 +5427,22 @@
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
+    },
+    "EZD-2034": {
+      "lane": 3,
+      "title": "Company rules C-01 to C-10, each with an on/off switch in Defaults",
+      "started": "2026-12-08T06:11:03Z",
+      "develop": "150c9e8a4",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 34812,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
     }
   },
-  "advisories_checked_at": "2026-12-07T23:46:23Z",
+  "advisories_checked_at": "2026-12-08T06:11:03Z",
   "hold": {},
   "perf_trend_at": "2026-12-07T13:08:15Z",
   "set_aside_history": [
