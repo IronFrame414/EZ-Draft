@@ -810,7 +810,8 @@
     "EZD-2033",
     "EZD-1106",
     "EZD-1614",
-    "EZD-1107"
+    "EZD-1107",
+    "EZD-665"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4672,6 +4673,14 @@
       "ts": "2026-12-07T23:40:48Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-665",
+      "title": "Electrical object types",
+      "commit": "190d5c422",
+      "ts": "2026-12-08T00:39:20Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5320,19 +5329,6 @@
     }
   },
   "running": {
-    "EZD-665": {
-      "lane": 1,
-      "title": "Electrical object types",
-      "started": "2026-12-07T22:38:44Z",
-      "develop": "8e49c781b",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 1029,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1014": {
       "lane": 3,
       "title": "GLB and USDZ export",
@@ -5343,11 +5339,32 @@
         {
           "pgid": 1031,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 98192,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1108": {
+      "lane": 2,
+      "title": "Step 2: style and direction",
+      "started": "2026-12-07T23:41:22Z",
+      "develop": "f7a0159b8",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 34353,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 568,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-07T17:45:39Z",
+  "advisories_checked_at": "2026-12-07T23:46:23Z",
   "hold": {},
   "perf_trend_at": "2026-12-07T13:08:15Z",
   "set_aside_history": [
