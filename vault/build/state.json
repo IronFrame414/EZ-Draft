@@ -820,7 +820,8 @@
     "EZD-1013",
     "EZD-1021",
     "EZD-668",
-    "EZD-1109"
+    "EZD-1109",
+    "EZD-671"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4762,6 +4763,14 @@
       "ts": "2026-12-08T08:56:28Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-671",
+      "title": "EV charger on the device toolbar",
+      "commit": "e60060001",
+      "ts": "2026-12-08T09:37:09Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -5449,6 +5458,10 @@
         {
           "pgid": 63477,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 81858,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -5473,19 +5486,15 @@
         }
       ]
     },
-    "EZD-671": {
-      "lane": 4,
-      "title": "EV charger on the device toolbar",
-      "started": "2026-12-08T06:40:34Z",
-      "develop": "ae1720dac",
+    "EZD-1019": {
+      "lane": 1,
+      "title": "AR viewing",
+      "started": "2026-12-08T08:57:28Z",
+      "develop": "42b7795b1",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 6968,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 33676,
+          "pgid": 15928,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
