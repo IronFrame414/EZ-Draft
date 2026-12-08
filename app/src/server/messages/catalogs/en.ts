@@ -248,6 +248,18 @@ export const en = {
     "EZ Draft couldn't read that photo, so nothing was sent. Attach another one.",
   'field.device.editor_on_phone':
     'Editing is done on an iPad or a computer. Open this project there.',
+  // EZD-1013 (S07 Layout phone; board S17c; vault/build/assumptions/EZD-1013.md): the phone 3D viewer.
+  'field.device.view_3d': 'View in 3D',
+  'field.phone3d.title': '3D view',
+  'field.phone3d.back': 'Back to project',
+  'field.phone3d.orbit': 'Orbit',
+  'field.phone3d.measure': 'Measure',
+  'field.phone3d.hints': 'Touch controls',
+  'field.phone3d.hint_orbit': 'Orbit',
+  'field.phone3d.hint_pan': '2 fingers pan',
+  'field.phone3d.hint_pinch': 'Pinch',
+  'field.phone3d.saved_views': 'Saved views',
+  'field.phone3d.load_failed': "Couldn't open the 3D view.",
   'office.header.wordmark_ez': 'ez',
   'office.header.wordmark_draft': 'draft',
   'office.header.views': 'Views',

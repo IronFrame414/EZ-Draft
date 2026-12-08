@@ -4,3 +4,26 @@
   font-size: var(--ez-text-15);
   color: var(--ez-slate-700);
 }
+
+/* EZD-1013: the View in 3D button, a primary button in the S17c look (cobalt, 8 px radius). */
+.actions {
+  padding: 0 16px 16px;
+}
+
+.view3d {
+  min-height: var(--ez-touch-target);
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font: inherit;
+  font-size: var(--ez-text-15);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view3d:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}

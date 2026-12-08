@@ -64,11 +64,13 @@ function ViewRow({
   views,
   selected,
   canEdit,
+  onGo,
 }: {
   view: SavedView;
   views: SavedViews;
   selected: boolean;
   canEdit: boolean;
+  onGo?: (id: string) => void;
 }): ReactElement {
   const t = useT();
   const confirm = useConfirm();
@@ -136,7 +138,10 @@ function ViewRow({
           className={styles.go}
           aria-pressed={selected}
           data-testid={`scene-3d-view-go-${view.id}`}
-          onClick={() => views.go(view.id)}
+          onClick={() => {
+            views.go(view.id);
+            onGo?.(view.id);
+          }}
         >
           <Thumb view={view} />
           <span className={styles.text}>
@@ -189,12 +194,16 @@ function ViewRow({
   );
 }
 
+// EZD-1013 (vault/build/assumptions/EZD-1013.md Settled "Saved views bottom sheet"): the phone sheet lists the same
+// rows with `canEdit` false, and `onGo` closes the sheet after a row moves the camera.
 export function SavedViewsList({
   views,
   canEdit,
+  onGo,
 }: {
   views: SavedViews;
   canEdit: boolean;
+  onGo?: (id: string) => void;
 }): ReactElement {
   const t = useT();
   const state = useViews(views);
@@ -235,6 +244,7 @@ export function SavedViewsList({
               views={views}
               selected={state.selected === v.id}
               canEdit={canEdit}
+              onGo={onGo}
             />
           ))}
         </ul>

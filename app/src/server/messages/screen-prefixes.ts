@@ -224,6 +224,10 @@ export const SCREEN_MESSAGES = {
     'office.versions.',
   ],
   // EZD-1005: the 3D Layers rows, loaded with the 3D scene on the first press of 3D.
+  // EZD-1013: the phone 3D viewer, loaded on the phone notice's View in 3D.
+  'phone-3d': [
+    'field.phone3d.',
+  ],
   'scene-3d-layers': [
     'office.scene3d_layers.',
     // EZD-1007: the 3D inspector's Finish picker (components/catalog/CatalogPicker.tsx).

@@ -1,0 +1,202 @@
+/* EZD-1013 (board S17c; S07 Layout phone): the full-screen phone 3D viewer. A header with the way back and the
+   project name; the viewport fills the rest above the saved views sheet's handle; the Orbit and Measure buttons in a
+   card at the top left, the view cube card at the top right, the dark touch hints centred near the bottom; the sheet
+   opens over the viewport from the bottom. Colours, radii and type are tokens; lengths are plain px. */
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  /* Room for the closed sheet's handle: the viewport keeps one size whether the sheet is open or closed (a resize
+     would count as a camera move and leave the selected saved view). */
+  padding-bottom: 52px;
+  background: var(--ez-canvas);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 0 12px 0 4px;
+  background: var(--ez-surface);
+  border-bottom: 1px solid var(--ez-border);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--ez-radius-8);
+  background: transparent;
+  color: var(--ez-cobalt);
+  cursor: pointer;
+}
+
+.title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--ez-text-17);
+  font-weight: 600;
+  color: var(--ez-ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.state {
+  padding: 16px;
+}
+
+.viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The view cube card sits at the viewport's own top right on a phone (S17c), not under a desktop toolbar. */
+.viewport [data-testid='scene-3d-cube'] {
+  top: 12px;
+  right: 12px;
+}
+
+.tools {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-12);
+  box-shadow: var(--ez-shadow-card);
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--ez-radius-8);
+  background: transparent;
+  color: var(--ez-slate-700);
+  cursor: pointer;
+}
+
+.tool[aria-pressed='true'] {
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt);
+}
+
+.hints {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 14px;
+  list-style: none;
+  background: var(--ez-ink);
+  border-radius: 999px;
+  color: var(--ez-surface);
+  font-size: var(--ez-text-13);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  max-height: 60%;
+  background: var(--ez-surface);
+  border-top: 1px solid var(--ez-border);
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--ez-shadow-card);
+}
+
+.handle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 16px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-15);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.grip {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ez-border);
+  transform: translateX(-50%);
+}
+
+.handleText {
+  flex: 1;
+}
+
+.body {
+  overflow-y: auto;
+  padding-bottom: 12px;
+}
+
+/* The sheet's rows are touch rows (11 Accessibility "at least 44 px"). */
+.body [data-testid^='scene-3d-view-go-'] {
+  min-height: var(--ez-touch-target);
+}
+
+/* The sheet's handle already reads "Saved views": the list's own title row is not drawn again (the list keeps its
+   accessible name from the hidden title). */
+.body [data-testid='scene-3d-views'] > :first-child {
+  display: none;
+}
+
+.body [data-testid='scene-3d-views'] {
+  padding-top: 4px;
+  border-bottom: 0;
+}
