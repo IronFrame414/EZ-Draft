@@ -70,4 +70,10 @@ export const feature: EditorFeature = {
   screenCanvas: (ctx) => (ctx.ready ? <LazyRender ctx={ctx} part="canvas" /> : null),
   screenLeftPanel: (ctx) => (ctx.ready ? <LazyRender ctx={ctx} part="left" /> : null),
   screenStatusStart: (ctx) => (ctx.ready ? <LazyRender ctx={ctx} part="status" /> : null),
+  // EZD-1108 (S08 Layout "Inspector (Step 2)"): Step 2's inspector, once an angle is chosen (Steps 2 and 3 are locked
+  // until then).
+  screenInspector: (ctx) =>
+    ctx.ready && shows(ctx) && ownOf(ctx)?.setup.get().angle != null ? (
+      <LazyRender ctx={ctx} part="inspector" />
+    ) : null,
 };

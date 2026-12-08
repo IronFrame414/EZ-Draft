@@ -7,6 +7,8 @@
 // "before Generate the After side is the shaded 3D model from the chosen angle with the preset's light color, or the
 // tinted photo; no AI call and no cost"; AC-EZD-1107-1, -2; vault/build/assumptions/EZD-1107.md). The preview once an
 // angle is chosen. Everything here is drawn in the browser from images already on the page: no request is made.
+// EZD-1108: the After side carries Step 2's tap and paint layer (DirectLayer.tsx), and the inputs shown for the browser
+// test are the whole setup's (inputs.ts).
 import {
   useCallback,
   useRef,
@@ -27,7 +29,6 @@ import {
   boxPxOf,
   photoPxAt,
   projectPoint,
-  renderInputs,
   solveCamera,
   startHandles,
   type AlignCorner,
@@ -37,6 +38,11 @@ import {
 import { shortDay, type Angle, type RenderSetupState } from './angle';
 import { previewTint } from './preview-tint';
 import type { SetupData } from './setup-data';
+import { DirectLayer } from './DirectLayer';
+import type { Frame, FramePx } from './direct';
+import { setupInputs } from './inputs';
+import { ndcOf, type PickModel } from './model-pick';
+import type { ViewCamera } from '../scene-3d/saved-views';
 import styles from './RenderSetup.module.css';
 
 /** The split's start, and a key press's step, as a share of the width. */
@@ -72,25 +78,50 @@ function AfterLabel(): ReactElement {
 /** Model view, Current 3D camera or a saved view: no photo, so the After side alone (S08 "Before side hidden"). */
 function ModelPreview({
   angle,
+  setup,
   data,
-  style,
+  pickModel,
 }: {
   angle: Exclude<Angle, { kind: 'photo' }>;
+  setup: ValueStore<RenderSetupState>;
   data: SetupData;
-  style: string | null | undefined;
+  pickModel: PickModel | null;
 }): ReactElement {
   const t = useT();
+  const state = useSyncExternalStore(setup.subscribe, setup.get, setup.get);
   const d = useSyncExternalStore(data.subscribe, data.get, data.get);
-  const image =
-    angle.kind === 'view'
-      ? (d.views.list.find((v) => v.id === angle.cameraViewId)?.thumbUrl ?? null)
-      : (angle.still ?? null);
+  const view = angle.kind === 'view' ? d.views.list.find((v) => v.id === angle.cameraViewId) : undefined;
+  const image = angle.kind === 'view' ? (view?.thumbUrl ?? null) : (angle.still ?? null);
+  const [frame, setFrame] = useState<Frame | null>(null);
+  // EZD-1108: Tap surface picks the model object under the tap from the angle's own camera.
+  const camera: ViewCamera | null = angle.kind === 'camera' ? angle.camera : (view ?? null);
+  const pickAt =
+    pickModel !== null && camera !== null
+      ? (at: FramePx, f: Frame) => pickModel(camera, ndcOf(at, f), f.width / f.height)
+      : null;
   return (
-    <div className={styles.preview} data-testid="render-preview">
+    <div
+      className={styles.preview}
+      data-testid="render-preview"
+      data-inputs={JSON.stringify(setupInputs(state))}
+    >
       <div className={styles.after} data-testid="render-after">
-        {image ? <img src={image} alt="" className={styles.layer} /> : null}
-        <Tint style={style} />
+        {image ? (
+          <img
+            src={image}
+            alt=""
+            className={styles.layer}
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              if (img.naturalWidth > 0) setFrame({ width: img.naturalWidth, height: img.naturalHeight });
+            }}
+          />
+        ) : null}
+        <Tint style={state.style} />
       </div>
+      {image === null || frame !== null ? (
+        <DirectLayer key={image ?? 'none'} setup={setup} frame={frame} pickAt={pickAt} />
+      ) : null}
       <AfterLabel />
       <span className={styles.disclaimer}>{t('office.render_setup.preview.disclaimer')}</span>
     </div>
@@ -203,7 +234,7 @@ function PhotoPreview({
     <div
       className={styles.preview}
       data-testid="render-preview"
-      data-inputs={JSON.stringify(renderInputs(state))}
+      data-inputs={JSON.stringify(setupInputs(state))}
     >
       {angle.displayUrl ? (
         <div
@@ -230,6 +261,7 @@ function PhotoPreview({
                 <img src={angle.displayUrl} alt="" className={styles.layer} />
                 <Tint style={state.style} />
               </div>
+              {image !== null ? <DirectLayer setup={setup} frame={image} /> : null}
               <div
                 className={styles.splitLine}
                 style={{ left: `${split * 100}%` }}
@@ -358,14 +390,16 @@ export function SplitPreview({
   setup,
   data,
   room,
+  pickModel = null,
 }: {
   angle: Angle;
   setup: ValueStore<RenderSetupState>;
   data: SetupData;
   room: AlignRoom | null;
+  /** EZD-1108: the 3D scene's pick for Tap surface on a model angle (null until the scene is in). */
+  pickModel?: PickModel | null;
 }): ReactElement {
-  const state = useSyncExternalStore(setup.subscribe, setup.get, setup.get);
   if (angle.kind === 'photo')
     return <PhotoPreview key={angle.sitePhotoId} angle={angle} setup={setup} data={data} room={room} />;
-  return <ModelPreview angle={angle} data={data} style={state.style} />;
+  return <ModelPreview angle={angle} setup={setup} data={data} pickModel={pickModel} />;
 }
