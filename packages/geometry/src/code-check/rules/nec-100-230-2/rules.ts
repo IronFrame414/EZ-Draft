@@ -580,7 +580,17 @@ const gfciAppliance = (o: ModelObject, ctx: RuleContext) => {
 // point), unless listed HVAC equipment (Florida E3408.1), and an outdoor electric point serving anything else.
 // EZD-670: a point in a Porch or lanai room is outdoors.
 const outdoors = (model: ModelDocument, self: ModelObject, p: Point) => outdoorsIn(roomsAt(model, p, self));
+// EZD-672 (Q-0791; Settled "NE2-061 needs value for a charger"): and a New Hard-wired EV charger outdoors, whose
+// listed-HVAC value reads no, so it is asked nothing: on a circuit over 50 A it passes, else it needs GFCI (its own
+// protection or its circuit's).
+const isHardwiredCharger = (o: ModelObject): o is Device =>
+  o.type === 'device' && o.data.attributes.kind === 'ev_charger' && o.data.attributes.connection === 'hardwired';
 function outdoorOutlet(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  if (isHardwiredCharger(o)) {
+    const c = circuitOf(ctx.model, o);
+    if (c !== null && c.data.attributes.breaker > N.outdoorMaxAmps) return pass;
+    return gfciProtected(ctx.model, o) ? pass : fail({ measure: 'gfci' });
+  }
   let point: UtilityPoint | null;
   if (o.type === 'hvac') {
     const listed = yesNo(o, 'listed_hvac');
@@ -597,6 +607,7 @@ function outdoorOutlet(o: ModelObject, ctx: RuleContext): RuleOutcome {
 }
 function outdoorOutletApplies(o: ModelObject, ctx: RuleContext): boolean {
   if (!live(o)) return false;
+  if (isHardwiredCharger(o)) return isNew(o) && outdoors(ctx.model, o, o.data.geometry.point);
   if (o.type === 'hvac') {
     if (o.data.attributes.kind !== 'condenser' || !outdoors(ctx.model, o, o.data.geometry.center)) return false;
     const point = pointServing(ctx.model, o, 'electric');
@@ -978,7 +989,7 @@ const RULES_ALL: readonly CodeRule[] = [
     const h = servesHvac(ctx.model, o);
     return h !== null && (isNew(o) || isNew(h));
   }),
-  rule({ id: 'NE2-061', appliesTo: ['hvac', 'utility_point'], when: outdoorOutletApplies, test: outdoorOutlet, replaces: gfciReplaces('NE2-061') }),
+  rule({ id: 'NE2-061', appliesTo: ['hvac', 'utility_point', 'device'], when: outdoorOutletApplies, test: outdoorOutlet, replaces: gfciReplaces('NE2-061') }),
   once('NE2-062', ['panel'], panelInWork),
   roomRule('NE2-063', isKitchen, smallAppliance),
   roomRule('NE2-064', isLaundry, laundryCircuit),

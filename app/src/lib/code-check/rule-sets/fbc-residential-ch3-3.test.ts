@@ -42,6 +42,7 @@ describe('EZD-616 rule set slot', () => {
     for (let n = 79; n <= 112; n++) range.push(`R3-${String(n).padStart(3, '0')}`);
     expect(idsOf(sets, 'fbc9_nec2023')).toEqual(range);
     expect(idsOf(sets, 'fbc8_nec2020')).toEqual(range.filter((id) => id !== 'R3-079'));
-    expect(NOT_CHECKED.ninthEditionOnly).toEqual(['R3-079']);
+    // EZD-672 (Q-0791): R3-079 runs on a New EV charger in a Garage, so no 9th-only id is left in the not-checked list.
+    expect(NOT_CHECKED.ninthEditionOnly).toBeUndefined();
   });
 });

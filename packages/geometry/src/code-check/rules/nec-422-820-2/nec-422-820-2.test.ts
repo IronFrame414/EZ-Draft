@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { F1, uid, wallObj } from '../../../rooms/test-utils/fixtures';
+import { F1, roomObj, uid, wallObj } from '../../../rooms/test-utils/fixtures';
 import type { ModelObject, Point } from '../../../schema';
 import { createRuleRegistry, runCodeCheck, type CheckResult, type CodeRule } from '../../engine';
 import { necRuleSets100230Part1 } from '../nec-100-230-1';
@@ -302,7 +302,8 @@ describe('EZD-639 AC-EZD-639-4: every catalog id NE4-063 to NE4-137 has a regist
       expect(r!.sections, id).toEqual({ [FBC8]: c.section_now, [FBC9]: c.section_next });
       expect(r!.url, id).toBe(c.url === '' ? null : c.url);
     }
-    expect([...AS_REMINDER]).toEqual(['NE4-101']);
+    // EZD-672 (Settled "NE4-091 and NE4-089"): NE4-089's Checklist item "Label the adjusted rating durably".
+    expect([...AS_REMINDER]).toEqual(['NE4-101', 'NE4-089']);
     expect(CATALOG.find((c) => c.id === 'NE4-101')?.type).toBe('Automatic');
   });
 
@@ -435,14 +436,6 @@ describe('EZD-639 AC-EZD-639-1 and AC-EZD-639-2: Automatic and Needs data rules,
       'NE4-072',
       'NE4-076',
       'NE4-085',
-      'NE4-087',
-      'NE4-088',
-      'NE4-089',
-      'NE4-090',
-      'NE4-091',
-      'NE4-092',
-      'NE4-094',
-      'NE4-095',
     ]);
     for (const id of notRun)
       expect(NEC_422_820_2_RULES.find((r) => r.id === id)?.appliesTo, id).toEqual([]);
@@ -469,6 +462,12 @@ describe('EZD-639 AC-EZD-639-3: each Reminder appears when its trigger object ex
   const cond = (o: FixOpts = {}) => hvac(CO, 'condenser', at(300, 60), 30, 30, o);
   const ah = (o: FixOpts = {}) => hvac(AH, 'air_handler', at(60, 60), 24, 24, o);
   const lv = (kind: string, status: Status = 'new') => dev(R1, kind, at(60, 60), { status });
+  const evCharger = (loadManagement: string): ModelObject => {
+    const d = dev(R1, 'ev_charger', at(60, 60)) as { data: { attributes: Record<string, unknown> } };
+    d.data.attributes.loadManagement = loadManagement;
+    return d as unknown as ModelObject;
+  };
+  const evRoom = roomObj(uid(950), [at(0, 0), at(120, 0), at(120, 120), at(0, 120)], 'Garage') as ModelObject;
   const CASES: Record<string, [ModelObject[], ModelObject[]]> = {
     'NE4-063': [[cond()], [ah()]],
     'NE4-064': [[ah()], [ah({ status: 'existing' })]],
@@ -479,6 +478,9 @@ describe('EZD-639 AC-EZD-639-3: each Reminder appears when its trigger object ex
       [panel({ loads: [{ kind: 'ev_charger' }] })],
       [panel({ loads: [{ kind: 'ev_charger', existing: true }, { kind: 'dryer' }] })],
     ],
+    // EZD-672: a New EV charger (NE4-089 with Load management set; NE4-093 inside a room outline).
+    'NE4-089': [[evCharger('ems')], [evCharger('none')]],
+    'NE4-093': [[evRoom, evCharger('none')], [evCharger('none')]],
     'NE4-097': [[tub()], [tub({ jetted: false })]],
     'NE4-100': [[tub()], [tub({ status: 'existing' })]],
     'NE4-101': [[tub()], [tub({ jetted: null })]],

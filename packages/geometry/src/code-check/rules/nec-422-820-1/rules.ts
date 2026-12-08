@@ -18,7 +18,8 @@
 // Reminder triggers (Settled "Reminder triggers for NEC"; each appears once, on the first object in model order that
 // meets it; the list is also an Open row of assumptions/EZD-638.md):
 //   NE4-007, 009, 060 (load calculation): a panel with a New load in its load calc, a New panel, or a load calc whose
-//     case is Service upgrade. NE4-008: a panel whose load calc holds a New EV charger load.
+//     case is Service upgrade. NE4-008: a panel whose load calc holds a New EV charger load, or (EZD-672, Q-0791) a
+//     New EV charger drawn.
 //   NE4-010: a New motor or refrigeration appliance (disposal, dishwasher, washer, dryer, refrigerator, hood) or a New
 //     air handler or condenser. NE4-013: a New appliance. NE4-017: a New range or cooktop. NE4-019: a New water
 //     heater. NE4-023: a New dishwasher, disposal, hood or water heater. NE4-027: a New cooktop or wall oven (EZD-667).
@@ -415,6 +416,10 @@ const newLoads = (p: Panel) => (p.data.attributes.loadCalc?.loads ?? []).filter(
 const loadCalcInWork = (o: ModelObject) =>
   isPanel(o) && (isNew(o) || newLoads(o).length > 0 || o.data.attributes.loadCalc?.case === 'service_upgrade');
 const evLoad = (o: ModelObject) => isPanel(o) && newLoads(o).some((l) => l.kind === 'ev_charger');
+// EZD-672 (phase-58 EZD-672 "NE4-008 ... also appear with a New EV charger"): or a live New EV charger device.
+const newEvCharger = (o: ModelObject) =>
+  o.type === 'device' && o.data.attributes.kind === 'ev_charger' && isNew(o) && live(o);
+const evLoadOrCharger = (o: ModelObject) => evLoad(o) || newEvCharger(o);
 
 // ---------------------------------------------------------------------------------------------------------------
 // GFCI (NE4-011, 012).
@@ -720,7 +725,7 @@ const hardWiredDisposal = (o: ModelObject) => isDisposal(o) && isNew(o) && yesNo
 
 const RULES_ALL: readonly CodeRule[] = [
   once('NE4-007', PANEL, loadCalcInWork),
-  once('NE4-008', PANEL, evLoad),
+  once('NE4-008', ['panel', 'device'], evLoadOrCharger),
   once('NE4-009', PANEL, loadCalcInWork),
   once('NE4-010', APPLIANCE_OR_HVAC, newOf((o) => isFixtureOf(MOTOR_KINDS)(o) || isAcUnit(o))),
   rule({ id: 'NE4-011', appliesTo: FIXTURE, when: newKind('dishwasher'), test: dishwasherGfci }),

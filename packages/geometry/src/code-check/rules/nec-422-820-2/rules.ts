@@ -24,7 +24,8 @@
 //     marking"). NE4-064 (9th only), 065: a New air handler or condenser, or (EZD-669) a New disconnect serving one.
 // EZD-669 (Q-0791; ./disconnect.ts): NE4-067 runs on each New air handler and condenser: a disconnect serving it within
 //   sight, with a clear working space in front of it. It leaves the not-checked list.
-//   NE4-096: a panel whose load calc holds a New EV charger load. NE4-097, 100, 102, 103: a New hydromassage tub.
+//   NE4-096: a panel whose load calc holds a New EV charger load, or (EZD-672) a New EV charger.
+//   NE4-097, 100, 102, 103: a New hydromassage tub.
 //   NE4-115 to 120: a New low-voltage device (data, TV, doorbell, speaker). NE4-127, 128: a New data or TV outlet.
 //     NE4-130: a New TV outlet (coax).
 //   NE4-129: service work (a New main panel, or the Service upgrade or Like-for-like case). NE4-132: each circuit wired
@@ -36,8 +37,11 @@
 //   NE4-110 (Needs data: a New spa's Listed integral GFCI, then its electric point's or circuit's GFCI).
 // Not checked (EZD-630 Settled "Rules on things the model cannot draw", "Ids that phase 57 switches on", "Triggers"):
 //   NE4-066, 070 to 073 (room A/C), 074 to 078 and 081 (standby generator, EZD-658),
-//   079, 080 (portable generator inlet), 082, 083 (solar PV), 084 to 086 (home battery), 087 to 095 (EV charger),
+//   079, 080 (portable generator inlet), 082, 083 (solar PV), 084 to 086 (home battery),
 //   125 (fire alarm panel), 126 (new dwellings only), 131 (fiber).
+// EZD-672 (Q-0791; vault/build/assumptions/EZD-672.md): NE4-087 to NE4-095 run on each New EV charger (the device kind
+//   ev_charger of EZD-665, its fields in the EZD-671 inspector); NE4-089 is its Checklist item "Label the adjusted
+//   rating durably" when Load management is set (registered as a Reminder, the NE4-101 pattern). See "EV charger".
 import { fixtureOutline } from '../../../fixtures/fixtures';
 import { generalCircuitAmps, voltageDrop } from '../../../rules/voltage-drop';
 import type { ModelDocument, ModelObject, ObjectType } from '../../../schema';
@@ -53,6 +57,8 @@ import { reach } from '../nec-100-230-2/rules';
 import { serviceWork } from '../nec-100-230-4/rules';
 import {
   codeValue,
+  deviceLocation,
+  deviceRooms,
   distanceToOutline,
   gfciProtected,
   isDeviceOf,
@@ -60,6 +66,7 @@ import {
   isNew,
   live,
   numberOf,
+  outdoorsIn,
   roomsAt,
   sameId,
   sameLevel,
@@ -99,6 +106,16 @@ export const NEC_422_820_2_NUMBERS = {
   alarmClearanceIn: 36,
   // NE4-135 (210.19(A) Informational Note No. 4): 3 percent on a branch circuit (recommended, not mandatory).
   voltageDropPercent: 3,
+  // NE4-087 (625.40, 2023): "EVSE rated over 16 A or over 120 V" (EZD-672 Settled "Ratings the check text names").
+  evSharedMaxAmps: 16,
+  evSharedMaxVolts: 120,
+  // NE4-088 (625.41): "not less than 125 percent of the EVSE maximum load".
+  evCircuitFactor: 1.25,
+  // NE4-090 (625.43): "EVSE rated over 60 A".
+  evDisconnectOverAmps: 60,
+  // NE4-092 (625.50): "at least 18 in. above the floor indoors and at least 24 in. above grade outdoors".
+  holsterIndoorIn: 18,
+  holsterOutdoorIn: 24,
   // EZD-610 / 09b: a one-pole circuit is 120 V, a two-pole one 240 V.
   volts1: 120,
   volts2: 240,
@@ -113,6 +130,15 @@ export const NEC_422_820_2_NEED = {
   blade_span: 'Blade span',
   // EZD-669 (NE4-067): the room's ceiling height over the disconnect's working space (NE2-022's name).
   ceiling_height: 'Ceiling height',
+  // EZD-672: the EV charger's inspector labels (en.ts office.inspector.ev_charger.*, office.inspector.disconnect.lockable)
+  // and, for NE4-091, the 625.44 list the catalog does not transcribe (Settled "NE4-091 and NE4-089").
+  output_amps: 'Output amps',
+  volts: 'Volts',
+  connection: 'Connection',
+  in_use_cover: 'In-use cover',
+  holster_height: 'Holster height',
+  lockable: 'Lockable',
+  receptacle_list: '625.44 receptacle list',
 } as const;
 type NeedKey = keyof typeof NEC_422_820_2_NEED;
 export const missing2 = (key: NeedKey): RuleOutcome => ({
@@ -429,8 +455,12 @@ export const NEC_422_820_2_META: Readonly<Record<string, Meta>> = {
 /** New in the 2023 NEC / 9th Edition: registered for the 9th Edition only. */
 export const NINTH_EDITION_ONLY: ReadonlySet<string> = new Set(['NE4-064']);
 
-/** Typed Automatic in the catalog, registered as a Reminder: its Checklist item (Settled "NE4-098, 099, 101"). */
-export const AS_REMINDER: ReadonlySet<string> = new Set(['NE4-101']);
+/**
+ * Registered as a Reminder: its Checklist item. NE4-101 is typed Automatic in the catalog (Settled "NE4-098, 099, 101");
+ * NE4-089 Needs data (EZD-672 Settled "NE4-091 and NE4-089": None sizes from Output amps in NE4-088, an Energy
+ * management system or Adjustable setting gives "Label the adjusted rating durably").
+ */
+export const AS_REMINDER: ReadonlySet<string> = new Set(['NE4-101', 'NE4-089']);
 
 /** The smoke alarm rules the app builds, since they read EZD-617's R3-117 upgrade trigger. */
 export const APP_RULE_IDS: readonly string[] = ['NE4-121', 'NE4-122', 'NE4-123'];
@@ -455,15 +485,6 @@ export const NOT_CHECKED_IDS: readonly string[] = [
   'NE4-084',
   'NE4-085',
   'NE4-086',
-  'NE4-087',
-  'NE4-088',
-  'NE4-089',
-  'NE4-090',
-  'NE4-091',
-  'NE4-092',
-  'NE4-093',
-  'NE4-094',
-  'NE4-095',
   'NE4-125',
   'NE4-126',
   'NE4-131',
@@ -601,8 +622,8 @@ const circuitById = (model: ModelDocument, id: string | null | undefined): Circu
     ? null
     : (model.objects.find((x): x is Circuit => isCircuit(x) && sameId(x.id, id)) ?? null);
 
-/** What else a circuit feeds besides one utility point: live devices and other live electric points on it. */
-function othersOn(model: ModelDocument, c: Circuit, self: UtilityPoint): ModelObject[] {
+/** What else a circuit feeds besides one object: live devices and other live electric points on it. */
+function othersOn(model: ModelDocument, c: Circuit, self: ModelObject): ModelObject[] {
   return model.objects.filter((x) => {
     if (!live(x) || sameId(x.id, self.id)) return false;
     if (x.type === 'device')
@@ -783,6 +804,120 @@ function acDisconnect(o: ModelObject, ctx: RuleContext): RuleOutcome {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// EV charger (NE4-087 to NE4-095; EZD-672, Q-0791; vault/build/assumptions/EZD-672.md Settled and Open rows). Each runs
+// on a live New EV charger (device kind ev_charger) and reads its own fields (EZD-665): Connection, Receptacle, In-use
+// cover, Volts, Output amps, Load management and Holster height, its circuit and protection (EZD-601), and the
+// disconnects whose Serves names it (EZD-669). A value a rule needs that is not set gives cannot-check naming its
+// inspector label. Indoors, outdoors and wet follow the EZD-630 to 639 location row and EZD-670's Porch or lanai row
+// (nec-240-410-3 deviceRooms, outdoorsIn and deviceLocation), as every other device rule reads them.
+
+export const isEvCharger = isDeviceOf(new Set(['ev_charger']));
+export const newEvCharger = (o: ModelObject): o is Device => isEvCharger(o) && live(o) && isNew(o);
+const evAttrs = (o: ModelObject) => (o as Device).data.attributes;
+const evAmps = (o: ModelObject): number | null => numberOf(evAttrs(o).outputAmps);
+const isManaged = (o: ModelObject) => {
+  const lm = evAttrs(o).loadManagement;
+  return lm === 'ems' || lm === 'adjustable_setting';
+};
+const isReceptacleCharger = (o: ModelObject) => newEvCharger(o) && evAttrs(o).connection === 'receptacle';
+const evCircuit = (model: ModelDocument, o: ModelObject): Circuit | null => circuitById(model, evAttrs(o).circuit);
+const evIndoors = (model: ModelDocument, o: ModelObject) => !outdoorsIn(deviceRooms(model, o as Device));
+
+// NE4-087 (625.40; Settled "NE4-087 by edition"): the charger's circuit feeds no other live device or electric point
+// (a disconnect aside).
+// 8th Edition (2020): every EV outlet, no exception. 9th (2023): only a charger over 16 A or over 120 V, and several
+// chargers may share one circuit when every one of them has Load management set to an Energy management system or
+// an Adjustable setting.
+function evIndividualCircuit(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const c = evCircuit(ctx.model, o);
+  if (c === null) return missing2('circuit');
+  // A disconnect is not an outlet ("no other outlets"): the lockable one NE4-090 asks for may sit on the same circuit.
+  const others = othersOn(ctx.model, c, o).filter((x) => !isDisconnect(x));
+  if (others.length === 0) return pass;
+  if (ctx.edition === FBC9) {
+    const amps = evAmps(o);
+    const volts = evAttrs(o).volts;
+    const over = (amps !== null && amps > N.evSharedMaxAmps + tol) || (volts != null && volts > N.evSharedMaxVolts);
+    if (!over) {
+      if (volts == null) return missing2('volts');
+      if (amps === null) return missing2('output_amps');
+      return pass;
+    }
+    if (others.every(isEvCharger) && [o, ...others].every(isManaged)) return pass;
+  }
+  return fail({ measure: 'individual_circuit', others: others.length });
+}
+
+// NE4-088 (625.41; Settled "Ratings the check text names"): the circuit's breaker is at least 125 percent of Output
+// amps (48 A on 60 A passes, on 50 A warns; 40 A on 50 A passes).
+function evCircuitSize(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const amps = evAmps(o);
+  if (amps === null) return missing2('output_amps');
+  const c = evCircuit(ctx.model, o);
+  if (c === null) return missing2('circuit');
+  const needed = Math.round(amps * N.evCircuitFactor * 100) / 100;
+  const breaker = c.data.attributes.breaker;
+  return breaker < needed - tol ? fail({ measure: 'breaker', breaker, needed }) : pass;
+}
+
+// NE4-090 (625.43; Settled "Ratings the check text names": by Output amps only): a charger over 60 A needs a lockable
+// disconnect serving it. 60 A or less passes; Output amps not set is NE4-088's question too, so it names it here as
+// well.
+function evDisconnect(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const amps = evAmps(o);
+  if (amps === null) return missing2('output_amps');
+  if (amps <= N.evDisconnectOverAmps + tol) return pass;
+  const all = disconnectsServing(ctx.model, o);
+  if (all.length === 0) return fail({ measure: 'no_disconnect' });
+  if (all.some((d) => d.data.attributes.lockable === true)) return pass;
+  if (all.some((d) => d.data.attributes.lockable == null)) return missing2('lockable');
+  return fail({ measure: 'lockable' });
+}
+
+// NE4-091 (625.44; Settled "NE4-091 and NE4-089"): Hard-wired passes; a Receptacle connection is checked against the
+// 625.44 list, which the catalog does not transcribe, so it is cannot-check naming that list.
+function evConnection(o: ModelObject): RuleOutcome {
+  const connection = evAttrs(o).connection;
+  if (connection == null) return missing2('connection');
+  return connection === 'hardwired' ? pass : missing2('receptacle_list');
+}
+
+// NE4-092 (625.50): the holster at least 18 in. above the floor indoors, 24 in. above grade outdoors (Holster height,
+// inches above the floor).
+function evHolster(o: ModelObject, ctx: RuleContext): RuleOutcome {
+  const h = numberOf(evAttrs(o).holsterHeight);
+  if (h === null) return missing2('holster_height');
+  const required = evIndoors(ctx.model, o) ? N.holsterIndoorIn : N.holsterOutdoorIn;
+  return h < required - tol ? fail({ measured: h, required }) : pass;
+}
+
+// NE4-094 (625.54): a charger with a Receptacle connection needs GFCI (its own protection or its circuit's). Its failure
+// carries measure gfci, so the GFCI group stands in for it where it also fails (nec-100-230-2 GFCI_LATER).
+const evGfci = (o: ModelObject, ctx: RuleContext): RuleOutcome =>
+  gfciProtected(ctx.model, o as Device) ? pass : fail({ measure: 'gfci' });
+
+// NE4-095 (625.56): a charger with a Receptacle connection in a wet location (outside every room, or a room typed wet;
+// a Porch or lanai room is damp, EZD-670) needs an In-use cover.
+const evWet = (o: ModelObject, ctx: RuleContext) =>
+  isReceptacleCharger(o) && deviceLocation(ctx.model, o as Device) === 'wet';
+function evInUseCover(o: ModelObject): RuleOutcome {
+  const cover = evAttrs(o).inUseCover;
+  if (cover == null) return missing2('in_use_cover');
+  return cover ? pass : fail({ measure: 'in_use_cover' });
+}
+
+/**
+ * The rooms a New EV charger is in, read as every device rule reads them (deviceRooms: the rooms holding its point,
+ * else the nearest outline within the 3 in. device reach, so a charger on a wall is in that wall's room); [] for
+ * anything else. Used by the app's R3-079 (a charger in a Garage).
+ */
+export const newEvChargerRooms = (model: ModelDocument, o: ModelObject) =>
+  newEvCharger(o) ? deviceRooms(model, o) : [];
+
+// NE4-093 (Settled "Parts not modeled and Reminder triggers"): a New charger inside a room outline (indoors).
+const newIndoorCharger = (o: ModelObject, model: ModelDocument) => newEvCharger(o) && evIndoors(model, o);
+
+// ---------------------------------------------------------------------------------------------------------------
 // Reminder triggers.
 
 const newLoads = (p: Panel) =>
@@ -791,6 +926,8 @@ const loadCalcInWork = (o: ModelObject) =>
   isPanel(o) &&
   (isNew(o) || newLoads(o).length > 0 || o.data.attributes.loadCalc?.case === 'service_upgrade');
 const evLoad = (o: ModelObject) => isPanel(o) && newLoads(o).some((l) => l.kind === 'ev_charger');
+// EZD-672: NE4-096 also appears with a New EV charger drawn.
+const evLoadOrCharger = (o: ModelObject) => evLoad(o) || newEvCharger(o);
 const condenserWithoutMocp = (o: ModelObject) =>
   isCondenser(o) && isNew(o) && numberOf(codeValue(o, 'mocp')) === null;
 const CONDUIT = ['emt', 'pvc_conduit'];
@@ -808,6 +945,7 @@ const PANEL: readonly ObjectType[] = ['panel'];
 const CIRCUIT: readonly ObjectType[] = ['circuit'];
 const POOL: readonly ObjectType[] = ['pool'];
 const HVAC_OR_DEVICE: readonly ObjectType[] = ['hvac', 'device'];
+const PANEL_OR_DEVICE: readonly ObjectType[] = ['panel', 'device'];
 
 const RULES_ALL: readonly CodeRule[] = [
   once('NE4-063', HVAC, newOf(isCondenser)),
@@ -834,16 +972,17 @@ const RULES_ALL: readonly CodeRule[] = [
   notChecked('NE4-084'),
   notChecked('NE4-085'),
   notChecked('NE4-086'),
-  notChecked('NE4-087'),
-  notChecked('NE4-088'),
-  notChecked('NE4-089'),
-  notChecked('NE4-090'),
-  notChecked('NE4-091'),
-  notChecked('NE4-092'),
-  notChecked('NE4-093'),
-  notChecked('NE4-094'),
-  notChecked('NE4-095'),
-  once('NE4-096', PANEL, evLoad),
+  // EZD-672: the EV charger.
+  rule({ id: 'NE4-087', appliesTo: DEVICE, when: newEvCharger, test: evIndividualCircuit }),
+  rule({ id: 'NE4-088', appliesTo: DEVICE, when: newEvCharger, test: evCircuitSize }),
+  rule({ id: 'NE4-089', appliesTo: DEVICE, when: (o) => newEvCharger(o) && isManaged(o) }),
+  rule({ id: 'NE4-090', appliesTo: DEVICE, when: newEvCharger, test: evDisconnect }),
+  rule({ id: 'NE4-091', appliesTo: DEVICE, when: newEvCharger, test: evConnection }),
+  rule({ id: 'NE4-092', appliesTo: DEVICE, when: newEvCharger, test: evHolster }),
+  once('NE4-093', DEVICE, newIndoorCharger),
+  rule({ id: 'NE4-094', appliesTo: DEVICE, when: isReceptacleCharger, test: evGfci }),
+  rule({ id: 'NE4-095', appliesTo: DEVICE, when: evWet, test: evInUseCover }),
+  once('NE4-096', PANEL_OR_DEVICE, evLoadOrCharger),
   once('NE4-097', FIXTURE, newHydromassageTub),
   rule({ id: 'NE4-098', appliesTo: FIXTURE, when: newHydromassageTub, test: jettedTubCircuit }),
   rule({ id: 'NE4-099', appliesTo: DEVICE, when: jettedTubReceptacle, test: jettedTubGfci }),

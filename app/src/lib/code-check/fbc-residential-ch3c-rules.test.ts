@@ -86,6 +86,14 @@ function room(
   return o.code ? withCode(obj, o.code) : obj;
 }
 
+// EZD-672: a New hard-wired EV charger in room A.
+const evCharger = (): ModelObject =>
+  ({
+    id: uid(470),
+    type: 'device',
+    data: { geometry: { point: { x: 60, y: 60 } }, status: 'new', level: F1, attributes: { kind: 'ev_charger', connection: 'hardwired' } },
+  }) as unknown as ModelObject;
+
 type OpeningOptions = {
   status?: string;
   code?: Values;
@@ -501,12 +509,13 @@ describe('EZD-616 R3-095 hallway width', () => {
 describe('EZD-616 rules on objects the model cannot draw report not checked', () => {
   // EZD-646 (Q-0789): R3-094 and R3-096 to R3-109 run on the stair; EZD-648 (Q-0789): R3-110 to R3-112 on lofts,
   // ramps and guards.
-  it('lists exactly R3-079 and R3-085, and the Check list names them per edition', () => {
-    const ids = ['R3-079', 'R3-085'];
+  // EZD-672 (Q-0791): R3-079 appears with a New EV charger in a Garage, so it leaves the list.
+  it('lists exactly R3-085, and the Check list names it at each edition', () => {
+    const ids = ['R3-085'];
     expect([...FBC_R_CH3_3_NOT_CHECKED].sort()).toEqual(ids);
     expect(notCheckedRuleIds(FBC9)).toEqual(expect.arrayContaining(ids));
-    expect(notCheckedRuleIds(FBC8)).toEqual(expect.arrayContaining(ids.filter((id) => id !== 'R3-079')));
-    expect(notCheckedRuleIds(FBC8)).not.toContain('R3-079');
+    expect(notCheckedRuleIds(FBC8)).toEqual(expect.arrayContaining(ids));
+    for (const edition of [FBC8, FBC9]) expect(notCheckedRuleIds(edition)).not.toContain('R3-079');
   });
   it('none of them gives a result, even in a model full of new work', () => {
     const objects = [...row('garage'), ...walls(rect(30, 120, 0, 200), 31, 'new'), room('hallway', { id: uid(110), ring: rect(30, 120, 0, 200) }), windowA({ shutter: 'accordion' })];
@@ -543,6 +552,12 @@ describe('EZD-616 AC-EZD-616-3 Reminders', () => {
         stairObject(uid(450), F1, {}, { point: { x: 40, y: 20 }, status: 'existing' }),
       ],
     })),
+    // EZD-672 (Q-0791): a New EV charger in a Garage brings R3-079 (9th Edition); one in a Living room does not.
+    {
+      id: 'R3-079',
+      with: () => [...walls(), room('garage', { status: 'existing' }), evCharger()],
+      without: () => [...walls(), room('living', { status: 'existing' }), evCharger()],
+    },
     // EZD-648 (Q-0789): a New loft reached by a ladder brings R3-110; one reached by a stair does not.
     {
       id: 'R3-110',

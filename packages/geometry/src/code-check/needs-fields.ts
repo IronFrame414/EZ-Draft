@@ -126,6 +126,13 @@ export const CODE_FIELDS: readonly CodeField[] = withSlotFields([
   { key: 'garage_door_glazed', place: 'model' },
   { key: 'garage_door_design_pressure', place: 'model' },
   { key: 'garage_door_product_approval', place: 'model' },
+  // EZD-672 (phase-58 EZD-672 "EZD-620's needs map maps the needs strings of NE4-088, NE4-089 and NE4-091 to the
+  // charger's fields"): the EV charger's own values, entered in its inspector (EZD-671; schema existing-details.ts
+  // outputAmps, loadManagement, connection, receptacleRating).
+  { key: 'ev_output_amps', place: 'model' },
+  { key: 'ev_load_management', place: 'model' },
+  { key: 'ev_connection', place: 'model' },
+  { key: 'ev_receptacle_rating', place: 'model' },
   // EZD-652: the glass block wall's and window's own values, entered in their inspector's Code section
   // (schema/wall.ts and schema/opening.ts `glassBlockUnit`, schema/opening.ts `designPressure`).
   { key: 'glass_block_unit', place: 'model' },
@@ -824,9 +831,11 @@ export const RULE_NEEDS: Readonly<Record<string, readonly string[] | typeof NOT_
   'NE4-070': NOT_DRAWN, // room air conditioner
   'NE4-076': ['generator_kw', 'generator_transfer'], // EZD-658: the standby generator's own kW and transfer
   'NE4-085': NOT_DRAWN, // energy storage system
-  'NE4-088': NOT_DRAWN, // EV charger
-  'NE4-089': NOT_DRAWN, // EV charger
-  'NE4-091': NOT_DRAWN, // EV charger
+  // EZD-672: the EV charger's own fields ("EVSE output amperes (or adjusted setting)", "EVSE setting / EMS present",
+  // "EVSE connection type and receptacle rating").
+  'NE4-088': ['ev_output_amps'],
+  'NE4-089': ['ev_load_management'],
+  'NE4-091': ['ev_connection', 'ev_receptacle_rating'],
   'NE4-110': ['spa_integral_gfci'], // EZD-660: the spa's own Listed integral GFCI
   'NE4-121': ['alarm_power'],
 };

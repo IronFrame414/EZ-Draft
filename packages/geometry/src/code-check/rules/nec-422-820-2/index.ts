@@ -23,6 +23,7 @@ export {
   missing2,
   nec422820Part2Rule,
   necRuleSets422820Part2,
+  newEvChargerRooms,
   necRules422820Part2,
 } from './rules';
 export type { Nec422820Part2Spec } from './rules';

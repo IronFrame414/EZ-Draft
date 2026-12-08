@@ -13,6 +13,7 @@
 // Built the way EZD-611b and EZD-611c built R3-001 to R3-078 (whose helpers this file reuses): a value not set is
 // never a pass and is named in the words of its field, on the object that holds it.
 import type { CodeRule, ModelObject, Point, RuleContext, RuleSet, RuleTrigger, RuleType } from '@ezdraft/geometry';
+import { newEvChargerRooms } from '@ezdraft/geometry/code-check/rules/nec-422-820-2';
 import type { CodeEdition } from '../code-edition/editions';
 import {
   FBC_R_CODE,
@@ -502,8 +503,14 @@ const shutteredEscape = (o: ModelObject, index: ModelIndex) =>
 
 // ---------------------------------------------------------------------------------------------------------------
 
+// R3-079 (EZD-672, Q-0791; Settled "Parts not modeled and Reminder triggers"): its EV charging part, on a New EV
+// charger in a Garage room (9th Edition only, as registered), its room read as the NEC device rules read it (a charger
+// on the Garage's wall is in the Garage). The vehicle-lift part stays not placed.
+const newChargerInGarage = (o: ModelObject, index: ModelIndex) =>
+  newEvChargerRooms(index.model, o).some((r) => roomTypeOf(r) === 'garage');
+
 const BODIES: Readonly<Record<string, RuleBody>> = {
-  'R3-079': NEVER,
+  'R3-079': once('R3-079', ['device'], newChargerInGarage),
   'R3-080': located('R3-080', ['room', 'opening'], escapeBedroom, escapeOpening),
   'R3-081': once('R3-081', ['opening'], newBedroomEscape),
   'R3-082': located('R3-082', ['room', 'opening'], escapeBedroom, windowRule(netClearArea)),

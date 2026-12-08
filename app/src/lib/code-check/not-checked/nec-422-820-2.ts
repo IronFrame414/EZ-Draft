@@ -15,6 +15,8 @@
 // this list and the geometry list together.
 // EZD-669 (Q-0791): NE4-067 runs on each New air handler and condenser (a disconnect serving it within sight, with its
 // working space), so it leaves this list and the geometry list together.
+// EZD-672 (Q-0791): NE4-087 to NE4-095 run on each New EV charger, so they leave this list and the geometry list
+// together.
 import type { NotCheckedSlot } from './slot';
 
 export const NOT_CHECKED: NotCheckedSlot = {
@@ -32,15 +34,6 @@ export const NOT_CHECKED: NotCheckedSlot = {
     'NE4-084',
     'NE4-085',
     'NE4-086',
-    'NE4-087',
-    'NE4-088',
-    'NE4-089',
-    'NE4-090',
-    'NE4-091',
-    'NE4-092',
-    'NE4-093',
-    'NE4-094',
-    'NE4-095',
     'NE4-125',
     'NE4-126',
     'NE4-131',

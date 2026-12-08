@@ -5735,6 +5735,14 @@ export const en = {
   'office.check_detail.ne4_098.cannot_check.electric_point': '{object} has no electric point',
   'office.check_detail.ne4_101.reminder': 'Show an access panel for the tub pump',
   'office.check_detail.ne4_135.fail': 'Voltage drop {percent}% (advisory; the NEC recommends 3%)',
+  // EZD-672 (Settled "NE4-091 and NE4-089": the NE4-089 Checklist item; other lines are wording for Josh in
+  // vault/build/assumptions/EZD-672.md): the EV charger.
+  'office.check_detail.ne4_087.fail': '{object} shares its circuit with {others} other outlet(s)',
+  'office.check_detail.ne4_088.fail': 'Breaker {breaker} A; {needed} A needed (125% of Output amps)',
+  'office.check_detail.ne4_089.reminder': 'Label the adjusted rating durably',
+  'office.check_detail.ne4_090.fail': 'Over 60 A: a lockable disconnect must serve {object}',
+  'office.check_detail.ne4_091.cannot_check.625_44_receptacle_list': 'Receptacle not checked against the NEC 625.44 list',
+  'office.check_detail.ne4_095.fail': '{object} in a wet location needs an in-use cover',
   'office.check_detail.ne4_123.fail': '{measured} from a supply register or fan blade tip; {required} needed',
   'office.check_detail.ne4_123.cannot_check.blade_span': 'Blade span not set on the ceiling fan near {object}',
   'office.check_detail.r3_121.fail': '{measured} measured; {required} needed (also NE4-123)',
