@@ -72,6 +72,9 @@ export default async function RenderViewPage({
   const fixCostUsd = seeCosts ? tiers.find((c) => c.tier === view.tier)?.costUsd : undefined;
   const canEdit = known && can(ctx, RUN_KEY[view.tier], { projectId: id });
   const canRender = known && Object.values(RUN_KEY).some((k) => can(ctx, k, { projectId: id }));
+  // EZD-1114: Approve, Reject (Approve renders); Mark client-ready, Hide from client (Mark client-ready).
+  const canApprove = known && can(ctx, 'approve_renders', { projectId: id });
+  const canMarkReady = known && can(ctx, 'mark_client_ready', { projectId: id });
 
   let project: { name: string; clientName: string | null } | null = null;
   if (read.error) {
@@ -90,6 +93,8 @@ export default async function RenderViewPage({
           project={project}
           canEdit={canEdit}
           canRender={canRender}
+          canApprove={canApprove}
+          canMarkReady={canMarkReady}
           {...(fixCostUsd === undefined ? {} : { fixCostUsd })}
         />
         {/* EZD-136 (Q-0208): the disclaimer line; with no status bar on this screen it is the page's last line. */}

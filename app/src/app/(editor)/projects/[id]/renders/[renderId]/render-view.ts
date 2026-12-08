@@ -114,3 +114,54 @@ export function rerunHref(projectId: string, renderId: string): string {
 export function renderHref(projectId: string, renderId: string): string {
   return `/projects/${encodeURIComponent(projectId)}/renders/${encodeURIComponent(renderId)}`;
 }
+
+// EZD-1114 (S08b Controls Approve "Step 1: marks the render approved. The button then becomes Mark client-ready.",
+// Mark client-ready "Step 2 ... Mark client-ready. Disabled while a 'Model changed' choice is pending", Reject "Approve
+// renders", Hide from client "Removes a client-ready render from the client page", Client visibility note; S08b States
+// Needs review, Approved, Client-ready, Rejected; S08b Permissions "Controls a user lacks permission for are hidden";
+// board S08bRenderView: "1 Approve" and "2 Mark client-ready" side by side, the second disabled "Available after
+// Approve"; vault/build/assumptions/EZD-1114.md Settled "Status moves").
+
+/** Step 1: hidden, the press, or done (the render is past it). */
+export type ApproveStep = 'hidden' | 'enabled' | 'done';
+/** Step 2: hidden, waiting for Approve, blocked by a pending Model changed choice, the press, or done. */
+export type ReadyStep = 'hidden' | 'waiting' | 'blocked' | 'enabled' | 'done';
+
+export type ApprovalControls = {
+  approve: ApproveStep;
+  markReady: ReadyStep;
+  reject: boolean;
+  hide: boolean;
+  /** The client visibility note: only a client-ready render is visible to the client. */
+  visibleToClient: boolean;
+};
+
+/** Which approval controls the inspector shows for this status and these switches. */
+export function approvalControls(o: {
+  status: RenderView['status'];
+  modelChanged: boolean;
+  canApprove: boolean;
+  canMarkReady: boolean;
+}): ApprovalControls {
+  const { status } = o;
+  const inFlow = status === 'needs_review' || status === 'approved' || status === 'client_ready' || status === 'hidden';
+  const approve: ApproveStep =
+    !o.canApprove || !inFlow ? 'hidden' : status === 'needs_review' ? 'enabled' : 'done';
+  const markReady: ReadyStep =
+    !o.canMarkReady || !inFlow
+      ? 'hidden'
+      : status === 'needs_review'
+        ? 'waiting'
+        : status === 'client_ready'
+          ? 'done'
+          : o.modelChanged
+            ? 'blocked'
+            : 'enabled';
+  return {
+    approve,
+    markReady,
+    reject: o.canApprove && status === 'needs_review',
+    hide: o.canMarkReady && status === 'client_ready',
+    visibleToClient: status === 'client_ready',
+  };
+}

@@ -10,8 +10,11 @@
 // shows first and the full file loads only above 100% zoom or on Download"; AC-EZD-1111-1, -2; board S08bRenderView;
 // vault/build/assumptions/EZD-1111.md). The Render view of one render at /projects/[id]/renders/[renderId].
 // EZD-1112: comment pins (Add comment pin in the tools bar, the pins and popover over the image, the inspector's
-// Comments block; Comments.tsx). Approve / Mark client-ready (EZD-1114), Download (EZD-1116) and Send image (EZD-1213) are
-// their tickets' and are not drawn here.
+// Comments block; Comments.tsx). Download (EZD-1116) and Send image (EZD-1213) are their tickets' and are not drawn here.
+// EZD-1114 (S08b Controls Approve, Mark client-ready, Reject, Hide from client, Client visibility note; S08b Decision 9;
+// board S08bRenderView; vault/build/assumptions/EZD-1114.md): the client visibility note and the two-step pair "1 Approve"
+// and "2 Mark client-ready" at the foot of the inspector, with Reject and Hide from client under them; each press posts
+// to ./approval and the pill and the pair follow the answer.
 // EZD-1113 (S08b Controls Mark area to fix, Fix marked area, Regenerate, Compare to previous; S08 Controls Rerun with
 // tweak; S08b Validation "Fix marked area requires a mask"; AC-EZD-1113-1, -2; vault/build/assumptions/EZD-1113.md):
 // Mark area in the tools bar paints a mask over the image; Fix marked area (enabled only once a mask exists, with an
@@ -37,11 +40,13 @@ import { EDITOR_VIEWS, type EditorView } from '../../../../../../components/shel
 import { useT } from '../../../../../../lib/messages';
 import { useOnline } from '../../../../../../lib/network/online';
 import type { MessageKey } from '../../../../../../server/messages/catalog';
+import type { ApprovalAction, RenderApproval } from '../../../../../../server/renders/approval';
 import type { RenderView } from '../../../../../../server/renders/view';
 import type { SelectionRow } from '../../../../../../lib/renders/selections';
 import { CommentsSection, PinLayer, type ImageBox } from './Comments';
 import type { MaskImager } from './fix';
 import {
+  approvalControls,
   brushFraction,
   canFix,
   formatCode,
@@ -69,6 +74,9 @@ export type RenderViewScreenProps = {
   canEdit: boolean;
   /** Any Run <tier> renders switch: the New render tile. */
   canRender: boolean;
+  /** EZD-1114: Approve renders (Approve, Reject) and Mark client-ready (Mark client-ready, Hide from client). */
+  canApprove?: boolean;
+  canMarkReady?: boolean;
   /** EZD-1113: the render tier's price per render, only with See company costs (Fix marked area's estimate). */
   fixCostUsd?: number;
   /** Test seam: the browser's fetch. */
@@ -120,6 +128,8 @@ export function RenderViewScreen({
   project,
   canEdit,
   canRender,
+  canApprove = false,
+  canMarkReady = false,
   fixCostUsd,
   fetchImpl = (...a) => fetch(...a),
   maskImage,
@@ -153,6 +163,11 @@ export function RenderViewScreen({
   const [fixText, setFixText] = useState('');
   const [action, setAction] = useState<'idle' | 'fix' | 'regenerate'>('idle');
   const [actionFailed, setActionFailed] = useState(false);
+  // EZD-1114: the render's status as the approval presses leave it.
+  const [status, setStatus] = useState(view.status);
+  const [people, setPeople] = useState<RenderApproval | null>(view.approval ?? null);
+  const [approving, setApproving] = useState<ApprovalAction | null>(null);
+  const [approvalError, setApprovalError] = useState<MessageKey | null>(null);
   const painting = useRef(false);
 
   const projectId = view.projectId;
@@ -335,6 +350,41 @@ export function RenderViewScreen({
       window.location.reload();
     } catch {
       setRetry('failed');
+    }
+  };
+
+  // EZD-1114: Approve, Reject, Mark client-ready, Hide from client.
+  const approval = approvalControls({ status, modelChanged: view.modelChanged, canApprove, canMarkReady });
+  const showPair = approval.approve !== 'hidden' || approval.markReady !== 'hidden';
+  const approvalLocked = !online || approving !== null;
+  const runApproval = async (kind: ApprovalAction) => {
+    setApproving(kind);
+    setApprovalError(null);
+    try {
+      const res = await fetchImpl(`${base}/approval`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: kind }),
+      });
+      if (res.status === 200) {
+        const body = (await res.json()) as { status: RenderView['status'] } & RenderApproval;
+        setStatus(body.status);
+        setPeople({
+          approvedAt: body.approvedAt,
+          approvedBy: body.approvedBy,
+          clientReadyAt: body.clientReadyAt,
+          clientReadyBy: body.clientReadyBy,
+        });
+      } else if (res.status === 409) {
+        setApprovalError('office.render_view.approval_stale');
+      } else {
+        setApprovalError('office.render_view.approval_failed');
+      }
+    } catch {
+      setApprovalError('office.render_view.approval_failed');
+    } finally {
+      setApproving(null);
     }
   };
 
@@ -685,8 +735,8 @@ export function RenderViewScreen({
               <h1 className={styles.title} data-testid="render-title">
                 {label.name ?? t('office.render_view.untitled', { n: view.renderNo })}
               </h1>
-              <span className={styles.pill} data-tone={tone(view.status)} data-testid="render-status">
-                {t(`office.render_view.status.${view.status}` as MessageKey)}
+              <span className={styles.pill} data-tone={tone(status)} data-testid="render-status">
+                {t(`office.render_view.status.${status}` as MessageKey)}
               </span>
             </div>
             {view.modelChanged ? (
@@ -753,6 +803,25 @@ export function RenderViewScreen({
                   { when: whenOf(view.createdAt), who: view.createdBy ?? '' },
                 )}
               </Row>
+              {/* EZD-1114 (S08b Data shown "Approval status (approved by, client-ready by)"). */}
+              {people?.approvedAt == null ? null : (
+                <Row label={t('office.render_view.status.approved')} testId="render-meta-approved">
+                  {t(people.approvedBy === null ? 'office.render_view.generated_plain' : 'office.render_view.generated', {
+                    when: whenOf(people.approvedAt),
+                    who: people.approvedBy ?? '',
+                  })}
+                </Row>
+              )}
+              {people?.clientReadyAt == null ? null : (
+                <Row label={t('office.render_view.status.client_ready')} testId="render-meta-client-ready">
+                  {t(
+                    people.clientReadyBy === null
+                      ? 'office.render_view.generated_plain'
+                      : 'office.render_view.generated',
+                    { when: whenOf(people.clientReadyAt), who: people.clientReadyBy ?? '' },
+                  )}
+                </Row>
+              )}
               {view.costUsd === undefined ? null : (
                 <Row label={t('office.render_view.row.cost')} testId="render-meta-cost" mono>
                   {view.costUsd === null ? '—' : dollars(view.costUsd)}
@@ -790,6 +859,96 @@ export function RenderViewScreen({
             }}
           />
 
+          <div className={styles.footer}>
+          {finished ? (
+            <p className={styles.visibility} data-testid="render-visibility">
+              <Icon name={approval.visibleToClient ? 'visibility' : 'visibility_off'} size={16} />
+              {t(
+                approval.visibleToClient
+                  ? 'office.render_view.visibility.visible'
+                  : 'office.render_view.visibility.hidden',
+              )}
+            </p>
+          ) : null}
+          {finished && (showPair || approval.reject || approval.hide) ? (
+            <section className={styles.actions} data-testid="render-approval">
+              {showPair ? (
+                <div className={styles.actionRow}>
+                  {approval.approve === 'hidden' ? null : (
+                    <button
+                      type="button"
+                      className={`${styles.button} ${styles.step} ${approval.approve === 'enabled' ? styles.primary : ''}`}
+                      disabled={approval.approve !== 'enabled' || approvalLocked}
+                      onClick={() => void runApproval('approve')}
+                      data-testid="render-approve"
+                      data-step={approval.approve}
+                    >
+                      <span className={styles.stepNo}>1</span>
+                      <Icon name={approval.approve === 'done' ? 'check' : 'check_circle'} size={16} />
+                      {approval.approve === 'done'
+                        ? t('office.render_view.approved')
+                        : approving === 'approve'
+                          ? t('office.render_view.saving')
+                          : t('office.render_view.approve')}
+                    </button>
+                  )}
+                  {approval.markReady === 'hidden' ? null : (
+                    <button
+                      type="button"
+                      className={`${styles.button} ${styles.step} ${approval.markReady === 'enabled' ? styles.primary : ''}`}
+                      disabled={approval.markReady !== 'enabled' || approvalLocked}
+                      title={
+                        approval.markReady === 'waiting'
+                          ? t('office.render_view.ready_after_approve')
+                          : approval.markReady === 'blocked'
+                            ? t('office.render_view.ready_model_changed')
+                            : undefined
+                      }
+                      onClick={() => void runApproval('client_ready')}
+                      data-testid="render-mark-ready"
+                      data-step={approval.markReady}
+                    >
+                      <span className={styles.stepNo}>2</span>
+                      {approval.markReady === 'done'
+                        ? t('office.render_view.status.client_ready')
+                        : approving === 'client_ready'
+                          ? t('office.render_view.saving')
+                          : t('office.render_view.mark_ready')}
+                    </button>
+                  )}
+                </div>
+              ) : null}
+              {approval.reject ? (
+                <button
+                  type="button"
+                  className={styles.linkButton}
+                  disabled={approvalLocked}
+                  onClick={() => void runApproval('reject')}
+                  data-testid="render-reject"
+                >
+                  <Icon name="close" size={14} />
+                  {approving === 'reject' ? t('office.render_view.saving') : t('office.render_view.reject')}
+                </button>
+              ) : null}
+              {approval.hide ? (
+                <button
+                  type="button"
+                  className={styles.linkButton}
+                  disabled={approvalLocked}
+                  onClick={() => void runApproval('hide')}
+                  data-testid="render-hide"
+                >
+                  <Icon name="visibility_off" size={14} />
+                  {approving === 'hide' ? t('office.render_view.saving') : t('office.render_view.hide')}
+                </button>
+              ) : null}
+              {approvalError === null ? null : (
+                <p className={styles.error} role="alert" data-testid="render-approval-error">
+                  {t(approvalError)}
+                </p>
+              )}
+            </section>
+          ) : null}
           {canEdit ? (
             <section className={styles.actions} data-testid="render-actions">
               {maskExists(strokes) ? (
@@ -858,6 +1017,7 @@ export function RenderViewScreen({
               ) : null}
             </section>
           ) : null}
+          </div>
         </aside>
       </main>
     </div>

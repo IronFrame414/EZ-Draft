@@ -2981,6 +2981,9 @@ isOneToOne: false
 "set_reference_alignment":
 { Args: { "p_alignment": Json,"p_floor": string,"p_project": string,"p_reference": string }; Returns: undefined
                            },
+"set_render_approval":
+{ Args: { "p_action": string,"p_render": string }; Returns: Json
+                           },
 "set_render_comment_resolved":
 { Args: { "p_comment": string,"p_resolved": boolean }; Returns: Json
                            },

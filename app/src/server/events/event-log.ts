@@ -98,12 +98,13 @@ export const EVENT_LOG: EventLogRules = {
   // EZD-1110: the render_finished trigger writes the row in the render's own transaction, as the system.
   'render.completed': TRANSACTION,
   'render.failed': TRANSACTION,
-  'render.approved': SINK,
-  'render.client_ready': SINK,
-  'render.rejected': SINK,
+  // EZD-1114: public.set_render_approval writes the row in the move's own transaction, on the project.
+  'render.approved': TRANSACTION,
+  'render.client_ready': TRANSACTION,
+  'render.rejected': TRANSACTION,
   'render.model_changed': SINK,
   'render.outdated': SINK,
-  'render.hidden_from_client': SINK,
+  'render.hidden_from_client': TRANSACTION,
   // EZD-1112: public.create_render_comment writes the row in the pin's own transaction, on the project.
   'render.comment_created': TRANSACTION,
   'translation.created': SINK,

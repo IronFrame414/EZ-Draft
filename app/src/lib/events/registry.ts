@@ -67,12 +67,13 @@ export const EVENTS = {
   // render becomes Needs review or fails.
   'render.completed': { kind: 'internal' },
   'render.failed': { kind: 'internal' },
-  'render.approved': { kind: 'internal', later: 'EZD-1114' },
-  'render.client_ready': { kind: 'internal', later: 'EZD-1114' },
-  'render.rejected': { kind: 'internal', later: 'EZD-1114' },
+  // EZD-1114: written in SQL only (public.set_render_approval), one per move of the two-step approval.
+  'render.approved': { kind: 'internal' },
+  'render.client_ready': { kind: 'internal' },
+  'render.rejected': { kind: 'internal' },
   'render.model_changed': { kind: 'internal', later: 'EZD-1115' },
   'render.outdated': { kind: 'internal', later: 'EZD-1115' },
-  'render.hidden_from_client': { kind: 'internal', later: 'EZD-1114' },
+  'render.hidden_from_client': { kind: 'internal' },
   // EZD-1112 (vault/build/assumptions/EZD-1112.md Settled "Pins": "render.comment_created goes to the event log
   // only"): written by public.create_render_comment (20261208210000_render_comment_write.sql).
   'render.comment_created': { kind: 'log_only' },

@@ -205,4 +205,35 @@ test.describe('EZD-1111 Render view', () => {
     await page.getByTestId('render-row-open').filter({ hasText: 'Island view' }).click();
     await expect(page).toHaveURL(new RegExp(`/renders/${c.noPhoto}$`));
   });
+
+  // EZD-1114 (S08b Controls Approve, Mark client-ready, Hide from client, Client visibility note; S08b Decision 9; board
+  // S08bRenderView): Approve, then Mark client-ready; the pill, the pair and the note follow, and the status is saved.
+  test('S08b Decision 9: Approve, then Mark client-ready, then Hide from client', async ({ page, signInAs }) => {
+    test.setTimeout(120_000);
+    const c = await company(['view_projects', 'approve_renders', 'mark_client_ready']);
+    await signInAs(c.email);
+    await page.goto(`/projects/${c.projectId}/renders/${c.noPhoto}`);
+    await imageLoaded(page);
+    await expect(tid(page, 'render-visibility')).toHaveText('Hidden from client until marked client-ready');
+    await expect(tid(page, 'render-mark-ready')).toBeDisabled();
+    await expect(tid(page, 'render-mark-ready')).toHaveAttribute('title', 'Available after Approve');
+    // The server HTML draws Approve enabled; press until the page is interactive and the pill moves.
+    await expect(async () => {
+      await tid(page, 'render-approve').click();
+      await expect(tid(page, 'render-status')).toHaveText('Approved', { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(tid(page, 'render-reject')).toHaveCount(0);
+    await expect(tid(page, 'render-mark-ready')).toBeEnabled();
+    await tid(page, 'render-mark-ready').click();
+    await expect(tid(page, 'render-status')).toHaveText('Client-ready');
+    await expect(tid(page, 'render-visibility')).toHaveText('Visible to client');
+    await page.reload();
+    await expect(tid(page, 'render-status')).toHaveText('Client-ready');
+    await expect(async () => {
+      await tid(page, 'render-hide').click();
+      await expect(tid(page, 'render-status')).toHaveText('Hidden', { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(tid(page, 'render-visibility')).toHaveText('Hidden from client until marked client-ready');
+    await expect(tid(page, 'render-mark-ready')).toBeEnabled();
+  });
 });

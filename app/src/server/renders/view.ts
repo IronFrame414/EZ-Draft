@@ -14,6 +14,7 @@ import { selectionsOf, type Selection } from '../../lib/renders/selections';
 import { listEdgeProfiles } from '../countertops/edge-profiles';
 import { MEDIA_BUCKET, sitePhotoDisplayPath, sitePhotoUploadPath } from '../site-photos/paths';
 import { SIGNED_DOWNLOAD_SECONDS, StorageError } from '../storage/objects';
+import type { RenderApproval } from './approval';
 import { readRenderComments, type RenderComment } from './comments';
 import { RENDERS_BUCKET } from './paths';
 import type { RenderStatus, RenderTier } from './renders';
@@ -69,6 +70,8 @@ export type RenderView = {
   /** EZD-1113 (S08b Compare to previous): the render this one was made from (Fix, Regenerate, Rerun), with a link to its
    * 1600 px preview; null when it has none or the previous one has no image. */
   previous?: { id: string; previewUrl: string } | null;
+  /** EZD-1114 (S08b Data shown "Approval status (approved by, client-ready by)"): who moved it through each step. */
+  approval?: RenderApproval;
 };
 
 /** The renders shown on the filmstrip. */
@@ -104,13 +107,19 @@ type RenderRow = {
   preview_path: string | null;
   output_path: string | null;
   previous: { id: string; preview_path: string | null } | null;
+  approved_at: string | null;
+  client_ready_at: string | null;
+  approver: { name: string | null } | null;
+  readier: { name: string | null } | null;
 };
 
 // EZD-1113: the previous render (previous_render_id) comes embedded, read under the same RLS.
 const COLUMNS =
   'id, project_id, tenant_id, code, name, render_no, tier, status, model_changed, error_text, style, instructions, ' +
   'model_version_id, design_option_id, site_photo_id, created_at, created_by, preview_path, output_path, ' +
-  'previous:previous_render_id(id, preview_path)';
+  'previous:previous_render_id(id, preview_path), ' +
+  // EZD-1114: the two approval steps' people, read under the same RLS.
+  'approved_at, client_ready_at, approver:approved_by(name), readier:client_ready_by(name)';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -277,6 +286,12 @@ export async function readRenderView(
     selections,
     comments,
     previous: null,
+    approval: {
+      approvedAt: r.approved_at,
+      approvedBy: r.approver?.name ?? null,
+      clientReadyAt: r.client_ready_at,
+      clientReadyBy: r.readier?.name ?? null,
+    },
   };
   const previousUrl = previousPath === null ? null : (renderUrls.get(previousPath) ?? null);
   if (r.previous != null && previousUrl !== null) view.previous = { id: r.previous.id, previewUrl: previousUrl };

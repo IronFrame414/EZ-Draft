@@ -764,3 +764,40 @@
   color: var(--ez-slate-500);
   font-size: var(--ez-text-12);
 }
+
+/* ---- EZD-1114: the inspector's foot (board S08bRenderView): the client visibility note on a gray band, then the
+   two-step pair "1 Approve" / "2 Mark client-ready" with their step numbers, Reject and Hide from client under it ---- */
+.footer {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+
+.footer .actions {
+  margin-top: 0;
+}
+
+.visibility {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 18px;
+  border-top: 1px solid var(--ez-divider);
+  background: var(--ez-surface-sunken);
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-12);
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.stepNo {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  opacity: 0.8;
+}
