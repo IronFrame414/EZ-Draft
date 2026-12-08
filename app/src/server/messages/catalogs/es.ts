@@ -246,6 +246,18 @@ export const es = {
     'EZ Draft no pudo leer esa foto, así que no se envió nada. Adjunta otra.',
   'field.device.editor_on_phone':
     'La edición se hace en un iPad o una computadora. Abre este proyecto allí.',
+  // EZD-1013: agent-written Spanish, checked at the field check (Q-0030 (a)).
+  'field.device.view_3d': 'Ver en 3D',
+  'field.phone3d.title': 'Vista 3D',
+  'field.phone3d.back': 'Volver al proyecto',
+  'field.phone3d.orbit': 'Orbitar',
+  'field.phone3d.measure': 'Medir',
+  'field.phone3d.hints': 'Controles táctiles',
+  'field.phone3d.hint_orbit': 'Orbitar',
+  'field.phone3d.hint_pan': 'Mover con 2 dedos',
+  'field.phone3d.hint_pinch': 'Pellizcar',
+  'field.phone3d.saved_views': 'Vistas guardadas',
+  'field.phone3d.load_failed': 'No se pudo abrir la vista 3D.',
   // EZD-111 (vault/plans/EZD-111.md section 6): agent-written Spanish, checked at the field check (Q-0030 (a)).
   'error.send_no_client': 'Este proyecto no tiene un cliente con correo.',
   // EZD-122: agent-written Spanish, checked at the field check (Q-0030 (a)).

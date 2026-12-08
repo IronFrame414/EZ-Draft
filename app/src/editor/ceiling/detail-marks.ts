@@ -163,6 +163,8 @@ export function existingDetailItems(
     } else if (o.type === 'device') {
       const center = o.data.geometry.point;
       const kind = o.data.attributes.kind;
+      // EZD-665: the EV charger and the disconnect draw nothing here until EZD-671 and EZD-668 give them symbols.
+      if (kind === 'ev_charger' || kind === 'disconnect') continue;
       const note = opts.heightNotes === false ? null : heightNoteText(o.data.attributes);
       if (note !== null) {
         const widthPt = measureTextPt(font, note, textPt);

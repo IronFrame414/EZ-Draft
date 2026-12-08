@@ -28,9 +28,19 @@ export const ROOM_TYPES = [
   // stays last in the lists.
   'carport',
   'sauna',
+  // EZD-665 (Q-0791): Porch or lanai, Sunroom and Foyer, which NEC rules read (NE2-005, NE2-108, NE2-115). Added enum
+  // values only; Other stays last.
+  'porch_lanai',
+  'sunroom',
+  'foyer',
   'other',
 ] as const;
 export type RoomType = (typeof ROOM_TYPES)[number];
+
+// EZD-665 (NE2-005 needs "sunroom category"): a sunroom's category, I to V. Optional and nullable on any room, so the
+// value survives a type change; it is read only on a Sunroom (sunroomCategory below).
+export const SUNROOM_CATEGORIES = ['i', 'ii', 'iii', 'iv', 'v'] as const;
+export type SunroomCategory = (typeof SUNROOM_CATEGORIES)[number];
 
 export const CEILING_TYPES = ['flat', 'single_slope', 'vaulted', 'tray', 'coffered'] as const;
 export type CeilingType = (typeof CEILING_TYPES)[number];
@@ -113,6 +123,8 @@ export const roomDataSchema = z.strictObject({
     ceiling: z.nullable(roomCeilingSchema),
     // EZD-514: absent is Unknown.
     framing: z.optional(roomFramingSchema),
+    // EZD-665: absent or null is not given.
+    sunroomCategory: z.optional(z.nullable(z.enum(SUNROOM_CATEGORIES))),
   }),
   closureOverride: z.nullable(closureOverrideSchema),
 });
@@ -142,4 +154,11 @@ export function roomCeilingType(
 /** EZD-514: the room's framing; absent reads as Unknown with no lines. */
 export function roomFraming(attributes: Pick<RoomData['attributes'], 'framing'>): RoomFraming {
   return attributes.framing ?? { known: 'unknown', lines: [] };
+}
+
+/** EZD-665: a Sunroom's category; null when not given or the room is not a Sunroom. */
+export function sunroomCategory(
+  attributes: Pick<RoomData['attributes'], 'roomType' | 'sunroomCategory'>,
+): SunroomCategory | null {
+  return attributes.roomType === 'sunroom' ? (attributes.sunroomCategory ?? null) : null;
 }

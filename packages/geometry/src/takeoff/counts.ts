@@ -196,6 +196,10 @@ export const DEVICE_USUAL_HEIGHT_IN: Readonly<Record<DeviceKind, number | 'ceili
   data: 16,
   tv: 16,
   doorbell: 48,
+  // EZD-665 (assumptions EZD-665): a wall device at switch height until EZD-671's holster height and EZD-668's
+  // height field are read.
+  ev_charger: 48,
+  disconnect: 48,
 };
 
 type Wall = Extract<ModelObject, { type: 'wall' }>;

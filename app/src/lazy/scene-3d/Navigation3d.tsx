@@ -268,7 +268,7 @@ const FACES: {
 ];
 const CORNER: CubeView = 'front-right-top';
 
-function ViewCube({ scene }: { scene: Scene3d }): ReactElement {
+function ViewCube({ scene, fit = true }: { scene: Scene3d; fit?: boolean }): ReactElement {
   const t = useT();
   const nav = scene.navigation;
   const snapped = useSyncExternalStore(
@@ -288,7 +288,7 @@ function ViewCube({ scene }: { scene: Scene3d }): ReactElement {
     press(view);
   };
   const home = t('office.scene3d.home');
-  const fit = t('office.scene3d.fit');
+  const fitLabel = t('office.scene3d.fit');
   return (
     <div className={styles.cubeCard} data-testid="scene-3d-cube">
       <svg className={styles.cube} viewBox="0 0 80 72" width={80} height={72}>
@@ -343,16 +343,18 @@ function ViewCube({ scene }: { scene: Scene3d }): ReactElement {
             <path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h3v-3h2v3h3V6.5" />
           </svg>
         </button>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={fit}
-          title={fit}
-          data-testid="scene-3d-fit"
-          onClick={() => nav.fit()}
-        >
-          <Icon name="fit_screen" size={16} />
-        </button>
+        {fit ? (
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label={fitLabel}
+            title={fitLabel}
+            data-testid="scene-3d-fit"
+            onClick={() => nav.fit()}
+          >
+            <Icon name="fit_screen" size={16} />
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -503,14 +505,20 @@ function HintStrip({ mode, lookUpKey }: { mode: CameraMode; lookUpKey: string })
   );
 }
 
+// EZD-1013 (S07 Layout "Phone: full-screen viewport with view cube ..."; board S17c): the phone viewer shows the view
+// cube with Home only (`fit` false) and draws its own touch hints (`hints` false).
 export function Navigation3d({
   scene,
   bindings = DEFAULT_BINDINGS,
   onPick,
   onMenu,
+  fit = true,
+  hints = true,
 }: {
   scene: Scene3d;
   bindings?: ShortcutBindings;
+  fit?: boolean;
+  hints?: boolean;
 } & SurfaceHandlers): ReactElement {
   const surface = useSurface(scene, { onPick, onMenu });
   const driver = useMemo(() => createWalkDriver({ navigation: scene.navigation }), [scene]);
@@ -520,9 +528,9 @@ export function Navigation3d({
   return (
     <>
       <div ref={surface} className={styles.surface} data-testid="scene-3d-surface" />
-      <ViewCube scene={scene} />
+      <ViewCube scene={scene} fit={fit} />
       {mode === 'walk' && coarse ? <Joystick driver={driver} /> : null}
-      <HintStrip mode={mode} lookUpKey={bindings['look-up'] ?? ''} />
+      {hints ? <HintStrip mode={mode} lookUpKey={bindings['look-up'] ?? ''} /> : null}
     </>
   );
 }

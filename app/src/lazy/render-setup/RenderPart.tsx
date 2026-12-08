@@ -3,6 +3,7 @@
 // the left panel (angle picker) and the status bar's Angle. The page's setup store is the render feature's own; the 3D
 // scene and its saved views are the scene-3d feature's (made on the first press of 3D, or of Model view here).
 // EZD-1107: the canvas also gets the room Align to model's handles stand for (align-room.ts).
+// EZD-1108: and the inspector (Step 2: style and direction) and the status bar's Style.
 import { useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -12,6 +13,7 @@ import { alignRoom } from './align-room';
 import type { RenderSetupState } from './angle';
 import { AnglePanel } from './AnglePanel';
 import { AngleStatus, RenderCanvas } from './RenderSetup';
+import { StylePanel, StyleStatus } from './StylePanel';
 import { useScene3dParts } from './scene-3d-link';
 import { setupDataFor } from './setup-data';
 
@@ -26,7 +28,7 @@ export function RenderPart({
   part,
 }: {
   ctx: EditorFeatureContext;
-  part: 'canvas' | 'left' | 'status';
+  part: 'canvas' | 'left' | 'status' | 'inspector';
 }): ReactElement | null {
   const own = ctx.own?.get('render') as RenderOwn | undefined;
   const scene3d = ctx.own?.get('scene-3d') as Scene3dOwn | undefined;
@@ -54,7 +56,15 @@ export function RenderPart({
   const setup = own.setup;
   const data = setupDataFor(ctx.projectId, setup);
   if (part === 'left') return <AnglePanel setup={setup} data={data} scene={scene} parts={parts} />;
-  if (part === 'status') return <AngleStatus setup={setup} />;
+  if (part === 'status')
+    return (
+      <>
+        <AngleStatus setup={setup} />
+        <StyleStatus setup={setup} />
+      </>
+    );
+  // EZD-1108: Step 2's inspector (style, the four ways to direct the render, selections, approval note).
+  if (part === 'inspector') return <StylePanel setup={setup} objects={objects} />;
   return (
     <RenderCanvas
       setup={setup}

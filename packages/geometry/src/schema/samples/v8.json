@@ -2407,6 +2407,220 @@
         "order": 3,
         "heightToNext": 109.125
       }
+    },
+    {
+      "id": "6a65e665-0001-4e00-8a00-000000000001",
+      "type": "fixture",
+      "schema_version": 8,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 60,
+            "y": 13
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "microwave",
+          "width": 30,
+          "depth": 16,
+          "mount": "over_range",
+          "connection": "cord"
+        }
+      }
+    },
+    {
+      "id": "6a65e665-0002-4e00-8a00-000000000002",
+      "type": "fixture",
+      "schema_version": 8,
+      "data": {
+        "geometry": {
+          "center": {
+            "x": 200,
+            "y": 13
+          },
+          "axis": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "wall_oven",
+          "width": 30,
+          "depth": 24,
+          "connection": "hardwired"
+        }
+      }
+    },
+    {
+      "id": "6a65e665-0003-4e00-8a00-000000000003",
+      "type": "device",
+      "schema_version": 8,
+      "data": {
+        "geometry": {
+          "point": {
+            "x": 720,
+            "y": 400
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "ev_charger",
+          "connection": "receptacle",
+          "receptacleRating": "250v_50a",
+          "volts": 240,
+          "outputAmps": 40,
+          "loadManagement": "none",
+          "holsterHeight": 36,
+          "inUseCover": true
+        }
+      }
+    },
+    {
+      "id": "6a65e665-0004-4e00-8a00-000000000004",
+      "type": "device",
+      "schema_version": 8,
+      "data": {
+        "geometry": {
+          "point": {
+            "x": 760,
+            "y": 400
+          }
+        },
+        "status": "new",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "kind": "disconnect",
+          "servesObjectId": "6a65e665-0003-4e00-8a00-000000000003",
+          "lockable": true
+        }
+      }
+    },
+    {
+      "id": "6a65e665-0005-4e00-8a00-000000000005",
+      "type": "room",
+      "schema_version": 8,
+      "data": {
+        "geometry": {
+          "boundary": [
+            {
+              "x": 1300,
+              "y": 700
+            },
+            {
+              "x": 1540,
+              "y": 700
+            },
+            {
+              "x": 1540,
+              "y": 940
+            },
+            {
+              "x": 1300,
+              "y": 940
+            }
+          ]
+        },
+        "status": "existing",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "name": "Porch",
+          "floorLevel": 0,
+          "photos": [],
+          "roomType": "porch_lanai",
+          "floorFinish": "",
+          "ceilingType": null,
+          "ceiling": null
+        },
+        "closureOverride": null
+      }
+    },
+    {
+      "id": "6a65e665-0006-4e00-8a00-000000000006",
+      "type": "room",
+      "schema_version": 8,
+      "data": {
+        "geometry": {
+          "boundary": [
+            {
+              "x": 1600,
+              "y": 700
+            },
+            {
+              "x": 1840,
+              "y": 700
+            },
+            {
+              "x": 1840,
+              "y": 940
+            },
+            {
+              "x": 1600,
+              "y": 940
+            }
+          ]
+        },
+        "status": "existing",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "name": "Sunroom",
+          "floorLevel": 0,
+          "photos": [],
+          "roomType": "sunroom",
+          "floorFinish": "",
+          "ceilingType": null,
+          "ceiling": null,
+          "sunroomCategory": "ii"
+        },
+        "closureOverride": null
+      }
+    },
+    {
+      "id": "6a65e665-0007-4e00-8a00-000000000007",
+      "type": "room",
+      "schema_version": 8,
+      "data": {
+        "geometry": {
+          "boundary": [
+            {
+              "x": 1900,
+              "y": 700
+            },
+            {
+              "x": 2140,
+              "y": 700
+            },
+            {
+              "x": 2140,
+              "y": 940
+            },
+            {
+              "x": 1900,
+              "y": 940
+            }
+          ]
+        },
+        "status": "existing",
+        "level": "34234c39-7f4e-4f09-8b77-92e9c457f84b",
+        "attributes": {
+          "name": "Foyer",
+          "floorLevel": 0,
+          "photos": [],
+          "roomType": "foyer",
+          "floorFinish": "",
+          "ceilingType": null,
+          "ceiling": null
+        },
+        "closureOverride": null
+      }
     }
   ]
 }

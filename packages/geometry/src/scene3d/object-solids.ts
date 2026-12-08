@@ -78,6 +78,9 @@ export const FIXTURE_DISPLAY_HEIGHT_IN: Readonly<Record<FixtureKind, number>> = 
   shower_head: 4,
   shower_handle: 4,
   floor_drain: 0.5,
+  // EZD-665: display only, a common appliance height until EZD-666 places them (assumptions EZD-665).
+  microwave: 17,
+  wall_oven: 29,
 };
 
 /** Display only: the underside of a fixture that does not stand on the floor, above the floor. */
@@ -107,6 +110,9 @@ export const SOLID_DEVICE_HEIGHT_IN: Readonly<Record<string, number | 'ceiling'>
   data: 16,
   tv: 16,
   doorbell: 48,
+  // EZD-665: as takeoff/counts.ts DEVICE_USUAL_HEIGHT_IN.
+  ev_charger: 48,
+  disconnect: 48,
 };
 
 // Display only: a wall device's plate, a ceiling device's body and a fan with no blade span (schema

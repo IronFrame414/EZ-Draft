@@ -14,6 +14,7 @@ export {
   outlineGap,
   pointToSwing,
   rectOutline,
+  upperBoxFootprintsOver,
   type CabinetOver,
   type SwingSector,
 } from './geometry';

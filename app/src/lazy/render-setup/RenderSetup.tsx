@@ -7,7 +7,7 @@
 // canvas for Step 1. In Model view the 3D scene is drawn by the editor's one renderer under this part (the render
 // feature shows it, editor/features/render.tsx) and the 3D tab's pointer surface (Navigation3d) orbits it. With a site
 // photo the preview shows its JPEG display copy as Before. The After side and the split are EZD-1107's.
-import { useEffect, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { previewLink } from '../../editor/inspector/preview-3d';
 import type { ValueStore } from '../../editor/shared/value-store';
 import type { ShortcutBindings } from '../../lib/defaults/shortcut-keys';
@@ -16,6 +16,8 @@ import type { SavedViews } from '../scene-3d/saved-views';
 import type { Scene3d } from '../scene-3d/scene';
 import type { AlignRoom } from './align-room';
 import { chooseAngle, type Angle, type RenderSetupState } from './angle';
+import { directOf } from './direct';
+import { scenePicker, type PickModel } from './model-pick';
 import type { Scene3dParts } from './scene-3d-link';
 import type { SetupData } from './setup-data';
 import { SplitPreview } from './SplitPreview';
@@ -125,11 +127,13 @@ function Preview({
   setup,
   data,
   room,
+  pickModel,
 }: {
   angle: Angle | null;
   setup: ValueStore<RenderSetupState>;
   data: SetupData;
   room: AlignRoom | null;
+  pickModel: PickModel | null;
 }): ReactElement {
   const t = useT();
   if (angle === null) {
@@ -139,7 +143,7 @@ function Preview({
       </div>
     );
   }
-  return <SplitPreview angle={angle} setup={setup} data={data} room={room} />;
+  return <SplitPreview angle={angle} setup={setup} data={data} room={room} pickModel={pickModel} />;
 }
 
 // EZD-1107: the shaded model as drawn now (Model view, just before Use this angle hands the renderer back), as a
@@ -190,7 +194,11 @@ export function RenderCanvas({
   const t = useT();
   const state = useSetup(setup);
   const name = useAngleName(state.angle);
-  useWantScene(state.orbit);
+  // EZD-1108: Tap surface on a model angle picks from the 3D scene, so it asks for the scene too.
+  const tapOnModel =
+    directOf(state).tool === 'tap' && state.angle !== null && state.angle.kind !== 'photo';
+  useWantScene(state.orbit || tapOnModel);
+  const pickModel = useMemo(() => (scene === null ? null : scenePicker(scene)), [scene]);
   const orbit = state.orbit;
   const live = scene !== null && parts !== undefined ? { scene, parts } : null;
   return (
@@ -233,7 +241,7 @@ export function RenderCanvas({
           </div>
         </>
       ) : (
-        <Preview angle={state.angle} setup={setup} data={data} room={room} />
+        <Preview angle={state.angle} setup={setup} data={data} room={room} pickModel={pickModel} />
       )}
     </div>
   );

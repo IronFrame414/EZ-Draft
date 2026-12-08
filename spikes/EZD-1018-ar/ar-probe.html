@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- EZD-1018 spike probe (vault/spikes/EZD-1018.md). Open on an iPhone or iPad in Safari through serve.mjs. Shows the
+     two feature tests and an AR Quick Look link to the USDZ served at /model.usdz. Never part of the app. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EZD-1018 AR probe</title>
+<style>body{font:16px system-ui;margin:24px}code{background:#eee;padding:2px 4px}a[rel=ar] img{width:160px;border:1px solid #888}</style>
+</head>
+<body>
+<h1>EZD-1018 AR probe</h1>
+<p>AR Quick Look link (rel="ar"): <code id="rel-ar">…</code></p>
+<p>WebXR immersive-ar session: <code id="xr-ar">…</code></p>
+<p>Secure context (WebXR needs HTTPS): <code id="secure">…</code></p>
+<p>Viewing: <code id="viewing">…</code> · Editing: <code id="editing">…</code></p>
+<p id="link-row" hidden>
+  <a id="ar-link" rel="ar"><img alt="View in AR" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100'%3E%3Crect width='160' height='100' fill='%23ddd'/%3E%3Ctext x='80' y='55' text-anchor='middle' font-size='16'%3EView in AR%3C/text%3E%3C/svg%3E"></a>
+</p>
+<p>Messages back from AR Quick Look: <code id="messages">none</code></p>
+<script type="module">
+import { arCapabilities, quickLookHref, poseFromQuickLookMessage } from './detect.mjs';
+const a = document.createElement('a');
+const relAr = Boolean(a.relList && a.relList.supports && a.relList.supports('ar'));
+let immersiveAr = false;
+try { immersiveAr = navigator.xr ? await navigator.xr.isSessionSupported('immersive-ar') : false; } catch { immersiveAr = false; }
+const caps = arCapabilities({ relAr, immersiveAr });
+document.getElementById('rel-ar').textContent = String(relAr);
+document.getElementById('secure').textContent = String(window.isSecureContext);
+document.getElementById('xr-ar').textContent = navigator.xr ? String(immersiveAr) : 'no navigator.xr';
+document.getElementById('viewing').textContent = caps.viewing;
+document.getElementById('editing').textContent = caps.editing;
+const link = document.getElementById('ar-link');
+link.href = quickLookHref(new URL('/model.usdz', location.href).href, { callToAction: 'Done' });
+document.getElementById('link-row').hidden = caps.viewing !== 'quick-look';
+const seen = [];
+link.addEventListener('message', (e) => {
+  seen.push(`${JSON.stringify(e.data)} pose=${JSON.stringify(poseFromQuickLookMessage(e.data))}`);
+  document.getElementById('messages').textContent = seen.join(' | ');
+});
+</script>
+</body>
+</html>

@@ -102,6 +102,8 @@ const NEVER = [
   'room.attributes.framing.lines[].end.x',
   'room.attributes.framing.lines[].end.y',
   'room.attributes.framing.lines[].spacing',
+  // EZD-665: the sunroom category, as the room type.
+  'room.attributes.sunroomCategory',
 ];
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-/i;
@@ -139,14 +141,14 @@ const V4_LAYERS = [
 describe('EZD-5602 send list', () => {
   it('T2 classification: every schema leaf is classified, nothing else is, and each object type has a projector', () => {
     const leaves = allLeaves();
-    expect(leaves).toHaveLength(84);
-    expect(new Set(leaves).size).toBe(84);
+    expect(leaves).toHaveLength(85); // EZD-665: plus room.attributes.sunroomCategory
+    expect(new Set(leaves).size).toBe(85);
     expect(Object.keys(SEND_CLASSIFICATION).sort()).toEqual([...leaves].sort());
     const expected = Object.fromEntries(
       leaves.map((leaf) => [leaf, NEVER.includes(leaf) ? 'never' : 'send']),
     );
     expect({ ...SEND_CLASSIFICATION }).toEqual(expected);
-    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(48);
+    expect(Object.values(SEND_CLASSIFICATION).filter((v) => v === 'never')).toHaveLength(49);
     expect(leaves).toContain('wall.attributes.layers[].material');
 
     // A new stored field shows up unclassified.

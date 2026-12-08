@@ -33,6 +33,7 @@ import { ceilingHeightAt } from '../../../scene3d/ceiling-mesh';
 import type { CodeRule, RuleContext, RuleOutcome, RuleSet, RuleType } from '../../engine';
 import { panelFrame, roomCeilingSurface, type Panel } from '../nec-100-230-1/panel';
 import { isMainPanel, isSubpanel, panelInWork } from '../nec-100-230-4/rules';
+import { upperBoxFootprintsOver } from '../fbc-mechanical-2/geometry';
 import {
   circuitOf,
   codeValue,
@@ -486,6 +487,27 @@ const is15or20 = (d: Device) => {
   if (d.data.attributes.kind === 'receptacle_duplex') return a === null || a <= 20;
   return a !== null && a <= 20;
 };
+// EZD-667 (Q-0791; vault/build/assumptions/EZD-667.md Settled "NE3-156 dedicated space"): a receptacle whose point
+// lies inside a wall cabinet box over an Over the range or Built-in microwave is in the dedicated space of an appliance
+// not easily moved. The box reaches 3 in. behind the run into its wall (NE4-028's bay reach), where a receptacle on the
+// wall behind the cabinet is drawn.
+const MICROWAVE_CABINET_MOUNTS: ReadonlySet<string> = new Set(['over_range', 'built_in']);
+const CABINET_BACK_REACH_IN = 3;
+function inMicrowaveCabinet(model: ModelDocument, d: Device): boolean {
+  const level = (d.data as { level?: unknown }).level;
+  if (typeof level !== 'string') return false;
+  return model.objects.some(
+    (f) =>
+      f.type === 'fixture' &&
+      live(f) &&
+      sameLevel(f, d) &&
+      f.data.attributes.kind === 'microwave' &&
+      MICROWAVE_CABINET_MOUNTS.has(f.data.attributes.mount ?? '') &&
+      upperBoxFootprintsOver(fixtureOutline(f.data), level, model.objects, CABINET_BACK_REACH_IN).some((fp) =>
+        pointInRing(d.data.geometry.point, fp),
+      ),
+  );
+}
 function tamperResistant(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const d = o as Device;
   if (yesNo(d, 'tamper_resistant') !== false) return pass;
@@ -493,6 +515,7 @@ function tamperResistant(o: ModelObject, ctx: RuleContext): RuleOutcome {
   if (typeof h === 'number' && h > N.trExemptAbove + tol) return pass;
   const c: Circuit | null = circuitOf(ctx.model, d);
   if (c?.data.attributes.dedicated === true) return pass;
+  if (inMicrowaveCabinet(ctx.model, d)) return pass;
   if (yesNo(d, 'replacement') === true && c !== null && yesNo(c, 'equipment_ground') === false) return pass;
   return fail({ measure: 'tamper_resistant', tamper_resistant: false });
 }

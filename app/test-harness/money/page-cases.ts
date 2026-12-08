@@ -53,6 +53,8 @@ const PAGE_FILES = [
   'app/src/app/dev/jobs/page.tsx',
   'app/src/app/dev/lazy/page.tsx',
   'app/src/app/dev/messages/page.tsx',
+  // EZD-1014: the model-viewer test page.
+  'app/src/app/dev/model-viewer/page.tsx',
   'app/src/app/dev/notifications/page.tsx',
   'app/src/app/dev/perf-probe/page.tsx',
   'app/src/app/dev/permissions/page.tsx',

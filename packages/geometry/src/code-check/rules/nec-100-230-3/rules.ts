@@ -228,12 +228,21 @@ const isPiece = (o: ModelObject): o is Piece => o.type === 'countertop_piece';
 const LAUNDRY_KINDS: ReadonlySet<string> = new Set(['washer', 'dryer']);
 // NE2-085: cord-and-plug appliances not fastened in place.
 const PLUG_IN_KINDS: ReadonlySet<string> = new Set(['refrigerator', 'washer']);
-// NE2-086: fastened-in-place equipment the model draws (microwaves and bath heater-fans are not fixture kinds).
+// NE2-086: fastened-in-place equipment the model draws (bath heater-fans are not a fixture kind). EZD-667 (Q-0791;
+// vault/build/assumptions/EZD-667.md Settled "NE2-086 values"): a microwave is fastened in place when its Mount is Over
+// the range, Built-in or Drawer; a Countertop one, or one with no mount given, is not.
 const FASTENED_KINDS: ReadonlySet<string> = new Set(['disposal', 'dishwasher', 'hood']);
+const FASTENED_MICROWAVE_MOUNTS: ReadonlySet<string> = new Set(['over_range', 'built_in', 'drawer']);
+const isFastened = (o: ModelObject): o is Fixture => {
+  if (o.type !== 'fixture') return false;
+  const { kind, mount } = o.data.attributes;
+  return FASTENED_KINDS.has(kind) || (kind === 'microwave' && FASTENED_MICROWAVE_MOUNTS.has(mount ?? ''));
+};
 // NE2-087 (as EZD-631's NE2-079): the appliances that plug into a receptacle behind them.
 const CORD_KINDS: ReadonlySet<string> = new Set(['refrigerator', 'dishwasher', 'disposal', 'washer', 'dryer', 'range', 'cooktop', 'hood']);
-// NE2-091: the appliances a receptacle is installed for (microwaves are not a fixture kind).
-const APPLIANCE_RECEPTACLE_KINDS: ReadonlySet<string> = new Set(['washer', 'refrigerator', 'range']);
+// NE2-091: the appliances a receptacle is installed for. EZD-667 (Q-0791; phase-58 EZD-667 "NE2-091 ... microwave"):
+// and the microwave, unless its Connection is Hard-wired (it has no receptacle).
+const APPLIANCE_RECEPTACLE_KINDS: ReadonlySet<string> = new Set(['washer', 'refrigerator', 'range', 'microwave']);
 // NE2-094: stationary appliances break the wall line.
 const STATIONARY_KINDS: ReadonlySet<string> = new Set(['range', 'refrigerator', 'washer', 'dryer', 'water_heater', 'dishwasher']);
 // NE2-101: sinks, ranges, cooktops and refrigerators break the countertop run.
@@ -698,7 +707,7 @@ const cordShareApplies = (o: ModelObject, ctx: RuleContext) => {
 const fastenedOn = (model: ModelDocument, c: Circuit): Fixture[] =>
   outletsOf(model, c)
     .points.map((p) => servedBy(model, p))
-    .filter((s): s is Fixture => s !== null && isFixtureOf(FASTENED_KINDS)(s) && live(s));
+    .filter((s): s is Fixture => s !== null && isFastened(s) && live(s));
 function fastenedShare(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const c = o as Circuit;
   let total = 0;
@@ -710,9 +719,12 @@ function fastenedShare(o: ModelObject, ctx: RuleContext): RuleOutcome {
   const max = breakerOf(c) * N.fastenedShare;
   return total <= max + tol ? pass : fail({ measure: 'fastened_share', total: round(total), max: round(max) });
 }
+// EZD-667: the circuit is also in the work when a New fastened microwave is on it (on an existing circuit and point).
 const fastenedApplies = (o: ModelObject, ctx: RuleContext) => {
-  if (!liveCircuitInWork(o, ctx) || !onePole(o) || (breakerOf(o) !== 15 && breakerOf(o) !== 20)) return false;
-  if (fastenedOn(ctx.model, o).length === 0) return false;
+  if (!isCircuit(o) || !live(o) || !onePole(o) || (breakerOf(o) !== 15 && breakerOf(o) !== 20)) return false;
+  const fastened = fastenedOn(ctx.model, o);
+  if (fastened.length === 0) return false;
+  if (!circuitInWork(ctx.model, o) && !fastened.some((f) => f.data.attributes.kind === 'microwave' && isNew(f))) return false;
   return outletsOf(ctx.model, o).devices.some((d) => isLight(d) || isReceptacle(d));
 };
 
@@ -770,7 +782,8 @@ const applianceApplies = (o: ModelObject, ctx: RuleContext) =>
   isFixtureOf(APPLIANCE_RECEPTACLE_KINDS)(o) &&
   live(o) &&
   isNew(o) &&
-  !(o.data.attributes.kind === 'washer' && inLaundryArea(ctx.model, o));
+  !(o.data.attributes.kind === 'washer' && inLaundryArea(ctx.model, o)) &&
+  !(o.data.attributes.kind === 'microwave' && o.data.attributes.connection === 'hardwired');
 
 // NE2-097: each kitchen receptacle on a 20 A small-appliance circuit, or on an individual circuit (the refrigerator
 // exception, 15 A or more).

@@ -377,6 +377,18 @@ describe('EZD-213b inspector input', () => {
       'floor_drain.trap_seal.trap_primer': 'Trap primer',
       'floor_drain.trap_seal.barrier_device': 'Barrier device',
       'floor_drain.trap_seal.none': 'None',
+      // EZD-666 (Settled wording "inspector Mount (Over the range, Countertop, Built-in, Drawer), Connection (Hard-wired,
+      // Cord and plug)").
+      'appliance.width': 'Width',
+      'appliance.depth': 'Depth',
+      'appliance.mount': 'Mount',
+      'appliance.mount.over_range': 'Over the range',
+      'appliance.mount.countertop': 'Countertop',
+      'appliance.mount.built_in': 'Built-in',
+      'appliance.mount.drawer': 'Drawer',
+      'appliance.connection': 'Connection',
+      'appliance.connection.hardwired': 'Hard-wired',
+      'appliance.connection.cord': 'Cord and plug',
       // EZD-655 (vault/build/assumptions/EZD-655.md): the fuel-burning appliance inspector.
       'fuel.width': 'Width',
       'fuel.depth': 'Depth',

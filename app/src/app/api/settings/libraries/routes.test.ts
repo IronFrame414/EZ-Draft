@@ -698,7 +698,7 @@ describe('EZD-131 library routes', () => {
           'task_template_too_many_phases',
         ],
         [{ ...base, name: '', phases: DEFAULT }, 'library_name_required'],
-        [{ ...base, roomType: 'sunroom', phases: DEFAULT }, 'invalid_input'],
+        [{ ...base, roomType: 'solarium', phases: DEFAULT }, 'invalid_input'],
         [
           {
             ...base,

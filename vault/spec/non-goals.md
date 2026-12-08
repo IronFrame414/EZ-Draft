@@ -20,6 +20,7 @@ Updated from Q-0220 and Q-0236 (Josh 2026-10-20; D5 (a), Josh 2026-11-01). In v1
 - Commercial load calculation and service design (v2; Q-0767 moved it back out of v1).
 - Mechanical calculations, including the Manual J load calculation, Manual S equipment sizing and its report (v2; Q-0780 overrides Q-0778). v1 draws the mechanical layout, duct runs and the equipment schedule only.
 - Point-in-time recovery backups (v2).
+- AR editing: moving or changing model objects while viewing in AR (v2 with the native app; Q-0777 after the EZD-1018 spike's editing no-go, so EZD-1020 is retired). v1 keeps AR viewing (EZD-1019): edit in 3D, then view again in AR.
 - Out of scope entirely (not planned for any version): new construction, commercial TI, point clouds, structural calculations, pricing engine, scheduling, payments, and client billing in any form (Q-0236).
 
 ## Process non-goals for EZ Draft

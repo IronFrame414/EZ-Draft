@@ -6,6 +6,7 @@
 // sends the angle as RenderRequest's cameraViewId or sitePhotoId, or an unsaved camera in its inputs.
 import type { ViewCamera } from '../scene-3d/saved-views';
 import type { Alignment } from './alignment';
+import { directForNewAngle, type Direct } from './direct';
 
 /** The chosen angle: a saved view, an unsaved camera (Model view or the 3D tab's camera), or a site photo. */
 export type Angle =
@@ -40,6 +41,8 @@ export type RenderSetupState = {
   readonly alignment?: Alignment | null;
   /** EZD-1107: the style preset the preview is tinted with (its tiles are EZD-1108's); Daylight until one is picked. */
   readonly style?: string | null;
+  /** EZD-1108: Step 2's four ways to direct the render (direct.ts); none until one is used. */
+  readonly direct?: Direct | null;
 };
 
 export const INITIAL_SETUP: RenderSetupState = { angle: null, step: 'angle', orbit: false };
@@ -65,10 +68,12 @@ export function goToStep(s: RenderSetupState, id: StepId): RenderSetupState {
 
 /**
  * Choosing an angle leaves the model view and moves on to Step 2 (Style). EZD-1107: an alignment belongs to its photo,
- * so a new angle drops it.
+ * so a new angle drops it. EZD-1108: so do the taps and the mask (drawn on the old angle's image); the style and the
+ * typed instruction stay.
  */
 export function chooseAngle(s: RenderSetupState, angle: Angle): RenderSetupState {
-  return { ...s, angle, orbit: false, step: 'style', alignment: null };
+  const next: RenderSetupState = { ...s, angle, orbit: false, step: 'style', alignment: null };
+  return s.direct == null ? next : { ...next, direct: directForNewAngle(s.direct) };
 }
 
 /** The key of the angle's own name, where it has none (an unsaved camera). */

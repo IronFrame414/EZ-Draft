@@ -565,3 +565,275 @@ button.row {
   color: var(--ez-slate-500);
   font-size: var(--ez-text-12);
 }
+
+/* ---- EZD-1108: Step 2 inspector (board S08Render): style tiles, Direct the render, Selections, approval note ---- */
+.presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preset {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ez-divider);
+  border-radius: 8px;
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.preset[aria-pressed='true'] {
+  border: 2px solid var(--ez-cobalt);
+  color: var(--ez-cobalt);
+}
+
+/* Drawn in CSS (a tile press loads no image, AC-EZD-1108-2): the preset's preview tint (preview-tint.ts, set inline)
+   over a light room gradient. */
+.presetSwatch {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 34px;
+  background: linear-gradient(160deg, var(--ez-surface) 0%, var(--ez-surface-sunken) 60%, var(--ez-divider) 100%);
+}
+
+.presetTint {
+  position: absolute;
+  inset: 0;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--ez-divider);
+  border-radius: 999px;
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-12);
+  cursor: pointer;
+}
+
+.tool[aria-pressed='true'] {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt);
+  font-weight: 600;
+}
+
+.toolBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toolRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.small[aria-pressed='true'] {
+  border-color: var(--ez-cobalt);
+  color: var(--ez-cobalt);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.instruction {
+  width: 100%;
+  min-height: 64px;
+  padding: 8px;
+  border: 1px solid var(--ez-divider);
+  border-radius: 8px;
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  resize: vertical;
+}
+
+.tapList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tapRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tapNum,
+.tapMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font-size: var(--ez-text-11);
+  font-weight: 600;
+}
+
+.selections {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border: 1px solid var(--ez-divider);
+  border-radius: 8px;
+  background: var(--ez-surface-sunken);
+}
+
+.selectionsHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+}
+
+.selectionsTitle {
+  flex: 1;
+  margin: 0;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.selectionsNote {
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-500);
+}
+
+.selection {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ez-divider);
+}
+
+.selectionName {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.selectionValue {
+  font-size: var(--ez-text-13);
+  color: var(--ez-ink);
+}
+
+.selectionOpen {
+  color: var(--ez-amber-text);
+}
+
+.approval {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: auto 0 0;
+  padding: 14px;
+  border-top: 1px solid var(--ez-divider);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-700);
+}
+
+/* ---- EZD-1108: the preview's tap and paint layer ---- */
+.directLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.directLayer[data-tool] {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.maskSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.maskFill {
+  fill: var(--ez-cobalt);
+  opacity: 0.45;
+}
+
+.tapMark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--ez-surface);
+  pointer-events: none;
+}
+
+.tapMark:not([data-finished]) {
+  background: var(--ez-amber);
+}
+
+.finishPop {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, calc(100% - 16px));
+  max-height: min(320px, calc(100% - 16px));
+  overflow: hidden;
+  border: 1px solid var(--ez-divider);
+  border-radius: 10px;
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-popover);
+  cursor: default;
+  pointer-events: auto;
+}
+
+.finishPopHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ez-divider);
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+}
+
+.finishPopBody {
+  min-height: 0;
+  overflow: auto;
+}

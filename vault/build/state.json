@@ -810,7 +810,15 @@
     "EZD-2033",
     "EZD-1106",
     "EZD-1614",
-    "EZD-1107"
+    "EZD-1107",
+    "EZD-665",
+    "EZD-1108",
+    "EZD-1014",
+    "EZD-666",
+    "EZD-1018",
+    "EZD-667",
+    "EZD-1013",
+    "EZD-1021"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4672,6 +4680,70 @@
       "ts": "2026-12-07T23:40:48Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-665",
+      "title": "Electrical object types",
+      "commit": "190d5c422",
+      "ts": "2026-12-08T00:39:20Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1108",
+      "title": "Step 2: style and direction",
+      "commit": "f29779945",
+      "ts": "2026-12-08T01:08:08Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1014",
+      "title": "GLB and USDZ export",
+      "commit": "a9ee7151d",
+      "ts": "2026-12-08T01:51:00Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-666",
+      "title": "Microwave and wall oven fixtures",
+      "commit": "f910540a6",
+      "ts": "2026-12-08T02:19:24Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1018",
+      "title": "Spike: AR on iPhone and iPad",
+      "commit": "b87323cd4",
+      "ts": "2026-12-08T03:15:26Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-667",
+      "title": "Microwave and wall oven code rules switched on",
+      "commit": "dc4f47683",
+      "ts": "2026-12-08T04:45:24Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1013",
+      "title": "Phone 3D viewer",
+      "commit": "82a7d0044",
+      "ts": "2026-12-08T05:29:34Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-1021",
+      "title": "IFC export",
+      "commit": "48485e6a7",
+      "ts": "2026-12-08T06:10:54Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -4791,7 +4863,9 @@
     "EZD-922a": 1,
     "EZD-1007": 1,
     "EZD-1614": 1,
-    "EZD-665": 1
+    "EZD-665": 1,
+    "EZD-1021": 1,
+    "EZD-1013": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5317,37 +5391,61 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1021": {
+      "ts": "2026-12-08T03:33:09Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-1013": {
+      "ts": "2026-12-08T03:35:18Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-665": {
-      "lane": 1,
-      "title": "Electrical object types",
-      "started": "2026-12-07T22:38:44Z",
-      "develop": "8e49c781b",
-      "model": "claude-fable-5-2",
+    "EZD-668": {
+      "lane": 2,
+      "title": "Disconnect on the device toolbar",
+      "started": "2026-12-08T03:15:34Z",
+      "develop": "7c18dec42",
+      "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 1029,
+          "pgid": 33331,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 97915,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 97189,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 28833,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-1014": {
-      "lane": 3,
-      "title": "GLB and USDZ export",
-      "started": "2026-12-07T22:38:45Z",
-      "develop": "8e49c781b",
+    "EZD-1109": {
+      "lane": 1,
+      "title": "Tiers and Generate",
+      "started": "2026-12-08T05:30:14Z",
+      "develop": "bd1f44a7c",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 1031,
+          "pgid": 55595,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-07T17:45:39Z",
+  "advisories_checked_at": "2026-12-07T23:46:23Z",
   "hold": {},
   "perf_trend_at": "2026-12-07T13:08:15Z",
   "set_aside_history": [

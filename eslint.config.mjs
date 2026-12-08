@@ -38,6 +38,8 @@ export default tseslint.config(
       'vault/**',
       'spikes/**',
       'app/src/server/db/database.types.ts',
+      // EZD-1014: three's Draco decoder, copied unchanged for model-viewer (a test checks the copy).
+      'app/public/draco/**',
     ],
   },
   js.configs.recommended,

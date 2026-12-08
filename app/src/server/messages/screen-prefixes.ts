@@ -147,6 +147,11 @@ export const SCREEN_MESSAGES = {
     'office.scene3d_layers.views.save_failed',
     // Model view's pointer surface and hint strip (lazy/scene-3d/Navigation3d.tsx).
     'office.scene3d_layers.cam.',
+    // EZD-1108: Tap surface's finish picker (components/catalog/CatalogPicker.tsx).
+    'office.catalog.categories',
+    'office.catalog.empty',
+    'office.catalog.line',
+    'office.catalog.load_failed',
   ],
   // EZD-2065 (AC-EZD-2065-1): the room fields, floor tile, transitions and photos, loaded with the room fields (with
   // room-fields, room-fields-module.ts) rather than with the editor page. A list of its own: together with the room
@@ -219,6 +224,10 @@ export const SCREEN_MESSAGES = {
     'office.versions.',
   ],
   // EZD-1005: the 3D Layers rows, loaded with the 3D scene on the first press of 3D.
+  // EZD-1013: the phone 3D viewer, loaded on the phone notice's View in 3D.
+  'phone-3d': [
+    'field.phone3d.',
+  ],
   'scene-3d-layers': [
     'office.scene3d_layers.',
     // EZD-1007: the 3D inspector's Finish picker (components/catalog/CatalogPicker.tsx).

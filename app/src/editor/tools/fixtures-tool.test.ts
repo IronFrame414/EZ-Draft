@@ -248,6 +248,34 @@ describe('EZD-234 Fixtures tool', () => {
   });
 });
 
+describe('EZD-666 moving a microwave', () => {
+  // AC-EZD-666-3: a 30" x 16" microwave placed at (60, 13) facing down covers x 45 to 75, y 5 to 21; an electric point
+  // at (70, 10) is inside it. Dragged 48" east (x 93 to 123) the point is 93 - 70 = 23" from it.
+  it('AC-3 a drag moves the microwave as one undo step and lists its electric point to move', async () => {
+    const { controller, send, store, parsed } = setup();
+    controller.selectTool('fixtures');
+    await loaded();
+    controller.setFixtureChoice(fixtureChoice('microwave'));
+    send(ev('down', 60, 13));
+    controller.setFixtureChoice(utilityChoice('electric'));
+    send(ev('down', 70, 10));
+    expect(parsed(uid(100))?.data).toMatchObject({
+      attributes: { kind: 'microwave', mount: 'over_range', connection: 'cord' },
+    });
+    controller.selectTool(null);
+    controller.startDrag([uid(100)], pt(60, 13));
+    controller.dragPointer(ev('move', 108, 13));
+    controller.dragPointer(ev('up', 108, 13));
+    await loaded();
+    expect(parsed(uid(100))?.data).toMatchObject({ geometry: { center: { x: 108, y: 13 } } });
+    expect(controller.getUi().utilities).toEqual([
+      { fixtureId: uid(100), utilities: [{ pointId: uid(101), kind: 'electric', distance: 23 }] },
+    ]);
+    store.undo();
+    expect(parsed(uid(100))?.data).toMatchObject({ geometry: { center: { x: 60, y: 13 } } });
+  });
+});
+
 describe('EZD-234 deleting an appliance', () => {
   it('AC-3 Delete removes the range; its linked point stays as it was and reads as no appliance (09q row 4)', async () => {
     const { controller, send, store, parsed } = setup();

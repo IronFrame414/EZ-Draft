@@ -15,7 +15,8 @@
 //   NE2-081: a New 240 V receptacle in a kitchen or behind a range (a range receptacle).
 // Not checked (registered, never run, listed in the closing line; app/src/lib/code-check/not-checked/
 // nec-100-230-2.ts; Settled "Rules on things the model cannot draw"): NE2-048 and NE2-058 (crawl spaces), NE2-049
-// (basements), NE2-053 (boathouses). NE2-059's sump pump, microwave and wall oven parts are not drawn kinds either.
+// (basements), NE2-053 (boathouses). NE2-059's sump pump part is not a drawn kind either; EZD-667 (Q-0791) turns on its
+// microwave and wall oven parts.
 import { fixtureOutline } from '../../../fixtures/fixtures';
 import { pointInRing } from '../../../rooms/area';
 import { generalCircuitAmps, voltageDrop } from '../../../rules/voltage-drop';
@@ -204,9 +205,9 @@ const SINK_KINDS: ReadonlySet<string> = new Set(['sink', 'lavatory']);
 const TUB_SHOWER_KINDS: ReadonlySet<string> = new Set(['tub', 'shower_prefab']);
 // NE2-051: the permanent provisions for food or beverage preparation or cooking the model draws.
 const PREP_KINDS: ReadonlySet<string> = new Set(['cooktop', 'range', 'refrigerator', 'dishwasher', 'disposal']);
-// NE2-059: the appliances by edition (Settled "NE2-050 and NE2-059 by edition"); sump pumps, microwaves and wall
-// ovens are not drawn kinds.
-const GFCI_APPLIANCES_9: ReadonlySet<string> = new Set(['dishwasher', 'range', 'cooktop', 'dryer']);
+// NE2-059: the appliances by edition (Settled "NE2-050 and NE2-059 by edition"); sump pumps are not a drawn kind.
+// EZD-667 (Q-0791): the 2023 list's microwave oven and wall-mounted oven, at the 9th Edition only.
+const GFCI_APPLIANCES_9: ReadonlySet<string> = new Set(['dishwasher', 'range', 'cooktop', 'dryer', 'microwave', 'wall_oven']);
 const GFCI_APPLIANCES_8: ReadonlySet<string> = new Set(['dishwasher']);
 // NE2-079: the appliances that plug into a receptacle behind them.
 const CORD_APPLIANCES: ReadonlySet<string> = new Set(['refrigerator', 'dishwasher', 'disposal', 'washer', 'dryer', 'range', 'cooktop', 'hood']);

@@ -32,6 +32,17 @@
 // EZD-1613 (S19 Decision 1 "Takeoff opens from a Takeoff item in the header Export menu"; vault/build/assumptions/
 // EZD-1613.md Settled "Where it opens"): Takeoff, last, opens the Plan left panel's Takeoff tab (`openTakeoff`); it is
 // listed only when the editor gives that opener. It works offline (the takeoff is computed in the browser).
+// EZD-1014 (08 Exports "3D for EZ Binder | GLB (compressed)", "iPhone AR | USDZ", needing Export; Q-0771 "3D model ...
+// export entries" built with no board in the style of this menu; vault/build/assumptions/EZD-1014.md Settled "After
+// export the menu offers both files as 900 s signed downloads", "No responsibility tick"): 3D model (GLB, USDZ), after
+// CAD (DXF) (08 Exports order). It says "Generating 3D model…", runs the export (model-export-run runModelExport; the
+// exporters, gltf-transform and the Draco worker load on its first press, lazy/exporters) and lists both files with
+// Download all. It needs the server, so it is disabled offline with "Needs connection".
+// EZD-1021 (Q-0220 "In v1: ... IFC export"; Q-0771 "3D model and IFC export entries" built with no board in the style
+// of this menu; vault/build/assumptions/EZD-1021.md Settled "Proposed model only, from the Export menu with Export
+// permission; no event"): BIM model (IFC), after the 3D model. It says "Generating IFC…", has the IFC worker write the
+// file from the open model (ifc-export-run; the writer loads with the worker on its press) and downloads it. Built in
+// the browser, so it works offline and stores nothing. Not a PDF: no box.
 import { createElement } from 'react';
 import type { ExportEntry, ExportFilesResult, ExportPanelResult } from '../../components/shell/ExportMenu';
 import { PermitPdfDialog } from '../../components/shell/PermitPdfDialog';
@@ -50,10 +61,16 @@ import {
   type ExportDeps,
   type ExportSync,
 } from '../../components/shell/export-actions';
+import { downloadIfc, ifcInWorker, type IfcFileInput } from './ifc-export-run';
+import { runModelExport } from './model-export-run';
 import type { Objects } from '../../editor/model/patches';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { MessageKey } from '../../server/messages/catalog';
+
+// EZD-1014: the 3D model files' code (three's exporters, gltf-transform, the Draco worker) and the checkpoint.
+const modelFilesModule = lazyModule(() => import('../exporters'));
+const checkpointModule = lazyModule(() => import('../../editor/thumbnail/checkpoint'));
 
 const cabinetCsvModule = lazyModule(() =>
   withScreenMessages(
@@ -77,6 +94,8 @@ export type ExportEntriesInput = {
   /** EZD-1613: opens the Takeoff tab; absent: no Takeoff entry. */
   readonly openTakeoff?: () => void;
   readonly deps?: ExportDeps;
+  /** EZD-1021: writes the IFC file of the objects; absent: the IFC worker. */
+  readonly makeIfc?: (objects: Objects, input: IfcFileInput) => Promise<Uint8Array>;
 };
 
 /** The menu's entries, in the 08 Exports order. */
@@ -175,6 +194,55 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
     }
     for (const f of run.files) deps.download(f.url, f.name);
   };
+  // EZD-1014: the checkpoint has no plan thumbnail here (the menu has no plan capture); the files are built from the
+  // model as it is once the outbox is drained.
+  const model3d = async (): Promise<ExportFilesResult | void> => {
+    if (input.objects() === null) return;
+    toast('office.export_menu.generating_model');
+    const run = await runModelExport(projectId, input.sync(), deps, {
+      checkpoint: async () =>
+        (await checkpointModule.load()).makeCheckpoint(
+          { projectId, capture: async () => null },
+          { fetchImpl: deps.fetch },
+        ),
+      makeFiles: async () => {
+        const objects = input.objects();
+        if (objects === null) throw new Error('model_not_ready');
+        return (await modelFilesModule.load()).makeModelFiles(objects);
+      },
+    });
+    if (run.outcome !== 'done') {
+      toast(
+        run.outcome === 'unsaved'
+          ? 'office.export_menu.unsaved'
+          : run.outcome === 'too_large'
+            ? 'office.export_menu.model_too_large'
+            : 'office.export_menu.failed',
+      );
+      return;
+    }
+    const files = run.files;
+    return {
+      title: t('office.export_menu.files', { n: files.length }),
+      downloadAllLabel: t('office.export_menu.download_all'),
+      files,
+      downloadAll: () => void downloadAll(files, deps),
+    };
+  };
+  const modelIfc = async (): Promise<void> => {
+    const objects = input.objects();
+    if (objects === null) return;
+    toast('office.export_menu.generating_ifc');
+    try {
+      const bytes = await (input.makeIfc ?? ifcInWorker)(objects, {
+        projectId,
+        name: t('office.export_menu.ifc_name'),
+      });
+      downloadIfc(bytes, t('office.export_menu.ifc_file'), deps.download);
+    } catch {
+      toast('office.export_menu.failed');
+    }
+  };
   const detailId = input.detail?.() ?? null;
   const detailPages: readonly { value: DetailPage; label: string }[] = [
     { value: '24x36', label: t('office.export_menu.detail_page_24_36') },
@@ -239,6 +307,13 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
       offlineHint: t('office.export_menu.needs_connection'),
       run: cadDxf,
     },
+    {
+      id: 'model_3d',
+      label: t('office.export_menu.model_3d'),
+      offlineHint: t('office.export_menu.needs_connection'),
+      run: model3d,
+    },
+    { id: 'model_ifc', label: t('office.export_menu.model_ifc'), run: modelIfc },
     { id: 'cabinet_csv', label: t('office.export_menu.cabinet_csv'), run: cabinetCsv },
     ...(input.openTakeoff === undefined
       ? []

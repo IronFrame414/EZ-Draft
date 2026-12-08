@@ -104,7 +104,7 @@ test.describe('EZD-234 Fixtures tool', () => {
     );
     const panel = id(page, 'fixtures-panel');
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole('button')).toHaveCount(71); // EZD-662: plus the eight valve kinds. EZD-655: plus the twelve fuel-burning kinds. EZD-661: plus Floor drain. EZD-647: plus Guard, Ramp and Loft. EZD-653: plus the three fireplaces. EZD-645: plus Stair. EZD-659: plus Pool and Spa or hot tub. EZD-2044: plus Shower head and Shower handle. EZD-743: plus the Duct run button. EZD-731: plus the four mechanical kinds. EZD-229: plus the eight existing details. EZD-220: plus the six pin kinds. EZD-227: plus Grab-bar blocking. EZD-226: plus Tile shower
+    await expect(panel.getByRole('button')).toHaveCount(73); // EZD-665: plus Microwave and Wall oven. EZD-662: plus the eight valve kinds. EZD-655: plus the twelve fuel-burning kinds. EZD-661: plus Floor drain. EZD-647: plus Guard, Ramp and Loft. EZD-653: plus the three fireplaces. EZD-645: plus Stair. EZD-659: plus Pool and Spa or hot tub. EZD-2044: plus Shower head and Shower handle. EZD-743: plus the Duct run button. EZD-731: plus the four mechanical kinds. EZD-229: plus the eight existing details. EZD-220: plus the six pin kinds. EZD-227: plus Grab-bar blocking. EZD-226: plus Tile shower
     // EZD-233 (Q-0704 "EZD-233 adds that"): the Saved section, empty for a new company.
     await expect(id(page, 'saved-groups-empty')).toBeVisible();
 
@@ -150,6 +150,59 @@ test.describe('EZD-234 Fixtures tool', () => {
     ]);
     await list.getByRole('button', { name: 'Close' }).click();
     await expect(list).toHaveCount(0);
+  });
+
+  // EZD-666 (AC-EZD-666-2): a 30" x 16" microwave at (150, 15) covers x 135 to 165, y 7 to 23; a 30" x 24" wall oven at
+  // (210, 15) covers x 195 to 225, y 3 to 27. Mount and Connection are set in the inspector, saved and read back.
+  test('EZD-666 Mount and Connection survive save and reload', async ({ page, signInAs }) => {
+    const { ids, user } = await fixtureS(EDITOR);
+    await signInAs(user.email);
+    await openReady(page, ids.P1);
+    await view(page);
+
+    await page.keyboard.press('f');
+    const panel = id(page, 'fixtures-panel');
+    await panel.getByRole('button', { name: 'Microwave' }).click();
+    await clickAt(page, 150, 15);
+    await panel.getByRole('button', { name: 'Wall oven' }).click();
+    await clickAt(page, 210, 15);
+    await expect.poll(async () => (await ofType(page, 'fixture')).length).toBe(2);
+    const kindOf = async (kind: string) =>
+      (await ofType(page, 'fixture')).find(
+        (o) => (o.data.attributes as { kind: string }).kind === kind,
+      )!.data.attributes;
+    expect(await kindOf('microwave')).toMatchObject({ mount: 'over_range', connection: 'cord' });
+    expect(await kindOf('wall_oven')).toMatchObject({ connection: 'hardwired' });
+
+    await page.keyboard.press('Escape');
+    await clickAt(page, 150, 15);
+    await id(page, 'appliance-mount').selectOption('countertop');
+    await id(page, 'appliance-connection').selectOption('hardwired');
+    await expect
+      .poll(() => kindOf('microwave'))
+      .toMatchObject({ mount: 'countertop', connection: 'hardwired' });
+    await clickAt(page, 210, 15);
+    await expect(id(page, 'appliance-mount')).toHaveCount(0);
+    await id(page, 'appliance-connection').selectOption('cord');
+    await expect.poll(() => kindOf('wall_oven')).toMatchObject({ connection: 'cord' });
+    await expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
+
+    await page.reload();
+    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
+    expect(await kindOf('microwave')).toEqual({
+      kind: 'microwave',
+      width: 30,
+      depth: 16,
+      mount: 'countertop',
+      connection: 'hardwired',
+    });
+    expect(await kindOf('wall_oven')).toEqual({
+      kind: 'wall_oven',
+      width: 30,
+      depth: 24,
+      connection: 'cord',
+    });
   });
 
   test('EZD-234 B2 without Edit model there is no Fixtures tool and F opens nothing', async ({

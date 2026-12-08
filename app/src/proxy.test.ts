@@ -132,7 +132,7 @@ describe('EZD-007d request gate', () => {
     // (i) matcher
     // EZD-346 E1 (Decided "Matcher"): the matcher gains the /api entry.
     expect(config.matcher).toEqual([
-      '/((?!_next/static|_next/image|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|css|map|woff2?|txt|webmanifest|json)$).*)',
+      '/((?!_next/static|_next/image|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|css|map|woff2?|txt|webmanifest|json|wasm)$).*)',
       '/api/:path*',
       '/dev/:path*',
       '/((?:d|%64)(?:e|%65)(?:v|%76)(?:/.*)?)',
@@ -542,7 +542,7 @@ describe('EZD-346 same-origin writes', () => {
 
   it('S11 matcher', async () => {
     expect(config.matcher).toEqual([
-      '/((?!_next/static|_next/image|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|css|map|woff2?|txt|webmanifest|json)$).*)',
+      '/((?!_next/static|_next/image|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|css|map|woff2?|txt|webmanifest|json|wasm)$).*)',
       '/api/:path*',
       '/dev/:path*',
       '/((?:d|%64)(?:e|%65)(?:v|%76)(?:/.*)?)',
@@ -858,6 +858,8 @@ describe('EZD-2022 the matcher skips only static file endings', () => {
       '/icons/sprite.svg',
       '/favicon.ico',
       '/fonts/a.woff2',
+      // EZD-1014: the local Draco encoder and decoder of the 3D model export.
+      '/draco/draco_decoder.wasm',
     ]) {
       expect(matches(`http://localhost:3000${p}`), p).toBe(false);
     }

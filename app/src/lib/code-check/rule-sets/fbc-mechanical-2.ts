@@ -235,6 +235,11 @@ const isHood = (o: ModelObject) => isFixture(o, 'hood');
 const isDryer = (o: ModelObject) => isFixture(o, 'dryer');
 const isWaterHeater = (o: ModelObject) => isFixture(o, 'water_heater');
 const isCooking = (o: ModelObject) => isFixture(o, 'range', 'cooktop');
+// EZD-667 (Q-0791; phase-58 EZD-667): M-064 on a New microwave whose Mount is Over the range (a Countertop, Built-in or
+// Drawer one, or one with no mount given, is not over a range); M-101 also on a New wall oven (its applies_to).
+const isOverRangeMicrowave = (o: ModelObject) =>
+  isFixture(o, 'microwave') && o.type === 'fixture' && o.data.attributes.mount === 'over_range';
+const isHouseholdCooking = (o: ModelObject) => isCooking(o) || isFixture(o, 'wall_oven');
 const isSupply = (o: ModelObject) => isHvac(o, 'supply');
 const isReturn = (o: ModelObject) => isHvac(o, 'return');
 const isRegister = (o: ModelObject) => isSupply(o) || isReturn(o);
@@ -549,8 +554,8 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'M-061': { appliesTo: ['fixture'], when: exhaustingHood, test: hoodCapacity },
   'M-062': located('M-062', ['fixture', 'room'], exhaustingHood, hoodMakeupAir),
   'M-063': once('M-063', ['fixture'], bigHood),
-  // Microwaves over a range (phase 58) and indoor grills are not in the model: not checked.
-  'M-064': NEVER,
+  // EZD-667 (Q-0791): a New Over the range microwave. Indoor grills are not in the model: not checked.
+  'M-064': once('M-064', ['fixture'], newOf(isOverRangeMicrowave)),
   'M-065': NEVER,
   'M-066': { appliesTo: ['hvac'], when: newOf(isFan), test: fanDuctLength },
   'M-067': { appliesTo: ['hvac', 'fixture'], when: exhaustApplies, test: terminationToLotLine },
@@ -589,7 +594,7 @@ const BODIES: Readonly<Record<string, RuleBody>> = {
   'M-098': { appliesTo: ['hvac'], when: doorSwingApplies, test: doorSwingClearance },
   'M-099': once('M-099', ['hvac'], newNearMasonryChimney),
   'M-100': { appliesTo: ['fixture'], when: cookingApplies, test: cookingClearance },
-  'M-101': { appliesTo: ['fixture'], when: newOf(isCooking), test: householdListed },
+  'M-101': { appliesTo: ['fixture'], when: newOf(isHouseholdCooking), test: householdListed },
   // EZD-651 (Q-0789): a New electric sauna heater in a Sauna room.
   'M-102': once('M-102', ['hvac'], newElectricSaunaHeater),
   // EZD-658 (Q-0789): a New standby generator.

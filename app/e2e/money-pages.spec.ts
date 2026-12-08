@@ -33,7 +33,8 @@ import {
 // EZD-1404: the field pack page makes 50. EZD-1202: the client link page makes 51. EZD-801: the detail editor makes 52.
 // EZD-1713: the onboarding page, the sign-up link page and the sign-up form make 55. EZD-2036: Project history makes 56.
 // EZD-814: the library detail editor makes 57. EZD-1710: the code rule print page makes 58.
-const EXPECTED_PATHS = 58;
+// EZD-1014: the /dev/model-viewer test page makes 59.
+const EXPECTED_PATHS = 59;
 const TABS = 6;
 
 // EZD-1950: the 50 paths of the sweep before EZD-1950, in MONEY_PAGE_CASES order (page-cases.ts PAGE_FILES; the
@@ -88,6 +89,7 @@ function sweptPaths(projectId: string): string[] {
     '/dev/jobs',
     '/dev/lazy',
     '/dev/messages',
+    '/dev/model-viewer',
     `/dev/notifications?project=${projectId}`,
     '/dev/perf-probe',
     '/dev/permissions',

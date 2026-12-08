@@ -73,7 +73,20 @@ export type CabinetOver = {
  * lowest first. Empty when no wall cabinet box hangs over it.
  */
 export function cabinetsOver(outline: readonly Point[], level: string, objects: readonly ModelObject[]): CabinetOver[] {
-  const out: CabinetOver[] = [];
+  return upperBoxesOver(outline, level, objects, 0)
+    .map(({ id, bottom, isNew }) => ({ id, bottom, isNew }))
+    .sort((x, y) => x.bottom - y.bottom);
+}
+
+// The upper-row boxes (not demolished) on the floor whose plan footprint overlaps the outline, each with its footprint
+// reaching `backReach` in. behind the run's back (into the wall it hangs on).
+function upperBoxesOver(
+  outline: readonly Point[],
+  level: string,
+  objects: readonly ModelObject[],
+  backReach: number,
+): (CabinetOver & { footprint: Point[] })[] {
+  const out: (CabinetOver & { footprint: Point[] })[] = [];
   const byId = new Map(objects.map((o) => [lower(o.id), o]));
   for (const run of objects) {
     if (run.type !== 'cabinet_run' || lower(run.data.level) !== lower(level)) continue;
@@ -87,10 +100,25 @@ export function cabinetsOver(outline: readonly Point[], level: string, objects: 
       if (member === undefined || statusOf(member) === 'demo') continue;
       const footprint = [at(s.x, 0), at(s.x + s.width, 0), at(s.x + s.width, s.depth), at(s.x, s.depth)];
       if (!convexOverlap(footprint, outline)) continue;
-      out.push({ id: s.id, bottom: s.bottom, isNew: statusOf(member) === 'new' });
+      const reach = [at(s.x, -backReach), at(s.x + s.width, -backReach), at(s.x + s.width, s.depth), at(s.x, s.depth)];
+      out.push({ id: s.id, bottom: s.bottom, isNew: statusOf(member) === 'new', footprint: reach });
     }
   }
-  return out.sort((x, y) => x.bottom - y.bottom);
+  return out;
+}
+
+/**
+ * EZD-667 (vault/build/assumptions/EZD-667.md Settled "NE3-156 dedicated space"): the plan footprints of the upper
+ * cabinet boxes over an outline (a microwave's), each reaching `backReach` in. behind the run into its wall, so a
+ * receptacle drawn on the wall behind the box lies inside.
+ */
+export function upperBoxFootprintsOver(
+  outline: readonly Point[],
+  level: string,
+  objects: readonly ModelObject[],
+  backReach: number,
+): Point[][] {
+  return upperBoxesOver(outline, level, objects, backReach).map((b) => b.footprint);
 }
 
 /** M-100: the lowest upper cabinet box over a range or cooktop, or null when none hangs over it. */

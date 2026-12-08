@@ -209,7 +209,8 @@ describe('EZD-651 AC-EZD-651-3 Carport and Sauna room types', () => {
   it('are in the room type list, before Other, with their names', () => {
     expect(ROOM_TYPES).toContain('carport');
     expect(ROOM_TYPES).toContain('sauna');
-    expect(ROOM_TYPES.slice(-3)).toEqual(['carport', 'sauna', 'other']);
+    // EZD-665 (Q-0791): Porch or lanai, Sunroom and Foyer come after them, still before Other.
+    expect(ROOM_TYPES.slice(-6)).toEqual(['carport', 'sauna', 'porch_lanai', 'sunroom', 'foyer', 'other']);
     expect(en['office.left_panel.room_type.carport']).toBe('Carport');
     expect(en['office.left_panel.room_type.sauna']).toBe('Sauna');
   });

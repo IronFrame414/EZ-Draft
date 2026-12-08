@@ -45,6 +45,10 @@ export type { SavedView, SavedViews } from './saved-views';
 export { Navigation3d } from './Navigation3d';
 export { modeLineOf, viewCameraOf } from './saved-views';
 export { RAIL_3D_TOOLS } from './rail-3d';
+// EZD-1013: what the phone 3D viewer (lazy/phone-3d, which loads this module by import()) draws over its viewport:
+// the Measure overlay and the saved views list for its bottom sheet.
+export { Measure3d } from './Measure3d';
+export { SavedViewsList } from './SavedViews';
 
 type SceneInput = Parameters<typeof createScene>[0];
 

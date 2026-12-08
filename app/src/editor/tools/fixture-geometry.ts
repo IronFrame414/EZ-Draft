@@ -54,6 +54,9 @@ export const FIXTURE_DEFAULT_SIZES: Readonly<
   shower_handle: { width: 6, depth: 6 },
   // EZD-644 (phase-57 EZD-661 "a 6 in. square").
   floor_drain: { width: 6, depth: 6 },
+  // EZD-665: common sizes, a 30 in. over-the-range microwave and a 30 in. wall oven (assumptions EZD-665).
+  microwave: { width: 30, depth: 16 },
+  wall_oven: { width: 30, depth: 24 },
 };
 
 // Where the fixture's front faces on the plan (+y is north, up on screen).
@@ -86,9 +89,16 @@ export function newFixtureData(input: {
     geometry: { center: { x: input.center.x, y: input.center.y }, axis: facingAxis(input.facing) },
     status: input.status,
     level: input.level,
-    attributes: { kind: input.kind, width: input.width, depth: input.depth },
+    attributes: { kind: input.kind, width: input.width, depth: input.depth, ...FIXTURE_START_VALUES[input.kind] },
   };
 }
+
+// EZD-666 (phase-58 EZD-666 "a microwave starts with Mount Over the range and Connection Cord and plug, a wall oven with
+// Connection Hard-wired"): the values a kind starts with beyond its size; the other kinds start with none.
+export const FIXTURE_START_VALUES: Readonly<Partial<Record<FixtureKind, Partial<FixtureData['attributes']>>>> = {
+  microwave: { mount: 'over_range', connection: 'cord' },
+  wall_oven: { connection: 'hardwired' },
+};
 
 // EZD-226 Build (Q-0704; AC-EZD-226-1, -2; vault/build/assumptions.md EZD-226): a new tile shower centred on the
 // click. Its front (side 0, footprint[0] to footprint[1]) faces `facing`, as a fixture's front does, so the frame's

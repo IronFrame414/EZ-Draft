@@ -248,6 +248,18 @@ export const en = {
     "EZ Draft couldn't read that photo, so nothing was sent. Attach another one.",
   'field.device.editor_on_phone':
     'Editing is done on an iPad or a computer. Open this project there.',
+  // EZD-1013 (S07 Layout phone; board S17c; vault/build/assumptions/EZD-1013.md): the phone 3D viewer.
+  'field.device.view_3d': 'View in 3D',
+  'field.phone3d.title': '3D view',
+  'field.phone3d.back': 'Back to project',
+  'field.phone3d.orbit': 'Orbit',
+  'field.phone3d.measure': 'Measure',
+  'field.phone3d.hints': 'Touch controls',
+  'field.phone3d.hint_orbit': 'Orbit',
+  'field.phone3d.hint_pan': '2 fingers pan',
+  'field.phone3d.hint_pinch': 'Pinch',
+  'field.phone3d.saved_views': 'Saved views',
+  'field.phone3d.load_failed': "Couldn't open the 3D view.",
   'office.header.wordmark_ez': 'ez',
   'office.header.wordmark_draft': 'draft',
   'office.header.views': 'Views',
@@ -336,6 +348,10 @@ export const en = {
   // EZD-644 (Q-0789): the two room types phase 57 adds.
   'office.left_panel.room_type.carport': 'Carport',
   'office.left_panel.room_type.sauna': 'Sauna',
+  // EZD-665 (Q-0791; assumptions EZD-670 wording row): the three room types phase 58 adds.
+  'office.left_panel.room_type.porch_lanai': 'Porch or lanai',
+  'office.left_panel.room_type.sunroom': 'Sunroom',
+  'office.left_panel.room_type.foyer': 'Foyer',
   // EZD-620: the code data fields (Code section of the wizard, Project settings, the inspector and the Rooms tab).
   'office.code.section': 'Code',
   'office.code.yes': 'Yes',
@@ -889,6 +905,15 @@ export const en = {
   'office.export_menu.cad_dxf': 'CAD (DXF)',
   'office.export_menu.generating_dxf': 'Generating DXF…',
   'office.export_menu.needs_connection': 'Needs connection',
+  // EZD-1014 (Q-0771 no board; vault/build/assumptions/EZD-1014.md Open, wording for Josh): the 3D model export entry.
+  'office.export_menu.model_3d': '3D model (GLB, USDZ)',
+  'office.export_menu.generating_model': 'Generating 3D model…',
+  'office.export_menu.model_too_large': 'The 3D model is over 50 MB, too large to export.',
+  // EZD-1021 (Q-0220; Q-0771): the IFC entry, its progress toast, and the file's and its IfcProject's names.
+  'office.export_menu.model_ifc': 'BIM model (IFC)',
+  'office.export_menu.generating_ifc': 'Generating IFC…',
+  'office.export_menu.ifc_file': 'Model.ifc',
+  'office.export_menu.ifc_name': 'Model',
   // EZD-815 (vault/build/assumptions/EZD-815.md Settled "Export entry and job"; wording for Josh there).
   'office.export_menu.detail_pdf': 'Detail (PDF)',
   'office.export_menu.detail_page': 'Page size',
@@ -1079,6 +1104,50 @@ export const en = {
   'office.render_setup.align.none': 'Not aligned · placement is approximate',
   'office.render_setup.align.done': 'Aligned to model',
   'office.render_setup.align.corner': 'Corner {n}',
+  // EZD-1108 (board S08Render "Style", "Step 2 of 3 · Kitchen, fam rm", the four tiles, "Direct the render" and its four
+  // buttons, "Selections", "Not visible in render", the four selection names, the approval note; other lines wording
+  // for Josh, vault/build/assumptions/EZD-1108.md): Step 2's inspector, the preview's tap and paint layer and the
+  // status bar's Style.
+  'office.render_setup.style.title': 'Style',
+  'office.render_setup.style.step': 'Step 2 of 3 · {angle}',
+  'office.render_setup.style.presets': 'Style presets',
+  'office.render_setup.style.preset.daylight': 'Daylight',
+  'office.render_setup.style.preset.golden': 'Golden',
+  'office.render_setup.style.preset.airy': 'Airy',
+  'office.render_setup.style.preset.evening': 'Evening',
+  'office.render_setup.direct.title': 'Direct the render',
+  'office.render_setup.direct.tool.tap': 'Tap a surface',
+  'office.render_setup.direct.tool.type': 'Type an instruction',
+  'office.render_setup.direct.tool.mask': 'Paint a mask',
+  'office.render_setup.direct.tool.model': 'From model',
+  'office.render_setup.direct.model_hint':
+    'Renders what is placed in the model: the current option and its finishes.',
+  'office.render_setup.direct.tap_hint': 'Tap a surface in the preview, then pick a finish.',
+  'office.render_setup.direct.tap_surface': 'Surface {n}',
+  'office.render_setup.direct.tap_no_finish': 'No finish picked',
+  'office.render_setup.direct.tap_remove': 'Remove',
+  'office.render_setup.direct.pick_title': 'Finish for surface {n}',
+  'office.render_setup.direct.instruction_label': 'Instruction',
+  'office.render_setup.direct.instruction_placeholder': 'e.g. warm afternoon light',
+  'office.render_setup.direct.mask_hint': 'Paint the area to change in the preview.',
+  'office.render_setup.direct.brush': 'Brush size',
+  'office.render_setup.direct.paint': 'Paint',
+  'office.render_setup.direct.erase': 'Erase',
+  'office.render_setup.direct.clear_mask': 'Clear mask',
+  'office.render_setup.selections.title': 'Selections',
+  'office.render_setup.selections.note': 'Not visible in render',
+  'office.render_setup.selections.countertop_edge': 'Countertop edge',
+  'office.render_setup.selections.cabinet_finish': 'Cabinet finish',
+  'office.render_setup.selections.hardware': 'Hardware',
+  'office.render_setup.selections.grout': 'Grout color',
+  'office.render_setup.selections.none': 'Not chosen',
+  'office.render_setup.selections.open': 'open',
+  'office.render_setup.approval.lead': 'Two steps before the client page:',
+  'office.render_setup.approval.approve': 'Approve',
+  'office.render_setup.approval.then': ', then',
+  'office.render_setup.approval.ready': 'Mark client-ready',
+  'office.render_setup.approval.per_role': '. Set per role.',
+  'office.render_setup.status.style': 'Style',
   // EZD-1015 (S07 States "Error", Validation "Large scene on iPad"; Q-0771 "low-memory warning"): the 3D lighter mode's
   // warning and its control back to full detail (wording for Josh, vault/build/assumptions/EZD-1015.md).
   'office.scene3d_layers.memory.warning': 'Low memory. 3D is in a lighter mode: plain colors, no scan mesh.',
@@ -3205,6 +3274,9 @@ export const en = {
   'office.fixtures.kind.shower_handle': 'Shower handle',
   // EZD-661 (Settled wording row "Floor drain").
   'office.fixtures.kind.floor_drain': 'Floor drain',
+  // EZD-665 (Q-0791; assumptions EZD-666 wording row): the Fixtures panel lists every fixture kind.
+  'office.fixtures.kind.microwave': 'Microwave',
+  'office.fixtures.kind.wall_oven': 'Wall oven',
   'office.fixtures.mount_height': 'Height above floor',
   'office.fixtures.wall_fixture_hint': 'Height is to its centre from the floor. Click a wall on the side it goes.',
   'office.fixtures.wall_fixture_invalid': 'Enter a size and height above 0, then click on a wall.',
@@ -3691,6 +3763,18 @@ export const en = {
   'office.inspector.floor_drain.trap_seal.trap_primer': 'Trap primer',
   'office.inspector.floor_drain.trap_seal.barrier_device': 'Barrier device',
   'office.inspector.floor_drain.trap_seal.none': 'None',
+  // EZD-666 (vault/build/assumptions/EZD-666.md Settled wording row "inspector Mount (Over the range, Countertop,
+  // Built-in, Drawer), Connection (Hard-wired, Cord and plug)"; Width and Depth: Open wording row).
+  'office.inspector.appliance.width': 'Width',
+  'office.inspector.appliance.depth': 'Depth',
+  'office.inspector.appliance.mount': 'Mount',
+  'office.inspector.appliance.mount.over_range': 'Over the range',
+  'office.inspector.appliance.mount.countertop': 'Countertop',
+  'office.inspector.appliance.mount.built_in': 'Built-in',
+  'office.inspector.appliance.mount.drawer': 'Drawer',
+  'office.inspector.appliance.connection': 'Connection',
+  'office.inspector.appliance.connection.hardwired': 'Hard-wired',
+  'office.inspector.appliance.connection.cord': 'Cord and plug',
   'office.conflicts.object.room_unnamed': 'Room',
   'office.conflicts.object.floor_unnamed': 'Floor',
   'office.conflicts.object.other': 'Object',
@@ -4791,6 +4875,9 @@ export const en = {
   'office.fixtures.detail.data': 'Data',
   'office.fixtures.detail.tv': 'TV',
   'office.fixtures.detail.doorbell': 'Doorbell',
+  // EZD-665 (Q-0791; assumptions EZD-668 and EZD-671 wording rows).
+  'office.fixtures.detail.ev_charger': 'EV charger',
+  'office.fixtures.detail.disconnect': 'Disconnect',
   // EZD-412 (S04b): the Countertops tool and its screen; board text "Trace cabinets", "Draw outline".
   'office.tool.countertops': 'Countertops',
   'office.countertops.region': 'Countertops',
