@@ -2095,6 +2095,21 @@ export const en = {
   'office.defaults.row.share_link_expiry': 'Share link expiry',
   'office.defaults.row.share_link_reminder_lead': 'Expiry reminder lead time',
   'office.defaults.row.webhook_retries': 'Webhook retries',
+  // EZD-2034: one switch per company rule (vault/spec/code-check-rules.md Check column) and the values they name, shown by
+  // Settings > Defaults only (kept out of office.defaults.*, which the project pages also send).
+  'office.company_rules.group': 'Company rules',
+  'office.company_rules.row.company_rule_c01': 'C-01 Dedicated refrigerator circuit',
+  'office.company_rules.row.company_rule_c02': 'C-02 Dedicated microwave circuit',
+  'office.company_rules.row.company_rule_c03': 'C-03 Dedicated dishwasher circuit',
+  'office.company_rules.row.company_rule_c04': 'C-04 Dedicated disposal circuit',
+  'office.company_rules.row.company_rule_c05': 'C-05 Voltage drop threshold',
+  'office.company_rules.row.company_rule_c06': 'C-06 Panel spaces left',
+  'office.company_rules.row.company_rule_c07': 'C-07 EC verification note',
+  'office.company_rules.row.company_rule_c08': 'C-08 Device height notes',
+  'office.company_rules.row.company_rule_c09': 'C-09 Bearing wall opened',
+  'office.company_rules.row.company_rule_c10': 'C-10 Fixture not on a circuit',
+  'office.company_rules.row.company_rule_dw_disposal_shared': 'Dishwasher and disposal may share a circuit',
+  'office.company_rules.row.company_rule_spare_spaces': 'Spare panel spaces',
   'office.defaults.hint.ipad_input': 'Each user can override',
   'office.defaults.hint.wall_exterior_block': 'Block wall thickness',
   'office.defaults.hint.measurement_tolerance': 'Import conflicts, field measure, closure',
@@ -2119,6 +2134,9 @@ export const en = {
   'office.defaults.hint.edit_lock_auto_release': 'After an unanswered Request edit',
   'office.defaults.hint.share_link_expiry': 'Renewable',
   'office.defaults.hint.webhook_retries': 'Exponential backoff',
+  // EZD-2034.
+  'office.company_rules.hint.company_rule_dw_disposal_shared': 'Used by C-03 and C-04',
+  'office.company_rules.hint.company_rule_spare_spaces': 'C-06 warns below it',
   'office.customers.title': 'Customers',
   'office.customers.search': 'Search customers',
   'office.customers.add': 'Add customer',
@@ -5627,6 +5645,18 @@ export const en = {
   'office.check_detail.ne2_061.cannot_check.electric_point': '{object} has no electric point',
   'office.check_detail.ne2_074.cannot_check.electric_point': '{object} has no electric point',
   'office.check_detail.ne2_072.fail': 'Voltage drop {percent}% (advisory; the NEC recommends 3%)',
+  // EZD-2034 (Q-0913; AC-EZD-2034-2): each company rule's line starts "Company rule".
+  'office.check_detail.c_01.fail': 'Company rule: the refrigerator shares circuit {circuit}',
+  'office.check_detail.c_02.fail': 'Company rule: the microwave shares circuit {circuit}',
+  'office.check_detail.c_03.fail': 'Company rule: the dishwasher shares circuit {circuit}',
+  'office.check_detail.c_04.fail': 'Company rule: the disposal shares circuit {circuit}',
+  'office.check_detail.c_05.fail': 'Company rule: voltage drop {percent}% is above the {threshold}% set in Defaults',
+  'office.check_detail.c_05.cannot_check': 'Company rule: Voltage-drop warning not set in Defaults',
+  'office.check_detail.c_06.fail': 'Company rule: {left} spare spaces left after new circuits; Defaults keeps {spare}',
+  'office.check_detail.c_07.fail': 'Company rule: {sheets} lacks the note that the electrical contractor of record verifies the design',
+  'office.check_detail.c_08.fail': 'Company rule: height note on while Device height notes is off in Defaults',
+  'office.check_detail.c_09.fail': 'Company rule: bearing wall removed or opened with no engineer note',
+  'office.check_detail.c_10.fail': 'Company rule: {object} is on no circuit',
   // EZD-632 (EZD-630 wording row "Provide for a future receptacle at the island"; Settled "NE2-103 and NE2-104 by
   // edition"): the 9th Edition Checklist item on an island or peninsula with no receptacle.
   'office.check_detail.ne2_103.reminder': 'Provide for a future receptacle at the island',
@@ -5691,6 +5721,17 @@ export const en = {
   'office.check_panel.rule.ne3_081': 'Listed floor box required',
   // EZD-618 (Settled row 6): EB-017's checklist item until EZD-619 prints the work-area plan (check-panel screen).
   'office.check_panel.rule.eb_017': 'Show the work area on the drawings',
+  // EZD-2034 (Q-0913): the company rules' names in the Check list (code-check-rules.md Check column).
+  'office.check_panel.rule.c_01': 'Dedicated refrigerator circuit',
+  'office.check_panel.rule.c_02': 'Dedicated microwave circuit',
+  'office.check_panel.rule.c_03': 'Dedicated dishwasher circuit',
+  'office.check_panel.rule.c_04': 'Dedicated disposal circuit',
+  'office.check_panel.rule.c_05': 'Voltage drop threshold',
+  'office.check_panel.rule.c_06': 'Panel spaces left',
+  'office.check_panel.rule.c_07': 'EC verification note',
+  'office.check_panel.rule.c_08': 'Device height notes',
+  'office.check_panel.rule.c_09': 'Bearing wall opened',
+  'office.check_panel.rule.c_10': 'Fixture not on a circuit',
   // EZD-623 (EZD-616 Settled "Classifier and count rules"): EN-002's information note, with the list (check-panel screen).
   'office.check_panel.rule.en_002': 'Renovated building: cost is over 30% of structure value',
   // EZD-623 (Settled row 1, Q-0780): EN-037 to EN-039's checklist item (check-panel screen).

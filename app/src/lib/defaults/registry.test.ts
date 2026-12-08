@@ -48,6 +48,8 @@ describe('EZD-116 registry (AC-EZD-116-2)', () => {
       'history',
       'client',
       'integrations',
+      // EZD-2034 (Q-0913): the Company rules group, at the foot of the third column.
+      'company_rules',
       'keyboard_shortcuts',
     ]);
     // EZD-222: Keyboard shortcuts is a table under the three columns.

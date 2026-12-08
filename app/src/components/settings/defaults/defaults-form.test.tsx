@@ -57,6 +57,8 @@ describe('EZD-116 Defaults page markup', () => {
       'history',
       'client',
       'integrations',
+      // EZD-2034 (Q-0913): the Company rules group, at the foot of the third column.
+      'company_rules',
       'keyboard_shortcuts',
     ]);
     expect(html).toContain('Keyboard shortcuts');

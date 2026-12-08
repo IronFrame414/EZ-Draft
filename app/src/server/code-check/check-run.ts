@@ -24,12 +24,15 @@ import { codeFieldValuesOf } from '../../lib/projects/code-fields';
 import { loadTenantDefaults, projectCopyOf } from '../defaults/defaults';
 import type { Database, Json } from '../db/database.types';
 import { WORK_AREA_PLAN_PRINTED } from '../../lib/code-check/rule-sets/fbc-existing-building';
-import type { Sheet } from '../../lib/sheets/sheet-set';
+import type { Sheet, SheetSetSummary } from '../../lib/sheets/sheet-set';
 import { loadProjectSheetSets } from '../sheets/sheets';
 // EZD-633: the company's appliance rating defaults, so NE2-127, 128 and 157 work the load calc out as E2.0 does.
 import { loadApplianceRatings } from '../appliance-ratings/appliance-ratings';
 import { defaultsVaMap } from '../../lib/appliance-ratings/ratings';
 import { APPLIANCE_DEFAULTS_PROJECT_KEY } from '../../lib/code-check/rule-sets/nec-100-230-4';
+// EZD-2034 (C-07): the electrical sheets that print no EC verification note.
+import { EC_NOTE_MISSING_SHEETS } from '../../lib/code-check/rule-sets/company-rules';
+import { ecNoteFor } from '../../lib/sheets/electrical-kinds';
 
 type Client = SupabaseClient<Database>;
 
@@ -96,6 +99,14 @@ export function setPrintsWorkAreaPlan(sheets: readonly Pick<Sheet, 'number'>[]):
   return sheets.some((s) => s.number === COVER);
 }
 
+// EZD-2034 (C-07; S06 "Every electrical sheet carries the note that the electrical contractor of record verifies the
+// design"): the set's electrical sheets whose page prints no EC note (lib/sheets/electrical-kinds.ts ecNoteFor).
+export function sheetsWithoutEcNote(set: Pick<SheetSetSummary, 'size' | 'sheets'>): string[] {
+  return set.sheets
+    .filter((s) => s.group === 'electrical' && ecNoteFor(s.number, set.size) === null)
+    .map((s) => s.number);
+}
+
 // A project the member cannot see reads as null.
 export async function checkProject(
   client: Client,
@@ -134,6 +145,7 @@ export async function checkProject(
       ...codeCheckDefaults(await loadTenantDefaults(client), projectCopyOf(project.data.settings)),
       ...codeProjectValues(codeFieldValuesOf(project.data.code_fields), input.model),
       [WORK_AREA_PLAN_PRINTED]: permit !== null && setPrintsWorkAreaPlan(permit.sheets),
+      ...(permit !== null ? { [EC_NOTE_MISSING_SHEETS]: sheetsWithoutEcNote(permit) } : {}),
       [APPLIANCE_DEFAULTS_PROJECT_KEY]: defaultsVaMap(applianceRatings),
       ...input.project,
     },

@@ -68,6 +68,15 @@ const UNIT_KEY: Partial<Record<string, MessageKey>> = {
   '%': 'office.defaults.unit.percent',
   MB: 'office.defaults.unit.mb',
 };
+// EZD-2034 (Q-0913): the Company rules rows' own words (office.company_rules.row.<key>, .hint.<key>); the registry gives
+// them one short label so the project pages, which also send office.defaults.*, stay within their message budgets.
+const companyWords = (r: DefaultRow, part: 'row' | 'hint'): MessageKey | null =>
+  r.group === 'company_rules' ? (`office.company_rules.${part}.${r.key}` as MessageKey) : null;
+const labelKey = (r: DefaultRow): MessageKey => companyWords(r, 'row') ?? r.label;
+const hintKey = (r: DefaultRow): MessageKey | undefined => companyWords(r, 'hint') ?? r.hint;
+const groupLabelKey = (g: DefaultGroup): MessageKey =>
+  g === 'company_rules' ? ('office.company_rules.group' as MessageKey) : GROUP_LABEL[g];
+
 const GROUP_NOTE: Partial<Record<DefaultGroup, MessageKey>> = {
   units: 'office.defaults.fixed_note',
   waste: 'office.defaults.per_project_note',
@@ -218,7 +227,7 @@ export function DefaultsPage({ initial }: { initial: StoredDefaults }) {
 
   const readOnly = !online;
   const q = query.trim().toLowerCase();
-  const shown = (r: DefaultRow) => q === '' || t(r.label).toLowerCase().includes(q);
+  const shown = (r: DefaultRow) => q === '' || t(labelKey(r)).toLowerCase().includes(q);
   const set = (key: string, value: FormValue) => {
     setServerErrors((e) => {
       if (!(key in e)) return e;
@@ -248,7 +257,7 @@ export function DefaultsPage({ initial }: { initial: StoredDefaults }) {
   );
 
   const control = (r: DefaultRow) => {
-    const label = t(r.label);
+    const label = t(labelKey(r));
     const v = form[r.key];
     if (r.type === 'fixed') {
       return <span className={styles.mono}>{t('office.defaults.units_value')}</span>;
@@ -404,15 +413,17 @@ export function DefaultsPage({ initial }: { initial: StoredDefaults }) {
     return (
       <section key={g} className={styles.group} data-testid="defaults-group" data-group={g}>
         <h2>
-          {t(GROUP_LABEL[g])}
+          {t(groupLabelKey(g))}
           {note ? <span className={styles.groupNote}>{t(note)}</span> : null}
         </h2>
         {rows.map((r) => (
           <div key={r.key}>
             <div className={styles.row} data-testid="defaults-row" data-key={r.key}>
               <div className={styles.rowText}>
-                <span>{t(r.label)}</span>
-                {r.hint ? <span className={styles.hint}>{t(r.hint)}</span> : null}
+                <span>{t(labelKey(r))}</span>
+                {hintKey(r) !== undefined && t.has(hintKey(r) as string) ? (
+                  <span className={styles.hint}>{t(hintKey(r) as MessageKey)}</span>
+                ) : null}
               </div>
               <div className={styles.control}>{control(r)}</div>
             </div>
@@ -514,7 +525,7 @@ export function DefaultsPage({ initial }: { initial: StoredDefaults }) {
               {t('office.defaults.unsaved', {
                 count: changedKeys.length,
                 fields: changedKeys
-                  .map((k) => t(DEFAULTS_REGISTRY.find((r) => r.key === k)!.label))
+                  .map((k) => t(labelKey(DEFAULTS_REGISTRY.find((r) => r.key === k)!)))
                   .join(', '),
               })}
             </span>

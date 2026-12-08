@@ -30,6 +30,8 @@ export const DEFAULT_GROUPS = [
   'history',
   'client',
   'integrations',
+  // EZD-2034 (Q-0913): the company rules C-01 to C-10, at the foot of the third column.
+  'company_rules',
   // EZD-222: S15d's last group, a table under the three columns (not in DEFAULT_COLUMNS).
   'keyboard_shortcuts',
 ] as const;
@@ -39,7 +41,7 @@ export type DefaultGroup = (typeof DEFAULT_GROUPS)[number];
 export const DEFAULT_COLUMNS: readonly (readonly DefaultGroup[])[] = [
   ['units', 'increments', 'walls', 'tolerances', 'three_d'],
   ['countertops', 'ceilings', 'electrical', 'baths', 'details'],
-  ['waste', 'catalog', 'history', 'client', 'integrations'],
+  ['waste', 'catalog', 'history', 'client', 'integrations', 'company_rules'],
 ];
 
 export type DefaultType =
@@ -109,8 +111,22 @@ const row = (r: Omit<DefaultRow, 'perProject'> & { perProject?: boolean }): Defa
   ...r,
 });
 
+// EZD-2034 (Q-0913): the company rules and the defaults of the two values they name. Kept here rather than imported
+// from the rules, so the Defaults page loads no rule code (CLAUDE.md rule 11); the slot test
+// (lib/code-check/rule-sets/company-rules.test.ts) checks they match the geometry package's.
+export const COMPANY_RULE_IDS = ['C-01', 'C-02', 'C-03', 'C-04', 'C-05', 'C-06', 'C-07', 'C-08', 'C-09', 'C-10'] as const;
+export const COMPANY_DW_DISPOSAL_SHARED_DEFAULT = false;
+export const COMPANY_SPARE_SPACES_DEFAULT = 2;
+// EZD-2034: a company rule's switch key, company_rule_c01 for C-01.
+export const companyRuleKey = (id: string): string => `company_rule_${id.toLowerCase().replace(/-/g, '')}`;
+
 const L = (k: string) => `office.defaults.row.${k}` as MessageKey;
 const H = (k: string) => `office.defaults.hint.${k}` as MessageKey;
+// EZD-2034: the Company rules rows and group add no message to office.defaults.*, which the project pages also send
+// and whose message budget has no room (CLAUDE.md rule 11; perf row inline-messages:projects-settings). Their words are
+// office.company_rules.*, shown by Settings > Defaults (DefaultsForm.tsx labelKey, hintKey, groupLabelKey), the only
+// place these rows appear. The label here is a stand-in that is never shown: an existing row's key.
+const COMPANY_RULE_LABEL = L('device_height_notes');
 
 export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
   // Units
@@ -625,6 +641,36 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     min: 0,
     max: 10,
   }),
+  // EZD-2034 (Q-0913; vault/spec/code-check-rules.md "Company rules"; AC-EZD-2034-1): one switch per company rule, on
+  // by default, then the values the rules name. C-05 reads the Electrical group's Voltage-drop warning and C-08 its
+  // Device height notes, so neither is repeated here. The two values' defaults are listed for Josh in
+  // vault/build/assumptions/EZD-2034.md. Company only, not copied to projects.
+  ...COMPANY_RULE_IDS.map((id) =>
+    row({
+      key: companyRuleKey(id),
+      group: 'company_rules',
+      label: COMPANY_RULE_LABEL,
+      type: 'switch',
+      default: true,
+    }),
+  ),
+  row({
+    key: 'company_rule_dw_disposal_shared',
+    group: 'company_rules',
+    label: COMPANY_RULE_LABEL,
+    type: 'switch',
+    default: COMPANY_DW_DISPOSAL_SHARED_DEFAULT,
+  }),
+  row({
+    key: 'company_rule_spare_spaces',
+    group: 'company_rules',
+    label: COMPANY_RULE_LABEL,
+    type: 'count',
+    default: COMPANY_SPARE_SPACES_DEFAULT,
+    min: 0,
+    // The count rows' own refusal ("Enter a whole number from 0 to 10").
+    max: 10,
+  }),
   // EZD-222 (S15d Keyboard shortcuts): the owner's changes to the default key map; {} is the default map.
   row({
     key: 'keyboard_shortcuts',
@@ -655,5 +701,6 @@ export const PER_PROJECT_KEYS: readonly string[] = DEFAULTS_REGISTRY.filter(
 ).map((r) => r.key);
 
 export const GROUP_LABEL: Record<DefaultGroup, MessageKey> = Object.fromEntries(
-  DEFAULT_GROUPS.map((g) => [g, `office.defaults.group.${g}` as MessageKey]),
+  // EZD-2034: company_rules has a stand-in (see COMPANY_RULE_LABEL); Settings > Defaults shows its own words.
+  DEFAULT_GROUPS.map((g) => [g, `office.defaults.group.${g === 'company_rules' ? 'electrical' : g}` as MessageKey]),
 ) as Record<DefaultGroup, MessageKey>;
