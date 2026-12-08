@@ -813,7 +813,8 @@
     "EZD-1107",
     "EZD-665",
     "EZD-1108",
-    "EZD-1014"
+    "EZD-1014",
+    "EZD-666"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4699,6 +4700,14 @@
       "ts": "2026-12-08T01:51:00Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-666",
+      "title": "Microwave and wall oven fixtures",
+      "commit": "f910540a6",
+      "ts": "2026-12-08T02:19:24Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5347,19 +5356,45 @@
     }
   },
   "running": {
-    "EZD-666": {
-      "lane": 1,
-      "title": "Microwave and wall oven fixtures",
-      "started": "2026-12-08T00:39:59Z",
-      "develop": "f411aad47",
+    "EZD-1018": {
+      "lane": 2,
+      "title": "Spike: AR on iPhone and iPad",
+      "started": "2026-12-08T01:51:21Z",
+      "develop": "61c6b5cb6",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 1893,
+          "pgid": 67507,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 65306,
+          "pgid": 1744,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1013": {
+      "lane": 3,
+      "title": "Phone 3D viewer",
+      "started": "2026-12-08T01:51:21Z",
+      "develop": "61c6b5cb6",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 67509,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1021": {
+      "lane": 4,
+      "title": "IFC export",
+      "started": "2026-12-08T01:51:38Z",
+      "develop": "61c6b5cb6",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 67751,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
