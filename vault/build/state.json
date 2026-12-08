@@ -817,7 +817,8 @@
     "EZD-666",
     "EZD-1018",
     "EZD-667",
-    "EZD-1013"
+    "EZD-1013",
+    "EZD-1021"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4735,6 +4736,14 @@
       "ts": "2026-12-08T05:29:34Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-1021",
+      "title": "IFC export",
+      "commit": "48485e6a7",
+      "ts": "2026-12-08T06:10:54Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -5415,22 +5424,22 @@
         {
           "pgid": 97189,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 28833,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-1021": {
-      "lane": 4,
-      "title": "IFC export",
-      "started": "2026-12-08T03:34:29Z",
-      "develop": "e9d282daa",
-      "model": "claude-fable-5-2",
+    "EZD-1109": {
+      "lane": 1,
+      "title": "Tiers and Generate",
+      "started": "2026-12-08T05:30:14Z",
+      "develop": "bd1f44a7c",
+      "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 44343,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 23088,
+          "pgid": 55595,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
