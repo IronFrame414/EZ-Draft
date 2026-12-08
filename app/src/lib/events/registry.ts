@@ -31,7 +31,9 @@ export const EVENTS = {
   // EZD-1611c: written to the event log by public.save_takeoff_snapshot when the takeoff_snapshot job stores a sent
   // or issued version's takeoff; delivery to EZ Binder stays out of v1 (Q-0190).
   'takeoff.updated': { kind: 'webhook' },
-  'model.exported': { kind: 'webhook', later: 'EZD-1014' },
+  // EZD-1014: written to the event log by POST /api/projects/[id]/exports/model/complete once both 3D model files are
+  // stored; delivery to EZ Binder stays out of v1 (Q-0190).
+  'model.exported': { kind: 'webhook' },
   // EZD-1409 (07 field_task.completed "task, room, photos, by, at"): a task checked off on a phone, once synced.
   'field_task.completed': { kind: 'webhook' },
   'field.conflict_flagged': { kind: 'webhook', later: 'EZD-1407' },
@@ -245,7 +247,8 @@ export interface EventPayloads {
     revNo: number | null;
     lineCount: number;
   };
-  'model.exported': Record<string, unknown>;
+  // EZD-1014 (assumptions EZD-1014 Settled "model.exported payload and download"): Storage paths, not URLs.
+  'model.exported': { projectId: string; modelVersionId: string; glbPath: string; usdzPath: string };
   'field_task.completed': {
     projectId: string;
     taskId: string;

@@ -893,6 +893,10 @@ export const en = {
   'office.export_menu.cad_dxf': 'CAD (DXF)',
   'office.export_menu.generating_dxf': 'Generating DXF…',
   'office.export_menu.needs_connection': 'Needs connection',
+  // EZD-1014 (Q-0771 no board; vault/build/assumptions/EZD-1014.md Open, wording for Josh): the 3D model export entry.
+  'office.export_menu.model_3d': '3D model (GLB, USDZ)',
+  'office.export_menu.generating_model': 'Generating 3D model…',
+  'office.export_menu.model_too_large': 'The 3D model is over 50 MB, too large to export.',
   // EZD-815 (vault/build/assumptions/EZD-815.md Settled "Export entry and job"; wording for Josh there).
   'office.export_menu.detail_pdf': 'Detail (PDF)',
   'office.export_menu.detail_page': 'Page size',

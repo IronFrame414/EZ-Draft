@@ -85,6 +85,7 @@ test.describe('EZD-735 Scope PDF', () => {
       'Permit set (PDF)',
       'Scope PDF',
       'CAD (DXF)',
+      '3D model (GLB, USDZ)', // EZD-1014
       'Cabinet schedule (CSV)',
       'Takeoff', // EZD-1613
     ]);

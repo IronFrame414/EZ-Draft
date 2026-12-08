@@ -77,6 +77,7 @@ describe('EZD-815 Detail (PDF) entry', () => {
       'Scope PDF',
       'Detail (PDF)',
       'CAD (DXF)',
+      '3D model (GLB, USDZ)', // EZD-1014
       'Cabinet schedule (CSV)',
     ]);
     expect(exportEntries(setup(null).input).map((e) => e.id)).not.toContain('detail_pdf');

@@ -45,6 +45,10 @@ export const HEAVY_PACKAGES = [
   { match: ['pdfjs-dist'], category: 'heavy', allowed: [...LAZY_PLACES, 'app/src/server/jobs/'] },
   { match: ['dxf-parser'], category: 'heavy', allowed: [...LAZY_PLACES, 'app/src/server/jobs/'] },
   { match: ['heic-to'], category: 'heavy', allowed: [...LAZY_PLACES] },
+  // EZD-1014: the GLB Draco step (gltf-transform and the Draco encoder) and the model-viewer test page's viewer.
+  { match: ['@gltf-transform/core', '@gltf-transform/extensions'], category: 'heavy', allowed: [...LAZY_PLACES] },
+  { match: ['draco3dgltf'], category: 'heavy', allowed: [...LAZY_PLACES] },
+  { match: ['@google/model-viewer'], category: 'heavy', allowed: [...LAZY_PLACES] },
   // The DXF writer, provisional until EZD-029.
   {
     match: ['@tarikjabiri/dxf'],

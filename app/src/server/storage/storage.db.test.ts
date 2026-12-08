@@ -67,7 +67,11 @@ const STORAGE_POLICIES = [
   'storage_media_view_thumb_insert',
   'storage_media_view_thumb_delete',
   'storage_renders_select',
+  'storage_exports_model_insert',
+  'storage_exports_model_select',
 ];
+// EZD-1014: the 3D model files of one saved version, written through a server-signed upload and read back.
+const MODEL_POLICIES = ['storage_exports_model_insert', 'storage_exports_model_select'];
 // EZD-1101: the one renders policy, a select by project scope.
 const RENDERS_POLICY = 'storage_renders_select';
 // EZD-721: the select of the member's own export job folder (the header Export menu's downloads).
@@ -214,7 +218,9 @@ describe('EZD-132 file storage', () => {
     // scope (the render job writes with the secret key).
     // EZD-1106 (20261207160000): fourteen, storage_media_site_photo_insert added: the browser's JPEG of a site photo
     // under <tenant>/<project>/photo/, through a server-signed upload only, for the photo's starter with a render switch.
-    expect(names).toHaveLength(14);
+    // EZD-1014 (20261207180000): sixteen, storage_exports_model_insert and storage_exports_model_select added: the 3D
+    // model files under exports/<tenant>/<project>/model/<version>/, signed by the server for a member with Export.
+    expect(names).toHaveLength(16);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -227,7 +233,10 @@ describe('EZD-132 file storage', () => {
         for (const word of ['renders', 'jobs', 'sources', 'media']) expect(text, p.policyname).not.toContain(word);
         continue;
       }
-      const exportsPolicy = p.policyname === 'storage_exports_issued_select' || p.policyname === OWN_EXPORT_POLICY;
+      const exportsPolicy =
+        p.policyname === 'storage_exports_issued_select' ||
+        p.policyname === OWN_EXPORT_POLICY ||
+        MODEL_POLICIES.includes(p.policyname);
       const rendersPolicy = p.policyname === RENDERS_POLICY;
       const closed = exportsPolicy
         ? ['renders', 'jobs']
@@ -243,6 +252,11 @@ describe('EZD-132 file storage', () => {
         expect(p.cmd).toBe('SELECT');
         expect(text).toContain('created_by');
         expect(text).toContain("'export'");
+      }
+      if (MODEL_POLICIES.includes(p.policyname)) {
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'exports'");
+        expect(text).toContain('model_export_path_allowed(name)');
       }
       if (p.policyname === 'storage_exports_issued_select') {
         expect(p.cmd).toBe('SELECT');

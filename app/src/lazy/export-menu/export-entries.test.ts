@@ -55,11 +55,12 @@ const exportPermit = async (input: ExportEntriesInput) => {
 };
 
 describe('EZD-721 Export menu entries', () => {
-  it('lists Permit set (PDF), then Scope PDF (EZD-735), then CAD (DXF) (EZD-913), then Cabinet schedule (CSV)', () => {
+  it('lists Permit set (PDF), then Scope PDF (EZD-735), then CAD (DXF) (EZD-913), then 3D model (EZD-1014), then Cabinet schedule (CSV)', () => {
     expect(exportEntries(inputWith().input).map((e) => e.label)).toEqual([
       'Permit set (PDF)',
       'Scope PDF',
       'CAD (DXF)',
+      '3D model (GLB, USDZ)', // EZD-1014
       'Cabinet schedule (CSV)',
     ]);
   });

@@ -57,6 +57,10 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
     },
     { fn: 'private.listed_project_ids()', reason: POLICY_HELPER },
     {
+      fn: 'private.model_export_path_allowed(text)',
+      reason: 'Called by the exports 3D model insert and select policies as the signing member (EZD-1014).',
+    },
+    {
       fn: 'private.owner_password_refusal(uuid)',
       reason:
         'Called by list_users (security invoker) as the viewing member for canSetPassword; the same rule as owner_password_target (EZD-105b; Q-0096 P4).',
