@@ -4972,11 +4972,18 @@ export const en = {
   'office.electrical.load_calc.load.dryer': 'Dryer',
   'office.electrical.load_calc.load.range': 'Range',
   'office.electrical.load_calc.load.cooktop': 'Cooktop',
+  // EZD-673: the microwave and wall oven fixtures and the EV charger device (wording for Josh to confirm).
+  'office.electrical.load_calc.load.microwave': 'Microwave',
+  'office.electrical.load_calc.load.wall_oven': 'Wall oven',
+  'office.electrical.load_calc.load.ev_charger': 'EV charger',
   'office.electrical.load_calc.edit_failed': 'The load calc could not be changed',
   'office.electrical.load_calc.error.missing_floor_area': 'Missing input: square footage. Draw the rooms.',
   'office.electrical.load_calc.error.missing_rating': 'Missing input: {name} rating',
   'office.electrical.load_calc.error.range_unsupported': 'Missing input: this cooking setup needs the Table 220.55 rows',
   'office.electrical.load_calc.error.unknown_motor': 'Missing input: largest motor',
+  // EZD-673: a drawn EV charger with no Output amps or no Volts (wording for Josh to confirm).
+  'office.electrical.load_calc.error.ev_output_amps': 'Missing input: EV charger Output amps',
+  'office.electrical.load_calc.error.ev_volts': 'Missing input: EV charger Volts',
   // EZD-615: the optional method (220.83) and the five cases (S06; 09a; vault/build/assumptions/EZD-615.md).
   'office.electrical.load_calc.optional': 'Optional method',
   'office.electrical.load_calc.method_optional.fbc9_nec2023': 'NEC 2023 · 220.83 optional method',

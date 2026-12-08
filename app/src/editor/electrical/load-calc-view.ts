@@ -15,6 +15,7 @@ import {
   parseStoredObject,
   type PanelLoadCalc,
 } from '@ezdraft/geometry';
+import { evChargerMissing, isLoadEvCharger } from '@ezdraft/geometry/electrical';
 import type {
   CaseError,
   LoadCalcCase,
@@ -158,6 +159,11 @@ export type LoadCalcView =
        * missing) can be taken out from the error line.
        */
       pickedIds: ReadonlySet<string>;
+      /**
+       * EZD-673 (Settled EZD-673 "EV charger line value": "with no Output amps the calc error names Output amps"): a
+       * drawn EV charger with no rating names the field it lacks, Output amps first, then Volts.
+       */
+      evMissing: ReadonlyMap<string, 'outputAmps' | 'volts'>;
       /** EZD-615: case 5 has no calc, so its outcome shows even when the calc has an error. */
       caseView: CaseView | null;
     } & Picked)
@@ -194,6 +200,10 @@ const FIXTURE_NAME: Readonly<Record<string, MessageKey>> = {
   dryer: 'office.electrical.load_calc.load.dryer',
   range: 'office.electrical.load_calc.load.range',
   cooktop: 'office.electrical.load_calc.load.cooktop',
+  // EZD-673: the microwave and wall oven fixtures and the EV charger device.
+  microwave: 'office.electrical.load_calc.load.microwave',
+  wall_oven: 'office.electrical.load_calc.load.wall_oven',
+  ev_charger: 'office.electrical.load_calc.load.ev_charger',
 };
 // The panel's existing large appliances (EZD-606), named as the Existing panel dialog names them.
 const PANEL_NAME: Readonly<Record<string, MessageKey>> = {
@@ -314,6 +324,7 @@ export function loadCalcView(
       errors: result.errors,
       names,
       pickedIds: typed,
+      evMissing: evMissingOf(objects),
       caseView,
       ...picked,
     };
@@ -389,6 +400,17 @@ export function loadCalcView(
     service,
     threshold,
   };
+}
+
+/** EZD-673: each drawn EV charger (not demolished) that lacks Output amps or Volts, by id, and the field it lacks. */
+function evMissingOf(objects: Objects): Map<string, 'outputAmps' | 'volts'> {
+  const out = new Map<string, 'outputAmps' | 'volts'>();
+  for (const [id, v] of objects) {
+    if (!isLoadEvCharger({ id, type: v.type, data: v.data })) continue;
+    const field = evChargerMissing((v.data as { attributes: Record<string, unknown> }).attributes);
+    if (field !== null) out.set(id, field);
+  }
+  return out;
 }
 
 /** The case's outcome for the inspector; null with no case, or when the calc itself has an error (shown above). */

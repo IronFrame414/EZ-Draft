@@ -299,11 +299,19 @@ export function LoadCalcInspector({
     </p>
   );
 
-  const errorText = (e: LoadCalcError, names: ReadonlyMap<string, LoadName>) => {
+  const errorText = (
+    e: LoadCalcError,
+    names: ReadonlyMap<string, LoadName>,
+    evMissing: ReadonlyMap<string, 'outputAmps' | 'volts'>,
+  ) => {
     switch (e.code) {
       case 'missing_floor_area':
         return t('office.electrical.load_calc.error.missing_floor_area');
       case 'missing_rating': {
+        // EZD-673: a drawn EV charger names the field it lacks (Settled EZD-673 "EV charger line value").
+        const field = evMissing.get(e.loadId);
+        if (field === 'outputAmps') return t('office.electrical.load_calc.error.ev_output_amps');
+        if (field === 'volts') return t('office.electrical.load_calc.error.ev_volts');
         const n = names.get(e.loadId);
         return t('office.electrical.load_calc.error.missing_rating', {
           name: n === undefined ? e.name : nameOf(n),
@@ -335,7 +343,7 @@ export function LoadCalcInspector({
           {view.errors.map((e, i) => (
             <li key={i} className={styles.error} data-testid="load-calc-error" data-code={e.code}>
               <Icon name="error" size={14} />
-              <span>{errorText(e, view.names)}</span>
+              <span>{errorText(e, view.names, view.evMissing)}</span>
               {writable && e.code === 'missing_rating' && view.pickedIds.has(e.loadId) ? (
                 <button
                   type="button"

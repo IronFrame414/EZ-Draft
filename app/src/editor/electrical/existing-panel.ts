@@ -10,19 +10,21 @@ import {
   CURRENT_SCHEMA_VERSION,
   EXISTING_APPLIANCE_KINDS,
   parseStoredObject,
-  roomAreaSqFt,
   type ExistingAppliance,
   type ObjectStatus,
   type PanelLoadCalc,
-  type Point,
 } from '@ezdraft/geometry';
 import {
+  PANEL_APPLIANCE_FIXTURES,
+  PANEL_APPLIANCE_LOADS,
+  drawnFloorAreaSqFt,
+  drawnLoads,
   loadCalcBy,
   loadCalcCase,
+  type DrawnObject,
   type LoadCalcCaseResult,
   type LoadCalcInput,
   type NecEdition,
-  type LoadCalcKind,
   type LoadCalcLoad,
   type LoadCalcResult,
 } from '@ezdraft/geometry/electrical';
@@ -337,49 +339,27 @@ export function existingPanelChanges(
 // rooms left out). The loads are the drawn fixtures, the panel's existing large appliances and the typed loads; a
 // load the AI read counts only once confirmed (EZD-606). Null when the panel has no load calc.
 
-/** The sum of the drawn rooms' areas, sq ft; null with no rooms. */
+/**
+ * The sum of the drawn rooms' areas, sq ft; null with no rooms. EZD-673: a Porch or lanai room is left out (NE2-134),
+ * read by the geometry package's drawnFloorAreaSqFt, as the code check reads it.
+ */
 export function roomsAreaSqFt(objects: Objects): number | null {
-  let sum = 0;
-  let any = false;
-  for (const v of objects.values()) {
-    if (v.type !== 'room') continue;
-    const d = v.data as { status?: ObjectStatus; geometry?: { boundary?: Point[] } };
-    if (d.status === 'demo' || d.geometry?.boundary === undefined) continue;
-    sum += roomAreaSqFt(d.geometry.boundary);
-    any = true;
-  }
-  return any ? sum : null;
+  return drawnFloorAreaSqFt(drawnObjects(objects));
 }
 
-// Fixture kinds that make load calc lines (assumptions EZD-607 "Which fixtures make which lines"); refrigerator and
-// washer are left out (09a). Panel appliances (EZD-606) map the same way; `ac` is cooling and a motor.
-const FIXTURE_LOAD: Readonly<Record<string, { kind: LoadCalcKind; motor?: boolean }>> = {
-  dishwasher: { kind: 'fixed_appliance' },
-  disposal: { kind: 'fixed_appliance', motor: true },
-  water_heater: { kind: 'fixed_appliance' },
-  dryer: { kind: 'dryer' },
-  range: { kind: 'range' },
-  cooktop: { kind: 'range' },
-};
-const APPLIANCE_LOAD: Readonly<Record<string, { kind: LoadCalcKind; motor?: boolean }>> = {
-  range: { kind: 'range' },
-  dryer: { kind: 'dryer' },
-  ac: { kind: 'cooling', motor: true },
-  water_heater: { kind: 'fixed_appliance' },
-};
-/** The fixture kinds that stand for a panel appliance kind: a drawn one replaces the panel entry. */
-const APPLIANCE_FIXTURES: Readonly<Record<string, readonly string[]>> = {
-  range: ['range', 'cooktop'],
-  dryer: ['dryer'],
-  ac: [],
-  water_heater: ['water_heater'],
-};
+/** The model's objects as the geometry package's load readers take them. */
+function drawnObjects(objects: Objects): DrawnObject[] {
+  const out: DrawnObject[] = [];
+  for (const [id, v] of objects) out.push({ id, type: v.type, data: v.data });
+  return out;
+}
 
 /**
- * The loads of the dwelling: the drawn fixtures (not demolished) that make lines, rated from the catalog or the
- * default; the panel's existing large appliances whose kind has no drawn fixture; and the `loadCalc.loads[]`
- * entries. An entry whose `sourceObjectId` is a fixture replaces that fixture's load. AI-read entries
- * (`confirmed: false`) are left out.
+ * The loads of the dwelling: the drawn fixtures and (EZD-673) EV chargers, not demolished, that make lines
+ * (electrical/drawn-loads.ts: a cooking fixture carries its room for Table 220.55 Note 4, a charger is rated at Output
+ * amps times Volts); the panel's existing large appliances whose kind has no drawn fixture; and the
+ * `loadCalc.loads[]` entries. An entry whose `sourceObjectId` is a drawn object replaces that object's load. AI-read
+ * entries (`confirmed: false`) are left out.
  */
 export function dwellingLoads(
   objects: Objects,
@@ -390,36 +370,11 @@ export function dwellingLoads(
   const replaced = new Set(
     entries.flatMap((l) => (l.sourceObjectId === undefined ? [] : [idKey(l.sourceObjectId)])),
   );
-  const out: LoadCalcLoad[] = [];
-  const drawn = new Set<string>();
-  for (const [id, v] of objects) {
-    if (v.type !== 'fixture') continue;
-    const d = v.data as {
-      status?: ObjectStatus;
-      attributes?: { kind?: string; catalogItemId?: string | null };
-    };
-    const kind = d.attributes?.kind;
-    if (d.status === 'demo' || kind === undefined) continue;
-    const map = FIXTURE_LOAD[kind];
-    if (map === undefined) continue;
-    drawn.add(kind);
-    if (replaced.has(idKey(id))) continue;
-    out.push({
-      id,
-      name: kind,
-      kind: map.kind,
-      applianceType: kind,
-      va: null,
-      // EZD-1602: a fixture placed from the catalog rates from its item first (the calc's catalog step).
-      ...(typeof d.attributes?.catalogItemId === 'string'
-        ? { catalogItemId: d.attributes.catalogItemId }
-        : {}),
-      ...(map.motor ? { motor: true } : {}),
-    });
-  }
+  const { loads: out, drawnKinds: drawn } = drawnLoads(drawnObjects(objects), replaced);
   for (const a of existingPanelInputs(objects, panelId).appliances) {
-    const map = APPLIANCE_LOAD[a.kind];
-    if (map === undefined || (APPLIANCE_FIXTURES[a.kind] ?? []).some((k) => drawn.has(k))) continue;
+    const map = PANEL_APPLIANCE_LOADS[a.kind];
+    if (map === undefined || (PANEL_APPLIANCE_FIXTURES[a.kind] ?? []).some((k) => drawn.has(k)))
+      continue;
     out.push({
       id: `panel:${a.kind}`,
       name: a.kind,

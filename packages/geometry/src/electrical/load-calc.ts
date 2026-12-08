@@ -38,6 +38,8 @@ export type LoadCalcLoad = {
   room?: string;
   /** EZD-615: new heating or cooling puts 220.83 under (B); absent means existing (09r). */
   newLoad?: boolean;
+  /** EZD-673: the drawn object the load is read from (a fixture or an EV charger), or the object a typed load names. */
+  sourceObjectId?: string;
 };
 
 /** EZD-615: the NEC edition the calc follows; 2023 when not given (the EV charger line differs, NE4-008). */
