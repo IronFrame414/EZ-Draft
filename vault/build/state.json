@@ -4837,7 +4837,8 @@
     "EZD-1007": 1,
     "EZD-1614": 1,
     "EZD-665": 1,
-    "EZD-1021": 1
+    "EZD-1021": 1,
+    "EZD-1013": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5369,26 +5370,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1013": {
+      "ts": "2026-12-08T03:35:18Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-1013": {
-      "lane": 3,
-      "title": "Phone 3D viewer",
-      "started": "2026-12-08T01:51:21Z",
-      "develop": "61c6b5cb6",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 67509,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 99814,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-667": {
       "lane": 1,
       "title": "Microwave and wall oven code rules switched on",
@@ -5411,6 +5401,19 @@
       "groups": [
         {
           "pgid": 33331,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1021": {
+      "lane": 4,
+      "title": "IFC export",
+      "started": "2026-12-08T03:34:29Z",
+      "develop": "e9d282daa",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 44343,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
