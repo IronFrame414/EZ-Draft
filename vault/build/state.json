@@ -825,7 +825,8 @@
     "EZD-669",
     "EZD-2034",
     "EZD-1019",
-    "EZD-1110"
+    "EZD-1110",
+    "EZD-2038"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4807,6 +4808,14 @@
       "ts": "2026-12-08T11:46:19Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-2038",
+      "title": "Third render provider: Flux Kontext",
+      "commit": "7b21795db",
+      "ts": "2026-12-08T12:57:57Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5484,15 +5493,23 @@
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 22026,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
           "pgid": 19601,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
           "pgid": 20231,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 69820,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 87505,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 88072,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -5511,7 +5528,7 @@
       ]
     }
   },
-  "advisories_checked_at": "2026-12-08T06:11:03Z",
+  "advisories_checked_at": "2026-12-08T12:11:51Z",
   "hold": {},
   "perf_trend_at": "2026-12-07T13:08:15Z",
   "set_aside_history": [
