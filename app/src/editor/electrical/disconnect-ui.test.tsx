@@ -150,7 +150,8 @@ describe('EZD-668 the disconnect inspector', () => {
     const html = inspectorHtml(objects);
     expect(textOf(one(html, 'device-disconnect-choose').inner)).toBe('Cancel');
     expect(textOf(one(html, 'device-disconnect-hint').inner)).toBe(
-      'Click an air handler, condenser or fixture',
+      // EZD-671: the EV charger joins the pick.
+      'Click an air handler, condenser, fixture or EV charger',
     );
   });
 

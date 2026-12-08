@@ -215,7 +215,8 @@ function deviceGlyph(kind: (typeof DEVICE_KINDS)[number]): SymbolGlyph {
   if (kind === 'receptacle_duplex') return { kind: 'duplex' };
   if (kind === 'ceiling_fan') return { kind: 'fan' };
   if (kind === 'recessed_light') return { kind: 'circle', text: null };
-  // EZD-665: an outline, as the phase 57 objects, until EZD-671 draws its EV box.
+  // EZD-671 (Settled "EV charger symbol"): the plan's box, as an outline; the key's glyphs hold no lettered box, and its
+  // label names it (vault/build/assumptions/EZD-671.md Open "Symbol key").
   if (kind === 'ev_charger') return { kind: 'outline' };
   // EZD-668 (Settled "Disconnect symbol"): the plan's box with one diagonal.
   if (kind === 'disconnect') return { kind: 'register', diagonals: 1 };

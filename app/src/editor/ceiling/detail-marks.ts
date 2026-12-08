@@ -11,6 +11,7 @@ import {
   type Point,
 } from '@ezdraft/geometry';
 import { heightNoteText } from '../electrical/height-note';
+import { evChargerBox, EV_TEXT } from '../electrical/ev-charger';
 import { panelMarkOutline } from '../electrical/panel-place';
 import { PT_TO_MODEL_IN } from '../plan/glyph-atlas';
 
@@ -96,6 +97,9 @@ export const HEIGHT_NOTE_GAP_IN = 2;
 // box is centred on the point, 6 in. along x and 4 in. along y; DS sits to its right, its height note after DS.
 export const DISCONNECT_BOX_IN = { width: 6, depth: 4 } as const;
 export const DISCONNECT_TEXT = 'DS';
+// EZD-671 (phase-58 EZD-671 "Plan symbol: a 12 in. by 6 in. box with EV (standard drafting mark), in the drawing list on
+// its status layer"; vault/build/assumptions/EZD-671.md Settled "EV charger symbol"): an EV charger's box on its wall
+// face (electrical/ev-charger.ts evChargerBox) with EV at its centre; its height note to the right of the box.
 export function existingDetailItems(
   objects: readonly ModelObject[],
   textPt: number,
@@ -169,9 +173,39 @@ export function existingDetailItems(
     } else if (o.type === 'device') {
       const center = o.data.geometry.point;
       const kind = o.data.attributes.kind;
-      // EZD-665: the EV charger draws nothing here until EZD-671 gives it its symbol.
-      if (kind === 'ev_charger') continue;
       const note = opts.heightNotes === false ? null : heightNoteText(o.data.attributes);
+      // EZD-671: an EV charger's box with EV at its centre, and its height note right of the box.
+      if (kind === 'ev_charger') {
+        const box = evChargerBox(objects, o);
+        ringItems(box.ring, 'beyond');
+        out.push({
+          ...base,
+          kind: 'text',
+          text: EV_TEXT,
+          font: 'dm-mono-400',
+          sizePt: textPt,
+          widthPt: measureTextPt(font, EV_TEXT, textPt),
+          at: box.center,
+          rotationDeg: 0,
+          align: 'center',
+        });
+        if (note !== null) {
+          const widthPt = measureTextPt(font, note, textPt);
+          const right = Math.max(...box.ring.map((q) => q.x));
+          out.push({
+            ...base,
+            kind: 'text',
+            text: note,
+            font: 'dm-mono-400',
+            sizePt: textPt,
+            widthPt,
+            at: { x: right + HEIGHT_NOTE_GAP_IN + (widthPt * PT_TO_MODEL_IN) / 2, y: box.center.y },
+            rotationDeg: 0,
+            align: 'center',
+          });
+        }
+        continue;
+      }
       // EZD-668: a disconnect's box with one diagonal and DS beside it.
       let dsEnd = 0;
       if (kind === 'disconnect') {

@@ -5199,7 +5199,8 @@ export const en = {
   'office.inspector.disconnect.cancel': 'Cancel',
   'office.inspector.disconnect.clear': 'Clear',
   'office.inspector.disconnect.choose_electrical': 'Open the electrical plan to choose',
-  'office.inspector.disconnect.pick_hint': 'Click an air handler, condenser or fixture',
+  // EZD-671: the EV charger joins the pick (vault/build/assumptions/EZD-671.md Open "Pick hint").
+  'office.inspector.disconnect.pick_hint': 'Click an air handler, condenser, fixture or EV charger',
   'office.inspector.disconnect.lockable': 'Lockable',
   'office.inspector.disconnect.served.air_handler': 'Air handler',
   'office.inspector.disconnect.served.condenser': 'Condenser',
@@ -5222,6 +5223,32 @@ export const en = {
   'office.inspector.disconnect.served.floor_drain': 'Floor drain',
   'office.inspector.disconnect.served.microwave': 'Microwave',
   'office.inspector.disconnect.served.wall_oven': 'Wall oven',
+  // EZD-671 (vault/build/assumptions/EZD-671.md Settled wording "inspector Connection (Hard-wired, Receptacle), Receptacle
+  // (125 V 15 A, 125 V 20 A, 250 V 30 A, 250 V 50 A, Other), In-use cover, Volts (120 V, 240 V), Output amps, Load
+  // management (None, Energy management system, Adjustable setting), Holster height"; the rest wording for Josh, Open):
+  // an EV charger's inspector section, and its name as a disconnect's served object.
+  'office.inspector.disconnect.served.ev_charger': 'EV charger',
+  'office.inspector.ev_charger.connection': 'Connection',
+  'office.inspector.ev_charger.connection.hardwired': 'Hard-wired',
+  'office.inspector.ev_charger.connection.receptacle': 'Receptacle',
+  'office.inspector.ev_charger.receptacle': 'Receptacle',
+  'office.inspector.ev_charger.receptacle.125v_15a': '125 V 15 A',
+  'office.inspector.ev_charger.receptacle.125v_20a': '125 V 20 A',
+  'office.inspector.ev_charger.receptacle.250v_30a': '250 V 30 A',
+  'office.inspector.ev_charger.receptacle.250v_50a': '250 V 50 A',
+  'office.inspector.ev_charger.receptacle.other': 'Other',
+  'office.inspector.ev_charger.in_use_cover': 'In-use cover',
+  'office.inspector.ev_charger.volts': 'Volts',
+  'office.inspector.ev_charger.volts.120': '120 V',
+  'office.inspector.ev_charger.volts.240': '240 V',
+  'office.inspector.ev_charger.output_amps': 'Output amps',
+  'office.inspector.ev_charger.load_management': 'Load management',
+  'office.inspector.ev_charger.load_management.none': 'None',
+  'office.inspector.ev_charger.load_management.ems': 'Energy management system',
+  'office.inspector.ev_charger.load_management.adjustable_setting': 'Adjustable setting',
+  'office.inspector.ev_charger.holster_height': 'Holster height',
+  'office.inspector.ev_charger.amps_refused': 'Type a number of amps above 0',
+  'office.inspector.ev_charger.edit_failed': 'The EV charger could not be changed',
   'office.device.height_note.show': 'Show on plan',
   'office.device.height_note.label': 'Label',
   'office.device.height_note.height': 'Height',
@@ -5458,7 +5485,10 @@ export const en = {
   // EZD-668 (vault/build/assumptions/EZD-668.md Settled wording "Device toolbar item Disconnect"; other wording for Josh
   // in the Open table): the Disconnect item, and what a Serves click off every servable object says.
   'office.electrical.tool.disconnect': 'Disconnect',
-  'office.electrical.disconnect.pick_hint': 'Click an air handler, condenser or fixture',
+  // EZD-671 (vault/build/assumptions/EZD-671.md Settled wording "Device toolbar item EV charger").
+  'office.electrical.tool.ev_charger': 'EV charger',
+  // EZD-671: the EV charger joins the pick (vault/build/assumptions/EZD-671.md Open "Pick hint").
+  'office.electrical.disconnect.pick_hint': 'Click an air handler, condenser, fixture or EV charger',
   'office.electrical.leg.pick_switch': 'Click a switch, then the lights it controls',
   'office.electrical.leg.no_room': 'Click a light inside a room',
   'office.electrical.leg.failed': 'The switch leg could not be saved',

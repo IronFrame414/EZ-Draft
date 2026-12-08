@@ -12,16 +12,23 @@ import {
 } from '@ezdraft/geometry';
 import type { Change, Objects } from '../model/patches';
 import { sameId } from '../shared/ids';
+import { evChargerBox, EV_BOX_IN } from './ev-charger';
 
-/** What a disconnect may serve here: a fixture, or an air handler or condenser. */
+/** What a disconnect may serve here: a fixture, an air handler or condenser, or (EZD-671) an EV charger. */
 export type ServedObject =
-  Extract<ModelObject, { type: 'fixture' }> | Extract<ModelObject, { type: 'hvac' }>;
+  | Extract<ModelObject, { type: 'fixture' }>
+  | Extract<ModelObject, { type: 'hvac' }>
+  | Extract<ModelObject, { type: 'device' }>;
 
-/** True for an object a disconnect may serve (Settled "What a disconnect may serve"; EV charger waits for EZD-671). */
+/**
+ * True for an object a disconnect may serve (Settled "What a disconnect may serve"). EZD-671 (phase-58 EZD-671 "A
+ * Disconnect's Serves (EZD-668) may pick an EV charger"): and an EV charger.
+ */
 export const isDisconnectServable = (o: ModelObject): o is ServedObject =>
   o.type === 'fixture' ||
   (o.type === 'hvac' &&
-    (o.data.attributes.kind === 'air_handler' || o.data.attributes.kind === 'condenser'));
+    (o.data.attributes.kind === 'air_handler' || o.data.attributes.kind === 'condenser')) ||
+  (o.type === 'device' && o.data.attributes.kind === 'ev_charger');
 
 export function parsedAll(objects: Objects): ModelObject[] {
   const out: ModelObject[] = [];
@@ -70,14 +77,23 @@ export function disconnectChange(
   return { id: key, value: { ...value, data: next } };
 }
 
-/** The object a Serves click at `p` picks on `level`: the smallest fixture, air handler or condenser holding it. */
+/**
+ * The object a Serves click at `p` picks on `level`: the smallest fixture, air handler, condenser or (EZD-671) EV
+ * charger box holding it.
+ */
 export function servedTargetAt(objects: Objects, p: Point, level: string): ServedObject | null {
   let best: ServedObject | null = null;
   let bestArea = Infinity;
-  for (const o of parsedAll(objects)) {
+  const all = parsedAll(objects);
+  for (const o of all) {
     if (!isDisconnectServable(o) || !sameId(o.data.level, level)) continue;
-    if (!pointInRing(p, fixtureOutline(o.data))) continue;
-    const area = o.data.attributes.width * o.data.attributes.depth;
+    // EZD-671: an EV charger is picked by its plan box.
+    const ring = o.type === 'device' ? evChargerBox(all, o).ring : fixtureOutline(o.data);
+    if (!pointInRing(p, ring)) continue;
+    const area =
+      o.type === 'device'
+        ? EV_BOX_IN.width * EV_BOX_IN.depth
+        : o.data.attributes.width * o.data.attributes.depth;
     if (area < bestArea) {
       best = o;
       bestArea = area;

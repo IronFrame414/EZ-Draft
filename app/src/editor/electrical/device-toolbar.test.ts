@@ -27,6 +27,8 @@ const SPEC_KINDS: readonly (readonly [DeviceToolbarItem, readonly string[]])[] =
   ['low-voltage', ['data', 'tv', 'doorbell', 'speaker', 'camera', 'wifi_ap']],
   ['detector', ['smoke_detector', 'co_detector', 'smoke_co_detector']],
   ['fan', ['ceiling_fan']],
+  // EZD-671 (phase-58 EZD-671 "An EV charger item on the S06 device toolbar").
+  ['ev-charger', ['ev_charger']],
   // EZD-668 (phase-58 EZD-668 "A Disconnect item on the S06 device toolbar beside Panel").
   ['disconnect', ['disconnect']],
 ];
@@ -44,7 +46,7 @@ const place = (
   });
 
 describe('EZD-602 device toolbar placement', () => {
-  it('the toolbar has Receptacle, Switch, Light, Low voltage, Smoke/CO, Fan and (EZD-668) Disconnect', () => {
+  it('the toolbar has Receptacle, Switch, Light, Low voltage, Smoke/CO, Fan, (EZD-671) EV charger and (EZD-668) Disconnect', () => {
     expect([...DEVICE_TOOLBAR_ITEMS]).toEqual(SPEC_KINDS.map(([i]) => i));
   });
 
