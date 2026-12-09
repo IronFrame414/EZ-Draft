@@ -851,7 +851,8 @@
     "EZD-1117",
     "EZD-1104a",
     "EZD-1104b",
-    "EZD-2078"
+    "EZD-2078",
+    "EZD-1211"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5041,6 +5042,14 @@
       "ts": "2026-12-09T14:16:32Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1211",
+      "title": "Approve",
+      "commit": "143c59f9d",
+      "ts": "2026-12-09T15:39:10Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
