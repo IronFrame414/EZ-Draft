@@ -842,7 +842,8 @@
     "EZD-1424",
     "EZD-737",
     "EZD-1115",
-    "EZD-1116"
+    "EZD-1116",
+    "EZD-1119"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4960,6 +4961,14 @@
       "ts": "2026-12-09T04:13:18Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1119",
+      "title": "R1.0 finish schedule + renders",
+      "commit": "5a148438c",
+      "ts": "2026-12-09T04:41:38Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5650,27 +5659,6 @@
     }
   },
   "running": {
-    "EZD-1119": {
-      "lane": 3,
-      "title": "R1.0 finish schedule + renders",
-      "started": "2026-12-09T01:46:03Z",
-      "develop": "53a0c309c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 71674,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 14410,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 99673,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2077": {
       "lane": 4,
       "title": "Fix: the field pack PDF saved with the network off keeps its name on the GitHub runner phone test",
@@ -5678,10 +5666,6 @@
       "develop": "d7ff315f5",
       "model": "claude-fable-5-2",
       "groups": [
-        {
-          "pgid": 55630,
-          "boot": "2026-12-01T14:50:02Z"
-        },
         {
           "pgid": 6221,
           "boot": "2026-12-01T14:50:02Z"
@@ -5692,6 +5676,27 @@
         },
         {
           "pgid": 97707,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 53880,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 54182,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1118": {
+      "lane": 1,
+      "title": "Render A/B/C from 3D",
+      "started": "2026-12-09T04:14:08Z",
+      "develop": "a0cbb4473",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 27112,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
