@@ -846,7 +846,8 @@
     "EZD-1119",
     "EZD-2077",
     "EZD-1118",
-    "EZD-1702"
+    "EZD-1702",
+    "EZD-1215"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4996,6 +4997,14 @@
       "ts": "2026-12-09T06:50:19Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-1215",
+      "title": "Send to client composer",
+      "commit": "2d85c6407",
+      "ts": "2026-12-09T07:14:12Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5692,25 +5701,7 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {
-    "EZD-1215": {
-      "lane": 2,
-      "title": "Send to client composer",
-      "started": "2026-12-09T04:41:51Z",
-      "develop": "c53dddae2",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 90501,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 36629,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-09T06:13:24Z",
   "hold": {},
   "perf_trend_at": "2026-12-08T13:09:07Z",
