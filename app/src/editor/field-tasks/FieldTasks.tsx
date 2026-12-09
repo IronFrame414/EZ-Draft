@@ -488,13 +488,21 @@ function IssuePackButton({
   reload,
 }: IssuePackButtonProps): ReactElement {
   const t = useT();
-  const [asking, setAsking] = useState(false);
+  // EZD-1502: the drafts ask first, then the Spanish ask (assumptions EZD-1502 Settled "Issue field pack while
+  // Spanish is not ready": Cancel waits, Issue anyway issues).
+  const [asking, setAsking] = useState<null | 'drafts' | 'spanish'>(null);
   const [issuing, setIssuing] = useState(false);
   const [issued, setIssued] = useState(false);
   const [ticked, setTicked] = useState(false);
   const ready = canIssue(list);
+  const spanish = list.spanishPending ?? 0;
+  const next = (from: null | 'drafts') => {
+    if (from === null && drafts > 0) setAsking('drafts');
+    else if (spanish > 0) setAsking('spanish');
+    else void issue();
+  };
   const issue = async () => {
-    setAsking(false);
+    setAsking(null);
     setIssuing(true);
     setTicked(false);
     const r = await issueFieldPack(projectId);
@@ -511,24 +519,28 @@ function IssuePackButton({
     reload();
     onMessage('office.field_tasks.issued');
   };
-  if (asking)
+  if (asking !== null)
     return (
       <div
         className={styles.issueAsk}
         role="group"
         aria-label={t('office.field_tasks.issue')}
-        data-testid="field-tasks-issue-confirm"
+        data-testid={asking === 'drafts' ? 'field-tasks-issue-confirm' : 'field-tasks-spanish-confirm'}
       >
-        <span>{t('office.field_tasks.issue_confirm', { count: drafts })}</span>
-        <button type="button" className={styles.button} onClick={() => setAsking(false)}>
+        <span>
+          {asking === 'drafts'
+            ? t('office.field_tasks.issue_confirm', { count: drafts })
+            : t('office.field_tasks.spanish_confirm', { count: spanish })}
+        </span>
+        <button type="button" className={styles.button} onClick={() => setAsking(null)}>
           {t('common.cancel')}
         </button>
         <button
           type="button"
           className={styles.issueButton}
-          data-testid="field-tasks-issue-anyway"
+          data-testid={asking === 'drafts' ? 'field-tasks-issue-anyway' : 'field-tasks-spanish-anyway'}
           autoFocus
-          onClick={() => void issue()}
+          onClick={() => (asking === 'drafts' ? next('drafts') : void issue())}
         >
           {t('office.field_tasks.issue_anyway')}
         </button>
@@ -571,7 +583,7 @@ function IssuePackButton({
           className={styles.issueButton}
           data-testid="field-tasks-issue"
           disabled={note !== null || issuing || !ticked}
-          onClick={() => (drafts > 0 ? setAsking(true) : void issue())}
+          onClick={() => next(null)}
         >
           <Icon name="upload" size={16} />
           {t('office.field_tasks.issue')}

@@ -262,6 +262,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/jobs/handlers/site-photo-display.ts',
       // EZD-1611c: the takeoff snapshot job reads the sent version, the company and project Defaults and writes the takeoff row through save_takeoff_snapshot (service_role only; no member write policy on takeoff).
       'app/src/server/jobs/handlers/takeoff-snapshot.ts',
+      // EZD-1502: the Spanish drafting job stores each draft through save_translation_draft.
+      'app/src/server/jobs/handlers/translation-draft.ts',
       'app/src/server/jobs/queue.ts',
       'app/src/server/jobs/runner.ts',
       // EZD-2020: the sweep's tunnel alert digest (called from api/jobs/sweep/route.ts) runs claim_tunnel_alert_digest and release_tunnel_alert_digest, granted to service_role only (audit 2026-11-27 X3).
@@ -270,8 +272,14 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/lock/sweep.ts',
       // EZD-1115: the sweep's Model changed pass (called from api/jobs/sweep/route.ts) runs sweep_render_checks, granted to service_role only (07 model.saved).
       'app/src/server/renders/check-sweep.ts',
+      // EZD-1105: Render on this device's completion reads the uploaded full.png, writes the copies and moves the render to Needs review (no member write on render), after public.device_render_uploaded checked the member's own running device render.
+      'app/src/server/renders/device.ts',
       // EZD-1104a: the local render worker's claim signs the claimed render's guide, mask and one result upload, and its complete reads that upload, writes the copies and finishes the job (no member or anon policy on renders; job_complete is service_role only), after render_worker_claim / render_worker_complete checked the worker's key and claim as anon (docs/architecture.md exception).
       'app/src/server/renders/worker.ts',
+      // EZD-1211: the client's Approve writes (or, on a refused approve step, removes) the one signature file exports/<tenant>/<project>/approvals/<selection_set id>.png (no member or anon policy on it), only after approve_selection_set passed its check-only call as anon (docs/architecture.md exception).
+      'app/src/server/sends/approve.ts',
+      // EZD-1212: the client's Download selections PDF signs (900 s) the one file exports/<tenant>/<project>/selections/<send>.pdf (no anon policy on exports), only after client_selections_pdf answered that send as approved behind a live link as anon (docs/architecture.md exception).
+      'app/src/server/sends/selections-pdf-file.ts',
       // EZD-1201: the sweep's share link reminder pass (called from api/jobs/sweep/route.ts) runs sweep_share_link_reminders, granted to service_role only (07 share_link.expiring).
       'app/src/server/share-links/sweep.ts',
       // EZD-123: the sweep's daily cleanup enqueue (called from api/jobs/sweep/route.ts) runs enqueue_version_cleanup, granted to service_role only (Q-0700 decisions 03).

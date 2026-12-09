@@ -34,6 +34,9 @@ export type FieldTasksList = {
   lastIssue: LastIssue | null;
   /** EZD-1421 (S22 Issue field pack "Needs at least one published task or a sent version"): a version was sent. */
   hasSentVersion: boolean;
+  /** EZD-1502 (assumptions EZD-1502 Settled "Issue field pack while Spanish is not ready"): published and done tasks
+   * with no Spanish yet while an assigned member reads Spanish; 0 otherwise, and absent without Edit field tasks. */
+  spanishPending?: number;
 };
 
 /** A room of the model, as the Tasks tab lists it. */

@@ -6,6 +6,7 @@
 // another project's or another company's task is left as it was; the pack lists published and done tasks in phase
 // order (Demo, Rough-in, Finish) and counts the published ones as open.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { seedFieldPack } from '../../../e2e/fixtures/field-pack';
 import { setPermissions } from '../../../test-harness/permissions/grant';
 import {
@@ -68,6 +69,16 @@ const taskRow = async (id: string): Promise<TaskRow> =>
       select status, done_by, done_at, done_change_id, photos, text_en, text_es, edited_on_phone_at
       from public.field_task where id = ${id}::uuid`
   )[0]!;
+
+// EZD-1502: a member's publish, English edit or saved note queues a translation_draft job, so this file holds the
+// shared job-queue lock (test-harness/jobs/queue-lock.ts); the file-level afterAll runs after the company is removed.
+let releaseJobQueue: () => Promise<void> = async () => {};
+beforeAll(async () => {
+  releaseJobQueue = await holdJobQueueShared();
+}, 180000);
+afterAll(async () => {
+  await releaseJobQueue();
+});
 
 describe('EZD-1409 field tasks', () => {
   let tA = '';
@@ -252,7 +263,8 @@ describe('EZD-1409 field tasks', () => {
       code: 'task_not_found',
     });
     const r = await editFieldTask(db(office) as never, pA, task, '  Set the vanity level  ');
-    expect(r).toMatchObject({ ok: true, textEn: 'Set the vanity level', textEs: 'Colocar el tocador' });
+    // EZD-1502: an English edit clears the old Spanish in the same write and queues the new text for drafting.
+    expect(r).toMatchObject({ ok: true, textEn: 'Set the vanity level', textEs: null });
     const s = await editFieldTask(db(spanish) as never, pA, task, 'Colocar el tocador nivelado');
     expect(s).toMatchObject({ ok: true, textEn: 'Set the vanity level', textEs: 'Colocar el tocador nivelado' });
     const row = await taskRow(task);

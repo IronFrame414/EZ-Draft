@@ -7,10 +7,18 @@ import { adminSql, withRollback, type Sql } from '../../../test-harness/rls/db';
 
 // AC-EZD-1932-2: the intended signed-out set, sorted.
 const SIGNED_OUT_DEFINERS = [
+  // EZD-1211: the client's Approve (S18 Approve; the email is checked again inside).
+  'approve_selection_set',
   // EZD-1208: the client's selection choice (S18 Selections rows; S18b Choose).
   'choose_selection',
   // EZD-1202: the signed-out client page's fields (S18; Q-0700).
   'client_page',
+  // EZD-1203: the storage policy check for a live client link's gallery renders and before photos.
+  'client_render_object_readable',
+  // EZD-1203: the signed-out client page's render gallery (S18 Render gallery).
+  'client_renders',
+  // EZD-1212: the approved send's Selections PDF file behind a live client link (S18 States "Approved").
+  'client_selections_pdf',
   // EZD-2032: the storage policy check for a live client link's sheet images.
   'client_sheet_object_readable',
   // EZD-2032: the signed-out client page's Plans tab (S18; Q-0911).

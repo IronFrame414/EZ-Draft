@@ -283,6 +283,45 @@ describe('EZD-1108 selections not visible in the render', () => {
   });
 });
 
+// EZD-1211 (vault/build/assumptions/EZD-1211.md Settled "Pointer owed by EZD-1211: the S08 Selections list": the list
+// switches to the selection rows, chosen or open, newest per offer; the model fallback applies only before any send).
+describe('EZD-1211 selections from the client sends', () => {
+  const objects: Objects = new Map([
+    ['b1', { type: 'cabinet_box', data: { attributes: { finish: 'Shaker, Midnight' } } }],
+  ]) as never;
+  const offers = [
+    { offerId: 'o-1', kind: 'edge_profile', label: 'Countertop edge', choice: 'Half bullnose', chosenAt: '2026-10-11T15:30:00+00:00' },
+    { offerId: 'o-2', kind: 'finish', label: 'Hardware', choice: null, chosenAt: null },
+  ];
+
+  it('after a client send: one row per offer, chosen with the item and its date, or open', () => {
+    expect(selectionsOf(objects, () => null, { sent: true, offers })).toEqual([
+      {
+        row: 'offer',
+        offerId: 'o-1',
+        label: 'Countertop edge',
+        value: 'Half bullnose',
+        status: 'chosen',
+        chosenAt: '2026-10-11T15:30:00+00:00',
+      },
+      { row: 'offer', offerId: 'o-2', label: 'Hardware', value: null, status: 'open' },
+    ]);
+    // A send with no offers shows no model rows either.
+    expect(selectionsOf(objects, () => null, { sent: true, offers: [] })).toEqual([]);
+  });
+
+  it('before any send the list is the model’s four rows, each open', () => {
+    const rows = selectionsOf(objects, () => null, { sent: false, offers: [] });
+    expect(rows.map((r) => [r.row, r.value, r.status])).toEqual([
+      ['countertop_edge', null, 'open'],
+      ['cabinet_finish', 'Shaker, Midnight', 'open'],
+      ['hardware', null, 'open'],
+      ['grout', null, 'open'],
+    ]);
+    expect(selectionsOf(objects, () => null, null)).toEqual(rows);
+  });
+});
+
 describe('EZD-1108 the Step 2 inspector', () => {
   it('draws the board’s title, step line, four tiles (CSS swatches, no image), four ways, selections and note', () => {
     const setup = createValueStore<RenderSetupState>(chooseAngle(INITIAL_SETUP, VIEW));

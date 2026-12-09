@@ -292,4 +292,41 @@ test.describe('EZD-1420 Field tasks screen', () => {
       await phone.context.close();
     }
   });
+  // EZD-1502 (assumptions EZD-1502 Settled "Issue field pack while Spanish is not ready" and its wording): a published
+  // task with no Spanish yet while an assigned crew member reads Spanish asks before Issue. Cancel waits; Issue anyway
+  // issues.
+  test('EZD-1502 Issue asks when Spanish is not ready for an assigned Spanish reader; Cancel waits, Issue anyway issues', async ({
+    page,
+    signInAs: signInOffice,
+  }) => {
+    test.setTimeout(120_000);
+    const { tenant, project, kitchen, office, crew } = await setup();
+    const sql = harnessSql();
+    await sql`update public.app_user set language = 'es' where id = ${crew.appUserId}::uuid`;
+    await sql`insert into public.field_task
+      (tenant_id, project_id, room_id, room, phase, phase_position, position, text_en, status)
+      values (${tenant}::uuid, ${project}::uuid, ${kitchen}::uuid, 'Kitchen', 'Rough-in', 1, 0, 'Move the sink drain',
+        'published')`;
+    const issues = async () =>
+      (await sql<{ n: number }[]>`select count(*)::int as n from public.field_pack_issue
+        where project_id = ${project}::uuid`)[0]!.n;
+    const before = await issues();
+
+    await signInOffice(office.email);
+    await openTasks(page, project);
+    await page.getByTestId('field-tasks-issue-acknowledge').check();
+    await page.getByTestId('field-tasks-issue').click();
+    const ask = page.getByTestId('field-tasks-spanish-confirm');
+    await expect(ask).toContainText(
+      "Spanish isn't ready for 1 task yet. Spanish-speaking crew will see the English for those until it is. Issue anyway?",
+    );
+    await ask.getByRole('button', { name: 'Cancel' }).click();
+    await expect(ask).toBeHidden();
+    expect(await issues()).toBe(before);
+
+    await page.getByTestId('field-tasks-issue').click();
+    await page.getByTestId('field-tasks-spanish-confirm').getByRole('button', { name: 'Issue anyway' }).click();
+    await expect(page.getByText('Field pack issued')).toBeVisible();
+    await expect.poll(issues).toBe(before + 1);
+  });
 });

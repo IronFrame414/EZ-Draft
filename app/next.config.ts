@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
         loaders: [path.join(__dirname, 'tools', 'screen-messages-loader.cjs')],
         as: '*.js',
       },
+      // EZD-1105: the path tracer's libraries use three's source modules, not the build the editor entry shares, so
+      // the three classes only they name stay in the lazy chunk (app/tools/pathtracer-three-loader.cjs).
+      '**/node_modules/{three-gpu-pathtracer,three-mesh-bvh}/src/**/*.js': {
+        loaders: [path.join(__dirname, 'tools', 'pathtracer-three-loader.cjs')],
+      },
     },
   },
   // EZD-020 Step 5 (vault/plans/EZD-020.md): browser source maps for the entry contents check in the gate and CI

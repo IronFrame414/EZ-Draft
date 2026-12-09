@@ -25,7 +25,17 @@ export type ClientPageView = {
   // EZD-1215 (assumptions EZD-1215 Settled "What is stored on sent_package"): the sheet numbers the contractor ticked,
   // in set order; absent for a send without the list (a Share from another tab, or a send made before EZD-1215).
   sheets?: string[];
+  // EZD-1211 (S18 States "Approved", "New version sent"): this send's approval record, absent until the client
+  // approves; and when an earlier client send of the project was approved, when (the newest such approval).
+  approval?: ClientApproval;
+  earlierApprovedAt?: string;
 };
+
+// EZD-1211 (assumptions EZD-1211 Settled "Approved state and confirmation"): what the page shows of an approval: the
+// signer, the time and the device's time zone at approval, and each offer of the send with the chosen item or null
+// (still open). No email, IP or signature.
+export type ClientApprovalItem = { label: string; choice: string | null };
+export type ClientApproval = { printedName: string; approvedAt: string; timeZone: string; items: ClientApprovalItem[] };
 
 // One choice of an offer. No cost or sell field: only an edge choice carries its price difference as a total (S18b
 // Decision 2), in dollars.
@@ -274,4 +284,131 @@ export function signatureCaption(
     key: version.kind === 'rev' ? 'client.signature_caption.rev' : 'client.signature_caption.version',
     params: { name, date: longDate(nowIso, timeZone), n: version.no },
   };
+}
+
+// EZD-1211 (S18 Approve; S18 Decision 1; assumptions EZD-1211 Settled "Approve conditions", "Approved state and
+// confirmation").
+
+/** The approval record as the database answers it (`tz` there), keeping only the listed fields; null when not one. */
+export function toClientApproval(raw: unknown): ClientApproval | null {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const printedName = text(r.printedName, 200);
+  const tz = typeof r.timeZone === 'string' ? r.timeZone : r.tz;
+  if (!printedName || typeof r.approvedAt !== 'string' || Number.isNaN(Date.parse(r.approvedAt))) return null;
+  const items: ClientApprovalItem[] = [];
+  for (const i of Array.isArray(r.items) ? (r.items as unknown[]) : []) {
+    if (i === null || typeof i !== 'object') continue;
+    const q = i as Record<string, unknown>;
+    const label = text(q.label, 100);
+    if (!label) continue;
+    items.push({ label, choice: text(q.choice, 200) });
+  }
+  return {
+    printedName,
+    approvedAt: r.approvedAt,
+    timeZone: typeof tz === 'string' && tz !== '' ? tz : 'America/New_York',
+    items,
+  };
+}
+
+/**
+ * Approve is enabled when the email is verified, a printed name is typed (1 to 200 characters after trimming), the
+ * signature has at least one stroke, and at least one offer is chosen. A send with no offers needs only the first
+ * three. Choosing alone is never approval.
+ */
+export function canApprove(o: {
+  verified: boolean;
+  printedName: string;
+  strokes: number;
+  offers: readonly ClientOffer[];
+  selections: Record<string, string>;
+}): boolean {
+  const name = o.printedName.trim();
+  if (!o.verified || name.length < 1 || name.length > 200 || o.strokes < 1) return false;
+  return o.offers.length === 0 || o.offers.some((offer) => chosenChoice(offer, o.selections) !== null);
+}
+
+/** An approval's chosen items and the labels still open, each in the send's order. */
+export function approvalLists(approval: ClientApproval): { chosen: { label: string; choice: string }[]; open: string[] } {
+  const chosen: { label: string; choice: string }[] = [];
+  const open: string[] = [];
+  for (const i of approval.items) {
+    if (i.choice === null) open.push(i.label);
+    else chosen.push({ label: i.label, choice: i.choice });
+  }
+  return { chosen, open };
+}
+
+// EZD-1203 (S18 Render gallery swipe / dots, Before/after slider; vault/build/assumptions/EZD-1203.md Settled rows
+// "Which renders the gallery shows", "Where the client-ready list comes from", "Image sizes and links", "Order, swipe
+// and dots"): one slide of the render card. `src` is the signed 1600 px preview, `thumb` the signed 400 px thumb and
+// `before` the signed site photo display copy, or null for a render from a camera view (no slider). Signed links live
+// at most SIGNED_DOWNLOAD_SECONDS. No cost, instructions or people.
+export type ClientRenderView = {
+  id: string;
+  /** Stored without its hyphen (K01). */
+  code: string | null;
+  name: string | null;
+  src: string;
+  thumb: string;
+  before: string | null;
+  designOptionId: string | null;
+  cameraViewId: string | null;
+  sitePhotoId: string | null;
+};
+
+export type ClientRendersResult =
+  | { status: 'active'; renders: ClientRenderView[] }
+  | { status: 'expired'; company: string }
+  | { status: 'not_found' }
+  | { status: 'unavailable' };
+
+/** The S08b code as shown: K01 becomes "K-01". */
+export function renderCodeLabel(code: string | null): string | null {
+  return code !== null && /^[A-Z][0-9]{2}$/.test(code) ? `${code[0]}-${code.slice(1)}` : null;
+}
+
+/** Settled "Order, swipe and dots": code order (room letter, then number); a render without a code goes last. */
+export function byRenderCode<T extends { code: string | null }>(renders: readonly T[]): T[] {
+  return renders
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => {
+      if (a.r.code === b.r.code) return a.i - b.i;
+      if (a.r.code === null) return 1;
+      if (b.r.code === null) return -1;
+      return a.r.code < b.r.code ? -1 : 1;
+    })
+    .map((x) => x.r);
+}
+
+/** Settled "Before/after slider": the handle starts at the middle. */
+export const SLIDER_START = 50;
+/** Settled "Before/after slider": an arrow key moves the handle 5%. */
+export const SLIDER_STEP = 5;
+
+/** The handle's position after a key, 0 to 100; null for a key the slider does not take. */
+export function sliderKey(pos: number, key: string): number | null {
+  const clamp = (v: number) => Math.min(100, Math.max(0, v));
+  if (key === 'ArrowLeft' || key === 'ArrowDown') return clamp(pos - SLIDER_STEP);
+  if (key === 'ArrowRight' || key === 'ArrowUp') return clamp(pos + SLIDER_STEP);
+  if (key === 'Home') return 0;
+  if (key === 'End') return 100;
+  return null;
+}
+
+/** The handle's position for a pointer at `x` across a box from `left` that is `width` wide, 0 to 100. */
+export function sliderAt(x: number, left: number, width: number): number {
+  if (!(width > 0)) return SLIDER_START;
+  return Math.min(100, Math.max(0, ((x - left) / width) * 100));
+}
+
+/** A swipe of at least this many pixels moves one slide. */
+export const SWIPE_PX = 40;
+
+/** Settled "Order, swipe and dots": a swipe moves one slide; left is the next one. Stays within the slides. */
+export function slideAfterSwipe(index: number, dx: number, count: number): number {
+  if (Math.abs(dx) < SWIPE_PX) return index;
+  const next = dx < 0 ? index + 1 : index - 1;
+  return Math.min(count - 1, Math.max(0, next));
 }

@@ -70,10 +70,16 @@ const STORAGE_POLICIES = [
   'storage_exports_model_insert',
   'storage_exports_model_select',
   'storage_renders_input_insert',
+  'storage_renders_device_insert',
   'storage_exports_field_pack_select',
+  'storage_exports_selections_select',
+  'storage_renders_client_gallery_select',
+  'storage_media_client_gallery_select',
 ];
 // EZD-1411: the field pack PDFs of an issue, read by a member with View projects who can see the project.
 const FIELD_PACK_POLICY = 'storage_exports_field_pack_select';
+// EZD-1212: an approved client send's selections PDF, read by a member with Send to client who can see the project.
+const SELECTIONS_POLICY = 'storage_exports_selections_select';
 // EZD-1014: the 3D model files of one saved version, written through a server-signed upload and read back.
 const MODEL_POLICIES = ['storage_exports_model_insert', 'storage_exports_model_select'];
 // EZD-1101: the one renders policy, a select by project scope.
@@ -82,6 +88,12 @@ const RENDERS_POLICY = 'storage_renders_select';
 const OWN_EXPORT_POLICY = 'storage_exports_own_job_select';
 // EZD-2032: the one policy for anon, a select the signed-out server signs a live client link's sheet images with.
 const CLIENT_SHEETS_POLICY = 'storage_exports_client_sheets_select';
+// EZD-1203: the two more anon selects the signed-out server signs a live client link's gallery renders and their before
+// photos with.
+const CLIENT_GALLERY_POLICIES: Record<string, string> = {
+  storage_renders_client_gallery_select: 'renders',
+  storage_media_client_gallery_select: 'media',
+};
 
 const sha = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const db = (s: Session) => s.serverDb as unknown as DbClient;
@@ -228,10 +240,30 @@ describe('EZD-132 file storage', () => {
     // renders/<tenant>/<project>/<render>/, signed by the server for the render's requester before it is queued.
     // EZD-1411 (20261208231100): eighteen, storage_exports_field_pack_select added: a select of an issued field
     // pack's PDF job folder for a member with View projects who can see the project.
-    expect(names).toHaveLength(18);
+    // EZD-1105 (20261209140000): nineteen, storage_renders_device_insert added: a device render's full.png under
+    // renders/<tenant>/<project>/<render>/, signed by the server for the render's requester while it runs.
+    // EZD-1212 (20261209170000): twenty, storage_exports_selections_select added: a select of a project's selections
+    // PDFs under exports/<tenant>/<project>/selections/<send>.pdf for a member with Send to client who can see the
+    // project.
+    // EZD-1203 (20261209193311): twenty-two, storage_renders_client_gallery_select and
+    // storage_media_client_gallery_select added, anon selects whose whole check is the bucket and
+    // client_render_object_readable (the server's gate header and a live client link's gallery files).
+    expect(names).toHaveLength(22);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
+      const galleryBucket = CLIENT_GALLERY_POLICIES[p.policyname];
+      if (galleryBucket !== undefined) {
+        expect(p.cmd).toBe('SELECT');
+        expect(p.roles).toEqual(['anon']);
+        expect(p.with_check).toBeNull();
+        expect(text).toContain(`bucket_id = '${galleryBucket}'`);
+        expect(text).toContain('client_render_object_readable(bucket_id, name)');
+        for (const word of ['renders', 'exports', 'jobs', 'sources', 'media'].filter((w) => w !== galleryBucket)) {
+          expect(text, p.policyname).not.toContain(word);
+        }
+        continue;
+      }
       if (p.policyname === CLIENT_SHEETS_POLICY) {
         expect(p.cmd).toBe('SELECT');
         expect(p.roles).toEqual(['anon']);
@@ -245,9 +277,13 @@ describe('EZD-132 file storage', () => {
         p.policyname === 'storage_exports_issued_select' ||
         p.policyname === OWN_EXPORT_POLICY ||
         p.policyname === FIELD_PACK_POLICY ||
+        p.policyname === SELECTIONS_POLICY ||
         MODEL_POLICIES.includes(p.policyname);
       // EZD-1109: the renders guide image and mask insert is a renders policy too (closed to the other buckets).
-      const rendersPolicy = p.policyname === RENDERS_POLICY || p.policyname === 'storage_renders_input_insert';
+      const rendersPolicy =
+        p.policyname === RENDERS_POLICY ||
+        p.policyname === 'storage_renders_input_insert' ||
+        p.policyname === 'storage_renders_device_insert';
       const closed = exportsPolicy
         ? ['renders', 'jobs']
         : rendersPolicy
@@ -258,6 +294,12 @@ describe('EZD-132 file storage', () => {
         expect(p.roles).toEqual(['authenticated']);
         expect(text).toContain("bucket_id = 'renders'");
         expect(text).toContain('render_input_upload_allowed(name)');
+      } else if (p.policyname === 'storage_renders_device_insert') {
+        // EZD-1105: the device render's full.png, server-signed only.
+        expect(p.cmd).toBe('INSERT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'renders'");
+        expect(text).toContain('render_device_upload_allowed(name)');
       } else if (rendersPolicy) {
         expect(p.cmd).toBe('SELECT');
         expect(p.roles).toEqual(['authenticated']);
@@ -279,6 +321,13 @@ describe('EZD-132 file storage', () => {
         expect(text).toContain("bucket_id = 'exports'");
         expect(text).toContain('field_pack_issue');
         expect(text).toContain('view_projects');
+      }
+      if (p.policyname === SELECTIONS_POLICY) {
+        expect(p.cmd).toBe('SELECT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'exports'");
+        expect(text).toContain("'selections'");
+        expect(text).toContain('send_to_client');
       }
       if (p.policyname === 'storage_exports_issued_select') {
         expect(p.cmd).toBe('SELECT');

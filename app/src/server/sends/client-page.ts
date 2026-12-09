@@ -6,6 +6,7 @@
 // leaves here and nothing in this file logs.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  toClientApproval,
   toClientOffers,
   toClientSelections,
   toClientSheetNumbers,
@@ -43,6 +44,9 @@ type Row = {
   edge_tops?: unknown;
   // EZD-1215: the ticked sheet numbers in set order, null without a list.
   sheets?: unknown;
+  // EZD-1211: this send's approval record, and the newest approval of an earlier client send of the project.
+  approval?: unknown;
+  earlier_approved_at?: unknown;
 };
 
 type EdgeTopRow = { offerId?: unknown; piece?: unknown; material?: unknown; sections?: unknown };
@@ -74,8 +78,11 @@ function withEdgeTops(offers: ClientOffer[], raw: unknown): ClientOffer[] {
 
 function toView(row: Row): ClientPageView {
   const sheets = toClientSheetNumbers(row.sheets);
+  const approval = toClientApproval(row.approval);
   return {
     ...(sheets === null ? {} : { sheets }),
+    ...(approval === null ? {} : { approval }),
+    ...(typeof row.earlier_approved_at === 'string' ? { earlierApprovedAt: row.earlier_approved_at } : {}),
     company: row.company,
     contact: { phone: row.company_phone, email: row.company_email },
     project: { name: row.project_name, type: row.project_type },

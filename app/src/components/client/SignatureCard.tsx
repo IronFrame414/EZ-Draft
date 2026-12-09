@@ -7,9 +7,14 @@
 // drawn with pointer events (finger or stylus), with Clear. The caption under it reads "{name} · {date} · approving
 // Version N". The open-items note lists the offers still without a choice. Approve is EZD-1211: the verify answer
 // only unlocks the page, and Approve sends the email again for the server to check.
+// EZD-1211: `signaturePng` draws the strokes once more on a canvas of the pad's size and gives the PNG Approve sends.
+// EZD-734 (Q-0782 "1 signature"; assumptions EZD-734 Settled "One signature or two"): when the send's shared sheets
+// include the tile layout sheet (A7.0, or A7.1 ... for further floors), the one signature also signs off the tile layout,
+// and the card says so under the pad: "Includes the tile layout (sheet A7.0)."
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { Icon } from '../icon/Icon';
 import { useT } from '../../lib/messages';
+import { isTileSheet } from '../../lib/sheets/tile-signoff';
 import { openItems, signatureCaption, type ClientPageView } from './client-page-model';
 import styles from './SignatureCard.module.css';
 
@@ -89,7 +94,7 @@ export function SignatureCard({
   state,
 }: {
   token: string;
-  page: Pick<ClientPageView, 'company' | 'version' | 'offers'>;
+  page: Pick<ClientPageView, 'company' | 'version' | 'offers' | 'sheets'>;
   selections: Record<string, string>;
   state: SignatureState;
 }) {
@@ -153,6 +158,7 @@ export function SignatureCard({
     ? signatureCaption(printedName, verified ? verify.name : '', page.version, new Date().toISOString())
     : null;
   const error = verify.kind === 'error' ? verify : null;
+  const signsTile = (page.sheets ?? []).some(isTileSheet);
 
   return (
     <section className={styles.card} aria-labelledby={`${id}-title`} data-testid="client-signature">
@@ -250,6 +256,11 @@ export function SignatureCard({
           {t(caption.key, caption.params)}
         </p>
       ) : null}
+      {signsTile ? (
+        <p className={styles.caption} data-testid="client-signature-tile">
+          {t('client.includes_tile_layout')}
+        </p>
+      ) : null}
       {open.length > 0 ? (
         <div className={styles.open} data-testid="client-open-items">
           <p className={styles.openLine}>{t('client.still_open', { items: open.join(', ') })}</p>
@@ -267,4 +278,33 @@ function drawStroke(ctx: CanvasRenderingContext2D, s: readonly Point[]) {
   if (s.length === 1) ctx.lineTo(s[0].x + 0.5, s[0].y + 0.5);
   for (let i = 1; i < s.length; i++) ctx.lineTo(s[i].x, s[i].y);
   ctx.stroke();
+}
+
+/** The pad's pixel size (the canvas attributes above). */
+const PAD = { width: 680, height: 160 } as const;
+// The ink of the stored signature: the board's ink colour, fixed so the file reads the same from any theme.
+const SIGNATURE_INK = '#14171c';
+
+/**
+ * EZD-1211: the strokes as a PNG data URL on a clear background, for Approve; null with no stroke or no canvas
+ * (assumptions EZD-1211 Settled "Signature image": the browser sends the pad as PNG).
+ */
+export function signaturePng(strokes: readonly Point[][]): string | null {
+  if (strokes.length === 0 || typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = PAD.width;
+  canvas.height = PAD.height;
+  const ctx = canvas.getContext?.('2d') ?? null;
+  if (!ctx) return null;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = SIGNATURE_INK;
+  for (const s of strokes) drawStroke(ctx, s);
+  try {
+    const url = canvas.toDataURL('image/png');
+    return url.startsWith('data:image/png;base64,') ? url : null;
+  } catch {
+    return null;
+  }
 }

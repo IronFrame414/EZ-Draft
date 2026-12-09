@@ -229,7 +229,8 @@ export function ProjectEditor({
     defaults: sessionDefaults,
     canManageDefaults,
     page,
-    props,
+    // EZD-1105: features read the dev hooks switch for their own test hooks (never on in production).
+    props: devHooks ? { ...props, devHooks } : props,
     reopen: retry,
     chosenView,
     planUp: showPlan,

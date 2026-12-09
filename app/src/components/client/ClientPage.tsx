@@ -9,7 +9,16 @@
 // EZD-1208 (S18 Selections rows; S18b; AC-EZD-1208-1): the Design tab's Selections card; a row opens its choice step
 // in place (ChoiceStep), and a saved choice shows on the card when the client comes back.
 // EZD-1210 (S18 Signature card; AC-EZD-1210-1): the Signature card under the Selections card, until the send is
-// approved (the approved state is EZD-1211's).
+// approved.
+// EZD-1211 (S18 Approve, States "Approved", "New version sent"; board S18Client footer; AC-EZD-1211-1): the Approve bar
+// under the Design tab (enabled when the email is verified, a printed name and a signature are present and one
+// selection is chosen; choosing alone is never approval), the confirmation after Approve, and the approved state:
+// the Approved card in place of the Signature card, choices read-only, Approve hidden. Comment is EZD-1204 and
+// Download selections PDF is EZD-1212.
+// EZD-1212 (S18 States "Approved: selections PDF available"): the Approved card and the menu hold Download selections
+// PDF once the send is approved.
+// EZD-1203 (S18 Layout "Render card"; Render gallery swipe / dots; board S18Client): the render card at the top of the
+// Design tab, above the Selections card; it reads its own renders and is absent when the send has none.
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../icon/Icon';
 import { Disclaimer } from '../disclaimer/Disclaimer';
@@ -17,16 +26,22 @@ import { InlineError } from '../states/InlineError';
 import { OfflineBannerView } from '../states/OfflineBanner';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
+import { ApprovedCard, SelectionsPdfButton } from './ApprovedCard';
 import { ChoiceStep } from './ChoiceStep';
 import { ClientPlans } from './ClientPlans';
+import { RenderGallery } from './RenderGallery';
 import { SelectionsCard } from './SelectionsCard';
-import { SignatureCard, useSignatureState } from './SignatureCard';
+import { SignatureCard, signaturePng, useSignatureState } from './SignatureCard';
 import {
+  canApprove,
   expiringBanner,
+  longDate,
   nextStep,
   versionLabel,
+  type ClientApproval,
   type ClientPageResult,
   type ClientPageView,
+  toClientApproval,
 } from './client-page-model';
 import styles from './ClientPage.module.css';
 
@@ -123,8 +138,63 @@ function Notice({ load, onRetry }: { load: Load; onRetry: () => void }) {
   return <InlineError message={KEYS.notFound} />;
 }
 
+export type ApproveError =
+  | 'error.client_email_mismatch'
+  | 'error.client_verify_throttled'
+  | 'error.selection_locked'
+  | 'client.approve_superseded'
+  | 'client.approve_needs_choice'
+  | 'client.approve_failed';
+
+const APPROVE_ERRORS: Record<string, ApproveError> = {
+  client_email_mismatch: 'error.client_email_mismatch',
+  client_verify_throttled: 'error.client_verify_throttled',
+  selection_locked: 'error.selection_locked',
+  approval_superseded: 'client.approve_superseded',
+  approval_needs_choice: 'client.approve_needs_choice',
+};
+
+/** POST /api/c/[token]/approve: the approval record, or the message key to show. */
+export async function postApprove(
+  token: string,
+  body: { email: string; printedName: string; signature: string; timeZone?: string },
+): Promise<{ ok: true; approval: ClientApproval } | { ok: false; key: ApproveError }> {
+  try {
+    const res = await fetch(`/api/c/${encodeURIComponent(token)}/approve`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      credentials: 'omit',
+    });
+    const json = (await res.json()) as { approval?: unknown; error?: { code?: string } } | null;
+    const approval = res.status === 200 ? toClientApproval(json?.approval) : null;
+    if (approval) return { ok: true, approval };
+    const key = APPROVE_ERRORS[json?.error?.code ?? ''];
+    if (key) return { ok: false, key };
+  } catch {
+    // Offline or a failed read: the generic line below.
+  }
+  return { ok: false, key: 'client.approve_failed' };
+}
+
+function deviceTimeZone(): string | undefined {
+  try {
+    return new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+}
+
+type ApproveState = { kind: 'idle' } | { kind: 'sending' } | { kind: 'error'; key: ApproveError };
+
 function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
   const t = useT();
+  // EZD-1211: the approval record, from the page read or from Approve just now (then with the thank-you line).
+  const [approval, setApproval] = useState<ClientApproval | null>(page.approval ?? null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [approve, setApprove] = useState<ApproveState>({ kind: 'idle' });
+  const locked = page.selectionsLocked || approval !== null;
   const [tab, setTab] = useState<'design' | 'plans'>('design');
   const [selections, setSelections] = useState<Record<string, string>>(page.selections);
   // The open steps, newest last: Back returns to the previous step, or to the page from the first.
@@ -134,6 +204,35 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
   const online = useOnline();
   const label = hydrated ? versionLabel(page.version) : null;
   const expiring = hydrated ? expiringBanner(page.expiresAt, page.reminderLeadDays, new Date()) : null;
+  const ready = canApprove({
+    verified: signature.verify.kind === 'verified',
+    printedName: signature.printedName,
+    strokes: signature.strokes.length,
+    offers: page.offers,
+    selections,
+  });
+  const onApprove = async () => {
+    if (!ready || approve.kind === 'sending') return;
+    const png = signaturePng(signature.strokes);
+    if (png === null) {
+      setApprove({ kind: 'error', key: 'client.approve_failed' });
+      return;
+    }
+    setApprove({ kind: 'sending' });
+    const r = await postApprove(token, {
+      email: signature.email,
+      printedName: signature.printedName.trim(),
+      signature: png,
+      timeZone: deviceTimeZone(),
+    });
+    if (r.ok) {
+      setApproval(r.approval);
+      setConfirmed(true);
+      setApprove({ kind: 'idle' });
+    } else {
+      setApprove({ kind: 'error', key: r.key });
+    }
+  };
   const stepIndex = steps.at(-1);
   const stepOffer = stepIndex === undefined ? undefined : page.offers[stepIndex];
   if (stepIndex !== undefined && stepOffer) {
@@ -146,7 +245,7 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
         index={stepIndex}
         count={page.offers.length}
         chosenKey={selections[stepOffer.offerId] ?? null}
-        locked={page.selectionsLocked}
+        locked={locked}
         onBack={() => setSteps((s) => s.slice(0, -1))}
         onChosen={(choice) => {
           setSelections((prev) => ({ ...prev, [stepOffer.offerId]: choice }));
@@ -172,7 +271,7 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
               {label ? t(label.key, label.params) : null}
             </p>
           </div>
-          <ClientMenu page={page} />
+          <ClientMenu page={page} pdfToken={approval !== null ? token : null} />
         </div>
         <div role="tablist" aria-label={t('client.tabs')} className={styles.tabs}>
           <button
@@ -212,14 +311,40 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
             {!online ? <OfflineBannerView message={KEYS.offline} /> : null}
           </div>
         ) : null}
+        {tab === 'design' ? <RenderGallery token={token} /> : null}
         {tab === 'design' ? (
           <SelectionsCard offers={page.offers} selections={selections} onOpen={(i) => setSteps([i])} />
         ) : null}
-        {tab === 'design' && !page.selectionsLocked ? (
+        {tab === 'design' && approval !== null ? <ApprovedCard approval={approval} confirmation={confirmed} token={token} /> : null}
+        {tab === 'design' && !locked && page.earlierApprovedAt !== undefined && hydrated ? (
+          <p className={styles.earlier} data-testid="client-earlier-approval">
+            {t('client.earlier_approval', { date: longDate(page.earlierApprovedAt) })}
+          </p>
+        ) : null}
+        {tab === 'design' && !locked ? (
           <SignatureCard token={token} page={page} selections={selections} state={signature} />
         ) : null}
         {tab === 'plans' && page.sharesSheets ? <ClientPlans token={token} /> : null}
       </main>
+      {tab === 'design' && !locked ? (
+        <div className={styles.actions}>
+          {approve.kind === 'error' ? (
+            <p role="alert" className={styles.approveError} data-testid="client-approve-error">
+              {t(approve.key, { company: page.company })}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            className={styles.approve}
+            data-testid="client-approve"
+            disabled={!ready || !online || approve.kind === 'sending'}
+            onClick={() => void onApprove()}
+          >
+            <Icon name="check" size={19} />
+            {t(approve.kind === 'sending' ? 'client.approving' : 'client.approve')}
+          </button>
+        </div>
+      ) : null}
       <footer className={styles.footer}>
         <Disclaimer placement="page" />
       </footer>
@@ -227,7 +352,8 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
   );
 }
 
-function ClientMenu({ page }: { page: ClientPageView }) {
+// EZD-1212: once the send is approved the menu also holds Download selections PDF.
+function ClientMenu({ page, pdfToken }: { page: ClientPageView; pdfToken: string | null }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const contact = t('client.contact', { company: page.company });
@@ -257,6 +383,7 @@ function ClientMenu({ page }: { page: ClientPageView }) {
               {page.contact.email}
             </a>
           ) : null}
+          {pdfToken !== null ? <SelectionsPdfButton token={pdfToken} className={styles.menuPdf} /> : null}
         </div>
       ) : null}
     </div>

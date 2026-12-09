@@ -43,9 +43,9 @@ describe('EZD-1202 client page shell', () => {
     expect(html).toContain(DISCLAIMER);
   });
 
-  it('parts built by later tickets stay hidden: no Comment, Approve or Compare', () => {
+  it('parts built by later tickets stay hidden: no Comment or Compare', () => {
     const html = render({ status: 'active', page: { ...PAGE, sharesSheets: true } });
-    for (const text of ['Approve', 'Comment', 'Compare', 'Download selections PDF']) {
+    for (const text of ['Comment', 'Compare', 'Download selections PDF']) {
       expect(html).not.toContain(text);
     }
   });
@@ -76,5 +76,37 @@ describe('EZD-1202 client page shell', () => {
     expect(withSheets).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*>Plans</);
     const without = render({ status: 'active', page: PAGE });
     expect(without).not.toContain('>Plans<');
+  });
+
+  // EZD-1211 (S18 Approve, States "Approved", "Not verified"; board S18Client footer).
+  it('EZD-1211 an open send shows Approve, off until the client has verified, signed and chosen', () => {
+    const html = render({ status: 'active', page: PAGE });
+    expect(html).toMatch(/<button[^>]*data-testid="client-approve"[^>]*disabled=""[^>]*>.*Approve<\/button>/);
+    expect(html).toContain('data-testid="client-signature"');
+    expect(html).not.toContain('data-testid="client-approved"');
+  });
+
+  it('EZD-1211 an approved send is read-only: signer, date, items; Approve and the signature card are gone', () => {
+    const html = render({
+      status: 'active',
+      page: {
+        ...PAGE,
+        selectionsLocked: true,
+        approval: {
+          printedName: 'Jo Hendricks',
+          approvedAt: '2026-10-12T03:30:00+00:00',
+          timeZone: 'America/Chicago',
+          items: [
+            { label: 'Cabinet', choice: 'Shaker White' },
+            { label: 'Hardware', choice: null },
+          ],
+        },
+      },
+    });
+    expect(html).toContain('Signed by Jo Hendricks · Oct 11, 2026');
+    expect(html).toContain('Shaker White');
+    expect(html).toContain('Still open: Hardware');
+    expect(html).not.toContain('data-testid="client-approve"');
+    expect(html).not.toContain('data-testid="client-signature"');
   });
 });

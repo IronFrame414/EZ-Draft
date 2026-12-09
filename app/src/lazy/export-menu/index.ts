@@ -43,6 +43,12 @@
 // permission; no event"): BIM model (IFC), after the 3D model. It says "Generating IFC…", has the IFC worker write the
 // file from the open model (ifc-export-run; the writer loads with the worker on its press) and downloads it. Built in
 // the browser, so it works offline and stores nothing. Not a PDF: no box.
+// EZD-1212 (08 Exports "Selections PDF · Send to client"; assumptions EZD-1212 Settled "Who downloads, and the Q-0209
+// box": "a 'Selections PDF' entry in the Export menu (EZD-721), for members with Send to client, for the newest approved
+// send; this entry takes the EZD-736 box"): Selections PDF, after the Scope and Detail PDFs, listed only when the
+// editor says the member holds Send to client (`canSendToClient`). Its press opens the Permit set's dialog (the box and
+// Export); Export asks for the file made at approval and downloads it, or says it is still being made or that no send
+// is approved yet. It needs the server, so it is disabled offline with "Needs connection".
 import { createElement } from 'react';
 import type { ExportEntry, ExportFilesResult, ExportPanelResult } from '../../components/shell/ExportMenu';
 import { PermitPdfDialog } from '../../components/shell/PermitPdfDialog';
@@ -58,6 +64,7 @@ import {
   runDetailExport,
   runPermitExport,
   runScopeExport,
+  runSelectionsPdf,
   type DetailPage,
   type ExportDeps,
   type ExportSync,
@@ -94,6 +101,8 @@ export type ExportEntriesInput = {
   readonly toast: (key: MessageKey) => void;
   /** EZD-1613: opens the Takeoff tab; absent: no Takeoff entry. */
   readonly openTakeoff?: () => void;
+  /** EZD-1212: the member holds Send to client for this project; absent or false: no Selections PDF entry. */
+  readonly canSendToClient?: boolean;
   readonly deps?: ExportDeps;
   /** EZD-1021: writes the IFC file of the objects; absent: the IFC worker. */
   readonly makeIfc?: (objects: Objects, input: IfcFileInput) => Promise<Uint8Array>;
@@ -306,6 +315,35 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
         }),
     };
   };
+  const selectionsPdf = (): ExportPanelResult => {
+    const title = t('office.export_menu.selections_pdf');
+    return {
+      title,
+      panel: (close) =>
+        createElement(PermitPdfDialog, {
+          title,
+          acknowledgeLabel: t('office.export_menu.acknowledge'),
+          exportLabel: t('office.export_menu.permit_export'),
+          cancelLabel: t('office.export_menu.permit_cancel'),
+          onExport: async () => {
+            const run = await runSelectionsPdf(projectId, deps);
+            if (run.outcome === 'ready') {
+              deps.download(run.url, run.name);
+              return true;
+            }
+            toast(
+              run.outcome === 'preparing'
+                ? 'office.export_menu.selections_preparing'
+                : run.outcome === 'none'
+                  ? 'office.export_menu.selections_none'
+                  : 'office.export_menu.failed',
+            );
+            return run.outcome !== 'failed';
+          },
+          onClose: close,
+        }),
+    };
+  };
   const cabinetCsv = async () => {
     const objects = input.objects();
     if (objects === null) return;
@@ -330,6 +368,16 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
             run: () => detailPdf(detailId),
           },
         ]),
+    ...(input.canSendToClient === true
+      ? [
+          {
+            id: 'selections_pdf',
+            label: t('office.export_menu.selections_pdf'),
+            offlineHint: t('office.export_menu.needs_connection'),
+            run: selectionsPdf,
+          },
+        ]
+      : []),
     {
       id: 'cad_dxf',
       label: t('office.export_menu.cad_dxf'),

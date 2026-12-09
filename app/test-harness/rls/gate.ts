@@ -41,11 +41,23 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'client_sheets', args: { p_token_hash: null } },
   // EZD-2032: the storage policy check for a live client link's sheet images (anon only).
   { fn: 'client_sheet_object_readable', args: { p_name: null } },
+  // EZD-1203: the client page's render gallery and the storage policy check for its files (anon only).
+  { fn: 'client_renders', args: { p_token_hash: null } },
+  { fn: 'client_render_object_readable', args: { p_bucket: null, p_name: null } },
   // EZD-1208: the client's selection choice (anon only) and the members' read of a project's choices (authenticated).
   { fn: 'choose_selection', args: { p_token_hash: null, p_offer: null, p_choice: null } },
   { fn: 'project_selections', args: { p_project: null } },
   // EZD-1210: the client's email check before signing (anon only).
   { fn: 'verify_client_email', args: { p_token_hash: null, p_email: null } },
+  // EZD-1211: the client's Approve (anon only) and the members' read of the client sends' offers (authenticated).
+  {
+    fn: 'approve_selection_set',
+    args: { p_token_hash: null, p_email: null, p_printed_name: null, p_tz: null, p_ip: null, p_set_id: null },
+  },
+  { fn: 'project_selection_offers', args: { p_project: null } },
+  // EZD-1212: the client's Selections PDF file (anon only) and the members' newest approved send (authenticated).
+  { fn: 'client_selections_pdf', args: { p_token_hash: null } },
+  { fn: 'project_selections_pdf', args: { p_project: null } },
   { fn: 'renew_share_link', args: { p_sent_package: null, p_expiry_days: null, p_ip: null } },
   { fn: 'revoke_share_link', args: { p_sent_package: null } },
   { fn: 'list_share_links', args: { p_project: null } },
@@ -288,6 +300,10 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'queue_render', args: { p_render: null } },
   // EZD-1109: point an unqueued render at its uploaded mask, authenticated only.
   { fn: 'set_render_mask', args: { p_render: null } },
+  // EZD-1105: Render on this device: make, complete-check and fail a device render, authenticated only.
+  { fn: 'start_device_render', args: { p_project: null } },
+  { fn: 'device_render_uploaded', args: { p_render: null } },
+  { fn: 'fail_device_render', args: { p_render: null } },
   // EZD-1111: set a render's code and name (Render view), authenticated only.
   { fn: 'update_render_label', args: { p_render: null } },
   // EZD-1112: add, resolve and delete a render comment pin (Render view), authenticated only.

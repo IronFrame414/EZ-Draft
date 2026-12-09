@@ -53,6 +53,7 @@ describe('EZD-009 job handlers', () => {
       'site_photo_display',
       'takeoff_snapshot',
       'test',
+      'translation_draft',
     ]);
     const text = testFiles(appSrc)
       .map((f) => readFileSync(f, 'utf8'))

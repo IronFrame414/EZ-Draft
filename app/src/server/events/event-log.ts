@@ -55,7 +55,8 @@ const TRANSACTION = { mode: 'transaction' } as const;
 export const EVENT_LOG: EventLogRules = {
   // EZD-717: public.issue_permit_set writes the row in the issue's own transaction.
   'plan_set.issued': TRANSACTION,
-  'selection.approved': SINK,
+  // EZD-1211: public.approve_selection_set writes the row in the approval's own transaction.
+  'selection.approved': TRANSACTION,
   // EZD-718: the permit_revision insert trigger writes the row in the send's or issue's own transaction.
   'revision.created': TRANSACTION,
   'change_order.sent': SINK,
@@ -112,7 +113,8 @@ export const EVENT_LOG: EventLogRules = {
   'render.comment_created': TRANSACTION,
   // EZD-1116: written by the download route after the labeled image is made, under the member, on the project.
   'render.downloaded': SINK,
-  'translation.created': SINK,
+  // EZD-1502: written by public.save_translation_draft in the save's transaction (the job has no session).
+  'translation.created': TRANSACTION,
   'translation.approved': SINK,
   'field.measurement_submitted': SINK,
   'field.measurement_approved': SINK,

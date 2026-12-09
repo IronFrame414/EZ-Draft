@@ -5,6 +5,7 @@
 // completes its task writes one field_task.completed with the task, room, photo count, member and the phone's time;
 // a resend or a second check of a done task writes none.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { holdJobQueueShared } from '../../../../../../../test-harness/jobs/queue-lock';
 import { seedFieldPack } from '../../../../../../../e2e/fixtures/field-pack';
 import { setPermissions } from '../../../../../../../test-harness/permissions/grant';
 import {
@@ -93,6 +94,16 @@ const checkAction = (taskId: string) => ({
   baseVersionId: null,
   queuedAt: QUEUED_AT,
   photo: null,
+});
+
+// EZD-1502: a member's publish, English edit or saved note queues a translation_draft job, so this file holds the
+// shared job-queue lock (test-harness/jobs/queue-lock.ts); the file-level afterAll runs after the company is removed.
+let releaseJobQueue: () => Promise<void> = async () => {};
+beforeAll(async () => {
+  releaseJobQueue = await holdJobQueueShared();
+}, 180000);
+afterAll(async () => {
+  await releaseJobQueue();
 });
 
 describe('EZD-1409 field task routes', () => {

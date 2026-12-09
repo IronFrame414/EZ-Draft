@@ -333,6 +333,9 @@ export const en = {
   // EZD-733: the room's floor tile (vault/build/assumptions.md EZD-733, wording for Josh to confirm).
   'office.left_panel.field.floor_tile': 'Floor tile',
   'office.left_panel.no_floor_tile': 'None',
+  // EZD-734: the floor tile fields' sign-off line (assumptions EZD-734 Settled "Where who signed and when shows").
+  'office.left_panel.tile_signed': 'Tile layout signed off by {name} · {date}',
+  'office.left_panel.tile_changed': 'Tile layout changed since sign-off',
   'office.left_panel.add_floor_tile': 'Add floor tile',
   'office.left_panel.floor_tile.pattern': 'Tile pattern',
   'office.left_panel.floor_tile.width': 'Tile width',
@@ -901,6 +904,10 @@ export const en = {
   'office.export_menu.files': '{n} files',
   'office.export_menu.download_all': 'Download all',
   'office.export_menu.scope_pdf': 'Scope PDF',
+  // EZD-1212: the Selections PDF entry (members with Send to client); wording for Josh except the name (08 Exports).
+  'office.export_menu.selections_pdf': 'Selections PDF',
+  'office.export_menu.selections_preparing': 'The selections PDF is being made. Try again in a minute.',
+  'office.export_menu.selections_none': 'No approved selections yet.',
   'office.export_menu.scope_version': 'Version',
   'office.export_menu.scope_working_copy': 'Working copy',
   'office.export_menu.scope_version_no': 'Version {n}',
@@ -1161,6 +1168,9 @@ export const en = {
   'office.render_setup.selections.grout': 'Grout color',
   'office.render_setup.selections.none': 'Not chosen',
   'office.render_setup.selections.open': 'open',
+  // EZD-1211: a row the client chose on a client send (wording rows in vault/build/assumptions/EZD-1211.md).
+  'office.render_setup.selections.client_chose': 'client chose',
+  'office.render_setup.selections.client_chose_on': 'client chose {date}',
   'office.render_setup.approval.lead': 'Two steps before the client page:',
   'office.render_setup.approval.approve': 'Approve',
   'office.render_setup.approval.then': ', then',
@@ -1179,6 +1189,15 @@ export const en = {
   'office.render_setup.quality.no_model': 'No model set. Choose one in Settings · Render models.',
   'office.render_setup.quality.count': 'Images',
   'office.render_setup.quality.load_failed': "Quality tiers couldn't be loaded.",
+  // EZD-1105: Render on this device (wording for Josh, vault/build/assumptions/EZD-1105.md).
+  'office.render_setup.device.link': 'Render on this device (free)',
+  'office.render_setup.device.progress': 'Rendering on this device · {n} of {total} passes',
+  'office.render_setup.device.keep_open': 'Keep this tab open until it finishes.',
+  'office.render_setup.device.saving': 'Saving…',
+  'office.render_setup.device.saved': 'Saved as Render {n} · needs review',
+  'office.render_setup.device.unsupported': "This device can't run the free renderer.",
+  'office.render_setup.device.pick_view': 'Pick a model view to render on this device.',
+  'office.render_setup.device.failed': "Couldn't save the render from this device. Try again.",
   'office.render_setup.generate.button': 'Generate',
   'office.render_setup.generate.button_cost': 'Generate · {cost}',
   'office.render_setup.generate.queued': {
@@ -4756,6 +4775,11 @@ export const en = {
     other: "{count} drafts aren't published. Crews won't see them. Issue anyway?",
   },
   'office.field_tasks.issue_anyway': 'Issue anyway',
+  // EZD-1502 (assumptions EZD-1502 Settled wording for Josh): Issue while Spanish is not ready. Office, English only.
+  'office.field_tasks.spanish_confirm': {
+    one: "Spanish isn't ready for {count} task yet. Spanish-speaking crew will see the English for those until it is. Issue anyway?",
+    other: "Spanish isn't ready for {count} tasks yet. Spanish-speaking crew will see the English for those until it is. Issue anyway?",
+  },
   // EZD-1411 (Q-0209): the responsibility box above Issue field pack.
   'office.field_tasks.acknowledge': 'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.',
   'office.field_tasks.issued': 'Field pack issued',
@@ -5667,6 +5691,9 @@ export const en = {
   'office.sheets.group.plumbing': 'Plumbing',
   'office.sheets.group.mechanical': 'Mechanical',
   'office.sheets.open_items': '{count} open',
+  // EZD-734 (assumptions EZD-734 Settled "Where who signed and when shows"): the tile sheet row's sign-off line.
+  'office.sheets.tile_signed': 'Tile layout signed off by {name} · {date}',
+  'office.sheets.tile_changed': 'Tile layout changed since sign-off',
   'office.sheets.add_sheet': 'Add sheet',
   'office.sheets.add_title': 'Sheet type',
   'office.sheets.add.plan': 'Plan',
@@ -6417,11 +6444,41 @@ export const en = {
   'client.signature_caption.rev': '{name} · {date} · approving Rev {n}',
   'client.still_open': 'Still open: {items}',
   'client.approve_later': 'You can approve now and choose these later.',
+  // EZD-734 (Q-0782): the signature card's line when the send shares the tile layout sheet.
+  'client.includes_tile_layout': 'Includes the tile layout (sheet A7.0).',
   'client.verify_failed': "Couldn't check your email. Try again.",
+  // EZD-1211: Approve and the approved state (board S18Client "Approve"; S18 States "Approved", "New version sent";
+  // wording rows in vault/build/assumptions/EZD-1211.md).
+  'client.approve': 'Approve',
+  'client.approving': 'Approving…',
+  'client.approve_failed': "Couldn't record your approval. Try again.",
+  // Approve refused. Client keys, not `error.`: the shared error messages ride on every office page (CLAUDE.md rule 11).
+  'client.approve_superseded': 'A newer version was sent. Open the newest link to approve.',
+  'client.approve_needs_choice': 'Choose at least one selection before you approve.',
+  'client.approved_title': 'Approved',
+  'client.approved_by': 'Signed by {name} · {date}',
+  'client.approved_thanks': 'Thank you. Your approval is recorded.',
+  'client.approved_items': 'Approved selections',
+  'client.earlier_approval': 'You approved an earlier version on {date}. This version needs a new signature.',
+  // EZD-1212: the approved send's Selections PDF (S18 menu and confirmation); wording for Josh
+  // (vault/build/assumptions/EZD-1212.md) except the button, which is spec text.
+  'client.download_pdf': 'Download selections PDF',
+  'client.pdf_preparing': 'Your PDF is being made. Try again in a minute.',
+  'client.pdf_failed': "Couldn't download the PDF. Try again.",
   // EZD-919: the supplier note page (Copy link of Keep plan, flag to supplier); wording for Josh
   // (vault/build/assumptions/EZD-919.md).
   'client.supplier_note_title': 'Note from {company}',
   'client.supplier_note_project': 'Project: {address}',
+  // EZD-1203: the render card (S18 Render gallery; board S18Client "Before", "After"; S08b overlay label; wording rows
+  // in vault/build/assumptions/EZD-1203.md).
+  'client.renders': 'Renderings',
+  'client.render_of': 'Rendering {n} of {m}',
+  'client.render_show': 'Show rendering {n}',
+  'client.before': 'Before',
+  'client.after': 'After',
+  'client.before_after': 'Before and after',
+  'client.render_label': 'AI rendering · For illustration; drawings govern',
+  'client.renders_failed': "Couldn't load the renderings.",
   // EZD-801 (S10 Detail editor; board S10Detail; vault/build/assumptions/EZD-801.md wording rows).
   'office.detail.left_panel': 'Detail parts, layers and library',
   'office.detail.inspector': 'Detail',

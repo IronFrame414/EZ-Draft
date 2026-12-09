@@ -12,6 +12,9 @@
 // covers a sheet row on a short screen (EZD-1980).
 // EZD-718 (board S13Sheets "Δ1", legend "Clouded in Rev 1"): a permit sheet carrying a cloud of the draft revision
 // shows the Δ tag with its number (sheets-screen-store revision.sheets).
+// EZD-734 (AC-EZD-734-1, -2; assumptions EZD-734 Settled "Where who signed and when shows"): a tile layout sheet's row
+// (A7.0, A7.1 ...) shows the client's sign-off under its title: "Tile layout signed off by {name} · {date}", or
+// "Tile layout changed since sign-off", or nothing before any sign-off.
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import type { SheetSetKind } from '@ezdraft/geometry';
 import { Icon } from '../../components/icon/Icon';
@@ -27,6 +30,8 @@ import {
   type SheetGroup,
   type SheetMarks,
 } from '../../lib/sheets/sheet-set';
+import { isTileSheet } from '../../lib/sheets/tile-signoff';
+import { tileSignoffLine } from '../../lib/sheets/tile-signoff-line';
 import type { MessageKey } from '../../server/messages/catalog';
 import { sheetMarks, sizeLabel, useRevisionLabel } from './sheet-labels';
 import type { SheetsScreen } from './sheets-screen-store';
@@ -221,6 +226,7 @@ export function SheetsPanel({ screen, canEdit }: SheetsPanelProps): ReactElement
       : s,
   );
   const clouded = sheets.some((s) => sheetMarks(s).delta !== null);
+  const signoff = tileSignoffLine(state.tileSignoff);
   const rev =
     set === null
       ? null
@@ -261,7 +267,17 @@ export function SheetsPanel({ screen, canEdit }: SheetsPanelProps): ReactElement
                       {t(`office.sheets.legend.${sheetDot(marks)}`)}
                     </span>
                     <span className={styles.number}>{s.number}</span>
-                    <span className={styles.title}>{s.title}</span>
+                    <span className={styles.title}>
+                      {s.title}
+                      {signoff !== null && isTileSheet(s.number) ? (
+                        <span
+                          className={state.tileSignoff?.changed ? styles.signoffChanged : styles.signoff}
+                          data-testid="sheet-row-tile-signoff"
+                        >
+                          {t(signoff.key, signoff.params)}
+                        </span>
+                      ) : null}
+                    </span>
                     {marks.delta !== null ? (
                       <span className={styles.delta}>{`Δ${marks.delta}`}</span>
                     ) : null}

@@ -15,6 +15,7 @@
 // EZD-1611c adds takeoff_snapshot (the takeoff of a sent version), production included.
 // EZD-1101 adds render (one AI render: provider image, 1600 px preview and 400 px thumbnail), production included.
 // EZD-1106 adds site_photo_display (a site photo's JPEG display copy), production included.
+// EZD-1502 adds translation_draft (the Spanish drafts of field tasks, notes and keynotes), production included.
 // EZD-1115 adds render_check (the Model changed check of one project's approved and client-ready renders), production
 // included.
 import { billingSeatSyncHandler } from './billing-seat-sync';
@@ -33,6 +34,7 @@ import { renderCheckHandler } from './handlers/render-check';
 import { sitePhotoDisplayHandler } from './handlers/site-photo-display';
 import { testJobHandler } from './handlers/test-job';
 import { takeoffSnapshotHandler } from './handlers/takeoff-snapshot';
+import { translationDraftHandler } from './handlers/translation-draft';
 import type { JobHandlers } from './registry';
 
 export function getHandlers(): JobHandlers {
@@ -53,6 +55,7 @@ export function getHandlers(): JobHandlers {
       render_check: renderCheckHandler,
       site_photo_display: sitePhotoDisplayHandler,
       takeoff_snapshot: takeoffSnapshotHandler,
+      translation_draft: translationDraftHandler,
     };
   return {
     ai_read: aiReadHandler,
@@ -71,5 +74,6 @@ export function getHandlers(): JobHandlers {
     site_photo_display: sitePhotoDisplayHandler,
     takeoff_snapshot: takeoffSnapshotHandler,
     test: testJobHandler,
+    translation_draft: translationDraftHandler,
   };
 }

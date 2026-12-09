@@ -3,6 +3,10 @@
 // the member's session. The list holds drafts only for a caller with Edit field tasks: field_task's RLS lets every
 // project member read every row, so hiding drafts from crew is this read path's job (20261121150000). The writes go
 // through the definer functions of 20261206200000_field_task_office.sql; their refusals map by code.
+// EZD-1502: with Edit field tasks the list adds spanishPending, the Issue confirm's count: published and done tasks
+// with no Spanish while an active member who can see the project reads Spanish (the rule of the field pack PDF
+// languages, 20261208231100_field_pack_pdf.sql), read under the caller's session (members read their company's
+// memberships, the project's listed members and their people).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { Database } from '../db/database.types';
@@ -22,18 +26,42 @@ export const LINKS_MAX = 200;
 const isStatus = (s: string): s is OfficeTaskStatus =>
   s === 'draft' || s === 'published' || s === 'done';
 
+/** EZD-1502: an active member of the caller's company who can see the project reads Spanish. */
+async function spanishReaderAssigned(client: Client, projectId: string): Promise<boolean> {
+  const [members, listed] = await Promise.all([
+    client.from('membership').select('id, user_id, scope').eq('status', 'active').limit(5000),
+    client.from('membership_project').select('membership_id').eq('project_id', projectId).limit(5000),
+  ]);
+  if (members.error) throw members.error;
+  if (listed.error) throw listed.error;
+  const onProject = new Set(listed.data.map((r) => r.membership_id));
+  const users = members.data
+    .filter((m) => m.scope === 'all' || onProject.has(m.id))
+    .map((m) => m.user_id)
+    .filter((u): u is string => u !== null);
+  if (users.length === 0) return false;
+  const { data, error } = await client
+    .from('app_user')
+    .select('id')
+    .in('id', users)
+    .eq('language', 'es')
+    .limit(1);
+  if (error) throw error;
+  return data.length > 0;
+}
+
 /** Null when the project is missing or out of the caller's scope. */
 export async function readOfficeTasks(
   client: Client,
   projectId: string,
   canEdit: boolean,
 ): Promise<FieldTasksList | null> {
-  const [project, rows, templates, issue, sent] = await Promise.all([
+  const [project, rows, templates, issue, sent, spanish] = await Promise.all([
     client.from('project').select('id').eq('id', projectId).maybeSingle(),
     client
       .from('field_task')
       .select(
-        'id, room_id, room, phase, phase_position, position, text_en, status, linked_objects, photos, done_by, done_at, job_id',
+        'id, room_id, room, phase, phase_position, position, text_en, text_es, status, linked_objects, photos, done_by, done_at, job_id',
       )
       .eq('project_id', projectId)
       .in('status', canEdit ? ['draft', 'published', 'done'] : ['published', 'done'])
@@ -57,6 +85,8 @@ export async function readOfficeTasks(
       .eq('project_id', projectId)
       .eq('is_sent', true)
       .limit(1),
+    // EZD-1502: whether an assigned member reads Spanish (Edit field tasks only).
+    canEdit ? spanishReaderAssigned(client, projectId) : Promise.resolve(false),
   ]);
   if (project.error) throw project.error;
   if (project.data === null) return null;
@@ -64,6 +94,9 @@ export async function readOfficeTasks(
   if (templates.error) throw templates.error;
   if (issue.error) throw issue.error;
   if (sent.error) throw sent.error;
+  const spanishPending = spanish
+    ? rows.data.filter((r) => r.status !== 'draft' && !r.text_es?.trim()).length
+    : 0;
 
   const userIds = new Set<string>();
   for (const r of rows.data) if (r.done_by !== null) userIds.add(r.done_by);
@@ -133,6 +166,7 @@ export async function readOfficeTasks(
       .filter((t): t is TaskTemplate => t !== null),
     lastIssue,
     hasSentVersion: sent.data.length > 0,
+    ...(canEdit ? { spanishPending } : {}),
   };
 }
 

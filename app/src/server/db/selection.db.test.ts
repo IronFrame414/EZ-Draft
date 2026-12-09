@@ -206,7 +206,16 @@ describe('EZD-1208 selection', () => {
   it('after approval the send takes no change (409), and the page says the choices are locked', async () => {
     const { id, token } = await clientSend(tenant, projects[0]);
     expect((await choose(token, { offerId: EDGE, choice: 'eased' })).status).toBe(200);
-    await harnessSql()`update public.selection set selection_set_id = ${randomUUID()}::uuid
+    // EZD-1211: selection_set_id now references the approval row, so the approval is a real selection_set row.
+    const setId = randomUUID();
+    await harnessSql()`
+      insert into public.selection_set (id, tenant_id, project_id, sent_package_id, model_version_id, items,
+        printed_name, verified_email, signature_path, approved_tz)
+      select ${setId}::uuid, sp.tenant_id, sp.project_id, sp.id, sp.model_version_id, '[]'::jsonb, 'Jo Client',
+        'jo@example.test', sp.tenant_id::text || '/' || sp.project_id::text || '/approvals/' || ${setId} || '.png',
+        'America/New_York'
+      from public.sent_package sp where sp.id = ${id}::uuid`;
+    await harnessSql()`update public.selection set selection_set_id = ${setId}::uuid
       where sent_package_id = ${id}::uuid`;
     const res = await choose(token, { offerId: EDGE, choice: 'ogee' });
     expect(res.status).toBe(409);

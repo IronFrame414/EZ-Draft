@@ -44,7 +44,7 @@ import { useOnline } from '../../../../../../lib/network/online';
 import type { MessageKey } from '../../../../../../server/messages/catalog';
 import type { ApprovalAction, RenderApproval } from '../../../../../../server/renders/approval';
 import type { RenderView } from '../../../../../../server/renders/view';
-import type { SelectionRow } from '../../../../../../lib/renders/selections';
+import { selectionKey, type SelectionRow } from '../../../../../../lib/renders/selections';
 import { CommentsSection, PinLayer, type ImageBox } from './Comments';
 import type { MaskImager } from './fix';
 import {
@@ -943,7 +943,11 @@ export function RenderViewScreen({
             </div>
             <dl className={styles.rows}>
               {view.selections.map((s) => (
-                <Row key={s.row} label={t(SELECTION_KEY[s.row])} testId="render-selection">
+                <Row
+                  key={selectionKey(s)}
+                  label={s.row === 'offer' ? (s.label ?? '') : t(SELECTION_KEY[s.row])}
+                  testId="render-selection"
+                >
                   {s.value ?? (s.pending ? '…' : t('office.render_view.selections.none'))}
                 </Row>
               ))}

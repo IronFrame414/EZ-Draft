@@ -7,6 +7,7 @@
 // selected publishes only the named drafts, Publish all the rest; refusals 42501 (no Edit field tasks), P0002
 // (project or task not there for the caller), 22023 (bad input).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { setPermissions } from '../../../test-harness/permissions/grant';
 import {
   adminDb,
@@ -30,6 +31,16 @@ type Row = {
   status: string;
   linked_objects: unknown;
 };
+
+// EZD-1502: a member's publish, English edit or saved note queues a translation_draft job, so this file holds the
+// shared job-queue lock (test-harness/jobs/queue-lock.ts); the file-level afterAll runs after the company is removed.
+let releaseJobQueue: () => Promise<void> = async () => {};
+beforeAll(async () => {
+  releaseJobQueue = await holdJobQueueShared();
+}, 180000);
+afterAll(async () => {
+  await releaseJobQueue();
+});
 
 describe('EZD-1420 office field task writes', () => {
   let tA = '';

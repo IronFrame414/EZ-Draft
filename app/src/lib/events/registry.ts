@@ -23,7 +23,9 @@ export const EVENTS = {
   // Outbound webhooks to EZ Binder, and Added in Round 24 under Delivery rules (07 Hooks)
   // EZD-717: written to the event log by public.issue_permit_set; delivery to EZ Binder stays out of v1 (Q-0190).
   'plan_set.issued': { kind: 'webhook' },
-  'selection.approved': { kind: 'webhook', later: 'EZD-1211' },
+  // EZD-1211: written to the event log by public.approve_selection_set in the approval's transaction; delivery to
+  // EZ Binder stays out of v1 (Q-0190).
+  'selection.approved': { kind: 'webhook' },
   // EZD-718: written to the event log by the permit_revision insert trigger (20261202180000_revision_changes.sql) when
   // Rev 1+ is numbered; delivery to EZ Binder stays out of v1 (Q-0190).
   'revision.created': { kind: 'webhook' },
@@ -83,7 +85,8 @@ export const EVENTS = {
   // EZD-1116 (S08b Events emitted "render.downloaded (new) on Download"; not in the Hooks internal list, so log only):
   // the download route writes it once the labeled image is made.
   'render.downloaded': { kind: 'log_only' },
-  'translation.created': { kind: 'internal', later: 'EZD-1502' },
+  // EZD-1502: emitted by the translation_draft job for each stored Spanish draft.
+  'translation.created': { kind: 'internal' },
   'translation.approved': { kind: 'internal', notInV1: 'Q-0234' },
   'field.measurement_submitted': { kind: 'internal', later: 'EZD-1407' },
   'field.measurement_approved': { kind: 'internal', later: 'EZD-1413' },
@@ -256,7 +259,18 @@ export function isRegisteredEvent(name: string): name is EventName {
 // Each emitting ticket narrows its own entry here.
 export interface EventPayloads {
   'plan_set.issued': Record<string, unknown>;
-  'selection.approved': Record<string, unknown>;
+  // EZD-1211 (S18 Events "selection.approved (includes chosen and open items)"): the actor is the client, so the
+  // request IP rides here and not in the row's ip column.
+  'selection.approved': {
+    projectId: string;
+    sentPackageId: string;
+    selectionSetId: string;
+    modelVersionId: string;
+    actor: 'client';
+    ip: string | null;
+    chosen: { label: string; choice: string }[];
+    open: string[];
+  };
   'revision.created': Record<string, unknown>;
   'change_order.sent': Record<string, unknown>;
   // EZD-1611c (assumptions EZD-1611c "When and how the row is written"): the project, the sent or issued version
@@ -552,9 +566,10 @@ export interface EventPayloads {
   'export.responsibility_acknowledged': {
     action: 'export';
     // EZD-911: markup_pdf, the Export markup PDF overlay. EZD-815: detail_pdf, the Detail (PDF) of the open detail.
-    output: 'permit_set' | 'client_set' | 'scope_pdf' | 'markup_pdf' | 'detail_pdf';
-    jobId: string;
-  };
+    // EZD-1212: selections_pdf, the Selections PDF of the newest approved client send (made at approval, no job of
+    // the member's), named by the send.
+    output: 'permit_set' | 'client_set' | 'scope_pdf' | 'markup_pdf' | 'detail_pdf' | 'selections_pdf';
+  } & ({ jobId: string } | { sentPackageId: string });
   'field_pack.responsibility_acknowledged': {
     action: 'issue';
     output: 'field_pack';

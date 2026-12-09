@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 922,
+ "count": 923,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29295,6 +29295,26 @@
     "AC-EZD-2078-4"
    ],
    "acs_source": "overwatch-2026-12-09b"
+  },
+  {
+   "id": "EZD-2079",
+   "phase": 10,
+   "title": "Fix: the scope tick boxes browser test waits for the editor to load after a reload on the GitHub runner",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-09: release PR #61 gate red on the first run and the rerun (CI run 48386529942, develop push, desktop, e2e devices shard 3): app/e2e/scope-tick-boxes.spec.ts:59 (EZD-739 the four boxes start unticked; ticked ones are saved and still ticked after reload) fails at :33, expect(editor-state).toHaveAttribute(data-editor-state, ready) times out at the default 5 s with \"loading\". Other specs wait 30 s for the same editor-ready state. Passes on the Mac. The CI artifact gate-logs-e2e-2 holds the trace.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2079-1",
+    "AC-EZD-2079-2",
+    "AC-EZD-2079-3",
+    "AC-EZD-2079-4"
+   ],
+   "acs_source": "overwatch-2026-12-09c"
   }
  ],
  "recut_applied": "2026-10-20"

@@ -9,6 +9,9 @@
 // EZD-733 (phase-07 EZD-733; S19 "Tile pattern select | Straight / diagonal / herringbone"; Q-0769 no board, in the
 // style of these fields; vault/build/assumptions.md EZD-733): the room's floor tile: Add floor tile, then pattern, tile
 // size, joint and the start point from the room's left and bottom edges. The plan draws the pieces and their cuts.
+// EZD-734 (AC-EZD-734-1, -2; assumptions EZD-734 Settled "Where who signed and when shows": "in the tile layout panel
+// (EZD-733)"): under the floor tile fields, the client's sign-off of the tile layout, read once when the fields open
+// (editor/shared/tile-signoff.tsx).
 import {
   CEILING_TYPES,
   parseLength,
@@ -18,6 +21,7 @@ import {
   type TilePattern,
 } from '@ezdraft/geometry';
 import { formatInches } from '../../lib/catalog/catalog';
+import { TileSignoffNote, useTileSignoff } from '../shared/tile-signoff';
 import { parseSignedLength } from './floor-transitions';
 import {
   useEffect,
@@ -319,13 +323,18 @@ function FloorTile({
   row,
   canEdit,
   store,
+  projectId,
+  fetchImpl,
 }: {
   row: RoomRow;
   canEdit: boolean;
   store: Pick<ModelStore, 'getState' | 'applyEdit'>;
+  projectId?: string;
+  fetchImpl?: typeof fetch;
 }) {
   const t = useT();
   const [refused, setRefused] = useState(false);
+  const signoff = useTileSignoff(projectId, fetchImpl);
   const tile = floorTileRow(store.getState().objects, row.id);
   const edit = (e: FloorTileEdit): boolean => {
     if (!canEdit) return false;
@@ -461,6 +470,7 @@ function FloorTile({
           {t('office.length.refused')}
         </p>
       ) : null}
+      <TileSignoffNote signoff={signoff} className={styles.plain} testId="room-floor-tile-signoff" />
     </div>
   );
 }
@@ -620,7 +630,7 @@ export function RoomFields({
         </select>,
         ceilingText(row.ceilingType),
       )}
-      <FloorTile row={row} canEdit={canEdit} store={store} />
+      <FloorTile row={row} canEdit={canEdit} store={store} projectId={projectId} fetchImpl={fetchImpl} />
       {/* EZD-620: the room's code data values. EZD-670: a Sunroom's own Sunroom category first. */}
       <CodeSection store={store} objects={store.getState().objects} id={row.id} canEdit={canEdit}>
         {row.roomType === 'sunroom' ? <SunroomCategory row={row} canEdit={canEdit} store={store} /> : null}

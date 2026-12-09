@@ -12,6 +12,8 @@ export const SCREEN_MESSAGES = {
     'office.cabinets.',
     // EZD-2065: the catalog lines, no longer in the editor page's first messages.
     'office.catalog.',
+    // EZD-734: the tile layout's sign-off line under the wall tile bar.
+    'office.left_panel.tile_',
   ],
   // EZD-1616 (assumptions EZD-1601 "Drawer screen messages"): the catalog drawer, loaded when Catalog is first opened.
   'catalog-drawer': [

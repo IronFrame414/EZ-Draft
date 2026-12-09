@@ -145,3 +145,34 @@
   font-size: var(--ez-text-12);
   color: var(--ez-slate-700);
 }
+
+/* EZD-1211: the approved card (S18 States "Approved") shares the card frame. */
+.thanks {
+  margin: 0 0 6px;
+  font-size: var(--ez-text-14);
+}
+
+.approvedItems {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.approvedItem {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--ez-border);
+  font-size: var(--ez-text-14);
+}
+
+.approvedLabel {
+  color: var(--ez-slate-700);
+}
+
+.approvedChoice {
+  font-weight: 500;
+  text-align: right;
+}
