@@ -6469,6 +6469,16 @@ export const en = {
   // (vault/build/assumptions/EZD-919.md).
   'client.supplier_note_title': 'Note from {company}',
   'client.supplier_note_project': 'Project: {address}',
+  // EZD-1203: the render card (S18 Render gallery; board S18Client "Before", "After"; S08b overlay label; wording rows
+  // in vault/build/assumptions/EZD-1203.md).
+  'client.renders': 'Renderings',
+  'client.render_of': 'Rendering {n} of {m}',
+  'client.render_show': 'Show rendering {n}',
+  'client.before': 'Before',
+  'client.after': 'After',
+  'client.before_after': 'Before and after',
+  'client.render_label': 'AI rendering · For illustration; drawings govern',
+  'client.renders_failed': "Couldn't load the renderings.",
   // EZD-801 (S10 Detail editor; board S10Detail; vault/build/assumptions/EZD-801.md wording rows).
   'office.detail.left_panel': 'Detail parts, layers and library',
   'office.detail.inspector': 'Detail',

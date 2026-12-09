@@ -17,6 +17,8 @@
 // Download selections PDF is EZD-1212.
 // EZD-1212 (S18 States "Approved: selections PDF available"): the Approved card and the menu hold Download selections
 // PDF once the send is approved.
+// EZD-1203 (S18 Layout "Render card"; Render gallery swipe / dots; board S18Client): the render card at the top of the
+// Design tab, above the Selections card; it reads its own renders and is absent when the send has none.
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../icon/Icon';
 import { Disclaimer } from '../disclaimer/Disclaimer';
@@ -27,6 +29,7 @@ import { useOnline } from '../../lib/network';
 import { ApprovedCard, SelectionsPdfButton } from './ApprovedCard';
 import { ChoiceStep } from './ChoiceStep';
 import { ClientPlans } from './ClientPlans';
+import { RenderGallery } from './RenderGallery';
 import { SelectionsCard } from './SelectionsCard';
 import { SignatureCard, signaturePng, useSignatureState } from './SignatureCard';
 import {
@@ -308,6 +311,7 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
             {!online ? <OfflineBannerView message={KEYS.offline} /> : null}
           </div>
         ) : null}
+        {tab === 'design' ? <RenderGallery token={token} /> : null}
         {tab === 'design' ? (
           <SelectionsCard offers={page.offers} selections={selections} onOpen={(i) => setSteps([i])} />
         ) : null}

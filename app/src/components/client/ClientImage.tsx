@@ -13,9 +13,11 @@ export type ClientImageProps = {
   height: number;
   /** The first image the client sees: loaded at once. Every other image loads when scrolled near. */
   aboveFold?: boolean;
+  /** EZD-1203: called when the image fails (the render card reads its links again when they may have run out). */
+  onError?: () => void;
 };
 
-export function ClientImage({ previewSrc, alt, width, height, aboveFold = false }: ClientImageProps) {
+export function ClientImage({ previewSrc, alt, width, height, aboveFold = false, onError }: ClientImageProps) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a 900 s signed Storage link to the preview copy
     <img
@@ -26,6 +28,7 @@ export function ClientImage({ previewSrc, alt, width, height, aboveFold = false 
       height={height}
       loading={aboveFold ? 'eager' : 'lazy'}
       decoding="async"
+      onError={onError}
     />
   );
 }

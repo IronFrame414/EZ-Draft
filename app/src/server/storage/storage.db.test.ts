@@ -73,6 +73,8 @@ const STORAGE_POLICIES = [
   'storage_renders_device_insert',
   'storage_exports_field_pack_select',
   'storage_exports_selections_select',
+  'storage_renders_client_gallery_select',
+  'storage_media_client_gallery_select',
 ];
 // EZD-1411: the field pack PDFs of an issue, read by a member with View projects who can see the project.
 const FIELD_PACK_POLICY = 'storage_exports_field_pack_select';
@@ -86,6 +88,12 @@ const RENDERS_POLICY = 'storage_renders_select';
 const OWN_EXPORT_POLICY = 'storage_exports_own_job_select';
 // EZD-2032: the one policy for anon, a select the signed-out server signs a live client link's sheet images with.
 const CLIENT_SHEETS_POLICY = 'storage_exports_client_sheets_select';
+// EZD-1203: the two more anon selects the signed-out server signs a live client link's gallery renders and their before
+// photos with.
+const CLIENT_GALLERY_POLICIES: Record<string, string> = {
+  storage_renders_client_gallery_select: 'renders',
+  storage_media_client_gallery_select: 'media',
+};
 
 const sha = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const db = (s: Session) => s.serverDb as unknown as DbClient;
@@ -237,10 +245,25 @@ describe('EZD-132 file storage', () => {
     // EZD-1212 (20261209170000): twenty, storage_exports_selections_select added: a select of a project's selections
     // PDFs under exports/<tenant>/<project>/selections/<send>.pdf for a member with Send to client who can see the
     // project.
-    expect(names).toHaveLength(20);
+    // EZD-1203 (20261209193311): twenty-two, storage_renders_client_gallery_select and
+    // storage_media_client_gallery_select added, anon selects whose whole check is the bucket and
+    // client_render_object_readable (the server's gate header and a live client link's gallery files).
+    expect(names).toHaveLength(22);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
+      const galleryBucket = CLIENT_GALLERY_POLICIES[p.policyname];
+      if (galleryBucket !== undefined) {
+        expect(p.cmd).toBe('SELECT');
+        expect(p.roles).toEqual(['anon']);
+        expect(p.with_check).toBeNull();
+        expect(text).toContain(`bucket_id = '${galleryBucket}'`);
+        expect(text).toContain('client_render_object_readable(bucket_id, name)');
+        for (const word of ['renders', 'exports', 'jobs', 'sources', 'media'].filter((w) => w !== galleryBucket)) {
+          expect(text, p.policyname).not.toContain(word);
+        }
+        continue;
+      }
       if (p.policyname === CLIENT_SHEETS_POLICY) {
         expect(p.cmd).toBe('SELECT');
         expect(p.roles).toEqual(['anon']);

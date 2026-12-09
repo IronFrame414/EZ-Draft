@@ -2504,6 +2504,12 @@ isOneToOne: false
 "client_page":
 { Args: { "p_token_hash": string }; Returns: Json
                            },
+"client_render_object_readable":
+{ Args: { "p_bucket": string,"p_name": string }; Returns: boolean
+                           },
+"client_renders":
+{ Args: { "p_token_hash": string }; Returns: Json
+                           },
 "client_selections_pdf":
 { Args: { "p_token_hash": string }; Returns: Json
                            },
