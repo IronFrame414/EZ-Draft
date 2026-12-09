@@ -102,6 +102,7 @@ const finishSchedule = lazyModule(() =>
   ),
 );
 import type { SheetRender } from '../../lib/sheets/renders-sheet';
+import type { TileSignoff } from '../../lib/sheets/tile-signoff';
 
 // R1.0 or one of its continuations (R1.1 ...), as lib/sheets/renders-sheet.ts finishRendersPage reads it.
 const isFinishRendersSheet = (number: string): boolean => /^R1\.(0|[1-9]\d*)$/.test(number);
@@ -267,6 +268,9 @@ export type SheetsScreenState = {
   empty: boolean;
   // EZD-718: the draft revision's clouds and marks.
   revision: RevisionView;
+  // EZD-734: the tile layout's client sign-off from the same answer (who and when, or changed since); null before
+  // any sign-off or until loaded.
+  tileSignoff: TileSignoff | null;
 };
 
 // EZD-704: what the sheet rail places; the id, the sheet and the keynote or callout number are the store's.
@@ -435,6 +439,7 @@ export function createSheetsScreen(
     load: 'loading',
     sets: [],
     titleBlock: null,
+    tileSignoff: null,
     notes: null,
     kind: 'permit',
     open: null,
@@ -1217,7 +1222,11 @@ export function createSheetsScreen(
       try {
         const res = await fetchFn(`/api/projects/${projectId}/sheet-sets`, { cache: 'no-store' });
         if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { sets: SheetSetSummary[]; titleBlock?: ProjectTitleBlock };
+        const body = (await res.json()) as {
+          sets: SheetSetSummary[];
+          titleBlock?: ProjectTitleBlock;
+          tileSignoff?: TileSignoff | null;
+        };
         loaded = body.sets;
         floorsKey = '';
         const floors = source === null ? state.floors : floorsOf();
@@ -1226,6 +1235,7 @@ export function createSheetsScreen(
           sets: withFloors(loaded, floors),
           floors,
           titleBlock: body.titleBlock ?? null,
+          tileSignoff: body.tileSignoff ?? null,
           notes: await notes,
         };
         const keep = setOf(state.kind)?.sheets.some((s) => s.number === state.open);

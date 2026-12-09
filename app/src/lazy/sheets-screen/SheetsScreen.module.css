@@ -168,6 +168,20 @@
   min-width: 0;
 }
 
+/* EZD-734: the tile sheet row's sign-off line, under the sheet title. */
+.signoff {
+  display: block;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-700);
+}
+
+.signoffChanged {
+  display: block;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-amber-text);
+}
+
 .delta {
   flex: none;
   padding: 0 4px;

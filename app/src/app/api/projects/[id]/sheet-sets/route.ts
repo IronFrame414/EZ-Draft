@@ -5,6 +5,8 @@
 // null while the set is the unchanged default.
 // EZD-710 (AC-EZD-710-1): the answer also carries the project's title block (company, project, address, owner,
 // parcel, code edition, scope of work, drawn by), the same on every sheet; each sheet adds its own part in the browser.
+// EZD-734 (AC-EZD-734-1, -2): and the tile layout's client sign-off (who and when, or changed since), null before any.
+// The three reads start together (CLAUDE.md rule 11).
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
@@ -14,13 +16,15 @@ import { loadProjectSheetSets } from '../../../../../server/sheets/sheets';
 import { loadProjectTitleBlock } from '../../../../../server/title-block/sheet-title-block';
 import type { SheetSetSummary } from '../../../../../lib/sheets/sheet-set';
 import type { ProjectTitleBlock } from '../../../../../lib/title-block/sheet-title-block';
+import { loadTileSignoff } from '../../../../../server/sheets/tile-signoff';
+import type { TileSignoff } from '../../../../../lib/sheets/tile-signoff';
 
 export const dynamic = 'force-dynamic';
 
 const headers = { 'Cache-Control': 'no-store' };
 const ROUTE = '/api/projects/[id]/sheet-sets';
 
-export type SheetSetsAnswer = { sets: SheetSetSummary[]; titleBlock: ProjectTitleBlock };
+export type SheetSetsAnswer = { sets: SheetSetSummary[]; titleBlock: ProjectTitleBlock; tileSignoff: TileSignoff | null };
 
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>
   Response.json({ error: { code, message_key: messageKey } }, { status, headers });
@@ -36,11 +40,14 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
     const denied = requirePermission(p.ctx, 'view_projects', { projectId: id });
     if (denied) return denied;
     const client = createSessionClient();
-    const sets = await loadProjectSheetSets(client, id);
+    const [sets, titleBlock, tileSignoff] = await Promise.all([
+      loadProjectSheetSets(client, id),
+      loadProjectTitleBlock(client, id, p.session),
+      loadTileSignoff(client, id),
+    ]);
     if (sets === null) return fail(404, 'project_not_found');
-    const titleBlock = await loadProjectTitleBlock(client, id, p.session);
     if (titleBlock === null) return fail(404, 'project_not_found');
-    const answer: SheetSetsAnswer = { sets, titleBlock };
+    const answer: SheetSetsAnswer = { sets, titleBlock, tileSignoff: tileSignoff === 'not_found' ? null : tileSignoff };
     return Response.json(answer, { status: 200, headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);

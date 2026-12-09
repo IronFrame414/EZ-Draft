@@ -18,6 +18,8 @@
 // assumptions.md EZD-733): the wall tile bar under the header (Add wall tile, then pattern, tile size, joint, start
 // point and set height) and the tile drawn behind the elevation, cut pieces shaded and dashed. The start point is
 // typed in the bar or dragged on the elevation; each change is one undo step. Edits need Edit model and the lock.
+// EZD-734 (AC-EZD-734-1, -2; assumptions EZD-734 Settled "Where who signed and when shows"): with a wall tile, the
+// bar ends with the client's sign-off of the tile layout (editor/shared/tile-signoff.tsx).
 // EZD-1614 (AC-EZD-1614-1 "wall tile is cut around openings in the elevation"; vault/build/assumptions/EZD-1614.md):
 // a piece an opening reaches into is drawn with the opening as a hole and its lines from tilePieceEdges (no line runs
 // through the opening), and the tile bar shows the layout's SF with waste and boxes from the takeoff (EZD-1611a
@@ -58,6 +60,8 @@ import { tileLayoutTakeoff } from '@ezdraft/geometry/takeoff';
 import { takeoffSettingsFrom } from '../../workers/takeoff-job';
 import type { ProjectDefaults } from '../../editor/project-defaults';
 import { editorDefaults, useDefault } from '../../editor/shared/use-default';
+import { TileSignoffNote, useTileSignoff } from '../../editor/shared/tile-signoff';
+import type { TileSignoff } from '../../lib/sheets/tile-signoff';
 import { StatusItem } from '../../components/shell/StatusBar';
 import { ElevationSectionLayer, useCabinetSection, type CabinetSectionProps } from './ElevationSection';
 import { elevationSection } from '../../editor/details/elevation-section';
@@ -131,6 +135,9 @@ export type CabinetRunViewProps = {
   // tile_box_coverage) so the reading stays in this lazy chunk (11 Budgets); `tileDefaults` gives them by key instead.
   defaults?: Pick<ProjectDefaults, 'get' | 'subscribe'> | null;
   tileDefaults?: Readonly<Record<string, unknown>> | null;
+  // EZD-734: the project, for the tile layout's client sign-off under the wall tile bar; without it the line is not
+  // read.
+  projectId?: string;
 };
 
 // EZD-1614: a tile layout's quantity on the tile bar (geometry takeoff.ts tileLayoutTakeoff).
@@ -212,6 +219,7 @@ export function CabinetRunView({
   autoFillIncrement = null,
   defaults = null,
   tileDefaults = null,
+  projectId,
 }: CabinetRunViewProps): ReactElement {
   const selStore = useCabinetSelectionStore(selectionStore);
   const { objects, parsed, floorId, view, runId } = useCabinetModel(store, floors, selStore);
@@ -225,6 +233,8 @@ export function CabinetRunView({
     const d = tileDefaults ?? projectTileDefaults;
     return tileLayoutTakeoff(parsed, takeoffSettingsFrom((k) => d[k]), tileId);
   }, [parsed, tileDefaults, projectTileDefaults, tileId]);
+  // EZD-734: the tile layout's client sign-off, shown under the wall tile bar.
+  const tileSignoff = useTileSignoff(projectId);
   // EZD-408: the Auto-fill result waiting for Confirm, for the model it was made from.
   const [filling, setFilling] = useState<{ objects: Objects; changes: Change[] } | null>(null);
   const fill = filling !== null && filling.objects === objects && canEdit ? filling : null;
@@ -471,6 +481,7 @@ export function CabinetRunView({
       autoFill={autoFill}
       tile={tile}
       tileQuantity={tileQuantity}
+      tileSignoff={tileSignoff}
       selection={selection}
       onInput={(i) => {
         if (i.type === 'click') setMenu(null);
@@ -577,6 +588,8 @@ export type CabinetRunScreenProps = {
   tile?: CabinetTileHandlers;
   // EZD-1614: the wall tile's SF and boxes; null when the takeoff does not count it.
   tileQuantity?: CabinetTileQuantity | null;
+  // EZD-734: the tile layout's client sign-off, shown under the wall tile bar; null before any.
+  tileSignoff?: TileSignoff | null;
   // EZD-407: the Defaults fit tolerance in inches; null while not set (counts as 0).
   fitTolerance?: number | null;
   autoFill?: CabinetAutoFillHandlers;
@@ -654,6 +667,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
     menu = null,
     tile,
     tileQuantity = null,
+    tileSignoff = null,
     fitTolerance = null,
     autoFill,
     onLibraryDrop,
@@ -774,7 +788,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
           onClose={onEntryClose}
         />
       ) : null}
-      {view.layout.face !== null ? <WallTileBar view={view} tile={tile} quantity={tileQuantity} /> : null}
+      {view.layout.face !== null ? <WallTileBar view={view} tile={tile} quantity={tileQuantity} signoff={tileSignoff} /> : null}
       <RunDrawing
         view={view}
         selection={selection}
@@ -870,10 +884,12 @@ function WallTileBar({
   view,
   tile,
   quantity,
+  signoff = null,
 }: {
   view: CabinetView;
   tile?: CabinetTileHandlers;
   quantity: CabinetTileQuantity | null;
+  signoff?: TileSignoff | null;
 }): ReactElement {
   const t = useT();
   const layout = view.layout.tile;
@@ -974,6 +990,7 @@ function WallTileBar({
             : t('office.cabinets.tile.quantity_no_waste', { sf: quantity.measured.toFixed(1) })}
         </span>
       ) : null}
+      <TileSignoffNote signoff={signoff} className={styles.tileQuantity} testId="cabinet-tile-signoff" />
       {layout.tooMany ? (
         <span className={styles.entryRefused} role="status" data-testid="cabinet-tile-too-many">
           {t('office.cabinets.tile.too_many')}

@@ -333,6 +333,9 @@ export const en = {
   // EZD-733: the room's floor tile (vault/build/assumptions.md EZD-733, wording for Josh to confirm).
   'office.left_panel.field.floor_tile': 'Floor tile',
   'office.left_panel.no_floor_tile': 'None',
+  // EZD-734: the floor tile fields' sign-off line (assumptions EZD-734 Settled "Where who signed and when shows").
+  'office.left_panel.tile_signed': 'Tile layout signed off by {name} · {date}',
+  'office.left_panel.tile_changed': 'Tile layout changed since sign-off',
   'office.left_panel.add_floor_tile': 'Add floor tile',
   'office.left_panel.floor_tile.pattern': 'Tile pattern',
   'office.left_panel.floor_tile.width': 'Tile width',
@@ -5670,6 +5673,9 @@ export const en = {
   'office.sheets.group.plumbing': 'Plumbing',
   'office.sheets.group.mechanical': 'Mechanical',
   'office.sheets.open_items': '{count} open',
+  // EZD-734 (assumptions EZD-734 Settled "Where who signed and when shows"): the tile sheet row's sign-off line.
+  'office.sheets.tile_signed': 'Tile layout signed off by {name} · {date}',
+  'office.sheets.tile_changed': 'Tile layout changed since sign-off',
   'office.sheets.add_sheet': 'Add sheet',
   'office.sheets.add_title': 'Sheet type',
   'office.sheets.add.plan': 'Plan',
@@ -6420,6 +6426,8 @@ export const en = {
   'client.signature_caption.rev': '{name} · {date} · approving Rev {n}',
   'client.still_open': 'Still open: {items}',
   'client.approve_later': 'You can approve now and choose these later.',
+  // EZD-734 (Q-0782): the signature card's line when the send shares the tile layout sheet.
+  'client.includes_tile_layout': 'Includes the tile layout (sheet A7.0).',
   'client.verify_failed': "Couldn't check your email. Try again.",
   // EZD-1211: Approve and the approved state (board S18Client "Approve"; S18 States "Approved", "New version sent";
   // wording rows in vault/build/assumptions/EZD-1211.md).
