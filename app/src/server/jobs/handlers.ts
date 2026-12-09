@@ -15,6 +15,8 @@
 // EZD-1611c adds takeoff_snapshot (the takeoff of a sent version), production included.
 // EZD-1101 adds render (one AI render: provider image, 1600 px preview and 400 px thumbnail), production included.
 // EZD-1106 adds site_photo_display (a site photo's JPEG display copy), production included.
+// EZD-1115 adds render_check (the Model changed check of one project's approved and client-ready renders), production
+// included.
 import { billingSeatSyncHandler } from './billing-seat-sync';
 import { aiReadHandler } from './handlers/ai-read';
 import { cleanupHandler } from './handlers/cleanup';
@@ -27,6 +29,7 @@ import { projectPurgeHandler } from './handlers/project-purge';
 import { referenceConvertHandler } from './handlers/reference-convert';
 import { referenceDiffHandler } from './handlers/reference-diff';
 import { renderHandler } from './handlers/render';
+import { renderCheckHandler } from './handlers/render-check';
 import { sitePhotoDisplayHandler } from './handlers/site-photo-display';
 import { testJobHandler } from './handlers/test-job';
 import { takeoffSnapshotHandler } from './handlers/takeoff-snapshot';
@@ -47,6 +50,7 @@ export function getHandlers(): JobHandlers {
       project_purge: projectPurgeHandler,
       reference_convert: referenceConvertHandler,
       render: renderHandler,
+      render_check: renderCheckHandler,
       site_photo_display: sitePhotoDisplayHandler,
       takeoff_snapshot: takeoffSnapshotHandler,
     };
@@ -63,6 +67,7 @@ export function getHandlers(): JobHandlers {
     project_purge: projectPurgeHandler,
     reference_convert: referenceConvertHandler,
     render: renderHandler,
+    render_check: renderCheckHandler,
     site_photo_display: sitePhotoDisplayHandler,
     takeoff_snapshot: takeoffSnapshotHandler,
     test: testJobHandler,

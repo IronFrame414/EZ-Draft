@@ -291,6 +291,8 @@ export const en = {
   'office.review_list.source.arch_rev': 'New architect revisions',
   // EZD-919: wording for Josh (vault/build/assumptions/EZD-919.md).
   'office.review_list.source.supplier_mismatch': 'Supplier mismatches',
+  // EZD-1115: wording for Josh (vault/build/assumptions/EZD-1115.md).
+  'office.review_list.source.render_model_changed': 'Renders with model changes',
   'office.shell.tools': 'Tools',
   'office.shell.left_panel': 'Left panel',
   // EZD-218 left panel (board S03Plan: Layers, Rooms, Phase, Existing, Demo, New, "165 sf"; the rest proposed in
@@ -1325,6 +1327,12 @@ export const en = {
   'office.render_view.visibility.visible': 'Visible to client',
   'office.render_view.approval_stale': 'This render changed since you opened it. Reload the page.',
   'office.render_view.approval_failed': "Couldn't save. Try again.",
+  // EZD-1115: the Model changed choice (S08b Controls "Keep as-is / Mark outdated / Hide from client until
+  // re-rendered"; the note is wording for Josh, vault/build/assumptions/EZD-1115.md).
+  'office.render_view.model_change.note': 'An object or finish in this view changed since this render was made.',
+  'office.render_view.model_change.keep': 'Keep as-is',
+  'office.render_view.model_change.outdated': 'Mark outdated',
+  'office.render_view.model_change.hide': 'Hide from client until re-rendered',
   'office.render_view.mode.compare': 'Compare',
   'office.render_view.compare.previous': 'Previous',
   'office.render_view.compare.this': 'This version',

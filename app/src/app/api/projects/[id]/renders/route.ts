@@ -64,6 +64,9 @@ const bodySchema = z.discriminatedUnion('step', [
     mask: z.boolean(),
     // EZD-1113 (S08 Controls "Rerun with tweak"): the render the setup's settings were copied from.
     previousRenderId: z.uuid().optional(),
+    // EZD-1115 (Settled "visible_object_ids at request"): the objects the angle shows; the database keeps the
+    // project's own (render.visible_object_ids holds at most 20,000).
+    visibleObjectIds: z.array(z.uuid()).max(20000).optional(),
   }),
   z.strictObject({
     step: z.literal('queue'),
@@ -134,6 +137,7 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
           instructions: b.instructions,
           inputs: b.inputs,
           ...(b.previousRenderId === undefined ? {} : { previousRenderId: b.previousRenderId }),
+          ...(b.visibleObjectIds === undefined ? {} : { visibleObjectIds: b.visibleObjectIds }),
           queue: false,
         },
         b.count,

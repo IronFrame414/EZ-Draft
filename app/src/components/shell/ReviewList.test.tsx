@@ -36,6 +36,7 @@ describe('EZD-127 ReviewList', () => {
       'Orphan flags7',
       'New architect revisions8',
       'Supplier mismatches9',
+      'Renders with model changes10',
     ]);
     expect(rows.map((r) => attr(r.attrs, 'data-source'))).toEqual([...REVIEW_SOURCES]);
   });

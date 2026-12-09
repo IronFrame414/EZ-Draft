@@ -165,3 +165,18 @@ export function approvalControls(o: {
     visibleToClient: status === 'client_ready',
   };
 }
+
+// EZD-1115 (S08b Controls "Model changed choice (not in mockup) | Inspector banner, when the badge is set | Keep as-is /
+// Mark outdated / Hide from client until re-rendered, for this render. | Mark client-ready."; Settled "Choice per
+// render"): the banner shows while the badge is set on an approved or client-ready render, to a member with Mark
+// client-ready. A render hidden by the choice keeps the badge but has no choice left (it waits for a new render).
+export const MODEL_CHANGE_CHOICES = ['keep', 'outdated', 'hide'] as const;
+export type ModelChangeChoice = (typeof MODEL_CHANGE_CHOICES)[number];
+
+export function modelChangeChoice(o: {
+  status: RenderView['status'];
+  modelChanged: boolean;
+  canMarkReady: boolean;
+}): boolean {
+  return o.canMarkReady && o.modelChanged && (o.status === 'approved' || o.status === 'client_ready');
+}

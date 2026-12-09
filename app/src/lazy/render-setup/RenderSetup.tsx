@@ -22,6 +22,7 @@ import { useT } from '../../lib/messages';
 import type { SavedViews } from '../scene-3d/saved-views';
 import type { Scene3d } from '../scene-3d/scene';
 import type { AlignRoom } from './align-room';
+import { alignmentFor } from './alignment';
 import { chooseAngle, type Angle, type RenderSetupState } from './angle';
 import { directOf } from './direct';
 import { scenePicker, type PickModel } from './model-pick';
@@ -208,7 +209,11 @@ export function RenderCanvas({
   // EZD-1108: Tap surface on a model angle picks from the 3D scene, so it asks for the scene too.
   const tapOnModel =
     directOf(state).tool === 'tap' && state.angle !== null && state.angle.kind !== 'photo';
-  useWantScene(state.orbit || tapOnModel);
+  // EZD-1115 (Settled "visible_object_ids at request"): the Generate press's object-id pass runs on the scene, so a
+  // saved view or an aligned photo asks for it too (a Model view angle was chosen from it already).
+  const idPass =
+    state.angle?.kind === 'view' || (alignmentFor(state)?.camera ?? null) !== null;
+  useWantScene(state.orbit || tapOnModel || idPass);
   const pickModel = useMemo(() => (scene === null ? null : scenePicker(scene)), [scene]);
   const orbit = state.orbit;
   const live = scene !== null && parts !== undefined ? { scene, parts } : null;

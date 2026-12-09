@@ -265,6 +265,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'delete_render_comment', args: { p_comment: null } },
   // EZD-1114: Approve, Reject, Mark client-ready and Hide from client (Render view), authenticated only.
   { fn: 'set_render_approval', args: { p_render: null, p_action: null } },
+  // EZD-1115: Keep as-is, Mark outdated, Hide from client until re-rendered (Render view), authenticated only.
+  { fn: 'set_render_model_change', args: { p_render: null, p_choice: null } },
   // EZD-712: the Sheet presets (submittal profile) write paths, authenticated only.
   { fn: 'create_submittal_profile', args: { p_department: 'Gate', p_source: null } },
   {

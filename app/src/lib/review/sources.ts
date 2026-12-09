@@ -10,6 +10,9 @@
 // EZD-919 (S12 Entry points "Mismatch count in the N to review pill"; vault/build/assumptions/EZD-919.md Settled
 // "Review pill"): a ninth source, supplier_mismatch, after reference_revision (20261205233000_supplier_mismatch.sql),
 // opened for each open supplier tag mismatch and resolved by Update plan to match or Keep plan, flag to supplier.
+// EZD-1115 (07 model.saved "sets Model changed on renders ... (badge + review pill ...)"; S08b Controls "Model changed
+// choice"): a tenth source, render_model_changed, after supplier_mismatch (20261209010000_render_model_change.sql),
+// opened by the render_check job for each render it flags and resolved by Keep as-is, Mark outdated or Hide from client.
 import type { MessageKey } from '../../server/messages/catalog';
 
 export const REVIEW_SOURCES = [
@@ -22,6 +25,7 @@ export const REVIEW_SOURCES = [
   'orphan_flag',
   'reference_revision',
   'supplier_mismatch',
+  'render_model_changed',
 ] as const;
 
 export type ReviewSource = (typeof REVIEW_SOURCES)[number];
@@ -36,6 +40,7 @@ export const REVIEW_SOURCE_LABEL_KEYS: Record<ReviewSource, MessageKey> = {
   orphan_flag: 'office.review_list.source.orphan_flag',
   reference_revision: 'office.review_list.source.arch_rev',
   supplier_mismatch: 'office.review_list.source.supplier_mismatch',
+  render_model_changed: 'office.review_list.source.render_model_changed',
 };
 
 export const isReviewSource = (v: unknown): v is ReviewSource =>

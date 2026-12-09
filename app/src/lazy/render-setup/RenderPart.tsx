@@ -24,6 +24,7 @@ import { startRerun } from './rerun';
 import { StylePanel, StyleStatus } from './StylePanel';
 import { useScene3dParts } from './scene-3d-link';
 import { setupDataFor } from './setup-data';
+import { visibleObjectIds } from './visible-ids';
 
 /** What the render feature keeps for the page (editor/features/render.tsx). */
 export type RenderOwn = {
@@ -75,6 +76,15 @@ export function RenderPart({
   generate.setDesignOption(() => {
     const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
     return s3?.options?.getChoice().option?.id ?? null;
+  });
+  // EZD-1115 (Settled "visible_object_ids at request"): the objects the angle shows, from the scene and model now.
+  generate.setVisibleIds((s) => {
+    const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
+    return visibleObjectIds(s, {
+      scene: s3?.scene ?? null,
+      objects: store?.getState().objects ?? null,
+      viewCamera: (id) => data.get().views.list.find((v) => v.id === id) ?? null,
+    });
   });
   if (part === 'left') return <AnglePanel setup={setup} data={data} scene={scene} parts={parts} />;
   if (part === 'status')

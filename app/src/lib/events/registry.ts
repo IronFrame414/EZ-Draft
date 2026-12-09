@@ -71,8 +71,10 @@ export const EVENTS = {
   'render.approved': { kind: 'internal' },
   'render.client_ready': { kind: 'internal' },
   'render.rejected': { kind: 'internal' },
-  'render.model_changed': { kind: 'internal', later: 'EZD-1115' },
-  'render.outdated': { kind: 'internal', later: 'EZD-1115' },
+  // EZD-1115: written in SQL only, render.model_changed by public.run_render_check (the render_check job) and
+  // render.outdated by public.set_render_model_change (20261209010000_render_model_change.sql).
+  'render.model_changed': { kind: 'internal' },
+  'render.outdated': { kind: 'internal' },
   'render.hidden_from_client': { kind: 'internal' },
   // EZD-1112 (vault/build/assumptions/EZD-1112.md Settled "Pins": "render.comment_created goes to the event log
   // only"): written by public.create_render_comment (20261208210000_render_comment_write.sql).

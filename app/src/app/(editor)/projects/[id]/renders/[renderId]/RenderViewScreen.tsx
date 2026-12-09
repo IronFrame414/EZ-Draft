@@ -52,6 +52,8 @@ import {
   formatCode,
   isFinished,
   maskExists,
+  modelChangeChoice,
+  type ModelChangeChoice,
   rerunHref,
   renderHref,
   type MaskStroke,
@@ -168,6 +170,10 @@ export function RenderViewScreen({
   const [people, setPeople] = useState<RenderApproval | null>(view.approval ?? null);
   const [approving, setApproving] = useState<ApprovalAction | null>(null);
   const [approvalError, setApprovalError] = useState<MessageKey | null>(null);
+  // EZD-1115: the Model changed badge and its choice.
+  const [modelChanged, setModelChanged] = useState(view.modelChanged);
+  const [choosing, setChoosing] = useState<ModelChangeChoice | null>(null);
+  const [choiceError, setChoiceError] = useState<MessageKey | null>(null);
   const painting = useRef(false);
 
   const projectId = view.projectId;
@@ -354,7 +360,7 @@ export function RenderViewScreen({
   };
 
   // EZD-1114: Approve, Reject, Mark client-ready, Hide from client.
-  const approval = approvalControls({ status, modelChanged: view.modelChanged, canApprove, canMarkReady });
+  const approval = approvalControls({ status, modelChanged, canApprove, canMarkReady });
   const showPair = approval.approve !== 'hidden' || approval.markReady !== 'hidden';
   const approvalLocked = !online || approving !== null;
   const runApproval = async (kind: ApprovalAction) => {
@@ -385,6 +391,35 @@ export function RenderViewScreen({
       setApprovalError('office.render_view.approval_failed');
     } finally {
       setApproving(null);
+    }
+  };
+
+  // EZD-1115: Keep as-is / Mark outdated / Hide from client until re-rendered, for this render.
+  const showChoice = finished && modelChangeChoice({ status, modelChanged, canMarkReady });
+  const choiceLocked = !online || choosing !== null || approving !== null;
+  const runChoice = async (choice: ModelChangeChoice) => {
+    setChoosing(choice);
+    setChoiceError(null);
+    try {
+      const res = await fetchImpl(`${base}/model-change`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ choice }),
+      });
+      if (res.status === 200) {
+        const body = (await res.json()) as { status: RenderView['status']; modelChanged: boolean };
+        setStatus(body.status);
+        setModelChanged(body.modelChanged);
+      } else if (res.status === 409) {
+        setChoiceError('office.render_view.approval_stale');
+      } else {
+        setChoiceError('office.render_view.approval_failed');
+      }
+    } catch {
+      setChoiceError('office.render_view.approval_failed');
+    } finally {
+      setChoosing(null);
     }
   };
 
@@ -739,10 +774,40 @@ export function RenderViewScreen({
                 {t(`office.render_view.status.${status}` as MessageKey)}
               </span>
             </div>
-            {view.modelChanged ? (
+            {modelChanged ? (
               <span className={styles.pill} data-tone="review" data-testid="render-model-changed">
                 {t('office.render_view.model_changed')}
               </span>
+            ) : null}
+            {showChoice ? (
+              <div className={styles.actions} role="status" data-testid="render-model-change">
+                <p className={styles.sectionNote}>{t('office.render_view.model_change.note')}</p>
+                <div className={styles.actionRow}>
+                  {(
+                    [
+                      ['keep', 'office.render_view.model_change.keep'],
+                      ['outdated', 'office.render_view.model_change.outdated'],
+                      ['hide', 'office.render_view.model_change.hide'],
+                    ] as const
+                  ).map(([choice, key]) => (
+                    <button
+                      key={choice}
+                      type="button"
+                      className={styles.button}
+                      disabled={choiceLocked}
+                      onClick={() => void runChoice(choice)}
+                      data-testid={`render-model-change-${choice}`}
+                    >
+                      {choosing === choice ? t('office.render_view.saving') : t(key)}
+                    </button>
+                  ))}
+                </div>
+                {choiceError === null ? null : (
+                  <p className={styles.error} role="alert" data-testid="render-model-change-error">
+                    {t(choiceError)}
+                  </p>
+                )}
+              </div>
             ) : null}
             <p className={styles.subtitle} data-testid="render-subtitle">
               {t('office.render_view.subtitle', {
