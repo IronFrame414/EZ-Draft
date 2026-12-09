@@ -106,7 +106,7 @@ describe('EZD-716 issueChecklist', () => {
   });
 
   it('warnings never block: renders awaiting approval and an engineer letter not on file (Q-0205)', () => {
-    const out = issueChecklist({ ...clear, rendersAwaiting: 2, engineerLettersMissing: 1 });
+    const out = issueChecklist({ ...clear, sheets: [...SHEETS, 'R1.0'], rendersAwaiting: 2, engineerLettersMissing: 1 });
     expect(out.blocked).toBe(false);
     expect(out.rows.slice(-2).map((r) => [r.id, r.status])).toEqual([
       ['engineer_letter', 'warning'],

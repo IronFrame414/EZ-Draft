@@ -21,13 +21,17 @@ export type ClientRender = {
   previewPath: string;
   thumbPath: string;
   clientReadyAt: string | null;
+  /** EZD-1119: the design option the render shows (a model object id), null on the base model. */
+  designOptionId: string | null;
 };
 
 /** The only status a client sees. */
 export const CLIENT_VISIBLE_STATUS = 'client_ready';
 
 // No cost_usd, no inputs, no instructions, no people: what a client page draws and nothing more.
-const COLUMNS = 'id, code, name, render_no, tier, output_path, preview_path, thumb_path, client_ready_at';
+// EZD-1119: and the design option (R1.0 prints its name).
+const COLUMNS =
+  'id, code, name, render_no, tier, output_path, preview_path, thumb_path, client_ready_at, design_option_id';
 
 /** The project's client-ready renders, oldest first. */
 export async function listClientRenders(client: Client, projectId: string): Promise<ClientRender[]> {
@@ -52,6 +56,7 @@ export async function listClientRenders(client: Client, projectId: string): Prom
             previewPath: r.preview_path,
             thumbPath: r.thumb_path,
             clientReadyAt: r.client_ready_at,
+            designOptionId: r.design_option_id,
           },
         ],
   );

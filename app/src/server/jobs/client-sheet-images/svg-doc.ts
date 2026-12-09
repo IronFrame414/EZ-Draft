@@ -200,6 +200,22 @@ export class SvgDoc implements SheetDoc {
     this.state.strokeColor = color;
     return this;
   }
+  // EZD-1119: an image (R1.0's renders) as an embedded data link, fitted in its box keeping its proportions and
+  // centred, as PDFKit's fit with centre alignment places it.
+  image(
+    src: Buffer,
+    x: number,
+    y: number,
+    options: { fit: [number, number]; align: 'center'; valign: 'center' },
+  ): this {
+    const png = src.length > 3 && src[0] === 0x89 && src[1] === 0x50 && src[2] === 0x4e && src[3] === 0x47;
+    const href = `data:${png ? 'image/png' : 'image/jpeg'};base64,${src.toString('base64')}`;
+    const [w, h] = options.fit;
+    this.add(
+      `<image href="${href}" x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" preserveAspectRatio="xMidYMid meet"/>`,
+    );
+    return this;
+  }
 
   /** The page as one SVG document, `pixelWidth` wide, on white paper. */
   toSvg(page: { width: number; height: number }, pixelWidth: number): string {

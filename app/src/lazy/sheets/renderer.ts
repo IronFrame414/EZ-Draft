@@ -22,7 +22,11 @@
 // EZD-720 (AC-EZD-720-1): a countertop sheet of the client set (A8.0, A9.0) is one job, the model's pieces with the
 // names it prints (lib/sheets/countertop-sheet.ts).
 // EZD-810 (AC-EZD-810-1): on a details sheet the placed details are one more job (`details`), whatever its viewports.
+// EZD-1119 (AC-EZD-1119-1): R1.0 and its continuations are one job (`finishRenders`): the finish schedule rows and the
+// client-ready renders the Sheets screen read, with their signed links (lib/sheets/renders-sheet.ts).
 import type { SheetSize, SheetSvg, StoredObject } from '@ezdraft/geometry';
+import type { FinishScheduleRow } from '../../lib/sheets/finish-schedule';
+import { isFinishRendersSheet, type SheetRender } from '../../lib/sheets/renders-sheet';
 import { isCountertopSheet } from '../../lib/sheets/sheet-set';
 import type { CountertopSheetNames } from '../../lib/sheets/countertop-sheet';
 import { createWorkerPool, type WorkerPool } from '../../editor/workers/worker-pool';
@@ -40,6 +44,7 @@ import {
   type SheetTableJobInput,
   type SheetCountertopsJobInput,
   type SheetDetailsJobInput,
+  type SheetFinishRendersJobInput,
 } from '../../workers/sheet-job';
 import { fixtureRowsOf, fixtureTablePlan, isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
 import { isElectricalSheet, panelSheetNumber } from '../../lib/sheets/electrical-kinds';
@@ -60,6 +65,9 @@ export type SheetRenderRequest = {
   // EZD-718: objects removed since the last sent revision, as stored there; each plan viewport (not the RCP, trade or
   // elevation ones) marks where they were, for their revision clouds.
   removed?: readonly StoredObject[];
+  // EZD-1119: R1's finish schedule rows and printed renders (each with its signed 1600 px link); R1 draws nothing
+  // until they are read.
+  finish?: { rows: readonly FinishScheduleRow[]; renders: readonly (SheetRender & { url: string | null })[] };
 };
 
 export type SheetRenderer = {
@@ -78,7 +86,8 @@ type AnyJobInput =
   | SheetCountertopsJobInput
   | SheetTradeTableJobInput
   | SheetTileWallsJobInput
-  | SheetDetailsJobInput;
+  | SheetDetailsJobInput
+  | SheetFinishRendersJobInput;
 export type RunSheetJob = (input: AnyJobInput) => Promise<SheetSvg>;
 
 // EZD-708b: the EC verification note job of an electrical sheet, or null on any other sheet.
@@ -105,6 +114,19 @@ export function sheetCountertopsJobInput(request: SheetRenderRequest): SheetCoun
   if (pieces.length === 0) return null;
   const names = request.names ?? { materials: [], profiles: [], open: [] };
   return { countertops: { sheet: request.sheet, size: request.size, pieces, names } };
+}
+
+// EZD-1119: the R1 job of R1.0 or a continuation, or null on any other sheet or before its data is read.
+export function sheetFinishRendersJobInput(request: SheetRenderRequest): SheetFinishRendersJobInput | null {
+  if (request.sheet === undefined || !isFinishRendersSheet(request.sheet) || request.finish === undefined) return null;
+  return {
+    finishRenders: {
+      sheet: request.sheet,
+      size: request.size,
+      rows: [...request.finish.rows],
+      renders: [...request.finish.renders],
+    },
+  };
 }
 
 // EZD-810: the details job of a sheet some detail is placed on, or null when none is.
@@ -250,6 +272,8 @@ export function createSheetRenderer(run?: RunSheetJob): SheetRenderer {
       inputs.push(...sheetTradeJobInputs(request));
       const details = sheetDetailsJobInput(request);
       if (details !== null) inputs.push(details);
+      const finish = sheetFinishRendersJobInput(request);
+      if (finish !== null) inputs.push(finish);
       if (inputs.length === 0) return null;
       made ??= poolRun();
       const run = made.run;

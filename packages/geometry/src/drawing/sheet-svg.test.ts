@@ -224,3 +224,23 @@ describe('EZD-804 line roles on paper', () => {
     expect(one('beyond')).not.toContain('stroke-dasharray');
   });
 });
+
+// EZD-1119 (Settled "The drawing list has no image item": the image item is a storage path and a box): a sheet image
+// is an <image> at its box, fitted keeping its proportions, its link escaped.
+describe('EZD-1119 sheetImageSvg', () => {
+  it('places the image at its box in paper inches, fitted and centred', async () => {
+    const { sheetImageSvg } = await import('../index');
+    const out = sheetImageSvg(
+      { id: 'r1', path: 't/p/r1/1600.jpg', box: { x: 1.5, y: 2, width: 4, height: 3 } },
+      'https://s.example/r1.jpg?token=a&b=c',
+    );
+    expect(out.startsWith('<image ')).toBe(true);
+    expect(attr(out, 'x')).toEqual(['1.5']);
+    expect(attr(out, 'y')).toEqual(['2']);
+    expect(attr(out, 'width')).toEqual(['4']);
+    expect(attr(out, 'height')).toEqual(['3']);
+    expect(attr(out, 'preserveAspectRatio')).toEqual(['xMidYMid meet']);
+    expect(attr(out, 'href')).toEqual(['https://s.example/r1.jpg?token=a&amp;b=c']);
+    expect(attr(out, 'data-image-id')).toEqual(['r1']);
+  });
+});

@@ -281,6 +281,15 @@ export function IssueChecklistView({
                   >
                     {t('office.issue_checklist.show')}
                   </a>
+                ) : row.link === 'renders' ? (
+                  // EZD-1119: Review opens the Render tab's renders list, where a render is approved.
+                  <a
+                    className={`${styles.checkLink} ${touch.target}`}
+                    href={`/projects/${encodeURIComponent(screen.projectId)}?view=render`}
+                    data-testid={`issue-check-${row.id}-review`}
+                  >
+                    {t('office.issue_checklist.review')}
+                  </a>
                 ) : null}
                 {row.id === 'dimensions' && canEdit ? (
                   <button

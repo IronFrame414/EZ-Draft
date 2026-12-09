@@ -4,7 +4,7 @@
 // sheet and the PDF): one drawing list as SVG markup on a sheet, in paper inches with y down, for the sheet worker.
 // The pen widths and colours are vault/build/assumptions.md EZD-702b. No DOM.
 import type { Point } from '../schema';
-import type { DrawingItem, DrawingLayer, DrawingList, LineWeightRole } from './types';
+import type { DrawingItem, DrawingLayer, DrawingList, LineWeightRole, SheetImage } from './types';
 
 // 1/4" = 1'-0": a quarter paper inch per 12 model inches.
 export const QUARTER_INCH_SCALE = 0.25 / 12;
@@ -210,4 +210,11 @@ export function sheetSvg(list: DrawingList, options: SheetSvgOptions): SheetSvg 
     );
   }
   return { markup: out.join(''), shown };
+}
+
+// EZD-1119: a sheet image as an SVG <image> in paper inches, fitted in its box keeping its proportions, centred.
+// `href` is where the browser reads the file (a signed link); the image's id is its data-image-id.
+export function sheetImageSvg(image: SheetImage, href: string): string {
+  const b = image.box;
+  return `<image href="${escapeXml(href)}" x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" preserveAspectRatio="xMidYMid meet" data-image-id="${escapeXml(image.id)}"/>`;
 }
