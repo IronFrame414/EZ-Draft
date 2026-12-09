@@ -4,6 +4,7 @@
 // started, the bytes through the signed upload, the upload completed); then the references route queues the
 // conversion job and answers its id. The architect's letter is the first one, "A" (EZD-306's prefill for a new
 // reference).
+import { DxfTooLargeRefusal, dxfTooLargeLimit } from '../../lib/defaults/dxf-limits';
 import { ARCH_REV_FIRST } from '../../lib/reference/arch-rev';
 import { uploadFile, type SignedUpload } from '../../lib/storage/upload';
 
@@ -41,7 +42,12 @@ export async function uploadReference(o: {
       post({ kind: 'dxf', originalName: o.file.name, contentType: DXF_TYPE, size: o.file.size }),
     );
     if (started.status === 403) throw failed('not_authorized');
-    if (started.status !== 201) throw failed();
+    // EZD-1702: a DXF over the company's largest-file limit, refused before anything is stored.
+    if (started.status !== 201) {
+      const limit = await dxfTooLargeLimit(started);
+      if (limit !== null) throw new DxfTooLargeRefusal(limit);
+      throw failed();
+    }
     const body = (await started.json()) as { sourceFile: { id: string }; upload: SignedUpload };
     await uploadFile(body.upload, o.file, {
       contentType: DXF_TYPE,
@@ -65,6 +71,7 @@ export async function uploadReference(o: {
     return done.jobId;
   } catch (e) {
     if (e instanceof ReferenceUploadError) throw e;
+    if (e instanceof DxfTooLargeRefusal) throw e;
     throw failed();
   }
 }

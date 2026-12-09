@@ -1741,6 +1741,11 @@ export const en = {
   'office.defaults.hint.device_cache_budget': 'Per device; oldest projects dropped first',
   'office.defaults.unit.mb': 'MB',
   'office.defaults.error.device_cache_budget': 'Enter a whole number from 100 to 10,000',
+  // EZD-1702: the DXF limits rows of Settings > Defaults (Integrations); sent by the Settings page only.
+  'office.dxf_limits.row.dxf_max_mb': 'Largest DXF file (MB)',
+  'office.dxf_limits.row.dxf_max_entities': 'Most DXF entities',
+  'office.dxf_limits.error.dxf_max_mb': 'Enter a whole number from 1 to 50',
+  'office.dxf_limits.error.dxf_max_entities': 'Enter a whole number from 1 to 1,000,000',
   'office.settings.draft_restored': 'Your unsaved changes from last time are still here.',
   'office.company.subtitle':
     'Identity used on the title block, client pages, selections PDF and email.',
@@ -3029,6 +3034,10 @@ export const en = {
   'office.upload.unsupported': "This file can't be imported. Use DXF, GLB, PDF, JPG, PNG or HEIC.",
   'office.upload.too_large': 'This file is larger than 50 MB.',
   'office.upload.empty': 'This file is empty.',
+  // EZD-1702: a DXF over the company's Defaults limits (Settings > Defaults, Integrations).
+  'office.upload.dxf_too_large': 'This DXF is larger than {limit} MB.',
+  'office.upload.dxf_too_many_entities':
+    "This DXF has {n} entities. The limit is {limit}. Remove layers you don't need in your CAD program and upload again.",
   'office.upload.files_empty': 'No files yet',
   'office.upload.size_mb': '{size} MB',
   'office.upload.tag_label': 'File type of {name}',

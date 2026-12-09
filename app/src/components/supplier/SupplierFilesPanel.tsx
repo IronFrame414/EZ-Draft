@@ -8,6 +8,7 @@
 // 2020 file gets its prompt and is never sent), each gets a type the user can correct, and Upload files sends each
 // original straight to Storage (EZD-132) with the supplier name and contact email typed above. Tag, link, read codes
 // and the rendering card are later tickets (EZD-917 onward); a file row only becomes the active file here.
+import { dxfTooLargeLimit } from '../../lib/defaults/dxf-limits';
 import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network/online';
@@ -123,7 +124,7 @@ export function SupplierFilesPanel({
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState<MessageKey | null>(null);
   const [sending, setSending] = useState<{ index: number; total: number } | null>(null);
-  const [sendError, setSendError] = useState<{ key: MessageKey; name: string } | null>(null);
+  const [sendError, setSendError] = useState<{ key: MessageKey; name: string; limit?: number } | null>(null);
   const prefilled = useRef(false);
   // EZD-922b (S12 States Offline; Settled "Offline": "Upload is disabled as elsewhere").
   const online = useOnline();
@@ -201,9 +202,19 @@ export function SupplierFilesPanel({
             supplierContactEmail: mail === '' ? null : mail,
           }),
         );
-        if (started.status !== 201) await started.text().catch(() => '');
-        if (started.status === 403) return failed('office.upload.not_authorized');
-        if (started.status !== 201) return failed();
+        if (started.status === 403) {
+          await started.text().catch(() => '');
+          return failed('office.upload.not_authorized');
+        }
+        if (started.status !== 201) {
+          // EZD-1702: a DXF over the company's largest-file limit, refused before anything is stored.
+          const limit = await dxfTooLargeLimit(started);
+          if (limit === null) return failed();
+          setSendError({ key: 'office.upload.dxf_too_large', name: item.name, limit });
+          setSending(null);
+          setStaged(left);
+          return;
+        }
         const body = (await started.json()) as {
           sourceFile: { id: string };
           upload: SignedUpload;
@@ -333,7 +344,7 @@ export function SupplierFilesPanel({
           </ul>
           {sendError ? (
             <p className={styles.error} role="alert" data-testid="supplier-send-error">
-              {t(sendError.key, { name: sendError.name })}
+              {t(sendError.key, { name: sendError.name, limit: sendError.limit ?? 0 })}
             </p>
           ) : null}
           <button

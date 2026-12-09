@@ -14,6 +14,8 @@ import {
 } from '../../lib/storage/source-file-kinds';
 import type { SignedUpload } from '../../lib/storage/upload';
 import { kindTakes } from '../../lib/imports/upload-files';
+import { dxfTooLarge, type DxfLimits } from '../../lib/defaults/dxf-limits';
+import { readTenantDxfLimits } from '../defaults/defaults';
 import {
   readCalibration,
   scaleCalibrationSchema,
@@ -99,6 +101,18 @@ const startSchema = z
   // the photo types, Q-0513).
   .refine((v) => kindTakes(v.kind, v.contentType));
 
+// EZD-1702: the DXF content type the sources bucket takes (Q-0513).
+export const DXF_CONTENT_TYPE = 'image/vnd.dxf';
+
+/** EZD-1702: a DXF over the company's largest-file limit; `limitMb` is the limit the message names. */
+export class DxfTooLargeError extends Error {
+  readonly code = 'dxf_too_large';
+  constructor(readonly limitMb: number) {
+    super('dxf_too_large');
+    this.name = 'DxfTooLargeError';
+  }
+}
+
 export function sourceFilePath(tenantId: string, projectId: string, sourceFileId: string): string {
   return `${tenantId}/${projectId}/${sourceFileId}`;
 }
@@ -151,6 +165,18 @@ export async function startSourceFileUpload(
     .maybeSingle();
   if (project.error) throw new StorageError('storage_unavailable', { cause: project.error });
   if (!project.data) throw new StorageError('project_not_found');
+
+  // EZD-1702 (AC-EZD-1702-1): a DXF larger than the company's Defaults limit is refused before the row is written,
+  // so nothing is stored and no upload is signed.
+  if (v.contentType === DXF_CONTENT_TYPE) {
+    let limits: DxfLimits;
+    try {
+      limits = await readTenantDxfLimits(client, project.data.tenant_id);
+    } catch (e) {
+      throw new StorageError('storage_unavailable', { cause: e });
+    }
+    if (dxfTooLarge(v.size, limits)) throw new DxfTooLargeError(limits.maxMb);
+  }
 
   const id = randomUUID();
   const path = sourceFilePath(project.data.tenant_id, v.projectId, id);

@@ -15,6 +15,7 @@ import { Dialog } from 'radix-ui';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { PanelButton } from '../../components/panel/PanelParts';
+import { DxfTooLargeRefusal, entityRefusalOf } from '../../lib/defaults/dxf-limits';
 import { isDwg } from '../../lib/imports/upload-files';
 import { watchJob, type WatchedJob } from '../../lib/jobs/watch-job';
 import { useT } from '../../lib/messages';
@@ -95,6 +96,8 @@ export function ReferenceVersions(props: {
   const [rows, setRows] = useState<ReferenceVersionRow[] | null>(null);
   const [reads, setReads] = useState(0);
   const [jobs, setJobs] = useState<string[]>([]);
+  // EZD-1702: a new version refused for more entities than the company allows (nothing was stored).
+  const [refused, setRefused] = useState<{ entities: number; limit: number } | null>(null);
   const reload = useCallback(() => setReads((n) => n + 1), []);
   // EZD-910: a Keep or Accept in the diff inspector reads the list again.
   useEffect(() => onVersionsChanged(reload), [reload]);
@@ -121,6 +124,8 @@ export function ReferenceVersions(props: {
         fetchJob,
         onChange: (u) => {
           if (u.status === 'done' || u.status === 'failed') {
+            const r = u.status === 'done' ? entityRefusalOf(u.result) : null;
+            if (r !== null) setRefused(r);
             setJobs((list) => list.filter((j) => j !== jobId));
             reload();
           }
@@ -139,6 +144,14 @@ export function ReferenceVersions(props: {
   return (
     <section className={styles.files} data-testid="reference-versions">
       <span className={styles.lbl}>{t('office.reference.files_heading')}</span>
+      {refused !== null ? (
+        <p className={styles.problem} role="alert" data-testid="reference-entity-limit">
+          {t('office.upload.dxf_too_many_entities', {
+            n: refused.entities.toLocaleString('en-US'),
+            limit: refused.limit.toLocaleString('en-US'),
+          })}
+        </p>
+      ) : null}
       {groups.map((g) => (
         <ReferenceFiles
           key={g.referenceId}
@@ -148,7 +161,10 @@ export function ReferenceVersions(props: {
           converting={jobs.length > 0}
           now={now}
           {...(props.timeZone !== undefined ? { timeZone: props.timeZone } : {})}
-          onQueued={(jobId) => setJobs((list) => [...list, jobId])}
+          onQueued={(jobId) => {
+            setRefused(null);
+            setJobs((list) => [...list, jobId]);
+          }}
         />
       ))}
     </section>
@@ -294,7 +310,7 @@ function UploadVersionDialog(props: {
   const [rev, setRev] = useState(start.revLabel);
   const [from, setFrom] = useState(start.sourceName);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<MessageKey | null>(null);
+  const [error, setError] = useState<{ key: MessageKey; limit?: number } | null>(null);
   const revLabel = normalizeArchRev(rev);
   const sending = useRef(false);
 
@@ -314,9 +330,15 @@ function UploadVersionDialog(props: {
       props.onQueued(jobId);
     } catch (e) {
       setError(
-        e instanceof VersionUploadError && e.code === 'not_authorized'
-          ? 'error.not_authorized'
-          : 'office.reference.upload_failed',
+        // EZD-1702: a DXF over the company's largest-file limit names the limit.
+        e instanceof DxfTooLargeRefusal
+          ? { key: 'office.upload.dxf_too_large', limit: e.limit }
+          : {
+              key:
+                e instanceof VersionUploadError && e.code === 'not_authorized'
+                  ? 'error.not_authorized'
+                  : 'office.reference.upload_failed',
+            },
       );
       setPending(false);
     } finally {
@@ -381,7 +403,7 @@ function UploadVersionDialog(props: {
             </label>
             {error !== null ? (
               <span className={styles.problem} role="alert" data-testid="reference-upload-error">
-                {t(error)}
+                {t(error.key, error.limit !== undefined ? { limit: error.limit } : undefined)}
               </span>
             ) : null}
           </div>

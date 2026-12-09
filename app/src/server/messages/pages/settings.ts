@@ -24,6 +24,8 @@ export const SETTINGS = [
   // EZD-1710: the code rule list, rule panel and print page.
   'office.code_rules.',
   'office.company.',
+  // EZD-1702: the DXF limits rows of Settings > Defaults (Integrations).
+  'office.dxf_limits.',
   'office.customers.',
   'office.field_measure_request.',
   'office.left_panel.room_type.',

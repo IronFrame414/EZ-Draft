@@ -4,6 +4,7 @@
 // written through update_tenant_defaults, which checks settings_defaults again and writes only the keys sent.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { dxfLimitsOf, type DxfLimits } from '../../lib/defaults/dxf-limits';
 import { STORABLE_KEYS, defaultRow } from '../../lib/defaults/registry';
 import {
   applyChanges,
@@ -23,6 +24,18 @@ export async function loadTenantDefaults(client: SupabaseClient<Database>): Prom
   const { data, error } = await client.from('tenant').select('defaults').maybeSingle();
   if (error) throw error;
   return isObject(data?.defaults) ? data.defaults : {};
+}
+
+// EZD-1702: one company's DXF limits (dxf_max_mb, dxf_max_entities) by its id, for the upload start and the jobs.
+// Filtered by id, so the secret-key client of a job reads only its own tenant; under a member's session RLS adds its
+// own check. A missing row or value reads as the defaults.
+export async function readTenantDxfLimits(
+  client: SupabaseClient<Database>,
+  tenantId: string,
+): Promise<DxfLimits> {
+  const { data, error } = await client.from('tenant').select('defaults').eq('id', tenantId).maybeSingle();
+  if (error) throw error;
+  return dxfLimitsOf(isObject(data?.defaults) ? data.defaults : {});
 }
 
 // A project's own copy (project.settings.defaults), {} when there is none.

@@ -32,6 +32,15 @@ import { loadTenantDefaults } from '../defaults/defaults';
 import { signedDownloadUrl, StorageError, type DbClient } from '../storage/objects';
 import { readReviewSourceFiles } from '../storage/source-files';
 
+// EZD-1702: a session the import job failed for more DXF entities than the company allows (handlers/import.ts).
+function entityLimitOf(error: string | null, summary: unknown): { entities: number; limit: number } | null {
+  if (error !== 'too_many_entities' || typeof summary !== 'object' || summary === null) return null;
+  const s = summary as { entities?: unknown; limit?: unknown };
+  return typeof s.entities === 'number' && typeof s.limit === 'number'
+    ? { entities: s.entities, limit: s.limit }
+    : null;
+}
+
 // EZD-313: finished or cancelled once Finish import or Cancel import has closed the review (import_session.status).
 export type ImportReviewStatus = 'detecting' | 'ready' | 'failed' | 'finished' | 'cancelled';
 
@@ -56,6 +65,8 @@ export type ImportReviewView = {
   mode: ReviewMode;
   /** EZD-314 (S02 States Loading "progress with item count so far"): items found by the files already read. */
   detectedCount: number;
+  /** EZD-1702: the failed file had more DXF entities than the company allows (its count and the limit). */
+  entityLimit?: { entities: number; limit: number };
 };
 
 const pt = z.object({ x: z.number(), y: z.number() });
@@ -254,7 +265,7 @@ export async function readImportReview(
 
   const sessions = await client
     .from('import_session')
-    .select('id, source_file_id, status, items, mode, created_at')
+    .select('id, source_file_id, status, items, mode, created_at, error, summary')
     .eq('job_id', jobId)
     .eq('project_id', projectId)
     .order('created_at', { ascending: true });
@@ -269,7 +280,15 @@ export async function readImportReview(
     const name =
       (failed.source_file_id === null ? undefined : files.get(failed.source_file_id.toLowerCase()))?.name ??
       firstScan;
-    return { ...base, status: 'failed', failedFile: name, items: [], meshUrl: null };
+    const entityLimit = entityLimitOf(failed.error, failed.summary);
+    return {
+      ...base,
+      status: 'failed',
+      failedFile: name,
+      items: [],
+      meshUrl: null,
+      ...(entityLimit ? { entityLimit } : {}),
+    };
   }
   if (sessions.data.some((s) => s.status === 'detecting')) {
     const detectedCount = sessions.data

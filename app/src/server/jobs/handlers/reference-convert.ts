@@ -26,6 +26,8 @@ import { readJobSourceFiles } from '../../storage/source-files';
 import { createJobsDbClient } from '../db';
 import { ARCH_REV_PATTERN, SOURCE_NAME_MAX } from '../../../lib/reference/arch-rev';
 import { JobError } from '../errors';
+import { DxfEntityLimitError } from '../../../lib/defaults/dxf-limits';
+import { readTenantDxfLimits } from '../../defaults/defaults';
 import type { JobHandler } from '../registry';
 import { convertReferenceDxf, type ReferenceManifest, ReferenceReadError } from '../reference-dxf/convert';
 import { saveReferenceVersion } from '../../references/reference-versions';
@@ -42,7 +44,13 @@ export type ReferenceConvertPayload = {
   sourceName?: string;
 };
 
-export type ReferenceConvertResult = { referenceDrawingId: string; status: 'ready' | 'failed' };
+// EZD-1702 (AC-EZD-1702-1; vault/build/assumptions/EZD-1702.md Settled "Where the limits apply"): a drawing with more
+// entities than the company's Defaults allow is refused: nothing is written (no reference, no version, no layer
+// files) and the job ends with the count and the limit, which the upload's message names.
+export type ReferenceConvertRefused = { refused: 'too_many_entities'; entities: number; limit: number };
+export type ReferenceConvertResult =
+  | { referenceDrawingId: string; status: 'ready' | 'failed' }
+  | ReferenceConvertRefused;
 
 export const REFERENCE_MANIFEST_FILE = 'manifest.json';
 
@@ -74,10 +82,17 @@ export const referenceConvertHandler: JobHandler<
     versionOf: z.uuid().optional(),
     sourceName: z.string().trim().min(1).max(SOURCE_NAME_MAX).optional(),
   }),
-  result: z.object({
-    referenceDrawingId: z.uuid(),
-    status: z.enum(['ready', 'failed']),
-  }),
+  result: z.union([
+    z.object({
+      referenceDrawingId: z.uuid(),
+      status: z.enum(['ready', 'failed']),
+    }),
+    z.object({
+      refused: z.literal('too_many_entities'),
+      entities: z.number().int().positive(),
+      limit: z.number().int().positive(),
+    }),
+  ]),
   maxAttempts: 3,
   async run(ctx) {
     const projectId = ctx.job.project_id;
@@ -104,9 +119,13 @@ export const referenceConvertHandler: JobHandler<
       row = failed('source_missing');
     } else {
       let converted: Awaited<ReturnType<typeof convertReferenceDxf>> | null = null;
+      const limits = await readTenantDxfLimits(db, tenantId);
       try {
-        converted = await convertReferenceDxf(bytes);
+        converted = await convertReferenceDxf(bytes, { maxEntities: limits.maxEntities });
       } catch (e) {
+        if (e instanceof DxfEntityLimitError) {
+          return { done: { refused: 'too_many_entities', entities: e.entities, limit: e.limit } };
+        }
         if (!(e instanceof ReferenceReadError)) throw e;
         row = failed(e.code);
       }

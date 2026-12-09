@@ -9,8 +9,11 @@
 // - A conversion running: "Converting…" (its end reads the list again, through the reference part's job watch).
 // The upload button shows only with Upload references; offline it is off with "Needs connection". A DWG picked gets
 // the EZD-301 prompt and is not sent.
-import { useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
+import { DxfTooLargeRefusal, entityRefusalOf } from '../../lib/defaults/dxf-limits';
+import { watchJob, type WatchedJob } from '../../lib/jobs/watch-job';
+import { getRealtimeHub } from '../../lib/realtime';
 import { isDwg } from '../../lib/imports/upload-files';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network/online';
@@ -34,6 +37,34 @@ export function emptyStateOf(listing: ReferenceListing): ReferenceEmptyState {
   return { kind: 'empty' };
 }
 
+async function fetchJob(jobId: string): Promise<WatchedJob> {
+  const res = await fetch(`/api/jobs/${jobId}`, { cache: 'no-store' });
+  if (res.status !== 200) throw new Error('job_fetch_failed');
+  return ((await res.json()) as { job: WatchedJob }).job;
+}
+
+// EZD-1702: follows the conversion this card queued; answers its entity-limit refusal when it ends with one.
+function watchRefusal(
+  projectId: string,
+  jobId: string,
+  onRefused: (r: { entities: number; limit: number }) => void,
+): () => void {
+  const channel = getRealtimeHub().project(projectId);
+  const stop = watchJob({
+    channel,
+    jobId,
+    fetchJob,
+    onChange: (u) => {
+      const r = u.status === 'done' ? entityRefusalOf(u.result) : null;
+      if (r !== null) onRefused(r);
+    },
+  });
+  return () => {
+    stop();
+    channel.release();
+  };
+}
+
 export function ReferenceEmpty(props: {
   projectId: string;
   listing: ReferenceListing;
@@ -41,27 +72,44 @@ export function ReferenceEmpty(props: {
   // After the conversion is queued: the editor reads the list again (and the part watches the job).
   onQueued: () => void;
   upload?: typeof uploadReference;
+  // EZD-1702: follows a queued conversion for its entity-limit refusal (tests pass a stub).
+  watch?: typeof watchRefusal;
 }): ReactElement {
   const t = useT();
   const online = useOnline();
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [dwg, setDwg] = useState(false);
-  const [error, setError] = useState<MessageKey | null>(null);
+  const [error, setError] = useState<{ key: MessageKey; limit?: number } | null>(null);
   const state = emptyStateOf(props.listing);
   const upload = props.upload ?? uploadReference;
+  const watch = props.watch ?? watchRefusal;
+  // EZD-1702: the conversion this card queued, and its refusal for more entities than the company allows.
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [refused, setRefused] = useState<{ entities: number; limit: number } | null>(null);
+  useEffect(() => {
+    if (jobId === null) return;
+    return watch(props.projectId, jobId, setRefused);
+  }, [jobId, props.projectId, watch]);
 
   const send = async (file: File) => {
     setPending(true);
     setError(null);
     try {
-      await upload({ projectId: props.projectId, file });
+      setRefused(null);
+      setJobId(await upload({ projectId: props.projectId, file }));
       props.onQueued();
     } catch (e) {
       setError(
-        e instanceof ReferenceUploadError && e.code === 'not_authorized'
-          ? 'error.not_authorized'
-          : 'office.reference.upload_failed',
+        // EZD-1702: a DXF over the company's largest-file limit names the limit.
+        e instanceof DxfTooLargeRefusal
+          ? { key: 'office.upload.dxf_too_large', limit: e.limit }
+          : {
+              key:
+                e instanceof ReferenceUploadError && e.code === 'not_authorized'
+                  ? 'error.not_authorized'
+                  : 'office.reference.upload_failed',
+            },
       );
     } finally {
       setPending(false);
@@ -128,9 +176,17 @@ export function ReferenceEmpty(props: {
               {t('office.reference.dwg_prompt')}
             </p>
           ) : null}
+          {refused !== null ? (
+            <p className={styles.problem} role="alert" data-testid="reference-entity-limit">
+              {t('office.upload.dxf_too_many_entities', {
+                n: refused.entities.toLocaleString('en-US'),
+                limit: refused.limit.toLocaleString('en-US'),
+              })}
+            </p>
+          ) : null}
           {error !== null ? (
             <p className={styles.problem} role="alert" data-testid="reference-empty-error">
-              {t(error)}
+              {t(error.key, error.limit !== undefined ? { limit: error.limit } : undefined)}
             </p>
           ) : null}
         </>

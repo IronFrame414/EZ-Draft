@@ -18,6 +18,8 @@ export const IMPORT_REVIEW = [
   'office.customers.',
   'office.defaults.',
   'office.device.',
+  // EZD-1702: a scan refused for more DXF entities than the company allows.
+  'office.upload.dxf_too_many_entities',
   'office.editor.',
   'office.field_measure_request.',
   'office.length.',

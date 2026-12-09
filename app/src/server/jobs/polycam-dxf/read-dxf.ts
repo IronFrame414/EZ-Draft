@@ -8,6 +8,7 @@
 // references (R26 R16), which also reads HATCH; a hatch is still a type this detector does not use (skipped).
 import { decodeDxfBytes, DxfDecodeError } from '../reference-dxf/decode';
 import { createDxfParser } from '../reference-dxf/parser';
+import { DxfEntityLimitError } from '../../../lib/defaults/dxf-limits';
 
 export type Pt = { x: number; y: number };
 export type DxfLine = { layer: string; a: Pt; b: Pt };
@@ -55,6 +56,62 @@ export function decodeDxf(bytes: Uint8Array): string {
   }
 }
 
+// EZD-1702 (11 Performance "DXF size limits"; vault/build/assumptions/EZD-1702.md Settled "Where the limits apply"):
+// the drawing's entity count from a raw scan, so it is known before the parser builds anything and does not depend on
+// which types the parser reads. It counts the top-level entities of model space and of every layout, as the fixtures'
+// entityCount and the benchmark's 150,000 do: each group 0 of the ENTITIES section, plus each entity of a layout's
+// block (*Paper_Space, *Paper_Space0, ...; a layout after the first keeps its entities there). Block definitions are
+// not counted again (their INSERTs are), nor the parts that belong to the entity before them (VERTEX and SEQEND of
+// an old POLYLINE, ATTRIB and SEQEND of an INSERT with attributes).
+const ENTITY_PARTS = new Set(['VERTEX', 'SEQEND', 'ATTRIB']);
+const LAYOUT_BLOCK = /^\*(paper|model)_space/i;
+
+export function countDxfEntities(text: string): number {
+  const lines = text.split(/\r?\n/);
+  let section = '';
+  let expectSection = false;
+  // In BLOCKS: the open block's name is still to come (after BLOCK), and whether it is a layout's.
+  let blockName = false;
+  let layoutBlock = false;
+  let count = 0;
+  for (let i = 0; i + 1 < lines.length; i += 2) {
+    const code = lines[i].trim();
+    const value = lines[i + 1].trim();
+    if (code === '0') {
+      expectSection = value === 'SECTION';
+      blockName = false;
+      if (value === 'SECTION' || value === 'ENDSEC' || value === 'EOF') {
+        section = '';
+        layoutBlock = false;
+        continue;
+      }
+      if (section === 'BLOCKS') {
+        if (value === 'BLOCK') blockName = true;
+        else if (value === 'ENDBLK') layoutBlock = false;
+        else if (layoutBlock && !ENTITY_PARTS.has(value)) count += 1;
+        continue;
+      }
+      if (section === 'ENTITIES' && !ENTITY_PARTS.has(value)) count += 1;
+      continue;
+    }
+    if (expectSection && code === '2') {
+      section = value;
+      expectSection = false;
+    } else if (blockName && code === '2') {
+      layoutBlock = LAYOUT_BLOCK.test(value);
+      blockName = false;
+    }
+  }
+  return count;
+}
+
+/** EZD-1702: throws DxfEntityLimitError when the drawing has more entities than `maxEntities`. */
+export function checkDxfEntities(text: string, maxEntities: number | undefined): void {
+  if (maxEntities === undefined) return;
+  const n = countDxfEntities(text);
+  if (n > maxEntities) throw new DxfEntityLimitError(n, maxEntities);
+}
+
 type RawPoint = { x?: unknown; y?: unknown };
 type RawEntity = {
   type?: unknown;
@@ -69,8 +126,10 @@ type RawEntity = {
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-export function readDxf(bytes: Uint8Array): DxfDrawing {
+// EZD-1702: with `maxEntities`, a drawing over the limit throws DxfEntityLimitError before it is parsed.
+export function readDxf(bytes: Uint8Array, opts: { maxEntities?: number } = {}): DxfDrawing {
   const text = decodeDxf(bytes);
+  checkDxfEntities(text, opts.maxEntities);
   let parsed: { header?: Record<string, unknown>; entities?: RawEntity[]; tables?: unknown } | null;
   try {
     parsed = createDxfParser().parseSync(text) as typeof parsed;
