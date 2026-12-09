@@ -850,7 +850,8 @@
     "EZD-1215",
     "EZD-1117",
     "EZD-1104a",
-    "EZD-1104b"
+    "EZD-1104b",
+    "EZD-2078"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5032,6 +5033,14 @@
       "ts": "2026-12-09T11:21:47Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2078",
+      "title": "Fix: the Assistant photo browser tests open the Assistant panel reliably on the GitHub runner",
+      "commit": "07d1c9d4c",
+      "ts": "2026-12-09T14:16:32Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5735,7 +5744,25 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1211": {
+      "lane": 1,
+      "title": "Approve",
+      "started": "2026-12-09T12:44:49Z",
+      "develop": "e344dc74a",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 46935,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 22551,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-09T12:13:59Z",
   "hold": {
     "EZD-1105": {
@@ -5746,7 +5773,7 @@
       "why": "needs a file held by EZD-1104a"
     }
   },
-  "perf_trend_at": "2026-12-08T13:09:07Z",
+  "perf_trend_at": "2026-12-09T13:10:05Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
