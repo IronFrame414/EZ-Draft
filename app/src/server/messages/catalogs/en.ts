@@ -4775,6 +4775,11 @@ export const en = {
     other: "{count} drafts aren't published. Crews won't see them. Issue anyway?",
   },
   'office.field_tasks.issue_anyway': 'Issue anyway',
+  // EZD-1502 (assumptions EZD-1502 Settled wording for Josh): Issue while Spanish is not ready. Office, English only.
+  'office.field_tasks.spanish_confirm': {
+    one: "Spanish isn't ready for {count} task yet. Spanish-speaking crew will see the English for those until it is. Issue anyway?",
+    other: "Spanish isn't ready for {count} tasks yet. Spanish-speaking crew will see the English for those until it is. Issue anyway?",
+  },
   // EZD-1411 (Q-0209): the responsibility box above Issue field pack.
   'office.field_tasks.acknowledge': 'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.',
   'office.field_tasks.issued': 'Field pack issued',

@@ -85,7 +85,8 @@ export const EVENTS = {
   // EZD-1116 (S08b Events emitted "render.downloaded (new) on Download"; not in the Hooks internal list, so log only):
   // the download route writes it once the labeled image is made.
   'render.downloaded': { kind: 'log_only' },
-  'translation.created': { kind: 'internal', later: 'EZD-1502' },
+  // EZD-1502: emitted by the translation_draft job for each stored Spanish draft.
+  'translation.created': { kind: 'internal' },
   'translation.approved': { kind: 'internal', notInV1: 'Q-0234' },
   'field.measurement_submitted': { kind: 'internal', later: 'EZD-1407' },
   'field.measurement_approved': { kind: 'internal', later: 'EZD-1413' },

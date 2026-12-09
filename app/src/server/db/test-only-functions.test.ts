@@ -262,6 +262,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/jobs/handlers/site-photo-display.ts',
       // EZD-1611c: the takeoff snapshot job reads the sent version, the company and project Defaults and writes the takeoff row through save_takeoff_snapshot (service_role only; no member write policy on takeoff).
       'app/src/server/jobs/handlers/takeoff-snapshot.ts',
+      // EZD-1502: the Spanish drafting job stores each draft through save_translation_draft.
+      'app/src/server/jobs/handlers/translation-draft.ts',
       'app/src/server/jobs/queue.ts',
       'app/src/server/jobs/runner.ts',
       // EZD-2020: the sweep's tunnel alert digest (called from api/jobs/sweep/route.ts) runs claim_tunnel_alert_digest and release_tunnel_alert_digest, granted to service_role only (audit 2026-11-27 X3).

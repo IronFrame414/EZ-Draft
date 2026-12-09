@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { newDetailData, type DetailData } from '@ezdraft/geometry';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { holdJobQueueShared } from '../../../../../test-harness/jobs/queue-lock';
 import { setPermissions } from '../../../../../test-harness/permissions/grant';
 import {
   adminDb,
@@ -135,6 +136,16 @@ const rowOf = async (id: string) =>
     await harnessSql()<{ tenant_id: string; kind: string; name: string; data: unknown }[]>`
       select tenant_id, kind, name, data from public.library_item where id = ${id}::uuid`
   )[0] ?? null;
+
+// EZD-1502: a member's publish, English edit or saved note queues a translation_draft job, so this file holds the
+// shared job-queue lock (test-harness/jobs/queue-lock.ts); the file-level afterAll runs after the company is removed.
+let releaseJobQueue: () => Promise<void> = async () => {};
+beforeAll(async () => {
+  releaseJobQueue = await holdJobQueueShared();
+}, 180000);
+afterAll(async () => {
+  await releaseJobQueue();
+});
 
 describe('EZD-131 library routes', () => {
   let tenantA = '';
@@ -397,6 +408,10 @@ describe('EZD-131 library routes', () => {
       state.store = new Map(ownerCookies);
       const made = await create(JSON.stringify(NOTE));
       expect(made.res.status).toBe(201);
+      // EZD-1502: the saved note's text is stored once for drafting and queued (library_item trigger).
+      const phrases = await harnessSql()<{ phrase_en: string }[]>`
+        select phrase_en from public.translation where tenant_id = ${tenantA}::uuid`;
+      expect(phrases.map((r) => r.phrase_en)).toContain('Smoke alarms per FBC R314.');
       const item = (made.json as { item: Record<string, unknown> }).item;
       expect(item).toMatchObject({
         kind: 'note',

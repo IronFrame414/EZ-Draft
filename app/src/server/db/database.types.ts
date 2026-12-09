@@ -2343,14 +2343,14 @@ isOneToOne: false
                   ]
                 },"translation": {
                   Row: {
-                    "created_at": string,"drafted_at": string | null,"id": string,"phrase_en": string,"tenant_id": string,"text_es": string | null
+                    "created_at": string,"drafted_at": string | null,"id": string,"number_mismatch": boolean | null,"phrase_en": string,"tenant_id": string,"text_es": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"drafted_at"?: string | null,"id"?: string,"phrase_en": string,"tenant_id": string,"text_es"?: string | null
+                    "created_at"?: string,"drafted_at"?: string | null,"id"?: string,"number_mismatch"?: boolean | null,"phrase_en": string,"tenant_id": string,"text_es"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"drafted_at"?: string | null,"id"?: string,"phrase_en"?: string,"tenant_id"?: string,"text_es"?: string | null
+                    "created_at"?: string,"drafted_at"?: string | null,"id"?: string,"number_mismatch"?: boolean | null,"phrase_en"?: string,"tenant_id"?: string,"text_es"?: string | null
                   }
                   Relationships: [
                     {
@@ -3124,6 +3124,9 @@ isOneToOne: false
                            },
 "save_takeoff_snapshot":
 { Args: { "p_lines": Json,"p_project": string,"p_schema_version": number,"p_tenant": string,"p_version": string }; Returns: boolean
+                           },
+"save_translation_draft":
+{ Args: { "p_id": string,"p_tenant": string,"p_text_es": string }; Returns: Json
                            },
 "send_test_notification":
 { Args: { "p_kind": string,"p_membership_id": string,"p_payload": Json,"p_project_id": string }; Returns: string

@@ -113,7 +113,8 @@ export const EVENT_LOG: EventLogRules = {
   'render.comment_created': TRANSACTION,
   // EZD-1116: written by the download route after the labeled image is made, under the member, on the project.
   'render.downloaded': SINK,
-  'translation.created': SINK,
+  // EZD-1502: written by public.save_translation_draft in the save's transaction (the job has no session).
+  'translation.created': TRANSACTION,
   'translation.approved': SINK,
   'field.measurement_submitted': SINK,
   'field.measurement_approved': SINK,
