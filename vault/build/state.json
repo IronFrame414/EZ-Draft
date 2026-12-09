@@ -5075,7 +5075,8 @@
     "EZD-1013": 1,
     "EZD-1109": 1,
     "EZD-1405": 1,
-    "EZD-1411": 1
+    "EZD-1411": 1,
+    "EZD-1118": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5631,9 +5632,63 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1118": {
+      "ts": "2026-12-09T03:05:05Z",
+      "reason": "review: needs EZD-1116 first",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1116": {
+      "lane": 1,
+      "title": "Download",
+      "started": "2026-12-09T01:46:01Z",
+      "develop": "53a0c309c",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 71670,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 59881,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1119": {
+      "lane": 3,
+      "title": "R1.0 finish schedule + renders",
+      "started": "2026-12-09T01:46:03Z",
+      "develop": "53a0c309c",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 71674,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 14410,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2077": {
+      "lane": 4,
+      "title": "Fix: the field pack PDF saved with the network off keeps its name on the GitHub runner phone test",
+      "started": "2026-12-09T02:26:26Z",
+      "develop": "d7ff315f5",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 55630,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-09T00:13:09Z",
   "hold": {},
   "perf_trend_at": "2026-12-08T13:09:07Z",
