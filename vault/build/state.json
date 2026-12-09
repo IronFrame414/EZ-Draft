@@ -844,7 +844,8 @@
     "EZD-1115",
     "EZD-1116",
     "EZD-1119",
-    "EZD-2077"
+    "EZD-2077",
+    "EZD-1118"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4978,6 +4979,14 @@
       "ts": "2026-12-09T05:34:15Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-1118",
+      "title": "Render A/B/C from 3D",
+      "commit": "084638445",
+      "ts": "2026-12-09T06:13:53Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5675,19 +5684,6 @@
     }
   },
   "running": {
-    "EZD-1118": {
-      "lane": 1,
-      "title": "Render A/B/C from 3D",
-      "started": "2026-12-09T04:14:08Z",
-      "develop": "a0cbb4473",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 27112,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1215": {
       "lane": 2,
       "title": "Send to client composer",
@@ -5711,11 +5707,15 @@
         {
           "pgid": 90503,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 74312,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-09T00:13:09Z",
+  "advisories_checked_at": "2026-12-09T06:13:24Z",
   "hold": {},
   "perf_trend_at": "2026-12-08T13:09:07Z",
   "set_aside_history": [
