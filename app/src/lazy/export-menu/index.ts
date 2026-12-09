@@ -46,12 +46,13 @@
 import { createElement } from 'react';
 import type { ExportEntry, ExportFilesResult, ExportPanelResult } from '../../components/shell/ExportMenu';
 import { PermitPdfDialog } from '../../components/shell/PermitPdfDialog';
-import { ScopePdfDialog } from '../../components/shell/ScopePdfDialog';
+import { ScopePdfDialog, type ScopePdfImages, type ScopePdfPicks } from '../../components/shell/ScopePdfDialog';
 import {
   browserExportDeps,
   downloadAll,
   downloadCsv,
   outputChoice,
+  readScopeRenderOptions,
   readScopeVersionOptions,
   runCadExport,
   runDetailExport,
@@ -144,7 +145,12 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
     };
   };
   const scopePdf = async (): Promise<ExportPanelResult | void> => {
-    const versions = await readScopeVersionOptions(projectId, deps.fetch);
+    // EZD-737: the design options and renders load with the versions; when they cannot be read the dialog offers the
+    // drawings only.
+    const [versions, imageChoices] = await Promise.all([
+      readScopeVersionOptions(projectId, deps.fetch),
+      readScopeRenderOptions(projectId, deps.fetch),
+    ]);
     if (versions === null) {
       toast('office.export_menu.failed');
       return;
@@ -159,9 +165,31 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
             : t('office.export_menu.scope_version_no', { n: v.no }),
       })),
     ];
-    const onDownload = async (value: string): Promise<boolean> => {
+    const images: ScopePdfImages = {
+      designOptionLabel: t('office.export_menu.scope_design_option'),
+      baseModelLabel: t('office.export_menu.scope_base_model'),
+      beforeLabel: t('office.export_menu.scope_before_image'),
+      afterLabel: t('office.export_menu.scope_after_image'),
+      drawingLabel: t('office.export_menu.scope_drawing'),
+      designOptions: (imageChoices?.options ?? []).map((o) => ({ value: o.id, label: o.caption })),
+      renders: (imageChoices?.renders ?? []).map((r) => ({
+        value: r.id,
+        label: r.caption,
+        option: r.designOptionId ?? '',
+      })),
+    };
+    const orNull = (v: string) => (v === '' ? null : v);
+    const onDownload = async (value: string, picks?: ScopePdfPicks): Promise<boolean> => {
       toast('office.export_menu.generating');
-      const run = await runScopeExport(projectId, input.sync(), deps, value === '' ? null : value);
+      const run = await runScopeExport(
+        projectId,
+        input.sync(),
+        deps,
+        orNull(value),
+        picks === undefined
+          ? undefined
+          : { designOptionId: orNull(picks.designOption), before: orNull(picks.before), after: orNull(picks.after) },
+      );
       if (run.outcome !== 'done') {
         toast(run.outcome === 'unsaved' ? 'office.export_menu.unsaved' : 'office.export_menu.failed');
         return false;
@@ -181,6 +209,7 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
           acknowledgeLabel: t('office.export_menu.acknowledge'),
           options,
           onDownload,
+          images,
           onClose: close,
         }),
     };

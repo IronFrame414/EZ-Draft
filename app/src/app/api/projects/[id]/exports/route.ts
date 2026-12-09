@@ -47,6 +47,14 @@
 // PDF export, so it needs acknowledged: true (400 invalid_input without it) and emits export.responsibility_acknowledged
 // (output detail_pdf). A detail the member's session cannot read as a live detail of the project is 404
 // detail_not_found. Same order as above.
+// EZD-737 (AC-EZD-737-1 "Choosing an approved render puts it in the Scope PDF"; Q-0190; vault/build/assumptions/
+// EZD-737.md Settled "Which renders can be picked", "Design option pick"): POST { scope } also takes designOptionId (a
+// live design option of the project) and before / after (an approved or client-ready render of the project with a
+// preview, made with that option, or with none when no option is picked), each optional or null. An option the
+// member's session cannot read is 404 design_option_not_found; a render it cannot read, of another status or of
+// another option is 404 render_not_found; nothing is queued. GET ?scope=renders answers { options: [{ id, caption }],
+// renders: [{ id, caption, designOptionId }] } (newest render first; no cost) for the dialog's Design option, Before
+// image and After image selects. Same order as above; 404 for a project RLS hides.
 import { z } from 'zod';
 import { SHEET_SET_KINDS } from '@ezdraft/geometry';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -59,6 +67,13 @@ import { MARKUP_FORMATS } from '../../../../../server/jobs/markup-export/formats
 import { PREVIEW_PAGES } from '../../../../../lib/sheets/detail-sheet';
 import { EXPORT_SPLITS } from '../../../../../server/jobs/pdf-export/file-name';
 import { readScopeVersions } from '../../../../../server/jobs/pdf-export/scope-versions';
+import {
+  readScopeOptions,
+  readScopeRenders,
+  rendersForOption,
+  scopeOptionCaption,
+  scopeRenderCaption,
+} from '../../../../../server/jobs/pdf-export/scope-renders';
 import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
 import { signedDownloadUrl } from '../../../../../server/storage/objects';
 
@@ -76,7 +91,15 @@ const bodySchema = z.union([
     set: z.enum(SHEET_SET_KINDS),
     split: z.enum(EXPORT_SPLITS).optional(),
   }),
-  z.strictObject({ acknowledged: z.literal(true).optional(), scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
+  z.strictObject({
+    acknowledged: z.literal(true).optional(),
+    scope: z.strictObject({
+      versionId: z.uuid().nullable(),
+      designOptionId: z.uuid().nullable().optional(),
+      before: z.uuid().nullable().optional(),
+      after: z.uuid().nullable().optional(),
+    }),
+  }),
   z.strictObject({ acknowledged: z.literal(true).optional(), cad: z.strictObject({ level: z.uuid().nullable() }) }),
   z.strictObject({
     acknowledged: z.literal(true).optional(),
@@ -186,6 +209,20 @@ export async function POST(
       const versions = await readScopeVersions(client, id);
       if (!versions.some((v) => v.id.toLowerCase() === versionId)) return fail(404, 'version_not_found');
     }
+    // EZD-737: the option and the renders must be ones the member can read.
+    if ('scope' in body.data) {
+      const scope = body.data.scope;
+      const optionId = scope.designOptionId?.toLowerCase() ?? null;
+      const renderIds = [scope.before, scope.after].flatMap((r) => (r == null ? [] : [r.toLowerCase()]));
+      const [options, renders] = await Promise.all([
+        optionId === null ? Promise.resolve([]) : readScopeOptions(client, id),
+        renderIds.length === 0 ? Promise.resolve([]) : readScopeRenders(client, id, { ids: renderIds }),
+      ]);
+      if (optionId !== null && !options.some((o) => o.id.toLowerCase() === optionId))
+        return fail(404, 'design_option_not_found', 'error.page_not_found');
+      const usable = new Set(rendersForOption(renders, optionId).map((r) => r.id.toLowerCase()));
+      if (renderIds.some((r) => !usable.has(r))) return fail(404, 'render_not_found', 'error.page_not_found');
+    }
     // The tick is not part of the job (its payload schema is strict).
     const { acknowledged, ...payload } = body.data;
     const job = await enqueueJob(client, { kind: 'export', projectId: id, payload });
@@ -265,6 +302,25 @@ async function scopeVersions(ctx: Parameters<typeof requirePermission>[0], id: s
   );
 }
 
+// EZD-737: the design options and renders a Scope PDF can use.
+async function scopeRenders(ctx: Parameters<typeof requirePermission>[0], id: string): Promise<Response> {
+  if (!z.uuid().safeParse(id).success) return fail(404, 'project_not_found');
+  const denied = requirePermission(ctx, 'export', { projectId: id });
+  if (denied) return denied;
+  const client = createSessionClient();
+  const project = await client.from('project').select('id').eq('id', id).maybeSingle();
+  if (project.error) throw project.error;
+  if (project.data === null) return fail(404, 'project_not_found');
+  const [options, renders] = await Promise.all([readScopeOptions(client, id), readScopeRenders(client, id)]);
+  return Response.json(
+    {
+      options: options.map((o) => ({ id: o.id, caption: scopeOptionCaption(o) })),
+      renders: renders.map((r) => ({ id: r.id, caption: scopeRenderCaption(r), designOptionId: r.designOptionId })),
+    },
+    { headers },
+  );
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -275,6 +331,7 @@ export async function GET(
     if (p instanceof Response) return p;
     const query = new URL(request.url).searchParams;
     if (query.get('scope') === 'versions') return await scopeVersions(p.ctx, id);
+    if (query.get('scope') === 'renders') return await scopeRenders(p.ctx, id);
     const jobParam = query.get('job');
     if (jobParam === null) return await outputDefault(p.ctx, id);
     const jobId = jobParam;

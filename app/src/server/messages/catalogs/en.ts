@@ -905,6 +905,11 @@ export const en = {
   'office.export_menu.scope_rev': 'Rev {n}',
   'office.export_menu.scope_download': 'Download',
   'office.export_menu.scope_cancel': 'Cancel',
+  'office.export_menu.scope_design_option': 'Design option',
+  'office.export_menu.scope_base_model': 'Base model',
+  'office.export_menu.scope_before_image': 'Before image',
+  'office.export_menu.scope_after_image': 'After image',
+  'office.export_menu.scope_drawing': 'Drawing',
   // EZD-736 (Q-0209): the responsibility box before every PDF export, and the Permit set dialog's buttons.
   'office.export_menu.acknowledge': 'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.',
   'office.export_menu.permit_export': 'Export',

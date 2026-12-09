@@ -201,7 +201,15 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
       revision: z.number().int().min(0).max(999).optional(),
       modelVersionId: z.uuid().optional(),
     }),
-    z.strictObject({ scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
+    // EZD-737: the design option and the renders printed in place of a drawing, each optional.
+    z.strictObject({
+      scope: z.strictObject({
+        versionId: z.uuid().nullable(),
+        designOptionId: z.uuid().nullable().optional(),
+        before: z.uuid().nullable().optional(),
+        after: z.uuid().nullable().optional(),
+      }),
+    }),
     z.strictObject({ cad: z.strictObject({ level: z.uuid().nullable() }) }),
     z.strictObject({ markup: z.strictObject({ versionId: z.uuid(), format: z.enum(MARKUP_FORMATS) }) }),
     z.strictObject({ detail: z.strictObject({ detailId: z.uuid(), page: z.enum(PREVIEW_PAGES) }) }),
@@ -240,7 +248,7 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
     if ('scope' in payload) {
       const file = await writeScopeFile(
         db,
-        { tenantId, projectId, dir, createdAt: created, versionId: payload.scope.versionId },
+        { tenantId, projectId, dir, createdAt: created, ...payload.scope },
         { readObjects, readVersionObjects },
       );
       await ctx.progress(100);

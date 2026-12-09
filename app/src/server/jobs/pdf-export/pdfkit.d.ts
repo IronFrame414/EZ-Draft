@@ -44,6 +44,13 @@ declare module 'pdfkit' {
     fillAndStroke(fill?: string, stroke?: string): this;
     fillColor(color: string): this;
     strokeColor(color: string): this;
+    // EZD-737: a JPEG or PNG fitted into a box (the Scope PDF's render).
+    image(
+      src: Buffer,
+      x: number,
+      y: number,
+      options?: { fit?: [number, number]; align?: 'left' | 'center' | 'right'; valign?: 'top' | 'center' | 'bottom' },
+    ): this;
     end(): void;
     outline: { addItem(title: string): unknown };
   }

@@ -79,8 +79,56 @@ export async function runScopeExport(
   sync: ExportSync | null,
   deps: ExportDeps,
   versionId: string | null,
+  picks?: ScopePicks,
 ): Promise<ExportRun> {
-  return runExportJob(projectId, versionId === null ? sync : null, deps, { scope: { versionId } });
+  // EZD-737: only the picks made are sent (none: the drawings of the base model, as before).
+  const picked = Object.fromEntries(Object.entries(picks ?? {}).filter(([, v]) => v !== null));
+  return runExportJob(projectId, versionId === null ? sync : null, deps, { scope: { versionId, ...picked } });
+}
+
+/**
+ * EZD-737: the Scope PDF's design option (null: the base model) and the renders printed in place of the Before and
+ * After drawings (null: the drawing).
+ */
+export type ScopePicks = {
+  readonly designOptionId: string | null;
+  readonly before: string | null;
+  readonly after: string | null;
+};
+
+/** EZD-737: the design options and renders a Scope PDF can use (GET /api/projects/[id]/exports?scope=renders). */
+export type ScopeRenderOptions = {
+  readonly options: readonly { readonly id: string; readonly caption: string }[];
+  readonly renders: readonly { readonly id: string; readonly caption: string; readonly designOptionId: string | null }[];
+};
+
+/** The project's design options and approved renders, newest render first; null when they cannot be read. */
+export async function readScopeRenderOptions(
+  projectId: string,
+  fetchFn: typeof fetch,
+): Promise<ScopeRenderOptions | null> {
+  try {
+    const res = await fetchFn(`/api/projects/${encodeURIComponent(projectId)}/exports?scope=renders`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const body = await json<{ options?: unknown; renders?: unknown }>(res);
+    if (!Array.isArray(body?.options) || !Array.isArray(body?.renders)) return null;
+    const isRow = (v: unknown): v is { id: string; caption: string } =>
+      typeof v === 'object' &&
+      v !== null &&
+      typeof (v as { id?: unknown }).id === 'string' &&
+      typeof (v as { caption?: unknown }).caption === 'string';
+    return {
+      options: body.options.filter(isRow).map((o) => ({ id: o.id, caption: o.caption })),
+      renders: body.renders.filter(isRow).map((r) => {
+        const option = (r as { designOptionId?: unknown }).designOptionId;
+        return { id: r.id, caption: r.caption, designOptionId: typeof option === 'string' ? option : null };
+      }),
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** EZD-913: drains the outbox, runs the CAD (DXF) export of the open floor and the permit set's sheets. */

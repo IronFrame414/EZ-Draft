@@ -12,6 +12,12 @@
 // or changed in amber (Q-0703's diff look, printed; vault/build/assumptions/EZD-735.md Open). Only the two embedded
 // drawing fonts are used, with no OpenType features, as on every sheet; typed text goes through scope-text.ts, so a
 // character PDFKit cannot embed is drawn as its outline instead of failing the run.
+//
+// EZD-737 (AC-EZD-737-1; Q-0190 "before/after drawings or renders"; vault/build/assumptions/EZD-737.md Settled "Which
+// renders can be picked": "the 1600 px preview prints with the label, no cost"): either column may be a render instead
+// of a drawing. Its 1600 px preview (a JPEG) is fitted to the column's area, centred, with the render's caption above
+// it and the EZD-1111 label ("AI rendering · For illustration; drawings govern") under it. The scale is picked from the
+// drawings only; a render column prints no scale.
 import PDFDocument from 'pdfkit';
 import {
   drawingListBounds,
@@ -165,6 +171,21 @@ export type ScopeDrawing = {
   tintOf?: TintOf;
 };
 
+// A render printed in place of a drawing: its 1600 px preview (JPEG bytes) and its caption ("K-01 · Kitchen").
+export type ScopeImage = {
+  image: Uint8Array;
+  caption: string;
+  // The words printed under the image (scope-renders SCOPE_RENDER_LABEL).
+  label: string;
+};
+
+export type ScopeColumn = ScopeDrawing | ScopeImage;
+
+const isImage = (c: ScopeColumn): c is ScopeImage => 'image' in c;
+
+// Under a render: the band its label prints in.
+const IMAGE_LABEL_BAND = 0.3;
+
 export type ScopePdfInput = {
   // The document title (the file name without ".pdf").
   title: string;
@@ -174,8 +195,8 @@ export type ScopePdfInput = {
   versionLine: string;
   // The scope of work, then the revision's description; empty ones are left out by the caller.
   paragraphs: readonly string[];
-  before: ScopeDrawing;
-  after: ScopeDrawing;
+  before: ScopeColumn;
+  after: ScopeColumn;
 };
 
 const pt = (inches: number) => inches * PT_PER_IN;
@@ -226,7 +247,11 @@ export function writeScopePdf(input: ScopePdfInput): Promise<Uint8Array> {
     if (p.drawings === null) return;
     const columns = scopeColumns(p.drawings);
     const drawingArea = splitPrintMarkBand(columns[0]!.area).drawing;
-    const scale = pickScopeScale([size(input.before.list), size(input.after.list)], drawingArea);
+    const drawn = [input.before, input.after].filter((c): c is ScopeDrawing => !isImage(c));
+    const scale = pickScopeScale(
+      drawn.map((d) => size(d.list)),
+      drawingArea,
+    );
     const factor = viewportScaleFactor(scale);
     (
       [
@@ -236,6 +261,21 @@ export function writeScopePdf(input: ScopePdfInput): Promise<Uint8Array> {
     ).forEach(([heading, drawing, tag], c) => {
       const col = columns[c]!;
       text(heading, 'instrument-sans-600', 12, col.label.x, col.label.y + 0.2);
+      if (isImage(drawing)) {
+        text(drawing.caption, 'dm-mono-400', 9, col.label.x, col.label.y + 0.42);
+        const a = col.area;
+        doc.addContent(`/EZ_scope_${tag} BMC`);
+        doc.image(Buffer.from(drawing.image), pt(a.x), pt(a.y), {
+          fit: [pt(a.width), pt(a.height - IMAGE_LABEL_BAND)],
+          align: 'center',
+          valign: 'top',
+        });
+        doc.addContent('EMC');
+        doc.addContent(`/EZ_scope_${tag}_label BMC`);
+        text(drawing.label, 'dm-mono-400', 9, a.x, a.y + a.height - IMAGE_LABEL_BAND / 2);
+        doc.addContent('EMC');
+        return;
+      }
       text(`${drawing.caption} · ${viewportScaleLabel(scale)}`, 'dm-mono-400', 9, col.label.x, col.label.y + 0.42);
       doc.addContent(`/EZ_scope_${tag} BMC`);
       drawViewport(doc, { list: drawing.list, scale: factor, area: col.area }, drawing.tintOf);
