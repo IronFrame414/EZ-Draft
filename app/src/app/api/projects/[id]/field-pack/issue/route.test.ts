@@ -5,6 +5,9 @@
 // nothing_to_issue with no published task and no sent version, 200 with the issue and the number of assigned crew
 // notified (one Listed member lists the project; the issuer, an All projects member and a member listing another
 // project are not counted).
+// EZD-1411 (Q-0209; assumptions EZD-1411 Settled "Responsibility box": ticked once per issue on Issue field pack, logged
+// as EZD-736 logs it): the body is { acknowledged: true }; without it 400 acknowledgement_required and nothing is
+// issued; with it the answer names the issue's PDF job and field_pack.responsibility_acknowledged is in the event log.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seedFieldPack } from '../../../../../../../e2e/fixtures/field-pack';
 import { holdJobQueueShared } from '../../../../../../../test-harness/jobs/queue-lock';
@@ -69,10 +72,14 @@ async function cookiesFor(email: string): Promise<Map<string, string>> {
   return store;
 }
 
-async function issue(id: string) {
+async function issue(id: string, body: unknown = { acknowledged: true }) {
   const route = await import('./route');
   const res = await route.POST(
-    new Request(`http://localhost/api/projects/${id}/field-pack/issue`, { method: 'POST' }),
+    new Request(`http://localhost/api/projects/${id}/field-pack/issue`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === null ? null : JSON.stringify(body),
+    }),
     { params: Promise.resolve({ id }) },
   );
   return { res, body: (await res.json()) as Record<string, unknown> };
@@ -161,6 +168,25 @@ describe('EZD-1421 POST /api/projects/[id]/field-pack/issue', () => {
     });
   });
 
+  it('EZD-1411 400 acknowledgement_required without the tick, and nothing is issued', async () => {
+    state.store = new Map(office);
+    const count = async () =>
+      (
+        await harnessSql()<{ n: number }[]>`
+          select count(*)::int as n from public.field_pack_issue where project_id = ${project}::uuid`
+      )[0]!.n;
+    const before = await count();
+    // null: no body at all.
+    for (const body of [null, {}, { acknowledged: false }, { acknowledged: 'yes' }]) {
+      const r = await issue(project, body);
+      expect(r.res.status).toBe(400);
+      expect(r.body).toEqual({
+        error: { code: 'acknowledgement_required', message_key: 'error.invalid_input' },
+      });
+    }
+    expect(await count()).toBe(before);
+  });
+
   it('200 issues the pack and notifies the assigned crew only (AC-EZD-1421-1, -2)', async () => {
     state.store = new Map(office);
     const r = await issue(project);
@@ -172,5 +198,22 @@ describe('EZD-1421 POST /api/projects/[id]/field-pack/issue', () => {
       select user_id from public.notification
       where project_id = ${project}::uuid and kind = 'field_pack_issued'`;
     expect(rows.map((x) => x.user_id)).toEqual([crewId]);
+    // EZD-1411: the issue's PDF job, and the tick in the event log.
+    const [row] = await harnessSql()<{ pdf_job_id: string | null }[]>`
+      select pdf_job_id from public.field_pack_issue where id = ${r.body.issueId as string}::uuid`;
+    expect(row!.pdf_job_id).not.toBeNull();
+    expect(r.body.pdfJobId).toBe(row!.pdf_job_id);
+    expect(r.body).not.toHaveProperty('tenantId');
+    const logged = await harnessSql()<{ details: Record<string, unknown> }[]>`
+      select details from public.event_log
+      where action = 'field_pack.responsibility_acknowledged' and object_id = ${project}::uuid`;
+    expect(logged.map((x) => x.details)).toEqual([
+      expect.objectContaining({
+        action: 'issue',
+        output: 'field_pack',
+        fieldPackIssueId: r.body.issueId,
+        jobId: row!.pdf_job_id,
+      }),
+    ]);
   });
 });

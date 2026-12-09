@@ -11,7 +11,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { MessagesProvider } from '../../../../../../lib/messages';
 import { catalogFor } from '../../../../../../server/messages/catalog';
 import type { RenderView } from '../../../../../../server/renders/view';
-import { formatCode, modeEnabled, needsFull, zoomIn, zoomOut, ZOOM_FIT } from './render-view';
+import {
+  approvalControls,
+  formatCode,
+  modeEnabled,
+  needsFull,
+  zoomIn,
+  zoomOut,
+  ZOOM_FIT,
+} from './render-view';
 import { RenderViewScreen } from './RenderViewScreen';
 
 const html = (node: ReactElement) =>
@@ -59,6 +67,7 @@ const view = (over: Partial<RenderView> = {}): RenderView => ({
     { row: 'hardware', value: null, status: 'open' },
     { row: 'grout', value: null, status: 'open' },
   ],
+  comments: [],
   ...over,
 });
 
@@ -205,5 +214,177 @@ describe('EZD-1111 Render view', () => {
     expect(out).toContain("Didn&#x27;t finish. Not charged.");
     expect(tag(out, 'render-view-retry')).toBeDefined();
     expect(screen(view({ status: 'failed', previewUrl: null }))).not.toContain('render-view-retry');
+  });
+});
+
+// EZD-1114 (S08b Controls Approve "Step 1 ... The button then becomes Mark client-ready", Mark client-ready "Disabled
+// while a 'Model changed' choice is pending", Reject, Hide from client, Client visibility note "Hidden from client until
+// client-ready ... Changes to 'Visible to client' after Mark client-ready"; S08b Permissions "Approve, Reject: Approve
+// renders. Mark client-ready, Hide from client: Mark client-ready", "Controls a user lacks permission for are hidden";
+// board S08bRenderView "1 Approve", "2 Mark client-ready" disabled "Available after Approve", "Hidden from client until
+// marked client-ready").
+describe('EZD-1114 two-step approval', () => {
+  const both = { canApprove: true, canMarkReady: true, modelChanged: false };
+  const approval = (
+    v: RenderView,
+    o: { canApprove?: boolean; canMarkReady?: boolean; fetchImpl?: typeof fetch } = {},
+  ) =>
+    html(
+      <RenderViewScreen
+        view={v}
+        project={null}
+        canEdit={false}
+        canRender={false}
+        canApprove={o.canApprove ?? false}
+        canMarkReady={o.canMarkReady ?? false}
+        fetchImpl={o.fetchImpl ?? (vi.fn() as never)}
+      />,
+    );
+
+  it('the controls follow the status: Approve first, then Mark client-ready', () => {
+    expect(approvalControls({ ...both, status: 'needs_review' })).toEqual({
+      approve: 'enabled',
+      markReady: 'waiting',
+      reject: true,
+      hide: false,
+      visibleToClient: false,
+    });
+    expect(approvalControls({ ...both, status: 'approved' })).toEqual({
+      approve: 'done',
+      markReady: 'enabled',
+      reject: false,
+      hide: false,
+      visibleToClient: false,
+    });
+    expect(approvalControls({ ...both, status: 'client_ready' })).toEqual({
+      approve: 'done',
+      markReady: 'done',
+      reject: false,
+      hide: true,
+      visibleToClient: true,
+    });
+    // Client-ready <-> Hidden.
+    expect(approvalControls({ ...both, status: 'hidden' }).markReady).toBe('enabled');
+    expect(approvalControls({ ...both, status: 'hidden' }).visibleToClient).toBe(false);
+    // Rejected is final; unfinished renders have no approval.
+    for (const status of ['rejected', 'pending', 'running', 'failed', 'outdated'] as const) {
+      expect(approvalControls({ ...both, status })).toEqual({
+        approve: 'hidden',
+        markReady: 'hidden',
+        reject: false,
+        hide: false,
+        visibleToClient: false,
+      });
+    }
+  });
+
+  it('Mark client-ready is disabled while a Model changed choice is pending', () => {
+    expect(approvalControls({ ...both, status: 'approved', modelChanged: true }).markReady).toBe('blocked');
+    const out = approval(view({ status: 'approved', modelChanged: true }), { canApprove: true, canMarkReady: true });
+    expect(tag(out, 'render-mark-ready')).toContain('disabled');
+  });
+
+  it('controls the member lacks are hidden', () => {
+    expect(approvalControls({ ...both, canApprove: false, status: 'needs_review' })).toMatchObject({
+      approve: 'hidden',
+      reject: false,
+    });
+    expect(approvalControls({ ...both, canMarkReady: false, status: 'client_ready' })).toMatchObject({
+      markReady: 'hidden',
+      hide: false,
+    });
+    const none = approval(view());
+    expect(none).not.toContain('data-testid="render-approval"');
+    expect(none).not.toContain('data-testid="render-approve"');
+    expect(none).not.toContain('data-testid="render-reject"');
+  });
+
+  it('Needs review: "1 Approve" and Reject, "2 Mark client-ready" disabled until Approve, hidden from the client', () => {
+    const out = approval(view({ status: 'needs_review' }), { canApprove: true, canMarkReady: true });
+    expect(tag(out, 'render-approve')).not.toContain('disabled');
+    expect(out).toMatch(/data-testid="render-approve"[^>]*>.*?1<\/span>.*?Approve<\/button>/);
+    expect(tag(out, 'render-mark-ready')).toContain('disabled');
+    expect(tag(out, 'render-mark-ready')).toContain('title="Available after Approve"');
+    expect(out).toContain('Mark client-ready');
+    expect(tag(out, 'render-reject')).toBeDefined();
+    expect(out).not.toContain('data-testid="render-hide"');
+    expect(out).toContain('Hidden from client until marked client-ready');
+    expect(tag(out, 'render-status')).toBeDefined();
+    expect(out).toContain('Needs review');
+  });
+
+  it('Approved: Mark client-ready is the press', () => {
+    const out = approval(view({ status: 'approved' }), { canApprove: true, canMarkReady: true });
+    expect(tag(out, 'render-approve')).toContain('disabled');
+    expect(tag(out, 'render-mark-ready')).not.toContain('disabled');
+    expect(out).not.toContain('data-testid="render-reject"');
+    expect(out).toContain('Hidden from client until marked client-ready');
+  });
+
+  it('Client-ready: visible to client, with Hide from client', () => {
+    const out = approval(view({ status: 'client_ready' }), { canApprove: true, canMarkReady: true });
+    expect(out).toContain('Visible to client');
+    expect(out).not.toContain('Hidden from client until marked client-ready');
+    expect(tag(out, 'render-hide')).toBeDefined();
+    expect(out).toContain('Hide from client');
+    expect(tag(out, 'render-mark-ready')).toContain('disabled');
+  });
+
+  it('Data shown: approved by and client-ready by, once set', () => {
+    const none = approval(view({ status: 'needs_review' }));
+    expect(none).not.toContain('data-testid="render-meta-approved"');
+    expect(none).not.toContain('data-testid="render-meta-client-ready"');
+    const out = approval(
+      view({
+        status: 'client_ready',
+        approval: {
+          approvedAt: '2026-10-08T16:10:00Z',
+          approvedBy: 'Josh Bishop',
+          clientReadyAt: '2026-10-08T16:20:00Z',
+          clientReadyBy: 'Dana Reyes',
+        },
+      }),
+    );
+    expect(out).toMatch(/data-testid="render-meta-approved"[\s\S]*?Approved[\s\S]*?Josh Bishop/);
+    expect(out).toMatch(/data-testid="render-meta-client-ready"[\s\S]*?Client-ready[\s\S]*?Dana Reyes/);
+  });
+
+  it('Rejected: no approval presses, still hidden from the client', () => {
+    const out = approval(view({ status: 'rejected' }), { canApprove: true, canMarkReady: true });
+    expect(out).not.toContain('data-testid="render-approval"');
+    expect(out).toContain('Hidden from client until marked client-ready');
+  });
+});
+
+// EZD-1116 (S08b Controls Download "Downloads the full-resolution image with the 'For illustration; drawings govern'
+// label burned in", "Export; hidden without it"; S08b Permissions "Download: Export").
+describe('EZD-1116 Download', () => {
+  const withDownload = (v: RenderView, canDownload: boolean) =>
+    html(
+      <RenderViewScreen
+        view={v}
+        project={{ name: 'Kitchen remodel', clientName: 'Hendricks residence' }}
+        canEdit={false}
+        canRender={false}
+        canDownload={canDownload}
+      />,
+    );
+
+  it('with Export: a download link to the labeled full file', () => {
+    const out = withDownload(view(), true);
+    expect(out).toContain('data-testid="render-download"');
+    expect(out).toContain(`href="/api/projects/${P}/renders/${R}/download"`);
+    expect(out).toContain('aria-label="Download"');
+    expect(out).toMatch(/<a [^>]*download=""[^>]*data-testid="render-download"/);
+  });
+
+  it('hidden without Export', () => {
+    expect(withDownload(view(), false)).not.toContain('render-download');
+  });
+
+  it('disabled while the render has no full file (running)', () => {
+    const out = withDownload(view({ status: 'running', hasFull: false, previewUrl: null }), true);
+    expect(out).toMatch(/<button [^>]*disabled=""[^>]*data-testid="render-download"/);
+    expect(out).not.toContain('/download"');
   });
 });

@@ -9,6 +9,7 @@
 // EZD-1611c adds takeoff_snapshot (the takeoff of a sent version, 03c takeoff).
 // EZD-909a gives diff its handler: the change list between two versions of an architect reference (S11).
 // EZD-1106 adds site_photo_display (a site photo's JPEG display copy, at most 2048 px long edge, S08).
+// EZD-1115 adds render_check (the Model changed check of one project's renders, 07 model.saved).
 export const JOB_KINDS = [
   'import',
   'export',
@@ -28,6 +29,8 @@ export const JOB_KINDS = [
   'takeoff_snapshot',
   // EZD-1106: a site photo's display copy (queued when its upload completes).
   'site_photo_display',
+  // EZD-1115: one project's Model changed check (queued by the sweep, never by a save).
+  'render_check',
 ] as const;
 
 export const JOB_STATUSES = ['queued', 'running', 'done', 'failed'] as const;

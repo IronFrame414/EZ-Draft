@@ -119,12 +119,13 @@ export async function fetchJobStatus(jobId: string, f: Fetch = fetch): Promise<s
 
 export type IssuedPack = { issueId: string; notified: number };
 
-/** EZD-1421 (S22 Issue field pack): POST /api/projects/[id]/field-pack/issue. */
+/** EZD-1421 (S22 Issue field pack): POST /api/projects/[id]/field-pack/issue. EZD-1411 (Q-0209): sent only after the
+ * responsibility box is ticked, with { acknowledged: true }. */
 export function issueFieldPack(projectId: string, f: Fetch = fetch) {
   return call(
     f,
     `/api/projects/${encodeURIComponent(projectId)}/field-pack/issue`,
-    { method: 'POST' },
+    { method: 'POST', body: JSON.stringify({ acknowledged: true }) },
     (b) => {
       const o = b as { issueId?: unknown; notified?: unknown } | null;
       return typeof o?.issueId === 'string' && typeof o.notified === 'number'

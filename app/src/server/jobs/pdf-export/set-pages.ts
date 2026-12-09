@@ -9,6 +9,10 @@
 // and view, in its column of the drawing area.
 // EZD-810 (AC-EZD-810-1): the permit set prints the details placed on A5.0 and its continuations (A5.1 ...), each
 // drawn from lib/sheets/detail-sheet.ts as the Sheets screen draws it (R7).
+// EZD-1119 (AC-EZD-1119-1; vault/build/assumptions/EZD-1119.md Settled "Which renders print", "R1.0 layout", "The
+// drawing list has no image item": "In the PDF: the 1600 px copy"): R1.0 and its continuations print the finish
+// schedule of the objects given and the client-ready renders (one per code), each render's 1600 px copy placed as a
+// sheet image (lib/sheets/renders-sheet.ts), as the Sheets screen draws them.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   parseStoredObject,
@@ -58,7 +62,14 @@ import { isTradeSheet, tradeFacts, tradeLayoutFloor, withTradeSheets } from '../
 import { equipmentSheetFor, riserSheetFor, tileSheetLevel, tileSheetPlan } from '../../../lib/sheets/trade-tables';
 import { placedDetailSheets, withDetailSheets } from '../../../lib/sheets/detail-series';
 import { detailSheetParts } from '../../../lib/sheets/detail-sheet';
-import type { PdfSheet, PdfViewport } from './write-pdf';
+import type { PdfImage, PdfSheet, PdfViewport } from './write-pdf';
+import { finishItemIds, finishScheduleRefs, finishScheduleRows, parsedObjects } from '../../../lib/sheets/finish-schedule';
+import {
+  FINISH_RENDERS_SHEET,
+  finishRendersSheetFor,
+  withFinishRendersSheets,
+} from '../../../lib/sheets/renders-sheet';
+import { downloadRenderPreviews, readFinishItems, readSheetRenders } from '../../sheets/finish-renders';
 
 type Db = SupabaseClient<Database>;
 
@@ -164,7 +175,19 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     if (parsed.ok && parsed.object.type === 'detail' && parsed.object.data.placement !== null)
       details.push({ id: parsed.object.id, data: parsed.object.data });
   }
-  const sheets = withDetailSheets(
+  // EZD-1119: R1.0's rows and renders, read only when the set holds it.
+  const hasR1 = sheetsForSet(data.kind, trades).some((x) => x.number === FINISH_RENDERS_SHEET);
+  const finishRefs = hasR1 ? finishScheduleRefs(parsedObjects(input.objects)) : [];
+  const [finishItems, finishRenders] = hasR1
+    ? await Promise.all([
+        readFinishItems(db, finishItemIds(finishRefs), input.tenantId),
+        readSheetRenders(db, input.projectId),
+      ])
+    : [[], []];
+  const finishRows = finishScheduleRows(finishRefs, finishItems);
+  const previews = finishRenders.length === 0 ? new Map<string, Uint8Array>() : await downloadRenderPreviews(db, finishRenders);
+  const sheets = withFinishRendersSheets(
+    withDetailSheets(
     withCountertopSheets(
       withTradeSheets(
         withScheduleSheets(withFloorSheets(sheetsForSet(data.kind, trades), floors), data.size, scheduleRows.length),
@@ -177,6 +200,10 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     ),
     data.kind,
     placedDetailSheets(details.map((d) => ({ type: 'detail', data: d.data }))),
+  ),
+    data.size,
+    finishRows.length,
+    finishRenders.length,
   );
   const countertopNames = sheets.some((s) => isCountertopSheet(s.number))
     ? await readCountertopNames(db, input.tenantId, input.projectId, pieces)
@@ -299,6 +326,16 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
         viewports.push({ list: parts.drawing.list, scale: parts.drawing.scale, area: parts.drawing.area, marks: false });
         viewports.push({ list: parts.paper.list, scale: 1, area: parts.paper.area, marks: false });
       }
+    // EZD-1119: R1's table, captions and notes (no print marks), and each render's 1600 px copy whose file read.
+    const images: PdfImage[] = [];
+    const finish = finishRendersSheetFor(sheet.number, data.size, finishRows, finishRenders);
+    if (finish !== null) {
+      for (const d of finish.drawings) viewports.push({ list: d.list, scale: 1, area: d.area, marks: false });
+      for (const image of finish.images) {
+        const bytes = previews.get(image.id);
+        if (bytes !== undefined) images.push({ id: image.id, box: image.box, bytes });
+      }
+    }
     pages.set(sheet.number, {
       number: sheet.number,
       title: sheet.title,
@@ -306,6 +343,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       stampAreas: data.kind === 'permit',
       ...(stampBox === null ? {} : { stampBox }),
       viewports,
+      ...(images.length === 0 ? {} : { images }),
     });
   }
 

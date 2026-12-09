@@ -7,6 +7,8 @@
 // EZD-1409 (07 field_task.completed "task, room, photos, by, at"): a recorded task check that completed its task
 // (the database applies it in the same transaction, 20261126120000_field_task_actions.sql) emits
 // field_task.completed once; a check of a task already done, or of no task, emits nothing.
+// EZD-1411 (S17 Save PDF; Events field_pack.pdf_saved): a pdf_saved action (View projects) carries { issueId,
+// language }; other ops are refused (400). Once recorded it emits field_pack.pdf_saved once.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { completedTask } from '../../../../../server/field-tasks/completed';
@@ -33,6 +35,7 @@ import { FIELD_ACTION_PERMISSION } from '../../../../../lib/outbox/field-action'
 export const dynamic = 'force-dynamic';
 
 const ROUTE = '/api/projects/[id]/field-actions';
+const pdfSavedOps = z.strictObject({ issueId: z.uuid(), language: z.enum(['en', 'es']) });
 const EMIT_FAILED = 'offline_change_event_failed';
 
 // A failed emit is reported and never thrown: the action is already recorded.
@@ -68,6 +71,8 @@ export async function POST(
     const denied = requirePermission(p.ctx, key, { projectId: id });
     if (denied) return denied;
     if (!fieldActionOpsValid(body)) return fieldFail(400, 'invalid_input');
+    const saved = body.kind === 'pdf_saved' ? pdfSavedOps.safeParse(body.ops) : null;
+    if (saved !== null && !saved.success) return fieldFail(400, 'invalid_input');
 
     const client = createSessionClient();
     const r = await syncFieldAction(client as unknown as DbClient, id, body);
@@ -80,6 +85,20 @@ export async function POST(
           const done = await completedTask(client, id, body.id);
           if (done !== null) await emit('field_task.completed', done, ctx);
         });
+      }
+      if (saved?.success) {
+        await reported(() =>
+          emit(
+            'field_pack.pdf_saved',
+            {
+              projectId: id,
+              fieldPackIssueId: saved.data.issueId,
+              language: saved.data.language,
+              changeId: body.id,
+            },
+            ctx,
+          ),
+        );
       }
       const sent =
         body.kind === 'field_measure_send' ? fieldMeasureSendOpsSchema.safeParse(body.ops) : null;

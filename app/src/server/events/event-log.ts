@@ -98,12 +98,19 @@ export const EVENT_LOG: EventLogRules = {
   // EZD-1110: the render_finished trigger writes the row in the render's own transaction, as the system.
   'render.completed': TRANSACTION,
   'render.failed': TRANSACTION,
-  'render.approved': SINK,
-  'render.client_ready': SINK,
-  'render.rejected': SINK,
-  'render.model_changed': SINK,
-  'render.outdated': SINK,
-  'render.hidden_from_client': SINK,
+  // EZD-1114: public.set_render_approval writes the row in the move's own transaction, on the project.
+  'render.approved': TRANSACTION,
+  'render.client_ready': TRANSACTION,
+  'render.rejected': TRANSACTION,
+  // EZD-1115: public.run_render_check (the render_check job, as the system) and public.set_render_model_change write
+  // the row in their own transaction, on the project.
+  'render.model_changed': TRANSACTION,
+  'render.outdated': TRANSACTION,
+  'render.hidden_from_client': TRANSACTION,
+  // EZD-1112: public.create_render_comment writes the row in the pin's own transaction, on the project.
+  'render.comment_created': TRANSACTION,
+  // EZD-1116: written by the download route after the labeled image is made, under the member, on the project.
+  'render.downloaded': SINK,
   'translation.created': SINK,
   'translation.approved': SINK,
   'field.measurement_submitted': SINK,
@@ -112,6 +119,8 @@ export const EVENT_LOG: EventLogRules = {
   'field.measure_sent': SINK,
   // EZD-1421: written by issue_field_pack in the issue's transaction.
   'field_pack.issued': TRANSACTION,
+  // EZD-1411: written after the Save PDF field action is recorded.
+  'field_pack.pdf_saved': SINK,
   'offline_change.synced': SINK,
   // EZD-1201: written by sweep_share_link_reminders in the reminder transaction.
   'share_link.expiring': TRANSACTION,
@@ -292,6 +301,8 @@ export const EVENT_LOG: EventLogRules = {
   // EZD-736: an issue's tick is written by issue_permit_set in the issue's transaction; an export's by the sink.
   'plan_set.responsibility_acknowledged': TRANSACTION,
   'export.responsibility_acknowledged': SINK,
+  // EZD-1411: the tick on Issue field pack, written after the issue commits.
+  'field_pack.responsibility_acknowledged': SINK,
 };
 
 // The first x-forwarded-for entry when it is one IPv4 or IPv6 address (no port, brackets or zone id), else

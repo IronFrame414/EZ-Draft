@@ -9,6 +9,17 @@
 // in the Measured field, else the tapped span), the drawing value and the delta pill, amber with the notice when the
 // delta is over the company tolerance. No laser (Q-0759). Send measurement, Flag conflict (EZD-1407) and Save PDF
 // (EZD-1411) join the sheet with their tickets.
+// EZD-1411 (S17 Controls "Save PDF | Bottom sheet | Downloads the field pack PDF (in the user's language) to the phone
+// | Works offline from the cached pack"; States "Error: PDF ... failure with Retry"; board S17Field): Save PDF at the
+// foot of the sheet, shown when the screen names the pack's PDF (`pdf`: a pack has been issued). The tap hands the
+// stored copy to the phone (pdf-copy.ts) and, once saved, queues a pdf_saved field action (View projects), which the
+// field-actions route records as field_pack.pdf_saved. Offline with no stored copy it says so; a failure says so
+// with Retry. All of it is here, in the part loaded on the Measure tab's first tap, not in the page's first download.
+// EZD-1424 (S17 Tab: Measure "A Field measure button at the top of the tab opens 17b for room shapes"; S17b Entry
+// points "Field pack → Measure tab → Field measure"; AC-EZD-1424-1; vault/build/assumptions/EZD-1424.md Settled): a
+// Field measure button at the top of the tab, shown whenever the screen names the project (`fieldMeasure`), opens
+// the project's Field measure screen (EZD-1419 route). It needs View projects, as the tab does; 17b decides Send.
+import Link from 'next/link';
 import {
   useEffect,
   useId,
@@ -19,6 +30,9 @@ import {
   type ReactElement,
 } from 'react';
 import { Icon } from '../components/icon/Icon';
+import { useFieldSync } from '../components/outbox/OutboxDrain';
+import type { Language } from '../lib/messages/types';
+import { pdfPath, savePdf as savePackPdf, type SavePdfResult } from './pdf-copy';
 import { useT } from '../lib/messages';
 import { DEFAULT_MEASUREMENT_TOLERANCE_IN } from '../lib/imports/measurement-tolerance';
 import {
@@ -192,6 +206,9 @@ export function MeasurePanel({
   tolerance = DEFAULT_MEASUREMENT_TOLERANCE_IN,
   initialPoints = NO_POINTS,
   initialTyped = '',
+  pdf = null,
+  savePdf = null,
+  fieldMeasure = null,
 }: {
   model: FieldPackModel | undefined;
   room: string;
@@ -202,6 +219,12 @@ export function MeasurePanel({
   // Tests start with points placed and a value typed.
   initialPoints?: MeasurePoints;
   initialTyped?: string;
+  // EZD-1411: the pack's PDF; null (no project or no pack) hides Save PDF.
+  pdf?: PackPdf | null;
+  // Tests give the save itself.
+  savePdf?: (() => Promise<SavePdfResult>) | null;
+  // EZD-1424: the project's Field measure address; null (no project) hides the button.
+  fieldMeasure?: string | null;
 }): ReactElement {
   const t = useT();
   const roomId = room === ALL_ROOMS ? null : room;
@@ -277,9 +300,20 @@ export function MeasurePanel({
     ),
   };
 
+  const entry =
+    fieldMeasure === null ? null : (
+      <div className={styles.entryAt}>
+        <Link className={styles.entry} href={fieldMeasure} data-testid="field-measure-entry">
+          <Icon name="straighten" size={18} />
+          {t('field.measure.title')}
+        </Link>
+      </div>
+    );
+
   if (model?.plan === undefined) {
     return (
       <div className={styles.panel} data-testid="measure-panel" data-state="no-drawing">
+        {entry}
         <p className={styles.note}>{t('field.plan.no_drawing')}</p>
       </div>
     );
@@ -293,6 +327,7 @@ export function MeasurePanel({
 
   return (
     <div className={styles.panel} data-testid="measure-panel" data-state="ready">
+      {entry}
       <div className={styles.canvasAt}>
         <MeasureCanvas plan={model.plan} room={roomId} layers={layers} tool={tool} />
         <div className={planStyles.layersAt}>
@@ -369,7 +404,75 @@ export function MeasurePanel({
             {t('field.pack.measure.refused')}
           </p>
         ) : null}
+        {savePdf !== null ? (
+          <SavePdfButton save={savePdf} />
+        ) : pdf !== null ? (
+          <PackPdfButton pdf={pdf} />
+        ) : null}
       </section>
+    </div>
+  );
+}
+
+// EZD-1411: the issue's PDF in the user's language.
+export type PackPdf = { projectId: string; issueId: string; language: Language };
+
+// EZD-1411: saves the stored copy (or downloads it while online); a saved file is queued as a pdf_saved field action.
+function PackPdfButton({ pdf }: { pdf: PackPdf }): ReactElement {
+  const sync = useFieldSync();
+  const { projectId, issueId, language } = pdf;
+  const save = async (): Promise<SavePdfResult> => {
+    const r = await savePackPdf(pdfPath(projectId, issueId, language), {
+      online: globalThis.navigator?.onLine !== false,
+    });
+    if (r === 'saved' && sync !== null)
+      void sync.add({ projectId, kind: 'pdf_saved', ops: { issueId, language } }).catch(() => {});
+    return r;
+  };
+  return <SavePdfButton save={save} />;
+}
+
+// EZD-1411: Save PDF and what came of the last try.
+function SavePdfButton({ save }: { save: () => Promise<SavePdfResult> }): ReactElement {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<SavePdfResult | null>(null);
+  const run = () => {
+    setBusy(true);
+    setResult(null);
+    void save()
+      .catch((): SavePdfResult => 'failed')
+      .then((r) => {
+        setResult(r);
+        setBusy(false);
+      });
+  };
+  return (
+    <div className={styles.actions}>
+      <button
+        type="button"
+        className={styles.savePdf}
+        data-testid="save-pdf"
+        disabled={busy}
+        aria-busy={busy}
+        onClick={run}
+      >
+        <Icon name="download" size={18} />
+        {t('field.pack.save_pdf')}
+      </button>
+      {result === 'not_saved' ? (
+        <p className={styles.error} role="alert" data-testid="save-pdf-not-saved">
+          {t('field.pack.pdf_not_saved')}
+        </p>
+      ) : null}
+      {result === 'failed' ? (
+        <p className={styles.error} role="alert" data-testid="save-pdf-failed">
+          {t('field.pack.pdf_failed')}{' '}
+          <button type="button" className={styles.retry} onClick={run} disabled={busy}>
+            {t('common.retry')}
+          </button>
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -70,7 +70,10 @@ const STORAGE_POLICIES = [
   'storage_exports_model_insert',
   'storage_exports_model_select',
   'storage_renders_input_insert',
+  'storage_exports_field_pack_select',
 ];
+// EZD-1411: the field pack PDFs of an issue, read by a member with View projects who can see the project.
+const FIELD_PACK_POLICY = 'storage_exports_field_pack_select';
 // EZD-1014: the 3D model files of one saved version, written through a server-signed upload and read back.
 const MODEL_POLICIES = ['storage_exports_model_insert', 'storage_exports_model_select'];
 // EZD-1101: the one renders policy, a select by project scope.
@@ -223,7 +226,9 @@ describe('EZD-132 file storage', () => {
     // model files under exports/<tenant>/<project>/model/<version>/, signed by the server for a member with Export.
     // EZD-1109 (20261208100000): seventeen, storage_renders_input_insert added: a render's guide.png and mask.png under
     // renders/<tenant>/<project>/<render>/, signed by the server for the render's requester before it is queued.
-    expect(names).toHaveLength(17);
+    // EZD-1411 (20261208231100): eighteen, storage_exports_field_pack_select added: a select of an issued field
+    // pack's PDF job folder for a member with View projects who can see the project.
+    expect(names).toHaveLength(18);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -239,6 +244,7 @@ describe('EZD-132 file storage', () => {
       const exportsPolicy =
         p.policyname === 'storage_exports_issued_select' ||
         p.policyname === OWN_EXPORT_POLICY ||
+        p.policyname === FIELD_PACK_POLICY ||
         MODEL_POLICIES.includes(p.policyname);
       // EZD-1109: the renders guide image and mask insert is a renders policy too (closed to the other buckets).
       const rendersPolicy = p.policyname === RENDERS_POLICY || p.policyname === 'storage_renders_input_insert';
@@ -266,6 +272,13 @@ describe('EZD-132 file storage', () => {
         expect(p.roles).toEqual(['authenticated']);
         expect(text).toContain("bucket_id = 'exports'");
         expect(text).toContain('model_export_path_allowed(name)');
+      }
+      if (p.policyname === FIELD_PACK_POLICY) {
+        expect(p.cmd).toBe('SELECT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'exports'");
+        expect(text).toContain('field_pack_issue');
+        expect(text).toContain('view_projects');
       }
       if (p.policyname === 'storage_exports_issued_select') {
         expect(p.cmd).toBe('SELECT');

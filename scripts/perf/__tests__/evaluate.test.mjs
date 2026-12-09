@@ -49,7 +49,8 @@ const TABLE_B = {
   autosave: { kind: 'trend', unit: 'ms', value: 300 },
   'rows-per-save': { kind: 'gate', unit: 'relative', value: null, rule: 'value <= changed' },
   'buffers-per-edit': { kind: 'gate', unit: 'relative', value: null, rule: 'value <= changed' },
-  'draw-calls.frame': { kind: 'gate', unit: 'count', value: null },
+  // EZD-1701 (assumptions EZD-1701 Settled "draw-calls.frame has value null"): a relative rule like rows-per-save.
+  'draw-calls.frame': { kind: 'gate', unit: 'relative', value: null, rule: 'value <= allowed' },
   'contents.office': { kind: 'gate', unit: 'count', value: 0, rule: ['editor', 'three', 'heavy', 'lazy'] },
   'contents.editor': { kind: 'gate', unit: 'count', value: 0, rule: ['heavy', 'lazy'] },
   'contents.field-pack': { kind: 'gate', unit: 'count', value: 0, rule: ['editor', 'three', 'heavy', 'lazy'] },
@@ -169,5 +170,54 @@ describe('EZD-017 budgets, frame statistics and evaluate', () => {
     assert.equal(evaluate(pick(['c0', 'b0', 'as', 'pd', 'r3', 'f2', 'f4', 'lt']), BUDGETS).pass, true);
     assert.equal(evaluate(pick(['c0', 'as', 'pd', 'c1']), BUDGETS).pass, false);
     assert.equal(evaluate(pick(['c0', 'as', 'pd', 'er']), BUDGETS).pass, false);
+  });
+});
+
+// EZD-1701 (AC-EZD-1701-1): a relative rule compares with the detail it names; a missing detail fails the row; the
+// trend rows marked over budget are listed for the ticket report.
+describe('EZD-1701 relative rules and the trend report', () => {
+  test('draw-calls.frame compares with details.allowed', async () => {
+    const { evaluate, relativeTo } = await check();
+    const { BUDGETS } = await budgets();
+    assert.equal(relativeTo('value <= changed'), 'changed');
+    assert.equal(relativeTo('value <= allowed'), 'allowed');
+    assert.throws(() => relativeTo('value < allowed'));
+    const row = (id, value, details) => ({ id, budgetId: 'draw-calls.frame', owner: 'EZD-1701', value, details });
+    const out = evaluate(
+      [row('d40', 40, { allowed: 40 }), row('d41', 41, { allowed: 40 }), row('dx', 1, {}), row('dc', 3, { changed: 3 })],
+      BUDGETS,
+    );
+    assert.deepEqual(
+      out.rows.map((r) => [r.id, r.status, r.budget, r.unit]),
+      [
+        ['d40', 'pass', 'value <= allowed', 'relative'],
+        ['d41', 'fail', 'value <= allowed', 'relative'],
+        ['dx', 'fail', 'value <= allowed', 'relative'],
+        ['dc', 'fail', 'value <= allowed', 'relative'],
+      ],
+    );
+    // buffers-per-edit keeps `changed`.
+    const b = evaluate([{ id: 'b', budgetId: 'buffers-per-edit', owner: 'x', value: 1, details: { changed: 1 } }], BUDGETS);
+    assert.equal(b.rows[0].status, 'pass');
+  });
+
+  test('trendOverLines lists only trend rows marked over budget', async () => {
+    const { evaluate, trendOverLines } = await check();
+    const { BUDGETS } = await budgets();
+    const row = (id, budgetId, value) => ({ id, budgetId, owner: 'EZD-1701', value });
+    const out = evaluate(
+      [
+        row('tool-pick-ms', 'tool-pick', 51),
+        row('autosave-ms', 'autosave', 300),
+        row('project-open-cold-ms', 'open.cold', 2600),
+        row('long-tasks-during-load', 'long-tasks.load', 3),
+        row('c1', 'react-commits.pan', 1),
+      ],
+      BUDGETS,
+    );
+    assert.deepEqual(trendOverLines(out.rows), [
+      'PERF TREND OVER BUDGET: tool-pick-ms 51 > 50 ms',
+      'PERF TREND OVER BUDGET: project-open-cold-ms 2600 > 2500 ms',
+    ]);
   });
 });

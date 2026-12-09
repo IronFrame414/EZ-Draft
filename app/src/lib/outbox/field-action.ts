@@ -10,6 +10,9 @@ export const FIELD_ACTION_KINDS = [
   'field_measure_send',
   // EZD-1409 (S17 Task row "add photo: Attaches a photo to the task. Photo notes"): ops { taskId } with one photo.
   'task_photo',
+  // EZD-1411 (S17 Save PDF; Events field_pack.pdf_saved): ops { issueId, language }, no photo. View projects only
+  // (S17 Decision 6); recorded, it applies nothing and the route emits field_pack.pdf_saved.
+  'pdf_saved',
 ] as const;
 export type FieldActionKind = (typeof FIELD_ACTION_KINDS)[number];
 
@@ -30,6 +33,7 @@ export const FIELD_ACTION_PERMISSION: Readonly<Record<FieldActionKind, Permissio
   task_photo: 'photo_notes',
   measurement: 'send_field_measurement',
   field_measure_send: 'send_field_measurement',
+  pdf_saved: 'view_projects',
 };
 
 // queued: waiting to send. refused: the server refused it for good (kept on the device, never dropped; 03b rule 9).

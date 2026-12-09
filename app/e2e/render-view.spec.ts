@@ -111,8 +111,14 @@ test.describe('EZD-1111 Render view', () => {
     await expect(page).toHaveURL(new RegExp(`/renders/${c.withPhoto}$`));
     await imageLoaded(page);
     await expect(tid(page, 'render-mode-before')).toBeEnabled();
-    await tid(page, 'render-mode-before').click();
-    await expect(tid(page, 'render-image')).toHaveAttribute('src', /\/sign\/media\/.+\/photo\/.+\.jpg/);
+    // The tile is a plain link (full page load), and Before is already enabled in the server HTML,
+    // so a click can land before the page is interactive. Click again until the photo shows.
+    await expect(async () => {
+      await tid(page, 'render-mode-before').click();
+      await expect(tid(page, 'render-image')).toHaveAttribute('src', /\/sign\/media\/.+\/photo\/.+\.jpg/, {
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 30_000 });
     await tid(page, 'render-mode-split').click();
     await expect(tid(page, 'render-split')).toBeVisible();
     await expect(tid(page, 'render-split-handle')).toBeAttached();
@@ -168,6 +174,8 @@ test.describe('EZD-1111 Render view', () => {
     await expect(tid(page, 'render-meta-cost')).toHaveCount(0);
     await expect(tid(page, 'render-edit-label')).toHaveCount(0);
     await expect(tid(page, 'render-new')).toHaveCount(0);
+    // EZD-1116 (S08b Controls Download "Export; hidden without it").
+    await expect(tid(page, 'render-download')).toHaveCount(0);
     expect(await page.content()).not.toContain('0.14');
     // EZD-136 (Q-0208): the disclaimer line closes the page (no status bar here).
     await expect(tid(page, 'disclaimer')).toHaveAttribute('data-placement', 'page');
@@ -198,5 +206,75 @@ test.describe('EZD-1111 Render view', () => {
     // The Renders list's row opens the Render view again.
     await page.getByTestId('render-row-open').filter({ hasText: 'Island view' }).click();
     await expect(page).toHaveURL(new RegExp(`/renders/${c.noPhoto}$`));
+  });
+
+  // EZD-1114 (S08b Controls Approve, Mark client-ready, Hide from client, Client visibility note; S08b Decision 9; board
+  // S08bRenderView): Approve, then Mark client-ready; the pill, the pair and the note follow, and the status is saved.
+  test('S08b Decision 9: Approve, then Mark client-ready, then Hide from client', async ({ page, signInAs }) => {
+    test.setTimeout(120_000);
+    const c = await company(['view_projects', 'approve_renders', 'mark_client_ready']);
+    await signInAs(c.email);
+    await page.goto(`/projects/${c.projectId}/renders/${c.noPhoto}`);
+    await imageLoaded(page);
+    await expect(tid(page, 'render-visibility')).toHaveText('Hidden from client until marked client-ready');
+    await expect(tid(page, 'render-mark-ready')).toBeDisabled();
+    await expect(tid(page, 'render-mark-ready')).toHaveAttribute('title', 'Available after Approve');
+    // The server HTML draws Approve enabled; press until the page is interactive and the pill moves.
+    await expect(async () => {
+      await tid(page, 'render-approve').click();
+      await expect(tid(page, 'render-status')).toHaveText('Approved', { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(tid(page, 'render-reject')).toHaveCount(0);
+    await expect(tid(page, 'render-mark-ready')).toBeEnabled();
+    await tid(page, 'render-mark-ready').click();
+    await expect(tid(page, 'render-status')).toHaveText('Client-ready');
+    await expect(tid(page, 'render-visibility')).toHaveText('Visible to client');
+    await page.reload();
+    await expect(tid(page, 'render-status')).toHaveText('Client-ready');
+    await expect(async () => {
+      await tid(page, 'render-hide').click();
+      await expect(tid(page, 'render-status')).toHaveText('Hidden', { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(tid(page, 'render-visibility')).toHaveText('Hidden from client until marked client-ready');
+    await expect(tid(page, 'render-mark-ready')).toBeEnabled();
+  });
+
+  // EZD-1116 (AC-EZD-1116-1 "The downloaded image carries the label"; S08b Controls Download; S08b Events emitted
+  // "render.downloaded (new) on Download"; vault/build/assumptions/EZD-1116.md Settled "Download": file name
+  // "{code} {name}.{ext}", the full output in its stored format). The stored full file is a flat #2c3e66 PNG, so the
+  // label is the only part of the download that is not that colour.
+  test('AC-EZD-1116-1 the downloaded image carries the label', async ({ page, signInAs }) => {
+    test.setTimeout(120_000);
+    const c = await company(['view_projects', 'export']);
+    await signInAs(c.email);
+    await page.goto(`/projects/${c.projectId}/renders/${c.noPhoto}`);
+    await imageLoaded(page);
+    await expect(tid(page, 'render-download')).toBeVisible();
+    const [download] = await Promise.all([page.waitForEvent('download'), tid(page, 'render-download').click()]);
+    expect(download.suggestedFilename()).toBe('K-01 Kitchen from family room.png');
+    const path = await download.path();
+    const meta = await sharp(path).metadata();
+    expect(meta.format).toBe('png');
+    expect([meta.width, meta.height]).toEqual([2400, 1600]);
+    const { data, info } = await sharp(path).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const at = (x: number, y: number) => {
+      const i = (y * info.width + x) * 3;
+      return [data[i], data[i + 1], data[i + 2]];
+    };
+    const clean = [0x2c, 0x3e, 0x66];
+    // The middle and the top-right corner are untouched; the bottom-left corner, 14 CSS px in at 2.4 px each, is the
+    // white pill (34 px in, so 48 px from the left in its padding, 1532 at its middle height).
+    expect(at(1200, 800)).toEqual(clean);
+    expect(at(2399, 0)).toEqual(clean);
+    expect(at(48, 1532)).not.toEqual(clean);
+    expect(at(48, 1532)[0]).toBeGreaterThan(230);
+    await expect
+      .poll(async () => {
+        const rows = await harnessSql()<{ n: number }[]>`
+          select count(*)::int as n from public.event_log
+          where tenant_id = ${c.tenant}::uuid and action = 'render.downloaded'`;
+        return rows[0]!.n;
+      })
+      .toBe(1);
   });
 });

@@ -12,6 +12,14 @@
 //    does not is drawn into After red and dashed, what is new or changed in After is drawn in amber.
 // 5. One file, "{address} Scope {version}.pdf", at <tenant>/<project>/<job>/scope.pdf in the exports bucket.
 // Safe to run twice: the path is fixed by the job id, written with upsert, and the date printed is the job's.
+// EZD-737 (AC-EZD-737-1; Q-0190 "drawings or renders, from any revision or design option"; vault/build/assumptions/
+// EZD-737.md Settled "Which renders can be picked", "Design option pick"): the payload may also name
+// - designOptionId: a live design option of the project; After applies its patches (EZD-1009 applyDesignOption) over
+//   the picked version before the diff, and its caption names the option;
+// - before / after: an approved or client-ready render of the project (made with that option, or with none when no
+//   option is picked), printed in place of that drawing from its 1600 px preview with its caption and label.
+// Each render is read again here with the secret key, by tenant, project and status, so a render of another company,
+// project or status prints nothing (render_not_found), and its preview must sit in its own folder.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   parseStoredObject,
@@ -34,10 +42,27 @@ import {
   type ScopeVersion,
 } from '../pdf-export/scope-versions';
 import type { ItemTint } from '../pdf-export/write-pdf';
+import {
+  SCOPE_RENDER_LABEL,
+  readScopeOption,
+  readScopeRenders,
+  rendersForOption,
+  scopeRenderCaption,
+  withOption,
+  type ScopeRender,
+} from '../pdf-export/scope-renders';
+import { RENDERS_BUCKET } from '../../renders/paths';
 
 type Db = SupabaseClient<Database>;
 
-export type ScopePdfPayload = { versionId: string | null };
+export type ScopePdfPayload = {
+  versionId: string | null;
+  // EZD-737: the design option After shows (null or absent: the base model).
+  designOptionId?: string | null;
+  // EZD-737: a render printed in place of the Before or After drawing (null or absent: the drawing).
+  before?: string | null;
+  after?: string | null;
+};
 
 // The After drawing's marks (vault/build/assumptions/EZD-735.md Open): Q-0703's red for removed, amber for changed.
 export const REMOVED_TINT: ItemTint = { color: '#c62828', dashed: true };
@@ -118,7 +143,16 @@ export type ScopePdfDeps = {
 
 export async function writeScopeFile(
   db: Db,
-  input: { tenantId: string; projectId: string; dir: string; createdAt: string; versionId: string | null },
+  input: {
+    tenantId: string;
+    projectId: string;
+    dir: string;
+    createdAt: string;
+    versionId: string | null;
+    designOptionId?: string | null;
+    before?: string | null;
+    after?: string | null;
+  },
   deps: ScopePdfDeps,
 ): Promise<{ name: string; key: string; sheets: string[]; bucket: 'exports'; path: string }> {
   const { tenantId, projectId } = input;
@@ -143,18 +177,42 @@ export async function writeScopeFile(
     picked = versions[at]!;
     prior = at > 0 ? versions[at - 1]! : null;
   }
-  const [objects, priorObjects] = await Promise.all([
+  const optionId = input.designOptionId ?? null;
+  const renderIds = [input.before ?? null, input.after ?? null].filter((r): r is string => r !== null);
+  const [option, renders] = await Promise.all([
+    optionId === null ? Promise.resolve(null) : readScopeOption(db, projectId, optionId, tenantId),
+    renderIds.length === 0
+      ? Promise.resolve([] as ScopeRender[])
+      : readScopeRenders(db, projectId, { tenantId, ids: renderIds }),
+  ]);
+  if (optionId !== null && option === null) throw new JobError('design_option_not_found', { retry: false });
+  const usable = rendersForOption(renders, optionId);
+  const renderOf = (id: string | null | undefined): ScopeRender | null => {
+    if (id === null || id === undefined) return null;
+    const r = usable.find((x) => idKey(x.id) === idKey(id));
+    if (r === undefined) throw new JobError('render_not_found', { retry: false });
+    return r;
+  };
+  const beforeRender = renderOf(input.before);
+  const afterRender = renderOf(input.after);
+
+  const [pickedObjects, priorObjects, beforeImage, afterImage] = await Promise.all([
     picked === null
       ? deps.readObjects(db, tenantId, projectId)
       : deps.readVersionObjects(db, tenantId, projectId, picked.id),
     prior === null ? Promise.resolve(null) : deps.readVersionObjects(db, tenantId, projectId, prior.id),
+    beforeRender === null ? Promise.resolve(null) : readPreview(db, tenantId, projectId, beforeRender),
+    afterRender === null ? Promise.resolve(null) : readPreview(db, tenantId, projectId, afterRender),
   ]);
+  const objects = option === null ? pickedObjects : withOption(pickedObjects, option.data);
   const drawings =
     priorObjects === null
-      ? scopeDrawings(objects, 'existing', objects)
+      ? scopeDrawings(pickedObjects, 'existing', objects)
       : scopeDrawings(priorObjects, 'proposed', objects);
 
   const label = picked === null ? WORKING_COPY_LABEL : scopeVersionLabel(picked);
+  const afterCaption = option === null ? label : `${label} · ${option.label} · ${option.name}`;
+  const beforeCaption = prior === null ? EXISTING_CAPTION : scopeVersionLabel(prior);
   const name = scopeFileName(project.data.address, label);
   const paragraphs = [project.data.scope_of_work, picked?.description ?? null]
     .map((p) => p?.trim() ?? '')
@@ -165,8 +223,14 @@ export async function writeScopeFile(
     address: project.data.address,
     versionLine: `${label} · ${input.createdAt.slice(0, 10)}`,
     paragraphs,
-    before: { list: drawings.before, caption: prior === null ? EXISTING_CAPTION : scopeVersionLabel(prior) },
-    after: { list: drawings.after, caption: label, tintOf: drawings.tintOf },
+    before:
+      beforeRender === null || beforeImage === null
+        ? { list: drawings.before, caption: beforeCaption }
+        : { image: beforeImage, caption: scopeRenderCaption(beforeRender), label: SCOPE_RENDER_LABEL },
+    after:
+      afterRender === null || afterImage === null
+        ? { list: drawings.after, caption: afterCaption, tintOf: drawings.tintOf }
+        : { image: afterImage, caption: scopeRenderCaption(afterRender), label: SCOPE_RENDER_LABEL },
   });
   const path = `${input.dir}/${SCOPE_FILE_KEY}.pdf`;
   const { error } = await db.storage
@@ -174,4 +238,14 @@ export async function writeScopeFile(
     .upload(path, bytes, { contentType: 'application/pdf', upsert: true });
   if (error) throw new JobError('storage_unavailable', { retry: true });
   return { name, key: SCOPE_FILE_KEY, sheets: [], bucket: 'exports', path };
+}
+
+// EZD-737: a render's 1600 px preview, from its own folder of the renders bucket (<tenant>/<project>/<render>/).
+async function readPreview(db: Db, tenantId: string, projectId: string, r: ScopeRender): Promise<Uint8Array> {
+  const path = r.previewPath;
+  if (!path.toLowerCase().startsWith(`${tenantId}/${projectId}/${r.id}/`.toLowerCase()) || path.includes('..'))
+    throw new JobError('render_not_found', { retry: false });
+  const { data, error } = await db.storage.from(RENDERS_BUCKET).download(path);
+  if (error || data === null) throw new JobError('storage_unavailable', { retry: true });
+  return new Uint8Array(await data.arrayBuffer());
 }

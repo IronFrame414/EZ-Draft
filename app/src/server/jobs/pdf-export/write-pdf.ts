@@ -83,7 +83,13 @@ export type PdfSheet = {
   viewports: readonly PdfViewport[];
   // EZD-718: the revision's clouds on this sheet; none when absent.
   clouds?: readonly SheetCloud[];
+  // EZD-1119: images placed on the sheet (R1.0's renders); none when absent.
+  images?: readonly PdfImage[];
 };
+
+// EZD-1119 (assumptions EZD-1119 Settled "The drawing list has no image item"): an image's bytes (JPEG or PNG) and its
+// box in paper inches (y down); it is fitted inside the box keeping its proportions and centred.
+export type PdfImage = { id: string; box: SheetArea; bytes: Uint8Array };
 
 export type PdfInput = {
   size: SheetSize;
@@ -160,6 +166,13 @@ export interface SheetDoc {
   fillAndStroke(fill?: string, stroke?: string): this;
   fillColor(color: string): this;
   strokeColor(color: string): this;
+  // EZD-1119: an image fitted in a box (PDFKit's image with fit and centring).
+  image(
+    src: Buffer,
+    x: number,
+    y: number,
+    options: { fit: [number, number]; align: 'center'; valign: 'center' },
+  ): this;
 }
 type Doc = SheetDoc;
 type Xy = [number, number];
@@ -387,6 +400,15 @@ function drawFrame(doc: Doc, size: SheetSize, sheet: PdfSheet): void {
 export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void {
   drawFrame(doc, size, sheet);
   for (const vp of sheet.viewports) drawViewport(doc, vp);
+  for (const image of sheet.images ?? [])
+    tagged(doc, `image-${image.id}`, () => {
+      const b = image.box;
+      doc.image(Buffer.from(image.bytes), pt(b.x), pt(b.y), {
+        fit: [pt(b.width), pt(b.height)],
+        align: 'center',
+        valign: 'center',
+      });
+    });
   if (sheet.clouds !== undefined && sheet.clouds.length > 0) drawClouds(doc, sheet.clouds);
 }
 

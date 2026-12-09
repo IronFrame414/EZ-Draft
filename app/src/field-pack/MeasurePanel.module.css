@@ -171,6 +171,46 @@
   color: var(--ez-red-text);
 }
 
+/* EZD-1411: Save PDF, a secondary button at the foot of the sheet (board S17Field). */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.savePdf {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: var(--ez-touch-target);
+  padding: 8px 14px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font-family: var(--ez-font-sans);
+  font-size: var(--ez-text-16);
+  cursor: pointer;
+}
+
+.savePdf:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.retry {
+  min-height: var(--ez-touch-target);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ez-cobalt-link);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* The measure over the plan (SVG). */
 .target {
   fill: var(--ez-cobalt-tint);
@@ -216,4 +256,25 @@
 .cabinetCode {
   fill: var(--ez-slate-700);
   font-family: var(--ez-font-mono);
+}
+
+/* EZD-1424: the Field measure button at the top of the tab, in the Save PDF button's style. */
+.entryAt {
+  display: flex;
+  padding: 8px 16px;
+}
+
+.entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ez-touch-target);
+  padding: 8px 14px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font-family: var(--ez-font-sans);
+  font-size: var(--ez-text-16);
+  text-decoration: none;
 }

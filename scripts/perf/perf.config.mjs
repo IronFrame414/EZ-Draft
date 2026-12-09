@@ -44,6 +44,8 @@ export const PROFILES = {
 
 // EZD-901b: the benchmark page with its reference drawing.
 const BENCHMARK_WITH_REFERENCE = '/dev/benchmark-plan?reference=benchmark';
+// EZD-1701: the editor of the seeded benchmark project (run.mjs --benchmark-project).
+const BENCHMARK_EDITOR = '/projects/{benchmark}';
 // EZD-2000: the office session rows open with (run.mjs --office-storage-state).
 const OFFICE = { session: 'office' };
 // EZD-2000: every Settings section page (app/src/lib/settings/sections.ts slugs, each with its own page.tsx).
@@ -176,6 +178,23 @@ export default {
     // with the same page code). Both are sign-in cards.
     ...realPage('sign-up', '/sign-up', 'download.sign-in', 'contents.sign-in'),
     ...realPage('sign-up-finish', '/sign-up/not-a-token', 'download.sign-in', 'contents.sign-in'),
+    // EZD-1701 (AC-EZD-1701-1): the editor rows, in the real editor of the seeded benchmark project (run.mjs
+    // --benchmark-project) with the office session; scripts/perf/editor-run.mjs also opens Projects for its first cards.
+    ...[
+      'draw-calls-per-frame',
+      'draw-calls-per-frame:ipad',
+      'buffers-rebuilt-per-edit',
+      'buffers-rebuilt-per-edit:ipad',
+      'rows-written-per-save',
+      'rows-written-per-save:ipad',
+      'project-open-ms',
+      'project-open-cold-ms',
+      'tab-switch-ms',
+      'tab-first-3d-ms',
+      'autosave-ms',
+      'tool-pick-ms',
+      'projects-first-cards-ms',
+    ].map((id) => ({ id, url: BENCHMARK_EDITOR, ...OFFICE })),
     // EZD-1995 cap on the real Projects and editor pages: the screen messages inside their HTML.
     { id: 'inline-messages:projects', url: '/', budget: 'inline-messages.projects-page', ...OFFICE },
     {

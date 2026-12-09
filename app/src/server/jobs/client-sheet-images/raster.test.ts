@@ -77,3 +77,33 @@ describe('EZD-2032 client sheet images', () => {
     expect(stats.channels[0]!.min).toBeLessThan(40);
   });
 });
+
+// EZD-1119 (vault/build/assumptions/EZD-1119.md Settled "The drawing list has no image item": the 1600 px copy prints;
+// AC added "the R1.0 page ... contains the client-ready render image"): the client page image of R1.0 shows the render
+// fitted in its box. A solid red 40 x 30 JPEG in a 4" x 3" box at (2", 2") of a 24x36 sheet (2400 px over 36": 66.67 px
+// an inch) covers pixels 133 to 333 across and down; its middle (233, 233) is red.
+describe('EZD-1119 sheet images on the client page image', () => {
+  it('draws a placed image inside its box', async () => {
+    const jpeg = await sharp({ create: { width: 40, height: 30, channels: 3, background: '#ff0000' } }).jpeg().toBuffer();
+    const page: PdfSheet = {
+      number: 'R1.0',
+      title: 'Finish schedule + renders',
+      scaleLabel: 'AS NOTED',
+      stampAreas: false,
+      viewports: [],
+      images: [{ id: 'r1', box: { x: 2, y: 2, width: 4, height: 3 }, bytes: new Uint8Array(jpeg) }],
+    };
+    const { full } = await sheetImages('24x36', page);
+    const { data, info } = await sharp(full.bytes).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const at = (x: number, y: number) => {
+      const i = (y * info.width + x) * 3;
+      return [data[i]!, data[i + 1]!, data[i + 2]!];
+    };
+    const [r, g, b] = at(233, 233);
+    expect(r).toBeGreaterThan(200);
+    expect(g).toBeLessThan(60);
+    expect(b).toBeLessThan(60);
+    // Outside the box the paper stays white.
+    expect(at(100, 100)).toEqual([255, 255, 255]);
+  });
+});

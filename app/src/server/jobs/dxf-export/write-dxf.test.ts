@@ -136,10 +136,18 @@ describe('EZD-913 DXF writer', () => {
   });
 });
 
+// EZD-1119: buildSetPages reads R1.0's client-ready renders; a database that answers every read with no rows.
+const noRows = (() => {
+  const query: Record<string, unknown> = {};
+  for (const m of ['select', 'eq', 'in', 'is', 'order', 'limit']) query[m] = () => query;
+  query.then = (resolve: (v: unknown) => unknown) => resolve({ data: [], error: null });
+  return { from: () => query } as never;
+})();
+
 describe('EZD-913 CAD run', () => {
   it('model space is the open floor; the permit set sheets are blocks inserted in order', async () => {
     const upper = [floor(FLOOR_2, 'Second floor', 2), wall({ x: 0, y: 0 }, { x: 60, y: 0 }, FLOOR_2)];
-    const { text, sheets } = await cadDxf(null as never, {
+    const { text, sheets } = await cadDxf(noRows, {
       tenantId: randomUUID(),
       projectId: randomUUID(),
       objects: [...ROOM, ...upper],

@@ -7,7 +7,7 @@
 // only with See company costs (server/renders/tier-estimate.ts).
 // POST (the tier's Run <tier> renders, project scope; no lock):
 // - { step: 'start', tier, count 1–4, cameraViewId, sitePhotoId, designOptionId, style, instructions, inputs, guide,
-//   mask } → 201 { renders: [{ id, renderNo, guideUpload?, maskUpload? }] }: `count` renders made pending with no job
+//   mask, previousRenderId? } → 201 { renders: [{ id, renderNo, guideUpload?, maskUpload? }] }: `count` renders made pending with no job
 //   (public.request_render p_queue false), each with signed uploads for its guide image and mask when asked for.
 // - { step: 'queue', renderIds, mask, count } → 202 { renders: [{ id, jobId }] }: each render's mask is set when one was
 //   uploaded, then it is queued (public.queue_render) and render.requested is written. A failed emit is reported and
@@ -62,6 +62,11 @@ const bodySchema = z.discriminatedUnion('step', [
     inputs: z.record(z.string(), z.unknown()),
     guide: z.boolean(),
     mask: z.boolean(),
+    // EZD-1113 (S08 Controls "Rerun with tweak"): the render the setup's settings were copied from.
+    previousRenderId: z.uuid().optional(),
+    // EZD-1115 (Settled "visible_object_ids at request"): the objects the angle shows; the database keeps the
+    // project's own (render.visible_object_ids holds at most 20,000).
+    visibleObjectIds: z.array(z.uuid()).max(20000).optional(),
   }),
   z.strictObject({
     step: z.literal('queue'),
@@ -131,6 +136,8 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
           style: b.style,
           instructions: b.instructions,
           inputs: b.inputs,
+          ...(b.previousRenderId === undefined ? {} : { previousRenderId: b.previousRenderId }),
+          ...(b.visibleObjectIds === undefined ? {} : { visibleObjectIds: b.visibleObjectIds }),
           queue: false,
         },
         b.count,

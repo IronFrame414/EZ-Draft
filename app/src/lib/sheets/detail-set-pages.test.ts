@@ -1,11 +1,21 @@
 // EZD-810 (AC-EZD-810-1; R7 one drawing for the sheet and the PDF): the permit set PDF prints each detail placed on
 // A5.0 as the Sheets screen draws it, and A5.1 joins the set when a detail is placed there. The countertop names read
-// is the only database read in buildSetPages and a model without tops never makes it, so no database is given.
+// read is never made for a model without tops; EZD-1119: R1.0's client-ready render read is answered by an empty stub
+// (`noRows`), as for a project with no renders.
 // Expected: the 12" × 6" profile at 3" fills a 3" × 1 1/2" area at the stored spot (0.5, 0.5); the bubble reads "3"
 // over the sheet.
 import { describe, expect, it } from 'vitest';
 import { CURRENT_SCHEMA_VERSION, newDetailData, type StoredObject } from '@ezdraft/geometry';
 import { buildSetPages } from '../../server/jobs/pdf-export/set-pages';
+
+// EZD-1119: a database that answers every read with no rows.
+const noRows = (() => {
+  const query: Record<string, unknown> = {};
+  for (const m of ['select', 'eq', 'in', 'is', 'order', 'limit'])
+    query[m] = () => query;
+  query.then = (resolve: (v: unknown) => unknown) => resolve({ data: [], error: null });
+  return { from: () => query } as never;
+})();
 
 const L = '00000000-0000-4000-8000-0000000000aa';
 const S = '00000000-0000-4000-8000-0000000000bb';
@@ -27,7 +37,7 @@ const texts = (list: { items: { kind: string; text?: string }[] }) =>
 
 describe('EZD-810 placed details in the set PDF', () => {
   it('A5.0 prints the detail and its bubble; A5.1 joins the permit set and prints its own', async () => {
-    const set = await buildSetPages(null as never, {
+    const set = await buildSetPages(noRows, {
       tenantId: id(90),
       projectId: id(91),
       objects: [detail(3, 'A5.0'), detail(4, 'A5.1')],
@@ -44,7 +54,7 @@ describe('EZD-810 placed details in the set PDF', () => {
   });
 
   it('the client set prints no detail', async () => {
-    const set = await buildSetPages(null as never, {
+    const set = await buildSetPages(noRows, {
       tenantId: id(90),
       projectId: id(91),
       objects: [detail(3, 'A5.0')],

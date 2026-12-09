@@ -381,3 +381,91 @@ describe('EZD-1613 Takeoff entry', () => {
     expect(exportMenuSlice).toHaveProperty(['office.export_menu.takeoff'], 'Takeoff');
   });
 });
+
+// EZD-737 (AC-EZD-737-1 "Choosing an approved render puts it in the Scope PDF"; vault/build/assumptions/EZD-737.md
+// Settled "Which renders can be picked", "Design option pick"; EZD-1111 wording "Design option", "Base model", "Before
+// image", "After image", "Drawing"): the Scope PDF entry also reads the project's design options and approved renders
+// (GET ?scope=renders) and hands them to the dialog; Download sends the picks made with the export. When they cannot be
+// read the dialog still offers the drawings.
+describe('EZD-737 Scope PDF entry with renders', () => {
+  const J = '44444444-4444-4444-8444-444444444444';
+  const P = '11111111-1111-4111-8111-111111111111';
+  const OPT = '66666666-6666-4666-8666-666666666666';
+  const R1 = '77777777-7777-4777-8777-777777777771';
+  const R3 = '77777777-7777-4777-8777-777777777773';
+  const FILE = { name: '336 Golfview Rd Scope Working copy.pdf', url: 'https://st.example/scope' };
+  const depsFor = (rendersStatus = 200) => {
+    const bodies: unknown[] = [];
+    const deps = {
+      fetch: vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          bodies.push(JSON.parse(String(init.body)));
+          return Response.json({ jobId: J }, { status: 202 });
+        }
+        if (url.endsWith('?scope=versions')) return Response.json({ versions: [] });
+        if (url.endsWith('?scope=renders'))
+          return Response.json(
+            {
+              options: [{ id: OPT, caption: 'Kitchen layout · A · Island' }],
+              renders: [
+                { id: R3, caption: 'K-03 · Island view', designOptionId: OPT },
+                { id: R1, caption: 'K-01 · Kitchen view', designOptionId: null },
+              ],
+            },
+            { status: rendersStatus },
+          );
+        if (url.startsWith('/api/jobs/')) return Response.json({ job: { id: J, status: 'done' } });
+        return Response.json({ files: [FILE] });
+      }) as unknown as typeof fetch,
+      wait: async () => {},
+      download: () => {},
+    };
+    return { deps, bodies };
+  };
+  type Props = {
+    images: {
+      designOptionLabel: string;
+      baseModelLabel: string;
+      beforeLabel: string;
+      afterLabel: string;
+      drawingLabel: string;
+      designOptions: { value: string; label: string }[];
+      renders: { value: string; label: string; option: string }[];
+    };
+    onDownload: (value: string, picks?: { designOption: string; before: string; after: string }) => Promise<boolean>;
+  };
+  const propsOf = async (input: ExportEntriesInput) => {
+    const result = (await exportEntries(input)[1]!.run()) as unknown as {
+      panel: (close: () => void, show: () => void) => { props: Props };
+    };
+    return result.panel(() => {}, () => {}).props;
+  };
+
+  it('AC-EZD-737-1 hands the options and renders to the dialog and sends the picked render', async () => {
+    const d = depsFor();
+    const props = await propsOf(inputWith({ deps: d.deps }).input);
+    expect(d.deps.fetch).toHaveBeenCalledWith(`/api/projects/${P}/exports?scope=renders`, { cache: 'no-store' });
+    expect(props.images).toEqual({
+      designOptionLabel: 'Design option',
+      baseModelLabel: 'Base model',
+      beforeLabel: 'Before image',
+      afterLabel: 'After image',
+      drawingLabel: 'Drawing',
+      designOptions: [{ value: OPT, label: 'Kitchen layout · A · Island' }],
+      renders: [
+        { value: R3, label: 'K-03 · Island view', option: OPT },
+        { value: R1, label: 'K-01 · Kitchen view', option: '' },
+      ],
+    });
+    expect(await props.onDownload('', { designOption: '', before: '', after: R1 })).toBe(true);
+    expect(d.bodies.at(-1)).toEqual({ acknowledged: true, scope: { versionId: null, after: R1 } });
+    expect(await props.onDownload('', { designOption: OPT, before: R3, after: '' })).toBe(true);
+    expect(d.bodies.at(-1)).toEqual({ acknowledged: true, scope: { versionId: null, designOptionId: OPT, before: R3 } });
+  });
+
+  it('offers the drawings only when the renders cannot be read', async () => {
+    const props = await propsOf(inputWith({ deps: depsFor(500).deps }).input);
+    expect(props.images.designOptions).toEqual([]);
+    expect(props.images.renders).toEqual([]);
+  });
+});

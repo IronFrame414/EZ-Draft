@@ -37,6 +37,9 @@
 // EZD-815 (vault/build/assumptions/EZD-815.md Settled "Export entry and job"; AC-EZD-815-1): a detail PDF run is
 // `{ detail: { detailId, page } }` (handlers/detail-pdf.ts): one file, the detail's print preview page at 24x36,
 // 11x17 or phone.
+// EZD-1411 (S17 Save PDF; vault/build/assumptions/EZD-1411.md Settled "Pages and size"): a field pack run is
+// `{ fieldPack: { issueId, languages } }` (handlers/field-pack-pdf.ts), queued by the database with every issue: one
+// file per language, a page per room.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { SHEET_SET_KINDS, type SheetSetKind, type StoredObject } from '@ezdraft/geometry';
@@ -71,6 +74,7 @@ import { writeCadFile, type CadExportPayload } from '../dxf-export/run';
 import { MARKUP_FORMATS, writeMarkupFile, type MarkupExportPayload } from '../markup-export/run';
 import { PREVIEW_PAGES } from '../../../lib/sheets/detail-sheet';
 import { writeDetailFile, type DetailPdfPayload } from './detail-pdf';
+import { FIELD_PACK_LANGUAGES, writeFieldPackFiles, type FieldPackPdfPayload } from './field-pack-pdf';
 
 type Db = SupabaseClient<Database>;
 
@@ -82,7 +86,8 @@ export type PdfExportPayload =
   | { scope: ScopePdfPayload }
   | { cad: CadExportPayload }
   | { markup: MarkupExportPayload }
-  | { detail: DetailPdfPayload };
+  | { detail: DetailPdfPayload }
+  | { fieldPack: FieldPackPdfPayload };
 
 export type SetExportPayload = {
   set: SheetSetKind;
@@ -196,10 +201,24 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
       revision: z.number().int().min(0).max(999).optional(),
       modelVersionId: z.uuid().optional(),
     }),
-    z.strictObject({ scope: z.strictObject({ versionId: z.uuid().nullable() }) }),
+    // EZD-737: the design option and the renders printed in place of a drawing, each optional.
+    z.strictObject({
+      scope: z.strictObject({
+        versionId: z.uuid().nullable(),
+        designOptionId: z.uuid().nullable().optional(),
+        before: z.uuid().nullable().optional(),
+        after: z.uuid().nullable().optional(),
+      }),
+    }),
     z.strictObject({ cad: z.strictObject({ level: z.uuid().nullable() }) }),
     z.strictObject({ markup: z.strictObject({ versionId: z.uuid(), format: z.enum(MARKUP_FORMATS) }) }),
     z.strictObject({ detail: z.strictObject({ detailId: z.uuid(), page: z.enum(PREVIEW_PAGES) }) }),
+    z.strictObject({
+      fieldPack: z.strictObject({
+        issueId: z.uuid(),
+        languages: z.array(z.enum(FIELD_PACK_LANGUAGES)).min(1).max(2),
+      }),
+    }),
   ]),
   result: z.object({
     files: z.array(
@@ -229,7 +248,7 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
     if ('scope' in payload) {
       const file = await writeScopeFile(
         db,
-        { tenantId, projectId, dir, createdAt: created, versionId: payload.scope.versionId },
+        { tenantId, projectId, dir, createdAt: created, ...payload.scope },
         { readObjects, readVersionObjects },
       );
       await ctx.progress(100);
@@ -270,6 +289,17 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
       );
       await ctx.progress(100);
       return { done: { files: [file] } };
+    }
+
+    // EZD-1411: the field pack, one file per language.
+    if ('fieldPack' in payload) {
+      const files = await writeFieldPackFiles(
+        db,
+        { tenantId, projectId, jobId: ctx.job.id, ...payload.fieldPack },
+        { readVersionObjects },
+      );
+      await ctx.progress(100);
+      return { done: { files } };
     }
 
     const project = await db

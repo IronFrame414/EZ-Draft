@@ -11,6 +11,8 @@
 //    the camera was chosen; a site photo uploads none, its display copy guides the job) and the mask (the painted
 //    strokes drawn white on black at the image's size) go up to each render's folder.
 // 3. POST step queue: each render's mask is set and it is queued.
+// EZD-1115 (Settled "visible_object_ids at request"): the start step also sends the ids the angle shows
+// (visible-ids.ts), read at the press; the server keeps the project's own.
 import type { ValueStore } from '../../editor/shared/value-store';
 import { createListeners } from '../../editor/shared/value-store';
 import type { RenderTier } from '../../lib/render-settings/registry';
@@ -50,6 +52,10 @@ export type StartBody = {
   inputs: Record<string, unknown>;
   guide: boolean;
   mask: boolean;
+  /** EZD-1113: Rerun with tweak's source render; sent only for a rerun. */
+  previousRenderId?: string;
+  /** EZD-1115: the objects the angle shows; sent when the page can tell. */
+  visibleObjectIds?: string[];
 };
 
 type MaskInput = NonNullable<DirectionInputs['direct']['mask']>;
@@ -67,6 +73,8 @@ export type Generate = {
   run(): Promise<void>;
   /** Where the press reads the design option shown in 3D (the page's latest feature context). */
   setDesignOption(read: () => string | null): void;
+  /** EZD-1115: where the press reads the objects the angle shows (the page's latest scene and model). */
+  setVisibleIds(read: (s: RenderSetupState) => string[]): void;
 };
 
 export type GenerateDeps = {
@@ -130,7 +138,13 @@ export function boundedInputs(inputs: Record<string, unknown>): Record<string, u
 /** What the start step sends for the setup as it is; null with no angle. */
 export function startBody(
   s: RenderSetupState,
-  o: { tier: RenderTier; count: number; designOptionId: string | null; guide: boolean },
+  o: {
+    tier: RenderTier;
+    count: number;
+    designOptionId: string | null;
+    guide: boolean;
+    visibleObjectIds?: readonly string[] | null;
+  },
 ): StartBody | null {
   const angle = s.angle;
   if (angle === null) return null;
@@ -147,6 +161,8 @@ export function startBody(
     inputs: boundedInputs(setupInputs(s)),
     guide: o.guide,
     mask: dir.direct.mask !== null,
+    ...(s.previousRenderId == null ? {} : { previousRenderId: s.previousRenderId }),
+    ...(o.visibleObjectIds == null ? {} : { visibleObjectIds: [...o.visibleObjectIds] }),
   };
 }
 
@@ -219,6 +235,7 @@ export function createGenerate(d: GenerateDeps): Generate {
   const fetchImpl = d.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const base = `/api/projects/${encodeURIComponent(d.projectId)}/renders`;
   let designOption = d.designOptionId ?? (() => null);
+  let visibleIds: ((s: RenderSetupState) => string[]) | null = null;
 
   // The image the preview shows for a model angle (a saved view's thumbnail is read again for a live link).
   async function guideUrl(s: RenderSetupState): Promise<string | null> {
@@ -243,6 +260,9 @@ export function createGenerate(d: GenerateDeps): Generate {
     setDesignOption(read) {
       designOption = read;
     },
+    setVisibleIds(read) {
+      visibleIds = read;
+    },
     pick(tier) {
       if (state.picked !== tier) set({ picked: tier });
     },
@@ -263,6 +283,7 @@ export function createGenerate(d: GenerateDeps): Generate {
           count: state.count,
           designOptionId: designOption(),
           guide: url !== null,
+          visibleObjectIds: visibleIds === null ? null : visibleIds(s),
         });
         if (body === null) throw new Error('render_setup.no_angle');
         const guide = url === null ? null : await (await fetchImpl(url)).blob();

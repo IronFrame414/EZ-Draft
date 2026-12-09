@@ -72,3 +72,13 @@ export const dimensionInputSchema = z.strictObject({
   text: z.string().check(z.minLength(1)),
 });
 export type DimensionInput = z.infer<typeof dimensionInputSchema>;
+
+// EZD-1119 (13b R7; vault/build/assumptions/EZD-1119.md Settled "The drawing list has no image item"): an image placed
+// on a sheet, outside the drawing list so no drawing-list consumer has to know images. `path` is the stored file (the
+// render's 1600 px copy); `box` is where it goes in paper inches from the sheet's top-left corner (y down). The image is
+// fitted inside the box keeping its proportions and centred in it.
+export type SheetImage = {
+  id: string;
+  path: string;
+  box: { x: number; y: number; width: number; height: number };
+};

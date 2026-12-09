@@ -291,4 +291,33 @@ describe('EZD-1109 renders route', () => {
     expect(setRenderMask).not.toHaveBeenCalled();
     expect(emit).not.toHaveBeenCalled();
   });
+
+  // EZD-1113 (AC-EZD-1113-2 "Rerun ... creates a new render with previous_render_id set"; S08 Controls "Rerun with
+  // tweak | Copies settings into a new setup").
+  it('AC-EZD-1113-2 a rerun start passes the render it was copied from as previousRenderId', async () => {
+    vi.mocked(requestRenders).mockResolvedValueOnce({
+      ok: true,
+      renders: [{ ok: true, renderId: R1, jobId: null, renderNo: 4, modelVersionId: 'mv' }],
+    });
+    guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+    const res = await post({ ...START, previousRenderId: Q });
+    expect(res.status).toBe(201);
+    expect(vi.mocked(requestRenders).mock.calls[0]?.[1]).toMatchObject({ previousRenderId: Q, queue: false });
+    guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+    expect((await post({ ...START, previousRenderId: 'nope' })).status).toBe(400);
+    expect(requestRenders).toHaveBeenCalledTimes(1);
+  });
+  // EZD-1115 (Settled "visible_object_ids at request"): the start passes the objects the angle shows.
+  it('a start passes visibleObjectIds; a malformed list is 400', async () => {
+    vi.mocked(requestRenders).mockResolvedValueOnce({
+      ok: true,
+      renders: [{ ok: true, renderId: R1, jobId: null, renderNo: 5, modelVersionId: 'mv' }],
+    });
+    guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+    expect((await post({ ...START, visibleObjectIds: [Q, V] })).status).toBe(201);
+    expect(vi.mocked(requestRenders).mock.calls[0]?.[1]).toMatchObject({ visibleObjectIds: [Q, V] });
+    guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+    expect((await post({ ...START, visibleObjectIds: ['nope'] })).status).toBe(400);
+    expect(requestRenders).toHaveBeenCalledTimes(1);
+  });
 });

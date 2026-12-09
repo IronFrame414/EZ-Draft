@@ -13,6 +13,7 @@ import { PanelButton } from '../../components/panel/PanelParts';
 import { packDate } from '../../field-pack/pack-view';
 import { useT } from '../../lib/messages';
 import { fieldPackPath, issueFieldPack } from '../../lib/field-tasks/client';
+import { ResponsibilityBox } from '../../components/shell/ResponsibilityBox';
 import {
   canIssue,
   hasMissingLink,
@@ -475,6 +476,9 @@ type IssuePackButtonProps = {
  * drafts left unpublished ask to confirm, in the bar; a done issue shows the "Field pack issued" toast and Copy link.
  * The toast is the editor's own and the ask is drawn here, so this lazy tab imports no toast or dialog code (rule 11:
  * importing them here moved code into the editor's first load). */
+/* EZD-1411 (Q-0209; assumptions EZD-1411 Settled "Responsibility box": the box sits on Issue field pack, where the
+ * PDFs are made, ticked once per issue): the responsibility box above the button, as the Sheets screen's Issue
+ * (EZD-736). Issue stays disabled until it is ticked; an issue clears it, so the next issue asks again. */
 function IssuePackButton({
   projectId,
   onMessage,
@@ -487,10 +491,12 @@ function IssuePackButton({
   const [asking, setAsking] = useState(false);
   const [issuing, setIssuing] = useState(false);
   const [issued, setIssued] = useState(false);
+  const [ticked, setTicked] = useState(false);
   const ready = canIssue(list);
   const issue = async () => {
     setAsking(false);
     setIssuing(true);
+    setTicked(false);
     const r = await issueFieldPack(projectId);
     setIssuing(false);
     if (!r.ok) {
@@ -535,6 +541,15 @@ function IssuePackButton({
       : 'office.field_tasks.issue_needs';
   return (
     <div className={styles.issue}>
+      {note === null ? (
+        <ResponsibilityBox
+          label={t('office.field_tasks.acknowledge')}
+          checked={ticked}
+          disabled={issuing}
+          onChange={setTicked}
+          testId="field-tasks-issue-acknowledge"
+        />
+      ) : null}
       <div className={styles.issueRow}>
         {issued ? (
           <button
@@ -555,7 +570,7 @@ function IssuePackButton({
           type="button"
           className={styles.issueButton}
           data-testid="field-tasks-issue"
-          disabled={note !== null || issuing}
+          disabled={note !== null || issuing || !ticked}
           onClick={() => (drafts > 0 ? setAsking(true) : void issue())}
         >
           <Icon name="upload" size={16} />

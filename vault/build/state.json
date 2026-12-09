@@ -833,7 +833,18 @@
     "EZD-1111",
     "EZD-673",
     "EZD-674",
-    "EZD-1406"
+    "EZD-1406",
+    "EZD-1112",
+    "EZD-1701",
+    "EZD-1113",
+    "EZD-1411",
+    "EZD-1114",
+    "EZD-1424",
+    "EZD-737",
+    "EZD-1115",
+    "EZD-1116",
+    "EZD-1119",
+    "EZD-2077"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4879,6 +4890,94 @@
       "ts": "2026-12-08T19:18:46Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1112",
+      "title": "Comment pins",
+      "commit": "e8acacc6b",
+      "ts": "2026-12-08T19:42:02Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1701",
+      "title": "Performance targets",
+      "commit": "ded9f24b7",
+      "ts": "2026-12-08T20:52:13Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1113",
+      "title": "Fix and regenerate",
+      "commit": "7500c6f42",
+      "ts": "2026-12-08T21:32:08Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1411",
+      "title": "Field pack PDF",
+      "commit": "305453241",
+      "ts": "2026-12-08T22:39:46Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1114",
+      "title": "Two-step approval",
+      "commit": "ffa9d046f",
+      "ts": "2026-12-08T23:28:26Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1424",
+      "title": "Field measure from the field pack",
+      "commit": "30defb12e",
+      "ts": "2026-12-08T23:57:59Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-737",
+      "title": "Scope PDF with renders",
+      "commit": "b9eabab8a",
+      "ts": "2026-12-09T00:54:25Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1115",
+      "title": "Model changed detection",
+      "commit": "01f586ff6",
+      "ts": "2026-12-09T01:45:29Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1116",
+      "title": "Download",
+      "commit": "6b23394c8",
+      "ts": "2026-12-09T04:13:18Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1119",
+      "title": "R1.0 finish schedule + renders",
+      "commit": "5a148438c",
+      "ts": "2026-12-09T04:41:38Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2077",
+      "title": "Fix: the field pack PDF saved with the network off keeps its name on the GitHub runner phone test",
+      "commit": "5acf7b67b",
+      "ts": "2026-12-09T05:34:15Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -5002,7 +5101,10 @@
     "EZD-1021": 1,
     "EZD-1013": 1,
     "EZD-1109": 1,
-    "EZD-1405": 1
+    "EZD-1405": 1,
+    "EZD-1411": 1,
+    "EZD-1118": 1,
+    "EZD-2077": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5552,28 +5654,68 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1411": {
+      "ts": "2026-12-08T21:48:52Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-1118": {
+      "ts": "2026-12-09T03:05:05Z",
+      "reason": "review: needs EZD-1116 first",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-2077": {
+      "ts": "2026-12-09T04:53:41Z",
+      "reason": "review still failing after 2 fix rounds",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-1112": {
+    "EZD-1118": {
       "lane": 1,
-      "title": "Comment pins",
-      "started": "2026-12-08T17:06:02Z",
-      "develop": "deb1c2169",
+      "title": "Render A/B/C from 3D",
+      "started": "2026-12-09T04:14:08Z",
+      "develop": "a0cbb4473",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 27112,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1215": {
+      "lane": 2,
+      "title": "Send to client composer",
+      "started": "2026-12-09T04:41:51Z",
+      "develop": "c53dddae2",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 76861,
+          "pgid": 90501,
           "boot": "2026-12-01T14:50:02Z"
-        },
+        }
+      ]
+    },
+    "EZD-1702": {
+      "lane": 3,
+      "title": "DXF size limits",
+      "started": "2026-12-09T04:41:53Z",
+      "develop": "c53dddae2",
+      "model": "claude-opus-5-5",
+      "groups": [
         {
-          "pgid": 18535,
+          "pgid": 90503,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-08T18:12:33Z",
+  "advisories_checked_at": "2026-12-09T00:13:09Z",
   "hold": {},
   "perf_trend_at": "2026-12-08T13:09:07Z",
   "set_aside_history": [

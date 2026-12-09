@@ -53,7 +53,8 @@ function runPerf(args: string[]): { status: number | null; stdout: string; out: 
       out,
     ],
     // EZD-2000: the whole check now measures every real page too (about 30 more page loads), so it may take longer.
-    { cwd: root, encoding: 'utf8', timeout: 480000 },
+    // EZD-1701: and the editor rows open the benchmark project at two profiles.
+    { cwd: root, encoding: 'utf8', timeout: 720000 },
   );
   return { status: r.status, stdout: (r.stdout ?? '') + (r.stderr ?? ''), out };
 }
@@ -67,15 +68,24 @@ function rowOf(res: Results, id: string): Row {
   return row as Row;
 }
 
-const PENDING = [
+// EZD-1701 (AC-EZD-1701-1): the editor rows on the benchmark project. The counts are gate rows at the desktop and
+// iPad profiles; the times are trend rows, recorded with their budgets (scripts/perf/budgets.mjs, from 11 Budgets).
+const EDITOR_GATES = [
   'draw-calls-per-frame',
+  'draw-calls-per-frame:ipad',
   'buffers-rebuilt-per-edit',
+  'buffers-rebuilt-per-edit:ipad',
   'rows-written-per-save',
-  'project-open-ms',
-  'tab-switch-ms',
-  'autosave-ms',
-  'tool-pick-ms',
-  'projects-first-cards-ms',
+  'rows-written-per-save:ipad',
+];
+const EDITOR_TRENDS: Array<[string, number]> = [
+  ['project-open-ms', 1000],
+  ['project-open-cold-ms', 2500],
+  ['tab-switch-ms', 150],
+  ['tab-first-3d-ms', 1000],
+  ['autosave-ms', 300],
+  ['tool-pick-ms', 50],
+  ['projects-first-cards-ms', 1000],
 ];
 
 test.describe('EZD-017 performance check', () => {
@@ -87,8 +97,11 @@ test.describe('EZD-017 performance check', () => {
   // EZD-1998 (AC-EZD-1998-1): the whole check now includes the real field pages of a seeded project, so T1 seeds one
   // and signs in (the browser fixture is used for that only; the CLI opens its own browser).
   test('EZD-017 done when: the check passes on the empty shell (T1)', async ({ browser }) => {
-    test.setTimeout(600000);
-    const field = await fieldPerfSession(browser, String(test.info().project.use.baseURL));
+    // EZD-1701: the benchmark project (3,000 objects, the 150,000-entity reference) is seeded and opened twice more.
+    test.setTimeout(900000);
+    const field = await fieldPerfSession(browser, String(test.info().project.use.baseURL), {
+      benchmark: true,
+    });
     const r = runPerf(field.args);
     // (a)
     expect(r.status, r.stdout).toBe(0);
@@ -179,12 +192,39 @@ test.describe('EZD-017 performance check', () => {
     expect(stats.count).toBeGreaterThanOrEqual(1);
     expect(typeof frames.withinBudget).toBe('boolean');
 
-    // (h)
-    for (const id of PENDING) {
+    // (h) EZD-1701 (AC-EZD-1701-1): no row is left pending; every gate row passes on the benchmark project at both
+    // profiles, against the allowance its rule names; every trend row is recorded with its budget.
+    expect(res.measurements.filter((m) => m.status === 'pending').map((m) => m.id)).toEqual([]);
+    for (const id of EDITOR_GATES) {
       const row = rowOf(res, id);
-      expect(row.status, id).toBe('pending');
-      expect(typeof row.owner, id).toBe('string');
-      expect(row.owner.trim().length, id).toBeGreaterThan(0);
+      expect(row.status, `${id} ${JSON.stringify(row.details)}`).toBe('pass');
+      expect(row.details.url, id).toBe(`/projects/${field.benchmarkId}`);
+      expect(row.details.profile, id).toBe(id.endsWith(':ipad') ? 'ipad-1x' : 'desktop');
+    }
+    // 11 rule 6 and AC-EZD-1001a-1: one wall moved rebuilds that wall's 3D meshes only. The move also places its
+    // floor's auto dimensions (EZD-216), so the edit changes more than one object; its saves write no more rows.
+    const buffers = rowOf(res, 'buffers-rebuilt-per-edit');
+    expect(buffers.budget).toBe('value <= changed');
+    expect(buffers.value).toBe(1);
+    expect(buffers.details.changed as number).toBeGreaterThanOrEqual(1);
+    const rows = rowOf(res, 'rows-written-per-save');
+    expect(rows.budget).toBe('value <= changed');
+    expect(rows.value as number).toBeGreaterThanOrEqual(1);
+    expect(rows.details.saveStatus).toBe(200);
+    const draw = rowOf(res, 'draw-calls-per-frame');
+    expect(draw.budget).toBe('value <= allowed');
+    expect(draw.value as number).toBeGreaterThan(0);
+    // The 150,000-entity reference is drawn: its layers are in the allowance.
+    expect(draw.details.referenceLayers as number).toBeGreaterThan(0);
+    for (const [id, budget] of EDITOR_TRENDS) {
+      const row = rowOf(res, id);
+      expect(row.status, `${id} ${JSON.stringify(row.details)}`).toBe('trend');
+      expect(row.budget, id).toBe(budget);
+      expect(typeof row.value, id).toBe('number');
+      expect(typeof row.withinBudget, id).toBe('boolean');
+      // The trend rows over budget are listed for the ticket report (AC-EZD-1701-1).
+      const line = `PERF TREND OVER BUDGET: ${id} `;
+      expect(r.stdout.includes(line), id).toBe(row.withinBudget === false);
     }
 
     // (i)

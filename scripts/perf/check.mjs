@@ -16,6 +16,7 @@ import { bundleReport, writeBundleReport } from './bundle-report.mjs';
 import { measureInlineMessages } from './inline-messages.mjs';
 import { measureJsContents } from './js-contents.mjs';
 import { measureCssSize, measureDocumentSize, measureJsSize } from './js-size.mjs';
+import { editorInput, runEditor } from './editor-run.mjs';
 import { frameStats, runPan } from './pan-script.mjs';
 import { runWorkerJob, workerJobInput } from './worker-job.mjs';
 import { laneAppPorts, readLane } from '../db/lane.mjs';
@@ -54,6 +55,13 @@ const STRIPPED_ENV = [
   'EZD_TEST_DB_URL',
 ];
 
+/** EZD-1701: the detail a relative rule compares with: `value <= changed` names `changed`. */
+export function relativeTo(rule) {
+  const m = /^value <= ([a-z]+)$/.exec(rule ?? '');
+  if (!m) throw new Error(`relative rule ${rule} is not "value <= <name>"`);
+  return m[1];
+}
+
 /**
  * R2: evaluates InputRows against their budgets. `profile` names the device profile the rows were measured
  * with; Phase 0 has `desktop` only (G12).
@@ -82,7 +90,8 @@ export function evaluate(rows, budgets = BUDGETS, profile = 'desktop') {
       row.status = 'error';
       row.error = input.error;
     } else if (b.kind === 'gate') {
-      const ok = b.unit === 'relative' ? value <= details.changed : value <= b.value;
+      // EZD-1701: a relative rule (`value <= <name>`) compares with the detail it names (changed, allowed).
+      const ok = b.unit === 'relative' ? value <= details[relativeTo(b.rule)] : value <= b.value;
       row.status = ok ? 'pass' : 'fail';
     } else {
       row.status = 'trend';
@@ -95,6 +104,13 @@ export function evaluate(rows, budgets = BUDGETS, profile = 'desktop') {
   });
   const pass = !out.some((r) => r.status === 'fail' || r.status === 'error');
   return { rows: out, pass };
+}
+
+/** EZD-1701 (AC-EZD-1701-1): one line per trend row marked over its budget. */
+export function trendOverLines(rows) {
+  return rows
+    .filter((r) => r.status === 'trend' && r.withinBudget === false)
+    .map((r) => `PERF TREND OVER BUDGET: ${r.id} ${r.value} > ${r.budget} ${r.unit}`);
 }
 
 async function loadConfig(abs) {
@@ -119,6 +135,15 @@ const PROJECT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export function fillUrl(url, project) {
   if (url === undefined || !url.includes(PROJECT_TOKEN)) return url;
   return project ? url.split(PROJECT_TOKEN).join(project) : null;
+}
+
+// EZD-1701: a config URL may name the seeded benchmark project as `{benchmark}` (the editor rows; --benchmark-project).
+export const BENCHMARK_TOKEN = '{benchmark}';
+
+/** EZD-1701: the URL with `{benchmark}` filled, or null when it needs the benchmark project and none was given. */
+export function fillBenchmark(url, benchmark) {
+  if (typeof url !== 'string' || !url.includes(BENCHMARK_TOKEN)) return url;
+  return benchmark ? url.split(BENCHMARK_TOKEN).join(benchmark) : null;
 }
 
 /** EZD-2000: the sessions a config row may name; a `{project}` row with none opens with the field session. */
@@ -284,6 +309,24 @@ async function collect(browser, profile, baseUrl, panUrl, plan, states) {
       await context.close();
     }
   }
+  // EZD-1701: one editor run per profile and URL, in its own context with the office session.
+  const editors = new Map();
+  for (const r of plan) {
+    if (r.status !== 'active' || r.collector !== 'editor' || !r.url || states.office === undefined) continue;
+    const key = `${r.profile} ${r.url}`;
+    if (editors.has(key)) continue;
+    const pp = PROFILES[r.profile];
+    if (!pp) throw new Error(`no profile ${r.profile}`);
+    const context = await browser.newContext({ ...contextOptions(pp), storageState: states.office });
+    try {
+      editors.set(key, await runEditor(context, baseUrl, r.url, pp));
+    } catch (e) {
+      logStack(e);
+      editors.set(key, { unexpected: true });
+    } finally {
+      await context.close();
+    }
+  }
   const inputs = [];
   for (const r of plan) {
     const base = { id: r.id, budgetId: r.budget, owner: r.owner };
@@ -297,6 +340,13 @@ async function collect(browser, profile, baseUrl, panUrl, plan, states) {
     } else if (r.session === 'office' && states.office === undefined) {
       // EZD-2000: the row measures a signed-in office page and the run was given no --office-storage-state.
       inputs.push({ ...base, error: 'no_office_session' });
+    } else if (r.collector === 'editor') {
+      if (!r.url) {
+        inputs.push({ ...base, error: 'no_url' });
+        continue;
+      }
+      const got = editorInput(r.id, editors.get(`${r.profile} ${r.url}`), r.profile);
+      inputs.push({ ...base, ...got, details: { ...got.details, url: r.url } });
     } else if (
       r.collector === 'js-size' ||
       r.collector === 'css-size' ||
@@ -471,11 +521,15 @@ export async function runCheck(options) {
   if (options.project !== undefined && !PROJECT_ID.test(options.project)) {
     throw new UsageError(`--project ${options.project} is not a project id`);
   }
+  // EZD-1701: the seeded benchmark project the editor rows open.
+  if (options.benchmarkProject !== undefined && !PROJECT_ID.test(options.benchmarkProject)) {
+    throw new UsageError(`--benchmark-project ${options.benchmarkProject} is not a project id`);
+  }
   for (const r of plan) {
     // Only the project's pages and (EZD-2000) office-session rows open signed in; the other pages (sign-in among them)
     // are measured signed out.
     r.signedIn = (typeof r.url === 'string' && r.url.includes(PROJECT_TOKEN)) || r.session === 'office';
-    r.url = fillUrl(r.url, options.project);
+    r.url = fillUrl(fillBenchmark(r.url, options.benchmarkProject), options.project);
   }
   let storageState;
   if (options.storageState !== undefined) {

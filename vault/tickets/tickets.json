@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 920,
+ "count": 921,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -13521,7 +13521,8 @@
    "depends_on": [
     "EZD-1109",
     "EZD-1010",
-    "EZD-1115"
+    "EZD-1115",
+    "EZD-1116"
    ],
    "build_position": 332,
    "acs": [
@@ -29254,6 +29255,26 @@
     "AC-EZD-2076-4"
    ],
    "acs_source": "overwatch-2026-12-07"
+  },
+  {
+   "id": "EZD-2077",
+   "phase": 10,
+   "title": "Fix: the field pack PDF saved with the network off keeps its name on the GitHub runner phone test",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-09: release PR #57 gate red on both runs and on the rerun (CI runs 48207540055 and 48208003019): app/e2e/field-pack-pdf.spec.ts:59 (AC-EZD-1411-1 Save PDF works with the network off, phone project) fails at :105, expected download name \"Kitchen remodel field pack Version 2.pdf\", received \"Kitchen_remodel_field_pack_Version_2.pdf\". Passed on the Mac when EZD-1411 merged (305453241). The CI artifacts gate-logs-e2e-* hold the trace.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2077-1",
+    "AC-EZD-2077-2",
+    "AC-EZD-2077-3",
+    "AC-EZD-2077-4"
+   ],
+   "acs_source": "overwatch-2026-12-09"
   }
  ],
  "recut_applied": "2026-10-20"

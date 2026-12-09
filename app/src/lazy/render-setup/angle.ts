@@ -43,6 +43,9 @@ export type RenderSetupState = {
   readonly style?: string | null;
   /** EZD-1108: Step 2's four ways to direct the render (direct.ts); none until one is used. */
   readonly direct?: Direct | null;
+  /** EZD-1113 (S08 Controls "Rerun with tweak"): the render these settings were copied from; Generate sends it as the
+   * new render's previous render. Dropped when another angle is chosen (the new render is then a new angle). */
+  readonly previousRenderId?: string | null;
 };
 
 export const INITIAL_SETUP: RenderSetupState = { angle: null, step: 'angle', orbit: false };
@@ -72,7 +75,8 @@ export function goToStep(s: RenderSetupState, id: StepId): RenderSetupState {
  * typed instruction stay.
  */
 export function chooseAngle(s: RenderSetupState, angle: Angle): RenderSetupState {
-  const next: RenderSetupState = { ...s, angle, orbit: false, step: 'style', alignment: null };
+  const { previousRenderId: _rerun, ...rest } = s;
+  const next: RenderSetupState = { ...rest, angle, orbit: false, step: 'style', alignment: null };
   return s.direct == null ? next : { ...next, direct: directForNewAngle(s.direct) };
 }
 

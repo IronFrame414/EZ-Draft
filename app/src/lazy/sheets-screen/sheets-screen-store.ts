@@ -76,7 +76,7 @@ import {
   type TradeFacts,
 } from '../../lib/sheets/trade-sheets';
 import { isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
-import { withFloorSheets, type SetNotes, type SheetFloor, type SheetSetSummary } from '../../lib/sheets/sheet-set';
+import { withFloorSheets, type SetNotes, type Sheet, type SheetFloor, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import {
   addElevationChange,
   sheetDrawsModel,
@@ -87,6 +87,24 @@ import { addableWalls, type AddableWall } from '../../lib/sheets/elevation-sheet
 import { schedulePage, scheduleRowsOf, withScheduleSheets } from '../../lib/sheets/cabinet-schedule-table';
 import { isElectricalSheet } from '../../lib/sheets/electrical-kinds';
 import { placedDetailSheets, withDetailSheets } from '../../lib/sheets/detail-series';
+import type {
+  FinishCatalogItem,
+  FinishRef,
+  FinishScheduleRow,
+} from '../../lib/sheets/finish-schedule';
+
+// EZD-1119: the finish schedule rules read the room index and cabinet footprints; loaded on first use so the Sheets
+// screen's own chunks (and the editor route's list of them) stay as they were.
+// R1's page layout (lib/sheets/renders-sheet.ts) is loaded with them, for the same reason.
+const finishSchedule = lazyModule(() =>
+  Promise.all([import('../../lib/sheets/finish-schedule'), import('../../lib/sheets/renders-sheet')]).then(
+    ([rows, pages]) => ({ ...rows, withFinishRendersSheets: pages.withFinishRendersSheets }),
+  ),
+);
+import type { SheetRender } from '../../lib/sheets/renders-sheet';
+
+// R1.0 or one of its continuations (R1.1 ...), as lib/sheets/renders-sheet.ts finishRendersPage reads it.
+const isFinishRendersSheet = (number: string): boolean => /^R1\.(0|[1-9]\d*)$/.test(number);
 import { detailNamedBy, detailOfCallout } from './sheet-detail-open';
 import {
   acknowledgeDimensionsChange,
@@ -348,7 +366,12 @@ export type SheetsScreenDeps = {
   origin?: () => string;
   // EZD-614: the company's appliance rating defaults the load calc takes; by default read through `fetchFn`.
   applianceDefaults?: ApplianceDefaultsSource;
+  // EZD-1119: the clock R1's signed render links are timed by (ms).
+  now?: () => number;
 };
+
+// EZD-1119: how long a signed render link lasts (server/storage/objects.ts SIGNED_DOWNLOAD_SECONDS, 900 s).
+const SIGNED_LINK_MS = 900_000;
 
 const sheetsRenderer = lazyModule(() => import('../sheets'));
 
@@ -510,14 +533,31 @@ export function createSheetsScreen(
       const countered = withCountertopSheets(scheduled, s.kind, counted);
       // EZD-810: with no model the server's detail sheets stay.
       const placed = detailSheets();
-      return { ...s, sheets: placed === null ? countered : withDetailSheets(countered, s.kind, placed) };
+      const detailed = placed === null ? countered : withDetailSheets(countered, s.kind, placed);
+      // EZD-1119: R1.0's continuation sheets (R1.1 ...) once its rows and renders are read.
+      const finish = finishView();
+      return {
+        ...s,
+        sheets:
+          finish === null
+            ? detailed
+            : finish.pages(detailed, s.size),
+      };
     });
   };
   // The sets with the model's floors; the open sheet stays when it is still in the set.
   const refreshFloors = () => {
     if (state.load !== 'ready' || source === null) return;
     const floors = floorsOf();
-    const key = JSON.stringify([floors, scheduleRows(), countertopPieces(), liveTradeFacts(), detailSheets()]);
+    const finish = finishView();
+    const key = JSON.stringify([
+      floors,
+      scheduleRows(),
+      countertopPieces(),
+      liveTradeFacts(),
+      detailSheets(),
+      finish === null ? null : [finish.rows.length, finish.renders.length],
+    ]);
     if (key === floorsKey) return;
     floorsKey = key;
     const sets = withFloors(loaded, floors);
@@ -541,6 +581,8 @@ export function createSheetsScreen(
     size: SheetSize;
     vps: string;
     removed: readonly StoredObject[];
+    // EZD-1119: R1's rows and renders as drawn ('' on any other sheet).
+    finish: string;
   } | null = null;
   // EZD-1975: the latest model found to draw the same as `drawn.objects`, so it is compared once.
   let same: Objects | null = null;
@@ -876,6 +918,92 @@ export function createSheetsScreen(
     refresh();
   };
 
+  // EZD-1119: R1.0's finish schedule and renders. The model's finishes (lib/sheets/finish-schedule.ts) are worked out
+  // once per model while the screen shows; the catalog items they name and the client-ready renders (with signed
+  // links to their 1600 px copies) are read from GET /api/projects/[id]/finish-renders when the named items change.
+  type RenderWithUrl = SheetRender & { url: string | null };
+  const storedOf = (objects: Objects): StoredObject[] =>
+    [...objects].map(([id, v]) => ({ id, type: v.type, schema_version: v.schemaVersion, data: v.data }));
+  let finishRefs: { objects: Objects; refs: FinishRef[]; ids: string } | null = null;
+  type FinishRead = { ids: string; items: FinishCatalogItem[]; renders: RenderWithUrl[] };
+  let finishRead: FinishRead | null = null;
+  let finishAsked: string | null = null;
+  let finishReadAt = 0;
+  let finishBusy = false;
+  const clock = deps.now ?? (() => Date.now());
+  let finishOf: { refs: FinishRef[]; read: FinishRead; rows: FinishScheduleRow[] } | null = null;
+  const refsNow = (): typeof finishRefs => {
+    const fs = finishSchedule.peek();
+    if (source === null || !shown || fs === undefined) return finishRefs;
+    const objects = source.getState().objects;
+    if (finishRefs === null || finishRefs.objects !== objects) {
+      const refs = fs.finishScheduleRefs(fs.parsedObjects(storedOf(objects)));
+      finishRefs = { objects, refs, ids: fs.finishItemIds(refs).join(',') };
+    }
+    return finishRefs;
+  };
+  type FinishView = {
+    rows: FinishScheduleRow[];
+    renders: RenderWithUrl[];
+    // The set's sheets with R1's continuation sheets.
+    pages: (sheets: readonly Sheet[], size: SheetSize) => Sheet[];
+  };
+  const finishView = (): FinishView | null => {
+    const now = refsNow();
+    const fs = finishSchedule.peek();
+    if (now === null || finishRead === null || fs === undefined) return null;
+    const read = finishRead;
+    let of = finishOf;
+    if (of === null || of.refs !== now.refs || of.read !== read) {
+      of = { refs: now.refs, read, rows: fs.finishScheduleRows(now.refs, read.items) };
+      finishOf = of;
+    }
+    const rows = of.rows;
+    return {
+      rows,
+      renders: read.renders,
+      pages: (sheets, size) => fs.withFinishRendersSheets(sheets, size, rows.length, read.renders.length),
+    };
+  };
+  const loadFinish = async (ids: string) => {
+    finishAsked = ids;
+    finishBusy = true;
+    const body = await readJson<{ items?: FinishCatalogItem[]; renders?: RenderWithUrl[] }>(
+      `/api/projects/${encodeURIComponent(projectId)}/finish-renders${ids === '' ? '' : `?items=${ids}`}`,
+    );
+    // A failed read is asked again when the model's finishes change or Sheets is shown again.
+    if (finishAsked !== ids || body === null) {
+      if (finishAsked === ids) finishBusy = false;
+      return;
+    }
+    finishRead = { ids, items: body.items ?? [], renders: body.renders ?? [] };
+    finishReadAt = clock();
+    finishBusy = false;
+    // Only an open R1 sheet is drawn again.
+    if (state.open !== null && isFinishRendersSheet(state.open)) {
+      drawn = null;
+      same = null;
+    }
+    refresh();
+  };
+  const refreshFinish = () => {
+    if (!shown || state.load !== 'ready') return;
+    if (finishSchedule.peek() === undefined) {
+      void finishSchedule.load().then(refresh, () => {});
+      return;
+    }
+    const now = refsNow();
+    if (now === null) return;
+    // The signed links last SIGNED_LINK_MS; an open R1 sheet reads them again a minute before they run out.
+    const stale =
+      finishRead !== null &&
+      state.open !== null &&
+      isFinishRendersSheet(state.open) &&
+      clock() - finishReadAt > SIGNED_LINK_MS - 60_000;
+    if (finishAsked === now.ids && (!stale || finishBusy)) return;
+    void loadFinish(now.ids);
+  };
+
   // EZD-722: worked out once per model.
   let emptyFor: Objects | null = null;
   const refreshEmpty = () => {
@@ -974,6 +1102,7 @@ export function createSheetsScreen(
   let busy = false;
   const refresh = () => {
     refreshEmpty();
+    refreshFinish();
     refreshFloors();
     refreshChecklist();
     refreshKey();
@@ -993,8 +1122,11 @@ export function createSheetsScreen(
     const tradeTable = isRiserSheet(sheet.number, floorCount) || isEquipmentScheduleSheet(sheet.number, floorCount);
     // EZD-810: a sheet a detail is placed on draws its details.
     const details = detailSheets()?.includes(sheet.number) === true;
+    // EZD-1119: R1.0 and its continuations draw the finish schedule and renders once they are read.
+    const finish = isFinishRendersSheet(sheet.number) ? finishView() : null;
     if (
       !details &&
+      finish === null &&
       !sheetDrawsModel(state.viewports) &&
       schedulePage(sheet.number) === null &&
       !isElectricalSheet(sheet.number) &&
@@ -1010,13 +1142,21 @@ export function createSheetsScreen(
     const viewports = state.viewports;
     // EZD-718: on the permit set, where the draft's removed objects were (for their clouds).
     const removed = set.kind === 'permit' ? state.issue.removed : NO_REMOVED;
-    const asked = { objects: source.getState().objects, sheet: sheet.number, size: set.size, vps: vpKey, removed };
+    const asked = {
+      objects: source.getState().objects,
+      sheet: sheet.number,
+      size: set.size,
+      vps: vpKey,
+      removed,
+      finish: finish === null ? '' : JSON.stringify([finish.rows, finish.renders]),
+    };
     if (
       drawn !== null &&
       drawn.sheet === asked.sheet &&
       drawn.size === asked.size &&
       drawn.vps === asked.vps &&
-      drawn.removed === asked.removed
+      drawn.removed === asked.removed &&
+      drawn.finish === asked.finish
     ) {
       if (drawn.objects === asked.objects || same === asked.objects) return;
       if (sameDrawing(drawn.objects, asked.objects)) {
@@ -1037,6 +1177,7 @@ export function createSheetsScreen(
           viewports,
           sheet: asked.sheet,
           ...(countertop ? { names: names ?? NO_COUNTERTOP_NAMES } : {}),
+          ...(finish === null ? {} : { finish: { rows: finish.rows, renders: finish.renders } }),
           ...(removed.length > 0 ? { removed } : {}),
         }),
       )
@@ -1067,6 +1208,7 @@ export function createSheetsScreen(
     },
     async load() {
       update({ load: 'loading' });
+      finishAsked = null;
       void reloadChecklist();
       void reloadIssue();
       const notes = fetchFn(`/api/projects/${projectId}/notes`, { cache: 'no-store' })
@@ -1126,6 +1268,8 @@ export function createSheetsScreen(
       if (shown && state.load === 'ready') void reloadChecklist();
       // EZD-718: edits made while Sheets was hidden change the draft; its clouds and Δ marks are read again.
       if (shown && state.load === 'ready') void reloadIssue();
+      // EZD-1119: renders marked client-ready elsewhere, and fresh links, are read again on each return.
+      if (shown) finishAsked = null;
       refresh();
     },
     editViewport(change) {

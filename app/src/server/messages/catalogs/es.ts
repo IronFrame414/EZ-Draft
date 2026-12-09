@@ -345,6 +345,10 @@ export const es = {
   'field.pack.tab.measure': 'Medir',
   'field.pack.tab.tasks': 'Tareas',
   'field.pack.tab.photo': 'Foto',
+  // EZD-1411 (S17 Guardar PDF).
+  'field.pack.save_pdf': 'Guardar PDF',
+  'field.pack.pdf_not_saved': 'El PDF aún no está guardado en este teléfono. Conéctese para descargarlo.',
+  'field.pack.pdf_failed': 'No se pudo guardar el PDF.',
   'field.pack.open_tasks': { one: '{count} tarea abierta', other: '{count} tareas abiertas' },
   'field.pack.tasks_tab_open': { one: 'Tareas, {count} tarea abierta', other: 'Tareas, {count} tareas abiertas' },
   'field.pack.none': 'Todavía no se ha emitido un paquete de obra.',
@@ -495,6 +499,8 @@ export const es = {
   'field.event.render.model_changed': 'Modelo de render cambiado',
   'field.event.render.outdated': 'Render desactualizado',
   'field.event.render.hidden_from_client': 'Render oculto al cliente',
+  'field.event.render.comment_created': 'Comentario agregado al render',
+  'field.event.render.downloaded': 'Render descargado',
   'field.event.translation.created': 'Traducción creada',
   'field.event.translation.approved': 'Traducción aprobada',
   'field.event.field.measurement_submitted': 'Medida de campo enviada',
@@ -583,4 +589,6 @@ export const es = {
   'field.event.billing.status_changed': 'Estado de facturación cambiado',
   'field.event.plan_set.responsibility_acknowledged': 'Responsabilidad aceptada al emitir',
   'field.event.export.responsibility_acknowledged': 'Responsabilidad aceptada al exportar',
+  'field.event.field_pack.responsibility_acknowledged': 'Responsabilidad aceptada al emitir el paquete de campo',
+  'field.event.field_pack.pdf_saved': 'PDF del paquete de campo guardado',
 } as const satisfies Record<SpanishKey, Message>;

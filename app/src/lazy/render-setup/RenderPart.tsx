@@ -6,7 +6,8 @@
 // EZD-1108: and the inspector (Step 2: style and direction) and the status bar's Style.
 // EZD-1109: the inspector's Quality cards and Generate, and the status bar's Tier; one Generate state per page's setup.
 // EZD-1110: the canvas's Renders list under the preview; one list per page's setup.
-import { useMemo, useSyncExternalStore, type ReactElement } from 'react';
+// EZD-1113: Rerun with tweak (?rerun=<render>) copies that render's settings into the page's setup, once.
+import { useEffect, useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
 import type { RailScreen } from '../../editor/tools/DrawingRail';
@@ -19,9 +20,11 @@ import { TierStatus } from './GenerateButton';
 import { AngleStatus, RenderCanvas } from './RenderSetup';
 import { RendersList } from './RendersList';
 import { rendersListFor } from './renders-list';
+import { startRerun } from './rerun';
 import { StylePanel, StyleStatus } from './StylePanel';
 import { useScene3dParts } from './scene-3d-link';
 import { setupDataFor } from './setup-data';
+import { visibleObjectIds } from './visible-ids';
 
 /** What the render feature keeps for the page (editor/features/render.tsx). */
 export type RenderOwn = {
@@ -58,6 +61,12 @@ export function RenderPart({
     const level = floorId === null ? 0 : (scene?.elevationOf(floorId) ?? 0);
     return alignRoom(objects, floorId, level);
   }, [objects, floorId, scene, part]);
+  const projectId = ctx.projectId;
+  useEffect(() => {
+    if (own === undefined) return;
+    const data = setupDataFor(projectId, own.setup);
+    void startRerun({ projectId, setup: own.setup, data, generate: generateFor(projectId, own.setup, data) });
+  }, [own, projectId]);
   if (own === undefined) return null;
   const setup = own.setup;
   const data = setupDataFor(ctx.projectId, setup);
@@ -67,6 +76,15 @@ export function RenderPart({
   generate.setDesignOption(() => {
     const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
     return s3?.options?.getChoice().option?.id ?? null;
+  });
+  // EZD-1115 (Settled "visible_object_ids at request"): the objects the angle shows, from the scene and model now.
+  generate.setVisibleIds((s) => {
+    const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
+    return visibleObjectIds(s, {
+      scene: s3?.scene ?? null,
+      objects: store?.getState().objects ?? null,
+      viewCamera: (id) => data.get().views.list.find((v) => v.id === id) ?? null,
+    });
   });
   if (part === 'left') return <AnglePanel setup={setup} data={data} scene={scene} parts={parts} />;
   if (part === 'status')

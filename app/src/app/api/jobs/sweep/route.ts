@@ -9,6 +9,7 @@ import { defaultJobHooks } from '../../../../server/jobs/default-hooks';
 import { runJobs } from '../../../../server/jobs/runner';
 import { sweepTunnelAlertDigest } from '../../../../server/jobs/tunnel-alert-digest';
 import { sweepExpiredLocks } from '../../../../server/lock/sweep';
+import { sweepRenderChecks } from '../../../../server/renders/check-sweep';
 import { sweepShareLinkReminders } from '../../../../server/share-links/sweep';
 import { sweepVersionCleanup } from '../../../../server/versions/cleanup-sweep';
 
@@ -38,6 +39,16 @@ export async function GET(request: Request): Promise<Response> {
     await sweepVersionCleanup();
   } catch {
     await reportError(new Error('version_cleanup_enqueue_failed'), {
+      source: 'job',
+      location: '/api/jobs/sweep',
+    });
+  }
+  // EZD-1115 (07 model.saved "A background job compares ..."): the Model changed checks due are queued before the run,
+  // so this sweep runs them; never from a save. A failure is reported by code and does not change the answer.
+  try {
+    await sweepRenderChecks();
+  } catch {
+    await reportError(new Error('render_check_enqueue_failed'), {
       source: 'job',
       location: '/api/jobs/sweep',
     });

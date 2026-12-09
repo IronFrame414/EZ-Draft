@@ -1,7 +1,7 @@
 // EZD-716 (S13 Issue checklist, Validation; AC-EZD-716-1): a project's issue checklist, read under the member's
 // session so RLS applies. The model is the saved working copy (loadModel), as the code check reads it; the permit
 // set's sheets, the title block (EZD-710), the latest code check run with its acceptances (EZD-612) and the renders
-// awaiting approval (review_item render_approval) fill the rest. The load calc (editor/electrical, which the server
+// awaiting approval (renders in needs review, EZD-1119) fill the rest. The load calc (editor/electrical, which the server
 // may not import) is worked out by the Sheets screen from the live model; the server's block leaves it out. The rows and the block come from the pure
 // issueChecklist, so the Issue step (EZD-717) refuses with the same answer. A project the member cannot see is null.
 // EZD-724: the drawn-only dimensions of the saved model (dimensions with no typed value on a wall an import read off
@@ -63,12 +63,12 @@ export async function loadIssueChecklist(
     loadProjectTitleBlock(client, projectId, session),
     latestCodeCheckRun(client, projectId),
     client.from('tenant').select('code_edition').maybeSingle(),
+    // EZD-1119 (assumptions EZD-1119 Settled "The renders awaiting approval count"): the renders in needs review.
     client
-      .from('review_item')
+      .from('render')
       .select('id', { count: 'exact', head: true })
       .eq('project_id', projectId)
-      .eq('source', 'render_approval')
-      .is('resolved_at', null),
+      .eq('status', 'needs_review'),
     (project.data.submittal_profile_id === null
       ? profileQuery.eq('is_default', true).is('archived_at', null)
       : profileQuery.eq('id', project.data.submittal_profile_id)

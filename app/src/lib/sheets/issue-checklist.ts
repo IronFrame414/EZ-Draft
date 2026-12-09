@@ -188,7 +188,8 @@ export type ChecklistRow = {
   detail: Record<string, string | number | readonly string[]>;
   // Review: the open code warnings, accepted with a note here; Open: the page or view that fixes it; Show: the plan,
   // where the dimension is (EZD-724, with Dismiss beside it).
-  link: 'review' | 'open' | 'show' | null;
+  // EZD-1119: Renders: the Render tab's renders list, where a render is approved.
+  link: 'review' | 'open' | 'show' | 'renders' | null;
 };
 
 export type IssueChecklist = { rows: ChecklistRow[]; blocked: boolean; gates: ChecklistRowId[] };
@@ -256,8 +257,11 @@ export function issueChecklist(f: IssueFacts): IssueChecklist {
   if (f.engineerLettersMissing > 0)
     rows.push({ id: 'engineer_letter', status: 'warning', detail: { count: f.engineerLettersMissing }, link: 'open' });
 
-  if (f.rendersAwaiting > 0)
-    rows.push({ id: 'renders', status: 'warning', detail: { count: f.rendersAwaiting }, link: null });
+  // EZD-1119 (S13 Validation "renders awaiting approval"; assumptions EZD-1119 Settled "The renders awaiting approval
+  // count"): the renders in needs review, only when the set holds R1.0; a warning only. Review opens the Render tab's
+  // renders list.
+  if (f.rendersAwaiting > 0 && f.sheets.includes('R1.0'))
+    rows.push({ id: 'renders', status: 'warning', detail: { count: f.rendersAwaiting }, link: 'renders' });
 
   if (f.scale !== undefined && f.scale.below.length > 0)
     rows.push({

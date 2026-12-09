@@ -241,15 +241,23 @@ describe('EZD-1421 Issue field pack button', () => {
   const button = (html: string) =>
     html.match(/<button[^>]*data-testid="field-tasks-issue"[^>]*>/)?.[0] ?? null;
 
-  it('shows Issue field pack in the Field pack bar, enabled with a published task', () => {
+  // EZD-1411 (Q-0209; assumptions EZD-1411 Settled "Responsibility box"): with a published task the box and its
+  // sentence sit above Issue field pack, unticked, and Issue waits for the tick (the tick is e2e).
+  it('shows Issue field pack in the Field pack bar with the responsibility box, waiting for the tick', () => {
     const html = render(
       <FieldTasksBoard projectId={PROJECT} onMessage={() => {}} state={stateOf()} has={has} />,
     );
     expect(html).toContain('Issue field pack');
     const b = button(html);
     expect(b).not.toBeNull();
-    expect(b).not.toContain('disabled');
+    expect(b).toContain('disabled');
     expect(html).not.toContain('data-testid="field-tasks-issue-note"');
+    const box = html.match(/<label[^>]*data-testid="field-tasks-issue-acknowledge"[^>]*>.*?<\/label>/)?.[0] ?? '';
+    expect(box).toContain(
+      'I understand EZ Draft does not guarantee code compliance or acceptance by any building department. All responsibility for these drawings and calculations is mine.',
+    );
+    expect(box).not.toContain('checked');
+    expect(html.indexOf('field-tasks-issue-acknowledge')).toBeLessThan(html.indexOf('data-testid="field-tasks-issue"'));
   });
 
   it('is disabled with "Needs connection" offline', () => {
@@ -289,7 +297,9 @@ describe('EZD-1421 Issue field pack button', () => {
         has={has}
       />,
     );
-    expect(button(html)).not.toContain('disabled');
+    // EZD-1411: ready, so no reason; Issue waits only for the responsibility box.
+    expect(html).not.toContain('data-testid="field-tasks-issue-note"');
+    expect(html).toContain('data-testid="field-tasks-issue-acknowledge"');
   });
 
   it('is hidden without Edit field tasks', () => {

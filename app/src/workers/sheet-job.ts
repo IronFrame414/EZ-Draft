@@ -33,6 +33,10 @@
 // (`equipment`) are jobs of their own (lib/sheets/trade-tables.ts); a tile sheet's tiled wall elevations (`tileWalls`)
 // are drawn by lazy/tile-sheet.
 // EZD-810 (AC-EZD-810-1): the details placed on a details sheet (A5.0, A5.1 ...) are a job of their own (`details`).
+// EZD-1119 (AC-EZD-1119-1): R1.0 and its continuations are a job of their own (`finishRenders`): the finish schedule
+// table and the renders with their captions (lib/sheets/renders-sheet.ts), each render an <image> of its signed link.
+import { finishRendersSheetFor, type SheetRender } from '../lib/sheets/renders-sheet';
+import type { FinishScheduleRow } from '../lib/sheets/finish-schedule';
 import { countertopSheetFor, type CountertopSheetNames, type CountertopSheetPiece } from '../lib/sheets/countertop-sheet';
 import { equipmentSheetFor, riserSheetFor } from '../lib/sheets/trade-tables';
 import type { SheetFloor } from '../lib/sheets/sheet-set';
@@ -58,6 +62,7 @@ import {
   printMarks,
   printMarksSvg,
   sheetSvg,
+  sheetImageSvg,
   splitPrintMarkBand,
   type DrawingList,
   type ModelObject,
@@ -136,6 +141,16 @@ export type SheetFixturesJobInput = {
 // EZD-707: the cabinet schedule table of one schedule sheet (A4.0 or a continuation), from the schedule rows.
 export type SheetTableJobInput = {
   table: { sheet: string; size: SheetSize; rows: CabinetScheduleRow[] };
+};
+
+// EZD-1119: R1.0 or a continuation: the finish schedule rows and the printed renders, each with its signed link.
+export type SheetFinishRendersJobInput = {
+  finishRenders: {
+    sheet: string;
+    size: SheetSize;
+    rows: FinishScheduleRow[];
+    renders: (SheetRender & { url: string | null })[];
+  };
 };
 
 // EZD-720: a countertop sheet (A8.0 or A9.0) of the client set, from the model's stored pieces and the names it prints.
@@ -391,6 +406,26 @@ function countertopsJob(input: SheetCountertopsJobInput['countertops']): SheetSv
   return { markup: svgs.map((s) => s.markup).join(''), shown: [] };
 }
 
+// EZD-1119: R1's table, captions and notes at scale 1 in their areas (no print marks), then each render's image.
+function finishRendersJob(input: SheetFinishRendersJobInput['finishRenders']): SheetSvg {
+  if (
+    typeof input.sheet !== 'string' ||
+    !SHEET_SIZES.includes(input.size) ||
+    !Array.isArray(input.rows) ||
+    !Array.isArray(input.renders)
+  )
+    throw new Error('sheet_input');
+  const parts = finishRendersSheetFor(input.sheet, input.size, input.rows, input.renders);
+  if (parts === null) return { markup: '', shown: [] };
+  const urls = new Map(input.renders.map((r) => [r.id, r.url]));
+  const markup = parts.drawings.map((d) => sheetSvg(d.list, { scale: 1, area: d.area }).markup);
+  for (const image of parts.images) {
+    const url = urls.get(image.id);
+    if (typeof url === 'string' && url !== '') markup.push(sheetImageSvg(image, url));
+  }
+  return { markup: markup.join(''), shown: [] };
+}
+
 // EZD-810: each placed detail of the sheet, its drawing at its scale then its bubble, blocks and check row.
 function detailsJob(input: SheetDetailsJobInput['details']): SheetSvg {
   if (typeof input.sheet !== 'string' || !SHEET_SIZES.includes(input.size) || !Array.isArray(input.details))
@@ -445,6 +480,11 @@ export function sheetJob(input: unknown): SheetSvg {
     const details = (input as Partial<SheetDetailsJobInput>).details;
     if (typeof details !== 'object' || details === null) throw new Error('sheet_input');
     return detailsJob(details);
+  }
+  if (typeof input === 'object' && input !== null && 'finishRenders' in input) {
+    const finish = (input as Partial<SheetFinishRendersJobInput>).finishRenders;
+    if (typeof finish !== 'object' || finish === null) throw new Error('sheet_input');
+    return finishRendersJob(finish);
   }
   if (typeof input === 'object' && input !== null && 'countertops' in input) {
     const countertops = (input as Partial<SheetCountertopsJobInput>).countertops;

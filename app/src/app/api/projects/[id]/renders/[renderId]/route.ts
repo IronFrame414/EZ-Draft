@@ -7,12 +7,14 @@
 // PATCH (a Run <tier> renders switch; public.update_render_label checks the render's own tier switch, company and
 //   scope): { code?, name? } sets the angle's code (K-01 or K01) and the render's name; 200 { code, name }, 409
 //   render_code_taken when another angle holds the code.
+//   EZD-1112: comments carry canModerate (author or Edit model) and no user ids (server/renders/comments.ts).
 // 404 render_not_found for a render not in this project. Never stored (no-store).
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../../../server/auth/supabase-server';
 import { reportRouteFailure } from '../../../../../../server/errors/route-failure';
 import { can, requireApiPermission, requirePermission } from '../../../../../../server/permissions';
+import { forViewer } from '../../../../../../server/renders/comments';
 import { readRenderView, renderFullUrl, updateRenderLabel } from '../../../../../../server/renders/view';
 import { StorageError } from '../../../../../../server/storage/objects';
 
@@ -50,7 +52,12 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
       canSeeCosts: can(p.ctx, 'see_company_costs', { projectId: id }),
     });
     if (view === null) return fail(404, 'render_not_found', 'error.invalid_input');
-    return Response.json(view, { status: 200, headers });
+    // EZD-1112: the pins as this member sees them (resolve and delete for the author or Edit model; no user ids).
+    const comments = forViewer(view.comments, {
+      appUserId: p.session.appUserId,
+      editModel: can(p.ctx, 'edit_model', { projectId: id }),
+    });
+    return Response.json({ ...view, comments }, { status: 200, headers });
   } catch (e) {
     if (e instanceof StorageError) return fail(503, 'storage_unavailable');
     const ended = await endedSessionResponse(e);

@@ -14,6 +14,8 @@ import { selectionsOf, type Selection } from '../../lib/renders/selections';
 import { listEdgeProfiles } from '../countertops/edge-profiles';
 import { MEDIA_BUCKET, sitePhotoDisplayPath, sitePhotoUploadPath } from '../site-photos/paths';
 import { SIGNED_DOWNLOAD_SECONDS, StorageError } from '../storage/objects';
+import type { RenderApproval } from './approval';
+import { readRenderComments, type RenderComment } from './comments';
 import { RENDERS_BUCKET } from './paths';
 import type { RenderStatus, RenderTier } from './renders';
 
@@ -62,6 +64,14 @@ export type RenderView = {
   modelUrl: string | null;
   filmstrip: FilmstripTile[];
   selections: Selection[];
+  /** EZD-1112: the render's comment pins, numbered in creation order (server/renders/comments.ts forViewer decides
+   * who may resolve or delete each before they leave the server). */
+  comments: RenderComment[];
+  /** EZD-1113 (S08b Compare to previous): the render this one was made from (Fix, Regenerate, Rerun), with a link to its
+   * 1600 px preview; null when it has none or the previous one has no image. */
+  previous?: { id: string; previewUrl: string } | null;
+  /** EZD-1114 (S08b Data shown "Approval status (approved by, client-ready by)"): who moved it through each step. */
+  approval?: RenderApproval;
 };
 
 /** The renders shown on the filmstrip. */
@@ -96,11 +106,20 @@ type RenderRow = {
   created_by: string | null;
   preview_path: string | null;
   output_path: string | null;
+  previous: { id: string; preview_path: string | null } | null;
+  approved_at: string | null;
+  client_ready_at: string | null;
+  approver: { name: string | null } | null;
+  readier: { name: string | null } | null;
 };
 
+// EZD-1113: the previous render (previous_render_id) comes embedded, read under the same RLS.
 const COLUMNS =
   'id, project_id, tenant_id, code, name, render_no, tier, status, model_changed, error_text, style, instructions, ' +
-  'model_version_id, design_option_id, site_photo_id, created_at, created_by, preview_path, output_path';
+  'model_version_id, design_option_id, site_photo_id, created_at, created_by, preview_path, output_path, ' +
+  'previous:previous_render_id(id, preview_path), ' +
+  // EZD-1114: the two approval steps' people, read under the same RLS.
+  'approved_at, client_ready_at, approver:approved_by(name), readier:client_ready_by(name)';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -147,8 +166,8 @@ export async function readRenderView(
 ): Promise<RenderView | null> {
   if (!UUID.test(projectId) || !UUID.test(renderId)) return null;
   const cols = o.canSeeCosts ? `${COLUMNS}, cost_usd` : COLUMNS;
-  // The render, the filmstrip and the selections do not depend on each other: they start together.
-  const [one, strip, selections] = await Promise.all([
+  // The render, the filmstrip, the selections and the comments do not depend on each other: they start together.
+  const [one, strip, selections, comments] = await Promise.all([
     client.from('render').select(cols).eq('project_id', projectId).eq('id', renderId).maybeSingle(),
     client
       .from('render')
@@ -157,6 +176,7 @@ export async function readRenderView(
       .order('render_no', { ascending: false })
       .limit(FILMSTRIP_LIMIT),
     readSelections(client, projectId),
+    readRenderComments(client, renderId),
   ]);
   if (one.error) throw one.error;
   if (strip.error) throw strip.error;
@@ -165,8 +185,10 @@ export async function readRenderView(
 
   const dir = `${r.tenant_id}/${r.project_id}/${r.id}`;
   const guidePath = `${dir}/guide.png`;
+  const previousPath = r.previous?.preview_path ?? null;
   const renderPaths = [
     ...(r.preview_path === null ? [] : [r.preview_path]),
+    ...(previousPath === null ? [] : [previousPath]),
     guidePath,
     ...(strip.data ?? []).flatMap((t) => (t.thumb_path === null ? [] : [t.thumb_path])),
   ];
@@ -262,7 +284,17 @@ export async function readRenderView(
     modelUrl: renderUrls.get(guidePath) ?? null,
     filmstrip,
     selections,
+    comments,
+    previous: null,
+    approval: {
+      approvedAt: r.approved_at,
+      approvedBy: r.approver?.name ?? null,
+      clientReadyAt: r.client_ready_at,
+      clientReadyBy: r.readier?.name ?? null,
+    },
   };
+  const previousUrl = previousPath === null ? null : (renderUrls.get(previousPath) ?? null);
+  if (r.previous != null && previousUrl !== null) view.previous = { id: r.previous.id, previewUrl: previousUrl };
   if (o.canSeeCosts) view.costUsd = r.cost_usd == null ? null : Number(r.cost_usd);
   return view;
 }

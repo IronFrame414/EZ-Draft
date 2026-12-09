@@ -254,6 +254,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/jobs/handlers/reference-convert.ts',
       // EZD-909a: the reference diff job re-reads two versions' DXF files from the sources bucket, reads the reference's markups and the project's model objects and writes reference_diff rows (no member write policy; S11).
       'app/src/server/jobs/handlers/reference-diff.ts',
+      // EZD-1115: the Model changed check job runs run_render_check, granted to service_role only (20261209010000_render_model_change.sql).
+      'app/src/server/jobs/handlers/render-check.ts',
       // EZD-1101: the render job reads and writes the render row and writes the render files to the renders bucket (no member write policy on render or renders; 20261206220000_render.sql).
       'app/src/server/jobs/handlers/render.ts',
       // EZD-1106: the site photo display job reads the browser's JPEG and writes the display copy to the media bucket and removes the upload (no member update or delete policy on media; 20261207160000_site_photo_display.sql).
@@ -266,6 +268,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/jobs/tunnel-alert-digest.ts',
       // EZD-125: the sweep's edit lock pass (called from api/jobs/sweep/route.ts) runs sweep_edit_locks, granted to service_role only (Q-0697 decisions 03).
       'app/src/server/lock/sweep.ts',
+      // EZD-1115: the sweep's Model changed pass (called from api/jobs/sweep/route.ts) runs sweep_render_checks, granted to service_role only (07 model.saved).
+      'app/src/server/renders/check-sweep.ts',
       // EZD-1201: the sweep's share link reminder pass (called from api/jobs/sweep/route.ts) runs sweep_share_link_reminders, granted to service_role only (07 share_link.expiring).
       'app/src/server/share-links/sweep.ts',
       // EZD-123: the sweep's daily cleanup enqueue (called from api/jobs/sweep/route.ts) runs enqueue_version_cleanup, granted to service_role only (Q-0700 decisions 03).
