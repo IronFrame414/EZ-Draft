@@ -847,7 +847,8 @@
     "EZD-2077",
     "EZD-1118",
     "EZD-1702",
-    "EZD-1215"
+    "EZD-1215",
+    "EZD-1117"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5005,6 +5006,14 @@
       "ts": "2026-12-09T07:14:12Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1117",
+      "title": "Render allowance",
+      "commit": "2ba1bdd9e",
+      "ts": "2026-12-09T08:07:47Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
