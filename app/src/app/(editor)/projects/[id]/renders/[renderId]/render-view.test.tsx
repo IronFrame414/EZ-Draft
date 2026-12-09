@@ -388,3 +388,30 @@ describe('EZD-1116 Download', () => {
     expect(out).not.toContain('/download"');
   });
 });
+
+// EZD-1117 (board S08b inspector "Cost $0.14", "Allowance left $42.36 · auto-refills"; vault/build/assumptions/
+// EZD-1117.md Settled "Where Allowance left shows": hidden without See company costs, which the page decides).
+describe('EZD-1117 Render view allowance left', () => {
+  it('shows "Allowance left" with "$42.36 · auto-refills" under Cost when the page sends it', () => {
+    const out = html(
+      <RenderViewScreen
+        view={view({ costUsd: 0.14 })}
+        project={{ name: 'Kitchen remodel', clientName: 'Hendricks residence' }}
+        canEdit={false}
+        canRender={false}
+        allowanceLeftUsd={42.36}
+        fetchImpl={vi.fn() as never}
+      />,
+    );
+    expect(tag(out, 'render-meta-allowance')).toBeDefined();
+    expect(out).toContain('Allowance left');
+    expect(out).toContain('$42.36 · auto-refills');
+    expect(out.indexOf('render-meta-cost')).toBeLessThan(out.indexOf('render-meta-allowance'));
+  });
+
+  it('no row without the figure', () => {
+    const out = screen(view({ costUsd: 0.14 }));
+    expect(out).not.toContain('render-meta-allowance');
+    expect(out).not.toContain('Allowance left');
+  });
+});

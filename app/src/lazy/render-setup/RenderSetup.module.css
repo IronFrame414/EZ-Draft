@@ -1078,3 +1078,28 @@ button.row {
   opacity: 0.5;
   cursor: default;
 }
+
+/* EZD-1117 (board S08Render): "Allowance left · $42.50 · auto-refills" at the foot of the left panel, and the status
+   bar's "$42.50 allowance" at the bar's end. */
+.allowanceSpacer {
+  flex: 1;
+}
+
+.allowanceFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--ez-divider);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.allowanceValue {
+  font-family: var(--ez-font-mono);
+  color: var(--ez-ink);
+}
+
+.statusEnd {
+  margin-left: auto;
+}

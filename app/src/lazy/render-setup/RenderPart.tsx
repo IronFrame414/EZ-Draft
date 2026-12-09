@@ -9,6 +9,7 @@
 // EZD-1113: Rerun with tweak (?rerun=<render>) copies that render's settings into the page's setup, once.
 // EZD-1118: the 3D screen's ask (Render A/B/C, iPad Fast render; scene-3d/render-request.ts) is taken once: its camera
 // becomes the angle, its options are queued and its tier is picked.
+// EZD-1117: the status bar's allowance left.
 import { useEffect, useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -19,7 +20,7 @@ import { takeCameraRequest, type RenderSetupState } from './angle';
 import { AnglePanel } from './AnglePanel';
 import { generateFor } from './generate';
 import { TierStatus } from './GenerateButton';
-import { AngleStatus, RenderCanvas } from './RenderSetup';
+import { AllowanceStatus, AngleStatus, RenderCanvas } from './RenderSetup';
 import { RendersList } from './RendersList';
 import { rendersListFor } from './renders-list';
 import { startRerun } from './rerun';
@@ -110,6 +111,7 @@ export function RenderPart({
         <AngleStatus setup={setup} />
         <StyleStatus setup={setup} />
         <TierStatus setup={setup} generate={generate} />
+        <AllowanceStatus data={data} />
       </>
     );
   // EZD-1108: Step 2's inspector (style, the four ways to direct the render, selections, approval note).

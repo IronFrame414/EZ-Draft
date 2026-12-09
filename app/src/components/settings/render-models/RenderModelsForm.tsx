@@ -5,10 +5,12 @@
 // cost per render, where it runs) and the Render allowance (amount, auto-refill, used since the last refill).
 // Save in the footer writes both; it is off with no edits and refused until every tier has a model. Dollar
 // figures come from the server only with See company costs; without it the cost column and the allowance card
-// are not drawn. The Local render worker card is EZD-1104a; the refilled banner, refill history and "This
-// period" are EZD-1117 (vault/build/assumptions.md EZD-1102). Offline: read-only.
+// are not drawn. The Local render worker card is EZD-1104a. Offline: read-only.
+// EZD-1117 (board S15f; vault/build/assumptions/EZD-1117.md): the refilled banner (the newest refill, until closed),
+// the "This period" column (renders and dollars per tier since the last refill), "{n} renders · $x" under the bar
+// and the Refill history, newest first; all only with See company costs.
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   RENDER_TIERS,
   formatDollars,
@@ -17,6 +19,8 @@ import {
   outputLabel,
   tierHint,
   tierLabel,
+  type AllowanceRefill,
+  type AllowanceSpend,
   type RenderModelsPatch,
   type RenderModelsSettings,
   type RenderTier,
@@ -262,6 +266,7 @@ export function RenderModelsPage({
               <InlineError message="office.render_models.save_failed" onRetry={() => void save()} />
             </div>
           ) : null}
+          {costs && saved.spend ? <RefilledBanner refill={saved.spend.refills[0] ?? null} /> : null}
           {problem !== null ? (
             <p data-testid="render-models-problem" role="alert" className={styles.problem}>
               <Icon name="error" size={16} />
@@ -286,6 +291,11 @@ export function RenderModelsPage({
                     </th>
                   ) : null}
                   <th scope="col">{t('office.render_models.col_runs_on')}</th>
+                  {costs && saved.spend ? (
+                    <th scope="col" className={styles.num}>
+                      {t('office.render_models.col_this_period')}
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -349,6 +359,14 @@ export function RenderModelsPage({
                       <td>
                         <span className={styles.chip}>{t('office.render_models.runs_on_cloud')}</span>
                       </td>
+                      {costs && saved.spend ? (
+                        <td className={`${styles.num} ${styles.mono}`} data-testid={`render-models-${tier}-period`}>
+                          {t('office.render_models.this_period_value', {
+                            count: saved.spend.tiers[tier].count,
+                            amount: formatDollars(saved.spend.tiers[tier].spentUsd),
+                          })}
+                        </td>
+                      ) : null}
                     </tr>
                   );
                 })}
@@ -375,7 +393,7 @@ export function RenderModelsPage({
                     {t('office.render_models.allowance_unset')}
                   </p>
                 ) : (
-                  <AllowanceUse allowance={allowance} />
+                  <AllowanceUse allowance={allowance} spend={saved.spend ?? null} />
                 )}
                 <div className={styles.amounts}>
                   <label className={styles.field}>
@@ -414,10 +432,15 @@ export function RenderModelsPage({
                   </label>
                 </div>
               </div>
-              <p className={styles.refillNote}>
-                <Icon name="notifications" size={16} />
-                {t('office.render_models.refill_note')}
-              </p>
+              <div className={styles.allowanceSide}>
+                <p className={styles.refillNote}>
+                  <Icon name="notifications" size={16} />
+                  {t('office.render_models.refill_note')}
+                </p>
+                {saved.spend && saved.spend.refills.length > 0 ? (
+                  <RefillHistory refills={saved.spend.refills} />
+                ) : null}
+              </div>
             </section>
           ) : null}
         </div>
@@ -456,9 +479,86 @@ export function RenderModelsPage({
   );
 }
 
-function AllowanceUse({ allowance }: { allowance: NonNullable<RenderModelsSettings['allowance']> }) {
+const longDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+const BANNER_CLOSED_KEY = 'ezd.render_models.refill_banner_closed';
+const noStorageEvents = () => () => {};
+const readClosed = (): string | null => {
+  try {
+    return window.localStorage.getItem(BANNER_CLOSED_KEY);
+  } catch {
+    // Storage off: the banner shows until closed on this page.
+    return null;
+  }
+};
+
+/** Board S15f: "Allowance refilled Oct 9, 2026 · +$50.00 added when the balance reached $0.00. ..." until closed. */
+function RefilledBanner({ refill }: { refill: AllowanceRefill | null }) {
   const t = useT();
-  const used = Math.max(0, allowance.amountUsd - allowance.balanceUsd);
+  const [closedAt, setClosedAt] = useState<string | null>(null);
+  const stored = useSyncExternalStore(noStorageEvents, readClosed, () => null);
+  if (refill === null || closedAt === refill.at || stored === refill.at) return null;
+  const close = () => {
+    setClosedAt(refill.at);
+    try {
+      window.localStorage.setItem(BANNER_CLOSED_KEY, refill.at);
+    } catch {
+      // Storage off: closed for this page only.
+    }
+  };
+  return (
+    <div role="status" className={styles.refilled} data-testid="render-models-refilled">
+      <Icon name="autorenew" size={18} />
+      <span className={styles.refilledText}>
+        <strong>{t('office.render_models.refilled_title', { date: longDate(refill.at) })}</strong>
+        {' · '}
+        {t('office.render_models.refilled_detail', {
+          amount: `+${formatDollars(refill.refillUsd)}`,
+          zero: formatDollars(0),
+        })}
+        {refill.notified.length > 0
+          ? ` ${t('office.render_models.refilled_notified', { names: refill.notified.join(', ') })}`
+          : ''}
+      </span>
+      <button
+        type="button"
+        className={styles.refilledClose}
+        data-testid="render-models-refilled-close"
+        aria-label={t('common.close')}
+        onClick={close}
+      >
+        <Icon name="close" size={18} />
+      </button>
+    </div>
+  );
+}
+
+function RefillHistory({ refills }: { refills: readonly AllowanceRefill[] }) {
+  const t = useT();
+  return (
+    <div className={styles.history} data-testid="render-models-refill-history">
+      <span className={styles.historyTitle}>{t('office.render_models.refill_history')}</span>
+      {refills.map((r) => (
+        <div key={r.at} className={styles.historyRow}>
+          <span>{longDate(r.at)}</span>
+          <span className={styles.mono}>+{formatDollars(r.refillUsd)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AllowanceUse({
+  allowance,
+  spend,
+}: {
+  allowance: NonNullable<RenderModelsSettings['allowance']>;
+  spend: AllowanceSpend | null;
+}) {
+  const t = useT();
+  // EZD-1117 (Settled "Used this period"): the spend since the last refill; before EZD-1117's read, the old figure.
+  const used = spend ? spend.used.spentUsd : Math.max(0, allowance.amountUsd - allowance.balanceUsd);
   const pct = allowance.amountUsd > 0 ? Math.min(100, (used / allowance.amountUsd) * 100) : 0;
   const date = new Date(allowance.lastRefilledAt).toLocaleDateString('en-US', {
     month: 'short',
@@ -483,9 +583,19 @@ function AllowanceUse({ allowance }: { allowance: NonNullable<RenderModelsSettin
       >
         <span className={styles.barFill} style={{ width: `${pct}%` }} />
       </div>
-      <span className={styles.left}>
-        {t('office.render_models.left', { amount: formatDollars(Math.max(0, allowance.balanceUsd)) })}
-      </span>
+      <div className={styles.useFoot}>
+        <span className={styles.left}>
+          {t('office.render_models.left', { amount: formatDollars(Math.max(0, allowance.balanceUsd)) })}
+        </span>
+        {spend ? (
+          <span className={styles.sectionNote} data-testid="render-models-period-total">
+            {t('office.render_models.period_total', {
+              count: spend.used.count,
+              amount: formatDollars(spend.used.spentUsd),
+            })}
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }

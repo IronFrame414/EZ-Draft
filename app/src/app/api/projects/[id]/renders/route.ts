@@ -4,7 +4,8 @@
 // Permissions; Decision 10 "Running renders does not need the edit lock"; AC-EZD-1109-1, -2; vault/build/assumptions/
 // EZD-1109.md; EZD-1101 Settled "Storage"; EZD-1103 Settled "Image count 1–4"). Never stored (no-store).
 // GET (View projects, project scope): 200 { tiers: TierCard[] }, only the tiers the viewer may run; each tier's price
-// only with See company costs (server/renders/tier-estimate.ts).
+// only with See company costs (server/renders/tier-estimate.ts). EZD-1117: with See company costs also
+// allowanceLeftUsd, the company's render allowance balance (null: no allowance set); the key is absent without it.
 // POST (the tier's Run <tier> renders, project scope; no lock):
 // - { step: 'start', tier, count 1–4, cameraViewId, sitePhotoId, designOptionId, style, instructions, inputs, guide,
 //   mask, previousRenderId? } → 201 { renders: [{ id, renderNo, guideUpload?, maskUpload? }] }: `count` renders made pending with no job
@@ -30,6 +31,7 @@ import {
   setRenderMask,
   type RenderTier,
 } from '../../../../../server/renders/renders';
+import { loadAllowanceLeft } from '../../../../../server/renders/allowance';
 import { loadTierCards } from '../../../../../server/renders/tier-estimate';
 import { createSignedUpload, StorageError } from '../../../../../server/storage/objects';
 
@@ -97,11 +99,19 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
     if (!z.uuid().safeParse(id).success) return fail(404, 'project_not_found');
     const denied = requirePermission(p.ctx, 'view_projects', { projectId: id });
     if (denied) return denied;
-    const tiers = await loadTierCards(createSessionClient(), {
-      canRun: (tier) => can(p.ctx, RUN_KEY[tier], { projectId: id }),
-      costs: can(p.ctx, 'see_company_costs'),
-    });
-    return Response.json({ tiers }, { status: 200, headers });
+    const client = createSessionClient();
+    const costs = can(p.ctx, 'see_company_costs');
+    const [tiers, allowanceLeftUsd] = await Promise.all([
+      loadTierCards(client, {
+        canRun: (tier) => can(p.ctx, RUN_KEY[tier], { projectId: id }),
+        costs,
+      }),
+      costs ? loadAllowanceLeft(client) : Promise.resolve(undefined),
+    ]);
+    return Response.json(
+      allowanceLeftUsd === undefined ? { tiers } : { tiers, allowanceLeftUsd },
+      { status: 200, headers },
+    );
   } catch (e) {
     return failure(e);
   }

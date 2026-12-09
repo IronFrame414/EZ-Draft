@@ -67,7 +67,8 @@ export const EVENT_LOG: EventLogRules = {
   'client.commented': SINK,
   'customer.synced': SINK,
   'user.synced': SINK,
-  'render_allowance.refilled': SINK,
+  // EZD-1117: written in the charge's own transaction (private.charge_render_allowance).
+  'render_allowance.refilled': TRANSACTION,
   // EZD-125 (Q-0697 decisions 10): written by the lock functions in the lock transaction.
   'lock.acquired': TRANSACTION,
   'lock.released': TRANSACTION,

@@ -254,6 +254,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'save_appliance_rating_defaults', args: { p_rows: [] } },
   // EZD-1102: the Render models write path, authenticated only.
   { fn: 'save_render_settings', args: { p_tiers: [], p_allowance: null } },
+  // EZD-1117: the render allowance summary (S15f This period, Refill history), authenticated only.
+  { fn: 'render_allowance_summary', args: {} },
   // EZD-1101: request and retry a render, authenticated only.
   { fn: 'request_render', args: { p_project: null, p_tier: 'fast' } },
   { fn: 'retry_render', args: { p_render: null } },

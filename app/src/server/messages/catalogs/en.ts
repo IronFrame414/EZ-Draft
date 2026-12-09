@@ -1199,6 +1199,10 @@ export const en = {
   'office.render_setup.generate.offline':
     "You're offline. Generate works again when you're back online.",
   'office.render_setup.status.tier': 'Tier',
+  // EZD-1117 (board S08: left panel "Allowance left $42.50 · auto-refills", status bar "$42.50 allowance").
+  'office.render_setup.allowance_left': 'Allowance left',
+  'office.render_setup.allowance_value': '{amount} · auto-refills',
+  'office.render_setup.status.allowance': '{amount} allowance',
   // EZD-1110 (board S08Render Renders strip "Renders", "Render 1 · Daylight", "Standard · Oct 8", "Render 3 · in setup";
   // S08 Controls "Renders list row" pills; S08 States pending, failed and Retry; other lines wording for Josh,
   // vault/build/assumptions/EZD-1110.md): the Renders list under the preview.
@@ -1320,6 +1324,9 @@ export const en = {
   'office.render_view.fix_instruction': 'Instruction (optional)',
   'office.render_view.fix_instruction_placeholder': 'What should change in the marked area?',
   'office.render_view.fix_cost': 'Est. {cost}',
+  // EZD-1117 (board S08b inspector: "Allowance left $42.36 · auto-refills").
+  'office.render_view.row.allowance_left': 'Allowance left',
+  'office.render_view.allowance_value': '{amount} · auto-refills',
   'office.render_view.regenerate': 'Regenerate',
   'office.render_view.rerun': 'Change settings and rerun',
   'office.render_view.working': 'Starting…',
@@ -2122,6 +2129,14 @@ export const en = {
   'office.render_models.offline': "Offline. Render model settings can't be changed until you're back online.",
   'office.render_models.status_allowance': 'Allowance',
   'office.render_models.status_allowance_value': '{left} left of {amount}',
+  // EZD-1117 (board S15f; wording not on the board is listed in vault/build/assumptions/EZD-1117.md).
+  'office.render_models.col_this_period': 'This period',
+  'office.render_models.this_period_value': '{count} · {amount}',
+  'office.render_models.period_total': { one: '{count} render · {amount}', other: '{count} renders · {amount}' },
+  'office.render_models.refilled_title': 'Allowance refilled {date}',
+  'office.render_models.refilled_detail': '{amount} added when the balance reached {zero}.',
+  'office.render_models.refilled_notified': '{names} notified in app and by email.',
+  'office.render_models.refill_history': 'Refill history',
   'office.render_models.status_refill': 'Auto-refill',
   'office.render_models.status_refill_value': '{amount} · notify owner',
   'office.project_settings.code_edition': 'Code edition',

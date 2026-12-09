@@ -20,6 +20,7 @@ import { reportError } from '../../../../../../server/errors/report';
 import { pageMessages } from '../../../../../../server/messages/page-messages';
 import { can } from '../../../../../../server/permissions';
 import { forViewer } from '../../../../../../server/renders/comments';
+import { loadAllowanceLeft } from '../../../../../../server/renders/allowance';
 import { loadTierCards, type TierCard } from '../../../../../../server/renders/tier-estimate';
 import { readRenderView, type RenderView } from '../../../../../../server/renders/view';
 import { settingsPermissionContext } from '../../../../../../server/settings/shell-data';
@@ -45,11 +46,13 @@ export default async function RenderViewPage({
   // below without See company costs, so the cost read does not wait for the permissions.
   // EZD-1113: the tiers' prices (Fix marked area's estimate) are read with them and dropped below without See company
   // costs; a failed read shows no estimate.
-  const [ctx, read, view, tiers] = await Promise.all([
+  // EZD-1117: the allowance left (board S08b "Allowance left $42.36 · auto-refills") likewise; a failed read shows none.
+  const [ctx, read, view, tiers, allowanceLeft] = await Promise.all([
     settingsPermissionContext(),
     client.from('project').select('name, customer!project_customer_fk(name)').eq('id', id).maybeSingle(),
     readRenderView(client, id, renderId, { canSeeCosts: true }),
     loadTierCards(client, { canRun: () => true, costs: true }).catch((): TierCard[] => []),
+    loadAllowanceLeft(client).catch((): null => null),
   ]);
   if (ctx === 'failed') {
     await reportError(new Error('render_view_permissions_load_failed'), {
@@ -70,6 +73,7 @@ export default async function RenderViewPage({
   const seeCosts = known && can(ctx, 'see_company_costs', { projectId: id });
   if (!seeCosts) delete shown.costUsd;
   const fixCostUsd = seeCosts ? tiers.find((c) => c.tier === view.tier)?.costUsd : undefined;
+  const allowanceLeftUsd = seeCosts && allowanceLeft !== null ? allowanceLeft : undefined;
   const canEdit = known && can(ctx, RUN_KEY[view.tier], { projectId: id });
   const canRender = known && Object.values(RUN_KEY).some((k) => can(ctx, k, { projectId: id }));
   // EZD-1114: Approve, Reject (Approve renders); Mark client-ready, Hide from client (Mark client-ready).
@@ -99,6 +103,7 @@ export default async function RenderViewPage({
           canMarkReady={canMarkReady}
           canDownload={canDownload}
           {...(fixCostUsd === undefined ? {} : { fixCostUsd })}
+          {...(allowanceLeftUsd === undefined ? {} : { allowanceLeftUsd })}
         />
         {/* EZD-136 (Q-0208): the disclaimer line; with no status bar on this screen it is the page's last line. */}
         <Disclaimer placement="page" />

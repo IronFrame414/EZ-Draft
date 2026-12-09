@@ -38,6 +38,10 @@ export const CAP_LOCK_READ_ONLY: readonly ReadOnlyCounter[] = [
     fn: 'public.count_projects(text)',
     reason: 'Projects tab counts with search; stable (EZD-117b M3).',
   },
+  {
+    fn: 'public.render_allowance_summary()',
+    reason: 'Render spend this period per tier; stable (EZD-1117).',
+  },
   { fn: 'public.list_benchmark_runs(integer)', reason: 'Benchmark history total; stable (EZD-237).' },
   {
     fn: 'private.library_usage_counts()',

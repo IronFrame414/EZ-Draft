@@ -64,7 +64,8 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     table: 'render_allowance',
     column: 'balance_usd',
     moneyClass: 'company_cost',
-    responseKeys: [],
+    // EZD-1117: "Allowance left" on the Render screens.
+    responseKeys: ['allowanceLeftUsd'],
     source: 'EZD-1102; 03d render_allowance; 13b R2',
   },
   {
@@ -72,7 +73,8 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     table: 'render_allowance',
     column: 'refill_amount_usd',
     moneyClass: 'company_cost',
-    responseKeys: [],
+    // EZD-1117: each refill in the S15f refill history.
+    responseKeys: ['refillUsd'],
     source: 'EZD-1102; 03d render_allowance; 13b R2',
   },
   // EZD-1009 (03c design_option internal_cost_lines; 13b R2: option cost lines are See company costs).
@@ -138,8 +140,18 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     table: 'render',
     column: 'cost_usd',
     moneyClass: 'company_cost',
-    responseKeys: ['costUsd'],
+    // EZD-1117: S15f "This period" sums it per tier.
+    responseKeys: ['costUsd', 'spentUsd'],
     source: 'EZD-1101; 03c render; 13b R2',
+  },
+  // EZD-1117 (vault/build/assumptions/EZD-1117.md Settled "When spend is charged": the tier's price taken at request).
+  {
+    schema: 'public',
+    table: 'render',
+    column: 'price_usd',
+    moneyClass: 'company_cost',
+    responseKeys: [],
+    source: 'EZD-1117; R24 #18; 13b R2',
   },
 ];
 

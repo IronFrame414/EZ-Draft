@@ -33,13 +33,32 @@ export type AllowanceSetting = {
   lastRefilledAt: string;
 };
 
-// GET and PATCH answer of /api/settings/render-models. `allowance` is present only with See company costs
-// (null: never saved).
+// EZD-1117 (board S15f "This period", "160 renders · $7.50", "Refill history", the refilled banner; vault/build/
+// assumptions/EZD-1117.md Settled "Used this period ..."): spend since last_refilled_at and the refills, newest first.
+export type TierSpend = { count: number; spentUsd: number };
+
+export type AllowanceRefill = {
+  /** When the refill happened (ISO). */
+  at: string;
+  refillUsd: number;
+  /** The owners notified (name, else email). */
+  notified: string[];
+};
+
+export type AllowanceSpend = {
+  tiers: Record<RenderTier, TierSpend>;
+  used: TierSpend;
+  refills: AllowanceRefill[];
+};
+
+// GET and PATCH answer of /api/settings/render-models. `allowance` and `spend` are present only with See company
+// costs (allowance null: never saved).
 export type RenderModelsSettings = {
   tiers: TierSetting[];
   models: RenderModel[];
   costs: boolean;
   allowance?: AllowanceSetting | null;
+  spend?: AllowanceSpend;
 };
 
 export type RenderModelsPatch = {

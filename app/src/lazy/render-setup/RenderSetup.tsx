@@ -7,9 +7,14 @@
 // canvas for Step 1. In Model view the 3D scene is drawn by the editor's one renderer under this part (the render
 // feature shows it, editor/features/render.tsx) and the 3D tab's pointer surface (Navigation3d) orbits it. With a site
 // photo the preview shows its JPEG display copy as Before. The After side and the split are EZD-1107's.
+// EZD-1117 (S08 Render spend "Left panel footer, status bar | Dollars spent against the company allowance. | Read only.";
+// board S08 "Allowance left $42.50 · auto-refills" and status bar "$42.50 allowance"): the allowance, shown only when
+// the route sent it (See company costs and an allowance set). The footer reads it again each time a render of the page's
+// list finishes, so the figure follows the charge made at completion.
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactElement,
@@ -25,6 +30,8 @@ import type { AlignRoom } from './align-room';
 import { alignmentFor } from './alignment';
 import { chooseAngle, type Angle, type RenderSetupState } from './angle';
 import { directOf } from './direct';
+import { isRunning, rendersListFor } from './renders-list';
+import { formatUsd } from './tiers';
 import { scenePicker, type PickModel } from './model-pick';
 import type { Scene3dParts } from './scene-3d-link';
 import type { SetupData } from './setup-data';
@@ -279,6 +286,59 @@ export function AngleStatus({
     <span className={styles.statusItem} data-testid="render-status-angle">
       <span className={styles.statusKey}>{t('office.render_setup.status.angle')}</span>
       {name}
+    </span>
+  );
+}
+
+/** The allowance left, null while hidden. */
+function useAllowanceLeft(data: SetupData): number | null {
+  const d = useSyncExternalStore(data.subscribe, data.get, data.get);
+  return d.allowance?.leftUsd ?? null;
+}
+
+const noList = () => () => {};
+
+/** The left panel footer (board S08 "Allowance left · $42.50 · auto-refills"). */
+export function AllowanceFoot({
+  setup,
+  data,
+}: {
+  setup: ValueStore<RenderSetupState>;
+  data: SetupData;
+}): ReactElement | null {
+  const t = useT();
+  const left = useAllowanceLeft(data);
+  const list = data.projectId === undefined ? null : rendersListFor(data.projectId, setup);
+  const running = useSyncExternalStore(
+    list?.subscribe ?? noList,
+    () => list?.get().rows.filter(isRunning).length ?? 0,
+    () => 0,
+  );
+  const before = useRef(running);
+  useEffect(() => {
+    // A render finished (charged at completion): read the allowance again.
+    if (running < before.current) void data.loadAllowance?.();
+    before.current = running;
+  }, [running, data]);
+  if (left === null) return null;
+  return (
+    <div className={styles.allowanceFoot} data-testid="render-allowance-left">
+      <span>{t('office.render_setup.allowance_left')}</span>
+      <span className={styles.allowanceValue}>
+        {t('office.render_setup.allowance_value', { amount: formatUsd(left) })}
+      </span>
+    </div>
+  );
+}
+
+/** The status bar's allowance (board S08 "$42.50 allowance", at the bar's end). */
+export function AllowanceStatus({ data }: { data: SetupData }): ReactElement | null {
+  const t = useT();
+  const left = useAllowanceLeft(data);
+  if (left === null) return null;
+  return (
+    <span className={`${styles.statusItem} ${styles.statusEnd}`} data-testid="render-status-allowance">
+      {t('office.render_setup.status.allowance', { amount: formatUsd(left) })}
     </span>
   );
 }

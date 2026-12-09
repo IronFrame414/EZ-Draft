@@ -40,7 +40,8 @@ export const EVENTS = {
   'client.commented': { kind: 'webhook', later: 'EZD-1204' },
   'customer.synced': { kind: 'webhook', notInV1: 'Q-0190' },
   'user.synced': { kind: 'webhook', notInV1: 'Q-0190' },
-  'render_allowance.refilled': { kind: 'webhook', later: 'EZD-1117' },
+  // EZD-1117: written to the event log by private.charge_render_allowance (20261209050000_render_allowance_spend.sql).
+  'render_allowance.refilled': { kind: 'webhook' },
   // Internal app events (07 Hooks)
   'lock.acquired': { kind: 'internal' },
   'lock.released': { kind: 'internal' },

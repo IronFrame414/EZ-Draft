@@ -340,3 +340,68 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-1117 (board S15f): the refilled banner, the side column with the refill history, and the line under the bar. */
+.refilled {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-green-tint);
+  color: var(--ez-green);
+  font-size: var(--ez-text-13);
+}
+.refilled svg {
+  flex: none;
+}
+.refilledText {
+  flex: 1;
+  min-width: 0;
+}
+.refilledText strong {
+  font-weight: 600;
+}
+.refilledClose {
+  flex: none;
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--ez-radius-5);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.allowanceSide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.history {
+  display: flex;
+  flex-direction: column;
+}
+.historyTitle {
+  padding-bottom: 2px;
+  font-size: var(--ez-text-11);
+  font-weight: 600;
+  color: var(--ez-slate-400);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.historyRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ez-border);
+  font-size: var(--ez-text-13);
+}
+.historyRow:last-child {
+  border-bottom: 0;
+}
+.useFoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}

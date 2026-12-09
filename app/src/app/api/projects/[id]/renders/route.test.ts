@@ -53,6 +53,10 @@ vi.mock('../../../../../server/storage/objects', async (actual) => ({
   })),
 }));
 vi.mock('../../../../../server/renders/tier-estimate', () => ({ loadTierCards: vi.fn() }));
+// EZD-1117: the allowance balance read (server/renders/allowance.ts) is stubbed like the tiers read.
+vi.mock('../../../../../server/renders/allowance', () => ({
+  loadAllowanceLeft: vi.fn(async () => null),
+}));
 vi.mock('../../../../../server/renders/renders', async (actual) => ({
   ...(await actual<typeof import('../../../../../server/renders/renders')>()),
   requestRenders: vi.fn(),
@@ -63,6 +67,7 @@ vi.mock('../../../../../server/renders/renders', async (actual) => ({
 import type { PermissionKey } from '../../../../../lib/permissions/catalog';
 import { emit } from '../../../../../server/events';
 import { requireApiPermission } from '../../../../../server/permissions';
+import { loadAllowanceLeft } from '../../../../../server/renders/allowance';
 import { queueRender, requestRenders, setRenderMask } from '../../../../../server/renders/renders';
 import { loadTierCards } from '../../../../../server/renders/tier-estimate';
 import { createSignedUpload } from '../../../../../server/storage/objects';
@@ -162,6 +167,23 @@ describe('EZD-1109 renders route', () => {
     const second = vi.mocked(loadTierCards).mock.calls[1]?.[1];
     expect(second?.costs).toBe(true);
     expect(second?.canRun('photoreal')).toBe(true);
+  });
+
+  // EZD-1117 (board S08 "Allowance left $42.50 · auto-refills"; 13b R2: allowance dollars are See company costs).
+  it('GET sends allowanceLeftUsd only with See company costs, null when no allowance is set', async () => {
+    vi.mocked(loadTierCards).mockResolvedValue([]);
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_fast_renders']));
+    const plain = (await (await get()).json()) as Record<string, unknown>;
+    expect(plain).toEqual({ tiers: [] });
+    expect(loadAllowanceLeft).not.toHaveBeenCalled();
+
+    vi.mocked(loadAllowanceLeft).mockResolvedValueOnce(42.5);
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_fast_renders', 'see_company_costs']));
+    expect(await (await get()).json()).toEqual({ tiers: [], allowanceLeftUsd: 42.5 });
+
+    vi.mocked(loadAllowanceLeft).mockResolvedValueOnce(null);
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'see_company_costs']));
+    expect(await (await get()).json()).toEqual({ tiers: [], allowanceLeftUsd: null });
   });
 
   it("GET outside the viewer's listed projects and a malformed id are 404 (the project is not shown)", async () => {

@@ -227,3 +227,79 @@ describe('EZD-2038 Flux Kontext in the tier selects', () => {
     });
   });
 });
+
+// EZD-1117 (board S15f: banner "Allowance refilled Oct 9, 2026 · +$50.00 added when the balance reached $0.00. Josh
+// Bishop notified in app and by email.", Tiers column "This period" "41 · $0.42", "160 renders · $7.50" under the bar,
+// "Refill history" "Oct 9, 2026 +$50.00", "Sep 22, 2026 +$50.00"; vault/build/assumptions/EZD-1117.md Settled "Used
+// this period, per-tier This period, Refill history").
+describe('EZD-1117 Render models spend', () => {
+  const SPENT: RenderModelsSettings = {
+    ...SET,
+    spend: {
+      tiers: {
+        fast: { count: 41, spentUsd: 0.42 },
+        standard: { count: 100, spentUsd: 5.2 },
+        photoreal: { count: 19, spentUsd: 1.88 },
+      },
+      used: { count: 160, spentUsd: 7.5 },
+      refills: [
+        { at: '2026-10-09T15:00:00Z', refillUsd: 50, notified: ['Josh Bishop'] },
+        { at: '2026-09-22T15:00:00Z', refillUsd: 50, notified: ['Josh Bishop'] },
+      ],
+    },
+  };
+
+  it('the refilled banner, This period per tier, the period total and the refill history', () => {
+    const html = render(<RenderModelsPage initial={SPENT} />);
+    const plain = text(html);
+    expect(html).toContain('data-testid="render-models-refilled"');
+    expect(plain).toContain(
+      'Allowance refilled Oct 9, 2026 · +$50.00 added when the balance reached $0.00. Josh Bishop notified in app and by email.',
+    );
+    expect(plain).toContain('This period');
+    expect(text(html.slice(html.indexOf('render-models-fast-period')))).toMatch(/^[^<]*?41 · \$0\.42/);
+    expect(plain).toContain('41 · $0.42');
+    expect(plain).toContain('100 · $5.20');
+    expect(plain).toContain('19 · $1.88');
+    expect(plain).toContain('160 renders · $7.50');
+    expect(html).toContain('data-testid="render-models-refill-history"');
+    expect(plain).toContain('Refill history Oct 9, 2026 +$50.00 Sep 22, 2026 +$50.00');
+  });
+
+  it('no banner and no history before the first refill; one render reads "1 render"', () => {
+    const html = render(
+      <RenderModelsPage
+        initial={{
+          ...SPENT,
+          spend: { ...SPENT.spend!, used: { count: 1, spentUsd: 0.06 }, refills: [] },
+        }}
+      />,
+    );
+    expect(html).not.toContain('render-models-refilled');
+    expect(html).not.toContain('render-models-refill-history');
+    expect(text(html)).toContain('1 render · $0.06');
+  });
+
+  it('right after the worked-example refill the bar reads this period: $0.00 / $50.00, $49.98 left', () => {
+    const html = render(
+      <RenderModelsPage
+        initial={{
+          ...SPENT,
+          allowance: { amountUsd: 50, balanceUsd: 49.98, refillAmountUsd: 50, lastRefilledAt: '2026-10-09T15:00:00Z' },
+          spend: { ...SPENT.spend!, used: { count: 0, spentUsd: 0 } },
+        }}
+      />,
+    );
+    const plain = text(html);
+    expect(plain).toContain('$0.00 / $50.00');
+    expect(plain).toContain('$49.98 left');
+    expect(plain).toContain('0 renders · $0.00');
+  });
+
+  it('without See company costs: no banner, no This period, no history', () => {
+    const html = render(<RenderModelsPage initial={NO_COSTS} />);
+    expect(html).not.toContain('render-models-refilled');
+    expect(text(html)).not.toContain('This period');
+    expect(html).not.toContain('render-models-refill-history');
+  });
+});
