@@ -5168,7 +5168,7 @@
     "EZD-1411": 1,
     "EZD-1118": 1,
     "EZD-2077": 1,
-    "EZD-1211": 1
+    "EZD-1211": 2
   },
   "retry_log": {
     "EZD-116": {
@@ -5738,31 +5738,13 @@
       "model": "claude-fable-5-2"
     },
     "EZD-1211": {
-      "ts": "2026-12-09T12:43:28Z",
+      "ts": "2026-12-09T14:47:13Z",
       "reason": "check red after merging newer develop",
-      "try": 1,
-      "model": "claude-opus-5-5"
+      "try": 2,
+      "model": "claude-fable-5-2"
     }
   },
-  "running": {
-    "EZD-1211": {
-      "lane": 1,
-      "title": "Approve",
-      "started": "2026-12-09T12:44:49Z",
-      "develop": "e344dc74a",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 46935,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 22551,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-09T12:13:59Z",
   "hold": {
     "EZD-1105": {
