@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 921,
+ "count": 922,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29275,6 +29275,26 @@
     "AC-EZD-2077-4"
    ],
    "acs_source": "overwatch-2026-12-09"
+  },
+  {
+   "id": "EZD-2078",
+   "phase": 10,
+   "title": "Fix: the Assistant photo browser tests open the Assistant panel reliably on the GitHub runner",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-09: release PR #59 gate red on the first run and the rerun (CI run 48300327530, desktop, e2e devices shard 1): app/e2e/assistant-photo.spec.ts:232 (EZD-5603b B6 transparent PNG on a white fill) fails in the shared ready() helper at :117, expect(assistant-prompt).toBeEnabled() times out at 5 s with element(s) not found, after tool(page, \"assistant\").click(). The same file failed on 2026-12-07 at :190 (B2 HEIC decode, CI run 47837743545). Passes on the Mac. The CI artifact gate-logs-e2e-0 holds the trace.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2078-1",
+    "AC-EZD-2078-2",
+    "AC-EZD-2078-3",
+    "AC-EZD-2078-4"
+   ],
+   "acs_source": "overwatch-2026-12-09b"
   }
  ],
  "recut_applied": "2026-10-20"
