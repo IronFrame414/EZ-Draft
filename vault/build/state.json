@@ -859,7 +859,8 @@
     "EZD-1212",
     "EZD-1502",
     "EZD-1203",
-    "EZD-2079"
+    "EZD-2079",
+    "EZD-1204"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5113,6 +5114,14 @@
       "ts": "2026-12-09T23:00:10Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1204",
+      "title": "Client comments",
+      "commit": "2ca8f5031",
+      "ts": "2026-12-09T23:32:54Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5816,21 +5825,7 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {
-    "EZD-1204": {
-      "lane": 1,
-      "title": "Client comments",
-      "started": "2026-12-09T21:56:11Z",
-      "develop": "99abdd8a7",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 90374,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-09T18:14:42Z",
   "hold": {},
   "perf_trend_at": "2026-12-09T13:10:05Z",
