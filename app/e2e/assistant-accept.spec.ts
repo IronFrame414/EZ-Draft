@@ -12,6 +12,7 @@ import {
   createMember,
   createTenant,
   expect,
+  openAssistant,
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
@@ -105,7 +106,7 @@ async function ready(
       json: { message: 'Here is a door.', costMicroUsd: 20000, model: 'sonnet', ...reply(walls) },
     });
   });
-  await tool(page, 'assistant').click();
+  await openAssistant(page);
   await expect(id(page, 'assistant-prompt')).toBeEnabled();
   await id(page, 'assistant-prompt').fill('add a door');
   await id(page, 'assistant-send').click();

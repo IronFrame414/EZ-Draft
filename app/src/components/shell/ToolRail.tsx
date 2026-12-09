@@ -9,6 +9,8 @@
 // EZD-230 (Q-0038 (b)): when the top tools do not fit the rail's height, the last place is a "More tools" button that
 // opens a flyout beside the rail with the tools that do not fit; picking one closes it, as Esc and a press outside do.
 // The rail measures its top group with a ResizeObserver (a size change, not a pointer or scroll listener).
+// EZD-2078: a tool in `busyIds` is marked aria-busy while what it opens is still being downloaded (the Assistant's
+// lazy module after its first press); the mark is dropped when the download lands or fails.
 import {
   useEffect,
   useLayoutEffect,
@@ -34,6 +36,7 @@ export function ToolRail({
   bottom,
   activeId,
   pressedIds,
+  busyIds,
   onSelect,
   disabled,
   only,
@@ -44,6 +47,7 @@ export function ToolRail({
   bottom: RailTool[];
   activeId: string | null;
   pressedIds?: readonly string[];
+  busyIds?: readonly string[];
   onSelect: (id: string) => void;
   disabled?: boolean;
   only?: string;
@@ -175,6 +179,7 @@ export function ToolRail({
         aria-label={t(tool.label)}
         aria-keyshortcuts={tool.shortcut}
         aria-pressed={tool.id === activeId || (pressedIds ?? []).includes(tool.id)}
+        aria-busy={busyIds?.includes(tool.id) ? true : undefined}
         disabled={disabled || paused?.includes(tool.id) || (!!only && tool.id !== only)}
         onClick={(e) => {
           // The click that ends a drag, or follows a finger tap already taken, does not press the tool again.
@@ -229,6 +234,7 @@ export function ToolRail({
                 data-rail-tool={tool.id}
                 aria-keyshortcuts={tool.shortcut}
                 aria-pressed={tool.id === activeId || (pressedIds ?? []).includes(tool.id)}
+                aria-busy={busyIds?.includes(tool.id) ? true : undefined}
                 disabled={disabled || paused?.includes(tool.id) || (!!only && tool.id !== only)}
                 onClick={() => {
                   setMoreOpen(false);

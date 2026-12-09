@@ -294,4 +294,26 @@ describe('EZD-230 rail order', () => {
     expect(count(html, 'data-rail-slot')).toBe(top.filter((e) => e.kind === 'tool').length);
     expect(html).not.toMatch(/data-rail-slot=""[^>]*>\s*<button[^>]*data-rail-tool="help"/);
   });
+
+  // EZD-2078 (AC-EZD-2078-2): the tool whose panel is still being downloaded is marked busy, and only that one.
+  it('EZD-2078 busyIds marks the assistant button aria-busy; without it no tool is busy', async () => {
+    const { ASSISTANT_RAIL_TOOL } = await import('../../editor/assistant/assistant-ui');
+    const busy = render(
+      <ToolRail
+        top={top}
+        bottom={[ASSISTANT_RAIL_TOOL]}
+        activeId="select"
+        busyIds={['assistant']}
+        onSelect={fn}
+      />,
+    );
+    expect(buttonFor(busy, 'assistant')).toContain('aria-busy="true"');
+    expect(buttonFor(busy, 'assistant')).toContain('aria-pressed="false"');
+    expect(count(busy, 'aria-busy')).toBe(1);
+
+    const idle = render(
+      <ToolRail top={top} bottom={[ASSISTANT_RAIL_TOOL]} activeId="select" onSelect={fn} />,
+    );
+    expect(count(idle, 'aria-busy')).toBe(0);
+  });
 });
