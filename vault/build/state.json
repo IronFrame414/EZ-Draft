@@ -5072,7 +5072,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -5791,7 +5791,8 @@
           "pgid": 71198,
           "boot": "2026-12-01T14:50:02Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     }
   },
   "advisories_checked_at": "2026-12-09T12:13:59Z",
@@ -5802,6 +5803,13 @@
       ],
       "ts": "2026-12-09T08:59:21Z",
       "why": "needs a file held by EZD-1104a"
+    },
+    "EZD-1203": {
+      "holders": [
+        "EZD-1105"
+      ],
+      "ts": "2026-12-09T18:02:23Z",
+      "why": "needs a file held by EZD-1105"
     }
   },
   "perf_trend_at": "2026-12-09T13:10:05Z",
@@ -6095,5 +6103,23 @@
     }
   ],
   "backups_checked_at": "2026-12-09T11:41:54Z",
-  "interrupted": {}
+  "interrupted": {},
+  "merge_turn": {
+    "ticket": "EZD-1105",
+    "since": "2026-12-09T17:38:18Z",
+    "round": 1,
+    "held": [
+      {
+        "msg": "docs(build): EZD-1203 wait",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-1203",
+        "ts": "2026-12-09T18:02:26Z"
+      }
+    ]
+  }
 }
