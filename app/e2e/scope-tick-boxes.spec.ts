@@ -30,7 +30,13 @@ async function expectTicked(page: Page, prefix: string, ticked: string[]) {
 }
 
 async function openSettings(page: Page, name: string) {
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  // EZD-2079 (AC-EZD-2079-2): the editor is ready when the model read is back, and the app sets no time limit on
+  // that read. On the GitHub runner it took 4.6 s after the reload (CI run 48386529942), over the default 5 s with
+  // the page load before it. The cause is in the test, not the app, so this waits the 30 s the other editor specs
+  // give `data-editor-state` (as takeoff-screen.spec.ts; there is no shared helper), and every assertion stays.
+  // AC-EZD-2079-3 (the CI gate passes; this spec passes 10 runs in a row on the Mac under load) and AC-EZD-2079-4
+  // (the gate passes): the test that turned CI red waits here, and the gate's e2e step runs this file.
+  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
   // The name button becomes the switcher once the lock UI has loaded (as project-settings.spec.ts).
   await page.mouse.move(800, 500);
   await page.mouse.move(810, 510);
@@ -125,5 +131,38 @@ test.describe('EZD-739 scope tick boxes', () => {
     await page.reload();
     await openSettings(page, 'Kitchen remodel');
     await expectTicked(page, 'project-settings', ['electrical', 'plumbing', 'rcp']);
+  });
+
+  // AC-EZD-2079-1 (the cause, found from the CI trace): the editor was only slow to load. In run 48386529942 the
+  // model read after the reload waited 4.6 s on the server and answered 200; nothing was stuck and no save was in
+  // flight. Here the model read is held 6 s, longer than the default 5 s wait that gave up on the runner: the editor
+  // reads "loading" for all of that time, turns ready once the read is back, and Project settings opens as before.
+  test('AC-EZD-2079-1 a model read that takes 6 s keeps the editor loading past 5 s, then it is ready', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const tenant = await createTenant();
+    const [project] = await createProjects(tenant, 1);
+    const m = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, m.membershipId, ['view_projects', 'create_projects', 'edit_model']);
+    await signInAs(m.email);
+    const name = (await harnessSql()`select name from public.project where id = ${project}::uuid`)[0]
+      .name as string;
+
+    let held = 0;
+    let stateAfterHold: string | null = null;
+    await page.route(`**/api/projects/${project}/model`, async (route) => {
+      if (route.request().method() !== 'GET' || held > 0) return route.fallback();
+      held += 1;
+      await new Promise((resolve) => setTimeout(resolve, 6_000));
+      stateAfterHold = await tid(page, 'editor-state').getAttribute('data-editor-state');
+      await route.fallback();
+    });
+    await page.goto(`/projects/${project}`);
+    await openSettings(page, name);
+    expect(held).toBe(1);
+    expect(stateAfterHold).toBe('loading');
+    await expectTicked(page, 'project-settings', []);
   });
 });
