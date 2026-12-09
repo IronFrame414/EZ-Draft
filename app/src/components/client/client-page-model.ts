@@ -22,6 +22,9 @@ export type ClientPageView = {
   offers: ClientOffer[];
   selections: Record<string, string>;
   selectionsLocked: boolean;
+  // EZD-1215 (assumptions EZD-1215 Settled "What is stored on sent_package"): the sheet numbers the contractor ticked,
+  // in set order; absent for a send without the list (a Share from another tab, or a send made before EZD-1215).
+  sheets?: string[];
 };
 
 // One choice of an offer. No cost or sell field: only an edge choice carries its price difference as a total (S18b
@@ -160,6 +163,12 @@ export function toClientOffers(raw: unknown): ClientOffer[] {
     if (choices.length > 0) out.push({ offerId, kind, label, choices });
   }
   return out;
+}
+
+/** EZD-1215: the ticked sheet numbers (sent_package.shared.sheets), keeping only short strings; null without a list. */
+export function toClientSheetNumbers(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  return (raw as unknown[]).filter((n): n is string => typeof n === 'string' && text(n, 20) !== null);
 }
 
 /** The client's current choice per offer id, keeping only string values. */

@@ -15,6 +15,8 @@
 // EZD-718 (AC-EZD-718-1 "Edit after Rev 0, send to client → Rev 1 with clouds on exactly the changed objects"): when
 // the permit set goes out as Rev 1 or later (its frozen version is that permit_revision's), the pages carry the
 // revision's clouds as its PDF prints them (pdf-export/revision-print.ts).
+// EZD-1215: when the send names its ticked sheets (sent_package.shared.sheets) only those are imaged, numbered nn in
+// that shortened list.
 // The result is the folder and, per sheet, its number, title and the two images' pixel sizes; public.client_sheets
 // reads it for the client page. Slices: a sheet at a time, continuing in a new slice when time runs short. Safe to
 // run twice: paths are fixed by the package and the sheet's place, written with upsert, and the result holds no time.
@@ -29,6 +31,12 @@ import { clientSheetFiles, clientSheetsDir, type ClientSheetImage } from '../cli
 import { readVersionObjects } from './pdf-export';
 
 export { clientSheetFiles, clientSheetsDir, type ClientSheetImage };
+
+function tickedSheets(shared: unknown): Set<string> | null {
+  const list = shared !== null && typeof shared === 'object' ? (shared as { sheets?: unknown }).sheets : undefined;
+  if (!Array.isArray(list)) return null;
+  return new Set(list.filter((n): n is string => typeof n === 'string'));
+}
 
 export type ClientSheetImagesPayload = { sentPackageId: string };
 
@@ -63,7 +71,7 @@ export const clientSheetImagesHandler: JobHandler<ClientSheetImagesPayload, Stat
     const [pkg, project] = await Promise.all([
       db
         .from('sent_package')
-        .select('model_version_id, sheet_set_kind, sheet_set_id')
+        .select('model_version_id, sheet_set_kind, sheet_set_id, shared')
         .eq('tenant_id', tenantId)
         .eq('project_id', projectId)
         .eq('id', ctx.payload.sentPackageId)
@@ -81,7 +89,7 @@ export const clientSheetImagesHandler: JobHandler<ClientSheetImagesPayload, Stat
       kind === 'permit' ? await revisionOfVersion(db, tenantId, projectId, pkg.data.model_version_id) : null;
     const print =
       revNo === null ? null : await revisionPrint(db, { tenantId, projectId, revNo, objects }, readVersionObjects);
-    const { data, sheets, pages } = await buildSetPages(db, {
+    const { data, sheets: setSheets, pages } = await buildSetPages(db, {
       tenantId,
       projectId,
       objects,
@@ -91,6 +99,10 @@ export const clientSheetImagesHandler: JobHandler<ClientSheetImagesPayload, Stat
       ...(print !== null && print.removed.length > 0 ? { removed: print.removed } : {}),
     });
     if (print !== null && data.kind === 'permit') withRevisionClouds(pages, data, print);
+    // EZD-1215: a send from the composer names the sheets ticked; only those are imaged, still in set order. A send
+    // without the list (before EZD-1215) images the whole set.
+    const ticked = tickedSheets(pkg.data.shared);
+    const sheets = ticked === null ? setSheets : setSheets.filter((s) => ticked.has(s.number));
 
     const { sheetImages, SHEET_IMAGE_TYPE } = await import('../client-sheet-images/raster');
     const dir = clientSheetsDir({ tenant_id: tenantId, project_id: projectId }, ctx.payload.sentPackageId);

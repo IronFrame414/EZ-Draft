@@ -8,6 +8,9 @@
 // EZD-719 (S13 Controls "Send to client", rule 12; R24 #26; assumptions EZD-719): from the Sheets screen the dialog
 // sends the chosen set, and after the send reads "{Set name} · Version N" before Rev 0 or "· Rev N" after
 // (sendLabel). Opened from other tabs it has no set and keeps EZD-111's lines.
+// EZD-1215 (assumptions EZD-1215 Settled "Where the composer lives"): the composer (Composer.tsx) sits above the note;
+// the send carries its ticks, and the set it went out with is the composer's (none when no sheet is ticked). The To
+// line and Copy link are unchanged.
 import { Dialog } from 'radix-ui';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { InlineError } from '../../components/states/InlineError';
@@ -30,6 +33,7 @@ import {
 import type { MessageKey } from '../../server/messages/catalog';
 import { formatClock } from '../save-state';
 import styles from './SendDialog.module.css';
+import { Composer, type ComposerValue } from './Composer';
 import { ShareLinks } from './ShareLinks';
 
 export type SendDialogProps = {
@@ -76,6 +80,8 @@ export function SendDialog({
   const toast = useToast();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [note, setNote] = useState('');
+  const [composed, setComposed] = useState<ComposerValue | null>(null);
+  const [sentSet, setSentSet] = useState<SendSet | null>(null);
 
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -118,8 +124,14 @@ export function SendDialog({
         return;
       }
     }
-    const r = await postClientSend(projectId, note, { ...(fetchImpl ? { fetchImpl } : {}), set });
+    const sendSet = composed === null ? set : composed.set;
+    const r = await postClientSend(projectId, note, {
+      ...(fetchImpl ? { fetchImpl } : {}),
+      set: sendSet,
+      ...(composed === null ? {} : { ticks: composed.ticks }),
+    });
     if (r.ok) {
+      setSentSet(sendSet);
       setState({ kind: 'sent', recipient, send: r.send });
       onSent?.(r.send.versionNo, typeof r.send.revNo === 'number' ? r.send.revNo : null);
     }
@@ -142,7 +154,7 @@ export function SendDialog({
   const k = state.kind;
   const showNote = recipient !== null;
   const noteReadOnly = k === 'sending' || k === 'sent' || !online;
-  const sendable = (k === 'ready' || k === 'send-failed' || k === 'unsaved') && online;
+  const sendable = (k === 'ready' || k === 'send-failed' || k === 'unsaved') && online && composed !== null;
   const sent = k === 'sent' ? state.send : null;
 
   let toValue: ReactElement;
@@ -198,6 +210,15 @@ export function SendDialog({
                 </StateButton>
               </>
             ) : null}
+            {showNote && k !== 'sent' ? (
+              <Composer
+                projectId={projectId}
+                openedSet={set}
+                readOnly={noteReadOnly}
+                onChange={setComposed}
+                fetchImpl={fetchImpl}
+              />
+            ) : null}
             {showNote ? (
               <label className={styles.field}>
                 {t('office.send.note')}
@@ -228,12 +249,12 @@ export function SendDialog({
                   : t('office.send.email_failed')}
               </p>
             ) : null}
-            {sent !== null && set !== null ? (
+            {sent !== null && sentSet !== null ? (
               <p data-testid="send-label" className={styles.message}>
                 {(() => {
                   const l = sendLabel(sent);
                   return t('office.send.set_label', {
-                    set: t(set.kind === 'client' ? 'office.sheets.set.client' : 'office.sheets.set.permit'),
+                    set: t(sentSet.kind === 'client' ? 'office.sheets.set.client' : 'office.sheets.set.permit'),
                     label: t(l.kind === 'rev' ? 'office.editor.rev' : 'office.editor.version', { n: l.no }),
                   });
                 })()}

@@ -55,6 +55,9 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
     fn: 'save_edge_offer',
     args: { p_project: null, p_piece: null, p_choices: null, p_rates: null },
   },
+  // EZD-1215: the Send composer's finish offers (authenticated only).
+  { fn: 'save_finish_offer', args: { p_project: null, p_offer: null, p_label: null, p_items: null } },
+  { fn: 'delete_finish_offer', args: { p_project: null, p_offer: null } },
   // EZD-711: the property appraiser import's save (authenticated only).
   {
     fn: 'set_property_record',

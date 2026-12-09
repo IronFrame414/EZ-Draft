@@ -1881,14 +1881,14 @@ isOneToOne: false
                   ]
                 },"selection_offer": {
                   Row: {
-                    "choices": (string)[],"created_at": string,"id": string,"kind": string,"offered_by": string | null,"price_deltas": (number)[],"project_id": string,"status": string,"subject_id": string,"tenant_id": string,"updated_at": string
+                    "choices": (string)[],"created_at": string,"id": string,"kind": string,"label": string | null,"offered_by": string | null,"price_deltas": (number)[],"project_id": string,"status": string,"subject_id": string,"tenant_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "choices": (string)[],"created_at"?: string,"id"?: string,"kind": string,"offered_by"?: string | null,"price_deltas": (number)[],"project_id": string,"status"?: string,"subject_id": string,"tenant_id": string,"updated_at"?: string
+                    "choices": (string)[],"created_at"?: string,"id"?: string,"kind": string,"label"?: string | null,"offered_by"?: string | null,"price_deltas": (number)[],"project_id": string,"status"?: string,"subject_id": string,"tenant_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "choices"?: (string)[],"created_at"?: string,"id"?: string,"kind"?: string,"offered_by"?: string | null,"price_deltas"?: (number)[],"project_id"?: string,"status"?: string,"subject_id"?: string,"tenant_id"?: string,"updated_at"?: string
+                    "choices"?: (string)[],"created_at"?: string,"id"?: string,"kind"?: string,"label"?: string | null,"offered_by"?: string | null,"price_deltas"?: (number)[],"project_id"?: string,"status"?: string,"subject_id"?: string,"tenant_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2495,6 +2495,9 @@ isOneToOne: false
 "delete_field_task":
 { Args: { "p_project": string,"p_task": string }; Returns: undefined
                            },
+"delete_finish_offer":
+{ Args: { "p_offer": string,"p_project": string }; Returns: boolean
+                           },
 "delete_markup":
 { Args: { "p_lock_epoch": number,"p_markup": string,"p_project": string }; Returns: Json
                            },
@@ -2919,6 +2922,9 @@ isOneToOne: false
 "save_field_measure_session":
 { Args: { "p_project": string,"p_rooms": Json }; Returns: Json
                            },
+"save_finish_offer":
+{ Args: { "p_items": (string)[],"p_label": string,"p_offer": string,"p_project": string }; Returns: Json
+                           },
 "save_import_review":
 { Args: { "p_changes": Json,"p_job": string,"p_mode": string,"p_project": string }; Returns: Json
                            },
@@ -2955,7 +2961,7 @@ isOneToOne: false
 { Args: { "p_kind": string,"p_membership_id": string,"p_payload": Json,"p_project_id": string }; Returns: string
                            },
 "send_to_client":
-{ Args: { "p_expiry_days": number,"p_ip"?: unknown,"p_note": string,"p_project": string,"p_sheet_set_id"?: string,"p_sheet_set_kind"?: string,"p_token_hash": string }; Returns: Json
+{ Args: { "p_expiry_days": number,"p_ip"?: unknown,"p_note": string,"p_project": string,"p_shared"?: Json,"p_sheet_set_id"?: string,"p_sheet_set_kind"?: string,"p_token_hash": string }; Returns: Json
                            },
 "set_checkpoint_thumbnail":
 { Args: { "p_project": string,"p_version": string }; Returns: string

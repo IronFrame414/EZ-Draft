@@ -1,7 +1,8 @@
 // EZD-111 (vault/plans/EZD-111.md P111 RT2, D-Route order, D-Note, D-Recipient; Q-0700; AC-EZD-111-2 to -6):
 // send the project to its client. Order: 401, 403 (no Send to client), 404 (a malformed id or a project out of
 // scope), 400 (body), then sendToClient under the member's session (send_to_client checks the switch and scope
-// again). The body has `note` and (EZD-719) the optional `set`; any other key, a recipient included, is ignored. 201 `{ send }`, whose link
+// again). The body has `note`, (EZD-719) the optional `set` and (EZD-1215) the composer's ticked `renders`, `sheets`
+// (numbers) and `offers` (in order), which the server freezes; an id not in its list is 400. Any other key, a recipient included, is ignored. 201 `{ send }`, whose link
 // is the Copy link and is in no log.
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
@@ -23,6 +24,10 @@ const fail = (status: number, code: string, messageKey = `error.${code}`) =>
 const bodySchema = z.object({
   note: z.string().max(SEND_NOTE_MAX).nullable().optional(),
   set: z.object({ kind: z.enum(['permit', 'client']), id: z.uuid().nullable() }).nullable().optional(),
+  // EZD-1215: the composer's ticks; the server freezes them (server/sends/composer.ts). Offers in the contractor's order.
+  renders: z.array(z.uuid()).max(50).optional(),
+  sheets: z.array(z.string().min(1).max(20)).max(100).optional(),
+  offers: z.array(z.uuid()).max(50).optional(),
 });
 
 export async function POST(
@@ -50,6 +55,14 @@ export async function POST(
       projectId: id,
       note: parsed.data.note ?? null,
       set: parsed.data.set ?? null,
+      ticks:
+        parsed.data.renders || parsed.data.sheets || parsed.data.offers
+          ? {
+              renders: parsed.data.renders ?? [],
+              sheets: parsed.data.sheets ?? [],
+              offers: parsed.data.offers ?? [],
+            }
+          : null,
     });
     if (!result.ok) {
       if (result.code === 'permission_denied')
