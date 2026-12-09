@@ -5158,7 +5158,8 @@
     "EZD-1405": 1,
     "EZD-1411": 1,
     "EZD-1118": 1,
-    "EZD-2077": 1
+    "EZD-2077": 1,
+    "EZD-1211": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5726,24 +5727,16 @@
       "reason": "review still failing after 2 fix rounds",
       "try": 1,
       "model": "claude-fable-5-2"
-    }
-  },
-  "running": {
+    },
     "EZD-1211": {
-      "lane": 2,
-      "title": "Approve",
-      "started": "2026-12-09T10:40:41Z",
-      "develop": "7d82ca7c7",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 88406,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
+      "ts": "2026-12-09T12:43:28Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
-  "advisories_checked_at": "2026-12-09T06:13:24Z",
+  "running": {},
+  "advisories_checked_at": "2026-12-09T12:13:59Z",
   "hold": {
     "EZD-1105": {
       "holders": [
@@ -6043,6 +6036,6 @@
       "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-08T11:41:51Z",
+  "backups_checked_at": "2026-12-09T11:41:54Z",
   "interrupted": {}
 }
