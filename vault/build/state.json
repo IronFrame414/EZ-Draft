@@ -852,7 +852,8 @@
     "EZD-1104a",
     "EZD-1104b",
     "EZD-2078",
-    "EZD-1211"
+    "EZD-1211",
+    "EZD-1205"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5050,6 +5051,14 @@
       "ts": "2026-12-09T15:39:10Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1205",
+      "title": "Plans tab",
+      "commit": "2c9dd3866",
+      "ts": "2026-12-09T16:33:05Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5753,7 +5762,21 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1105": {
+      "lane": 1,
+      "title": "Browser path tracer",
+      "started": "2026-12-09T15:39:56Z",
+      "develop": "9123a18da",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 94034,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-09T12:13:59Z",
   "hold": {
     "EZD-1105": {
