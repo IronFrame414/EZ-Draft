@@ -5018,7 +5018,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -5710,9 +5710,31 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1104a": {
+      "lane": 1,
+      "title": "Local worker protocol",
+      "started": "2026-12-09T08:08:38Z",
+      "develop": "c1236ca60",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 40856,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-09T06:13:24Z",
-  "hold": {},
+  "hold": {
+    "EZD-1105": {
+      "holders": [
+        "EZD-1104a"
+      ],
+      "ts": "2026-12-09T08:59:21Z",
+      "why": "needs a file held by EZD-1104a"
+    }
+  },
   "perf_trend_at": "2026-12-08T13:09:07Z",
   "set_aside_history": [
     {
