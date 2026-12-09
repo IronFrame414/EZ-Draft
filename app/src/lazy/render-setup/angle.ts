@@ -26,6 +26,18 @@ export type Angle =
       readonly createdAt: string | null;
     };
 
+/**
+ * EZD-1118 (S07 Controls "Render A/B/C ... all options queued from the current angle"): one design option queued by
+ * Render A/B/C, with the model drawn from the angle with that option's patches applied (the guide image Generate
+ * uploads for it) and the objects that drawing shows.
+ */
+export type QueuedOption = {
+  readonly id: string;
+  readonly label: string;
+  readonly still: string | null;
+  readonly visibleObjectIds: readonly string[] | null;
+};
+
 export type StepId = 'angle' | 'style' | 'generate';
 export const STEPS: readonly StepId[] = ['angle', 'style', 'generate'];
 
@@ -46,6 +58,9 @@ export type RenderSetupState = {
   /** EZD-1113 (S08 Controls "Rerun with tweak"): the render these settings were copied from; Generate sends it as the
    * new render's previous render. Dropped when another angle is chosen (the new render is then a new angle). */
   readonly previousRenderId?: string | null;
+  /** EZD-1118: Render A/B/C's options, each rendered on its own at Generate; none for a setup of one option. They
+   * were drawn from the angle they came with, so another angle drops them. */
+  readonly options?: readonly QueuedOption[] | null;
 };
 
 export const INITIAL_SETUP: RenderSetupState = { angle: null, step: 'angle', orbit: false };
@@ -72,10 +87,10 @@ export function goToStep(s: RenderSetupState, id: StepId): RenderSetupState {
 /**
  * Choosing an angle leaves the model view and moves on to Step 2 (Style). EZD-1107: an alignment belongs to its photo,
  * so a new angle drops it. EZD-1108: so do the taps and the mask (drawn on the old angle's image); the style and the
- * typed instruction stay.
+ * typed instruction stay. EZD-1118: Render A/B/C's queued options were drawn from the old angle, so they go too.
  */
 export function chooseAngle(s: RenderSetupState, angle: Angle): RenderSetupState {
-  const { previousRenderId: _rerun, ...rest } = s;
+  const { previousRenderId: _rerun, options: _options, ...rest } = s;
   const next: RenderSetupState = { ...rest, angle, orbit: false, step: 'style', alignment: null };
   return s.direct == null ? next : { ...next, direct: directForNewAngle(s.direct) };
 }
@@ -91,4 +106,23 @@ export function shortDay(iso: string | null | undefined): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return '';
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(at);
+}
+
+/**
+ * EZD-1118 (Settled "Render A/B/C": "Opens Render setup (S08) with the current 3D camera as the angle (as EZD-1106's
+ * 'Current 3D camera Use') and one queued entry per existing option of that group (1 to 3)"; Settled "iPad Fast render
+ * button": "Opens setup with the current camera"): the setup after the 3D screen's ask: its camera chosen as the
+ * angle, with the options it queued, if any.
+ */
+export function takeCameraRequest(
+  s: RenderSetupState,
+  r: { camera: ViewCamera; still: string | null; options: readonly QueuedOption[] | null },
+): RenderSetupState {
+  const next = chooseAngle(s, {
+    kind: 'camera',
+    source: 'current3d',
+    camera: r.camera,
+    still: r.still,
+  });
+  return r.options === null || r.options.length === 0 ? next : { ...next, options: r.options };
 }

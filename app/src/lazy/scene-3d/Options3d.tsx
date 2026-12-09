@@ -8,7 +8,12 @@
 // option in the viewport; a click on the cost opens the cost detail (lines of every option of the group; with Edit
 // model, the lock and See company costs, Add line and Remove for the selected option). Duplicate option copies the
 // selected option into the lowest unused letter (Edit model; disabled at three or without the lock). Send options to
-// client, Copy link and Render A/B/C wait for EZD-1206 and the render tickets (Settled row).
+// client and Copy link wait for EZD-1206 (Settled row).
+// EZD-1118 (S07 Controls "Render A/B/C | Inspector | Opens Render setup (08) with all options queued from the current
+// angle. | Render permission for chosen tier. Angle required. No edit lock needed."; vault/build/assumptions/
+// EZD-1118.md Settled "Render A/B/C"): with `render` (the project and its scene), Render A/B/C shows to a member who
+// may run any render tier; a press draws each option of the open group from the 3D camera and opens the Render setup
+// with them queued (render-request.ts).
 import {
   beamSetSection,
   parseStoredObject,
@@ -34,6 +39,7 @@ import {
   type OptionGroup,
   type SpecWords,
 } from './options';
+import { askRenderOptions, renderTiersFor, type AskDeps, type RenderTiers } from './render-request';
 import styles from './Options3d.module.css';
 
 type Source = Pick<ModelStore, 'getState' | 'subscribe' | 'applyEdit'>;
@@ -275,6 +281,7 @@ export function Options3d({
   canEditModel,
   mayEdit,
   newId = () => crypto.randomUUID(),
+  render = null,
 }: {
   view: OptionView;
   /** The working model (the routed store), which the cards apply each option's patches to. */
@@ -285,9 +292,33 @@ export function Options3d({
   /** Edit model, the lock and the working copy shown. */
   mayEdit: boolean;
   newId?: () => string;
+  /** EZD-1118: the project and its 3D scene, for Render A/B/C; none where there is no scene to draw the options from. */
+  render?: { projectId: string; scene: AskDeps['scene']; tiers?: RenderTiers } | null;
 }): ReactElement | null {
   const t = useT();
   const choice = useSyncExternalStore(view.subscribe, view.getChoice, view.getChoice);
+  // EZD-1118: the tiers the viewer may run; Render A/B/C is hidden until they are known and with none.
+  const tiers = useMemo(
+    () => (render === null ? null : (render.tiers ?? renderTiersFor(render.projectId))),
+    [render],
+  );
+  const runs = useSyncExternalStore(
+    (l) => tiers?.subscribe(l) ?? (() => {}),
+    () => tiers?.get() ?? null,
+    () => tiers?.get() ?? null,
+  );
+  useEffect(() => {
+    void tiers?.load();
+  }, [tiers]);
+  const [asking, setAsking] = useState(false);
+  const mayRender = render !== null && runs !== null && runs.length > 0;
+  const renderOptions = () => {
+    if (render === null || asking) return;
+    setAsking(true);
+    void askRenderOptions({ projectId: render.projectId, scene: render.scene, view }).finally(() =>
+      setAsking(false),
+    );
+  };
   const working = useSyncExternalStore(
     routed.subscribe,
     () => routed.getState().objects,
@@ -385,18 +416,32 @@ export function Options3d({
         <CostDetail group={group} selected={option} costs={costs} canEdit={canEditModel && mayEdit} />
       ) : null}
       <p className={styles.note}>{t('office.scene3d_layers.options.note')}</p>
-      {canEditModel ? (
+      {canEditModel || mayRender ? (
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={full || !mayEdit}
-            title={full ? t('office.scene3d_layers.options.limit') : undefined}
-            onClick={duplicate}
-            data-testid="scene-3d-option-duplicate"
-          >
-            {t('office.scene3d_layers.options.duplicate')}
-          </button>
+          {canEditModel ? (
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={full || !mayEdit}
+              title={full ? t('office.scene3d_layers.options.limit') : undefined}
+              onClick={duplicate}
+              data-testid="scene-3d-option-duplicate"
+            >
+              {t('office.scene3d_layers.options.duplicate')}
+            </button>
+          ) : null}
+          {mayRender ? (
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={asking}
+              aria-busy={asking ? true : undefined}
+              onClick={renderOptions}
+              data-testid="scene-3d-option-render"
+            >
+              {t('office.scene3d_layers.options.render')}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </section>

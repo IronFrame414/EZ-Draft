@@ -13,6 +13,10 @@
 // EZD-1019 (vault/spikes/EZD-1018.md Decision "Viewing"; vault/build/assumptions/EZD-1019.md Settled "Parts that do
 // not wait on the spike"): with `ar` (the project and its model), the toolbar ends with View in AR after a divider,
 // shown only where the browser opens AR Quick Look (iPad and iPhone Safari; lazy/ar-view).
+// EZD-1118 (S08 Entry points "iPad Fast render button"; vault/build/assumptions/EZD-1118.md Settled "iPad Fast render
+// button": "On the 3D toolbar, iPad only (same rule as EZD-1105), with Run fast renders; icon auto_awesome ... Opens
+// setup with the current camera and Fast selected; the user still presses Generate. Works without a keyboard"): with
+// `render` (the project), the toolbar ends with Fast render on an iPad for a member who may run Fast renders.
 import {
   useCallback,
   useEffect,
@@ -24,10 +28,12 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
 import type { ArModel, ViewInArProps } from '../ar-view';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useCameraMode } from './Navigation3d';
+import { askFastRender, isIpad, renderTiersFor, type RenderTiers } from './render-request';
 import { DISPLAY_MODES, type Scene3d } from './scene';
 import styles from './Toolbar3d.module.css';
 
@@ -155,14 +161,61 @@ const AR_LABELS = {
   failed: 'office.scene3d_layers.ar.failed',
 } as const;
 
+const onIpad = () => isIpad(navigator);
+
+/** EZD-1118: Fast render, on an iPad with Run fast renders: the Render setup with the 3D camera and Fast selected. */
+export function FastRenderButton({
+  scene,
+  projectId,
+  ipad,
+  tiers,
+}: {
+  scene: Scene3d;
+  projectId: string;
+  /** The device test; the tests' stand-in for the browser's. */
+  ipad?: () => boolean;
+  tiers?: RenderTiers;
+}): ReactElement | null {
+  const t = useT();
+  const shown = useSyncExternalStore(noSubscribe, ipad ?? onIpad, ipad ?? notOnServer);
+  const source = tiers ?? renderTiersFor(projectId);
+  const runs = useSyncExternalStore(source.subscribe, source.get, source.get);
+  useEffect(() => {
+    if (shown) void source.load();
+  }, [shown, source]);
+  const [asking, setAsking] = useState(false);
+  if (!shown || runs === null || !runs.includes('fast')) return null;
+  return (
+    <>
+      <span className={styles.divider} aria-hidden="true" />
+      <button
+        type="button"
+        className={styles.tool}
+        disabled={asking}
+        data-testid="scene-3d-fast-render"
+        onClick={() => {
+          setAsking(true);
+          void askFastRender({ projectId, scene }).finally(() => setAsking(false));
+        }}
+      >
+        <Icon name="auto_awesome" size={16} />
+        {t('office.scene3d_layers.fast_render')}
+      </button>
+    </>
+  );
+}
+
 export function Toolbar3d({
   scene,
   children,
   ar,
+  render,
 }: {
   scene: Scene3d;
   children?: ReactNode;
   ar?: { readonly projectId: string; readonly model: ArModel } | null;
+  /** EZD-1118: the project, for the iPad Fast render button. */
+  render?: { readonly projectId: string } | null;
 }): ReactElement {
   const t = useT();
   const section = scene.section;
@@ -290,6 +343,7 @@ export function Toolbar3d({
             showLabel
           />
         ) : null}
+        {render ? <FastRenderButton scene={scene} projectId={render.projectId} /> : null}
       </div>
       <div
         className={styles.modes}

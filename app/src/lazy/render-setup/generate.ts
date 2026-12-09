@@ -13,6 +13,12 @@
 // 3. POST step queue: each render's mask is set and it is queued.
 // EZD-1115 (Settled "visible_object_ids at request"): the start step also sends the ids the angle shows
 // (visible-ids.ts), read at the press; the server keeps the project's own.
+// EZD-1118 (AC-EZD-1118-1 "Three renders are queued, one per option"; vault/build/assumptions/EZD-1118.md Settled "What
+// Generate queues": "One render per option per image (count N gives options × N rows). Each has its design_option_id,
+// a guide image drawn with that option's delta applied, and its own visible_object_ids"): with options queued by
+// Render A/B/C (angle.ts `options`), the press runs steps 1 to 3 once per option, each with that option's id, its own
+// drawing as the guide image and its own visible ids. Every option is started and uploaded before any is queued, so a
+// failed start queues nothing.
 import type { ValueStore } from '../../editor/shared/value-store';
 import { createListeners } from '../../editor/shared/value-store';
 import type { RenderTier } from '../../lib/render-settings/registry';
@@ -277,40 +283,64 @@ export function createGenerate(d: GenerateDeps): Generate {
       if (s.angle === null || card === null || !card.hasModel) return;
       set({ result: { status: 'sending' } });
       try {
-        const url = await guideUrl(s);
-        const body = startBody(s, {
-          tier: card.tier,
-          count: state.count,
-          designOptionId: designOption(),
-          guide: url !== null,
-          visibleObjectIds: visibleIds === null ? null : visibleIds(s),
-        });
-        if (body === null) throw new Error('render_setup.no_angle');
-        const guide = url === null ? null : await (await fetchImpl(url)).blob();
+        const seen = () => (visibleIds === null ? null : visibleIds(s));
+        // EZD-1118: one run per queued option; else one run of the option shown in 3D.
+        const queued = s.options ?? [];
+        const runs =
+          queued.length > 0
+            ? queued.map((o) => ({
+                designOptionId: o.id as string | null,
+                url: o.still,
+                visibleObjectIds: o.visibleObjectIds ?? seen(),
+              }))
+            : [{ designOptionId: designOption(), url: await guideUrl(s), visibleObjectIds: seen() }];
+        const ready: { body: StartBody; guide: Blob | null }[] = [];
+        for (const r of runs) {
+          const body = startBody(s, {
+            tier: card.tier,
+            count: state.count,
+            designOptionId: r.designOptionId,
+            guide: r.url !== null,
+            visibleObjectIds: r.visibleObjectIds,
+          });
+          if (body === null) throw new Error('render_setup.no_angle');
+          ready.push({ body, guide: r.url === null ? null : await (await fetchImpl(r.url)).blob() });
+        }
         const maskInput = directionInputs(s).direct.mask;
         const mask = maskInput === null ? null : await (d.maskImage ?? canvasMaskImage)(maskInput);
-        const startRes = await fetchImpl(base, post(body));
-        if (!startRes.ok) throw new Error(`http_${startRes.status}`);
-        const { renders } = (await startRes.json()) as { renders: Started[] };
         const retry = d.retryDelaysMs !== undefined ? { retryDelaysMs: d.retryDelaysMs } : {};
-        for (const r of renders) {
-          if (guide !== null && r.guideUpload) {
-            await uploadFile(r.guideUpload, guide, {
-              contentType: guide.type || 'image/png',
-              fetchImpl,
-              ...retry,
-            });
+        const started: Started[][] = [];
+        for (const { body, guide } of ready) {
+          const startRes = await fetchImpl(base, post(body));
+          if (!startRes.ok) throw new Error(`http_${startRes.status}`);
+          const { renders } = (await startRes.json()) as { renders: Started[] };
+          for (const r of renders) {
+            if (guide !== null && r.guideUpload) {
+              await uploadFile(r.guideUpload, guide, {
+                contentType: guide.type || 'image/png',
+                fetchImpl,
+                ...retry,
+              });
+            }
+            if (mask !== null && r.maskUpload) {
+              await uploadFile(r.maskUpload, mask, {
+                contentType: 'image/png',
+                fetchImpl,
+                ...retry,
+              });
+            }
           }
-          if (mask !== null && r.maskUpload) {
-            await uploadFile(r.maskUpload, mask, { contentType: 'image/png', fetchImpl, ...retry });
-          }
+          started.push(renders);
         }
-        const queueRes = await fetchImpl(
-          base,
-          post({ step: 'queue', renderIds: renders.map((r) => r.id), mask: mask !== null }),
-        );
-        if (!queueRes.ok) throw new Error(`http_${queueRes.status}`);
-        set({ result: { status: 'queued', renderNos: renders.map((r) => r.renderNo) } });
+        // One queue step per option (the step takes one press's images, 1 to 4).
+        for (const renders of started) {
+          const queueRes = await fetchImpl(
+            base,
+            post({ step: 'queue', renderIds: renders.map((r) => r.id), mask: mask !== null }),
+          );
+          if (!queueRes.ok) throw new Error(`http_${queueRes.status}`);
+        }
+        set({ result: { status: 'queued', renderNos: started.flat().map((r) => r.renderNo) } });
       } catch {
         set({ result: { status: 'failed' } });
       }

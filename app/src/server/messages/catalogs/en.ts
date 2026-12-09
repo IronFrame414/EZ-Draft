@@ -1186,6 +1186,16 @@ export const en = {
     other: '{count} renders queued. They show in Renders when they are done.',
   },
   'office.render_setup.generate.failed': "The render couldn't be started. Try again.",
+  // EZD-1118 (vault/build/assumptions/EZD-1118.md Settled "Wording for Josh to confirm": "Options A, B and C · one
+  // render each" (or "Options A and B …"); "Each option renders separately and is charged separately."; Open rows for
+  // one option and for more than one image).
+  'office.render_setup.options.one': 'Option {a} · one render',
+  'office.render_setup.options.two': 'Options {a} and {b} · one render each',
+  'office.render_setup.options.three': 'Options {a}, {b} and {c} · one render each',
+  'office.render_setup.options.one_many': 'Option {a} · {n} renders',
+  'office.render_setup.options.two_many': 'Options {a} and {b} · {n} renders each',
+  'office.render_setup.options.three_many': 'Options {a}, {b} and {c} · {n} renders each',
+  'office.render_setup.options.charged': 'Each option renders separately and is charged separately.',
   'office.render_setup.generate.offline':
     "You're offline. Generate works again when you're back online.",
   'office.render_setup.status.tier': 'Tier',
@@ -1384,6 +1394,10 @@ export const en = {
   'office.scene3d_layers.options.note':
     'Decorative, non-structural. Client sees layouts and renders only; cost deltas stay in your view.',
   'office.scene3d_layers.options.duplicate': 'Duplicate option',
+  // EZD-1118 (S07 Controls "Render A/B/C"; board S07ThreeD inspector).
+  'office.scene3d_layers.options.render': 'Render A/B/C',
+  // EZD-1118 (vault/build/assumptions/EZD-1118.md Settled "Wording for Josh to confirm": "Fast render").
+  'office.scene3d_layers.fast_render': 'Fast render',
   'office.scene3d_layers.options.limit': 'Options can have at most three (A, B, C).',
   'office.scene3d_layers.options.cost.option': 'Option',
   'office.scene3d_layers.options.cost.item': 'Item',

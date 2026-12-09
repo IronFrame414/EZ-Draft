@@ -10,8 +10,8 @@
 //   mask, previousRenderId? } → 201 { renders: [{ id, renderNo, guideUpload?, maskUpload? }] }: `count` renders made pending with no job
 //   (public.request_render p_queue false), each with signed uploads for its guide image and mask when asked for.
 // - { step: 'queue', renderIds, mask, count } → 202 { renders: [{ id, jobId }] }: each render's mask is set when one was
-//   uploaded, then it is queued (public.queue_render) and render.requested is written. A failed emit is reported and
-//   does not fail the request.
+//   uploaded, then it is queued (public.queue_render) and render.requested is written (EZD-1118: with the render's
+//   design option, so Render A/B/C writes one per option). A failed emit is reported and does not fail the request.
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -203,7 +203,12 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
       try {
         await emit(
           'render.requested',
-          { renderId: r.id, tier: row.tier, count: b.renderIds.length },
+          {
+            renderId: r.id,
+            designOptionId: row.designOptionId,
+            tier: row.tier,
+            count: b.renderIds.length,
+          },
           { tenantId: row.tenantId, projectId: id, actorId: p.session.appUserId },
         );
       } catch (e) {
@@ -224,20 +229,28 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
   }
 }
 
-// The project's renders among `ids`, with their company and tier, read under the member's session (render RLS).
+// The project's renders among `ids`, with their company, tier and design option (EZD-1118: render.requested names the
+// option), read under the member's session (render RLS).
 async function renderRows(
   client: ReturnType<typeof createSessionClient>,
   ids: readonly string[],
   projectId: string,
-): Promise<Map<string, { tenantId: string; tier: RenderTier }>> {
+): Promise<Map<string, { tenantId: string; tier: RenderTier; designOptionId: string | null }>> {
   const { data, error } = await client
     .from('render')
-    .select('id, tenant_id, tier')
+    .select('id, tenant_id, tier, design_option_id')
     .eq('project_id', projectId)
     .in('id', ids);
   if (error) throw error;
   return new Map(
-    (data ?? []).map((r) => [r.id, { tenantId: r.tenant_id, tier: r.tier as RenderTier }]),
+    (data ?? []).map((r) => [
+      r.id,
+      {
+        tenantId: r.tenant_id,
+        tier: r.tier as RenderTier,
+        designOptionId: r.design_option_id ?? null,
+      },
+    ]),
   );
 }
 

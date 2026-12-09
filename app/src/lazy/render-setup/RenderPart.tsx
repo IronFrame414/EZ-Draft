@@ -7,13 +7,15 @@
 // EZD-1109: the inspector's Quality cards and Generate, and the status bar's Tier; one Generate state per page's setup.
 // EZD-1110: the canvas's Renders list under the preview; one list per page's setup.
 // EZD-1113: Rerun with tweak (?rerun=<render>) copies that render's settings into the page's setup, once.
+// EZD-1118: the 3D screen's ask (Render A/B/C, iPad Fast render; scene-3d/render-request.ts) is taken once: its camera
+// becomes the angle, its options are queued and its tier is picked.
 import { useEffect, useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
 import type { RailScreen } from '../../editor/tools/DrawingRail';
 import type { Scene3dOwn } from '../scene-3d';
 import { alignRoom } from './align-room';
-import type { RenderSetupState } from './angle';
+import { takeCameraRequest, type RenderSetupState } from './angle';
 import { AnglePanel } from './AnglePanel';
 import { generateFor } from './generate';
 import { TierStatus } from './GenerateButton';
@@ -67,6 +69,21 @@ export function RenderPart({
     const data = setupDataFor(projectId, own.setup);
     void startRerun({ projectId, setup: own.setup, data, generate: generateFor(projectId, own.setup, data) });
   }, [own, projectId]);
+  const asks = parts?.renderRequest;
+  const ask = useSyncExternalStore(
+    (l) => asks?.subscribe(l) ?? (() => {}),
+    () => asks?.get() ?? null,
+    () => null,
+  );
+  useEffect(() => {
+    // One of the screen's parts takes it; the others find it gone.
+    if (own === undefined || asks === undefined || ask === null) return;
+    if (ask.projectId !== projectId || asks.get() !== ask) return;
+    asks.set(null);
+    own.setup.set(takeCameraRequest(own.setup.get(), ask));
+    if (ask.tier !== null)
+      generateFor(projectId, own.setup, setupDataFor(projectId, own.setup)).pick(ask.tier);
+  }, [own, asks, ask, projectId]);
   if (own === undefined) return null;
   const setup = own.setup;
   const data = setupDataFor(ctx.projectId, setup);

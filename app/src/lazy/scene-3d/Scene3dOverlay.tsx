@@ -167,7 +167,7 @@ export function Scene3dOverlay({
       {pick ? (
         <Object3dMenu pick={pick} scene={scene} canApply={canApply} onEditInPlan={onEditInPlan} />
       ) : null}
-      <Toolbar3d scene={scene} ar={ar}>
+      <Toolbar3d scene={scene} ar={ar} render={ar}>
         {views && canEdit ? <SaveViewButton views={views} /> : null}
       </Toolbar3d>
       <MemoryWarning scene={scene} />

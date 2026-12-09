@@ -60,9 +60,9 @@ export const EVENTS = {
   'reference.layer_converted': { kind: 'internal' },
   // EZD-911: the exports route writes it when an Export markup run is queued.
   'markup.exported': { kind: 'internal' },
-  // EZD-1109: the renders route writes it when Generate queues a render (S08 Events emitted; not in the Hooks internal
-  // list, so log only).
-  'render.requested': { kind: 'log_only' },
+  // EZD-1109: the renders route writes it when Generate queues a render (S08 Events emitted). EZD-1118 (Settled
+  // "render.requested": "Kind internal (as render.completed)").
+  'render.requested': { kind: 'internal' },
   // EZD-1110: written to the event log by the render_finished trigger (20261208130000_render_finished.sql) when a
   // render becomes Needs review or fails.
   'render.completed': { kind: 'internal' },
@@ -447,9 +447,12 @@ export interface EventPayloads {
   'tenant.title_block_updated': { keys: 'show_company'[] };
   'sheet.updated': { sheet: string; panelId: string };
   'catalog.settings_updated': { section: 'appliance_ratings'; applianceTypes: string[] };
-  // EZD-1109: one render Generate queued, its tier and how many images that press asked for.
+  // EZD-1109: one render Generate queued, its tier and how many images that press asked for. EZD-1118 (Settled
+  // "render.requested": "payload render id, option id and tier, no money"): and the design option it renders, null
+  // for none.
   'render.requested': {
     renderId: string;
+    designOptionId: string | null;
     tier: 'fast' | 'standard' | 'photoreal';
     count: number;
   };

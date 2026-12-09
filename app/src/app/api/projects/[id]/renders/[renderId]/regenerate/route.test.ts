@@ -67,6 +67,7 @@ const get = (id = P, renderId = SRC) =>
     params: Promise.resolve({ id, renderId }),
   });
 
+const OPTION = 'aaaaaaaa-0000-4000-8000-00000000000a';
 const QUEUED = {
   ok: true as const,
   renderId: NEW,
@@ -74,6 +75,8 @@ const QUEUED = {
   jobId: 'job-1',
   tier: 'standard' as const,
   tenantId: T,
+  // EZD-1118: the source's design option, which render.requested names.
+  designOptionId: OPTION,
 };
 
 describe('EZD-1113 regenerate route', () => {
@@ -113,7 +116,7 @@ describe('EZD-1113 regenerate route', () => {
     expect(emit).toHaveBeenCalledTimes(1);
     expect(emit).toHaveBeenCalledWith(
       'render.requested',
-      { renderId: NEW, tier: 'standard', count: 1 },
+      { renderId: NEW, designOptionId: OPTION, tier: 'standard', count: 1 },
       { tenantId: T, projectId: P, actorId: U },
     );
   });

@@ -81,7 +81,7 @@ async function requested(
   try {
     await emit(
       'render.requested',
-      { renderId: r.renderId, tier: r.tier, count: 1 },
+      { renderId: r.renderId, designOptionId: r.designOptionId, tier: r.tier, count: 1 },
       { tenantId: r.tenantId, projectId, actorId },
     );
   } catch (e) {
