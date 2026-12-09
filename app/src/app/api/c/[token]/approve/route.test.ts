@@ -5,11 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const approveSend = vi.fn();
 const tunnelAllows = vi.fn(async () => true);
+const kickJobRunner = vi.fn();
 
 vi.mock('../../../../../server/sends/approve', () => ({ approveSend, SIGNATURE_MAX_BYTES: 1_000_000 }));
 vi.mock('../../../../../server/errors/tunnel-throttle', () => ({ tunnelAllows }));
 vi.mock('../../../../../server/errors/route-failure', () => ({ reportRouteFailure: vi.fn(async () => {}) }));
 vi.mock('../../../../../server/auth/ended-session', () => ({ endedSessionResponse: vi.fn(async () => null) }));
+// EZD-1212: a 200 starts the job runner (the Selections PDF job the approval queued).
+vi.mock('../../../../../server/jobs/kick', () => ({ kickJobRunner }));
 
 const TOKEN = 't'.repeat(43);
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]).toString('base64');
@@ -115,5 +118,15 @@ describe('EZD-1211 POST /api/c/[token]/approve', () => {
     const failed = await post(BODY);
     expect(failed.status).toBe(500);
     expect(await codeOf(failed)).toBe('db_unavailable');
+  });
+
+  it('EZD-1212 a 200 starts the job runner once; a refusal does not', async () => {
+    kickJobRunner.mockClear();
+    expect((await post(BODY)).status).toBe(200);
+    expect(kickJobRunner).toHaveBeenCalledTimes(1);
+    kickJobRunner.mockClear();
+    approveSend.mockResolvedValueOnce({ status: 'locked' });
+    expect((await post(BODY)).status).toBe(409);
+    expect(kickJobRunner).not.toHaveBeenCalled();
   });
 });

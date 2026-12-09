@@ -6,6 +6,7 @@
 // server/sheets/tile-signoff.db.test.ts.
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { holdJobQueueShared } from '../../../../../../test-harness/jobs/queue-lock';
 import { setPermissions } from '../../../../../../test-harness/permissions/grant';
 import {
   adminDb,
@@ -102,7 +103,12 @@ describe('EZD-734 /api/projects/[id]/tile-signoff', () => {
   let noViewCookies: Map<string, string>;
   let otherCompanyCookies: Map<string, string>;
 
+  // EZD-1212: a selection_set row queues a Selections PDF export job (the selection_set trigger), so the file holds
+  // the shared job-queue lock until cleanup has removed its rows (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     tenant = await createTenant();
     const tenantB = await createTenant();
     const maker = await createMember({ tenantId: tenant, scope: 'all' });
@@ -127,8 +133,12 @@ describe('EZD-734 /api/projects/[id]/tile-signoff', () => {
   });
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   it('401 with no session, 403 without View projects, 404 for another company or a malformed id', async () => {

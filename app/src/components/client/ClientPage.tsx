@@ -15,6 +15,8 @@
 // selection is chosen; choosing alone is never approval), the confirmation after Approve, and the approved state:
 // the Approved card in place of the Signature card, choices read-only, Approve hidden. Comment is EZD-1204 and
 // Download selections PDF is EZD-1212.
+// EZD-1212 (S18 States "Approved: selections PDF available"): the Approved card and the menu hold Download selections
+// PDF once the send is approved.
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../icon/Icon';
 import { Disclaimer } from '../disclaimer/Disclaimer';
@@ -22,7 +24,7 @@ import { InlineError } from '../states/InlineError';
 import { OfflineBannerView } from '../states/OfflineBanner';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
-import { ApprovedCard } from './ApprovedCard';
+import { ApprovedCard, SelectionsPdfButton } from './ApprovedCard';
 import { ChoiceStep } from './ChoiceStep';
 import { ClientPlans } from './ClientPlans';
 import { SelectionsCard } from './SelectionsCard';
@@ -266,7 +268,7 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
               {label ? t(label.key, label.params) : null}
             </p>
           </div>
-          <ClientMenu page={page} />
+          <ClientMenu page={page} pdfToken={approval !== null ? token : null} />
         </div>
         <div role="tablist" aria-label={t('client.tabs')} className={styles.tabs}>
           <button
@@ -309,7 +311,7 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
         {tab === 'design' ? (
           <SelectionsCard offers={page.offers} selections={selections} onOpen={(i) => setSteps([i])} />
         ) : null}
-        {tab === 'design' && approval !== null ? <ApprovedCard approval={approval} confirmation={confirmed} /> : null}
+        {tab === 'design' && approval !== null ? <ApprovedCard approval={approval} confirmation={confirmed} token={token} /> : null}
         {tab === 'design' && !locked && page.earlierApprovedAt !== undefined && hydrated ? (
           <p className={styles.earlier} data-testid="client-earlier-approval">
             {t('client.earlier_approval', { date: longDate(page.earlierApprovedAt) })}
@@ -346,7 +348,8 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
   );
 }
 
-function ClientMenu({ page }: { page: ClientPageView }) {
+// EZD-1212: once the send is approved the menu also holds Download selections PDF.
+function ClientMenu({ page, pdfToken }: { page: ClientPageView; pdfToken: string | null }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const contact = t('client.contact', { company: page.company });
@@ -376,6 +379,7 @@ function ClientMenu({ page }: { page: ClientPageView }) {
               {page.contact.email}
             </a>
           ) : null}
+          {pdfToken !== null ? <SelectionsPdfButton token={pdfToken} className={styles.menuPdf} /> : null}
         </div>
       ) : null}
     </div>

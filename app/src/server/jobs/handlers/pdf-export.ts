@@ -75,6 +75,7 @@ import { MARKUP_FORMATS, writeMarkupFile, type MarkupExportPayload } from '../ma
 import { PREVIEW_PAGES } from '../../../lib/sheets/detail-sheet';
 import { writeDetailFile, type DetailPdfPayload } from './detail-pdf';
 import { FIELD_PACK_LANGUAGES, writeFieldPackFiles, type FieldPackPdfPayload } from './field-pack-pdf';
+import { writeSelectionsFile, type SelectionsPdfPayload } from './selections-pdf';
 
 type Db = SupabaseClient<Database>;
 
@@ -87,7 +88,9 @@ export type PdfExportPayload =
   | { cad: CadExportPayload }
   | { markup: MarkupExportPayload }
   | { detail: DetailPdfPayload }
-  | { fieldPack: FieldPackPdfPayload };
+  | { fieldPack: FieldPackPdfPayload }
+  // EZD-1212: the Selections PDF of an approved client send, queued by the selection_set insert trigger.
+  | { selections: SelectionsPdfPayload };
 
 export type SetExportPayload = {
   set: SheetSetKind;
@@ -213,6 +216,7 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
     z.strictObject({ cad: z.strictObject({ level: z.uuid().nullable() }) }),
     z.strictObject({ markup: z.strictObject({ versionId: z.uuid(), format: z.enum(MARKUP_FORMATS) }) }),
     z.strictObject({ detail: z.strictObject({ detailId: z.uuid(), page: z.enum(PREVIEW_PAGES) }) }),
+    z.strictObject({ selections: z.strictObject({ sentPackageId: z.uuid() }) }),
     z.strictObject({
       fieldPack: z.strictObject({
         issueId: z.uuid(),
@@ -287,6 +291,13 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
         { tenantId, projectId, dir, detailId: payload.detail.detailId, page: payload.detail.page },
         { readObjects },
       );
+      await ctx.progress(100);
+      return { done: { files: [file] } };
+    }
+
+    // EZD-1212: the Selections PDF, one file, written under the send (not the job's folder).
+    if ('selections' in payload) {
+      const file = await writeSelectionsFile(db, { tenantId, projectId, ...payload.selections });
       await ctx.progress(100);
       return { done: { files: [file] } };
     }

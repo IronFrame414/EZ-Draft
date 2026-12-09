@@ -72,9 +72,12 @@ const STORAGE_POLICIES = [
   'storage_renders_input_insert',
   'storage_renders_device_insert',
   'storage_exports_field_pack_select',
+  'storage_exports_selections_select',
 ];
 // EZD-1411: the field pack PDFs of an issue, read by a member with View projects who can see the project.
 const FIELD_PACK_POLICY = 'storage_exports_field_pack_select';
+// EZD-1212: an approved client send's selections PDF, read by a member with Send to client who can see the project.
+const SELECTIONS_POLICY = 'storage_exports_selections_select';
 // EZD-1014: the 3D model files of one saved version, written through a server-signed upload and read back.
 const MODEL_POLICIES = ['storage_exports_model_insert', 'storage_exports_model_select'];
 // EZD-1101: the one renders policy, a select by project scope.
@@ -231,7 +234,10 @@ describe('EZD-132 file storage', () => {
     // pack's PDF job folder for a member with View projects who can see the project.
     // EZD-1105 (20261209140000): nineteen, storage_renders_device_insert added: a device render's full.png under
     // renders/<tenant>/<project>/<render>/, signed by the server for the render's requester while it runs.
-    expect(names).toHaveLength(19);
+    // EZD-1212 (20261209170000): twenty, storage_exports_selections_select added: a select of a project's selections
+    // PDFs under exports/<tenant>/<project>/selections/<send>.pdf for a member with Send to client who can see the
+    // project.
+    expect(names).toHaveLength(20);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -248,6 +254,7 @@ describe('EZD-132 file storage', () => {
         p.policyname === 'storage_exports_issued_select' ||
         p.policyname === OWN_EXPORT_POLICY ||
         p.policyname === FIELD_PACK_POLICY ||
+        p.policyname === SELECTIONS_POLICY ||
         MODEL_POLICIES.includes(p.policyname);
       // EZD-1109: the renders guide image and mask insert is a renders policy too (closed to the other buckets).
       const rendersPolicy =
@@ -291,6 +298,13 @@ describe('EZD-132 file storage', () => {
         expect(text).toContain("bucket_id = 'exports'");
         expect(text).toContain('field_pack_issue');
         expect(text).toContain('view_projects');
+      }
+      if (p.policyname === SELECTIONS_POLICY) {
+        expect(p.cmd).toBe('SELECT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'exports'");
+        expect(text).toContain("'selections'");
+        expect(text).toContain('send_to_client');
       }
       if (p.policyname === 'storage_exports_issued_select') {
         expect(p.cmd).toBe('SELECT');

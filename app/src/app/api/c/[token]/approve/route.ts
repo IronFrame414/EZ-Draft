@@ -8,10 +8,12 @@
 // already approved, approval_superseded when a newer version was sent, approval_needs_choice when no selection is
 // chosen; 200 `{ approval: { printedName, approvedAt, timeZone, items } }`. Like the page's read it first takes a
 // slot of the error tunnel's per-address throttle (429 past it). Every answer is no-store, no-referrer and noindex.
+// EZD-1212: after a 200 the job runner is started, so the Selections PDF job the approval queued runs right away.
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { tunnelAllows } from '../../../../../server/errors/tunnel-throttle';
 import { eventLogIp } from '../../../../../server/events/event-log';
+import { kickJobRunner } from '../../../../../server/jobs/kick';
 import { approveSend, SIGNATURE_MAX_BYTES } from '../../../../../server/sends/approve';
 import { CLIENT_PAGE_HEADERS } from '../../../../../server/sends/client-page-headers';
 import { MAX_EMAIL } from '../../../../../server/sends/client-verify';
@@ -80,6 +82,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ token: str
     if (r.status === 'locked') return fail(409, 'selection_locked');
     if (r.status === 'superseded') return fail(409, 'approval_superseded');
     if (r.status === 'no_choice') return fail(409, 'approval_needs_choice');
+    // EZD-1212: the approval queued the Selections PDF job (selection_set trigger); start a run after the answer.
+    kickJobRunner();
     return Response.json({ approval: r.approval }, { status: 200, headers: CLIENT_PAGE_HEADERS });
   } catch (e) {
     const ended = await endedSessionResponse(e);

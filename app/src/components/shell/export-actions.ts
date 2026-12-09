@@ -224,6 +224,35 @@ async function runExportJob(
   }
 }
 
+/**
+ * EZD-1212 (assumptions EZD-1212 Settled "Who downloads, and the Q-0209 box"): the Selections PDF of the project's
+ * newest approved client send, made at approval (no job here). Called only once the responsibility box is ticked.
+ * `none`: no approved send; `preparing`: the file is not written yet.
+ */
+export type SelectionsPdfRun =
+  | { outcome: 'ready'; url: string; name: string }
+  | { outcome: 'preparing' | 'none' | 'failed' };
+
+export async function runSelectionsPdf(projectId: string, deps: ExportDeps): Promise<SelectionsPdfRun> {
+  try {
+    const res = await deps.fetch(`/api/projects/${encodeURIComponent(projectId)}/selections-pdf`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ acknowledged: true }),
+    });
+    if (res.status === 404) return { outcome: 'none' };
+    if (!res.ok) return { outcome: 'failed' };
+    const body = await json<{ status?: unknown; url?: unknown; name?: unknown }>(res);
+    if (body?.status === 'preparing') return { outcome: 'preparing' };
+    if (body?.status !== 'ready' || typeof body.url !== 'string' || typeof body.name !== 'string') {
+      return { outcome: 'failed' };
+    }
+    return { outcome: 'ready', url: body.url, name: body.name };
+  } catch {
+    return { outcome: 'failed' };
+  }
+}
+
 /** Runs the permit export and downloads each of its files. */
 export async function exportPermitSet(
   projectId: string,

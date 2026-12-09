@@ -13,6 +13,8 @@ const SIGNED_OUT_DEFINERS = [
   'choose_selection',
   // EZD-1202: the signed-out client page's fields (S18; Q-0700).
   'client_page',
+  // EZD-1212: the approved send's Selections PDF file behind a live client link (S18 States "Approved").
+  'client_selections_pdf',
   // EZD-2032: the storage policy check for a live client link's sheet images.
   'client_sheet_object_readable',
   // EZD-2032: the signed-out client page's Plans tab (S18; Q-0911).

@@ -276,6 +276,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/renders/worker.ts',
       // EZD-1211: the client's Approve writes (or, on a refused approve step, removes) the one signature file exports/<tenant>/<project>/approvals/<selection_set id>.png (no member or anon policy on it), only after approve_selection_set passed its check-only call as anon (docs/architecture.md exception).
       'app/src/server/sends/approve.ts',
+      // EZD-1212: the client's Download selections PDF signs (900 s) the one file exports/<tenant>/<project>/selections/<send>.pdf (no anon policy on exports), only after client_selections_pdf answered that send as approved behind a live link as anon (docs/architecture.md exception).
+      'app/src/server/sends/selections-pdf-file.ts',
       // EZD-1201: the sweep's share link reminder pass (called from api/jobs/sweep/route.ts) runs sweep_share_link_reminders, granted to service_role only (07 share_link.expiring).
       'app/src/server/share-links/sweep.ts',
       // EZD-123: the sweep's daily cleanup enqueue (called from api/jobs/sweep/route.ts) runs enqueue_version_cleanup, granted to service_role only (Q-0700 decisions 03).

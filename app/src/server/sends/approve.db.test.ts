@@ -19,7 +19,9 @@
 //     selection_set row.
 import { randomInt, randomUUID } from 'node:crypto';
 import sharp from 'sharp';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+// EZD-1212: the approve route starts the job runner after a 200 (next/server after(), no request scope here).
+vi.mock('../jobs/kick', () => ({ kickJobRunner: vi.fn() }));
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { setPermissions } from '../../../test-harness/permissions/grant';
 import {

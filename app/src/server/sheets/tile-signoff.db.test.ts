@@ -10,6 +10,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { setPermissions } from '../../../test-harness/permissions/grant';
 import {
   cleanup,
@@ -120,7 +121,12 @@ describe('EZD-734 tile layout client sign-off', () => {
     return r;
   }
 
+  // EZD-1212: a selection_set row queues a Selections PDF export job (the selection_set trigger), so the file holds
+  // the shared job-queue lock until cleanup has removed its rows (EZD-009 Step 8).
+  let releaseQueue: (() => Promise<void>) | undefined;
+
   beforeAll(async () => {
+    releaseQueue = await holdJobQueueShared();
     tenant = await createTenant();
     other = await createTenant();
     projects = await createProjects(tenant, 3);
@@ -136,8 +142,12 @@ describe('EZD-734 tile layout client sign-off', () => {
   }, 240000);
 
   afterAll(async () => {
-    await cleanup();
-    await closeHarness();
+    try {
+      await cleanup();
+      await closeHarness();
+    } finally {
+      await releaseQueue?.();
+    }
   });
 
   it('AC-EZD-734-1 @smoke a signed-off layout shows who signed and when; another company reads nothing', async () => {

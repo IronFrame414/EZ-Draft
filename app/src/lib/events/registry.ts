@@ -565,9 +565,10 @@ export interface EventPayloads {
   'export.responsibility_acknowledged': {
     action: 'export';
     // EZD-911: markup_pdf, the Export markup PDF overlay. EZD-815: detail_pdf, the Detail (PDF) of the open detail.
-    output: 'permit_set' | 'client_set' | 'scope_pdf' | 'markup_pdf' | 'detail_pdf';
-    jobId: string;
-  };
+    // EZD-1212: selections_pdf, the Selections PDF of the newest approved client send (made at approval, no job of
+    // the member's), named by the send.
+    output: 'permit_set' | 'client_set' | 'scope_pdf' | 'markup_pdf' | 'detail_pdf' | 'selections_pdf';
+  } & ({ jobId: string } | { sentPackageId: string });
   'field_pack.responsibility_acknowledged': {
     action: 'issue';
     output: 'field_pack';

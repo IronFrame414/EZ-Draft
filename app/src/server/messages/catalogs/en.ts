@@ -904,6 +904,10 @@ export const en = {
   'office.export_menu.files': '{n} files',
   'office.export_menu.download_all': 'Download all',
   'office.export_menu.scope_pdf': 'Scope PDF',
+  // EZD-1212: the Selections PDF entry (members with Send to client); wording for Josh except the name (08 Exports).
+  'office.export_menu.selections_pdf': 'Selections PDF',
+  'office.export_menu.selections_preparing': 'The selections PDF is being made. Try again in a minute.',
+  'office.export_menu.selections_none': 'No approved selections yet.',
   'office.export_menu.scope_version': 'Version',
   'office.export_menu.scope_working_copy': 'Working copy',
   'office.export_menu.scope_version_no': 'Version {n}',
@@ -6451,6 +6455,11 @@ export const en = {
   'client.approved_thanks': 'Thank you. Your approval is recorded.',
   'client.approved_items': 'Approved selections',
   'client.earlier_approval': 'You approved an earlier version on {date}. This version needs a new signature.',
+  // EZD-1212: the approved send's Selections PDF (S18 menu and confirmation); wording for Josh
+  // (vault/build/assumptions/EZD-1212.md) except the button, which is spec text.
+  'client.download_pdf': 'Download selections PDF',
+  'client.pdf_preparing': 'Your PDF is being made. Try again in a minute.',
+  'client.pdf_failed': "Couldn't download the PDF. Try again.",
   // EZD-919: the supplier note page (Copy link of Keep plan, flag to supplier); wording for Josh
   // (vault/build/assumptions/EZD-919.md).
   'client.supplier_note_title': 'Note from {company}',

@@ -2504,6 +2504,9 @@ isOneToOne: false
 "client_page":
 { Args: { "p_token_hash": string }; Returns: Json
                            },
+"client_selections_pdf":
+{ Args: { "p_token_hash": string }; Returns: Json
+                           },
 "client_sheet_object_readable":
 { Args: { "p_name": string }; Returns: boolean
                            },
@@ -2911,6 +2914,9 @@ isOneToOne: false
 { Args: { "p_project": string }; Returns: Json
                            },
 "project_selections":
+{ Args: { "p_project": string }; Returns: Json
+                           },
+"project_selections_pdf":
 { Args: { "p_project": string }; Returns: Json
                            },
 "publish_field_tasks":
