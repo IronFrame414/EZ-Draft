@@ -855,7 +855,8 @@
     "EZD-1211",
     "EZD-1205",
     "EZD-734",
-    "EZD-1105"
+    "EZD-1105",
+    "EZD-1212"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5077,6 +5078,14 @@
       "ts": "2026-12-09T18:02:44Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1212",
+      "title": "Selections PDF",
+      "commit": "2863d05ce",
+      "ts": "2026-12-09T19:29:30Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5781,7 +5790,7 @@
     }
   },
   "running": {},
-  "advisories_checked_at": "2026-12-09T12:13:59Z",
+  "advisories_checked_at": "2026-12-09T18:14:42Z",
   "hold": {
     "EZD-1203": {
       "holders": [
