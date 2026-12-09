@@ -147,6 +147,41 @@ describe('EZD-1208 project selections route', () => {
     expect(JSON.stringify(json)).not.toMatch(/price|cost|sell|markup/i);
   });
 
+  // EZD-1211 (assumptions EZD-1211 Settled "Pointer owed by EZD-1211: the S08 Selections list").
+  it('EZD-1211 also answers whether the project has a client send, and the sends\' offers with the choice or open', async () => {
+    const sql = harnessSql();
+    const second = randomUUID();
+    await sql`update public.sent_package set shared = ${sql.json({
+      offers: [
+        {
+          offerId: offer,
+          kind: 'edge_profile',
+          label: 'Countertop edge',
+          choices: [
+            { key: 'eased', label: 'Eased', priceDeltaTotal: 0 },
+            { key: 'half_bullnose', label: 'Half bullnose', priceDeltaTotal: 240 },
+          ],
+        },
+        { offerId: second, kind: 'finish', label: 'Hardware', choices: [{ key: 'pull', label: '5" pull' }, { key: 'knob', label: 'Knob' }] },
+      ],
+    } as never)} where id = ${sendId}::uuid`;
+    state.store = new Map(member);
+    const { res, json } = await get(project);
+    expect(res.status).toBe(200);
+    const body = json as { sent: boolean; offers: Record<string, unknown>[] };
+    expect(body.sent).toBe(true);
+    expect(body.offers).toEqual([
+      { offerId: offer, kind: 'edge_profile', label: 'Countertop edge', choice: 'Half bullnose', chosenAt: expect.any(String) },
+      { offerId: second, kind: 'finish', label: 'Hardware', choice: null, chosenAt: null },
+    ]);
+    expect(JSON.stringify(json)).not.toMatch(/price|cost|sell|markup/i);
+
+    // A project with no client send: the Render tab keeps the model's rows.
+    state.store = new Map(otherCompany);
+    const own = await get(otherProject);
+    expect(own.json).toEqual({ selections: [], sent: false, offers: [] });
+  });
+
   it('refuses no session, no View projects, a bad id, a project out of scope and another company', async () => {
     state.store = new Map();
     expect((await get(project)).res.status).toBe(401);

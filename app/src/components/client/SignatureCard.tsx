@@ -7,6 +7,7 @@
 // drawn with pointer events (finger or stylus), with Clear. The caption under it reads "{name} · {date} · approving
 // Version N". The open-items note lists the offers still without a choice. Approve is EZD-1211: the verify answer
 // only unlocks the page, and Approve sends the email again for the server to check.
+// EZD-1211: `signaturePng` draws the strokes once more on a canvas of the pad's size and gives the PNG Approve sends.
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { Icon } from '../icon/Icon';
 import { useT } from '../../lib/messages';
@@ -267,4 +268,33 @@ function drawStroke(ctx: CanvasRenderingContext2D, s: readonly Point[]) {
   if (s.length === 1) ctx.lineTo(s[0].x + 0.5, s[0].y + 0.5);
   for (let i = 1; i < s.length; i++) ctx.lineTo(s[i].x, s[i].y);
   ctx.stroke();
+}
+
+/** The pad's pixel size (the canvas attributes above). */
+const PAD = { width: 680, height: 160 } as const;
+// The ink of the stored signature: the board's ink colour, fixed so the file reads the same from any theme.
+const SIGNATURE_INK = '#14171c';
+
+/**
+ * EZD-1211: the strokes as a PNG data URL on a clear background, for Approve; null with no stroke or no canvas
+ * (assumptions EZD-1211 Settled "Signature image": the browser sends the pad as PNG).
+ */
+export function signaturePng(strokes: readonly Point[][]): string | null {
+  if (strokes.length === 0 || typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = PAD.width;
+  canvas.height = PAD.height;
+  const ctx = canvas.getContext?.('2d') ?? null;
+  if (!ctx) return null;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = SIGNATURE_INK;
+  for (const s of strokes) drawStroke(ctx, s);
+  try {
+    const url = canvas.toDataURL('image/png');
+    return url.startsWith('data:image/png;base64,') ? url : null;
+  } catch {
+    return null;
+  }
 }

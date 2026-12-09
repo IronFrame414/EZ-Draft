@@ -272,6 +272,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/renders/check-sweep.ts',
       // EZD-1104a: the local render worker's claim signs the claimed render's guide, mask and one result upload, and its complete reads that upload, writes the copies and finishes the job (no member or anon policy on renders; job_complete is service_role only), after render_worker_claim / render_worker_complete checked the worker's key and claim as anon (docs/architecture.md exception).
       'app/src/server/renders/worker.ts',
+      // EZD-1211: the client's Approve writes (or, on a refused approve step, removes) the one signature file exports/<tenant>/<project>/approvals/<selection_set id>.png (no member or anon policy on it), only after approve_selection_set passed its check-only call as anon (docs/architecture.md exception).
+      'app/src/server/sends/approve.ts',
       // EZD-1201: the sweep's share link reminder pass (called from api/jobs/sweep/route.ts) runs sweep_share_link_reminders, granted to service_role only (07 share_link.expiring).
       'app/src/server/share-links/sweep.ts',
       // EZD-123: the sweep's daily cleanup enqueue (called from api/jobs/sweep/route.ts) runs enqueue_version_cleanup, granted to service_role only (Q-0700 decisions 03).

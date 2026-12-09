@@ -83,4 +83,9 @@ export const WRITE_PERMISSION_EXEMPTIONS: ReadonlyArray<{ path: string; reason: 
     reason:
       "the signed-out client's email check before signing (no member session; the link is the key); anon may only run verify_client_email, which checks the live link, compares with the project's customer email and counts wrong tries (EZD-1210; R24 #32; 03b rule 11)",
   },
+  {
+    path: 'app/src/app/api/c/[token]/approve/route.ts',
+    reason:
+      "the signed-out client's Approve (no member session; the link is the key); anon may only run approve_selection_set, which checks the live link, the email again under the verify limit, the printed name, one chosen selection, and that the send is the newest and not approved yet; the signature file is written only after that check, in the send's own approvals folder (EZD-1211; S18 Approve)",
+  },
 ];

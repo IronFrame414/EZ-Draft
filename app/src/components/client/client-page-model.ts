@@ -25,7 +25,17 @@ export type ClientPageView = {
   // EZD-1215 (assumptions EZD-1215 Settled "What is stored on sent_package"): the sheet numbers the contractor ticked,
   // in set order; absent for a send without the list (a Share from another tab, or a send made before EZD-1215).
   sheets?: string[];
+  // EZD-1211 (S18 States "Approved", "New version sent"): this send's approval record, absent until the client
+  // approves; and when an earlier client send of the project was approved, when (the newest such approval).
+  approval?: ClientApproval;
+  earlierApprovedAt?: string;
 };
+
+// EZD-1211 (assumptions EZD-1211 Settled "Approved state and confirmation"): what the page shows of an approval: the
+// signer, the time and the device's time zone at approval, and each offer of the send with the chosen item or null
+// (still open). No email, IP or signature.
+export type ClientApprovalItem = { label: string; choice: string | null };
+export type ClientApproval = { printedName: string; approvedAt: string; timeZone: string; items: ClientApprovalItem[] };
 
 // One choice of an offer. No cost or sell field: only an edge choice carries its price difference as a total (S18b
 // Decision 2), in dollars.
@@ -274,4 +284,58 @@ export function signatureCaption(
     key: version.kind === 'rev' ? 'client.signature_caption.rev' : 'client.signature_caption.version',
     params: { name, date: longDate(nowIso, timeZone), n: version.no },
   };
+}
+
+// EZD-1211 (S18 Approve; S18 Decision 1; assumptions EZD-1211 Settled "Approve conditions", "Approved state and
+// confirmation").
+
+/** The approval record as the database answers it (`tz` there), keeping only the listed fields; null when not one. */
+export function toClientApproval(raw: unknown): ClientApproval | null {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const printedName = text(r.printedName, 200);
+  const tz = typeof r.timeZone === 'string' ? r.timeZone : r.tz;
+  if (!printedName || typeof r.approvedAt !== 'string' || Number.isNaN(Date.parse(r.approvedAt))) return null;
+  const items: ClientApprovalItem[] = [];
+  for (const i of Array.isArray(r.items) ? (r.items as unknown[]) : []) {
+    if (i === null || typeof i !== 'object') continue;
+    const q = i as Record<string, unknown>;
+    const label = text(q.label, 100);
+    if (!label) continue;
+    items.push({ label, choice: text(q.choice, 200) });
+  }
+  return {
+    printedName,
+    approvedAt: r.approvedAt,
+    timeZone: typeof tz === 'string' && tz !== '' ? tz : 'America/New_York',
+    items,
+  };
+}
+
+/**
+ * Approve is enabled when the email is verified, a printed name is typed (1 to 200 characters after trimming), the
+ * signature has at least one stroke, and at least one offer is chosen. A send with no offers needs only the first
+ * three. Choosing alone is never approval.
+ */
+export function canApprove(o: {
+  verified: boolean;
+  printedName: string;
+  strokes: number;
+  offers: readonly ClientOffer[];
+  selections: Record<string, string>;
+}): boolean {
+  const name = o.printedName.trim();
+  if (!o.verified || name.length < 1 || name.length > 200 || o.strokes < 1) return false;
+  return o.offers.length === 0 || o.offers.some((offer) => chosenChoice(offer, o.selections) !== null);
+}
+
+/** An approval's chosen items and the labels still open, each in the send's order. */
+export function approvalLists(approval: ClientApproval): { chosen: { label: string; choice: string }[]; open: string[] } {
+  const chosen: { label: string; choice: string }[] = [];
+  const open: string[] = [];
+  for (const i of approval.items) {
+    if (i.choice === null) open.push(i.label);
+    else chosen.push({ label: i.label, choice: i.choice });
+  }
+  return { chosen, open };
 }

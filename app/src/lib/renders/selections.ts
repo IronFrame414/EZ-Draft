@@ -2,8 +2,8 @@
 // (server/renders/view.ts) uses the same rows without reaching into a lazy module (11 Performance rule 7).
 // EZD-1108 (S08 Controls "Selections list | Inspector | Shows selections not visible in render: countertop edge (with
 // client choice date), cabinet finish, hardware, grout (open). | Read only."; board S08Render "Selections · Not visible
-// in render"; vault/build/assumptions/EZD-1108.md Settled "Selections not in render": until EZD-1211's selection_set
-// the list comes from the model, each item marked open). Pure: the four rows, with the model's value where the model
+// in render"; vault/build/assumptions/EZD-1108.md Settled "Selections not in render": until the project's first client send
+// the list comes from the model, each item marked open; after it, EZD-1211's rows below). Pure: the four rows, with the model's value where the model
 // holds one. The model fields read: the countertop pieces' edge `profileId`s (EZD-417; named from the edge profile
 // library, which the panel reads once when there is one) and the cabinet run members' `finish` text (EZD-402). The
 // tile layout holds only the joint size (EZD-733) and the model has no hardware, so those rows have no value.
@@ -12,15 +12,63 @@ import type { Objects } from '../../editor/model/patches';
 export const SELECTION_ROWS = ['countertop_edge', 'cabinet_finish', 'hardware', 'grout'] as const;
 export type SelectionRow = (typeof SELECTION_ROWS)[number];
 
+// EZD-1211 (assumptions EZD-1211 Settled "Pointer owed by EZD-1211: the S08 Selections list"): once the project has a
+// client send the list is the selection rows: one row per offer of the client sends (the newest send per offer), the
+// client's newest choice or open. The model rows above apply only before any send.
 export type Selection = {
-  readonly row: SelectionRow;
-  /** The model's value, or null when the model holds none. */
+  /** One of the four model rows, or `offer` for a row of a client send (named by `label`). */
+  readonly row: SelectionRow | 'offer';
+  /** The model's value or the client's chosen item, or null when there is none. */
   readonly value: string | null;
   /** The model holds a value whose name is not known yet (an edge profile before its library is read). */
   readonly pending?: true;
-  /** Client chose / open: open until EZD-1211 brings the client's choices. */
-  readonly status: 'open';
+  /** Client chose / open. A model row is always open. */
+  readonly status: 'open' | 'chosen';
+  /** An offer row: the offer's id, its label as sent, and when the client chose. */
+  readonly offerId?: string;
+  readonly label?: string;
+  readonly chosenAt?: string;
 };
+
+/** One offer of the project's client sends with the client's newest choice (GET /api/projects/[id]/selections). */
+export type SentOffer = {
+  offerId: string;
+  kind: string;
+  label: string;
+  choice: string | null;
+  chosenAt: string | null;
+};
+
+/** `sent`: the project has a client send. */
+export type SentOffers = { sent: boolean; offers: SentOffer[] };
+
+/** The selection rows of the client sends: chosen with the item and its date, or open. */
+export function selectionsFromSends(offers: readonly SentOffer[]): Selection[] {
+  return offers.map((o) =>
+    o.choice !== null
+      ? {
+          row: 'offer',
+          offerId: o.offerId,
+          label: o.label,
+          value: o.choice,
+          status: 'chosen',
+          ...(o.chosenAt !== null ? { chosenAt: o.chosenAt } : {}),
+        }
+      : { row: 'offer', offerId: o.offerId, label: o.label, value: null, status: 'open' },
+  );
+}
+
+/** A stable key for a row: the model row's name or the offer's id. */
+export function selectionKey(s: Selection): string {
+  return s.row === 'offer' ? `offer:${s.offerId ?? s.label ?? ''}` : s.row;
+}
+
+/** "Oct 11, 2026" for a row's choice date, in the given time zone (undefined: the device's). */
+export function choiceDate(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone }).format(
+    new Date(iso),
+  );
+}
 
 const CABINET_MEMBERS = new Set([
   'cabinet_box',
@@ -74,7 +122,9 @@ function countertopEdge(objects: Objects | null, profileName: ProfileName): Sele
 export function selectionsOf(
   objects: Objects | null,
   profileName: ProfileName = () => null,
+  sent: SentOffers | null = null,
 ): Selection[] {
+  if (sent !== null && sent.sent) return selectionsFromSends(sent.offers);
   return SELECTION_ROWS.map((row) =>
     row === 'countertop_edge'
       ? countertopEdge(objects, profileName)

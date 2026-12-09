@@ -6,6 +6,7 @@
 // style tiles (drawn in CSS, so a press loads nothing and asks nothing), the four ways to direct the render and their
 // inputs, the selections not visible in the render and the approval note. EZD-1109: the Quality cards (after the
 // direction, as the board) and Generate (under the approval note).
+import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -38,7 +39,14 @@ import {
   type StylePreset,
 } from './direct';
 import { PREVIEW_TINTS } from './preview-tint';
-import { countertopProfileIds, selectionsOf, type SelectionRow } from './selections';
+import {
+  choiceDate,
+  countertopProfileIds,
+  selectionKey,
+  selectionsOf,
+  type SelectionRow,
+  type SentOffers,
+} from './selections';
 import { useAngleName } from './RenderSetup';
 import { useSetup } from './StepBar';
 import styles from './RenderSetup.module.css';
@@ -178,6 +186,17 @@ function ToolBody({ setup }: { setup: ValueStore<RenderSetupState> }): ReactElem
   }
 }
 
+/** GET /api/projects/[id]/selections: the client sends' offers with the client's choice or open (EZD-1211). */
+async function fetchSentOffers(projectId: string): Promise<SentOffers> {
+  const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/selections`, {
+    cache: 'no-store',
+    credentials: 'same-origin',
+  });
+  if (res.status !== 200) throw new Error('selections_load_failed');
+  const body = (await res.json()) as Partial<SentOffers>;
+  return { sent: body.sent === true, offers: Array.isArray(body.offers) ? body.offers : [] };
+}
+
 export function StylePanel({
   setup,
   objects,
@@ -207,9 +226,24 @@ export function StylePanel({
       live = false;
     };
   }, [hasProfile, profiles]);
+  // EZD-1211: the client sends' selection rows, read once; until they arrive (and for a project with no client send)
+  // the list is the model's.
+  const projectId = useParams<{ id?: string }>()?.id ?? null;
+  const [sent, setSent] = useState<SentOffers | null>(null);
+  useEffect(() => {
+    if (projectId === null) return;
+    let live = true;
+    fetchSentOffers(projectId)
+      .then((r) => live && setSent(r))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [projectId]);
   const selections = selectionsOf(
     objects,
     (id) => profiles?.find((p) => p.id.toLowerCase() === id.toLowerCase())?.name ?? null,
+    sent,
   );
   return (
     <div className={styles.panel} data-testid="render-style-panel">
@@ -284,17 +318,24 @@ export function StylePanel({
           </div>
           {selections.map((s) => (
             <div
-              key={s.row}
+              key={selectionKey(s)}
               className={styles.selection}
               data-testid="render-selection"
               data-row={s.row}
+              data-status={s.status}
             >
-              <span className={styles.selectionName}>{t(SELECTION_LABEL[s.row])}</span>
+              <span className={styles.selectionName}>
+                {s.row === 'offer' ? s.label : t(SELECTION_LABEL[s.row])}
+              </span>
               <span className={styles.selectionValue}>
                 {s.value ?? (s.pending ? '…' : t('office.render_setup.selections.none'))}
                 <span className={styles.selectionOpen}>
                   {' · '}
-                  {t('office.render_setup.selections.open')}
+                  {s.status === 'chosen'
+                    ? s.chosenAt !== undefined
+                      ? t('office.render_setup.selections.client_chose_on', { date: choiceDate(s.chosenAt) })
+                      : t('office.render_setup.selections.client_chose')
+                    : t('office.render_setup.selections.open')}
                 </span>
               </span>
             </div>

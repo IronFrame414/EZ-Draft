@@ -55,7 +55,8 @@ const TRANSACTION = { mode: 'transaction' } as const;
 export const EVENT_LOG: EventLogRules = {
   // EZD-717: public.issue_permit_set writes the row in the issue's own transaction.
   'plan_set.issued': TRANSACTION,
-  'selection.approved': SINK,
+  // EZD-1211: public.approve_selection_set writes the row in the approval's own transaction.
+  'selection.approved': TRANSACTION,
   // EZD-718: the permit_revision insert trigger writes the row in the send's or issue's own transaction.
   'revision.created': TRANSACTION,
   'change_order.sent': SINK,

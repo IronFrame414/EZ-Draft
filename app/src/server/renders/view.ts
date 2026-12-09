@@ -10,7 +10,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import type { Objects } from '../../editor/model/patches';
-import { selectionsOf, type Selection } from '../../lib/renders/selections';
+import { selectionsFromSends, selectionsOf, type Selection } from '../../lib/renders/selections';
+import { listProjectSelectionOffers } from '../sends/selections';
 import { listEdgeProfiles } from '../countertops/edge-profiles';
 import { MEDIA_BUCKET, sitePhotoDisplayPath, sitePhotoUploadPath } from '../site-photos/paths';
 import { SIGNED_DOWNLOAD_SECONDS, StorageError } from '../storage/objects';
@@ -136,8 +137,13 @@ async function signAll(
   return out;
 }
 
-/** The current model's selection rows (until EZD-1211's selection set; EZD-1108 Settled "Selections not in render"). */
+/**
+ * The selection rows: the client sends' offers with the client's choice or open once the project has a client send
+ * (EZD-1211), else the current model's rows (EZD-1108 Settled "Selections not in render").
+ */
 async function readSelections(client: Client, projectId: string): Promise<Selection[]> {
+  const sent = await listProjectSelectionOffers(client, projectId);
+  if (sent !== null && sent.sent) return selectionsFromSends(sent.offers);
   const objects = await client
     .from('model_object')
     .select('object_id, type, data, schema_version')

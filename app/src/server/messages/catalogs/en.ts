@@ -1161,6 +1161,9 @@ export const en = {
   'office.render_setup.selections.grout': 'Grout color',
   'office.render_setup.selections.none': 'Not chosen',
   'office.render_setup.selections.open': 'open',
+  // EZD-1211: a row the client chose on a client send (wording rows in vault/build/assumptions/EZD-1211.md).
+  'office.render_setup.selections.client_chose': 'client chose',
+  'office.render_setup.selections.client_chose_on': 'client chose {date}',
   'office.render_setup.approval.lead': 'Two steps before the client page:',
   'office.render_setup.approval.approve': 'Approve',
   'office.render_setup.approval.then': ', then',
@@ -6418,6 +6421,19 @@ export const en = {
   'client.still_open': 'Still open: {items}',
   'client.approve_later': 'You can approve now and choose these later.',
   'client.verify_failed': "Couldn't check your email. Try again.",
+  // EZD-1211: Approve and the approved state (board S18Client "Approve"; S18 States "Approved", "New version sent";
+  // wording rows in vault/build/assumptions/EZD-1211.md).
+  'client.approve': 'Approve',
+  'client.approving': 'Approving…',
+  'client.approve_failed': "Couldn't record your approval. Try again.",
+  // Approve refused. Client keys, not `error.`: the shared error messages ride on every office page (CLAUDE.md rule 11).
+  'client.approve_superseded': 'A newer version was sent. Open the newest link to approve.',
+  'client.approve_needs_choice': 'Choose at least one selection before you approve.',
+  'client.approved_title': 'Approved',
+  'client.approved_by': 'Signed by {name} · {date}',
+  'client.approved_thanks': 'Thank you. Your approval is recorded.',
+  'client.approved_items': 'Approved selections',
+  'client.earlier_approval': 'You approved an earlier version on {date}. This version needs a new signature.',
   // EZD-919: the supplier note page (Copy link of Keep plan, flag to supplier); wording for Josh
   // (vault/build/assumptions/EZD-919.md).
   'client.supplier_note_title': 'Note from {company}',

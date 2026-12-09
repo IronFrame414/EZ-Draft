@@ -23,7 +23,9 @@ export const EVENTS = {
   // Outbound webhooks to EZ Binder, and Added in Round 24 under Delivery rules (07 Hooks)
   // EZD-717: written to the event log by public.issue_permit_set; delivery to EZ Binder stays out of v1 (Q-0190).
   'plan_set.issued': { kind: 'webhook' },
-  'selection.approved': { kind: 'webhook', later: 'EZD-1211' },
+  // EZD-1211: written to the event log by public.approve_selection_set in the approval's transaction; delivery to
+  // EZ Binder stays out of v1 (Q-0190).
+  'selection.approved': { kind: 'webhook' },
   // EZD-718: written to the event log by the permit_revision insert trigger (20261202180000_revision_changes.sql) when
   // Rev 1+ is numbered; delivery to EZ Binder stays out of v1 (Q-0190).
   'revision.created': { kind: 'webhook' },
@@ -256,7 +258,18 @@ export function isRegisteredEvent(name: string): name is EventName {
 // Each emitting ticket narrows its own entry here.
 export interface EventPayloads {
   'plan_set.issued': Record<string, unknown>;
-  'selection.approved': Record<string, unknown>;
+  // EZD-1211 (S18 Events "selection.approved (includes chosen and open items)"): the actor is the client, so the
+  // request IP rides here and not in the row's ip column.
+  'selection.approved': {
+    projectId: string;
+    sentPackageId: string;
+    selectionSetId: string;
+    modelVersionId: string;
+    actor: 'client';
+    ip: string | null;
+    chosen: { label: string; choice: string }[];
+    open: string[];
+  };
   'revision.created': Record<string, unknown>;
   'change_order.sent': Record<string, unknown>;
   // EZD-1611c (assumptions EZD-1611c "When and how the row is written"): the project, the sent or issued version

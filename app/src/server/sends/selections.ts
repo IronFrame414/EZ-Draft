@@ -58,3 +58,36 @@ export async function listProjectSelections(db: Db, projectId: string): Promise<
     sentPackageId: String(r.sentPackageId),
   }));
 }
+
+// EZD-1211 (assumptions EZD-1211 Settled "Pointer owed by EZD-1211: the S08 Selections list"): whether the project
+// has a client send, and each offer of its client sends (the newest send per offer) with the client's newest choice
+// by its label, or null while it is open. Null when the project is out of reach. No price field.
+export type ProjectSelectionOffer = {
+  offerId: string;
+  kind: string;
+  label: string;
+  choice: string | null;
+  chosenAt: string | null;
+};
+
+export type ProjectSelectionOffers = { sent: boolean; offers: ProjectSelectionOffer[] };
+
+export async function listProjectSelectionOffers(db: Db, projectId: string): Promise<ProjectSelectionOffers | null> {
+  const { data, error } = await db.rpc('project_selection_offers', { p_project: projectId });
+  if (error) throw error;
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) return null;
+  const r = data as Record<string, unknown>;
+  const rows = Array.isArray(r.offers) ? (r.offers as Record<string, unknown>[]) : [];
+  return {
+    sent: r.sent === true,
+    offers: rows
+      .filter((o) => typeof o.offerId === 'string' && typeof o.label === 'string')
+      .map((o) => ({
+        offerId: String(o.offerId),
+        kind: String(o.kind),
+        label: String(o.label),
+        choice: typeof o.choice === 'string' ? o.choice : null,
+        chosenAt: typeof o.chosenAt === 'string' ? o.chosenAt : null,
+      })),
+  };
+}

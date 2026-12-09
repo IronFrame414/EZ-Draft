@@ -46,6 +46,12 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'project_selections', args: { p_project: null } },
   // EZD-1210: the client's email check before signing (anon only).
   { fn: 'verify_client_email', args: { p_token_hash: null, p_email: null } },
+  // EZD-1211: the client's Approve (anon only) and the members' read of the client sends' offers (authenticated).
+  {
+    fn: 'approve_selection_set',
+    args: { p_token_hash: null, p_email: null, p_printed_name: null, p_tz: null, p_ip: null, p_set_id: null },
+  },
+  { fn: 'project_selection_offers', args: { p_project: null } },
   { fn: 'renew_share_link', args: { p_sent_package: null, p_expiry_days: null, p_ip: null } },
   { fn: 'revoke_share_link', args: { p_sent_package: null } },
   { fn: 'list_share_links', args: { p_project: null } },

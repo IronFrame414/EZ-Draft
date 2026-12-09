@@ -197,3 +197,47 @@
 .footer {
   padding: 8px 16px 16px;
 }
+
+/* EZD-1211: the Approve bar (board S18Client footer), kept in reach at the bottom of the phone. */
+.earlier {
+  margin: 12px 0 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-700);
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 16px;
+  background: var(--ez-surface);
+  border-top: 1px solid var(--ez-border);
+}
+
+.approve {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--ez-touch-target);
+  padding: 12px;
+  border: 0;
+  border-radius: var(--ez-radius-10);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font: inherit;
+  font-size: var(--ez-text-15);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.approve:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.approveError {
+  margin: 0 0 8px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
