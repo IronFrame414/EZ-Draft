@@ -3,18 +3,27 @@
 // The signed-out client link at the board's phone size (390 x 844). Each test makes its own company and a client send
 // of the permit set written through the service-role harness, with its client_sheet_images job: queued for later
 // (the images do not exist yet) or done, with two sheet images in Storage. No live service.
+// EZD-1205 (AC-EZD-1205-1 "Shared sheets open"; spec ref "switches the sheet list and the image job to the sheets ticked
+// in the Send to client composer (EZD-1215)"): from the Sheets screen the composer sends two of the permit set's sheets
+// (A3.0 and A1.0 left ticked); the server's client_sheet_images job images them; the client link's Plans tab lists
+// exactly those two, in set order (A1.0 before A3.0, sheet set rules 09h), and each opens in the viewer. Fixture S
+// (P1 "bravo", client "Zed Co") in its own company. The send is made at desktop 1600 x 1000, the link opened at 390 x 844.
+import type { Page } from '@playwright/test';
 import sharp from 'sharp';
 import { newClientToken } from '../src/server/sends/token';
 import {
   adminDb,
   cleanup,
   closeHarness,
+  createMember,
   createProjects,
   createTenant,
   expect,
   harnessSql,
+  setPermissions,
   test,
 } from '../test-harness/e2e/test';
+import { seedFixtureS } from '../test-harness/projects-fixture';
 
 const SHEETS = [
   { number: 'A0.0', title: 'Cover', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
@@ -70,21 +79,21 @@ async function sheetSend(opts: { images: 'ready' | 'preparing' | 'no_job' | 'no_
   return token;
 }
 
+test.afterAll(async () => {
+  try {
+    for (const m of made) {
+      const rows = await harnessSql()<{ name: string }[]>`
+        select name from storage.objects where bucket_id = 'exports' and name like ${`${m.tenant}/${m.project}/%`}`;
+      if (rows.length > 0) await adminDb().storage.from('exports').remove(rows.map((r) => r.name));
+    }
+    await cleanup();
+  } finally {
+    await closeHarness();
+  }
+});
+
 test.describe('EZD-2032 client Plans tab', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
-
-  test.afterAll(async () => {
-    try {
-      for (const m of made) {
-        const rows = await harnessSql()<{ name: string }[]>`
-          select name from storage.objects where bucket_id = 'exports' and name like ${`${m.tenant}/${m.project}/%`}`;
-        if (rows.length > 0) await adminDb().storage.from('exports').remove(rows.map((r) => r.name));
-      }
-      await cleanup();
-    } finally {
-      await closeHarness();
-    }
-  });
 
   test('AC-EZD-2032-2 @smoke the Plans tab lists the set\'s sheets in set order; tapping one opens it with pinch zoom and pan', async ({
     page,
@@ -140,6 +149,69 @@ test.describe('EZD-2032 client Plans tab', () => {
       await expect(page.locator('[data-client-state="active"]')).toBeVisible();
       await expect(page.getByRole('tab', { name: 'Design' })).toBeVisible();
       await expect(page.getByRole('tab', { name: 'Plans' })).toHaveCount(0);
+    }
+  });
+});
+
+test.describe('EZD-1205 Plans tab from the Send to client composer', () => {
+  test.use({ viewport: { width: 1600, height: 1000 } });
+
+  const id = (page: Page, testId: string) => page.getByTestId(testId);
+
+  test('AC-EZD-1205-1 the sheets ticked in the composer open on the client Plans tab, and only those', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(240_000);
+    const tenant = await createTenant();
+    const ids = await seedFixtureS(tenant);
+    made.push({ tenant, project: ids.P1 });
+    const user = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, user.membershipId, ['view_projects', 'edit_model', 'send_to_client'] as never);
+    await signInAs(user.email);
+
+    await page.goto(`/projects/${ids.P1}`);
+    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sheets', exact: true }).click();
+    await expect(id(page, 'sheets-inspector')).toBeVisible();
+    await id(page, 'header-share').click();
+    await expect(id(page, 'send-composer')).toHaveAttribute('data-state', 'ready');
+    const boxes = id(page, 'send-sheet');
+    const count = await boxes.count();
+    expect(count).toBeGreaterThan(2);
+    for (let i = 0; i < count; i++) {
+      const n = await boxes.nth(i).getAttribute('data-number');
+      if (n !== 'A1.0' && n !== 'A3.0') await boxes.nth(i).uncheck();
+    }
+    await id(page, 'send-submit').click();
+    await expect(id(page, 'send-dialog')).toHaveAttribute('data-send-state', 'sent');
+    const link = (await id(page, 'send-copy-link').getAttribute('data-link')) as string;
+
+    // The client, signed out, on a phone.
+    await page.context().clearCookies();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const list = page.getByTestId('client-plans');
+    // The images job runs on the server after the send; the tab shows "Preparing sheets…" until it is done.
+    await expect(async () => {
+      await page.goto(new URL(link).pathname);
+      await page.getByRole('tab', { name: 'Plans' }).click();
+      await expect(list.getByRole('button').first()).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 180_000, intervals: [2_000] });
+    const buttons = list.getByRole('button');
+    await expect(buttons).toHaveCount(2);
+    await expect(buttons.nth(0)).toHaveAccessibleName(/^Open sheet A1\.0 /);
+    await expect(buttons.nth(1)).toHaveAccessibleName(/^Open sheet A3\.0 /);
+
+    const viewer = page.getByTestId('client-sheet-viewer');
+    for (const [i, n] of [[0, 'A1.0'], [1, 'A3.0']] as const) {
+      await buttons.nth(i).click();
+      await expect(viewer).toBeVisible();
+      const img = viewer.getByRole('img', { name: new RegExp(`^${n.replace('.', '\\.')} `) });
+      await expect(img).toBeVisible();
+      // The sheet image loaded (a signed link that serves the WebP), not a broken image.
+      await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(2400);
+      await viewer.getByRole('button', { name: 'Close' }).click();
+      await expect(viewer).toHaveCount(0);
     }
   });
 });
