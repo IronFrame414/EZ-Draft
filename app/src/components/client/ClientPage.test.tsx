@@ -43,9 +43,10 @@ describe('EZD-1202 client page shell', () => {
     expect(html).toContain(DISCLAIMER);
   });
 
-  it('parts built by later tickets stay hidden: no Comment or Compare', () => {
+  it('parts built by later tickets stay hidden: no Compare', () => {
     const html = render({ status: 'active', page: { ...PAGE, sharesSheets: true } });
-    for (const text of ['Comment', 'Compare', 'Download selections PDF']) {
+    // EZD-1204 built Comment (ClientComments.test.tsx covers it).
+    for (const text of ['Compare', 'Download selections PDF']) {
       expect(html).not.toContain(text);
     }
   });

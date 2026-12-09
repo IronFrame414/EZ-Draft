@@ -75,6 +75,8 @@ const STORAGE_POLICIES = [
   'storage_exports_selections_select',
   'storage_renders_client_gallery_select',
   'storage_media_client_gallery_select',
+  // EZD-1204: a client-pinned sheet's images, read by a member who can see the pin (the Client comments list).
+  'storage_exports_client_sheet_comment_select',
 ];
 // EZD-1411: the field pack PDFs of an issue, read by a member with View projects who can see the project.
 const FIELD_PACK_POLICY = 'storage_exports_field_pack_select';
@@ -248,7 +250,9 @@ describe('EZD-132 file storage', () => {
     // EZD-1203 (20261209193311): twenty-two, storage_renders_client_gallery_select and
     // storage_media_client_gallery_select added, anon selects whose whole check is the bucket and
     // client_render_object_readable (the server's gate header and a live client link's gallery files).
-    expect(names).toHaveLength(22);
+    // EZD-1204 (20261209230000): twenty-three, storage_exports_client_sheet_comment_select added: a member's select of a
+    // client send's sheet images when a client pinned a sheet of that send they can see (render_comment RLS).
+    expect(names).toHaveLength(23);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -278,6 +282,7 @@ describe('EZD-132 file storage', () => {
         p.policyname === OWN_EXPORT_POLICY ||
         p.policyname === FIELD_PACK_POLICY ||
         p.policyname === SELECTIONS_POLICY ||
+        p.policyname === 'storage_exports_client_sheet_comment_select' ||
         MODEL_POLICIES.includes(p.policyname);
       // EZD-1109: the renders guide image and mask insert is a renders policy too (closed to the other buckets).
       const rendersPolicy =

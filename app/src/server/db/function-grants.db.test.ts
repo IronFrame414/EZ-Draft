@@ -7,10 +7,14 @@ import { adminSql, withRollback, type Sql } from '../../../test-harness/rls/db';
 
 // AC-EZD-1932-2: the intended signed-out set, sorted.
 const SIGNED_OUT_DEFINERS = [
+  // EZD-1204: the client's comment or reply through the link (S18 Comment; 03b rule 11 limit inside).
+  'add_client_comment',
   // EZD-1211: the client's Approve (S18 Approve; the email is checked again inside).
   'approve_selection_set',
   // EZD-1208: the client's selection choice (S18 Selections rows; S18b Choose).
   'choose_selection',
+  // EZD-1204: the client pins and their replies a live client link shows (S18 Comment list item).
+  'client_comments',
   // EZD-1202: the signed-out client page's fields (S18; Q-0700).
   'client_page',
   // EZD-1203: the storage policy check for a live client link's gallery renders and before photos.

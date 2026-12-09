@@ -7,6 +7,10 @@
 // cobalt tear with a white ring, its point at the bottom left; popover: name, time, text; inspector rows: small pin and
 // text); AC-EZD-1112-1; vault/build/assumptions/EZD-1112.md). The pins drawn over the render and the inspector's
 // Comments block; the Render view (RenderViewScreen.tsx) holds their state.
+// EZD-1204 (S08b Comment pin, Decision 4; S18 Comment list item "Clients can reply in a thread"; Q-0783;
+// vault/build/assumptions/EZD-1204.md Settled "Client pins in S08b"): a client pin is drawn in --ez-amber with the
+// client's name and a "Client" tag; its list item shows the thread and offers Reply (View projects, no lock). A staff
+// reply is shown to the client under the member's first name.
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useT } from '../../../../../../lib/messages';
 import type { MessageKey } from '../../../../../../server/messages/catalog';
@@ -287,6 +291,7 @@ export function CommentsSection({
   const t = useT();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
 
   const change = async (method: 'PATCH' | 'DELETE', body: Record<string, unknown>, id: string) => {
     setBusy(id);
@@ -338,13 +343,64 @@ export function CommentsSection({
                   {c.kind === 'client' && c.author !== null ? (
                     <span className={styles.popoverName} data-kind="client">
                       {c.author}{' '}
+                      <span className={styles.clientTag} data-testid="render-comment-client-tag">
+                        {t('office.render_view.comments.client')}
+                      </span>{' '}
                     </span>
                   ) : null}
                   {c.text}
                 </span>
               </button>
-              {c.resolved || c.canModerate ? (
+              {(c.replies ?? []).length > 0 ? (
+                <ul className={styles.replyList} data-testid="render-comment-replies">
+                  {(c.replies ?? []).map((r) => (
+                    <li key={r.id} className={styles.replyItem} data-testid="render-comment-reply">
+                      <span className={styles.popoverName} data-kind={r.kind}>
+                        {r.author ?? t('office.render_view.comments.unknown')}
+                      </span>{' '}
+                      <span className={styles.popoverTime}>{timeOf(r.createdAt)}</span>
+                      <span className={styles.commentText}>{r.text}</span>
+                      {r.canModerate ? (
+                        <button
+                          type="button"
+                          className={styles.linkButton}
+                          disabled={!online || busy !== null}
+                          onClick={() => void change('DELETE', { commentId: r.id }, r.id)}
+                          data-testid="render-comment-reply-delete"
+                        >
+                          {t('office.render_view.comments.delete')}
+                        </button>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {c.kind === 'client' && replyTo === c.id ? (
+                <ReplyBox
+                  parentId={c.id}
+                  online={online}
+                  commentsUrl={commentsUrl}
+                  fetchImpl={fetchImpl}
+                  onSaved={(next) => {
+                    setReplyTo(null);
+                    onChanged(next);
+                  }}
+                  onCancel={() => setReplyTo(null)}
+                />
+              ) : null}
+              {c.resolved || c.canModerate || (c.kind === 'client' && replyTo !== c.id) ? (
                 <span className={styles.commentActions}>
+                  {c.kind === 'client' && replyTo !== c.id ? (
+                    <button
+                      type="button"
+                      className={styles.linkButton}
+                      disabled={!online}
+                      onClick={() => setReplyTo(c.id)}
+                      data-testid="render-comment-reply-open"
+                    >
+                      {t('office.render_view.comments.reply')}
+                    </button>
+                  ) : null}
                   {c.resolved ? (
                     <span className={styles.resolvedTag}>
                       {t('office.render_view.comments.resolved')}
@@ -390,5 +446,92 @@ export function CommentsSection({
         </p>
       )}
     </section>
+  );
+}
+
+/** Reply under a client pin: the member's text, shown to the client under their first name (Q-0783). */
+function ReplyBox({
+  parentId,
+  online,
+  commentsUrl,
+  fetchImpl,
+  onSaved,
+  onCancel,
+}: {
+  parentId: string;
+  online: boolean;
+  commentsUrl: string;
+  fetchImpl: typeof fetch;
+  onSaved: (comments: RenderComment[]) => void;
+  onCancel: () => void;
+}): ReactElement {
+  const t = useT();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+
+  const save = async () => {
+    if (text.trim() === '') return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const res = await fetchImpl(commentsUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ parentId, text: text.trim() }),
+      });
+      if (res.status !== 201) throw new Error('render_comment_reply_failed');
+      onSaved(((await res.json()) as { comments: RenderComment[] }).comments);
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form
+      className={styles.replyBox}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onCancel();
+      }}
+      data-testid="render-comment-reply-box"
+    >
+      <textarea
+        ref={ref}
+        className={styles.commentInput}
+        value={text}
+        maxLength={4000}
+        rows={2}
+        aria-label={t('office.render_view.comments.reply_placeholder')}
+        placeholder={t('office.render_view.comments.reply_placeholder')}
+        onChange={(e) => setText(e.target.value)}
+        data-testid="render-comment-reply-input"
+      />
+      {failed ? (
+        <p className={styles.error} role="alert">
+          {t('office.render_view.comment_failed')}
+        </p>
+      ) : null}
+      <div className={styles.formActions}>
+        <button type="button" className={styles.button} onClick={onCancel}>
+          {t('office.render_view.cancel')}
+        </button>
+        <button
+          type="submit"
+          className={`${styles.button} ${styles.primary}`}
+          disabled={busy || !online || text.trim() === ''}
+          data-testid="render-comment-reply-post"
+        >
+          {t('office.render_view.comments.post')}
+        </button>
+      </div>
+    </form>
   );
 }

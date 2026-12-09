@@ -50,12 +50,16 @@ export async function readReviewSummary(
   // EZD-1418 (S02 Entry points "rooms sent from the phone"): a field measurement's source_ref is its import job, so
   // the line opens Import review of the newest one (supabase/migrations/…_field_measure_import.sql).
   const measured = rows.data.find((r) => r.source === 'field_measure' && UUID.test(r.source_ref));
+  // EZD-1204 (assumptions EZD-1204 Settled "Where the contractor reads sheet comments"): the Client comments line
+  // opens the list of open client pins inside the review list; its href is that list's read.
   return {
     count,
     groups: groups.map((g) =>
       g.source === 'field_measure' && measured
         ? { ...g, href: importReviewPath(projectId, measured.source_ref) }
-        : g,
+        : g.source === 'client_comment'
+          ? { ...g, href: `/api/projects/${encodeURIComponent(projectId)}/client-comments` }
+          : g,
     ),
   };
 }

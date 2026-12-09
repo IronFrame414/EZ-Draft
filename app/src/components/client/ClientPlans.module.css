@@ -123,3 +123,39 @@
   transform-origin: 0 0;
   will-change: transform;
 }
+
+/* EZD-1204: the sheet's comment pins sit over the image; its comments and Comment under the stage. */
+.pinBox {
+  position: relative;
+}
+
+.viewerComments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 40vh;
+  padding: 8px 16px 12px;
+  overflow-y: auto;
+  border-top: 1px solid var(--ez-border);
+}
+
+.viewerComment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--ez-touch-target);
+  padding: 0 16px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-15);
+  font-weight: 600;
+}
+
+.viewerComment[aria-pressed='true'] {
+  border-color: var(--ez-cobalt);
+  color: var(--ez-cobalt-text);
+}

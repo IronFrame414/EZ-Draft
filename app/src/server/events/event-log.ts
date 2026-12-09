@@ -65,7 +65,8 @@ export const EVENT_LOG: EventLogRules = {
   'model.exported': SINK,
   'field_task.completed': SINK,
   'field.conflict_flagged': SINK,
-  'client.commented': SINK,
+  // EZD-1204: public.add_client_comment writes the row in the comment's own transaction.
+  'client.commented': TRANSACTION,
   'customer.synced': SINK,
   'user.synced': SINK,
   // EZD-1117: written in the charge's own transaction (private.charge_render_allowance).

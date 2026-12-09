@@ -68,3 +68,19 @@ describe('EZD-127 ReviewList', () => {
     expect(textOf(links[0].inner)).toBe('Field measurements');
   });
 });
+
+// EZD-1204 (assumptions EZD-1204 Settled "Where the contractor reads sheet comments"): the Client comments line is a
+// button that opens the list of open client pins inside the panel; it is not a page link.
+describe('EZD-1204 ReviewList Client comments line', () => {
+  it('opens the Client comments list in place', () => {
+    const html = render({
+      kind: 'ready',
+      groups: [{ source: 'client_comment', count: 2, href: '/api/projects/p1/client-comments' }],
+    });
+    const links = elements(html, 'review-group-link');
+    expect(links).toHaveLength(1);
+    expect(textOf(links[0].inner)).toBe('Client comments');
+    expect(html).toMatch(/<button[^>]*data-testid="review-group-link"/);
+    expect(html).not.toContain('href="/api/projects/p1/client-comments"');
+  });
+});

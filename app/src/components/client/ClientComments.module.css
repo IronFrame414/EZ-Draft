@@ -1,0 +1,199 @@
+/* EZD-1204 (board S18Client): numbered cobalt pins with a white ring over the render; the list under it with a small
+   numbered badge, the name in bold and the text. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.layer[data-mode] {
+  pointer-events: auto;
+  cursor: crosshair;
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: -2px;
+}
+
+.pin {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  padding: 0;
+  border: 2px solid var(--ez-surface);
+  border-radius: 50%;
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font: inherit;
+  font-size: var(--ez-text-11);
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.pin[data-active] {
+  box-shadow: 0 0 0 3px var(--ez-cobalt-tint);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--ez-border);
+}
+
+.hint {
+  margin: 0;
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-12);
+}
+
+.threads {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--ez-radius-8);
+}
+
+.thread[data-active] {
+  background: var(--ez-cobalt-tint);
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-12);
+  text-align: left;
+  cursor: pointer;
+}
+
+.badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font-size: var(--ez-text-11);
+  font-weight: 600;
+}
+
+.body {
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.replies {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 0 26px;
+  list-style: none;
+  color: var(--ez-slate-700);
+  font-size: var(--ez-text-12);
+  overflow-wrap: anywhere;
+}
+
+.reply {
+  margin: 0;
+}
+
+.replyButton {
+  align-self: flex-start;
+  min-height: 32px;
+  margin-left: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ez-cobalt-text);
+  font: inherit;
+  font-size: var(--ez-text-12);
+  cursor: pointer;
+}
+
+.replyButton:disabled {
+  color: var(--ez-slate-500);
+  cursor: default;
+}
+
+.input {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  font: inherit;
+  font-size: var(--ez-text-14);
+  resize: vertical;
+}
+
+.error {
+  margin: 0;
+  color: var(--ez-red-text);
+  font-size: var(--ez-text-12);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.primary,
+.secondary {
+  min-height: var(--ez-touch-target);
+  padding: 0 16px;
+  border-radius: var(--ez-radius-8);
+  font: inherit;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.secondary {
+  border: 1px solid var(--ez-border);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+}

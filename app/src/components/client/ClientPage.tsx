@@ -19,6 +19,9 @@
 // PDF once the send is approved.
 // EZD-1203 (S18 Layout "Render card"; Render gallery swipe / dots; board S18Client): the render card at the top of the
 // Design tab, above the Selections card; it reads its own renders and is absent when the send has none.
+// EZD-1204 (S18 Comment "Enters comment mode"; board S18Client footer "Comment" beside "Approve"): the page holds the
+// client's comments (ClientCommentsProvider); the Design tab's footer has Comment, also once the send is approved, and
+// it is disabled offline.
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../icon/Icon';
 import { Disclaimer } from '../disclaimer/Disclaimer';
@@ -28,6 +31,7 @@ import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
 import { ApprovedCard, SelectionsPdfButton } from './ApprovedCard';
 import { ChoiceStep } from './ChoiceStep';
+import { ClientCommentsProvider, CommentButton } from './ClientComments';
 import { ClientPlans } from './ClientPlans';
 import { RenderGallery } from './RenderGallery';
 import { SelectionsCard } from './SelectionsCard';
@@ -70,29 +74,43 @@ async function fetchClientPage(token: string): Promise<ClientPageResult | null> 
   let res: Response;
   let body: unknown;
   try {
-    res = await fetch(`/api/c/${encodeURIComponent(token)}`, { cache: 'no-store', credentials: 'omit' });
+    res = await fetch(`/api/c/${encodeURIComponent(token)}`, {
+      cache: 'no-store',
+      credentials: 'omit',
+    });
     body = await res.json();
   } catch {
     return null;
   }
   const b = body as { page?: ClientPageView; company?: string; error?: { code?: string } } | null;
   if (res.status === 200 && b?.page) return { status: 'active', page: b.page };
-  if (res.status === 410 && typeof b?.company === 'string') return { status: 'expired', company: b.company };
-  if (res.status === 404 && b?.error?.code === 'share_link_unavailable') return { status: 'unavailable' };
+  if (res.status === 410 && typeof b?.company === 'string')
+    return { status: 'expired', company: b.company };
+  if (res.status === 404 && b?.error?.code === 'share_link_unavailable')
+    return { status: 'unavailable' };
   if (res.status === 404) return { status: 'not_found' };
   return null;
 }
 
-export function ClientPage({ token, initial }: { token: string; initial: ClientPageResult | null }) {
+export function ClientPage({
+  token,
+  initial,
+}: {
+  token: string;
+  initial: ClientPageResult | null;
+}) {
   const [load, setLoad] = useState<Load>(
     initial === null ? { kind: 'failed' } : { kind: 'done', result: initial },
   );
   const retry = useCallback(() => {
     setLoad({ kind: 'loading' });
-    void fetchClientPage(token).then((r) => setLoad(r === null ? { kind: 'failed' } : { kind: 'done', result: r }));
+    void fetchClientPage(token).then((r) =>
+      setLoad(r === null ? { kind: 'failed' } : { kind: 'done', result: r }),
+    );
   }, [token]);
 
-  if (load.kind === 'done' && load.result.status === 'active') return <ActivePage token={token} page={load.result.page} />;
+  if (load.kind === 'done' && load.result.status === 'active')
+    return <ActivePage token={token} page={load.result.page} />;
   return (
     <div className={styles.frame} data-client-state={stateName(load)}>
       <main className={styles.main}>
@@ -203,7 +221,9 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
   const hydrated = useHydrated();
   const online = useOnline();
   const label = hydrated ? versionLabel(page.version) : null;
-  const expiring = hydrated ? expiringBanner(page.expiresAt, page.reminderLeadDays, new Date()) : null;
+  const expiring = hydrated
+    ? expiringBanner(page.expiresAt, page.reminderLeadDays, new Date())
+    : null;
   const ready = canApprove({
     verified: signature.verify.kind === 'verified',
     printedName: signature.printedName,
@@ -256,99 +276,117 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
     );
   }
   return (
-    <div className={styles.frame} data-client-state="active">
-      <header className={styles.header}>
-        <div className={styles.headerRow}>
-          <div className={styles.titleBlock}>
-            <p className={styles.company} data-testid="client-company">
-              {page.company}
-            </p>
-            <h1 className={styles.project}>{page.project.name}</h1>
+    <ClientCommentsProvider token={token} online={online}>
+      <div className={styles.frame} data-client-state="active">
+        <header className={styles.header}>
+          <div className={styles.headerRow}>
+            <div className={styles.titleBlock}>
+              <p className={styles.company} data-testid="client-company">
+                {page.company}
+              </p>
+              <h1 className={styles.project}>{page.project.name}</h1>
+            </div>
+            <div className={styles.versionBlock}>
+              <p className={styles.approval}>{t('client.design_approval')}</p>
+              <p className={styles.version} data-testid="client-version">
+                {label ? t(label.key, label.params) : null}
+              </p>
+            </div>
+            <ClientMenu page={page} pdfToken={approval !== null ? token : null} />
           </div>
-          <div className={styles.versionBlock}>
-            <p className={styles.approval}>{t('client.design_approval')}</p>
-            <p className={styles.version} data-testid="client-version">
-              {label ? t(label.key, label.params) : null}
-            </p>
-          </div>
-          <ClientMenu page={page} pdfToken={approval !== null ? token : null} />
-        </div>
-        <div role="tablist" aria-label={t('client.tabs')} className={styles.tabs}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'design'}
-            aria-controls="client-tabpanel"
-            id="client-tab-design"
-            className={styles.tab}
-            onClick={() => setTab('design')}
-          >
-            {t('client.tab.design')}
-          </button>
-          {page.sharesSheets ? (
+          <div role="tablist" aria-label={t('client.tabs')} className={styles.tabs}>
             <button
               type="button"
               role="tab"
-              aria-selected={tab === 'plans'}
+              aria-selected={tab === 'design'}
               aria-controls="client-tabpanel"
-              id="client-tab-plans"
+              id="client-tab-design"
               className={styles.tab}
-              onClick={() => setTab('plans')}
+              onClick={() => setTab('design')}
             >
-              {t('client.tab.plans')}
+              {t('client.tab.design')}
             </button>
-          ) : null}
-        </div>
-      </header>
-      <main className={styles.main} role="tabpanel" id="client-tabpanel" aria-labelledby={`client-tab-${tab}`}>
-        {expiring || !online ? (
-          <div className={styles.banners}>
-            {expiring ? (
-              <p role="status" className={styles.expiring} data-testid="client-expiring">
-                {t(expiring.key, expiring.params)}
-              </p>
+            {page.sharesSheets ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'plans'}
+                aria-controls="client-tabpanel"
+                id="client-tab-plans"
+                className={styles.tab}
+                onClick={() => setTab('plans')}
+              >
+                {t('client.tab.plans')}
+              </button>
             ) : null}
-            {!online ? <OfflineBannerView message={KEYS.offline} /> : null}
           </div>
-        ) : null}
-        {tab === 'design' ? <RenderGallery token={token} /> : null}
-        {tab === 'design' ? (
-          <SelectionsCard offers={page.offers} selections={selections} onOpen={(i) => setSteps([i])} />
-        ) : null}
-        {tab === 'design' && approval !== null ? <ApprovedCard approval={approval} confirmation={confirmed} token={token} /> : null}
-        {tab === 'design' && !locked && page.earlierApprovedAt !== undefined && hydrated ? (
-          <p className={styles.earlier} data-testid="client-earlier-approval">
-            {t('client.earlier_approval', { date: longDate(page.earlierApprovedAt) })}
-          </p>
-        ) : null}
-        {tab === 'design' && !locked ? (
-          <SignatureCard token={token} page={page} selections={selections} state={signature} />
-        ) : null}
-        {tab === 'plans' && page.sharesSheets ? <ClientPlans token={token} /> : null}
-      </main>
-      {tab === 'design' && !locked ? (
-        <div className={styles.actions}>
-          {approve.kind === 'error' ? (
-            <p role="alert" className={styles.approveError} data-testid="client-approve-error">
-              {t(approve.key, { company: page.company })}
+        </header>
+        <main
+          className={styles.main}
+          role="tabpanel"
+          id="client-tabpanel"
+          aria-labelledby={`client-tab-${tab}`}
+        >
+          {expiring || !online ? (
+            <div className={styles.banners}>
+              {expiring ? (
+                <p role="status" className={styles.expiring} data-testid="client-expiring">
+                  {t(expiring.key, expiring.params)}
+                </p>
+              ) : null}
+              {!online ? <OfflineBannerView message={KEYS.offline} /> : null}
+            </div>
+          ) : null}
+          {tab === 'design' ? <RenderGallery token={token} /> : null}
+          {tab === 'design' ? (
+            <SelectionsCard
+              offers={page.offers}
+              selections={selections}
+              onOpen={(i) => setSteps([i])}
+            />
+          ) : null}
+          {tab === 'design' && approval !== null ? (
+            <ApprovedCard approval={approval} confirmation={confirmed} token={token} />
+          ) : null}
+          {tab === 'design' && !locked && page.earlierApprovedAt !== undefined && hydrated ? (
+            <p className={styles.earlier} data-testid="client-earlier-approval">
+              {t('client.earlier_approval', { date: longDate(page.earlierApprovedAt) })}
             </p>
           ) : null}
-          <button
-            type="button"
-            className={styles.approve}
-            data-testid="client-approve"
-            disabled={!ready || !online || approve.kind === 'sending'}
-            onClick={() => void onApprove()}
-          >
-            <Icon name="check" size={19} />
-            {t(approve.kind === 'sending' ? 'client.approving' : 'client.approve')}
-          </button>
-        </div>
-      ) : null}
-      <footer className={styles.footer}>
-        <Disclaimer placement="page" />
-      </footer>
-    </div>
+          {tab === 'design' && !locked ? (
+            <SignatureCard token={token} page={page} selections={selections} state={signature} />
+          ) : null}
+          {tab === 'plans' && page.sharesSheets ? <ClientPlans token={token} /> : null}
+        </main>
+        {tab === 'design' ? (
+          <div className={styles.actions}>
+            {approve.kind === 'error' ? (
+              <p role="alert" className={styles.approveError} data-testid="client-approve-error">
+                {t(approve.key, { company: page.company })}
+              </p>
+            ) : null}
+            <div className={styles.actionRow}>
+              <CommentButton className={styles.comment} />
+              {!locked ? (
+                <button
+                  type="button"
+                  className={styles.approve}
+                  data-testid="client-approve"
+                  disabled={!ready || !online || approve.kind === 'sending'}
+                  onClick={() => void onApprove()}
+                >
+                  <Icon name="check" size={19} />
+                  {t(approve.kind === 'sending' ? 'client.approving' : 'client.approve')}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+        <footer className={styles.footer}>
+          <Disclaimer placement="page" />
+        </footer>
+      </div>
+    </ClientCommentsProvider>
   );
 }
 
@@ -374,7 +412,10 @@ function ClientMenu({ page, pdfToken }: { page: ClientPageView; pdfToken: string
           <p className={styles.menuHeading}>{t('client.help')}</p>
           <p className={styles.menuLine}>{contact}</p>
           {page.contact.phone !== '' ? (
-            <a className={styles.menuLink} href={`tel:${page.contact.phone.replace(/[^0-9+]/g, '')}`}>
+            <a
+              className={styles.menuLink}
+              href={`tel:${page.contact.phone.replace(/[^0-9+]/g, '')}`}
+            >
               {page.contact.phone}
             </a>
           ) : null}
@@ -383,7 +424,9 @@ function ClientMenu({ page, pdfToken }: { page: ClientPageView; pdfToken: string
               {page.contact.email}
             </a>
           ) : null}
-          {pdfToken !== null ? <SelectionsPdfButton token={pdfToken} className={styles.menuPdf} /> : null}
+          {pdfToken !== null ? (
+            <SelectionsPdfButton token={pdfToken} className={styles.menuPdf} />
+          ) : null}
         </div>
       ) : null}
     </div>

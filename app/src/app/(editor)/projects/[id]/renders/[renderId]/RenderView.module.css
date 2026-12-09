@@ -806,3 +806,37 @@ a.tool {
   font-weight: 600;
   opacity: 0.8;
 }
+
+/* EZD-1204: the client tag, a client pin's thread and its reply box. */
+.clientTag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+  font-size: var(--ez-text-11);
+  font-weight: 600;
+}
+
+.replyList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 30px;
+  list-style: none;
+}
+
+.replyItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.replyBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 30px;
+}

@@ -5,11 +5,14 @@
 // source with open items, in the 04 row's order, each with its count. Placed below the pill when it opens, as the
 // project switcher panel (EZD-128); Escape, a press or focus outside, or a resize closes it. The editor loads the
 // groups (the list is the only place the open items are read; the pill shows the stored count).
-import { useEffect, useLayoutEffect, useRef } from 'react';
+// EZD-1204 (assumptions EZD-1204 Settled "Where the contractor reads sheet comments"): the Client comments line opens
+// the list of open client pins in the panel (its href is the list's read); Back returns to the lines.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useT } from '../../lib/messages';
 import { REVIEW_SOURCE_LABEL_KEYS, type ReviewGroup } from '../../lib/review/sources';
+import { ClientCommentsList } from './ClientCommentsList';
 import styles from './ReviewList.module.css';
 
 export type ReviewListState =
@@ -96,6 +99,22 @@ export function ReviewListPanel({
   onRetry: () => void;
 }): ReactElement {
   const t = useT();
+  const [list, setList] = useState<string | null>(null);
+  if (list !== null && state.kind === 'ready') {
+    return (
+      <div
+        ref={panelRef}
+        id={id}
+        role="dialog"
+        aria-label={t('office.review_list.client_comments.title')}
+        className={styles.panel}
+        data-testid="review-list"
+        data-state={state.kind}
+      >
+        <ClientCommentsList url={list} onBack={() => setList(null)} />
+      </div>
+    );
+  }
   return (
     <div
       ref={panelRef}
@@ -130,7 +149,16 @@ export function ReviewListPanel({
               data-source={g.source}
             >
               <span className={styles.dot} aria-hidden="true" />
-              {g.href !== undefined ? (
+              {g.source === 'client_comment' && g.href !== undefined ? (
+                <button
+                  type="button"
+                  className={styles.label}
+                  onClick={() => setList(g.href ?? null)}
+                  data-testid="review-group-link"
+                >
+                  {t(REVIEW_SOURCE_LABEL_KEYS[g.source])}
+                </button>
+              ) : g.href !== undefined ? (
                 // EZD-1418: field measurements open Import review of the rooms sent from the phone.
                 <a className={styles.label} href={g.href} data-testid="review-group-link">
                   {t(REVIEW_SOURCE_LABEL_KEYS[g.source])}

@@ -39,7 +39,9 @@ export const EVENTS = {
   // EZD-1409 (07 field_task.completed "task, room, photos, by, at"): a task checked off on a phone, once synced.
   'field_task.completed': { kind: 'webhook' },
   'field.conflict_flagged': { kind: 'webhook', later: 'EZD-1407' },
-  'client.commented': { kind: 'webhook', later: 'EZD-1204' },
+  // EZD-1204: written to the event log by public.add_client_comment with the comment's ids and pin (never the text);
+  // delivery to EZ Binder stays out of v1 (Q-0190).
+  'client.commented': { kind: 'webhook' },
   'customer.synced': { kind: 'webhook', notInV1: 'Q-0190' },
   'user.synced': { kind: 'webhook', notInV1: 'Q-0190' },
   // EZD-1117: written to the event log by private.charge_render_allowance (20261209050000_render_allowance_spend.sql).
@@ -293,7 +295,15 @@ export interface EventPayloads {
     at: string;
   };
   'field.conflict_flagged': Record<string, unknown>;
-  'client.commented': Record<string, unknown>;
+  'client.commented': {
+    projectId: string;
+    sentPackageId: string;
+    commentId: string;
+    parentId?: string;
+    renderId?: string;
+    sheet?: string;
+    pin?: [number, number];
+  };
   'customer.synced': Record<string, unknown>;
   'user.synced': Record<string, unknown>;
   'render_allowance.refilled': Record<string, unknown>;

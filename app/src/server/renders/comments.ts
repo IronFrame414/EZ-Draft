@@ -4,10 +4,27 @@
 // projects. No edit lock needed"; AC-EZD-1112-1; vault/build/assumptions/EZD-1112.md Settled "Pins"). A render's
 // comment pins: read with the member's session (RLS keeps them to the caller's company and project scope) and numbered
 // by creation order; written only through the definer functions of 20261208210000_render_comment_write.sql.
+// EZD-1204 (S08b Decision 4; S18 Comment list item "Clients can reply in a thread"; Q-0783; assumptions EZD-1204
+// Settled "Client pins in S08b"): replies (one level deep, no pin) hang under their pin and take no number; a member
+// replies only in a client pin's thread (public.reply_render_comment, 20261209230000_client_comments.sql).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 
 type Client = SupabaseClient<Database>;
+
+/** A reply in a pin's thread: no pin and no number. */
+export type RenderCommentReply = {
+  id: string;
+  text: string;
+  kind: 'internal' | 'client';
+  /** The member's name, or the client's name for a client reply; null for a member who is gone. */
+  author: string | null;
+  createdAt: string;
+  /** Whether the viewer may delete it (its author, or Edit model). */
+  canModerate: boolean;
+  /** Server only: removed by forViewer before the reply leaves the server. */
+  authorUserId?: string | null;
+};
 
 export type RenderComment = {
   id: string;
@@ -26,11 +43,14 @@ export type RenderComment = {
   canModerate: boolean;
   /** Server only: removed by forViewer before the comment leaves the server. */
   authorUserId?: string | null;
+  /** The thread under the pin, oldest first (EZD-1204); none when absent. */
+  replies?: RenderCommentReply[];
 };
 
 type Row = {
   id: string;
-  pin_xy: number[];
+  parent_id: string | null;
+  pin_xy: number[] | null;
   kind: string;
   text: string;
   client_name: string | null;
@@ -47,7 +67,8 @@ function memberName(u: Row['app_user']): string | null {
   return name === '' ? u.email : name;
 }
 
-/** The render's pins, oldest first, numbered 1, 2, 3 ... (ties on the time go by id, as the table never reorders). */
+/** The render's pins, oldest first, numbered 1, 2, 3 ... (ties on the time go by id, as the table never reorders),
+ * each with its replies. */
 export async function readRenderComments(
   client: Client,
   renderId: string,
@@ -55,25 +76,44 @@ export async function readRenderComments(
   const { data, error } = await client
     .from('render_comment')
     .select(
-      'id, pin_xy, kind, text, client_name, author_user_id, created_at, resolved, app_user(name, email)',
+      'id, parent_id, pin_xy, kind, text, client_name, author_user_id, created_at, resolved, app_user(name, email)',
     )
     .eq('render_id', renderId)
     .order('created_at', { ascending: true })
     .order('id', { ascending: true });
   if (error) throw error;
-  return ((data ?? []) as unknown as Row[]).map((r, i) => ({
-    id: r.id,
-    n: i + 1,
-    x: Number(r.pin_xy[0]),
-    y: Number(r.pin_xy[1]),
-    text: r.text,
-    kind: r.kind === 'client' ? 'client' : 'internal',
-    author: r.kind === 'client' ? r.client_name : memberName(r.app_user),
-    createdAt: r.created_at,
-    resolved: r.resolved,
-    canModerate: false,
-    authorUserId: r.author_user_id,
-  }));
+  const rows = (data ?? []) as unknown as Row[];
+  const authorOf = (r: Row) => (r.kind === 'client' ? r.client_name : memberName(r.app_user));
+  const pins: RenderComment[] = rows
+    .filter((r) => r.parent_id === null && r.pin_xy !== null)
+    .map((r, i) => ({
+      id: r.id,
+      n: i + 1,
+      x: Number(r.pin_xy![0]),
+      y: Number(r.pin_xy![1]),
+      text: r.text,
+      kind: r.kind === 'client' ? 'client' : 'internal',
+      author: authorOf(r),
+      createdAt: r.created_at,
+      resolved: r.resolved,
+      canModerate: false,
+      authorUserId: r.author_user_id,
+      replies: [],
+    }));
+  const byId = new Map(pins.map((c) => [c.id, c]));
+  for (const r of rows) {
+    if (r.parent_id === null) continue;
+    byId.get(r.parent_id)?.replies?.push({
+      id: r.id,
+      text: r.text,
+      kind: r.kind === 'client' ? 'client' : 'internal',
+      author: authorOf(r),
+      createdAt: r.created_at,
+      canModerate: false,
+      authorUserId: r.author_user_id,
+    });
+  }
+  return pins;
 }
 
 /** The comments as one viewer sees them: who may resolve or delete each, and no user ids. */
@@ -81,11 +121,16 @@ export function forViewer(
   comments: readonly RenderComment[],
   viewer: { appUserId: string | null; editModel: boolean },
 ): RenderComment[] {
-  return comments.map(({ authorUserId, ...c }) => ({
+  const may = (authorUserId: string | null | undefined) =>
+    viewer.editModel ||
+    (viewer.appUserId !== null && authorUserId != null && authorUserId === viewer.appUserId);
+  return comments.map(({ authorUserId, replies, ...c }) => ({
     ...c,
-    canModerate:
-      viewer.editModel ||
-      (viewer.appUserId !== null && authorUserId != null && authorUserId === viewer.appUserId),
+    canModerate: may(authorUserId),
+    replies: (replies ?? []).map(({ authorUserId: replyAuthor, ...r }) => ({
+      ...r,
+      canModerate: may(replyAuthor),
+    })),
   }));
 }
 
@@ -113,6 +158,22 @@ export async function createRenderComment(
     p_y: pin.y,
     p_text: pin.text,
   });
+  if (error) {
+    const r = refusal(error);
+    if (r) return r;
+    throw error;
+  }
+  const row = (data ?? {}) as { id?: string; created_at?: string };
+  return { ok: true, id: row.id ?? '', createdAt: row.created_at ?? '' };
+}
+
+/** A member's reply in a client pin's thread (public.reply_render_comment: View projects, no lock). */
+export async function replyRenderComment(
+  client: Client,
+  parentId: string,
+  text: string,
+): Promise<CommentWriteResult<{ id: string; createdAt: string }>> {
+  const { data, error } = await client.rpc('reply_render_comment', { p_parent: parentId, p_text: text });
   if (error) {
     const r = refusal(error);
     if (r) return r;

@@ -293,6 +293,16 @@ export const en = {
   'office.review_list.source.supplier_mismatch': 'Supplier mismatches',
   // EZD-1115: wording for Josh (vault/build/assumptions/EZD-1115.md).
   'office.review_list.source.render_model_changed': 'Renders with model changes',
+  // EZD-1204: the Client comments list opened from the review list (wording for Josh, assumptions EZD-1204).
+  'office.review_list.client_comments.title': 'Client comments',
+  'office.review_list.client_comments.render_pin': '{code} · pin {n}',
+  'office.review_list.client_comments.sheet_pin': 'Sheet {number} · pin {n}',
+  'office.review_list.client_comments.byline': '{name} · {time}',
+  'office.review_list.client_comments.resolve': 'Resolve',
+  'office.review_list.client_comments.empty': 'No open client comments',
+  'office.review_list.client_comments.load_failed': "Couldn't load client comments. Try again.",
+  'office.review_list.client_comments.back': 'Back',
+  'office.review_list.client_comments.rendering': 'Rendering',
   'office.shell.tools': 'Tools',
   'office.shell.left_panel': 'Left panel',
   // EZD-218 left panel (board S03Plan: Layers, Rooms, Phase, Existing, Demo, New, "165 sf"; the rest proposed in
@@ -1336,6 +1346,11 @@ export const en = {
   'office.render_view.comments.resolved': 'Resolved',
   'office.render_view.comments.unknown': 'Former member',
   'office.render_view.comments.action_failed': "Couldn't update the comment. Try again.",
+  // EZD-1204: client pins in S08b (wording for Josh, assumptions EZD-1204).
+  'office.render_view.comments.client': 'Client',
+  'office.render_view.comments.reply': 'Reply',
+  'office.render_view.comments.reply_placeholder': 'Write a reply',
+  'office.render_view.comments.post': 'Post',
   // EZD-1113: Mark area to fix, Fix marked area, Regenerate, Rerun with tweak, Compare to previous.
   'office.render_view.mark_area': 'Mark area to fix',
   'office.render_view.mask_hint': 'Paint over the area to fix. Press Esc when done.',
@@ -6479,6 +6494,18 @@ export const en = {
   'client.before_after': 'Before and after',
   'client.render_label': 'AI rendering · For illustration; drawings govern',
   'client.renders_failed': "Couldn't load the renderings.",
+  // EZD-1204: client comments (S18 Comment, Comment list item; wording for Josh, assumptions EZD-1204).
+  'client.comments.comment': 'Comment',
+  'client.comments.mode': 'Tap the image to place a pin',
+  'client.comments.you': 'You',
+  'client.comments.pin': 'Comment {n}',
+  'client.comments.placeholder': 'Write a comment',
+  'client.comments.reply_placeholder': 'Write a reply',
+  'client.comments.post': 'Post',
+  'client.comments.cancel': 'Cancel',
+  'client.comments.reply': 'Reply',
+  'client.comments.failed': "Couldn't post your comment. Try again.",
+  'client.comments.throttled': 'Too many comments for now. Try again in an hour.',
   // EZD-801 (S10 Detail editor; board S10Detail; vault/build/assumptions/EZD-801.md wording rows).
   'office.detail.left_panel': 'Detail parts, layers and library',
   'office.detail.inspector': 'Detail',

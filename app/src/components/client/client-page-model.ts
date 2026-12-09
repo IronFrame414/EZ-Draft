@@ -412,3 +412,61 @@ export function slideAfterSwipe(index: number, dx: number, count: number): numbe
   const next = dx < 0 ? index + 1 : index - 1;
   return Math.min(count - 1, Math.max(0, next));
 }
+
+// EZD-1204 (S18 Comment pin, Comment list item; S08b Decision 4; Q-0783; vault/build/assumptions/EZD-1204.md Settled
+// "What the client sees", "Pin numbers on the client page"): one comment the client page shows, as
+// public.client_comments returns it. A top-level pin has x and y (fractions 0-1 of the shown image) and no parentId;
+// a reply has a parentId and no pin. byClient: written through the link (shown as "You"); otherwise a staff reply,
+// named by the member's first name.
+export type ClientComment = {
+  id: string;
+  parentId: string | null;
+  renderId: string | null;
+  sheet: string | null;
+  x: number | null;
+  y: number | null;
+  text: string;
+  byClient: boolean;
+  name: string;
+  resolved: boolean;
+  createdAt: string;
+};
+
+/** Where a pin sits: a render of the gallery or a page of the shared sheets. */
+export type CommentTarget = { renderId: string } | { sheet: string };
+
+export type ClientThread = { pin: ClientComment & { x: number; y: number }; n: number; replies: ClientComment[] };
+
+export const CLIENT_COMMENT_MAX = 1000;
+
+const onTarget = (c: ClientComment, target: CommentTarget): boolean =>
+  'renderId' in target ? c.renderId === target.renderId : c.renderId === null && c.sheet === target.sheet;
+
+/** The target's threads: its top-level pins numbered 1..n in creation order, each with its replies, oldest first. */
+export function threadsFor(comments: readonly ClientComment[], target: CommentTarget): ClientThread[] {
+  const ordered = [...comments].sort((a, b) =>
+    a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+  );
+  const threads: ClientThread[] = [];
+  const byId = new Map<string, ClientThread>();
+  for (const c of ordered) {
+    if (c.parentId !== null || c.x === null || c.y === null || !onTarget(c, target)) continue;
+    const thread: ClientThread = { pin: { ...c, x: c.x, y: c.y }, n: threads.length + 1, replies: [] };
+    threads.push(thread);
+    byId.set(c.id, thread);
+  }
+  for (const c of ordered) {
+    if (c.parentId !== null) byId.get(c.parentId)?.replies.push(c);
+  }
+  return threads;
+}
+
+/** A pin position from a tap inside a box: fractions 0-1, clamped to the box. */
+export function pinAt(
+  tap: { x: number; y: number },
+  box: { left: number; top: number; width: number; height: number },
+): { x: number; y: number } | null {
+  if (box.width <= 0 || box.height <= 0) return null;
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  return { x: clamp((tap.x - box.left) / box.width), y: clamp((tap.y - box.top) / box.height) };
+}

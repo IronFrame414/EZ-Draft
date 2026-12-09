@@ -7,22 +7,35 @@
 // renders in code order, one slide at a time: a swipe or a dot moves one slide; one slide has no dots; no render, no
 // card. Each dot is the render's 400 px thumb. A slide from a site photo has the before/after slider; a slide from a camera view shows the render alone. Each
 // slide carries the S08b label over the clean preview. The first slide loads at once and the others lazily. A link
-// that has run out is fetched again when an image fails (only when the list is over 10 minutes old). Comment pins
-// (EZD-1204) and Compare (EZD-1207) come later. No library: the client entry stays within its budget.
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+// that has run out is fetched again when an image fails (only when the list is over 10 minutes old). Compare
+// (EZD-1207) comes later. No library: the client entry stays within its budget.
+// EZD-1204 (S18 Layout "Render card: image with before/after slider and comment pins; ... comment list below"): each
+// slide carries its comment pins, and the current slide's comment list sits under the image (ClientComments.tsx).
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { useT } from '../../lib/messages';
 import { BeforeAfter } from './BeforeAfter';
 import { ClientImage } from './ClientImage';
+import { CommentList, CommentPins } from './ClientComments';
 import { renderCodeLabel, slideAfterSwipe, type ClientRenderView } from './client-page-model';
 import styles from './RenderGallery.module.css';
 
 const LINK_STALE_MS = 10 * 60_000;
 
-type Load = { kind: 'loading' } | { kind: 'failed' } | { kind: 'done'; renders: ClientRenderView[] };
+type Load =
+  { kind: 'loading' } | { kind: 'failed' } | { kind: 'done'; renders: ClientRenderView[] };
 
 export async function fetchClientRenders(token: string): Promise<ClientRenderView[] | null> {
   try {
-    const res = await fetch(`/api/c/${encodeURIComponent(token)}/renders`, { cache: 'no-store', credentials: 'omit' });
+    const res = await fetch(`/api/c/${encodeURIComponent(token)}/renders`, {
+      cache: 'no-store',
+      credentials: 'omit',
+    });
     if (res.status !== 200) return null;
     const body = (await res.json()) as { renders?: ClientRenderView[] } | null;
     return Array.isArray(body?.renders) ? body.renders : null;
@@ -39,7 +52,9 @@ function altOf(r: ClientRenderView, fallback: string): string {
 // `initial` (tests): the card as already read; it is still read again on open.
 export function RenderGallery({ token, initial }: { token: string; initial?: ClientRenderView[] }) {
   const t = useT();
-  const [load, setLoad] = useState<Load>(initial ? { kind: 'done', renders: initial } : { kind: 'loading' });
+  const [load, setLoad] = useState<Load>(
+    initial ? { kind: 'done', renders: initial } : { kind: 'loading' },
+  );
   const [index, setIndex] = useState(0);
   const readAt = useRef(0);
   const swipeFrom = useRef<number | null>(null);
@@ -62,7 +77,11 @@ export function RenderGallery({ token, initial }: { token: string; initial?: Cli
   if (load.kind === 'loading') return null;
   if (load.kind === 'failed') {
     return (
-      <section className={styles.card} aria-label={t('client.renders')} data-testid="client-renders">
+      <section
+        className={styles.card}
+        aria-label={t('client.renders')}
+        data-testid="client-renders"
+      >
         <div role="alert" className={styles.failed}>
           <p className={styles.failedText}>{t('client.renders_failed')}</p>
           <button type="button" className={styles.retry} onClick={reload}>
@@ -132,10 +151,12 @@ export function RenderGallery({ token, initial }: { token: string; initial?: Cli
               <span className={styles.aiLabel} data-testid="client-render-label">
                 {t('client.render_label')}
               </span>
+              <CommentPins target={{ renderId: r.id }} />
             </div>
           ))}
         </div>
       </div>
+      <CommentList key={renders[current]!.id} target={{ renderId: renders[current]!.id }} />
       {count > 1 ? (
         <div className={styles.dots} data-testid="client-render-dots">
           {renders.map((r, i) => (
