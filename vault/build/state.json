@@ -857,7 +857,8 @@
     "EZD-734",
     "EZD-1105",
     "EZD-1212",
-    "EZD-1502"
+    "EZD-1502",
+    "EZD-1203"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5095,6 +5096,14 @@
       "ts": "2026-12-09T20:57:21Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1203",
+      "title": "Render gallery",
+      "commit": "0abf79746",
+      "ts": "2026-12-09T21:55:16Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5798,39 +5807,9 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {
-    "EZD-1203": {
-      "lane": 1,
-      "title": "Render gallery",
-      "started": "2026-12-09T19:30:06Z",
-      "develop": "0c07b0027",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 46730,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 4383,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 14277,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-09T18:14:42Z",
-  "hold": {
-    "EZD-1203": {
-      "holders": [
-        "EZD-1105"
-      ],
-      "ts": "2026-12-09T18:02:23Z",
-      "why": "needs a file held by EZD-1105"
-    }
-  },
+  "hold": {},
   "perf_trend_at": "2026-12-09T13:10:05Z",
   "set_aside_history": [
     {
