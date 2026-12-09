@@ -843,7 +843,8 @@
     "EZD-737",
     "EZD-1115",
     "EZD-1116",
-    "EZD-1119"
+    "EZD-1119",
+    "EZD-2077"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4969,6 +4970,14 @@
       "ts": "2026-12-09T04:41:38Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2077",
+      "title": "Fix: the field pack PDF saved with the network off keeps its name on the GitHub runner phone test",
+      "commit": "5acf7b67b",
+      "ts": "2026-12-09T05:34:15Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
