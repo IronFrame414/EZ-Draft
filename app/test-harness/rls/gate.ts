@@ -55,6 +55,9 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
     fn: 'save_edge_offer',
     args: { p_project: null, p_piece: null, p_choices: null, p_rates: null },
   },
+  // EZD-1215: the Send composer's finish offers (authenticated only).
+  { fn: 'save_finish_offer', args: { p_project: null, p_offer: null, p_label: null, p_items: null } },
+  { fn: 'delete_finish_offer', args: { p_project: null, p_offer: null } },
   // EZD-711: the property appraiser import's save (authenticated only).
   {
     fn: 'set_property_record',
@@ -251,6 +254,34 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'save_appliance_rating_defaults', args: { p_rows: [] } },
   // EZD-1102: the Render models write path, authenticated only.
   { fn: 'save_render_settings', args: { p_tiers: [], p_allowance: null } },
+  // EZD-1117: the render allowance summary (S15f This period, Refill history), authenticated only.
+  { fn: 'render_allowance_summary', args: {} },
+  // EZD-1104a: the local render worker (anon only) and the worker card's functions (authenticated only).
+  {
+    fn: 'render_worker_exchange',
+    args: { p_token_hash: '0'.repeat(64), p_key_hash: '0'.repeat(64), p_name: 'gate' },
+  },
+  {
+    fn: 'render_worker_heartbeat',
+    args: {
+      p_key_hash: '0'.repeat(64),
+      p_gpu_label: null,
+      p_gpu_memory_gb: null,
+      p_worker_version: null,
+      p_runner: null,
+      p_tiers: [],
+      p_routable: false,
+    },
+  },
+  { fn: 'render_worker_claim', args: { p_key_hash: '0'.repeat(64) } },
+  {
+    fn: 'render_worker_complete',
+    args: { p_key_hash: '0'.repeat(64), p_job: null, p_run: null },
+  },
+  { fn: 'render_worker_connect', args: { p_token_hash: '0'.repeat(64) } },
+  { fn: 'set_render_local_first', args: { p_on: true } },
+  { fn: 'render_worker_summary', args: {} },
+  { fn: 'render_worker_offline', args: {} },
   // EZD-1101: request and retry a render, authenticated only.
   { fn: 'request_render', args: { p_project: null, p_tier: 'fast' } },
   { fn: 'retry_render', args: { p_render: null } },

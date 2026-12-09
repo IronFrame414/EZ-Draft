@@ -1,0 +1,9 @@
+// EZD-1104b: the worker package's surface. The version every heartbeat carries is package.json's (a test holds
+// them equal).
+export const WORKER_VERSION = '1.0.0';
+
+export { createWorkerClient, WorkerHttpError, type Claim, type WorkerClient } from './client.ts';
+export { appOrigin, configPath, loadConfig, saveConfig, type WorkerConfig } from './config.ts';
+export { createWorkerLoop, HEARTBEAT_MS, type WorkerLoop } from './loop.ts';
+export { RENDER_TIERS, type RenderTier, type Runner, type RunInputs } from './runner.ts';
+export { createStubRunner } from './stub-runner.ts';

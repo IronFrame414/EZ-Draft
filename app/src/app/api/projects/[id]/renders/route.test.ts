@@ -11,6 +11,12 @@ vi.mock('../../../../../server/permissions', async (actual) => ({
   requireApiPermission: vi.fn(),
 }));
 const TENANT = '66666666-6666-4666-8666-666666666666';
+// EZD-1118: the design option of each render made for one (Render A/B/C); a render not listed has none.
+const OPTION_OF: Record<string, string> = {
+  'a1111111-1111-4111-8111-111111111111': 'aaaaaaaa-0000-4000-8000-00000000000a',
+  'b1111111-1111-4111-8111-111111111111': 'bbbbbbbb-0000-4000-8000-00000000000b',
+  'c1111111-1111-4111-8111-111111111111': 'cccccccc-0000-4000-8000-00000000000c',
+};
 // Renders of another project than the URL's (queue_render checks company and scope only).
 const ELSEWHERE = '88888888-8888-4888-8888-888888888888';
 vi.mock('../../../../../server/auth/supabase-server', () => ({
@@ -21,7 +27,12 @@ vi.mock('../../../../../server/auth/supabase-server', () => ({
           in: async (_c: string, ids: string[]) => ({
             data: ids
               .filter((id) => id !== ELSEWHERE)
-              .map((id) => ({ id, tenant_id: TENANT, tier: 'standard' })),
+              .map((id) => ({
+                id,
+                tenant_id: TENANT,
+                tier: 'standard',
+                design_option_id: OPTION_OF[id] ?? null,
+              })),
             error: null,
           }),
         }),
@@ -42,6 +53,10 @@ vi.mock('../../../../../server/storage/objects', async (actual) => ({
   })),
 }));
 vi.mock('../../../../../server/renders/tier-estimate', () => ({ loadTierCards: vi.fn() }));
+// EZD-1117: the allowance balance read (server/renders/allowance.ts) is stubbed like the tiers read.
+vi.mock('../../../../../server/renders/allowance', () => ({
+  loadAllowanceLeft: vi.fn(async () => null),
+}));
 vi.mock('../../../../../server/renders/renders', async (actual) => ({
   ...(await actual<typeof import('../../../../../server/renders/renders')>()),
   requestRenders: vi.fn(),
@@ -52,6 +67,7 @@ vi.mock('../../../../../server/renders/renders', async (actual) => ({
 import type { PermissionKey } from '../../../../../lib/permissions/catalog';
 import { emit } from '../../../../../server/events';
 import { requireApiPermission } from '../../../../../server/permissions';
+import { loadAllowanceLeft } from '../../../../../server/renders/allowance';
 import { queueRender, requestRenders, setRenderMask } from '../../../../../server/renders/renders';
 import { loadTierCards } from '../../../../../server/renders/tier-estimate';
 import { createSignedUpload } from '../../../../../server/storage/objects';
@@ -151,6 +167,23 @@ describe('EZD-1109 renders route', () => {
     const second = vi.mocked(loadTierCards).mock.calls[1]?.[1];
     expect(second?.costs).toBe(true);
     expect(second?.canRun('photoreal')).toBe(true);
+  });
+
+  // EZD-1117 (board S08 "Allowance left $42.50 · auto-refills"; 13b R2: allowance dollars are See company costs).
+  it('GET sends allowanceLeftUsd only with See company costs, null when no allowance is set', async () => {
+    vi.mocked(loadTierCards).mockResolvedValue([]);
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_fast_renders']));
+    const plain = (await (await get()).json()) as Record<string, unknown>;
+    expect(plain).toEqual({ tiers: [] });
+    expect(loadAllowanceLeft).not.toHaveBeenCalled();
+
+    vi.mocked(loadAllowanceLeft).mockResolvedValueOnce(42.5);
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_fast_renders', 'see_company_costs']));
+    expect(await (await get()).json()).toEqual({ tiers: [], allowanceLeftUsd: 42.5 });
+
+    vi.mocked(loadAllowanceLeft).mockResolvedValueOnce(null);
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'see_company_costs']));
+    expect(await (await get()).json()).toEqual({ tiers: [], allowanceLeftUsd: null });
   });
 
   it("GET outside the viewer's listed projects and a malformed id are 404 (the project is not shown)", async () => {
@@ -270,9 +303,35 @@ describe('EZD-1109 renders route', () => {
     expect(emit).toHaveBeenCalledTimes(1);
     expect(emit).toHaveBeenCalledWith(
       'render.requested',
-      { renderId: R1, tier: 'standard', count: 1 },
+      { renderId: R1, designOptionId: null, tier: 'standard', count: 1 },
       { tenantId: TENANT, projectId: P, actorId: U },
     );
+  });
+
+  // EZD-1118 (S07 Events "render.requested (new) per option on Render A/B/C"; Settled "render.requested": "payload
+  // render id, option id and tier ... EZD-1118 emits one per option"; Settled "Numbers for tests": three options).
+  it('AC-EZD-1118-1 each option\'s queued render writes render.requested with its own option id', async () => {
+    const byOption = Object.entries(OPTION_OF);
+    expect(byOption).toHaveLength(3);
+    vi.mocked(queueRender).mockImplementation(async (_c, renderId) => ({
+      ok: true,
+      renderId,
+      jobId: `job-${renderId}`,
+    }));
+    for (const [renderId] of byOption) {
+      guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
+      const res = await post({ step: 'queue', renderIds: [renderId], mask: false });
+      expect(res.status).toBe(202);
+    }
+    expect(emit).toHaveBeenCalledTimes(3);
+    byOption.forEach(([renderId, designOptionId], i) => {
+      expect(emit).toHaveBeenNthCalledWith(
+        i + 1,
+        'render.requested',
+        { renderId, designOptionId, tier: 'standard', count: 1 },
+        { tenantId: TENANT, projectId: P, actorId: U },
+      );
+    });
   });
 
   it('queue refuses a render of another project before any write', async () => {

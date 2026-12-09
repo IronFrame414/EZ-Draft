@@ -15,7 +15,8 @@ export const scene3dParts = lazyModule(() =>
 
 export type Scene3dParts = Pick<
   Awaited<ReturnType<typeof scene3dParts.load>>,
-  'Navigation3d' | 'modeLineOf' | 'viewCameraOf' | 'RAIL_3D_TOOLS'
+  // EZD-1118: and what Render A/B/C and the iPad Fast render button ask of the setup.
+  'Navigation3d' | 'modeLineOf' | 'viewCameraOf' | 'RAIL_3D_TOOLS' | 'renderRequest'
 >;
 
 /** The parts once loaded (asked for only while there is a scene). */

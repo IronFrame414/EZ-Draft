@@ -8,6 +8,16 @@ import { BATH_CLEARANCE_CODE_MINIMUMS } from '@ezdraft/geometry/checks';
 import { ROOM_TYPES } from '@ezdraft/geometry/schema';
 import type { MessageKey } from '../../server/messages/catalog';
 import {
+  DXF_MAX_ENTITIES_DEFAULT,
+  DXF_MAX_ENTITIES_KEY,
+  DXF_MAX_ENTITIES_MAX,
+  DXF_MAX_ENTITIES_MIN,
+  DXF_MAX_MB_DEFAULT,
+  DXF_MAX_MB_KEY,
+  DXF_MAX_MB_MAX,
+  DXF_MAX_MB_MIN,
+} from './dxf-limits';
+import {
   DEVICE_CACHE_BUDGET_DEFAULT_MB,
   DEVICE_CACHE_BUDGET_KEY,
   DEVICE_CACHE_BUDGET_MAX_MB,
@@ -120,6 +130,10 @@ export const COMPANY_SPARE_SPACES_DEFAULT = 2;
 // EZD-2034: a company rule's switch key, company_rule_c01 for C-01.
 export const companyRuleKey = (id: string): string => `company_rule_${id.toLowerCase().replace(/-/g, '')}`;
 
+// EZD-1104a: the local render worker's timeout (minutes).
+export const RENDER_WORKER_TIMEOUT_KEY = 'render_worker_timeout';
+export const RENDER_WORKER_TIMEOUT_DEFAULT_MIN = 2;
+
 const L = (k: string) => `office.defaults.row.${k}` as MessageKey;
 const H = (k: string) => `office.defaults.hint.${k}` as MessageKey;
 // EZD-2034: the Company rules rows and group add no message to office.defaults.*, which the project pages also send
@@ -127,6 +141,8 @@ const H = (k: string) => `office.defaults.hint.${k}` as MessageKey;
 // office.company_rules.*, shown by Settings > Defaults (DefaultsForm.tsx labelKey, hintKey, groupLabelKey), the only
 // place these rows appear. The label here is a stand-in that is never shown: an existing row's key.
 const COMPANY_RULE_LABEL = L('device_height_notes');
+// EZD-1702: the DXF limits rows' stand-in label (never shown; see the rows).
+const DXF_LIMIT_LABEL = L('webhook_retries');
 
 export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
   // Units
@@ -640,6 +656,46 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     default: 5,
     min: 0,
     max: 10,
+  }),
+  // EZD-1104a (vault/build/assumptions/EZD-1104a.md Settled "the Defaults timeout"): how long a render waits for the
+  // local render worker before the cloud runs it; also the heartbeat freshness limit and the worker's claim lease.
+  // Whole minutes, 1 to 60, default 2 (4 missed 30 s heartbeats). A count in minutes, so the 1-60 bound is checked
+  // (the minutes type allows up to 1,440). The database reads it in private.render_worker_timeout.
+  // As the DXF limits rows below, its words are office.render_models.defaults.* (row, hint, error), shown by Settings >
+  // Defaults only (DefaultsForm.tsx labelKey, hintKey, errorKey), so office.defaults.*, which the project pages also
+  // send, gains nothing (CLAUDE.md rule 11; perf row inline-messages:projects-settings). The label is a stand-in.
+  row({
+    key: RENDER_WORKER_TIMEOUT_KEY,
+    group: 'integrations',
+    label: DXF_LIMIT_LABEL,
+    type: 'count',
+    unit: 'min',
+    default: RENDER_WORKER_TIMEOUT_DEFAULT_MIN,
+    min: 1,
+    max: 60,
+  }),
+  // EZD-1702 (11 Performance "DXF size limits"; vault/build/assumptions/EZD-1702.md): the largest DXF file and the most
+  // DXF entities any upload may have. Company only. As EZD-2034's rows, their words are office.dxf_limits.* (row and
+  // error), shown by Settings > Defaults only (DefaultsForm.tsx labelKey, errorKey), so office.defaults.*, which the
+  // project pages also send, gains nothing (CLAUDE.md rule 11). The label here is a stand-in that is never shown.
+  row({
+    key: DXF_MAX_MB_KEY,
+    group: 'integrations',
+    label: DXF_LIMIT_LABEL,
+    type: 'count',
+    unit: 'MB',
+    default: DXF_MAX_MB_DEFAULT,
+    min: DXF_MAX_MB_MIN,
+    max: DXF_MAX_MB_MAX,
+  }),
+  row({
+    key: DXF_MAX_ENTITIES_KEY,
+    group: 'integrations',
+    label: DXF_LIMIT_LABEL,
+    type: 'count',
+    default: DXF_MAX_ENTITIES_DEFAULT,
+    min: DXF_MAX_ENTITIES_MIN,
+    max: DXF_MAX_ENTITIES_MAX,
   }),
   // EZD-2034 (Q-0913; vault/spec/code-check-rules.md "Company rules"; AC-EZD-2034-1): one switch per company rule, on
   // by default, then the values the rules name. C-05 reads the Electrical group's Voltage-drop warning and C-08 its

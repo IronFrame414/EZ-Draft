@@ -21,6 +21,7 @@ import {
   type RenderSetupState,
 } from './angle';
 import { AnglePanel } from './AnglePanel';
+import { AllowanceStatus } from './RenderSetup';
 import { RAIL_3D_TOOLS } from '../scene-3d/rail-3d';
 import { RAIL_RENDER_TOOLS, railRender } from './rail-render';
 import { StepBar } from './StepBar';
@@ -409,5 +410,52 @@ describe('EZD-1106 Before photo link', () => {
     setup.set(chooseAngle(setup.get(), { ...angle(), sitePhotoId: 'sf-2', displayUrl: 'x' }));
     await data.refreshPhoto('sf-2');
     expect(angle().displayUrl).toBe('x');
+  });
+});
+
+// EZD-1117 (S08 Render spend "Left panel footer, status bar | Dollars spent against the company allowance. | Read
+// only."; board S08Render left panel "Allowance left $42.50 · auto-refills", status bar "$42.50 allowance";
+// vault/build/assumptions/EZD-1117.md Settled "Where Allowance left shows": hidden without See company costs).
+describe('EZD-1117 allowance left', () => {
+  const setup = () => createValueStore<RenderSetupState>(INITIAL_SETUP);
+  const ready = (leftUsd: number | null) => data({ allowance: { status: 'ready', leftUsd } });
+
+  it('the left panel footer reads "Allowance left" and "$42.50 · auto-refills"', () => {
+    const out = html(<AnglePanel setup={setup()} data={ready(42.5)} scene={null} parts={undefined} />);
+    expect(out).toContain('data-testid="render-allowance-left"');
+    expect(out).toContain('Allowance left');
+    expect(out).toContain('$42.50 · auto-refills');
+  });
+
+  it('the status bar reads "$42.50 allowance"', () => {
+    expect(html(<AllowanceStatus data={ready(42.5)} />)).toContain('$42.50 allowance');
+  });
+
+  it('a used-up allowance after its refill reads the new balance ($49.98)', () => {
+    expect(html(<AllowanceStatus data={ready(49.98)} />)).toContain('$49.98 allowance');
+  });
+
+  it('hidden when the route sends no figure (no See company costs, or no allowance set)', () => {
+    const out = html(<AnglePanel setup={setup()} data={ready(null)} scene={null} parts={undefined} />);
+    expect(out).not.toContain('render-allowance-left');
+    expect(out).not.toContain('Allowance left');
+    expect(html(<AllowanceStatus data={ready(null)} />)).not.toContain('render-status-allowance');
+    expect(html(<AllowanceStatus data={data({})} />)).not.toContain('render-status-allowance');
+  });
+
+  it('the setup data reads allowanceLeftUsd from the tiers route, and nothing when the key is absent', async () => {
+    const bodies: unknown[] = [{ tiers: [], allowanceLeftUsd: 42.5 }, { tiers: [] }];
+    const urls: string[] = [];
+    const fetchImpl = (async (input: RequestInfo | URL) => {
+      urls.push(String(input));
+      return Response.json(bodies.shift());
+    }) as typeof fetch;
+    const d = createSetupData({ projectId: 'p 1', setup: setup(), fetchImpl });
+    expect(d.get().allowance).toEqual({ status: 'loading', leftUsd: null });
+    await d.loadAllowance?.();
+    expect(d.get().allowance).toEqual({ status: 'ready', leftUsd: 42.5 });
+    await d.loadAllowance?.();
+    expect(d.get().allowance).toEqual({ status: 'ready', leftUsd: null });
+    expect(urls).toEqual(['/api/projects/p%201/renders', '/api/projects/p%201/renders']);
   });
 });

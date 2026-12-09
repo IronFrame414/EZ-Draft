@@ -572,6 +572,12 @@ describe('EZD-346 same-origin writes', () => {
         reason:
           'Stripe webhook (EZD-1711): Stripe posts it from its servers; reads no session and is trusted only by its Stripe-Signature over the raw body.',
       },
+      // EZD-1104a: the local render worker program posts these with its own key, never from a browser.
+      ...['exchange', 'heartbeat', 'claim', 'complete'].map((step) => ({
+        path: `/api/worker/${step}`,
+        reason:
+          'Local render worker (EZD-1104a): posted by the worker program, not a browser; reads no session and is trusted only by its own key or one-time token.',
+      })),
     ]);
   });
 });

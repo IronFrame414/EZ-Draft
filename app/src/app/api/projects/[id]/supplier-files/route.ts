@@ -12,7 +12,11 @@ import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
 import { StorageError } from '../../../../../server/storage';
-import { listSupplierFiles, startSourceFileUpload } from '../../../../../server/storage/source-files';
+import {
+  DxfTooLargeError,
+  listSupplierFiles,
+  startSourceFileUpload,
+} from '../../../../../server/storage/source-files';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +25,13 @@ const ROUTE = '/api/projects/[id]/supplier-files';
 
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>
   Response.json({ error: { code, message_key: messageKey } }, { status, headers });
+
+// EZD-1702: 400 with the limit in MB, for the message "This DXF is larger than {limit} MB.".
+const dxfTooLarge = (limit: number) =>
+  Response.json(
+    { error: { code: 'dxf_too_large', message_key: 'error.invalid_input', params: { limit } } },
+    { status: 400, headers },
+  );
 
 const bodySchema = z.strictObject({
   kind: z.enum(SUPPLIER_UPLOAD_KINDS),
@@ -88,6 +99,8 @@ export async function POST(
       });
       return Response.json({ sourceFile, upload }, { status: 201, headers });
     } catch (e) {
+      // EZD-1702 (AC-EZD-1702-1): a DXF over the company's largest-file limit; the message names the limit.
+      if (e instanceof DxfTooLargeError) return dxfTooLarge(e.limitMb);
       if (e instanceof StorageError && e.code === 'permission_denied') {
         return fail(403, 'permission_denied', 'error.not_authorized');
       }

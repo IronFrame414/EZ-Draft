@@ -288,7 +288,12 @@ test.describe('EZD-111 Send dialog', () => {
       await openReady(page, ids.P1);
       await openSend(page);
       await expect(dialog(page)).toHaveAttribute('data-send-state', 'ready');
-      expect(await expectTouchTargets(page, dialog(page))).toBe(3);
+      // EZD-1215: the composer adds the set selector, one tick box per sheet of the set and Add finish choice (the
+      // fixture has no client-ready render and no offer).
+      await expect(id(page, 'send-composer')).toHaveAttribute('data-state', 'ready');
+      const sheets = await id(page, 'send-sheet').count();
+      expect(sheets).toBeGreaterThan(0);
+      expect(await expectTouchTargets(page, dialog(page))).toBe(3 + 2 + sheets);
       await id(page, 'send-submit').click();
       await expect(dialog(page)).toHaveAttribute('data-send-state', 'sent');
       // EZD-1201: the sent link's row adds Renew and Turn off.

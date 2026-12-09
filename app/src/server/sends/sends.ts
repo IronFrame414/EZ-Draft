@@ -9,12 +9,13 @@ import { effectiveValue } from '../../lib/defaults/values';
 import type { ClientSend, SendHolder, SendRecipient, SendSet } from '../../lib/sends/sends';
 import { loadTenantDefaults } from '../defaults/defaults';
 import { requestIp } from '../events/event-log';
-import type { Database } from '../db/database.types';
+import type { Database, Json } from '../db/database.types';
 import { EmailInputError, sendEmail, toSubjectLine } from '../email/send';
 import type { SendEmailInput, SendEmailResult } from '../email/types';
 import { appOrigin } from '../errors/app-origin';
 import { captureToSentry } from '../errors/sentry';
 import { getT } from '../messages/get-t';
+import { freezeShared, type ComposerTicks } from './composer';
 import { clientLinkPath, newClientToken } from './token';
 
 export type ReadRecipientResult =
@@ -69,7 +70,9 @@ type SendRow = {
 export async function sendToClient(
   client: SupabaseClient<Database>,
   // EZD-719: set is the Sheets screen's chosen set (sent_package.sheet_set_kind, sheet_set_id); null elsewhere.
-  input: { projectId: string; note: string | null; set?: SendSet | null },
+  // EZD-1215: ticks are the composer's ticked renders, sheets and offers; the server freezes them into
+  // sent_package.shared (composer.ts). Absent (a caller without the composer), the send shares nothing more.
+  input: { projectId: string; note: string | null; set?: SendSet | null; ticks?: ComposerTicks | null },
   deps: {
     send?: (input: SendEmailInput) => Promise<SendEmailResult>;
     env?: Record<string, string | undefined>;
@@ -82,6 +85,15 @@ export async function sendToClient(
   const send = deps.send ?? ((i: SendEmailInput) => sendEmail(i, { env }));
   const trimmed = input.note === null ? '' : input.note.trim();
   const note = trimmed === '' ? null : trimmed;
+  // EZD-1215: no sheet ticked means no set goes with the send (no Plans tab, no sheet images job).
+  let set: SendSet | null = input.set ?? null;
+  let shared: unknown = null;
+  if (input.ticks) {
+    const frozen = await freezeShared(client, input.projectId, set, input.ticks);
+    if (!frozen.ok) return { ok: false, code: frozen.code };
+    shared = frozen.shared;
+    set = frozen.set;
+  }
   const { token, hash } = newClientToken();
   const days = await shareLinkExpiryDays(client);
 
@@ -93,7 +105,8 @@ export async function sendToClient(
     p_expiry_days: days,
     // EZD-121: the event_log version.sent row's address; null outside a request (the argument types say inet).
     p_ip: (await (deps.requestIp ?? requestIp)()) as string,
-    ...(input.set ? { p_sheet_set_kind: input.set.kind, p_sheet_set_id: input.set.id ?? undefined } : {}),
+    ...(set ? { p_sheet_set_kind: set.kind, p_sheet_set_id: set.id ?? undefined } : {}),
+    ...(shared === null ? {} : { p_shared: shared as Json }),
   });
   if (error) {
     if (error.code === '42501') return { ok: false, code: 'permission_denied' };
@@ -108,7 +121,7 @@ export async function sendToClient(
   // EZD-2032 (AC-EZD-2032-1): a send of a sheet set queues the client sheet images job for the Plans tab. The send is
   // already made, so a failed queue is reported and the send still succeeds; the page then has no Plans tab
   // (vault/build/assumptions/EZD-2032.md).
-  if (input.set) {
+  if (set) {
     try {
       // Loaded here, not at the top: share-links.ts (and so the client page) imports this file, and the job registry
       // (PDF and image code) must not come with it.

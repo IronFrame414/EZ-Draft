@@ -5,7 +5,7 @@
 // "Uses the camera from the 3D tab as the angle (shows mode, angle, room). | No save prompt", "Uploaded photo row";
 // S08 States "No saved views and no photos: left panel shows 'Save a view in 3D or add a site photo'"; board S08Render;
 // vault/build/assumptions/EZD-1106.md Settled "Current 3D camera Use", "Which photos are listed"): the Render screen's
-// left panel. The footer's render spend is EZD-1117's.
+// left panel. EZD-1117: the footer's Allowance left (RenderSetup.tsx AllowanceFoot).
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -14,7 +14,7 @@ import type { ModeLine } from '../scene-3d/saved-views';
 import type { Scene3d } from '../scene-3d/scene';
 import type { Scene3dParts } from './scene-3d-link';
 import { chooseAngle, shortDay, type RenderSetupState } from './angle';
-import { stillOf } from './RenderSetup';
+import { AllowanceFoot, stillOf } from './RenderSetup';
 import type { SetupData } from './setup-data';
 import { SitePhotoDrop } from './SitePhotoDrop';
 import { useSetup } from './StepBar';
@@ -220,6 +220,8 @@ export function AnglePanel({
           );
         })}
       </section>
+      <span className={styles.allowanceSpacer} />
+      <AllowanceFoot setup={setup} data={data} />
     </div>
   );
 }

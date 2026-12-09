@@ -15,6 +15,7 @@
 //   model's origin (Float32 precision) or lands in the model's snap index.
 // - three (hatch triangulation, ShapeUtils) is loaded with import() (11 Performance rule 7; EZD-020).
 // - Lengths are model inches ($INSUNITS, as polycam-dxf/read-dxf.ts), relative to their space's origin.
+import { checkDxfEntities } from '../polycam-dxf/read-dxf';
 import { DRAWING_FONTS } from '@ezdraft/geometry';
 import { decodeDxfBytes, DxfDecodeError } from './decode';
 import {
@@ -819,8 +820,13 @@ export function referenceSpaces(
   return { spaces, entities, limits };
 }
 
-export async function convertReferenceDxf(bytes: Uint8Array): Promise<ConvertedReference> {
+// EZD-1702: with `maxEntities`, a drawing over the company's limit throws DxfEntityLimitError before it is parsed.
+export async function convertReferenceDxf(
+  bytes: Uint8Array,
+  opts: { maxEntities?: number } = {},
+): Promise<ConvertedReference> {
   const text = decodeReferenceDxf(bytes);
+  checkDxfEntities(text, opts.maxEntities);
   const parsed = parseReferenceDxf(text);
   const raw = rawScan(text);
 

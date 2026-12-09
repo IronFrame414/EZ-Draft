@@ -6,6 +6,7 @@
 // picked object's inspector (with `Panel`, the editor's lazy inspector panel). EZD-1008: the 3D tab shows the standard
 // rail (features/scene-3d.tsx), so EZD-1012's `rail` part is gone.
 // EZD-1010: `inspector` also holds the Design options (Options3d) while the model has options.
+// EZD-1118: and hands them the project and scene for Render A/B/C.
 import type { ReactElement, ReactNode } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { InspectorPanelProps } from '../inspector-panel';
@@ -42,6 +43,8 @@ export function Part3d({
   // the current option's model (option-view.ts).
   if (part === 'inspector') {
     const r = ctx.ready;
+    // EZD-1118: Render A/B/C draws the options from the scene, so it needs one.
+    const render = scene === null ? null : { projectId: ctx.projectId, scene };
     return (
       <>
         {own?.hasOptions && own.options && own.costs && r ? (
@@ -51,6 +54,7 @@ export function Part3d({
             costs={own.costs}
             canEditModel={r.canEditModel}
             mayEdit={ctx.mayEdit}
+            render={render}
           />
         ) : null}
         {own?.picked && Panel ? <Inspector3d ctx={ctx} Panel={Panel} store={own.options?.store} /> : null}

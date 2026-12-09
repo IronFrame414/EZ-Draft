@@ -96,3 +96,5 @@ export { PERMISSION_KEYS, type PermissionKey } from '../../src/lib/permissions/c
 // EZD-117a E4 (vault/plans/EZD-117a.md section 3): the signed-in bundle measurements, so specs still import only
 // from this file.
 export { signedInJsContents, signedInJsSize, type StorageState } from './js-contents';
+// EZD-2078: opening the Assistant panel waits on the rail button's busy mark.
+export { ASSISTANT_LOAD_TIMEOUT_MS, openAssistant } from './assistant';

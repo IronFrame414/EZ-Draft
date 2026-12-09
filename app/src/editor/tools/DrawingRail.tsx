@@ -57,7 +57,8 @@ export type DrawingRailProps = {
     only?: string;
     paused?: readonly string[];
   };
-  assistant?: { open: boolean; onToggle: () => void } | null;
+  // EZD-2078: `loading` while the panel's module downloads after the first press; the button is then marked busy.
+  assistant?: { open: boolean; loading?: boolean; onToggle: () => void } | null;
   // EZD-502: the plan's surface; without it there is no Ceiling tool.
   surface?: SurfaceSetting | null;
   // EZD-222: the Help button and its key; without it there is no Help button.
@@ -155,6 +156,7 @@ export function DrawingRail({
     ...(onCabinets && sectionArmed && detail ? [DETAIL_RAIL_TOOL.id] : []),
   ];
   const pressedIds = assistant || reference || catalog || pressed.length > 0 ? pressed : undefined;
+  const busyIds = assistant?.loading ? ['assistant'] : undefined;
   const select = rail.tools.find((t) => t.id === 'select');
   // EZD-230 (04 Tool rail "Ceiling | G"; Q-0038): the standard rail with every tool's company key, in the user's order.
   // EZD-650 (vault/build/assumptions/EZD-650.md): Garage door is the last tool, so the rail of board S03Plan keeps its
@@ -225,6 +227,7 @@ export function DrawingRail({
         bottom={bottom}
         activeId={shown.tool ?? 'select'}
         pressedIds={pressedIds}
+        busyIds={busyIds}
         onSelect={(id) => {
           if (assistant && id === 'assistant') assistant.onToggle();
           else if (help && id === 'help') help.onOpen();
@@ -248,6 +251,7 @@ export function DrawingRail({
       bottom={bottom}
       activeId={screen?.activeId ?? ui?.tool ?? 'select'}
       pressedIds={pressedIds}
+      busyIds={busyIds}
       onSelect={(id) => {
         if (screen?.onSelect(id) === true) return;
         if (assistant && id === 'assistant') assistant.onToggle();

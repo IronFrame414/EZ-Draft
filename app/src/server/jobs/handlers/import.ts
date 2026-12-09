@@ -24,6 +24,8 @@
 // starts"): a reference conversion names its reference version's DXF in `reference`, with the chosen layers and the
 // picked entities. That file is read through server/references/reference-convert.ts (model space, the reference's
 // alignment, the same detector) into a dxf session like EZD-306's.
+// EZD-1702 (11 Performance "DXF size limits"): a Polycam or DXF drawing with more entities than the company's Defaults
+// allow is not read; its session is failed with code too_many_entities and summary { entities, limit }.
 import { z } from 'zod';
 import {
   DXF_LAYER_NAME_MAX,
@@ -43,6 +45,8 @@ import { readObject } from '../../storage/objects';
 import { readJobPdfCalibration, readJobSourceFiles } from '../../storage/source-files';
 import { createJobsDbClient } from '../db';
 import { JobError } from '../errors';
+import { DxfEntityLimitError } from '../../../lib/defaults/dxf-limits';
+import { readTenantDxfLimits } from '../../defaults/defaults';
 import type { JobHandler } from '../registry';
 import { ReferenceReadError } from '../reference-dxf/convert';
 import {
@@ -144,6 +148,10 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
       }
     }
 
+    // EZD-1702: the company's DXF entity limit, read once when a DXF is to be read.
+    const maxEntities = scans.some((s) => s.sourceKind === 'scan' || (s.sourceKind === 'dxf' && !s.reference))
+      ? (await readTenantDxfLimits(db, tenantId)).maxEntities
+      : undefined;
     const ids: string[] = [];
     const written: string[] = [];
     const counts: ImportCounts = { walls: 0, openings: 0, rooms: 0 };
@@ -211,7 +219,10 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
               ? await detectPdf(db, { tenantId, projectId }, file.id, bytes)
               : sourceKind === 'supplier'
                 ? detectSupplierPdf(await readPdfPages(bytes))
-                : detectPolycamDxf(readDxf(bytes), layerMap ? { layerMap } : {});
+                : detectPolycamDxf(
+                    readDxf(bytes, maxEntities !== undefined ? { maxEntities } : {}),
+                    layerMap ? { layerMap } : {},
+                  );
           const c = detectionCounts(detection);
           counts.walls += c.walls;
           counts.openings += c.openings;
@@ -219,8 +230,19 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
           if (c.cabinets !== undefined) counts.cabinets = (counts.cabinets ?? 0) + c.cabinets;
           row = { status: 'ready', items: detectionItems(detection), summary: c, error: null };
         } catch (e) {
-          if (!(e instanceof DxfReadError) && !(e instanceof PdfReadError)) throw e;
-          row = { status: 'failed', items: [], summary: {}, error: e.code };
+          // EZD-1702: a DXF over the company's entity limit gives a failed session with the count and the limit, so
+          // Import review names them; no item is stored.
+          if (e instanceof DxfEntityLimitError) {
+            row = {
+              status: 'failed',
+              items: [],
+              summary: { entities: e.entities, limit: e.limit },
+              error: e.code,
+            };
+          } else {
+            if (!(e instanceof DxfReadError) && !(e instanceof PdfReadError)) throw e;
+            row = { status: 'failed', items: [], summary: {}, error: e.code };
+          }
         }
       }
       const { data: saved, error: saveError } = await db

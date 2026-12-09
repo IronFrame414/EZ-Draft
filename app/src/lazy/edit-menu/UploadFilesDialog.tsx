@@ -71,7 +71,14 @@ export function UploadFilesDialog({
       setError(
         code === 'not_authorized'
           ? t('office.upload.not_authorized', { name })
-          : code === 'import_failed'
+          : code === 'dxf_too_large' && e instanceof ImportUploadError
+            ? t('office.upload.dxf_too_large', { limit: e.limit ?? 0 })
+            : code === 'dxf_too_many_entities' && e instanceof ImportUploadError
+            ? t('office.upload.dxf_too_many_entities', {
+                n: (e.entities ?? 0).toLocaleString('en-US'),
+                limit: (e.limit ?? 0).toLocaleString('en-US'),
+              })
+            : code === 'import_failed'
             ? t('office.upload.import_failed')
             : code === 'layers_failed'
               ? t('office.upload.layers_failed', { name })

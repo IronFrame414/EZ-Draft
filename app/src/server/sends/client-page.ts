@@ -8,6 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   toClientOffers,
   toClientSelections,
+  toClientSheetNumbers,
   type ClientOffer,
   type ClientPageResult,
   type ClientPageView,
@@ -40,6 +41,8 @@ type Row = {
   selections_locked?: boolean;
   // EZD-1209: per frozen edge offer, its top's data in the sent model, the material name and the section drawings.
   edge_tops?: unknown;
+  // EZD-1215: the ticked sheet numbers in set order, null without a list.
+  sheets?: unknown;
 };
 
 type EdgeTopRow = { offerId?: unknown; piece?: unknown; material?: unknown; sections?: unknown };
@@ -70,7 +73,9 @@ function withEdgeTops(offers: ClientOffer[], raw: unknown): ClientOffer[] {
 }
 
 function toView(row: Row): ClientPageView {
+  const sheets = toClientSheetNumbers(row.sheets);
   return {
+    ...(sheets === null ? {} : { sheets }),
     company: row.company,
     contact: { phone: row.company_phone, email: row.company_email },
     project: { name: row.project_name, type: row.project_type },

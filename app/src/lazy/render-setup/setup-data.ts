@@ -2,10 +2,12 @@
 // photo'", "Photo uploading: progress"): what the Render setup's left panel and canvas share for one editor page: the
 // saved views, the site photos (and whether the viewer may upload one), and the upload in progress. Kept per page by
 // the page's setup store, so the two lazy parts read one copy.
+// EZD-1117: and "Allowance left" (left panel footer and status bar), read again when a render finishes.
 import type { ValueStore } from '../../editor/shared/value-store';
 import { createListeners } from '../../editor/shared/value-store';
 import type { SavedView } from '../scene-3d/saved-views';
 import {
+  readAllowanceLeft,
   readSitePhotos,
   readViews,
   SitePhotoUploadError,
@@ -31,13 +33,18 @@ export type SetupDataState = {
     readonly canUpload: boolean;
   };
   readonly upload: UploadState;
+  /** Dollars left; null when hidden (no See company costs, no allowance set, or not read). Absent: not read. */
+  readonly allowance?: { readonly status: LoadStatus; readonly leftUsd: number | null };
 };
 
 export type SetupData = {
+  /** Absent on stand-ins that read no allowance. */
+  readonly projectId?: string;
   get(): SetupDataState;
   subscribe(listener: () => void): () => void;
   loadViews(): Promise<void>;
   loadPhotos(): Promise<void>;
+  loadAllowance?(): Promise<void>;
   /** Uploads a photo and, once it is in, chooses it as the angle. */
   upload(file: Blob & { name: string }): Promise<void>;
   /**
@@ -63,6 +70,7 @@ export function createSetupData(d: SetupDataDeps): SetupData {
     views: { status: 'loading', list: [] },
     photos: { status: 'loading', list: [], canUpload: false },
     upload: { status: 'idle' },
+    allowance: { status: 'loading', leftUsd: null },
   };
   const listeners = createListeners();
   const set = (next: Partial<SetupDataState>) => {
@@ -72,7 +80,9 @@ export function createSetupData(d: SetupDataDeps): SetupData {
   const refreshed = new Map<string, number>();
   const fetchImpl = d.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
 
+  let allowanceSeq = 0;
   const data: SetupData = {
+    projectId: d.projectId,
     get: () => state,
     subscribe: (l) => listeners.add(l),
     async loadViews() {
@@ -90,6 +100,18 @@ export function createSetupData(d: SetupDataDeps): SetupData {
         set({ photos: { status: 'ready', list: r.photos, canUpload: r.canUpload } });
       } catch {
         set({ photos: { ...state.photos, status: 'failed' } });
+      }
+    },
+    async loadAllowance() {
+      const mine = ++allowanceSeq;
+      try {
+        const leftUsd = await readAllowanceLeft(d.projectId, fetchImpl);
+        if (mine === allowanceSeq) set({ allowance: { status: 'ready', leftUsd } });
+      } catch {
+        // The last figure stays; a failed read shows nothing new.
+        if (mine === allowanceSeq) {
+          set({ allowance: { status: 'failed', leftUsd: state.allowance?.leftUsd ?? null } });
+        }
       }
     },
     async upload(file) {
@@ -151,6 +173,7 @@ export function setupDataFor(projectId: string, setup: ValueStore<RenderSetupSta
     perSetup.set(setup, data);
     void data.loadViews();
     void data.loadPhotos();
+    void data.loadAllowance?.();
   }
   return data;
 }

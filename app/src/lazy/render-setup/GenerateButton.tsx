@@ -5,6 +5,11 @@
 // S08Render "Generate · $0.06"; AC-EZD-1109-2; vault/build/assumptions/EZD-1109.md Settled "Dollars without See company
 // costs", "Tier with no model set"). The inspector's primary button, with the selected tier's estimate for the image
 // count, and the status bar's Tier.
+// EZD-1118 (vault/build/assumptions/EZD-1118.md Settled "What Generate queues", "Wording for Josh to confirm"): with
+// options queued by Render A/B/C, the options are named above the button with the charge note, and the estimate is for
+// every option's images.
+// EZD-1104a (vault/build/assumptions/EZD-1104a.md Settled "a note shows on the Render screen"): one grey note line
+// above the button when Use local worker first is on and the connected worker is offline.
 import { type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -31,11 +36,37 @@ export function GenerateButton({
   const card = selectedTier(g.tiers.list, g.picked);
   // Hidden without any tier's permission (the cards are hidden too).
   if (g.tiers.status !== 'loading' && card === null) return null;
-  const estimate = estimateUsd(card, g.count);
+  const options = s.options ?? [];
+  const each = estimateUsd(card, g.count);
+  const estimate =
+    each === null || options.length === 0 ? each : Math.round(each * 100 * options.length) / 100;
+  const [a, b, c] = options.map((o) => o.label);
+  const many = g.count > 1;
+  const names =
+    a === undefined
+      ? null
+      : b === undefined
+        ? many
+          ? t('office.render_setup.options.one_many', { a, n: g.count })
+          : t('office.render_setup.options.one', { a })
+        : c === undefined
+          ? many
+            ? t('office.render_setup.options.two_many', { a, b, n: g.count })
+            : t('office.render_setup.options.two', { a, b })
+          : many
+            ? t('office.render_setup.options.three_many', { a, b, c, n: g.count })
+            : t('office.render_setup.options.three', { a, b, c });
   const sending = g.result.status === 'sending';
   const disabled = s.angle === null || card === null || !card.hasModel || !online || sending;
   return (
     <div className={styles.generate}>
+      {names !== null ? (
+        <p className={styles.hint} data-testid="render-generate-options">
+          {names}
+          <br />
+          {t('office.render_setup.options.charged')}
+        </p>
+      ) : null}
       {g.result.status === 'queued' ? (
         <p className={styles.hint} role="status" data-testid="render-generate-queued">
           {t('office.render_setup.generate.queued', { count: g.result.renderNos.length })}
@@ -44,6 +75,11 @@ export function GenerateButton({
       {g.result.status === 'failed' ? (
         <p className={styles.error} role="alert" data-testid="render-generate-failed">
           {t('office.render_setup.generate.failed')}
+        </p>
+      ) : null}
+      {g.workerOffline === true ? (
+        <p className={styles.hint} data-testid="render-generate-worker-offline">
+          {t('office.render_setup.generate.worker_offline')}
         </p>
       ) : null}
       {!online ? (

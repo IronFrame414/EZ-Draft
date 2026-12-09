@@ -13,6 +13,7 @@ import {
   createTenant,
   expect,
   expectTouchTargets,
+  openAssistant,
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
@@ -120,7 +121,7 @@ async function ready(
     });
   });
   await beforeOpen();
-  await tool(page, 'assistant').click();
+  await openAssistant(page);
   // EZD-2013 (AC-EZD-2013-1): each condition Send needs is asserted on its own, so a failure names the one that
   // was false: the key was read, the box holds the text, Send is enabled.
   const prompt = id(page, 'assistant-prompt');

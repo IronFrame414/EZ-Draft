@@ -166,6 +166,8 @@ export const SCREEN_MESSAGES = {
     'office.code_object.',
   ],
   'send-dialog': [
+    // EZD-1215: the composer's finish offer groups.
+    'office.catalog.category.',
     'office.customers.',
     'office.field_measure_request.',
     'office.new_project.address',

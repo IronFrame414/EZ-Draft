@@ -43,6 +43,8 @@ export type AssistantOwn = {
   readonly session: AssistantSession | null;
   readonly preview: PreviewStore | null;
   readonly open: boolean;
+  // EZD-2078: the panel's module is being downloaded after the first press.
+  readonly loading: boolean;
   readonly adjusting: boolean;
 };
 
@@ -55,12 +57,13 @@ function useAssistantOwn(ctx: EditorFeatureContext): AssistantOwn {
   const session = useStoreValue(assistant, (a) => a.getSession(), null);
   const preview = useStoreValue(assistant, (a) => a.getPreview(), null);
   const open = useStoreValue(assistant, (a) => a.isOpen(), false);
+  const loading = useStoreValue(assistant, (a) => a.isLoading(), false);
   const adjusting = useStoreValue(
     assistant,
     (a) => a.getControls()?.adjust.getUi().adjusting ?? false,
     false,
   );
-  return { assistant, session, preview, open, adjusting };
+  return { assistant, session, preview, open, loading, adjusting };
 }
 
 /** The loader while its rail toggle shows (an editor who may edit, on the plan), else null. */
@@ -81,7 +84,14 @@ export const feature: EditorFeature = {
   railProps: (ctx) => {
     const on = shown(ctx);
     return {
-      assistant: on !== null ? { open: ownOf(ctx)?.open === true, onToggle: on.toggle } : null,
+      assistant:
+        on !== null
+          ? {
+              open: ownOf(ctx)?.open === true,
+              ...(ownOf(ctx)?.loading === true ? { loading: true } : {}),
+              onToggle: on.toggle,
+            }
+          : null,
     };
   },
   inspectorTop: (ctx) => {

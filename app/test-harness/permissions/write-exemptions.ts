@@ -49,6 +49,26 @@ export const WRITE_PERMISSION_EXEMPTIONS: ReadonlyArray<{ path: string; reason: 
       'the signed-out client link lookup (no member session; POST keeps the token out of URLs); anon may only run resolve_share_link, which writes nothing but its event_log row (EZD-1201; Q-0700)',
   },
   {
+    path: 'app/src/app/api/worker/exchange/route.ts',
+    reason:
+      'the local render worker program (no member session); trusted only by the one-time token, used once within 1 hour, checked by render_worker_exchange (anon, security definer) (EZD-1104a; 13b R14, R18)',
+  },
+  {
+    path: 'app/src/app/api/worker/heartbeat/route.ts',
+    reason:
+      'the local render worker program (no member session); trusted only by the key of the worker, checked by render_worker_heartbeat (anon, security definer) (EZD-1104a; 13b R14, R18)',
+  },
+  {
+    path: 'app/src/app/api/worker/claim/route.ts',
+    reason:
+      'the local render worker program (no member session); trusted only by the key of the worker, checked by render_worker_claim (anon, security definer) (EZD-1104a; 13b R14, R18)',
+  },
+  {
+    path: 'app/src/app/api/worker/complete/route.ts',
+    reason:
+      'the local render worker program (no member session); trusted only by the key of the worker and the run id of its claim, checked by render_worker_complete (anon, security definer) (EZD-1104a; 13b R14, R18)',
+  },
+  {
     path: 'app/src/app/api/billing/stripe-webhook/route.ts',
     reason:
       'Stripe webhook (no member session); trusted only by the Stripe-Signature over the raw body, writes only through billing_apply_subscription (service_role) (EZD-1711)',

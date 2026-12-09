@@ -22,6 +22,7 @@ import type { ModelStore } from '../../editor/model/model-store';
 import { createOptionView, type OptionView } from './option-view';
 import { createOptionCosts, type OptionCosts } from './option-costs';
 import { currentOption, optionRequest } from '../../editor/ceiling/make-options';
+import { renderRequest } from './render-request';
 
 export type { DisplayMode, Finish3d, FinishSource, LighterSource, Scene3d, Scene3dStats } from './scene';
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
@@ -51,6 +52,9 @@ export { Measure3d } from './Measure3d';
 export { SavedViewsList } from './SavedViews';
 // EZD-1019: View in AR, for the phone 3D viewer's tool column (lazy/ar-view, loaded by import() where AR Quick Look is).
 export { LazyViewInAr } from './Toolbar3d';
+// EZD-1118: what Render A/B/C and the iPad Fast render button ask of the Render setup (render-request.ts).
+export { renderRequest } from './render-request';
+export type { RenderRequest, RenderRequestOption } from './render-request';
 
 type SceneInput = Parameters<typeof createScene>[0];
 
@@ -194,6 +198,14 @@ export function attach(
   };
   const offCurrent = options?.subscribe(publishOption);
   publishOption();
+  // EZD-1118: Render A/B/C and the iPad Fast render button ask for the Render setup (render-request.ts); the Render
+  // tab is shown, and its setup takes the request.
+  const offRender = renderRequest.subscribe(() => {
+    const req = renderRequest.get();
+    if (req === null || req.projectId !== projectId || page === undefined) return;
+    page.viewPressed.notify('render');
+    page.view.set('render');
+  });
   // EZD-1007: the pick, kept as one with the editor's selection (pick-3d.ts).
   const linked =
     scene === null
@@ -252,6 +264,9 @@ export function attach(
     offOptions?.();
     offRequest();
     offCurrent?.();
+    offRender();
+    // A request the Render setup never took goes with the scene it was drawn from.
+    if (renderRequest.get()?.projectId === projectId) renderRequest.set(null);
     if (options !== null) currentOption.set(null);
     linked?.stop();
     off();

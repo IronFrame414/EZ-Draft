@@ -11,6 +11,7 @@
 // the import goes on; the scale can be set later.
 // EZD-921 (R31; vault/build/assumptions/EZD-921.md Settled "Where the letter is typed"): chooseLayers also answers the
 // drawing's architect revision letter, converted or reference only; the letters go with the import (dxfRevLabels).
+import { dxfTooLargeLimit } from '../defaults/dxf-limits';
 import { uploadFile, type SignedUpload } from '../storage/upload';
 import type { DxfLayerChoice } from './dxf-layers';
 
@@ -18,17 +19,33 @@ import type { DxfLayerChoice } from './dxf-layers';
 export type DxfImportChoice = { layers: DxfLayerChoice[]; revLabel: string };
 import type { UploadItem } from './upload-files';
 
-export type UploadFailure = 'not_authorized' | 'upload_failed' | 'layers_failed' | 'import_failed';
+export type UploadFailure =
+  | 'not_authorized'
+  | 'upload_failed'
+  | 'layers_failed'
+  | 'import_failed'
+  // EZD-1702: a DXF over the company's largest-file limit (limit: the limit in MB) or entity limit (entities, limit).
+  | 'dxf_too_large'
+  | 'dxf_too_many_entities';
 
 export class ImportUploadError extends Error {
   readonly code: UploadFailure;
   readonly fileName: string | null;
+  readonly limit: number | null;
+  readonly entities: number | null;
 
-  constructor(code: UploadFailure, fileName: string | null) {
+  constructor(
+    code: UploadFailure,
+    fileName: string | null,
+    limit: number | null = null,
+    entities: number | null = null,
+  ) {
     super(code);
     this.name = 'ImportUploadError';
     this.code = code;
     this.fileName = fileName;
+    this.limit = limit;
+    this.entities = entities;
   }
 }
 
@@ -84,7 +101,12 @@ export async function uploadAndStartImport(
       throw failed();
     }
     if (started.status === 403) throw failed('not_authorized');
-    if (started.status !== 201) throw failed();
+    if (started.status !== 201) {
+      // EZD-1702: a DXF over the company's largest-file limit, refused before anything is stored.
+      const limit = await dxfTooLargeLimit(started);
+      if (limit !== null) throw new ImportUploadError('dxf_too_large', item.name, limit);
+      throw failed();
+    }
     const body = (await started.json()) as { sourceFile: { id: string }; upload: SignedUpload };
     try {
       await uploadFile(body.upload, item.file, {
@@ -146,15 +168,26 @@ async function readLayers(
   sourceFileId: string,
   name: string,
 ): Promise<string[]> {
+  let refusal: ImportUploadError | null = null;
   try {
     const res = await fetchImpl(`/api/projects/${projectId}/source-files/${sourceFileId}/layers`, {
       credentials: 'same-origin',
     });
+    if (res.status === 400) {
+      // EZD-1702: a drawing over the company's entity limit.
+      const body = (await res.json().catch(() => null)) as {
+        error?: { code?: unknown; params?: { n?: unknown; limit?: unknown } };
+      } | null;
+      const p = body?.error?.params;
+      if (body?.error?.code === 'too_many_entities' && typeof p?.n === 'number' && typeof p.limit === 'number') {
+        refusal = new ImportUploadError('dxf_too_many_entities', name, p.limit, p.n);
+      }
+    }
     if (res.status !== 200) throw new Error('layers');
     const body = (await res.json()) as { layers?: unknown };
     if (!Array.isArray(body.layers)) throw new Error('layers');
     return body.layers.filter((l): l is string => typeof l === 'string');
   } catch {
-    throw new ImportUploadError('layers_failed', name);
+    throw refusal ?? new ImportUploadError('layers_failed', name);
   }
 }

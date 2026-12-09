@@ -8,6 +8,7 @@
 //   newest From name typed.
 // - uploadVersion: sends the file (source_file kind dxf, signed upload, complete) and asks for the new version
 //   (POST .../references/{ref}/versions); answers the conversion job's id.
+import { DxfTooLargeRefusal, dxfTooLargeLimit } from '../../lib/defaults/dxf-limits';
 import { nextArchRev } from '../../lib/reference/arch-rev';
 import { uploadFile, type SignedUpload } from '../../lib/storage/upload';
 
@@ -119,7 +120,12 @@ export async function uploadVersion(o: {
       post({ kind: 'dxf', originalName: o.file.name, contentType: DXF_TYPE, size: o.file.size }),
     );
     if (started.status === 403) throw failed('not_authorized');
-    if (started.status !== 201) throw failed();
+    // EZD-1702: a DXF over the company's largest-file limit, refused before anything is stored.
+    if (started.status !== 201) {
+      const limit = await dxfTooLargeLimit(started);
+      if (limit !== null) throw new DxfTooLargeRefusal(limit);
+      throw failed();
+    }
     const body = (await started.json()) as { sourceFile: { id: string }; upload: SignedUpload };
     await uploadFile(body.upload, o.file, {
       contentType: DXF_TYPE,
@@ -148,6 +154,7 @@ export async function uploadVersion(o: {
     return done.jobId;
   } catch (e) {
     if (e instanceof VersionUploadError) throw e;
+    if (e instanceof DxfTooLargeRefusal) throw e;
     throw failed();
   }
 }

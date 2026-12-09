@@ -86,6 +86,8 @@ export type RenderViewScreenProps = {
   canDownload?: boolean;
   /** EZD-1113: the render tier's price per render, only with See company costs (Fix marked area's estimate). */
   fixCostUsd?: number;
+  /** EZD-1117: the company's render allowance left, only with See company costs and an allowance set. */
+  allowanceLeftUsd?: number;
   /** Test seam: the browser's fetch. */
   fetchImpl?: typeof fetch;
   /** Test seams (EZD-1113): the mask image, and opening a page. */
@@ -139,6 +141,7 @@ export function RenderViewScreen({
   canMarkReady = false,
   canDownload = false,
   fixCostUsd,
+  allowanceLeftUsd,
   fetchImpl = (...a) => fetch(...a),
   maskImage,
   navigate = (href) => window.location.assign(href),
@@ -921,6 +924,11 @@ export function RenderViewScreen({
               {view.costUsd === undefined ? null : (
                 <Row label={t('office.render_view.row.cost')} testId="render-meta-cost" mono>
                   {view.costUsd === null ? '—' : dollars(view.costUsd)}
+                </Row>
+              )}
+              {allowanceLeftUsd === undefined ? null : (
+                <Row label={t('office.render_view.row.allowance_left')} testId="render-meta-allowance" mono>
+                  {t('office.render_view.allowance_value', { amount: dollars(allowanceLeftUsd) })}
                 </Row>
               )}
             </dl>

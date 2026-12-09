@@ -69,9 +69,12 @@ function directed(angle: Angle): RenderSetupState {
   return s;
 }
 
-function stubData(thumbUrl: string | null): SetupData {
+function stubData(thumbUrl: string | null, allowanceLeftUsd?: number): SetupData {
   return {
     get: () => ({
+      ...(allowanceLeftUsd === undefined
+        ? {}
+        : { allowance: { status: 'ready' as const, leftUsd: allowanceLeftUsd } }),
       views: {
         status: 'ready',
         list: [
@@ -146,7 +149,7 @@ function routes(tiers: TierCard[] = TIERS) {
 
 async function make(
   setup: RenderSetupState,
-  o: { tiers?: TierCard[]; thumbUrl?: string | null } = {},
+  o: { tiers?: TierCard[]; thumbUrl?: string | null; allowanceLeftUsd?: number } = {},
 ) {
   const r = routes(o.tiers);
   const store = createValueStore<RenderSetupState>(setup);
@@ -154,7 +157,10 @@ async function make(
   const g = createGenerate({
     projectId: 'p1',
     setup: store,
-    data: stubData(o.thumbUrl === undefined ? 'https://media.test/thumb.jpg' : o.thumbUrl),
+    data: stubData(
+      o.thumbUrl === undefined ? 'https://media.test/thumb.jpg' : o.thumbUrl,
+      o.allowanceLeftUsd,
+    ),
     designOptionId: () => OPTION_B,
     fetchImpl: r.fetchImpl,
     maskImage: async () => new Blob([maskBytes], { type: 'image/png' }),
@@ -409,5 +415,20 @@ describe('EZD-1109 Generate', () => {
     expect(jsonbBytes(many)).toBeLessThan(65536);
     expect(many.direct.mask.strokes).toEqual([]);
     expect(many.direct.mask.strokesOmitted).toBe(3000);
+  });
+});
+
+// EZD-1117 (AC-EZD-1117-1 "... and Generate stays enabled."; S08 States "Allowance used up: allowance auto-refills and
+// the owner is notified; Generate stays enabled"; S08 Controls Generate "No spending block").
+describe('EZD-1117 Generate with the allowance used up', () => {
+  it('AC-EZD-1117-1 Generate stays enabled and queues a render when the allowance reads $0.00', async () => {
+    const { g, store, calls } = await make(chooseAngle(INITIAL_SETUP, VIEW), { allowanceLeftUsd: 0 });
+    expect(button(html(<GenerateButton setup={store} generate={g} />))).not.toContain('disabled');
+    await g.run();
+    expect(g.get().result).toEqual({ status: 'queued', renderNos: [3] });
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.body?.step)).toEqual([
+      'start',
+      'queue',
+    ]);
   });
 });

@@ -10,6 +10,8 @@
 //   - a second floor saved after the send would add A1.1, A2.1 ... (09h floor copies); the images use the frozen
 //     version, so they do not appear;
 //   - a send with no sheet set, or one with no images job (a send made before EZD-2032), has no Plans tab.
+//   - EZD-1215 (AC-EZD-1215-1): a composer send that ticks A3.0 and A1.0 images exactly those two, in set order
+//     (A1.0 then A3.0), as 01 and 02, and the Plans tab lists those two.
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -327,4 +329,27 @@ describe('EZD-2032 client sheet images', () => {
     expect(JSON.stringify(expired)).not.toContain('token=');
     expect((await anonDb({ gate: true }).storage.from('exports').createSignedUrl(path, 60)).error).not.toBeNull();
   });
+  it('EZD-1215 AC-EZD-1215-1 a composer send images only its ticked sheets, in set order', async () => {
+    const r = await sendToClient(
+      sA.serverDb as unknown as SupabaseClient<Database>,
+      {
+        projectId: pA,
+        note: null,
+        set: { kind: 'permit', id: null },
+        ticks: { renders: [], sheets: ['A3.0', 'A1.0'], offers: [] },
+      },
+      { env: ENV, requestIp: async () => null, kick },
+    );
+    if (!r.ok) throw new Error(`send failed: ${r.code}`);
+    const token = r.send.link.split('/').pop() as string;
+    const [job] = await jobsOf(r.send.id);
+    const result = await runJob(job!, r.send.id);
+    expect(result.sheets.map((x) => x.number)).toEqual(['A1.0', 'A3.0']);
+    const dir = `${tA}/${pA}/client-sheets/${r.send.id}`;
+    expect((await sharp(await download(`${dir}/02.webp`)).metadata()).width).toBe(2400);
+    await finish(job!.id, result);
+    const plans = await loadClientSheets(token, { client: signedOut() });
+    expect(plans.status === 'active' && plans.plans.state === 'ready' ? plans.plans.sheets.map((x) => x.number) : null)
+      .toEqual(['A1.0', 'A3.0']);
+  }, 120000);
 });

@@ -144,3 +144,19 @@ export async function uploadSitePhoto(o: {
     throw new SitePhotoUploadError('failed');
   }
 }
+
+/**
+ * EZD-1117 (board S08 "Allowance left $42.50 · auto-refills", status bar "$42.50 allowance"): the company's render
+ * allowance balance from the tiers route; null when it is not sent (no See company costs) or no allowance is set.
+ */
+export async function readAllowanceLeft(
+  projectId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<number | null> {
+  const res = await fetchImpl(`/api/projects/${encodeURIComponent(projectId)}/renders`, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  const body = await json<{ allowanceLeftUsd?: number | null }>(res);
+  return typeof body.allowanceLeftUsd === 'number' ? body.allowanceLeftUsd : null;
+}

@@ -33,14 +33,77 @@ export type AllowanceSetting = {
   lastRefilledAt: string;
 };
 
-// GET and PATCH answer of /api/settings/render-models. `allowance` is present only with See company costs
-// (null: never saved).
+// EZD-1117 (board S15f "This period", "160 renders · $7.50", "Refill history", the refilled banner; vault/build/
+// assumptions/EZD-1117.md Settled "Used this period ..."): spend since last_refilled_at and the refills, newest first.
+export type TierSpend = { count: number; spentUsd: number };
+
+export type AllowanceRefill = {
+  /** When the refill happened (ISO). */
+  at: string;
+  refillUsd: number;
+  /** The owners notified (name, else email). */
+  notified: string[];
+};
+
+export type AllowanceSpend = {
+  tiers: Record<RenderTier, TierSpend>;
+  used: TierSpend;
+  refills: AllowanceRefill[];
+};
+
+// GET and PATCH answer of /api/settings/render-models. `allowance` and `spend` are present only with See company
+// costs (allowance null: never saved).
 export type RenderModelsSettings = {
   tiers: TierSetting[];
   models: RenderModel[];
   costs: boolean;
   allowance?: AllowanceSetting | null;
+  spend?: AllowanceSpend;
+  // EZD-1104a: the Local render worker card (read with the page; no polling).
+  worker?: WorkerSummary;
 };
+
+// EZD-1104a (board S15f Local render worker; vault/build/assumptions/EZD-1104a.md Settled "Card numbers"): the card's
+// numbers from render_worker_summary. `worker` is null with no connected worker ("Not connected"); `connected` is a
+// heartbeat within the Defaults render_worker_timeout. `cloudUsd` is present only with See company costs.
+export type WorkerSummary = {
+  worker: null | {
+    name: string;
+    gpuLabel: string | null;
+    gpuMemoryGb: number | null;
+    workerVersion: string | null;
+    runner: string | null;
+    tiers: RenderTier[];
+    routable: boolean;
+    lastHeartbeatAt: string | null;
+    connected: boolean;
+  };
+  /** The company name, for "link it to {company}". */
+  company: string;
+  localFirst: boolean;
+  timeoutMinutes: number;
+  lastJob: null | { finishedAt: string | null; tier: RenderTier };
+  queue: number;
+  localJobs: number;
+  periodRenders: number;
+  cloudRuns: number;
+  cloudUsd?: number;
+};
+
+/**
+ * Board S15f "Runs on": Local first when the switch is on and a connected worker that may take renders (not a stub
+ * runner in production) lists the tier; otherwise Cloud (Settled "Runs on per tier").
+ */
+export function runsLocalFirst(s: WorkerSummary | undefined, tier: RenderTier): boolean {
+  return (
+    s !== undefined &&
+    s.localFirst &&
+    s.worker !== null &&
+    s.worker.connected &&
+    s.worker.routable &&
+    s.worker.tiers.includes(tier)
+  );
+}
 
 export type RenderModelsPatch = {
   tiers: { tier: RenderTier; model: string; costUsdPerRender?: number | null }[];

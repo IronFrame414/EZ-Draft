@@ -74,4 +74,45 @@ describe('EZD-5604b assistant loader', () => {
     expect(load).toHaveBeenCalledTimes(2);
     expect(loader.isOpen()).toBe(true);
   });
+
+  // EZD-2078 (AC-EZD-2078-2): the loader says it is loading from the first press until the download lands or fails,
+  // and tells its listeners at both ends.
+  it('EZD-2078 is loading from the first press until the download lands, and tells its listeners', async () => {
+    const session = fakeSession();
+    let land: (m: AssistantSessionModule) => void = () => {};
+    const load = vi.fn(
+      () =>
+        new Promise<AssistantSessionModule>((resolve) => {
+          land = resolve;
+        }),
+    );
+    const loader = createAssistantLoader(deps, load);
+    const seen: boolean[] = [];
+    loader.subscribe(() => seen.push(loader.isLoading()));
+    expect(loader.isLoading()).toBe(false);
+    loader.toggle();
+    expect(loader.isLoading()).toBe(true);
+    expect(seen).toEqual([true]);
+    expect(loader.isOpen()).toBe(false);
+    land({ createAssistantSession: () => session as unknown as AssistantSession });
+    await flush();
+    expect(loader.isLoading()).toBe(false);
+    expect(loader.isOpen()).toBe(true);
+    expect(seen[seen.length - 1]).toBe(false);
+  });
+
+  it('EZD-2078 a failed download ends the loading and tells its listeners', async () => {
+    const load = vi
+      .fn<() => Promise<AssistantSessionModule>>()
+      .mockRejectedValueOnce(new Error('offline'));
+    const loader = createAssistantLoader(deps, load);
+    const seen: boolean[] = [];
+    loader.subscribe(() => seen.push(loader.isLoading()));
+    loader.toggle();
+    expect(loader.isLoading()).toBe(true);
+    await flush();
+    expect(loader.isLoading()).toBe(false);
+    expect(seen).toEqual([true, false]);
+    expect(loader.isOpen()).toBe(false);
+  });
 });

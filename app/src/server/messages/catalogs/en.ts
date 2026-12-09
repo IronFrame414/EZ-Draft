@@ -1186,9 +1186,25 @@ export const en = {
     other: '{count} renders queued. They show in Renders when they are done.',
   },
   'office.render_setup.generate.failed': "The render couldn't be started. Try again.",
+  // EZD-1118 (vault/build/assumptions/EZD-1118.md Settled "Wording for Josh to confirm": "Options A, B and C · one
+  // render each" (or "Options A and B …"); "Each option renders separately and is charged separately."; Open rows for
+  // one option and for more than one image).
+  'office.render_setup.options.one': 'Option {a} · one render',
+  'office.render_setup.options.two': 'Options {a} and {b} · one render each',
+  'office.render_setup.options.three': 'Options {a}, {b} and {c} · one render each',
+  'office.render_setup.options.one_many': 'Option {a} · {n} renders',
+  'office.render_setup.options.two_many': 'Options {a} and {b} · {n} renders each',
+  'office.render_setup.options.three_many': 'Options {a}, {b} and {c} · {n} renders each',
+  'office.render_setup.options.charged': 'Each option renders separately and is charged separately.',
   'office.render_setup.generate.offline':
     "You're offline. Generate works again when you're back online.",
+  // EZD-1104a: wording for Josh (vault/build/assumptions/EZD-1104a.md).
+  'office.render_setup.generate.worker_offline': 'The local worker is offline, so renders run in the cloud.',
   'office.render_setup.status.tier': 'Tier',
+  // EZD-1117 (board S08: left panel "Allowance left $42.50 · auto-refills", status bar "$42.50 allowance").
+  'office.render_setup.allowance_left': 'Allowance left',
+  'office.render_setup.allowance_value': '{amount} · auto-refills',
+  'office.render_setup.status.allowance': '{amount} allowance',
   // EZD-1110 (board S08Render Renders strip "Renders", "Render 1 · Daylight", "Standard · Oct 8", "Render 3 · in setup";
   // S08 Controls "Renders list row" pills; S08 States pending, failed and Retry; other lines wording for Josh,
   // vault/build/assumptions/EZD-1110.md): the Renders list under the preview.
@@ -1310,6 +1326,9 @@ export const en = {
   'office.render_view.fix_instruction': 'Instruction (optional)',
   'office.render_view.fix_instruction_placeholder': 'What should change in the marked area?',
   'office.render_view.fix_cost': 'Est. {cost}',
+  // EZD-1117 (board S08b inspector: "Allowance left $42.36 · auto-refills").
+  'office.render_view.row.allowance_left': 'Allowance left',
+  'office.render_view.allowance_value': '{amount} · auto-refills',
   'office.render_view.regenerate': 'Regenerate',
   'office.render_view.rerun': 'Change settings and rerun',
   'office.render_view.working': 'Starting…',
@@ -1384,6 +1403,10 @@ export const en = {
   'office.scene3d_layers.options.note':
     'Decorative, non-structural. Client sees layouts and renders only; cost deltas stay in your view.',
   'office.scene3d_layers.options.duplicate': 'Duplicate option',
+  // EZD-1118 (S07 Controls "Render A/B/C"; board S07ThreeD inspector).
+  'office.scene3d_layers.options.render': 'Render A/B/C',
+  // EZD-1118 (vault/build/assumptions/EZD-1118.md Settled "Wording for Josh to confirm": "Fast render").
+  'office.scene3d_layers.fast_render': 'Fast render',
   'office.scene3d_layers.options.limit': 'Options can have at most three (A, B, C).',
   'office.scene3d_layers.options.cost.option': 'Option',
   'office.scene3d_layers.options.cost.item': 'Item',
@@ -1727,6 +1750,11 @@ export const en = {
   'office.defaults.hint.device_cache_budget': 'Per device; oldest projects dropped first',
   'office.defaults.unit.mb': 'MB',
   'office.defaults.error.device_cache_budget': 'Enter a whole number from 100 to 10,000',
+  // EZD-1702: the DXF limits rows of Settings > Defaults (Integrations); sent by the Settings page only.
+  'office.dxf_limits.row.dxf_max_mb': 'Largest DXF file (MB)',
+  'office.dxf_limits.row.dxf_max_entities': 'Most DXF entities',
+  'office.dxf_limits.error.dxf_max_mb': 'Enter a whole number from 1 to 50',
+  'office.dxf_limits.error.dxf_max_entities': 'Enter a whole number from 1 to 1,000,000',
   'office.settings.draft_restored': 'Your unsaved changes from last time are still here.',
   'office.company.subtitle':
     'Identity used on the title block, client pages, selections PDF and email.',
@@ -2103,8 +2131,60 @@ export const en = {
   'office.render_models.offline': "Offline. Render model settings can't be changed until you're back online.",
   'office.render_models.status_allowance': 'Allowance',
   'office.render_models.status_allowance_value': '{left} left of {amount}',
+  // EZD-1117 (board S15f; wording not on the board is listed in vault/build/assumptions/EZD-1117.md).
+  'office.render_models.col_this_period': 'This period',
+  'office.render_models.this_period_value': '{count} · {amount}',
+  'office.render_models.period_total': { one: '{count} render · {amount}', other: '{count} renders · {amount}' },
+  'office.render_models.refilled_title': 'Allowance refilled {date}',
+  'office.render_models.refilled_detail': '{amount} added when the balance reached {zero}.',
+  'office.render_models.refilled_notified': '{names} notified in app and by email.',
+  'office.render_models.refill_history': 'Refill history',
   'office.render_models.status_refill': 'Auto-refill',
   'office.render_models.status_refill_value': '{amount} · notify owner',
+  // EZD-1104a (board S15fRender Local render worker; wording not on the board is listed in
+  // vault/build/assumptions/EZD-1104a.md for Josh to confirm).
+  'office.render_models.subtitle_worker':
+    'Pick the model behind each tier, set the company render allowance, and connect the office GPU worker. All costs in dollars.',
+  'office.render_models.runs_on_local': 'Local first',
+  'office.render_models.status_worker': 'Worker',
+  'office.render_models.status_worker_local_first': '{status} · local first',
+  'office.render_models.worker.title': 'Local render worker',
+  'office.render_models.worker.connected': 'Connected',
+  'office.render_models.worker.connected_stub': 'Connected · stub runner',
+  'office.render_models.worker.offline': 'Offline',
+  'office.render_models.worker.not_connected': 'Not connected',
+  'office.render_models.worker.empty': 'No worker connected yet. Connect one to render on the office PC.',
+  'office.render_models.worker.memory': '{count} GB',
+  'office.render_models.worker.version': 'worker v{version}',
+  'office.render_models.worker.last_job': 'Last job',
+  'office.render_models.worker.last_job_value': '{ago} · {tier}',
+  'office.render_models.worker.ago_now': 'just now',
+  'office.render_models.worker.ago_minutes': '{count} min ago',
+  'office.render_models.worker.ago_hours': '{count} h ago',
+  'office.render_models.worker.queue': 'Queue',
+  'office.render_models.worker.queue_value': '{count} waiting',
+  'office.render_models.worker.local_jobs': 'Local jobs this period',
+  'office.render_models.worker.local_jobs_value': '{count} of {total}',
+  'office.render_models.worker.cloud_fallback': 'Cloud fallback this period',
+  'office.render_models.worker.cloud_fallback_value': '{count} · {amount}',
+  'office.render_models.worker.local_first': 'Use local worker first',
+  'office.render_models.worker.local_first_hint':
+    'Jobs go to the worker; cloud API runs them when it is offline or busy',
+  'office.render_models.worker.cloud_sync_note':
+    'If the worker goes offline, renders switch to cloud automatically and a note shows on the Render screen.',
+  'office.render_models.worker.connect': 'Connect worker',
+  'office.render_models.worker.copy': 'Copy token',
+  'office.render_models.worker.copied': 'Token copied',
+  'office.render_models.worker.copy_failed': "Couldn't copy the token. Select it and copy it by hand.",
+  'office.render_models.worker.token_label': 'Worker token',
+  'office.render_models.worker.expires': 'This token expires in 1 hour.',
+  'office.render_models.worker.shown_once':
+    'The token is shown once. Paste it into the worker app on the office PC to link it to {company}.',
+  'office.render_models.worker.reconnect_title': 'Connect a new worker?',
+  'office.render_models.worker.reconnect_message': 'The current worker will be disconnected.',
+  'office.render_models.worker.reconnect_confirm': 'Connect',
+  'office.render_models.worker.reconnect_cancel': 'Cancel',
+  'office.render_models.worker.failed': "Couldn't reach the server. Try again.",
   'office.project_settings.code_edition': 'Code edition',
   // EZD-712 (S15c Decision 2): the project's submittal profile in Project settings.
   'office.project_settings.submittal_profile': 'Submittal profile',
@@ -2192,6 +2272,7 @@ export const en = {
   'office.defaults.error.days': 'Enter whole days from 1 to 365',
   'office.defaults.error.days_zero': 'Enter whole days from 0 to 365',
   'office.defaults.error.count': 'Enter a whole number from 0 to 10',
+  'office.render_models.defaults.timeout_error': 'Enter whole minutes from 1 to 60',
   'office.defaults.error.choice': 'Pick one of the listed values',
   'office.defaults.error.range': "Enter a low and a high length, low below high, high at most 200'",
   'office.defaults.error.seating_limit': 'Must be more than the standard overhang',
@@ -2262,6 +2343,8 @@ export const en = {
   'office.defaults.row.share_link_expiry': 'Share link expiry',
   'office.defaults.row.share_link_reminder_lead': 'Expiry reminder lead time',
   'office.defaults.row.webhook_retries': 'Webhook retries',
+  // EZD-1104a: wording for Josh (vault/build/assumptions/EZD-1104a.md).
+  'office.render_models.defaults.timeout_row': 'Render worker timeout',
   // EZD-2034: one switch per company rule (vault/spec/code-check-rules.md Check column) and the values they name, shown by
   // Settings > Defaults only (kept out of office.defaults.*, which the project pages also send).
   'office.company_rules.group': 'Company rules',
@@ -2301,6 +2384,8 @@ export const en = {
   'office.defaults.hint.edit_lock_auto_release': 'After an unanswered Request edit',
   'office.defaults.hint.share_link_expiry': 'Renewable',
   'office.defaults.hint.webhook_retries': 'Exponential backoff',
+  'office.render_models.defaults.timeout_hint':
+    'How long a render waits for the local worker before the cloud runs it',
   // EZD-2034.
   'office.company_rules.hint.company_rule_dw_disposal_shared': 'Used by C-03 and C-04',
   'office.company_rules.hint.company_rule_spare_spaces': 'C-06 warns below it',
@@ -3015,6 +3100,10 @@ export const en = {
   'office.upload.unsupported': "This file can't be imported. Use DXF, GLB, PDF, JPG, PNG or HEIC.",
   'office.upload.too_large': 'This file is larger than 50 MB.',
   'office.upload.empty': 'This file is empty.',
+  // EZD-1702: a DXF over the company's Defaults limits (Settings > Defaults, Integrations).
+  'office.upload.dxf_too_large': 'This DXF is larger than {limit} MB.',
+  'office.upload.dxf_too_many_entities':
+    "This DXF has {n} entities. The limit is {limit}. Remove layers you don't need in your CAD program and upload again.",
   'office.upload.files_empty': 'No files yet',
   'office.upload.size_mb': '{size} MB',
   'office.upload.tag_label': 'File type of {name}',
@@ -4233,6 +4322,26 @@ export const en = {
   'office.send.email_link': 'Open the design',
   // EZD-719 (S13 Controls "Version N before Rev 0, Rev N after"; assumptions EZD-719): the set and its label.
   'office.send.set_label': '{set} · {label}',
+  // EZD-1215: the Send composer (assumptions EZD-1215 Settled "Where the composer lives", "Finish offers").
+  'office.send.composer.renders': 'Renders',
+  'office.send.composer.sheets': 'Sheets',
+  'office.send.composer.set': 'Sheet set',
+  'office.send.composer.selections': 'Selections',
+  'office.send.composer.no_renders': 'No client-ready renders yet',
+  'office.send.composer.no_selections': 'No selections to offer yet',
+  'office.send.composer.drag': 'Drag to set the order',
+  'office.send.composer.move_up': 'Move {label} up',
+  'office.send.composer.move_down': 'Move {label} down',
+  'office.send.composer.edit': 'Edit',
+  'office.send.composer.remove': 'Remove',
+  'office.send.composer.add_finish': 'Add finish choice',
+  'office.send.composer.group': 'Group',
+  'office.send.composer.label': 'Label',
+  'office.send.composer.items': 'Pick 1 to {max} items',
+  'office.send.composer.no_items': 'No items in this group',
+  'office.send.composer.save': 'Save',
+  'office.send.composer.finish_failed': "Couldn't save the finish choice. Try again.",
+  'office.send.composer.load_failed': "Couldn't load what to send. Try again.",
   // EZD-1201: the Share panel's links in the Send dialog (Q-0213).
   'office.share.links': 'Links sent',
   'office.share.row': 'Version {n} · {name}',

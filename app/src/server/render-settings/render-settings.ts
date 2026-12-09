@@ -14,6 +14,8 @@ import {
   type TierSetting,
 } from '../../lib/render-settings/models';
 import type { Database } from '../db/database.types';
+import { loadAllowanceSummary } from '../renders/allowance';
+import { loadWorkerSummary } from '../renders/worker';
 
 type Client = SupabaseClient<Database>;
 
@@ -27,9 +29,14 @@ export async function loadRenderModelsSettings(
   opts: { costs: boolean; production?: boolean },
 ): Promise<RenderModelsSettings> {
   const production = opts.production ?? isProduction();
-  const tierRows = await client
-    .from('render_tier_model')
-    .select('tier, provider, model_id, output_size, cost_usd_per_render');
+  // The tiers, (with costs) the allowance summary and (EZD-1104a) the worker card are read together.
+  const [tierRows, summary, worker] = await Promise.all([
+    client
+      .from('render_tier_model')
+      .select('tier, provider, model_id, output_size, cost_usd_per_render'),
+    opts.costs ? loadAllowanceSummary(client) : Promise.resolve(null),
+    loadWorkerSummary(client),
+  ]);
   if (tierRows.error) throw tierRows.error;
   const byTier = new Map((tierRows.data ?? []).map((r) => [r.tier, r]));
   const models = availableModels(production);
@@ -44,21 +51,12 @@ export async function loadRenderModelsSettings(
     }
     return setting;
   });
-  const settings: RenderModelsSettings = { tiers, models, costs: opts.costs };
-  if (opts.costs) {
-    const a = await client
-      .from('render_allowance')
-      .select('amount_usd, balance_usd, refill_amount_usd, last_refilled_at')
-      .maybeSingle();
-    if (a.error) throw a.error;
-    settings.allowance = a.data
-      ? {
-          amountUsd: Number(a.data.amount_usd),
-          balanceUsd: Number(a.data.balance_usd),
-          refillAmountUsd: Number(a.data.refill_amount_usd),
-          lastRefilledAt: a.data.last_refilled_at,
-        }
-      : null;
+  const settings: RenderModelsSettings = { tiers, models, costs: opts.costs, worker };
+  if (summary !== null) {
+    // EZD-1117: the allowance with this period's spend and the refill history, in one definer read.
+    const { allowance, tiers: spendTiers, used, refills } = summary;
+    settings.allowance = allowance;
+    settings.spend = { tiers: spendTiers, used, refills };
   }
   return settings;
 }

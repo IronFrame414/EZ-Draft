@@ -32,6 +32,9 @@ export function sendLabel(send: Pick<ClientSend, 'versionNo' | 'revNo'>): SendLa
 // the set is the unchanged default.
 export type SendSet = { kind: 'permit' | 'client'; id: string | null };
 
+// EZD-1215 (assumptions EZD-1215 Settled "Where the composer lives"): what the composer ticked.
+export type SendTicks = { renders: string[]; sheets: string[]; offers: string[] };
+
 export type RecipientResult =
   | { ok: true; recipient: SendRecipient | null }
   | { ok: false; status: number; code: string };
@@ -67,7 +70,8 @@ export async function fetchSendRecipient(
 export async function postClientSend(
   projectId: string,
   note: string,
-  opts?: { fetchImpl?: typeof fetch; set?: SendSet | null },
+  // EZD-1215: `ticks` are the composer's ticked renders, sheet numbers and offers (offers in the contractor's order).
+  opts?: { fetchImpl?: typeof fetch; set?: SendSet | null; ticks?: SendTicks },
 ): Promise<SendResult> {
   const fetchImpl = opts?.fetchImpl ?? fetch;
   let res: Response;
@@ -77,7 +81,11 @@ export async function postClientSend(
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify(opts?.set ? { note, set: opts.set } : { note }),
+      body: JSON.stringify({
+        note,
+        ...(opts?.set ? { set: opts.set } : {}),
+        ...(opts?.ticks ? { renders: opts.ticks.renders, sheets: opts.ticks.sheets, offers: opts.ticks.offers } : {}),
+      }),
     });
     body = await res.json();
   } catch {

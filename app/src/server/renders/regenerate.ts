@@ -102,7 +102,16 @@ export type StartFixResult =
   | { ok: false; code: Refusal };
 
 export type RegenerateResult =
-  | { ok: true; renderId: string; renderNo: number; jobId: string; tier: RenderTier; tenantId: string }
+  | {
+      ok: true;
+      renderId: string;
+      renderNo: number;
+      jobId: string;
+      tier: RenderTier;
+      tenantId: string;
+      /** EZD-1118: the new render's design option (the source's), which render.requested names. */
+      designOptionId: string | null;
+    }
   | { ok: false; code: Refusal };
 
 // Bytes the server holds written to the new render's folder through a signed upload (the only write path the renders
@@ -193,7 +202,7 @@ export async function queueFix(
 ): Promise<RegenerateResult> {
   const { data, error } = await client
     .from('render')
-    .select('id, tenant_id, tier, previous_render_id')
+    .select('id, tenant_id, tier, previous_render_id, design_option_id')
     .eq('project_id', o.projectId)
     .eq('id', o.renderId)
     .maybeSingle();
@@ -213,6 +222,7 @@ export async function queueFix(
     renderNo: no.data?.render_no ?? 0,
     tier: data.tier as RenderTier,
     tenantId: data.tenant_id,
+    designOptionId: data.design_option_id ?? null,
   };
 }
 
@@ -255,6 +265,7 @@ export async function regenerate(
     renderNo: made.renderNo,
     tier: src.tier,
     tenantId: src.tenant_id,
+    designOptionId: src.design_option_id,
   };
 }
 

@@ -15,6 +15,7 @@ import {
   createTenant,
   expect,
   expectTouchTargets,
+  openAssistant,
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
@@ -23,6 +24,8 @@ import { seedFixtureS } from '../test-harness/projects-fixture';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
+// EZD-2078: longer than the 5 s a browser check waits (the Playwright default this project keeps).
+const SLOW_DOWNLOAD_MS = 5_500;
 const ASSISTANT_ROUTE = '**/api/projects/*/assistant';
 const OUT_OF_CREDIT =
   'Your Anthropic account is out of credit. Nothing on the drawing changed. Add credit with Anthropic, then send again.';
@@ -189,7 +192,7 @@ test.describe('EZD-5603a assistant panel', () => {
     const recorded = await inspector(page).getAttribute('aria-label');
     expect(recorded).not.toBeNull();
     await expect(tool(page, 'assistant')).toHaveAttribute('aria-pressed', 'false');
-    await tool(page, 'assistant').click();
+    await openAssistant(page);
     await expect(inspector(page)).toHaveAttribute('aria-label', 'Assistant');
     await expect(tool(page, 'assistant')).toHaveAttribute('aria-pressed', 'true');
     const panel = id(page, 'assistant-panel');
@@ -208,6 +211,51 @@ test.describe('EZD-5603a assistant panel', () => {
     await expect(tool(page, 'assistant')).toHaveAttribute('aria-pressed', 'false');
   });
 
+  // AC-EZD-2078-1 (the cause, found from the CI trace of run 48300327530, assistant-photo.spec.ts B6): the lazy panel
+  // was still loading. The press landed and asked for the panel's module (31 chunk requests, 260 KB); each one's
+  // headers came in about 0.1 s and the bodies together 4.3 to 5.1 s later, so the module landed about 5.2 s after
+  // the press, past the 5 s the check of assistant-prompt waited. The click was not lost and the panel did open (the
+  // failure screenshot shows it). This test makes the same thing happen: the chunks land 5.5 s after the press.
+  // EZD-2078 (AC-EZD-2078-2): on the GitHub runner the panel's lazy module took over 5 s to download after the
+  // press (CI run 48300327530), longer than a browser check waits. Here its chunks are held for 5.5 s: the button is
+  // marked busy and no panel shows while the app waits, and openAssistant (test-harness/e2e/assistant.ts) waits on
+  // that mark, so the panel is found open when the download lands.
+  test('EZD-2078 a panel download slower than 5 s: the Assistant button is busy until it lands, then the panel opens', async ({
+    page,
+    signInAs,
+  }) => {
+    await ready(page, signInAs, { key: true });
+    const button = tool(page, 'assistant');
+    await expect(button).not.toHaveAttribute('aria-busy', 'true');
+    let held = 0;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/_next/static/chunks/**', async (route) => {
+      held++;
+      await gate;
+      await route.fallback();
+    });
+    const pressedAt = Date.now();
+    const timer = setTimeout(release, SLOW_DOWNLOAD_MS);
+    try {
+      const opened = openAssistant(page).then(() => Date.now() - pressedAt);
+      await expect(button).toHaveAttribute('aria-busy', 'true');
+      await expect(button).toHaveAttribute('aria-pressed', 'false');
+      await expect(id(page, 'assistant-panel')).toHaveCount(0);
+      expect(await opened).toBeGreaterThanOrEqual(SLOW_DOWNLOAD_MS);
+    } finally {
+      clearTimeout(timer);
+      release();
+    }
+    expect(held).toBeGreaterThan(0);
+    await expect(button).not.toHaveAttribute('aria-busy', 'true');
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(inspector(page)).toHaveAttribute('aria-label', 'Assistant');
+    await expect(id(page, 'assistant-prompt')).toBeEnabled();
+  });
+
   test('EZD-5603a B2 a view-only member has no Assistant button', async ({ page, signInAs }) => {
     const { ids, user } = await fixtureS(VIEWER);
     await signInAs(user.email);
@@ -221,7 +269,7 @@ test.describe('EZD-5603a assistant panel', () => {
     signInAs,
   }) => {
     await ready(page, signInAs, { key: true });
-    await tool(page, 'assistant').click();
+    await openAssistant(page);
     await pickWall(page);
     const wallId = await topWallId(page);
     await id(page, 'assistant-model').click();
@@ -256,7 +304,7 @@ test.describe('EZD-5603a assistant panel', () => {
         json: { error: { code: 'assistant_out_of_credit', message_key: 'error.assistant_out_of_credit' } },
       }),
     );
-    await tool(page, 'assistant').click();
+    await openAssistant(page);
     const before = (await objects(page)).length;
     await id(page, 'assistant-prompt').fill('add a door to this wall');
     await id(page, 'assistant-send').click();
@@ -280,7 +328,7 @@ test.describe('EZD-5603a assistant panel', () => {
     signInAs,
   }) => {
     await ready(page, signInAs, { key: false });
-    await tool(page, 'assistant').click();
+    await openAssistant(page);
     await expect(id(page, 'assistant-no-key')).toBeVisible();
     await expect(id(page, 'assistant-no-key')).toContainText(
       'Add your Anthropic API key to use the assistant.',
@@ -308,13 +356,13 @@ test.describe('EZD-5603a assistant panel', () => {
       await ready(page, signInAs, { key: false });
       const aside = inspector(page);
 
-      await tool(page, 'assistant').click();
+      await openAssistant(page);
       await expect(id(page, 'assistant-no-key')).toBeVisible();
       expect(await expectTouchTargets(page, aside)).toBeGreaterThanOrEqual(4);
 
       await addKey(page);
       await id(page, 'assistant-close').click();
-      await tool(page, 'assistant').click();
+      await openAssistant(page);
       await expect(id(page, 'assistant-prompt')).toBeEnabled();
       await id(page, 'assistant-model').click();
       await expect(id(page, 'assistant-model-list')).toBeVisible();

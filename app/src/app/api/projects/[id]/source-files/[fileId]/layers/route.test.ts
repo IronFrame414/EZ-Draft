@@ -25,7 +25,12 @@ vi.mock('../../../../../../../server/storage', async (orig) => ({
 vi.mock('../../../../../../../server/storage/source-files', () => ({
   readReviewSourceFiles: vi.fn(),
 }));
+// EZD-1702: the company's stored Defaults ({} = the starting limits); the entity-limit case stores its own.
+vi.mock('../../../../../../../server/defaults/defaults', () => ({
+  loadTenantDefaults: vi.fn(async () => ({})),
+}));
 
+import { loadTenantDefaults } from '../../../../../../../server/defaults/defaults';
 import { reportRouteFailure } from '../../../../../../../server/errors/route-failure';
 import { requireApiPermission, requirePermission } from '../../../../../../../server/permissions';
 import { readObject } from '../../../../../../../server/storage';
@@ -96,6 +101,25 @@ describe('EZD-306 DXF layers route', () => {
     vi.mocked(readReviewSourceFiles).mockResolvedValueOnce(file('dxf', false));
     expect((await call()).status).toBe(400);
     expect(readObject).not.toHaveBeenCalled();
+  });
+
+  // EZD-1702 (AC-EZD-1702-1; vault/build/assumptions/EZD-1702.md Settled "Test numbers"): a company limit one under the
+  // room's declared entityCount refuses the drawing with the count and the limit, and gives no checklist.
+  it('EZD-1702 a drawing over the company entity limit is 400 too_many_entities with the count and the limit', async () => {
+    vi.mocked(requireApiPermission).mockResolvedValueOnce(permitted());
+    vi.mocked(readReviewSourceFiles).mockResolvedValueOnce(file('dxf'));
+    vi.mocked(readObject).mockResolvedValueOnce(new Uint8Array(readFileSync(CLEAN)));
+    vi.mocked(loadTenantDefaults).mockResolvedValueOnce({ dxf_max_entities: expected.entityCount - 1 });
+    const res = await call();
+    expect(res.status).toBe(400);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    expect(await res.json()).toEqual({
+      error: {
+        code: 'too_many_entities',
+        message_key: 'error.invalid_input',
+        params: { n: expected.entityCount, limit: expected.entityCount - 1 },
+      },
+    });
   });
 
   it('a binary DXF is 400 binary_dxf', async () => {

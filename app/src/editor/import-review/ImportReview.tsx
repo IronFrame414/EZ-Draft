@@ -140,6 +140,8 @@ export type ImportReviewData = {
   status: 'detecting' | 'ready' | 'failed' | 'finished' | 'cancelled';
   files: ReviewFile[];
   failedFile: string | null;
+  /** EZD-1702: the failed file was over the company's DXF entity limit. */
+  entityLimit?: { entities: number; limit: number };
   items: ReviewItem[];
   meshUrl: string | null;
   /** The company's high-confidence cutoff (%), from Defaults (server/imports/review.ts). */
@@ -497,7 +499,12 @@ export function ImportReview({
                 </>
               ) : review?.status === 'failed' ? (
                 <span data-testid="import-review-failed">
-                  {t('office.review.failed', { name: review.failedFile ?? '' })}
+                  {review.entityLimit
+                    ? t('office.upload.dxf_too_many_entities', {
+                        n: review.entityLimit.entities.toLocaleString('en-US'),
+                        limit: review.entityLimit.limit.toLocaleString('en-US'),
+                      })
+                    : t('office.review.failed', { name: review.failedFile ?? '' })}
                 </span>
               ) : review !== null && (review.detectedCount ?? 0) > 0 ? (
                 <span data-testid="import-review-detecting" data-count={review.detectedCount}>

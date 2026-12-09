@@ -5,12 +5,14 @@
 // registry in the board's three columns, then the Keyboard shortcuts table (EZD-222, ShortcutsTable). An empty row with
 // no registry default reads "Not set". Each edited value is checked on its row (S15d Validation; Q-0561;
 // Q-0706); a refused row keeps Save off, so nothing saves. Save writes only the edited keys.
+import { DXF_MAX_ENTITIES_KEY, DXF_MAX_MB_KEY } from '../../../lib/defaults/dxf-limits';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState, type ChangeEvent } from 'react';
 import {
   DEFAULTS_REGISTRY,
   DEFAULT_COLUMNS,
   GROUP_LABEL,
+  RENDER_WORKER_TIMEOUT_KEY,
   type DefaultGroup,
   type DefaultRow,
 } from '../../../lib/defaults/registry';
@@ -72,8 +74,22 @@ const UNIT_KEY: Partial<Record<string, MessageKey>> = {
 // them one short label so the project pages, which also send office.defaults.*, stay within their message budgets.
 const companyWords = (r: DefaultRow, part: 'row' | 'hint'): MessageKey | null =>
   r.group === 'company_rules' ? (`office.company_rules.${part}.${r.key}` as MessageKey) : null;
-const labelKey = (r: DefaultRow): MessageKey => companyWords(r, 'row') ?? r.label;
-const hintKey = (r: DefaultRow): MessageKey | undefined => companyWords(r, 'hint') ?? r.hint;
+// EZD-1702: the DXF limits rows' own words (office.dxf_limits.row.<key>, .error.<key>), sent by Settings only.
+const DXF_LIMIT_KEYS: readonly string[] = [DXF_MAX_MB_KEY, DXF_MAX_ENTITIES_KEY];
+const dxfWords = (r: DefaultRow, part: 'row' | 'error'): MessageKey | null =>
+  DXF_LIMIT_KEYS.includes(r.key) ? (`office.dxf_limits.${part}.${r.key}` as MessageKey) : null;
+// EZD-1104a: the render worker timeout row's own words (office.render_models.defaults.timeout_*), sent by Settings only.
+const workerWords = (r: DefaultRow, part: 'row' | 'hint' | 'error'): MessageKey | null =>
+  r.key === RENDER_WORKER_TIMEOUT_KEY
+    ? (`office.render_models.defaults.timeout_${part}` as MessageKey)
+    : null;
+const labelKey = (r: DefaultRow): MessageKey =>
+  companyWords(r, 'row') ?? dxfWords(r, 'row') ?? workerWords(r, 'row') ?? r.label;
+// A refusal on a DXF limits row reads its own bounds; any other row shows the refusal as sent.
+const errorKey = (r: DefaultRow, sent: MessageKey): MessageKey =>
+  dxfWords(r, 'error') ?? workerWords(r, 'error') ?? sent;
+const hintKey = (r: DefaultRow): MessageKey | undefined =>
+  companyWords(r, 'hint') ?? workerWords(r, 'hint') ?? r.hint;
 const groupLabelKey = (g: DefaultGroup): MessageKey =>
   g === 'company_rules' ? ('office.company_rules.group' as MessageKey) : GROUP_LABEL[g];
 
@@ -430,7 +446,7 @@ export function DefaultsPage({ initial }: { initial: StoredDefaults }) {
             {openValues === r.key ? valuesPopover(r) : null}
             {errors[r.key] ? (
               <div data-testid="defaults-row-error" data-key={r.key} role="alert" className={styles.rowError}>
-                {t(errors[r.key])}
+                {t(errorKey(r, errors[r.key]))}
               </div>
             ) : null}
           </div>
