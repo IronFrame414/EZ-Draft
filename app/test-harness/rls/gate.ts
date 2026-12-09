@@ -294,6 +294,10 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'queue_render', args: { p_render: null } },
   // EZD-1109: point an unqueued render at its uploaded mask, authenticated only.
   { fn: 'set_render_mask', args: { p_render: null } },
+  // EZD-1105: Render on this device: make, complete-check and fail a device render, authenticated only.
+  { fn: 'start_device_render', args: { p_project: null } },
+  { fn: 'device_render_uploaded', args: { p_render: null } },
+  { fn: 'fail_device_render', args: { p_render: null } },
   // EZD-1111: set a render's code and name (Render view), authenticated only.
   { fn: 'update_render_label', args: { p_render: null } },
   // EZD-1112: add, resolve and delete a render comment pin (Render view), authenticated only.

@@ -1185,6 +1185,15 @@ export const en = {
   'office.render_setup.quality.no_model': 'No model set. Choose one in Settings · Render models.',
   'office.render_setup.quality.count': 'Images',
   'office.render_setup.quality.load_failed': "Quality tiers couldn't be loaded.",
+  // EZD-1105: Render on this device (wording for Josh, vault/build/assumptions/EZD-1105.md).
+  'office.render_setup.device.link': 'Render on this device (free)',
+  'office.render_setup.device.progress': 'Rendering on this device · {n} of {total} passes',
+  'office.render_setup.device.keep_open': 'Keep this tab open until it finishes.',
+  'office.render_setup.device.saving': 'Saving…',
+  'office.render_setup.device.saved': 'Saved as Render {n} · needs review',
+  'office.render_setup.device.unsupported': "This device can't run the free renderer.",
+  'office.render_setup.device.pick_view': 'Pick a model view to render on this device.',
+  'office.render_setup.device.failed': "Couldn't save the render from this device. Try again.",
   'office.render_setup.generate.button': 'Generate',
   'office.render_setup.generate.button_cost': 'Generate · {cost}',
   'office.render_setup.generate.queued': {

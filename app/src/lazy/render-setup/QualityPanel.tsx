@@ -6,7 +6,9 @@
 // Photoreal card is absent"; vault/build/assumptions/EZD-1109.md Settled "Dollars without See company costs", "Tier with
 // no model set"). The Quality cards: one radio card per tier the viewer may run (the route sends no other), with its
 // time, resolution and price per render; and the image count (EZD-1103 Settled "Image count 1–4").
-import { useSyncExternalStore, type ReactElement } from 'react';
+// EZD-1105 (Settled "Where the link shows": "Under the Photoreal card (EZD-1109), with Run photoreal renders"): the
+// Render on this device part, given by the Render part, under the cards when the Photoreal card is there.
+import { useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import type { RenderTier } from '../../lib/render-settings/registry';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -35,7 +37,14 @@ function TierHint({ card }: { card: TierCard }): string {
   return t('office.render_setup.quality.hint.photoreal', { size });
 }
 
-export function QualityPanel({ generate }: { generate: Generate }): ReactElement | null {
+export function QualityPanel({
+  generate,
+  device = null,
+}: {
+  generate: Generate;
+  /** EZD-1105: Render on this device, shown under the Photoreal card when the viewer may run Photoreal. */
+  device?: ReactNode;
+}): ReactElement | null {
   const t = useT();
   const g = useGenerate(generate);
   if (g.tiers.status === 'failed') {
@@ -97,6 +106,7 @@ export function QualityPanel({ generate }: { generate: Generate }): ReactElement
           );
         })}
       </div>
+      {device !== null && g.tiers.list.some((c) => c.tier === 'photoreal') ? device : null}
       <label className={styles.countField}>
         <span className={styles.label}>{t('office.render_setup.quality.count')}</span>
         <select

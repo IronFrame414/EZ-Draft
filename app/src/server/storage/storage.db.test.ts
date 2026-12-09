@@ -70,6 +70,7 @@ const STORAGE_POLICIES = [
   'storage_exports_model_insert',
   'storage_exports_model_select',
   'storage_renders_input_insert',
+  'storage_renders_device_insert',
   'storage_exports_field_pack_select',
 ];
 // EZD-1411: the field pack PDFs of an issue, read by a member with View projects who can see the project.
@@ -228,7 +229,9 @@ describe('EZD-132 file storage', () => {
     // renders/<tenant>/<project>/<render>/, signed by the server for the render's requester before it is queued.
     // EZD-1411 (20261208231100): eighteen, storage_exports_field_pack_select added: a select of an issued field
     // pack's PDF job folder for a member with View projects who can see the project.
-    expect(names).toHaveLength(18);
+    // EZD-1105 (20261209140000): nineteen, storage_renders_device_insert added: a device render's full.png under
+    // renders/<tenant>/<project>/<render>/, signed by the server for the render's requester while it runs.
+    expect(names).toHaveLength(19);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -247,7 +250,10 @@ describe('EZD-132 file storage', () => {
         p.policyname === FIELD_PACK_POLICY ||
         MODEL_POLICIES.includes(p.policyname);
       // EZD-1109: the renders guide image and mask insert is a renders policy too (closed to the other buckets).
-      const rendersPolicy = p.policyname === RENDERS_POLICY || p.policyname === 'storage_renders_input_insert';
+      const rendersPolicy =
+        p.policyname === RENDERS_POLICY ||
+        p.policyname === 'storage_renders_input_insert' ||
+        p.policyname === 'storage_renders_device_insert';
       const closed = exportsPolicy
         ? ['renders', 'jobs']
         : rendersPolicy
@@ -258,6 +264,12 @@ describe('EZD-132 file storage', () => {
         expect(p.roles).toEqual(['authenticated']);
         expect(text).toContain("bucket_id = 'renders'");
         expect(text).toContain('render_input_upload_allowed(name)');
+      } else if (p.policyname === 'storage_renders_device_insert') {
+        // EZD-1105: the device render's full.png, server-signed only.
+        expect(p.cmd).toBe('INSERT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'renders'");
+        expect(text).toContain('render_device_upload_allowed(name)');
       } else if (rendersPolicy) {
         expect(p.cmd).toBe('SELECT');
         expect(p.roles).toEqual(['authenticated']);

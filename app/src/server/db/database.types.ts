@@ -2640,6 +2640,9 @@ isOneToOne: false
 "delete_submittal_profile":
 { Args: { "p_id": string }; Returns: number
                            },
+"device_render_uploaded":
+{ Args: { "p_render": string }; Returns: Json
+                           },
 "edge_profile_library":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,
@@ -2689,6 +2692,9 @@ isOneToOne: false
                            },
 "error_tunnel_take":
 { Args: { "p_events": number,"p_ip_key": string }; Returns: boolean
+                           },
+"fail_device_render":
+{ Args: { "p_render": string }; Returns: Json
                            },
 "field_task_office_check":
 { Args: { "p_project": string }; Returns: string
@@ -3189,6 +3195,9 @@ isOneToOne: false
                            },
 "start_checkpoint_thumbnail":
 { Args: { "p_project": string,"p_version": string }; Returns: string
+                           },
+"start_device_render":
+{ Args: { "p_camera_view"?: string,"p_design_option"?: string,"p_inputs"?: Json,"p_project": string,"p_style"?: string,"p_visible_object_ids"?: (string)[] }; Returns: Json
                            },
 "start_field_photo":
 { Args: { "p_action": string,"p_ext": string,"p_kind": string,"p_project": string }; Returns: Json

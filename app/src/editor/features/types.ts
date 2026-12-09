@@ -50,6 +50,8 @@ export type FeatureProps = {
   readonly canSeeCosts?: boolean;
   // EZD-1991: Sheets; EZD-1111: Render (the Render view's New render opens Render setup).
   readonly initialView?: 'sheets' | 'render';
+  // EZD-1105: the page's dev hooks switch (off in production); Render on this device's test size reads it.
+  readonly devHooks?: boolean;
 };
 
 /** What a feature reads to decide whether it is on and what it draws. Later tickets add fields as features need them. */

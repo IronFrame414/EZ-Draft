@@ -10,12 +10,17 @@
 // EZD-1118: the 3D screen's ask (Render A/B/C, iPad Fast render; scene-3d/render-request.ts) is taken once: its camera
 // becomes the angle, its options are queued and its tier is picked.
 // EZD-1117: the status bar's allowance left.
+// EZD-1105: the inspector's Render on this device, under the Photoreal card: the 3D scene's model and the angle's camera
+// (the chosen unsaved camera, or the saved view's), the option shown in 3D and the objects the angle shows, as Generate
+// reads them; a save reads the Renders list again. The dev hooks switch lets the browser test set a test size.
 import { useEffect, useMemo, useSyncExternalStore, type ReactElement } from 'react';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ValueStore } from '../../editor/shared/value-store';
 import type { RailScreen } from '../../editor/tools/DrawingRail';
 import type { Scene3dOwn } from '../scene-3d';
 import { alignRoom } from './align-room';
+import { deviceRenderFor, type DeviceScene } from './device-render';
+import { DeviceRenderLink, type DeviceRenderInputs } from './DeviceRenderLink';
 import { takeCameraRequest, type RenderSetupState } from './angle';
 import { AnglePanel } from './AnglePanel';
 import { generateFor } from './generate';
@@ -115,8 +120,53 @@ export function RenderPart({
       </>
     );
   // EZD-1108: Step 2's inspector (style, the four ways to direct the render, selections, approval note).
-  if (part === 'inspector')
-    return <StylePanel setup={setup} objects={objects} generate={generate} />;
+  if (part === 'inspector') {
+    const deviceInputs: DeviceRenderInputs = {
+      scene: (s): DeviceScene | null => {
+        const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
+        const sc = s3?.scene ?? null;
+        const angle = s.angle;
+        if (sc === null || angle === null) return null;
+        const camera =
+          angle.kind === 'camera'
+            ? angle.camera
+            : angle.kind === 'view'
+              ? (data.get().views.list.find((v) => v.id === angle.cameraViewId) ?? null)
+              : null;
+        if (camera === null) return null;
+        const shown = sc.camera as { aspect?: unknown };
+        const aspect = typeof shown.aspect === 'number' ? shown.aspect : 4 / 3;
+        return { model: sc.object, camera, aspect };
+      },
+      designOptionId: () => {
+        const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
+        return s3?.options?.getChoice().option?.id ?? null;
+      },
+      visibleObjectIds: (s) => {
+        const s3 = own3d?.get('scene-3d') as Scene3dOwn | undefined;
+        return visibleObjectIds(s, {
+          scene: s3?.scene ?? null,
+          objects: store?.getState().objects ?? null,
+          viewCamera: (id) => data.get().views.list.find((v) => v.id === id) ?? null,
+        });
+      },
+      onSaved: () => void rendersListFor(ctx.projectId, setup).load(setup.get().angle),
+    };
+    return (
+      <StylePanel
+        setup={setup}
+        objects={objects}
+        generate={generate}
+        device={
+          <DeviceRenderLink
+            device={deviceRenderFor(ctx.projectId, setup, ctx.props?.devHooks === true)}
+            setup={setup}
+            inputs={deviceInputs}
+          />
+        }
+      />
+    );
+  }
   return (
     <RenderCanvas
       setup={setup}

@@ -7,7 +7,7 @@
 // inputs, the selections not visible in the render and the approval note. EZD-1109: the Quality cards (after the
 // direction, as the board) and Generate (under the approval note).
 import { useParams } from 'next/navigation';
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
 import { fetchEdgeProfiles, type EdgeProfile } from '../../editor/countertops/edge-profile';
@@ -201,12 +201,15 @@ export function StylePanel({
   setup,
   objects,
   generate = null,
+  device = null,
 }: {
   setup: ValueStore<RenderSetupState>;
   /** The model shown, for the selections list. */
   objects: Objects | null;
   /** EZD-1109: the page's Quality and Generate state (generate.ts). */
   generate?: Generate | null;
+  /** EZD-1105: Render on this device, under the Photoreal card. */
+  device?: ReactNode;
 }): ReactElement {
   const t = useT();
   const state = useSetup(setup);
@@ -304,7 +307,7 @@ export function StylePanel({
         </div>
         <ToolBody setup={setup} />
       </section>
-      {generate !== null ? <QualityPanel generate={generate} /> : null}
+      {generate !== null ? <QualityPanel generate={generate} device={device} /> : null}
       <section className={styles.section} aria-labelledby="render-selections-title">
         <div className={styles.selections} data-testid="render-selections">
           <div className={styles.selectionsHead}>
