@@ -9,6 +9,9 @@
 // EZD-1117 (board S15f; vault/build/assumptions/EZD-1117.md): the refilled banner (the newest refill, until closed),
 // the "This period" column (renders and dollars per tier since the last refill), "{n} renders · $x" under the bar
 // and the Refill history, newest first; all only with See company costs.
+// EZD-1104a (board S15f; vault/build/assumptions/EZD-1104a.md Settled): the Local render worker card beside the main
+// card (WorkerCard.tsx), the "Runs on" column (Local first or Cloud), the status bar's "Worker {status} · local
+// first" and the board subtitle with its worker clause.
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
@@ -24,6 +27,8 @@ import {
   type RenderModelsPatch,
   type RenderModelsSettings,
   type RenderTier,
+  type WorkerSummary,
+  runsLocalFirst,
 } from '../../../lib/render-settings/models';
 import { useT } from '../../../lib/messages';
 import type { MessageKey } from '../../../server/messages/catalog';
@@ -36,6 +41,7 @@ import { StateButton } from '../../states/StateButton';
 import { SettingsMain, useSettingsStatus, type SettingsStatusEntry } from '../SettingsShell';
 import { useUnsavedChanges } from '../unsaved-changes';
 import styles from './RenderModelsForm.module.css';
+import { WORKER_STATUS_LABEL, WorkerCard, workerStatus } from './WorkerCard';
 
 const TIER_ICONS: Record<RenderTier, IconName> = {
   fast: 'auto_awesome',
@@ -50,7 +56,8 @@ export type RenderForm = {
   refill: string;
 };
 
-const dollarsText = (v: number | null | undefined) => (v === null || v === undefined ? '' : v.toFixed(2));
+const dollarsText = (v: number | null | undefined) =>
+  v === null || v === undefined ? '' : v.toFixed(2);
 
 export function formOf(s: RenderModelsSettings): RenderForm {
   const tiers = {} as Record<RenderTier, TierForm>;
@@ -157,6 +164,7 @@ export function RenderModelsPage({
   const [saveFailed, setSaveFailed] = useState(false);
 
   const costs = saved.costs;
+  const [worker, setWorker] = useState<WorkerSummary | undefined>(initial.worker);
   const changes = changedKeys(savedForm, form);
   const dirty = changes.length > 0;
   const readOnly = !online;
@@ -214,8 +222,22 @@ export function RenderModelsPage({
   };
 
   const allowance = costs ? (saved.allowance ?? null) : null;
-  const statusItems = useMemo<readonly SettingsStatusEntry[]>(
-    () =>
+  const statusItems = useMemo<readonly SettingsStatusEntry[]>(() => {
+    const workerItems: SettingsStatusEntry[] =
+      worker === undefined
+        ? []
+        : [
+            {
+              id: 'worker',
+              label: 'office.render_models.status_worker',
+              value: worker.localFirst
+                ? t('office.render_models.status_worker_local_first', {
+                    status: t(WORKER_STATUS_LABEL[workerStatus(worker)]),
+                  })
+                : t(WORKER_STATUS_LABEL[workerStatus(worker)]),
+            },
+          ];
+    const allowanceItems: SettingsStatusEntry[] =
       allowance === null
         ? []
         : [
@@ -234,9 +256,9 @@ export function RenderModelsPage({
                 amount: formatDollars(allowance.refillAmountUsd),
               }),
             },
-          ],
-    [t, allowance],
-  );
+          ];
+    return [...allowanceItems, ...workerItems];
+  }, [t, allowance, worker]);
   useSettingsStatus(statusItems);
 
   const setTier = (tier: RenderTier, patch: Partial<TierForm>) => {
@@ -248,234 +270,277 @@ export function RenderModelsPage({
   const missing = problem === 'tier_model_required';
 
   return (
-    <SettingsMain
-      section="render_models"
-      title="office.settings.section.render_models"
-      subtitle="office.render_models.subtitle"
-      flush
-    >
-      <div data-testid="render-models-form" className={styles.form}>
-        <div className={styles.body}>
-          {online ? null : (
-            <div data-testid="render-models-offline">
-              <OfflineBanner message="office.render_models.offline" />
-            </div>
-          )}
-          {saveFailed ? (
-            <div data-testid="render-models-save-error">
-              <InlineError message="office.render_models.save_failed" onRetry={() => void save()} />
-            </div>
-          ) : null}
-          {costs && saved.spend ? <RefilledBanner refill={saved.spend.refills[0] ?? null} /> : null}
-          {problem !== null ? (
-            <p data-testid="render-models-problem" role="alert" className={styles.problem}>
-              <Icon name="error" size={16} />
-              {t(PROBLEM_MESSAGES[problem])}
-            </p>
-          ) : null}
+    <div className={styles.splitBox}>
+      <div className={styles.split}>
+        <SettingsMain
+          section="render_models"
+          title="office.settings.section.render_models"
+          subtitle={
+            worker === undefined
+              ? 'office.render_models.subtitle'
+              : 'office.render_models.subtitle_worker'
+          }
+          flush
+        >
+          <div data-testid="render-models-form" className={styles.form}>
+            <div className={styles.body}>
+              {online ? null : (
+                <div data-testid="render-models-offline">
+                  <OfflineBanner message="office.render_models.offline" />
+                </div>
+              )}
+              {saveFailed ? (
+                <div data-testid="render-models-save-error">
+                  <InlineError
+                    message="office.render_models.save_failed"
+                    onRetry={() => void save()}
+                  />
+                </div>
+              ) : null}
+              {costs && saved.spend ? (
+                <RefilledBanner refill={saved.spend.refills[0] ?? null} />
+              ) : null}
+              {problem !== null ? (
+                <p data-testid="render-models-problem" role="alert" className={styles.problem}>
+                  <Icon name="error" size={16} />
+                  {t(PROBLEM_MESSAGES[problem])}
+                </p>
+              ) : null}
 
-          <div className={styles.sectionHead}>
-            <h2 className={styles.sectionTitle}>{t('office.render_models.tiers_title')}</h2>
-            <span className={styles.sectionNote}>{t('office.render_models.tiers_note')}</span>
-          </div>
-          <div className={styles.tableBox}>
-            <table className={styles.table} data-testid="render-models-tiers">
-              <thead>
-                <tr>
-                  <th scope="col">{t('office.render_models.col_tier')}</th>
-                  <th scope="col">{t('office.render_models.col_model')}</th>
-                  <th scope="col">{t('office.render_models.col_output')}</th>
-                  {costs ? (
-                    <th scope="col" className={styles.num}>
-                      {t('office.render_models.col_cost')}
-                    </th>
-                  ) : null}
-                  <th scope="col">{t('office.render_models.col_runs_on')}</th>
-                  {costs && saved.spend ? (
-                    <th scope="col" className={styles.num}>
-                      {t('office.render_models.col_this_period')}
-                    </th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody>
-                {RENDER_TIERS.map((tier) => {
-                  const f = form.tiers[tier];
-                  const model = modelByKey(f.model, saved.models);
-                  const empty = f.model === '';
-                  const selectId = `render-models-${tier}-model`;
-                  return (
-                    <tr key={tier} data-tier={tier}>
-                      <th scope="row">
-                        <span className={styles.tierCell}>
-                          <span className={`${styles.tierIcon} ${tier === 'photoreal' ? styles.tierIconDark : ''}`}>
-                            <Icon name={TIER_ICONS[tier]} size={16} />
-                          </span>
-                          <span className={styles.tierText}>
-                            <label htmlFor={selectId} className={styles.tierName}>
-                              {t(tierLabel(tier))}
-                            </label>
-                            <span className={styles.tierHint}>{t(tierHint(tier))}</span>
-                          </span>
-                        </span>
-                      </th>
-                      <td>
-                        <select
-                          id={selectId}
-                          data-testid={selectId}
-                          className={styles.select}
-                          disabled={readOnly}
-                          aria-invalid={missing && empty ? true : undefined}
-                          value={f.model}
-                          onChange={(e) => setTier(tier, { model: e.target.value })}
-                        >
-                          <option value="">{t('office.render_models.choose_model')}</option>
-                          {saved.models.map((m) => (
-                            <option key={m.key} value={m.key}>
-                              {m.label}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className={styles.mono} data-testid={`render-models-${tier}-output`}>
-                        {model === null ? '—' : outputLabel(model.outputSize)}
-                      </td>
+              <div className={styles.sectionHead}>
+                <h2 className={styles.sectionTitle}>{t('office.render_models.tiers_title')}</h2>
+                <span className={styles.sectionNote}>{t('office.render_models.tiers_note')}</span>
+              </div>
+              <div className={styles.tableBox}>
+                <table className={styles.table} data-testid="render-models-tiers">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('office.render_models.col_tier')}</th>
+                      <th scope="col">{t('office.render_models.col_model')}</th>
+                      <th scope="col">{t('office.render_models.col_output')}</th>
                       {costs ? (
-                        <td className={styles.num}>
-                          <span className={styles.moneyInput}>
-                            <span aria-hidden="true">$</span>
-                            <input
-                              data-testid={`render-models-${tier}-cost`}
-                              aria-label={t('office.render_models.cost_label', { tier: t(tierLabel(tier)) })}
-                              inputMode="decimal"
-                              placeholder="0.00"
-                              disabled={readOnly}
-                              value={f.cost}
-                              onChange={(e) => setTier(tier, { cost: e.target.value })}
-                            />
-                          </span>
-                        </td>
+                        <th scope="col" className={styles.num}>
+                          {t('office.render_models.col_cost')}
+                        </th>
                       ) : null}
-                      <td>
-                        <span className={styles.chip}>{t('office.render_models.runs_on_cloud')}</span>
-                      </td>
+                      <th scope="col">{t('office.render_models.col_runs_on')}</th>
                       {costs && saved.spend ? (
-                        <td className={`${styles.num} ${styles.mono}`} data-testid={`render-models-${tier}-period`}>
-                          {t('office.render_models.this_period_value', {
-                            count: saved.spend.tiers[tier].count,
-                            amount: formatDollars(saved.spend.tiers[tier].spentUsd),
-                          })}
-                        </td>
+                        <th scope="col" className={styles.num}>
+                          {t('office.render_models.col_this_period')}
+                        </th>
                       ) : null}
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <p className={styles.pending} data-testid="render-models-pending">
-            <Icon name="info" size={16} />
-            {t('office.render_models.pending_note')}
-          </p>
+                  </thead>
+                  <tbody>
+                    {RENDER_TIERS.map((tier) => {
+                      const f = form.tiers[tier];
+                      const model = modelByKey(f.model, saved.models);
+                      const empty = f.model === '';
+                      const selectId = `render-models-${tier}-model`;
+                      return (
+                        <tr key={tier} data-tier={tier}>
+                          <th scope="row">
+                            <span className={styles.tierCell}>
+                              <span
+                                className={`${styles.tierIcon} ${tier === 'photoreal' ? styles.tierIconDark : ''}`}
+                              >
+                                <Icon name={TIER_ICONS[tier]} size={16} />
+                              </span>
+                              <span className={styles.tierText}>
+                                <label htmlFor={selectId} className={styles.tierName}>
+                                  {t(tierLabel(tier))}
+                                </label>
+                                <span className={styles.tierHint}>{t(tierHint(tier))}</span>
+                              </span>
+                            </span>
+                          </th>
+                          <td>
+                            <select
+                              id={selectId}
+                              data-testid={selectId}
+                              className={styles.select}
+                              disabled={readOnly}
+                              aria-invalid={missing && empty ? true : undefined}
+                              value={f.model}
+                              onChange={(e) => setTier(tier, { model: e.target.value })}
+                            >
+                              <option value="">{t('office.render_models.choose_model')}</option>
+                              {saved.models.map((m) => (
+                                <option key={m.key} value={m.key}>
+                                  {m.label}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className={styles.mono} data-testid={`render-models-${tier}-output`}>
+                            {model === null ? '—' : outputLabel(model.outputSize)}
+                          </td>
+                          {costs ? (
+                            <td className={styles.num}>
+                              <span className={styles.moneyInput}>
+                                <span aria-hidden="true">$</span>
+                                <input
+                                  data-testid={`render-models-${tier}-cost`}
+                                  aria-label={t('office.render_models.cost_label', {
+                                    tier: t(tierLabel(tier)),
+                                  })}
+                                  inputMode="decimal"
+                                  placeholder="0.00"
+                                  disabled={readOnly}
+                                  value={f.cost}
+                                  onChange={(e) => setTier(tier, { cost: e.target.value })}
+                                />
+                              </span>
+                            </td>
+                          ) : null}
+                          <td data-testid={`render-models-${tier}-runs-on`}>
+                            {runsLocalFirst(worker, tier) ? (
+                              <span className={`${styles.chip} ${styles.chipLocal}`}>
+                                {t('office.render_models.runs_on_local')}
+                              </span>
+                            ) : (
+                              <span className={styles.chip}>
+                                {t('office.render_models.runs_on_cloud')}
+                              </span>
+                            )}
+                          </td>
+                          {costs && saved.spend ? (
+                            <td
+                              className={`${styles.num} ${styles.mono}`}
+                              data-testid={`render-models-${tier}-period`}
+                            >
+                              {t('office.render_models.this_period_value', {
+                                count: saved.spend.tiers[tier].count,
+                                amount: formatDollars(saved.spend.tiers[tier].spentUsd),
+                              })}
+                            </td>
+                          ) : null}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className={styles.pending} data-testid="render-models-pending">
+                <Icon name="info" size={16} />
+                {t('office.render_models.pending_note')}
+              </p>
 
-          {costs ? (
-            <section className={styles.allowance} data-testid="render-models-allowance">
-              <div className={styles.allowanceMain}>
-                <div className={styles.sectionHead}>
-                  <h2 className={styles.cardTitle}>
-                    <Icon name="autorenew" size={18} />
-                    {t('office.render_models.allowance_title')}
-                  </h2>
-                  <span className={styles.sectionNote}>{t('office.render_models.no_hard_limit')}</span>
-                </div>
-                {allowance === null ? (
-                  <p className={styles.sectionNote} data-testid="render-models-allowance-unset">
-                    {t('office.render_models.allowance_unset')}
-                  </p>
-                ) : (
-                  <AllowanceUse allowance={allowance} spend={saved.spend ?? null} />
-                )}
-                <div className={styles.amounts}>
-                  <label className={styles.field}>
-                    <span className={styles.fieldLabel}>{t('office.render_models.amount_label')}</span>
-                    <span className={styles.moneyInput}>
-                      <span aria-hidden="true">$</span>
-                      <input
-                        data-testid="render-models-amount"
-                        inputMode="decimal"
-                        placeholder="0.00"
-                        disabled={readOnly}
-                        value={form.amount}
-                        onChange={(e) => {
-                          setForm((f) => ({ ...f, amount: e.target.value }));
-                          if (problem !== null) setProblem(null);
-                        }}
-                      />
-                    </span>
-                  </label>
-                  <label className={styles.field}>
-                    <span className={styles.fieldLabel}>{t('office.render_models.refill_label')}</span>
-                    <span className={styles.moneyInput}>
-                      <span aria-hidden="true">$</span>
-                      <input
-                        data-testid="render-models-refill"
-                        inputMode="decimal"
-                        placeholder="0.00"
-                        disabled={readOnly}
-                        value={form.refill}
-                        onChange={(e) => {
-                          setForm((f) => ({ ...f, refill: e.target.value }));
-                          if (problem !== null) setProblem(null);
-                        }}
-                      />
-                    </span>
-                  </label>
-                </div>
-              </div>
-              <div className={styles.allowanceSide}>
-                <p className={styles.refillNote}>
-                  <Icon name="notifications" size={16} />
-                  {t('office.render_models.refill_note')}
-                </p>
-                {saved.spend && saved.spend.refills.length > 0 ? (
-                  <RefillHistory refills={saved.spend.refills} />
-                ) : null}
-              </div>
-            </section>
-          ) : null}
-        </div>
-        <div className={styles.footer}>
-          {dirty ? (
-            <span data-testid="render-models-unsaved" className={styles.unsaved}>
-              <span aria-hidden="true" className={styles.dot} />
-              {t('office.render_models.unsaved', {
-                count: changes.length,
-                fields: changes.map((k) => t(CHANGE_LABELS[k])).join(', '),
-              })}
-            </span>
-          ) : null}
-          <span className={styles.spacer} />
-          <span className={styles.footerNote}>{t('office.render_models.costs_note')}</span>
-          <StateButton
-            className={styles.plainButton}
-            data-testid="render-models-discard"
-            disabled={buttonsOff}
-            onClick={discard}
-          >
-            {t('office.render_models.discard')}
-          </StateButton>
-          <StateButton
-            variant="primary"
-            className={styles.saveButton}
-            data-testid="render-models-save"
-            disabled={buttonsOff}
-            onClick={() => void save()}
-          >
-            {t('office.render_models.save')}
-          </StateButton>
-        </div>
+              {costs ? (
+                <section className={styles.allowance} data-testid="render-models-allowance">
+                  <div className={styles.allowanceMain}>
+                    <div className={styles.sectionHead}>
+                      <h2 className={styles.cardTitle}>
+                        <Icon name="autorenew" size={18} />
+                        {t('office.render_models.allowance_title')}
+                      </h2>
+                      <span className={styles.sectionNote}>
+                        {t('office.render_models.no_hard_limit')}
+                      </span>
+                    </div>
+                    {allowance === null ? (
+                      <p className={styles.sectionNote} data-testid="render-models-allowance-unset">
+                        {t('office.render_models.allowance_unset')}
+                      </p>
+                    ) : (
+                      <AllowanceUse allowance={allowance} spend={saved.spend ?? null} />
+                    )}
+                    <div className={styles.amounts}>
+                      <label className={styles.field}>
+                        <span className={styles.fieldLabel}>
+                          {t('office.render_models.amount_label')}
+                        </span>
+                        <span className={styles.moneyInput}>
+                          <span aria-hidden="true">$</span>
+                          <input
+                            data-testid="render-models-amount"
+                            inputMode="decimal"
+                            placeholder="0.00"
+                            disabled={readOnly}
+                            value={form.amount}
+                            onChange={(e) => {
+                              setForm((f) => ({ ...f, amount: e.target.value }));
+                              if (problem !== null) setProblem(null);
+                            }}
+                          />
+                        </span>
+                      </label>
+                      <label className={styles.field}>
+                        <span className={styles.fieldLabel}>
+                          {t('office.render_models.refill_label')}
+                        </span>
+                        <span className={styles.moneyInput}>
+                          <span aria-hidden="true">$</span>
+                          <input
+                            data-testid="render-models-refill"
+                            inputMode="decimal"
+                            placeholder="0.00"
+                            disabled={readOnly}
+                            value={form.refill}
+                            onChange={(e) => {
+                              setForm((f) => ({ ...f, refill: e.target.value }));
+                              if (problem !== null) setProblem(null);
+                            }}
+                          />
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                  <div className={styles.allowanceSide}>
+                    <p className={styles.refillNote}>
+                      <Icon name="notifications" size={16} />
+                      {t('office.render_models.refill_note')}
+                    </p>
+                    {saved.spend && saved.spend.refills.length > 0 ? (
+                      <RefillHistory refills={saved.spend.refills} />
+                    ) : null}
+                  </div>
+                </section>
+              ) : null}
+            </div>
+            <div className={styles.footer}>
+              {dirty ? (
+                <span data-testid="render-models-unsaved" className={styles.unsaved}>
+                  <span aria-hidden="true" className={styles.dot} />
+                  {t('office.render_models.unsaved', {
+                    count: changes.length,
+                    fields: changes.map((k) => t(CHANGE_LABELS[k])).join(', '),
+                  })}
+                </span>
+              ) : null}
+              <span className={styles.spacer} />
+              <span className={styles.footerNote}>{t('office.render_models.costs_note')}</span>
+              <StateButton
+                className={styles.plainButton}
+                data-testid="render-models-discard"
+                disabled={buttonsOff}
+                onClick={discard}
+              >
+                {t('office.render_models.discard')}
+              </StateButton>
+              <StateButton
+                variant="primary"
+                className={styles.saveButton}
+                data-testid="render-models-save"
+                disabled={buttonsOff}
+                onClick={() => void save()}
+              >
+                {t('office.render_models.save')}
+              </StateButton>
+            </div>
+          </div>
+        </SettingsMain>
+        {worker === undefined ? null : (
+          <WorkerCard
+            initial={worker}
+            costs={costs}
+            readOnly={readOnly}
+            onChange={setWorker}
+            fetchImpl={fetchImpl}
+          />
+        )}
       </div>
-    </SettingsMain>
+    </div>
   );
 }
 
@@ -558,7 +623,9 @@ function AllowanceUse({
 }) {
   const t = useT();
   // EZD-1117 (Settled "Used this period"): the spend since the last refill; before EZD-1117's read, the old figure.
-  const used = spend ? spend.used.spentUsd : Math.max(0, allowance.amountUsd - allowance.balanceUsd);
+  const used = spend
+    ? spend.used.spentUsd
+    : Math.max(0, allowance.amountUsd - allowance.balanceUsd);
   const pct = allowance.amountUsd > 0 ? Math.min(100, (used / allowance.amountUsd) * 100) : 0;
   const date = new Date(allowance.lastRefilledAt).toLocaleDateString('en-US', {
     month: 'short',
@@ -585,7 +652,9 @@ function AllowanceUse({
       </div>
       <div className={styles.useFoot}>
         <span className={styles.left}>
-          {t('office.render_models.left', { amount: formatDollars(Math.max(0, allowance.balanceUsd)) })}
+          {t('office.render_models.left', {
+            amount: formatDollars(Math.max(0, allowance.balanceUsd)),
+          })}
         </span>
         {spend ? (
           <span className={styles.sectionNote} data-testid="render-models-period-total">

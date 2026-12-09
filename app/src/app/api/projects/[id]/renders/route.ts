@@ -6,6 +6,8 @@
 // GET (View projects, project scope): 200 { tiers: TierCard[] }, only the tiers the viewer may run; each tier's price
 // only with See company costs (server/renders/tier-estimate.ts). EZD-1117: with See company costs also
 // allowanceLeftUsd, the company's render allowance balance (null: no allowance set); the key is absent without it.
+// EZD-1104a (vault/build/assumptions/EZD-1104a.md Settled "a note shows on the Render screen"): workerOffline: true
+// when Use local worker first is on and the company's connected worker is offline; the key is absent otherwise.
 // POST (the tier's Run <tier> renders, project scope; no lock):
 // - { step: 'start', tier, count 1–4, cameraViewId, sitePhotoId, designOptionId, style, instructions, inputs, guide,
 //   mask, previousRenderId? } → 201 { renders: [{ id, renderNo, guideUpload?, maskUpload? }] }: `count` renders made pending with no job
@@ -32,6 +34,7 @@ import {
   type RenderTier,
 } from '../../../../../server/renders/renders';
 import { loadAllowanceLeft } from '../../../../../server/renders/allowance';
+import { loadWorkerOffline } from '../../../../../server/renders/worker';
 import { loadTierCards } from '../../../../../server/renders/tier-estimate';
 import { createSignedUpload, StorageError } from '../../../../../server/storage/objects';
 
@@ -101,15 +104,20 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
     if (denied) return denied;
     const client = createSessionClient();
     const costs = can(p.ctx, 'see_company_costs');
-    const [tiers, allowanceLeftUsd] = await Promise.all([
+    const [tiers, allowanceLeftUsd, workerOffline] = await Promise.all([
       loadTierCards(client, {
         canRun: (tier) => can(p.ctx, RUN_KEY[tier], { projectId: id }),
         costs,
       }),
       costs ? loadAllowanceLeft(client) : Promise.resolve(undefined),
+      loadWorkerOffline(client),
     ]);
     return Response.json(
-      allowanceLeftUsd === undefined ? { tiers } : { tiers, allowanceLeftUsd },
+      {
+        tiers,
+        ...(allowanceLeftUsd === undefined ? {} : { allowanceLeftUsd }),
+        ...(workerOffline ? { workerOffline: true } : {}),
+      },
       { status: 200, headers },
     );
   } catch (e) {

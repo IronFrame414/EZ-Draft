@@ -140,8 +140,8 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     table: 'render',
     column: 'cost_usd',
     moneyClass: 'company_cost',
-    // EZD-1117: S15f "This period" sums it per tier.
-    responseKeys: ['costUsd', 'spentUsd'],
+    // EZD-1117: S15f "This period" sums it per tier. EZD-1104a: the worker card's Cloud fallback sums it.
+    responseKeys: ['costUsd', 'spentUsd', 'cloudUsd'],
     source: 'EZD-1101; 03c render; 13b R2',
   },
   // EZD-1117 (vault/build/assumptions/EZD-1117.md Settled "When spend is charged": the tier's price taken at request).

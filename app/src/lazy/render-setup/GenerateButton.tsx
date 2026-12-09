@@ -8,6 +8,8 @@
 // EZD-1118 (vault/build/assumptions/EZD-1118.md Settled "What Generate queues", "Wording for Josh to confirm"): with
 // options queued by Render A/B/C, the options are named above the button with the charge note, and the estimate is for
 // every option's images.
+// EZD-1104a (vault/build/assumptions/EZD-1104a.md Settled "a note shows on the Render screen"): one grey note line
+// above the button when Use local worker first is on and the connected worker is offline.
 import { type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -73,6 +75,11 @@ export function GenerateButton({
       {g.result.status === 'failed' ? (
         <p className={styles.error} role="alert" data-testid="render-generate-failed">
           {t('office.render_setup.generate.failed')}
+        </p>
+      ) : null}
+      {g.workerOffline === true ? (
+        <p className={styles.hint} data-testid="render-generate-worker-offline">
+          {t('office.render_setup.generate.worker_offline')}
         </p>
       ) : null}
       {!online ? (

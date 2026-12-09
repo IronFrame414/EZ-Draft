@@ -15,6 +15,7 @@ import {
 } from '../../lib/render-settings/models';
 import type { Database } from '../db/database.types';
 import { loadAllowanceSummary } from '../renders/allowance';
+import { loadWorkerSummary } from '../renders/worker';
 
 type Client = SupabaseClient<Database>;
 
@@ -28,10 +29,13 @@ export async function loadRenderModelsSettings(
   opts: { costs: boolean; production?: boolean },
 ): Promise<RenderModelsSettings> {
   const production = opts.production ?? isProduction();
-  // The tiers and (with costs) the allowance summary are read together.
-  const [tierRows, summary] = await Promise.all([
-    client.from('render_tier_model').select('tier, provider, model_id, output_size, cost_usd_per_render'),
+  // The tiers, (with costs) the allowance summary and (EZD-1104a) the worker card are read together.
+  const [tierRows, summary, worker] = await Promise.all([
+    client
+      .from('render_tier_model')
+      .select('tier, provider, model_id, output_size, cost_usd_per_render'),
     opts.costs ? loadAllowanceSummary(client) : Promise.resolve(null),
+    loadWorkerSummary(client),
   ]);
   if (tierRows.error) throw tierRows.error;
   const byTier = new Map((tierRows.data ?? []).map((r) => [r.tier, r]));
@@ -47,7 +51,7 @@ export async function loadRenderModelsSettings(
     }
     return setting;
   });
-  const settings: RenderModelsSettings = { tiers, models, costs: opts.costs };
+  const settings: RenderModelsSettings = { tiers, models, costs: opts.costs, worker };
   if (summary !== null) {
     // EZD-1117: the allowance with this period's spend and the refill history, in one definer read.
     const { allowance, tiers: spendTiers, used, refills } = summary;

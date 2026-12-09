@@ -130,6 +130,10 @@ export const COMPANY_SPARE_SPACES_DEFAULT = 2;
 // EZD-2034: a company rule's switch key, company_rule_c01 for C-01.
 export const companyRuleKey = (id: string): string => `company_rule_${id.toLowerCase().replace(/-/g, '')}`;
 
+// EZD-1104a: the local render worker's timeout (minutes).
+export const RENDER_WORKER_TIMEOUT_KEY = 'render_worker_timeout';
+export const RENDER_WORKER_TIMEOUT_DEFAULT_MIN = 2;
+
 const L = (k: string) => `office.defaults.row.${k}` as MessageKey;
 const H = (k: string) => `office.defaults.hint.${k}` as MessageKey;
 // EZD-2034: the Company rules rows and group add no message to office.defaults.*, which the project pages also send
@@ -652,6 +656,23 @@ export const DEFAULTS_REGISTRY: readonly DefaultRow[] = [
     default: 5,
     min: 0,
     max: 10,
+  }),
+  // EZD-1104a (vault/build/assumptions/EZD-1104a.md Settled "the Defaults timeout"): how long a render waits for the
+  // local render worker before the cloud runs it; also the heartbeat freshness limit and the worker's claim lease.
+  // Whole minutes, 1 to 60, default 2 (4 missed 30 s heartbeats). A count in minutes, so the 1-60 bound is checked
+  // (the minutes type allows up to 1,440). The database reads it in private.render_worker_timeout.
+  // As the DXF limits rows below, its words are office.render_models.defaults.* (row, hint, error), shown by Settings >
+  // Defaults only (DefaultsForm.tsx labelKey, hintKey, errorKey), so office.defaults.*, which the project pages also
+  // send, gains nothing (CLAUDE.md rule 11; perf row inline-messages:projects-settings). The label is a stand-in.
+  row({
+    key: RENDER_WORKER_TIMEOUT_KEY,
+    group: 'integrations',
+    label: DXF_LIMIT_LABEL,
+    type: 'count',
+    unit: 'min',
+    default: RENDER_WORKER_TIMEOUT_DEFAULT_MIN,
+    min: 1,
+    max: 60,
   }),
   // EZD-1702 (11 Performance "DXF size limits"; vault/build/assumptions/EZD-1702.md): the largest DXF file and the most
   // DXF entities any upload may have. Company only. As EZD-2034's rows, their words are office.dxf_limits.* (row and

@@ -19,6 +19,11 @@ const SIGNED_OUT_DEFINERS = [
   'health',
   'record_error_alert',
   'release_error_alert_email',
+  // EZD-1104a: the local render worker's four steps (the worker's own key or one-time token checked inside).
+  'render_worker_claim',
+  'render_worker_complete',
+  'render_worker_exchange',
+  'render_worker_heartbeat',
   'resolve_sent_package',
   'resolve_share_link',
   'sign_in_throttle_settle',

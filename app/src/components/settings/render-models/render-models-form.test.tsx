@@ -15,7 +15,12 @@ vi.mock('next/navigation', async (orig) => ({
 }));
 
 import { MessagesProvider } from '../../../lib/messages';
-import { availableModels, type RenderModelsSettings } from '../../../lib/render-settings/models';
+import {
+  availableModels,
+  runsLocalFirst,
+  type RenderModelsSettings,
+  type WorkerSummary,
+} from '../../../lib/render-settings/models';
 import { catalogFor } from '../../../server/messages/catalog';
 import { StateHost } from '../../states/StateHost';
 import { UnsavedChangesProvider } from '../unsaved-changes';
@@ -28,6 +33,7 @@ import {
   patchOf,
 } from './RenderModelsForm';
 import Loading from '../../../app/(office)/settings/render-models/loading';
+import { WorkerCard, workerStatus } from './WorkerCard';
 
 const render = (el: ReactElement) =>
   renderToStaticMarkup(
@@ -301,5 +307,115 @@ describe('EZD-1117 Render models spend', () => {
     expect(html).not.toContain('render-models-refilled');
     expect(text(html)).not.toContain('This period');
     expect(html).not.toContain('render-models-refill-history');
+  });
+});
+
+// EZD-1104a (board S15fRender Local render worker; vault/build/assumptions/EZD-1104a.md Settled "The S15f Local
+// render worker card", "Card numbers", "Runs on per tier", "A stub runner must never take production renders" and the
+// wording rows). Expected text: the board ("Local render worker", "Connected", "Last job", "Queue", "1 waiting",
+// "Local jobs this period", "60 of 160", "Cloud fallback this period", "100 · $7.50", "Use local worker first",
+// "Connect worker", "Copy token", "Local first", the subtitle's worker clause) and the Settled wording.
+describe('EZD-1104a Local render worker card', () => {
+  const NOW = new Date('2026-10-20T12:00:00Z');
+  const CONNECTED: WorkerSummary = {
+    worker: {
+      name: 'Office workstation',
+      gpuLabel: 'RTX 4090',
+      gpuMemoryGb: 24,
+      workerVersion: '1.0',
+      runner: 'comfyui',
+      tiers: ['fast', 'standard'],
+      routable: true,
+      lastHeartbeatAt: '2026-10-20T11:59:40Z',
+      connected: true,
+    },
+    company: 'Worth Properties',
+    localFirst: true,
+    timeoutMinutes: 2,
+    lastJob: { finishedAt: '2026-10-20T11:56:00Z', tier: 'standard' },
+    queue: 1,
+    localJobs: 60,
+    periodRenders: 160,
+    cloudRuns: 100,
+    cloudUsd: 7.5,
+  };
+
+  it('the board card: status, worker row, numbers, switch, note, buttons and the shown-once line', () => {
+    const html = render(<WorkerCard initial={CONNECTED} costs readOnly={false} now={NOW} />);
+    const plain = text(html);
+    for (const s of [
+      'Local render worker',
+      'Connected',
+      'Office workstation',
+      'RTX 4090 · 24 GB · worker v1.0',
+      'Last job',
+      '4 min ago · Standard',
+      'Queue',
+      '1 waiting',
+      'Local jobs this period',
+      '60 of 160',
+      'Cloud fallback this period',
+      '100 · $7.50',
+      'Use local worker first',
+      'Jobs go to the worker; cloud API runs them when it is offline or busy',
+      'If the worker goes offline, renders switch to cloud automatically and a note shows on the Render screen.',
+      'Connect worker',
+      'Copy token',
+      'The token is shown once. Paste it into the worker app on the office PC to link it to Worth Properties.',
+    ]) {
+      expect(plain, s).toContain(s);
+    }
+    expect(openTag(html, 'render-worker-status')).toContain('data-status="connected"');
+    expect(openTag(html, 'render-worker-local-first')).toContain('aria-checked="true"');
+    // No token yet: Copy token is off until Connect worker made one.
+    expect(isDisabled(openTag(html, 'render-worker-copy'))).toBe(true);
+    expect(isDisabled(openTag(html, 'render-worker-connect'))).toBe(false);
+  });
+
+  it('without See company costs the Cloud fallback line has no dollars', () => {
+    const noCosts: WorkerSummary = { ...CONNECTED };
+    delete noCosts.cloudUsd;
+    const html = render(<WorkerCard initial={noCosts} costs={false} readOnly={false} now={NOW} />);
+    expect(text(html)).toContain('Cloud fallback this period 100 ');
+    expect(html).not.toContain('$');
+  });
+
+  it('status: Offline past the timeout, Not connected with no worker, Connected · stub runner when unroutable', () => {
+    const offline = { ...CONNECTED, worker: { ...CONNECTED.worker!, connected: false } };
+    expect(workerStatus(offline)).toBe('offline');
+    expect(text(render(<WorkerCard initial={offline} costs readOnly={false} now={NOW} />))).toContain(
+      'Offline',
+    );
+    const none = { ...CONNECTED, worker: null, lastJob: null };
+    const noneHtml = text(render(<WorkerCard initial={none} costs readOnly={false} now={NOW} />));
+    expect(noneHtml).toContain('Not connected');
+    expect(noneHtml).toContain('No worker connected yet. Connect one to render on the office PC.');
+    const stub = { ...CONNECTED, worker: { ...CONNECTED.worker!, runner: 'stub', routable: false } };
+    expect(workerStatus(stub)).toBe('connected_stub');
+    expect(text(render(<WorkerCard initial={stub} costs readOnly={false} now={NOW} />))).toContain(
+      'Connected · stub runner',
+    );
+  });
+
+  it('Runs on: Local first for the tiers a connected worker serves with the switch on; else Cloud', () => {
+    const html = render(<RenderModelsPage initial={{ ...SET, worker: CONNECTED }} />);
+    const cell = (tier: string) =>
+      text(new RegExp(`data-testid="render-models-${tier}-runs-on"[^>]*>(.*?)</td>`).exec(html)?.[1] ?? '');
+    expect(cell('fast').trim()).toBe('Local first');
+    expect(cell('standard').trim()).toBe('Local first');
+    expect(cell('photoreal').trim()).toBe('Cloud');
+    expect(text(html)).toContain(
+      'Pick the model behind each tier, set the company render allowance, and connect the office GPU worker. All costs in dollars.',
+    );
+    expect(html).toContain('data-testid="render-worker-card"');
+
+    for (const s of [
+      { ...CONNECTED, localFirst: false },
+      { ...CONNECTED, worker: { ...CONNECTED.worker!, connected: false } },
+      { ...CONNECTED, worker: { ...CONNECTED.worker!, routable: false } },
+    ]) {
+      expect(runsLocalFirst(s, 'fast')).toBe(false);
+    }
+    expect(runsLocalFirst(undefined, 'fast')).toBe(false);
   });
 });

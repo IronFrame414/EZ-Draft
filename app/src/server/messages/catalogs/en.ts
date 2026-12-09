@@ -1198,6 +1198,8 @@ export const en = {
   'office.render_setup.options.charged': 'Each option renders separately and is charged separately.',
   'office.render_setup.generate.offline':
     "You're offline. Generate works again when you're back online.",
+  // EZD-1104a: wording for Josh (vault/build/assumptions/EZD-1104a.md).
+  'office.render_setup.generate.worker_offline': 'The local worker is offline, so renders run in the cloud.',
   'office.render_setup.status.tier': 'Tier',
   // EZD-1117 (board S08: left panel "Allowance left $42.50 · auto-refills", status bar "$42.50 allowance").
   'office.render_setup.allowance_left': 'Allowance left',
@@ -2139,6 +2141,50 @@ export const en = {
   'office.render_models.refill_history': 'Refill history',
   'office.render_models.status_refill': 'Auto-refill',
   'office.render_models.status_refill_value': '{amount} · notify owner',
+  // EZD-1104a (board S15fRender Local render worker; wording not on the board is listed in
+  // vault/build/assumptions/EZD-1104a.md for Josh to confirm).
+  'office.render_models.subtitle_worker':
+    'Pick the model behind each tier, set the company render allowance, and connect the office GPU worker. All costs in dollars.',
+  'office.render_models.runs_on_local': 'Local first',
+  'office.render_models.status_worker': 'Worker',
+  'office.render_models.status_worker_local_first': '{status} · local first',
+  'office.render_models.worker.title': 'Local render worker',
+  'office.render_models.worker.connected': 'Connected',
+  'office.render_models.worker.connected_stub': 'Connected · stub runner',
+  'office.render_models.worker.offline': 'Offline',
+  'office.render_models.worker.not_connected': 'Not connected',
+  'office.render_models.worker.empty': 'No worker connected yet. Connect one to render on the office PC.',
+  'office.render_models.worker.memory': '{count} GB',
+  'office.render_models.worker.version': 'worker v{version}',
+  'office.render_models.worker.last_job': 'Last job',
+  'office.render_models.worker.last_job_value': '{ago} · {tier}',
+  'office.render_models.worker.ago_now': 'just now',
+  'office.render_models.worker.ago_minutes': '{count} min ago',
+  'office.render_models.worker.ago_hours': '{count} h ago',
+  'office.render_models.worker.queue': 'Queue',
+  'office.render_models.worker.queue_value': '{count} waiting',
+  'office.render_models.worker.local_jobs': 'Local jobs this period',
+  'office.render_models.worker.local_jobs_value': '{count} of {total}',
+  'office.render_models.worker.cloud_fallback': 'Cloud fallback this period',
+  'office.render_models.worker.cloud_fallback_value': '{count} · {amount}',
+  'office.render_models.worker.local_first': 'Use local worker first',
+  'office.render_models.worker.local_first_hint':
+    'Jobs go to the worker; cloud API runs them when it is offline or busy',
+  'office.render_models.worker.cloud_sync_note':
+    'If the worker goes offline, renders switch to cloud automatically and a note shows on the Render screen.',
+  'office.render_models.worker.connect': 'Connect worker',
+  'office.render_models.worker.copy': 'Copy token',
+  'office.render_models.worker.copied': 'Token copied',
+  'office.render_models.worker.copy_failed': "Couldn't copy the token. Select it and copy it by hand.",
+  'office.render_models.worker.token_label': 'Worker token',
+  'office.render_models.worker.expires': 'This token expires in 1 hour.',
+  'office.render_models.worker.shown_once':
+    'The token is shown once. Paste it into the worker app on the office PC to link it to {company}.',
+  'office.render_models.worker.reconnect_title': 'Connect a new worker?',
+  'office.render_models.worker.reconnect_message': 'The current worker will be disconnected.',
+  'office.render_models.worker.reconnect_confirm': 'Connect',
+  'office.render_models.worker.reconnect_cancel': 'Cancel',
+  'office.render_models.worker.failed': "Couldn't reach the server. Try again.",
   'office.project_settings.code_edition': 'Code edition',
   // EZD-712 (S15c Decision 2): the project's submittal profile in Project settings.
   'office.project_settings.submittal_profile': 'Submittal profile',
@@ -2226,6 +2272,7 @@ export const en = {
   'office.defaults.error.days': 'Enter whole days from 1 to 365',
   'office.defaults.error.days_zero': 'Enter whole days from 0 to 365',
   'office.defaults.error.count': 'Enter a whole number from 0 to 10',
+  'office.render_models.defaults.timeout_error': 'Enter whole minutes from 1 to 60',
   'office.defaults.error.choice': 'Pick one of the listed values',
   'office.defaults.error.range': "Enter a low and a high length, low below high, high at most 200'",
   'office.defaults.error.seating_limit': 'Must be more than the standard overhang',
@@ -2296,6 +2343,8 @@ export const en = {
   'office.defaults.row.share_link_expiry': 'Share link expiry',
   'office.defaults.row.share_link_reminder_lead': 'Expiry reminder lead time',
   'office.defaults.row.webhook_retries': 'Webhook retries',
+  // EZD-1104a: wording for Josh (vault/build/assumptions/EZD-1104a.md).
+  'office.render_models.defaults.timeout_row': 'Render worker timeout',
   // EZD-2034: one switch per company rule (vault/spec/code-check-rules.md Check column) and the values they name, shown by
   // Settings > Defaults only (kept out of office.defaults.*, which the project pages also send).
   'office.company_rules.group': 'Company rules',
@@ -2335,6 +2384,8 @@ export const en = {
   'office.defaults.hint.edit_lock_auto_release': 'After an unanswered Request edit',
   'office.defaults.hint.share_link_expiry': 'Renewable',
   'office.defaults.hint.webhook_retries': 'Exponential backoff',
+  'office.render_models.defaults.timeout_hint':
+    'How long a render waits for the local worker before the cloud runs it',
   // EZD-2034.
   'office.company_rules.hint.company_rule_dw_disposal_shared': 'Used by C-03 and C-04',
   'office.company_rules.hint.company_rule_spare_spaces': 'C-06 warns below it',

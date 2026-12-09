@@ -15,6 +15,14 @@ export const SAME_ORIGIN_EXCEPTIONS: readonly { path: string; reason: string }[]
     reason:
       'Stripe webhook (EZD-1711): Stripe posts it from its servers; reads no session and is trusted only by its Stripe-Signature over the raw body.',
   },
+  // EZD-1104a: the local render worker is a program on the office PC, not a browser. These routes read no session
+  // or cookie; each is trusted only by the worker's own key (Authorization: Bearer) or, for exchange, the one-time
+  // token in the body.
+  ...['exchange', 'heartbeat', 'claim', 'complete'].map((step) => ({
+    path: `/api/worker/${step}`,
+    reason:
+      'Local render worker (EZD-1104a): posted by the worker program, not a browser; reads no session and is trusted only by its own key or one-time token.',
+  })),
 ];
 
 export const CROSS_ORIGIN_REFUSED = {

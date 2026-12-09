@@ -27,7 +27,7 @@ import type { RenderSetupState } from './angle';
 import { directionInputs, type DirectionInputs } from './direct';
 import { setupInputs } from './inputs';
 import type { SetupData } from './setup-data';
-import { clampCount, readTiers, selectedTier, type TierCard } from './tiers';
+import { clampCount, selectedTier, type TierCard } from './tiers';
 
 export type GenerateResult =
   | { readonly status: 'idle' }
@@ -44,6 +44,11 @@ export type GenerateState = {
   readonly picked: RenderTier | null;
   readonly count: number;
   readonly result: GenerateResult;
+  /**
+   * EZD-1104a (Settled "a note shows on the Render screen"): Use local worker first is on and the company's connected
+   * worker is offline, so renders run in the cloud. Read with the tiers; absent or false shows no note.
+   */
+  readonly workerOffline?: boolean;
 };
 
 export type StartBody = {
@@ -226,6 +231,19 @@ type Started = {
   maskUpload?: SignedUpload;
 };
 
+// The tiers route's answer (tiers.ts readTiers reads the same; EZD-1104a also takes workerOffline from it, one request).
+async function readTierAnswer(
+  projectId: string,
+  fetchImpl: typeof fetch,
+): Promise<{ tiers: TierCard[]; workerOffline?: boolean }> {
+  const res = await fetchImpl(`/api/projects/${encodeURIComponent(projectId)}/renders`, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`http_${res.status}`);
+  return (await res.json()) as { tiers: TierCard[]; workerOffline?: boolean };
+}
+
 export function createGenerate(d: GenerateDeps): Generate {
   let state: GenerateState = {
     tiers: { status: 'loading', list: [] },
@@ -258,7 +276,11 @@ export function createGenerate(d: GenerateDeps): Generate {
     async loadTiers() {
       set({ tiers: { ...state.tiers, status: 'loading' } });
       try {
-        set({ tiers: { status: 'ready', list: await readTiers(d.projectId, fetchImpl) } });
+        const answer = await readTierAnswer(d.projectId, fetchImpl);
+        set({
+          tiers: { status: 'ready', list: answer.tiers },
+          workerOffline: answer.workerOffline === true,
+        });
       } catch {
         set({ tiers: { ...state.tiers, status: 'failed' } });
       }

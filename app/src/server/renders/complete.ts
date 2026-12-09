@@ -5,7 +5,7 @@
 // 1. The job row and the render, still running under that job, are checked before anything is written (a project
 //    delete removes both: nothing is written then).
 // 2. The full output, a 1600 px preview and a 400 px thumbnail in the renders bucket, written with upsert.
-// 3. running -> needs_review with the three paths and the cost.
+// 3. running -> needs_review with the three paths, the cost and where it ran (EZD-1104a render.ran_on).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { JobError } from '../jobs/errors';
@@ -21,10 +21,14 @@ export type RenderDone = {
 
 export type RenderRef = { tenantId: string; projectId: string; renderId: string; jobId: string };
 
+// EZD-1104a: where the render ran (render.ran_on); a worker render is charged $0.00 by the database.
+export type RanOn = 'cloud' | 'worker';
+
 export async function completeRender(
   db: SupabaseClient<Database>,
   ref: RenderRef,
   image: RenderImage,
+  opts: { ranOn?: RanOn } = {},
 ): Promise<RenderDone> {
   const { tenantId, projectId, renderId, jobId } = ref;
   if (!Number.isFinite(image.costUsd) || image.costUsd < 0) {
@@ -75,6 +79,7 @@ export async function completeRender(
       preview_path: files.preview,
       thumb_path: files.thumb,
       cost_usd: image.costUsd,
+      ran_on: opts.ranOn ?? 'cloud',
     })
     .eq('tenant_id', tenantId)
     .eq('id', renderId)

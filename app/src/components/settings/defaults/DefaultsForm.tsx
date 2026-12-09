@@ -12,6 +12,7 @@ import {
   DEFAULTS_REGISTRY,
   DEFAULT_COLUMNS,
   GROUP_LABEL,
+  RENDER_WORKER_TIMEOUT_KEY,
   type DefaultGroup,
   type DefaultRow,
 } from '../../../lib/defaults/registry';
@@ -77,10 +78,18 @@ const companyWords = (r: DefaultRow, part: 'row' | 'hint'): MessageKey | null =>
 const DXF_LIMIT_KEYS: readonly string[] = [DXF_MAX_MB_KEY, DXF_MAX_ENTITIES_KEY];
 const dxfWords = (r: DefaultRow, part: 'row' | 'error'): MessageKey | null =>
   DXF_LIMIT_KEYS.includes(r.key) ? (`office.dxf_limits.${part}.${r.key}` as MessageKey) : null;
-const labelKey = (r: DefaultRow): MessageKey => companyWords(r, 'row') ?? dxfWords(r, 'row') ?? r.label;
+// EZD-1104a: the render worker timeout row's own words (office.render_models.defaults.timeout_*), sent by Settings only.
+const workerWords = (r: DefaultRow, part: 'row' | 'hint' | 'error'): MessageKey | null =>
+  r.key === RENDER_WORKER_TIMEOUT_KEY
+    ? (`office.render_models.defaults.timeout_${part}` as MessageKey)
+    : null;
+const labelKey = (r: DefaultRow): MessageKey =>
+  companyWords(r, 'row') ?? dxfWords(r, 'row') ?? workerWords(r, 'row') ?? r.label;
 // A refusal on a DXF limits row reads its own bounds; any other row shows the refusal as sent.
-const errorKey = (r: DefaultRow, sent: MessageKey): MessageKey => dxfWords(r, 'error') ?? sent;
-const hintKey = (r: DefaultRow): MessageKey | undefined => companyWords(r, 'hint') ?? r.hint;
+const errorKey = (r: DefaultRow, sent: MessageKey): MessageKey =>
+  dxfWords(r, 'error') ?? workerWords(r, 'error') ?? sent;
+const hintKey = (r: DefaultRow): MessageKey | undefined =>
+  companyWords(r, 'hint') ?? workerWords(r, 'hint') ?? r.hint;
 const groupLabelKey = (g: DefaultGroup): MessageKey =>
   g === 'company_rules' ? ('office.company_rules.group' as MessageKey) : GROUP_LABEL[g];
 

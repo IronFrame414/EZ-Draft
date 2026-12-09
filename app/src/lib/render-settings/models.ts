@@ -59,7 +59,51 @@ export type RenderModelsSettings = {
   costs: boolean;
   allowance?: AllowanceSetting | null;
   spend?: AllowanceSpend;
+  // EZD-1104a: the Local render worker card (read with the page; no polling).
+  worker?: WorkerSummary;
 };
+
+// EZD-1104a (board S15f Local render worker; vault/build/assumptions/EZD-1104a.md Settled "Card numbers"): the card's
+// numbers from render_worker_summary. `worker` is null with no connected worker ("Not connected"); `connected` is a
+// heartbeat within the Defaults render_worker_timeout. `cloudUsd` is present only with See company costs.
+export type WorkerSummary = {
+  worker: null | {
+    name: string;
+    gpuLabel: string | null;
+    gpuMemoryGb: number | null;
+    workerVersion: string | null;
+    runner: string | null;
+    tiers: RenderTier[];
+    routable: boolean;
+    lastHeartbeatAt: string | null;
+    connected: boolean;
+  };
+  /** The company name, for "link it to {company}". */
+  company: string;
+  localFirst: boolean;
+  timeoutMinutes: number;
+  lastJob: null | { finishedAt: string | null; tier: RenderTier };
+  queue: number;
+  localJobs: number;
+  periodRenders: number;
+  cloudRuns: number;
+  cloudUsd?: number;
+};
+
+/**
+ * Board S15f "Runs on": Local first when the switch is on and a connected worker that may take renders (not a stub
+ * runner in production) lists the tier; otherwise Cloud (Settled "Runs on per tier").
+ */
+export function runsLocalFirst(s: WorkerSummary | undefined, tier: RenderTier): boolean {
+  return (
+    s !== undefined &&
+    s.localFirst &&
+    s.worker !== null &&
+    s.worker.connected &&
+    s.worker.routable &&
+    s.worker.tiers.includes(tier)
+  );
+}
 
 export type RenderModelsPatch = {
   tiers: { tier: RenderTier; model: string; costUsdPerRender?: number | null }[];
