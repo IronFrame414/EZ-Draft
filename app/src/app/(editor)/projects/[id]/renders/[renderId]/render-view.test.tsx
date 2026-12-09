@@ -355,3 +355,36 @@ describe('EZD-1114 two-step approval', () => {
     expect(out).toContain('Hidden from client until marked client-ready');
   });
 });
+
+// EZD-1116 (S08b Controls Download "Downloads the full-resolution image with the 'For illustration; drawings govern'
+// label burned in", "Export; hidden without it"; S08b Permissions "Download: Export").
+describe('EZD-1116 Download', () => {
+  const withDownload = (v: RenderView, canDownload: boolean) =>
+    html(
+      <RenderViewScreen
+        view={v}
+        project={{ name: 'Kitchen remodel', clientName: 'Hendricks residence' }}
+        canEdit={false}
+        canRender={false}
+        canDownload={canDownload}
+      />,
+    );
+
+  it('with Export: a download link to the labeled full file', () => {
+    const out = withDownload(view(), true);
+    expect(out).toContain('data-testid="render-download"');
+    expect(out).toContain(`href="/api/projects/${P}/renders/${R}/download"`);
+    expect(out).toContain('aria-label="Download"');
+    expect(out).toMatch(/<a [^>]*download=""[^>]*data-testid="render-download"/);
+  });
+
+  it('hidden without Export', () => {
+    expect(withDownload(view(), false)).not.toContain('render-download');
+  });
+
+  it('disabled while the render has no full file (running)', () => {
+    const out = withDownload(view({ status: 'running', hasFull: false, previewUrl: null }), true);
+    expect(out).toMatch(/<button [^>]*disabled=""[^>]*data-testid="render-download"/);
+    expect(out).not.toContain('/download"');
+  });
+});

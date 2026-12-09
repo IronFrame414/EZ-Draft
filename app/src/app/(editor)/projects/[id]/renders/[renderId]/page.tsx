@@ -75,6 +75,8 @@ export default async function RenderViewPage({
   // EZD-1114: Approve, Reject (Approve renders); Mark client-ready, Hide from client (Mark client-ready).
   const canApprove = known && can(ctx, 'approve_renders', { projectId: id });
   const canMarkReady = known && can(ctx, 'mark_client_ready', { projectId: id });
+  // EZD-1116 (S08b Permissions "Download: Export").
+  const canDownload = known && can(ctx, 'export', { projectId: id });
 
   let project: { name: string; clientName: string | null } | null = null;
   if (read.error) {
@@ -95,6 +97,7 @@ export default async function RenderViewPage({
           canRender={canRender}
           canApprove={canApprove}
           canMarkReady={canMarkReady}
+          canDownload={canDownload}
           {...(fixCostUsd === undefined ? {} : { fixCostUsd })}
         />
         {/* EZD-136 (Q-0208): the disclaimer line; with no status bar on this screen it is the page's last line. */}

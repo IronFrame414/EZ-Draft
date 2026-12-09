@@ -79,6 +79,9 @@ export const EVENTS = {
   // EZD-1112 (vault/build/assumptions/EZD-1112.md Settled "Pins": "render.comment_created goes to the event log
   // only"): written by public.create_render_comment (20261208210000_render_comment_write.sql).
   'render.comment_created': { kind: 'log_only' },
+  // EZD-1116 (S08b Events emitted "render.downloaded (new) on Download"; not in the Hooks internal list, so log only):
+  // the download route writes it once the labeled image is made.
+  'render.downloaded': { kind: 'log_only' },
   'translation.created': { kind: 'internal', later: 'EZD-1502' },
   'translation.approved': { kind: 'internal', notInV1: 'Q-0234' },
   'field.measurement_submitted': { kind: 'internal', later: 'EZD-1407' },
@@ -452,6 +455,8 @@ export interface EventPayloads {
   };
   // EZD-1112: written in SQL only (public.create_render_comment); the render and the new pin.
   'render.comment_created': { renderId: string; commentId: string };
+  // EZD-1116: the render downloaded with its label.
+  'render.downloaded': { renderId: string };
   // EZD-1102: the tiers whose model or cost changed, and whether the allowance changed.
   'render.model_config_updated': {
     tiers: ('fast' | 'standard' | 'photoreal')[];

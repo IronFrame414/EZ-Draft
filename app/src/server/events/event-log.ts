@@ -109,6 +109,8 @@ export const EVENT_LOG: EventLogRules = {
   'render.hidden_from_client': TRANSACTION,
   // EZD-1112: public.create_render_comment writes the row in the pin's own transaction, on the project.
   'render.comment_created': TRANSACTION,
+  // EZD-1116: written by the download route after the labeled image is made, under the member, on the project.
+  'render.downloaded': SINK,
   'translation.created': SINK,
   'translation.approved': SINK,
   'field.measurement_submitted': SINK,

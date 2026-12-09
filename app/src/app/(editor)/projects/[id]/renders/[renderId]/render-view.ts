@@ -24,6 +24,11 @@ export function needsFull(zoom: number): boolean {
   return zoom > ZOOM_FIT;
 }
 
+/** EZD-1116 (S08b Controls Download): the labeled full file, as an attachment (api/.../renders/[renderId]/download). */
+export function downloadHref(projectId: string, renderId: string): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/renders/${encodeURIComponent(renderId)}/download`;
+}
+
 /** K01 → K-01 (stored without the hyphen, 20261208190000_render_code.sql). */
 export function formatCode(code: string | null): string | null {
   if (code === null) return null;

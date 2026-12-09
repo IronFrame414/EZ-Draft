@@ -184,6 +184,11 @@
   font-size: var(--ez-text-12);
 }
 
+/* EZD-1116: Download is a link drawn as a tool. */
+a.tool {
+  text-decoration: none;
+}
+
 .tool:disabled,
 .zoomValue:disabled {
   color: var(--ez-slate-300);

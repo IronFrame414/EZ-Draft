@@ -10,7 +10,9 @@
 // shows first and the full file loads only above 100% zoom or on Download"; AC-EZD-1111-1, -2; board S08bRenderView;
 // vault/build/assumptions/EZD-1111.md). The Render view of one render at /projects/[id]/renders/[renderId].
 // EZD-1112: comment pins (Add comment pin in the tools bar, the pins and popover over the image, the inspector's
-// Comments block; Comments.tsx). Download (EZD-1116) and Send image (EZD-1213) are their tickets' and are not drawn here.
+// Comments block; Comments.tsx). Send image (EZD-1213) is its ticket's and is not drawn here.
+// EZD-1116 (S08b Controls Download "Downloads the full-resolution image with the label burned in", "Export; hidden
+// without it"; board S08bRenderView: the download tool between Mark area and Full screen): a link to the download route.
 // EZD-1114 (S08b Controls Approve, Mark client-ready, Reject, Hide from client, Client visibility note; S08b Decision 9;
 // board S08bRenderView; vault/build/assumptions/EZD-1114.md): the client visibility note and the two-step pair "1 Approve"
 // and "2 Mark client-ready" at the foot of the inspector, with Reject and Hide from client under them; each press posts
@@ -49,6 +51,7 @@ import {
   approvalControls,
   brushFraction,
   canFix,
+  downloadHref,
   formatCode,
   isFinished,
   maskExists,
@@ -79,6 +82,8 @@ export type RenderViewScreenProps = {
   /** EZD-1114: Approve renders (Approve, Reject) and Mark client-ready (Mark client-ready, Hide from client). */
   canApprove?: boolean;
   canMarkReady?: boolean;
+  /** EZD-1116: Export (Download). */
+  canDownload?: boolean;
   /** EZD-1113: the render tier's price per render, only with See company costs (Fix marked area's estimate). */
   fixCostUsd?: number;
   /** Test seam: the browser's fetch. */
@@ -132,6 +137,7 @@ export function RenderViewScreen({
   canRender,
   canApprove = false,
   canMarkReady = false,
+  canDownload = false,
   fixCostUsd,
   fetchImpl = (...a) => fetch(...a),
   maskImage,
@@ -700,6 +706,31 @@ export function RenderViewScreen({
                 >
                   <Icon name="edit" size={18} />
                 </button>
+              ) : null}
+              {canDownload ? (
+                finished && view.hasFull && online ? (
+                  <a
+                    className={styles.tool}
+                    href={downloadHref(view.projectId, view.id)}
+                    download
+                    aria-label={t('office.render_view.download')}
+                    title={t('office.render_view.download')}
+                    data-testid="render-download"
+                  >
+                    <Icon name="download" size={18} />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.tool}
+                    disabled
+                    aria-label={t('office.render_view.download')}
+                    title={t('office.render_view.download')}
+                    data-testid="render-download"
+                  >
+                    <Icon name="download" size={18} />
+                  </button>
+                )
               ) : null}
               <button
                 type="button"
