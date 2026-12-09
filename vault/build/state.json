@@ -858,7 +858,8 @@
     "EZD-1105",
     "EZD-1212",
     "EZD-1502",
-    "EZD-1203"
+    "EZD-1203",
+    "EZD-2079"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5104,6 +5105,14 @@
       "ts": "2026-12-09T21:55:16Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2079",
+      "title": "Fix: the scope tick boxes browser test waits for the editor to load after a reload on the GitHub runner",
+      "commit": "976bac4d9",
+      "ts": "2026-12-09T23:00:10Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5807,7 +5816,21 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1204": {
+      "lane": 1,
+      "title": "Client comments",
+      "started": "2026-12-09T21:56:11Z",
+      "develop": "99abdd8a7",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 90374,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-09T18:14:42Z",
   "hold": {},
   "perf_trend_at": "2026-12-09T13:10:05Z",
