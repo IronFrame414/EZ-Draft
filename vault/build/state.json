@@ -840,7 +840,8 @@
     "EZD-1411",
     "EZD-1114",
     "EZD-1424",
-    "EZD-737"
+    "EZD-737",
+    "EZD-1115"
   ],
   "seeded_done": 324,
   "merged": [
@@ -4940,6 +4941,14 @@
       "title": "Scope PDF with renders",
       "commit": "b9eabab8a",
       "ts": "2026-12-09T00:54:25Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1115",
+      "title": "Model changed detection",
+      "commit": "01f586ff6",
+      "ts": "2026-12-09T01:45:29Z",
       "kind": "ticket",
       "lane": 1
     }
