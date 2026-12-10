@@ -876,7 +876,8 @@
     "EZD-2085",
     "EZD-1413",
     "EZD-1414",
-    "EZD-1412"
+    "EZD-1412",
+    "EZD-1503"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5264,6 +5265,14 @@
       "title": "Stale actions on reconnect",
       "commit": "83f9cf53d",
       "ts": "2026-12-10T22:21:18Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1503",
+      "title": "Spanish display",
+      "commit": "27fe12195",
+      "ts": "2026-12-10T23:31:13Z",
       "kind": "ticket",
       "lane": 1
     }
