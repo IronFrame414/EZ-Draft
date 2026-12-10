@@ -38,7 +38,9 @@ export const EVENTS = {
   'model.exported': { kind: 'webhook' },
   // EZD-1409 (07 field_task.completed "task, room, photos, by, at"): a task checked off on a phone, once synced.
   'field_task.completed': { kind: 'webhook' },
-  'field.conflict_flagged': { kind: 'webhook', later: 'EZD-1407' },
+  // EZD-1407 (S17 Events "field.conflict_flagged: project, room, object, measured, drawing, delta, photo, note,
+  // user"): a Flag conflict from a phone, once synced.
+  'field.conflict_flagged': { kind: 'webhook' },
   // EZD-1204: written to the event log by public.add_client_comment with the comment's ids and pin (never the text);
   // delivery to EZ Binder stays out of v1 (Q-0190).
   'client.commented': { kind: 'webhook' },
@@ -93,7 +95,8 @@ export const EVENTS = {
   // EZD-1502: emitted by the translation_draft job for each stored Spanish draft.
   'translation.created': { kind: 'internal' },
   'translation.approved': { kind: 'internal', notInV1: 'Q-0234' },
-  'field.measurement_submitted': { kind: 'internal', later: 'EZD-1407' },
+  // EZD-1407 (S17 Events field.measurement_submitted): a Send measurement from a phone, once synced.
+  'field.measurement_submitted': { kind: 'internal' },
   'field.measurement_approved': { kind: 'internal', later: 'EZD-1413' },
   'field.measurement_rejected': { kind: 'internal', later: 'EZD-1413' },
   'field.measure_sent': { kind: 'internal' },
@@ -299,7 +302,22 @@ export interface EventPayloads {
     by: string;
     at: string;
   };
-  'field.conflict_flagged': Record<string, unknown>;
+  // EZD-1407: lengths in inches; photo is the photo's media path or null; pinId is the field_pin row (null when it
+  // could not be read back) and changeId the field action.
+  'field.conflict_flagged': {
+    projectId: string;
+    pinId: string | null;
+    changeId: string;
+    roomId: string | null;
+    objectId: string | null;
+    measured: number;
+    drawing: number;
+    delta: number;
+    photo: string | null;
+    note: string | null;
+    by: string;
+    at: string;
+  };
   'client.commented': {
     projectId: string;
     sentPackageId: string;
@@ -376,7 +394,21 @@ export interface EventPayloads {
   'render.hidden_from_client': Record<string, unknown>;
   'translation.created': Record<string, unknown>;
   'translation.approved': Record<string, unknown>;
-  'field.measurement_submitted': Record<string, unknown>;
+  // EZD-1407: as field.conflict_flagged, for the field_measurement row.
+  'field.measurement_submitted': {
+    projectId: string;
+    measurementId: string | null;
+    changeId: string;
+    roomId: string | null;
+    objectId: string | null;
+    measured: number;
+    drawing: number;
+    delta: number;
+    photo: string | null;
+    note: string | null;
+    by: string;
+    at: string;
+  };
   'field.measurement_approved': Record<string, unknown>;
   'field.measurement_rejected': Record<string, unknown>;
   // EZD-1417 (S17b Events emitted "project, rooms, shapes, values, by, at"): the action id holds the sent rooms
@@ -397,7 +429,14 @@ export interface EventPayloads {
   };
   'offline_change.synced': {
     id: string;
-    kind: 'measurement' | 'task_check' | 'photo_pin' | 'field_measure_send' | 'task_photo' | 'pdf_saved';
+    kind:
+      | 'measurement'
+      | 'task_check'
+      | 'photo_pin'
+      | 'field_measure_send'
+      | 'task_photo'
+      | 'pdf_saved'
+      | 'conflict_flag';
   };
   // EZD-1411: which issue's PDF, in which language, and the field action that recorded it.
   'field_pack.pdf_saved': { projectId: string; fieldPackIssueId: string; language: 'en' | 'es'; changeId: string };

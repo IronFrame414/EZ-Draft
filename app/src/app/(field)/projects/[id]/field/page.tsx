@@ -7,6 +7,8 @@
 // EZD-1409 (S17 Task row: checkbox "Hidden without Check off tasks", edit text "Edit field tasks"): the task controls
 // follow the person's switches for this project, and their name shows on the tasks they check.
 // EZD-1405: the page's messages also carry the 3D tab's view cube and Home labels (field-pack/page-messages.ts).
+// EZD-1407 (S17 Permissions "Flag conflict to office: Flag conflict. Send measurement: Send field measurement"): the
+// Measure sheet's two buttons follow the person's switches for this project too.
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactElement } from 'react';
@@ -64,6 +66,10 @@ export default async function FieldPackPage({
             canPhoto={can(ctx, 'photo_notes', { projectId: id })}
             canCheck={can(ctx, 'check_off_tasks', { projectId: id })}
             canEdit={can(ctx, 'edit_field_tasks', { projectId: id })}
+            sendCan={{
+              canSend: can(ctx, 'send_field_measurement', { projectId: id }),
+              canFlag: can(ctx, 'flag_conflict', { projectId: id }),
+            }}
             userName={user.data?.name?.trim() ? user.data.name.trim() : null}
           />
         </OutboxDrain>

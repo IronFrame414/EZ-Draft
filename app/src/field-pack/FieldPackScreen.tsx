@@ -26,7 +26,7 @@ import type { Language } from '../lib/messages/types';
 import { createFieldQueue } from '../lib/outbox/field-queue';
 import { createFieldPackCache } from '../lib/pwa/project-cache-field';
 import type { FieldAction } from '../lib/outbox/field-action';
-import type { FieldPackView as PackData } from './types';
+import type { FieldPackView as PackData, SendCan } from './types';
 import { FieldPackView } from './FieldPackView';
 import { cameOnline, newerPack } from './pack-refresh';
 import { shownChecks, type TaskOverlay } from './tasks-view';
@@ -41,6 +41,7 @@ export function FieldPackScreen({
   canPhoto,
   canCheck = false,
   canEdit = false,
+  sendCan,
   userName = null,
 }: {
   projectId: string;
@@ -48,6 +49,8 @@ export function FieldPackScreen({
   canPhoto: boolean;
   canCheck?: boolean;
   canEdit?: boolean;
+  // EZD-1407: Send measurement (Send field measurement) and Flag conflict (Flag conflict) on the Measure sheet.
+  sendCan?: SendCan;
   // Shown as who checked a task checked on this phone.
   userName?: string | null;
 }): ReactElement {
@@ -225,6 +228,7 @@ export function FieldPackScreen({
           projectId={projectId}
           language={language}
           canPhoto={canPhoto}
+          sendCan={sendCan}
           overlay={overlay}
           taskDeps={taskDeps}
           senderFailed={senderFailed}

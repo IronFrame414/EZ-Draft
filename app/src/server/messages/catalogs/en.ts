@@ -5877,6 +5877,15 @@ export const en = {
   'field.pack.measure.object.panel': 'Panel',
   'field.pack.measure.object.corner': 'Corner',
   'field.pack.measure.object.shelf': 'Open shelf',
+  // EZD-1407 (S17 Send measurement, Flag conflict to office; board S17Field).
+  'field.pack.measure.send': 'Send measurement',
+  'field.pack.measure.flag': 'Flag conflict',
+  'field.pack.measure.sent': 'Sent to office for approval',
+  'field.pack.measure.flagged': 'Conflict flagged to office',
+  'field.pack.measure.add_photo': 'Add photo',
+  'field.pack.measure.note': 'Note (optional)',
+  'field.pack.measure.queued': "Saved on this phone. It will send when you're back online.",
+  'field.pack.measure.send_failed': "Couldn't save on this phone. Try again.",
   // EZD-1409: the Tasks tab (wording for Josh: vault/build/assumptions/EZD-1409.md).
   'field.tasks.empty': 'No tasks in this field pack yet.',
   'field.tasks.check': 'Mark done: {task}',

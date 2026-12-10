@@ -22,7 +22,7 @@ import { PhoneFrame } from '../components/phone/PhoneFrame';
 import { PhoneHeader } from '../components/phone/PhoneHeader';
 import { useT } from '../lib/messages';
 import type { Language } from '../lib/messages/types';
-import type { FieldPackView as PackData } from './types';
+import type { FieldPackView as PackData, SendCan } from './types';
 import { ALL_ROOMS, packDate, packTitle, packTabs, type FieldPackTab } from './pack-view';
 import { NO_OVERLAY, openCount, overlayTasks, type TaskOverlay } from './tasks-view';
 import type { TaskDeps } from './task-actions';
@@ -57,6 +57,7 @@ export function FieldPackView({
   phone3dModule,
   initialLayers = DEFAULT_LAYERS,
   projectId = '',
+  sendCan,
 }: {
   data: PackData;
   language: Language;
@@ -78,6 +79,11 @@ export function FieldPackView({
   initialLayers?: ReadonlySet<FieldLayer>;
   // EZD-1405: the project, for the 3D viewer's View in AR.
   projectId?: string;
+  // EZD-1407 (S17 Permissions "Flag conflict to office: Flag conflict. Send measurement: Send field measurement";
+  // "Controls the user lacks are hidden"): which of the Measure sheet's two buttons this member holds; neither when
+  // left out. The Measure tab's own wiring (its PDF, Field measure address, tolerance) is made in the part that loads
+  // with the tab (MeasurePanel.tsx MeasureTab), not in the page's first download.
+  sendCan?: SendCan;
 }) {
   const t = useT();
   const [tab, setTab] = useState<FieldPackTab>(initialTab);
@@ -263,14 +269,14 @@ export function FieldPackView({
             busy={<Skeleton height="560px" radius="md" />}
           >
             {(m) => (
-              <m.MeasurePanel
-                model={pack.model}
+              <m.MeasureTab
+                pack={pack}
+                projectId={projectId}
+                language={language}
                 room={room}
                 layers={layers}
                 onToggle={onToggle}
-                {...(pack.tolerance === undefined ? {} : { tolerance: pack.tolerance })}
-                pdf={projectId === '' ? null : { projectId, issueId: pack.issueId, language }}
-                fieldMeasure={projectId === '' ? null : `/projects/${projectId}/field-measure`}
+                sendCan={sendCan}
               />
             )}
           </LazyPart>

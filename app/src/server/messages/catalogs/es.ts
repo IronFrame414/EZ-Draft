@@ -410,6 +410,15 @@ export const es = {
   'field.pack.measure.object.panel': 'Panel',
   'field.pack.measure.object.corner': 'Esquina',
   'field.pack.measure.object.shelf': 'Repisa abierta',
+  // EZD-1407 (S17 Enviar medida, Reportar conflicto a la oficina).
+  'field.pack.measure.send': 'Enviar medida',
+  'field.pack.measure.flag': 'Reportar conflicto',
+  'field.pack.measure.sent': 'Enviado a la oficina para aprobación',
+  'field.pack.measure.flagged': 'Conflicto reportado a la oficina',
+  'field.pack.measure.add_photo': 'Agregar foto',
+  'field.pack.measure.note': 'Nota (opcional)',
+  'field.pack.measure.queued': 'Guardado en este teléfono. Se enviará cuando vuelvas a tener conexión.',
+  'field.pack.measure.send_failed': 'No se pudo guardar en este teléfono. Inténtalo de nuevo.',
   // EZD-1409: la pestaña Tareas.
   'field.tasks.empty': 'Todavía no hay tareas en este paquete de obra.',
   'field.tasks.check': 'Marcar como hecha: {task}',

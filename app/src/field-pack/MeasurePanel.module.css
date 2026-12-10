@@ -178,10 +178,10 @@
   gap: 8px;
 }
 
-.savePdf {
+.savePdf,
+.entry {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
   gap: 8px;
   min-height: var(--ez-touch-target);
   padding: 8px 14px;
@@ -191,6 +191,10 @@
   color: var(--ez-ink);
   font-family: var(--ez-font-sans);
   font-size: var(--ez-text-16);
+}
+
+.savePdf {
+  align-self: flex-start;
   cursor: pointer;
 }
 
@@ -264,17 +268,7 @@
   padding: 8px 16px;
 }
 
+/* EZD-1407: the button look is shared with .savePdf above. */
 .entry {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--ez-touch-target);
-  padding: 8px 14px;
-  border: 1px solid var(--ez-border);
-  border-radius: var(--ez-radius-8);
-  background: var(--ez-surface);
-  color: var(--ez-ink);
-  font-family: var(--ez-font-sans);
-  font-size: var(--ez-text-16);
   text-decoration: none;
 }

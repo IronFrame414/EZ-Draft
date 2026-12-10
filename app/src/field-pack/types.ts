@@ -81,3 +81,7 @@ export type FieldPackView = {
   clientName: string | null;
   pack: FieldPack | null;
 };
+
+// EZD-1407 (S17 Permissions "Flag conflict to office: Flag conflict. Send measurement: Send field measurement"): which
+// of the Measure sheet's two buttons the member holds.
+export type SendCan = { canSend: boolean; canFlag: boolean };

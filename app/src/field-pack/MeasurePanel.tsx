@@ -19,6 +19,15 @@
 // points "Field pack → Measure tab → Field measure"; AC-EZD-1424-1; vault/build/assumptions/EZD-1424.md Settled): a
 // Field measure button at the top of the tab, shown whenever the screen names the project (`fieldMeasure`), opens
 // the project's Field measure screen (EZD-1419 route). It needs View projects, as the tab does; 17b decides Send.
+// EZD-1407 (S17 Controls "Send measurement | Bottom sheet | Sends the field-verified measurement (object, points,
+// value, drawing value, optional photo and note) to the office. Toast "Sent to office for approval" | Separate from
+// Flag conflict. Model changes only after office approval. Queued offline"; "Flag conflict to office | Bottom sheet |
+// Creates a conflict flag ... with location, measurement, optional photo and note; notifies office | Queued offline";
+// Permissions "Controls the user lacks are hidden"; AC-EZD-1407-1, -2; board S17Field: Flag conflict beside Save PDF,
+// Send measurement under them): with a measurement on the sheet, a member who holds Send field measurement gets
+// Send measurement and one who holds Flag conflict gets Flag conflict, with Add photo and a note above them. Each is
+// a queued field action (`measurement`, `conflict_flag`; lib/outbox/field-action.ts FieldMeasureOps), so it works
+// with no network; the server writes the row and notifies the office when it syncs. Nothing here edits the model.
 import Link from 'next/link';
 import {
   useEffect,
@@ -26,11 +35,20 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
 } from 'react';
 import { Icon } from '../components/icon/Icon';
 import { useFieldSync } from '../components/outbox/OutboxDrain';
+import { useToast } from '../components/states/ToastProvider';
+import {
+  FIELD_NOTE_MAX_CHARS,
+  FIELD_PHOTO_MAX_BYTES,
+  photoExtOf,
+  type FieldMeasureOps,
+  type FieldPhotoExt,
+} from '../lib/outbox/field-action';
 import type { Language } from '../lib/messages/types';
 import { pdfPath, savePdf as savePackPdf, type SavePdfResult } from './pdf-copy';
 import { useT } from '../lib/messages';
@@ -56,7 +74,7 @@ import { PLAN_MARGIN_IN, PanZoom, shownMarks, type PanTool } from './plan/FieldP
 import planCanvas from './plan/FieldPlan.module.css';
 import type { FieldPlanData } from './plan/plan-drawing';
 import type { FieldLayer } from './plan-layers';
-import type { FieldPackModel, MeasureTarget } from './types';
+import type { FieldPack, FieldPackModel, MeasureTarget, SendCan } from './types';
 import planStyles from './PlanPanel.module.css';
 import styles from './MeasurePanel.module.css';
 
@@ -209,6 +227,8 @@ export function MeasurePanel({
   pdf = null,
   savePdf = null,
   fieldMeasure = null,
+  send = null,
+  submit = null,
 }: {
   model: FieldPackModel | undefined;
   room: string;
@@ -225,6 +245,11 @@ export function MeasurePanel({
   savePdf?: (() => Promise<SavePdfResult>) | null;
   // EZD-1424: the project's Field measure address; null (no project) hides the button.
   fieldMeasure?: string | null;
+  // EZD-1407: the pack the measurement is sent against and which of the two buttons this member holds; null (no
+  // project) hides both.
+  send?: MeasureSend | null;
+  // Tests give the send itself.
+  submit?: MeasureSubmit | null;
 }): ReactElement {
   const t = useT();
   const roomId = room === ALL_ROOMS ? null : room;
@@ -404,13 +429,70 @@ export function MeasurePanel({
             {t('field.pack.measure.refused')}
           </p>
         ) : null}
-        {savePdf !== null ? (
-          <SavePdfButton save={savePdf} />
-        ) : pdf !== null ? (
-          <PackPdfButton pdf={pdf} />
-        ) : null}
+        {(() => {
+          const ops =
+            send === null || result === null || read === 'refused'
+              ? null
+              : measureOps(send.issueId, roomId, target?.id ?? null, points, result);
+          const save =
+            savePdf !== null ? (
+              <SavePdfButton save={savePdf} />
+            ) : pdf !== null ? (
+              <PackPdfButton pdf={pdf} />
+            ) : null;
+          // Board S17Field: Flag conflict sits beside Save PDF, Send measurement under them.
+          return send !== null && result !== null && (send.canSend || send.canFlag) ? (
+            <SendActions key={where} send={send} ops={ops} submit={submit} savePdf={save} />
+          ) : (
+            save
+          );
+        })()}
       </section>
     </div>
+  );
+}
+
+// EZD-1407: the Measure tab as the field pack screen opens it: the panel with this pack's PDF, the project's Field
+// measure address, the company tolerance and the member's two buttons. Made here, in the part that loads with the tab.
+export function MeasureTab({
+  pack,
+  projectId,
+  language,
+  room,
+  layers,
+  onToggle,
+  sendCan,
+}: {
+  pack: FieldPack;
+  // '' when the screen names no project (tests): no PDF, no Field measure button, no Send or Flag.
+  projectId: string;
+  language: Language;
+  room: string;
+  layers: ReadonlySet<FieldLayer>;
+  onToggle: (layer: FieldLayer) => void;
+  sendCan?: SendCan | undefined;
+}): ReactElement {
+  const named = projectId !== '';
+  return (
+    <MeasurePanel
+      model={pack.model}
+      room={room}
+      layers={layers}
+      onToggle={onToggle}
+      {...(pack.tolerance === undefined ? {} : { tolerance: pack.tolerance })}
+      pdf={named ? { projectId, issueId: pack.issueId, language } : null}
+      fieldMeasure={named ? `/projects/${projectId}/field-measure` : null}
+      send={
+        named
+          ? {
+              projectId,
+              issueId: pack.issueId,
+              canSend: sendCan?.canSend ?? false,
+              canFlag: sendCan?.canFlag ?? false,
+            }
+          : null
+      }
+    />
   );
 }
 
@@ -472,6 +554,233 @@ function SavePdfButton({ save }: { save: () => Promise<SavePdfResult> }): ReactE
             {t('common.retry')}
           </button>
         </p>
+      ) : null}
+    </div>
+  );
+}
+
+// EZD-1407: what the two buttons need.
+export type MeasureSend = { projectId: string; issueId: string; canSend: boolean; canFlag: boolean };
+export type MeasureSendKind = 'measurement' | 'conflict_flag';
+// sent: queued with the network on (it goes now); queued: kept on this phone until the network is back; failed: the
+// phone could not keep it.
+export type MeasureSendResult = 'sent' | 'queued' | 'failed';
+export type MeasureSubmit = (
+  kind: MeasureSendKind,
+  ops: FieldMeasureOps,
+  photo: { blob: Blob; ext: FieldPhotoExt } | null,
+) => Promise<MeasureSendResult>;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const uuidOrNull = (v: string | null): string | null =>
+  v !== null && UUID.test(v.toLowerCase()) ? v.toLowerCase() : null;
+
+/** The ops of the measurement on the sheet, without its note; null when there is nothing to send (no length). */
+export function measureOps(
+  issueId: string,
+  roomId: string | null,
+  objectId: string | null,
+  points: MeasurePoints,
+  result: { measured: number; drawing: number },
+): FieldMeasureOps | null {
+  const a = points.a?.at;
+  const b = points.b?.at;
+  if (a === undefined || b === undefined || !(result.measured > 0)) return null;
+  return {
+    issueId,
+    roomId: uuidOrNull(roomId),
+    objectId: uuidOrNull(objectId),
+    a: { x: a.x, y: a.y },
+    b: { x: b.x, y: b.y },
+    measured: result.measured,
+    drawing: result.drawing,
+    note: null,
+  };
+}
+
+// EZD-1407: the look of the buttons below (board S17Field: Flag conflict amber, Send measurement primary). Each is a
+// .savePdf button with these changes, kept here and not in the style sheet, because the page downloads the style sheet
+// on opening and this part only when the Measure tab is tapped (CLAUDE.md rule 11; 11 Budgets download.field-pack).
+const ADD_PHOTO_STYLE: CSSProperties = { borderStyle: 'dashed', minWidth: 0 };
+const PHOTO_NAME_STYLE: CSSProperties = {
+  minWidth: 0,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+};
+const ACTION_ROW_STYLE: CSSProperties = { display: 'flex', alignItems: 'flex-start', gap: 8 };
+const FLAG_STYLE: CSSProperties = {
+  flex: 1,
+  justifyContent: 'center',
+  fontWeight: 600,
+  borderColor: 'var(--ez-amber-border)',
+  background: 'var(--ez-amber-tint)',
+  color: 'var(--ez-amber-strong)',
+};
+const SEND_STYLE: CSSProperties = {
+  alignSelf: 'stretch',
+  justifyContent: 'center',
+  fontWeight: 600,
+  borderColor: 'var(--ez-cobalt)',
+  background: 'var(--ez-cobalt)',
+  color: 'var(--ez-surface)',
+};
+
+// EZD-1407: Add photo, the note, Flag conflict beside Save PDF and Send measurement under them. `ops` is null while the sheet holds nothing that
+// can be sent (a typed value that does not read, or no length), which disables the two buttons.
+function SendActions({
+  send,
+  ops,
+  submit,
+  savePdf,
+}: {
+  send: MeasureSend;
+  ops: FieldMeasureOps | null;
+  submit: MeasureSubmit | null;
+  // Save PDF (EZD-1411), or null when the screen names no PDF.
+  savePdf: ReactElement | null;
+}): ReactElement {
+  const t = useT();
+  const toast = useToast();
+  const sync = useFieldSync();
+  const noteId = useId();
+  const file = useRef<HTMLInputElement | null>(null);
+  const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState<{ blob: Blob; ext: FieldPhotoExt; name: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<'type' | 'size' | 'failed' | null>(null);
+
+  const queue: MeasureSubmit = async (kind, body, picked) => {
+    if (sync === null) return 'failed';
+    try {
+      await sync.add({ projectId: send.projectId, kind, ops: body, photo: picked });
+    } catch {
+      return 'failed';
+    }
+    return globalThis.navigator?.onLine === false ? 'queued' : 'sent';
+  };
+
+  const run = (kind: MeasureSendKind) => {
+    if (ops === null || busy) return;
+    setBusy(true);
+    setError(null);
+    const text = note.trim();
+    const body: FieldMeasureOps = { ...ops, note: text === '' ? null : text };
+    void (submit ?? queue)(kind, body, photo === null ? null : { blob: photo.blob, ext: photo.ext })
+      .catch((): MeasureSendResult => 'failed')
+      .then((r) => {
+        setBusy(false);
+        if (r === 'failed') {
+          setError('failed');
+          return;
+        }
+        setNote('');
+        setPhoto(null);
+        toast.show({
+          message:
+            r === 'queued'
+              ? 'field.pack.measure.queued'
+              : kind === 'measurement'
+                ? 'field.pack.measure.sent'
+                : 'field.pack.measure.flagged',
+          tone: r === 'queued' ? 'neutral' : 'success',
+        });
+      });
+  };
+
+  const pick = (f: File | undefined) => {
+    if (f === undefined) return;
+    const ext = photoExtOf(f.type);
+    if (ext === null) return setError('type');
+    if (f.size > FIELD_PHOTO_MAX_BYTES) return setError('size');
+    setError(null);
+    setPhoto({ blob: f, ext, name: f.name });
+  };
+
+  return (
+    <div className={styles.actions} data-testid="measure-send-actions">
+      <div className={styles.fieldRow}>
+        <button
+          type="button"
+          className={styles.savePdf}
+          style={ADD_PHOTO_STYLE}
+          data-testid="measure-add-photo"
+          data-photo={photo === null ? 'none' : 'added'}
+          onClick={() => file.current?.click()}
+        >
+          <Icon name={photo === null ? 'add_photo_alternate' : 'check'} size={18} />
+          <span style={PHOTO_NAME_STYLE}>
+            {photo === null || photo.name === '' ? t('field.pack.measure.add_photo') : photo.name}
+          </span>
+        </button>
+        <input
+          ref={file}
+          type="file"
+          accept="image/jpeg,image/png"
+          capture="environment"
+          hidden
+          data-testid="measure-photo-input"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            pick(f);
+          }}
+        />
+      </div>
+      <div className={styles.fieldRow}>
+        <label className={styles.fieldLabel} htmlFor={noteId}>
+          {t('field.pack.measure.note')}
+        </label>
+        <input
+          id={noteId}
+          className={styles.field}
+          type="text"
+          autoComplete="off"
+          maxLength={FIELD_NOTE_MAX_CHARS}
+          data-testid="measure-note"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </div>
+      {error !== null ? (
+        <p className={styles.error} role="alert" data-testid="measure-send-error">
+          {t(
+            error === 'type'
+              ? 'field.tasks.photo_type'
+              : error === 'size'
+                ? 'field.tasks.photo_size'
+                : 'field.pack.measure.send_failed',
+          )}
+        </p>
+      ) : null}
+      <div style={ACTION_ROW_STYLE}>
+        {savePdf}
+        {send.canFlag ? (
+          <button
+            type="button"
+            className={styles.savePdf}
+            style={FLAG_STYLE}
+            data-testid="flag-conflict"
+            disabled={ops === null || busy}
+            onClick={() => run('conflict_flag')}
+          >
+            <Icon name="report" size={18} />
+            {t('field.pack.measure.flag')}
+          </button>
+        ) : null}
+      </div>
+      {send.canSend ? (
+        <button
+          type="button"
+          className={styles.savePdf}
+          style={SEND_STYLE}
+          data-testid="send-measurement"
+          disabled={ops === null || busy}
+          onClick={() => run('measurement')}
+        >
+          <Icon name="arrow_forward" size={18} />
+          {t('field.pack.measure.send')}
+        </button>
       ) : null}
     </div>
   );

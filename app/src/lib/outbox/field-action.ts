@@ -13,6 +13,9 @@ export const FIELD_ACTION_KINDS = [
   // EZD-1411 (S17 Save PDF; Events field_pack.pdf_saved): ops { issueId, language }, no photo. View projects only
   // (S17 Decision 6); recorded, it applies nothing and the route emits field_pack.pdf_saved.
   'pdf_saved',
+  // EZD-1407 (S17 Flag conflict to office; Permissions "Flag conflict"): ops as a measurement's (FieldMeasureOps),
+  // with an optional photo. Send measurement is the `measurement` kind (Send field measurement).
+  'conflict_flag',
 ] as const;
 export type FieldActionKind = (typeof FIELD_ACTION_KINDS)[number];
 
@@ -34,6 +37,23 @@ export const FIELD_ACTION_PERMISSION: Readonly<Record<FieldActionKind, Permissio
   measurement: 'send_field_measurement',
   field_measure_send: 'send_field_measurement',
   pdf_saved: 'view_projects',
+  conflict_flag: 'flag_conflict',
+};
+
+// EZD-1407 (S17 Send measurement "object, points, value, drawing value, optional photo and note"; Flag conflict
+// "location, measurement, optional photo and note"): the ops of a `measurement` and of a `conflict_flag`. Lengths are
+// inches; a and b are the two points in model inches (y up), as the pack's measure targets. issueId is the pack the
+// phone was viewing. The photo travels as the action's photo.
+export const FIELD_NOTE_MAX_CHARS = 1000;
+export type FieldMeasureOps = {
+  issueId: string;
+  roomId: string | null;
+  objectId: string | null;
+  a: { x: number; y: number };
+  b: { x: number; y: number };
+  measured: number;
+  drawing: number;
+  note: string | null;
 };
 
 // queued: waiting to send. refused: the server refused it for good (kept on the device, never dropped; 03b rule 9).

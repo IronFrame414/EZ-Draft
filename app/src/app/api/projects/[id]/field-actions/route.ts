@@ -9,6 +9,10 @@
 // field_task.completed once; a check of a task already done, or of no task, emits nothing.
 // EZD-1411 (S17 Save PDF; Events field_pack.pdf_saved): a pdf_saved action (View projects) carries { issueId,
 // language }; other ops are refused (400). Once recorded it emits field_pack.pdf_saved once.
+// EZD-1407 (S17 Send measurement, Flag conflict to office; Events field.measurement_submitted,
+// field.conflict_flagged): a measurement (Send field measurement) or a conflict_flag (Flag conflict) carries
+// FieldMeasureOps; other ops are refused (400). The database writes the field_measurement or field_pin row, opens the
+// review item and notifies the office in the same transaction as the record; once recorded the route emits the event.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { completedTask } from '../../../../../server/field-tasks/completed';
@@ -24,6 +28,8 @@ import {
 } from '../../../../../server/outbox/field-action-route';
 import {
   fieldActionOpsValid,
+  fieldMeasureOpsSchema,
+  fieldMeasureRow,
   fieldMeasureSendOpsSchema,
   syncBodySchema,
   syncFieldAction,
@@ -99,6 +105,29 @@ export async function POST(
             ctx,
           ),
         );
+      }
+      if (body.kind === 'measurement' || body.kind === 'conflict_flag') {
+        const kind = body.kind;
+        const ops = fieldMeasureOpsSchema.parse(body.ops);
+        await reported(async () => {
+          const row = await fieldMeasureRow(client as unknown as DbClient, kind, body.id);
+          const rest = {
+            projectId: id,
+            changeId: body.id,
+            roomId: ops.roomId,
+            objectId: ops.objectId,
+            measured: ops.measured,
+            drawing: ops.drawing,
+            delta: ops.measured - ops.drawing,
+            photo: row?.photo ?? null,
+            note: ops.note,
+            by: p.session.appUserId,
+            at: r.syncedAt,
+          };
+          if (kind === 'measurement')
+            await emit('field.measurement_submitted', { measurementId: row?.id ?? null, ...rest }, ctx);
+          else await emit('field.conflict_flagged', { pinId: row?.id ?? null, ...rest }, ctx);
+        });
       }
       const sent =
         body.kind === 'field_measure_send' ? fieldMeasureSendOpsSchema.safeParse(body.ops) : null;

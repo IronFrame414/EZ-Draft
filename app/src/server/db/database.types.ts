@@ -821,6 +821,56 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"field_measurement": {
+                  Row: {
+                    "base_version_id": string | null,"change_id": string | null,"created_at": string,"drawing_value": number,"field_pack_issue_id": string | null,"id": string,"measured_value": number,"note": string | null,"object_id": string | null,"photo_path": string | null,"point_a": NonNullable<Json>,"point_b": NonNullable<Json>,"project_id": string,"room_id": string | null,"status": string,"submitted_at": string,"submitted_by": string | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_version_id"?: string | null,"change_id"?: string | null,"created_at"?: string,"drawing_value": number,"field_pack_issue_id"?: string | null,"id"?: string,"measured_value": number,"note"?: string | null,"object_id"?: string | null,"photo_path"?: string | null,"point_a": NonNullable<Json>,"point_b": NonNullable<Json>,"project_id": string,"room_id"?: string | null,"status"?: string,"submitted_at": string,"submitted_by"?: string | null,"tenant_id": string
+                  }
+                  Update: {
+                    "base_version_id"?: string | null,"change_id"?: string | null,"created_at"?: string,"drawing_value"?: number,"field_pack_issue_id"?: string | null,"id"?: string,"measured_value"?: number,"note"?: string | null,"object_id"?: string | null,"photo_path"?: string | null,"point_a"?: NonNullable<Json>,"point_b"?: NonNullable<Json>,"project_id"?: string,"room_id"?: string | null,"status"?: string,"submitted_at"?: string,"submitted_by"?: string | null,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "field_measurement_base_version_id_fkey"
+      columns: ["base_version_id"]
+isOneToOne: false
+      referencedRelation: "model_version"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_measurement_change_id_fkey"
+      columns: ["change_id"]
+isOneToOne: true
+      referencedRelation: "offline_change"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_measurement_field_pack_issue_id_fkey"
+      columns: ["field_pack_issue_id"]
+isOneToOne: false
+      referencedRelation: "field_pack_issue"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_measurement_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "field_measurement_submitted_by_fkey"
+      columns: ["submitted_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_measurement_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"field_pack_issue": {
                   Row: {
                     "id": string,"issued_at": string,"issued_by": string | null,"model_version_id": string,"note": string | null,"pdf_job_id": string | null,"project_id": string,"task_ids": (string)[],"tenant_id": string
@@ -859,6 +909,56 @@ isOneToOne: false
       referencedColumns: ["id","tenant_id"]
     },{
       foreignKeyName: "field_pack_issue_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"field_pin": {
+                  Row: {
+                    "base_version_id": string | null,"change_id": string | null,"created_at": string,"created_by": string | null,"delta": number | null,"drawing": number | null,"field_pack_issue_id": string | null,"id": string,"kind": string,"measured": number | null,"note": string | null,"object_id": string | null,"photo_path": string | null,"project_id": string,"room_id": string | null,"status": string,"tenant_id": string,"xy": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_version_id"?: string | null,"change_id"?: string | null,"created_at": string,"created_by"?: string | null,"delta"?: number | null,"drawing"?: number | null,"field_pack_issue_id"?: string | null,"id"?: string,"kind": string,"measured"?: number | null,"note"?: string | null,"object_id"?: string | null,"photo_path"?: string | null,"project_id": string,"room_id"?: string | null,"status"?: string,"tenant_id": string,"xy": NonNullable<Json>
+                  }
+                  Update: {
+                    "base_version_id"?: string | null,"change_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"delta"?: number | null,"drawing"?: number | null,"field_pack_issue_id"?: string | null,"id"?: string,"kind"?: string,"measured"?: number | null,"note"?: string | null,"object_id"?: string | null,"photo_path"?: string | null,"project_id"?: string,"room_id"?: string | null,"status"?: string,"tenant_id"?: string,"xy"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "field_pin_base_version_id_fkey"
+      columns: ["base_version_id"]
+isOneToOne: false
+      referencedRelation: "model_version"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_pin_change_id_fkey"
+      columns: ["change_id"]
+isOneToOne: true
+      referencedRelation: "offline_change"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_pin_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_pin_field_pack_issue_id_fkey"
+      columns: ["field_pack_issue_id"]
+isOneToOne: false
+      referencedRelation: "field_pack_issue"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_pin_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "field_pin_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
       referencedRelation: "tenant"

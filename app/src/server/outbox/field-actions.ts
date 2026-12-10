@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import {
   FIELD_ACTION_KINDS,
+  FIELD_NOTE_MAX_CHARS,
   FIELD_PHOTO_EXTS,
   type FieldActionKind,
   type FieldPhotoExt,
@@ -38,14 +39,49 @@ export type SyncBody = z.infer<typeof syncBodySchema>;
 // (supabase/migrations/20261121230000_field_measure_send.sql).
 export const fieldMeasureSendOpsSchema = z.object({ rooms: roomsSchema }).strict();
 
+// EZD-1407 (S17 Send measurement, Flag conflict to office): the ops of a measurement and of a conflict_flag
+// (lib/outbox/field-action.ts FieldMeasureOps). The database checks the same and that the issue is the project's
+// (supabase/migrations/20261210100002_field_measure_actions.sql).
+const point = z.strictObject({
+  x: z.number().min(-1_000_000).max(1_000_000),
+  y: z.number().min(-1_000_000).max(1_000_000),
+});
+export const fieldMeasureOpsSchema = z.strictObject({
+  issueId: UUID,
+  roomId: UUID.nullable(),
+  objectId: UUID.nullable(),
+  a: point,
+  b: point,
+  measured: z.number().positive().max(100_000),
+  drawing: z.number().min(0).max(100_000),
+  note: z.string().min(1).max(FIELD_NOTE_MAX_CHARS).nullable(),
+});
+
 /**
- * False when a kind's ops are known to be wrong: a field_measure_send whose rooms are not a room list. The route
- * answers 400 after its permission checks; the database itself only checks the rooms are 1 to 40 objects.
+ * False when a kind's ops are known to be wrong: a field_measure_send whose rooms are not a room list, or a
+ * measurement or conflict_flag that is not a measurement. The route answers 400 after its permission checks.
  */
 export function fieldActionOpsValid(body: Pick<SyncBody, 'kind' | 'ops'>): boolean {
-  return (
-    body.kind !== 'field_measure_send' || fieldMeasureSendOpsSchema.safeParse(body.ops).success
-  );
+  if (body.kind === 'field_measure_send') return fieldMeasureSendOpsSchema.safeParse(body.ops).success;
+  if (body.kind === 'measurement' || body.kind === 'conflict_flag')
+    return fieldMeasureOpsSchema.safeParse(body.ops).success;
+  return true;
+}
+
+// EZD-1407: the row a recorded measurement (field_measurement) or conflict_flag (field_pin) made, for its event.
+// Null when it cannot be read back.
+export async function fieldMeasureRow(
+  client: DbClient,
+  kind: 'measurement' | 'conflict_flag',
+  changeId: string,
+): Promise<{ id: string; photo: string | null } | null> {
+  const { data, error } = await client
+    .from(kind === 'measurement' ? 'field_measurement' : 'field_pin')
+    .select('id, photo_path')
+    .eq('change_id', changeId)
+    .maybeSingle();
+  if (error) throw error;
+  return data === null ? null : { id: data.id, photo: data.photo_path };
 }
 
 export const photoBodySchema = z
