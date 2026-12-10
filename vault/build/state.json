@@ -5341,7 +5341,7 @@
     "EZD-2077": 1,
     "EZD-1211": 2,
     "EZD-1407": 2,
-    "EZD-2082": 1
+    "EZD-2082": 2
   },
   "retry_log": {
     "EZD-116": {
@@ -5923,9 +5923,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2082": {
-      "ts": "2026-12-10T14:36:09Z",
-      "reason": "check red after a review fix",
-      "try": 1,
+      "ts": "2026-12-10T15:50:04Z",
+      "reason": "check red after merging newer develop",
+      "try": 2,
       "model": "claude-fable-5-2"
     }
   },
@@ -5943,23 +5943,6 @@
         },
         {
           "pgid": 51978,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-2082": {
-      "lane": 2,
-      "title": "Fix: the lazy-chunk browser test (EZD-020 E5) counts the error-tracker download that EZD-2080 starts on the first click",
-      "started": "2026-12-10T14:37:15Z",
-      "develop": "46ebeb9ea",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 42800,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 27264,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
