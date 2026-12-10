@@ -36,12 +36,38 @@ const NAME_MAX = 80;
 
 export type CliDeps = { home?: string; fetch?: Fetch; log?: Logger };
 
+// EZD-2080: a token is 43 characters of A-Z a-z 0-9 _ - (app/src/server/renders/worker.ts), so one token in 64
+// starts with '-', which parseArgs reads as an option and throws on. A word shaped like a token that is not the value
+// of --url or --name is taken out as the token before the options are parsed.
+const TOKEN_SHAPE = /^[A-Za-z0-9_-]{43}$/;
+
+export function splitToken(args: string[]): { token: string | null; rest: string[] } {
+  for (let i = 0; i < args.length; i++) {
+    const word = args[i]!;
+    if (word === '--url' || word === '--name') {
+      i++;
+      continue;
+    }
+    if (TOKEN_SHAPE.test(word)) return { token: word, rest: [...args.slice(0, i), ...args.slice(i + 1)] };
+  }
+  return { token: null, rest: args };
+}
+
 export async function connect(args: string[], deps: CliDeps = {}): Promise<number> {
-  const { values, positionals } = parseArgs({
-    args,
-    allowPositionals: true,
-    options: { url: { type: 'string' }, name: { type: 'string' } },
-  });
+  const split = splitToken(args);
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: split.rest,
+      allowPositionals: true,
+      options: { url: { type: 'string' }, name: { type: 'string' } },
+    });
+  } catch {
+    sayError(USAGE);
+    return 2;
+  }
+  const { values } = parsed;
+  const positionals = split.token === null ? parsed.positionals : [split.token, ...parsed.positionals];
   const token = positionals[0];
   if (!token || positionals.length > 1) {
     sayError(USAGE);

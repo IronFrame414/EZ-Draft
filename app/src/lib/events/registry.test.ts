@@ -51,6 +51,8 @@ const INTERNAL = [
   'field_pack.issued',
   // EZD-1411 (S17 Events "field_pack.pdf_saved (new)"): internal, as the other field pack events.
   'field_pack.pdf_saved',
+  // EZD-1410 (S17 Events "field_photo.added (new)"): internal, as the other field pack events.
+  'field_photo.added',
   'offline_change.synced',
   'share_link.expiring',
   // EZD-1210 (assumptions EZD-1210 Settled "Verified state": new, internal).
@@ -83,7 +85,7 @@ const keysOfKind = (k: string) => keys().filter((n) => kindOf(n) === k);
 describe('EZD-022 event registry', () => {
   it('T1 registry holds every Hooks name @smoke', () => {
     expect(WEBHOOK).toHaveLength(12);
-    expect(INTERNAL).toHaveLength(48);
+    expect(INTERNAL).toHaveLength(49);
     for (const n of WEBHOOK) expect(kindOf(n), n).toBe('webhook');
     for (const n of INTERNAL) expect(kindOf(n), n).toBe('internal');
     for (const n of LOG_ONLY) expect(kindOf(n), n).toBe('log_only');

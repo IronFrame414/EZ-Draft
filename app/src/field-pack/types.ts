@@ -74,6 +74,23 @@ export type FieldPack = {
   // Measurement tolerance in inches, 1/2" while it is Not set (lib/imports/review-conflicts.ts reviewTolerance).
   // Missing in a pack this phone stored before EZD-1406, read as 1/2".
   tolerance?: number;
+  // EZD-1410: the project's photo pins, oldest first. Missing in a pack this phone stored before EZD-1410, read as none.
+  pins?: FieldPackPin[];
+};
+
+// EZD-1410 (S17 Photo pin "Tap opens photo + note"; Layers "Photo pins"): one photo pin of the project (a field_pin of
+// kind note) where the plan draws it. xy is model inches (y up); roomId the room chip it was placed on (null for All);
+// changeId the field action that recorded it, so this phone drops its own queued copy once the pack carries it. The
+// photo is read on a tap (GET /api/projects/<id>/field-pins/<pin>/photo); `by` is the placer's name.
+export type FieldPackPin = {
+  id: string;
+  changeId: string | null;
+  xy: { x: number; y: number };
+  roomId: string | null;
+  note: string | null;
+  photo: boolean;
+  by: string | null;
+  at: string;
 };
 
 export type FieldPackView = {
@@ -81,3 +98,7 @@ export type FieldPackView = {
   clientName: string | null;
   pack: FieldPack | null;
 };
+
+// EZD-1407 (S17 Permissions "Flag conflict to office: Flag conflict. Send measurement: Send field measurement"): which
+// of the Measure sheet's two buttons the member holds.
+export type SendCan = { canSend: boolean; canFlag: boolean };

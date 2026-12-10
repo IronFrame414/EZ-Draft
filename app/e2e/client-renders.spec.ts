@@ -106,6 +106,11 @@ test.afterAll(async () => {
 test.describe('EZD-1203 client render gallery', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
+  // EZD-2084 (the drag used to land at 29 now and then; the wait before the drag below is the fix, AC-EZD-2084-1).
+  // AC-EZD-2084-2: every check below is as EZD-1203 wrote it (code order, the approved render absent, the S08b label,
+  // 400 px dot thumbs, the slider starting at 50, the 5% arrow steps, the drag to 25 moving the handle, not the slide).
+  // AC-EZD-2084-3: this is the test run 10 times in a row (--repeat-each 10) at the 390 x 844 touch viewport set above.
+  // AC-EZD-2084-4 (the gate passes): the gate's e2e stage runs this test, the one that was failing.
   test('AC-EZD-1203-1 @smoke the card shows the client-ready renders in code order; the approved one does not appear', async ({
     page,
   }) => {
@@ -153,7 +158,18 @@ test.describe('EZD-1203 client render gallery', () => {
     await expect(slider).toHaveAttribute('aria-valuenow', '45');
 
     // Dragging the handle to the picture's left quarter reveals more of the render.
-    const box = (await slides.nth(1).getByTestId('client-before-after').boundingBox())!;
+    // EZD-2084 (AC-EZD-2084-1): the track slides to the second slide over 0.25 s, so the picture box is read only
+    // once the slide is in place: its left edge on the carousel's left edge and no slide animation still running.
+    await expect
+      .poll(() =>
+        slides.nth(1).evaluate((el) => {
+          const track = el.parentElement!;
+          const offset = el.getBoundingClientRect().left - track.parentElement!.getBoundingClientRect().left;
+          return Math.abs(offset) < 0.5 && track.getAnimations().length === 0;
+        }),
+      )
+      .toBe(true);
+    const box =(await slides.nth(1).getByTestId('client-before-after').boundingBox())!;
     const handle = (await slider.boundingBox())!;
     const y = handle.y + handle.height / 2;
     await slider.dispatchEvent('pointerdown', {

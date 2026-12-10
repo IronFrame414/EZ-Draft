@@ -168,6 +168,12 @@ test.describe('EZD-020 entry points and lazy chunks', () => {
     }
   });
 
+  // EZD-2082 (this test is the ticket's proof; the ticket changes nothing else):
+  // AC-EZD-2082-1: the marker module is not downloaded before the press, is downloaded from /_next/static/ on the
+  // first press and is not downloaded again on the second; the error-tracker download is let finish before counting.
+  // AC-EZD-2082-2: the three marker and count assertions below are as EZD-020 wrote them; nothing is loosened.
+  // AC-EZD-2082-3: this is the test run 5 times in a row under the CI settings (CI=1, --repeat-each 5).
+  // AC-EZD-2082-4 (the gate passes): the gate's e2e stage runs this test, the one that was failing.
   test('EZD-020 E5 lazy module loads on first use', async ({ page }) => {
     test.setTimeout(60000);
     const scripts: { url: string; body: string }[] = [];
@@ -192,6 +198,23 @@ test.describe('EZD-020 entry points and lazy chunks', () => {
     await Promise.all(pending);
     expect(scripts.some((s) => s.body.includes(MARKER))).toBe(false);
     await expect(page.getByTestId('lazy-result')).toHaveText('');
+
+    // EZD-2082: the first input on a page starts the error-tracker (Sentry SDK) download (EZD-2080,
+    // lib/errors/browser-start.ts). The first press below would be that first input, and its SDK chunks could land
+    // after the first count and be read as a second download of the lazy module. So the pointer is moved first and
+    // the SDK download is let finish (its GlobalHandlers integration has arrived and no further script arrives for a second)
+    // before anything is counted. The marker checks and the counts themselves are unchanged.
+    await page.mouse.move(20, 20);
+    await expect
+      .poll(() => scripts.some((s) => s.body.includes('GlobalHandlers')), { timeout: 30000 })
+      .toBe(true);
+    // Still: no script has arrived or been read for a full second (the SDK can be more than one chunk).
+    for (let seen = -1; seen !== pending.length; ) {
+      seen = pending.length;
+      await page.waitForTimeout(1000);
+      await Promise.all(pending);
+    }
+    expect(scripts.some((s) => s.body.includes(MARKER))).toBe(false);
 
     const before = scripts.length;
     await page.getByTestId('lazy-load').click();
@@ -248,11 +271,11 @@ test.describe('EZD-020 entry points and lazy chunks', () => {
     expect(
       fieldSection.includes(String(size)) || fieldSection.includes(size.toLocaleString('en-US')),
     ).toBe(true);
-    const root = findRepoRoot();
-    if (existsSync(path.join(root, 'app', 'src', 'instrumentation-client.ts'))) {
-      for (const id of ['entry-contents:field-pack', 'entry-contents:editor']) {
-        expect(rowOf(r.res, id).details.watch?.['@sentry/'] ?? 0, id).toBeGreaterThan(0);
-      }
+    // EZD-2080: the Sentry SDK is downloaded at the first error or the first input (lib/errors/browser-start.ts),
+    // so no entry's first download holds it; the entry holds the error watcher that asks for it.
+    for (const id of ['entry-contents:field-pack', 'entry-contents:editor']) {
+      expect(rowOf(r.res, id).details.watch?.['@sentry/'] ?? 0, id).toBe(0);
+      expect(Object.keys(rowOf(r.res, id).details.modules ?? {}), id).toContain('app:lib/errors/browser-start.ts');
     }
   });
 });
@@ -330,6 +353,10 @@ test.describe('EZD-341 office entry size and Sentry start', () => {
       });
       await page.goto(url);
       await page.waitForLoadState('load');
+      await page.waitForTimeout(1000);
+      // EZD-2080: the SDK is downloaded at the first input (lib/errors/browser-start.ts), so the pointer is moved
+      // and the scripts read are the page's own and the SDK's.
+      await page.mouse.move(20, 20);
       await page.waitForTimeout(1000);
       await Promise.all(pending);
       const joined = bodies.join('\n');

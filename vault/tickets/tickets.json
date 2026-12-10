@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 923,
+ "count": 929,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29315,6 +29315,126 @@
     "AC-EZD-2079-4"
    ],
    "acs_source": "overwatch-2026-12-09c"
+  },
+  {
+   "id": "EZD-2080",
+   "phase": 10,
+   "title": "Fix: the editor route is back at its 500 KB download limit on the GitHub runner; make room without raising the budget",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10: release PR #63 first CI run (48481711321, 48482460329) failed four editor download checks at once: editor-drawing-lazy.spec.ts:115 (EZD-423 A1), editor-zod-mini.spec.ts:27 (EZD-1903 Z1), editor.spec.ts:385 (EZD-120c B11), plan-canvas.spec.ts:444 (EZD-207a B8), each \"expected <= 500000, received 500002\". The rerun passed, so the size sits on the line and moves a few bytes between builds. The Mac perf trend in vault/build/loop.log reads download.editor about 476,000 of 500,000 bytes (2026-12-06 to 12-08), so the runner measures about 24 KB more than the Mac. EZD-423 made room once before. CLAUDE.md rule 11 and docs/architecture.md (Machine checks, Page size and loading rules): never raise a budget to pass.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2080-1",
+    "AC-EZD-2080-2",
+    "AC-EZD-2080-3",
+    "AC-EZD-2080-4"
+   ],
+   "acs_source": "overwatch-2026-12-10"
+  },
+  {
+   "id": "EZD-2081",
+   "phase": 10,
+   "title": "Fix: a lane database reset also clears that lane's stored test files, so Docker's disk stops filling",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10 (Josh approved this ticket): Docker's 250 GB disk reached 88% (2026-12-06 it hit 100% and 373 test files failed at once with \"No space left on device\"). The supabase_storage_ezdraft-lane<N> volumes keep every test upload under /mnt/stub/stub/<bucket_id>/<name>/<version>; scripts/db/local.mjs up runs `supabase db reset --local` (line ~122), which drops storage.objects rows but leaves the files. Lanes 2 and 3 held ~76 GB each, lane 4 ~43 GB; about 2 GB a day per busy lane. A hand cleanup on 2026-12-10 kept files still listed in storage.objects and deleted unreferenced files older than 30 min, freeing ~190 GB with no test harm.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2081-1",
+    "AC-EZD-2081-2",
+    "AC-EZD-2081-3",
+    "AC-EZD-2081-4"
+   ],
+   "acs_source": "overwatch-2026-12-10b"
+  },
+  {
+   "id": "EZD-2082",
+   "phase": 10,
+   "title": "Fix: the lazy-chunk browser test (EZD-020 E5) counts the error-tracker download that EZD-2080 starts on the first click",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10: since EZD-2080 (Sentry browser SDK now downloads at the first error or first input, app/src/lib/errors/browser-start.ts), app/e2e/entries.spec.ts:171 \"EZD-020 E5 lazy module loads on first use\" fails on CI: after the second click on lazy-load it sees 11 scripts instead of 10 (expect(scripts.length).toBe(afterFirst)). The first click is the first input, so the error-tracker chunks arrive late and are counted as a second load. It failed on develop run 48510132005 and on both tries of release PR #64 (run 48544121588), blocking the release. EZD-2080 already moved the pointer before measuring in the EZD-341 test the same way.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2082-1",
+    "AC-EZD-2082-2",
+    "AC-EZD-2082-3",
+    "AC-EZD-2082-4"
+   ],
+   "acs_source": "overwatch-2026-12-10c"
+  },
+  {
+   "id": "EZD-2083",
+   "phase": 10,
+   "title": "Fix: the browser path tracer tests (EZD-1105) never start a pass on the GitHub runner, so release gates fail",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10: app/e2e/render-device.spec.ts:116 and :195 (EZD-1105 Browser path tracer) fail on GitHub CI, the same way each time: the status stays \"Rendering on this device · 0 of 5000 passes\" for 180 s and \"Saved as Render N · needs review\" never shows. Failed on both tries of release PR #62, develop run 48523043689, and both tries of release PR #64 (run 48544121588); they pass on the local lanes. The runner has no GPU, so the tracer likely never gets a working WebGL2 context or its first pass is far slower there. Find the real cause from the CI trace or console (download the gate-logs artifact) and fix it so the tests prove the same thing on the runner.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2083-1",
+    "AC-EZD-2083-2",
+    "AC-EZD-2083-3",
+    "AC-EZD-2083-4"
+   ],
+   "acs_source": "overwatch-2026-12-10c"
+  },
+  {
+   "id": "EZD-2084",
+   "phase": 10,
+   "title": "Fix: the client render gallery test (EZD-1203) measures the before/after picture while the slide is still moving, so the drag lands at 29 instead of 25",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10: app/e2e/client-renders.spec.ts:109 \"AC-EZD-1203-1 @smoke the card shows the client-ready renders in code order\" fails now and then: after tapping the second dot it reads the client-before-after bounding box and drags the handle to the left quarter, then expects aria-valuenow \"25\" and gets \"29\" (release PR #65 run 48597249765). The box is likely read while the carousel is still scrolling to the second slide, so the left-quarter point is off. It also failed on develop run 48495093465 and on EZD-2082 try 1 (loop.log), three unrelated runs.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2084-1",
+    "AC-EZD-2084-2",
+    "AC-EZD-2084-3",
+    "AC-EZD-2084-4"
+   ],
+   "acs_source": "overwatch-2026-12-10d"
+  },
+  {
+   "id": "EZD-2085",
+   "phase": 10,
+   "title": "Fix: the 3D rail test (EZD-1008) clicks Ceiling before the plan is ready on the GitHub runner, so the surface stays Floor",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10: app/e2e/scene-3d-rail.spec.ts:202 \"AC-EZD-1008-1 with Plan left on Ceiling, Wall in 3D opens Plan on Floor with the Wall tool\" failed on both tries of release PR #65 (run 48597249765): right after openAs it clicks surface-ceiling and polls window.__ezdraftPlan.drawn().surface, which stays \"floor\" (Expected \"ceiling\", Received \"floor\"). The click likely lands before the plan surface switcher is wired up on the slower runner (EZD-2076 made the 3D tests wait for the first drawn frame, but not this first Plan click). Passes on the local lanes.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2085-1",
+    "AC-EZD-2085-2",
+    "AC-EZD-2085-3",
+    "AC-EZD-2085-4"
+   ],
+   "acs_source": "overwatch-2026-12-10e"
   }
  ],
  "recut_applied": "2026-10-20"

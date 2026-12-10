@@ -164,7 +164,11 @@ describe('EZD-1402 /api/projects/[id]/field-actions', () => {
       path: `${tenantA}/${project}/field-photos/${id}.png`,
     });
     // A photo pin recorded before its photo is stored.
-    const early = await call(project, action({ id, kind: 'photo_pin', photo: 'png' }), crew.membershipId);
+    const early = await call(
+      project,
+      action({ id, kind: 'photo_pin', ops: { issueId: null, roomId: null, xy: { x: 1, y: 2 }, note: null }, photo: 'png' }),
+      crew.membershipId,
+    );
     expect(early.res.status).toBe(409);
     expect(early.body).toMatchObject({ error: { code: 'photo_missing' } });
   });

@@ -15,6 +15,8 @@
 // switches, and compares with the tolerance the pack carries.
 // EZD-1424: the Measure tab's Field measure button opens the project's Field measure screen.
 // EZD-1411: the Measure sheet's Save PDF is told which PDF is this pack's (`pdf`: the project, the issue, the language).
+// EZD-1410: the Photo tab (PhotoPanel, loaded on its first tap; shown only with Photo notes). The photo pins the plans
+// draw are the pack's and this phone's still queued ones (photo-pins.ts planPins).
 import { useCallback, useId, useState, type ReactNode } from 'react';
 import { Disclaimer } from '../components/disclaimer/Disclaimer';
 import { Icon } from '../components/icon/Icon';
@@ -22,18 +24,22 @@ import { PhoneFrame } from '../components/phone/PhoneFrame';
 import { PhoneHeader } from '../components/phone/PhoneHeader';
 import { useT } from '../lib/messages';
 import type { Language } from '../lib/messages/types';
-import type { FieldPackView as PackData } from './types';
+import type { FieldPackView as PackData, SendCan } from './types';
 import { ALL_ROOMS, packDate, packTitle, packTabs, type FieldPackTab } from './pack-view';
 import { NO_OVERLAY, openCount, overlayTasks, type TaskOverlay } from './tasks-view';
 import type { TaskDeps } from './task-actions';
 import type { TaskActions } from './TasksPanel';
 import { PlanPanel } from './PlanPanel';
 import { DEFAULT_LAYERS, toggleLayer, type FieldLayer } from './plan-layers';
-import { LazyPart, measureModule, tasksPanelModule, view3dModule } from './LazyPart';
+import { LazyPart, measureModule, photoPanelModule, tasksPanelModule, view3dModule } from './LazyPart';
+import { planPins, type PlanPin } from './photo-pins';
+import type { FieldSync } from '../lib/outbox/field-sync';
 import type { Phone3dModule } from './View3dPanel';
 import { Skeleton } from '../components/states/Skeleton';
 import type { LazyModule } from '../lib/lazy/lazy-module';
 import styles from './FieldPack.module.css';
+
+const NO_PINS: readonly PlanPin[] = [];
 
 const TAB_ICON: Record<FieldPackTab, Parameters<typeof Icon>[0]['name']> = {
   plan: 'grid_on',
@@ -57,6 +63,10 @@ export function FieldPackView({
   phone3dModule,
   initialLayers = DEFAULT_LAYERS,
   projectId = '',
+  sendCan,
+  localPins = NO_PINS,
+  onRetryPin = null,
+  fieldSync = null,
 }: {
   data: PackData;
   language: Language;
@@ -78,6 +88,16 @@ export function FieldPackView({
   initialLayers?: ReadonlySet<FieldLayer>;
   // EZD-1405: the project, for the 3D viewer's View in AR.
   projectId?: string;
+  // EZD-1407 (S17 Permissions "Flag conflict to office: Flag conflict. Send measurement: Send field measurement";
+  // "Controls the user lacks are hidden"): which of the Measure sheet's two buttons this member holds; neither when
+  // left out. The Measure tab's own wiring (its PDF, Field measure address, tolerance) is made in the part that loads
+  // with the tab (MeasurePanel.tsx MeasureTab), not in the page's first download.
+  sendCan?: SendCan;
+  // EZD-1410: this phone's photo pins still queued (FieldPackScreen reads them from the queue), and Retry for one.
+  localPins?: readonly PlanPin[];
+  onRetryPin?: ((pin: PlanPin) => void) | null;
+  // EZD-1410: the screen's field sender, for Save pin.
+  fieldSync?: FieldSync | null;
 }) {
   const t = useT();
   const [tab, setTab] = useState<FieldPackTab>(initialTab);
@@ -118,6 +138,7 @@ export function FieldPackView({
   const open = pack.tasks === undefined ? pack.openTasks : openCount(tasks);
   const tabs = packTabs({ canPhoto });
   const current = tabs.includes(tab) ? tab : 'plan';
+  const pins = planPins(pack.pins, localPins);
 
   return (
     <PhoneFrame
@@ -236,6 +257,9 @@ export function FieldPackView({
             room={room}
             layers={layers}
             onToggle={onToggle}
+            pins={pins}
+            projectId={projectId}
+            onRetryPin={onRetryPin}
           />
         ) : null}
         {current === '3d' ? (
@@ -263,14 +287,14 @@ export function FieldPackView({
             busy={<Skeleton height="560px" radius="md" />}
           >
             {(m) => (
-              <m.MeasurePanel
-                model={pack.model}
+              <m.MeasureTab
+                pack={pack}
+                projectId={projectId}
+                language={language}
                 room={room}
                 layers={layers}
                 onToggle={onToggle}
-                {...(pack.tolerance === undefined ? {} : { tolerance: pack.tolerance })}
-                pdf={projectId === '' ? null : { projectId, issueId: pack.issueId, language }}
-                fieldMeasure={projectId === '' ? null : `/projects/${projectId}/field-measure`}
+                sendCan={sendCan}
               />
             )}
           </LazyPart>
@@ -286,6 +310,25 @@ export function FieldPackView({
                 canPhoto={canPhoto}
                 actions={taskActions}
                 senderFailed={senderFailed}
+              />
+            )}
+          </LazyPart>
+        ) : null}
+        {current === 'photo' ? (
+          <LazyPart
+            module={photoPanelModule}
+            failed="field.pack.load_failed"
+            busy={<Skeleton height="560px" radius="md" />}
+          >
+            {(m) => (
+              <m.PhotoPanel
+                pack={pack}
+                projectId={projectId}
+                room={room}
+                layers={layers}
+                onToggle={onToggle}
+                pins={pins}
+                fieldSync={fieldSync}
               />
             )}
           </LazyPart>

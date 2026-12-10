@@ -4,7 +4,7 @@
 // keeps it until Update. Expected numbers: the 09a worked example (35,868 VA, 149.5 A, 50.5 A spare) and the board
 // circuits of editor/electrical/test-fixture.ts.
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createModelStore } from '../../editor/model/model-store';
 import { panelSheetFor } from '../../editor/electrical/panel-schedule';
 import { PANEL_A, electricalObjects } from '../../editor/electrical/test-fixture';
@@ -56,6 +56,10 @@ function model(): Map<string, ObjectValue> {
 const settle = async () => {
   for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 0));
 };
+// EZD-2084: the first drawing of a sheet comes from the real renderer, whose modules load on first use. Under a loaded
+// machine that takes longer than settle()'s 30 timer turns, so opening a sheet waits for that sheet's drawing itself.
+const drawn = (screen: { get(): { drawing?: { sheet: string } | null } }, sheet: string) =>
+  vi.waitFor(() => expect(screen.get().drawing?.sheet).toBe(sheet), { timeout: 10_000 });
 const has = (markup: string | undefined, text: string) => (markup ?? '').includes(`>${text}</text>`);
 let n = 0;
 const newId = () => uid(960 + n++);
@@ -73,6 +77,7 @@ describe('EZD-708c the panel sheet preview', () => {
     screen.setModel(store);
     screen.setShown(true);
     screen.open('E2.0');
+    await drawn(screen, 'E2.0');
     await settle();
     // Nothing placed yet: the EC note only.
     expect(screen.get().drawing?.sheet).toBe('E2.0');
@@ -146,6 +151,7 @@ describe('EZD-708c the panel sheet preview', () => {
     screen.setModel(store);
     screen.setShown(true);
     screen.open('E1.0');
+    await drawn(screen, 'E1.0');
     await settle();
     expect(screen.get().drawing?.sheet).toBe('E1.0');
     expect(has(screen.get().drawing?.markup, EC_NOTE_TEXT)).toBe(true);

@@ -159,7 +159,7 @@ describe('EZD-1402 offline_change', () => {
     const r = await syncFieldAction(
       db(crew),
       pA,
-      body({ id, kind: 'photo_pin', ops: { x: 0.25, y: 0.75 }, photo: 'jpg' }),
+      body({ id, kind: 'photo_pin', ops: { issueId: null, roomId: null, xy: { x: 0.25, y: 0.75 }, note: null }, photo: 'jpg' }),
     );
     expect(r).toMatchObject({ ok: true, status: 'synced' });
     expect(await rowOf(id)).toMatchObject({ kind: 'photo_pin', photo_path: path, app_user_id: crew.appUserId });
@@ -170,7 +170,7 @@ describe('EZD-1402 offline_change', () => {
       upload: null,
     });
     expect(
-      await syncFieldAction(db(crew), pA, body({ id, kind: 'photo_pin', ops: { x: 0.25, y: 0.75 }, photo: 'jpg' })),
+      await syncFieldAction(db(crew), pA, body({ id, kind: 'photo_pin', ops: { issueId: null, roomId: null, xy: { x: 0.25, y: 0.75 }, note: null }, photo: 'jpg' })),
     ).toMatchObject({ ok: true, status: 'duplicate' });
     // Someone else, or another kind, cannot reuse the id.
     expect(await startFieldPhoto(db(crew), pA, { id, kind: 'measurement', photo: 'jpg' })).toEqual({
@@ -200,10 +200,11 @@ describe('EZD-1402 offline_change', () => {
       code: 'invalid_input',
     });
     expect(
-      await syncFieldAction(db(crew), pA, body({ kind: 'measurement', baseVersionId: crypto.randomUUID() })),
+      await syncFieldAction(db(crew), pA, body({ kind: 'task_check', baseVersionId: crypto.randomUUID() })),
     ).toEqual({ ok: false, code: 'invalid_input' });
     // A device clock ahead of the server is recorded at the server's time.
-    const ahead = body({ kind: 'measurement', queuedAt: Date.now() + 86_400_000 });
+    // EZD-1407: a task check, as a measurement's ops must now be a measurement.
+    const ahead = body({ kind: 'task_check', queuedAt: Date.now() + 86_400_000 });
     expect(await syncFieldAction(db(crew), pA, ahead)).toMatchObject({ ok: true, status: 'synced' });
     const row = await rowOf(ahead.id);
     expect(row!.queued_at.getTime()).toBeLessThanOrEqual(Date.now() + 60_000);

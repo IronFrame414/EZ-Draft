@@ -11,12 +11,15 @@
 // EZD-1406 (S17 Tab: Measure; Tolerance notice "Tolerance = the one company tolerance in 15d"): the Measure tab's snap
 // targets (field-pack/measure-targets.ts) and the company's effective Measurement tolerance (1/2" while Not set, the
 // helper Import review and Field measure use), sent with the pack so the tab works offline.
+// EZD-1410 (S17 Photo pin; Layers "Photo pins"): the project's photo pins (field_pin of kind note, oldest first) with
+// the placer's name, so the plan draws them offline; the photo itself is read on a tap (field-pins/<pin>/photo).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import type {
   FieldPack,
   FieldPackModel,
   FieldPackObject,
+  FieldPackPin,
   FieldPackRoom,
   FieldPackTask,
   FieldPackView,
@@ -73,10 +76,11 @@ export async function readFieldPack(client: Client, projectId: string): Promise<
     schema_version: o.schemaVersion,
     data: o.data,
   }));
-  const [tasks, finishNames, defaults] = await Promise.all([
+  const [tasks, finishNames, defaults, pins] = await Promise.all([
     readTasks(client, projectId, issue.data.task_ids),
     readFinishNames(client, objects),
     loadTenantDefaults(client),
+    readPins(client, projectId),
   ]);
   // EZD-1405: the Plan tab's drawing is built here, so the phone's first download holds no drawing code.
   // EZD-1406: so are the Measure tab's snap targets.
@@ -99,6 +103,7 @@ export async function readFieldPack(client: Client, projectId: string): Promise<
       tasks,
       model,
       tolerance: reviewTolerance(effectiveValue('measurement_tolerance', defaults)),
+      pins,
     },
   };
 }
@@ -174,4 +179,39 @@ async function readTasks(client: Client, projectId: string, ids: string[]): Prom
         : null,
     photos: Array.isArray(r.photos) ? r.photos.length : 0,
   }));
+}
+
+// EZD-1410: the project's photo pins (kind note), oldest first, with the names of who placed them.
+async function readPins(client: Client, projectId: string): Promise<FieldPackPin[]> {
+  const rows = await client
+    .from('field_pin')
+    .select('id, change_id, xy, room_id, note, photo_path, created_by, created_at')
+    .eq('project_id', projectId)
+    .eq('kind', 'note')
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true });
+  if (rows.error) throw rows.error;
+  const by = [...new Set(rows.data.map((r) => r.created_by).filter((u): u is string => u !== null))];
+  const names = new Map<string, string>();
+  if (by.length > 0) {
+    const users = await client.from('app_user').select('id, name').in('id', by);
+    if (users.error) throw users.error;
+    for (const u of users.data) if (u.name?.trim()) names.set(u.id, u.name.trim());
+  }
+  const out: FieldPackPin[] = [];
+  for (const r of rows.data) {
+    const xy = r.xy as { x?: unknown; y?: unknown } | null;
+    if (typeof xy?.x !== 'number' || typeof xy.y !== 'number') continue;
+    out.push({
+      id: r.id,
+      changeId: r.change_id,
+      xy: { x: xy.x, y: xy.y },
+      roomId: r.room_id,
+      note: r.note,
+      photo: r.photo_path !== null,
+      by: r.created_by === null ? null : (names.get(r.created_by) ?? null),
+      at: r.created_at,
+    });
+  }
+  return out;
 }

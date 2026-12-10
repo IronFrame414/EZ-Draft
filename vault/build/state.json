@@ -865,7 +865,15 @@
     "EZD-1206",
     "EZD-1207",
     "EZD-1213",
-    "EZD-1214"
+    "EZD-1214",
+    "EZD-2080",
+    "EZD-1407",
+    "EZD-2081",
+    "EZD-1410",
+    "EZD-2083",
+    "EZD-2082",
+    "EZD-2084",
+    "EZD-2085"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5167,6 +5175,70 @@
       "ts": "2026-12-10T05:43:20Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2080",
+      "title": "Fix: the editor route is back at its 500 KB download limit on the GitHub runner; make room without raising the budget",
+      "commit": "46da7e644",
+      "ts": "2026-12-10T08:52:21Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1407",
+      "title": "Send measurement and Flag conflict",
+      "commit": "d636c621e",
+      "ts": "2026-12-10T10:15:02Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2081",
+      "title": "Fix: a lane database reset also clears that lane's stored test files, so Docker's disk stops filling",
+      "commit": "04f0c2a1d",
+      "ts": "2026-12-10T12:15:47Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1410",
+      "title": "Photo tab and pins",
+      "commit": "1891c256d",
+      "ts": "2026-12-10T12:56:52Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2083",
+      "title": "Fix: the browser path tracer tests (EZD-1105) never start a pass on the GitHub runner, so release gates fail",
+      "commit": "387486f45",
+      "ts": "2026-12-10T15:31:03Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2082",
+      "title": "Fix: the lazy-chunk browser test (EZD-020 E5) counts the error-tracker download that EZD-2080 starts on the first click",
+      "commit": "cd347b071",
+      "ts": "2026-12-10T16:42:51Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2084",
+      "title": "Fix: the client render gallery test (EZD-1203) measures the before/after picture while the slide is still moving, so the drag lands at 29 instead of 25",
+      "commit": "5549bb2e1",
+      "ts": "2026-12-10T19:14:11Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2085",
+      "title": "Fix: the 3D rail test (EZD-1008) clicks Ceiling before the plan is ready on the GitHub runner, so the surface stays Floor",
+      "commit": "a3c9f47ba",
+      "ts": "2026-12-10T19:59:17Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5294,7 +5366,10 @@
     "EZD-1411": 1,
     "EZD-1118": 1,
     "EZD-2077": 1,
-    "EZD-1211": 2
+    "EZD-1211": 2,
+    "EZD-1407": 2,
+    "EZD-2082": 2,
+    "EZD-1413": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5868,12 +5943,48 @@
       "reason": "check red after merging newer develop",
       "try": 2,
       "model": "claude-fable-5-2"
+    },
+    "EZD-1407": {
+      "ts": "2026-12-10T08:59:42Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 2,
+      "model": "claude-fable-5-2"
+    },
+    "EZD-2082": {
+      "ts": "2026-12-10T15:50:04Z",
+      "reason": "check red after merging newer develop",
+      "try": 2,
+      "model": "claude-fable-5-2"
+    },
+    "EZD-1413": {
+      "ts": "2026-12-10T18:04:37Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
-  "running": {},
-  "advisories_checked_at": "2026-12-10T00:15:24Z",
+  "running": {
+    "EZD-1413": {
+      "lane": 1,
+      "title": "Field measurements review",
+      "started": "2026-12-10T18:06:22Z",
+      "develop": "be99f023c",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 29757,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 26409,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
+  "advisories_checked_at": "2026-12-10T18:16:24Z",
   "hold": {},
-  "perf_trend_at": "2026-12-09T13:10:05Z",
+  "perf_trend_at": "2026-12-10T13:10:30Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -6163,6 +6274,6 @@
       "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-09T11:41:54Z",
+  "backups_checked_at": "2026-12-10T11:42:50Z",
   "interrupted": {}
 }

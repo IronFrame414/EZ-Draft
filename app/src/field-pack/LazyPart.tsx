@@ -16,6 +16,9 @@ export const layersSheetModule = lazyModule(() => import('./LayersSheet'));
 export const planViewsModule = lazyModule(() => import('./plan/PlanViews'));
 // EZD-1406: the Measure tab.
 export const measureModule = lazyModule(() => import('./MeasurePanel'));
+// EZD-1410: the Photo tab, and the sheet a tap on a photo pin opens.
+export const photoPanelModule = lazyModule(() => import('./PhotoPanel'));
+export const photoPinSheetModule = lazyModule(() => import('./PhotoPinSheet'));
 
 /** The part once its code has loaded; `busy` while it loads; the failed line with Retry when it could not. */
 export function LazyPart<T>({

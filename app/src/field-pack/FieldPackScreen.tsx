@@ -15,6 +15,9 @@
 // the queue (on open and after each send): they show unticked with "Not saved to the office. Retry", and Retry puts
 // the check back in the queue and sends it. When the field sender cannot start, the Tasks tab says why its controls
 // are missing (only to a member who holds one), and the start is tried again when the network comes back.
+// EZD-1410 (S17 Photo pin; AC-EZD-1410-1 "A pin placed offline syncs with its photo"): this project's photo pins still
+// on the phone are read from the queue (on open and after each change) and drawn with the pack's; Retry on one sends
+// it now (a refused one is put back in the queue first). Once its action is recorded the stored pack carries the pin.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useFieldSender, useOutboxActor } from '../components/outbox/OutboxDrain';
 import { PhoneFrame } from '../components/phone/PhoneFrame';
@@ -26,10 +29,11 @@ import type { Language } from '../lib/messages/types';
 import { createFieldQueue } from '../lib/outbox/field-queue';
 import { createFieldPackCache } from '../lib/pwa/project-cache-field';
 import type { FieldAction } from '../lib/outbox/field-action';
-import type { FieldPackView as PackData } from './types';
+import type { FieldPackView as PackData, SendCan } from './types';
 import { FieldPackView } from './FieldPackView';
 import { cameOnline, newerPack } from './pack-refresh';
 import { shownChecks, type TaskOverlay } from './tasks-view';
+import { localPins, type PlanPin } from './photo-pins';
 import type { TaskDeps } from './task-actions';
 
 const taskIdOf = (ops: Record<string, unknown>): string | null =>
@@ -41,6 +45,7 @@ export function FieldPackScreen({
   canPhoto,
   canCheck = false,
   canEdit = false,
+  sendCan,
   userName = null,
 }: {
   projectId: string;
@@ -48,6 +53,8 @@ export function FieldPackScreen({
   canPhoto: boolean;
   canCheck?: boolean;
   canEdit?: boolean;
+  // EZD-1407: Send measurement (Send field measurement) and Flag conflict (Flag conflict) on the Measure sheet.
+  sendCan?: SendCan;
   // Shown as who checked a task checked on this phone.
   userName?: string | null;
 }): ReactElement {
@@ -63,6 +70,8 @@ export function FieldPackScreen({
   const [fresh, setFresh] = useState<PackData | null>(null);
   // EZD-2025: task id → this project's task check the office refused for good (kept on the phone).
   const [refused, setRefused] = useState<ReadonlyMap<string, FieldAction>>(new Map());
+  // EZD-1410: this project's photo pins still on the phone.
+  const [pins, setPins] = useState<readonly PlanPin[]>([]);
 
   const packUrl = `/api/projects/${projectId}/field-pack`;
   // EZD-2028: fetch is looked up on each read, so the pack read goes through the version check the root layout
@@ -143,13 +152,22 @@ export function FieldPackScreen({
     };
   }, [queued, projectId]);
 
-  // EZD-2025: this project's refused task checks, read from the queue.
-  const readRefused = useCallback(async () => {
-    if (actor === null) return;
+  // EZD-2025: this project's refused task checks, read from the queue. EZD-1410: and its photo pins; true when a pin
+  // that was on the phone has left the queue (it was sent), so the pack is shown again with it.
+  const pinIds = useRef<ReadonlySet<string>>(new Set());
+  const readRefused = useCallback(async (): Promise<boolean> => {
+    if (actor === null) return false;
     const queue = createFieldQueue(actor);
+    let sent = false;
     try {
       const next = new Map<string, FieldAction>();
-      for (const a of await queue.list()) {
+      const all = await queue.list();
+      const mine = localPins(all, projectId);
+      const now = new Set(mine.map((p) => p.key));
+      sent = [...pinIds.current].some((id) => !now.has(id));
+      pinIds.current = now;
+      setPins(mine);
+      for (const a of all) {
         const task = taskIdOf(a.ops);
         if (a.state === 'refused' && a.kind === 'task_check' && a.projectId === projectId && task !== null) {
           next.set(task, a);
@@ -161,6 +179,7 @@ export function FieldPackScreen({
     } finally {
       queue.close();
     }
+    return sent;
   }, [actor, projectId]);
 
   useEffect(() => {
@@ -168,13 +187,20 @@ export function FieldPackScreen({
   }, [readRefused]);
 
   // After a send, store the pack again while online, so the stored copy carries the synced tasks. EZD-2025: and read
-  // the refused checks again.
+  // the refused checks again. EZD-1410: when a photo pin was sent, show that pack, which carries the pin.
   useEffect(() => {
     if (sync === null) return;
     return sync.subscribe(() => {
-      void readRefused();
+      const pinSent = readRefused();
       if (globalThis.navigator?.onLine === false) return;
-      void fetchPack(packUrl, { credentials: 'same-origin' }).catch(() => {});
+      void fetchPack(packUrl, { credentials: 'same-origin' })
+        .then(async (res) => {
+          if (!(await pinSent) || !res.ok) return;
+          const body = (await res.json()) as PackData;
+          shown.current = body;
+          setFresh(body);
+        })
+        .catch(() => {});
     });
   }, [sync, fetchPack, packUrl, readRefused]);
 
@@ -201,6 +227,27 @@ export function FieldPackScreen({
     [sync, canCheck, canEdit, online, projectId, fetchPack, packUrl, refused, actor],
   );
 
+  // EZD-1410: Retry on a pin still on the phone.
+  const retryPin = useCallback(
+    (pin: PlanPin) => {
+      if (sync === null || actor === null || pin.source.kind !== 'local') return;
+      const changeId = pin.source.changeId;
+      const refusedPin = pin.source.state === 'refused';
+      void (async () => {
+        if (refusedPin) {
+          const queue = createFieldQueue(actor);
+          try {
+            await queue.requeue({ projectId, id: changeId });
+          } finally {
+            queue.close();
+          }
+        }
+        await sync.drain();
+      })().catch(() => {});
+    },
+    [sync, actor, projectId],
+  );
+
   const overlay = useMemo<TaskOverlay>(
     () => ({ checked: shownChecks(checked, new Set(refused.keys())), photos, edited, me: userName }),
     [checked, refused, photos, edited, userName],
@@ -225,9 +272,13 @@ export function FieldPackScreen({
           projectId={projectId}
           language={language}
           canPhoto={canPhoto}
+          sendCan={sendCan}
           overlay={overlay}
           taskDeps={taskDeps}
           senderFailed={senderFailed}
+          localPins={pins}
+          fieldSync={sync}
+          onRetryPin={sync === null ? null : retryPin}
           icon={
             <OfflineStatusIcon
               cache={cache}
