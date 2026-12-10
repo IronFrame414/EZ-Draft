@@ -8,6 +8,8 @@ export const SETTINGS = [
   ...EVERY_PAGE,
   ...DEFAULTS_ANSWERS,
   ...ACCOUNT_MENU,
+  // EZD-1413: the relative times Settings pages show on first load (lib/notifications/time.ts).
+  'office.notifications.time.',
   'office.appliance_ratings.',
   // EZD-1711: Settings > Billing and its nav entry.
   'office.billing.',

@@ -29,4 +29,9 @@ export const NOTIFICATION_PARAM_SCHEMAS: Record<NotificationKind, z.ZodType<Noti
   cleanup_due: noParams,
   render_allowance_refilled: noParams,
   field_pack_issued: noParams,
+  // EZD-1413: the measured object as the office names it and the office's note (decide_field_measurement).
+  field_measurement_rejected: z.strictObject({
+    object: z.string().min(1).max(100),
+    note: z.string().min(1).max(1000),
+  }),
 };

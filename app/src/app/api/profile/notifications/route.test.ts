@@ -164,7 +164,7 @@ describe('EZD-140 notification settings routes', () => {
 
     const rows = await harnessSql()`
       select user_id from public.notification_setting where tenant_id = ${tenant}::uuid`;
-    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(10);
     expect(new Set(rows.map((r) => r.user_id))).toEqual(new Set([a.appUserId]));
   }, 120000);
 });

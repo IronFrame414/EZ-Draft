@@ -871,6 +871,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"field_measurement_review": {
+                  Row: {
+                    "decided_at": string,"decision": string,"id": string,"measurement_id": string,"note": string | null,"project_id": string,"reviewer": string | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "decided_at"?: string,"decision": string,"id"?: string,"measurement_id": string,"note"?: string | null,"project_id": string,"reviewer"?: string | null,"tenant_id": string
+                  }
+                  Update: {
+                    "decided_at"?: string,"decision"?: string,"id"?: string,"measurement_id"?: string,"note"?: string | null,"project_id"?: string,"reviewer"?: string | null,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "field_measurement_review_measurement_id_fkey"
+      columns: ["measurement_id"]
+isOneToOne: true
+      referencedRelation: "field_measurement"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_measurement_review_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "field_measurement_review_reviewer_fkey"
+      columns: ["reviewer"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_measurement_review_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"field_pack_issue": {
                   Row: {
                     "id": string,"issued_at": string,"issued_by": string | null,"model_version_id": string,"note": string | null,"pdf_job_id": string | null,"project_id": string,"task_ids": (string)[],"tenant_id": string
@@ -2776,6 +2814,9 @@ isOneToOne: false
                            },
 "deactivate_member":
 { Args: { "p_ip"?: unknown,"p_membership_id": string }; Returns: Json
+                           },
+"decide_field_measurement":
+{ Args: { "p_decision": string,"p_lock_epoch": number,"p_measurement": string,"p_note": string,"p_object": string,"p_project": string }; Returns: Json
                            },
 "decide_price_check":
 { Args: { "p_accept": boolean,"p_check": string }; Returns: {

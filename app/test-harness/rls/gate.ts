@@ -644,4 +644,16 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
     fn: 'copy_design_option_cost_lines',
     args: { p_project: null, p_from: null, p_to: null, p_lock_epoch: null },
   },
+  // EZD-1413: Approve or Reject of a field measurement, authenticated only.
+  {
+    fn: 'decide_field_measurement',
+    args: {
+      p_project: null,
+      p_measurement: null,
+      p_decision: null,
+      p_object: null,
+      p_note: null,
+      p_lock_epoch: null,
+    },
+  },
 ];

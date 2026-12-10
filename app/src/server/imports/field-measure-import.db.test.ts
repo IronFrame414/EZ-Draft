@@ -156,11 +156,12 @@ describe('EZD-1418 Field measure into Import review', () => {
     expect(rooms).toHaveLength(1);
     expect(review.items.every((i) => i.confidence === 100)).toBe(true);
 
-    // The office's review list: one field measurement, opening this Import review.
+    // The office's review list: one field measurement, opening the field measurements review (EZD-1413 Settled
+    // "Where the screen opens"; its room card opens this Import review).
     const summary = await readReviewSummary(office.session.serverDb as never, pL, true);
     expect(summary?.count).toBe(1);
     expect(summary?.groups).toEqual([
-      { source: 'field_measure', count: 1, href: `/projects/${pL}/import/${action.id}` },
+      { source: 'field_measure', count: 1, href: `/projects/${pL}?review=field-measurements` },
     ]);
 
     await saveImportReview(db(office), pL, action.id, {

@@ -2,6 +2,7 @@
 // that adds a prefix for this page edits only this file. page-messages-coverage.test.ts names this file when the
 // page can use a message its list leaves out.
 import {
+  BELL,
   EVERY_PAGE,
   USER_DATES,
   SUBMITTAL_CHECKS,
@@ -26,7 +27,7 @@ export const DETAIL = [
   'office.edit.mirror',
   'office.editor.',
   'office.length.refused',
-  'office.notifications.',
+  ...BELL,
   // EZD-812: the Underlay start's set-scale step (the EZD-304 dialog).
   'office.pdf_scale.',
   'office.rail.',

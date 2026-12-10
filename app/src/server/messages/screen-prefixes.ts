@@ -42,6 +42,8 @@ export const SCREEN_MESSAGES = {
   ],
   'conflict-panel': [
     'office.conflicts.',
+    // EZD-1413: its rows' relative times (lib/notifications/time.ts), no longer in the editor page's first messages.
+    'office.notifications.time.',
   ],
   'countertops': [
     'office.cabinets.library.row.base_1',
@@ -221,6 +223,17 @@ export const SCREEN_MESSAGES = {
     'office.project_settings.too_long',
     'office.takeoff.',
   ],
+  // EZD-1413: the field measurements review (left panel and inspector), loaded when it first opens; walls and openings
+  // are named as the Conflicts panel names them, fixtures by kind; the Approve conflict list uses EZD-310's lines.
+  'field-measurements': [
+    'office.conflicts.object.',
+    'office.field_measurements.',
+    'office.fixtures.kind.',
+    // Its rows' relative times (lib/notifications/time.ts).
+    'office.notifications.time.',
+    'office.review.conflict_',
+    'office.review.corner_',
+  ],
   // EZD-2036: the Versions tab's Project history link, loaded with the tab, so the editor page sends nothing new.
   // EZD-2065: and the panel's own words, no longer in the editor page's first messages.
   'versions-panel': [
@@ -229,6 +242,16 @@ export const SCREEN_MESSAGES = {
   ],
   // EZD-1005: the 3D Layers rows, loaded with the 3D scene on the first press of 3D.
   // EZD-1013: the phone 3D viewer, loaded on the phone notice's View in 3D.
+  // EZD-1413: the bell list's own lines, loaded when the bell is first opened (pages/shared.ts BELL keeps the rest).
+  'notification-panel': [
+    'office.notifications.empty',
+    'office.notifications.mark_all_read',
+    'office.notifications.note_line',
+    'office.notifications.read',
+    'office.notifications.show_older',
+    'office.notifications.time.',
+    'office.notifications.unread',
+  ],
   'phone-3d': [
     'field.phone3d.',
   ],

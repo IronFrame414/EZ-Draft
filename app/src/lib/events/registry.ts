@@ -97,8 +97,9 @@ export const EVENTS = {
   'translation.approved': { kind: 'internal', notInV1: 'Q-0234' },
   // EZD-1407 (S17 Events field.measurement_submitted): a Send measurement from a phone, once synced.
   'field.measurement_submitted': { kind: 'internal' },
-  'field.measurement_approved': { kind: 'internal', later: 'EZD-1413' },
-  'field.measurement_rejected': { kind: 'internal', later: 'EZD-1413' },
+  // EZD-1413 (S21 Events): emitted by the field-measurements decide route once the decision is recorded.
+  'field.measurement_approved': { kind: 'internal' },
+  'field.measurement_rejected': { kind: 'internal' },
   'field.measure_sent': { kind: 'internal' },
   // EZD-1421 (07 field_pack.issued; S22 Issue field pack): written as the event_log row by issue_field_pack in the
   // issue's transaction.
@@ -412,8 +413,22 @@ export interface EventPayloads {
     by: string;
     at: string;
   };
-  'field.measurement_approved': Record<string, unknown>;
-  'field.measurement_rejected': Record<string, unknown>;
+  // EZD-1413: lengths in inches; model is the model's value before the change; objectId null when none was measured.
+  'field.measurement_approved': {
+    projectId: string;
+    measurementId: string;
+    objectId: string;
+    measured: number;
+    model: number;
+    by: string;
+  };
+  'field.measurement_rejected': {
+    projectId: string;
+    measurementId: string;
+    objectId: string | null;
+    note: string;
+    by: string;
+  };
   // EZD-1417 (S17b Events emitted "project, rooms, shapes, values, by, at"): the action id holds the sent rooms
   // whole (offline_change.ops, field_measure_session.rooms); each room here is named with its shape, wall count and
   // how many walls have a value, so the event log row stays under its 16 KB limit (vault/build/assumptions.md).

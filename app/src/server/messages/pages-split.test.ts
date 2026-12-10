@@ -425,7 +425,11 @@ const EDITOR_MOVED = [
   'office.tools.',
   'office.versions.',
 ];
-const moved = (page: MessagePage, prefix: string): boolean => page === 'editor' && EDITOR_MOVED.includes(prefix);
+// EZD-1413: on every page the bell list's own lines moved to the lazy screen "notification-panel"; pages/shared.ts
+// BELL keeps the bell's other messages, and the last test below still holds each one to its screen or its page.
+const BELL_MOVED = 'office.notifications.';
+const moved = (page: MessagePage, prefix: string): boolean =>
+  prefix === BELL_MOVED || (page === 'editor' && EDITOR_MOVED.includes(prefix));
 const SCREEN_PREFIXES: readonly string[] = Object.values(SCREEN_MESSAGES).flat();
 
 describe('EZD-2062 AC-1: each page list in its own file', () => {

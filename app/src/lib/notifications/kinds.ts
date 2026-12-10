@@ -16,6 +16,9 @@ export const NOTIFICATION_KINDS = [
   'cleanup_due',
   'render_allowance_refilled',
   'field_pack_issued',
+  // EZD-1413 (S21 Reject with note; Decision 2; assumptions EZD-1413 Settled "Reject to the Foreman"): the office
+  // rejected a field measurement; params { object, note }.
+  'field_measurement_rejected',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -89,5 +92,7 @@ export function notificationIcon(kind: NotificationKind, params: NotificationPar
       return 'autorenew';
     case 'field_pack_issued':
       return 'assignment';
+    case 'field_measurement_rejected':
+      return 'straighten';
   }
 }
