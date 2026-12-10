@@ -23,8 +23,11 @@ import {
   type Object3D,
 } from 'three/src/Three.js';
 import { WebGLPathTracer } from 'three-gpu-pathtracer';
+import { withOneShadowRay } from './direct-light';
 
 type Xyz = readonly [number, number, number];
+/** The tracer's own shader material (three-gpu-pathtracer keeps it on its inner renderer). */
+type TracerMaterial = { fragmentShader: string; needsUpdate: boolean };
 
 /** The angle's camera, as a saved view keeps it (scene-3d/saved-views.ts ViewCamera). */
 export type TraceCamera = {
@@ -117,6 +120,14 @@ export async function trace(job: TraceJob): Promise<Blob | null> {
     scene.updateMatrixWorld(true);
 
     tracer = new WebGLPathTracer(renderer);
+    // EZD-2083: the light sampling with one shadow ray, before the shader is first compiled (direct-light.ts): the
+    // first pass no longer waits minutes on a slow shader compiler (software WebGL on the GitHub runner).
+    const material = (tracer as unknown as { _pathTracer?: { material?: TracerMaterial } })
+      ._pathTracer?.material;
+    if (material !== undefined && typeof material.fragmentShader === 'string') {
+      material.fragmentShader = withOneShadowRay(material.fragmentShader);
+      material.needsUpdate = true;
+    }
     tracer.renderDelay = 0;
     tracer.minSamples = 0;
     tracer.fadeDuration = 0;
