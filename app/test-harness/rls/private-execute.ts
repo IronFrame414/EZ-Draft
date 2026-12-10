@@ -61,6 +61,14 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
       reason: 'Called by the exports 3D model insert and select policies as the signing member (EZD-1014).',
     },
     {
+      fn: 'private.option_snapshot_copy_allowed(text)',
+      reason: 'Called by the exports option snapshot insert policy as the sending member (EZD-1206).',
+    },
+    {
+      fn: 'private.option_snapshot_upload_allowed(text)',
+      reason: 'Called by the media option snapshot insert policy as the uploading member (EZD-1206).',
+    },
+    {
       fn: 'private.owner_password_refusal(uuid)',
       reason:
         'Called by list_users (security invoker) as the viewing member for canSetPassword; the same rule as owner_password_target (EZD-105b; Q-0096 P4).',

@@ -1423,6 +1423,10 @@ export const en = {
   'office.scene3d_layers.options.status.sent': 'Sent',
   'office.scene3d_layers.options.status.approved': 'Approved',
   'office.scene3d_layers.options.status.archived': 'Archived',
+  // EZD-1206: the pill of a group in a client send, and the inspector's send actions.
+  'office.scene3d_layers.options.status.sent_version': 'Sent · Version {n}',
+  'office.scene3d_layers.options.send': 'Send options to client',
+  'office.scene3d_layers.options.copy_link': 'Copy link',
   'office.scene3d_layers.options.groups': 'Option groups',
   'office.scene3d_layers.options.internal': 'Internal · not shown to client',
   'office.scene3d_layers.options.base': 'Base',
@@ -4376,6 +4380,12 @@ export const en = {
   'office.send.composer.save': 'Save',
   'office.send.composer.finish_failed': "Couldn't save the finish choice. Try again.",
   'office.send.composer.load_failed': "Couldn't load what to send. Try again.",
+  // EZD-1206: the composer's option groups and the option pictures made before the send.
+  'office.send.composer.options': 'Design options',
+  'office.send.composer.option_group': '{group} · options {labels}',
+  'office.send.composer.options_need_3d': 'Open the 3D view to send options.',
+  'office.send.making_pictures': 'Making option pictures…',
+  'office.send.pictures_failed': "Couldn't make the option pictures. Try again.",
   // EZD-1201: the Share panel's links in the Send dialog (Q-0213).
   'office.share.links': 'Links sent',
   'office.share.row': 'Version {n} · {name}',
@@ -6424,6 +6434,8 @@ export const en = {
   'client.back': 'Back',
   'client.options': 'Options',
   'client.included': 'Included',
+  // EZD-1206: an option card's picture.
+  'client.option_picture': 'Option {label}: {name}',
   'client.price_total': '+${amount} total',
   'client.brand_finish': '{brand} · {finish}',
   'client.choice_failed': "Couldn't save your choice. Try again.",

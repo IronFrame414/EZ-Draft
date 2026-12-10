@@ -10,7 +10,10 @@ import {
   toClientOffers,
   toClientSelections,
   toClientSheetNumbers,
+  toClientOptionGroups,
   type ClientOffer,
+  type ClientOptionGroup,
+  type RawClientOptionGroup,
   type ClientPageResult,
   type ClientPageView,
 } from '../../components/client/client-page-model';
@@ -18,6 +21,7 @@ import { clientEdgeTop } from '../countertops/client-edge-top';
 import { createSessionClient, type SessionCookieJar } from '../auth/supabase-server';
 import type { Database } from '../db/database.types';
 import { resolveShareLink } from '../share-links/share-links';
+import { SIGNED_DOWNLOAD_SECONDS, signedDownloadUrl } from '../storage/objects';
 import { hashClientToken, isClientToken } from './token';
 
 type Db = SupabaseClient<Database>;
@@ -99,21 +103,51 @@ function toView(row: Row): ClientPageView {
   };
 }
 
+// EZD-1206 (assumptions EZD-1206 Settled "No cost data", "The 3D layout snapshot per option"): each option's two
+// snapshots in the send's folder, signed for SIGNED_DOWNLOAD_SECONDS through the signed-out client (the storage
+// policy lets it sign only a live client link's option snapshots). A file that cannot be signed is null.
+async function signOptions(db: Db, groups: RawClientOptionGroup[]): Promise<ClientOptionGroup[]> {
+  const sign = (path: string | null) =>
+    path === null
+      ? Promise.resolve(null)
+      : signedDownloadUrl(db, { bucket: 'exports', path }, { expiresIn: SIGNED_DOWNLOAD_SECONDS }).catch(() => null);
+  return Promise.all(
+    groups.map(async (g) => ({
+      groupId: g.groupId,
+      name: g.name,
+      chosen: g.chosen,
+      options: await Promise.all(
+        g.options.map(async (o) => {
+          const [thumb, src] = await Promise.all([sign(o.thumbPath), sign(o.fullPath)]);
+          return { optionId: o.optionId, label: o.label, name: o.name, spec: o.spec, thumb, src };
+        }),
+      ),
+    })),
+  );
+}
+
 export async function loadClientPage(
   token: unknown,
   opts: { view?: boolean; client?: Db } = {},
 ): Promise<ClientPageResult> {
   if (!isClientToken(token)) return { status: 'not_found' };
   const db = opts.client ?? createSessionClient(SIGNED_OUT_JAR);
-  const [status, page] = await Promise.all([
+  const hash = hashClientToken(token);
+  const [status, page, options] = await Promise.all([
     resolveShareLink(token, { view: opts.view ?? false, client: db }),
-    db.rpc('client_page', { p_token_hash: hashClientToken(token) }),
+    db.rpc('client_page', { p_token_hash: hash }),
+    // EZD-1206: the send's option groups (an independent read, started with the others).
+    db.rpc('client_option_groups', { p_token_hash: hash }),
   ]);
   if (page.error) throw page.error;
+  if (options.error) throw options.error;
   if (status.status === 'expired') return { status: 'expired', company: status.company };
   if (status.status !== 'active') return { status: status.status };
   const row = page.data as Row | null;
   // The link turned off between the two reads.
   if (row === null || typeof row !== 'object') return { status: 'not_found' };
-  return { status: 'active', page: toView(row) };
+  const groups = toClientOptionGroups(options.data);
+  const view = toView(row);
+  if (groups.length > 0) view.optionGroups = await signOptions(db, groups);
+  return { status: 'active', page: view };
 }

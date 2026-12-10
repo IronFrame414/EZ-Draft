@@ -33,6 +33,7 @@ import { ApprovedCard, SelectionsPdfButton } from './ApprovedCard';
 import { ChoiceStep } from './ChoiceStep';
 import { ClientCommentsProvider, CommentButton, MarkupButton } from './ClientComments';
 import { ClientPlans } from './ClientPlans';
+import { OptionCards } from './OptionCards';
 import { RenderGallery } from './RenderGallery';
 import { SelectionsCard } from './SelectionsCard';
 import { SignatureCard, signaturePng, useSignatureState } from './SignatureCard';
@@ -338,6 +339,7 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
             </div>
           ) : null}
           {tab === 'design' ? <RenderGallery token={token} /> : null}
+          {tab === 'design' && page.optionGroups ? <OptionCards groups={page.optionGroups} /> : null}
           {tab === 'design' ? (
             <SelectionsCard
               offers={page.offers}

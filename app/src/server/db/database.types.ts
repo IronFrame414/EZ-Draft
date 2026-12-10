@@ -2519,6 +2519,12 @@ isOneToOne: false
 "client_comments":
 { Args: { "p_token_hash": string }; Returns: Json
                            },
+"client_option_groups":
+{ Args: { "p_token_hash": string }; Returns: Json
+                           },
+"client_option_snapshot_readable":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
 "client_page":
 { Args: { "p_token_hash": string }; Returns: Json
                            },
@@ -2666,6 +2672,9 @@ isOneToOne: false
                            },
 "delete_submittal_profile":
 { Args: { "p_id": string }; Returns: number
+                           },
+"design_option_send_status":
+{ Args: { "p_project": string }; Returns: Json
                            },
 "device_render_uploaded":
 { Args: { "p_render": string }; Returns: Json

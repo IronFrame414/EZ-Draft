@@ -306,3 +306,65 @@
 .comment:disabled {
   opacity: 0.5;
 }
+
+/* EZD-1206: an option group's A/B/C cards (S18 "Option group ... with A/B/C cards"; board S18Client), at phone
+   size. Tokens only for color. */
+.optionCard {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+}
+
+.optionTitle {
+  margin: 0 0 8px;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+}
+
+.optionList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.optionItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+}
+
+.optionThumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--ez-radius-6);
+  background: var(--ez-surface-sunken);
+}
+
+.optionLabel {
+  font-size: var(--ez-text-12);
+  font-weight: 700;
+  color: var(--ez-cobalt);
+}
+
+.optionName {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.optionSpec {
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-500);
+  overflow-wrap: anywhere;
+}

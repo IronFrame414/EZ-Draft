@@ -11,6 +11,11 @@
 // EZD-1215 (assumptions EZD-1215 Settled "Where the composer lives"): the composer (Composer.tsx) sits above the note;
 // the send carries its ticks, and the set it went out with is the composer's (none when no sheet is ticked). The To
 // line and Copy link are unchanged.
+// EZD-1206 (assumptions EZD-1206 Settled "One send path", "The 3D layout snapshot per option", "Copy link beside Send
+// options to client"): with an option group ticked, Send drains the outbox, then draws each option of each ticked group
+// ("Making option pictures…": from the 3D camera when Send options to client opened the dialog, else from the 3D Home
+// view), uploads the pictures and sends with them. The link of a send that carried the asked group is kept for the
+// inspector's Copy link.
 import { Dialog } from 'radix-ui';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { InlineError } from '../../components/states/InlineError';
@@ -30,6 +35,13 @@ import {
   type ClientSend,
   type SendRecipient,
 } from '../../lib/sends/sends';
+import {
+  optionCapturer,
+  optionSendLink,
+  optionSendRequest,
+  uploadOptionSnapshots,
+} from '../../lib/sends/composer';
+import type { SendOptionGroup } from '../../lib/sends/sends';
 import type { MessageKey } from '../../server/messages/catalog';
 import { formatClock } from '../save-state';
 import styles from './SendDialog.module.css';
@@ -55,6 +67,7 @@ type State =
   | { kind: 'no-client' }
   | { kind: 'ready'; recipient: SendRecipient }
   | { kind: 'sending'; recipient: SendRecipient }
+  | { kind: 'pictures'; recipient: SendRecipient }
   | { kind: 'sent'; recipient: SendRecipient; send: ClientSend }
   | { kind: 'send-failed'; recipient: SendRecipient; error: MessageKey }
   | { kind: 'unsaved'; recipient: SendRecipient };
@@ -82,6 +95,8 @@ export function SendDialog({
   const [note, setNote] = useState('');
   const [composed, setComposed] = useState<ComposerValue | null>(null);
   const [sentSet, setSentSet] = useState<SendSet | null>(null);
+  // EZD-1206: the request of Send options to client ends with the dialog.
+  useEffect(() => () => optionSendRequest.set(null), []);
 
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -125,18 +140,53 @@ export function SendDialog({
       }
     }
     const sendSet = composed === null ? set : composed.set;
+    const asked = optionSendRequest.get();
+    let optionGroups: SendOptionGroup[] = [];
+    if (composed !== null && composed.optionGroups.length > 0) {
+      setState({ kind: 'pictures', recipient });
+      optionGroups = (await makeOptionPictures(composed.optionGroups, asked === null ? 'home' : 'current')) ?? [];
+      if (optionGroups.length !== composed.optionGroups.length) {
+        setState({ kind: 'send-failed', recipient, error: 'office.send.pictures_failed' });
+        return;
+      }
+      setState({ kind: 'sending', recipient });
+    }
     const r = await postClientSend(projectId, note, {
       ...(fetchImpl ? { fetchImpl } : {}),
       set: sendSet,
       ...(composed === null ? {} : { ticks: composed.ticks }),
+      ...(optionGroups.length > 0 ? { optionGroups } : {}),
     });
     if (r.ok) {
+      // Copy link beside Send options to client: only after a send that Send options to client asked for.
+      const linked = asked === null ? undefined : optionGroups.find((g) => g.groupId === asked.groupId.toLowerCase());
+      if (linked) optionSendLink.set({ groupId: linked.groupId, link: r.send.link, copy: () => onCopy(r.send.link) });
       setSentSet(sendSet);
       setState({ kind: 'sent', recipient, send: r.send });
       onSent?.(r.send.versionNo, typeof r.send.revNo === 'number' ? r.send.revNo : null);
     }
     else if (r.status === 400 && r.code === 'no_client') setState({ kind: 'no-client' });
     else setState({ kind: 'send-failed', recipient, error: sendError(r.status, r.code) });
+  };
+
+  // Each ticked group's pictures, uploaded; null when a group cannot be drawn or uploaded.
+  const makeOptionPictures = async (
+    ids: readonly string[],
+    from: 'current' | 'home',
+  ): Promise<SendOptionGroup[] | null> => {
+    const capture = optionCapturer.get();
+    if (capture === null) return null;
+    const out: SendOptionGroup[] = [];
+    for (const groupId of ids) {
+      const shots = await capture(groupId, from);
+      if (shots === null || shots.length === 0) return null;
+      const up = await uploadOptionSnapshots(projectId, shots, fetchImpl ? { fetchImpl } : undefined);
+      if (!up.ok) return null;
+      const specs: Record<string, string> = {};
+      for (const shot of shots) if (shot.spec) specs[shot.label] = shot.spec.slice(0, 200);
+      out.push({ groupId, uploadId: up.uploadId, specs });
+    }
+    return out;
   };
 
   const onCopy = (link: string) => {
@@ -153,7 +203,7 @@ export function SendDialog({
 
   const k = state.kind;
   const showNote = recipient !== null;
-  const noteReadOnly = k === 'sending' || k === 'sent' || !online;
+  const noteReadOnly = k === 'sending' || k === 'pictures' || k === 'sent' || !online;
   const sendable = (k === 'ready' || k === 'send-failed' || k === 'unsaved') && online && composed !== null;
   const sent = k === 'sent' ? state.send : null;
 
@@ -301,7 +351,13 @@ export function SendDialog({
                 disabled={!sendable}
                 onClick={() => void onSend()}
               >
-                {t(k === 'sending' ? 'office.send.sending' : 'office.send.send')}
+                {t(
+                  k === 'pictures'
+                    ? 'office.send.making_pictures'
+                    : k === 'sending'
+                      ? 'office.send.sending'
+                      : 'office.send.send',
+                )}
               </StateButton>
             )}
           </div>

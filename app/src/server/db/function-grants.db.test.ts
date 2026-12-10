@@ -15,6 +15,9 @@ const SIGNED_OUT_DEFINERS = [
   'choose_selection',
   // EZD-1204: the client pins and their replies a live client link shows (S18 Comment list item).
   'client_comments',
+  // EZD-1206: the signed-out client page's option groups, and the storage policy check for their snapshots.
+  'client_option_groups',
+  'client_option_snapshot_readable',
   // EZD-1202: the signed-out client page's fields (S18; Q-0700).
   'client_page',
   // EZD-1203: the storage policy check for a live client link's gallery renders and before photos.

@@ -29,7 +29,60 @@ export type ClientPageView = {
   // approves; and when an earlier client send of the project was approved, when (the newest such approval).
   approval?: ClientApproval;
   earlierApprovedAt?: string;
+  // EZD-1206 (S18 "Option group ... with A/B/C cards"; assumptions EZD-1206 Settled "No cost data"): the send's option
+  // groups; absent for a send without any.
+  optionGroups?: ClientOptionGroup[];
 };
+
+// EZD-1206 (assumptions EZD-1206 Settled "No cost data", "The 3D layout snapshot per option"): what the page shows of
+// an option: label, name, card spec line, and its 400 px snapshot (`thumb`) and 1600 px snapshot (`src`) as signed
+// links, null when a file cannot be signed. `chosen` is the client's chosen option id (EZD-1207). Nothing else.
+export type ClientOption = {
+  optionId: string;
+  label: string;
+  name: string;
+  spec: string | null;
+  thumb: string | null;
+  src: string | null;
+};
+export type ClientOptionGroup = { groupId: string; name: string; chosen: string | null; options: ClientOption[] };
+
+/** The raw option groups (client_option_groups) with only the listed fields; the snapshot paths are kept for signing. */
+export type RawClientOption = Omit<ClientOption, 'thumb' | 'src'> & { thumbPath: string | null; fullPath: string | null };
+export type RawClientOptionGroup = Omit<ClientOptionGroup, 'options'> & { options: RawClientOption[] };
+
+export function toClientOptionGroups(raw: unknown): RawClientOptionGroup[] {
+  const groups = (raw as { groups?: unknown } | null)?.groups;
+  if (!Array.isArray(groups)) return [];
+  const out: RawClientOptionGroup[] = [];
+  for (const g of groups as unknown[]) {
+    if (g === null || typeof g !== 'object') continue;
+    const r = g as Record<string, unknown>;
+    const groupId = typeof r.groupId === 'string' && UUID.test(r.groupId) ? r.groupId : null;
+    const name = text(r.groupName, 200);
+    if (!groupId || !name || !Array.isArray(r.options)) continue;
+    const options: RawClientOption[] = [];
+    for (const o of r.options as unknown[]) {
+      if (o === null || typeof o !== 'object') continue;
+      const q = o as Record<string, unknown>;
+      const optionId = typeof q.optionId === 'string' && UUID.test(q.optionId) ? q.optionId : null;
+      const label = q.label === 'A' || q.label === 'B' || q.label === 'C' ? q.label : null;
+      const optionName = text(q.name, 200);
+      if (!optionId || !label || !optionName) continue;
+      options.push({
+        optionId,
+        label,
+        name: optionName,
+        spec: text(q.spec, 200),
+        thumbPath: text(q.thumb, 300),
+        fullPath: text(q.full, 300),
+      });
+    }
+    const chosen = typeof r.chosen === 'string' && options.some((o) => o.optionId === r.chosen) ? r.chosen : null;
+    if (options.length > 0) out.push({ groupId, name, chosen, options });
+  }
+  return out;
+}
 
 // EZD-1211 (assumptions EZD-1211 Settled "Approved state and confirmation"): what the page shows of an approval: the
 // signer, the time and the device's time zone at approval, and each offer of the send with the chosen item or null

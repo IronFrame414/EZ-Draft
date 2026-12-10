@@ -252,7 +252,11 @@ describe('EZD-132 file storage', () => {
     // client_render_object_readable (the server's gate header and a live client link's gallery files).
     // EZD-1204 (20261209230000): twenty-three, storage_exports_client_sheet_comment_select added: a member's select of a
     // client send's sheet images when a client pinned a sheet of that send they can see (render_comment RLS).
-    expect(names).toHaveLength(23);
+    // EZD-1206 (20261210020000): twenty-six, storage_media_option_snapshot_insert (a member with Send to client uploads
+    // option snapshots under media/<tenant>/<project>/option-snapshots/), storage_exports_option_snapshot_insert (the
+    // copy into the member's own recent client send's folder) and storage_exports_client_option_snapshot_select (anon,
+    // the server's gate header and a live client link's option snapshots) added.
+    expect(names).toHaveLength(26);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -267,6 +271,27 @@ describe('EZD-132 file storage', () => {
           expect(text, p.policyname).not.toContain(word);
         }
         continue;
+      }
+      if (p.policyname === 'storage_exports_client_option_snapshot_select') {
+        expect(p.cmd).toBe('SELECT');
+        expect(p.roles).toEqual(['anon']);
+        expect(p.with_check).toBeNull();
+        expect(text).toContain("bucket_id = 'exports'");
+        expect(text).toContain('client_option_snapshot_readable(name)');
+        for (const word of ['renders', 'jobs', 'sources', 'media']) expect(text, p.policyname).not.toContain(word);
+        continue;
+      }
+      if (p.policyname === 'storage_media_option_snapshot_insert') {
+        expect(p.cmd).toBe('INSERT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'media'");
+        expect(text).toContain('option_snapshot_upload_allowed(name)');
+      }
+      if (p.policyname === 'storage_exports_option_snapshot_insert') {
+        expect(p.cmd).toBe('INSERT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'exports'");
+        expect(text).toContain('option_snapshot_copy_allowed(name)');
       }
       if (p.policyname === CLIENT_SHEETS_POLICY) {
         expect(p.cmd).toBe('SELECT');
@@ -283,6 +308,7 @@ describe('EZD-132 file storage', () => {
         p.policyname === FIELD_PACK_POLICY ||
         p.policyname === SELECTIONS_POLICY ||
         p.policyname === 'storage_exports_client_sheet_comment_select' ||
+        p.policyname === 'storage_exports_option_snapshot_insert' ||
         MODEL_POLICIES.includes(p.policyname);
       // EZD-1109: the renders guide image and mask insert is a renders policy too (closed to the other buckets).
       const rendersPolicy =

@@ -44,6 +44,11 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-1203: the client page's render gallery and the storage policy check for its files (anon only).
   { fn: 'client_renders', args: { p_token_hash: null } },
   { fn: 'client_render_object_readable', args: { p_bucket: null, p_name: null } },
+  // EZD-1206: the client page's option groups and the storage policy check for their snapshots (anon only), and the
+  // members' read of each option group's newest send (authenticated).
+  { fn: 'client_option_groups', args: { p_token_hash: null } },
+  { fn: 'client_option_snapshot_readable', args: { p_name: null } },
+  { fn: 'design_option_send_status', args: { p_project: null } },
   // EZD-1208: the client's selection choice (anon only) and the members' read of a project's choices (authenticated).
   { fn: 'choose_selection', args: { p_token_hash: null, p_offer: null, p_choice: null } },
   { fn: 'project_selections', args: { p_project: null } },
