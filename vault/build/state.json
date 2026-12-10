@@ -874,7 +874,8 @@
     "EZD-2082",
     "EZD-2084",
     "EZD-2085",
-    "EZD-1413"
+    "EZD-1413",
+    "EZD-1414"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5246,6 +5247,14 @@
       "title": "Field measurements review",
       "commit": "a925ca644",
       "ts": "2026-12-10T20:23:31Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1414",
+      "title": "Field conflicts list",
+      "commit": "e37197fe0",
+      "ts": "2026-12-10T21:31:05Z",
       "kind": "ticket",
       "lane": 1
     }
