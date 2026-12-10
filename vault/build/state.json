@@ -5331,7 +5331,8 @@
     "EZD-1118": 1,
     "EZD-2077": 1,
     "EZD-1211": 2,
-    "EZD-1407": 2
+    "EZD-1407": 2,
+    "EZD-2082": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5911,12 +5912,53 @@
       "reason": "check still red after 2 fix rounds",
       "try": 2,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2082": {
+      "ts": "2026-12-10T14:36:09Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1413": {
+      "lane": 1,
+      "title": "Field measurements review",
+      "started": "2026-12-10T12:57:00Z",
+      "develop": "e26f04c91",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 93958,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2083": {
+      "lane": 3,
+      "title": "Fix: the browser path tracer tests (EZD-1105) never start a pass on the GitHub runner, so release gates fail",
+      "started": "2026-12-10T12:59:29Z",
+      "develop": "e26f04c91",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 95219,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 90852,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 1939,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-10T12:15:55Z",
   "hold": {},
-  "perf_trend_at": "2026-12-09T13:10:05Z",
+  "perf_trend_at": "2026-12-10T13:10:30Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
