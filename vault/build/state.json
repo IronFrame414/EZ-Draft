@@ -862,7 +862,8 @@
     "EZD-2079",
     "EZD-1204",
     "EZD-1216",
-    "EZD-1206"
+    "EZD-1206",
+    "EZD-1207"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5138,6 +5139,14 @@
       "title": "Send options to client",
       "commit": "828eb35f5",
       "ts": "2026-12-10T02:23:09Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1207",
+      "title": "Option choice",
+      "commit": "614749da4",
+      "ts": "2026-12-10T03:35:27Z",
       "kind": "ticket",
       "lane": 1
     }
