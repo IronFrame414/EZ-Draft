@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 924,
+ "count": 925,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29335,6 +29335,26 @@
     "AC-EZD-2080-4"
    ],
    "acs_source": "overwatch-2026-12-10"
+  },
+  {
+   "id": "EZD-2081",
+   "phase": 10,
+   "title": "Fix: a lane database reset also clears that lane's stored test files, so Docker's disk stops filling",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10 (Josh approved this ticket): Docker's 250 GB disk reached 88% (2026-12-06 it hit 100% and 373 test files failed at once with \"No space left on device\"). The supabase_storage_ezdraft-lane<N> volumes keep every test upload under /mnt/stub/stub/<bucket_id>/<name>/<version>; scripts/db/local.mjs up runs `supabase db reset --local` (line ~122), which drops storage.objects rows but leaves the files. Lanes 2 and 3 held ~76 GB each, lane 4 ~43 GB; about 2 GB a day per busy lane. A hand cleanup on 2026-12-10 kept files still listed in storage.objects and deleted unreferenced files older than 30 min, freeing ~190 GB with no test harm.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2081-1",
+    "AC-EZD-2081-2",
+    "AC-EZD-2081-3",
+    "AC-EZD-2081-4"
+   ],
+   "acs_source": "overwatch-2026-12-10b"
   }
  ],
  "recut_applied": "2026-10-20"
