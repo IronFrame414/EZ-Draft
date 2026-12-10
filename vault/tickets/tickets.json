@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 928,
+ "count": 929,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29415,6 +29415,26 @@
     "AC-EZD-2084-4"
    ],
    "acs_source": "overwatch-2026-12-10d"
+  },
+  {
+   "id": "EZD-2085",
+   "phase": 10,
+   "title": "Fix: the 3D rail test (EZD-1008) clicks Ceiling before the plan is ready on the GitHub runner, so the surface stays Floor",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10: app/e2e/scene-3d-rail.spec.ts:202 \"AC-EZD-1008-1 with Plan left on Ceiling, Wall in 3D opens Plan on Floor with the Wall tool\" failed on both tries of release PR #65 (run 48597249765): right after openAs it clicks surface-ceiling and polls window.__ezdraftPlan.drawn().surface, which stays \"floor\" (Expected \"ceiling\", Received \"floor\"). The click likely lands before the plan surface switcher is wired up on the slower runner (EZD-2076 made the 3D tests wait for the first drawn frame, but not this first Plan click). Passes on the local lanes.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2085-1",
+    "AC-EZD-2085-2",
+    "AC-EZD-2085-3",
+    "AC-EZD-2085-4"
+   ],
+   "acs_source": "overwatch-2026-12-10e"
   }
  ],
  "recut_applied": "2026-10-20"
