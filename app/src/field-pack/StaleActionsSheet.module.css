@@ -1,0 +1,115 @@
+/* EZD-1412 (S17 States "Revision conflict on reconnect"; no board: built in the style of the field pack's Layers and
+   photo pin sheets, Q-0781): the bottom sheet of actions made on an older version, amber as a conflict. Colours, radii
+   and type are tokens; lengths are plain px. */
+
+.sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 16;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 8px 16px 24px;
+  border-top: 1px solid var(--ez-amber-border);
+  border-radius: var(--ez-radius-14) var(--ez-radius-14) 0 0;
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-dialog);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ez-text-17);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.line {
+  margin: 4px 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--ez-amber-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+  font-size: var(--ez-text-14);
+}
+
+.list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ez-border);
+}
+
+.what {
+  font-size: var(--ez-text-16);
+  color: var(--ez-ink);
+}
+
+.detail {
+  color: var(--ez-slate-700);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ez-touch-target);
+  padding: 8px 14px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font-family: var(--ez-font-sans);
+  font-size: var(--ez-text-16);
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.primary {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font-weight: 600;
+}
+
+.error {
+  margin: 0;
+  font-size: var(--ez-text-14);
+  color: var(--ez-amber-text);
+}

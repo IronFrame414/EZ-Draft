@@ -95,6 +95,8 @@ export async function readFieldPack(client: Client, projectId: string): Promise<
     ...base,
     pack: {
       issueId: issue.data.id,
+      // EZD-1412: the version each queued action names (S17 States "Revision conflict on reconnect").
+      modelVersionId: issue.data.model_version_id,
       revision: no === null ? null : { kind: 'version', no },
       issuedAt: issue.data.issued_at,
       note: issue.data.note?.trim() ? issue.data.note.trim() : null,

@@ -16,6 +16,11 @@
 // EZD-1410 (S17 Tab: Photo; Events field_photo.added): a photo_pin (Photo notes) carries PhotoPinOps; other ops are
 // refused (400). The database writes the field_pin of kind note in the same transaction as the record
 // (20261210140000_photo_pin_action.sql); once recorded the route emits field_photo.added once.
+// EZD-1412 (S17 States "Revision conflict on reconnect"; Events offline_change.conflicted): an action made on a
+// version older than the newest sent one is recorded, not applied, and answered 200 { status: 'conflicted', syncedAt,
+// made, current, currentVersionId }; it emits offline_change.conflicted once and nothing else. A Resend names the
+// conflicted action it replaces (`replaces`). POST { id, kind, discard: true } is the phone's Discard of its own
+// conflicted action: the kind's switch, then 200 { status: 'discarded' } or 404 when it is not the caller's.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { completedTask } from '../../../../../server/field-tasks/completed';
@@ -30,6 +35,8 @@ import {
   readFieldBody,
 } from '../../../../../server/outbox/field-action-route';
 import {
+  discardBodySchema,
+  discardFieldAction,
   fieldActionOpsValid,
   fieldMeasureOpsSchema,
   fieldMeasureRow,
@@ -71,15 +78,24 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { id } = await params;
-    const read = await readFieldBody(request, syncBodySchema);
+    const read = await readFieldBody(request, z.union([syncBodySchema, discardBodySchema]));
     if (read instanceof Response) return read;
-    const { body } = read;
-    const key = FIELD_ACTION_PERMISSION[body.kind];
+    const key = FIELD_ACTION_PERMISSION[read.body.kind];
     const p = await requireApiPermission(key);
     if (p instanceof Response) return p;
     if (!z.uuid().safeParse(id).success) return fieldFail(404, 'project_not_found');
     const denied = requirePermission(p.ctx, key, { projectId: id });
     if (denied) return denied;
+    if ('discard' in read.body) {
+      const d = await discardFieldAction(
+        createSessionClient() as unknown as DbClient,
+        id,
+        read.body,
+      );
+      if (!d.ok) return fieldRefused(d.code);
+      return Response.json({ status: 'discarded' }, { status: 200, headers: fieldHeaders });
+    }
+    const body = read.body;
     if (!fieldActionOpsValid(body)) return fieldFail(400, 'invalid_input');
     const saved = body.kind === 'pdf_saved' ? pdfSavedOps.safeParse(body.ops) : null;
     if (saved !== null && !saved.success) return fieldFail(400, 'invalid_input');
@@ -87,6 +103,27 @@ export async function POST(
     const client = createSessionClient();
     const r = await syncFieldAction(client as unknown as DbClient, id, body);
     if (!r.ok) return fieldRefused(r.code);
+    if (r.status === 'conflicted') {
+      const ctx = { tenantId: r.tenantId, projectId: id, actorId: p.session.appUserId };
+      if (!r.duplicate)
+        await reported(() =>
+          emit(
+            'offline_change.conflicted',
+            {
+              id: body.id,
+              kind: body.kind,
+              made: r.conflict.made,
+              current: r.conflict.current,
+              currentVersionId: r.conflict.currentVersionId,
+            },
+            ctx,
+          ),
+        );
+      return Response.json(
+        { status: 'conflicted', syncedAt: r.syncedAt, ...r.conflict },
+        { status: 200, headers: fieldHeaders },
+      );
+    }
     if (r.status === 'synced') {
       const ctx = { tenantId: r.tenantId, projectId: id, actorId: p.session.appUserId };
       await reported(() => emit('offline_change.synced', { id: body.id, kind: body.kind }, ctx));

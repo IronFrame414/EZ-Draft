@@ -112,6 +112,9 @@ export const EVENTS = {
   'field_photo.added': { kind: 'internal' },
   // EZD-1402 (phase-14 EZD-1402 "offline_change.synced"): a queued field action recorded on reconnect.
   'offline_change.synced': { kind: 'internal' },
+  // EZD-1412 (S17 Events "offline_change.conflicted (new)"): a queued field action made on an older version, recorded
+  // but not applied, emitted by the field-actions route.
+  'offline_change.conflicted': { kind: 'internal' },
   // EZD-1201 (07 share_link.expiring): written as the event_log row by sweep_share_link_reminders.
   'share_link.expiring': { kind: 'internal' },
   // EZD-1208 (S18 Events "selection.option_chosen (new)"; S18b Events): written as the event_log row by
@@ -455,6 +458,21 @@ export interface EventPayloads {
       | 'task_photo'
       | 'pdf_saved'
       | 'conflict_flag';
+  };
+  // EZD-1412: the action, the version it was made on and the newest sent one (Version N or Rev N; null when unnamed).
+  'offline_change.conflicted': {
+    id: string;
+    kind:
+      | 'measurement'
+      | 'task_check'
+      | 'photo_pin'
+      | 'field_measure_send'
+      | 'task_photo'
+      | 'pdf_saved'
+      | 'conflict_flag';
+    made: { kind: 'version' | 'rev'; no: number } | null;
+    current: { kind: 'version' | 'rev'; no: number } | null;
+    currentVersionId: string | null;
   };
   // EZD-1411: which issue's PDF, in which language, and the field action that recorded it.
   'field_pack.pdf_saved': { projectId: string; fieldPackIssueId: string; language: 'en' | 'es'; changeId: string };

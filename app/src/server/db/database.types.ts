@@ -1439,14 +1439,14 @@ isOneToOne: false
                   ]
                 },"offline_change": {
                   Row: {
-                    "app_user_id": string,"base_version_id": string | null,"device_id": string,"id": string,"kind": string,"ops": NonNullable<Json>,"photo_path": string | null,"project_id": string,"queued_at": string,"synced_at": string,"tenant_id": string
+                    "app_user_id": string,"base_version_id": string | null,"current_version_id": string | null,"device_id": string,"id": string,"kind": string,"ops": NonNullable<Json>,"photo_path": string | null,"project_id": string,"queued_at": string,"status": string,"synced_at": string,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "app_user_id": string,"base_version_id"?: string | null,"device_id": string,"id": string,"kind": string,"ops": NonNullable<Json>,"photo_path"?: string | null,"project_id": string,"queued_at": string,"synced_at"?: string,"tenant_id": string
+                    "app_user_id": string,"base_version_id"?: string | null,"current_version_id"?: string | null,"device_id": string,"id": string,"kind": string,"ops": NonNullable<Json>,"photo_path"?: string | null,"project_id": string,"queued_at": string,"status"?: string,"synced_at"?: string,"tenant_id": string
                   }
                   Update: {
-                    "app_user_id"?: string,"base_version_id"?: string | null,"device_id"?: string,"id"?: string,"kind"?: string,"ops"?: NonNullable<Json>,"photo_path"?: string | null,"project_id"?: string,"queued_at"?: string,"synced_at"?: string,"tenant_id"?: string
+                    "app_user_id"?: string,"base_version_id"?: string | null,"current_version_id"?: string | null,"device_id"?: string,"id"?: string,"kind"?: string,"ops"?: NonNullable<Json>,"photo_path"?: string | null,"project_id"?: string,"queued_at"?: string,"status"?: string,"synced_at"?: string,"tenant_id"?: string
                   }
                   Relationships: [
                     {
@@ -1458,6 +1458,12 @@ isOneToOne: false
     },{
       foreignKeyName: "offline_change_base_version_id_fkey"
       columns: ["base_version_id"]
+isOneToOne: false
+      referencedRelation: "model_version"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "offline_change_current_version_id_fkey"
+      columns: ["current_version_id"]
 isOneToOne: false
       referencedRelation: "model_version"
       referencedColumns: ["id"]
@@ -2861,6 +2867,9 @@ isOneToOne: false
 "device_render_uploaded":
 { Args: { "p_render": string }; Returns: Json
                            },
+"discard_field_action":
+{ Args: { "p_id": string,"p_kind": string,"p_project": string }; Returns: Json
+                           },
 "edge_profile_library":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,
@@ -3453,7 +3462,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "sync_field_action":
-{ Args: { "p_base_version": string,"p_device": string,"p_id": string,"p_kind": string,"p_ops": Json,"p_photo": string,"p_project": string,"p_queued_at": string }; Returns: Json
+{ Args: { "p_base_version": string,"p_device": string,"p_id": string,"p_kind": string,"p_ops": Json,"p_photo": string,"p_project": string,"p_queued_at": string,"p_replaces"?: string }; Returns: Json
                            },
 "sync_supplier_mismatches":
 { Args: { "p_open": (string)[],"p_project": string,"p_source_file": string }; Returns: number

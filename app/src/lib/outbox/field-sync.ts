@@ -6,7 +6,13 @@
 // the signed-in membership, so a queue is never sent under another sign-in (Q-0503).
 import { uploadFile, UploadError, type SignedUpload } from '../storage/upload';
 import { createOnlineSource, type OnlineSource } from '../network';
-import { FIELD_PHOTO_TYPES, type FieldAction, type NewFieldAction } from './field-action';
+import {
+  FIELD_PHOTO_TYPES,
+  type FieldAction,
+  type NewFieldAction,
+  type StaleConflict,
+  type VersionRef,
+} from './field-action';
 import type { FieldQueue } from './field-queue';
 import { MEMBERSHIP_HEADER, type Actor } from './outbox';
 import { webTabLock, type TabLock } from './tab-lock';
@@ -31,11 +37,53 @@ export function deviceId(store: Pick<Storage, 'getItem' | 'setItem'> | undefined
 }
 
 // sent: recorded (or already recorded). refused: kept, marked. stopped: not sent now (network, sign-in, server).
-type Step = { kind: 'sent' } | { kind: 'refused'; code: string } | { kind: 'stopped' };
+// EZD-1412 conflicted: recorded on an older version and not applied; kept, marked, until Resend or Discard.
+type Step =
+  | { kind: 'sent' }
+  | { kind: 'refused'; code: string }
+  | { kind: 'conflicted'; conflict: StaleConflict }
+  | { kind: 'stopped' };
+
+const versionRef = (v: unknown): VersionRef | null => {
+  const r = v as { kind?: unknown; no?: unknown } | null;
+  return r !== null &&
+    typeof r === 'object' &&
+    (r.kind === 'version' || r.kind === 'rev') &&
+    typeof r.no === 'number'
+    ? { kind: r.kind, no: r.no }
+    : null;
+};
+
+async function conflictOf(res: Response): Promise<StaleConflict | null> {
+  try {
+    const body = (await res.json()) as {
+      status?: unknown;
+      made?: unknown;
+      current?: unknown;
+      currentVersionId?: unknown;
+    } | null;
+    if (body?.status !== 'conflicted') return null;
+    return {
+      made: versionRef(body.made),
+      current: versionRef(body.current),
+      currentVersionId: typeof body.currentVersionId === 'string' ? body.currentVersionId : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// EZD-1412: what a Discard came to. done: the action left this phone. failed: not sent now (kept as it was).
+export type DiscardOutcome = 'done' | 'failed';
 
 export type FieldSync = {
   add(action: NewFieldAction): Promise<FieldAction>;
   drain(): Promise<void>;
+  // EZD-1412 (S17 States "Resend against Rev N" or "Discard" per item): Resend queues the action again in place of the
+  // conflicted one, made against the newest sent version, with the ops given (re-read on the current pack); the
+  // conflicted one leaves the phone. Discard tells the office and drops it.
+  resend(action: FieldAction, ops: Record<string, unknown>): Promise<FieldAction>;
+  discard(action: FieldAction): Promise<DiscardOutcome>;
   // Called after the queue changes (an add, a send, a refusal).
   subscribe(listener: () => void): () => void;
   dispose(): void;
@@ -129,11 +177,15 @@ export function createFieldSync(o: {
         baseVersionId: a.baseVersionId,
         queuedAt: a.queuedAt,
         photo: a.photo?.ext ?? null,
+        ...(a.replaces ? { replaces: a.replaces } : {}),
       });
     } catch {
       return { kind: 'stopped' };
     }
-    if (res.ok) return { kind: 'sent' };
+    if (res.ok) {
+      const conflict = await conflictOf(res);
+      return conflict === null ? { kind: 'sent' } : { kind: 'conflicted', conflict };
+    }
     return forGood(res.status) ? { kind: 'refused', code: await codeOf(res) } : { kind: 'stopped' };
   };
 
@@ -161,6 +213,7 @@ export function createFieldSync(o: {
       }
       failures = 0;
       if (step.kind === 'sent') await o.queue.remove(next);
+      else if (step.kind === 'conflicted') await o.queue.conflict(next, step.conflict);
       else await o.queue.refuse(next, step.code);
       changed();
     }
@@ -208,6 +261,33 @@ export function createFieldSync(o: {
       return added;
     },
     drain,
+    async resend(action, ops) {
+      const added = await o.queue.add({
+        projectId: action.projectId,
+        kind: action.kind,
+        ops,
+        baseVersionId: action.conflict?.currentVersionId ?? action.baseVersionId,
+        photo: action.photo,
+        replaces: action.id,
+      });
+      await o.queue.remove(action);
+      changed();
+      void drain();
+      return added;
+    },
+    async discard(action) {
+      let res: Response;
+      try {
+        res = await post(action.projectId, '', { id: action.id, kind: action.kind, discard: true });
+      } catch {
+        return 'failed';
+      }
+      // 404: the office no longer has it as this phone's (nothing to keep it for).
+      if (!res.ok && res.status !== 404) return 'failed';
+      await o.queue.remove(action);
+      changed();
+      return 'done';
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

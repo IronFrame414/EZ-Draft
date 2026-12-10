@@ -6,9 +6,12 @@
 // conflict leaves the list"): the left panel part. Rows: object, room, measured / drawing / delta, photo, note,
 // Foreman, time; "Show on plan" zooms to the pin; "Mark resolved" (Edit model) takes it off the list. The back arrow
 // returns to the panel's tabs.
+// EZD-1412 (S17 States "Revision conflict on reconnect ... the office sees them as conflicts"): below the pins, the
+// phones' actions made on an older version (not applied): what, the version it was made on and the one issued since,
+// note, who and when, and Mark resolved. They have no place on the plan, so no Show on plan.
 import { useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
-import type { FieldConflictView } from '../../lib/field-conflicts/types';
+import type { FieldConflictView, StaleActionView } from '../../lib/field-conflicts/types';
 import { objectLabel } from '../../lib/field-measurements/label';
 import { useT } from '../../lib/messages';
 import { formatNotificationTime } from '../../lib/notifications/time';
@@ -23,7 +26,8 @@ export type FieldConflictsPanelProps = {
   onRetry: () => void;
   /** Zooms the plan to the conflict's pin. */
   onShow: (c: FieldConflictView) => void;
-  onResolve: (c: FieldConflictView) => void;
+  /** Mark resolved on a conflict pin or (EZD-1412) an action made on an older version; both by id. */
+  onResolve: (c: { id: string }) => void;
   now?: Date;
 };
 
@@ -44,6 +48,9 @@ export function FieldConflictsPanel({
     return t(f.key, f.params);
   };
   const view = s.load.kind === 'ready' ? s.load.view : null;
+  const stale: readonly StaleActionView[] = view?.stale ?? [];
+  const version = (r: StaleActionView['made']) =>
+    r === null ? null : t(r.kind === 'rev' ? 'office.editor.rev' : 'office.editor.version', { n: r.no });
 
   return (
     <div className={styles.panel} data-testid="field-conflicts-panel">
@@ -71,7 +78,7 @@ export function FieldConflictsPanel({
             {t('office.field_conflicts.retry')}
           </button>
         </p>
-      ) : view === null ? null : view.conflicts.length === 0 ? (
+      ) : view === null ? null : view.conflicts.length === 0 && stale.length === 0 ? (
         <p className={styles.note} data-testid="field-conflicts-empty">
           {t('office.field_conflicts.empty')}
         </p>
@@ -150,6 +157,53 @@ export function FieldConflictsPanel({
                   ) : null}
                 </span>
                 {s.error?.id === c.id ? (
+                  <span className={styles.error} role="alert">
+                    {t(s.error.message)}
+                  </span>
+                ) : null}
+              </li>
+            );
+          })}
+          {stale.map((a) => {
+            const made = version(a.made);
+            const current = version(a.current);
+            return (
+              <li key={a.id} className={styles.row} data-testid="field-conflict-stale" data-id={a.id}>
+                <span className={styles.rowTop}>
+                  <span className={styles.flag} aria-hidden="true">
+                    <Icon name="history" size={16} />
+                  </span>
+                  <span className={styles.rowTitle}>{t(`office.field_conflicts.stale_kind.${a.kind}`)}</span>
+                </span>
+                <span className={styles.rowLine} data-testid="field-conflict-stale-line">
+                  {a.roomName === null ? '' : `${a.roomName} · `}
+                  {made !== null && current !== null
+                    ? t('office.field_conflicts.stale_line', { made, current })
+                    : t('office.field_conflicts.stale_line_unnamed')}
+                </span>
+                {a.note === null ? null : (
+                  <span className={styles.quote}>{t('office.field_conflicts.quote', { note: a.note })}</span>
+                )}
+                <span className={styles.rowLine}>
+                  {a.madeBy === null
+                    ? t('office.field_conflicts.stale_at', { time: time(a.madeAt) })
+                    : t('office.field_conflicts.stale_by', { name: a.madeBy, time: time(a.madeAt) })}
+                </span>
+                {view.canResolve ? (
+                  <span className={styles.actions}>
+                    <button
+                      type="button"
+                      className={styles.button}
+                      data-testid="field-conflict-resolve"
+                      disabled={s.busyId !== null}
+                      onClick={() => onResolve(a)}
+                    >
+                      <Icon name="check" size={16} />
+                      {t('office.field_conflicts.mark_resolved')}
+                    </button>
+                  </span>
+                ) : null}
+                {s.error?.id === a.id ? (
                   <span className={styles.error} role="alert">
                     {t(s.error.message)}
                   </span>

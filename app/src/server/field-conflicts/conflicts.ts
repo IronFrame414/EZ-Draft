@@ -5,7 +5,16 @@
 // (20261211090000_field_conflicts_list.sql), which checks Edit model and scope again, sets the pin resolved and
 // resolves its review item, so the pill drops.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { FieldConflictView, FieldConflictsView } from '../../lib/field-conflicts/types';
+import type {
+  FieldConflictView,
+  FieldConflictsView,
+  StaleActionView,
+} from '../../lib/field-conflicts/types';
+import {
+  FIELD_ACTION_KINDS,
+  type FieldActionKind,
+  type VersionRef,
+} from '../../lib/outbox/field-action';
 import type { Database } from '../db/database.types';
 import { measuredObject } from '../field-measurements/approve-change';
 import { objectRef } from '../field-measurements/review';
@@ -29,12 +38,64 @@ async function photoUrl(client: Db, path: string | null): Promise<string | null>
   }
 }
 
-/** The project's open conflict pins, newest first. */
+// EZD-1412: Version N, or Rev N when the version was issued as a permit revision (private.version_label).
+function versionRefs(
+  versions: readonly { id: string; version_no: number | null }[],
+  revs: readonly { model_version_id: string; rev_no: number }[],
+): (id: string | null) => VersionRef | null {
+  return (id) => {
+    if (id === null) return null;
+    const rev = revs.find((r) => r.model_version_id === id);
+    if (rev !== undefined) return { kind: 'rev', no: rev.rev_no };
+    const v = versions.find((x) => x.id === id);
+    return v?.version_no == null ? null : { kind: 'version', no: v.version_no };
+  };
+}
+
+/** EZD-1412: the project's open actions made on an older version (offline_change conflicted), newest first. */
+async function readStaleActions(client: Db, projectId: string) {
+  const { data, error } = await client
+    .from('offline_change')
+    .select('id, kind, ops, base_version_id, current_version_id, app_user_id, queued_at')
+    .eq('project_id', projectId)
+    .eq('status', 'conflicted')
+    .order('queued_at', { ascending: false });
+  if (error) throw error;
+  const ids = [
+    ...new Set(
+      data
+        .flatMap((r) => [r.base_version_id, r.current_version_id])
+        .filter((v): v is string => v !== null),
+    ),
+  ];
+  if (ids.length === 0) return { rows: data, label: versionRefs([], []) };
+  const [versions, revs] = await Promise.all([
+    client
+      .from('model_version')
+      .select('id, version_no')
+      .in('id', ids)
+      .then(({ data: d, error: e }) => {
+        if (e) throw e;
+        return d;
+      }),
+    client
+      .from('permit_revision')
+      .select('model_version_id, rev_no')
+      .in('model_version_id', ids)
+      .then(({ data: d, error: e }) => {
+        if (e) throw e;
+        return d;
+      }),
+  ]);
+  return { rows: data, label: versionRefs(versions, revs) };
+}
+
+/** The project's open conflict pins, newest first. EZD-1412: and its open actions made on an older version. */
 export async function readFieldConflicts(
   client: Db,
   projectId: string,
 ): Promise<Omit<FieldConflictsView, 'canResolve'>> {
-  const [rows, objects] = await Promise.all([
+  const [rows, objects, stale] = await Promise.all([
     client
       .from('field_pin')
       .select('id, xy, room_id, object_id, photo_path, note, measured, drawing, delta, created_by, created_at')
@@ -47,9 +108,16 @@ export async function readFieldConflicts(
         return data;
       }),
     readPlanObjects(client, projectId),
+    readStaleActions(client, projectId),
   ]);
 
-  const userIds = [...new Set(rows.map((r) => r.created_by).filter((u): u is string => u !== null))];
+  const userIds = [
+    ...new Set(
+      [...rows.map((r) => r.created_by), ...stale.rows.map((r) => r.app_user_id)].filter(
+        (u): u is string => u !== null,
+      ),
+    ),
+  ];
   const names = new Map<string, string>();
   if (userIds.length > 0) {
     const { data, error } = await client.from('app_user').select('id, name').in('id', userIds);
@@ -81,7 +149,24 @@ export async function readFieldConflicts(
       };
     }),
   );
-  return { conflicts };
+  const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
+  const staleViews = stale.rows.flatMap((r): StaleActionView[] => {
+    if (!(FIELD_ACTION_KINDS as readonly string[]).includes(r.kind)) return [];
+    const ops = (r.ops ?? {}) as Record<string, unknown>;
+    return [
+      {
+        id: r.id,
+        kind: r.kind as FieldActionKind,
+        made: stale.label(r.base_version_id),
+        current: stale.label(r.current_version_id),
+        roomName: roomName(text(ops.roomId)),
+        note: text(ops.note),
+        madeBy: names.get(r.app_user_id) ?? null,
+        madeAt: r.queued_at,
+      },
+    ];
+  });
+  return { conflicts, stale: staleViews };
 }
 
 export type ResolveOutcome =
@@ -90,7 +175,10 @@ export type ResolveOutcome =
 
 type RpcResult = { data: unknown; error: { code?: string; message?: string } | null };
 
-/** Mark resolved. A pin already resolved (another member pressed it first) counts as done: it is off the list. */
+/**
+ * Mark resolved (EZD-1412: also of an action made on an older version, by its id). A pin already resolved (another
+ * member pressed it first) counts as done: it is off the list.
+ */
 export async function resolveFieldConflict(client: Db, projectId: string, pinId: string): Promise<ResolveOutcome> {
   const rpc = client.rpc.bind(client) as unknown as (fn: string, a: Record<string, unknown>) => PromiseLike<RpcResult>;
   const { data, error } = await rpc('resolve_field_conflict', { p_project: projectId, p_pin: pinId });

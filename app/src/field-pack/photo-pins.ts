@@ -48,11 +48,14 @@ export function photoPinOps(issueId: string | null, room: string, xy: ModelPt, n
   };
 }
 
-/** This project's photo_pin actions on the phone as pins (an action whose ops are not a pin is left out). */
+/**
+ * This project's photo_pin actions on the phone as pins (an action whose ops are not a pin is left out). EZD-1412: a
+ * conflicted one (made on an older version) is left out too; the stale-actions sheet lists it.
+ */
 export function localPins(actions: readonly FieldAction[], projectId: string): PlanPin[] {
   const out: PlanPin[] = [];
   for (const a of actions) {
-    if (a.kind !== 'photo_pin' || a.projectId !== projectId) continue;
+    if (a.kind !== 'photo_pin' || a.projectId !== projectId || a.state === 'conflicted') continue;
     const xy = a.ops.xy as { x?: unknown; y?: unknown } | undefined;
     if (!num(xy?.x) || !num(xy.y)) continue;
     out.push({

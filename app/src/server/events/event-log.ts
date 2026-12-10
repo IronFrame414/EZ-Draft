@@ -136,6 +136,8 @@ export const EVENT_LOG: EventLogRules = {
   // EZD-1410: written after the photo_pin field action is recorded.
   'field_photo.added': SINK,
   'offline_change.synced': SINK,
+  // EZD-1412: written after a field action made on an older version is recorded.
+  'offline_change.conflicted': SINK,
   // EZD-1201: written by sweep_share_link_reminders in the reminder transaction.
   'share_link.expiring': TRANSACTION,
   // EZD-1208: written by choose_selection in the choice transaction.

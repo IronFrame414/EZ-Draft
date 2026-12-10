@@ -526,6 +526,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
       p_photo: null,
     },
   },
+  // EZD-1412: the phone's Discard of its own action made on an older version, authenticated only.
+  { fn: 'discard_field_action', args: { p_project: null, p_id: null, p_kind: null } },
   // EZD-1418: the import of a recorded field measure send, authenticated only.
   { fn: 'create_field_measure_import', args: { p_project: null, p_change: null, p_items: null } },
   // EZD-1409: the phone's Edit text of a field task, authenticated only.

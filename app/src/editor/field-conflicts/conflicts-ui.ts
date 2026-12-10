@@ -89,7 +89,14 @@ export async function resolveConflict(
           ? {
               load: {
                 kind: 'ready',
-                view: { ...s.load.view, conflicts: s.load.view.conflicts.filter((c) => c.id !== id) },
+                view: {
+                  ...s.load.view,
+                  conflicts: s.load.view.conflicts.filter((c) => c.id !== id),
+                  // EZD-1412: an action made on an older version leaves the same way.
+                  ...(s.load.view.stale === undefined
+                    ? {}
+                    : { stale: s.load.view.stale.filter((a) => a.id !== id) }),
+                },
               },
             }
           : {}),

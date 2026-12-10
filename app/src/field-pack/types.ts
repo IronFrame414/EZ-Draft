@@ -57,6 +57,9 @@ export type MeasureTargetName = (typeof MEASURE_TARGET_NAMES)[number];
 
 export type FieldPack = {
   issueId: string;
+  // EZD-1412: the model_version the pack was issued from; each queued action names it (stale-actions.ts withBase), so
+  // the server can flag one made on an older version. Missing in a pack this phone stored before EZD-1412.
+  modelVersionId?: string;
   // The sent version the pack was issued from ("Version N"); null for a version with no send number
   // (vault/build/assumptions.md EZD-1404).
   revision: { kind: 'version' | 'rev'; no: number } | null;
