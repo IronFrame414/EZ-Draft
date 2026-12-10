@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 927,
+ "count": 928,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29395,6 +29395,26 @@
     "AC-EZD-2083-4"
    ],
    "acs_source": "overwatch-2026-12-10c"
+  },
+  {
+   "id": "EZD-2084",
+   "phase": 10,
+   "title": "Fix: the client render gallery test (EZD-1203) measures the before/after picture while the slide is still moving, so the drag lands at 29 instead of 25",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10: app/e2e/client-renders.spec.ts:109 \"AC-EZD-1203-1 @smoke the card shows the client-ready renders in code order\" fails now and then: after tapping the second dot it reads the client-before-after bounding box and drags the handle to the left quarter, then expects aria-valuenow \"25\" and gets \"29\" (release PR #65 run 48597249765). The box is likely read while the carousel is still scrolling to the second slide, so the left-quarter point is off. It also failed on develop run 48495093465 and on EZD-2082 try 1 (loop.log), three unrelated runs.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2084-1",
+    "AC-EZD-2084-2",
+    "AC-EZD-2084-3",
+    "AC-EZD-2084-4"
+   ],
+   "acs_source": "overwatch-2026-12-10d"
   }
  ],
  "recut_applied": "2026-10-20"
