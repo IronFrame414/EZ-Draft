@@ -57,22 +57,33 @@ export const fieldMeasureOpsSchema = z.strictObject({
   note: z.string().min(1).max(FIELD_NOTE_MAX_CHARS).nullable(),
 });
 
+// EZD-1410 (S17 Tab: Photo; lib/outbox/field-action.ts PhotoPinOps): the ops of a photo_pin. The database checks the
+// same and that the issue, when named, is the project's (supabase/migrations/20261210140000_photo_pin_action.sql).
+export const photoPinOpsSchema = z.strictObject({
+  issueId: UUID.nullable(),
+  roomId: UUID.nullable(),
+  xy: point,
+  note: z.string().min(1).max(FIELD_NOTE_MAX_CHARS).nullable(),
+});
+
 /**
- * False when a kind's ops are known to be wrong: a field_measure_send whose rooms are not a room list, or a
- * measurement or conflict_flag that is not a measurement. The route answers 400 after its permission checks.
+ * False when a kind's ops are known to be wrong: a field_measure_send whose rooms are not a room list, a
+ * measurement or conflict_flag that is not a measurement, or a photo_pin that is not a pin. The route answers 400
+ * after its permission checks.
  */
 export function fieldActionOpsValid(body: Pick<SyncBody, 'kind' | 'ops'>): boolean {
   if (body.kind === 'field_measure_send') return fieldMeasureSendOpsSchema.safeParse(body.ops).success;
   if (body.kind === 'measurement' || body.kind === 'conflict_flag')
     return fieldMeasureOpsSchema.safeParse(body.ops).success;
+  if (body.kind === 'photo_pin') return photoPinOpsSchema.safeParse(body.ops).success;
   return true;
 }
 
 // EZD-1407: the row a recorded measurement (field_measurement) or conflict_flag (field_pin) made, for its event.
-// Null when it cannot be read back.
+// EZD-1410: and the field_pin a photo_pin made. Null when it cannot be read back.
 export async function fieldMeasureRow(
   client: DbClient,
-  kind: 'measurement' | 'conflict_flag',
+  kind: 'measurement' | 'conflict_flag' | 'photo_pin',
   changeId: string,
 ): Promise<{ id: string; photo: string | null } | null> {
   const { data, error } = await client

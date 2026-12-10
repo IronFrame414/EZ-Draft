@@ -56,6 +56,17 @@ export type FieldMeasureOps = {
   note: string | null;
 };
 
+// EZD-1410 (S17 Tab: Photo "Camera capture, then tap the plan to pin, then add a note"; vault/build/assumptions/
+// EZD-1410.md Settled "Capture and pin"): the ops of a `photo_pin`, a field_pin of kind note. xy is the tapped point in
+// model inches (y up); issueId the pack the phone was viewing; roomId the room chip, null for All. The photo travels as
+// the action's photo (a photo pin always has one).
+export type PhotoPinOps = {
+  issueId: string | null;
+  roomId: string | null;
+  xy: { x: number; y: number };
+  note: string | null;
+};
+
 // queued: waiting to send. refused: the server refused it for good (kept on the device, never dropped; 03b rule 9).
 export type FieldActionState = 'queued' | 'refused';
 

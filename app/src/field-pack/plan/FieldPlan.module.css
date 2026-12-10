@@ -30,6 +30,18 @@
   cursor: pointer;
 }
 
+.pin {
+  cursor: pointer;
+}
+
+.pin:focus-visible circle:last-child {
+  stroke: var(--ez-ink);
+}
+
+.pinStill {
+  pointer-events: none;
+}
+
 .bubble:focus-visible circle {
   stroke: var(--ez-cobalt);
   stroke-width: 2px;

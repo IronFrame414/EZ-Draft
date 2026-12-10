@@ -419,6 +419,19 @@ export const es = {
   'field.pack.measure.note': 'Nota (opcional)',
   'field.pack.measure.queued': 'Guardado en este teléfono. Se enviará cuando vuelvas a tener conexión.',
   'field.pack.measure.send_failed': 'No se pudo guardar en este teléfono. Inténtalo de nuevo.',
+  // EZD-1410 (S17 Tab: Photo, Photo pin; vault/build/assumptions/EZD-1410.md Settled "Wording for Josh" and Open rows).
+  'field.pack.photo.take': 'Tomar foto',
+  'field.pack.photo.place_hint': 'Toca el plano para colocar la marca',
+  'field.pack.photo.note': 'Agregar una nota',
+  'field.pack.photo.save': 'Guardar marca',
+  'field.pack.photo.not_uploaded': 'La foto aún no se ha subido',
+  'field.pack.photo.saved': 'Marca guardada',
+  'field.pack.photo.type': 'Elige una foto JPEG, PNG o HEIC.',
+  'field.pack.photo.size': 'Esta foto pesa más de 20 MB.',
+  'field.pack.photo.unreadable': 'No se pudo leer esta foto. Prueba con otra.',
+  'field.pack.photo.load_failed': 'No se pudo cargar la foto.',
+  'field.pack.photo.pin': 'Marca de foto',
+  'field.pack.photo.photo_alt': 'Foto de esta marca',
   // EZD-1409: la pestaña Tareas.
   'field.tasks.empty': 'Todavía no hay tareas en este paquete de obra.',
   'field.tasks.check': 'Marcar como hecha: {task}',
@@ -601,4 +614,5 @@ export const es = {
   'field.event.export.responsibility_acknowledged': 'Responsabilidad aceptada al exportar',
   'field.event.field_pack.responsibility_acknowledged': 'Responsabilidad aceptada al emitir el paquete de campo',
   'field.event.field_pack.pdf_saved': 'PDF del paquete de campo guardado',
+  'field.event.field_photo.added': 'Foto de campo agregada',
 } as const satisfies Record<SpanishKey, Message>;

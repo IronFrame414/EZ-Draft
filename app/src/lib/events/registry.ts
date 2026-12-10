@@ -106,6 +106,9 @@ export const EVENTS = {
   // EZD-1411 (S17 Events "field_pack.pdf_saved (new)"; assumptions EZD-1411 Settled "Offline Save PDF"): Save PDF on
   // the phone, a pdf_saved field action (queued offline), emitted by the field-actions route when it is recorded.
   'field_pack.pdf_saved': { kind: 'internal' },
+  // EZD-1410 (S17 Events "field_photo.added (new)"; vault/build/assumptions/EZD-1410.md Settled "Capture and pin"): a
+  // photo pin from a phone, emitted by the field-actions route when its photo_pin action is recorded.
+  'field_photo.added': { kind: 'internal' },
   // EZD-1402 (phase-14 EZD-1402 "offline_change.synced"): a queued field action recorded on reconnect.
   'offline_change.synced': { kind: 'internal' },
   // EZD-1201 (07 share_link.expiring): written as the event_log row by sweep_share_link_reminders.
@@ -440,6 +443,18 @@ export interface EventPayloads {
   };
   // EZD-1411: which issue's PDF, in which language, and the field action that recorded it.
   'field_pack.pdf_saved': { projectId: string; fieldPackIssueId: string; language: 'en' | 'es'; changeId: string };
+  // EZD-1410: the pin, the field action that recorded it, where, its photo's path and note, who and when.
+  'field_photo.added': {
+    projectId: string;
+    pinId: string | null;
+    changeId: string;
+    roomId: string | null;
+    xy: { x: number; y: number };
+    photo: string | null;
+    note: string | null;
+    by: string;
+    at: string;
+  };
   'field_pack.issued': {
     projectId: string;
     fieldPackIssueId: string;

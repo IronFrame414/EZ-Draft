@@ -159,7 +159,7 @@ describe('EZD-1402 offline_change', () => {
     const r = await syncFieldAction(
       db(crew),
       pA,
-      body({ id, kind: 'photo_pin', ops: { x: 0.25, y: 0.75 }, photo: 'jpg' }),
+      body({ id, kind: 'photo_pin', ops: { issueId: null, roomId: null, xy: { x: 0.25, y: 0.75 }, note: null }, photo: 'jpg' }),
     );
     expect(r).toMatchObject({ ok: true, status: 'synced' });
     expect(await rowOf(id)).toMatchObject({ kind: 'photo_pin', photo_path: path, app_user_id: crew.appUserId });
@@ -170,7 +170,7 @@ describe('EZD-1402 offline_change', () => {
       upload: null,
     });
     expect(
-      await syncFieldAction(db(crew), pA, body({ id, kind: 'photo_pin', ops: { x: 0.25, y: 0.75 }, photo: 'jpg' })),
+      await syncFieldAction(db(crew), pA, body({ id, kind: 'photo_pin', ops: { issueId: null, roomId: null, xy: { x: 0.25, y: 0.75 }, note: null }, photo: 'jpg' })),
     ).toMatchObject({ ok: true, status: 'duplicate' });
     // Someone else, or another kind, cannot reuse the id.
     expect(await startFieldPhoto(db(crew), pA, { id, kind: 'measurement', photo: 'jpg' })).toEqual({

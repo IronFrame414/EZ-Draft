@@ -10,6 +10,8 @@
 // The opened view (PlanViews.tsx) loads on the first tap (LazyPart.tsx), so the page's first download leaves it out.
 // EZD-1406: the Measure tab (MeasurePanel.tsx, loaded on its tap) draws the plan in the same PanZoom with a `tool`
 // that sees the pointer first and draws over the plan; its logic stays in its own chunk.
+// EZD-1410 (S17 Photo pin "Tap opens photo + note"; Layers "Photo pins"): the photo pins on the shown floor are drawn
+// over the plan while the Photo pins switch is on (PinMarks); a tap on one goes to `onPin`.
 import {
   useRef,
   useState,
@@ -25,6 +27,7 @@ import { MarkSvg, viewBoxOf, viewBoxText, type ViewBox } from './DrawingSvg';
 import type { Mark } from './marks';
 import { MAX_SCALE, ZOOM_STEP, ZoomButtons } from './ZoomButtons';
 import type { FieldPlanData } from './plan-drawing';
+import { pinRadius, pinsOn, type PlanPin } from '../photo-pins';
 import styles from './FieldPlan.module.css';
 
 export type FieldPlanProps = {
@@ -36,6 +39,9 @@ export type FieldPlanProps = {
   // Tests open a detail or an elevation as drawn after a tap.
   readonly initialDetail?: string | null;
   readonly initialElevation?: string | null;
+  // EZD-1410: the photo pins (all floors; the shown floor's are drawn) and what a tap on one does.
+  readonly pins?: readonly PlanPin[];
+  readonly onPin?: (pin: PlanPin) => void;
 };
 
 const MIN_SCALE = 0.25;
@@ -57,6 +63,8 @@ export function FieldPlan({
   layers,
   initialDetail = null,
   initialElevation = null,
+  pins = [],
+  onPin,
 }: FieldPlanProps): ReactElement {
   const t = useT();
   const chosen = room === null ? undefined : plan.rooms.find((r) => lower(r.id) === lower(room));
@@ -112,6 +120,9 @@ export function FieldPlan({
                 <circle cx={c.at.x} cy={-c.at.y} r={c.radius * 1.5} fill="transparent" stroke="none" />
               </g>
             ))}
+            {layers.has('photo_pins') ? (
+              <PinMarks pins={pinsOn(pins, plan, level)} r={pinRadius(base)} onPin={onPin} />
+            ) : null}
           </PanZoom>
         )}
       </div>
@@ -183,6 +194,62 @@ export function FieldPlan({
         </LazyPart>
       ) : null}
     </div>
+  );
+}
+
+/** EZD-1410: photo pins as markers of radius `r` (model inches); with `onPin` each is a button that opens the pin. */
+export function PinMarks({
+  pins,
+  r,
+  onPin,
+}: {
+  pins: readonly PlanPin[];
+  r: number;
+  onPin?: ((pin: PlanPin) => void) | undefined;
+}): ReactElement {
+  const t = useT();
+  return (
+    <>
+      {pins.map((p) => {
+        const local = p.source.kind === 'local';
+        const open = onPin === undefined ? undefined : () => onPin(p);
+        return (
+          <g
+            key={p.key}
+            className={open === undefined ? styles.pinStill : styles.pin}
+            data-testid="photo-pin"
+            data-pin={p.key}
+            data-state={local ? 'queued' : 'synced'}
+            data-x={p.xy.x}
+            data-y={p.xy.y}
+            {...(open === undefined
+              ? { 'aria-hidden': true }
+              : {
+                  role: 'button',
+                  tabIndex: 0,
+                  'aria-label': t('field.pack.photo.pin'),
+                  onClick: open,
+                  onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    e.preventDefault();
+                    open();
+                  },
+                })}
+          >
+            {/* The tap target, a finger wide at the opening zoom. */}
+            <circle cx={p.xy.x} cy={-p.xy.y} r={r * 2} fill="transparent" stroke="none" />
+            <circle
+              cx={p.xy.x}
+              cy={-p.xy.y}
+              r={r}
+              fill={local ? 'var(--ez-amber-strong)' : 'var(--ez-cobalt)'}
+              stroke="var(--ez-surface)"
+              strokeWidth={r / 3}
+            />
+          </g>
+        );
+      })}
+    </>
   );
 }
 

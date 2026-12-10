@@ -133,6 +133,8 @@ export const EVENT_LOG: EventLogRules = {
   'field_pack.issued': TRANSACTION,
   // EZD-1411: written after the Save PDF field action is recorded.
   'field_pack.pdf_saved': SINK,
+  // EZD-1410: written after the photo_pin field action is recorded.
+  'field_photo.added': SINK,
   'offline_change.synced': SINK,
   // EZD-1201: written by sweep_share_link_reminders in the reminder transaction.
   'share_link.expiring': TRANSACTION,

@@ -13,6 +13,9 @@
 // field.conflict_flagged): a measurement (Send field measurement) or a conflict_flag (Flag conflict) carries
 // FieldMeasureOps; other ops are refused (400). The database writes the field_measurement or field_pin row, opens the
 // review item and notifies the office in the same transaction as the record; once recorded the route emits the event.
+// EZD-1410 (S17 Tab: Photo; Events field_photo.added): a photo_pin (Photo notes) carries PhotoPinOps; other ops are
+// refused (400). The database writes the field_pin of kind note in the same transaction as the record
+// (20261210140000_photo_pin_action.sql); once recorded the route emits field_photo.added once.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { completedTask } from '../../../../../server/field-tasks/completed';
@@ -31,6 +34,7 @@ import {
   fieldMeasureOpsSchema,
   fieldMeasureRow,
   fieldMeasureSendOpsSchema,
+  photoPinOpsSchema,
   syncBodySchema,
   syncFieldAction,
 } from '../../../../../server/outbox/field-actions';
@@ -127,6 +131,27 @@ export async function POST(
           if (kind === 'measurement')
             await emit('field.measurement_submitted', { measurementId: row?.id ?? null, ...rest }, ctx);
           else await emit('field.conflict_flagged', { pinId: row?.id ?? null, ...rest }, ctx);
+        });
+      }
+      if (body.kind === 'photo_pin') {
+        const ops = photoPinOpsSchema.parse(body.ops);
+        await reported(async () => {
+          const row = await fieldMeasureRow(client as unknown as DbClient, 'photo_pin', body.id);
+          await emit(
+            'field_photo.added',
+            {
+              projectId: id,
+              pinId: row?.id ?? null,
+              changeId: body.id,
+              roomId: ops.roomId,
+              xy: ops.xy,
+              photo: row?.photo ?? null,
+              note: ops.note,
+              by: p.session.appUserId,
+              at: r.syncedAt,
+            },
+            ctx,
+          );
         });
       }
       const sent =

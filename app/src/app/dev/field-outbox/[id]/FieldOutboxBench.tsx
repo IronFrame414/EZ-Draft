@@ -42,7 +42,8 @@ export function FieldOutboxBench({ projectId }: { projectId: string }): ReactEle
     await sync.add({
       projectId,
       kind: 'photo_pin',
-      ops: { x: 0.5, y: 0.5, note: 'Bench photo' },
+      // EZD-1410: a photo pin's ops (PhotoPinOps).
+      ops: { issueId: null, roomId: null, xy: { x: 0.5, y: 0.5 }, note: 'Bench photo' },
       photo: { blob: photo, ext },
     });
     await read();
