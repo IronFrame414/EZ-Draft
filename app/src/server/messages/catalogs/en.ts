@@ -5974,6 +5974,17 @@ export const en = {
   'field.phone3d.close': 'Close',
   'field.phone3d.measure_delete': 'Delete measurement',
   'field.phone3d.measure_new': 'New',
+  // EZD-1503: the 3D tab's view cube and Home for a Spanish crew; the page sends them in place of the office.scene3d
+  // labels the shared 3D view reads (field-pack/page-messages.ts). English as the office labels.
+  'field.phone3d.view.top': 'TOP',
+  'field.phone3d.view.front': 'FRONT',
+  'field.phone3d.view.right': 'RIGHT',
+  'field.phone3d.view.top_view': 'Top view',
+  'field.phone3d.view.front_view': 'Front view',
+  'field.phone3d.view.right_view': 'Right side view',
+  'field.phone3d.view.corner_view': 'Isometric view',
+  'field.phone3d.view.home': 'Home (reset view)',
+  'field.phone3d.view.fit': 'Fit to screen',
   // EZD-1406: the Measure tab (board S17Field: "Drawing", "dwg 36"", the tolerance notice; the rest is wording for
   // Josh, vault/build/assumptions/EZD-1406.md).
   'field.pack.measure.hint': 'Tap two points',

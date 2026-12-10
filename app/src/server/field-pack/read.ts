@@ -24,11 +24,12 @@ import type {
   FieldPackTask,
   FieldPackView,
 } from '../../field-pack/types';
-import { fieldPlanData, parseObjects } from '../../field-pack/plan/plan-drawing';
+import { fieldPlanData, parseObjects, type KeynoteSpanish } from '../../field-pack/plan/plan-drawing';
 import { measureTargets } from '../../field-pack/measure-targets';
 import { effectiveValue } from '../../lib/defaults/values';
 import { reviewTolerance } from '../../lib/imports/review-conflicts';
 import { loadTenantDefaults } from '../defaults/defaults';
+import { normalizePhrase } from '../translation/store';
 import { readVersion } from '../versions/versions';
 
 export type { FieldPack, FieldPackRoom, FieldPackTask, FieldPackView };
@@ -76,18 +77,19 @@ export async function readFieldPack(client: Client, projectId: string): Promise<
     schema_version: o.schemaVersion,
     data: o.data,
   }));
-  const [tasks, finishNames, defaults, pins] = await Promise.all([
+  const [tasks, finishNames, defaults, pins, keynoteEs] = await Promise.all([
     readTasks(client, projectId, issue.data.task_ids),
     readFinishNames(client, objects),
     loadTenantDefaults(client),
     readPins(client, projectId),
+    readKeynoteSpanish(client, issue.data.id),
   ]);
   // EZD-1405: the Plan tab's drawing is built here, so the phone's first download holds no drawing code.
   // EZD-1406: so are the Measure tab's snap targets.
   const model: FieldPackModel = {
     objects,
     finishNames,
-    plan: fieldPlanData(objects, finishNames),
+    plan: fieldPlanData(objects, finishNames, keynoteEs),
     measure: measureTargets(parseObjects(objects)),
   };
   const no = version.data?.version_no ?? null;
@@ -216,4 +218,15 @@ async function readPins(client: Client, projectId: string): Promise<FieldPackPin
     });
   }
   return out;
+}
+
+// EZD-1503 (AC-EZD-1503-1): the Spanish of the issue's detail keynotes, for a Spanish user only (the lookup answers
+// nothing for an English one, migration 20261211150000_field_pack_keynotes_es.sql); null when there is none, so the
+// details keep their English.
+async function readKeynoteSpanish(client: Client, issueId: string): Promise<KeynoteSpanish | null> {
+  const rows = await client.rpc('field_pack_keynotes_es', { p_issue: issueId });
+  if (rows.error) throw rows.error;
+  if (rows.data.length === 0) return null;
+  const es = new Map(rows.data.map((r) => [r.phrase_en, r.text_es]));
+  return (english) => es.get(normalizePhrase(english));
 }

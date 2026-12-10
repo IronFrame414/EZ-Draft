@@ -2923,6 +2923,11 @@ isOneToOne: false
 "fail_device_render":
 { Args: { "p_render": string }; Returns: Json
                            },
+"field_pack_keynotes_es":
+{ Args: { "p_issue": string }; Returns: {
+              "phrase_en": string,"text_es": string
+            }[]
+                           },
 "field_task_office_check":
 { Args: { "p_project": string }; Returns: string
                            },

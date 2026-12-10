@@ -404,6 +404,16 @@ export const es = {
   'field.phone3d.close': 'Cerrar',
   'field.phone3d.measure_delete': 'Borrar medida',
   'field.phone3d.measure_new': 'Nueva',
+  // EZD-1503: el cubo de vistas y Inicio de la pestaña 3D (para que Josh lo confirme, vault/build/assumptions/EZD-1503.md).
+  'field.phone3d.view.top': 'SUPERIOR',
+  'field.phone3d.view.front': 'FRENTE',
+  'field.phone3d.view.right': 'DERECHA',
+  'field.phone3d.view.top_view': 'Vista superior',
+  'field.phone3d.view.front_view': 'Vista de frente',
+  'field.phone3d.view.right_view': 'Vista lateral derecha',
+  'field.phone3d.view.corner_view': 'Vista isométrica',
+  'field.phone3d.view.home': 'Inicio (restablecer vista)',
+  'field.phone3d.view.fit': 'Ajustar a la pantalla',
   // EZD-1406: la pestaña Medir (traducción para que Josh la confirme, vault/build/assumptions/EZD-1406.md).
   'field.pack.measure.hint': 'Toca dos puntos',
   'field.pack.measure.a_to_b': 'A a B',

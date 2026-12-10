@@ -395,11 +395,30 @@ function rounded<T>(value: T): T {
   return value;
 }
 
+// EZD-1503 (AC-EZD-1503-1 "a keynote's Spanish in a detail opened on the phone"): `keynoteEs` answers a keynote's
+// Spanish from the server lookup for a Spanish user (undefined: none yet); an opened detail lists that Spanish, and a
+// keynote with no Spanish keeps its English. Only the phone's detail views read it: sheets and PDFs keep the English
+// (13a R24 #9).
+export type KeynoteSpanish = (english: string) => string | undefined;
+
+function keynotesInSpanish(objects: ModelObject[], keynoteEs: KeynoteSpanish | null): ModelObject[] {
+  if (keynoteEs === null) return objects;
+  return objects.map((o) => {
+    if (o.type !== 'detail') return o;
+    const d = o.data as DetailData;
+    return {
+      ...o,
+      data: { ...d, keynotes: d.keynotes.map((k) => ({ ...k, text: keynoteEs(k.text) ?? k.text })) },
+    } as ModelObject;
+  });
+}
+
 export function fieldPlanData(
   stored: readonly StoredObject[],
   finishNames: Readonly<Record<string, string>>,
+  keynoteEs: KeynoteSpanish | null = null,
 ): FieldPlanData {
-  const objects = parseObjects(stored);
+  const objects = keynotesInSpanish(parseObjects(stored), keynoteEs);
   const levels: string[] = [];
   const first = planLevel(objects, null);
   if (first !== null) levels.push(first);
