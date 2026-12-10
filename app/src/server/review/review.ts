@@ -9,6 +9,7 @@ import {
   type ReviewSource,
   type ReviewSummary,
 } from '../../lib/review/sources';
+import { fieldConflictsPath } from '../../lib/field-conflicts/types';
 import { fieldMeasurementsPath } from '../../lib/field-measurements/types';
 import type { Database } from '../db/database.types';
 
@@ -50,14 +51,18 @@ export async function readReviewSummary(
   // with "Open in Import review" (EZD-1418 opened Import review of the newest room set from here).
   // EZD-1204 (assumptions EZD-1204 Settled "Where the contractor reads sheet comments"): the Client comments line
   // opens the list of open client pins inside the review list; its href is that list's read.
+  // EZD-1414 (assumptions EZD-1414 Settled "The list"): the Field conflicts line opens the Field conflicts list (a left
+  // panel mode on the editor's Plan view).
   return {
     count,
     groups: groups.map((g) =>
       g.source === 'field_measure'
         ? { ...g, href: fieldMeasurementsPath(projectId) }
-        : g.source === 'client_comment'
-          ? { ...g, href: `/api/projects/${encodeURIComponent(projectId)}/client-comments` }
-          : g,
+        : g.source === 'field_conflict'
+          ? { ...g, href: fieldConflictsPath(projectId) }
+          : g.source === 'client_comment'
+            ? { ...g, href: `/api/projects/${encodeURIComponent(projectId)}/client-comments` }
+            : g,
     ),
   };
 }

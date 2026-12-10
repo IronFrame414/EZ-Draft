@@ -31,10 +31,14 @@ export function readSummary(body: unknown): ReviewSummary | null {
     // EZD-1418: a line may open a page of this app (field measurements: Import review); anything else is dropped.
     // EZD-1216: or the Client comments list's read (EZD-1204's line, opened inside the review list), which this
     // check dropped, so the line showed as plain text and the list could not be opened.
+    // EZD-1414: or the editor's review mode for the line (Field conflicts list; S21 for Field measurements, whose
+    // line EZD-1413 pointed at ?review=field-measurements but this check dropped).
     const page =
       typeof href === 'string' &&
       (/^\/projects\/[^/?#]+\/import\/[^/?#]+$/.test(href) ||
-        (source === 'client_comment' && /^\/api\/projects\/[^/?#]+\/client-comments$/.test(href)));
+        (source === 'client_comment' && /^\/api\/projects\/[^/?#]+\/client-comments$/.test(href)) ||
+        (source === 'field_conflict' && /^\/projects\/[^/?#]+\?review=field-conflicts$/.test(href)) ||
+        (source === 'field_measure' && /^\/projects\/[^/?#]+\?review=field-measurements$/.test(href)));
     out.push(page ? { source, count: n, href: href as string } : { source, count: n });
   }
   return { count, groups: out };

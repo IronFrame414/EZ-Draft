@@ -6,6 +6,7 @@
 // the inspector stay in step and survive the editor's reopen after an Approve. A row selects the measured object and
 // brings it into view on the plan (the plan's own selection outline is the highlight).
 import { useEffect, type ReactElement } from 'react';
+import { fieldConflictsPath } from '../../lib/field-conflicts/types';
 import type { EditorFeatureContext } from '../features/types';
 import type { FeaturePage } from '../shared/feature-page';
 import { FieldMeasurementsCanvas } from './FieldMeasurementsCanvas';
@@ -60,6 +61,7 @@ export function FieldMeasurementsPart({ part, ctx, onClose }: FieldMeasurementsP
         onClose={onClose}
         onRetry={() => void loadReview(ui, projectId)}
         showObject={showObject}
+        conflictsHref={fieldConflictsPath(projectId)}
       />
     );
   return (

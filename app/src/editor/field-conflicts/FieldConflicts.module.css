@@ -1,0 +1,208 @@
+/* EZD-1414 (Q-0781: no board; the style of board S21FieldMeasReview): the Field conflicts list's left panel part and
+   the shown conflict's pin over the plan. */
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ez-divider);
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--ez-text-16);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-slate-700);
+  cursor: pointer;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-10);
+}
+
+.row[aria-current='true'] {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt-tint);
+}
+
+.rowTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flag {
+  display: inline-flex;
+  color: var(--ez-amber-text);
+}
+
+.rowTitle {
+  flex: 1;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.rowLine {
+  padding-left: 24px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.pillAmber {
+  padding: 2px 8px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+}
+
+.quote {
+  padding-left: 24px;
+  font-size: var(--ez-text-13);
+  color: var(--ez-ink);
+}
+
+.thumb {
+  width: 96px;
+  height: 72px;
+  margin-left: 24px;
+  padding: 0;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-8);
+  overflow: hidden;
+  background: var(--ez-surface-sunken);
+  cursor: pointer;
+}
+
+.thumbImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoFull {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  border: none;
+  background: var(--ez-overlay);
+  cursor: zoom-out;
+}
+
+.photoFull img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 0 0 24px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  padding-left: 24px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ez-cobalt-link);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  cursor: pointer;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+/* The shown conflict's pin: an amber ring with a dot, centred on the pin's place, moved on camera changes. */
+.markerLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--ez-amber);
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-amber-tint);
+}

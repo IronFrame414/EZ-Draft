@@ -5,6 +5,7 @@
 // outside: amber", "Filter: Pending / Approved / Rejected | Default Pending"; States empty, stale; board
 // S21FieldMeasReview left panel; vault/build/assumptions/EZD-1413.md Settled "Where the screen opens", "Board's
 // Field-measure rooms card", "Stale"): the left panel part. The back arrow returns to the panel's tabs.
+import Link from 'next/link';
 import type { ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { objectLabel } from '../../lib/field-measurements/label';
@@ -27,6 +28,8 @@ export type PanelProps = {
   onRetry: () => void;
   /** Selects the measured object on the plan and brings it into view. */
   showObject: (objectId: string) => void;
+  /** EZD-1414: the Field conflicts list's address (board S21 footnote "Conflicts (1)"); no link when not given. */
+  conflictsHref?: string;
   now?: Date;
 };
 
@@ -38,7 +41,14 @@ const EMPTY: Record<MeasurementStatus, MessageKey> = {
   rejected: 'office.field_measurements.empty_rejected',
 };
 
-export function FieldMeasurementsPanel({ ui, onClose, onRetry, showObject, now }: PanelProps): ReactElement {
+export function FieldMeasurementsPanel({
+  ui,
+  onClose,
+  onRetry,
+  showObject,
+  conflictsHref,
+  now,
+}: PanelProps): ReactElement {
   const t = useT();
   const s = useReviewUi(ui);
   const at = now ?? new Date();
@@ -185,7 +195,19 @@ export function FieldMeasurementsPanel({ ui, onClose, onRetry, showObject, now }
 
       <p className={styles.footnote}>
         <Icon name="info" size={14} />
-        {t('office.field_measurements.conflicts_note')}
+        {conflictsHref === undefined || view === null ? (
+          t('office.field_measurements.conflicts_note')
+        ) : (
+          // EZD-1414 (board S21 "Flagged conflicts are listed separately under Conflicts (1)."): the link opens the
+          // Field conflicts list; this screen closes first so the list takes the left panel alone.
+          <span>
+            {t('office.field_measurements.conflicts_note_lead')}{' '}
+            <Link href={conflictsHref} onClick={onClose} data-testid="field-measurements-conflicts-link">
+              {t('office.field_measurements.conflicts_link', { count: view.openConflicts ?? 0 })}
+            </Link>
+            .
+          </span>
+        )}
       </p>
     </div>
   );

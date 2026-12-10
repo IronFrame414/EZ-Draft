@@ -93,7 +93,7 @@ async function readSentRooms(client: Db, projectId: string): Promise<SentRoomSet
 
 /** The screen's read: every measurement of the project (newest first), the tolerance and the sent rooms. */
 export async function readFieldMeasurements(client: Db, projectId: string): Promise<FieldMeasurementsView> {
-  const [rows, objects, tolerance, sentRooms, sent] = await Promise.all([
+  const [rows, objects, tolerance, sentRooms, sent, openConflicts] = await Promise.all([
     client
       .from('field_measurement')
       .select(
@@ -117,6 +117,17 @@ export async function readFieldMeasurements(client: Db, projectId: string): Prom
       .then(({ data, error }) => {
         if (error) throw error;
         return data;
+      }),
+    // EZD-1414: the count on the footnote's Conflicts link (board S21 "Conflicts (1)").
+    client
+      .from('field_pin')
+      .select('id', { count: 'exact', head: true })
+      .eq('project_id', projectId)
+      .eq('kind', 'conflict')
+      .eq('status', 'open')
+      .then(({ count, error }) => {
+        if (error) throw error;
+        return count ?? 0;
       }),
   ]);
 
@@ -190,7 +201,7 @@ export async function readFieldMeasurements(client: Db, projectId: string): Prom
       };
     }),
   );
-  return { tolerance, measurements, sentRooms };
+  return { tolerance, measurements, sentRooms, openConflicts };
 }
 
 type MeasurementRow = {

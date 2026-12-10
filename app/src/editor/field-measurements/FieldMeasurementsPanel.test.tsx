@@ -218,3 +218,21 @@ describe('EZD-1413 field measurements inspector', () => {
     expect(tags(html, 'field-measurement-approve')).toEqual([]);
   });
 });
+
+describe('EZD-1414 the footnote links to the Field conflicts list', () => {
+  it('board S21 "Flagged conflicts are listed separately under Conflicts (1)."', () => {
+    const html = wrap(
+      <FieldMeasurementsPanel
+        ui={uiWith(view({ openConflicts: 1 }))}
+        onClose={() => {}}
+        onRetry={() => {}}
+        showObject={() => {}}
+        conflictsHref="/projects/p1?review=field-conflicts"
+        now={NOW}
+      />,
+    );
+    expect(html).toMatch(
+      /Flagged conflicts are listed separately under <a [^>]*href="\/projects\/p1\?review=field-conflicts"[^>]*>Conflicts \(1\)<\/a>\./,
+    );
+  });
+});

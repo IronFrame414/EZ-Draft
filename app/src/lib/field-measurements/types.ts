@@ -55,6 +55,8 @@ export type FieldMeasurementsView = {
   tolerance: number;
   measurements: FieldMeasurementView[];
   sentRooms: SentRoomSet[];
+  /** EZD-1414 (board S21 "Flagged conflicts are listed separately under Conflicts (1)"): the open field conflicts. */
+  openConflicts?: number;
 };
 
 export type ApproveConflictView = {

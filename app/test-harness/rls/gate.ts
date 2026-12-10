@@ -656,4 +656,6 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
       p_lock_epoch: null,
     },
   },
+  // EZD-1414: Mark resolved on a field conflict, authenticated only.
+  { fn: 'resolve_field_conflict', args: { p_project: null, p_pin: null } },
 ];

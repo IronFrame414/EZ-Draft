@@ -163,7 +163,11 @@ describe('EZD-127 review route', () => {
     state.store = new Map(mCookies);
     const list = await get(project, '?list=1');
     expect(list.res.status).toBe(200);
-    expect(list.json).toEqual({ count: 1, groups: [{ source: 'field_conflict', count: 1 }] });
+    // EZD-1414: the Field conflicts line opens the Field conflicts list in the editor.
+    expect(list.json).toEqual({
+      count: 1,
+      groups: [{ source: 'field_conflict', count: 1, href: `/projects/${project}?review=field-conflicts` }],
+    });
     noStore(list.res);
   }, 120000);
 });

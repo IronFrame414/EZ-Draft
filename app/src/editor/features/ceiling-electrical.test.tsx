@@ -345,8 +345,15 @@ describe('EZD-1913b useFeaturePages', () => {
     }
     renderToStaticMarkup(<Host />);
     // EZD-1106: the Render tab's page hook (its setup store) joins the list. EZD-1413: so does the Field measurements
-    // review's (its open state).
-    expect(spy).toHaveBeenCalledWith(['ceiling', 'electrical', 'field-measurements', 'reference', 'render']);
+    // review's (its open state). EZD-1414: and the Field conflicts list's (its open state).
+    expect(spy).toHaveBeenCalledWith([
+      'ceiling',
+      'electrical',
+      'field-conflicts',
+      'field-measurements',
+      'reference',
+      'render',
+    ]);
   });
 });
 

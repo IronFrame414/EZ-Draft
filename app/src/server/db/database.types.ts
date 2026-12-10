@@ -3256,6 +3256,9 @@ isOneToOne: false
 "resend_invite":
 { Args: { "p_ip"?: unknown,"p_membership_id": string,"p_secret": string,"p_token_sha256": string }; Returns: Json
                            },
+"resolve_field_conflict":
+{ Args: { "p_pin": string,"p_project": string }; Returns: Json
+                           },
 "resolve_render_link":
 { Args: { "p_token_hash": string }; Returns: Json
                            },

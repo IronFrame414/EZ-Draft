@@ -234,6 +234,17 @@ export const SCREEN_MESSAGES = {
     'office.review.conflict_',
     'office.review.corner_',
   ],
+  // EZD-1414: the Field conflicts list (left panel), loaded when it first opens; objects are named as the field
+  // measurements review names them.
+  'field-conflicts': [
+    'office.conflicts.object.',
+    'office.field_conflicts.',
+    // The deltas and lengths are written by the review screen's helpers (editor/field-measurements/review-ui.ts).
+    'office.field_measurements.decide_failed',
+    'office.field_measurements.object.',
+    'office.fixtures.kind.',
+    'office.notifications.time.',
+  ],
   // EZD-2036: the Versions tab's Project history link, loaded with the tab, so the editor page sends nothing new.
   // EZD-2065: and the panel's own words, no longer in the editor page's first messages.
   'versions-panel': [
