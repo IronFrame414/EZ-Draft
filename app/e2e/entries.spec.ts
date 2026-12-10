@@ -248,11 +248,11 @@ test.describe('EZD-020 entry points and lazy chunks', () => {
     expect(
       fieldSection.includes(String(size)) || fieldSection.includes(size.toLocaleString('en-US')),
     ).toBe(true);
-    const root = findRepoRoot();
-    if (existsSync(path.join(root, 'app', 'src', 'instrumentation-client.ts'))) {
-      for (const id of ['entry-contents:field-pack', 'entry-contents:editor']) {
-        expect(rowOf(r.res, id).details.watch?.['@sentry/'] ?? 0, id).toBeGreaterThan(0);
-      }
+    // EZD-2080: the Sentry SDK is downloaded at the first error or the first input (lib/errors/browser-start.ts),
+    // so no entry's first download holds it; the entry holds the error watcher that asks for it.
+    for (const id of ['entry-contents:field-pack', 'entry-contents:editor']) {
+      expect(rowOf(r.res, id).details.watch?.['@sentry/'] ?? 0, id).toBe(0);
+      expect(Object.keys(rowOf(r.res, id).details.modules ?? {}), id).toContain('app:lib/errors/browser-start.ts');
     }
   });
 });
@@ -330,6 +330,10 @@ test.describe('EZD-341 office entry size and Sentry start', () => {
       });
       await page.goto(url);
       await page.waitForLoadState('load');
+      await page.waitForTimeout(1000);
+      // EZD-2080: the SDK is downloaded at the first input (lib/errors/browser-start.ts), so the pointer is moved
+      // and the scripts read are the page's own and the SDK's.
+      await page.mouse.move(20, 20);
       await page.waitForTimeout(1000);
       await Promise.all(pending);
       const joined = bodies.join('\n');

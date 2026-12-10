@@ -112,7 +112,8 @@ test.describe('EZD-1104b Local worker program', () => {
       // connect: the worker trades the token for its key and saves it (never printed).
       const origin = test.info().project.use.baseURL!;
       const connect = startWorker(home, ['connect', token, '--url', origin, '--name', 'Office workstation']);
-      expect(await connect.exit).toBe(0);
+      // EZD-2080: a failed connect prints what the worker wrote, so a red run names its cause.
+      expect(await connect.exit, connect.out()).toBe(0);
       expect(connect.out()).toContain('Connected as Office workstation.');
       const saved = JSON.parse(await readFile(path.join(home, '.ezdraft-worker.json'), 'utf8')) as { key: string };
       expect(saved.key).toMatch(/^[A-Za-z0-9_-]{43}$/);

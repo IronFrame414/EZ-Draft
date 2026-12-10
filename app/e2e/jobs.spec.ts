@@ -71,6 +71,11 @@ test.describe('EZD-009 background jobs', () => {
       })
       .toContain('running');
 
+    // EZD-2080: the first input downloads the error reporting SDK (lib/errors/browser-start.ts), once per page. The
+    // pointer is moved here so that download is over before requests are recorded.
+    await page.mouse.move(5, 5);
+    await page.waitForLoadState('networkidle');
+
     // Record from the first running event: requests, main-frame navigations and long tasks.
     const requests: string[] = [];
     let navigations = 0;
