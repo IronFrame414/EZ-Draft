@@ -21,7 +21,7 @@ import {
 import { useT } from '../../lib/messages';
 import { BeforeAfter } from './BeforeAfter';
 import { ClientImage } from './ClientImage';
-import { CommentList, CommentPins } from './ClientComments';
+import { CommentList, CommentPins, usePenOn } from './ClientComments';
 import { renderCodeLabel, slideAfterSwipe, type ClientRenderView } from './client-page-model';
 import styles from './RenderGallery.module.css';
 
@@ -58,6 +58,8 @@ export function RenderGallery({ token, initial }: { token: string; initial?: Cli
   const [index, setIndex] = useState(0);
   const readAt = useRef(0);
   const swipeFrom = useRef<number | null>(null);
+  // EZD-1216: while the pen is on, a finger draws instead of swiping.
+  const penOn = usePenOn();
 
   const reload = useCallback(() => {
     void fetchClientRenders(token).then((renders) => {
@@ -97,7 +99,7 @@ export function RenderGallery({ token, initial }: { token: string; initial?: Cli
   const current = Math.min(index, count - 1);
 
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    swipeFrom.current = e.clientX;
+    swipeFrom.current = penOn ? null : e.clientX;
   };
   const onUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (swipeFrom.current === null) return;

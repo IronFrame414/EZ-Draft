@@ -19,7 +19,7 @@ import {
 import { Icon } from '../icon/Icon';
 import { useT } from '../../lib/messages';
 import { ClientImage } from './ClientImage';
-import { CommentButton, CommentList, CommentPins } from './ClientComments';
+import { CommentButton, CommentList, CommentPins, MarkupButton, usePenOn } from './ClientComments';
 import type { ClientPlansView, ClientSheetView } from './client-page-model';
 import styles from './ClientPlans.module.css';
 
@@ -174,6 +174,8 @@ function SheetViewer({
   const box = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const closeRef = useRef<HTMLButtonElement>(null);
+  // EZD-1216: while the pen is on, one finger draws (the pen holds that pointer) and two fingers still pinch and pan.
+  const penOn = usePenOn();
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -191,7 +193,7 @@ function SheetViewer({
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
+      if (!penOn) e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // A pointer the browser no longer tracks: the moves still arrive on the stage.
     }
@@ -212,7 +214,7 @@ function SheetViewer({
           setView((v) => zoomAbout(v, d1 / d0, mid));
         }
       }
-    } else {
+    } else if (!penOn) {
       setView((v) =>
         v.scale === 1 ? v : { ...v, x: v.x + after.x - before.x, y: v.y + after.y - before.y },
       );
@@ -279,7 +281,10 @@ function SheetViewer({
       {/* EZD-1204 (S18 Comment "next tap on image or plan drops a pin"): the open sheet's comments and Comment. */}
       <div className={styles.viewerComments}>
         <CommentList target={{ sheet: sheet.number }} />
-        <CommentButton className={styles.viewerComment} />
+        <div className={styles.viewerActions}>
+          <CommentButton className={styles.viewerComment} />
+          <MarkupButton className={styles.viewerComment} />
+        </div>
       </div>
     </div>
   );

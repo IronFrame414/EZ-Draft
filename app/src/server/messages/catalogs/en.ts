@@ -6506,6 +6506,13 @@ export const en = {
   'client.comments.reply': 'Reply',
   'client.comments.failed': "Couldn't post your comment. Try again.",
   'client.comments.throttled': 'Too many comments for now. Try again in an hour.',
+  // EZD-1216: the client's pen (Q-0782; wording for Josh, assumptions EZD-1216).
+  'client.markup.button': 'Mark up',
+  'client.markup.offline': 'Connect to mark up',
+  'client.markup.hint': 'Draw on the image',
+  'client.markup.undo': 'Undo',
+  'client.markup.clear': 'Clear',
+  'client.markup.note': 'Add a note (optional)',
   // EZD-801 (S10 Detail editor; board S10Detail; vault/build/assumptions/EZD-801.md wording rows).
   'office.detail.left_panel': 'Detail parts, layers and library',
   'office.detail.inspector': 'Detail',

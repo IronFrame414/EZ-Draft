@@ -9,6 +9,14 @@
 // in comment mode, drops the new pin on the next tap; CommentList shows the target's threads, the new pin's input and
 // Reply. Nothing is queued offline: Comment, Post and Reply are disabled. No library: the client entry stays within
 // its budget.
+// EZD-1216 (Q-0782 "simple pen is all they need": freehand strokes in one colour and width with Undo and Clear, plus a
+// typed note, on a shared sheet or rendering; AC-EZD-1216-1 to -4; vault/build/assumptions/EZD-1216.md Settled "The pen
+// on the phone"): Mark up (MarkupButton, beside Comment) turns the pen on. One finger or a stylus draws on the image
+// (PenCanvas, pointer events, no library); a second finger drops the stroke in progress so pinch and two-finger pan
+// still move the page or the sheet. The first stroke fixes the target. Under the image (PenPanel): Undo (the last
+// stroke only), Clear (all), the note and Post, or Cancel. One colour (--ez-red) and one width (3 px), no shapes,
+// colours or eraser. The pen is off offline ("Connect to mark up") and once the send is approved. Posted strokes are
+// drawn on their image in the pen colour.
 import {
   createContext,
   useCallback,
@@ -18,6 +26,7 @@ import {
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import { Icon } from '../icon/Icon';
@@ -25,11 +34,21 @@ import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import {
   CLIENT_COMMENT_MAX,
+  PEN_COLOR,
+  STROKE_MAX,
+  STROKE_STEP_PX,
+  penClear,
+  penExtend,
+  penStart,
+  penUndo,
   pinAt,
+  strokePoint,
   threadsFor,
   type ClientComment,
   type CommentTarget,
+  type PenDraft,
 } from './client-page-model';
+import { PenStrokes } from './PenStrokes';
 import styles from './ClientComments.module.css';
 
 // The inputs' placeholder keys (passed as props, so kept here as keys, never typed words).
@@ -39,6 +58,9 @@ const HINTS = {
 } as const satisfies Record<string, MessageKey>;
 
 type Draft = { target: CommentTarget; x: number; y: number };
+
+/** The pen's state while it is on: the target (fixed by the first stroke) and the strokes so far. */
+type Pen = { target: CommentTarget | null } & PenDraft;
 
 type Ctx = {
   comments: ClientComment[];
@@ -50,6 +72,13 @@ type Ctx = {
   highlight: string | null;
   setHighlight: (id: string | null) => void;
   post: (body: Record<string, unknown>) => Promise<MessageKey | null>;
+  /** EZD-1216: the send is approved (the pen is off). */
+  approved: boolean;
+  /** EZD-1216: the pen while it is on (online, not approved), else null. */
+  pen: Pen | null;
+  setPenOn: (on: boolean) => void;
+  /** Changes the pen's strokes on `target` (refused when the pen has strokes on another target). */
+  updatePen: (target: CommentTarget, change: (d: PenDraft) => PenDraft) => void;
 };
 
 const CommentsContext = createContext<Ctx | null>(null);
@@ -77,11 +106,14 @@ const sameTarget = (a: CommentTarget, b: CommentTarget): boolean =>
 export function ClientCommentsProvider({
   token,
   online,
+  approved = false,
   initial,
   children,
 }: {
   token: string;
   online: boolean;
+  /** EZD-1216: the send is approved (Mark up is disabled). */
+  approved?: boolean;
   initial?: ClientComment[];
   children: ReactNode;
 }) {
@@ -89,6 +121,7 @@ export function ClientCommentsProvider({
   const [mode, setModeState] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
+  const [pen, setPen] = useState<Pen | null>(null);
 
   useEffect(() => {
     void fetchClientComments(token).then((c) => {
@@ -99,6 +132,24 @@ export function ClientCommentsProvider({
   const setMode = useCallback((on: boolean) => {
     setModeState(on);
     if (!on) setDraft(null);
+    if (on) setPen(null);
+  }, []);
+
+  // Comment mode and the pen are never on together.
+  const setPenOn = useCallback((on: boolean) => {
+    setPen(on ? { target: null, strokes: [] } : null);
+    if (on) {
+      setModeState(false);
+      setDraft(null);
+    }
+  }, []);
+
+  const updatePen = useCallback((target: CommentTarget, change: (d: PenDraft) => PenDraft) => {
+    setPen((p) => {
+      if (p === null || (p.target !== null && !sameTarget(p.target, target))) return p;
+      const next = change({ strokes: p.strokes });
+      return { target: next.strokes.length > 0 ? target : null, strokes: next.strokes };
+    });
   }, []);
 
   const post = useCallback(
@@ -123,7 +174,9 @@ export function ClientCommentsProvider({
     [token],
   );
 
-  // Offline leaves comment mode and drops the unsent pin (S18 States offline: nothing is queued).
+  // Offline leaves comment mode and drops the unsent pin (S18 States offline: nothing is queued). The pen is off
+  // offline and once approved (EZD-1216).
+  const penOn = pen !== null && online && !approved;
   const value = useMemo(
     () => ({
       comments,
@@ -135,8 +188,12 @@ export function ClientCommentsProvider({
       highlight,
       setHighlight,
       post,
+      approved,
+      pen: penOn ? pen : null,
+      setPenOn,
+      updatePen,
     }),
-    [comments, online, mode, setMode, draft, highlight, post],
+    [comments, online, mode, setMode, draft, highlight, post, approved, penOn, pen, setPenOn, updatePen],
   );
   return <CommentsContext.Provider value={value}>{children}</CommentsContext.Provider>;
 }
@@ -165,6 +222,89 @@ export function CommentButton({ className }: { className?: string }) {
   );
 }
 
+/** EZD-1216: Mark up, beside Comment: turns the pen on; a second tap turns it off. Disabled offline and once approved. */
+export function MarkupButton({ className }: { className?: string }) {
+  const t = useT();
+  const c = useComments();
+  if (c === null) return null;
+  const on = c.pen !== null;
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-pressed={on}
+      disabled={!c.online || c.approved}
+      onClick={() => c.setPenOn(!on)}
+      data-testid="client-markup"
+    >
+      <Icon name="draw" size={19} />
+      {t(c.online ? 'client.markup.button' : 'client.markup.offline')}
+    </button>
+  );
+}
+
+/** EZD-1216: whether the pen is on (the gallery's swipe and the sheet viewer's one-finger pan give way to it). */
+export function usePenOn(): boolean {
+  return useComments()?.pen != null;
+}
+
+/** EZD-1216: the pen's drawing surface over a target's image. One pointer draws; a second drops the stroke in
+ * progress and leaves the gesture to the page (pinch and two-finger pan). */
+function PenCanvas({ target }: { target: CommentTarget }) {
+  const c = useComments();
+  const down = useRef(new Set<number>());
+  const drawing = useRef<number | null>(null);
+  const last = useRef<{ x: number; y: number } | null>(null);
+  if (c === null) return null;
+  const update = c.updatePen;
+  const at = (e: ReactPointerEvent<HTMLDivElement>) =>
+    strokePoint({ x: e.clientX, y: e.clientY }, e.currentTarget.getBoundingClientRect());
+  const end = (e: ReactPointerEvent<HTMLDivElement>) => {
+    down.current.delete(e.pointerId);
+    if (drawing.current === e.pointerId) {
+      drawing.current = null;
+      last.current = null;
+    }
+  };
+  return (
+    <div
+      className={styles.pen}
+      onPointerDown={(e) => {
+        down.current.add(e.pointerId);
+        // At 50 strokes a new touch starts nothing (and so a second finger undoes nothing).
+        if (down.current.size === 1 && (c.pen?.strokes.length ?? 0) < STROKE_MAX) {
+          const p = at(e);
+          if (p === null) return;
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // A pointer the browser no longer tracks: its moves still arrive here.
+          }
+          drawing.current = e.pointerId;
+          last.current = { x: e.clientX, y: e.clientY };
+          update(target, (d) => penStart(d, p));
+        } else if (drawing.current !== null) {
+          // A second finger: the stroke in progress was the start of a pinch, not a line.
+          drawing.current = null;
+          last.current = null;
+          update(target, penUndo);
+        }
+      }}
+      onPointerMove={(e) => {
+        if (drawing.current !== e.pointerId || last.current === null) return;
+        if (Math.hypot(e.clientX - last.current.x, e.clientY - last.current.y) < STROKE_STEP_PX) return;
+        const p = at(e);
+        if (p === null) return;
+        last.current = { x: e.clientX, y: e.clientY };
+        update(target, (d) => penExtend(d, p));
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+      data-testid="client-pen"
+    />
+  );
+}
+
 const itemId = (id: string) => `client-comment-${id}`;
 
 /** A target's numbered pins over its image; in comment mode the next tap drops the new pin. */
@@ -174,6 +314,8 @@ export function CommentPins({ target }: { target: CommentTarget }) {
   if (c === null) return null;
   const threads = threadsFor(c.comments, target);
   const draft = c.draft !== null && sameTarget(c.draft.target, target) ? c.draft : null;
+  const pen = c.pen;
+  const penHere = pen !== null && (pen.target === null || sameTarget(pen.target, target));
   const onTap = (e: ReactMouseEvent<HTMLDivElement>) => {
     if (!c.mode || e.target !== e.currentTarget) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -187,6 +329,20 @@ export function CommentPins({ target }: { target: CommentTarget }) {
       onClick={onTap}
       data-testid="client-comment-layer"
     >
+      {threads.map((th) =>
+        th.pin.strokes && th.pin.strokes.length > 0 ? (
+          <PenStrokes
+            key={`strokes-${th.pin.id}`}
+            strokes={th.pin.strokes}
+            color={PEN_COLOR}
+            testId="client-comment-strokes"
+          />
+        ) : null,
+      )}
+      {penHere && pen.strokes.length > 0 ? (
+        <PenStrokes strokes={pen.strokes} color={PEN_COLOR} testId="client-pen-strokes" />
+      ) : null}
+      {penHere ? <PenCanvas target={target} /> : null}
       {threads.map((th) => (
         <button
           key={th.pin.id}
@@ -293,7 +449,7 @@ export function CommentList({ target }: { target: CommentTarget }) {
   if (c === null) return null;
   const threads = threadsFor(c.comments, target);
   const draft = c.draft !== null && sameTarget(c.draft.target, target) ? c.draft : null;
-  if (threads.length === 0 && draft === null && !c.mode) return null;
+  if (threads.length === 0 && draft === null && !c.mode && c.pen === null) return null;
   const who = (x: ClientComment) => (x.byClient ? t('client.comments.you') : x.name);
   return (
     <div className={styles.list} data-testid="client-comment-list">
@@ -358,6 +514,7 @@ export function CommentList({ target }: { target: CommentTarget }) {
           ))}
         </ol>
       ) : null}
+      {c.pen !== null ? <PenPanel /> : null}
       {draft !== null ? (
         <Input
           hint={HINTS.comment}
@@ -374,5 +531,91 @@ export function CommentList({ target }: { target: CommentTarget }) {
         />
       ) : null}
     </div>
+  );
+}
+
+/** EZD-1216: the pen's controls under the image: Undo, Clear, the note, Cancel and Post. Post needs a stroke. */
+function PenPanel() {
+  const t = useT();
+  const c = useComments();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<MessageKey | null>(null);
+  if (c === null || c.pen === null) return null;
+  const pen = c.pen;
+  const target = pen.target;
+  const count = pen.strokes.length;
+  return (
+    <form
+      className={styles.input}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (target === null || count === 0 || busy) return;
+        setBusy(true);
+        setError(null);
+        const where = 'renderId' in target ? { renderId: target.renderId } : { sheet: target.sheet };
+        void c.post({ ...where, strokes: pen.strokes, text: text.trim() }).then((err) => {
+          setBusy(false);
+          setError(err);
+          if (err === null) c.setPenOn(false);
+        });
+      }}
+      data-testid="client-pen-panel"
+    >
+      {count === 0 ? (
+        <p className={styles.hint} role="status">
+          {t('client.markup.hint')}
+        </p>
+      ) : null}
+      <div className={styles.penTools}>
+        <button
+          type="button"
+          className={styles.secondary}
+          disabled={count === 0 || busy}
+          onClick={() => target !== null && c.updatePen(target, penUndo)}
+          data-testid="client-pen-undo"
+        >
+          <Icon name="undo" size={16} />
+          {t('client.markup.undo')}
+        </button>
+        <button
+          type="button"
+          className={styles.secondary}
+          disabled={count === 0 || busy}
+          onClick={() => target !== null && c.updatePen(target, penClear)}
+          data-testid="client-pen-clear"
+        >
+          {t('client.markup.clear')}
+        </button>
+      </div>
+      <textarea
+        className={styles.textarea}
+        value={text}
+        maxLength={CLIENT_COMMENT_MAX}
+        rows={2}
+        aria-label={t('client.markup.note')}
+        placeholder={t('client.markup.note')}
+        onChange={(e) => setText(e.target.value)}
+        data-testid="client-pen-note"
+      />
+      {error !== null ? (
+        <p role="alert" className={styles.error} data-testid="client-pen-error">
+          {t(error)}
+        </p>
+      ) : null}
+      <div className={styles.actions}>
+        <button type="button" className={styles.secondary} onClick={() => c.setPenOn(false)}>
+          {t('client.comments.cancel')}
+        </button>
+        <button
+          type="submit"
+          className={styles.primary}
+          disabled={busy || !c.online || count === 0}
+          data-testid="client-pen-post"
+        >
+          {t('client.comments.post')}
+        </button>
+      </div>
+    </form>
   );
 }

@@ -197,3 +197,28 @@
   background: var(--ez-surface);
   color: var(--ez-ink);
 }
+
+/* EZD-1216: the pen's drawing surface over the image. One finger draws; the browser keeps pinch and two-finger pan
+   (touch-action: pinch-zoom). */
+.pen {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: pinch-zoom;
+  cursor: crosshair;
+  outline: 2px solid var(--ez-red);
+  outline-offset: -2px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.penTools {
+  display: flex;
+  gap: 8px;
+}
+
+.penTools > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

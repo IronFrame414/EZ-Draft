@@ -426,6 +426,8 @@ export type ClientComment = {
   x: number | null;
   y: number | null;
   text: string;
+  /** EZD-1216: the client's pen strokes on the target, or none. */
+  strokes?: import('./pen').Stroke[] | null;
   byClient: boolean;
   name: string;
   resolved: boolean;
@@ -470,3 +472,6 @@ export function pinAt(
   const clamp = (v: number) => Math.min(1, Math.max(0, v));
   return { x: clamp((tap.x - box.left) / box.width), y: clamp((tap.y - box.top) / box.height) };
 }
+
+// EZD-1216: the pen's strokes and rules live in ./pen (no messages, so office screens can draw strokes).
+export * from './pen';

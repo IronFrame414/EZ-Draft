@@ -159,3 +159,18 @@
   border-color: var(--ez-cobalt);
   color: var(--ez-cobalt-text);
 }
+
+/* EZD-1216: Comment and Mark up side by side under the open sheet. */
+.viewerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.viewerActions > .viewerComment {
+  flex: 1 1 auto;
+}
+
+.viewerComment:disabled {
+  opacity: 0.5;
+}

@@ -7,6 +7,10 @@
 //   `{ parentId, text }` (a reply): 201 `{ id, createdAt, comments }`; 400 for a body not of that shape, text that is
 //   not 1 to 1,000 characters, or a render, sheet or thread the link does not show; 404 as GET; 429
 //   client_comment_throttled past 20 comments per link in an hour.
+// EZD-1216 (Q-0782; AC-EZD-1216-4; vault/build/assumptions/EZD-1216.md Settled "where it is stored"): POST also takes
+//   `{ renderId, strokes, text }` or `{ sheet, strokes, text }`, the client's pen markup: 1 to 50 strokes of 1 to 2,000
+//   points [x, y] in 0..1, and a note of 0 to 1,000 characters; pinned at the first point of the first stroke. A
+//   larger payload (more strokes or points, or a body over 1,700,000 bytes) answers 400.
 // Like the page's read each first takes a slot of the error tunnel's per-address throttle (429 past it). Every answer
 // is no-store, no-referrer and noindex.
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
@@ -18,12 +22,14 @@ import {
   postClientComment,
   type ClientCommentInput,
 } from '../../../../../server/sends/client-comments';
-import { CLIENT_COMMENT_MAX } from '../../../../../components/client/client-page-model';
+import { CLIENT_COMMENT_MAX, strokesValid } from '../../../../../components/client/client-page-model';
 
 export const dynamic = 'force-dynamic';
 
 const ROUTE = '/api/c/[token]/comments';
-const BODY_MAX_BYTES = 8192;
+// EZD-1216: a full markup (50 strokes of 2,000 points at 4 decimals, "[0.1234,0.5678]," = 16 bytes a point) is
+// 1,600,000 bytes; the note and keys fit in the rest. Assumptions EZD-1216 "Markup body limit".
+const BODY_MAX_BYTES = 1_700_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The limit's refusal has a client message: the shared `error.` messages ride on every office page.
@@ -43,7 +49,19 @@ function parseCommentBody(body: unknown): ClientCommentInput | null {
   const keys = Object.keys(b).sort().join(',');
   if (typeof b.text !== 'string' || b.text.length > CLIENT_COMMENT_MAX * 4) return null;
   const text = b.text.trim();
-  if (text.length < 1 || text.length > CLIENT_COMMENT_MAX) return null;
+  if (text.length > CLIENT_COMMENT_MAX) return null;
+  if (keys === 'renderId,strokes,text' || keys === 'sheet,strokes,text') {
+    if (!strokesValid(b.strokes)) return null;
+    if (keys === 'renderId,strokes,text') {
+      return typeof b.renderId === 'string' && UUID.test(b.renderId)
+        ? { renderId: b.renderId, strokes: b.strokes, text }
+        : null;
+    }
+    return typeof b.sheet === 'string' && b.sheet.length >= 1 && b.sheet.length <= 40
+      ? { sheet: b.sheet, strokes: b.strokes, text }
+      : null;
+  }
+  if (text.length < 1) return null;
   if (keys === 'parentId,text') {
     return typeof b.parentId === 'string' && UUID.test(b.parentId) ? { parentId: b.parentId, text } : null;
   }
@@ -86,6 +104,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ token: str
     const { token } = await ctx.params;
     let body: unknown;
     try {
+      const declared = Number(request.headers.get('content-length') ?? '0');
+      if (declared > BODY_MAX_BYTES) return fail(400, 'invalid_input');
       const text = await request.text();
       if (text.length > BODY_MAX_BYTES) return fail(400, 'invalid_input');
       body = JSON.parse(text);

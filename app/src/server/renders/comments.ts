@@ -7,7 +7,10 @@
 // EZD-1204 (S08b Decision 4; S18 Comment list item "Clients can reply in a thread"; Q-0783; assumptions EZD-1204
 // Settled "Client pins in S08b"): replies (one level deep, no pin) hang under their pin and take no number; a member
 // replies only in a client pin's thread (public.reply_render_comment, 20261209230000_client_comments.sql).
+// EZD-1216 (AC-EZD-1216-2; Q-0782): a client pin may carry the client's pen strokes (fractions 0-1 of the image), drawn
+// on the render in the client colour.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { strokesValid, type Stroke } from '../../components/client/pen';
 import type { Database } from '../db/database.types';
 
 type Client = SupabaseClient<Database>;
@@ -45,6 +48,8 @@ export type RenderComment = {
   authorUserId?: string | null;
   /** The thread under the pin, oldest first (EZD-1204); none when absent. */
   replies?: RenderCommentReply[];
+  /** The client's pen strokes (EZD-1216); none when absent. */
+  strokes?: Stroke[];
 };
 
 type Row = {
@@ -53,6 +58,7 @@ type Row = {
   pin_xy: number[] | null;
   kind: string;
   text: string;
+  strokes?: unknown;
   client_name: string | null;
   author_user_id: string | null;
   created_at: string;
@@ -76,7 +82,7 @@ export async function readRenderComments(
   const { data, error } = await client
     .from('render_comment')
     .select(
-      'id, parent_id, pin_xy, kind, text, client_name, author_user_id, created_at, resolved, app_user(name, email)',
+      'id, parent_id, pin_xy, kind, text, strokes, client_name, author_user_id, created_at, resolved, app_user(name, email)',
     )
     .eq('render_id', renderId)
     .order('created_at', { ascending: true })
@@ -99,6 +105,7 @@ export async function readRenderComments(
       canModerate: false,
       authorUserId: r.author_user_id,
       replies: [],
+      ...(r.kind === 'client' && strokesValid(r.strokes) ? { strokes: r.strokes } : {}),
     }));
   const byId = new Map(pins.map((c) => [c.id, c]));
   for (const r of rows) {

@@ -51,7 +51,17 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'client_comments', args: { p_token_hash: null } },
   {
     fn: 'add_client_comment',
-    args: { p_token_hash: null, p_render: null, p_sheet: null, p_parent: null, p_x: null, p_y: null, p_text: null },
+    args: {
+      p_token_hash: null,
+      p_render: null,
+      p_sheet: null,
+      p_parent: null,
+      p_x: null,
+      p_y: null,
+      p_text: null,
+      // EZD-1216: the client's pen strokes.
+      p_strokes: null,
+    },
   },
   // EZD-1210: the client's email check before signing (anon only).
   { fn: 'verify_client_email', args: { p_token_hash: null, p_email: null } },

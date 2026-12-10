@@ -11,7 +11,11 @@
 // vault/build/assumptions/EZD-1204.md Settled "Client pins in S08b"): a client pin is drawn in --ez-amber with the
 // client's name and a "Client" tag; its list item shows the thread and offers Reply (View projects, no lock). A staff
 // reply is shown to the client under the member's first name.
+// EZD-1216 (AC-EZD-1216-2; Q-0782; vault/build/assumptions/EZD-1216.md Settled "What the office sees"): a client pin's
+// pen strokes are drawn on the render in the client colour (--ez-amber, as the client pin), named by the client, under
+// the pins; a markup with no note shows no empty text line.
 import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { PenStrokes } from '../../../../../../components/client/PenStrokes';
 import { useT } from '../../../../../../lib/messages';
 import type { MessageKey } from '../../../../../../server/messages/catalog';
 import type { RenderComment } from '../../../../../../server/renders/comments';
@@ -105,6 +109,19 @@ export function PinLayer({
       style={{ left: box.left, top: box.top, width: box.width, height: box.height, transform }}
       data-testid="render-pins"
     >
+      {comments.map((c) =>
+        c.kind === 'client' && c.strokes && c.strokes.length > 0 ? (
+          <PenStrokes
+            key={`strokes-${c.id}`}
+            strokes={c.strokes}
+            color="var(--ez-amber)"
+            label={c.author ?? undefined}
+            dim={c.resolved}
+            box={{ width: box.width, height: box.height }}
+            testId="render-pin-strokes"
+          />
+        ) : null,
+      )}
       {comments.map((c) => {
         const active = c.id === activeId;
         return (
@@ -140,7 +157,7 @@ export function PinLayer({
                   </span>
                   <span className={styles.popoverTime}>{timeOf(c.createdAt)}</span>
                 </span>
-                <span className={styles.popoverText}>{c.text}</span>
+                {c.text !== '' ? <span className={styles.popoverText}>{c.text}</span> : null}
                 {c.resolved ? (
                   <span className={styles.resolvedTag}>
                     {t('office.render_view.comments.resolved')}

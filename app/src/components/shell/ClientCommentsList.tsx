@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { useT } from '../../lib/messages';
 import type { OpenClientComment } from '../../server/sends/client-comments';
+import { PenStrokes } from '../client/PenStrokes';
 import styles from './ClientCommentsList.module.css';
 
 type Load =
@@ -126,7 +127,7 @@ export function ClientCommentsList({
                     time: timeOf(c.createdAt),
                   })}
                 </span>
-                <span className={styles.text}>{c.text}</span>
+                {c.text !== '' ? <span className={styles.text}>{c.text}</span> : null}
                 {c.image !== null ? (
                   // A sheet pin: the sheet's page from that send with the pin drawn (a 900 s signed link).
                   <span className={styles.sheet} data-testid="client-comments-sheet">
@@ -140,6 +141,15 @@ export function ClientCommentsList({
                       loading="lazy"
                       decoding="async"
                     />
+                    {c.strokes ? (
+                      // EZD-1216 (AC-EZD-1216-1): the client's pen strokes on that page, in the client colour.
+                      <PenStrokes
+                        strokes={c.strokes}
+                        color="var(--ez-amber)"
+                        label={c.clientName}
+                        testId="client-comments-strokes"
+                      />
+                    ) : null}
                     <span
                       className={styles.pin}
                       style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%` }}

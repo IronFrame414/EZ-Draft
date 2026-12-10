@@ -303,6 +303,8 @@ export interface EventPayloads {
     renderId?: string;
     sheet?: string;
     pin?: [number, number];
+    /** EZD-1216: how many pen strokes the comment carries (the strokes themselves stay on the row). */
+    strokes?: number;
   };
   'customer.synced': Record<string, unknown>;
   'user.synced': Record<string, unknown>;

@@ -1719,14 +1719,14 @@ isOneToOne: true
                   ]
                 },"render_comment": {
                   Row: {
-                    "author_user_id": string | null,"client_name": string | null,"created_at": string,"id": string,"kind": string,"parent_id": string | null,"pin_xy": (number)[] | null,"project_id": string,"render_id": string | null,"resolved": boolean,"sent_package_id": string | null,"sheet_number": string | null,"tenant_id": string,"text": string,"updated_at": string
+                    "author_user_id": string | null,"client_name": string | null,"created_at": string,"id": string,"kind": string,"parent_id": string | null,"pin_xy": (number)[] | null,"project_id": string,"render_id": string | null,"resolved": boolean,"sent_package_id": string | null,"sheet_number": string | null,"strokes": Json | null,"tenant_id": string,"text": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_user_id"?: string | null,"client_name"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"parent_id"?: string | null,"pin_xy"?: (number)[] | null,"project_id": string,"render_id"?: string | null,"resolved"?: boolean,"sent_package_id"?: string | null,"sheet_number"?: string | null,"tenant_id": string,"text": string,"updated_at"?: string
+                    "author_user_id"?: string | null,"client_name"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"parent_id"?: string | null,"pin_xy"?: (number)[] | null,"project_id": string,"render_id"?: string | null,"resolved"?: boolean,"sent_package_id"?: string | null,"sheet_number"?: string | null,"strokes"?: Json | null,"tenant_id": string,"text": string,"updated_at"?: string
                   }
                   Update: {
-                    "author_user_id"?: string | null,"client_name"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"parent_id"?: string | null,"pin_xy"?: (number)[] | null,"project_id"?: string,"render_id"?: string | null,"resolved"?: boolean,"sent_package_id"?: string | null,"sheet_number"?: string | null,"tenant_id"?: string,"text"?: string,"updated_at"?: string
+                    "author_user_id"?: string | null,"client_name"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"parent_id"?: string | null,"pin_xy"?: (number)[] | null,"project_id"?: string,"render_id"?: string | null,"resolved"?: boolean,"sent_package_id"?: string | null,"sheet_number"?: string | null,"strokes"?: Json | null,"tenant_id"?: string,"text"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2449,7 +2449,7 @@ isOneToOne: false
 { Args: { "p_device_id": string,"p_ip"?: unknown,"p_project": string }; Returns: Json
                            },
 "add_client_comment":
-{ Args: { "p_parent": string,"p_render": string,"p_sheet": string,"p_text": string,"p_token_hash": string,"p_x": number,"p_y": number }; Returns: Json
+{ Args: { "p_parent": string,"p_render": string,"p_sheet": string,"p_strokes"?: Json,"p_text": string,"p_token_hash": string,"p_x": number,"p_y": number }; Returns: Json
                            },
 "add_field_task":
 { Args: { "p_phase": string,"p_phase_position": number,"p_project": string,"p_room": string,"p_room_id": string,"p_text": string }; Returns: string

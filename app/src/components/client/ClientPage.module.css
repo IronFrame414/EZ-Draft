@@ -272,6 +272,7 @@
 /* EZD-1204 (board S18Client footer): Comment, outlined, beside Approve, which takes the rest of the row. */
 .actionRow {
   display: flex;
+  flex-wrap: wrap; /* EZD-1216: Comment, Mark up and Approve wrap on a narrow phone. */
   gap: 8px;
 }
 

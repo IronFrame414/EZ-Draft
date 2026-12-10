@@ -8,11 +8,17 @@
 // file logs.
 // The office side: readOpenClientComments lists a project's open client pins for the Client comments list (newest
 // first), read with the member's session (RLS keeps the company and project scope).
+// EZD-1216 (Q-0782; vault/build/assumptions/EZD-1216.md Settled "where it is stored", "What the office sees"): a
+// top-level comment may carry the client's pen strokes (up to 50 strokes of 2,000 points, checked here, by the route
+// and by the database); with strokes the text may be empty, and the pin is the first point of the first stroke. Both
+// reads return the strokes.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   CLIENT_COMMENT_MAX,
   renderCodeLabel,
+  strokesValid,
   type ClientComment,
+  type Stroke,
 } from '../../components/client/client-page-model';
 import { createSessionClient, type SessionCookieJar } from '../auth/supabase-server';
 import type { Database } from '../db/database.types';
@@ -43,6 +49,7 @@ export async function loadClientComments(token: unknown, opts: { client?: Db } =
       x: typeof c.x === 'number' ? c.x : null,
       y: typeof c.y === 'number' ? c.y : null,
       text: c.text,
+      strokes: strokesValid(c.strokes) ? c.strokes : null,
       byClient: c.byClient === true,
       name: c.name,
       resolved: c.resolved === true,
@@ -54,7 +61,9 @@ export async function loadClientComments(token: unknown, opts: { client?: Db } =
 export type ClientCommentInput =
   | { renderId: string; x: number; y: number; text: string }
   | { sheet: string; x: number; y: number; text: string }
-  | { parentId: string; text: string };
+  | { parentId: string; text: string }
+  | { renderId: string; strokes: Stroke[]; text: string }
+  | { sheet: string; strokes: Stroke[]; text: string };
 
 export type PostClientCommentResult =
   | { status: 'created'; id: string; createdAt: string }
@@ -69,9 +78,11 @@ export async function postClientComment(
 ): Promise<PostClientCommentResult> {
   if (!isClientToken(token)) return { status: 'not_found' };
   const text = input.text.trim();
-  if (text.length < 1 || text.length > CLIENT_COMMENT_MAX) return { status: 'invalid' };
+  const strokes = 'strokes' in input ? input.strokes : null;
+  if (strokes !== null && !strokesValid(strokes)) return { status: 'invalid' };
+  if (text.length > CLIENT_COMMENT_MAX || (text.length < 1 && strokes === null)) return { status: 'invalid' };
   const db = opts.client ?? createSessionClient(SIGNED_OUT_JAR);
-  const pin = 'parentId' in input ? null : { x: input.x, y: input.y };
+  const pin = 'x' in input ? { x: input.x, y: input.y } : null;
   // The generated types have no null for the optional arguments; the function reads null as "not given".
   const { data, error } = await db.rpc('add_client_comment', {
     p_token_hash: hashClientToken(token),
@@ -81,6 +92,7 @@ export async function postClientComment(
     p_x: (pin?.x ?? null) as number,
     p_y: (pin?.y ?? null) as number,
     p_text: text,
+    ...(strokes !== null ? { p_strokes: strokes } : {}),
   });
   if (error) {
     if (error.code === '22P02') return { status: 'invalid' };
@@ -107,6 +119,8 @@ export type OpenClientComment = {
   y: number;
   clientName: string;
   text: string;
+  /** EZD-1216: the client's pen strokes (fractions 0-1 of the image), or null. */
+  strokes?: Stroke[] | null;
   createdAt: string;
   /** A sheet pin's page image from that send (a short-lived signed link), or null (a render pin, or no image). */
   image: { src: string; width: number; height: number } | null;
@@ -121,6 +135,7 @@ type OfficeRow = {
   pin_xy: number[] | null;
   client_name: string | null;
   text: string;
+  strokes: unknown;
   resolved: boolean;
   created_at: string;
   render: { code: string | null; name: string | null } | null;
@@ -174,7 +189,7 @@ export async function readOpenClientComments(client: Db, projectId: string): Pro
   const { data, error } = await client
     .from('render_comment')
     .select(
-      'id, kind, render_id, sheet_number, sent_package_id, pin_xy, client_name, text, resolved, created_at, render(code, name)',
+      'id, kind, render_id, sheet_number, sent_package_id, pin_xy, client_name, text, strokes, resolved, created_at, render(code, name)',
     )
     .eq('project_id', projectId)
     .is('parent_id', null)
@@ -204,6 +219,7 @@ export async function readOpenClientComments(client: Db, projectId: string): Pro
       y: Number(r.pin_xy[1]),
       clientName: r.client_name ?? '',
       text: r.text,
+      strokes: strokesValid(r.strokes) ? r.strokes : null,
       createdAt: r.created_at,
       image: null,
     });

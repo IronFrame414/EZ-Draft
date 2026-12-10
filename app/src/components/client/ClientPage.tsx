@@ -31,7 +31,7 @@ import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
 import { ApprovedCard, SelectionsPdfButton } from './ApprovedCard';
 import { ChoiceStep } from './ChoiceStep';
-import { ClientCommentsProvider, CommentButton } from './ClientComments';
+import { ClientCommentsProvider, CommentButton, MarkupButton } from './ClientComments';
 import { ClientPlans } from './ClientPlans';
 import { RenderGallery } from './RenderGallery';
 import { SelectionsCard } from './SelectionsCard';
@@ -276,7 +276,7 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
     );
   }
   return (
-    <ClientCommentsProvider token={token} online={online}>
+    <ClientCommentsProvider token={token} online={online} approved={approval !== null}>
       <div className={styles.frame} data-client-state="active">
         <header className={styles.header}>
           <div className={styles.headerRow}>
@@ -367,6 +367,7 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
             ) : null}
             <div className={styles.actionRow}>
               <CommentButton className={styles.comment} />
+              <MarkupButton className={styles.comment} />
               {!locked ? (
                 <button
                   type="button"
