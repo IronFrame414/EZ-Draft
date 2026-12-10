@@ -44,6 +44,14 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-1203: the client page's render gallery and the storage policy check for its files (anon only).
   { fn: 'client_renders', args: { p_token_hash: null } },
   { fn: 'client_render_object_readable', args: { p_bucket: null, p_name: null } },
+  // EZD-1213: Send image and Copy link (authenticated), the render-only link's answer and the storage policy check for
+  // its labelled image (anon only).
+  {
+    fn: 'create_render_link',
+    args: { p_project: null, p_render: null, p_token_hash: null, p_email: null },
+  },
+  { fn: 'resolve_render_link', args: { p_token_hash: null } },
+  { fn: 'render_link_object_readable', args: { p_name: null } },
   // EZD-1206: the client page's option groups and the storage policy check for their snapshots (anon only), and the
   // members' read of each option group's newest send (authenticated).
   { fn: 'client_option_groups', args: { p_token_hash: null } },

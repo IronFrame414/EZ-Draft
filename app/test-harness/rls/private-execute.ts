@@ -89,6 +89,10 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
       reason: 'Called by the renders guide image and mask insert policy as the signing member (EZD-1109).',
     },
     {
+      fn: 'private.render_labelled_upload_allowed(text)',
+      reason: 'Called by the renders labelled image insert policy as the sending member (EZD-1213).',
+    },
+    {
       fn: 'private.require_api_gate()',
       reason:
         'Called by the <table>_api_gate restrictive policies as the querying user (EZD-190; Q-0330).',

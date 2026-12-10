@@ -34,11 +34,15 @@ const SIGNED_OUT_DEFINERS = [
   'health',
   'record_error_alert',
   'release_error_alert_email',
+  // EZD-1213: the storage policy check for a live render-only link's labelled image (S08b Copy link).
+  'render_link_object_readable',
   // EZD-1104a: the local render worker's four steps (the worker's own key or one-time token checked inside).
   'render_worker_claim',
   'render_worker_complete',
   'render_worker_exchange',
   'render_worker_heartbeat',
+  // EZD-1213: the signed-out answer of a render-only link (S08b Send image, Copy link).
+  'resolve_render_link',
   'resolve_sent_package',
   'resolve_share_link',
   'sign_in_throttle_settle',

@@ -256,7 +256,10 @@ describe('EZD-132 file storage', () => {
     // option snapshots under media/<tenant>/<project>/option-snapshots/), storage_exports_option_snapshot_insert (the
     // copy into the member's own recent client send's folder) and storage_exports_client_option_snapshot_select (anon,
     // the server's gate header and a live client link's option snapshots) added.
-    expect(names).toHaveLength(26);
+    // EZD-1213 (20261210060000): twenty-eight, storage_renders_labelled_insert (a member with Send to client writes a
+    // client-ready render's labelled image, renders/<tenant>/<project>/<render>/labelled.<ext>, through the server) and
+    // storage_renders_link_select (anon, the server's gate header and a live render-only link's labelled image) added.
+    expect(names).toHaveLength(28);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
@@ -270,6 +273,15 @@ describe('EZD-132 file storage', () => {
         for (const word of ['renders', 'exports', 'jobs', 'sources', 'media'].filter((w) => w !== galleryBucket)) {
           expect(text, p.policyname).not.toContain(word);
         }
+        continue;
+      }
+      if (p.policyname === 'storage_renders_link_select') {
+        expect(p.cmd).toBe('SELECT');
+        expect(p.roles).toEqual(['anon']);
+        expect(p.with_check).toBeNull();
+        expect(text).toContain("bucket_id = 'renders'");
+        expect(text).toContain('render_link_object_readable(name)');
+        for (const word of ['exports', 'jobs', 'sources', 'media']) expect(text, p.policyname).not.toContain(word);
         continue;
       }
       if (p.policyname === 'storage_exports_client_option_snapshot_select') {
@@ -314,7 +326,8 @@ describe('EZD-132 file storage', () => {
       const rendersPolicy =
         p.policyname === RENDERS_POLICY ||
         p.policyname === 'storage_renders_input_insert' ||
-        p.policyname === 'storage_renders_device_insert';
+        p.policyname === 'storage_renders_device_insert' ||
+        p.policyname === 'storage_renders_labelled_insert';
       const closed = exportsPolicy
         ? ['renders', 'jobs']
         : rendersPolicy
@@ -331,6 +344,12 @@ describe('EZD-132 file storage', () => {
         expect(p.roles).toEqual(['authenticated']);
         expect(text).toContain("bucket_id = 'renders'");
         expect(text).toContain('render_device_upload_allowed(name)');
+      } else if (p.policyname === 'storage_renders_labelled_insert') {
+        // EZD-1213: a client-ready render's labelled image, written through the server only.
+        expect(p.cmd).toBe('INSERT');
+        expect(p.roles).toEqual(['authenticated']);
+        expect(text).toContain("bucket_id = 'renders'");
+        expect(text).toContain('render_labelled_upload_allowed(name)');
       } else if (rendersPolicy) {
         expect(p.cmd).toBe('SELECT');
         expect(p.roles).toEqual(['authenticated']);

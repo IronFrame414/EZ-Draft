@@ -81,6 +81,8 @@ export default async function RenderViewPage({
   const canMarkReady = known && can(ctx, 'mark_client_ready', { projectId: id });
   // EZD-1116 (S08b Permissions "Download: Export").
   const canDownload = known && can(ctx, 'export', { projectId: id });
+  // EZD-1213 (S08b Permissions "Send image to client: Send to client").
+  const canSend = known && can(ctx, 'send_to_client', { projectId: id });
 
   let project: { name: string; clientName: string | null } | null = null;
   if (read.error) {
@@ -102,6 +104,7 @@ export default async function RenderViewPage({
           canApprove={canApprove}
           canMarkReady={canMarkReady}
           canDownload={canDownload}
+          canSend={canSend}
           {...(fixCostUsd === undefined ? {} : { fixCostUsd })}
           {...(allowanceLeftUsd === undefined ? {} : { allowanceLeftUsd })}
         />

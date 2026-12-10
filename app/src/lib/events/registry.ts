@@ -87,6 +87,9 @@ export const EVENTS = {
   // EZD-1116 (S08b Events emitted "render.downloaded (new) on Download"; not in the Hooks internal list, so log only):
   // the download route writes it once the labeled image is made.
   'render.downloaded': { kind: 'log_only' },
+  // EZD-1213 (S08b Events emitted "render.sent (new) on Send image"; assumptions EZD-1213 Settled "Events"): Send image
+  // and Copy link, log only.
+  'render.sent': { kind: 'log_only' },
   // EZD-1502: emitted by the translation_draft job for each stored Spanish draft.
   'translation.created': { kind: 'internal' },
   'translation.approved': { kind: 'internal', notInV1: 'Q-0234' },
@@ -489,6 +492,8 @@ export interface EventPayloads {
   'render.comment_created': { renderId: string; commentId: string };
   // EZD-1116: the render downloaded with its label.
   'render.downloaded': { renderId: string };
+  // EZD-1213: the render, its render-only client link (render_link.id) and whether the email went (Copy link: false).
+  'render.sent': { renderId: string; shareLinkId: string; emailed: boolean };
   // EZD-1102: the tiers whose model or cost changed, and whether the allowance changed.
   'render.model_config_updated': {
     tiers: ('fast' | 'standard' | 'photoreal')[];

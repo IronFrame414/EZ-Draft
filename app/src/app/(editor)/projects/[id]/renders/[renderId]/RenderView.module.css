@@ -840,3 +840,15 @@ a.tool {
   gap: 6px;
   padding-left: 30px;
 }
+
+/* EZD-1213: the link shown to select by hand when the copy was refused. */
+.sendLink {
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--ez-divider);
+  border-radius: 8px;
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-12);
+}

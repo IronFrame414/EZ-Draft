@@ -185,3 +185,14 @@ export function modelChangeChoice(o: {
 }): boolean {
   return o.canMarkReady && o.modelChanged && (o.status === 'approved' || o.status === 'client_ready');
 }
+
+// EZD-1213 (S08b Send image, Copy link "Send to client. Only for client-ready renders"; Decision 7; AC-EZD-1213-1, -4):
+// both show only on a client-ready render and only with Send to client.
+export function sendImageShown(o: { status: RenderView['status']; canSend: boolean }): boolean {
+  return o.canSend && o.status === 'client_ready';
+}
+
+/** EZD-1213: Send image (email true) and Copy link (email false) make a client link to this render. */
+export function sendHref(projectId: string, renderId: string): string {
+  return `/api/projects/${encodeURIComponent(projectId)}/renders/${encodeURIComponent(renderId)}/send`;
+}

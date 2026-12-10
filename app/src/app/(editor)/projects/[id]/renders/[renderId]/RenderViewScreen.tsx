@@ -71,6 +71,7 @@ import {
   type ViewMode,
 } from './render-view';
 import styles from './RenderView.module.css';
+import { SendImage } from './SendImage';
 
 export type RenderViewScreenProps = {
   view: RenderView;
@@ -84,6 +85,8 @@ export type RenderViewScreenProps = {
   canMarkReady?: boolean;
   /** EZD-1116: Export (Download). */
   canDownload?: boolean;
+  /** EZD-1213: Send to client (Send image, Copy link). */
+  canSend?: boolean;
   /** EZD-1113: the render tier's price per render, only with See company costs (Fix marked area's estimate). */
   fixCostUsd?: number;
   /** EZD-1117: the company's render allowance left, only with See company costs and an allowance set. */
@@ -140,6 +143,7 @@ export function RenderViewScreen({
   canApprove = false,
   canMarkReady = false,
   canDownload = false,
+  canSend = false,
   fixCostUsd,
   allowanceLeftUsd,
   fetchImpl = (...a) => fetch(...a),
@@ -1124,6 +1128,17 @@ export function RenderViewScreen({
                 </p>
               ) : null}
             </section>
+          ) : null}
+          {/* EZD-1213: Send image with Copy link, last in the inspector (S08b Layout), for a client-ready render only. */}
+          {finished ? (
+            <SendImage
+              projectId={projectId}
+              renderId={view.id}
+              status={status}
+              canSend={canSend}
+              online={online}
+              fetchImpl={fetchImpl}
+            />
           ) : null}
           </div>
         </aside>
