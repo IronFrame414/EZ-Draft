@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 923,
+ "count": 924,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29315,6 +29315,26 @@
     "AC-EZD-2079-4"
    ],
    "acs_source": "overwatch-2026-12-09c"
+  },
+  {
+   "id": "EZD-2080",
+   "phase": 10,
+   "title": "Fix: the editor route is back at its 500 KB download limit on the GitHub runner; make room without raising the budget",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10: release PR #63 first CI run (48481711321, 48482460329) failed four editor download checks at once: editor-drawing-lazy.spec.ts:115 (EZD-423 A1), editor-zod-mini.spec.ts:27 (EZD-1903 Z1), editor.spec.ts:385 (EZD-120c B11), plan-canvas.spec.ts:444 (EZD-207a B8), each \"expected <= 500000, received 500002\". The rerun passed, so the size sits on the line and moves a few bytes between builds. The Mac perf trend in vault/build/loop.log reads download.editor about 476,000 of 500,000 bytes (2026-12-06 to 12-08), so the runner measures about 24 KB more than the Mac. EZD-423 made room once before. CLAUDE.md rule 11 and docs/architecture.md (Machine checks, Page size and loading rules): never raise a budget to pass.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2080-1",
+    "AC-EZD-2080-2",
+    "AC-EZD-2080-3",
+    "AC-EZD-2080-4"
+   ],
+   "acs_source": "overwatch-2026-12-10"
   }
  ],
  "recut_applied": "2026-10-20"
