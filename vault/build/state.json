@@ -867,7 +867,8 @@
     "EZD-1213",
     "EZD-1214",
     "EZD-2080",
-    "EZD-1407"
+    "EZD-1407",
+    "EZD-2081"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5185,6 +5186,14 @@
       "ts": "2026-12-10T10:15:02Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2081",
+      "title": "Fix: a lane database reset also clears that lane's stored test files, so Docker's disk stops filling",
+      "commit": "04f0c2a1d",
+      "ts": "2026-12-10T12:15:47Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5895,7 +5904,29 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1410": {
+      "lane": 1,
+      "title": "Photo tab and pins",
+      "started": "2026-12-10T10:15:58Z",
+      "develop": "4eaa28167",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 95962,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 51544,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 18491,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-10T06:15:29Z",
   "hold": {},
   "perf_trend_at": "2026-12-09T13:10:05Z",
@@ -6188,6 +6219,6 @@
       "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-09T11:41:54Z",
+  "backups_checked_at": "2026-12-10T11:42:50Z",
   "interrupted": {}
 }
