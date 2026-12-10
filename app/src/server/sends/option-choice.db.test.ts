@@ -146,6 +146,7 @@ const rowsOf = (sendId: string) =>
 describe('EZD-1207 Option choice (database)', () => {
   let one: Company;
   let two: Company;
+  const extra: Company[] = [];
   let release: (() => Promise<void>) | null = null;
 
   beforeAll(async () => {
@@ -156,7 +157,7 @@ describe('EZD-1207 Option choice (database)', () => {
 
   afterAll(async () => {
     try {
-      for (const c of [one, two]) {
+      for (const c of [one, two, ...extra]) {
         if (c?.tenant) await harnessSql()`delete from public.job where tenant_id = ${c.tenant}::uuid`;
       }
       await cleanup();
@@ -253,18 +254,21 @@ describe('EZD-1207 Option choice (database)', () => {
   });
 
   it('two companies: a link cannot choose on another company’s offer; members read or write no selection row', async () => {
-    const mine = await send(one);
+    // EZD-1214: company one's group was approved above and is not sent again, so a fresh company sends here.
+    const three = await company();
+    extra.push(three);
+    const mine = await send(three);
     const theirs = await send(two);
     // Company one's link, company two's offer and option.
     expect((await choose(mine.token, { offerId: theirs.offerId, choice: two.options.A })).status).toBe(400);
     expect(await rowsOf(theirs.id)).toEqual([]);
 
     expect((await choose(theirs.token, { offerId: theirs.offerId, choice: two.options.C })).status).toBe(200);
-    for (const s of [one.sender, two.sender]) {
+    for (const s of [three.sender, two.sender]) {
       const read = await db(s).from('selection').select('id').eq('sent_package_id', theirs.id);
       expect(read.data ?? []).toEqual([]);
     }
-    const write = await db(one.sender).from('selection').insert({
+    const write = await db(three.sender).from('selection').insert({
       tenant_id: two.tenant,
       project_id: two.project,
       sent_package_id: theirs.id,
@@ -272,7 +276,7 @@ describe('EZD-1207 Option choice (database)', () => {
       choice: two.options.A,
     });
     expect(write.error).not.toBeNull();
-    const change = await db(one.sender)
+    const change = await db(three.sender)
       .from('selection')
       .update({ choice: two.options.A })
       .eq('sent_package_id', theirs.id)

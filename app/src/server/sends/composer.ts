@@ -102,15 +102,30 @@ function edgeLabel(piece: CountertopPieceData | undefined, edgeCount: number): s
   return edgeCount >= 2 && piece !== undefined ? `${EDGE_OFFER_LABEL} · ${piece.attributes.label}` : EDGE_OFFER_LABEL;
 }
 
+// EZD-1214 (assumptions EZD-1214 Settled "After approval"): the option groups a signed approval decided (one option
+// Approved, the others Archived). The status is the server's (design_option_send_status), never the model's.
+async function readDecidedGroups(db: Db, projectId: string): Promise<Set<string>> {
+  const { data, error } = await db.rpc('design_option_send_status', { p_project: projectId });
+  if (error) throw error;
+  const rows = Array.isArray(data) ? (data as { groupId?: unknown; options?: unknown }[]) : [];
+  return new Set(
+    rows.filter((r) => typeof r.groupId === 'string' && Array.isArray(r.options)).map((r) => String(r.groupId).toLowerCase()),
+  );
+}
+
 // EZD-1206 (assumptions EZD-1206 Settled "One send path"): the working copy's option groups whose options are not
-// approved or archived, each with its option letters in order; groups by name. No cost line is read.
+// approved or archived, each with its option letters in order; groups by name. No cost line is read. EZD-1214: nor a
+// group a signed approval decided.
 async function readOptionGroups(db: Db, projectId: string): Promise<ComposerOptionGroup[]> {
-  const { data, error } = await db
-    .from('model_object')
-    .select('object_id, data')
-    .eq('project_id', projectId)
-    .eq('type', 'design_option')
-    .eq('deleted', false);
+  const [{ data, error }, closed] = await Promise.all([
+    db
+      .from('model_object')
+      .select('object_id, data')
+      .eq('project_id', projectId)
+      .eq('type', 'design_option')
+      .eq('deleted', false),
+    readDecidedGroups(db, projectId),
+  ]);
   if (error) throw error;
   const groups = new Map<
     string,
@@ -132,7 +147,7 @@ async function readOptionGroups(db: Db, projectId: string): Promise<ComposerOpti
     if (d.status === 'approved' || d.status === 'archived') g.closed = true;
   }
   return [...groups.values()]
-    .filter((g) => !g.closed)
+    .filter((g) => !g.closed && !closed.has(g.id))
     .map((g) => {
       const labels = [...g.labels].sort();
       // The name of option A (else the first) names the group, as on the 3D inspector (options.ts optionGroups).
@@ -330,6 +345,11 @@ export async function freezeShared(
   // EZD-1206: a group named twice refuses the send (send_to_client checks each against the checkpoint).
   const groups = ticks.optionGroups ?? [];
   if (new Set(groups.map((g) => lower(g.groupId))).size !== groups.length) return { ok: false, code: 'invalid_input' };
+  // EZD-1214: a group a signed approval decided is not sent again (Settled "After approval").
+  if (groups.length > 0) {
+    const decided = await readDecidedGroups(db, projectId);
+    if (groups.some((g) => decided.has(lower(g.groupId)))) return { ok: false, code: 'invalid_input' };
+  }
 
   return {
     ok: true,

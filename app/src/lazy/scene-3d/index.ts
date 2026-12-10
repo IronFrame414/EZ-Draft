@@ -23,6 +23,7 @@ import { createOptionView, type OptionView } from './option-view';
 import { createOptionCosts, type OptionCosts } from './option-costs';
 import { currentOption, optionRequest } from '../../editor/ceiling/make-options';
 import { renderRequest } from './render-request';
+import { decidedStatuses, optionStatuses } from '../../lib/sends/composer';
 
 export type { DisplayMode, Finish3d, FinishSource, LighterSource, Scene3d, Scene3dStats } from './scene';
 // EZD-1004: the section plane's state, as the 3D dev hook reports it.
@@ -188,15 +189,19 @@ export function attach(
   takeRequest();
   // EZD-1011: the current option and the model it shows, for the RCP's Beam finish (Settled "Beam finish becomes the
   // selection item of the current option").
+  // EZD-1214 (assumptions EZD-1214 Settled "After approval"): an option of a group a signed approval decided is read
+  // only, so it is not offered to the Beam finish (which then writes the working model).
   const publishOption = () => {
     const o = options?.getChoice().option ?? null;
+    const decided = o !== null && decidedStatuses(optionStatuses.get(), o.data.groupId) !== null;
     currentOption.set(
-      options === null || o === null
+      options === null || o === null || decided
         ? null
         : { groupId: o.data.groupId, optionId: o.id, label: o.data.label, store: options.store },
     );
   };
   const offCurrent = options?.subscribe(publishOption);
+  const offDecided = optionStatuses.subscribe(publishOption);
   publishOption();
   // EZD-1118: Render A/B/C and the iPad Fast render button ask for the Render setup (render-request.ts); the Render
   // tab is shown, and its setup takes the request.
@@ -264,6 +269,7 @@ export function attach(
     offOptions?.();
     offRequest();
     offCurrent?.();
+    offDecided();
     offRender();
     // A request the Render setup never took goes with the scene it was drawn from.
     if (renderRequest.get()?.projectId === projectId) renderRequest.set(null);

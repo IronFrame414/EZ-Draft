@@ -29,7 +29,13 @@ export type EventObjectType =
 export type EventLogObject = { type: EventObjectType; id: string };
 
 export type EventLogRule<N extends EventName> =
-  | { mode: 'sink'; object: (event: EmittedEvent<N>) => EventLogObject }
+  | {
+      mode: 'sink';
+      object: (event: EmittedEvent<N>) => EventLogObject;
+      // EZD-1214: a sink event that one definer function also writes in its own transaction, for an actor with no
+      // session (the signed-out client's approval). That path never emits, so no change is written twice.
+      sql?: true;
+    }
   | { mode: 'transaction' }
   | { mode: 'none' };
 
@@ -141,7 +147,8 @@ export const EVENT_LOG: EventLogRules = {
   'code_check.completed': SINK,
   'code_warning.accepted': SINK,
   'design_option.created': SINK,
-  'design_option.updated': SINK,
+  // EZD-1214: also written by the selection_set insert trigger (approved, archived) in the approval's transaction.
+  'design_option.updated': { ...SINK, sql: true },
   // EZD-1006: written on the project after the save or delete has committed.
   'camera_view.saved': SINK,
   'camera_view.deleted': SINK,

@@ -3,6 +3,7 @@
 // shows for a sent group. Order: 401, 403 (no View projects), 404 (a malformed id or a project out of scope), then
 // design_option_send_status under the member's session. 200 `{ sent: [{ groupId, versionNo }] }`: per option group,
 // the Version N of the newest client send that carried it. Group ids and numbers only: no cost data.
+// EZD-1214: a group a signed approval decided also has `options: [{ optionId, label, status }]` (approved, archived).
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';

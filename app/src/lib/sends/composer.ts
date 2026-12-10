@@ -166,7 +166,25 @@ export async function uploadOptionSnapshots(
   return { ok: false, status: r.status, code: codeOf(r.body) };
 }
 
-export type OptionStatus = { groupId: string; versionNo: number };
+export type OptionStatus = {
+  groupId: string;
+  versionNo: number;
+  /** EZD-1214: present once a signed approval chose one of the group's options: each sent option's status. */
+  options?: { optionId: string; label: string; status: 'approved' | 'archived' }[];
+};
+
+/** EZD-1214: the project's option statuses as the 3D inspector last read them (GET design-options). */
+export const optionStatuses = valueStore<readonly OptionStatus[]>([]);
+
+/** EZD-1214: the decided statuses of a group by option id (lower case), or null when the group is not decided. */
+export function decidedStatuses(
+  statuses: readonly OptionStatus[],
+  groupId: string,
+): ReadonlyMap<string, 'approved' | 'archived'> | null {
+  const s = statuses.find((x) => x.groupId.toLowerCase() === groupId.toLowerCase());
+  if (s?.options === undefined) return null;
+  return new Map(s.options.map((o) => [o.optionId.toLowerCase(), o.status]));
+}
 
 /** GET /api/projects/[id]/design-options: per option group, the Version N of its newest client send. */
 export async function fetchOptionStatus(

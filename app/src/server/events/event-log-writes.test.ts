@@ -71,8 +71,10 @@ describe('EZD-109 event_log SQL writers', () => {
     expect(writes.filter((w) => w.fn === 'unreadable')).toEqual([]);
     for (const w of writes) {
       if (w.action !== null) {
-        const rule = (EVENT_LOG as Record<string, { mode: string } | undefined>)[w.action];
-        expect(rule?.mode, `${w.file}:${w.line} ${w.action}`).toBe('transaction');
+        const rule = (EVENT_LOG as Record<string, { mode: string; sql?: true } | undefined>)[w.action];
+        // EZD-1214: a sink rule marked `sql` is also written by a definer function for a signed-out actor.
+        const mode = rule?.mode === 'sink' && rule.sql === true ? 'transaction' : rule?.mode;
+        expect(mode, `${w.file}:${w.line} ${w.action}`).toBe('transaction');
       } else {
         expect(w.argument, `${w.file}:${w.line}`).toBe('p_action');
         expect(w.file, `${w.file}:${w.line}`).toMatch(/_create_event_log_functions\.sql$/);
@@ -80,7 +82,9 @@ describe('EZD-109 event_log SQL writers', () => {
     }
     const actions = new Set(writes.map((w) => w.action));
     for (const [name, rule] of Object.entries(EVENT_LOG)) {
-      if (rule.mode === 'transaction') expect(actions.has(name), name).toBe(true);
+      if (rule.mode === 'transaction' || (rule.mode === 'sink' && rule.sql === true)) {
+        expect(actions.has(name), name).toBe(true);
+      }
     }
     expect([...actions]).toContain('user.joined');
     expect([...actions]).toContain('user_permission.updated');

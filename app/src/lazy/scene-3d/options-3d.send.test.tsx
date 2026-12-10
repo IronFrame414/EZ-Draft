@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createModelStore } from '../../editor/model/model-store';
 import { MessagesProvider } from '../../lib/messages';
 import type { ObjectValue } from '../../lib/outbox/model-api';
-import { optionSendLink } from '../../lib/sends/composer';
+import { optionSendLink, optionStatuses } from '../../lib/sends/composer';
 import { catalogFor } from '../../server/messages/catalog';
 import { en } from '../../server/messages/catalogs/en';
 import type { OptionCosts } from './option-costs';
@@ -54,7 +54,10 @@ const send = {
   fetchImpl: (async () => new Response('{}')) as typeof fetch,
 };
 
-afterEach(() => optionSendLink.set(null));
+afterEach(() => {
+  optionSendLink.set(null);
+  optionStatuses.set([]);
+});
 
 describe('EZD-1206 Send options to client in the Design options inspector', () => {
   it('shows Send options to client with Send to client, also to a view-only member without the lock', () => {
@@ -96,6 +99,47 @@ describe('EZD-1206 Send options to client in the Design options inspector', () =
       <Options3d view={view} routed={store} costs={costs} canEditModel={false} mayEdit={false} send={send} />,
     );
     expect(other).not.toContain('scene-3d-option-copy-link');
+    view.dispose();
+  });
+});
+
+// EZD-1214 (S07 Decisions (9), States "Option approved ... read only", Controls "Option status pill | ... Approved,
+// Archived"; vault/build/assumptions/EZD-1214.md Settled "After approval"): once a signed approval chose B, the cards
+// read B Approved and A Archived, and Duplicate option and Send options to client are disabled for the group.
+describe('EZD-1214 Archived and approved options in the Design options inspector', () => {
+  it('a group only sent shows no card status and keeps its actions', () => {
+    const { store, view } = setup();
+    optionStatuses.set([{ groupId: GROUP, versionNo: 1 }]);
+    const html = render(<Options3d view={view} routed={store} costs={costs} canEditModel mayEdit send={send} />);
+    expect(html).toContain('>Sent · Version 1<');
+    expect(html).not.toContain('scene-3d-option-status-');
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*data-testid="scene-3d-option-send"/);
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*data-testid="scene-3d-option-duplicate"/);
+    view.dispose();
+  });
+
+  it('AC-EZD-1214-2: after signing, B reads Approved and A Archived; the group is read only', () => {
+    const { store, view } = setup();
+    optionStatuses.set([
+      {
+        groupId: GROUP.toUpperCase(),
+        versionNo: 1,
+        options: [
+          { optionId: A, label: 'A', status: 'archived' },
+          { optionId: B, label: 'B', status: 'approved' },
+        ],
+      },
+    ]);
+    const html = render(<Options3d view={view} routed={store} costs={costs} canEditModel mayEdit send={send} />);
+    expect(html).toMatch(/data-testid="scene-3d-option-status-A">Archived</);
+    expect(html).toMatch(/data-testid="scene-3d-option-status-B">Approved</);
+    // The pill reads the current option's status (A, the first).
+    expect(html).toMatch(/data-testid="scene-3d-options-status">Archived</);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-testid="scene-3d-option-send"/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-testid="scene-3d-option-duplicate"/);
+    view.select(B);
+    const onB = render(<Options3d view={view} routed={store} costs={costs} canEditModel mayEdit send={send} />);
+    expect(onB).toMatch(/data-testid="scene-3d-options-status">Approved</);
     view.dispose();
   });
 });
