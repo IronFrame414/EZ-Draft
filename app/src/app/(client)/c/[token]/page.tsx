@@ -5,6 +5,11 @@
 // screen (Q-0214). English only (architecture Messages and language).
 // EZD-919 (vault/build/assumptions/EZD-919.md Settled "Copy link"): a supplier link (Keep plan, flag to supplier) opens
 // the read-only supplier note instead, read first by its own definer function; any other token goes on as before.
+// EZD-1213 (vault/build/assumptions/EZD-1213.md Settled "What the link is"): a token that is no send's link is tried as
+// a render-only link (Send image, Copy link): a live one answers its labelled image (GET /api/c/<token>, the same
+// no-store, no-referrer headers); an expired or revoked one, or one whose render is no longer client-ready, shows the
+// expired page.
+import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { MessagesProvider } from '../../../../lib/messages';
 import { catalogFor } from '../../../../server/messages/catalog';
@@ -13,6 +18,7 @@ import { ClientPage } from '../../../../components/client/ClientPage';
 import type { ClientPageResult } from '../../../../components/client/client-page-model';
 import { reportRouteFailure } from '../../../../server/errors/route-failure';
 import { loadClientPage } from '../../../../server/sends/client-page';
+import { resolveRenderLink } from '../../../../server/sends/resolve';
 import { loadSupplierNote, type SupplierNoteView } from '../../../../server/sends/supplier-note';
 import { SupplierNote } from '../../../../components/client/SupplierNote';
 
@@ -45,6 +51,20 @@ export default async function Page({ params }: { params: Promise<{ token: string
     await reportRouteFailure(e, '/c/[token]');
     initial = null;
   }
+  let renderLive = false;
+  if (initial?.status === 'not_found') {
+    try {
+      const render = await resolveRenderLink(token);
+      if (render.status === 'expired') initial = { status: 'expired', company: render.company };
+      // Q-0795: a locked company's link shows "This link isn't available".
+      if (render.status === 'unavailable') initial = { status: 'unavailable' };
+      renderLive = render.status === 'live';
+    } catch (e) {
+      await reportRouteFailure(e, '/c/[token]');
+      initial = null;
+    }
+  }
+  if (renderLive) redirect(`/api/c/${encodeURIComponent(token)}`);
   return (
     <MessagesProvider language="en" messages={catalogFor('client', 'en')}>
       <StateHost>

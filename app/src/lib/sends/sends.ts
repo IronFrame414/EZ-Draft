@@ -35,6 +35,10 @@ export type SendSet = { kind: 'permit' | 'client'; id: string | null };
 // EZD-1215 (assumptions EZD-1215 Settled "Where the composer lives"): what the composer ticked.
 export type SendTicks = { renders: string[]; sheets: string[]; offers: string[] };
 
+// EZD-1206 (assumptions EZD-1206 Settled "What the send stores"): an option group the send carries, with the upload of
+// its snapshots and each option's card spec line by letter.
+export type SendOptionGroup = { groupId: string; uploadId: string; specs: Record<string, string> };
+
 export type RecipientResult =
   | { ok: true; recipient: SendRecipient | null }
   | { ok: false; status: number; code: string };
@@ -71,7 +75,8 @@ export async function postClientSend(
   projectId: string,
   note: string,
   // EZD-1215: `ticks` are the composer's ticked renders, sheet numbers and offers (offers in the contractor's order).
-  opts?: { fetchImpl?: typeof fetch; set?: SendSet | null; ticks?: SendTicks },
+  // EZD-1206: `optionGroups` are the ticked option groups with their uploaded snapshots.
+  opts?: { fetchImpl?: typeof fetch; set?: SendSet | null; ticks?: SendTicks; optionGroups?: SendOptionGroup[] },
 ): Promise<SendResult> {
   const fetchImpl = opts?.fetchImpl ?? fetch;
   let res: Response;
@@ -85,6 +90,7 @@ export async function postClientSend(
         note,
         ...(opts?.set ? { set: opts.set } : {}),
         ...(opts?.ticks ? { renders: opts.ticks.renders, sheets: opts.ticks.sheets, offers: opts.ticks.offers } : {}),
+        ...(opts?.optionGroups && opts.optionGroups.length > 0 ? { optionGroups: opts.optionGroups } : {}),
       }),
     });
     body = await res.json();

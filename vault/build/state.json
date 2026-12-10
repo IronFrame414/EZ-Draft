@@ -859,7 +859,13 @@
     "EZD-1212",
     "EZD-1502",
     "EZD-1203",
-    "EZD-2079"
+    "EZD-2079",
+    "EZD-1204",
+    "EZD-1216",
+    "EZD-1206",
+    "EZD-1207",
+    "EZD-1213",
+    "EZD-1214"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5113,6 +5119,54 @@
       "ts": "2026-12-09T23:00:10Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1204",
+      "title": "Client comments",
+      "commit": "2ca8f5031",
+      "ts": "2026-12-09T23:32:54Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1216",
+      "title": "Client pen markup",
+      "commit": "351dc7a36",
+      "ts": "2026-12-10T00:46:45Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1206",
+      "title": "Send options to client",
+      "commit": "828eb35f5",
+      "ts": "2026-12-10T02:23:09Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1207",
+      "title": "Option choice",
+      "commit": "614749da4",
+      "ts": "2026-12-10T03:35:27Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1213",
+      "title": "Send image",
+      "commit": "9b3308c0a",
+      "ts": "2026-12-10T04:56:19Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1214",
+      "title": "Archive options on signing",
+      "commit": "9d0ef8f6c",
+      "ts": "2026-12-10T05:43:20Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5816,22 +5870,8 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {
-    "EZD-1204": {
-      "lane": 1,
-      "title": "Client comments",
-      "started": "2026-12-09T21:56:11Z",
-      "develop": "99abdd8a7",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 90374,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    }
-  },
-  "advisories_checked_at": "2026-12-09T18:14:42Z",
+  "running": {},
+  "advisories_checked_at": "2026-12-10T00:15:24Z",
   "hold": {},
   "perf_trend_at": "2026-12-09T13:10:05Z",
   "set_aside_history": [

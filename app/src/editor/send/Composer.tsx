@@ -10,7 +10,7 @@
 //   keyboard) set the order the client steps through. A finish offer is made and changed here: a group, a label
 //   (prefilled with the group name) and 1 to 4 of its catalog items.
 // The composer reports what is ticked to the dialog, which sends it; the server freezes it (server/sends/composer.ts).
-import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { InlineError } from '../../components/states/InlineError';
 import { Skeleton } from '../../components/states/Skeleton';
 import { StateButton } from '../../components/states/StateButton';
@@ -24,6 +24,8 @@ import {
   FINISH_ITEMS_MAX,
   FINISH_LABEL_MAX,
   moveItem,
+  optionCapturer,
+  optionSendRequest,
   saveFinishOffer,
   type Composer as ComposerData,
   type ComposerOffer,
@@ -31,7 +33,8 @@ import {
 import type { SendSet, SendTicks } from '../../lib/sends/sends';
 import styles from './SendDialog.module.css';
 
-export type ComposerValue = { ticks: SendTicks; set: SendSet | null };
+// EZD-1206: `optionGroups` are the ticked option group ids (the dialog draws and uploads their pictures at Send).
+export type ComposerValue = { ticks: SendTicks; set: SendSet | null; optionGroups: string[] };
 
 export type ComposerProps = {
   projectId: string;
@@ -80,6 +83,9 @@ export function Composer({ projectId, openedSet, readOnly, onChange, fetchImpl }
   const [setKind, setSetKind] = useState<'permit' | 'client'>(openedSet?.kind ?? 'permit');
   const [sheets, setSheets] = useState<Set<string>>(new Set());
   const [rows, setRows] = useState<Row[]>([]);
+  // EZD-1206: the ticked option groups; they can be sent only while the 3D view can draw them.
+  const [groups, setGroups] = useState<Set<string>>(new Set());
+  const capturer = useSyncExternalStore(optionCapturer.subscribe, optionCapturer.get, optionCapturer.get);
   const [form, setForm] = useState<FinishForm | null>(null);
   const [catalog, setCatalog] = useState<CatalogPick[] | null>(null);
   const dragFrom = useRef<number | null>(null);
@@ -94,9 +100,20 @@ export function Composer({ projectId, openedSet, readOnly, onChange, fetchImpl }
       }
       const c = r.composer;
       setData(c);
-      setRenders(new Set(c.renders.map((x) => x.id)));
-      const opened = openedSet === null ? undefined : c.sets.find((s) => s.kind === openedSet.kind);
-      setSheets(new Set(opened ? opened.sheets.map((s) => s.number) : []));
+      // EZD-1206 (assumptions EZD-1206 Settled "One send path"): opened by Send options to client, that group is ticked
+      // with the client-ready renders of its options; otherwise no group is ticked and every render is.
+      const asked = optionSendRequest.get();
+      const opened = asked === null ? undefined : (c.optionGroups ?? []).find((g) => g.id === asked.groupId.toLowerCase());
+      if (opened) {
+        const ids = new Set(opened.optionIds.map((x) => x.toLowerCase()));
+        setGroups(new Set([opened.id]));
+        setRenders(new Set(c.renders.filter((x) => ids.has((c.renderOptions?.[x.id] ?? '').toLowerCase())).map((x) => x.id)));
+      } else {
+        setGroups(new Set());
+        setRenders(new Set(c.renders.map((x) => x.id)));
+      }
+      const openedSheets = openedSet === null ? undefined : c.sets.find((s) => s.kind === openedSet.kind);
+      setSheets(new Set(openedSheets ? openedSheets.sheets.map((s) => s.number) : []));
       setRows(c.offers.map((o) => ({ ...o, ticked: o.kind === 'edge_profile' })));
     });
     return () => {
@@ -116,8 +133,9 @@ export function Composer({ projectId, openedSet, readOnly, onChange, fetchImpl }
         offers: rows.filter((r) => r.ticked).map((r) => r.id),
       },
       set: sheetList.length === 0 ? null : { kind: currentSet.kind, id: currentSet.id },
+      optionGroups: capturer === null ? [] : (data.optionGroups ?? []).map((g) => g.id).filter((id) => groups.has(id)),
     };
-  }, [data, currentSet, renders, sheets, rows]);
+  }, [data, currentSet, renders, sheets, rows, groups, capturer]);
 
   useEffect(() => {
     onChange(value);
@@ -228,6 +246,38 @@ export function Composer({ projectId, openedSet, readOnly, onChange, fetchImpl }
           </ul>
         )}
       </fieldset>
+
+      {(data.optionGroups ?? []).length > 0 ? (
+        <fieldset className={styles.group} disabled={readOnly}>
+          <legend className={styles.groupTitle}>{t('office.send.composer.options')}</legend>
+          <ul className={styles.tickList} data-testid="send-option-groups">
+            {(data.optionGroups ?? []).map((g) => (
+              <li key={g.id}>
+                <label className={`${styles.tick} ${touch.target}`}>
+                  <input
+                    type="checkbox"
+                    className={styles.tickInput}
+                    data-testid="send-option-group"
+                    data-id={g.id}
+                    disabled={capturer === null}
+                    checked={capturer !== null && groups.has(g.id)}
+                    onChange={(e) => setGroups((x) => toggle(x, g.id, e.target.checked))}
+                  />
+                  <span className={styles.tickBox} aria-hidden="true">
+                    <Icon name="check" size={14} />
+                  </span>
+                  <span>{t('office.send.composer.option_group', { group: g.name, labels: g.labels.join(', ') })}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          {capturer === null ? (
+            <p className={styles.empty} data-testid="send-options-need-3d">
+              {t('office.send.composer.options_need_3d')}
+            </p>
+          ) : null}
+        </fieldset>
+      ) : null}
 
       <fieldset className={styles.group} disabled={readOnly}>
         <legend className={styles.groupTitle}>{t('office.send.composer.sheets')}</legend>

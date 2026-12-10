@@ -7,10 +7,17 @@ import { adminSql, withRollback, type Sql } from '../../../test-harness/rls/db';
 
 // AC-EZD-1932-2: the intended signed-out set, sorted.
 const SIGNED_OUT_DEFINERS = [
+  // EZD-1204: the client's comment or reply through the link (S18 Comment; 03b rule 11 limit inside).
+  'add_client_comment',
   // EZD-1211: the client's Approve (S18 Approve; the email is checked again inside).
   'approve_selection_set',
   // EZD-1208: the client's selection choice (S18 Selections rows; S18b Choose).
   'choose_selection',
+  // EZD-1204: the client pins and their replies a live client link shows (S18 Comment list item).
+  'client_comments',
+  // EZD-1206: the signed-out client page's option groups, and the storage policy check for their snapshots.
+  'client_option_groups',
+  'client_option_snapshot_readable',
   // EZD-1202: the signed-out client page's fields (S18; Q-0700).
   'client_page',
   // EZD-1203: the storage policy check for a live client link's gallery renders and before photos.
@@ -27,11 +34,15 @@ const SIGNED_OUT_DEFINERS = [
   'health',
   'record_error_alert',
   'release_error_alert_email',
+  // EZD-1213: the storage policy check for a live render-only link's labelled image (S08b Copy link).
+  'render_link_object_readable',
   // EZD-1104a: the local render worker's four steps (the worker's own key or one-time token checked inside).
   'render_worker_claim',
   'render_worker_complete',
   'render_worker_exchange',
   'render_worker_heartbeat',
+  // EZD-1213: the signed-out answer of a render-only link (S08b Send image, Copy link).
+  'resolve_render_link',
   'resolve_sent_package',
   'resolve_share_link',
   'sign_in_throttle_settle',

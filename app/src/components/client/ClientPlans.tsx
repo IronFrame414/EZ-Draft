@@ -8,10 +8,18 @@
 // wheel zooms on a computer). A link that has run out is fetched again when an image fails
 // (only when the list is over 10 minutes old). No library: the client
 // entry stays within its budget. Tap to pin a comment comes with EZD-1204.
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type WheelEvent,
+} from 'react';
 import { Icon } from '../icon/Icon';
 import { useT } from '../../lib/messages';
 import { ClientImage } from './ClientImage';
+import { CommentButton, CommentList, CommentPins, MarkupButton, usePenOn } from './ClientComments';
 import type { ClientPlansView, ClientSheetView } from './client-page-model';
 import styles from './ClientPlans.module.css';
 
@@ -22,7 +30,10 @@ type Load = { kind: 'loading' } | { kind: 'failed' } | { kind: 'done'; plans: Cl
 
 export async function fetchClientSheets(token: string): Promise<ClientPlansView | null> {
   try {
-    const res = await fetch(`/api/c/${encodeURIComponent(token)}/sheets`, { cache: 'no-store', credentials: 'omit' });
+    const res = await fetch(`/api/c/${encodeURIComponent(token)}/sheets`, {
+      cache: 'no-store',
+      credentials: 'omit',
+    });
     if (res.status !== 200) return null;
     const body = (await res.json()) as { plans?: ClientPlansView } | null;
     return body?.plans ?? null;
@@ -46,7 +57,9 @@ export function zoomAbout(view: View, factor: number, at: { x: number; y: number
 // `initial` (tests): the tab as already read; it is still read again on open.
 export function ClientPlans({ token, initial }: { token: string; initial?: ClientPlansView }) {
   const t = useT();
-  const [load, setLoad] = useState<Load>(initial ? { kind: 'done', plans: initial } : { kind: 'loading' });
+  const [load, setLoad] = useState<Load>(
+    initial ? { kind: 'done', plans: initial } : { kind: 'loading' },
+  );
   const [open, setOpen] = useState<number | null>(null);
 
   // When the list (and its 900 s links) was last read.
@@ -140,7 +153,9 @@ export function ClientPlans({ token, initial }: { token: string; initial?: Clien
           </li>
         ))}
       </ul>
-      {current ? <SheetViewer sheet={current} onClose={() => setOpen(null)} onImageError={onImageError} /> : null}
+      {current ? (
+        <SheetViewer sheet={current} onClose={() => setOpen(null)} onImageError={onImageError} />
+      ) : null}
     </>
   );
 }
@@ -159,6 +174,8 @@ function SheetViewer({
   const box = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const closeRef = useRef<HTMLButtonElement>(null);
+  // EZD-1216: while the pen is on, one finger draws (the pen holds that pointer) and two fingers still pinch and pan.
+  const penOn = usePenOn();
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -176,7 +193,7 @@ function SheetViewer({
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
+      if (!penOn) e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // A pointer the browser no longer tracks: the moves still arrive on the stage.
     }
@@ -197,8 +214,10 @@ function SheetViewer({
           setView((v) => zoomAbout(v, d1 / d0, mid));
         }
       }
-    } else {
-      setView((v) => (v.scale === 1 ? v : { ...v, x: v.x + after.x - before.x, y: v.y + after.y - before.y }));
+    } else if (!penOn) {
+      setView((v) =>
+        v.scale === 1 ? v : { ...v, x: v.x + after.x - before.x, y: v.y + after.y - before.y },
+      );
     }
     ps.set(e.pointerId, after);
   };
@@ -247,7 +266,24 @@ function SheetViewer({
           className={styles.zoom}
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}
         >
-          <ClientImage previewSrc={sheet.src} alt={`${sheet.number} ${sheet.title}`} width={sheet.width} height={sheet.height} aboveFold />
+          <div className={styles.pinBox}>
+            <ClientImage
+              previewSrc={sheet.src}
+              alt={`${sheet.number} ${sheet.title}`}
+              width={sheet.width}
+              height={sheet.height}
+              aboveFold
+            />
+            <CommentPins target={{ sheet: sheet.number }} />
+          </div>
+        </div>
+      </div>
+      {/* EZD-1204 (S18 Comment "next tap on image or plan drops a pin"): the open sheet's comments and Comment. */}
+      <div className={styles.viewerComments}>
+        <CommentList target={{ sheet: sheet.number }} />
+        <div className={styles.viewerActions}>
+          <CommentButton className={styles.viewerComment} />
+          <MarkupButton className={styles.viewerComment} />
         </div>
       </div>
     </div>

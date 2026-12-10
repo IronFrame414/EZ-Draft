@@ -267,6 +267,26 @@
   cursor: not-allowed;
 }
 
+/* EZD-1206: Send options to client, the inspector's primary action (board S07ThreeD). */
+.primary {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--ez-cobalt);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary:disabled {
+  border-color: var(--ez-slate-300);
+  background: var(--ez-slate-300);
+  cursor: not-allowed;
+}
+
 .link {
   padding: 4px 8px;
   border: 0;

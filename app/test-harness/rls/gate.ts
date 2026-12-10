@@ -44,9 +44,38 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   // EZD-1203: the client page's render gallery and the storage policy check for its files (anon only).
   { fn: 'client_renders', args: { p_token_hash: null } },
   { fn: 'client_render_object_readable', args: { p_bucket: null, p_name: null } },
+  // EZD-1213: Send image and Copy link (authenticated), the render-only link's answer and the storage policy check for
+  // its labelled image (anon only).
+  {
+    fn: 'create_render_link',
+    args: { p_project: null, p_render: null, p_token_hash: null, p_email: null },
+  },
+  { fn: 'resolve_render_link', args: { p_token_hash: null } },
+  { fn: 'render_link_object_readable', args: { p_name: null } },
+  // EZD-1206: the client page's option groups and the storage policy check for their snapshots (anon only), and the
+  // members' read of each option group's newest send (authenticated).
+  { fn: 'client_option_groups', args: { p_token_hash: null } },
+  { fn: 'client_option_snapshot_readable', args: { p_name: null } },
+  { fn: 'design_option_send_status', args: { p_project: null } },
   // EZD-1208: the client's selection choice (anon only) and the members' read of a project's choices (authenticated).
   { fn: 'choose_selection', args: { p_token_hash: null, p_offer: null, p_choice: null } },
   { fn: 'project_selections', args: { p_project: null } },
+  // EZD-1204: the client's comments and replies (anon only).
+  { fn: 'client_comments', args: { p_token_hash: null } },
+  {
+    fn: 'add_client_comment',
+    args: {
+      p_token_hash: null,
+      p_render: null,
+      p_sheet: null,
+      p_parent: null,
+      p_x: null,
+      p_y: null,
+      p_text: null,
+      // EZD-1216: the client's pen strokes.
+      p_strokes: null,
+    },
+  },
   // EZD-1210: the client's email check before signing (anon only).
   { fn: 'verify_client_email', args: { p_token_hash: null, p_email: null } },
   // EZD-1211: the client's Approve (anon only) and the members' read of the client sends' offers (authenticated).
@@ -310,6 +339,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'create_render_comment', args: { p_render: null, p_x: null, p_y: null, p_text: null } },
   { fn: 'set_render_comment_resolved', args: { p_comment: null, p_resolved: null } },
   { fn: 'delete_render_comment', args: { p_comment: null } },
+  // EZD-1204: a member's reply in a client pin's thread (Render view), authenticated only.
+  { fn: 'reply_render_comment', args: { p_parent: null, p_text: null } },
   // EZD-1114: Approve, Reject, Mark client-ready and Hide from client (Render view), authenticated only.
   { fn: 'set_render_approval', args: { p_render: null, p_action: null } },
   // EZD-1115: Keep as-is, Mark outdated, Hide from client until re-rendered (Render view), authenticated only.

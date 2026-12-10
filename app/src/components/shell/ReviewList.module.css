@@ -91,3 +91,14 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-1204: the Client comments line is a button that opens its list in the panel. */
+button.label {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ez-cobalt-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}

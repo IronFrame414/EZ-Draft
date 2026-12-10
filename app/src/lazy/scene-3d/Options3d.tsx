@@ -14,6 +14,15 @@
 // EZD-1118.md Settled "Render A/B/C"): with `render` (the project and its scene), Render A/B/C shows to a member who
 // may run any render tier; a press draws each option of the open group from the 3D camera and opens the Render setup
 // with them queued (render-request.ts).
+// EZD-1206 (S07 Controls "Send options to client", "Copy link", "Option status pill"; S07 States "Offline: ... Send
+// options and Render disabled"; vault/build/assumptions/EZD-1206.md Settled rows): with `send` (the viewer holds Send to
+// client), Send options to client (no lock needed; disabled offline) asks the Send dialog to tick the open group and
+// opens it; Copy link shows once such a send has returned in this session and copies that send's link. While the scene
+// is here the inspector lets the Send dialog draw the options (option-snapshots.ts). The pill reads "Sent · Version N"
+// for a group the server lists in a client send; the model is not written.
+// EZD-1214 (S07 Decisions (9), States "Option approved ... read only"; vault/build/assumptions/EZD-1214.md Settled
+// "After approval"): once a signed approval decided the group, the pill and each card read Approved or Archived, and
+// Duplicate option, the cost lines' edit and Send options to client are disabled for that group.
 import {
   beamSetSection,
   parseStoredObject,
@@ -21,11 +30,28 @@ import {
   type ModelObject,
   type SectionPoint,
 } from '@ezdraft/geometry';
-import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactElement } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type ReactElement,
+} from 'react';
 import type { ModelStore } from '../../editor/model/model-store';
 import type { Objects } from '../../editor/model/patches';
 import { useT } from '../../lib/messages';
+import {
+  decidedStatuses,
+  fetchOptionStatus,
+  optionCapturer,
+  optionSendLink,
+  optionSendRequest,
+  optionStatuses,
+} from '../../lib/sends/composer';
 import type { OptionCosts } from './option-costs';
+import { captureOptionShots } from './option-snapshots';
 import { duplicateCurrent, type OptionView } from './option-view';
 import {
   applyOption,
@@ -203,6 +229,13 @@ function CostDetail({
   );
 }
 
+const STATUS_KEYS = {
+  draft: 'office.scene3d_layers.options.status.draft',
+  sent: 'office.scene3d_layers.options.status.sent',
+  approved: 'office.scene3d_layers.options.status.approved',
+  archived: 'office.scene3d_layers.options.status.archived',
+} as const;
+
 function Card({
   group,
   option,
@@ -212,6 +245,7 @@ function Card({
   costs,
   onCost,
   words,
+  decided = null,
 }: {
   group: OptionGroup;
   option: DesignOption;
@@ -221,6 +255,8 @@ function Card({
   costs: OptionCosts;
   onCost: () => void;
   words: SpecWords;
+  /** EZD-1214: the option's status once a signed approval decided its group (Approved or Archived), else null. */
+  decided?: 'approved' | 'archived' | null;
 }): ReactElement {
   const t = useT();
   const state = useSyncExternalStore(costs.subscribe, costs.get, costs.get);
@@ -233,7 +269,12 @@ function Card({
       ? null
       : (costDelta(group, option, state.lines) ?? t('office.scene3d_layers.options.base'));
   return (
-    <li className={styles.card} data-selected={selected} data-testid={`scene-3d-option-${label}`}>
+    <li
+      className={styles.card}
+      data-selected={selected}
+      data-status={decided ?? undefined}
+      data-testid={`scene-3d-option-${label}`}
+    >
       <button
         type="button"
         className={styles.cardMain}
@@ -249,6 +290,11 @@ function Card({
       </button>
       {spec === null ? null : <MiniSection objects={shown} beamId={beamId} />}
       <div className={styles.cardFoot}>
+        {decided === null ? null : (
+          <span className={styles.pill} data-testid={`scene-3d-option-status-${label}`}>
+            {t(STATUS_KEYS[decided])}
+          </span>
+        )}
         <span className={styles.internal} data-testid={`scene-3d-option-internal-${label}`}>
           {t('office.scene3d_layers.options.internal')}
         </span>
@@ -267,13 +313,6 @@ function Card({
   );
 }
 
-const STATUS_KEYS = {
-  draft: 'office.scene3d_layers.options.status.draft',
-  sent: 'office.scene3d_layers.options.status.sent',
-  approved: 'office.scene3d_layers.options.status.approved',
-  archived: 'office.scene3d_layers.options.status.archived',
-} as const;
-
 export function Options3d({
   view,
   routed,
@@ -282,6 +321,7 @@ export function Options3d({
   mayEdit,
   newId = () => crypto.randomUUID(),
   render = null,
+  send = null,
 }: {
   view: OptionView;
   /** The working model (the routed store), which the cards apply each option's patches to. */
@@ -294,8 +334,33 @@ export function Options3d({
   newId?: () => string;
   /** EZD-1118: the project and its 3D scene, for Render A/B/C; none where there is no scene to draw the options from. */
   render?: { projectId: string; scene: AskDeps['scene']; tiers?: RenderTiers } | null;
+  /** EZD-1206: the viewer holds Send to client: the project and the Send dialog's opener. */
+  send?: {
+    projectId: string;
+    open: () => void;
+    /** Offline disables Send options to client (S07 States). */
+    online: boolean;
+    fetchImpl?: typeof fetch;
+  } | null;
 }): ReactElement | null {
   const t = useT();
+  const online = send?.online ?? true;
+  const sendLink = useSyncExternalStore(optionSendLink.subscribe, optionSendLink.get, optionSendLink.get);
+  // EZD-1206: the groups in a client send, read again after a send from this session.
+  const statusProject = send?.projectId ?? render?.projectId ?? null;
+  const statusFetch = send?.fetchImpl;
+  // EZD-1214: kept in a shared store, so the scene's current option reads the decided groups too.
+  const sentGroups = useSyncExternalStore(optionStatuses.subscribe, optionStatuses.get, optionStatuses.get);
+  useEffect(() => {
+    if (statusProject === null) return;
+    let live = true;
+    void fetchOptionStatus(statusProject, statusFetch ? { fetchImpl: statusFetch } : undefined).then((r) => {
+      if (live && r !== null) optionStatuses.set(r);
+    });
+    return () => {
+      live = false;
+    };
+  }, [statusProject, statusFetch, sendLink]);
   const choice = useSyncExternalStore(view.subscribe, view.getChoice, view.getChoice);
   // EZD-1118: the tiers the viewer may run; Render A/B/C is hidden until they are known and with none.
   const tiers = useMemo(
@@ -342,8 +407,40 @@ export function Options3d({
     }),
     [t],
   );
+  // EZD-1206: the Send dialog draws the options through the scene while it is here.
+  const specOf = useCallback(
+    (g: OptionGroup, o: DesignOption) =>
+      optionSpec(applyOption(routed.getState().objects, o.data.modelDelta).objects, optionBeamId(g, o), words),
+    [routed, words],
+  );
+  const scene = render?.scene ?? null;
+  useEffect(() => {
+    if (scene === null) return;
+    const capture = (groupId: string, from: 'current' | 'home') =>
+      captureOptionShots({ scene, view, specOf }, groupId, from);
+    optionCapturer.set(capture);
+    return () => {
+      if (optionCapturer.get() === capture) optionCapturer.set(null);
+    };
+  }, [scene, view, specOf]);
   const { group, option, groups } = choice;
   if (group === null || option === null) return null;
+  const sentNo = sentGroups.find((s) => s.groupId.toLowerCase() === group.id.toLowerCase())?.versionNo ?? null;
+  // EZD-1214 (S07 States "Option approved ... read only"): once a signed approval decided the group, each option reads
+  // Approved or Archived (an option the send did not carry reads Archived) and the group takes no edit and no new send.
+  const decided = decidedStatuses(sentGroups, group.id);
+  const statusOf = (o: DesignOption) => (decided === null ? null : (decided.get(o.id.toLowerCase()) ?? 'archived'));
+  const optionDecided = statusOf(option);
+  const shownStatus =
+    optionDecided ?? (option.data.status === 'draft' && sentNo !== null ? null : option.data.status);
+  // Copy link copies through the Send dialog's own copy ("Link copied"), so this lazy part loads no toast code.
+  const groupLink = sendLink !== null && sendLink.groupId === group.id.toLowerCase() ? sendLink : null;
+  const sendOptions = () => {
+    if (send === null || !online || decided !== null) return;
+    optionSendRequest.set({ groupId: group.id });
+    send.open();
+  };
+
   const full = freeLabel(group) === null;
   const duplicate = () => void duplicateCurrent(view, routed, costs, newId());
   return (
@@ -351,7 +448,9 @@ export function Options3d({
       <header className={styles.header}>
         <h2 className={styles.title}>{t('office.scene3d_layers.options.title')}</h2>
         <span className={styles.pill} data-testid="scene-3d-options-status">
-          {t(STATUS_KEYS[option.data.status])}
+          {shownStatus === null
+            ? t('office.scene3d_layers.options.status.sent_version', { n: sentNo ?? 0 })
+            : t(STATUS_KEYS[shownStatus])}
         </span>
       </header>
       {groups.length > 1 ? (
@@ -402,6 +501,7 @@ export function Options3d({
             costs={costs}
             onCost={() => setDetail((d) => !d)}
             words={words}
+            decided={statusOf(o)}
           />
         ))}
       </ul>
@@ -413,16 +513,45 @@ export function Options3d({
         </p>
       ) : null}
       {detail && costState.kind === 'shown' ? (
-        <CostDetail group={group} selected={option} costs={costs} canEdit={canEditModel && mayEdit} />
+        <CostDetail
+          group={group}
+          selected={option}
+          costs={costs}
+          canEdit={canEditModel && mayEdit && decided === null}
+        />
       ) : null}
       <p className={styles.note}>{t('office.scene3d_layers.options.note')}</p>
+      {send !== null ? (
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={!online || decided !== null}
+            onClick={sendOptions}
+            data-testid="scene-3d-option-send"
+          >
+            {t('office.scene3d_layers.options.send')}
+          </button>
+          {groupLink !== null ? (
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={groupLink.copy}
+              data-testid="scene-3d-option-copy-link"
+              data-link={groupLink.link}
+            >
+              {t('office.scene3d_layers.options.copy_link')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {canEditModel || mayRender ? (
         <div className={styles.actions}>
           {canEditModel ? (
             <button
               type="button"
               className={styles.secondary}
-              disabled={full || !mayEdit}
+              disabled={full || !mayEdit || decided !== null}
               title={full ? t('office.scene3d_layers.options.limit') : undefined}
               onClick={duplicate}
               data-testid="scene-3d-option-duplicate"

@@ -94,6 +94,9 @@ const nextConfig: NextConfig = {
       // EZD-2022 (AC-EZD-2022-2): a client link's token is in the path too. A later rule wins over the site-wide one.
       { source: '/c', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/c/:path*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+      // EZD-1213: the client link's API answers carry the token in the path as well (GET /api/c/<token> answers a
+      // render-only link's image, which opens in the browser's address bar).
+      { source: '/api/c/:path*', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
       // EZD-013 Step 8 (vault/plans/EZD-013.md D11): the worker script is never cached, so updates arrive at once.
       {
         source: '/sw.js',

@@ -15,6 +15,7 @@ import type { SendEmailInput, SendEmailResult } from '../email/types';
 import { appOrigin } from '../errors/app-origin';
 import { captureToSentry } from '../errors/sentry';
 import { getT } from '../messages/get-t';
+import { readObject, uploadObject } from '../storage/objects';
 import { freezeShared, type ComposerTicks } from './composer';
 import { clientLinkPath, newClientToken } from './token';
 
@@ -65,7 +66,72 @@ type SendRow = {
   company: { name: string; reply_to: string | null };
   sender_email: string | null;
   holder: { name: string; saved_at: string | null } | null;
+  // EZD-1206: the option groups as frozen (empty without any), and the send's company and sender for their events.
+  option_groups?: FrozenOptionGroup[];
+  tenant_id?: string;
+  sender_id?: string;
 };
+
+type FrozenOptionGroup = {
+  groupId: string;
+  uploadId: string;
+  options: { optionId: string; label: 'A' | 'B' | 'C'; snapshot: { full: string; thumb: string } }[];
+};
+
+type OptionEmit = (
+  name: 'design_option.updated',
+  payload: { optionId: string; groupId: string; label: 'A' | 'B' | 'C'; status: 'sent' },
+  ctx: { tenantId: string; projectId: string; actorId: string | null },
+) => Promise<unknown>;
+
+// EZD-1206 (Settled "Option status Sent with no lock and a frozen version"; assumptions EZD-1206 Open "design_option
+// .updated after the commit"): design_option.updated, status sent, for each option sent. A sink event (the objects
+// route emits it too), so it is emitted here after the send committed, not written by send_to_client. A failed emit is
+// reported; the send stands. The events module loads here only: the client page imports this file.
+async function optionsSentEvents(row: SendRow, projectId: string, given?: OptionEmit) {
+  const groups = row.option_groups ?? [];
+  if (groups.length === 0 || !row.tenant_id) return;
+  const emit: OptionEmit = given ?? (await import('../events')).emit;
+  for (const g of groups) {
+    for (const o of g.options) {
+      try {
+        await emit(
+          'design_option.updated',
+          { optionId: o.optionId, groupId: g.groupId, label: o.label, status: 'sent' },
+          { tenantId: row.tenant_id, projectId, actorId: row.sender_id ?? null },
+        );
+      } catch {
+        captureToSentry(new Error('design_option_event_failed'), { source: 'function', location: 'sends.option_events' });
+      }
+    }
+  }
+}
+
+// EZD-1206 (assumptions EZD-1206 Settled "The 3D layout snapshot per option"): each sent option's two snapshots are
+// copied from the upload (media/<tenant>/<project>/option-snapshots/<upload>/<L>-1600.jpg, -400.jpg) into the send's
+// folder (exports/.../sent/<sent_package>/option-<L>-1600.jpg, -400.jpg) under the member's session, before the
+// email, so the emailed link finds them. A copy that fails is reported; the send stands (the page then shows the
+// option with no picture).
+async function copyOptionSnapshots(client: SupabaseClient<Database>, projectId: string, groups: FrozenOptionGroup[]) {
+  const copies: { from: string; to: string }[] = [];
+  for (const g of groups) {
+    for (const o of g.options) {
+      const tenant = o.snapshot.full.split('/')[0];
+      const dir = `${tenant}/${projectId}/option-snapshots/${g.uploadId}/${o.label}`;
+      copies.push({ from: `${dir}-1600.jpg`, to: o.snapshot.full }, { from: `${dir}-400.jpg`, to: o.snapshot.thumb });
+    }
+  }
+  const results = await Promise.allSettled(
+    copies.map(async (c) => {
+      const bytes = await readObject(client, { bucket: 'media', path: c.from });
+      if (bytes === null) throw new Error('option_snapshot_missing');
+      await uploadObject(client, { bucket: 'exports', path: c.to }, bytes, 'image/jpeg');
+    }),
+  );
+  if (results.some((r) => r.status === 'rejected')) {
+    captureToSentry(new Error('option_snapshot_copy_failed'), { source: 'function', location: 'sends.option_snapshots' });
+  }
+}
 
 export async function sendToClient(
   client: SupabaseClient<Database>,
@@ -79,6 +145,8 @@ export async function sendToClient(
     requestIp?: () => Promise<string | null>;
     // EZD-2032: the job runner start after the client sheet images job is queued (tests pass a no-op).
     kick?: () => void;
+    // EZD-1206: what sends design_option.updated: the app's emitter by default; tests pass one writing through their session.
+    emit?: OptionEmit;
   } = {},
 ): Promise<ClientSendOutcome> {
   const env = deps.env ?? process.env;
@@ -117,6 +185,11 @@ export async function sendToClient(
   }
   const row = data as unknown as SendRow;
   const link = appOrigin(env) + clientLinkPath(token);
+
+  if (Array.isArray(row.option_groups) && row.option_groups.length > 0) {
+    await copyOptionSnapshots(client, input.projectId, row.option_groups);
+    await optionsSentEvents(row, input.projectId, deps.emit);
+  }
 
   // EZD-2032 (AC-EZD-2032-1): a send of a sheet set queues the client sheet images job for the Plans tab. The send is
   // already made, so a failed queue is reported and the send still succeeds; the page then has no Plans tab

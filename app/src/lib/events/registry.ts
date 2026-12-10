@@ -39,7 +39,9 @@ export const EVENTS = {
   // EZD-1409 (07 field_task.completed "task, room, photos, by, at"): a task checked off on a phone, once synced.
   'field_task.completed': { kind: 'webhook' },
   'field.conflict_flagged': { kind: 'webhook', later: 'EZD-1407' },
-  'client.commented': { kind: 'webhook', later: 'EZD-1204' },
+  // EZD-1204: written to the event log by public.add_client_comment with the comment's ids and pin (never the text);
+  // delivery to EZ Binder stays out of v1 (Q-0190).
+  'client.commented': { kind: 'webhook' },
   'customer.synced': { kind: 'webhook', notInV1: 'Q-0190' },
   'user.synced': { kind: 'webhook', notInV1: 'Q-0190' },
   // EZD-1117: written to the event log by private.charge_render_allowance (20261209050000_render_allowance_spend.sql).
@@ -85,6 +87,9 @@ export const EVENTS = {
   // EZD-1116 (S08b Events emitted "render.downloaded (new) on Download"; not in the Hooks internal list, so log only):
   // the download route writes it once the labeled image is made.
   'render.downloaded': { kind: 'log_only' },
+  // EZD-1213 (S08b Events emitted "render.sent (new) on Send image"; assumptions EZD-1213 Settled "Events"): Send image
+  // and Copy link, log only.
+  'render.sent': { kind: 'log_only' },
   // EZD-1502: emitted by the translation_draft job for each stored Spanish draft.
   'translation.created': { kind: 'internal' },
   'translation.approved': { kind: 'internal', notInV1: 'Q-0234' },
@@ -103,13 +108,15 @@ export const EVENTS = {
   // EZD-1201 (07 share_link.expiring): written as the event_log row by sweep_share_link_reminders.
   'share_link.expiring': { kind: 'internal' },
   // EZD-1208 (S18 Events "selection.option_chosen (new)"; S18b Events): written as the event_log row by
-  // choose_selection in the choice's transaction.
-  'selection.option_chosen': { kind: 'internal' },
+  // choose_selection in the choice's transaction. EZD-1207 (assumptions EZD-1207 Settled "The EZD-1207 and EZD-1208
+  // rows differ on selection.option_chosen"): log_only, also for an option group's choice; no notification.
+  'selection.option_chosen': { kind: 'log_only' },
   // EZD-1210 (S18 Events "client.verified (new)"): written as the event_log row by verify_client_email, once per send.
   'client.verified': { kind: 'internal' },
   // EZD-1209 (S04b Events "edge profile chosen"; assumptions EZD-1209 Settled "edge_profile.chosen"): written as the
-  // event_log row by choose_selection beside selection.option_chosen, for an edge offer only.
-  'edge_profile.chosen': { kind: 'internal' },
+  // event_log row by choose_selection beside selection.option_chosen, for an edge offer only. log_only (the same
+  // EZD-1207 Settled row).
+  'edge_profile.chosen': { kind: 'log_only' },
   // EZD-123 (S20 Events emitted): written as event_log rows by run_version_cleanup and save_cleanup_choices.
   'cleanup.due': { kind: 'internal' },
   // EZD-612 (07 code_check.completed "with warning count"; assumptions EZD-611a, EZD-612 events row): a Check run,
@@ -293,7 +300,17 @@ export interface EventPayloads {
     at: string;
   };
   'field.conflict_flagged': Record<string, unknown>;
-  'client.commented': Record<string, unknown>;
+  'client.commented': {
+    projectId: string;
+    sentPackageId: string;
+    commentId: string;
+    parentId?: string;
+    renderId?: string;
+    sheet?: string;
+    pin?: [number, number];
+    /** EZD-1216: how many pen strokes the comment carries (the strokes themselves stay on the row). */
+    strokes?: number;
+  };
   'customer.synced': Record<string, unknown>;
   'user.synced': Record<string, unknown>;
   'render_allowance.refilled': Record<string, unknown>;
@@ -475,6 +492,8 @@ export interface EventPayloads {
   'render.comment_created': { renderId: string; commentId: string };
   // EZD-1116: the render downloaded with its label.
   'render.downloaded': { renderId: string };
+  // EZD-1213: the render, its render-only client link (render_link.id) and whether the email went (Copy link: false).
+  'render.sent': { renderId: string; shareLinkId: string; emailed: boolean };
   // EZD-1102: the tiers whose model or cost changed, and whether the allowance changed.
   'render.model_config_updated': {
     tiers: ('fast' | 'standard' | 'photoreal')[];

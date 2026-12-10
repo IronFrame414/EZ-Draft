@@ -234,3 +234,75 @@ describe('EZD-1112 comment pins', () => {
     expect(screen(view([]))).toContain('No comments yet.');
   });
 });
+
+// EZD-1204 (AC-EZD-1204-1 "A client pin appears on the render in S08b"; S08b Comment pin "Client pins from the share
+// link show in a second color with the client's name", Decision 4; Q-0783; vault/build/assumptions/EZD-1204.md Settled
+// "Client pins in S08b": --ez-amber, the client's name, a "Client" tag, the thread and Reply on a client pin only).
+describe('EZD-1204 client pins in S08b', () => {
+  const CLIENT = pin({
+    id: 'c3',
+    n: 3,
+    x: 0.25,
+    y: 0.75,
+    kind: 'client',
+    author: 'Pat Hendricks',
+    text: 'Can the island be 6" longer?',
+    replies: [
+      {
+        id: 'r1',
+        text: 'Yes, to match the floor.',
+        kind: 'internal',
+        author: 'Josh Bishop',
+        createdAt: '2026-12-08T16:10:00Z',
+        canModerate: true,
+      },
+    ],
+  });
+
+  it('AC-EZD-1204-1: the client pin is drawn on the render in the client colour with its number', () => {
+    const out = html(
+      <PinLayer
+        box={{ left: 0, top: 0, width: 800, height: 600 }}
+        transform="none"
+        zoom={1}
+        comments={[...PINS, CLIENT]}
+        activeId="c3"
+        onSelect={() => {}}
+        draft={null}
+        draftN={4}
+        online
+        commentsUrl="/x"
+        fetchImpl={vi.fn() as never}
+        onSaved={() => {}}
+        onCancel={() => {}}
+      />,
+    );
+    expect(count(out, 'render-pin')).toBe(3);
+    const pins = out.match(/<button[^>]*data-testid="render-pin"[^>]*>\d+</g) ?? [];
+    expect(pins.find((p) => p.endsWith('>3<'))).toContain('data-kind="client"');
+    expect(out).toContain('left:25%;top:75%');
+    // The popover names the client in the client colour.
+    expect(out).toMatch(/data-kind="client"[^>]*>Pat Hendricks</);
+  });
+
+  it('the list item shows the client name with a Client tag, the thread, and Reply; a staff pin has no Reply', () => {
+    const out = html(
+      <CommentsSection
+        comments={[...PINS, CLIENT]}
+        activeId={null}
+        online
+        commentsUrl="/x"
+        fetchImpl={vi.fn() as never}
+        onSelect={() => {}}
+        onChanged={() => {}}
+      />,
+    );
+    expect(count(out, 'render-comment')).toBe(3);
+    expect(out).toContain('Pat Hendricks');
+    expect(out).toContain('data-testid="render-comment-client-tag">Client<');
+    expect(count(out, 'render-comment-reply')).toBe(1);
+    expect(out).toContain('Yes, to match the floor.');
+    expect(count(out, 'render-comment-reply-open')).toBe(1);
+    expect(out).toContain('>Reply<');
+  });
+});

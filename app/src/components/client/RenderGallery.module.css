@@ -192,3 +192,51 @@
   font-size: var(--ez-text-14);
   cursor: pointer;
 }
+
+/* EZD-1207: an option with no render here shows its 400 px snapshot and "No rendering for this option". */
+.snapshot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--ez-canvas);
+}
+
+.snapshotImg {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border-radius: var(--ez-radius-6);
+}
+
+.snapshotNote {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-700);
+}
+
+/* EZD-1207: Compare on the render card. */
+.compareRow {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px 0;
+}
+
+.compareButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--ez-touch-target);
+  padding: 0 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-cobalt-text);
+  font: inherit;
+  font-size: var(--ez-text-14);
+  cursor: pointer;
+}

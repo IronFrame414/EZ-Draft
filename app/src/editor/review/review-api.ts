@@ -29,7 +29,12 @@ export function readSummary(body: unknown): ReviewSummary | null {
     const { source, count: n, href } = g as { source?: unknown; count?: unknown; href?: unknown };
     if (!isReviewSource(source) || !isCount(n)) return null;
     // EZD-1418: a line may open a page of this app (field measurements: Import review); anything else is dropped.
-    const page = typeof href === 'string' && /^\/projects\/[^/?#]+\/import\/[^/?#]+$/.test(href);
+    // EZD-1216: or the Client comments list's read (EZD-1204's line, opened inside the review list), which this
+    // check dropped, so the line showed as plain text and the list could not be opened.
+    const page =
+      typeof href === 'string' &&
+      (/^\/projects\/[^/?#]+\/import\/[^/?#]+$/.test(href) ||
+        (source === 'client_comment' && /^\/api\/projects\/[^/?#]+\/client-comments$/.test(href)));
     out.push(page ? { source, count: n, href: href as string } : { source, count: n });
   }
   return { count, groups: out };

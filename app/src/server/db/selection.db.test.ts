@@ -7,9 +7,7 @@
 //   - an offer or choice key not on the send is refused (400); an approved send refuses changes (409); a revoked or
 //     expired link is not found (404);
 //   - one selection.option_chosen event_log row per choice, with the edge's price difference total;
-//   - one client_response notification ("chose", the version label, the offer label) to the sender and to active
-//     members with Send to client whose scope includes the project; none to a member without the switch or out of
-//     scope;
+//   - no notification on a choice (EZD-1207 Settled: replaces EZD-1208's "chose" notification);
 //   - two companies: no member reads or writes another company's rows (or any row: deny-all, reads go through
 //     project_selections), and project_selections answers null for another company's project.
 import { randomInt, randomUUID } from 'node:crypto';
@@ -251,20 +249,16 @@ describe('EZD-1208 selection', () => {
     ]);
   });
 
-  it('each choice notifies the sender and members with Send to client in scope, once each', async () => {
-    const { token, versionNo } = await clientSend(tenant, projects[0], { createdBy: sender.appUserId });
+  // EZD-1207 (assumptions EZD-1207 Settled "The EZD-1207 and EZD-1208 rows differ on selection.option_chosen"): no
+  // notification on any choice; S18 names only approval and comment notifications.
+  it('a choice sends no notification', async () => {
+    const { token } = await clientSend(tenant, projects[0], { createdBy: sender.appUserId });
     const sql = harnessSql();
     const since = (await sql<{ now: Date }[]>`select clock_timestamp() as now`)[0].now;
     expect((await choose(token, { offerId: CABINET, choice: 'shaker_midnight' })).status).toBe(200);
-    const rows = await sql<{ user_id: string; kind: string; payload: Record<string, unknown>; link: string }[]>`
-      select user_id, kind, payload, link from public.notification
-      where tenant_id = ${tenant}::uuid and created_at >= ${since} and kind = 'client_response'`;
-    expect(rows.map((r) => r.user_id).sort()).toEqual([sender.appUserId, colleague.appUserId].sort());
-    for (const r of rows) {
-      expect(r.payload).toEqual({ action: 'chose', version: `Version ${versionNo}`, item: 'Cabinet' });
-      expect(r.link).toBe(`/projects/${projects[0]}`);
-    }
-    expect(rows.some((r) => r.user_id === noSwitch.appUserId || r.user_id === outOfScope.appUserId)).toBe(false);
+    const rows = await sql<{ id: string }[]>`
+      select id from public.notification where tenant_id = ${tenant}::uuid and created_at >= ${since}`;
+    expect(rows).toEqual([]);
   });
 
   it('two companies: no member reads or writes a selection row; project_selections stays in the company', async () => {

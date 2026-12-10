@@ -1719,14 +1719,14 @@ isOneToOne: true
                   ]
                 },"render_comment": {
                   Row: {
-                    "author_user_id": string | null,"client_name": string | null,"created_at": string,"id": string,"kind": string,"pin_xy": (number)[],"project_id": string,"render_id": string,"resolved": boolean,"tenant_id": string,"text": string,"updated_at": string
+                    "author_user_id": string | null,"client_name": string | null,"created_at": string,"id": string,"kind": string,"parent_id": string | null,"pin_xy": (number)[] | null,"project_id": string,"render_id": string | null,"resolved": boolean,"sent_package_id": string | null,"sheet_number": string | null,"strokes": Json | null,"tenant_id": string,"text": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_user_id"?: string | null,"client_name"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"pin_xy": (number)[],"project_id": string,"render_id": string,"resolved"?: boolean,"tenant_id": string,"text": string,"updated_at"?: string
+                    "author_user_id"?: string | null,"client_name"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"parent_id"?: string | null,"pin_xy"?: (number)[] | null,"project_id": string,"render_id"?: string | null,"resolved"?: boolean,"sent_package_id"?: string | null,"sheet_number"?: string | null,"strokes"?: Json | null,"tenant_id": string,"text": string,"updated_at"?: string
                   }
                   Update: {
-                    "author_user_id"?: string | null,"client_name"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"pin_xy"?: (number)[],"project_id"?: string,"render_id"?: string,"resolved"?: boolean,"tenant_id"?: string,"text"?: string,"updated_at"?: string
+                    "author_user_id"?: string | null,"client_name"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"parent_id"?: string | null,"pin_xy"?: (number)[] | null,"project_id"?: string,"render_id"?: string | null,"resolved"?: boolean,"sent_package_id"?: string | null,"sheet_number"?: string | null,"strokes"?: Json | null,"tenant_id"?: string,"text"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1734,6 +1734,12 @@ isOneToOne: true
       columns: ["author_user_id"]
 isOneToOne: false
       referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_comment_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "render_comment"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "render_comment_project_id_tenant_id_fkey"
@@ -1748,7 +1754,51 @@ isOneToOne: false
       referencedRelation: "render"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "render_comment_sent_package_id_fkey"
+      columns: ["sent_package_id"]
+isOneToOne: false
+      referencedRelation: "sent_package"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "render_comment_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"render_link": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"expires_at": string,"id": string,"project_id": string,"render_id": string,"revoked_at": string | null,"tenant_id": string,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"expires_at": string,"id"?: string,"project_id": string,"render_id": string,"revoked_at"?: string | null,"tenant_id": string,"token_hash": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id"?: string,"project_id"?: string,"render_id"?: string,"revoked_at"?: string | null,"tenant_id"?: string,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "render_link_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_link_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "render_link_render_id_fkey"
+      columns: ["render_id"]
+isOneToOne: false
+      referencedRelation: "render"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "render_link_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
       referencedRelation: "tenant"
@@ -2436,6 +2486,9 @@ isOneToOne: false
 "acquire_edit_lock":
 { Args: { "p_device_id": string,"p_ip"?: unknown,"p_project": string }; Returns: Json
                            },
+"add_client_comment":
+{ Args: { "p_parent": string,"p_render": string,"p_sheet": string,"p_strokes"?: Json,"p_text": string,"p_token_hash": string,"p_x": number,"p_y": number }; Returns: Json
+                           },
 "add_field_task":
 { Args: { "p_phase": string,"p_phase_position": number,"p_project": string,"p_room": string,"p_room_id": string,"p_text": string }; Returns: string
                            },
@@ -2501,6 +2554,15 @@ isOneToOne: false
               "alert_id": string,"claim": string,"first_seen_at": string,"occurrences": number,"ref": string,"source": string,"title": string
             }[]
                            },
+"client_comments":
+{ Args: { "p_token_hash": string }; Returns: Json
+                           },
+"client_option_groups":
+{ Args: { "p_token_hash": string }; Returns: Json
+                           },
+"client_option_snapshot_readable":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
 "client_page":
 { Args: { "p_token_hash": string }; Returns: Json
                            },
@@ -2558,6 +2620,9 @@ isOneToOne: false
                            },
 "create_render_comment":
 { Args: { "p_render": string,"p_text": string,"p_x": number,"p_y": number }; Returns: Json
+                           },
+"create_render_link":
+{ Args: { "p_email": boolean,"p_project": string,"p_render": string,"p_token_hash": string }; Returns: Json
                            },
 "create_role":
 { Args: { "p_granted": (string)[],"p_ip"?: unknown,"p_name": string }; Returns: Json
@@ -2648,6 +2713,9 @@ isOneToOne: false
                            },
 "delete_submittal_profile":
 { Args: { "p_id": string }; Returns: number
+                           },
+"design_option_send_status":
+{ Args: { "p_project": string }; Returns: Json
                            },
 "device_render_uploaded":
 { Args: { "p_render": string }; Returns: Json
@@ -2981,6 +3049,9 @@ isOneToOne: false
 "render_allowance_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"render_link_object_readable":
+{ Args: { "p_name": string }; Returns: boolean
+                           },
 "render_worker_claim":
 { Args: { "p_key_hash": string }; Returns: {
               "inputs": Json,"instructions": string,"job_id": string,"lease_seconds": number,"mask": string,"project_id": string,"render_id": string,"run_id": string,"style": string,"tenant_id": string,"tier": string
@@ -3021,6 +3092,9 @@ isOneToOne: false
 "reopen_project":
 { Args: { "p_project": string }; Returns: Json
                            },
+"reply_render_comment":
+{ Args: { "p_parent": string,"p_text": string }; Returns: Json
+                           },
 "request_edit_lock":
 { Args: { "p_ip"?: unknown,"p_minutes": number,"p_project": string }; Returns: Json
                            },
@@ -3040,6 +3114,9 @@ isOneToOne: false
                            },
 "resend_invite":
 { Args: { "p_ip"?: unknown,"p_membership_id": string,"p_secret": string,"p_token_sha256": string }; Returns: Json
+                           },
+"resolve_render_link":
+{ Args: { "p_token_hash": string }; Returns: Json
                            },
 "resolve_sent_package":
 { Args: { "p_token_hash": string }; Returns: {

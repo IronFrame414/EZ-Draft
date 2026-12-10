@@ -1,0 +1,96 @@
+/* EZD-1204: the Client comments list inside the review list, in the review list's style. */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title {
+  font-weight: 600;
+}
+
+.back,
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ez-cobalt-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.note {
+  margin: 0;
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-13);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: var(--ez-text-13);
+}
+
+.where {
+  color: var(--ez-ink);
+  font-weight: 600;
+}
+
+.byline {
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-12);
+}
+
+.text {
+  color: var(--ez-slate-700);
+  overflow-wrap: anywhere;
+}
+
+.sheet {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  overflow: hidden;
+}
+
+.sheetImage {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pin {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid var(--ez-surface);
+  border-radius: 50%;
+  background: var(--ez-amber);
+  color: var(--ez-surface);
+  font-size: var(--ez-text-11);
+  font-weight: 600;
+}

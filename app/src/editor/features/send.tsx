@@ -13,6 +13,7 @@ import type { LockUi } from '../../lazy/lock-ui';
 import { HeaderButton } from '../../components/shell/HeaderButton';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { useT } from '../../lib/messages';
+import { useOnline } from '../../lib/network';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { SendSet } from '../../lib/sends/sends';
 import type { EditorSession } from '../editor-session';
@@ -87,6 +88,8 @@ export type SendOwn = {
   readonly openSettings: () => void;
   readonly closeSettings: () => void;
   readonly onSent: (n: number, rev?: number | null) => void;
+  // EZD-1206: for the 3D inspector's Send options to client (disabled offline).
+  readonly online: boolean;
 };
 
 const ownOf = (ctx: EditorFeatureContext): SendOwn | undefined =>
@@ -97,6 +100,7 @@ function useSendOwn(ctx: EditorFeatureContext): SendOwn {
   const [sendOpen, setSendOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sendSet, setSendSet] = useState<SendSet | null>(null);
+  const online = useOnline();
   const onSent = useCallback(
     (n: number, rev?: number | null) => {
       if (page === undefined) return;
@@ -119,6 +123,7 @@ function useSendOwn(ctx: EditorFeatureContext): SendOwn {
     openSettings: () => setSettingsOpen(true),
     closeSettings: () => setSettingsOpen(false),
     onSent,
+    online,
   };
 }
 

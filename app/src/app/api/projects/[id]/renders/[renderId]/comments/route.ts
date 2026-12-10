@@ -3,6 +3,9 @@
 // view-only user saves"; vault/build/assumptions/EZD-1112.md Settled "Pins"). The render's comment pins.
 // POST (View projects): { x, y, text } adds an internal pin at fractions 0-1 of the image, by the caller; no edit lock.
 //   201 { id, comments }.
+// EZD-1204 (Q-0783; S18 Comment list item "Clients can reply in a thread"): POST { parentId, text } replies in a client
+//   pin's thread on this render (View projects, no lock; public.reply_render_comment); 201 { id, comments }; 400 when
+//   the parent is not a top-level client pin.
 // PATCH (View projects; the author or Edit model, checked by public.set_render_comment_resolved): { commentId,
 //   resolved } marks it resolved or open; 200 { comments }.
 // DELETE (View projects; the author or Edit model): { commentId } deletes it for good; 200 { comments }.
@@ -24,6 +27,7 @@ import {
   deleteRenderComment,
   forViewer,
   readRenderComments,
+  replyRenderComment,
   setRenderCommentResolved,
   type CommentWriteResult,
 } from '../../../../../../../server/renders/comments';
@@ -48,6 +52,7 @@ const addSchema = z.strictObject({
   y: fraction,
   text: z.string().trim().min(1).max(4000),
 });
+const replySchema = z.strictObject({ parentId: z.uuid(), text: z.string().trim().min(1).max(4000) });
 const resolveSchema = z.strictObject({ commentId: z.uuid(), resolved: z.boolean() });
 const deleteSchema = z.strictObject({ commentId: z.uuid() });
 
@@ -117,12 +122,18 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     const { id, renderId } = await params;
     const p = await member(id, renderId);
     if (p instanceof Response) return p;
-    const body = addSchema.safeParse(await request.json().catch(() => null));
-    if (!body.success) return fail(400, 'invalid_input');
+    const raw: unknown = await request.json().catch(() => null);
+    const reply = replySchema.safeParse(raw);
+    const body = reply.success ? null : addSchema.safeParse(raw);
+    if (body !== null && !body.success) return fail(400, 'invalid_input');
     const client = createSessionClient();
     if (!(await renderInProject(client, id, renderId)))
       return fail(404, 'render_not_found', 'error.invalid_input');
-    const r = await createRenderComment(client, renderId, body.data);
+    if (reply.success && !(await commentOnRender(client, id, renderId, reply.data.parentId)))
+      return fail(404, 'comment_not_found', 'error.invalid_input');
+    const r = reply.success
+      ? await replyRenderComment(client, reply.data.parentId, reply.data.text)
+      : await createRenderComment(client, renderId, body!.data!);
     if (!r.ok) return refused(r, 'render_not_found');
     return Response.json(
       { id: r.id, comments: await listFor(client, p, id, renderId) },

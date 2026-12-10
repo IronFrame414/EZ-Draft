@@ -29,7 +29,68 @@ export type ClientPageView = {
   // approves; and when an earlier client send of the project was approved, when (the newest such approval).
   approval?: ClientApproval;
   earlierApprovedAt?: string;
+  // EZD-1206 (S18 "Option group ... with A/B/C cards"; assumptions EZD-1206 Settled "No cost data"): the send's option
+  // groups; absent for a send without any.
+  optionGroups?: ClientOptionGroup[];
 };
+
+// EZD-1206 (assumptions EZD-1206 Settled "No cost data", "The 3D layout snapshot per option"): what the page shows of
+// an option: label, name, card spec line, and its 400 px snapshot (`thumb`) and 1600 px snapshot (`src`) as signed
+// links, null when a file cannot be signed. `chosen` is the client's chosen option id (EZD-1207). Nothing else.
+export type ClientOption = {
+  optionId: string;
+  label: string;
+  name: string;
+  spec: string | null;
+  thumb: string | null;
+  src: string | null;
+};
+// EZD-1207: `offerId` is the group's option_group offer, which the client's choice is posted with.
+export type ClientOptionGroup = {
+  groupId: string;
+  offerId: string;
+  name: string;
+  chosen: string | null;
+  options: ClientOption[];
+};
+
+/** The raw option groups (client_option_groups) with only the listed fields; the snapshot paths are kept for signing. */
+export type RawClientOption = Omit<ClientOption, 'thumb' | 'src'> & { thumbPath: string | null; fullPath: string | null };
+export type RawClientOptionGroup = Omit<ClientOptionGroup, 'options'> & { options: RawClientOption[] };
+
+export function toClientOptionGroups(raw: unknown): RawClientOptionGroup[] {
+  const groups = (raw as { groups?: unknown } | null)?.groups;
+  if (!Array.isArray(groups)) return [];
+  const out: RawClientOptionGroup[] = [];
+  for (const g of groups as unknown[]) {
+    if (g === null || typeof g !== 'object') continue;
+    const r = g as Record<string, unknown>;
+    const groupId = typeof r.groupId === 'string' && UUID.test(r.groupId) ? r.groupId : null;
+    const offerId = typeof r.offerId === 'string' && UUID.test(r.offerId) ? r.offerId : null;
+    const name = text(r.groupName, 200);
+    if (!groupId || !offerId || !name || !Array.isArray(r.options)) continue;
+    const options: RawClientOption[] = [];
+    for (const o of r.options as unknown[]) {
+      if (o === null || typeof o !== 'object') continue;
+      const q = o as Record<string, unknown>;
+      const optionId = typeof q.optionId === 'string' && UUID.test(q.optionId) ? q.optionId : null;
+      const label = q.label === 'A' || q.label === 'B' || q.label === 'C' ? q.label : null;
+      const optionName = text(q.name, 200);
+      if (!optionId || !label || !optionName) continue;
+      options.push({
+        optionId,
+        label,
+        name: optionName,
+        spec: text(q.spec, 200),
+        thumbPath: text(q.thumb, 300),
+        fullPath: text(q.full, 300),
+      });
+    }
+    const chosen = typeof r.chosen === 'string' && options.some((o) => o.optionId === r.chosen) ? r.chosen : null;
+    if (options.length > 0) out.push({ groupId, offerId, name, chosen, options });
+  }
+  return out;
+}
 
 // EZD-1211 (assumptions EZD-1211 Settled "Approved state and confirmation"): what the page shows of an approval: the
 // signer, the time and the device's time zone at approval, and each offer of the send with the chosen item or null
@@ -411,4 +472,208 @@ export function slideAfterSwipe(index: number, dx: number, count: number): numbe
   if (Math.abs(dx) < SWIPE_PX) return index;
   const next = dx < 0 ? index + 1 : index - 1;
   return Math.min(count - 1, Math.max(0, next));
+}
+
+// EZD-1204 (S18 Comment pin, Comment list item; S08b Decision 4; Q-0783; vault/build/assumptions/EZD-1204.md Settled
+// "What the client sees", "Pin numbers on the client page"): one comment the client page shows, as
+// public.client_comments returns it. A top-level pin has x and y (fractions 0-1 of the shown image) and no parentId;
+// a reply has a parentId and no pin. byClient: written through the link (shown as "You"); otherwise a staff reply,
+// named by the member's first name.
+export type ClientComment = {
+  id: string;
+  parentId: string | null;
+  renderId: string | null;
+  sheet: string | null;
+  x: number | null;
+  y: number | null;
+  text: string;
+  /** EZD-1216: the client's pen strokes on the target, or none. */
+  strokes?: import('./pen').Stroke[] | null;
+  byClient: boolean;
+  name: string;
+  resolved: boolean;
+  createdAt: string;
+};
+
+/** Where a pin sits: a render of the gallery or a page of the shared sheets. */
+export type CommentTarget = { renderId: string } | { sheet: string };
+
+export type ClientThread = { pin: ClientComment & { x: number; y: number }; n: number; replies: ClientComment[] };
+
+export const CLIENT_COMMENT_MAX = 1000;
+
+const onTarget = (c: ClientComment, target: CommentTarget): boolean =>
+  'renderId' in target ? c.renderId === target.renderId : c.renderId === null && c.sheet === target.sheet;
+
+/** The target's threads: its top-level pins numbered 1..n in creation order, each with its replies, oldest first. */
+export function threadsFor(comments: readonly ClientComment[], target: CommentTarget): ClientThread[] {
+  const ordered = [...comments].sort((a, b) =>
+    a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+  );
+  const threads: ClientThread[] = [];
+  const byId = new Map<string, ClientThread>();
+  for (const c of ordered) {
+    if (c.parentId !== null || c.x === null || c.y === null || !onTarget(c, target)) continue;
+    const thread: ClientThread = { pin: { ...c, x: c.x, y: c.y }, n: threads.length + 1, replies: [] };
+    threads.push(thread);
+    byId.set(c.id, thread);
+  }
+  for (const c of ordered) {
+    if (c.parentId !== null) byId.get(c.parentId)?.replies.push(c);
+  }
+  return threads;
+}
+
+/** A pin position from a tap inside a box: fractions 0-1, clamped to the box. */
+export function pinAt(
+  tap: { x: number; y: number },
+  box: { left: number; top: number; width: number; height: number },
+): { x: number; y: number } | null {
+  if (box.width <= 0 || box.height <= 0) return null;
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  return { x: clamp((tap.x - box.left) / box.width), y: clamp((tap.y - box.top) / box.height) };
+}
+
+// EZD-1216: the pen's strokes and rules live in ./pen (no messages, so office screens can draw strokes).
+export * from './pen';
+
+// EZD-1207 (S18 Option card "Render switches to that option's client-ready render; if none, shows the option thumbnail
+// with 'No rendering for this option'"; S18 Compare; vault/build/assumptions/EZD-1207.md Settled rows "Swaps to that
+// option's render", "Compare"): the render card's slides once option renders are in it. A render of an option of a
+// sent group stands with the group's other options' renders of the same angle (camera view, else site photo) as one
+// slide, which shows the shown option's render there, or its 400 px snapshot when it has none. Other renders are their
+// own slides. A group with a choice and no render at all gets one snapshot slide, after the others.
+
+/** The client's option per group id; null or absent before a choice. */
+export type OptionChoices = Record<string, string | null>;
+
+export type GallerySlide =
+  | { kind: 'render'; key: string; render: ClientRenderView }
+  | {
+      kind: 'option';
+      key: string;
+      groupId: string;
+      /** The camera view or site photo id the slide's renders share; null for a group with no render. */
+      angle: string | null;
+      option: ClientOption;
+      /** The shown option's render at this angle; null shows the option's snapshot and "No rendering for this option". */
+      render: ClientRenderView | null;
+    };
+
+/** The angle a render is taken from: its camera view, else its site photo, else the render alone. */
+export function renderAngle(r: ClientRenderView): string {
+  return r.cameraViewId ?? r.sitePhotoId ?? `render:${r.id}`;
+}
+
+type OptionRef = { group: ClientOptionGroup; option: ClientOption };
+
+function optionIndex(groups: readonly ClientOptionGroup[]): Map<string, OptionRef> {
+  const out = new Map<string, OptionRef>();
+  for (const group of groups) for (const option of group.options) out.set(option.optionId, { group, option });
+  return out;
+}
+
+/** Per group and angle, each option's render there (the first in the list's order), in the order angles first appear. */
+function optionAngles(
+  renders: readonly ClientRenderView[],
+  groups: readonly ClientOptionGroup[],
+): Map<string, Map<string, Map<string, ClientRenderView>>> {
+  const byOption = optionIndex(groups);
+  const out = new Map<string, Map<string, Map<string, ClientRenderView>>>();
+  for (const r of renders) {
+    const ref = r.designOptionId === null ? undefined : byOption.get(r.designOptionId);
+    if (!ref) continue;
+    const angles = out.get(ref.group.groupId) ?? new Map<string, Map<string, ClientRenderView>>();
+    out.set(ref.group.groupId, angles);
+    const at = angles.get(renderAngle(r)) ?? new Map<string, ClientRenderView>();
+    angles.set(renderAngle(r), at);
+    if (!at.has(ref.option.optionId)) at.set(ref.option.optionId, r);
+  }
+  return out;
+}
+
+/** The option a group shows: the client's choice, else option A's render there, else the first option with one. */
+function shownOption(group: ClientOptionGroup, choices: OptionChoices, at: Map<string, ClientRenderView>): ClientOption {
+  const chosen = choices[group.groupId] ?? null;
+  const hit = chosen === null ? undefined : group.options.find((o) => o.optionId === chosen);
+  if (hit) return hit;
+  return group.options.find((o) => at.has(o.optionId)) ?? group.options[0]!;
+}
+
+export function gallerySlides(
+  renders: readonly ClientRenderView[],
+  groups: readonly ClientOptionGroup[],
+  choices: OptionChoices,
+): GallerySlide[] {
+  const byOption = optionIndex(groups);
+  const angles = optionAngles(renders, groups);
+  const slides: GallerySlide[] = [];
+  const placed = new Set<string>();
+  for (const r of renders) {
+    const ref = r.designOptionId === null ? undefined : byOption.get(r.designOptionId);
+    if (!ref) {
+      slides.push({ kind: 'render', key: r.id, render: r });
+      continue;
+    }
+    const angle = renderAngle(r);
+    const key = `${ref.group.groupId}:${angle}`;
+    if (placed.has(key)) continue;
+    placed.add(key);
+    const at = angles.get(ref.group.groupId)!.get(angle)!;
+    const option = shownOption(ref.group, choices, at);
+    slides.push({ kind: 'option', key, groupId: ref.group.groupId, angle, option, render: at.get(option.optionId) ?? null });
+  }
+  for (const group of groups) {
+    if (angles.has(group.groupId)) continue;
+    const chosen = choices[group.groupId] ?? null;
+    const option = chosen === null ? undefined : group.options.find((o) => o.optionId === chosen);
+    if (option) slides.push({ kind: 'option', key: `${group.groupId}:none`, groupId: group.groupId, angle: null, option, render: null });
+  }
+  return slides;
+}
+
+/** Settled: choosing an option moves the gallery to its group's first slide; -1 when the group has none. */
+export function firstSlideOf(slides: readonly GallerySlide[], groupId: string): number {
+  return slides.findIndex((s) => s.kind === 'option' && s.groupId === groupId);
+}
+
+/** Settled "Compare": the button shows when the send has an option group with two or more options. */
+export function compareGroup(
+  groups: readonly ClientOptionGroup[],
+  current: GallerySlide | undefined,
+): ClientOptionGroup | null {
+  if (current?.kind === 'option') {
+    const g = groups.find((x) => x.groupId === current.groupId);
+    if (g && g.options.length >= 2) return g;
+  }
+  return groups.find((g) => g.options.length >= 2) ?? null;
+}
+
+export type CompareColumn = { option: ClientOption; render: ClientRenderView | null };
+
+/**
+ * Settled "Compare": the group's options side by side on one angle: the current slide's when it is one of the group's
+ * option renders, else the angle with the most option renders (the first such in the list's order). Each column is
+ * that option's render there, or null (its snapshot and "No rendering for this option").
+ */
+export function compareColumns(
+  renders: readonly ClientRenderView[],
+  group: ClientOptionGroup,
+  current: GallerySlide | undefined,
+): { angle: string | null; columns: CompareColumn[] } {
+  const angles = optionAngles(renders, [group]).get(group.groupId) ?? new Map<string, Map<string, ClientRenderView>>();
+  let angle: string | null = null;
+  if (current?.kind === 'option' && current.groupId === group.groupId && current.angle !== null && angles.has(current.angle)) {
+    angle = current.angle;
+  } else {
+    let most = 0;
+    for (const [a, at] of angles) {
+      if (at.size > most) {
+        most = at.size;
+        angle = a;
+      }
+    }
+  }
+  const at = angle === null ? undefined : angles.get(angle);
+  return { angle, columns: group.options.map((option) => ({ option, render: at?.get(option.optionId) ?? null })) };
 }

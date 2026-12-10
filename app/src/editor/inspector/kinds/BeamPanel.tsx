@@ -30,7 +30,8 @@ import {
   BEAM_MATCHES,
   BEAM_PLACEMENTS,
 } from '@ezdraft/geometry';
-import { currentOption, finishTarget, makeOptions, optionRequest } from '../../ceiling/make-options';
+import { currentOption, finishTarget, makeOptions, optionRequest, roomGroupId } from '../../ceiling/make-options';
+import { decidedStatuses, optionStatuses } from '../../../lib/sends/composer';
 import { CatalogPicker } from '../../../components/catalog/CatalogPicker';
 import { Icon } from '../../../components/icon/Icon';
 import type { CatalogCategory, CatalogItem } from '../../../lib/catalog/catalog';
@@ -210,6 +211,11 @@ export function BeamPanel({
   const view = beamView(objects, beamId);
   // EZD-1011: the model the finish is read from and written to (the current option's while B or C holds this set).
   const current = useSyncExternalStore(currentOption.subscribe, currentOption.get, currentOption.get);
+  // EZD-1214 (assumptions EZD-1214 Settled "After approval"): Make options is disabled once a signed approval decided
+  // the beam set's group (the statuses the 3D inspector last read).
+  const statuses = useSyncExternalStore(optionStatuses.subscribe, optionStatuses.get, optionStatuses.get);
+  const existingGroup = roomGroupId(objects, beamId);
+  const decided = existingGroup !== null && decidedStatuses(statuses, existingGroup) !== null;
   const target = finishTarget(current, store, beamId);
   const targetObjects = useSyncExternalStore(
     target.subscribe,
@@ -440,7 +446,7 @@ export function BeamPanel({
         <PanelButton
           size="panel"
           data-testid="beam-make-options"
-          disabled={!canEdit}
+          disabled={!canEdit || decided}
           onClick={makeOptionsNow}
         >
           {t('office.beam_options.make')}

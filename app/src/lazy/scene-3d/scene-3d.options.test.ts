@@ -8,7 +8,8 @@ import type { Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createModelStore } from '../../editor/model/model-store';
 import type { ObjectValue } from '../../lib/outbox/model-api';
-import { createOptionView } from './option-view';
+import { optionStatuses } from '../../lib/sends/composer';
+import { createOptionView, duplicateCurrent } from './option-view';
 import { createScene3d } from './scene';
 
 const FLOOR = '10000000-0000-4000-8000-000000000001';
@@ -182,5 +183,41 @@ describe('EZD-1010 design options in the 3D scene', () => {
     expect(none.getChoice()).toMatchObject({ group: null, option: null, groups: [] });
     expect(none.store.getState().objects).toBe(plain.getState().objects);
     none.dispose();
+  });
+});
+
+// EZD-1214 (S07 States "Option approved ... read only"; vault/build/assumptions/EZD-1214.md Settled "After approval"):
+// once a signed approval decided the group, B's patches take no edit and Duplicate option adds nothing.
+describe('EZD-1214 a decided option group is read only', () => {
+  it('with B current and the group decided, an edit leaves B\'s patches and the working copy as they were', () => {
+    const base = createModelStore({ objects: model() });
+    const view = createOptionView(base);
+    view.select(OPT_B);
+    const before = base.getState().objects.get(OPT_B)!.data.modelDelta;
+    optionStatuses.set([
+      {
+        groupId: GROUP,
+        versionNo: 1,
+        options: [
+          { optionId: OPT_A, label: 'A', status: 'archived' },
+          { optionId: OPT_B, label: 'B', status: 'approved' },
+        ],
+      },
+    ]);
+    try {
+      expect(view.store.applyEdit([{ id: BEAM, value: v('beam', beamData(84)) }])).toEqual([]);
+      expect(base.getState().objects.get(OPT_B)!.data.modelDelta).toBe(before);
+      expect(base.getState().past).toHaveLength(0);
+      const copy = { copy: async () => true };
+      expect(duplicateCurrent(view, base, copy, '80000000-0000-4000-8000-0000000000dd')).toBeNull();
+      expect(base.getState().objects.has('80000000-0000-4000-8000-0000000000dd')).toBe(false);
+      // Only sent: B takes the edit again.
+      optionStatuses.set([{ groupId: GROUP, versionNo: 1 }]);
+      view.store.applyEdit([{ id: BEAM, value: v('beam', beamData(84)) }]);
+      expect(base.getState().objects.get(OPT_B)!.data.modelDelta).not.toBe(before);
+    } finally {
+      optionStatuses.set([]);
+      view.dispose();
+    }
   });
 });

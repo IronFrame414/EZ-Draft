@@ -11,6 +11,7 @@
 //   unchanged. Undo and redo are the routed store's.
 import type { ModelState, ModelStore } from '../../editor/model/model-store';
 import type { Change, Objects } from '../../editor/model/patches';
+import { decidedStatuses, optionStatuses } from '../../lib/sends/composer';
 import type { OptionCosts } from './option-costs';
 import {
   applyOption,
@@ -107,6 +108,9 @@ export function createOptionView(routed: ModelStore): OptionView {
   const editOption = (changes: Change[]): string[] => {
     const option = choice.option;
     if (option === null || option.data.label === 'A') return routed.applyEdit(changes);
+    // EZD-1214 (assumptions EZD-1214 Settled "After approval"): a group a signed approval decided is read only, so its
+    // options' patches take no edit.
+    if (decidedStatuses(optionStatuses.get(), option.data.groupId) !== null) return [];
     const base = routed.getState().objects;
     const stored = base.get(option.id);
     if (stored === undefined) return [];
@@ -179,6 +183,8 @@ export function duplicateCurrent(
 ): string | null {
   const { group, option } = view.getChoice();
   if (group === null || option === null) return null;
+  // EZD-1214: a decided group takes no new option.
+  if (decidedStatuses(optionStatuses.get(), group.id) !== null) return null;
   const stored = routed.getState().objects.get(option.id);
   const change = stored === undefined ? null : duplicateOption(group, option, newId, stored.schemaVersion);
   if (change === null) return null;

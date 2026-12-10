@@ -29,7 +29,13 @@ export type EventObjectType =
 export type EventLogObject = { type: EventObjectType; id: string };
 
 export type EventLogRule<N extends EventName> =
-  | { mode: 'sink'; object: (event: EmittedEvent<N>) => EventLogObject }
+  | {
+      mode: 'sink';
+      object: (event: EmittedEvent<N>) => EventLogObject;
+      // EZD-1214: a sink event that one definer function also writes in its own transaction, for an actor with no
+      // session (the signed-out client's approval). That path never emits, so no change is written twice.
+      sql?: true;
+    }
   | { mode: 'transaction' }
   | { mode: 'none' };
 
@@ -65,7 +71,8 @@ export const EVENT_LOG: EventLogRules = {
   'model.exported': SINK,
   'field_task.completed': SINK,
   'field.conflict_flagged': SINK,
-  'client.commented': SINK,
+  // EZD-1204: public.add_client_comment writes the row in the comment's own transaction.
+  'client.commented': TRANSACTION,
   'customer.synced': SINK,
   'user.synced': SINK,
   // EZD-1117: written in the charge's own transaction (private.charge_render_allowance).
@@ -113,6 +120,8 @@ export const EVENT_LOG: EventLogRules = {
   'render.comment_created': TRANSACTION,
   // EZD-1116: written by the download route after the labeled image is made, under the member, on the project.
   'render.downloaded': SINK,
+  // EZD-1213: written by the render send route after the link is made (and emailed), under the member, on the project.
+  'render.sent': SINK,
   // EZD-1502: written by public.save_translation_draft in the save's transaction (the job has no session).
   'translation.created': TRANSACTION,
   'translation.approved': SINK,
@@ -138,7 +147,8 @@ export const EVENT_LOG: EventLogRules = {
   'code_check.completed': SINK,
   'code_warning.accepted': SINK,
   'design_option.created': SINK,
-  'design_option.updated': SINK,
+  // EZD-1214: also written by the selection_set insert trigger (approved, archived) in the approval's transaction.
+  'design_option.updated': { ...SINK, sql: true },
   // EZD-1006: written on the project after the save or delete has committed.
   'camera_view.saved': SINK,
   'camera_view.deleted': SINK,

@@ -7,7 +7,9 @@
 // rail (features/scene-3d.tsx), so EZD-1012's `rail` part is gone.
 // EZD-1010: `inspector` also holds the Design options (Options3d) while the model has options.
 // EZD-1118: and hands them the project and scene for Render A/B/C.
+// EZD-1206: and, with Send to client, the Send dialog's opener for Send options to client.
 import type { ReactElement, ReactNode } from 'react';
+import type { SendOwn } from '../../editor/features/send';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { InspectorPanelProps } from '../inspector-panel';
 import { Inspector3d } from './Finish3d';
@@ -45,6 +47,16 @@ export function Part3d({
     const r = ctx.ready;
     // EZD-1118: Render A/B/C draws the options from the scene, so it needs one.
     const render = scene === null ? null : { projectId: ctx.projectId, scene };
+    // EZD-1206: Send options to client opens the header's Send dialog (no lock needed).
+    const sendOwn = ctx.own?.get('send') as SendOwn | undefined;
+    const send =
+      ctx.props?.canSend === true && sendOwn !== undefined
+        ? {
+            projectId: ctx.projectId,
+            open: () => sendOwn.open(null),
+            online: sendOwn.online,
+          }
+        : null;
     return (
       <>
         {own?.hasOptions && own.options && own.costs && r ? (
@@ -55,6 +67,7 @@ export function Part3d({
             canEditModel={r.canEditModel}
             mayEdit={ctx.mayEdit}
             render={render}
+            send={send}
           />
         ) : null}
         {own?.picked && Panel ? <Inspector3d ctx={ctx} Panel={Panel} store={own.options?.store} /> : null}

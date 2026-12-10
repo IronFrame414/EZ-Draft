@@ -13,9 +13,14 @@
 //   x the top's exposed LF, EZD-417's edgeOfferTotal); a finish choice carries the item's name, brand and finish. An id
 //   that is not in its list refuses the send (invalid_input).
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { countertopPieceDataSchema, edgeOfferTotal, type CountertopPieceData } from '@ezdraft/geometry';
-import type { SendSet } from '../../lib/sends/sends';
-import type { Composer, ComposerOffer, ComposerSet } from '../../lib/sends/composer';
+import {
+  countertopPieceDataSchema,
+  designOptionDataSchema,
+  edgeOfferTotal,
+  type CountertopPieceData,
+} from '@ezdraft/geometry';
+import type { SendOptionGroup, SendSet } from '../../lib/sends/sends';
+import type { Composer, ComposerOffer, ComposerOptionGroup, ComposerSet } from '../../lib/sends/composer';
 import type { Database } from '../db/database.types';
 import { listClientRenders } from '../renders/client-renders';
 import { loadProjectSheetSets } from '../sheets/sheets';
@@ -97,12 +102,67 @@ function edgeLabel(piece: CountertopPieceData | undefined, edgeCount: number): s
   return edgeCount >= 2 && piece !== undefined ? `${EDGE_OFFER_LABEL} · ${piece.attributes.label}` : EDGE_OFFER_LABEL;
 }
 
+// EZD-1214 (assumptions EZD-1214 Settled "After approval"): the option groups a signed approval decided (one option
+// Approved, the others Archived). The status is the server's (design_option_send_status), never the model's.
+async function readDecidedGroups(db: Db, projectId: string): Promise<Set<string>> {
+  const { data, error } = await db.rpc('design_option_send_status', { p_project: projectId });
+  if (error) throw error;
+  const rows = Array.isArray(data) ? (data as { groupId?: unknown; options?: unknown }[]) : [];
+  return new Set(
+    rows.filter((r) => typeof r.groupId === 'string' && Array.isArray(r.options)).map((r) => String(r.groupId).toLowerCase()),
+  );
+}
+
+// EZD-1206 (assumptions EZD-1206 Settled "One send path"): the working copy's option groups whose options are not
+// approved or archived, each with its option letters in order; groups by name. No cost line is read. EZD-1214: nor a
+// group a signed approval decided.
+async function readOptionGroups(db: Db, projectId: string): Promise<ComposerOptionGroup[]> {
+  const [{ data, error }, closed] = await Promise.all([
+    db
+      .from('model_object')
+      .select('object_id, data')
+      .eq('project_id', projectId)
+      .eq('type', 'design_option')
+      .eq('deleted', false),
+    readDecidedGroups(db, projectId),
+  ]);
+  if (error) throw error;
+  const groups = new Map<
+    string,
+    { id: string; names: Map<string, string>; ids: Map<string, string>; labels: string[]; closed: boolean }
+  >();
+  for (const r of data ?? []) {
+    const parsed = designOptionDataSchema.safeParse(r.data);
+    if (!parsed.success) continue;
+    const d = parsed.data;
+    const key = d.groupId.toLowerCase();
+    let g = groups.get(key);
+    if (g === undefined) {
+      g = { id: key, names: new Map(), ids: new Map(), labels: [], closed: false };
+      groups.set(key, g);
+    }
+    g.names.set(d.label, d.groupName);
+    g.ids.set(d.label, r.object_id);
+    g.labels.push(d.label);
+    if (d.status === 'approved' || d.status === 'archived') g.closed = true;
+  }
+  return [...groups.values()]
+    .filter((g) => !g.closed && !closed.has(g.id))
+    .map((g) => {
+      const labels = [...g.labels].sort();
+      // The name of option A (else the first) names the group, as on the 3D inspector (options.ts optionGroups).
+      return { id: g.id, name: g.names.get(labels[0]!) ?? '', labels, optionIds: labels.map((l) => g.ids.get(l)!) };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+}
+
 /** The composer's lists; null when the project is not one the member can see. */
 export async function readComposer(db: Db, projectId: string): Promise<Composer | null> {
-  const [sets, renders, offers] = await Promise.all([
+  const [sets, renders, offers, optionGroups] = await Promise.all([
     loadProjectSheetSets(db, projectId),
     listClientRenders(db, projectId),
     readOffers(db, projectId),
+    readOptionGroups(db, projectId),
   ]);
   if (sets === null) return null;
   // Edge offers first, then finish offers (Settled "Where the composer lives").
@@ -147,6 +207,8 @@ export async function readComposer(db: Db, projectId: string): Promise<Composer 
     renders: renders.map((r) => ({ id: r.id, code: r.code, name: r.name })),
     sets: composerSets,
     offers: list,
+    optionGroups,
+    renderOptions: Object.fromEntries(renders.map((r) => [r.id, r.designOptionId])),
   };
 }
 
@@ -154,6 +216,8 @@ export type ComposerTicks = {
   renders: readonly string[];
   sheets: readonly string[];
   offers: readonly string[];
+  // EZD-1206: the ticked option groups with their snapshot uploads; send_to_client freezes them from the checkpoint.
+  optionGroups?: readonly SendOptionGroup[];
 };
 
 // The frozen shapes (assumptions EZD-1208 Settled "Which offers a send carries"; EZD-1209 "What a frozen edge offer
@@ -174,7 +238,15 @@ export type FrozenOffer = {
   choices: FrozenChoice[];
 };
 export type FrozenRender = { renderId: string; thumbPath: string; previewPath: string };
-export type Shared = { offers: FrozenOffer[]; renders: FrozenRender[]; sheets?: string[] };
+// EZD-1206: optionGroups goes to send_to_client as asked ({ groupId, uploadId, specs }); the function stores each group
+// frozen from the checkpoint ({ groupId, groupName, offerId, uploadId, options: [{ optionId, label, name, spec,
+// snapshot: { full, thumb } }] }).
+export type Shared = {
+  offers: FrozenOffer[];
+  renders: FrozenRender[];
+  sheets?: string[];
+  optionGroups?: SendOptionGroup[];
+};
 
 export type FreezeResult =
   | { ok: true; shared: Shared; set: SendSet | null }
@@ -270,9 +342,25 @@ export async function freezeShared(
     }
   }
 
+  // EZD-1206: a group named twice refuses the send (send_to_client checks each against the checkpoint).
+  const groups = ticks.optionGroups ?? [];
+  if (new Set(groups.map((g) => lower(g.groupId))).size !== groups.length) return { ok: false, code: 'invalid_input' };
+  // EZD-1214: a group a signed approval decided is not sent again (Settled "After approval").
+  if (groups.length > 0) {
+    const decided = await readDecidedGroups(db, projectId);
+    if (groups.some((g) => decided.has(lower(g.groupId)))) return { ok: false, code: 'invalid_input' };
+  }
+
   return {
     ok: true,
-    shared: { offers, renders: frozenRenders, ...(sheets === undefined ? {} : { sheets }) },
+    shared: {
+      offers,
+      renders: frozenRenders,
+      ...(sheets === undefined ? {} : { sheets }),
+      ...(groups.length === 0
+        ? {}
+        : { optionGroups: groups.map((g) => ({ groupId: g.groupId, uploadId: g.uploadId, specs: { ...g.specs } })) }),
+    },
     set: sheets === undefined ? null : set,
   };
 }

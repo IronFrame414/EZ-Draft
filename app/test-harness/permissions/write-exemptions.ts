@@ -88,4 +88,9 @@ export const WRITE_PERMISSION_EXEMPTIONS: ReadonlyArray<{ path: string; reason: 
     reason:
       "the signed-out client's Approve (no member session; the link is the key); anon may only run approve_selection_set, which checks the live link, the email again under the verify limit, the printed name, one chosen selection, and that the send is the newest and not approved yet; the signature file is written only after that check, in the send's own approvals folder (EZD-1211; S18 Approve)",
   },
+  {
+    path: 'app/src/app/api/c/[token]/comments/route.ts',
+    reason:
+      "the signed-out client's comments and replies (no member session; the link is the key; S18 Permissions: anyone with the link can comment); anon may only run add_client_comment, which checks the live link, that the render or sheet is one the link shows or the thread is a client pin, the text, the pen strokes (at most 50 of 2,000 points, EZD-1216), and 20 comments per link per hour (EZD-1204; 03b rule 11)",
+  },
 ];

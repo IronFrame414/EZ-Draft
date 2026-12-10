@@ -268,3 +268,159 @@
   color: var(--ez-cobalt-text);
   cursor: pointer;
 }
+
+/* EZD-1204 (board S18Client footer): Comment, outlined, beside Approve, which takes the rest of the row. */
+.actionRow {
+  display: flex;
+  flex-wrap: wrap; /* EZD-1216: Comment, Mark up and Approve wrap on a narrow phone. */
+  gap: 8px;
+}
+
+.actionRow > .approve {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.comment {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--ez-touch-target);
+  padding: 12px 16px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-15);
+  font-weight: 600;
+}
+
+.comment[aria-pressed='true'] {
+  border-color: var(--ez-cobalt);
+  color: var(--ez-cobalt-text);
+}
+
+.comment:disabled {
+  opacity: 0.5;
+}
+
+/* EZD-1206: an option group's A/B/C cards (S18 "Option group ... with A/B/C cards"; board S18Client), at phone
+   size. Tokens only for color. */
+.optionCard {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-10);
+}
+
+.optionTitle {
+  margin: 0 0 8px;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+}
+
+.optionList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.optionItem {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* EZD-1207 (S18 Option card "border + check badge, aria-pressed"; board S18Client): the chosen card. */
+.optionItem[aria-pressed='true'] {
+  border: 2px solid var(--ez-cobalt);
+  padding: 5px;
+}
+
+.optionItem:disabled {
+  cursor: default;
+}
+
+.optionCell {
+  display: flex;
+  min-width: 0;
+}
+
+.optionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.optionHint {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.optionCheck {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  border: 2px solid var(--ez-surface);
+}
+
+.optionLine {
+  min-width: 0;
+}
+
+.optionError {
+  margin-top: 8px;
+}
+
+.optionThumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--ez-radius-6);
+  background: var(--ez-surface-sunken);
+}
+
+.optionLabel {
+  font-size: var(--ez-text-12);
+  font-weight: 700;
+  color: var(--ez-cobalt);
+}
+
+.optionName {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.optionSpec {
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-500);
+  overflow-wrap: anywhere;
+}

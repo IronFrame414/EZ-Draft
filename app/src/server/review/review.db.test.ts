@@ -117,7 +117,8 @@ describe('EZD-127 review items', () => {
       count: 3,
       groups: [
         { source: 'render_approval', count: 2 },
-        { source: 'client_comment', count: 1 },
+        // EZD-1204: the Client comments line opens its list (the list's read).
+        { source: 'client_comment', count: 1, href: `/api/projects/${second}/client-comments` },
       ],
     });
     expect(await resolve(second, 'render_approval', 'r-1')).toBe(true);
