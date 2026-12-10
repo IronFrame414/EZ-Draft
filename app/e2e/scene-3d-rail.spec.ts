@@ -16,6 +16,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { showCeilingSurface } from './helpers/plan-surface';
 import { open3dTab } from './helpers/scene-3d';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
@@ -199,6 +200,9 @@ test.describe('EZD-1008 Rail on the 3D tab', () => {
     await expect(railTool(page, 'wall')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  // AC-EZD-2085-2: what this test checks is as EZD-1008 wrote it (Plan left on Ceiling; Wall on the 3D rail opens
+  // Plan on Floor with Wall pressed); only the wait after the Ceiling press changed (helpers/plan-surface.ts).
+  // AC-EZD-2085-4: the gate's e2e step runs this test and the slowed one below.
   test('AC-EZD-1008-1 with Plan left on Ceiling, Wall in 3D opens Plan on Floor with the Wall tool', async ({
     page,
     signInAs,
@@ -207,7 +211,29 @@ test.describe('EZD-1008 Rail on the 3D tab', () => {
     await openAs(page, signInAs, ['view_projects', 'edit_model']);
     const surface = () =>
       page.evaluate(() => (window as unknown as Win).__ezdraftPlan.drawn().surface);
-    await id(page, 'surface-ceiling').click();
+    // EZD-2085: the press on Ceiling starts the lazy RCP code; the helper waits for the ceiling to be drawn.
+    await showCeilingSurface(page);
+    await expect.poll(surface).toBe('ceiling');
+    await open3d(page);
+    await railTool(page, 'wall').click();
+    await expect(tab(page, 'Plan')).toHaveAttribute('aria-current', 'page');
+    await expect.poll(surface).toBe('floor');
+    await expect(railTool(page, 'wall')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  // AC-EZD-2085-3: the same steps with the page's CPU slowed 4x (CDP Emulation.setCPUThrottlingRate), to stand in
+  // for the GitHub runner. The ten runs in a row are this test with `--repeat-each 10`.
+  test('AC-EZD-2085-3 with the CPU slowed 4x, Plan left on Ceiling, Wall in 3D opens Plan on Floor with the Wall tool', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await openAs(page, signInAs, ['view_projects', 'edit_model']);
+    const surface = () =>
+      page.evaluate(() => (window as unknown as Win).__ezdraftPlan.drawn().surface);
+    await showCeilingSurface(page);
     await expect.poll(surface).toBe('ceiling');
     await open3d(page);
     await railTool(page, 'wall').click();

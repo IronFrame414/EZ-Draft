@@ -19,6 +19,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { showCeilingSurface } from './helpers/plan-surface';
 import { scene3dReady } from './helpers/scene-3d';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
@@ -98,7 +99,8 @@ async function seedRoom(page: Page): Promise<string> {
 
 // On the Ceiling view (the RCP), the Beam key places a set with a click in the room; V ends the tool.
 async function placeBeams(page: Page) {
-  await id(page, 'surface-ceiling').click();
+  // EZD-2085: the wait for the lazy RCP code, as scene-3d-rail.spec.ts.
+  await showCeilingSurface(page);
   await expect.poll(() => surface(page)).toBe('ceiling');
   await page.keyboard.press('b');
   await expect(tool(page, 'beam')).toHaveAttribute('aria-pressed', 'true');
