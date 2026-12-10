@@ -864,7 +864,8 @@
     "EZD-1216",
     "EZD-1206",
     "EZD-1207",
-    "EZD-1213"
+    "EZD-1213",
+    "EZD-1214"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5156,6 +5157,14 @@
       "title": "Send image",
       "commit": "9b3308c0a",
       "ts": "2026-12-10T04:56:19Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1214",
+      "title": "Archive options on signing",
+      "commit": "9d0ef8f6c",
+      "ts": "2026-12-10T05:43:20Z",
       "kind": "ticket",
       "lane": 1
     }
