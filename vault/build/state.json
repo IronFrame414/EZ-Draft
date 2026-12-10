@@ -866,7 +866,8 @@
     "EZD-1207",
     "EZD-1213",
     "EZD-1214",
-    "EZD-2080"
+    "EZD-2080",
+    "EZD-1407"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5176,10 +5177,18 @@
       "ts": "2026-12-10T08:52:21Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-1407",
+      "title": "Send measurement and Flag conflict",
+      "commit": "d636c621e",
+      "ts": "2026-12-10T10:15:02Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
+  "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
