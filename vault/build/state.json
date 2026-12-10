@@ -860,7 +860,8 @@
     "EZD-1502",
     "EZD-1203",
     "EZD-2079",
-    "EZD-1204"
+    "EZD-1204",
+    "EZD-1216"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5122,6 +5123,14 @@
       "ts": "2026-12-09T23:32:54Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1216",
+      "title": "Client pen markup",
+      "commit": "351dc7a36",
+      "ts": "2026-12-10T00:46:45Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5826,7 +5835,7 @@
     }
   },
   "running": {},
-  "advisories_checked_at": "2026-12-09T18:14:42Z",
+  "advisories_checked_at": "2026-12-10T00:15:24Z",
   "hold": {},
   "perf_trend_at": "2026-12-09T13:10:05Z",
   "set_aside_history": [
