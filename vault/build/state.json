@@ -5179,7 +5179,7 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 0,
+  "red_streak": 1,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5304,7 +5304,7 @@
     "EZD-1118": 1,
     "EZD-2077": 1,
     "EZD-1211": 2,
-    "EZD-1407": 1
+    "EZD-1407": 2
   },
   "retry_log": {
     "EZD-116": {
@@ -5880,35 +5880,13 @@
       "model": "claude-fable-5-2"
     },
     "EZD-1407": {
-      "ts": "2026-12-10T07:21:12Z",
+      "ts": "2026-12-10T08:59:42Z",
       "reason": "check still red after 2 fix rounds",
-      "try": 1,
-      "model": "claude-opus-5-5"
+      "try": 2,
+      "model": "claude-fable-5-2"
     }
   },
-  "running": {
-    "EZD-1407": {
-      "lane": 1,
-      "title": "Send measurement and Flag conflict",
-      "started": "2026-12-10T07:23:02Z",
-      "develop": "3ec7160f9",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 66836,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 38410,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 9897,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-10T06:15:29Z",
   "hold": {},
   "perf_trend_at": "2026-12-09T13:10:05Z",
