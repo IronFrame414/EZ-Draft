@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 925,
+ "count": 927,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29355,6 +29355,46 @@
     "AC-EZD-2081-4"
    ],
    "acs_source": "overwatch-2026-12-10b"
+  },
+  {
+   "id": "EZD-2082",
+   "phase": 10,
+   "title": "Fix: the lazy-chunk browser test (EZD-020 E5) counts the error-tracker download that EZD-2080 starts on the first click",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10: since EZD-2080 (Sentry browser SDK now downloads at the first error or first input, app/src/lib/errors/browser-start.ts), app/e2e/entries.spec.ts:171 \"EZD-020 E5 lazy module loads on first use\" fails on CI: after the second click on lazy-load it sees 11 scripts instead of 10 (expect(scripts.length).toBe(afterFirst)). The first click is the first input, so the error-tracker chunks arrive late and are counted as a second load. It failed on develop run 48510132005 and on both tries of release PR #64 (run 48544121588), blocking the release. EZD-2080 already moved the pointer before measuring in the EZD-341 test the same way.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2082-1",
+    "AC-EZD-2082-2",
+    "AC-EZD-2082-3",
+    "AC-EZD-2082-4"
+   ],
+   "acs_source": "overwatch-2026-12-10c"
+  },
+  {
+   "id": "EZD-2083",
+   "phase": 10,
+   "title": "Fix: the browser path tracer tests (EZD-1105) never start a pass on the GitHub runner, so release gates fail",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-10: app/e2e/render-device.spec.ts:116 and :195 (EZD-1105 Browser path tracer) fail on GitHub CI, the same way each time: the status stays \"Rendering on this device · 0 of 5000 passes\" for 180 s and \"Saved as Render N · needs review\" never shows. Failed on both tries of release PR #62, develop run 48523043689, and both tries of release PR #64 (run 48544121588); they pass on the local lanes. The runner has no GPU, so the tracer likely never gets a working WebGL2 context or its first pass is far slower there. Find the real cause from the CI trace or console (download the gate-logs artifact) and fix it so the tests prove the same thing on the runner.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2083-1",
+    "AC-EZD-2083-2",
+    "AC-EZD-2083-3",
+    "AC-EZD-2083-4"
+   ],
+   "acs_source": "overwatch-2026-12-10c"
   }
  ],
  "recut_applied": "2026-10-20"
