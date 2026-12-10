@@ -15,6 +15,8 @@ const html = renderToStaticMarkup(
       groups={[
         {
           groupId: G,
+          // EZD-1207: each group carries its option_group offer id.
+          offerId: '90000000-0000-4000-8000-000000000001',
           name: 'Ceiling beams',
           chosen: null,
           options: [

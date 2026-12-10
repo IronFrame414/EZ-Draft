@@ -7,6 +7,8 @@ import { toClientOptionGroups } from './client-page-model';
 const G = '70000000-0000-4000-8000-000000000001';
 const A = '80000000-0000-4000-8000-00000000000a';
 const B = '80000000-0000-4000-8000-00000000000b';
+// EZD-1207: each group carries its option_group offer id.
+const O = '90000000-0000-4000-8000-000000000001';
 
 describe('EZD-1206 toClientOptionGroups', () => {
   it('keeps the listed fields only, in the answer order, with the chosen option', () => {
@@ -14,6 +16,7 @@ describe('EZD-1206 toClientOptionGroups', () => {
       groups: [
         {
           groupId: G,
+          offerId: O,
           groupName: 'Ceiling beams',
           chosen: B,
           unitCost: 412.5,
@@ -27,6 +30,7 @@ describe('EZD-1206 toClientOptionGroups', () => {
     expect(out).toEqual([
       {
         groupId: G,
+        offerId: O,
         name: 'Ceiling beams',
         chosen: B,
         options: [
@@ -42,6 +46,7 @@ describe('EZD-1206 toClientOptionGroups', () => {
       groups: [
         {
           groupId: G,
+          offerId: O,
           groupName: 'Ceiling beams',
           chosen: 'nope',
           options: [
@@ -51,13 +56,14 @@ describe('EZD-1206 toClientOptionGroups', () => {
             { optionId: B, label: 'B', name: 'Solid beams' },
           ],
         },
-        { groupId: G, groupName: 'Empty', options: [] },
-        { groupId: 'bad', groupName: 'Bad', options: [{ optionId: A, label: 'A', name: 'x' }] },
+        { groupId: G, offerId: O, groupName: 'Empty', options: [] },
+        { groupId: 'bad', offerId: O, groupName: 'Bad', options: [{ optionId: A, label: 'A', name: 'x' }] },
       ],
     });
     expect(out).toEqual([
       {
         groupId: G,
+        offerId: O,
         name: 'Ceiling beams',
         chosen: null,
         options: [{ optionId: B, label: 'B', name: 'Solid beams', spec: null, fullPath: null, thumbPath: null }],

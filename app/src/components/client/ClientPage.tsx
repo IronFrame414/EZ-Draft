@@ -19,6 +19,7 @@
 // PDF once the send is approved.
 // EZD-1203 (S18 Layout "Render card"; Render gallery swipe / dots; board S18Client): the render card at the top of the
 // Design tab, above the Selections card; it reads its own renders and is absent when the send has none.
+// EZD-1207 (S18 Option card, Compare): the option cards choose an option; the render card follows the choice.
 // EZD-1204 (S18 Comment "Enters comment mode"; board S18Client footer "Comment" beside "Approve"): the page holds the
 // client's comments (ClientCommentsProvider); the Design tab's footer has Comment, also once the send is approved, and
 // it is disabled offline.
@@ -33,7 +34,7 @@ import { ApprovedCard, SelectionsPdfButton } from './ApprovedCard';
 import { ChoiceStep } from './ChoiceStep';
 import { ClientCommentsProvider, CommentButton, MarkupButton } from './ClientComments';
 import { ClientPlans } from './ClientPlans';
-import { OptionCards } from './OptionCards';
+import { OptionCards, useOptionChoices } from './OptionCards';
 import { RenderGallery } from './RenderGallery';
 import { SelectionsCard } from './SelectionsCard';
 import { SignatureCard, signaturePng, useSignatureState } from './SignatureCard';
@@ -51,6 +52,7 @@ import {
 import styles from './ClientPage.module.css';
 
 const noSubscribe = () => () => {};
+const NO_GROUPS: NonNullable<ClientPageView['optionGroups']> = [];
 
 // The notice and banner keys (passed as props, so kept here as keys, never typed words).
 const KEYS = {
@@ -216,6 +218,9 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
   const locked = page.selectionsLocked || approval !== null;
   const [tab, setTab] = useState<'design' | 'plans'>('design');
   const [selections, setSelections] = useState<Record<string, string>>(page.selections);
+  // EZD-1207: the client's option per sent group; a saved choice moves the render card to that option.
+  const optionGroups = page.optionGroups ?? NO_GROUPS;
+  const options = useOptionChoices(token, optionGroups, locked);
   // The open steps, newest last: Back returns to the previous step, or to the page from the first.
   const [steps, setSteps] = useState<number[]>([]);
   const signature = useSignatureState();
@@ -338,8 +343,26 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
               {!online ? <OfflineBannerView message={KEYS.offline} /> : null}
             </div>
           ) : null}
-          {tab === 'design' ? <RenderGallery token={token} /> : null}
-          {tab === 'design' && page.optionGroups ? <OptionCards groups={page.optionGroups} /> : null}
+          {tab === 'design' ? (
+            <RenderGallery
+              token={token}
+              groups={optionGroups}
+              choices={options.choices}
+              focus={options.focus}
+              locked={locked}
+              onChoose={options.choose}
+            />
+          ) : null}
+          {tab === 'design' && optionGroups.length > 0 ? (
+            <OptionCards
+              groups={optionGroups}
+              choices={options.choices}
+              locked={locked}
+              saving={options.saving}
+              error={options.error}
+              onChoose={options.choose}
+            />
+          ) : null}
           {tab === 'design' ? (
             <SelectionsCard
               offers={page.offers}

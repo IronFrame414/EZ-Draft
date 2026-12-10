@@ -6436,6 +6436,14 @@ export const en = {
   'client.included': 'Included',
   // EZD-1206: an option card's picture.
   'client.option_picture': 'Option {label}: {name}',
+  // EZD-1207 (board S18Client "Ceiling beams · Choose one"; S18 Option card "No rendering for this option"; S18 Compare;
+  // the Compare sheet's title and Close are wording rows in vault/build/assumptions/EZD-1207.md).
+  'client.option_choose_one': '{group} · Choose one',
+  'client.choose_one': 'Choose one',
+  'client.option_no_render': 'No rendering for this option',
+  'client.compare': 'Compare',
+  'client.compare_title': 'Compare {group}',
+  'client.compare_close': 'Close',
   'client.price_total': '+${amount} total',
   'client.brand_finish': '{brand} · {finish}',
   'client.choice_failed': "Couldn't save your choice. Try again.",

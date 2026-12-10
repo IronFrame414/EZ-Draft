@@ -1,0 +1,93 @@
+/* EZD-1207 (S18 Compare; vault/build/assumptions/EZD-1207.md Settled "Compare"): a full-screen sheet; at 390 px wide
+   the three columns sit in one row, each about a third of the width, with the letter and name under each. */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--ez-surface);
+  overflow-y: auto;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--ez-border);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--ez-text-15);
+  font-weight: 600;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  min-width: var(--ez-touch-target);
+  min-height: var(--ez-touch-target);
+  border: 0;
+  background: transparent;
+  color: var(--ez-ink);
+  cursor: pointer;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px 6px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.column[aria-pressed='true'] {
+  border: 2px solid var(--ez-cobalt);
+  padding: 3px;
+}
+
+.column:disabled {
+  cursor: default;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--ez-radius-6);
+  background: var(--ez-surface-sunken);
+}
+
+.none {
+  font-size: var(--ez-text-11);
+  color: var(--ez-slate-700);
+}
+
+.caption {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  color: var(--ez-cobalt);
+  font-weight: 700;
+}

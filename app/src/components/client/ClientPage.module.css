@@ -333,13 +333,69 @@
 }
 
 .optionItem {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  width: 100%;
   min-width: 0;
   padding: 6px;
   border: 1px solid var(--ez-border);
   border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* EZD-1207 (S18 Option card "border + check badge, aria-pressed"; board S18Client): the chosen card. */
+.optionItem[aria-pressed='true'] {
+  border: 2px solid var(--ez-cobalt);
+  padding: 5px;
+}
+
+.optionItem:disabled {
+  cursor: default;
+}
+
+.optionCell {
+  display: flex;
+  min-width: 0;
+}
+
+.optionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.optionHint {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.optionCheck {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  border: 2px solid var(--ez-surface);
+}
+
+.optionLine {
+  min-width: 0;
+}
+
+.optionError {
+  margin-top: 8px;
 }
 
 .optionThumb {

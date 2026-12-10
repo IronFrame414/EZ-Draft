@@ -114,6 +114,7 @@ async function signOptions(db: Db, groups: RawClientOptionGroup[]): Promise<Clie
   return Promise.all(
     groups.map(async (g) => ({
       groupId: g.groupId,
+      offerId: g.offerId,
       name: g.name,
       chosen: g.chosen,
       options: await Promise.all(
