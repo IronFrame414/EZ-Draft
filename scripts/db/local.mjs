@@ -22,6 +22,8 @@ import { STACK_CONFIG_MARKER, ensureStackCurrent, sharedTempDir } from './stack-
 import { forceLaneZero, laneZeroHolders, newestMigrationFile, probeGatedRpc, refusalText } from './base.mjs';
 // EZD-287 (vault/plans/EZD-287.md): Kong must serve this checkout's email templates.
 import { checkTemplates, dockerCli } from './stack-templates.mjs';
+// EZD-2081: the reset leaves the lane's stored test files behind; delete the ones no storage.objects row points to.
+import { clearLaneStorageAfterReset } from './storage-cleanup.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const supabaseBin = path.join(repo, 'node_modules', '.bin', 'supabase');
@@ -121,6 +123,8 @@ async function up(lane) {
   if (stack.outcome === 'templates_restarted') process.stdout.write('Local Supabase email templates were stale: stack restarted\n');
   const reset = cli(['db', 'reset', '--local'], { inherit: true });
   if (!reset.ok) fail('db reset --local', reset);
+  // EZD-2081: this lane's storage volume only; a failed cleanup prints a warning and `up` goes on.
+  clearLaneStorageAfterReset({ projectId: projectId(), lane });
   const secret = await storeLocalGateSecret();
   const s = readStatus();
   try {
