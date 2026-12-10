@@ -168,6 +168,12 @@ test.describe('EZD-020 entry points and lazy chunks', () => {
     }
   });
 
+  // EZD-2082 (this test is the ticket's proof; the ticket changes nothing else):
+  // AC-EZD-2082-1: the marker module is not downloaded before the press, is downloaded from /_next/static/ on the
+  // first press and is not downloaded again on the second; the error-tracker download is let finish before counting.
+  // AC-EZD-2082-2: the three marker and count assertions below are as EZD-020 wrote them; nothing is loosened.
+  // AC-EZD-2082-3: this is the test run 5 times in a row under the CI settings (CI=1, --repeat-each 5).
+  // AC-EZD-2082-4 (the gate passes): the gate's e2e stage runs this test, the one that was failing.
   test('EZD-020 E5 lazy module loads on first use', async ({ page }) => {
     test.setTimeout(60000);
     const scripts: { url: string; body: string }[] = [];
@@ -192,6 +198,23 @@ test.describe('EZD-020 entry points and lazy chunks', () => {
     await Promise.all(pending);
     expect(scripts.some((s) => s.body.includes(MARKER))).toBe(false);
     await expect(page.getByTestId('lazy-result')).toHaveText('');
+
+    // EZD-2082: the first input on a page starts the error-tracker (Sentry SDK) download (EZD-2080,
+    // lib/errors/browser-start.ts). The first press below would be that first input, and its SDK chunks could land
+    // after the first count and be read as a second download of the lazy module. So the pointer is moved first and
+    // the SDK download is let finish (its GlobalHandlers integration has arrived and no further script arrives for a second)
+    // before anything is counted. The marker checks and the counts themselves are unchanged.
+    await page.mouse.move(20, 20);
+    await expect
+      .poll(() => scripts.some((s) => s.body.includes('GlobalHandlers')), { timeout: 30000 })
+      .toBe(true);
+    // Still: no script has arrived or been read for a full second (the SDK can be more than one chunk).
+    for (let seen = -1; seen !== pending.length; ) {
+      seen = pending.length;
+      await page.waitForTimeout(1000);
+      await Promise.all(pending);
+    }
+    expect(scripts.some((s) => s.body.includes(MARKER))).toBe(false);
 
     const before = scripts.length;
     await page.getByTestId('lazy-load').click();
