@@ -872,7 +872,8 @@
     "EZD-1410",
     "EZD-2083",
     "EZD-2082",
-    "EZD-2084"
+    "EZD-2084",
+    "EZD-2085"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5230,6 +5231,14 @@
       "ts": "2026-12-10T19:14:11Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2085",
+      "title": "Fix: the 3D rail test (EZD-1008) clicks Ceiling before the plan is ready on the GitHub runner, so the surface stays Floor",
+      "commit": "a3c9f47ba",
+      "ts": "2026-12-10T19:59:17Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -5955,27 +5964,6 @@
     }
   },
   "running": {
-    "EZD-2085": {
-      "lane": 3,
-      "title": "Fix: the 3D rail test (EZD-1008) clicks Ceiling before the plan is ready on the GitHub runner, so the surface stays Floor",
-      "started": "2026-12-10T17:36:35Z",
-      "develop": "738e35ffa",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 61746,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 34741,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 91366,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1413": {
       "lane": 1,
       "title": "Field measurements review",
@@ -5985,6 +5973,10 @@
       "groups": [
         {
           "pgid": 29757,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 26409,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
