@@ -5350,7 +5350,8 @@
     "EZD-2077": 1,
     "EZD-1211": 2,
     "EZD-1407": 2,
-    "EZD-2082": 2
+    "EZD-2082": 2,
+    "EZD-1413": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5936,26 +5937,41 @@
       "reason": "check red after merging newer develop",
       "try": 2,
       "model": "claude-fable-5-2"
+    },
+    "EZD-1413": {
+      "ts": "2026-12-10T18:04:37Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-1413": {
-      "lane": 1,
-      "title": "Field measurements review",
-      "started": "2026-12-10T12:57:00Z",
-      "develop": "e26f04c91",
-      "model": "claude-opus-5-5",
+    "EZD-2084": {
+      "lane": 2,
+      "title": "Fix: the client render gallery test (EZD-1203) measures the before/after picture while the slide is still moving, so the drag lands at 29 instead of 25",
+      "started": "2026-12-10T17:19:20Z",
+      "develop": "e52446f19",
+      "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 93958,
+          "pgid": 31087,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 51978,
+          "pgid": 95946,
           "boot": "2026-12-01T14:50:02Z"
-        },
+        }
+      ]
+    },
+    "EZD-2085": {
+      "lane": 3,
+      "title": "Fix: the 3D rail test (EZD-1008) clicks Ceiling before the plan is ready on the GitHub runner, so the surface stays Floor",
+      "started": "2026-12-10T17:36:35Z",
+      "develop": "738e35ffa",
+      "model": "claude-fable-5-2",
+      "groups": [
         {
-          "pgid": 32371,
+          "pgid": 61746,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
