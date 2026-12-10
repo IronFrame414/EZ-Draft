@@ -865,7 +865,8 @@
     "EZD-1206",
     "EZD-1207",
     "EZD-1213",
-    "EZD-1214"
+    "EZD-1214",
+    "EZD-2080"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5167,10 +5168,18 @@
       "ts": "2026-12-10T05:43:20Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2080",
+      "title": "Fix: the editor route is back at its 500 KB download limit on the GitHub runner; make room without raising the budget",
+      "commit": "46da7e644",
+      "ts": "2026-12-10T08:52:21Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
+  "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5878,19 +5887,23 @@
     }
   },
   "running": {
-    "EZD-2080": {
-      "lane": 2,
-      "title": "Fix: the editor route is back at its 500 KB download limit on the GitHub runner; make room without raising the budget",
-      "started": "2026-12-10T06:36:56Z",
-      "develop": "4832a2235",
+    "EZD-1407": {
+      "lane": 1,
+      "title": "Send measurement and Flag conflict",
+      "started": "2026-12-10T07:23:02Z",
+      "develop": "3ec7160f9",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 69325,
+          "pgid": 66836,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 64989,
+          "pgid": 38410,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 9897,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
