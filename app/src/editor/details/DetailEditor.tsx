@@ -57,6 +57,7 @@ import { withScreenMessages } from '../../lib/messages/screen-messages';
 import type { EditorView } from '../../components/shell/editor-views';
 import { ToolRail } from '../../components/shell/ToolRail';
 import { InlineError } from '../../components/states/InlineError';
+import { OfflineBanner } from '../../components/states/OfflineBanner';
 import { NoAccess } from '../../components/states/NoAccess';
 import { Skeleton, SkeletonGroup } from '../../components/states/Skeleton';
 import { useT } from '../../lib/messages';
@@ -119,6 +120,8 @@ import {
 import { PinPhotoError, type PhotoAttempt } from '../inspector/pin-photo';
 import type { ScaleCalibration } from '../../lib/imports/scale-calibration';
 import styles from './DetailEditor.module.css';
+import type { OutboxSync } from '../../lib/outbox/outbox-sync';
+import { SaveFailedBanner } from '../SaveStatus';
 
 export type DetailEditorProps = {
   projectId: string;
@@ -142,6 +145,8 @@ type DetailSession = {
   store: EditorSession['store'];
   /** EZD-815: the autosave outbox, drained before an export; null when there is none (library mode). */
   sync: ExportSync | null;
+  /** EZD-1709b: the same outbox, for the offline and save-failed banners (S10 States "as in 03"); none in library mode. */
+  outbox?: OutboxSync | null;
   /** Edit model and the lock held (library mode: the Libraries switch, checked by the page). */
   readonly mayEdit: boolean;
   ipadDrawing?: EditorSession['model']['viewer']['ipadDrawing'];
@@ -154,6 +159,7 @@ type DetailSession = {
 const sessionOf = (s: EditorSession): DetailSession => ({
   store: s.store,
   sync: s.sync,
+  outbox: s.sync,
   get mayEdit() {
     return s.lock.holding && s.model.viewer.canEdit;
   },
@@ -859,6 +865,15 @@ export function DetailEditor({
             scales={scales}
             warnings={legibility.warnings}
             onWarning={(id) => setOpenWarning({ id })}
+            banners={
+              // EZD-1709b: S10 States Error and Offline "as in 03": the office editor banners (Q-0214, Q-0501).
+              session?.outbox ? (
+                <div className={styles.banners}>
+                  <OfflineBanner message="office.editor.offline" />
+                  <SaveFailedBanner sync={session.outbox} />
+                </div>
+              ) : null
+            }
           />
         }
         inspector={

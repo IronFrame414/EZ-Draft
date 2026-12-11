@@ -12,6 +12,7 @@
 //   it (EZD-603's height note toggle "Inspector, on a selected device"). A circuit chosen selects its devices, so with
 //   two or more the load calc stays. Recomputed in the browser while on screen.
 import type { ReactNode } from 'react';
+import { Skeleton, SkeletonGroup } from '../../components/states/Skeleton';
 import { useT } from '../../lib/messages';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { lazyPart } from '../shared/lazy-part';
@@ -22,7 +23,20 @@ import type { EditorFeature, EditorFeatureContext } from './types';
 // EZD-1910: through the lazy facade, so the entry contents check (EZD-120c B11) covers them.
 const electricalModule = lazyModule(() => import('../../lazy/electrical'));
 
-const LazyElectricalPanel = lazyPart(electricalModule, 'ElectricalPanel');
+// EZD-1709b (S06 States Loading "list and canvas skeletons"; Q-0790): the circuit list's skeleton rows while the
+// electrical chunk downloads.
+function PanelLoading(): ReactNode {
+  return (
+    <div data-testid="electrical-panel-loading" style={{ padding: '14px' }}>
+      <SkeletonGroup count={4}>
+        <div style={{ padding: '6px 0' }}>
+          <Skeleton height="28px" />
+        </div>
+      </SkeletonGroup>
+    </div>
+  );
+}
+const LazyElectricalPanel = lazyPart(electricalModule, 'ElectricalPanel', { fallback: PanelLoading });
 const LazyDeviceTools = lazyPart(electricalModule, 'DeviceTools');
 const LazyElectricalStatus = lazyPart(electricalModule, 'ElectricalStatus');
 

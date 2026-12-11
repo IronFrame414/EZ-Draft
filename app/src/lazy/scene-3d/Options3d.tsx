@@ -42,6 +42,7 @@ import {
 import type { ModelStore } from '../../editor/model/model-store';
 import type { Objects } from '../../editor/model/patches';
 import { useT } from '../../lib/messages';
+import { useOnline } from '../../lib/network/online';
 import {
   decidedStatuses,
   fetchOptionStatus,
@@ -376,9 +377,11 @@ export function Options3d({
     void tiers?.load();
   }, [tiers]);
   const [asking, setAsking] = useState(false);
+  // EZD-1709b: offline, Render is disabled (S07 States Offline "Send options and Render disabled").
+  const netOnline = useOnline();
   const mayRender = render !== null && runs !== null && runs.length > 0;
   const renderOptions = () => {
-    if (render === null || asking) return;
+    if (render === null || asking || !netOnline) return;
     setAsking(true);
     void askRenderOptions({ projectId: render.projectId, scene: render.scene, view }).finally(() =>
       setAsking(false),
@@ -563,7 +566,7 @@ export function Options3d({
             <button
               type="button"
               className={styles.secondary}
-              disabled={asking}
+              disabled={asking || !netOnline}
               aria-busy={asking ? true : undefined}
               onClick={renderOptions}
               data-testid="scene-3d-option-render"

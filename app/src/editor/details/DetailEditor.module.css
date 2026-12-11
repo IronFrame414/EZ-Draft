@@ -1106,3 +1106,24 @@ button.switch {
   display: block;
   box-shadow: var(--ez-shadow-dialog);
 }
+
+/* EZD-1709b: the offline and save-failed banners, in the canvas column under the tool bar (an empty banner box takes
+   no room: its banners render nothing while online and saved). */
+.banners {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.banners:empty {
+  display: none;
+}
+
+/* Over the top of the empty-detail card. */
+.overCard {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 2;
+}

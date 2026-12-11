@@ -5822,6 +5822,8 @@ export const en = {
   'office.ceiling.schedule.count': '×{count}',
   'office.ceiling.schedule.with_color_temp': '{kind}, {kelvin}K',
   'office.ceiling.schedule.no_tag': '—',
+  // EZD-1709b: S05 States Empty, the fixture schedule with no fixtures (spec text).
+  'office.ceiling.schedule.empty': 'No fixtures yet',
   // EZD-510: the left panel's Lighting section and Switching zones (board S05Ceiling "Lighting", "Switching zones").
   // Wording not on the board is listed in vault/build/assumptions.md EZD-510.
   'office.ceiling.lighting.heading': 'Lighting',

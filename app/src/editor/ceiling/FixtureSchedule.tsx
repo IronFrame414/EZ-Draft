@@ -39,7 +39,12 @@ export function FixtureSchedule({
   return (
     <section className={styles.schedule} data-testid="fixture-schedule">
       <span className={styles.lbl}>{t('office.ceiling.schedule.heading')}</span>
-      {rows.length === 0 ? null : (
+      {rows.length === 0 ? (
+        // EZD-1709b: S05 States Empty; small and left-aligned inside the list (Q-0797).
+        <p className={styles.empty} data-testid="fixture-schedule-empty">
+          {t('office.ceiling.schedule.empty')}
+        </p>
+      ) : (
         <div className={styles.list}>
           {rows.map((row) => {
             const kind = t(`office.fixtures.detail.${row.kind}`);
