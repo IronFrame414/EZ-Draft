@@ -888,7 +888,8 @@
     "EZD-1709c",
     "EZD-2087",
     "EZD-1706",
-    "EZD-1708"
+    "EZD-1708",
+    "EZD-1714"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5372,6 +5373,14 @@
       "title": "Accessibility pass",
       "commit": "997e425b0",
       "ts": "2026-12-11T15:36:04Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1714",
+      "title": "Render credits for paying companies",
+      "commit": "60eba203b",
+      "ts": "2026-12-11T16:36:11Z",
       "kind": "ticket",
       "lane": 1
     }
