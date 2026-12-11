@@ -153,6 +153,17 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     responseKeys: [],
     source: 'EZD-1117; R24 #18; 13b R2',
   },
+  // EZD-1618 (Q-0793; 13b R2 "allowance amounts" are See sell prices; assumptions EZD-1618 Settled "Allowance budgets").
+  // GET and PUT /api/projects/[id]/allowance-budgets name it budgetAmount. Not `amount`: the page scan matches the bare
+  // word, which other pages print (assumptions EZD-1618 Open).
+  {
+    schema: 'public',
+    table: 'allowance_budget',
+    column: 'budget_amount',
+    moneyClass: 'sell_price',
+    responseKeys: [],
+    source: 'EZD-1618; Q-0793; 13b R2',
+  },
 ];
 
 export const MONEY_PERMISSIONS: Readonly<Record<MoneyClass, PermissionKey>> = {

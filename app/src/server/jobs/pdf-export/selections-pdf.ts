@@ -14,10 +14,15 @@
 //
 // 5. EZD-1609 (assumptions EZD-1609 Settled "Optional allowance summary"): only when the send ticked it, a last page
 //    "Allowance summary": per allowance category its items with their sell price ("Price") and the category "Total".
+//    EZD-1618 (Q-0793; assumptions EZD-1618 Settled "Allowance budgets"): when any category has a project budget the
+//    page adds a "Budget" column right of "Price"; a budgeted category prints its budget there on its Total row and
+//    "Over by $x", "Under by $x" or "On budget" on the line under it. A category with no budget shows items and total
+//    only. With no budget at all the page is as EZD-1609 drew it.
 //
 // Without the allowance summary the input has no price field, so nothing here can print one. Images arrive as PNG or JPEG (the job converts the rest
 // with sharp). Typed text goes through scope-text.ts, so a character PDFKit cannot embed is drawn as its outline.
 import PDFDocument from 'pdfkit';
+import { budgetStatus } from '../../../lib/projects/allowance-budgets';
 import { SCOPE_RENDER_LABEL } from './scope-renders';
 import { printText, textWidth } from './scope-text';
 import { fonts, PT_PER_IN, type FontName } from './write-pdf';
@@ -33,12 +38,30 @@ export const approvedLine = (name: string, date: string, time: string) => `Appro
 export const ALLOWANCE_SUMMARY_HEADING = 'Allowance summary';
 export const PRICE_COLUMN = 'Price';
 export const TOTAL_COLUMN = 'Total';
+// EZD-1618 wording (assumptions EZD-1618 Settled "Wording for Josh to confirm").
+export const BUDGET_COLUMN = 'Budget';
+export const overBy = (amount: string) => `Over by ${amount}`;
+export const underBy = (amount: string) => `Under by ${amount}`;
+export const ON_BUDGET = 'On budget';
 /** "$1,234.50" from cents. */
 export const dollars = (cents: number) =>
   `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** EZD-1609: one allowance category of the summary page, its items with their sell price in cents (null: no price). */
-export type AllowanceSummaryGroup = { category: string; items: { name: string; cents: number | null }[] };
+export type AllowanceSummaryGroup = {
+  category: string;
+  items: { name: string; cents: number | null }[];
+  /** EZD-1618: the project's budget for the category in cents; absent with no budget. */
+  budgetCents?: number;
+};
+
+/** EZD-1618: the line under a budgeted category, from its total and budget in cents. */
+export function budgetLine(totalCents: number, budgetCents: number): string {
+  const s = budgetStatus(totalCents, budgetCents);
+  if (s.kind === 'over') return overBy(dollars(s.cents));
+  if (s.kind === 'under') return underBy(dollars(s.cents));
+  return ON_BUDGET;
+}
 
 const W = 8.5;
 const H = 11;
@@ -206,13 +229,16 @@ export function writeSelectionsPdf(input: SelectionsPdfInput): Promise<Uint8Arra
 
   // 5. Allowance summary (EZD-1609), the last page.
   if (input.allowanceSummary !== undefined) {
-    const PRICE_X = W - MARGIN - 1.4;
+    const budgeted = input.allowanceSummary.some((g) => g.budgetCents !== undefined);
+    const BUDGET_X = W - MARGIN - 1.4;
+    const PRICE_X = budgeted ? BUDGET_X - 1.5 : BUDGET_X;
     const NAME_W = PRICE_X - MARGIN - 0.2;
     const LINE = 0.25;
     const top = () => {
       page(ALLOWANCE_SUMMARY_HEADING);
       heading(ALLOWANCE_SUMMARY_HEADING);
       text(PRICE_COLUMN, BODY, 9, PRICE_X, FIRST_ROW, MUTED, 1.4);
+      if (budgeted) text(BUDGET_COLUMN, BODY, 9, BUDGET_X, FIRST_ROW, MUTED, 1.4);
       return FIRST_ROW + 0.35;
     };
     y = top();
@@ -228,8 +254,15 @@ export function writeSelectionsPdf(input: SelectionsPdfInput): Promise<Uint8Arra
         y += LINE;
       }
       const total = g.items.reduce((sum, i) => sum + (i.cents ?? 0), 0);
+      // The total, and a budget's over or under line, stay on one page.
+      if (y + (g.budgetCents === undefined ? 1 : 2) * LINE > LAST) y = top();
       text(TOTAL_COLUMN, HEAD, 10, MARGIN + 0.2, y, INK, NAME_W);
       text(dollars(total), HEAD, 10, PRICE_X, y, INK, 1.4);
+      if (g.budgetCents !== undefined) {
+        text(dollars(g.budgetCents), HEAD, 10, BUDGET_X, y, INK, 1.4);
+        y += LINE;
+        text(budgetLine(total, g.budgetCents), HEAD, 10, MARGIN + 0.2, y, INK, NAME_W);
+      }
       y += LINE + 0.2;
     }
   }

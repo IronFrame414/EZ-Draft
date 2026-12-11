@@ -83,6 +83,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"allowance_budget": {
+                  Row: {
+                    "allowance_category_id": string,"budget_amount": number,"id": string,"project_id": string,"tenant_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allowance_category_id": string,"budget_amount": number,"id"?: string,"project_id": string,"tenant_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "allowance_category_id"?: string,"budget_amount"?: number,"id"?: string,"project_id"?: string,"tenant_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "allowance_budget_allowance_category_id_tenant_id_fkey"
+      columns: ["allowance_category_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "allowance_category"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "allowance_budget_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "allowance_budget_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "allowance_budget_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"allowance_category": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"tenant_id": string,"updated_at": string

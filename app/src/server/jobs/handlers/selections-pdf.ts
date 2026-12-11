@@ -19,12 +19,15 @@
 //    for each allowance category, the chosen and placed catalog items of that category (placed = linked to the project,
 //    with a price snapshot row) and their sell price, the project price snapshot when one exists, else the catalog sell.
 //    An item's allowance category is its own, else its category's (Settings > Catalog). No cost and no markup is read.
+//    EZD-1618 (Q-0793): each category with a project budget (allowance_budget, matched by the allowance category's name
+//    ignoring case) carries it, and a budgeted category with no chosen item is listed with a total of $0.00.
 // One file at <tenant>/<project>/selections/<send>.pdf in the exports bucket. Safe to run twice: the path is fixed by
 // the send and written with upsert; every value printed is stored, so a second run writes the same pages.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import sharp from 'sharp';
 import type { Database } from '../../db/database.types';
 import { RENDERS_BUCKET } from '../../renders/paths';
+import { toCents } from '../../../lib/projects/allowance-budgets';
 import { JobError } from '../errors';
 import { scopeRenderCaption } from '../pdf-export/scope-renders';
 import {
@@ -117,6 +120,8 @@ export function allowanceSummaryGroups(input: {
   categoryAllowance: ReadonlyMap<string, string>;
   /** catalog item id to the project's snapshot sell price. */
   snapshotSell: ReadonlyMap<string, number | null>;
+  /** EZD-1618: allowance category name to the project's budget in cents. */
+  budgets?: ReadonlyMap<string, number>;
 }): AllowanceSummaryGroup[] {
   const groups = new Map<string, { category: string; items: { name: string; cents: number | null }[] }>();
   for (const item of input.items) {
@@ -129,10 +134,23 @@ export function allowanceSummaryGroups(input: {
     g.items.push({ name: item.name, cents: sell === null ? null : Math.round(sell * 100) });
     groups.set(key, g);
   }
+  const budget = new Map<string, number>();
+  for (const [name, cents] of input.budgets ?? []) {
+    const key = name.trim().toLowerCase();
+    budget.set(key, cents);
+    if (!groups.has(key)) groups.set(key, { category: name.trim(), items: [] });
+  }
   const byText = (a: string, b: string) => a.localeCompare(b, 'en-US');
-  return [...groups.values()]
-    .sort((a, b) => byText(a.category, b.category))
-    .map((g) => ({ category: g.category, items: g.items.sort((a, b) => byText(a.name, b.name)) }));
+  return [...groups.entries()]
+    .sort(([, a], [, b]) => byText(a.category, b.category))
+    .map(([key, g]) => {
+      const cents = budget.get(key);
+      return {
+        category: g.category,
+        items: g.items.sort((a, b) => byText(a.name, b.name)),
+        ...(cents === undefined ? {} : { budgetCents: cents }),
+      };
+    });
 }
 
 async function readAllowanceSummary(
@@ -141,7 +159,7 @@ async function readAllowanceSummary(
   projectId: string,
   chosenIds: readonly string[],
 ): Promise<AllowanceSummaryGroup[]> {
-  const [snaps, cats, allowances] = await Promise.all([
+  const [snaps, cats, allowances, budgets] = await Promise.all([
     db
       .from('project_price_snapshot')
       .select('catalog_item_id, sell_price')
@@ -149,8 +167,13 @@ async function readAllowanceSummary(
       .eq('project_id', projectId),
     db.from('catalog_category').select('key, allowance_category_id').eq('tenant_id', tenantId),
     db.from('allowance_category').select('id, name').eq('tenant_id', tenantId),
+    db
+      .from('allowance_budget')
+      .select('allowance_category_id, budget_amount')
+      .eq('tenant_id', tenantId)
+      .eq('project_id', projectId),
   ]);
-  for (const r of [snaps, cats, allowances]) if (r.error) throw r.error;
+  for (const r of [snaps, cats, allowances, budgets]) if (r.error) throw r.error;
   const ids = [...new Set([...chosenIds, ...(snaps.data ?? []).map((x) => x.catalog_item_id)].map(idKey))];
   const items =
     ids.length === 0
@@ -178,6 +201,12 @@ async function readAllowanceSummary(
     })),
     categoryAllowance,
     snapshotSell: new Map((snaps.data ?? []).map((x) => [idKey(x.catalog_item_id), num(x.sell_price)])),
+    budgets: new Map(
+      (budgets.data ?? []).flatMap((b) => {
+        const name = allowanceName.get(b.allowance_category_id);
+        return name === undefined ? [] : [[name, toCents(b.budget_amount)] as const];
+      }),
+    ),
   });
 }
 

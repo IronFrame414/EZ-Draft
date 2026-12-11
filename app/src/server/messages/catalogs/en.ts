@@ -2292,6 +2292,11 @@ export const en = {
   'office.project_settings.profile_default': '{name} (company default)',
   'office.project_settings.profile_none': 'None',
   'office.project_settings.profile_manage': 'Manage profiles in Settings > Sheet presets',
+  // EZD-1618 (Q-0793; vault/build/assumptions/EZD-1618.md wording rows): Project settings › Allowances.
+  'office.project_settings.allowances_title': 'Allowances',
+  'office.project_settings.allowance_budget': 'Budget',
+  'office.project_settings.allowances_empty': 'No allowance categories yet. Add them in Settings › Catalog.',
+  'office.project_settings.allowance_budget_invalid': 'Enter the budget in dollars and cents, like 3000.00.',
   'office.project_settings.profile_unavailable': 'That profile is no longer available. Pick another.',
   // EZD-712 (S15c; board S15cSubmittal): Settings > Sheet presets.
   'office.sheet_presets.subtitle':

@@ -34,6 +34,13 @@ export const NOT_MONEY_COLUMNS: ReadonlyArray<{
     column: 'allowance_category_id',
     reason: 'Which allowance category a catalog category falls under (a row id), not an amount (S15e)',
   },
+  // EZD-1618 (Q-0793 budgets per allowance category).
+  {
+    schema: 'public',
+    table: 'allowance_budget',
+    column: 'allowance_category_id',
+    reason: 'Which allowance category a budget is for (a row id), not an amount; budget_amount is in MONEY_FIELDS',
+  },
   // EZD-909a (03c reference_diff; vault/build/assumptions/EZD-909a.md Settled "The reference_diff table").
   {
     schema: 'public',

@@ -81,4 +81,62 @@ test.describe('EZD-130 project settings', () => {
     const { data } = await adminDb().from('project').select('name').eq('id', ids.P1).single();
     expect(data?.name).toBe('Bravo kitchen');
   });
+
+  // EZD-1618 AC-EZD-1618-1 (Q-0793; assumptions EZD-1618 Settled wording "Allowances", "Budget"): a member with See sell
+  // prices types a budget per allowance category; a member without it sees no Allowances section. The budget is
+  // stored in dollars ($3,000.00, the AC-EZD-1618-2 Tile budget).
+  test('EZD-1618 a member with See sell prices types an allowance budget; without it there is no Allowances section', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const tenant = await createTenant();
+    const ids = await seedFixtureS(tenant);
+    const { data: cat, error } = await adminDb()
+      .from('allowance_category')
+      .insert({ tenant_id: tenant, name: 'Tile' })
+      .select('id')
+      .single();
+    if (error) throw error;
+    const seller = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
+    await setPermissions(tenant, seller.membershipId, ['view_projects', 'see_sell_prices']);
+    const plain = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
+    await setPermissions(tenant, plain.membershipId, ['view_projects', 'edit_model']);
+
+    const openSettings = async () => {
+      await page.goto(`/projects/${ids.P1}`);
+      await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await page.mouse.move(800, 500);
+      await page.mouse.move(810, 510);
+      await page.getByRole('button', { name: 'bravo', exact: true }).click();
+      await tid(page, 'project-switcher-settings').click();
+      await expect(tid(page, 'project-settings-dialog')).toHaveAttribute('data-load', 'ready');
+    };
+
+    await signInAs(seller.email);
+    await openSettings();
+    await expect(tid(page, 'project-settings-allowances')).toContainText('Allowances');
+    const budget = page.getByRole('textbox', { name: 'Tile Budget' });
+    await expect(budget).toHaveValue('');
+    await budget.fill('3,000');
+    await tid(page, 'project-settings-save').click();
+    await expect(tid(page, 'project-settings-dialog')).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        const { data } = await adminDb()
+          .from('allowance_budget')
+          .select('budget_amount')
+          .eq('project_id', ids.P1)
+          .eq('allowance_category_id', cat.id);
+        return data?.map((r) => Number(r.budget_amount));
+      })
+      .toEqual([3000]);
+    await openSettings();
+    await expect(page.getByRole('textbox', { name: 'Tile Budget' })).toHaveValue('3000.00');
+
+    await signInAs(plain.email);
+    await openSettings();
+    await expect(tid(page, 'project-settings-defaults')).toBeVisible();
+    await expect(tid(page, 'project-settings-allowances')).toHaveCount(0);
+  });
 });
