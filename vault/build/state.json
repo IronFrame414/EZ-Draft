@@ -891,7 +891,8 @@
     "EZD-1708",
     "EZD-1714",
     "EZD-2093",
-    "EZD-2092"
+    "EZD-2092",
+    "EZD-2088"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5401,6 +5402,14 @@
       "ts": "2026-12-11T20:57:36Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2088",
+      "title": "Fix: the benchmark run browser test (EZD-237 B1) runs alone in the perf project, so it no longer times out when four browser workers share the GitHub runner",
+      "commit": "ac839171b",
+      "ts": "2026-12-11T22:08:01Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6133,35 +6142,6 @@
     }
   },
   "running": {
-    "EZD-2088": {
-      "lane": 1,
-      "title": "Fix: the benchmark run browser test (EZD-237 B1) runs alone in the perf project, so it no longer times out when four browser workers share the GitHub runner",
-      "started": "2026-12-11T17:36:47Z",
-      "develop": "5684fc063",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 6044,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 15294,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 45035,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 55031,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 68397,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2090": {
       "lane": 2,
       "title": "Fix: the offline sign-out browser tests (EZD-120d B3 and B4) pass on the GitHub runner: the sign-out question shows offline, and B4 waits for the page change that really happens",
@@ -6208,6 +6188,23 @@
         },
         {
           "pgid": 33263,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 62121,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2095": {
+      "lane": 3,
+      "title": "Fix: every database test file that makes a due job holds the shared job-queue lock, so two sweeps started at once (EZD-009 T2 (c)) run only this test's job",
+      "started": "2026-12-11T20:57:50Z",
+      "develop": "9d7dd18b8",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 55339,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
