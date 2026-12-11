@@ -97,8 +97,9 @@ export const EVENTS = {
   'translation.approved': { kind: 'internal', notInV1: 'Q-0234' },
   // EZD-1407 (S17 Events field.measurement_submitted): a Send measurement from a phone, once synced.
   'field.measurement_submitted': { kind: 'internal' },
-  'field.measurement_approved': { kind: 'internal', later: 'EZD-1413' },
-  'field.measurement_rejected': { kind: 'internal', later: 'EZD-1413' },
+  // EZD-1413 (S21 Events): emitted by the field-measurements decide route once the decision is recorded.
+  'field.measurement_approved': { kind: 'internal' },
+  'field.measurement_rejected': { kind: 'internal' },
   'field.measure_sent': { kind: 'internal' },
   // EZD-1421 (07 field_pack.issued; S22 Issue field pack): written as the event_log row by issue_field_pack in the
   // issue's transaction.
@@ -111,6 +112,9 @@ export const EVENTS = {
   'field_photo.added': { kind: 'internal' },
   // EZD-1402 (phase-14 EZD-1402 "offline_change.synced"): a queued field action recorded on reconnect.
   'offline_change.synced': { kind: 'internal' },
+  // EZD-1412 (S17 Events "offline_change.conflicted (new)"): a queued field action made on an older version, recorded
+  // but not applied, emitted by the field-actions route.
+  'offline_change.conflicted': { kind: 'internal' },
   // EZD-1201 (07 share_link.expiring): written as the event_log row by sweep_share_link_reminders.
   'share_link.expiring': { kind: 'internal' },
   // EZD-1208 (S18 Events "selection.option_chosen (new)"; S18b Events): written as the event_log row by
@@ -412,8 +416,22 @@ export interface EventPayloads {
     by: string;
     at: string;
   };
-  'field.measurement_approved': Record<string, unknown>;
-  'field.measurement_rejected': Record<string, unknown>;
+  // EZD-1413: lengths in inches; model is the model's value before the change; objectId null when none was measured.
+  'field.measurement_approved': {
+    projectId: string;
+    measurementId: string;
+    objectId: string;
+    measured: number;
+    model: number;
+    by: string;
+  };
+  'field.measurement_rejected': {
+    projectId: string;
+    measurementId: string;
+    objectId: string | null;
+    note: string;
+    by: string;
+  };
   // EZD-1417 (S17b Events emitted "project, rooms, shapes, values, by, at"): the action id holds the sent rooms
   // whole (offline_change.ops, field_measure_session.rooms); each room here is named with its shape, wall count and
   // how many walls have a value, so the event log row stays under its 16 KB limit (vault/build/assumptions.md).
@@ -440,6 +458,21 @@ export interface EventPayloads {
       | 'task_photo'
       | 'pdf_saved'
       | 'conflict_flag';
+  };
+  // EZD-1412: the action, the version it was made on and the newest sent one (Version N or Rev N; null when unnamed).
+  'offline_change.conflicted': {
+    id: string;
+    kind:
+      | 'measurement'
+      | 'task_check'
+      | 'photo_pin'
+      | 'field_measure_send'
+      | 'task_photo'
+      | 'pdf_saved'
+      | 'conflict_flag';
+    made: { kind: 'version' | 'rev'; no: number } | null;
+    current: { kind: 'version' | 'rev'; no: number } | null;
+    currentVersionId: string | null;
   };
   // EZD-1411: which issue's PDF, in which language, and the field action that recorded it.
   'field_pack.pdf_saved': { projectId: string; fieldPackIssueId: string; language: 'en' | 'es'; changeId: string };

@@ -8,6 +8,7 @@ import {
   FIELD_PHOTO_EXTS,
   type FieldActionKind,
   type FieldPhotoExt,
+  type StaleConflict,
 } from '../../lib/outbox/field-action';
 import type { SignedUpload } from '../../lib/storage/upload';
 import { roomsSchema } from '../../field-measure/rooms';
@@ -29,6 +30,8 @@ export const syncBodySchema = z
     baseVersionId: UUID.nullable(),
     queuedAt: z.number().int().nonnegative(),
     photo: z.enum(FIELD_PHOTO_EXTS).nullable(),
+    // EZD-1412: the conflicted action a Resend replaces; missing from a phone built before EZD-1412.
+    replaces: UUID.nullable().optional(),
   })
   .strict();
 
@@ -143,9 +146,49 @@ export async function startFieldPhoto(
   }
 }
 
+// EZD-1412 (S17 States "Revision conflict on reconnect"): an action made on an older version is recorded but not
+// applied; the answer names the version it was made on and the newest sent one (20261211120000_stale_field_actions.sql).
+const versionRefSchema = z
+  .object({ kind: z.enum(['version', 'rev']), no: z.number().int().nonnegative() })
+  .nullable();
+
 export type SyncResult =
   | { ok: true; status: 'synced' | 'duplicate'; syncedAt: string; tenantId: string }
+  | {
+      ok: true;
+      status: 'conflicted';
+      syncedAt: string;
+      tenantId: string;
+      conflict: StaleConflict;
+      // A resend of an action already recorded as conflicted (its event was emitted then).
+      duplicate: boolean;
+    }
   | { ok: false; code: FieldActionRefusal };
+
+// EZD-1412: the phone's Discard of its own conflicted action. The body names the kind, so the route checks its switch.
+export const discardBodySchema = z
+  .object({ id: UUID, kind: z.enum(FIELD_ACTION_KINDS), discard: z.literal(true) })
+  .strict();
+
+export type DiscardResult = { ok: true } | { ok: false; code: FieldActionRefusal };
+
+export async function discardFieldAction(
+  client: DbClient,
+  projectId: string,
+  body: z.infer<typeof discardBodySchema>,
+): Promise<DiscardResult> {
+  const { error } = await client.rpc('discard_field_action', {
+    p_project: projectId,
+    p_id: body.id,
+    p_kind: body.kind,
+  });
+  if (error) {
+    const code = refusal(error);
+    if (code === null) throw error;
+    return { ok: false, code };
+  }
+  return { ok: true };
+}
 
 export async function syncFieldAction(
   client: DbClient,
@@ -161,6 +204,7 @@ export async function syncFieldAction(
     p_base_version: body.baseVersionId as string,
     p_queued_at: new Date(body.queuedAt).toISOString(),
     p_photo: body.photo as string,
+    ...(body.replaces ? { p_replaces: body.replaces } : {}),
   });
   if (error) {
     const code = refusal(error);
@@ -169,12 +213,30 @@ export async function syncFieldAction(
   }
   const parsed = z
     .object({
-      status: z.enum(['synced', 'duplicate']),
+      status: z.enum(['synced', 'duplicate', 'conflicted']),
       syncedAt: z.string().min(1),
       tenantId: UUID,
+      made: versionRefSchema.optional(),
+      current: versionRefSchema.optional(),
+      currentVersionId: UUID.nullable().optional(),
+      duplicate: z.boolean().optional(),
     })
     .safeParse(data);
   if (!parsed.success) throw new Error('sync_field_action_unexpected_result');
+  if (parsed.data.status === 'conflicted') {
+    return {
+      ok: true,
+      status: 'conflicted',
+      syncedAt: parsed.data.syncedAt,
+      tenantId: parsed.data.tenantId,
+      conflict: {
+        made: parsed.data.made ?? null,
+        current: parsed.data.current ?? null,
+        currentVersionId: parsed.data.currentVersionId ?? null,
+      },
+      duplicate: parsed.data.duplicate === true,
+    };
+  }
   // EZD-1418 (S17b Desktop side "sent rooms appear in Import review"): a recorded send becomes its import. On a
   // resend (duplicate) too, so an import lost to an error here is made when the phone sends again; a failure throws,
   // the route answers 500 and the phone keeps the action queued.
@@ -182,5 +244,10 @@ export async function syncFieldAction(
     const ops = fieldMeasureSendOpsSchema.safeParse(body.ops);
     if (ops.success) await createFieldMeasureImport(client, projectId, body.id, ops.data.rooms);
   }
-  return { ok: true, ...parsed.data };
+  return {
+    ok: true,
+    status: parsed.data.status,
+    syncedAt: parsed.data.syncedAt,
+    tenantId: parsed.data.tenantId,
+  };
 }

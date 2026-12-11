@@ -70,6 +70,12 @@ function Row({
             {projectLine}
           </span>
         )}
+        {/* EZD-1413 (S21 Reject with note "note goes back to the Foreman"): the office's note, in quotes. */}
+        {item.kind === 'field_measurement_rejected' && item.params.note ? (
+          <span className={styles.project} data-testid="notification-item-note">
+            {t('office.notifications.note_line', { note: item.params.note })}
+          </span>
+        ) : null}
         <span className={styles.time} data-testid="notification-item-time">
           {t(time.key, time.params)}
         </span>

@@ -99,7 +99,8 @@ describe('EZD-127 review items', () => {
       expect(await readReviewSummary(typed(memberS), project, false)).toEqual({ count: 1 });
       expect(await readReviewSummary(typed(memberS), project, true)).toEqual({
         count: 1,
-        groups: [{ source: 'field_conflict', count: 1 }],
+        // EZD-1414: the Field conflicts line opens the Field conflicts list in the editor.
+        groups: [{ source: 'field_conflict', count: 1, href: `/projects/${project}?review=field-conflicts` }],
       });
       expect(await card(memberS, project)).toBe(1);
       expect(await card(memberS, second)).toBe(0);

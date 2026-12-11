@@ -1,7 +1,7 @@
 // EZD-2062: the supplier page's message prefix list (PAGE_MESSAGES.supplier in ../page-messages.ts, EZD-1995). A ticket
 // that adds a prefix for this page edits only this file. page-messages-coverage.test.ts names this file when the
 // page can use a message its list leaves out.
-import { DEFAULTS_ANSWERS, EVERY_PAGE, SUBMITTAL_CHECKS, TITLE_BLOCK_FIELDS, USER_DATES } from './shared';
+import { BELL, DEFAULTS_ANSWERS, EVERY_PAGE, SUBMITTAL_CHECKS, TITLE_BLOCK_FIELDS, USER_DATES } from './shared';
 
 // The supplier file page at /projects/[id]/supplier.
 export const SUPPLIER = [
@@ -11,7 +11,7 @@ export const SUPPLIER = [
   ...SUBMITTAL_CHECKS,
   ...TITLE_BLOCK_FIELDS,
   ...DEFAULTS_ANSWERS,
-  'office.notifications.',
+  ...BELL,
   // EZD-919: the fit chip of the linked box's run (EZD-407 wording).
   'office.cabinets.fit.',
   'office.ceiling.status.view',

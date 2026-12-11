@@ -17,6 +17,7 @@ import {
 import { afterPageReady, loadRealtimeHub } from '../../lib/realtime/deferred';
 import type { RealtimeHub, UserHandle } from '../../lib/realtime/hub';
 import type { MessageKey } from '../../server/messages/catalog';
+import { withScreenMessages } from '../../lib/messages/screen-messages';
 import { Icon } from '../icon/Icon';
 import { InlineError } from '../states/InlineError';
 import { useToast } from '../states/ToastProvider';
@@ -25,7 +26,13 @@ import type { NotificationPanelViewProps } from '../../lazy/notification-panel';
 import { NotificationListSkeleton } from './NotificationListSkeleton';
 import styles from './NotificationBell.module.css';
 
-const panelModule = lazyModule(() => import('../../lazy/notification-panel'));
+// EZD-1413: the list's own messages (screen "notification-panel") load with its code (EZD-1995).
+const panelModule = lazyModule(() =>
+  withScreenMessages(
+    import('../../lib/messages/screens/notification-panel.messages'),
+    import('../../lazy/notification-panel'),
+  ),
+);
 
 export function bellLabel(unreadCount: number): { key: MessageKey; params?: MessageParams } {
   return unreadCount > 0

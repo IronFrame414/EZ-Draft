@@ -1,0 +1,621 @@
+/* EZD-1413 (board S21FieldMeasReview): the field measurements review's left panel part and inspector. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+  padding: 12px;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ez-divider);
+}
+
+.panelTitle,
+.inspectorTitle {
+  margin: 0;
+  font-size: var(--ez-text-16);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  color: var(--ez-slate-700);
+  cursor: pointer;
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.filters {
+  display: flex;
+  gap: 4px;
+}
+
+.filter {
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--ez-radius-6);
+  background: transparent;
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-13);
+  cursor: pointer;
+}
+
+.filter[aria-pressed='true'] {
+  background: var(--ez-cobalt-tint);
+  color: var(--ez-cobalt-text);
+  font-weight: 600;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--ez-radius-10);
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.row[aria-pressed='true'] {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt-tint);
+}
+
+.rowTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rowTitle {
+  flex: 1;
+  font-size: var(--ez-text-14);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.rowLine {
+  padding-left: 16px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.rowStale {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 16px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-amber-text);
+}
+
+.dotGreen,
+.dotAmber {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--ez-radius-999);
+  flex: none;
+}
+
+.dotGreen {
+  background: var(--ez-green);
+}
+
+.dotAmber {
+  background: var(--ez-amber);
+}
+
+.pillGreen,
+.pillAmber {
+  padding: 2px 8px;
+  border-radius: var(--ez-radius-999);
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+}
+
+.pillGreen {
+  background: var(--ez-green-tint);
+  color: var(--ez-green);
+}
+
+.pillAmber {
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+}
+
+.sectionLabel {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ez-divider);
+}
+
+.roomCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-10);
+}
+
+.roomLine {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.roomName {
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.roomMeta {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ez-cobalt-link);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.footnote {
+  display: flex;
+  gap: 6px;
+  margin: auto 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--ez-divider);
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.inspectorHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.position {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.statusPill {
+  padding: 2px 10px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+}
+
+.statusPill[data-status='approved'] {
+  background: var(--ez-green-tint);
+  color: var(--ez-green);
+}
+
+.statusPill[data-status='rejected'] {
+  background: var(--ez-red-tint);
+  color: var(--ez-red-text);
+}
+
+.sub {
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}
+
+.values {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.valueBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-10);
+}
+
+.valueBox[data-kind='field'] {
+  border-color: var(--ez-cobalt);
+}
+
+.valueBox[data-kind='outside'] {
+  border-color: var(--ez-amber-border);
+  background: var(--ez-amber-tint);
+}
+
+.valueBox[data-kind='within'] {
+  border-color: var(--ez-green-border);
+  background: var(--ez-green-tint);
+}
+
+.valueLabel {
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-500);
+}
+
+.value {
+  font-size: var(--ez-text-17);
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+  font-size: var(--ez-text-12);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: var(--ez-text-13);
+}
+
+.facts dt {
+  color: var(--ez-slate-500);
+}
+
+.facts dd {
+  margin: 0;
+  text-align: right;
+  color: var(--ez-ink);
+}
+
+.noteBlock {
+  display: flex;
+  gap: 10px;
+}
+
+.thumb {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 72px;
+  padding: 0;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-8);
+  overflow: hidden;
+  background: var(--ez-surface-sunken);
+  cursor: pointer;
+}
+
+.thumbImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoFull {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  border: none;
+  background: var(--ez-overlay);
+  cursor: zoom-out;
+}
+
+.photoFull img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.quote {
+  margin: 4px 0 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-ink);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ez-divider);
+}
+
+.conflicts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conflict {
+  display: flex;
+  gap: 8px;
+  font-size: var(--ez-text-13);
+  color: var(--ez-ink);
+}
+
+.conflictError {
+  color: var(--ez-red);
+}
+
+.conflictWarning {
+  color: var(--ez-amber-icon);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ez-divider);
+}
+
+.noteField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-slate-400);
+}
+
+.textarea {
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-8);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  resize: vertical;
+}
+
+.error {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  color: var(--ez-red-text);
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border-radius: var(--ez-radius-8);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary {
+  border: none;
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+}
+
+.secondary {
+  border: 1px solid var(--ez-divider);
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* EZD-1413 (board S21FieldMeasReview): the selected measurement over the plan. Field: 2 px cobalt with its value in a
+   cobalt pill; model: 1.2 px slate, dash 5 3, its value in a white pill; A and B: 9 px rings; the legend top left, the
+   tolerance card bottom left. Only the Defaults link takes a pointer. */
+.canvasLayer,
+.canvasDims {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.canvasDims > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+}
+
+.canvasSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.canvasField {
+  stroke: var(--ez-cobalt);
+  stroke-width: 2px;
+}
+
+.canvasModel {
+  stroke: var(--ez-slate-500);
+  stroke-width: 1.2px;
+  stroke-dasharray: 5 3;
+}
+
+.canvasModelTick {
+  stroke: var(--ez-slate-500);
+  stroke-width: 1.2px;
+}
+
+.canvasDot {
+  fill: var(--ez-cobalt-tint);
+  stroke: var(--ez-cobalt);
+  stroke-width: 1.4px;
+}
+
+.canvasPoint {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-cobalt-text);
+}
+
+.canvasFieldPill {
+  padding: 3px 12px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-cobalt);
+  color: var(--ez-surface);
+  font-size: var(--ez-text-13);
+}
+
+.canvasModelPill {
+  padding: 2px 10px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-surface);
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-12);
+}
+
+.canvasChip {
+  font-weight: 500;
+}
+
+.canvasLegend,
+.canvasTolerance {
+  position: absolute;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--ez-divider);
+  border-radius: var(--ez-radius-10);
+  background: var(--ez-surface);
+  color: var(--ez-slate-500);
+  font-size: var(--ez-text-13);
+}
+
+.canvasLegend {
+  top: 16px;
+}
+
+.canvasTolerance {
+  bottom: 16px;
+  pointer-events: auto;
+}
+
+.canvasLegendName,
+.canvasToleranceValue {
+  font-weight: 600;
+  color: var(--ez-ink);
+}
+
+.canvasLegendItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.canvasLegendField {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ez-cobalt);
+}
+
+.canvasLegendModel {
+  width: 18px;
+  height: 0;
+  border-top: 2px dashed var(--ez-slate-500);
+}

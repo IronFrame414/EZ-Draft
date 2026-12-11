@@ -18,6 +18,10 @@
 // EZD-1410 (S17 Photo pin; AC-EZD-1410-1 "A pin placed offline syncs with its photo"): this project's photo pins still
 // on the phone are read from the queue (on open and after each change) and drawn with the pack's; Retry on one sends
 // it now (a refused one is put back in the queue first). Once its action is recorded the stored pack carries the pin.
+// EZD-1412 (S17 States "Revision conflict on reconnect"): every action queued here names the pack's version; actions
+// the office flagged as made on an older version are read from the queue (on open and after each send) and listed in
+// the stale-actions sheet, loaded only when there is one, with Resend (against the newest version, its ops re-read on
+// the pack shown) and Discard per item. Close hides the sheet until another action is flagged.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useFieldSender, useOutboxActor } from '../components/outbox/OutboxDrain';
 import { PhoneFrame } from '../components/phone/PhoneFrame';
@@ -35,6 +39,12 @@ import { cameOnline, newerPack } from './pack-refresh';
 import { shownChecks, type TaskOverlay } from './tasks-view';
 import { localPins, type PlanPin } from './photo-pins';
 import type { TaskDeps } from './task-actions';
+import { LazyPart } from './LazyPart';
+import { staleActions, withBase } from './stale-actions';
+import { lazyModule } from '../lib/lazy/lazy-module';
+
+// EZD-1412: the sheet loads only when this phone holds a flagged action (CLAUDE.md rule 11).
+const staleSheetModule = lazyModule(() => import('./StaleActionsSheet'));
 
 const taskIdOf = (ops: Record<string, unknown>): string | null =>
   typeof ops.taskId === 'string' ? ops.taskId : null;
@@ -61,7 +71,7 @@ export function FieldPackScreen({
   const cache = useMemo(() => createFieldPackCache(), [projectId]);
   const actor = useOutboxActor();
   const sender = useFieldSender();
-  const sync = sender.sync;
+  const rawSync = sender.sync;
   const online = useOnline();
   const [checked, setChecked] = useState<ReadonlyMap<string, number>>(new Map());
   const [photos, setPhotos] = useState<ReadonlyMap<string, number>>(new Map());
@@ -72,6 +82,10 @@ export function FieldPackScreen({
   const [refused, setRefused] = useState<ReadonlyMap<string, FieldAction>>(new Map());
   // EZD-1410: this project's photo pins still on the phone.
   const [pins, setPins] = useState<readonly PlanPin[]>([]);
+  // EZD-1412: this project's actions flagged as made on an older version, and whether the sheet was closed.
+  const [stale, setStale] = useState<readonly FieldAction[]>([]);
+  const [staleClosed, setStaleClosed] = useState(false);
+  const staleIds = useRef<ReadonlySet<string>>(new Set());
 
   const packUrl = `/api/projects/${projectId}/field-pack`;
   // EZD-2028: fetch is looked up on each read, so the pack read goes through the version check the root layout
@@ -80,6 +94,14 @@ export function FieldPackScreen({
 
   // EZD-1421: the pack on screen, so a reconnect can tell a newer issue.
   const shown = useRef<PackData | null>(null);
+  // EZD-1412: every action queued from this screen names the version of the pack shown.
+  const sync = useMemo(
+    () =>
+      rawSync === null
+        ? null
+        : withBase(rawSync, () => shown.current?.pack?.modelVersionId ?? null),
+    [rawSync],
+  );
   const load = useCallback(
     async (signal: AbortSignal): Promise<PackData> => {
       const res = await fetchPack(packUrl, { signal, credentials: 'same-origin' });
@@ -174,6 +196,10 @@ export function FieldPackScreen({
         }
       }
       setRefused(next);
+      const flagged = staleActions(all, projectId);
+      if (flagged.some((a) => !staleIds.current.has(a.id))) setStaleClosed(false);
+      staleIds.current = new Set(flagged.map((a) => a.id));
+      setStale(flagged);
     } catch {
       /* the device database could not be read: the lines stay as they are */
     } finally {
@@ -248,6 +274,20 @@ export function FieldPackScreen({
     [sync, actor, projectId],
   );
 
+  // EZD-1412: Resend and Discard on one flagged action.
+  const resend = useCallback(
+    async (a: FieldAction, ops: Record<string, unknown>) => {
+      if (sync === null) throw new Error('no_sender');
+      await sync.resend(a, ops);
+    },
+    [sync],
+  );
+  const discard = useCallback(
+    async (a: FieldAction): Promise<'done' | 'failed'> =>
+      sync === null ? 'failed' : sync.discard(a),
+    [sync],
+  );
+
   const overlay = useMemo<TaskOverlay>(
     () => ({ checked: shownChecks(checked, new Set(refused.keys())), photos, edited, me: userName }),
     [checked, refused, photos, edited, userName],
@@ -267,28 +307,44 @@ export function FieldPackScreen({
       errorMessage="field.pack.load_failed"
     >
       {(data) => (
-        <FieldPackView
-          data={fresh ?? data}
-          projectId={projectId}
-          language={language}
-          canPhoto={canPhoto}
-          sendCan={sendCan}
-          overlay={overlay}
-          taskDeps={taskDeps}
-          senderFailed={senderFailed}
-          localPins={pins}
-          fieldSync={sync}
-          onRetryPin={sync === null ? null : retryPin}
-          icon={
-            <OfflineStatusIcon
-              cache={cache}
-              projectId={projectId}
-              queued={queued}
-              sync={sync}
-              labels="field"
-            />
-          }
-        />
+        <>
+          <FieldPackView
+            data={fresh ?? data}
+            projectId={projectId}
+            language={language}
+            canPhoto={canPhoto}
+            sendCan={sendCan}
+            overlay={overlay}
+            taskDeps={taskDeps}
+            senderFailed={senderFailed}
+            localPins={pins}
+            fieldSync={sync}
+            onRetryPin={sync === null ? null : retryPin}
+            icon={
+              <OfflineStatusIcon
+                cache={cache}
+                projectId={projectId}
+                queued={queued}
+                sync={sync}
+                labels="field"
+              />
+            }
+          />
+          {stale.length > 0 && !staleClosed && sync !== null ? (
+            <LazyPart module={staleSheetModule} failed="field.pack.stale.failed">
+              {(m) => (
+                <m.StaleActionsSheet
+                  actions={stale}
+                  pack={(fresh ?? data).pack}
+                  language={language}
+                  onResend={resend}
+                  onDiscard={discard}
+                  onClose={() => setStaleClosed(true)}
+                />
+              )}
+            </LazyPart>
+          ) : null}
+        </>
       )}
     </AsyncView>
   );

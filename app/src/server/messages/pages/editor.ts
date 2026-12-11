@@ -5,7 +5,7 @@
 // screen uses (the inspector, versions, code check, lock, room fields) are in that screen's own list in
 // ../screen-prefixes.ts and load with its code. editor-first-load.test.ts fails, naming the prefix, when a prefix
 // here is used only by lazy screens.
-import { EVERY_PAGE, USER_DATES, SUBMITTAL_CHECKS, TITLE_BLOCK_FIELDS, DEFAULTS_ANSWERS } from './shared';
+import { BELL, EVERY_PAGE, USER_DATES, SUBMITTAL_CHECKS, TITLE_BLOCK_FIELDS, DEFAULTS_ANSWERS } from './shared';
 
 // EZD-2065: the beam and device inspector words load with the inspector; the editor keeps the ones its tools use.
 const LAZY_DEFAULTS: readonly string[] = ['office.beam.', 'office.device.'];
@@ -83,7 +83,7 @@ export const EDITOR = [
   'office.lock.someone',
   'office.lock.tools_',
   'office.new_project.continue_review',
-  'office.notifications.',
+  ...BELL,
   'office.pdf_scale.',
   'office.phase.',
   'office.plan.',

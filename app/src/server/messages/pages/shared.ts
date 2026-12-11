@@ -53,13 +53,24 @@ export const DEFAULTS_ANSWERS = [
   'office.length.',
   'office.shortcuts.',
 ] as const;
+/** EZD-1413 (Q-0814): the notification bell's first messages: the bell itself, and the titles a page or an answer
+ * can carry. The list's own lines (empty, Mark all read, Show older, read and unread, times, the note line) load with
+ * the list when the bell is first opened (screen "notification-panel", ../screen-prefixes.ts). */
+export const BELL = [
+  'office.notifications.bell',
+  'office.notifications.email_link',
+  'office.notifications.kind.',
+  'office.notifications.load_failed',
+  'office.notifications.project_line',
+  'office.notifications.title',
+] as const;
 /** The avatar menu, the notification bell and the sign-out guard of the page header. */
 export const ACCOUNT_MENU = [
   'office.account.',
   // EZD-1711: the Billing section's nav label and location (lib/settings/sections.ts).
   'office.billing.location',
   'office.billing.section',
-  'office.notifications.',
+  ...BELL,
   'office.outbox.',
   'office.profile.load_failed',
   'office.settings.',

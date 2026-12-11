@@ -873,7 +873,11 @@
     "EZD-2083",
     "EZD-2082",
     "EZD-2084",
-    "EZD-2085"
+    "EZD-2085",
+    "EZD-1413",
+    "EZD-1414",
+    "EZD-1412",
+    "EZD-1503"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5239,6 +5243,38 @@
       "ts": "2026-12-10T19:59:17Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-1413",
+      "title": "Field measurements review",
+      "commit": "a925ca644",
+      "ts": "2026-12-10T20:23:31Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1414",
+      "title": "Field conflicts list",
+      "commit": "e37197fe0",
+      "ts": "2026-12-10T21:31:05Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1412",
+      "title": "Stale actions on reconnect",
+      "commit": "83f9cf53d",
+      "ts": "2026-12-10T22:21:18Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1503",
+      "title": "Spanish display",
+      "commit": "27fe12195",
+      "ts": "2026-12-10T23:31:13Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5963,25 +5999,7 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {
-    "EZD-1413": {
-      "lane": 1,
-      "title": "Field measurements review",
-      "started": "2026-12-10T18:06:22Z",
-      "develop": "be99f023c",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 29757,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 26409,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-10T18:16:24Z",
   "hold": {},
   "perf_trend_at": "2026-12-10T13:10:30Z",

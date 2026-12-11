@@ -1,7 +1,7 @@
 // EZD-2062: the import_review page's message prefix list (PAGE_MESSAGES.import_review in ../page-messages.ts, EZD-1995). A ticket
 // that adds a prefix for this page edits only this file. page-messages-coverage.test.ts names this file when the
 // page can use a message its list leaves out.
-import { EVERY_PAGE, USER_DATES, SUBMITTAL_CHECKS, TITLE_BLOCK_FIELDS } from './shared';
+import { BELL, EVERY_PAGE, USER_DATES, SUBMITTAL_CHECKS, TITLE_BLOCK_FIELDS } from './shared';
 
 // Import review at /projects/[id]/import/[jobId].
 export const IMPORT_REVIEW = [
@@ -34,7 +34,7 @@ export const IMPORT_REVIEW = [
   'office.new_project.scope',
   'office.new_project.type',
   'office.new_project.type_',
-  'office.notifications.',
+  ...BELL,
   'office.plan.',
   'office.project_settings.',
   'office.projects.load_error',

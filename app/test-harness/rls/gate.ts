@@ -526,6 +526,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
       p_photo: null,
     },
   },
+  // EZD-1412: the phone's Discard of its own action made on an older version, authenticated only.
+  { fn: 'discard_field_action', args: { p_project: null, p_id: null, p_kind: null } },
   // EZD-1418: the import of a recorded field measure send, authenticated only.
   { fn: 'create_field_measure_import', args: { p_project: null, p_change: null, p_items: null } },
   // EZD-1409: the phone's Edit text of a field task, authenticated only.
@@ -644,4 +646,20 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
     fn: 'copy_design_option_cost_lines',
     args: { p_project: null, p_from: null, p_to: null, p_lock_epoch: null },
   },
+  // EZD-1413: Approve or Reject of a field measurement, authenticated only.
+  {
+    fn: 'decide_field_measurement',
+    args: {
+      p_project: null,
+      p_measurement: null,
+      p_decision: null,
+      p_object: null,
+      p_note: null,
+      p_lock_epoch: null,
+    },
+  },
+  // EZD-1414: Mark resolved on a field conflict, authenticated only.
+  { fn: 'resolve_field_conflict', args: { p_project: null, p_pin: null } },
+  // EZD-1503: the Spanish of an issue's detail keynotes for the phone, authenticated only.
+  { fn: 'field_pack_keynotes_es', args: { p_issue: null } },
 ];

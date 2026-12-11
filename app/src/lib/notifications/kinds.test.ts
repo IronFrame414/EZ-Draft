@@ -35,10 +35,12 @@ const SAMPLES: Array<[NotificationKind, NotificationParams, string]> = [
   ['cleanup_due', {}, 'Version cleanup due'],
   ['render_allowance_refilled', {}, 'Render allowance refilled'],
   ['field_pack_issued', {}, 'New field pack issued'],
+  // EZD-1413 (assumptions EZD-1413 Settled "Wording for Josh to confirm": title "Field measurement rejected: {object}").
+  ['field_measurement_rejected', { object: 'Cabinet SB36', note: 'Re-measure' }, 'Field measurement rejected: Cabinet SB36'],
 ];
 
 describe('EZD-110a notification kinds', () => {
-  it('EZD-110a T12 the ten titles read as drawn', () => {
+  it('EZD-110a T12 the eleven titles read as drawn', () => {
     for (const [kind, params, title] of SAMPLES) {
       const { key, params: messageParams } = notificationTitle(kind, params);
       expect(t(key, messageParams), `${kind} ${JSON.stringify(params)}`).toBe(title);
@@ -56,6 +58,7 @@ describe('EZD-110a notification kinds', () => {
       'cleanup_due',
       'render_allowance_refilled',
       'field_pack_issued',
+      'field_measurement_rejected',
     ]);
     expect(NOTIFICATION_PAGE_SIZE).toBe(20);
 

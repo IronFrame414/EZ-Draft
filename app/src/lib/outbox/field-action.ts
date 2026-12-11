@@ -68,7 +68,20 @@ export type PhotoPinOps = {
 };
 
 // queued: waiting to send. refused: the server refused it for good (kept on the device, never dropped; 03b rule 9).
-export type FieldActionState = 'queued' | 'refused';
+// EZD-1412 conflicted: recorded but made on an older version, so not applied; kept until Resend or Discard.
+export type FieldActionState = 'queued' | 'refused' | 'conflicted';
+
+// EZD-1412 (S17 States "Revision conflict on reconnect"): a sent version's name, Version N or Rev N; null when it has
+// neither number.
+export type VersionRef = { kind: 'version' | 'rev'; no: number };
+
+// What the server answered for an action made on an older version: the version it was made on, the newest sent
+// version, and that version's id (a Resend is made against it).
+export type StaleConflict = {
+  made: VersionRef | null;
+  current: VersionRef | null;
+  currentVersionId: string | null;
+};
 
 export type FieldAction = {
   id: string;
@@ -80,11 +93,16 @@ export type FieldAction = {
   photo: { blob: Blob; ext: FieldPhotoExt } | null;
   state: FieldActionState;
   refusal: string | null;
+  // EZD-1412: set while conflicted. Missing on an action stored before EZD-1412.
+  conflict?: StaleConflict | null;
+  // EZD-1412: the conflicted action this Resend replaces.
+  replaces?: string | null;
 };
 
 export type NewFieldAction = Pick<FieldAction, 'projectId' | 'kind' | 'ops'> & {
   baseVersionId?: string | null;
   photo?: { blob: Blob; ext: FieldPhotoExt } | null;
+  replaces?: string | null;
 };
 
 export function photoExtOf(type: string): FieldPhotoExt | null {

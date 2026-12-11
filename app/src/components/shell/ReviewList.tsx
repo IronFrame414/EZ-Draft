@@ -159,7 +159,7 @@ export function ReviewListPanel({
                   {t(REVIEW_SOURCE_LABEL_KEYS[g.source])}
                 </button>
               ) : g.href !== undefined ? (
-                // EZD-1418: field measurements open Import review of the rooms sent from the phone.
+                // EZD-1418, EZD-1413: field measurements open the field measurements review in the editor.
                 <a className={styles.label} href={g.href} data-testid="review-group-link">
                   {t(REVIEW_SOURCE_LABEL_KEYS[g.source])}
                 </a>

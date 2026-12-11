@@ -19,6 +19,7 @@ export const DEV_SAMPLE_PARAMS: Record<NotificationKind, NotificationParams> = {
   cleanup_due: {},
   render_allowance_refilled: {},
   field_pack_issued: {},
+  field_measurement_rejected: { object: 'Cabinet SB36', note: 'Re-measure at the toe kick' },
 };
 
 type Sent = { notification: { id: string; link: string } };

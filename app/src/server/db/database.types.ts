@@ -871,6 +871,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"field_measurement_review": {
+                  Row: {
+                    "decided_at": string,"decision": string,"id": string,"measurement_id": string,"note": string | null,"project_id": string,"reviewer": string | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "decided_at"?: string,"decision": string,"id"?: string,"measurement_id": string,"note"?: string | null,"project_id": string,"reviewer"?: string | null,"tenant_id": string
+                  }
+                  Update: {
+                    "decided_at"?: string,"decision"?: string,"id"?: string,"measurement_id"?: string,"note"?: string | null,"project_id"?: string,"reviewer"?: string | null,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "field_measurement_review_measurement_id_fkey"
+      columns: ["measurement_id"]
+isOneToOne: true
+      referencedRelation: "field_measurement"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_measurement_review_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "field_measurement_review_reviewer_fkey"
+      columns: ["reviewer"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "field_measurement_review_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"field_pack_issue": {
                   Row: {
                     "id": string,"issued_at": string,"issued_by": string | null,"model_version_id": string,"note": string | null,"pdf_job_id": string | null,"project_id": string,"task_ids": (string)[],"tenant_id": string
@@ -1401,14 +1439,14 @@ isOneToOne: false
                   ]
                 },"offline_change": {
                   Row: {
-                    "app_user_id": string,"base_version_id": string | null,"device_id": string,"id": string,"kind": string,"ops": NonNullable<Json>,"photo_path": string | null,"project_id": string,"queued_at": string,"synced_at": string,"tenant_id": string
+                    "app_user_id": string,"base_version_id": string | null,"current_version_id": string | null,"device_id": string,"id": string,"kind": string,"ops": NonNullable<Json>,"photo_path": string | null,"project_id": string,"queued_at": string,"status": string,"synced_at": string,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "app_user_id": string,"base_version_id"?: string | null,"device_id": string,"id": string,"kind": string,"ops": NonNullable<Json>,"photo_path"?: string | null,"project_id": string,"queued_at": string,"synced_at"?: string,"tenant_id": string
+                    "app_user_id": string,"base_version_id"?: string | null,"current_version_id"?: string | null,"device_id": string,"id": string,"kind": string,"ops": NonNullable<Json>,"photo_path"?: string | null,"project_id": string,"queued_at": string,"status"?: string,"synced_at"?: string,"tenant_id": string
                   }
                   Update: {
-                    "app_user_id"?: string,"base_version_id"?: string | null,"device_id"?: string,"id"?: string,"kind"?: string,"ops"?: NonNullable<Json>,"photo_path"?: string | null,"project_id"?: string,"queued_at"?: string,"synced_at"?: string,"tenant_id"?: string
+                    "app_user_id"?: string,"base_version_id"?: string | null,"current_version_id"?: string | null,"device_id"?: string,"id"?: string,"kind"?: string,"ops"?: NonNullable<Json>,"photo_path"?: string | null,"project_id"?: string,"queued_at"?: string,"status"?: string,"synced_at"?: string,"tenant_id"?: string
                   }
                   Relationships: [
                     {
@@ -1420,6 +1458,12 @@ isOneToOne: false
     },{
       foreignKeyName: "offline_change_base_version_id_fkey"
       columns: ["base_version_id"]
+isOneToOne: false
+      referencedRelation: "model_version"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "offline_change_current_version_id_fkey"
+      columns: ["current_version_id"]
 isOneToOne: false
       referencedRelation: "model_version"
       referencedColumns: ["id"]
@@ -2777,6 +2821,9 @@ isOneToOne: false
 "deactivate_member":
 { Args: { "p_ip"?: unknown,"p_membership_id": string }; Returns: Json
                            },
+"decide_field_measurement":
+{ Args: { "p_decision": string,"p_lock_epoch": number,"p_measurement": string,"p_note": string,"p_object": string,"p_project": string }; Returns: Json
+                           },
 "decide_price_check":
 { Args: { "p_accept": boolean,"p_check": string }; Returns: {
               "catalog_item_id": string,"discontinued": boolean,"price_changed": boolean,"project_id": string,"tenant_id": string
@@ -2819,6 +2866,9 @@ isOneToOne: false
                            },
 "device_render_uploaded":
 { Args: { "p_render": string }; Returns: Json
+                           },
+"discard_field_action":
+{ Args: { "p_id": string,"p_kind": string,"p_project": string }; Returns: Json
                            },
 "edge_profile_library":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2872,6 +2922,11 @@ isOneToOne: false
                            },
 "fail_device_render":
 { Args: { "p_render": string }; Returns: Json
+                           },
+"field_pack_keynotes_es":
+{ Args: { "p_issue": string }; Returns: {
+              "phrase_en": string,"text_es": string
+            }[]
                            },
 "field_task_office_check":
 { Args: { "p_project": string }; Returns: string
@@ -3215,6 +3270,9 @@ isOneToOne: false
 "resend_invite":
 { Args: { "p_ip"?: unknown,"p_membership_id": string,"p_secret": string,"p_token_sha256": string }; Returns: Json
                            },
+"resolve_field_conflict":
+{ Args: { "p_pin": string,"p_project": string }; Returns: Json
+                           },
 "resolve_render_link":
 { Args: { "p_token_hash": string }; Returns: Json
                            },
@@ -3409,7 +3467,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "sync_field_action":
-{ Args: { "p_base_version": string,"p_device": string,"p_id": string,"p_kind": string,"p_ops": Json,"p_photo": string,"p_project": string,"p_queued_at": string }; Returns: Json
+{ Args: { "p_base_version": string,"p_device": string,"p_id": string,"p_kind": string,"p_ops": Json,"p_photo": string,"p_project": string,"p_queued_at": string,"p_replaces"?: string }; Returns: Json
                            },
 "sync_supplier_mismatches":
 { Args: { "p_open": (string)[],"p_project": string,"p_source_file": string }; Returns: number

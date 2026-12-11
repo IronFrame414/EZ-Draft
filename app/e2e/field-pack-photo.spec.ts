@@ -159,12 +159,19 @@ test.describe('EZD-1410 Photo tab and pins', () => {
       select metadata ->> 'size' as size, metadata ->> 'mimetype' as mimetype
       from storage.objects where bucket_id = 'media' and name = ${row!.photo_path}`;
     expect(stored).toEqual({ size: String(jpeg.length), mimetype: 'image/jpeg' });
-    // field_photo.added once.
-    const logged = await harnessSql()<{ details: Record<string, unknown> }[]>`
-      select details from public.event_log where tenant_id = ${s.tenant}::uuid and action = 'field_photo.added'`;
-    expect(logged.map((l) => l.details)).toEqual([
-      expect.objectContaining({ pinId: row!.id, changeId, photo: row!.photo_path, by: s.crew.appUserId }),
-    ]);
+    // field_photo.added once. The route writes it after the pin row commits, so wait for it.
+    await expect
+      .poll(
+        async () => {
+          const logged = await harnessSql()<{ details: Record<string, unknown> }[]>`
+            select details from public.event_log where tenant_id = ${s.tenant}::uuid and action = 'field_photo.added'`;
+          return logged.map((l) => l.details);
+        },
+        { timeout: 10_000 },
+      )
+      .toEqual([
+        expect.objectContaining({ pinId: row!.id, changeId, photo: row!.photo_path, by: s.crew.appUserId }),
+      ]);
 
     // Synced: the pack carries the pin; a tap opens the stored photo and the note.
     await expect(pin).toHaveAttribute('data-state', 'synced', { timeout: 20_000 });

@@ -148,7 +148,7 @@ describe('EZD-110a dev notifications route', () => {
     expect(kick.fn).not.toHaveBeenCalled();
   }, 60000);
 
-  it('EZD-110a T11 each of the nine kinds answers 201 with the new id and link "/", kicking the job runner once each (EZD-323)', async () => {
+  it('EZD-110a T11 each of the ten kinds answers 201 with the new id and link "/", kicking the job runner once each (EZD-323)', async () => {
     for (const kind of NOTIFICATION_KINDS) {
       state.store = new Map(cookies);
       kick.fn.mockClear();

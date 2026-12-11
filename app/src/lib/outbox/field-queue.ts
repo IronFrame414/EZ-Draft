@@ -17,6 +17,7 @@ import {
   type FieldAction,
   type NewFieldAction,
   type QueueReadout,
+  type StaleConflict,
 } from './field-action';
 import type { Actor, OutboxEntry } from './outbox';
 
@@ -28,6 +29,8 @@ export type FieldQueue = {
   refuse(action: Pick<FieldAction, 'projectId' | 'id'>, code: string): Promise<void>;
   // EZD-2025 (AC-EZD-2025-3 "Retry sends it again"): a refused action goes back in the queue, as it was queued.
   requeue(action: Pick<FieldAction, 'projectId' | 'id'>): Promise<void>;
+  // EZD-1412: recorded on an older version: kept, marked conflicted, until Resend or Discard.
+  conflict(action: Pick<FieldAction, 'projectId' | 'id'>, conflict: StaleConflict): Promise<void>;
   // Queued model edits and field actions of this user and company: how many, and their size in bytes.
   readout(): Promise<QueueReadout>;
   close(): void;
@@ -81,6 +84,7 @@ export function createFieldQueue(actor: Actor, newId: () => string = () => crypt
         photo: a.photo ?? null,
         state: 'queued',
         refusal: null,
+        ...(a.replaces ? { replaces: a.replaces } : {}),
       };
       await (await db()).put(OUTBOX_STORE, action, key(action.projectId, action.id));
       return action;
@@ -101,6 +105,13 @@ export function createFieldQueue(actor: Actor, newId: () => string = () => crypt
       const k = key(a.projectId, a.id);
       const row = (await tx.store.get(k)) as FieldAction | undefined;
       if (row) await tx.store.put({ ...row, state: 'queued', refusal: null }, k);
+      await tx.done;
+    },
+    async conflict(a, conflict) {
+      const tx = (await db()).transaction(OUTBOX_STORE, 'readwrite');
+      const k = key(a.projectId, a.id);
+      const row = (await tx.store.get(k)) as FieldAction | undefined;
+      if (row) await tx.store.put({ ...row, state: 'conflicted', refusal: null, conflict }, k);
       await tx.done;
     },
     async readout() {
