@@ -11,6 +11,8 @@ export const SETTINGS = [
   // EZD-1413: the relative times Settings pages show on first load (lib/notifications/time.ts).
   'office.notifications.time.',
   'office.appliance_ratings.',
+  // EZD-1609: Settings > Catalog's Categories, Allowance categories and Suppliers parts.
+  'office.catalog_settings.',
   // EZD-1711: Settings > Billing and its nav entry.
   'office.billing.',
   'office.benchmark.',

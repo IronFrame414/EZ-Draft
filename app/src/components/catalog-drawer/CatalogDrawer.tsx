@@ -5,7 +5,7 @@
 // within the active category"; assumptions EZD-1601): the catalog drawer. EZD-1616 mounts it in the editor over
 // the dimmed canvas, opened by the rail button and P; until then /dev/catalog?view=drawer shows it. Close and Esc
 // call `onClose`. Add product shows only when the host passes `onAddProduct` (EZD-1603) and the member holds
-// Edit catalog. EZD-1602: with `canPlace` the cards whose items become plan objects drag onto the plan.
+// Edit catalog. EZD-1602: with `cardDrag` the cards whose items become plan objects drag onto the plan.
 // EZD-1603 (S09 Controls "Pending product card: Shows spinner, 'Reading [supplier] page', and the product being
 // read"): `pending` adds that card at the end of the grid while an Add product read is open.
 // EZD-1606 (S09 Controls "Add to catalog | Saves the item; card closes; item appears in grid"): `added` holds the items
@@ -31,7 +31,9 @@ import { Skeleton, SkeletonGroup } from '../../components/states/Skeleton';
 import {
   CATALOG_CATEGORIES,
   CATEGORY_LABELS,
-  type CatalogCategory,
+  isCatalogCategory,
+  type CustomCategory,
+  type ItemCategory,
   type DrawerCatalog,
   type DrawerItem,
   type DrawerMay,
@@ -40,6 +42,7 @@ import { loadDrawerCatalog, type DrawerCacheKey } from '../../lib/catalog/drawer
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
 import type { MessageKey } from '../../server/messages/catalog';
+import { refreshCatalogLists } from './catalog-lists';
 import { type CatalogCounts } from './CatalogStatusItems';
 import {
   DRAWER_COLLECTIONS,
@@ -51,8 +54,7 @@ import {
   type DrawerContext,
   type DrawerSource,
 } from './drawer-filter';
-import type { PendingRead } from './AddProductCard';
-import { CATEGORY_ICONS, ProductCard } from './ProductCard';
+import { CATEGORY_ICONS, CUSTOM_CATEGORY_ICON, ProductCard, type CardDrag } from './ProductCard';
 import { RefreshPrices, type PriceChecksState } from './PriceChecks';
 import styles from './CatalogDrawer.module.css';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -67,6 +69,9 @@ const COLLECTION_ICONS: Readonly<Record<DrawerCollection, IconName>> = {
   recent: 'schedule',
   standard: 'star',
 };
+
+// The drawer's pending card (S09 "Pending product card"): the supplier and the product being read.
+export type PendingRead = { supplier: string; product: string };
 
 export type CatalogDrawerProps = {
   // The open project (null on the test page).
@@ -85,11 +90,11 @@ export type CatalogDrawerProps = {
   onCounts?: (counts: CatalogCounts) => void;
   // Today, for Recently added (tests pass a fixed day).
   now?: Date;
-  initialCategory?: CatalogCategory;
+  initialCategory?: ItemCategory;
   // EZD-1603: the member's own running Add product read.
   pending?: PendingRead | null;
-  // EZD-1602: the member may place now (Edit model, the edit lock, the plan shown).
-  canPlace?: boolean;
+  // EZD-1602: set when the member may place now (Edit model, the edit lock, the plan shown): what a card drag carries.
+  cardDrag?: CardDrag;
   // EZD-1610: the member and company the read is kept under for offline browsing; none keeps nothing.
   cacheKey?: DrawerCacheKey | null;
   // EZD-1610: the browser's connection (tests pass it; the drawer reads the browser's).
@@ -102,6 +107,7 @@ export type CatalogDrawerViewProps = CatalogDrawerProps & { catalog: DrawerCatal
 
 const NO_IDS: ReadonlySet<string> = new Set();
 const NO_ITEMS: readonly DrawerItem[] = [];
+const NO_CUSTOM: readonly CustomCategory[] = [];
 
 export function CatalogDrawerView({
   catalog,
@@ -117,7 +123,7 @@ export function CatalogDrawerView({
   now,
   initialCategory,
   pending = null,
-  canPlace = false,
+  cardDrag,
   online: onlineProp,
   prices = null,
 }: CatalogDrawerViewProps) {
@@ -203,11 +209,14 @@ export function CatalogDrawerView({
       ? source.kind === 'category' && s.category === source.category
       : source.kind === 'collection' && s.collection === source.collection);
 
-  const sourceLabel = t(
-    source.kind === 'category'
-      ? CATEGORY_LABELS[source.category]
-      : COLLECTION_LABELS[source.collection],
-  );
+  // EZD-1609: the company's custom categories follow the standard ones, by name.
+  const customCategories = catalog.customCategories ?? NO_CUSTOM;
+  const sourceLabel =
+    source.kind === 'collection'
+      ? t(COLLECTION_LABELS[source.collection])
+      : isCatalogCategory(source.category)
+        ? t(CATEGORY_LABELS[source.category])
+        : (customCategories.find((c) => c.key === source.category)?.name ?? '');
   const shown = result.shown.length;
   const allOn = sub === null && !leadTime;
   const { name, sharedWith } = catalog.library;
@@ -275,6 +284,21 @@ export function CatalogDrawerView({
                 icon={CATEGORY_ICONS[c]}
                 label={t(CATEGORY_LABELS[c])}
                 count={counts.categories[c]}
+                on={isActive(s)}
+                onClick={() => choose(s)}
+              />
+            );
+          })}
+          {customCategories.map((c) => {
+            const s: DrawerSource = { kind: 'category', category: c.key };
+            return (
+              <NavRow
+                key={c.key}
+                testId="catalog-drawer-category-custom"
+                dataKey={c.key}
+                icon={CUSTOM_CATEGORY_ICON}
+                label={c.name}
+                count={counts.custom[c.key] ?? 0}
                 on={isActive(s)}
                 onClick={() => choose(s)}
               />
@@ -383,7 +407,7 @@ export function CatalogDrawerView({
                 <ProductCard
                   item={item}
                   inPlan={inProject(item, planCtx)}
-                  canPlace={canPlace}
+                  drag={cardDrag}
                   onOpen={onOpenItem === undefined ? undefined : () => onOpenItem(item, may)}
                   snapshot={snapshots?.get(item.id)}
                 />
@@ -425,6 +449,8 @@ export function CatalogDrawerView({
 
 function NavRow(p: {
   testId: string;
+  // EZD-1609: a custom category's key.
+  dataKey?: string;
   icon: IconName;
   label: string;
   count: number;
@@ -437,6 +463,7 @@ function NavRow(p: {
       className={p.on ? `${styles.navRow} ${styles.on}` : styles.navRow}
       aria-pressed={p.on}
       data-testid={p.testId}
+      data-key={p.dataKey}
       onClick={p.onClick}
     >
       <Icon name={p.icon} size={18} />
@@ -465,6 +492,8 @@ function Chip(p: { testId: string; on: boolean; label: string; onClick: () => vo
 export function CatalogDrawer(props: CatalogDrawerProps) {
   const tenantId = props.cacheKey?.tenantId;
   const appUserId = props.cacheKey?.appUserId;
+  // EZD-1609: the cards' pick lists (custom categories, suppliers, allowance categories) are read again for this opening.
+  useEffect(() => refreshCatalogLists(), []);
   const load = useCallback(
     (signal: AbortSignal) =>
       loadDrawerCatalog(

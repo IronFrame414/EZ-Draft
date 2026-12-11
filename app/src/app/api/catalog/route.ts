@@ -16,8 +16,11 @@
 // product card (S09 "Add to catalog", "Add and place", "Save to company library"): 401, 403 without Edit catalog, 400
 // invalid_input, 403 / 404 project_not_found (out of scope), 404 read_not_found (the card's read is not the caller's),
 // then 201 `{ item }` as the drawer reads it, and catalog_item.created (item id and group, no money).
+// EZD-1609: `item.category` is a standard key or one of the company's custom keys (400 invalid_input otherwise). With
+// `projectId: null` (the company catalog page) the item is typed by hand: `library` true and `item.readId` null, saved
+// to the company library with no project check; any other mix of the three is 400 invalid_input.
 import { z } from 'zod';
-import { CATALOG_CATEGORIES } from '../../../lib/catalog/catalog';
+import { CATALOG_CATEGORIES, isCustomCategoryKey } from '../../../lib/catalog/catalog';
 import { endedSessionResponse } from '../../../server/auth/ended-session';
 import { createSessionClient } from '../../../server/auth/supabase-server';
 import {
@@ -73,15 +76,28 @@ export async function GET(request?: Request): Promise<Response> {
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>
   Response.json({ error: { code, message_key: messageKey } }, { status, headers });
 
+// The item write trigger's refusal of a category that is neither standard nor one of the company's own.
+const isCategoryRefusal = (e: unknown): boolean =>
+  e !== null &&
+  typeof e === 'object' &&
+  (e as { code?: unknown }).code === '23514' &&
+  (e as { message?: unknown }).message === 'catalog_item_category';
+
 const text = (max: number) => z.string().trim().min(1).max(max).nullable();
 const length = z.number().positive().finite().nullable();
 const money = z.number().nonnegative().max(9_999_999_999.99).finite().nullable();
 const span = z.strictObject({ width: length, depth: length });
 
+// EZD-1609 (Settled "Where custom categories are stored": "a standard key, or a custom key of the same company"): a
+// custom key has the key's form here; that it is one of the caller's company is the item write trigger's check
+// (23514 catalog_item_category), answered as 400 invalid_input.
+const category = z.union([z.enum(CATALOG_CATEGORIES), z.string().refine(isCustomCategoryKey)]);
+
 const itemSchema = z.strictObject({
-  readId: z.uuid(),
+  // null: typed by hand on the company catalog page (EZD-1609), with no read behind it.
+  readId: z.uuid().nullable(),
   name: z.string().trim().min(1).max(200),
-  category: z.enum(CATALOG_CATEGORIES),
+  category,
   subcategory: text(80),
   brand: text(120),
   model: text(120),
@@ -113,12 +129,16 @@ const itemSchema = z.strictObject({
   ),
 });
 
-const bodySchema = z.strictObject({
-  projectId: z.uuid(),
-  // S09 "Save to company library ... Default on".
-  library: z.boolean(),
-  item: itemSchema,
-});
+const bodySchema = z
+  .strictObject({
+    // null: the company catalog page (Settings > Catalog > Open catalog, EZD-1609), where there is no project.
+    projectId: z.uuid().nullable(),
+    // S09 "Save to company library ... Default on".
+    library: z.boolean(),
+    item: itemSchema,
+  })
+  // With no project the item is typed by hand and goes to the company library; in a project it comes from a read.
+  .refine((b) => (b.projectId === null ? b.library && b.item.readId === null : b.item.readId !== null));
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -127,7 +147,8 @@ export async function POST(request: Request): Promise<Response> {
     const body = bodySchema.safeParse(await request.json().catch(() => null));
     if (!body.success) return fail(400, 'invalid_input');
     const { projectId, library, item } = body.data;
-    const denied = requirePermission(p.ctx, 'view_projects', { projectId });
+    // The project must be in the member's scope; a company library item typed by hand has none.
+    const denied = projectId === null ? null : requirePermission(p.ctx, 'view_projects', { projectId });
     if (denied) return denied;
     // The card's Sell price is shown, not typed (assumptions EZD-1605 "Sell and markup"): the server works it out.
     const { sellPrice: _shown, ...fields } = item;
@@ -149,6 +170,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     return Response.json({ item: saved.item }, { status: 201, headers });
   } catch (e) {
+    if (isCategoryRefusal(e)) return fail(400, 'invalid_input');
     if (e !== null && typeof e === 'object' && (e as { code?: unknown }).code === '42501') {
       const ended = await endedSessionResponse(e);
       return ended ?? fail(403, 'permission_denied', 'error.not_authorized');

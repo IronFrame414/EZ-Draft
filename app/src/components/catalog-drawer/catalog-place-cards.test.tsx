@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { DrawerCatalog, DrawerItem } from '../../lib/catalog/catalog';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
+import { CATALOG_CARD_DRAG } from '../../editor/catalog/catalog-place';
 import { CatalogDrawerView } from './CatalogDrawer';
 
 const base = {
@@ -44,7 +45,7 @@ const render = (canPlace?: boolean) =>
         onClose={() => {}}
         now={new Date('2026-12-02T00:00:00Z')}
         initialCategory="plumbing_fixtures"
-        {...(canPlace === undefined ? {} : { canPlace })}
+        {...(canPlace ? { cardDrag: CATALOG_CARD_DRAG } : {})}
       />
     </MessagesProvider>,
   );

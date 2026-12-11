@@ -12,7 +12,10 @@
 //    name and section drawing); then "Still open" with the labels of the offers the client left open.
 // 4. "Signature": the printed name, the signature image, "Approved by {name} on {date} at {time}" and the version label.
 //
-// The input has no price field, so nothing here can print one. Images arrive as PNG or JPEG (the job converts the rest
+// 5. EZD-1609 (assumptions EZD-1609 Settled "Optional allowance summary"): only when the send ticked it, a last page
+//    "Allowance summary": per allowance category its items with their sell price ("Price") and the category "Total".
+//
+// Without the allowance summary the input has no price field, so nothing here can print one. Images arrive as PNG or JPEG (the job converts the rest
 // with sharp). Typed text goes through scope-text.ts, so a character PDFKit cannot embed is drawn as its outline.
 import PDFDocument from 'pdfkit';
 import { SCOPE_RENDER_LABEL } from './scope-renders';
@@ -26,6 +29,16 @@ export const STILL_OPEN_HEADING = 'Still open';
 export const SIGNATURE_HEADING = 'Signature';
 export const licenseLine = (no: string) => `License ${no}`;
 export const approvedLine = (name: string, date: string, time: string) => `Approved by ${name} on ${date} at ${time}`;
+// EZD-1609 wording (assumptions EZD-1609 Settled "Wording for Josh to confirm").
+export const ALLOWANCE_SUMMARY_HEADING = 'Allowance summary';
+export const PRICE_COLUMN = 'Price';
+export const TOTAL_COLUMN = 'Total';
+/** "$1,234.50" from cents. */
+export const dollars = (cents: number) =>
+  `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** EZD-1609: one allowance category of the summary page, its items with their sell price in cents (null: no price). */
+export type AllowanceSummaryGroup = { category: string; items: { name: string; cents: number | null }[] };
 
 const W = 8.5;
 const H = 11;
@@ -61,6 +74,8 @@ export type SelectionsPdfInput = {
   /** The labels of the offers left open, in the send's order. */
   open: string[];
   signature: { printedName: string; image: Uint8Array; date: string; time: string };
+  /** EZD-1609: the Allowance summary page, only when the send ticked it. */
+  allowanceSummary?: AllowanceSummaryGroup[];
 };
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -188,6 +203,36 @@ export function writeSelectionsPdf(input: SelectionsPdfInput): Promise<Uint8Arra
   rule(MARGIN + 3.2);
   text(approvedLine(s.printedName, s.date, s.time), BODY, 10, MARGIN, MARGIN + 3.5);
   text(input.versionLabel, BODY, 10, MARGIN, MARGIN + 3.75, MUTED);
+
+  // 5. Allowance summary (EZD-1609), the last page.
+  if (input.allowanceSummary !== undefined) {
+    const PRICE_X = W - MARGIN - 1.4;
+    const NAME_W = PRICE_X - MARGIN - 0.2;
+    const LINE = 0.25;
+    const top = () => {
+      page(ALLOWANCE_SUMMARY_HEADING);
+      heading(ALLOWANCE_SUMMARY_HEADING);
+      text(PRICE_COLUMN, BODY, 9, PRICE_X, FIRST_ROW, MUTED, 1.4);
+      return FIRST_ROW + 0.35;
+    };
+    y = top();
+    for (const g of input.allowanceSummary) {
+      if (y + 3 * LINE > LAST) y = top();
+      text(g.category, HEAD, 12, MARGIN, y);
+      y += LINE + 0.05;
+      for (const item of g.items) {
+        if (y + LINE > LAST) y = top();
+        text(item.name, BODY, 10, MARGIN + 0.2, y, INK, NAME_W);
+        // Prices in the sans face: its glyphs read back as the same text (the mono period does not).
+        text(item.cents === null ? '—' : dollars(item.cents), HEAD, 10, PRICE_X, y, INK, 1.4);
+        y += LINE;
+      }
+      const total = g.items.reduce((sum, i) => sum + (i.cents ?? 0), 0);
+      text(TOTAL_COLUMN, HEAD, 10, MARGIN + 0.2, y, INK, NAME_W);
+      text(dollars(total), HEAD, 10, PRICE_X, y, INK, 1.4);
+      y += LINE + 0.2;
+    }
+  }
 
   doc.end();
   return done;

@@ -5,8 +5,10 @@
 import {
   CATALOG_CATEGORIES,
   compareItems,
+  isCatalogCategory,
   type CatalogCategory,
   type DrawerItem,
+  type ItemCategory,
 } from '../../lib/catalog/catalog';
 import type { MessageKey } from '../../server/messages/catalog';
 
@@ -59,11 +61,17 @@ export const FIXED_SUBCATEGORIES: Readonly<
   ],
 };
 
+type FixedSubs = readonly (readonly [string, MessageKey])[];
+/** The fixed sub-categories of a group; none for the typed groups and for a company's custom category (EZD-1609). */
+export function fixedSubcategories(category: ItemCategory | null): FixedSubs | undefined {
+  return category !== null && isCatalogCategory(category) ? FIXED_SUBCATEGORIES[category] : undefined;
+}
+
 export const DRAWER_COLLECTIONS = ['in_project', 'recent', 'standard'] as const;
 export type DrawerCollection = (typeof DRAWER_COLLECTIONS)[number];
 
 export type DrawerSource =
-  | { kind: 'category'; category: CatalogCategory }
+  | { kind: 'category'; category: ItemCategory }
   | { kind: 'collection'; collection: DrawerCollection };
 
 // S09 "Lead time under 2 wk": under 14 days; an item with no lead time is not shown under the chip.
@@ -128,6 +136,8 @@ export function sourceItems(
 
 export type NavCounts = {
   categories: Record<CatalogCategory, number>;
+  // EZD-1609: the items of each custom category that has any, by key.
+  custom: Record<string, number>;
   collections: Record<DrawerCollection, number>;
 };
 
@@ -136,11 +146,15 @@ export function navCounts(visible: readonly DrawerItem[], ctx: DrawerContext): N
     CatalogCategory,
     number
   >;
-  for (const i of visible) categories[i.category] += 1;
+  const custom: Record<string, number> = {};
+  for (const i of visible) {
+    if (isCatalogCategory(i.category)) categories[i.category] += 1;
+    else custom[i.category] = (custom[i.category] ?? 0) + 1;
+  }
   const collections = Object.fromEntries(
     DRAWER_COLLECTIONS.map((c) => [c, visible.filter((i) => inCollection(i, c, ctx)).length]),
   ) as Record<DrawerCollection, number>;
-  return { categories, collections };
+  return { categories, custom, collections };
 }
 
 // A sub-category chip: a fixed key shows its label; a typed one shows the typed text.
@@ -153,7 +167,7 @@ export function subChips(items: readonly DrawerItem[], source: DrawerSource): Su
   const present = new Set(
     items.map((i) => i.subcategory).filter((s): s is string => s !== null && s !== ''),
   );
-  const fixed = FIXED_SUBCATEGORIES[source.category];
+  const fixed = fixedSubcategories(source.category);
   if (fixed !== undefined) {
     return fixed
       .filter(([key]) => present.has(key))
@@ -176,7 +190,7 @@ export function matchesSearch(item: DrawerItem, query: string): boolean {
 // Cards follow the chip order (Q-0774 for the fixed groups; unknown and typed sub-categories after), then the
 // picker's order (sub-category, width, name).
 function subOrder(item: DrawerItem): number {
-  const fixed = FIXED_SUBCATEGORIES[item.category];
+  const fixed = fixedSubcategories(item.category);
   const i = fixed === undefined ? -1 : fixed.findIndex(([key]) => key === item.subcategory);
   return i === -1 ? Number.MAX_SAFE_INTEGER : i;
 }

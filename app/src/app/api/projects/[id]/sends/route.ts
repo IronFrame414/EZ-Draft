@@ -4,11 +4,16 @@
 // again). The body has `note`, (EZD-719) the optional `set` and (EZD-1215) the composer's ticked `renders`, `sheets`
 // (numbers) and `offers` (in order), (EZD-1206) `optionGroups`, which the server freezes; an id not in its list is 400. Any other key, a recipient included, is ignored. 201 `{ send }`, whose link
 // is the Copy link and is in no log.
+// EZD-1609 (assumptions EZD-1609 Settled "Optional allowance summary"): `allowanceSummary: true` (the composer's box,
+// See sell prices only; 403 without it) marks the new send so its selections PDF ends with the Allowance summary page
+// (mark_send_allowance_summary). A failed mark is reported and does not fail the send.
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
-import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
+import { reportError } from '../../../../../server/errors/report';
+import { errorType } from '../../../../../server/errors/fingerprint';
+import { can, requireApiPermission, requirePermission } from '../../../../../server/permissions';
 import { sendToClient } from '../../../../../server/sends/sends';
 import { SEND_NOTE_MAX } from '../../../../../lib/sends/sends';
 
@@ -40,6 +45,7 @@ const bodySchema = z.object({
     )
     .max(10)
     .optional(),
+  allowanceSummary: z.boolean().optional(),
 });
 
 export async function POST(
@@ -62,8 +68,13 @@ export async function POST(
     }
     const parsed = bodySchema.safeParse(raw);
     if (!parsed.success) return fail(400, 'invalid_input');
+    const allowanceSummary = parsed.data.allowanceSummary === true;
+    if (allowanceSummary && !can(p.ctx, 'see_sell_prices')) {
+      return fail(403, 'permission_denied', 'error.not_authorized');
+    }
 
-    const result = await sendToClient(createSessionClient(), {
+    const client = createSessionClient();
+    const result = await sendToClient(client, {
       projectId: id,
       note: parsed.data.note ?? null,
       set: parsed.data.set ?? null,
@@ -87,6 +98,20 @@ export async function POST(
       if (result.code === 'no_client') return fail(400, 'no_client', 'error.send_no_client');
       if (result.code === 'invalid_input') return fail(400, 'invalid_input');
       return fail(404, 'project_not_found');
+    }
+    if (allowanceSummary) {
+      const { error } = await client.rpc('mark_send_allowance_summary', { p_sent_package: result.send.id });
+      if (error) {
+        try {
+          await reportError(new Error('send_allowance_summary_failed'), {
+            source: 'function',
+            location: ROUTE,
+            tags: { 'ezd.cause': errorType(error) },
+          });
+        } catch {
+          /* reportError never throws; guarded as route-failure.ts does */
+        }
+      }
     }
     return Response.json({ send: result.send }, { status: 201, headers });
   } catch (e) {

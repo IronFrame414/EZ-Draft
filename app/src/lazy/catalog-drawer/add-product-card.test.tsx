@@ -12,7 +12,7 @@ import type { CatalogRead } from '../../lib/catalog/catalog-read';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
 import { AddProductCardView, type AddProductCardViewProps, type ReadState } from './AddProductCard';
-import { confirmRow, editField, initialDraft } from './add-product-fields';
+import { confirmRow, editField, initialDraft } from '../../components/catalog-drawer/add-product-fields';
 
 const PREFIXES = ['office.add_product.', 'office.catalog.category.', 'office.catalog_drawer.sub.'];
 const messages = Object.fromEntries(

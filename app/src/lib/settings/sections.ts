@@ -27,7 +27,8 @@ export type SettingsSection = {
   label: MessageKey;
   location: MessageKey;
   icon: IconName;
-  badge: 'users' | 'units' | null;
+  // EZD-1609 (S15e Entry points "badge = item count"): 'items' is the company's catalog item count.
+  badge: 'users' | 'units' | 'items' | null;
   // EZD-1711 (AC-EZD-1711-2; Q-0220): shown only for a company that is billed (never Worth Properties).
   billedOnly?: true;
 };
@@ -96,7 +97,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     label: 'office.settings.section.catalog',
     location: 'office.settings.location.catalog',
     icon: 'inventory_2',
-    badge: null,
+    badge: 'items',
   },
   {
     id: 'render_models',

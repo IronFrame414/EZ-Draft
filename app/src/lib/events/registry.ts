@@ -1,4 +1,4 @@
-import type { CatalogCategory } from '../catalog/catalog';
+import type { ItemCategory } from '../catalog/catalog';
 import type { CustomerEventField } from '../customers/customers';
 import type { LibraryEventKind } from '../libraries/libraries';
 import type { Language } from '../profile/profile';
@@ -538,9 +538,9 @@ export interface EventPayloads {
   'wall.engineer_required': { wallId: string; noteId: string; fileId: string | null };
   'wall.engineer_note_attached': { wallId: string; noteId: string; fileId: string | null };
   // EZD-1606 (vault/build/assumptions/EZD-1606.md Settled "Events"): the item and its group; no money.
-  'catalog_item.created': { itemId: string; category: CatalogCategory };
+  'catalog_item.created': { itemId: string; category: ItemCategory };
   // EZD-1607 (Settled "ids and changed field names, no money"): the changed fields by name (`deleted` for Delete).
-  'catalog_item.updated': { itemId: string; category: CatalogCategory; fields: string[] };
+  'catalog_item.updated': { itemId: string; category: ItemCategory; fields: string[] };
   // EZD-1608 (Settled "Item id, project id, changed field names and discontinued flag, no prices").
   'catalog_price.refreshed': { itemId: string; projectId: string; fields: string[]; discontinued: boolean };
   // EZD-810: the detail, its number, the sheet it is placed on and where its callouts sit (the title bubble's centre,
@@ -565,7 +565,10 @@ export interface EventPayloads {
   'tenant.code_edition_updated': { keys: ('code_edition' | 'optional_load_calc')[] };
   'tenant.title_block_updated': { keys: 'show_company'[] };
   'sheet.updated': { sheet: string; panelId: string };
-  'catalog.settings_updated': { section: 'appliance_ratings'; applianceTypes: string[] };
+  // EZD-1609: or the Categories, Allowance categories and Suppliers parts that changed (no money).
+  'catalog.settings_updated':
+    | { section: 'appliance_ratings'; applianceTypes: string[] }
+    | { section: 'catalog'; parts: ('categories' | 'allowance_categories' | 'suppliers')[] };
   // EZD-1109: one render Generate queued, its tier and how many images that press asked for. EZD-1118 (Settled
   // "render.requested": "payload render id, option id and tier, no money"): and the design option it renders, null
   // for none.

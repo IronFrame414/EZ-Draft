@@ -6,18 +6,19 @@
 // inch marks, and the sell price (only when the route sent one: See sell prices; "—" with none on record) or the
 // "In plan" tag when the item is in this project.
 // EZD-1602 (S09 Controls "Product card drag | Grid to canvas | Drag onto plan places the item. | Requires Edit model and
-// edit lock."; vault/build/assumptions/EZD-1602.md Settled row 1): with `canPlace` a card whose item becomes a plan
-// object drags; its drag carries the item (CATALOG_DRAG_TYPE) for the plan to place. Other cards do not drag.
+// edit lock."; vault/build/assumptions/EZD-1602.md Settled row 1): with `drag` a card whose item becomes a plan
+// object drags; its drag carries the item (CATALOG_DRAG_TYPE) for the plan to place. Other cards do not drag. The host
+// hands the drag in (EZD-1609), so the drawer away from the editor (Settings > Catalog > Open catalog) loads no plan
+// placement code.
 // EZD-1607 (S09 Controls "Product card | Click: opens item detail/edit"): with `onOpen` a click, Enter or Space on the card
 // opens the item detail.
 // EZD-1608 (S09 Controls "Price snapshot indicator | Product card / item detail in project context"; vault/build/
 // assumptions/EZD-1608.md Settled "Price snapshot line", "Pending results and Accept / Reject"): in project context the card
 // shows the item's project snapshot line; a discontinued item shows the "Discontinued" tag and can still be placed.
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
-import { CATALOG_DRAG_TYPE, catalogDragText } from '../../editor/catalog/catalog-place';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
-import { sizeText, type CatalogCategory, type DrawerItem } from '../../lib/catalog/catalog';
+import { isCatalogCategory, sizeText, type CatalogCategory, type DrawerItem } from '../../lib/catalog/catalog';
 import type { PriceSnapshot } from '../../lib/catalog/price-check';
 import { useT } from '../../lib/messages';
 import styles from './CatalogDrawer.module.css';
@@ -34,6 +35,8 @@ export const CATEGORY_ICONS: Readonly<Record<CatalogCategory, IconName>> = {
   windows_doors: 'window',
   trim_beams: 'view_week',
 };
+// EZD-1609: a company's custom category has no drawing of its own.
+export const CUSTOM_CATEGORY_ICON: IconName = 'category';
 
 // Dollars with cents, as the other money on office screens ($1,250.00).
 export function formatPrice(v: number): string {
@@ -61,27 +64,30 @@ export function snapshotText(t: ReturnType<typeof useT>, snapshot: PriceSnapshot
   return null;
 }
 
+// What a card drag carries: the HTML drag type and the item's drag text (null for an item that does not drag).
+export type CardDrag = { type: string; text: (item: DrawerItem) => string | null };
+
 export function ProductCard({
   item,
   inPlan,
-  canPlace = false,
+  drag: cardDrag,
   onOpen,
   snapshot,
 }: {
   item: DrawerItem;
   inPlan: boolean;
-  canPlace?: boolean;
+  drag?: CardDrag;
   onOpen?: () => void;
   // EZD-1608: this project's price snapshot of the item.
   snapshot?: PriceSnapshot;
 }) {
   const t = useT();
-  const drag = canPlace ? catalogDragText(item) : null;
+  const drag = cardDrag === undefined ? null : cardDrag.text(item);
   const onDragStart =
     drag === null
       ? undefined
       : (e: DragEvent<HTMLElement>) => {
-          e.dataTransfer.setData(CATALOG_DRAG_TYPE, drag);
+          e.dataTransfer.setData(cardDrag!.type, drag);
           e.dataTransfer.effectAllowed = 'copy';
         };
   const size = sizeText(item);
@@ -129,7 +135,7 @@ export function ProductCard({
       }
     >
       <div className={styles.thumb}>
-        <Icon name={CATEGORY_ICONS[item.category]} size={40} />
+        <Icon name={isCatalogCategory(item.category) ? CATEGORY_ICONS[item.category] : CUSTOM_CATEGORY_ICON} size={40} />
       </div>
       <div className={styles.cardBody}>
         <span className={styles.cardName} title={item.name}>

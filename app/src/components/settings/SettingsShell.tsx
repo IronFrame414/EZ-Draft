@@ -42,6 +42,8 @@ export type SettingsShellProps = {
   initials: string;
   allowed: readonly SettingsSectionId[];
   activeMembers: number | null;
+  // EZD-1609: the Catalog nav badge (the company's item count); null shows none.
+  catalogItems?: number | null;
   draftScope: string;
   account: { name: string | null; email: string; showCompanySettings: boolean };
   children: ReactNode;
@@ -74,6 +76,7 @@ export function SettingsShell({
   initials,
   allowed,
   activeMembers,
+  catalogItems = null,
   draftScope,
   account,
   children,
@@ -123,7 +126,10 @@ export function SettingsShell({
                         : String(activeMembers)
                       : s.badge === 'units'
                         ? t('office.settings.badge_units')
-                        : null;
+                        : // EZD-1609: no badge for an empty catalog (EZD-103a B6).
+                          s.badge === 'items' && catalogItems !== null && catalogItems > 0
+                          ? String(catalogItems)
+                          : null;
                   return (
                     <GuardedLink
                       key={s.id}

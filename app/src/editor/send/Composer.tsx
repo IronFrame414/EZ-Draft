@@ -34,7 +34,14 @@ import type { SendSet, SendTicks } from '../../lib/sends/sends';
 import styles from './SendDialog.module.css';
 
 // EZD-1206: `optionGroups` are the ticked option group ids (the dialog draws and uploads their pictures at Send).
-export type ComposerValue = { ticks: SendTicks; set: SendSet | null; optionGroups: string[] };
+// EZD-1609 (assumptions EZD-1609 Settled "Optional allowance summary"): `allowanceSummary` is present, true, only when
+// the box is ticked (shown only with See sell prices).
+export type ComposerValue = {
+  ticks: SendTicks;
+  set: SendSet | null;
+  optionGroups: string[];
+  allowanceSummary?: true;
+};
 
 export type ComposerProps = {
   projectId: string;
@@ -85,6 +92,7 @@ export function Composer({ projectId, openedSet, readOnly, onChange, fetchImpl }
   const [rows, setRows] = useState<Row[]>([]);
   // EZD-1206: the ticked option groups; they can be sent only while the 3D view can draw them.
   const [groups, setGroups] = useState<Set<string>>(new Set());
+  const [allowance, setAllowance] = useState(false);
   const capturer = useSyncExternalStore(optionCapturer.subscribe, optionCapturer.get, optionCapturer.get);
   const [form, setForm] = useState<FinishForm | null>(null);
   const [catalog, setCatalog] = useState<CatalogPick[] | null>(null);
@@ -134,8 +142,9 @@ export function Composer({ projectId, openedSet, readOnly, onChange, fetchImpl }
       },
       set: sheetList.length === 0 ? null : { kind: currentSet.kind, id: currentSet.id },
       optionGroups: capturer === null ? [] : (data.optionGroups ?? []).map((g) => g.id).filter((id) => groups.has(id)),
+      ...(allowance && data.allowanceSummary === true ? { allowanceSummary: true as const } : {}),
     };
-  }, [data, currentSet, renders, sheets, rows, groups, capturer]);
+  }, [data, currentSet, renders, sheets, rows, groups, capturer, allowance]);
 
   useEffect(() => {
     onChange(value);
@@ -510,6 +519,23 @@ export function Composer({ projectId, openedSet, readOnly, onChange, fetchImpl }
           </div>
         )}
       </fieldset>
+
+      {data?.allowanceSummary === true ? (
+        <label className={`${styles.tick} ${touch.target}`}>
+          <input
+            type="checkbox"
+            className={styles.tickInput}
+            data-testid="send-allowance-summary"
+            checked={allowance}
+            disabled={readOnly}
+            onChange={(e) => setAllowance(e.target.checked)}
+          />
+          <span className={styles.tickBox} aria-hidden="true">
+            <Icon name="check" size={14} />
+          </span>
+          <span>{t('office.send.composer.allowance_summary')}</span>
+        </label>
+      ) : null}
     </div>
   );
 }

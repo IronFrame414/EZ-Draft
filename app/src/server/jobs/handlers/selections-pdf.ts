@@ -11,9 +11,14 @@
 // 3. The product list from the approval's items (each offer of the send with the choice or null): a finish item's
 //    name, brand, finish and catalog thumbnail; an edge profile's name and the company's section drawing. Open
 //    offers are listed as open. The frozen offer's price difference is never read into the PDF; no cost, sell or
-//    allowance field is read at all.
+//    allowance field is read at all (except for the EZD-1609 Allowance summary below).
 // 4. The signature page: printed name, the signature image, the approval date and time in the client's time zone.
 //    No IP and no email.
+// 5. EZD-1609 (assumptions EZD-1609 Settled "Optional allowance summary"): only when the send's `shared` has
+//    `allowanceSummary: true` (ticked in the composer by a member with See sell prices), the Allowance summary page:
+//    for each allowance category, the chosen and placed catalog items of that category (placed = linked to the project,
+//    with a price snapshot row) and their sell price, the project price snapshot when one exists, else the catalog sell.
+//    An item's allowance category is its own, else its category's (Settings > Catalog). No cost and no markup is read.
 // One file at <tenant>/<project>/selections/<send>.pdf in the exports bucket. Safe to run twice: the path is fixed by
 // the send and written with upsert; every value printed is stored, so a second run writes the same pages.
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -22,7 +27,11 @@ import type { Database } from '../../db/database.types';
 import { RENDERS_BUCKET } from '../../renders/paths';
 import { JobError } from '../errors';
 import { scopeRenderCaption } from '../pdf-export/scope-renders';
-import { writeSelectionsPdf, type SelectionsProduct } from '../pdf-export/selections-pdf';
+import {
+  writeSelectionsPdf,
+  type AllowanceSummaryGroup,
+  type SelectionsProduct,
+} from '../pdf-export/selections-pdf';
 
 type Db = SupabaseClient<Database>;
 
@@ -101,6 +110,77 @@ async function asJpeg(bytes: Uint8Array | null): Promise<Uint8Array | null> {
   }
 }
 
+/** EZD-1609: the Allowance summary groups, by allowance category name then item name. */
+export function allowanceSummaryGroups(input: {
+  items: { id: string; name: string; category: string; allowanceCategory: string | null; sell: number | null }[];
+  /** catalog category key to allowance category name (Settings > Catalog). */
+  categoryAllowance: ReadonlyMap<string, string>;
+  /** catalog item id to the project's snapshot sell price. */
+  snapshotSell: ReadonlyMap<string, number | null>;
+}): AllowanceSummaryGroup[] {
+  const groups = new Map<string, { category: string; items: { name: string; cents: number | null }[] }>();
+  for (const item of input.items) {
+    const allowance = str(item.allowanceCategory)?.trim() ?? input.categoryAllowance.get(item.category) ?? null;
+    if (allowance === null) continue;
+    const key = allowance.toLowerCase();
+    const snap = input.snapshotSell.get(idKey(item.id));
+    const sell = snap !== undefined && snap !== null ? snap : item.sell;
+    const g = groups.get(key) ?? { category: allowance, items: [] };
+    g.items.push({ name: item.name, cents: sell === null ? null : Math.round(sell * 100) });
+    groups.set(key, g);
+  }
+  const byText = (a: string, b: string) => a.localeCompare(b, 'en-US');
+  return [...groups.values()]
+    .sort((a, b) => byText(a.category, b.category))
+    .map((g) => ({ category: g.category, items: g.items.sort((a, b) => byText(a.name, b.name)) }));
+}
+
+async function readAllowanceSummary(
+  db: Db,
+  tenantId: string,
+  projectId: string,
+  chosenIds: readonly string[],
+): Promise<AllowanceSummaryGroup[]> {
+  const [snaps, cats, allowances] = await Promise.all([
+    db
+      .from('project_price_snapshot')
+      .select('catalog_item_id, sell_price')
+      .eq('tenant_id', tenantId)
+      .eq('project_id', projectId),
+    db.from('catalog_category').select('key, allowance_category_id').eq('tenant_id', tenantId),
+    db.from('allowance_category').select('id, name').eq('tenant_id', tenantId),
+  ]);
+  for (const r of [snaps, cats, allowances]) if (r.error) throw r.error;
+  const ids = [...new Set([...chosenIds, ...(snaps.data ?? []).map((x) => x.catalog_item_id)].map(idKey))];
+  const items =
+    ids.length === 0
+      ? { data: [], error: null }
+      : await db
+          .from('catalog_item')
+          .select('id, name, category, allowance_category, sell_price')
+          .eq('tenant_id', tenantId)
+          .in('id', ids);
+  if (items.error) throw items.error;
+  const allowanceName = new Map((allowances.data ?? []).map((a) => [a.id, a.name]));
+  const categoryAllowance = new Map<string, string>();
+  for (const c of cats.data ?? []) {
+    const name = c.allowance_category_id === null ? undefined : allowanceName.get(c.allowance_category_id);
+    if (name !== undefined) categoryAllowance.set(c.key, name);
+  }
+  const num = (v: number | string | null) => (v === null ? null : Number(v));
+  return allowanceSummaryGroups({
+    items: (items.data ?? []).map((i) => ({
+      id: i.id,
+      name: i.name,
+      category: i.category,
+      allowanceCategory: i.allowance_category,
+      sell: num(i.sell_price),
+    })),
+    categoryAllowance,
+    snapshotSell: new Map((snaps.data ?? []).map((x) => [idKey(x.catalog_item_id), num(x.sell_price)])),
+  });
+}
+
 // A path is used only inside the company's own folder.
 const inside = (path: string | null, prefix: string): path is string =>
   path !== null && path.toLowerCase().startsWith(prefix.toLowerCase()) && !path.includes('..');
@@ -134,7 +214,7 @@ export async function writeSelectionsFile(
     throw new JobError('send_not_approved', { retry: false });
   }
 
-  const shared = (send.data.shared ?? {}) as { offers?: unknown; renders?: unknown };
+  const shared = (send.data.shared ?? {}) as { offers?: unknown; renders?: unknown; allowanceSummary?: unknown };
   const frozenOffers = Array.isArray(shared.offers) ? (shared.offers as FrozenOffer[]) : [];
   const renderIds = (Array.isArray(shared.renders) ? (shared.renders as { renderId?: unknown }[]) : [])
     .map((r) => r.renderId)
@@ -246,6 +326,11 @@ export async function writeSelectionsFile(
     products.push({ label, name, detail: detail === '' ? null : detail, image: productImages[at] ?? null });
   });
 
+  const allowanceSummary =
+    shared.allowanceSummary === true
+      ? await readAllowanceSummary(db, tenantId, projectId, itemIds)
+      : undefined;
+
   const { date, time } = approvalDateTime(approval.data.approved_at, approval.data.approved_tz);
   const name = selectionsFileName(project.data.name, versionLabel);
   const bytes = await writeSelectionsPdf({
@@ -262,6 +347,7 @@ export async function writeSelectionsFile(
     products,
     open,
     signature: { printedName: approval.data.printed_name, image: signature, date, time },
+    ...(allowanceSummary === undefined ? {} : { allowanceSummary }),
   });
   const path = selectionsPdfPath(tenantId, projectId, sentPackageId);
   const { error } = await db.storage

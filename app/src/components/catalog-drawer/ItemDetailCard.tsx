@@ -20,7 +20,7 @@ import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
 import { deleteItem, fetchItemDetail, saveItemDetail } from './add-product-client';
 import { canAdd, changedEdit, detailDraft, detailMoney, type FieldDraft } from './add-product-fields';
-import { FieldRows } from './AddProductCard';
+import { FieldRows } from './FieldRows';
 import { RefreshPrices, SnapshotLine, type PriceChecksState } from './PriceChecks';
 import styles from './AddProductCard.module.css';
 

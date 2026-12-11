@@ -27,6 +27,13 @@ export const NOT_MONEY_COLUMNS: ReadonlyArray<{
     column: 'allowance_category',
     reason: 'The name of the allowance an item counts toward, not an amount (03c catalog_item; S09 Field rows)',
   },
+  // EZD-1609 (S15e Categories + pricing, column "Allowance category").
+  {
+    schema: 'public',
+    table: 'catalog_category',
+    column: 'allowance_category_id',
+    reason: 'Which allowance category a catalog category falls under (a row id), not an amount (S15e)',
+  },
   // EZD-909a (03c reference_diff; vault/build/assumptions/EZD-909a.md Settled "The reference_diff table").
   {
     schema: 'public',

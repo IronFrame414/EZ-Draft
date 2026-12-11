@@ -3,17 +3,18 @@
 // place (HTTP 200, URL unchanged); a failed load is reported (`appliance_ratings_load_failed`) and shows the inline
 // error with Retry. This static folder takes precedence over [section]. EZD-2042: no loading file here; its skeleton
 // was a second `main` beside the streamed page (one main landmark per page).
+// EZD-1609 (S15e Layout "Open catalog link, then Categories, Allowance categories, Pricing, Suppliers, Appliance rating
+// defaults"; Open catalog "Shown with Edit catalog or View projects"): the page also loads the company's categories,
+// allowance categories and suppliers, both reads started together (CLAUDE.md rule 11).
 import { connection } from 'next/server';
-import {
-  ApplianceRatingsLoadError,
-  ApplianceRatingsPage,
-} from '../../../../components/settings/catalog/ApplianceRatingsPage';
+import { ApplianceRatingsLoadError } from '../../../../components/settings/catalog/ApplianceRatingsPage';
+import { CatalogSettingsPage } from '../../../../components/settings/catalog/CatalogSettingsPage';
 import { SettingsMain } from '../../../../components/settings/SettingsShell';
 import { NoAccess } from '../../../../components/states/NoAccess';
-import type { ApplianceRating } from '../../../../lib/appliance-ratings/ratings';
 import { loadApplianceRatings } from '../../../../server/appliance-ratings/appliance-ratings';
 import { requireSession } from '../../../../server/auth/session';
 import { createSessionClient } from '../../../../server/auth/supabase-server';
+import { loadCatalogSettings } from '../../../../server/catalog/catalog-settings';
 import { reportError } from '../../../../server/errors/report';
 import { can } from '../../../../server/permissions';
 import { settingsPermissionContext } from '../../../../server/settings/shell-data';
@@ -31,13 +32,12 @@ export default async function Page() {
       </SettingsMain>
     );
   }
-  let rows: ApplianceRating[] | null = null;
-  try {
-    rows = await loadApplianceRatings(createSessionClient());
-  } catch {
-    rows = null;
-  }
-  if (rows === null) {
+  const client = createSessionClient();
+  const [rows, settings] = await Promise.all([
+    loadApplianceRatings(client).catch(() => null),
+    loadCatalogSettings(client).catch(() => null),
+  ]);
+  if (rows === null || settings === null) {
     // Code only, never the caught message (ARCH Errors and logging).
     await reportError(new Error('appliance_ratings_load_failed'), {
       source: 'function',
@@ -45,5 +45,11 @@ export default async function Page() {
     });
     return <ApplianceRatingsLoadError />;
   }
-  return <ApplianceRatingsPage initial={rows} />;
+  return (
+    <CatalogSettingsPage
+      initialRatings={rows}
+      initialSettings={settings}
+      canOpenCatalog={can(ctx, 'edit_catalog') || can(ctx, 'view_projects')}
+    />
+  );
 }
