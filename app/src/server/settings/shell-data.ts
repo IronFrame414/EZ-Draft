@@ -18,7 +18,18 @@ export type SettingsShellData = {
   userName: string | null;
   activeMembers: number | null;
   billed?: boolean;
+  // EZD-1609 (S15e Entry points "Settings nav Catalog (badge = item count)"): with settings_catalog, the company's live
+  // catalog items; null otherwise.
+  catalogItems?: number | null;
 };
+
+// EZD-1609: the company's live catalog items (catalog_settings_counts, kind 'total'). Kept here, not imported from
+// server/catalog, so every page's import graph stays without the catalog's category labels (EZD-1995).
+async function readCatalogItems(client: SupabaseClient<Database>): Promise<number | null> {
+  const { data, error } = await client.rpc('catalog_settings_counts');
+  if (error) return null;
+  return (data ?? []).find((r) => r.kind === 'total')?.items ?? 0;
+}
 
 async function readBilled(client: SupabaseClient<Database>): Promise<boolean> {
   if (!billingEnabled()) return false;
@@ -34,10 +45,11 @@ export async function loadSettingsShellData(
   session: Session,
   ctx: PermissionContext | null,
 ): Promise<SettingsShellData | null> {
-  const [tenant, user, billed] = await Promise.all([
+  const [tenant, user, billed, catalogItems] = await Promise.all([
     client.from('tenant').select('id, name').maybeSingle(),
     client.from('app_user').select('name').eq('id', session.appUserId).maybeSingle(),
     readBilled(client),
+    can(ctx, 'settings_catalog') ? readCatalogItems(client).catch(() => null) : Promise.resolve(null),
   ]);
   if (tenant.error || user.error) return null;
   const userName = user.data?.name ?? null;
@@ -55,7 +67,14 @@ export async function loadSettingsShellData(
     if (error) return null;
     activeMembers = count ?? 0;
   }
-  return { companyName: tenant.data.name, initials, userName, activeMembers, billed };
+  return {
+    companyName: tenant.data.name,
+    initials,
+    userName,
+    activeMembers,
+    billed,
+    ...(catalogItems === null ? {} : { catalogItems }),
+  };
 }
 
 // One context load per request (React cache() inside getPermissionContext), shared by layout and page; a

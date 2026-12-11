@@ -293,6 +293,18 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'update_tenant_title_block', args: { p_show_company: true } },
   // EZD-614: the Appliance rating defaults write path (Settings > Catalog), authenticated only.
   { fn: 'save_appliance_rating_defaults', args: { p_rows: [] } },
+  // EZD-1609: the Catalog settings write path and the item counts it shows, authenticated only.
+  { fn: 'save_catalog_settings', args: { p_settings: {} } },
+  { fn: 'catalog_settings_counts', args: {} },
+  // EZD-1617: the Edge profile library writes (Settings > Catalog) and its usage counts, authenticated only.
+  { fn: 'add_edge_profile', args: { p_name: null, p_thickness: null, p_radius: null, p_svg: null } },
+  {
+    fn: 'update_edge_profile',
+    args: { p_id: null, p_name: null, p_thickness: null, p_radius: null, p_svg: null },
+  },
+  { fn: 'delete_edge_profile', args: { p_id: null } },
+  { fn: 'edge_profile_usage', args: {} },
+  { fn: 'mark_send_allowance_summary', args: { p_sent_package: '00000000-0000-4000-8000-000000000000' } },
   // EZD-1102: the Render models write path, authenticated only.
   { fn: 'save_render_settings', args: { p_tiers: [], p_allowance: null } },
   // EZD-1117: the render allowance summary (S15f This period, Refill history), authenticated only.

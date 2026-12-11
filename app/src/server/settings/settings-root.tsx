@@ -46,6 +46,7 @@ export async function SettingsRoot({ children }: { children: ReactNode }) {
             initials={data.initials}
             allowed={allowed}
             activeMembers={data.activeMembers}
+            catalogItems={data.catalogItems ?? null}
             draftScope={ctx?.membershipId ?? session.appUserId}
             account={{
               name: data.userName,

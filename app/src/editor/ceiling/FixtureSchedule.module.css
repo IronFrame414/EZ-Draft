@@ -57,3 +57,11 @@
   color: var(--ez-slate-500);
 }
 
+
+/* EZD-1709b: the empty line (S05 States Empty), small and left-aligned under the heading (Q-0797). */
+.empty {
+  margin: 0;
+  padding: 2px 14px 8px;
+  font-size: var(--ez-text-13);
+  color: var(--ez-slate-500);
+}

@@ -179,7 +179,16 @@ test.describe('EZD-1006 saved views', () => {
     const home = await camera(page);
     const renamed = row(page, 'Kitchen wall');
     await renamed.getByRole('button', { name: 'Options for Kitchen wall' }).click();
+    // EZD-2087 (AC-EZD-2087-2): Update takes the camera at the press (Home, set at once), then a thumbnail of the
+    // next drawn frame, then saves; the row reads "ortho" until the save answers. On GitHub run 48739810800 that save
+    // was still out when the 5 s of the label check ran out. So the label is read once the save has answered.
+    const saved = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'PATCH' &&
+        /\/camera-views\/[0-9a-f-]{36}$/.test(new URL(r.url()).pathname),
+    );
     await page.getByRole('menuitem', { name: 'Update to current view' }).click();
+    expect((await saved).status()).toBe(200);
     await expect(renamed).toContainText('orbit · 50°');
     await go(page, 'Family room, overview').click();
     await go(page, 'Kitchen wall').click();

@@ -170,6 +170,16 @@ export default {
       'contents.office',
       OFFICE,
     ),
+    // EZD-1609: the company catalog (Settings > Catalog > Open catalog), the Settings shell with the catalog drawer
+    // (app/src/components/catalog-drawer, no editor code and no lazy module); the office page budget and the office
+    // first-load contents.
+    ...realPage(
+      'settings-catalog-items',
+      '/settings/catalog/items',
+      'download.projects-settings',
+      'contents.office',
+      OFFICE,
+    ),
     { id: 'entry-contents:auth-confirm', url: '/auth/confirm' },
     // Q-0072 (a): the invite page is a sign-in page; a token that is no invite opens it signed out.
     ...realPage('invite', '/invite/not-a-token', 'download.sign-in', 'contents.sign-in'),

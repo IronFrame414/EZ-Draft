@@ -15,10 +15,10 @@
 import { useState } from 'react';
 import type { DrawerItem } from '../../lib/catalog/catalog';
 import { AddProductCard, type PendingRead } from './AddProductCard';
-import { CatalogDrawer } from './CatalogDrawer';
-import { ItemDetailCard } from './ItemDetailCard';
-import { usePriceChecks } from './PriceChecks';
-import { CatalogStatusItems, type CatalogCounts } from './CatalogStatusItems';
+import { CatalogDrawer } from '../../components/catalog-drawer/CatalogDrawer';
+import { ItemDetailCard } from '../../components/catalog-drawer/ItemDetailCard';
+import { usePriceChecks } from '../../components/catalog-drawer/PriceChecks';
+import { CatalogStatusItems, type CatalogCounts } from '../../components/catalog-drawer/CatalogStatusItems';
 
 export function DevDrawerHost({
   projectId,

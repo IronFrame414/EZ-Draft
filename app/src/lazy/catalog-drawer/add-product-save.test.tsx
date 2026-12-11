@@ -10,8 +10,8 @@ import type { CatalogRead } from '../../lib/catalog/catalog-read';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
 import { AddProductCardView, type AddProductCardViewProps } from './AddProductCard';
-import { saveCatalogItem } from './add-product-client';
-import { initialDraft, newItem, type NewCatalogItem } from './add-product-fields';
+import { saveCatalogItem } from '../../components/catalog-drawer/add-product-client';
+import { initialDraft, newItem, type NewCatalogItem } from '../../components/catalog-drawer/add-product-fields';
 
 const PREFIXES = ['office.add_product.', 'office.catalog.category.', 'office.catalog_drawer.sub.'];
 const messages = Object.fromEntries(

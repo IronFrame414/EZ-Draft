@@ -8,8 +8,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   isCatalogCategory,
-  type CatalogCategory,
+  isCustomCategoryKey,
   type CatalogItem,
+  type CustomCategory,
+  type ItemCategory,
   type DrawerCatalog,
   type DrawerItem,
   type ItemConfidence,
@@ -112,13 +114,18 @@ type DrawerRow = Row & {
   project_id: string | null;
   sell_price?: number | string | null;
   discontinued_at?: string | null;
+  supplier?: string | null;
 };
 
+// EZD-1609: the drawer and the item detail also hold the items of the company's custom categories (`custom_...`
+// keys; the item write trigger allows only the company's own). The plain list above keeps to the standard groups.
 export function toDrawerItem(row: DrawerRow): DrawerItem | null {
-  const base = toCatalogItem(row);
+  const custom = isCustomCategoryKey(row.category) ? row.category : null;
+  const base = toCatalogItem(custom === null ? row : { ...row, category: 'cabinets' });
   if (base === null) return null;
   return {
     ...base,
+    category: custom ?? base.category,
     sku: row.sku,
     leadTimeDays: row.lead_time_days,
     createdAt: row.created_at,
@@ -136,12 +143,15 @@ export async function loadDrawerCatalog(
   client: SupabaseClient<Database>,
   options: { withCost: boolean; withSell: boolean },
 ): Promise<DrawerCatalog> {
+  // EZD-1609 (Settled "An item with no lead time uses its supplier's default lead time, which also feeds 'Lead time
+  // under 2 wk'"): the item's supplier name, matched to the company's suppliers ignoring case.
   const columns = [
     DRAWER_COLUMNS,
+    'supplier',
     ...(options.withCost ? ['unit_cost'] : []),
     ...(options.withSell ? ['sell_price'] : []),
   ].join(', ');
-  const [items, tenant, members] = await Promise.all([
+  const [items, tenant, members, suppliers, categories] = await Promise.all([
     client
       .from('catalog_item')
       .select(columns)
@@ -160,8 +170,16 @@ export async function loadDrawerCatalog(
       .eq('permission_key', 'view_projects')
       .eq('granted', true)
       .eq('membership.status', 'active'),
+    client.from('supplier').select('name, default_lead_time_days').not('default_lead_time_days', 'is', null),
+    // EZD-1609: the company's custom categories, for the drawer's category list.
+    client.from('catalog_category').select('key, name').eq('is_custom', true),
   ]);
   if (items.error) throw items.error;
+  if (suppliers.error) throw suppliers.error;
+  if (categories.error) throw categories.error;
+  const supplierLead = new Map(
+    (suppliers.data ?? []).map((x) => [x.name.toLowerCase(), x.default_lead_time_days] as const),
+  );
   if (tenant.error) throw tenant.error;
   if (members.error) throw members.error;
   const stored = effectiveDefaults(
@@ -170,10 +188,25 @@ export async function loadDrawerCatalog(
       : {},
   )[RECENT_KEY];
   return {
-    items: items.data.map(toDrawerItem).filter((i): i is DrawerItem => i !== null),
+    items: items.data
+      .map((row) =>
+        row.lead_time_days === null && row.supplier
+          ? { ...row, lead_time_days: supplierLead.get(row.supplier.trim().toLowerCase()) ?? null }
+          : row,
+      )
+      .map(toDrawerItem)
+      .filter((i): i is DrawerItem => i !== null),
     library: { name: tenant.data?.name ?? '', sharedWith: members.count ?? 0 },
     recentlyAddedWindow: typeof stored === 'number' ? stored : RECENTLY_ADDED_DEFAULT_DAYS,
+    customCategories: customCategoriesOf(categories.data ?? []),
   };
+}
+
+/** The custom rows of catalog_category as the drawer and the pick lists show them: by name. */
+export function customCategoriesOf(rows: readonly { key: string; name: string | null }[]): CustomCategory[] {
+  return rows
+    .flatMap((c) => (isCustomCategoryKey(c.key) && c.name !== null ? [{ key: c.key, name: c.name }] : []))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 // The registry default (S09 Decision 11 "Last 30 days").
@@ -211,12 +244,15 @@ export async function loadCatalogSpecs(
 //     Price with See company costs, else from the read's page price.
 // The read row goes once the item is in (the card saved). Returns the item as the drawer reads it, or null when the read
 // is not the caller's (gone, or another member's). The company is the read's (RLS: the claim tenant).
+// EZD-1609 (vault/build/assumptions/EZD-1609.md: Add product on the company catalog page, Settings > Catalog > Open
+// catalog): an item typed by hand has no read (`readId` null) and no project (`projectId` null); it is a company
+// library item with no found image and no page price, so its sell comes only from a cost the member typed.
 export type NewItemInput = {
-  projectId: string;
+  projectId: string | null;
   library: boolean;
-  readId: string;
+  readId: string | null;
   name: string;
-  category: CatalogCategory;
+  category: ItemCategory;
   subcategory: string | null;
   brand: string | null;
   model: string | null;
@@ -239,23 +275,48 @@ export type NewItemInput = {
 // S09 Decision 4 (EZD-1608 moved it to lib/catalog/price-check.ts, shared with the price check list).
 export { sellFrom };
 
+/** EZD-1617: the company's default markup for a category (S15e Pricing); null for none. RLS: the claim tenant. */
+async function categoryMarkup(client: SupabaseClient<Database>, category: string): Promise<number | null> {
+  const { data, error } = await client
+    .from('catalog_category')
+    .select('markup_pct')
+    .eq('key', category)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.markup_pct === null || data?.markup_pct === undefined ? null : Number(data.markup_pct);
+}
+
 export async function createCatalogItem(
   client: SupabaseClient<Database>,
   input: NewItemInput,
   money: { seeCosts: boolean; seeSell: boolean },
 ): Promise<{ item: DrawerItem; tenantId: string } | null> {
-  const read = await client
-    .from('catalog_read')
-    .select('id, tenant_id, project_id, thumb_path, texture_path, page_cost')
-    .eq('id', input.readId)
-    .maybeSingle();
-  if (read.error) throw read.error;
-  if (read.data === null || read.data.project_id !== input.projectId) return null;
-  const pageCost = read.data.page_cost === null ? null : Number(read.data.page_cost);
+  let source: { tenant_id: string; thumb_path: string | null; texture_path: string | null; page_cost: number | string | null };
+  if (input.readId === null) {
+    // Typed by hand: the company is the caller's own (RLS shows a member one tenant row).
+    const tenant = await client.from('tenant').select('id').maybeSingle();
+    if (tenant.error) throw tenant.error;
+    if (tenant.data === null || input.projectId !== null) return null;
+    source = { tenant_id: tenant.data.id, thumb_path: null, texture_path: null, page_cost: null };
+  } else {
+    const read = await client
+      .from('catalog_read')
+      .select('id, tenant_id, project_id, thumb_path, texture_path, page_cost')
+      .eq('id', input.readId)
+      .maybeSingle();
+    if (read.error) throw read.error;
+    if (read.data === null || input.projectId === null || read.data.project_id !== input.projectId) return null;
+    source = read.data;
+  }
+  const pageCost = source.page_cost === null ? null : Number(source.page_cost);
   const cost = money.seeCosts ? (input.unitCost ?? null) : null;
   const markup = money.seeSell ? (input.markupPct ?? null) : null;
   const sellBase = money.seeCosts ? cost : pageCost;
-  const sell = money.seeSell && sellBase !== null && markup !== null ? sellFrom(sellBase, markup) : null;
+  // EZD-1617 (S09 Decision 4; assumptions EZD-1617 Settled "New items with no markup take the category's"): with no
+  // markup of its own the item's sell comes from its category's default markup; its markup_pct stays null.
+  const sellMarkup =
+    markup ?? (money.seeSell && sellBase !== null ? await categoryMarkup(client, input.category) : null);
+  const sell = money.seeSell && sellBase !== null && sellMarkup !== null ? sellFrom(sellBase, sellMarkup) : null;
   const confidence = { ...input.aiConfidence };
   // The price row's reason is free text from the page and can state the price (EZD-1603): kept only with costs.
   if (!money.seeCosts) delete confidence.price;
@@ -267,7 +328,7 @@ export async function createCatalogItem(
   const inserted = await client
     .from('catalog_item')
     .insert({
-      tenant_id: read.data.tenant_id,
+      tenant_id: source.tenant_id,
       project_id: input.library ? null : input.projectId,
       category: input.category,
       subcategory: input.subcategory,
@@ -289,17 +350,19 @@ export async function createCatalogItem(
       source_url: input.sourceUrl,
       ai_confidence: confidence as { [key: string]: Json },
       allowance_category: input.allowanceCategory,
-      thumb_path: read.data.thumb_path,
-      texture_path: read.data.texture_path,
+      thumb_path: source.thumb_path,
+      texture_path: source.texture_path,
     })
     .select(columns)
     .single()
     .overrideTypes<DrawerRow, { merge: false }>();
   if (inserted.error) throw inserted.error;
-  const gone = await client.from('catalog_read').delete().eq('id', input.readId);
-  if (gone.error) throw gone.error;
+  if (input.readId !== null) {
+    const gone = await client.from('catalog_read').delete().eq('id', input.readId);
+    if (gone.error) throw gone.error;
+  }
   const item = toDrawerItem(inserted.data);
-  return item === null ? null : { item, tenantId: read.data.tenant_id };
+  return item === null ? null : { item, tenantId: source.tenant_id };
 }
 
 // EZD-1607 (S09 Decisions 4, 8 and 11; Permissions "Cost: See company costs. Sell price, markup and allowance amounts: See
@@ -442,8 +505,8 @@ export type SavedItem = { item: ItemDetail; tenantId: string; projectId: string 
 /**
  * A save of the item detail or a tap on its star. Money: unit_cost only with See company costs, markup_pct only with
  * See sell prices; money the member cannot see is never changed. When the cost or the markup changes, sell is
- * cost × (1 + markup / 100) (Decision 4); with no markup (the category default) sell is cleared; with no cost on record
- * sell stays as it was. `fields` names the changed fields (the event's payload); nothing changed writes nothing.
+ * cost × (1 + markup / 100) (Decision 4); with no markup of its own the category's default markup is used (EZD-1617), and
+ * with neither sell is cleared; with no cost on record sell stays as it was. `fields` names the changed fields (the event's payload); nothing changed writes nothing.
  */
 export async function updateCatalogItem(
   client: SupabaseClient<Database>,
@@ -477,7 +540,9 @@ export async function updateCatalogItem(
     const costValue = 'unit_cost' in update ? update.unit_cost : old.unit_cost;
     const markupValue = 'markup_pct' in update ? update.markup_pct : old.markup_pct;
     const cost = costValue === null || costValue === undefined ? null : Number(costValue);
-    const markup = markupValue === null || markupValue === undefined ? null : Number(markupValue);
+    const own = markupValue === null || markupValue === undefined ? null : Number(markupValue);
+    const categoryKey = (update.category ?? old.category) as string;
+    const markup = own ?? (cost === null ? null : await categoryMarkup(client, categoryKey));
     const sell = markup === null ? null : cost === null ? undefined : sellFrom(cost, markup);
     if (sell !== undefined && !same(old.sell_price, sell)) update.sell_price = sell;
   }

@@ -120,7 +120,8 @@ const ROWS = [
     'Catalog',
     `Settings ${DOT} Catalog`,
     'inventory_2',
-    null,
+    // EZD-1609 (S15e Entry points "Settings nav Catalog (badge = item count)").
+    'items',
   ],
   [
     'render_models',

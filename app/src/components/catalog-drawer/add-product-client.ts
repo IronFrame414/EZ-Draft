@@ -121,8 +121,9 @@ export async function discardCatalogRead(readId: string, fetchFn: typeof fetch =
 // EZD-1606 (S09 Controls "Save to company library", "Add to catalog", "Add and place"): saves the card's item through
 // POST /api/catalog; `library` is the Save to company library box (off: this project only). The chosen Spec sheet PDF
 // and Texture/photo files are not sent (vault/build/assumptions/EZD-1606.md). 201 `{ item }`, else the route's code.
+// EZD-1609: `projectId` null saves an item typed by hand on the company catalog page (company library, no read).
 export async function saveCatalogItem(
-  projectId: string,
+  projectId: string | null,
   library: boolean,
   item: NewCatalogItem,
   fetchFn: typeof fetch = fetch,

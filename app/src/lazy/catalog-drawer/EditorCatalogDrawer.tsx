@@ -32,19 +32,19 @@ import {
   type MouseEvent,
 } from 'react';
 import { dropCatalogItem } from '../../editor/catalog/catalog-drop';
-import { CATALOG_DRAG_TYPE, catalogDragText } from '../../editor/catalog/catalog-place';
+import { CATALOG_CARD_DRAG, CATALOG_DRAG_TYPE, catalogDragText } from '../../editor/catalog/catalog-place';
 import type { DrawerItem, DrawerMay } from '../../lib/catalog/catalog';
 import type { DrawerCacheKey } from '../../lib/catalog/drawer-cache';
 import { useT } from '../../lib/messages';
 import { AddProductCard, type PendingRead } from './AddProductCard';
-import { ItemDetailCard } from './ItemDetailCard';
-import { usePriceChecks } from './PriceChecks';
+import { ItemDetailCard } from '../../components/catalog-drawer/ItemDetailCard';
+import { usePriceChecks } from '../../components/catalog-drawer/PriceChecks';
 import { catalogDropTarget } from '../../editor/catalog/drop-target-of';
 import type { EditorFeatureContext } from '../../editor/features/types';
 import type { ModelStore } from '../../editor/model/model-store';
-import { CatalogDrawer } from './CatalogDrawer';
-import { CatalogStatusItems, type CatalogCounts } from './CatalogStatusItems';
-import { placedCatalogItemIds } from './drawer-filter';
+import { CatalogDrawer } from '../../components/catalog-drawer/CatalogDrawer';
+import { CatalogStatusItems, type CatalogCounts } from '../../components/catalog-drawer/CatalogStatusItems';
+import { placedCatalogItemIds } from '../../components/catalog-drawer/drawer-filter';
 import styles from './EditorCatalogDrawer.module.css';
 
 export type EditorCatalogPartProps =
@@ -179,7 +179,7 @@ function Drawer({
           onClose={onClose}
           onCounts={setCounts}
           cacheKey={cacheKey}
-          canPlace={place !== null}
+          cardDrag={place !== null ? CATALOG_CARD_DRAG : undefined}
           prices={prices}
           onAddProduct={(may) => {
             setDetail(null);

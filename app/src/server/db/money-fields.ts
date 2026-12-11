@@ -42,6 +42,16 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     responseKeys: [],
     source: 'EZD-401; 03c catalog_item; S09 Permissions',
   },
+  // EZD-1617 (S15e Pricing "Default markup % ... Hidden without See sell prices"; 13b R2; assumptions EZD-1617 Settled
+  // "Where the category markup lives"): the category's default markup; the response key is markupPct.
+  {
+    schema: 'public',
+    table: 'catalog_category',
+    column: 'markup_pct',
+    moneyClass: 'sell_price',
+    responseKeys: [],
+    source: 'EZD-1617; S15e Pricing; 13b R2',
+  },
   // EZD-1102 (S15f; 13b R2: render cost and allowance dollars are See company costs).
   {
     schema: 'public',
@@ -152,6 +162,17 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     moneyClass: 'company_cost',
     responseKeys: [],
     source: 'EZD-1117; R24 #18; 13b R2',
+  },
+  // EZD-1618 (Q-0793; 13b R2 "allowance amounts" are See sell prices; assumptions EZD-1618 Settled "Allowance budgets").
+  // GET and PUT /api/projects/[id]/allowance-budgets name it budgetAmount. Not `amount`: the page scan matches the bare
+  // word, which other pages print (assumptions EZD-1618 Open).
+  {
+    schema: 'public',
+    table: 'allowance_budget',
+    column: 'budget_amount',
+    moneyClass: 'sell_price',
+    responseKeys: [],
+    source: 'EZD-1618; Q-0793; 13b R2',
   },
 ];
 

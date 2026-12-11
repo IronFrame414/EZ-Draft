@@ -76,7 +76,14 @@ export async function postClientSend(
   note: string,
   // EZD-1215: `ticks` are the composer's ticked renders, sheet numbers and offers (offers in the contractor's order).
   // EZD-1206: `optionGroups` are the ticked option groups with their uploaded snapshots.
-  opts?: { fetchImpl?: typeof fetch; set?: SendSet | null; ticks?: SendTicks; optionGroups?: SendOptionGroup[] },
+  // EZD-1609: `allowanceSummary` adds the selections PDF's Allowance summary page (See sell prices only).
+  opts?: {
+    fetchImpl?: typeof fetch;
+    set?: SendSet | null;
+    ticks?: SendTicks;
+    optionGroups?: SendOptionGroup[];
+    allowanceSummary?: boolean;
+  },
 ): Promise<SendResult> {
   const fetchImpl = opts?.fetchImpl ?? fetch;
   let res: Response;
@@ -91,6 +98,7 @@ export async function postClientSend(
         ...(opts?.set ? { set: opts.set } : {}),
         ...(opts?.ticks ? { renders: opts.ticks.renders, sheets: opts.ticks.sheets, offers: opts.ticks.offers } : {}),
         ...(opts?.optionGroups && opts.optionGroups.length > 0 ? { optionGroups: opts.optionGroups } : {}),
+        ...(opts?.allowanceSummary === true ? { allowanceSummary: true } : {}),
       }),
     });
     body = await res.json();

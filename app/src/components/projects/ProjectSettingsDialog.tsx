@@ -10,6 +10,9 @@
 // offers FBC 8th ed. with NEC 2020 and By permit date (automatic), and the optional Permit application date sits
 // under it, changed with Edit model like the edition. A failed
 // save keeps the dialog open with a Try again message; a save hands the new settings to `onSaved`.
+// EZD-1618 (Q-0793): Allowances, the project's budget per allowance category, read and saved through
+// /api/projects/[id]/allowance-budgets; shown only when that route answers (See sell prices), with no edit lock. A
+// member who can change only the budgets still gets Save.
 import Link from 'next/link';
 import { Dialog } from 'radix-ui';
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
@@ -22,6 +25,12 @@ import { defaultRow } from '../../lib/defaults/registry';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
 import { PROJECT_ADDRESS_MAX, PROJECT_NAME_MAX, PROJECT_TYPES, SCOPE_OF_WORK_MAX, type ProjectType } from '../../lib/projects/new-project';
+import {
+  budgetChanges,
+  budgetText,
+  type AllowanceBudgetRow,
+  type AllowanceBudgetsAnswer,
+} from '../../lib/projects/allowance-budgets';
 import {
   PROJECT_SETTINGS_DEFAULT_KEYS,
   canSaveAny,
@@ -38,6 +47,7 @@ import type { ProjectProfileAnswer } from '../../lib/submittal-profiles/profiles
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
 import { Icon } from '../icon/Icon';
+import { AllowanceBudgets } from './AllowanceBudgets';
 import { InlineError } from '../states/InlineError';
 import { Skeleton, SkeletonGroup } from '../states/Skeleton';
 import { StateButton } from '../states/StateButton';
@@ -66,6 +76,20 @@ export type Load =
 
 const settingsUrl = (id: string) => `/api/projects/${encodeURIComponent(id)}/settings`;
 const profileUrl = (id: string) => `/api/projects/${encodeURIComponent(id)}/submittal-profile`;
+const budgetsUrl = (id: string) => `/api/projects/${encodeURIComponent(id)}/allowance-budgets`;
+
+/** EZD-1618: the Allowances section's state; null when the member may not see it (or it did not load). */
+export type AllowancesState = {
+  categories: AllowanceBudgetRow[];
+  texts: Record<string, string>;
+  invalid: string[];
+};
+
+const allowancesOf = (a: AllowanceBudgetsAnswer): AllowancesState => ({
+  categories: a.categories,
+  texts: Object.fromEntries(a.categories.map((c) => [c.id, budgetText(c.budgetAmount)])),
+  invalid: [],
+});
 
 export function ProjectSettingsDialog({
   projectId,
@@ -86,6 +110,25 @@ export function ProjectSettingsDialog({
   const [busy, setBusy] = useState(false);
   const [profile, setProfile] = useState<ProjectProfileAnswer | null>(null);
   const [profileId, setProfileId] = useState<string | null>(null);
+  const [allowances, setAllowances] = useState<AllowancesState | null>(null);
+
+  // EZD-1618: read on its own, so a refusal (no See sell prices) leaves the rest of the dialog working.
+  useEffect(() => {
+    let live = true;
+    doFetch(budgetsUrl(projectId), { credentials: 'same-origin', cache: 'no-store' })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const body = (await res.json()) as Partial<AllowanceBudgetsAnswer> | null;
+        return body && Array.isArray(body.categories) ? allowancesOf(body as AllowanceBudgetsAnswer) : null;
+      })
+      .catch(() => null)
+      .then((next) => {
+        if (live) setAllowances(next);
+      });
+    return () => {
+      live = false;
+    };
+  }, [doFetch, projectId, attempt]);
 
   useEffect(() => {
     let live = true;
@@ -115,15 +158,41 @@ export function ProjectSettingsDialog({
 
   const save = async () => {
     if (!settings || !draft || !editable) return;
-    const built = toPatchBody(settings, draft, editable, holding ? lockEpoch : null);
+    const settingsSave = canSaveAny(editable, settings);
+    const built = settingsSave
+      ? toPatchBody(settings, draft, editable, holding ? lockEpoch : null)
+      : ({ ok: true, body: {} } as const);
+    const budgets = allowances ? budgetChanges(allowances.categories, allowances.texts) : null;
+    if (budgets && !budgets.ok) setAllowances((a) => (a ? { ...a, invalid: budgets.invalid } : a));
     if (!built.ok) {
       setFields(built.fields);
       return;
     }
+    if (budgets && !budgets.ok) return;
     setFields({});
     setError(null);
     setBusy(true);
     try {
+      // EZD-1618: the budgets first, through their own route.
+      if (budgets && budgets.ok && budgets.changes.length > 0) {
+        const res = await doFetch(budgetsUrl(projectId), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ budgets: budgets.changes }),
+        });
+        if (!res.ok) {
+          setError('office.project_settings.save_failed');
+          setBusy(false);
+          return;
+        }
+        setAllowances(allowancesOf((await res.json()) as AllowanceBudgetsAnswer));
+      }
+      if (!settingsSave) {
+        setBusy(false);
+        onSaved(settings);
+        return;
+      }
       // EZD-712: the profile first, through its own route; a refusal keeps the dialog open.
       if (editable.details && profile && profileId !== null && profileId !== profile.profileId) {
         const res = await doFetch(profileUrl(projectId), {
@@ -188,6 +257,14 @@ export function ProjectSettingsDialog({
             profile={profile}
             profileId={profileId}
             onProfile={setProfileId}
+            allowances={allowances}
+            onAllowance={(id, value) =>
+              setAllowances((a) =>
+                a
+                  ? { ...a, texts: { ...a.texts, [id]: value }, invalid: a.invalid.filter((x) => x !== id) }
+                  : a,
+              )
+            }
             onDraft={(patch) => setDraft((d) => (d ? { ...d, ...patch } : d))}
             onRetry={() => {
               setLoad({ status: 'loading' });
@@ -226,6 +303,9 @@ export type ProjectSettingsContentProps = {
   profile?: ProjectProfileAnswer | null;
   profileId?: string | null;
   onProfile?: (id: string) => void;
+  // EZD-1618: the Allowances section (absent or null: not shown).
+  allowances?: AllowancesState | null;
+  onAllowance?: (id: string, text: string) => void;
   onDraft: (patch: Partial<ProjectSettingsDraft>) => void;
   onRetry: () => void;
   onSave: () => void;
@@ -247,6 +327,8 @@ export function ProjectSettingsContent({
   profile = null,
   profileId = null,
   onProfile,
+  allowances = null,
+  onAllowance,
   onDraft: set,
   onRetry,
   onSave,
@@ -257,7 +339,11 @@ export function ProjectSettingsContent({
   const t = useT();
   const settings = load.status === 'ready' ? load.settings : null;
   const editable = settings ? editableFor(settings, holding) : null;
-  const canSave = editable !== null && settings !== null && canSaveAny(editable, settings) && draft !== null;
+  const canSave =
+    editable !== null &&
+    settings !== null &&
+    draft !== null &&
+    (canSaveAny(editable, settings) || (allowances !== null && allowances.categories.length > 0));
   const fieldError = (key: string) =>
     fields[key] ? (
       <p className={styles.error} data-testid="project-settings-field-error" data-key={key}>
@@ -513,6 +599,14 @@ export function ProjectSettingsContent({
             })}
           </div>
         </section>
+        {allowances ? (
+          <AllowanceBudgets
+            categories={allowances.categories}
+            texts={allowances.texts}
+            invalid={allowances.invalid}
+            onChange={(id, text) => onAllowance?.(id, text)}
+          />
+        ) : null}
       </div>
     );
   }

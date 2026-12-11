@@ -877,7 +877,16 @@
     "EZD-1413",
     "EZD-1414",
     "EZD-1412",
-    "EZD-1503"
+    "EZD-1503",
+    "EZD-1609",
+    "EZD-1618",
+    "EZD-1705",
+    "EZD-1617",
+    "EZD-1709a",
+    "EZD-1709b",
+    "EZD-2086",
+    "EZD-1709c",
+    "EZD-2087"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5275,6 +5284,78 @@
       "ts": "2026-12-10T23:31:13Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1609",
+      "title": "Catalog settings",
+      "commit": "0f724ae52",
+      "ts": "2026-12-11T03:21:02Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1618",
+      "title": "Allowance budgets per project",
+      "commit": "df3500ac3",
+      "ts": "2026-12-11T04:14:40Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1705",
+      "title": "Security review",
+      "commit": "85a6d2e51",
+      "ts": "2026-12-11T05:10:15Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1617",
+      "title": "Catalog settings: markup per category and edge library",
+      "commit": "fefcc6b13",
+      "ts": "2026-12-11T06:40:10Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1709a",
+      "title": "Screen states: Projects and Settings",
+      "commit": "4d29ac7d0",
+      "ts": "2026-12-11T07:51:31Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-1709b",
+      "title": "Screen states: editor tabs",
+      "commit": "ddf79d85d",
+      "ts": "2026-12-11T09:52:32Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2086",
+      "title": "Fix: the send-options database test (EZD-1206) fails when a random test id or time happens to contain a cost number like 9871",
+      "commit": "4edd06a98",
+      "ts": "2026-12-11T12:05:18Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-1709c",
+      "title": "Screen states: phone and client screens",
+      "commit": "e45b285b1",
+      "ts": "2026-12-11T13:25:09Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2087",
+      "title": "Fix: the render angle browser tests (EZD-1106) fail on the GitHub runner and lane gates: HEIC Before stays a blob, and orbit does not reach 50°",
+      "commit": "2420f4d43",
+      "ts": "2026-12-11T13:54:53Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5405,7 +5486,8 @@
     "EZD-1211": 2,
     "EZD-1407": 2,
     "EZD-2082": 2,
-    "EZD-1413": 1
+    "EZD-1413": 1,
+    "EZD-1714": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -5997,12 +6079,36 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1714": {
+      "ts": "2026-12-11T10:43:05Z",
+      "reason": "review still failing after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
-  "running": {},
-  "advisories_checked_at": "2026-12-10T18:16:24Z",
+  "running": {
+    "EZD-1706": {
+      "lane": 3,
+      "title": "Event log coverage",
+      "started": "2026-12-11T12:05:28Z",
+      "develop": "b5e8bf394",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 97263,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 1144,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
+  "advisories_checked_at": "2026-12-11T12:17:30Z",
   "hold": {},
-  "perf_trend_at": "2026-12-10T13:10:30Z",
+  "perf_trend_at": "2026-12-11T13:10:34Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -6292,6 +6398,6 @@
       "by": "overwatch"
     }
   ],
-  "backups_checked_at": "2026-12-10T11:42:50Z",
+  "backups_checked_at": "2026-12-11T11:43:29Z",
   "interrupted": {}
 }

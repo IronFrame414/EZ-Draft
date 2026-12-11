@@ -37,6 +37,22 @@ export function isCatalogCategory(v: string): v is CatalogCategory {
   return (CATALOG_CATEGORIES as readonly string[]).includes(v);
 }
 
+// EZD-1609 (S15e Categories; vault/build/assumptions/EZD-1609.md Settled "Where custom categories are stored": "a
+// standard key, or a custom key of the same company"): a company's own category is a catalog_category row whose key
+// starts `custom_`. An item of the drawer, the item detail and Add product has a standard or a custom category; the
+// pickers, sheets and placement read the standard groups only (CatalogItem).
+export type CustomCategoryKey = `custom_${string}`;
+export type ItemCategory = CatalogCategory | CustomCategoryKey;
+const CUSTOM_KEY = /^custom_[a-z0-9_]{0,33}$/;
+export function isCustomCategoryKey(v: string): v is CustomCategoryKey {
+  return CUSTOM_KEY.test(v);
+}
+export function isItemCategory(v: string): v is ItemCategory {
+  return isCatalogCategory(v) || isCustomCategoryKey(v);
+}
+/** A company's custom category: its key and the name the company gave it. */
+export type CustomCategory = { key: CustomCategoryKey; name: string };
+
 // The R23 seed line rows in their order (S04 library rows B, DB, SB, W, F); other sub-categories follow by name.
 export const CABINET_SUBCATEGORY_ORDER = ['base', 'drawer_base', 'sink_base', 'wall', 'filler'] as const;
 
@@ -80,7 +96,8 @@ function subRank(sub: string | null): number {
 
 const text = (a: string | null, b: string | null) => (a ?? '').localeCompare(b ?? '');
 
-export function compareItems(a: CatalogItem, b: CatalogItem): number {
+type Ordered = Pick<CatalogItem, 'id' | 'subcategory' | 'width' | 'name' | 'model'>;
+export function compareItems(a: Ordered, b: Ordered): number {
   return (
     subRank(a.subcategory) - subRank(b.subcategory) ||
     text(a.subcategory, b.subcategory) ||
@@ -138,7 +155,9 @@ export function sizeText(item: Pick<CatalogItem, 'width' | 'depth' | 'height'>):
 // EZD-1601 (S09 Data shown; Controls "Product card", "Lead time under 2 wk", "Recently added", "Standard spec",
 // "In this project"): what the catalog drawer reads of each item beyond the picker's fields. `sellPrice` is sent
 // only to a member with See sell prices (absent otherwise; null when the item has none on record).
-export type DrawerItem = CatalogItem & {
+export type DrawerItem = Omit<CatalogItem, 'category'> & {
+  // EZD-1609: a standard category or one of the company's custom ones.
+  category: ItemCategory;
   sku: string | null;
   leadTimeDays: number | null;
   createdAt: string;
@@ -161,6 +180,8 @@ export type DrawerCatalog = {
   // EZD-1606: what the caller may do in the drawer (Add product needs Edit catalog; the card's Sell price and Markup rows
   // need See sell prices), so the editor's drawer hosts the Add product card without the page reading permissions.
   may?: DrawerMay;
+  // EZD-1609: the company's custom categories, by name; absent in a read kept from before they were sent.
+  customCategories?: CustomCategory[];
 };
 
 export type DrawerMay = { editCatalog: boolean; seeSellPrices: boolean };
@@ -189,7 +210,7 @@ export type ItemDetail = DrawerItem & {
 // The fields an item detail save may change (PATCH /api/catalog/[id]); money keys only as the member's switches allow.
 export type ItemEdit = {
   name?: string;
-  category?: CatalogCategory;
+  category?: ItemCategory;
   subcategory?: string | null;
   brand?: string | null;
   model?: string | null;

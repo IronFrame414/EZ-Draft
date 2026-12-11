@@ -37,7 +37,7 @@ import {
   type Point,
   type WallObject,
 } from '@ezdraft/geometry';
-import type { CatalogCategory } from '../../lib/catalog/catalog';
+import type { ItemCategory } from '../../lib/catalog/catalog';
 import { cabinetView, cabinetLibraryInsertChanges } from '../cabinets/cabinet-view';
 import { LIBRARY_ROWS, type LibraryRow } from '../cabinets/cabinet-library';
 import type { Change } from '../model/patches';
@@ -51,7 +51,8 @@ export const CATALOG_DRAG_TYPE = 'application/x-ezdraft-catalog-item';
 // What a card drag carries: the item's id, group, sub-category and size (inches; null when not on record).
 export type CatalogDrag = {
   id: string;
-  category: CatalogCategory;
+  // A custom category's items (EZD-1609) place nothing.
+  category: ItemCategory;
   subcategory: string | null;
   width: number | null;
   depth: number | null;
@@ -118,6 +119,10 @@ export function catalogDragText(item: CatalogDrag): string | null {
   });
 }
 
+// EZD-1609: what the editor hands the drawer's cards so they drag (components/catalog-drawer ProductCard `drag`); the drawer
+// itself imports no placement code, so the company catalog page loads none.
+export const CATALOG_CARD_DRAG = { type: CATALOG_DRAG_TYPE, text: catalogDragText } as const;
+
 // A catalog item id: the link fields are uuids, so anything else is not placed.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -136,7 +141,7 @@ export function readCatalogDrag(text: string): CatalogDrag | null {
   if (typeof o.id !== 'string' || !UUID.test(o.id) || typeof o.category !== 'string') return null;
   const drag: CatalogDrag = {
     id: o.id,
-    category: o.category as CatalogCategory,
+    category: o.category as ItemCategory,
     subcategory: typeof o.subcategory === 'string' ? o.subcategory : null,
     width: num(o.width),
     depth: num(o.depth),

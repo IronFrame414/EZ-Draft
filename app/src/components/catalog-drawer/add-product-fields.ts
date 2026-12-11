@@ -8,7 +8,7 @@
 // Name and Category are required. Saving (Save to company library, Add to catalog, Add and place) is EZD-1606: it takes
 // `newItem` of a draft that `canAdd` passes.
 import { FIXTURE_KINDS, parseLength } from '@ezdraft/geometry';
-import { formatInches, type CatalogCategory, type ItemDetail, type ItemEdit } from '../../lib/catalog/catalog';
+import { formatInches, type ItemCategory, type ItemDetail, type ItemEdit } from '../../lib/catalog/catalog';
 import {
   READ_ROWS,
   type CatalogRead,
@@ -44,9 +44,10 @@ export type Utility = 'gas' | 'water' | 'drain';
 export const UTILITIES: readonly Utility[] = ['gas', 'water', 'drain'];
 
 export type FieldDraft = {
-  readId: string;
+  // The read the card's fields came from; an item detail holds the item's id; null for an item typed by hand (EZD-1609).
+  readId: string | null;
   values: Readonly<Record<TextField, string>>;
-  category: CatalogCategory | null;
+  category: ItemCategory | null;
   volts: Volts;
   utilities: Readonly<Record<Utility, boolean>>;
   specSheet: File | null;
@@ -110,6 +111,22 @@ export function initialDraft(read: CatalogRead): FieldDraft {
   return { ...draft, levels };
 }
 
+/** EZD-1609: the fields of an item typed by hand (the company catalog's Add product): all empty, nothing to confirm. */
+export function blankDraft(): FieldDraft {
+  return {
+    readId: null,
+    values: { ...EMPTY_VALUES },
+    category: null,
+    volts: '',
+    utilities: { gas: false, water: false, drain: false },
+    specSheet: null,
+    texture: null,
+    levels: {},
+    confirmed: [],
+    edited: [],
+  };
+}
+
 /** True when the row holds a value. */
 export function rowHasValue(draft: FieldDraft, row: ReadRow): boolean {
   if (row === 'category') return draft.category !== null;
@@ -152,7 +169,7 @@ export function editField(draft: FieldDraft, field: TextField, value: string): F
 }
 
 /** A new category: the sub-category starts empty; the Category row is confirmed. */
-export function editCategory(draft: FieldDraft, category: CatalogCategory | null): FieldDraft {
+export function editCategory(draft: FieldDraft, category: ItemCategory | null): FieldDraft {
   return {
     ...draft,
     category,
@@ -282,7 +299,7 @@ export function draftSellCents(draft: FieldDraft): number | null {
 
 // Settled "Appliance rows": Appliances, and Plumbing fixtures whose sub-category is a fixture kind.
 const FIXTURE_KIND_SET: ReadonlySet<string> = new Set(FIXTURE_KINDS);
-export function hasApplianceRows(category: CatalogCategory | null, subcategory: string): boolean {
+export function hasApplianceRows(category: ItemCategory | null, subcategory: string): boolean {
   if (category === 'appliances') return true;
   return category === 'plumbing_fixtures' && FIXTURE_KIND_SET.has(subcategory.trim());
 }
@@ -318,9 +335,10 @@ export type InstallSpecs = {
 };
 
 export type NewCatalogItem = {
-  readId: string;
+  // null for an item typed by hand on the company catalog page (EZD-1609).
+  readId: string | null;
   name: string;
-  category: CatalogCategory;
+  category: ItemCategory;
   subcategory: string | null;
   brand: string | null;
   model: string | null;

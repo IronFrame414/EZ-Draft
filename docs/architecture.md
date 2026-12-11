@@ -733,7 +733,7 @@ EZD-020 (vault/plans/EZD-020.md Steps 1-4); 11 Performance (Budgets Download siz
 | `exporters/` | GLB and USDZ (or a worker in `app/src/workers/`) | EZD-1014 |
 | `sheets/` | sheet renderer (`createSheetRenderer`: the open sheet's SVG from the sheet worker `app/src/workers/sheet.worker.ts`, job `sheet-svg` in `sheet-job.ts`, built by `sheetSvg` in `packages/geometry/src/drawing/sheet-svg.ts`; loaded by the Sheets screen on the first plan sheet it draws, and only while Sheets is shown) | EZD-702b |
 | `detail-editor/` | Detail editor | EZD-801 |
-| `catalog-drawer/` | catalog drawer | EZD-1601 |
+| `catalog-drawer/` | the catalog drawer over the editor canvas and the Add product card. The drawer, its cards and the item detail card are in `app/src/components/catalog-drawer/` (no editor code), because the company catalog page `/settings/catalog/items` shows them in an office first load (EZD-1609) | EZD-1601 |
 | `reference/` | reference drawing in Plan | EZD-901b |
 | `my-profile/` | My profile dialog | EZD-108 |
 | `new-project/` | New project wizard, through `newProjectModule` (`components/projects/NewProjectLoader.tsx`) when New project is opened | EZD-1999 |

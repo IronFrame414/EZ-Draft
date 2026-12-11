@@ -89,6 +89,123 @@ function keysOf(value: unknown, out: string[] = []): string[] {
 const moneyKeys = (value: unknown) =>
   keysOf(value).filter((k) => MONEY_KEYS.has(norm(k)) || /cost|sell|markup|price|delta/i.test(k));
 
+// EZD-2086: the no-cost check. The client answers also hold random text (UUIDs, test names such as
+// "EZD-006 test 5757fbb4 1", signed link tokens, sent times), so a bare `not.toContain('9871')` failed whenever one of
+// them held those digits by chance. The check proves that no cost reaches the client, not that the digits appear
+// nowhere: it looks for each cost only as money-shaped text, that is a number standing on its own (not inside a longer
+// run of letters, digits, "_" or "-", which is what an id, a hex name or a token is), with or without a sign, a
+// currency mark, thousands separators or cents, after clock times are taken out ("10:19:29.613+00" is not $29,613).
+// Number-typed JSON values are caught the same way (`"x":9871.23` stands on its own in the text).
+// AC-EZD-2086-4: this file, with the three tests below and the database test that uses costLeaks, runs in the gate's
+// test step (scripts/check.mjs); with them passing the gate no longer fails on this check.
+const UNIT_COSTS = { A: 9871.23, B: 8762.34, C: 7653.45 } as const;
+const QTY = 3;
+// Each unit cost and each line total (qty × unit cost: 29613.69 for A), as the app could write it: whole dollars
+// (cut or rounded; cents follow as ".23" or ",23") and integer cents.
+const COST_NUMBERS = [
+  ...new Set(
+    Object.values(UNIT_COSTS).flatMap((cost) => {
+      const unit = Math.round(cost * 100);
+      return [unit, unit * QTY].flatMap((cents) => [Math.floor(cents / 100), Math.round(cents / 100), cents]);
+    }),
+  ),
+];
+// 29613 -> 29[,. ]?613: the thousands separators of the en and es number formats, or none.
+const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '[,.\\u00a0\\u202f]?');
+const COST_PATTERN = new RegExp(
+  `(?<![0-9A-Za-z_-])[-\\u2212]?(?:${COST_NUMBERS.map(grouped).join('|')})(?![0-9A-Za-z_])`,
+  'g',
+);
+const CLOCK_TIME = /\d{2}:\d{2}:\d{2}(?:\.\d+)?/g;
+const costLeaks = (text: string): string[] => text.replace(CLOCK_TIME, ' ').match(COST_PATTERN) ?? [];
+
+describe('EZD-2086 the no-cost check of the client answers', () => {
+  it('AC-EZD-2086-2: finds every option cost and the 29613 total in any form the app writes money', () => {
+    for (const leak of [
+      '9871.23',
+      '9871',
+      '8762.34',
+      '8762',
+      '7653.45',
+      '7653',
+      '29613',
+      '29613.69',
+      '$9,871.23',
+      '$9871',
+      '-$8,762.34',
+      '+$7,653.45',
+      '$29,613.69',
+      '$29,614',
+      '9.871,23 US$',
+      '29 613,69',
+      '987123',
+      '{"unitCost":9871.23}',
+      '{"total":29613.69,"qty":3}',
+      '{"lines":[{"unit_cost":"7653.45"}]}',
+      '{"amountCents":2961369}',
+      'Beam lumber 3 x 8762.34 = 26287.02',
+      'sent 2026-12-11T10:19:29.613Z total 29613',
+    ]) {
+      expect(costLeaks(leak), leak).not.toEqual([]);
+    }
+  });
+
+  it('AC-EZD-2086-1: is not tripped by the digits inside a random id, test name, token or time', () => {
+    for (const harmless of [
+      '5757fbb4-9871-4b1c-8762-7653aa29613b',
+      '98710000-0000-4000-8000-000000009871',
+      'a9871fbb-0000-4000-8000-00000029613f',
+      'EZD-006 test 9871fbb4 1',
+      'EZD-006 test 5759871b 1',
+      'EZD-006 test 00009871 2',
+      'EZD-006 test 29613000 3',
+      'member-87629871@example.test',
+      '2026-12-11T10:19:29.613Z',
+      '2026-12-11T10:19:29.613+00:00',
+      '2026-12-11 10:19:29.613+00',
+      '2026-12-11T10:19:26.287+00:00',
+      '2026-12-11T09:08:07.987123+00:00',
+      '2026-12-11T09:08:09.871Z',
+      '{"sentAt":"2026-12-11T10:19:29.613+00:00","versionNo":1}',
+      '/object/sign/exports/t/p/sent/s/option-A-1600.jpg?token=eyJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ4OTg3MSJ9.x9871_7653-8762y',
+      '{"exp":1765439871,"iat":1765429613}',
+    ]) {
+      expect(costLeaks(harmless), harmless).toEqual([]);
+    }
+  });
+
+  // AC-EZD-2086-3 (20 runs in a row): what differs from one run of the database test to the next is only its random
+  // ids, test names and times, so 20 runs' worth of them, each with every cost number forced into every place of a
+  // UUID, a hex test name and the fraction of a sent time, never trip the check. The 20 real runs against the local
+  // database are run by the builder (20 of 20 on 2026-12-11) and cannot be a test of their own.
+  it('AC-EZD-2086-3: 20 runs of random ids, test names and times, with the cost digits forced in, never trip it', () => {
+    const put = (host: string, at: number, digits: string) => host.slice(0, at) + digits + host.slice(at + digits.length);
+    const hex = (n: number) => randomUUID().replace(/-/g, '').slice(0, n);
+    for (let run = 0; run < 20; run += 1) {
+      const texts: string[] = [];
+      const pad = String(randomInt(0, 60)).padStart(2, '0');
+      for (const digits of COST_NUMBERS.map(String)) {
+        for (let at = 0; at + digits.length <= 32; at += 1) {
+          const h = put(hex(32), at, digits);
+          texts.push(`${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`);
+        }
+        for (let at = 0; at + digits.length <= 8; at += 1) {
+          texts.push(`EZD-006 test ${put(hex(8), at, digits)} ${randomInt(1, 9)}`);
+          texts.push(`member-${put(hex(8), at, digits)}@example.test`);
+        }
+        // Whole seconds and the fraction, as JavaScript ("…29.613Z") and Postgres ("…29.613+00:00") write a time.
+        const frac = digits.slice(2, 8);
+        for (const zone of ['Z', '+00:00', '+00']) {
+          texts.push(`2026-12-11T${pad}:${pad}:${digits.slice(0, 2)}.${frac}${zone}`);
+          texts.push(`2026-12-11 ${pad}:${pad}:${pad}.${digits.slice(0, 6)}${zone}`);
+        }
+      }
+      const snapshot = JSON.stringify({ ids: texts, sentAt: new Date().toISOString(), versionNo: 1 });
+      expect(costLeaks(snapshot)).toEqual([]);
+    }
+  });
+});
+
 describe('EZD-1206 Send options to client (database)', () => {
   let tenant = '';
   let other = '';
@@ -183,10 +300,10 @@ describe('EZD-1206 Send options to client (database)', () => {
     });
     expect(saved.error).toBeNull();
     // Internal cost lines with numbers found nowhere else (S07 "Option cost detail"); they must never reach the client.
-    for (const [l, cost] of [['A', 9871.23], ['B', 8762.34], ['C', 7653.45]] as const) {
+    for (const [l, cost] of Object.entries(UNIT_COSTS)) {
       await sql`
         insert into public.design_option_cost_line (tenant_id, project_id, option_id, item, qty, unit_cost)
-        values (${tenant}::uuid, ${project}::uuid, ${options[l]!}::uuid, 'Beam lumber', 3, ${cost})`;
+        values (${tenant}::uuid, ${project}::uuid, ${options[l]!}::uuid, 'Beam lumber', ${QTY}, ${cost})`;
     }
   }, 240000);
 
@@ -326,7 +443,8 @@ describe('EZD-1206 Send options to client (database)', () => {
         /* not JSON: the text check below still applies */
       }
       expect(moneyKeys(body)).toEqual([]);
-      for (const n of ['9871.23', '9871', '8762.34', '8762', '7653.45', '7653', '29613']) expect(text).not.toContain(n);
+      // No cost as money-shaped text (EZD-2086: see costLeaks; random ids, names and times cannot trip it).
+      expect(costLeaks(text)).toEqual([]);
     }
 
     // The anon storage policy (CLAUDE.md rule 4): the signed-out server signs a sent option snapshot behind the live

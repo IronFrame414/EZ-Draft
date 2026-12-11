@@ -15,7 +15,7 @@ import {
   signIn,
   type Session,
 } from '../../../test-harness/rls/fixtures';
-import { filterDrawer } from '../../lazy/catalog-drawer/drawer-filter';
+import { filterDrawer } from '../../components/catalog-drawer/drawer-filter';
 import type { Database } from '../db/database.types';
 import {
   deleteCatalogItem,

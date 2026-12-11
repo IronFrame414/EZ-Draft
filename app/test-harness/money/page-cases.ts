@@ -30,6 +30,8 @@ const PAGE_FILES = [
   'app/src/app/(office)/settings/[section]/page.tsx',
   'app/src/app/(office)/settings/billing/page.tsx',
   'app/src/app/(office)/settings/catalog/page.tsx',
+  // EZD-1609: the company catalog (Open catalog).
+  'app/src/app/(office)/settings/catalog/items/page.tsx',
   'app/src/app/(office)/settings/code-edition/page.tsx',
   // EZD-1710: the printable code rule table.
   'app/src/app/(office)/settings/code-edition/print/page.tsx',

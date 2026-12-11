@@ -156,6 +156,7 @@ export function SendDialog({
       set: sendSet,
       ...(composed === null ? {} : { ticks: composed.ticks }),
       ...(optionGroups.length > 0 ? { optionGroups } : {}),
+      ...(composed?.allowanceSummary === true ? { allowanceSummary: true } : {}),
     });
     if (r.ok) {
       // Copy link beside Send options to client: only after a send that Send options to client asked for.

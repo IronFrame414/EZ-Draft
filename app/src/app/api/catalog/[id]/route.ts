@@ -11,7 +11,7 @@
 //   DELETE: 401, 403 without Edit catalog, 404 catalog_item_not_found, then 204: the item is hidden (deleted_at), and
 //        catalog_item.updated names the field `deleted` (vault/build/assumptions/EZD-1607.md).
 import { z } from 'zod';
-import { CATALOG_CATEGORIES, type CatalogCategory } from '../../../../lib/catalog/catalog';
+import { CATALOG_CATEGORIES, isCustomCategoryKey, type ItemCategory } from '../../../../lib/catalog/catalog';
 import { endedSessionResponse } from '../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../server/auth/supabase-server';
 import {
@@ -37,6 +37,15 @@ const fail = (status: number, code: string, messageKey = `error.${code}`) =>
 const notFound = () => fail(404, 'catalog_item_not_found');
 
 async function failure(e: unknown): Promise<Response> {
+  // EZD-1609: the item write trigger refused a category that is neither standard nor one of the company's own.
+  if (
+    e !== null &&
+    typeof e === 'object' &&
+    (e as { code?: unknown }).code === '23514' &&
+    (e as { message?: unknown }).message === 'catalog_item_category'
+  ) {
+    return fail(400, 'invalid_input');
+  }
   if (e !== null && typeof e === 'object' && (e as { code?: unknown }).code === '42501') {
     const ended = await endedSessionResponse(e);
     return ended ?? fail(403, 'permission_denied', 'error.not_authorized');
@@ -48,7 +57,7 @@ async function failure(e: unknown): Promise<Response> {
 }
 
 async function emitUpdated(
-  payload: { itemId: string; category: CatalogCategory; fields: string[] },
+  payload: { itemId: string; category: ItemCategory; fields: string[] },
   ctx: { tenantId: string; projectId: string | null; actorId: string },
 ): Promise<void> {
   try {
@@ -84,7 +93,8 @@ const span = z.strictObject({ width: length, depth: length });
 const editSchema = z
   .strictObject({
     name: z.string().trim().min(1).max(200),
-    category: z.enum(CATALOG_CATEGORIES),
+    // EZD-1609: a standard key, or a custom key (the item write trigger checks it is the company's own).
+    category: z.union([z.enum(CATALOG_CATEGORIES), z.string().refine(isCustomCategoryKey)]),
     subcategory: text(80),
     brand: text(120),
     model: text(120),
@@ -147,7 +157,7 @@ export async function DELETE(_request: Request, ctx: Ctx): Promise<Response> {
     const gone = await deleteCatalogItem(createSessionClient(), id);
     if (gone === null) return notFound();
     await emitUpdated(
-      { itemId: id, category: gone.category as CatalogCategory, fields: ['deleted'] },
+      { itemId: id, category: gone.category as ItemCategory, fields: ['deleted'] },
       { tenantId: gone.tenantId, projectId: gone.projectId, actorId: p.session.appUserId },
     );
     return new Response(null, { status: 204, headers });

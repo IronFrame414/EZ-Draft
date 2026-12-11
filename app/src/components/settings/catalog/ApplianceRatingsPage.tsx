@@ -92,34 +92,19 @@ const same = (a: readonly RatingDraft[], b: readonly RatingDraft[]) =>
     );
   });
 
-export function ApplianceRatingsPage({
-  initial,
-  fetchImpl,
-}: {
-  initial: readonly ApplianceRating[];
-  fetchImpl?: typeof fetch;
-}) {
-  const t = useT();
+/** EZD-1609: the card's draft state and save, so the Catalog settings page can share one footer (S15e "Save | Footer |
+ * Saves catalog settings"). */
+export function useApplianceRatingsDraft(initial: readonly ApplianceRating[], fetchImpl?: typeof fetch) {
   const router = useRouter();
-  const online = useOnline();
   const [saved, setSaved] = useState<RatingDraft[]>(() => draftsOf(initial));
   const [drafts, setDrafts] = useState<RatingDraft[]>(() => draftsOf(initial));
-  const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
-
-  const readOnly = !online;
   const dirty = !same(drafts, saved);
   const rows = ratingsOf(drafts);
-  const unused = useMemo(
-    () => APPLIANCE_TYPES.filter((type) => !drafts.some((d) => d.applianceType === type)),
-    [drafts],
-  );
 
+  /** Saves when dirty; true when there is nothing left to save. */
   const save = useCallback(async (): Promise<boolean> => {
     if (!dirty) return true;
     if (rows === null) return false;
-    setSaving(true);
-    setSaveFailed(false);
     try {
       const res = await (fetchImpl ?? fetch)('/api/settings/appliance-ratings', {
         method: 'PUT',
@@ -136,17 +121,32 @@ export function ApplianceRatingsPage({
         router.refresh();
         return true;
       }
-      setSaveFailed(true);
       return false;
     } catch {
-      setSaveFailed(true);
       return false;
-    } finally {
-      setSaving(false);
     }
   }, [dirty, rows, fetchImpl, router]);
 
-  useUnsavedChanges(dirty, save);
+  const discard = useCallback(() => setDrafts(saved), [saved]);
+  return { drafts, setDrafts, dirty, valid: rows !== null, save, discard };
+}
+
+export type ApplianceRatingsDraft = ReturnType<typeof useApplianceRatingsDraft>;
+
+/** The Appliance rating defaults card (board S15eCatalog). */
+export function ApplianceRatingsCard({
+  draft,
+  readOnly,
+}: {
+  draft: ApplianceRatingsDraft;
+  readOnly: boolean;
+}) {
+  const t = useT();
+  const { drafts, setDrafts } = draft;
+  const unused = useMemo(
+    () => APPLIANCE_TYPES.filter((type) => !drafts.some((d) => d.applianceType === type)),
+    [drafts],
+  );
 
   const edit = (i: number, patch: Partial<RatingDraft>) =>
     setDrafts((ds) => ds.map((d, j) => (j === i ? { ...d, ...patch } : d)));
@@ -171,7 +171,228 @@ export function ApplianceRatingsPage({
         amps: '',
       },
     ]);
-  const buttonsOff = readOnly || saving || !dirty;
+
+  return (
+    <section
+      className={styles.card}
+      data-testid="appliance-ratings"
+      aria-labelledby="appliance-ratings-title"
+    >
+      <div className={styles.head}>
+        <h2 className={styles.title} id="appliance-ratings-title">
+          {t('office.appliance_ratings.title')}
+        </h2>
+        <span className={styles.owner}>{t('office.appliance_ratings.owner_enters')}</span>
+      </div>
+      <p className={styles.hint}>{t('office.appliance_ratings.hint')}</p>
+      {drafts.length === 0 ? (
+        <EmptyState className={styles.empty} data-testid="appliance-ratings-empty">
+          {t('office.appliance_ratings.empty')}
+        </EmptyState>
+      ) : (
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">{t('office.appliance_ratings.col_type')}</th>
+              <th scope="col" className={styles.numCol}>
+                {t('office.appliance_ratings.col_volts')}
+              </th>
+              <th scope="col" className={styles.numCol}>
+                {t('office.appliance_ratings.col_amps')}
+              </th>
+              {readOnly ? null : <th className={styles.removeCol} aria-hidden="true" />}
+            </tr>
+          </thead>
+          <tbody>
+            {drafts.map((d, i) => {
+              const ampsBad = d.amps.trim() !== '' && parseAmps(d.amps) === null;
+              const nameBad = d.name.trim() === '';
+              return (
+                <tr
+                  key={d.applianceType}
+                  data-testid="appliance-rating-row"
+                  data-type={d.applianceType}
+                >
+                  <td>
+                    <input
+                      className={`${styles.nameInput} ${nameBad ? styles.invalid : ''}`}
+                      data-testid="appliance-rating-name"
+                      aria-label={t('office.appliance_ratings.col_type')}
+                      aria-invalid={nameBad || undefined}
+                      maxLength={APPLIANCE_NAME_MAX}
+                      disabled={readOnly}
+                      value={d.name}
+                      onChange={(e) => edit(i, { name: e.target.value })}
+                    />
+                    {nameBad ? (
+                      <span className={styles.rowError}>
+                        {t('office.appliance_ratings.name_invalid')}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className={styles.numCol}>
+                    <select
+                      className={styles.voltsSelect}
+                      data-testid="appliance-rating-volts"
+                      aria-label={`${d.name} ${t('office.appliance_ratings.col_volts')}`}
+                      disabled={readOnly}
+                      value={d.volts}
+                      onChange={(e) => edit(i, { volts: Number(e.target.value) })}
+                    >
+                      {APPLIANCE_VOLTS.map((v) => (
+                        <option key={v} value={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td className={styles.numCol}>
+                    <span className={styles.amps}>
+                      <input
+                        className={`${styles.numInput} ${ampsBad ? styles.invalid : ''}`}
+                        data-testid="appliance-rating-amps"
+                        aria-label={`${d.name} ${t('office.appliance_ratings.col_amps')}`}
+                        aria-invalid={ampsBad || undefined}
+                        inputMode="decimal"
+                        disabled={readOnly}
+                        value={d.amps}
+                        onChange={(e) => edit(i, { amps: e.target.value })}
+                      />
+                      <span className={styles.unit} aria-hidden="true">
+                        {t('office.appliance_ratings.amps_unit')}
+                      </span>
+                    </span>
+                    {ampsBad ? (
+                      <span className={styles.rowError}>
+                        {t('office.appliance_ratings.amps_invalid')}
+                      </span>
+                    ) : null}
+                  </td>
+                  {readOnly ? null : (
+                    <td className={styles.removeCol}>
+                      <button
+                        type="button"
+                        className={styles.remove}
+                        data-testid="appliance-rating-remove"
+                        aria-label={t('office.appliance_ratings.remove', { name: d.name })}
+                        onClick={() => setDrafts((ds) => ds.filter((_, j) => j !== i))}
+                      >
+                        <Icon name="close" size={14} />
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {readOnly || drafts.length >= APPLIANCE_ROWS_MAX ? null : (
+        <select
+          className={styles.add}
+          data-testid="appliance-ratings-add"
+          aria-label={t('office.appliance_ratings.add')}
+          value=""
+          onChange={(e) => {
+            if (e.target.value === ADD_CUSTOM) return addCustom();
+            const v = APPLIANCE_TYPES.find((type) => type === e.target.value);
+            if (v !== undefined) add(v);
+          }}
+        >
+          <option value="">+ {t('office.appliance_ratings.add')}</option>
+          {unused.map((type) => (
+            <option key={type} value={type}>
+              {t(applianceTypeLabel(type))}
+            </option>
+          ))}
+          <option value={ADD_CUSTOM}>{t('office.appliance_ratings.custom')}</option>
+        </select>
+      )}
+    </section>
+  );
+}
+
+/** The footer every Catalog settings page shares: Unsaved, Discard and Save (S15e "Save | Footer | Disabled with no
+ * edits"; board S15eCatalog). The test ids are the EZD-614 ones the browser tests use. */
+export function CatalogSettingsFooter({
+  dirty,
+  buttonsOff,
+  saveOff,
+  onDiscard,
+  onSave,
+  unsavedText,
+  note,
+}: {
+  dirty: boolean;
+  buttonsOff: boolean;
+  saveOff: boolean;
+  onDiscard: () => void;
+  onSave: () => void;
+  // EZD-1617 (board S15eCatalog "Unsaved: Counter markup 20% to 22%", "Markup shown with See sell prices only"): the
+  // Catalog page's own unsaved line and the footer note.
+  unsavedText?: string | null;
+  note?: string | null;
+}) {
+  const t = useT();
+  return (
+    <div className={styles.footer}>
+      {dirty ? (
+        <span data-testid="appliance-ratings-unsaved" className={styles.unsaved}>
+          <span aria-hidden="true" className={styles.dot} />
+          {unsavedText ?? t('office.appliance_ratings.unsaved')}
+        </span>
+      ) : null}
+      <span className={styles.spacer} />
+      {note ? (
+        <span className={styles.footerNote} data-testid="catalog-settings-footer-note">
+          {note}
+        </span>
+      ) : null}
+      <StateButton
+        className={styles.plainButton}
+        data-testid="appliance-ratings-discard"
+        disabled={buttonsOff}
+        onClick={onDiscard}
+      >
+        {t('office.appliance_ratings.discard')}
+      </StateButton>
+      <StateButton
+        variant="primary"
+        className={styles.saveButton}
+        data-testid="appliance-ratings-save"
+        disabled={buttonsOff || saveOff}
+        onClick={onSave}
+      >
+        {t('office.appliance_ratings.save')}
+      </StateButton>
+    </div>
+  );
+}
+
+export function ApplianceRatingsPage({
+  initial,
+  fetchImpl,
+}: {
+  initial: readonly ApplianceRating[];
+  fetchImpl?: typeof fetch;
+}) {
+  const online = useOnline();
+  const draft = useApplianceRatingsDraft(initial, fetchImpl);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const readOnly = !online;
+
+  const save = useCallback(async (): Promise<boolean> => {
+    setSaving(true);
+    setSaveFailed(false);
+    const ok = await draft.save();
+    if (!ok && draft.valid) setSaveFailed(true);
+    setSaving(false);
+    return ok;
+  }, [draft]);
+
+  useUnsavedChanges(draft.dirty, save);
+  const buttonsOff = readOnly || saving || !draft.dirty;
 
   return (
     <SettingsMain section="catalog" title="office.settings.section.catalog" flush>
@@ -184,178 +405,21 @@ export function ApplianceRatingsPage({
           )}
           {saveFailed ? (
             <div data-testid="appliance-ratings-save-error">
-              <InlineError
-                message="office.appliance_ratings.save_failed"
-                onRetry={() => void save()}
-              />
+              <InlineError message="office.appliance_ratings.save_failed" onRetry={() => void save()} />
             </div>
           ) : null}
-          <section
-            className={styles.card}
-            data-testid="appliance-ratings"
-            aria-labelledby="appliance-ratings-title"
-          >
-            <div className={styles.head}>
-              <h2 className={styles.title} id="appliance-ratings-title">
-                {t('office.appliance_ratings.title')}
-              </h2>
-              <span className={styles.owner}>{t('office.appliance_ratings.owner_enters')}</span>
-            </div>
-            <p className={styles.hint}>{t('office.appliance_ratings.hint')}</p>
-            {drafts.length === 0 ? (
-              <EmptyState className={styles.empty} data-testid="appliance-ratings-empty">
-                {t('office.appliance_ratings.empty')}
-              </EmptyState>
-            ) : (
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('office.appliance_ratings.col_type')}</th>
-                    <th scope="col" className={styles.numCol}>
-                      {t('office.appliance_ratings.col_volts')}
-                    </th>
-                    <th scope="col" className={styles.numCol}>
-                      {t('office.appliance_ratings.col_amps')}
-                    </th>
-                    {readOnly ? null : <th className={styles.removeCol} aria-hidden="true" />}
-                  </tr>
-                </thead>
-                <tbody>
-                  {drafts.map((d, i) => {
-                    const ampsBad = d.amps.trim() !== '' && parseAmps(d.amps) === null;
-                    const nameBad = d.name.trim() === '';
-                    return (
-                      <tr
-                        key={d.applianceType}
-                        data-testid="appliance-rating-row"
-                        data-type={d.applianceType}
-                      >
-                        <td>
-                          <input
-                            className={`${styles.nameInput} ${nameBad ? styles.invalid : ''}`}
-                            data-testid="appliance-rating-name"
-                            aria-label={t('office.appliance_ratings.col_type')}
-                            aria-invalid={nameBad || undefined}
-                            maxLength={APPLIANCE_NAME_MAX}
-                            disabled={readOnly}
-                            value={d.name}
-                            onChange={(e) => edit(i, { name: e.target.value })}
-                          />
-                          {nameBad ? (
-                            <span className={styles.rowError}>
-                              {t('office.appliance_ratings.name_invalid')}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className={styles.numCol}>
-                          <select
-                            className={styles.voltsSelect}
-                            data-testid="appliance-rating-volts"
-                            aria-label={`${d.name} ${t('office.appliance_ratings.col_volts')}`}
-                            disabled={readOnly}
-                            value={d.volts}
-                            onChange={(e) => edit(i, { volts: Number(e.target.value) })}
-                          >
-                            {APPLIANCE_VOLTS.map((v) => (
-                              <option key={v} value={v}>
-                                {v}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className={styles.numCol}>
-                          <span className={styles.amps}>
-                            <input
-                              className={`${styles.numInput} ${ampsBad ? styles.invalid : ''}`}
-                              data-testid="appliance-rating-amps"
-                              aria-label={`${d.name} ${t('office.appliance_ratings.col_amps')}`}
-                              aria-invalid={ampsBad || undefined}
-                              inputMode="decimal"
-                              disabled={readOnly}
-                              value={d.amps}
-                              onChange={(e) => edit(i, { amps: e.target.value })}
-                            />
-                            <span className={styles.unit} aria-hidden="true">
-                              {t('office.appliance_ratings.amps_unit')}
-                            </span>
-                          </span>
-                          {ampsBad ? (
-                            <span className={styles.rowError}>
-                              {t('office.appliance_ratings.amps_invalid')}
-                            </span>
-                          ) : null}
-                        </td>
-                        {readOnly ? null : (
-                          <td className={styles.removeCol}>
-                            <button
-                              type="button"
-                              className={styles.remove}
-                              data-testid="appliance-rating-remove"
-                              aria-label={t('office.appliance_ratings.remove', { name: d.name })}
-                              onClick={() => setDrafts((ds) => ds.filter((_, j) => j !== i))}
-                            >
-                              <Icon name="close" size={14} />
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-            {readOnly || drafts.length >= APPLIANCE_ROWS_MAX ? null : (
-              <select
-                className={styles.add}
-                data-testid="appliance-ratings-add"
-                aria-label={t('office.appliance_ratings.add')}
-                value=""
-                onChange={(e) => {
-                  if (e.target.value === ADD_CUSTOM) return addCustom();
-                  const v = APPLIANCE_TYPES.find((type) => type === e.target.value);
-                  if (v !== undefined) add(v);
-                }}
-              >
-                <option value="">+ {t('office.appliance_ratings.add')}</option>
-                {unused.map((type) => (
-                  <option key={type} value={type}>
-                    {t(applianceTypeLabel(type))}
-                  </option>
-                ))}
-                <option value={ADD_CUSTOM}>{t('office.appliance_ratings.custom')}</option>
-              </select>
-            )}
-          </section>
+          <ApplianceRatingsCard draft={draft} readOnly={readOnly} />
         </div>
-        <div className={styles.footer}>
-          {dirty ? (
-            <span data-testid="appliance-ratings-unsaved" className={styles.unsaved}>
-              <span aria-hidden="true" className={styles.dot} />
-              {t('office.appliance_ratings.unsaved')}
-            </span>
-          ) : null}
-          <span className={styles.spacer} />
-          <StateButton
-            className={styles.plainButton}
-            data-testid="appliance-ratings-discard"
-            disabled={buttonsOff}
-            onClick={() => {
-              setDrafts(saved);
-              setSaveFailed(false);
-            }}
-          >
-            {t('office.appliance_ratings.discard')}
-          </StateButton>
-          <StateButton
-            variant="primary"
-            className={styles.saveButton}
-            data-testid="appliance-ratings-save"
-            disabled={buttonsOff || rows === null}
-            onClick={() => void save()}
-          >
-            {t('office.appliance_ratings.save')}
-          </StateButton>
-        </div>
+        <CatalogSettingsFooter
+          dirty={draft.dirty}
+          buttonsOff={buttonsOff}
+          saveOff={!draft.valid}
+          onDiscard={() => {
+            draft.discard();
+            setSaveFailed(false);
+          }}
+          onSave={() => void save()}
+        />
       </div>
     </SettingsMain>
   );

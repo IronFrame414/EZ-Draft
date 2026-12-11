@@ -84,9 +84,11 @@ async function tenant(): Promise<string> {
   return t;
 }
 
+// EZD-1709c: only this file's emails (newEmail's shape). 'ezd105-%' also matched the rows invites/route.test.ts
+// ("ezd105-route-") and accept-invite.test.ts ("ezd105-accept-") make at the same time on the same database.
 async function counts(): Promise<Counts> {
   const [r] = await harnessSql()<Counts[]>`
-    select (select count(*)::int from public.app_user u where u.email like 'ezd105-%'
+    select (select count(*)::int from public.app_user u where u.email ~ '^ezd105-[0-9a-f]{8}-[0-9a-f]{8}@'
         or u.id in (select user_id from public.membership where tenant_id = any(${mine}::uuid[]))) as app_user,
       (select count(*)::int from public.membership where tenant_id = any(${mine}::uuid[])) as membership,
       (select count(*)::int from public.invite where tenant_id = any(${mine}::uuid[])) as invite,

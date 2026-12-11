@@ -8,6 +8,8 @@
 // the button reads "Choose {item}", "Chosen" when the pick is the saved choice, and is disabled with nothing picked.
 // Back discards a pick not confirmed with Choose. After approval the step is read-only. The edge's cross-section,
 // mini plan and render note are EZD-1209's; Ask is EZD-1204's.
+// EZD-1709c (S18b States "chosen (check on the chosen row ...)", "offline"; Q-0790; vault/build/assumptions/
+// EZD-1709c.md): the saved choice's row carries a check, and offline the step says to connect and Choose is off.
 // EZD-1209 (S18b Layout; board S18bClientEdge; vault/build/assumptions/EZD-1209.md Settled rows): an edge offer's step
 // reads "Choose your countertop edge" with the material line under it, the cross-section card of the picked profile
 // (else the saved one, else the first offered) above the options, each option's section drawing as its thumbnail,
@@ -16,8 +18,10 @@ import { useState } from 'react';
 import { Disclaimer } from '../disclaimer/Disclaimer';
 import { Icon } from '../icon/Icon';
 import { InlineError } from '../states/InlineError';
+import { OfflineBannerView } from '../states/OfflineBanner';
 import { EdgeAppliesTo, EdgeDrawing, EdgeMaterialLine, EdgeSectionCard } from './EdgeChoiceDetail';
 import { useT } from '../../lib/messages';
+import { useOnline } from '../../lib/network';
 import {
   priceDeltaLabel,
   selectionsTitleKey,
@@ -27,6 +31,8 @@ import {
   type ClientPageView,
 } from './client-page-model';
 import styles from './Selections.module.css';
+
+const OFFLINE_KEY = 'client.choice_offline';
 
 type SaveState =
   | { kind: 'idle' }
@@ -77,6 +83,7 @@ export function ChoiceStep({
   onChosen: (choice: string) => void;
 }) {
   const t = useT();
+  const online = useOnline();
   const [pick, setPick] = useState<string | null>(chosenKey);
   const [save, setSave] = useState<SaveState>({ kind: 'idle' });
   const picked = offer.choices.find((c) => c.key === pick) ?? null;
@@ -121,6 +128,11 @@ export function ChoiceStep({
         </p>
       </header>
       <main className={styles.stepBody}>
+        {!online && !locked ? (
+          <div className={styles.offline}>
+            <OfflineBannerView message={OFFLINE_KEY} />
+          </div>
+        ) : null}
         <h1 className={top === null ? styles.heading : styles.headingTight}>
           {isEdge ? t('client.edge_title') : t('client.choose_your', { item: offer.label.toLowerCase() })}
         </h1>
@@ -165,6 +177,11 @@ export function ChoiceStep({
                     {price.key === 'client.included' ? t(price.key) : t(price.key, price.params)}
                   </span>
                 ) : null}
+                {c.key === chosenKey ? (
+                  <span className={styles.chosenCheck} data-testid="client-chosen-check" aria-hidden="true">
+                    <Icon name="check" size={18} />
+                  </span>
+                ) : null}
               </label>
             );
           })}
@@ -182,7 +199,7 @@ export function ChoiceStep({
           <button
             type="button"
             className={styles.choose}
-            disabled={!picked || save.kind === 'saving'}
+            disabled={!picked || !online || save.kind === 'saving'}
             onClick={() => void choose()}
           >
             {buttonLabel}

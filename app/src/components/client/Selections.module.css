@@ -372,3 +372,15 @@ button.row {
   line-height: 1.45;
   color: var(--ez-slate-500);
 }
+
+/* EZD-1709c (S18b States "chosen"): the check on the saved choice's row. */
+.chosenCheck {
+  flex: none;
+  display: inline-flex;
+  color: var(--ez-cobalt);
+}
+
+/* EZD-1709c (S18b States "offline"). */
+.offline {
+  margin: 0 0 12px;
+}

@@ -15,7 +15,7 @@
 // NTS returns to the last true scale the detail showed here (ntsSwitched); view only it stays an indicator.
 // EZD-812: the drawing gets the detail's underlay (loaded and shown or hidden by the editor).
 // EZD-809: and the legibility warnings to mark (S10 Warning marker).
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { DetailData, DetailScale, LineRole, PaperSize } from '@ezdraft/geometry';
 import type { MessageKey } from '../../server/messages/catalog';
 import type { IpadDrawing } from '../../lib/profile/profile';
@@ -58,6 +58,8 @@ export type DetailCanvasProps = {
   /** EZD-809: the legibility warnings marked on the drawing; a marker click opens its warning. */
   warnings?: readonly LegibilityWarning[];
   onWarning?: (id: string) => void;
+  /** EZD-1709b: the offline and save-failed banners, shown under the tool bar (S10 States Error, Offline). */
+  banners?: ReactNode;
 };
 
 const ALL_SCALES = offeredScales({});
@@ -79,6 +81,7 @@ export function DetailCanvas({
   scales = ALL_SCALES,
   warnings,
   onWarning,
+  banners = null,
 }: DetailCanvasProps) {
   const t = useT();
   // The last true scale shown, per detail (state adjusted while rendering, React's pattern for a changed prop).
@@ -95,6 +98,7 @@ export function DetailCanvas({
   if (detail === null) {
     return (
       <div className={styles.canvasCard} data-testid="detail-empty">
+        {banners === null ? null : <div className={styles.overCard}>{banners}</div>}
         <div className={styles.empty}>
           <p>{t('office.detail.empty')}</p>
           {onNew === undefined ? null : (
@@ -156,6 +160,7 @@ export function DetailCanvas({
           />
         ) : null}
       </div>
+      {banners}
       <div className={styles.ntsCard} data-testid="detail-nts">
         <span>{t('office.detail.nts')}</span>
         {edit === undefined ? (

@@ -83,6 +83,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"allowance_budget": {
+                  Row: {
+                    "allowance_category_id": string,"budget_amount": number,"id": string,"project_id": string,"tenant_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allowance_category_id": string,"budget_amount": number,"id"?: string,"project_id": string,"tenant_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "allowance_category_id"?: string,"budget_amount"?: number,"id"?: string,"project_id"?: string,"tenant_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "allowance_budget_allowance_category_id_tenant_id_fkey"
+      columns: ["allowance_category_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "allowance_category"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "allowance_budget_project_id_tenant_id_fkey"
+      columns: ["project_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "project"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "allowance_budget_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "allowance_budget_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "app_user"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"allowance_category": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "allowance_category_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"app_user": {
                   Row: {
                     "auth_user_id": string | null,"created_at": string,"email": string,"id": string,"ipad_input_mode": string | null,"language": string,"name": string | null,"rail_order": (string)[],"role_preset": string | null,"updated_at": string
@@ -223,6 +281,32 @@ isOneToOne: false
       referencedColumns: ["id","tenant_id"]
     },{
       foreignKeyName: "camera_view_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"catalog_category": {
+                  Row: {
+                    "allowance_category_id": string | null,"created_at": string,"id": string,"is_custom": boolean,"key": string,"markup_pct": number | null,"name": string | null,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allowance_category_id"?: string | null,"created_at"?: string,"id"?: string,"is_custom"?: boolean,"key": string,"markup_pct"?: number | null,"name"?: string | null,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "allowance_category_id"?: string | null,"created_at"?: string,"id"?: string,"is_custom"?: boolean,"key"?: string,"markup_pct"?: number | null,"name"?: string | null,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catalog_category_allowance_category_id_tenant_id_fkey"
+      columns: ["allowance_category_id","tenant_id"]
+isOneToOne: false
+      referencedRelation: "allowance_category"
+      referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "catalog_category_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
       referencedRelation: "tenant"
@@ -547,14 +631,14 @@ isOneToOne: false
                   ]
                 },"edge_profile": {
                   Row: {
-                    "created_at": string,"id": string,"key": string,"name": string,"position": number,"section_svg": string,"tenant_id": string,"updated_at": string
+                    "created_at": string,"id": string,"key": string,"name": string,"position": number,"radius": number | null,"section_svg": string,"tenant_id": string,"thickness": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"key": string,"name": string,"position": number,"section_svg": string,"tenant_id": string,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"key": string,"name": string,"position": number,"radius"?: number | null,"section_svg": string,"tenant_id": string,"thickness"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"key"?: string,"name"?: string,"position"?: number,"section_svg"?: string,"tenant_id"?: string,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"key"?: string,"name"?: string,"position"?: number,"radius"?: number | null,"section_svg"?: string,"tenant_id"?: string,"thickness"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2325,6 +2409,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"supplier": {
+                  Row: {
+                    "archived_at": string | null,"contact_name": string | null,"created_at": string,"default_lead_time_days": number | null,"email": string | null,"id": string,"name": string,"phone": string | null,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"contact_name"?: string | null,"created_at"?: string,"default_lead_time_days"?: number | null,"email"?: string | null,"id"?: string,"name": string,"phone"?: string | null,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"contact_name"?: string | null,"created_at"?: string,"default_lead_time_days"?: number | null,"email"?: string | null,"id"?: string,"name"?: string,"phone"?: string | null,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "supplier_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"supplier_finish": {
                   Row: {
                     "applied_at": string | null,"catalog_item_id": string,"confirmed_at": string,"confirmed_by": string | null,"id": string,"kind": string,"project_id": string,"source_file_id": string,"tenant_id": string
@@ -2633,6 +2737,25 @@ isOneToOne: false
 "add_client_comment":
 { Args: { "p_parent": string,"p_render": string,"p_sheet": string,"p_strokes"?: Json,"p_text": string,"p_token_hash": string,"p_x": number,"p_y": number }; Returns: Json
                            },
+"add_edge_profile":
+{ Args: { "p_name": string,"p_radius": number,"p_svg": string,"p_thickness": number }; Returns: {
+              "created_at": string,
+"id": string,
+"key": string,
+"name": string,
+"position": number,
+"radius": number | null,
+"section_svg": string,
+"tenant_id": string,
+"thickness": number | null,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "edge_profile"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "add_field_task":
 { Args: { "p_phase": string,"p_phase_position": number,"p_project": string,"p_room": string,"p_room_id": string,"p_text": string }; Returns: string
                            },
@@ -2689,6 +2812,11 @@ isOneToOne: false
                            },
 "carry_code_check_acceptances":
 { Args: { "p_run": string }; Returns: number
+                           },
+"catalog_settings_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "items": number,"key": string,"kind": string
+            }[]
                            },
 "choose_selection":
 { Args: { "p_choice": string,"p_offer": string,"p_token_hash": string }; Returns: Json
@@ -2832,6 +2960,9 @@ isOneToOne: false
 "decide_reference_version":
 { Args: { "p_decision": string,"p_project": string,"p_version": string }; Returns: undefined
                            },
+"delete_edge_profile":
+{ Args: { "p_id": string }; Returns: string
+                           },
 "delete_field_task":
 { Args: { "p_project": string,"p_task": string }; Returns: undefined
                            },
@@ -2877,8 +3008,10 @@ isOneToOne: false
 "key": string,
 "name": string,
 "position": number,
+"radius": number | null,
 "section_svg": string,
 "tenant_id": string,
+"thickness": number | null,
 "updated_at": string
             }[]
                           SetofOptions: {
@@ -2887,6 +3020,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"edge_profile_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "profile_id": string,"projects": number,"tops": number
+            }[]
+                           },
 "edit_code_rule":
 { Args: { "p_note": string,"p_rule_id": string,"p_section_next": string }; Returns: {
               "created_at": string,
@@ -3113,6 +3251,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"mark_send_allowance_summary":
+{ Args: { "p_sent_package": string }; Returns: undefined
+                           },
 "mark_sent_package_emailed":
 { Args: { "p_sent_package": string }; Returns: boolean
                            },
@@ -3322,6 +3463,11 @@ isOneToOne: false
               "changed": (string)[],"tenant_id": string
             }[]
                            },
+"save_catalog_settings":
+{ Args: { "p_settings": Json }; Returns: {
+              "changed": (string)[],"tenant_id": string
+            }[]
+                           },
 "save_cleanup_choices":
 { Args: { "p_delete": (string)[],"p_keep": Json,"p_lock_epoch": number,"p_project": string }; Returns: Json
                            },
@@ -3488,6 +3634,25 @@ isOneToOne: false
 "touch_last_active":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"update_edge_profile":
+{ Args: { "p_id": string,"p_name": string,"p_radius": number,"p_svg": string,"p_thickness": number }; Returns: {
+              "created_at": string,
+"id": string,
+"key": string,
+"name": string,
+"position": number,
+"radius": number | null,
+"section_svg": string,
+"tenant_id": string,
+"thickness": number | null,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "edge_profile"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "update_field_task":
 { Args: { "p_links": Json,"p_project": string,"p_task": string,"p_text": string }; Returns: undefined
                            },

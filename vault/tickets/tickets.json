@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 929,
+ "count": 931,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29435,6 +29435,46 @@
     "AC-EZD-2085-4"
    ],
    "acs_source": "overwatch-2026-12-10e"
+  },
+  {
+   "id": "EZD-2086",
+   "phase": 10,
+   "title": "Fix: the send-options database test (EZD-1206) fails when a random test id or time happens to contain a cost number like 9871",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-11: app/src/server/sends/send-options.db.test.ts:329 checks the sent snapshot text does not contain the option costs as bare digit strings (9871.23, 9871, 8762.34, 8762, 7653.45, 7653, 29613). The snapshot also holds random test names (e.g. \"EZD-006 test 5757fbb4 1\"), UUIDs and sentAt times, so a 4-digit cost like 9871 sometimes appears inside one by chance and the test fails (CI develop run 48739810800 both tries: expected ... not to contain 9871; also a lane gate in loop.log). The check is meant to prove no cost reaches the client, not that the digits never appear anywhere.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2086-1",
+    "AC-EZD-2086-2",
+    "AC-EZD-2086-3",
+    "AC-EZD-2086-4"
+   ],
+   "acs_source": "overwatch-2026-12-11a"
+  },
+  {
+   "id": "EZD-2087",
+   "phase": 10,
+   "title": "Fix: the render angle browser tests (EZD-1106) fail on the GitHub runner and lane gates: HEIC Before stays a blob, and orbit does not reach 50°",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-11: app/e2e/render-angle.spec.ts fails across unrelated tickets. :103 AC-EZD-1106-2 \"a HEIC upload shows as Before in Chrome, then from its 2048 px display copy\" failed both tries of develop CI run 48739810800: the Before image src stays \"blob:http://127.0.0.1:3000/...\" instead of the /media/.../photo/<uuid>(.upload).jpg display copy. :156 \"Model view: orbit, then Use this angle; Current 3D camera: Use once 3D has a camera\" failed on several lane gates (loop.log 2026-12-10/11) and in CI the camera label read \"Kitchen wallortho\" instead of containing \"orbit · 50°\". Both look like the test reading the page before the upload swap or the orbit settles on a slower machine.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2087-1",
+    "AC-EZD-2087-2",
+    "AC-EZD-2087-3",
+    "AC-EZD-2087-4"
+   ],
+   "acs_source": "overwatch-2026-12-11a"
   }
  ],
  "recut_applied": "2026-10-20"

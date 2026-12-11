@@ -332,6 +332,88 @@ describe('EZD-1106 site photo', () => {
     }
     expect(calls).toEqual([]);
   });
+
+  // EZD-2087 (AC-EZD-2087-1 "the app swaps the blob for the /media display copy once the upload is stored"): the
+  // list read right after the upload can lack the photo's link; the Before image then shows the browser's own JPEG
+  // and the list is read again until it has the link.
+  function uploaded(links: ReadonlyArray<string | null>) {
+    const { fetchImpl: upload } = stub();
+    let reads = 0;
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) !== '/api/projects/p/site-photos' || typeof init?.body === 'string')
+        return upload(input, init);
+      const displayUrl = links[Math.min(reads, links.length - 1)] ?? null;
+      reads += 1;
+      return Response.json({
+        photos: [
+          {
+            id: 'sf-1',
+            name: 'IMG_2041.HEIC',
+            createdAt: '2026-10-02T15:00:00Z',
+            usedAsBefore: false,
+            displayUrl,
+          },
+        ],
+        canUpload: true,
+      });
+    }) as typeof fetch;
+    const setup = createValueStore<RenderSetupState>(INITIAL_SETUP);
+    const data = createSetupData({
+      projectId: 'p',
+      setup,
+      fetchImpl,
+      retryDelaysMs: [0],
+      linkDelaysMs: [0, 0, 0],
+      prepare: async () => ({
+        ok: true,
+        jpeg: new Blob([new Uint8Array([0xff, 0xd8, 0xff, 9, 9])], { type: 'image/jpeg' }),
+      }),
+    });
+    const angle = () => setup.get().angle as Extract<Angle, { kind: 'photo' }>;
+    return { setup, data, angle, reads: () => reads };
+  }
+  const LINK = 'https://storage.test/media/t/p/photo/sf-1.jpg?token=1';
+
+  it('EZD-2087 a list read without the link shows the local JPEG, then the link once a later read has it', async () => {
+    const u = uploaded([null, null, LINK]);
+    await u.data.upload(HEIC);
+    expect(u.angle().sitePhotoId).toBe('sf-1');
+    expect(u.angle().displayUrl).toMatch(/^blob:/);
+    expect(u.setup.get().step).toBe('style');
+    await expect.poll(() => u.angle().displayUrl).toBe(LINK);
+    // The step and the chosen photo stay; the list is not read again once the link is in.
+    expect(u.setup.get().step).toBe('style');
+    expect(u.angle().sitePhotoId).toBe('sf-1');
+    expect(u.reads()).toBe(3);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(u.reads()).toBe(3);
+  });
+
+  it('EZD-2087 a list read with the link uses it at once and reads the list no more', async () => {
+    const u = uploaded([LINK]);
+    await u.data.upload(HEIC);
+    expect(u.angle().displayUrl).toBe(LINK);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(u.reads()).toBe(1);
+  });
+
+  it('EZD-2087 another angle chosen meanwhile is left alone, and the reads stop when the waits run out', async () => {
+    const other = uploaded([null, LINK]);
+    await other.data.upload(HEIC);
+    other.setup.set(
+      chooseAngle(other.setup.get(), { ...other.angle(), sitePhotoId: 'sf-2', displayUrl: 'x' }),
+    );
+    await new Promise((r) => setTimeout(r, 20));
+    expect(other.angle().displayUrl).toBe('x');
+    expect(other.reads()).toBe(1);
+
+    const never = uploaded([null]);
+    await never.data.upload(HEIC);
+    await new Promise((r) => setTimeout(r, 30));
+    // The read of the upload and one per wait (three here).
+    expect(never.reads()).toBe(4);
+    expect(never.angle().displayUrl).toMatch(/^blob:/);
+  });
 });
 
 describe('EZD-1106 Render rail', () => {

@@ -23,6 +23,8 @@ export type Composer = {
   optionGroups?: ComposerOptionGroup[];
   // EZD-1206: each client-ready render's design option (renders of a ticked group are ticked with it).
   renderOptions?: Record<string, string | null>;
+  // EZD-1609: true when the member may add the allowance summary (See sell prices); absent otherwise.
+  allowanceSummary?: boolean;
 };
 
 // Settled "Finish offers": a label of 1 to 60 characters and 1 to 4 catalog items.

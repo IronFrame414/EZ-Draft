@@ -187,6 +187,13 @@ export const DISCLAIMER_PAGES: readonly DisclaimerPage[] = [
     signedIn: true,
     placement: 'bar',
   },
+  // EZD-1609: Settings > Catalog > Open catalog, the company catalog.
+  {
+    file: 'src/app/(office)/settings/catalog/items/page.tsx',
+    path: '/settings/catalog/items',
+    signedIn: true,
+    placement: 'bar',
+  },
   {
     file: 'src/app/(office)/settings/render-models/page.tsx',
     path: '/settings/render-models',
