@@ -887,7 +887,8 @@
     "EZD-2086",
     "EZD-1709c",
     "EZD-2087",
-    "EZD-1706"
+    "EZD-1706",
+    "EZD-1708"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5365,6 +5366,14 @@
       "ts": "2026-12-11T14:22:25Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-1708",
+      "title": "Accessibility pass",
+      "commit": "997e425b0",
+      "ts": "2026-12-11T15:36:04Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6096,21 +6105,7 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {
-    "EZD-1708": {
-      "lane": 1,
-      "title": "Accessibility pass",
-      "started": "2026-12-11T13:55:00Z",
-      "develop": "cb9516317",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 5293,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-11T12:17:30Z",
   "hold": {},
   "perf_trend_at": "2026-12-11T13:10:34Z",
