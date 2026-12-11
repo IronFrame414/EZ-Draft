@@ -884,7 +884,8 @@
     "EZD-1617",
     "EZD-1709a",
     "EZD-1709b",
-    "EZD-2086"
+    "EZD-2086",
+    "EZD-1709c"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5338,6 +5339,14 @@
       "ts": "2026-12-11T12:05:18Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-1709c",
+      "title": "Screen states: phone and client screens",
+      "commit": "e45b285b1",
+      "ts": "2026-12-11T13:25:09Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6070,27 +6079,6 @@
     }
   },
   "running": {
-    "EZD-1709c": {
-      "lane": 2,
-      "title": "Screen states: phone and client screens",
-      "started": "2026-12-11T09:53:32Z",
-      "develop": "60eabe176",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 4503,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 2934,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 95903,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2087": {
       "lane": 1,
       "title": "Fix: the render angle browser tests (EZD-1106) fail on the GitHub runner and lane gates: HEIC Before stays a blob, and orbit does not reach 50°",
@@ -6105,13 +6093,30 @@
         {
           "pgid": 17104,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 36557,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-1706": {
+      "lane": 3,
+      "title": "Event log coverage",
+      "started": "2026-12-11T12:05:28Z",
+      "develop": "b5e8bf394",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 97263,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-11T06:17:25Z",
+  "advisories_checked_at": "2026-12-11T12:17:30Z",
   "hold": {},
-  "perf_trend_at": "2026-12-10T13:10:30Z",
+  "perf_trend_at": "2026-12-11T13:10:34Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
