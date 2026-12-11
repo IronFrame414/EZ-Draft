@@ -160,3 +160,22 @@ describe('EZD-1208 choice step', () => {
     expect(text(html)).toContain('This design is approved. Choices can no longer change.');
   });
 });
+
+// EZD-1709c (S18b States "chosen (check on the chosen row, button reads 'Chosen')"; Q-0790): the saved choice's row
+// carries the check, the other rows none. Offline (Choose off, the connect line) is in
+// app/e2e/screen-states-phone-client/client.ts.
+describe('EZD-1709c chosen check', () => {
+  it('only the saved choice row carries the check', () => {
+    const html = step(CABINET, 1, 'shaker_white');
+    expect(html.match(/data-testid="client-chosen-check"/g)).toHaveLength(1);
+    const rows = html.split('<label').slice(1);
+    const white = rows.find((r) => r.includes('value="shaker_white"')) ?? '';
+    const midnight = rows.find((r) => r.includes('value="shaker_midnight"')) ?? '';
+    expect(white).toContain('data-testid="client-chosen-check"');
+    expect(midnight).not.toContain('client-chosen-check');
+  });
+
+  it('a step with nothing saved shows no check', () => {
+    expect(step(CABINET, 1, null)).not.toContain('client-chosen-check');
+  });
+});

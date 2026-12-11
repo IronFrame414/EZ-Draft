@@ -6692,6 +6692,7 @@ export const en = {
   'client.choose_your': 'Choose your {item}',
   'client.choose_item': 'Choose {item}',
   'client.chosen': 'Chosen',
+  'client.choice_offline': 'Offline. Connect to save your choice.',
   'client.back': 'Back',
   'client.options': 'Options',
   'client.included': 'Included',
