@@ -299,8 +299,30 @@ describe('EZD-123 daily version cleanup (database)', () => {
       0,
     );
     expect(await jobs()).toEqual([{ tenant_id: t, payload: { at: SLOT }, project_id: null }]);
-    expect(await enqueueVersionCleanupWith(db, new Date('2031-01-05T20:00:00Z'))).toBe(0);
-    expect(await jobs()).toHaveLength(1);
+    // AC-EZD-2093-1, AC-EZD-2093-2: what J10 checks is unchanged (the first sweep of the day queues one job per
+    // company with working rows; a second and third the same day queue none for them).
+    // AC-EZD-2093-4: J10 runs in the gate's unit and database test step, in the shared database with every other
+    // test file, which is where it failed before; the gate passes only when it does.
+    // EZD-2093: "once a day" is read from this test's two companies, not from the sweep's return value. That value
+    // counts jobs queued for every company in the shared database, so a company with a working version made by
+    // another test file between two calls adds to it. A second call the same day queues nothing more for them.
+    await enqueueVersionCleanupWith(db, new Date('2031-01-05T12:00:00Z'));
+    expect(await jobs()).toEqual([{ tenant_id: t, payload: { at: SLOT }, project_id: null }]);
+    // Another file's company with a working version, made between the calls (AC-EZD-2093-3): the third call
+    // queues its job, so the return value is not 0, and still nothing more for this test's two companies.
+    const other = await createTenant();
+    tenants.push(other);
+    const [op] = await createProjects(other, 1);
+    await seed(other, op, '2026-10-01T00:00:00Z');
+    expect(
+      await enqueueVersionCleanupWith(db, new Date('2031-01-05T20:00:00Z')),
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      await harnessSql()<{ tenant_id: string; payload: unknown; project_id: string | null }[]>`
+        select tenant_id, payload, project_id from public.job
+        where kind = 'cleanup' and payload ->> 'at' = ${SLOT} and tenant_id = ${other}::uuid`,
+    ).toEqual([{ tenant_id: other, payload: { at: SLOT }, project_id: null }]);
+    expect(await jobs()).toEqual([{ tenant_id: t, payload: { at: SLOT }, project_id: null }]);
     // Never callable by a signed-in member's role.
     const grants = await harnessSql()<{ a: boolean; b: boolean }[]>`
       select has_function_privilege('authenticated', 'public.enqueue_version_cleanup(timestamptz)', 'execute') as a,
