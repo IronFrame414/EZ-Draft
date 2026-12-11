@@ -879,7 +879,8 @@
     "EZD-1412",
     "EZD-1503",
     "EZD-1609",
-    "EZD-1618"
+    "EZD-1618",
+    "EZD-1705"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5293,6 +5294,14 @@
       "ts": "2026-12-11T04:14:40Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1705",
+      "title": "Security review",
+      "commit": "85a6d2e51",
+      "ts": "2026-12-11T05:10:15Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6017,7 +6026,21 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1617": {
+      "lane": 1,
+      "title": "Catalog settings: markup per category and edge library",
+      "started": "2026-12-11T04:15:12Z",
+      "develop": "2cda988d6",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 91408,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-11T00:17:22Z",
   "hold": {},
   "perf_trend_at": "2026-12-10T13:10:30Z",
