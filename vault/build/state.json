@@ -878,7 +878,8 @@
     "EZD-1414",
     "EZD-1412",
     "EZD-1503",
-    "EZD-1609"
+    "EZD-1609",
+    "EZD-1618"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5282,6 +5283,14 @@
       "title": "Catalog settings",
       "commit": "0f724ae52",
       "ts": "2026-12-11T03:21:02Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-1618",
+      "title": "Allowance budgets per project",
+      "commit": "df3500ac3",
+      "ts": "2026-12-11T04:14:40Z",
       "kind": "ticket",
       "lane": 1
     }
