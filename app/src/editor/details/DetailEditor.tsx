@@ -83,7 +83,7 @@ import {
   referenceCopyLayer,
   takeReferenceCopy,
 } from './detail-reference-copy';
-import { shortcutText } from '../help/rail-keys';
+import { railToolsWithKeys, shortcutText } from '../help/rail-keys';
 import { editorDefaults, useDefault } from '../shared/use-default';
 import {
   createDetail,
@@ -747,7 +747,8 @@ export function DetailEditor({
   const firstWarning = legibility.warnings[0]?.id ?? null;
   const rail = (
     <ToolRail
-      top={detailRailTools()}
+      // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): every tool shows the company's key.
+      top={railToolsWithKeys(detailRailTools(), bindings)}
       bottom={detailRailBottom({
         check: shortcutText(bindings, 'check'),
         help: shortcutText(bindings, 'help'),

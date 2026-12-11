@@ -46,6 +46,12 @@ import type { EditorView } from '../../../../../components/shell/editor-views';
 import { StatusBar, StatusItem } from '../../../../../components/shell/StatusBar';
 import { ToolRail } from '../../../../../components/shell/ToolRail';
 import type { RailTool } from '../../../../../components/shell/rail-types';
+import {
+  DEFAULT_BINDINGS,
+  commandForKey,
+  keyLabel,
+  type ShortcutBindings,
+} from '../../../../../lib/defaults/shortcut-keys';
 import { Icon } from '../../../../../components/icon/Icon';
 import { SupplierFilesPanel, type SupplierFile } from '../../../../../components/supplier/SupplierFilesPanel';
 import { SupplierTagList } from '../../../../../components/supplier/SupplierTagList';
@@ -146,6 +152,7 @@ export function SupplierMarkupScreen({
   canReadReport = false,
   project,
   plan: initialPlan,
+  bindings = DEFAULT_BINDINGS,
 }: {
   projectId: string;
   canUpload: boolean;
@@ -153,6 +160,8 @@ export function SupplierMarkupScreen({
   canReadReport?: boolean;
   project: { name: string; clientName: string | null } | null;
   plan: SupplierPlan;
+  // EZD-1708: the company key map (S15d), for the rail's tooltips and keys.
+  bindings?: ShortcutBindings;
 }): ReactElement {
   const t = useT();
   // EZD-919: Update plan to match answers the refreshed plan (boxes and fit chips).
@@ -185,6 +194,27 @@ export function SupplierMarkupScreen({
   const finishesStarted = useRef(new Set<string>());
   const online = useOnline();
   const projectHref = `/projects/${projectId}`;
+  // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"; 04 Tool rail "hovering shows a dark tooltip with
+  // name and shortcut"): each rail tool shows its company key, and the Select key does what Select's button does
+  // (back to the editor). Supplier markup's key names this screen, which is already open.
+  const railTop = useMemo(() => {
+    const keyed = (tool: RailTool, id: string): RailTool =>
+      bindings[id] ? { ...tool, shortcut: keyLabel(bindings[id]) } : tool;
+    return [keyed(SELECT, 'select'), { kind: 'separator' as const }, keyed(SUPPLIER, 'supplier-markup')];
+  }, [bindings]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Not while typing in a field (as typed-entry's isTypingTarget, whose module brings the editor's messages).
+      const t = e.target as HTMLElement | null;
+      const typing = t !== null && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+      if (e.defaultPrevented || typing) return;
+      if (commandForKey(bindings, e) !== 'select') return;
+      e.preventDefault();
+      window.location.assign(projectHref);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [bindings, projectHref]);
   // The edit lock this screen took (S12 Permissions "Tag, link: Add markup, plus edit lock"): taken once, when the
   // first file opens for a viewer who may tag, as the editor's open does (supplier-tags/lock); null when someone else holds
   // it or the viewer may not take it. Released when the page goes away, as the editor's tab close (Q-0697 04).
@@ -605,7 +635,7 @@ export function SupplierMarkupScreen({
       }
       rail={
         <ToolRail
-          top={[SELECT, { kind: 'separator' }, SUPPLIER]}
+          top={railTop}
           bottom={[]}
           activeId="supplier-markup"
           onSelect={(id) => {

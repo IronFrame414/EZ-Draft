@@ -55,6 +55,10 @@ describe('EZD-222 default key map', () => {
       measure: 'Shift+L',
       check: 'Shift+C',
       help: '?',
+      // EZD-1708 (Settled "AC added": every rail tool has a default key): the rail tools 04 gives no key.
+      assistant: 'Shift+A',
+      'garage-door': 'Shift+D',
+      keynote: 'Shift+K',
       pan: 'H',
       'look-up': 'U',
       'tab-plan': '1',

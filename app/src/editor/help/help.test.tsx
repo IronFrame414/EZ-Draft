@@ -52,7 +52,7 @@ describe('EZD-222 rail keys', () => {
       ['text', 'T'],
       ['sketch', 'S'],
       ['revision-cloud', 'Q'],
-      ['garage-door', undefined], // EZD-650: not in the 04 table, no default key
+      ['garage-door', 'Shift+D'], // EZD-1708: every rail tool has a default key (EZD-650 gave it none)
     ]);
   });
 });
@@ -94,7 +94,8 @@ describe('EZD-222 Help', () => {
     expect(rows).toContainEqual(['beam', 'Beam', 'B']);
     // EZD-1003: and the four walk movement keys, 45 + 4.
     expect(rows).toContainEqual(['walk-forward', 'Walk forward', 'W']);
-    expect(rows).toHaveLength(49);
+    // EZD-1708: 49 + Assistant, Garage door and Keynote.
+    expect(rows).toHaveLength(52);
   });
 });
 

@@ -16,6 +16,7 @@ import {
 import type { Database } from '../db/database.types';
 import { effectiveValue } from '../../lib/defaults/values';
 import { loadTenantDefaults } from '../defaults/defaults';
+import { bindingsOf, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import type { PlanBox, PlanRun, SupplierPlan } from '../../lib/supplier/tags';
 
 const PAGE = 1000;
@@ -116,4 +117,17 @@ export const readPlanObjects = readObjects;
 export async function readFitTolerance(client: SupabaseClient<Database>): Promise<number | null> {
   const v = effectiveValue('cabinet_fit_tolerance', await loadTenantDefaults(client));
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/** EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): the Defaults the Supplier markup page reads, in
+ * one read: the fit tolerance (as readFitTolerance) and the company key map its rail's tooltips and keys use. */
+export async function readSupplierDefaults(
+  client: SupabaseClient<Database>,
+): Promise<{ tolerance: number | null; bindings: ShortcutBindings }> {
+  const stored = await loadTenantDefaults(client);
+  const v = effectiveValue('cabinet_fit_tolerance', stored);
+  return {
+    tolerance: typeof v === 'number' && Number.isFinite(v) ? v : null,
+    bindings: bindingsOf(effectiveValue('keyboard_shortcuts', stored)),
+  };
 }

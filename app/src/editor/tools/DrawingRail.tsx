@@ -141,8 +141,10 @@ export function DrawingRail({
   const onScreen = (t: RailTool) => !screen || screen.tools.includes(t.id ?? '');
   const ui = useStoreValue<DrawingController, DrawingUi | null>(drawing, (d) => d.getUi(), null);
   const shown = useStoreValue(surface, (s) => s.get(), null);
+  // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): Assistant's tooltip shows its company key.
+  const assistantTool = bindings ? railToolsWithKeys([ASSISTANT_RAIL_TOOL], bindings)[0]! : ASSISTANT_RAIL_TOOL;
   const bottom = [
-    ...(assistant ? [ASSISTANT_RAIL_TOOL] : []),
+    ...(assistant ? [assistantTool] : []),
     ...(check ? [checkRailTool(check.shortcut)] : []),
     ...(help ? [helpRailTool(help.shortcut)] : []),
   ].filter(onScreen);
@@ -219,6 +221,17 @@ export function DrawingRail({
   const referenceOn =
     reference !== undefined && reference !== null && !rail.disabled && rail.only === undefined;
   useCommandKey(bindings, 'reference', referenceOn && reference?.onToggle);
+  // EZD-1708: the Assistant key does what its button does, while the button shows and is on (ToolRail turns a button
+  // off while the rail is disabled, pauses it, or keeps only another tool on, as the Reference key's rule).
+  const assistantOn =
+    !rail.disabled &&
+    !(rail.paused ?? []).includes(ASSISTANT_RAIL_TOOL.id) &&
+    (rail.only === undefined || rail.only === ASSISTANT_RAIL_TOOL.id);
+  useCommandKey(
+    bindings,
+    'assistant',
+    assistant && assistantOn && onScreen(ASSISTANT_RAIL_TOOL) && assistant.onToggle,
+  );
   if (!screen && surface && shown !== null && shown.surface !== 'floor' && select !== undefined) {
     const ceiling = ceilingRail(select, rail, bindings);
     return (

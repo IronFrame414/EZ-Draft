@@ -265,7 +265,7 @@ describe('EZD-704 the sheet rail', () => {
       ['select', 'V'],
       ['pan', 'H'],
       ['cloud', 'Q'],
-      ['keynote', null],
+      ['keynote', 'Shift+K'], // EZD-1708: every rail tool has a default key
       ['text', 'T'],
       ['callout', 'X'],
     ]);

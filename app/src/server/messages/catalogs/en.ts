@@ -3685,6 +3685,9 @@ export const en = {
   'office.tool.window': 'Window',
   // EZD-650 (vault/build/assumptions/EZD-650.md Settled wording "Opening kind Garage door").
   'office.tool.garage_door': 'Garage door',
+  // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): the sheet rail's Keynote tool's row in the key map
+  // and Help, named as the sheet rail names it (office.sheets.tool.keynote).
+  'office.tool.keynote': 'Keynote',
   'office.tool.move': 'Move',
   // EZD-234 Build (S03 Fixtures, Validation; vault/build/assumptions.md EZD-234 wording): the Fixtures panel and the
   // utilities-to-move list.

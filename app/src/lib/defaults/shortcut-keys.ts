@@ -33,6 +33,13 @@ export const DEFAULT_KEYS = {
   measure: 'Shift+L',
   check: 'Shift+C',
   help: '?',
+  // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"; vault/build/assumptions/EZD-1708.md Settled "AC
+  // added" "Every rail tool has a default key"): the rail tools 04 gives no key. Shift letters, as 04's own added
+  // tools (Reference, Markup, Supplier markup, Measure, Check): Assistant on the Plan rail's bottom (and the Ceiling
+  // view's), Garage door on the Plan rail, Keynote on the Sheets rail.
+  assistant: 'Shift+A',
+  'garage-door': 'Shift+D',
+  keynote: 'Shift+K',
   pan: 'H',
   'look-up': 'U',
   'tab-plan': '1',
@@ -78,6 +85,8 @@ export const CEILING_KEPT_COMMANDS: ReadonlySet<string> = new Set([
   'paste',
   'ceiling',
   'check',
+  // EZD-1708: the Assistant button is on the Ceiling view's rail too, so its key runs there.
+  'assistant',
   'pan',
   'look-up',
   'tab-plan',

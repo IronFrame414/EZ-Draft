@@ -25,6 +25,8 @@ const COMMAND: Partial<Record<SheetTool, string>> = {
   text: 'text',
   cloud: 'revision-cloud',
   callout: 'detail-callout',
+  // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): Keynote's key (Shift+K).
+  keynote: 'keynote',
 };
 const TOOL_OF: Record<string, SheetTool> = Object.fromEntries(
   Object.entries(COMMAND).map(([tool, cmd]) => [cmd, tool as SheetTool]),

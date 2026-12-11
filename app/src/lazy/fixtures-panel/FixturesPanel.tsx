@@ -161,6 +161,8 @@ function DuctRunPicker({ onChoose }: { onChoose: (choice: FixtureChoice) => void
         />
       </label>
       <button
+        // EZD-1708 (Settled "AC added": Fixtures panel items have a label and a tooltip): every item button below carries its name as title.
+        title={t('office.fixtures.duct.title')}
         type="button"
         className={`${styles.kind} ${touch.hitArea}`}
         data-testid="duct-run"
@@ -218,6 +220,7 @@ function SavedSection({
         <div className={styles.kinds}>
           {state.groups.map((g) => (
             <button
+              title={g.name}
               key={g.id}
               type="button"
               className={`${styles.kind} ${touch.hitArea}`}
@@ -261,6 +264,7 @@ export function FixturesPanel({
             const on = choice.type === 'fixture' && choice.kind === kind;
             return (
               <button
+                title={t(kindKey(kind))}
                 key={kind}
                 type="button"
                 className={`${styles.kind} ${touch.hitArea}`}
@@ -281,6 +285,7 @@ export function FixturesPanel({
             const on = choice.type === 'utility' && choice.kind === kind;
             return (
               <button
+                title={t(utilityKey(kind))}
                 key={kind}
                 type="button"
                 className={`${styles.kind} ${touch.hitArea}`}
@@ -301,6 +306,7 @@ export function FixturesPanel({
             const on = choice.type === 'pin' && choice.kind === kind;
             return (
               <button
+                title={t(pinKey(kind))}
                 key={kind}
                 type="button"
                 className={`${styles.kind} ${touch.hitArea}`}
@@ -322,6 +328,7 @@ export function FixturesPanel({
             const on = choice.type === 'existing_detail' && choice.detail === d;
             return (
               <button
+                title={t(detailKey(d))}
                 key={d}
                 type="button"
                 className={`${styles.kind} ${touch.hitArea}`}
@@ -343,6 +350,7 @@ export function FixturesPanel({
             const on = choice.type === 'mechanical' && choice.kind === k;
             return (
               <button
+                title={t(mechanicalKey(k))}
                 key={k}
                 type="button"
                 className={`${styles.kind} ${touch.hitArea}`}
@@ -361,6 +369,7 @@ export function FixturesPanel({
         <h3 className={styles.title}>{t('office.fixtures.section_showers')}</h3>
         <div className={styles.kinds}>
           <button
+            title={t('office.fixtures.tile_shower')}
             type="button"
             className={`${styles.kind} ${touch.hitArea}`}
             aria-pressed={choice.type === 'tile_shower'}
@@ -376,6 +385,7 @@ export function FixturesPanel({
         <div className={styles.kinds}>
           {POOL_KINDS.map((k) => (
             <button
+              title={t(`office.fixtures.pool.${k}`)}
               key={k}
               type="button"
               className={`${styles.kind} ${touch.hitArea}`}
@@ -397,6 +407,7 @@ export function FixturesPanel({
         <h3 className={styles.title}>{t('office.fixtures.section_stairs')}</h3>
         <div className={styles.kinds}>
           <button
+            title={t('office.fixtures.stair.stair')}
             type="button"
             className={`${styles.kind} ${touch.hitArea}`}
             aria-pressed={choice.type === 'stair'}
@@ -407,6 +418,7 @@ export function FixturesPanel({
           </button>
           {RAILS.map((k) => (
             <button
+              title={t(`office.fixtures.stair.${k}`)}
               key={k}
               type="button"
               className={`${styles.kind} ${touch.hitArea}`}
@@ -435,6 +447,7 @@ export function FixturesPanel({
         <div className={styles.kinds}>
           {FIREPLACE_CONSTRUCTIONS.map((k) => (
             <button
+              title={t(`office.fixtures.fireplace.${k}`)}
               key={k}
               type="button"
               className={`${styles.kind} ${touch.hitArea}`}
@@ -456,6 +469,7 @@ export function FixturesPanel({
         <h3 className={styles.title}>{t('office.fixtures.section_blocking')}</h3>
         <div className={styles.kinds}>
           <button
+            title={t('office.fixtures.blocking')}
             type="button"
             className={`${styles.kind} ${touch.hitArea}`}
             aria-pressed={choice.type === 'blocking'}
@@ -839,6 +853,7 @@ function ValvesSection({ choice, onChoose }: { choice: FixtureChoice; onChoose: 
   const chosen = choice.type === 'valve' ? choice : null;
   const button = (k: (typeof VALVE_KINDS)[number]) => (
     <button
+      title={t(`office.fixtures.valve.${k}`)}
       key={k}
       type="button"
       className={`${styles.kind} ${touch.hitArea}`}

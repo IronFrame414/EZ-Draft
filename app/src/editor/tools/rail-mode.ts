@@ -29,6 +29,8 @@ const EDIT_TOOLS: ReadonlySet<string> = new Set([
   'room-rect',
   'door',
   'window',
+  // EZD-1708: Garage door's key (Shift+D), as Door and Window.
+  'garage-door',
   'move',
   'fixtures',
   'dimension',

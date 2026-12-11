@@ -126,6 +126,12 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   cmd('measure', 'office.tool.measure', EVERY_TAB),
   cmd('check', 'office.tool.check', EVERY_TAB),
   cmd('help', 'office.tool.help', EVERY_TAB),
+  // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): the rail tools 04 gives no key, on the tabs
+  // whose rail shows them: Assistant on Plan, Garage door on Plan and 3D (as the other drawing tools), Keynote on
+  // Sheets.
+  cmd('assistant', 'office.tool.assistant', PLAN),
+  cmd('garage-door', 'office.tool.garage_door', PLAN_3D),
+  cmd('keynote', 'office.tool.keynote', ['sheets']),
   // 04 Other default keys: Pan H (Sheets), Look up U (3D), the tabs 1 to 4 (every tab).
   cmd('pan', 'office.shortcuts.cmd.pan', ['sheets']),
   cmd('look-up', 'office.shortcuts.cmd.look_up', ['3d']),

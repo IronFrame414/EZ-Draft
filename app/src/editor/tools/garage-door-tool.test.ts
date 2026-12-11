@@ -69,7 +69,7 @@ describe('EZD-650 Garage door tool', () => {
     expect(openingKindOfTool('garage-door')).toBe('garage_door');
     expect(openingKindOfTool('door')).toBe('door');
     expect(isOpeningTool({ id: 'garage-door', state: initialOpeningToolState('garage_door') })).toBe(true);
-    // No key turns it on (S03 lists no key; vault/build/assumptions/EZD-650.md).
+    // No plain letter turns it on (S03 lists no key; vault/build/assumptions/EZD-650.md); EZD-1708 gives it Shift+D.
     const key = (k: string) => ({ key: k, code: `Key${k.toUpperCase()}`, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, defaultPrevented: false, target: null });
     for (const k of 'abcdefghijklmnopqrstuvwxyz') expect(toolForKey(key(k) as never, true)).not.toBe('garage-door');
   });
