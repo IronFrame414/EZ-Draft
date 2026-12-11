@@ -57,12 +57,18 @@ export type SetupData = {
 
 export const PHOTO_REFRESHES = 2;
 
+// EZD-2087: the waits between the list reads that look for an uploaded photo's link, while the Before image is still
+// the browser's own JPEG (see `upload`). About 15 s in all; the job that writes the display copy takes a second or two.
+export const PHOTO_LINK_DELAYS_MS: readonly number[] = [500, 1000, 2000, 4000, 8000];
+
 export type SetupDataDeps = {
   projectId: string;
   setup: ValueStore<RenderSetupState>;
   fetchImpl?: typeof fetch;
   prepare?: PhotoPreparer;
   retryDelaysMs?: readonly number[];
+  /** PHOTO_LINK_DELAYS_MS unless given (tests). */
+  linkDelaysMs?: readonly number[];
 };
 
 export function createSetupData(d: SetupDataDeps): SetupData {
@@ -79,6 +85,31 @@ export function createSetupData(d: SetupDataDeps): SetupData {
   };
   const refreshed = new Map<string, number>();
   const fetchImpl = d.fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+
+  // EZD-2087 (AC-EZD-2087-1): the list read right after an upload can come back without the photo's link (the job was
+  // just then replacing the browser's JPEG with the display copy, so the link asked for was to a file already gone;
+  // GitHub run 48739810800). The Before image then shows the browser's own JPEG, which never fails to load, so
+  // `refreshPhoto` is never asked: the list is read again here until it has the link, and the angle takes it.
+  const takeLink = async (sitePhotoId: string, local: string): Promise<void> => {
+    const showsLocal = () => {
+      const a = d.setup.get().angle;
+      return a?.kind === 'photo' && a.sitePhotoId === sitePhotoId && a.displayUrl === local;
+    };
+    for (const ms of d.linkDelaysMs ?? PHOTO_LINK_DELAYS_MS) {
+      await new Promise((r) => setTimeout(r, ms));
+      // Another angle was chosen: the local JPEG stays for the page (a view of this angle may still show it).
+      if (!showsLocal()) return;
+      await data.loadPhotos();
+      const row = state.photos.list.find((p) => p.id === sitePhotoId);
+      const now = d.setup.get();
+      if (row?.displayUrl == null || !showsLocal() || now.angle?.kind !== 'photo') continue;
+      d.setup.set({
+        ...now,
+        angle: { ...now.angle, displayUrl: row.displayUrl, createdAt: row.createdAt },
+      });
+      return;
+    }
+  };
 
   let allowanceSeq = 0;
   const data: SetupData = {
@@ -128,17 +159,19 @@ export function createSetupData(d: SetupDataDeps): SetupData {
         });
         await data.loadPhotos();
         const row = state.photos.list.find((p) => p.id === done.id);
+        const local = row?.displayUrl == null ? URL.createObjectURL(done.jpeg) : null;
         // The photo fixes the angle (S08 "Site photo drop zone"); until the list shows it, the browser's own JPEG.
         d.setup.set(
           chooseAngle(d.setup.get(), {
             kind: 'photo',
             sitePhotoId: done.id,
             name: row?.name ?? file.name,
-            displayUrl: row?.displayUrl ?? URL.createObjectURL(done.jpeg),
+            displayUrl: row?.displayUrl ?? local!,
             createdAt: row?.createdAt ?? null,
           }),
         );
         set({ upload: { status: 'idle' } });
+        if (local !== null) void takeLink(done.id, local);
       } catch (e) {
         set({
           upload:

@@ -17,9 +17,19 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
-import { open3dTab } from './helpers/scene-3d';
+import { open3dTab, SCENE_3D_FRAME_TIMEOUT_MS } from './helpers/scene-3d';
+import { readScene3dOver } from './helpers/scene-3d-read';
 
 const HEIC = 'e2e/fixtures/assistant/photo.heic';
+
+// The Before image's link into the project's media photo folder: the display copy, or the browser's JPEG until the
+// job has written it.
+const photoLink = (projectId: string) =>
+  new RegExp(`/media/[^?]*/${projectId}/photo/[0-9a-f-]{36}\\.(upload\\.)?jpg`);
+// EZD-2087 (AC-EZD-2087-1): how long the app looks for an uploaded photo's link while Before shows the browser's own
+// JPEG (setup-data.ts PHOTO_LINK_DELAYS_MS, 15.5 s of waits, and its list reads).
+const PHOTO_LINK_TIMEOUT_MS = 20_000;
+const drawn = (img: HTMLImageElement) => img.complete && img.naturalWidth;
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 const tab = (page: Page, name: string) =>
@@ -58,6 +68,100 @@ async function expectUnlocked(page: Page, name: string) {
   await expect(tid(page, 'render-step-style')).toHaveAttribute('aria-current', 'step');
   await expect(tid(page, 'render-step-generate')).toHaveAttribute('data-state', 'open');
   await expect(tid(page, 'render-step-angle-name')).toHaveText(`· ${name}`);
+}
+
+type SignIn = (email: string) => Promise<unknown>;
+
+// EZD-2087 (AC-EZD-2087-3): the page's CPU slowed 4x (CDP Emulation.setCPUThrottlingRate), to stand in for the GitHub
+// runner. The ten runs in a row are the two slowed tests below with `--repeat-each 10`.
+async function slowCpu(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+}
+
+async function heicShowsAsBefore(page: Page, signInAs: SignIn) {
+  const { projectId } = await openP1(page, signInAs);
+  await openRender(page);
+  await expectLocked(page);
+  await tid(page, 'render-photo-input').setInputFiles(HEIC);
+  const before = tid(page, 'render-before');
+  await expect(before).toBeVisible({ timeout: 30_000 });
+  // Chrome draws it: the image decoded (a HEIC would not).
+  await expect.poll(() => before.evaluate(drawn), { timeout: 15_000 }).toBeGreaterThan(0);
+  // EZD-2087 (AC-EZD-2087-1): from the project's media photo folder. When the list read after the upload had no link
+  // yet (GitHub run 48739810800), Before first shows the browser's own JPEG (a blob: address) and the app swaps it
+  // for the link from a later list read; the wait is for that swap, then for Chrome to draw the linked image.
+  await expect(before).toHaveAttribute('src', photoLink(projectId), {
+    timeout: PHOTO_LINK_TIMEOUT_MS,
+  });
+  await expect.poll(() => before.evaluate(drawn), { timeout: 15_000 }).toBeGreaterThan(0);
+  await expect(tid(page, 'render-before-label')).toContainText('Before · site photo,');
+  await expectUnlocked(page, 'photo.heic');
+  const row = tid(page, 'render-photo-row');
+  await expect(row).toHaveCount(1);
+  await expect(row).toHaveAttribute('aria-pressed', 'true');
+
+  // The original is kept as a HEIC photo source_file; the job writes the display copy beside it.
+  const [file] = await harnessSql()<{ id: string; kind: string; content_type: string }[]>`
+    select id, kind, content_type from public.source_file where project_id = ${projectId}::uuid`;
+  expect(file).toMatchObject({ kind: 'photo', content_type: 'image/heic' });
+  await expect
+    .poll(
+      async () => {
+        const res = await page.request.get(`/api/projects/${projectId}/site-photos`);
+        const body = (await res.json()) as { photos: { displayUrl: string | null }[] };
+        return body.photos[0]?.displayUrl ?? '';
+      },
+      { timeout: 60_000 },
+    )
+    .toMatch(new RegExp(`/photo/${file!.id}\\.jpg`));
+  // After a reload the photo row is the angle's source again, shown from the display copy, at most 2048 px.
+  await page.reload();
+  await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
+  await openRender(page);
+  await tid(page, 'render-photo-row').click();
+  await expect(before).toHaveAttribute('src', new RegExp(`/photo/${file!.id}\\.jpg`));
+  await expect.poll(() => before.evaluate(drawn)).toBeGreaterThan(0);
+  const size = await before.evaluate((img: HTMLImageElement) =>
+    Math.max(img.naturalWidth, img.naturalHeight),
+  );
+  expect(size).toBeLessThanOrEqual(2048);
+}
+
+async function orbitThenUse(page: Page, signInAs: SignIn) {
+  await openP1(page, signInAs);
+  await openRender(page);
+  // Before the 3D tab has a camera, Use is off.
+  await expect(tid(page, 'render-current-camera-use')).toBeDisabled();
+  await tid(page, 'render-model-view').click();
+  await expect(tid(page, 'render-model-view')).toHaveAttribute('aria-pressed', 'true');
+  const use = tid(page, 'render-use-angle');
+  await expect(use).toBeEnabled({ timeout: 30_000 });
+  await expect(tid(page, 'render-save-angle')).toBeVisible();
+  await expectLocked(page);
+  // EZD-2087 (AC-EZD-2087-2): Use this angle is on as soon as the scene is made, and its press takes the angle with
+  // the next drawn frame (RenderSetup.tsx stillOf). On a loaded lane the scene's first frame came late and Step 2
+  // stayed locked past the 5 s the next check gives (vault/plans/EZD-1211.md Attempt 2). So the press waits for the
+  // first drawn frame, read on the page's clock as the 3D specs do (helpers/scene-3d-read.ts).
+  const frames = await page.evaluate(readScene3dOver, {
+    reading: { what: 'frames' as const },
+    over: 0,
+    limitMs: SCENE_3D_FRAME_TIMEOUT_MS,
+  });
+  expect(frames, 'frames drawn of the Model view').toBeGreaterThan(0);
+  await use.click();
+  await expectUnlocked(page, 'Model view');
+  await expect(tid(page, 'render-model-view')).toHaveAttribute('aria-pressed', 'false');
+
+  await open3dTab(page);
+  await openRender(page);
+  const current = tid(page, 'render-current-camera-use');
+  await expect(current).toBeEnabled();
+  // The 3D tab's camera is at Home (open3dTab waited for its drawn frame; Home is set at once, with no move to
+  // wait out): orbit, with the 50° field of view the saved-view rows show (saved-views.spec.ts).
+  await expect(tid(page, 'render-current-camera')).toContainText('orbit · 50°');
+  await current.click();
+  await expectUnlocked(page, 'Current 3D camera');
 }
 
 test.describe('EZD-1106 Render Step 1: angle', () => {
@@ -100,57 +204,62 @@ test.describe('EZD-1106 Render Step 1: angle', () => {
     await expect(tid(page, 'render-step-style')).toHaveAttribute('data-state', 'open');
   });
 
+  // AC-EZD-2087-4 (the gate passes): the gate's e2e step runs the tests that turned it red, with their new waits:
+  // this one and the orbit one below, their CPU-slowed copies, the list read without a link, and
+  // saved-views.spec.ts "a saved view restores the same camera" (the "Kitchen wallortho" failure).
   test('AC-EZD-1106-2 a HEIC upload shows as Before in Chrome, then from its 2048 px display copy', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    await heicShowsAsBefore(page, signInAs);
+  });
+
+  test('AC-EZD-2087-3 with the CPU slowed 4x, a HEIC upload shows as Before, then from its display copy', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    await slowCpu(page);
+    await heicShowsAsBefore(page, signInAs);
+  });
+
+  // The failure of GitHub run 48739810800, made to happen every time: the first list read after the upload comes
+  // back without the photo's link. Before the fix the Before image stayed the browser's own JPEG (blob:) for good.
+  test('AC-EZD-2087-1 a list read without the new photo\'s link: Before takes the link from a later read', async ({
     page,
     signInAs,
   }) => {
     test.setTimeout(120_000);
     const { projectId } = await openP1(page, signInAs);
     await openRender(page);
-    await expectLocked(page);
+    let completed = false;
+    let withoutLink = 0;
+    await page.route(`**/api/projects/${projectId}/site-photos`, async (r) => {
+      const request = r.request();
+      if (request.method() === 'POST') {
+        if ((request.postDataJSON() as { step?: string } | null)?.step === 'complete') completed = true;
+        return r.fallback();
+      }
+      if (!completed || withoutLink > 0) return r.fallback();
+      withoutLink += 1;
+      const response = await r.fetch();
+      const body = (await response.json()) as { photos: object[] };
+      return r.fulfill({
+        response,
+        json: { ...body, photos: body.photos.map((p) => ({ ...p, displayUrl: null })) },
+      });
+    });
     await tid(page, 'render-photo-input').setInputFiles(HEIC);
     const before = tid(page, 'render-before');
     await expect(before).toBeVisible({ timeout: 30_000 });
-    // Chrome draws it: the image decoded (a HEIC would not), from the project's media photo folder.
-    await expect
-      .poll(() => before.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth), {
-        timeout: 15_000,
-      })
-      .toBeGreaterThan(0);
-    await expect(before).toHaveAttribute('src', new RegExp(`/media/[^?]*/${projectId}/photo/[0-9a-f-]{36}\\.(upload\\.)?jpg`));
-    await expect(tid(page, 'render-before-label')).toContainText('Before · site photo,');
+    await expect(before).toHaveAttribute('src', photoLink(projectId), {
+      timeout: PHOTO_LINK_TIMEOUT_MS,
+    });
+    expect(withoutLink).toBe(1);
+    await expect.poll(() => before.evaluate(drawn), { timeout: 15_000 }).toBeGreaterThan(0);
     await expectUnlocked(page, 'photo.heic');
-    const row = tid(page, 'render-photo-row');
-    await expect(row).toHaveCount(1);
-    await expect(row).toHaveAttribute('aria-pressed', 'true');
-
-    // The original is kept as a HEIC photo source_file; the job writes the display copy beside it.
-    const [file] = await harnessSql()<{ id: string; kind: string; content_type: string }[]>`
-      select id, kind, content_type from public.source_file where project_id = ${projectId}::uuid`;
-    expect(file).toMatchObject({ kind: 'photo', content_type: 'image/heic' });
-    await expect
-      .poll(
-        async () => {
-          const res = await page.request.get(`/api/projects/${projectId}/site-photos`);
-          const body = (await res.json()) as { photos: { displayUrl: string | null }[] };
-          return body.photos[0]?.displayUrl ?? '';
-        },
-        { timeout: 60_000 },
-      )
-      .toMatch(new RegExp(`/photo/${file!.id}\\.jpg`));
-    // After a reload the photo row is the angle's source again, shown from the display copy, at most 2048 px.
-    await page.reload();
-    await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
-    await openRender(page);
-    await tid(page, 'render-photo-row').click();
-    await expect(before).toHaveAttribute('src', new RegExp(`/photo/${file!.id}\\.jpg`));
-    await expect
-      .poll(() => before.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
-      .toBeGreaterThan(0);
-    const size = await before.evaluate((img: HTMLImageElement) =>
-      Math.max(img.naturalWidth, img.naturalHeight),
-    );
-    expect(size).toBeLessThanOrEqual(2048);
+    await expect(tid(page, 'render-photo-row')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('Model view: orbit, then Use this angle; Current 3D camera: Use once 3D has a camera', async ({
@@ -158,27 +267,16 @@ test.describe('EZD-1106 Render Step 1: angle', () => {
     signInAs,
   }) => {
     test.setTimeout(120_000);
-    await openP1(page, signInAs);
-    await openRender(page);
-    // Before the 3D tab has a camera, Use is off.
-    await expect(tid(page, 'render-current-camera-use')).toBeDisabled();
-    await tid(page, 'render-model-view').click();
-    await expect(tid(page, 'render-model-view')).toHaveAttribute('aria-pressed', 'true');
-    const use = tid(page, 'render-use-angle');
-    await expect(use).toBeEnabled({ timeout: 30_000 });
-    await expect(tid(page, 'render-save-angle')).toBeVisible();
-    await expectLocked(page);
-    await use.click();
-    await expectUnlocked(page, 'Model view');
-    await expect(tid(page, 'render-model-view')).toHaveAttribute('aria-pressed', 'false');
+    await orbitThenUse(page, signInAs);
+  });
 
-    await open3dTab(page);
-    await openRender(page);
-    const current = tid(page, 'render-current-camera-use');
-    await expect(current).toBeEnabled();
-    await expect(tid(page, 'render-current-camera')).toContainText('orbit ·');
-    await current.click();
-    await expectUnlocked(page, 'Current 3D camera');
+  test('AC-EZD-2087-3 with the CPU slowed 4x, Model view: orbit, then Use this angle; Current 3D camera: Use', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    await slowCpu(page);
+    await orbitThenUse(page, signInAs);
   });
 
   test('P on the Render tab opens the catalog; a drawing tool opens Plan', async ({ page, signInAs }) => {
