@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 980,
+ "count": 982,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -30617,6 +30617,50 @@
     "AC-EZD-2136-4"
    ],
    "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2137",
+   "phase": 10,
+   "title": "Fix: on an iPad in landscape the tool rail's More tools button is no longer covered by the Assistant button",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-11: app/e2e/accessibility.spec.ts:654 (EZD-1708 accessibility pass, 'editor: the rail, the header and the edit bar @ipad', ipad-landscape project) fails on GitHub CI every time on release PRs #70 and #71 (runs 48872559667 three tries, 48874247890 and 48882865710 both tries): with EZD-2092's clearer message it reads 'BUTTON \"More tools\" covered at center 44x44 by BUTTON \"Assistant\" at 44,539'. So on the iPad landscape viewport the rail's More tools button and the Assistant button overlap: a real layout fault, not timing. It passes on the local lanes. Look at app/src/components/shell/ToolRail.tsx and ToolRail.module.css (overflow into More tools when the rail is short, EZD-230 full rail; the Assistant button placement, EZD-2078) at the ipad-landscape size the Playwright project uses, and why CI differs (for example fonts or the browser chrome height). Serves the 44 px touch rule and S02 rail.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2137-1",
+    "AC-EZD-2137-2",
+    "AC-EZD-2137-3",
+    "AC-EZD-2137-4"
+   ],
+   "acs_source": "overwatch-2026-12-11b"
+  },
+  {
+   "id": "EZD-2138",
+   "phase": 10,
+   "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-11: app/e2e/entries.spec.ts:252 'EZD-020 E7 bundle report from the real build' fails on GitHub CI on both tries of release PR #71 (runs 48874247890, 48882865710): entry-contents:editor watch['@sentry/'] is 74,724 bytes where it must be 0 (EZD-2080 moved the Sentry browser SDK out of first load; it is fetched at the first error or first input by app/src/lib/errors/browser-start.ts). New since release #69: EZD-1706 (event log coverage), EZD-1708 (accessibility pass), EZD-1714 (render credits), EZD-2092, EZD-2093; one of them likely pulls app/src/lib/errors/capture.ts (which imports @sentry/browser statically) or browser-client.ts into the editor entry. It passes on the local lanes, so check why the runner build differs too. Serves CLAUDE.md rule 11 (heavy libraries out of first loads, Q-0814).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md#Q-0814"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2138-1",
+    "AC-EZD-2138-2",
+    "AC-EZD-2138-3",
+    "AC-EZD-2138-4"
+   ],
+   "acs_source": "overwatch-2026-12-11b"
   }
  ],
  "recut_applied": "2026-10-20"
