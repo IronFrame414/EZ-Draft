@@ -886,7 +886,8 @@
     "EZD-1709b",
     "EZD-2086",
     "EZD-1709c",
-    "EZD-2087"
+    "EZD-2087",
+    "EZD-1706"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5356,6 +5357,14 @@
       "ts": "2026-12-11T13:54:53Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1706",
+      "title": "Event log coverage",
+      "commit": "10e386dbb",
+      "ts": "2026-12-11T14:22:25Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6088,19 +6097,15 @@
     }
   },
   "running": {
-    "EZD-1706": {
-      "lane": 3,
-      "title": "Event log coverage",
-      "started": "2026-12-11T12:05:28Z",
-      "develop": "b5e8bf394",
+    "EZD-1708": {
+      "lane": 1,
+      "title": "Accessibility pass",
+      "started": "2026-12-11T13:55:00Z",
+      "develop": "cb9516317",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 97263,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 1144,
+          "pgid": 5293,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
