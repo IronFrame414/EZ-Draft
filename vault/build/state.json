@@ -890,7 +890,8 @@
     "EZD-1706",
     "EZD-1708",
     "EZD-1714",
-    "EZD-2093"
+    "EZD-2093",
+    "EZD-2092"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5392,6 +5393,14 @@
       "ts": "2026-12-11T19:39:45Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-2092",
+      "title": "Fix: the iPad touch-target checks judge a menu or dialog only after it stops moving, and name the element found at the centre when a control reads as covered",
+      "commit": "575844728",
+      "ts": "2026-12-11T20:57:36Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6146,6 +6155,10 @@
         {
           "pgid": 55031,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 68397,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -6171,26 +6184,30 @@
         {
           "pgid": 53319,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 36317,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-2092": {
-      "lane": 3,
-      "title": "Fix: the iPad touch-target checks judge a menu or dialog only after it stops moving, and name the element found at the centre when a control reads as covered",
-      "started": "2026-12-11T17:38:58Z",
-      "develop": "5684fc063",
+    "EZD-2094": {
+      "lane": 4,
+      "title": "Fix: the cleanup enqueue-order database test inserts its two companies with chosen ids, so it no longer fails when the random first id is very low",
+      "started": "2026-12-11T19:39:59Z",
+      "develop": "0843b4e35",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 7011,
+          "pgid": 56519,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 55495,
+          "pgid": 22101,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 87298,
+          "pgid": 33263,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
