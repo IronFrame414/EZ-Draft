@@ -418,10 +418,12 @@ export function UserInspector({
   row,
   onClose,
   body,
+  loading = false,
 }: {
   row: UserRow | null;
   onClose: () => void;
   body?: Omit<InspectorBodyProps, 'row'> | null;
+  loading?: boolean;
 }) {
   const t = useT();
   return (
@@ -430,7 +432,13 @@ export function UserInspector({
       aria-label={t('office.users.inspector_label')}
       className={styles.inspector}
     >
-      {row === null ? (
+      {row === null && loading ? (
+        <div data-testid="users-inspector-loading">
+          <SkeletonGroup count={4}>
+            <Skeleton height="40px" />
+          </SkeletonGroup>
+        </div>
+      ) : row === null ? (
         <EmptyState data-testid="users-inspector-empty" className={styles.inspectorEmpty}>
           {t('office.users.inspector_empty')}
         </EmptyState>
@@ -473,6 +481,8 @@ export function UsersPanel({ seatsMeter = null }: { seatsMeter?: ReactNode } = {
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const [counts, setCounts] = useState<UserCounts | null>(null);
+  // EZD-1709a (S15 States "Loading: table skeleton rows; inspector skeleton"): true until the first list load settles.
+  const [firstLoad, setFirstLoad] = useState(true);
   const [rows, setRows] = useState<UserRow[]>([]);
   const [roles, setRoles] = useState<UserRole[]>([]);
   // EZD-2024: whether the viewer holds the Owner preset (GET /api/settings/users viewerIsOwner).
@@ -513,9 +523,8 @@ export function UsersPanel({ seatsMeter = null }: { seatsMeter?: ReactNode } = {
   const ask = useConfirm();
   const toast = useToast();
 
-  const load = useCallback(
-    async (signal: AbortSignal): Promise<UserPage> => {
-      const params = new URLSearchParams({ q: q.trim(), page: String(page) });
+  const loadUsers = useCallback(
+    async (signal: AbortSignal, params: URLSearchParams): Promise<UserPage> => {
       const res = await fetch(`/api/settings/users?${params}`, {
         cache: 'no-store',
         credentials: 'same-origin',
@@ -538,7 +547,20 @@ export function UsersPanel({ seatsMeter = null }: { seatsMeter?: ReactNode } = {
       );
       return data;
     },
-    [q, page],
+    [],
+  );
+
+  const load = useCallback(
+    async (signal: AbortSignal): Promise<UserPage> => {
+      const params = new URLSearchParams({ q: q.trim(), page: String(page) });
+      try {
+        return await loadUsers(signal, params);
+      } finally {
+        // After the rows are set (or the load failed), so the inspector and the table leave loading together.
+        if (!signal.aborted) setFirstLoad(false);
+      }
+    },
+    [loadUsers, q, page],
   );
 
   const statusItems = useMemo<readonly SettingsStatusEntry[]>(
@@ -1531,6 +1553,7 @@ export function UsersPanel({ seatsMeter = null }: { seatsMeter?: ReactNode } = {
       ) : (
         <UserInspector
           row={selected}
+          loading={firstLoad}
           onClose={() => void changeSelection(null)}
           body={
             selected !== null && saved !== null && current !== null

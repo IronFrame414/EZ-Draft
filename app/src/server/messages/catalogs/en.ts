@@ -2605,6 +2605,8 @@ export const en = {
   'office.libraries.load_failed': "Couldn't load the library.",
   'office.libraries.save_failed': "Couldn't save. Try again.",
   'office.libraries.delete_failed': "Couldn't delete. Try again.",
+  // EZD-1709a (S15h States "offline read-only"; Q-0790): the Libraries offline note, in the other Settings pages' style.
+  'office.libraries.offline': "Offline. Libraries can't be changed until you're back online.",
   // EZD-714 (S15h Notes; S15c Required notes).
   'office.libraries.add_note': 'Add note',
   'office.libraries.new_note': 'New note',

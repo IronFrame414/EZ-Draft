@@ -6,7 +6,7 @@
 // the selected item: abbreviations are added, edited and deleted here; saved groups are renamed or deleted.
 // EZD-714 (S15h Tab: Notes): notes are added, edited and deleted; the tab shows general notes and code notes
 // for one project type at a time (All by default), in the order a set prints them. Offline the page is
-// read-only.
+// read-only, with the offline note (EZD-1709a).
 // EZD-1408 (S15h Tab: Field task templates; Permissions): the Field task templates tab is its own editor
 // (TaskTemplates). With Edit field tasks and no Libraries switch (onlyTemplates) it is the only tab.
 // EZD-706 (S15h Tab: Symbols + abbreviations "Full symbol and abbreviation library ... Read-only system set;
@@ -50,6 +50,7 @@ import { useOnline } from '../../../lib/network';
 import type { MessageKey } from '../../../server/messages/catalog';
 import { Icon } from '../../icon/Icon';
 import { EmptyState } from '../../states/EmptyState';
+import { OfflineBanner } from '../../states/OfflineBanner';
 import { AsyncView } from '../../states/AsyncView';
 import { useConfirm } from '../../states/ConfirmProvider';
 import { Skeleton, SkeletonGroup } from '../../states/Skeleton';
@@ -415,6 +416,12 @@ export function LibrariesPanel({
           ) : null}
         </div>
       </div>
+      {/* EZD-1709a (S15h States "offline read-only"; Q-0790): the offline note, as on the other Settings pages. */}
+      {online ? null : (
+        <div data-testid="libraries-offline">
+          <OfflineBanner message="office.libraries.offline" />
+        </div>
+      )}
       {isTemplates ? (
         <TaskTemplates online={online} query={q} />
       ) : isDetails ? (
