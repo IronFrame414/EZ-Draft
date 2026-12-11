@@ -5541,7 +5541,8 @@
     "EZD-1407": 2,
     "EZD-2082": 2,
     "EZD-1413": 1,
-    "EZD-1714": 1
+    "EZD-1714": 1,
+    "EZD-2094": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6139,6 +6140,12 @@
       "reason": "review still failing after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2094": {
+      "ts": "2026-12-11T22:15:03Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
@@ -6171,31 +6178,6 @@
         }
       ]
     },
-    "EZD-2094": {
-      "lane": 4,
-      "title": "Fix: the cleanup enqueue-order database test inserts its two companies with chosen ids, so it no longer fails when the random first id is very low",
-      "started": "2026-12-11T19:39:59Z",
-      "develop": "0843b4e35",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 56519,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 22101,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 33263,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 62121,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2095": {
       "lane": 3,
       "title": "Fix: every database test file that makes a due job holds the shared job-queue lock, so two sweeps started at once (EZD-009 T2 (c)) run only this test's job",
@@ -6205,6 +6187,19 @@
       "groups": [
         {
           "pgid": 55339,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2096": {
+      "lane": 1,
+      "title": "Fix: the over-limit Storage put test (EZD-296 T4) is refused on its declared length without pushing 50 MB through the lane gateway, so it no longer times out when lanes are busy",
+      "started": "2026-12-11T22:08:08Z",
+      "develop": "aa23bff39",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 39988,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
