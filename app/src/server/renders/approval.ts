@@ -5,6 +5,7 @@
 // switch, company, scope and the move.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
+import { requestIp } from '../events/event-log';
 import type { RenderStatus } from './renders';
 
 type Client = SupabaseClient<Database>;
@@ -40,7 +41,12 @@ export async function setRenderApproval(
   renderId: string,
   action: ApprovalAction,
 ): Promise<SetRenderApprovalResult> {
-  const { data, error } = await client.rpc('set_render_approval', { p_render: renderId, p_action: action });
+  const { data, error } = await client.rpc('set_render_approval', {
+    p_render: renderId,
+    p_action: action,
+    // EZD-1706: the event log row carries the request IP.
+    p_ip: (await requestIp()) as string,
+  });
   if (error) {
     if (error.code === '42501') return { ok: false, code: 'permission_denied' };
     if (error.code === 'P0002' || error.code === '22P02') return { ok: false, code: 'render_not_found' };

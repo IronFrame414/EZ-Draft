@@ -2881,12 +2881,12 @@ isOneToOne: false
 { Args: { "p_email": string,"p_ip"?: unknown,"p_language": string,"p_name": string,"p_role_id": string,"p_scope": string,"p_secret": string,"p_token_sha256": string }; Returns: Json
                            },
 "create_project":
-{ Args: { "p_address": string,"p_customer_id": string,"p_defaults"?: Json,"p_foreman_membership_id"?: string,"p_name": string,"p_permit_application_date"?: string,"p_scope_of_work": string,"p_scope_trades"?: (string)[],"p_type": string }; Returns: {
+{ Args: { "p_address": string,"p_customer_id": string,"p_defaults"?: Json,"p_foreman_membership_id"?: string,"p_ip"?: unknown,"p_name": string,"p_permit_application_date"?: string,"p_scope_of_work": string,"p_scope_trades"?: (string)[],"p_type": string }; Returns: {
               "project_id": string,"tenant_id": string
             }[]
                            },
 "create_project_with_objects":
-{ Args: { "p_address": string,"p_customer_id": string,"p_defaults"?: Json,"p_foreman_membership_id"?: string,"p_name": string,"p_objects": Json,"p_permit_application_date"?: string,"p_scope_of_work": string,"p_scope_trades"?: (string)[],"p_type": string }; Returns: {
+{ Args: { "p_address": string,"p_customer_id": string,"p_defaults"?: Json,"p_foreman_membership_id"?: string,"p_ip"?: unknown,"p_name": string,"p_objects": Json,"p_permit_application_date"?: string,"p_scope_of_work": string,"p_scope_trades"?: (string)[],"p_type": string }; Returns: {
               "project_id": string,"tenant_id": string
             }[]
                            },
@@ -2981,7 +2981,7 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: boolean
                            },
 "delete_project":
-{ Args: { "p_confirm_name": string,"p_project": string }; Returns: Json
+{ Args: { "p_confirm_name": string,"p_ip"?: unknown,"p_project": string }; Returns: Json
                            },
 "delete_render_comment":
 { Args: { "p_comment": string }; Returns: Json
@@ -3469,7 +3469,7 @@ isOneToOne: false
             }[]
                            },
 "save_cleanup_choices":
-{ Args: { "p_delete": (string)[],"p_keep": Json,"p_lock_epoch": number,"p_project": string }; Returns: Json
+{ Args: { "p_delete": (string)[],"p_ip"?: unknown,"p_keep": Json,"p_lock_epoch": number,"p_project": string }; Returns: Json
                            },
 "save_edge_offer":
 { Args: { "p_choices": (string)[],"p_piece": string,"p_project": string,"p_rates"?: (number)[] }; Returns: Json
@@ -3549,7 +3549,7 @@ isOneToOne: false
 { Args: { "p_alignment": Json,"p_floor": string,"p_project": string,"p_reference": string }; Returns: undefined
                            },
 "set_render_approval":
-{ Args: { "p_action": string,"p_render": string }; Returns: Json
+{ Args: { "p_action": string,"p_ip"?: unknown,"p_render": string }; Returns: Json
                            },
 "set_render_comment_resolved":
 { Args: { "p_comment": string,"p_resolved": boolean }; Returns: Json

@@ -35,6 +35,7 @@ import type { Database, Json } from '../db/database.types';
 import { badProjectCodeField } from '@ezdraft/geometry/code-check';
 import type { CodeFieldValues } from '../../lib/projects/code-fields';
 import { buildTemplateObjects } from './template-objects';
+import { requestIp } from '../events/event-log';
 
 export type ProjectCursor = {
   id: string;
@@ -272,6 +273,7 @@ export async function createProject(
   // route from the registry; stored as project.settings.defaults.
   defaults?: Record<string, number>,
 ): Promise<CreateProjectResult> {
+  const ip = await requestIp();
   // The generated Args type marks every argument non-null; the function takes a null customer and scope.
   const args = {
     p_name: v.name,
@@ -290,6 +292,8 @@ export async function createProject(
     ...(v.permitApplicationDate !== undefined
       ? { p_permit_application_date: v.permitApplicationDate }
       : {}),
+    // EZD-1706: the user.scope_changed row (a Foreman picked) carries the request IP; sent only inside a request.
+    ...(ip !== null ? { p_ip: ip } : {}),
   };
   const { data, error } =
     v.template === null

@@ -17,6 +17,7 @@ import {
 import { effectiveValue } from '../../lib/defaults/values';
 import type { Database, Json } from '../db/database.types';
 import { loadTenantDefaults } from '../defaults/defaults';
+import { requestIp } from '../events/event-log';
 import { signedDownloadUrl, StorageError } from '../storage/objects';
 import { isThumbnailPathFor } from '../thumbnail/thumbnail';
 
@@ -160,6 +161,8 @@ export async function saveCleanupChoices(
     p_lock_epoch: body.lockEpoch,
     p_keep: body.keep.map((k) => ({ id: k.id, name: k.name.trim() })),
     p_delete: body.remove,
+    // EZD-1706: the cleanup.deleted row carries the request IP.
+    p_ip: (await requestIp()) as string,
   });
   if (error) {
     if (error.code === '42501') return { ok: false, code: 'permission_denied' };
