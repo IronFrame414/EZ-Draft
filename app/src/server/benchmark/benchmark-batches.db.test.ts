@@ -70,10 +70,13 @@ async function rows(projectId: string) {
 const MIX = { floor: 2, wall: 1516, opening: 762, room: 720 };
 
 describe('EZD-2016 benchmark project in batches (database)', () => {
+  // EZD-2088: removing the four 3,000-object projects passed the default 10 s hook limit on a busy Mac (check of
+  // 2026-12-11, all 4 tests passed, then "Hook timed out in 10000ms"); the limit is the one the sibling
+  // benchmark-project.db.test.ts gives its own cleanup.
   afterAll(async () => {
     await cleanup();
     await closeHarness();
-  });
+  }, 120_000);
 
   it('EZD-2016 D1 a new project: 12 statements of 250 objects, and the same 3,000 rows as before', T, async () => {
     const f = await fixture();
