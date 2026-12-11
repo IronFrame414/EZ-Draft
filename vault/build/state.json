@@ -5459,7 +5459,8 @@
     "EZD-1211": 2,
     "EZD-1407": 2,
     "EZD-2082": 2,
-    "EZD-1413": 1
+    "EZD-1413": 1,
+    "EZD-1714": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6051,34 +6052,41 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-1714": {
+      "ts": "2026-12-11T10:43:05Z",
+      "reason": "review still failing after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-1714": {
-      "lane": 1,
-      "title": "Render credits for paying companies",
-      "started": "2026-12-11T06:40:39Z",
-      "develop": "104755033",
+    "EZD-1709c": {
+      "lane": 2,
+      "title": "Screen states: phone and client screens",
+      "started": "2026-12-11T09:53:32Z",
+      "develop": "60eabe176",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 34440,
+          "pgid": 4503,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2086": {
+      "lane": 3,
+      "title": "Fix: the send-options database test (EZD-1206) fails when a random test id or time happens to contain a cost number like 9871",
+      "started": "2026-12-11T09:55:56Z",
+      "develop": "65798847e",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 5950,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 52270,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 53494,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 75094,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 75771,
+          "pgid": 47460,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
