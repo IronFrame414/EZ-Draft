@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 982,
+ "count": 992,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -30661,6 +30661,251 @@
     "AC-EZD-2138-4"
    ],
    "acs_source": "overwatch-2026-12-11b"
+  },
+  {
+   "id": "EZD-2139",
+   "phase": 10,
+   "title": "Reading text uses darker colour tokens, pale grey is kept for disabled controls, and a check stops light text coming back",
+   "depends_raw": "",
+   "spec_ref": "Josh Q-0924 (2026-12-11, overrides Q-0906 B), from audit vault/plans/audit-a11y-ipad-2026-12-11.md A20: text colour rules using --ez-slate-300 (42), --ez-slate-400 (92) and --ez-red (40) grew from 108 to 174 in two weeks; many fail contrast for reading text. Change the tokens, not each rule: reading text that uses slate-300 or slate-400 points at slate-500, red text uses --ez-red-text, and one input-outline token near slate-400 replaces the light --ez-divider outline on buttons and boxes; slate-300 stays only for disabled controls. Field exceptions named in the audit: field-measure/FieldMeasure.module.css:354,358 and the off switch track field-pack/LayersSheet.module.css:69 (2.55:1 against 3:1 for a control). Show the result on /dev/tokens.",
+   "spec_files": [
+    "spec/sections/04-app-shell-and-global-ui.md"
+   ],
+   "decisions": [
+    "spec/decisions/04-app-shell-and-global-ui.md#Q-0924",
+    "spec/decisions/04-app-shell-and-global-ui.md#Q-0906"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2139-1",
+    "AC-EZD-2139-2",
+    "AC-EZD-2139-3",
+    "AC-EZD-2139-4",
+    "AC-EZD-2139-5"
+   ],
+   "acs_source": "josh-decisions-2026-12-11"
+  },
+  {
+   "id": "EZD-2140",
+   "phase": 10,
+   "title": "Client comment pins use the darker amber behind the white number",
+   "depends_raw": "",
+   "spec_ref": "Josh Q-0925 (2026-12-11), from audit A21: a client's comment pin is a white number (12 px on the render, 11 px in the list) on --ez-amber, 2.57:1; the number is the only link between the pin and the comment. Use --ez-amber-strong (white on it 8.39:1) at app/(editor)/projects/[id]/renders/[renderId]/RenderView.module.css:546-548 and components/shell/ClientCommentsList.module.css:82-92, and anywhere else a client pin is drawn (client page, sheets).",
+   "spec_files": [
+    "spec/sections/04-app-shell-and-global-ui.md"
+   ],
+   "decisions": [
+    "spec/decisions/04-app-shell-and-global-ui.md#Q-0925"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2140-1",
+    "AC-EZD-2140-2",
+    "AC-EZD-2140-3",
+    "AC-EZD-2140-4"
+   ],
+   "acs_source": "josh-decisions-2026-12-11"
+  },
+  {
+   "id": "EZD-2141",
+   "phase": 10,
+   "title": "On an iPad the field pack plan fills the free height instead of a 420 px strip",
+   "depends_raw": "",
+   "spec_ref": "Josh Q-0926 (2026-12-11), from audit A4: the field pack has no tablet layout; field-pack/plan/FieldPlan.module.css:10-13 fixes the plan at 420 px and components/phone/PhoneFrame.module.css:1-10 fills the screen, so at 1180 x 820 the plan is a wide 1180 x 420 strip and upright at 768 x 1024 about 380 px under it holds only short lists. The Measure and Photo tabs use the same canvas. On screens larger than a phone, let the plan take the height left after the header, the tab bar and one row of the sheet. Phones unchanged.",
+   "spec_files": [
+    "spec/sections/screens/S17-field-pack-phone.md"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md#Q-0926"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2141-1",
+    "AC-EZD-2141-2",
+    "AC-EZD-2141-3",
+    "AC-EZD-2141-4"
+   ],
+   "acs_source": "josh-decisions-2026-12-11"
+  },
+  {
+   "id": "EZD-2142",
+   "phase": 10,
+   "title": "Field measure shows drawing and keypad side by side on any iPad, either way up",
+   "depends_raw": "",
+   "spec_ref": "Josh Q-0927 (2026-12-11, extends Q-0904), from audit A5: the side-by-side layout (EZD-2026) applies only in landscape from 1024 px (field-measure/FieldMeasure.module.css:514), so an iPad held upright (768 or 834 wide) still stacks a 3:2 drawing over the wall field and keypad and still overflows a little. Apply the side-by-side layout from 744 px wide in either orientation; phones unchanged.",
+   "spec_files": [
+    "spec/sections/screens/S17b-field-measure-phone.md"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md#Q-0927",
+    "spec/decisions/05-screens.md#Q-0904"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2142-1",
+    "AC-EZD-2142-2",
+    "AC-EZD-2142-3",
+    "AC-EZD-2142-4"
+   ],
+   "acs_source": "josh-decisions-2026-12-11"
+  },
+  {
+   "id": "EZD-2143",
+   "phase": 10,
+   "title": "Tapping the offline icon shows what it means",
+   "depends_raw": "",
+   "spec_ref": "Josh Q-0928 (2026-12-11), from audit A6: components/phone/OfflineStatusIcon.tsx:81-88, the header's offline icon (cloud-off, stored on this phone, or a number waiting to send) explains itself only through title, which shows on mouse hover; a finger gets nothing. Make it a button that shows its existing label text as a short line under the header; no new wording.",
+   "spec_files": [
+    "spec/sections/04-app-shell-and-global-ui.md"
+   ],
+   "decisions": [
+    "spec/decisions/04-app-shell-and-global-ui.md#Q-0928"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2143-1",
+    "AC-EZD-2143-2",
+    "AC-EZD-2143-3",
+    "AC-EZD-2143-4"
+   ],
+   "acs_source": "josh-decisions-2026-12-11"
+  },
+  {
+   "id": "EZD-2144",
+   "phase": 10,
+   "title": "The editor's phone notice links to this job's field pack and to Projects",
+   "depends_raw": "",
+   "spec_ref": "Josh Q-0929 (2026-12-11), from audit A7: components/phone/EditorPhoneNotice.tsx:22-39, anyone who opens an editor link on a phone sees the notice (with View 3D when open) but no way to Projects or the job's field pack. Add two links under the notice with Josh's wording \"Open field pack\" and \"Projects\".",
+   "spec_files": [
+    "spec/sections/04-app-shell-and-global-ui.md"
+   ],
+   "decisions": [
+    "spec/decisions/04-app-shell-and-global-ui.md#Q-0929",
+    "spec/decisions/04-app-shell-and-global-ui.md#Q-0908"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2144-1",
+    "AC-EZD-2144-2",
+    "AC-EZD-2144-3",
+    "AC-EZD-2144-4"
+   ],
+   "acs_source": "josh-decisions-2026-12-11"
+  },
+  {
+   "id": "EZD-2145",
+   "phase": 10,
+   "title": "The \"Create change orders\" switch is hidden until EZ Binder is connected",
+   "depends_raw": "",
+   "spec_ref": "Josh Q-0931 (2026-12-11), from spec audit G13: the \"Create change orders\" permission (key create_change_orders, app/src/lib/permissions/catalog.ts:31, described \"Draft and send to EZ Binder\") shows in Users + permissions and the role editor but gates nothing in v1 (Q-0190). Hide it until EZ Binder is connected; keep stored grants so it can come back without data loss.",
+   "spec_files": [
+    "spec/sections/10-permissions-and-settings.md"
+   ],
+   "decisions": [
+    "spec/decisions/10-permissions-and-settings.md#Q-0931",
+    "spec/decisions/05-screens.md#Q-0190"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2145-1",
+    "AC-EZD-2145-2",
+    "AC-EZD-2145-3",
+    "AC-EZD-2145-4"
+   ],
+   "acs_source": "josh-decisions-2026-12-11"
+  },
+  {
+   "id": "EZD-2146",
+   "phase": 10,
+   "title": "The sheet rail has Title block, Symbol key and Viewport buttons as drawn",
+   "depends_raw": "",
+   "spec_ref": "Josh Q-0932 (2026-12-11), from spec audit G12: S13 Controls list Rail: Title block, Rail: Symbol key and Rail: Viewport, but the sheet rail (SheetRail.tsx:36-41) has only Select, Pan, Cloud, Keynote, Text, Callout; title block fields are edited in Settings, key placement and viewports from the left panel. Add the three rail buttons as the S13 board draws them, reusing the existing actions.",
+   "spec_files": [
+    "spec/sections/screens/S13-sheets-key-issue.md"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md#Q-0932"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2146-1",
+    "AC-EZD-2146-2",
+    "AC-EZD-2146-3",
+    "AC-EZD-2146-4"
+   ],
+   "acs_source": "josh-decisions-2026-12-11"
+  },
+  {
+   "id": "EZD-2147",
+   "phase": 10,
+   "title": "The Selections PDF with the allowance summary needs See sell prices to download",
+   "depends_raw": "",
+   "spec_ref": "Josh Q-0933 (2026-12-11), from security audit N2: 13b R2 puts allowance amounts and sell prices behind See sell prices, and the composer only lets such a member tick the allowance summary (sends/route.ts:72), but app/src/app/api/projects/[id]/selections-pdf/route.ts:33-37 and the storage policy storage_exports_selections_select (supabase/migrations/20261209170000_selections_pdf.sql:138) check only Send to client. Require See sell prices as well when the send has the allowance summary (handlers/selections-pdf.ts:358-379). The client's own download is unchanged.",
+   "spec_files": [
+    "spec/sections/10-permissions-and-settings.md"
+   ],
+   "decisions": [
+    "spec/decisions/10-permissions-and-settings.md#Q-0933"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2147-1",
+    "AC-EZD-2147-2",
+    "AC-EZD-2147-3",
+    "AC-EZD-2147-4"
+   ],
+   "acs_source": "josh-decisions-2026-12-11"
+  },
+  {
+   "id": "EZD-2148",
+   "phase": 10,
+   "title": "A project locked by another editor shows that editor's initials on its Projects card",
+   "depends_raw": "",
+   "spec_ref": "Josh Q-0934 (2026-12-11), from spec audit D4 and vault/build/assumptions/EZD-1709a.md:25: S01 States says a card locked by another editor \"can show the editor's initials (not in mockup)\"; it was left out. Show the lock holder's initials on the locked project's card in the Projects list, in the same style as other avatar initials in the app.",
+   "spec_files": [
+    "spec/sections/screens/S01-projects.md"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md#Q-0934"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2148-1",
+    "AC-EZD-2148-2",
+    "AC-EZD-2148-3",
+    "AC-EZD-2148-4"
+   ],
+   "acs_source": "josh-decisions-2026-12-11"
   }
  ],
  "recut_applied": "2026-10-20"
