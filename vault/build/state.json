@@ -881,7 +881,8 @@
     "EZD-1609",
     "EZD-1618",
     "EZD-1705",
-    "EZD-1617"
+    "EZD-1617",
+    "EZD-1709a"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5311,6 +5312,14 @@
       "ts": "2026-12-11T06:40:10Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-1709a",
+      "title": "Screen states: Projects and Settings",
+      "commit": "4d29ac7d0",
+      "ts": "2026-12-11T07:51:31Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6035,7 +6044,21 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-1714": {
+      "lane": 1,
+      "title": "Render credits for paying companies",
+      "started": "2026-12-11T06:40:39Z",
+      "develop": "104755033",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 34440,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-11T06:17:25Z",
   "hold": {},
   "perf_trend_at": "2026-12-10T13:10:30Z",
