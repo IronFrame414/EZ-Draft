@@ -889,7 +889,8 @@
     "EZD-2087",
     "EZD-1706",
     "EZD-1708",
-    "EZD-1714"
+    "EZD-1714",
+    "EZD-2093"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5383,6 +5384,14 @@
       "ts": "2026-12-11T16:36:11Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2093",
+      "title": "Fix: the cleanup sweep test (AC-EZD-123-3, J10) checks \"once a day\" on its own two companies, so a company made by another test file no longer fails it",
+      "commit": "5ec6890b2",
+      "ts": "2026-12-11T19:39:45Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -6114,8 +6123,80 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {},
-  "advisories_checked_at": "2026-12-11T12:17:30Z",
+  "running": {
+    "EZD-2088": {
+      "lane": 1,
+      "title": "Fix: the benchmark run browser test (EZD-237 B1) runs alone in the perf project, so it no longer times out when four browser workers share the GitHub runner",
+      "started": "2026-12-11T17:36:47Z",
+      "develop": "5684fc063",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 6044,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 15294,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 45035,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 55031,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2090": {
+      "lane": 2,
+      "title": "Fix: the offline sign-out browser tests (EZD-120d B3 and B4) pass on the GitHub runner: the sign-out question shows offline, and B4 waits for the page change that really happens",
+      "started": "2026-12-11T17:38:09Z",
+      "develop": "5684fc063",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 6448,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 46553,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 63108,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 53319,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2092": {
+      "lane": 3,
+      "title": "Fix: the iPad touch-target checks judge a menu or dialog only after it stops moving, and name the element found at the centre when a control reads as covered",
+      "started": "2026-12-11T17:38:58Z",
+      "develop": "5684fc063",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 7011,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 55495,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 87298,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    }
+  },
+  "advisories_checked_at": "2026-12-11T18:17:42Z",
   "hold": {},
   "perf_trend_at": "2026-12-11T13:10:34Z",
   "set_aside_history": [
