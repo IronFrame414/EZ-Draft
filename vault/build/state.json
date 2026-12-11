@@ -885,7 +885,8 @@
     "EZD-1709a",
     "EZD-1709b",
     "EZD-2086",
-    "EZD-1709c"
+    "EZD-1709c",
+    "EZD-2087"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5347,6 +5348,14 @@
       "ts": "2026-12-11T13:25:09Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2087",
+      "title": "Fix: the render angle browser tests (EZD-1106) fail on the GitHub runner and lane gates: HEIC Before stays a blob, and orbit does not reach 50°",
+      "commit": "2420f4d43",
+      "ts": "2026-12-11T13:54:53Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6079,27 +6088,6 @@
     }
   },
   "running": {
-    "EZD-2087": {
-      "lane": 1,
-      "title": "Fix: the render angle browser tests (EZD-1106) fail on the GitHub runner and lane gates: HEIC Before stays a blob, and orbit does not reach 50°",
-      "started": "2026-12-11T10:44:23Z",
-      "develop": "70a814cb7",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 34489,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 17104,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 36557,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-1706": {
       "lane": 3,
       "title": "Event log coverage",
@@ -6109,6 +6097,10 @@
       "groups": [
         {
           "pgid": 97263,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 1144,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
