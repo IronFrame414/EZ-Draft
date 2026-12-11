@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 931,
+ "count": 980,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -29475,6 +29475,1148 @@
     "AC-EZD-2087-4"
    ],
    "acs_source": "overwatch-2026-12-11a"
+  },
+  {
+   "id": "EZD-2088",
+   "phase": 10,
+   "title": "Fix: the benchmark run browser test (EZD-237 B1) runs alone in the perf project, so it no longer times out when four browser workers share the GitHub runner",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A1: app/e2e/benchmark-run.spec.ts:46 \"EZD-237 B1 Run benchmark plays in the card and writes one benchmark_run row\" failed 15 times on CI (8 after EZD-2050: 47070663669, 47432278541 rel, 47529791279, 47774940054 rel, 47930396024, 48250299649, 48456054999, 48711769859) and 7 times on the lanes. It is slow, not stuck: the wait for the history row is 150 s (:76); passing CI runs take 1.4 to 2.7 min and failing ones 2.7 to 3.1, because the 150,000-entity benchmark runs while 4 browser workers share the runner. The fix runs it in the perf project (one worker, after the device projects), as EZD-2009 did for the first 3D open: the perf project matches **/perf-*.spec.ts (app/test-harness/e2e/devices.ts:45). Serves spec 11 Performance and the benchmark page (EZD-237).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2088-1",
+    "AC-EZD-2088-2",
+    "AC-EZD-2088-3",
+    "AC-EZD-2088-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2089",
+   "phase": 10,
+   "title": "Fix: browser tests wait for the editor to be ready through one shared helper with the 30 s limit EZD-2079 settled on, so \"editor not ready within 5 s\" no longer fails CI",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A2: 19 CI failures stop at toHaveAttribute('data-editor-state', 'ready') with the default 5 s while the page still reads \"loading\": status-bar.spec.ts:361 EZD-219 B6 @surface (48328287920, 48339050626, 48625747951, 48766413482, 48815412264), plan-text-failed.spec.ts:133 (45959843738, 46094443344, 46160868748, 48543782760), run-inspector.spec.ts:167 (46310725530, 47495970845), bearing-wall.spec.ts:83 (46776496900 rel, 47100572291), project-offline.spec.ts:165, assistant-panel.spec.ts:296, cabinet-run.spec.ts:740, send-composer.spec.ts:69, and send-set.spec.ts:59 and :79 (Sheets inspector 5 s after ready). EZD-2079 measured the model read at 4.6 s on the runner and gave one spec (scope-tick-boxes.spec.ts:39) a 30 s wait; about 210 places in app/e2e still wait with the default. Fix: one shared test-harness helper that waits for the editor to be ready with 30 s, used everywhere in place of the bare wait. Status-bar B6 began failing on 12-09: check from a kept CI trace whether the editor load on the surface project got slower that day.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2089-1",
+    "AC-EZD-2089-2",
+    "AC-EZD-2089-3",
+    "AC-EZD-2089-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2090",
+   "phase": 10,
+   "title": "Fix: the offline sign-out browser tests (EZD-120d B3 and B4) pass on the GitHub runner: the sign-out question shows offline, and B4 waits for the page change that really happens",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A3: app/e2e/sign-out-outbox.spec.ts:173 EZD-120d B3 (offline sign-out asks, Cancel stays signed in) failed 5 times on CI (45959843738, 46865054369, 46933622902, 48581359250, 48718654798) and :196 B4 (Sign out anyway with the server unreachable) 5 times (46082796176, 46776496900 rel, 46834482456, 48369068542, 48442765517). B3: the confirm dialog never shows within 15 s (:186). The dialog and the send-before-sign-out code are lazy parts (app/src/components/outbox/OutboxDrain.tsx:142-175, dialogModule.preload(), loadOfficeDrain()), and the test goes offline as soon as the avatar shows (:182-183), so on the runner they may not have arrived and cannot be fetched offline: if so that is a product fault (someone who goes offline right after a page opens gets no question). B4 (4 of 5 since 12-02): the wait for Chrome's offline error page (:126, offlineErrorPage) never ends in 60 s. Neither cause is confirmed from a trace. Serves 03a Working copy and saves (sign-out with queued edits).",
+   "spec_files": [
+    "spec/sections/03a-working-copy-and-saves.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2090-1",
+    "AC-EZD-2090-2",
+    "AC-EZD-2090-3",
+    "AC-EZD-2090-4",
+    "AC-EZD-2090-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2091",
+   "phase": 10,
+   "title": "Fix: the field pack offline icon reads \"cached\" only when every part the field pack needs offline is stored, so the Photo tab and the Tasks list open with no signal",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A4: app/e2e/field-pack-photo.spec.ts:83 AC-EZD-1410-1 (a pin placed offline syncs with its photo @desktop) failed 5 times on CI (48551591317, 48569991607, 48718654798, 48779102470, 48791851916) and once locally (EZD-1413): photo-panel is not found (:98) after going offline and pressing the Photo tab. The test goes offline when the offline icon reads \"cached\" (:92-95), but the Photo tab's part is then not always in the phone's stored copy. A10 (folded in): app/e2e/screen-states-phone-client/field-pack.ts:164 S17 Offline row and Revision conflict row (run from shared.ts:65 @phone) failed on CI 48801663082 and 48815412264: after going offline and reloading, the Tasks tab never shows \"Mark done: Task 1\" in 120 s; likely the same root (openCached returns before the task list is stored), not confirmed. Product fix: the icon reads \"cached\" only when every part and the data the field pack needs offline are stored (app/src/lib/pwa/sw-rules.mjs, app/src/components/phone/OfflineStatusIcon.tsx). Serves S17 \"usable offline\" and its Offline state.",
+   "spec_files": [
+    "spec/sections/screens/S17-field-pack-phone.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2091-1",
+    "AC-EZD-2091-2",
+    "AC-EZD-2091-3",
+    "AC-EZD-2091-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2092",
+   "phase": 10,
+   "title": "Fix: the iPad touch-target checks judge a menu or dialog only after it stops moving, and name the element found at the centre when a control reads as covered",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A5: touch-target checks find a control covered or off screen while it is the right size (44 px in each message): app/e2e/ezd-2003-ipad-touch-targets.spec.ts:801 small editor controls (46187291758, 46826061029, 47170120483, \"Close\" covered at center), :766 Edit menu (47581762359 rel, 48361049189, local EZD-1411, \"Set status\" and \"Delete\" outside viewport), settings-users-password.spec.ts:210 B4 (48218252580, \"Cancel\", \"Set password\" covered), accessibility.spec.ts:655 editor rail (48815412264, \"More tools\" covered). app/test-harness/touch-targets.ts:64-72 measures once, so a menu or dialog still moving into place, or a notice still over the control, reads as \"outside viewport\" or \"covered\". Serves spec 11 Accessibility (iPad touch targets at least 44 px).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2092-1",
+    "AC-EZD-2092-2",
+    "AC-EZD-2092-3",
+    "AC-EZD-2092-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2093",
+   "phase": 10,
+   "title": "Fix: the cleanup sweep test (AC-EZD-123-3, J10) checks \"once a day\" on its own two companies, so a company made by another test file no longer fails it",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A6: app/src/server/jobs/cleanup.db.test.ts:284 J10 \"the sweep queues one cleanup job per company, once a day (AC-EZD-123-3)\" failed on CI 48339050626, 48551591317, 48585129599, 48758681417 and locally (EZD-2014) with expected 1 to be 0 (:302): the third call must queue nothing, but its return value counts jobs queued for every company in the shared database, so a company with a working version made by another test file between the second and third call gets a job. The 11-27 audit listed it as fixed inside EZD-1611a; that was a different failure. Fix: assert \"once a day\" on this test's two companies (the jobs() query at :291-294 already reads them), or hold the job-queue lock so no other file adds a company in between.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2093-1",
+    "AC-EZD-2093-2",
+    "AC-EZD-2093-3",
+    "AC-EZD-2093-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2094",
+   "phase": 10,
+   "title": "Fix: the cleanup enqueue-order database test inserts its two companies with chosen ids, so it no longer fails when the random first id is very low",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A7: app/src/server/jobs/cleanup-enqueue-order.db.test.ts:43 \"a transaction locking two companies in id order is not deadlocked by the sweep\" failed on CI 48551591317, 48569991607, 48581359250 (all 12-10; file new with EZD-1203). It is chance, about 1 run in 42: the test needs a second company with a lower random id than the first and tries 40 more times (:45-48); when the first id is very low none is lower (the failed runs took 0.4 to 0.7 s, the 40 tries). Fix: insert the two companies with chosen ids (first higher, second lower). Same assertions.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2094-1",
+    "AC-EZD-2094-2",
+    "AC-EZD-2094-3",
+    "AC-EZD-2094-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2095",
+   "phase": 10,
+   "title": "Fix: every database test file that makes a due job holds the shared job-queue lock, so two sweeps started at once (EZD-009 T2 (c)) run only this test's job",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A8: app/src/server/jobs/sweep.db.test.ts:75 EZD-009 T2 (c) \"two sweeps started at once run the job once @smoke\" failed 4 times locally after EZD-2041 (EZD-1208 11-29, EZD-611b 12-01, EZD-1502 and EZD-1203 12-09) with expected 3 to be 1: the two sweeps ran two other due jobs. The file holds the exclusive job-queue lock and EZD-2041 mocked the cleanup pass, so some other test file makes due jobs without holding the shared lock (EZD-1502's run also showed error_alert written without holdErrorAlertLock). Which file is not recorded. Fix: make the test print the kind and company of every job the sweeps ran; add a static test that every database test file which makes a job (directly or through code it calls) holds the shared job-queue lock; add the lock where missing. T2 (c) unchanged.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2095-1",
+    "AC-EZD-2095-2",
+    "AC-EZD-2095-3",
+    "AC-EZD-2095-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2096",
+   "phase": 10,
+   "title": "Fix: the over-limit Storage put test (EZD-296 T4) is refused on its declared length without pushing 50 MB through the lane gateway, so it no longer times out when lanes are busy",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A9: app/src/server/storage/sources-bucket.test.ts:155 EZD-296 T4 \"a direct put over the size limit is refused\" timed out at 120,000 ms on 5 lane gates (EZD-2019, 2049, 2052, then after the last fix EZD-1610 12-05 and EZD-661 12-06). EZD-2054 found the cause and left it: the lane's API gateway takes in all 52,428,801 bytes before Storage can refuse (:166-169), so every run pushes 50 MB through Docker. EZD-2017 and EZD-2054 changed this test before. Fix: send the over-limit put to the Storage service itself, not through the gateway, so the refusal comes on the declared length and little is sent; or switch off request buffering for the storage route in the local gateway. The sent() line at :169 then changes, with the reason in the commit.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2096-1",
+    "AC-EZD-2096-2",
+    "AC-EZD-2096-3",
+    "AC-EZD-2096-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2097",
+   "phase": 10,
+   "title": "Fix: the Sentry stub writes each outbox file under a temporary name and renames it when complete, so tests never read half a file",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A11: app/test-harness/sentry-outbox.ts:12 (JSON.parse of each outbox file) failed error-reporting.spec.ts:22 EZD-024 T18 and ezd-2080-editor-room.spec.ts:122 AC-EZD-2080-3 on CI 48456054999 and 48815412264 with \"SyntaxError: Unexpected end of JSON input\": the test reads an outbox file while the stub (app/src/server/errors/test-harness/sentry-stub-transport.ts:72, writeFileSync) is still writing it. Fix: the stub writes each file under a temporary name (not ending .json) and renames it when complete; the reader stays strict.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2097-1",
+    "AC-EZD-2097-2",
+    "AC-EZD-2097-3",
+    "AC-EZD-2097-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2098",
+   "phase": 10,
+   "title": "Fix: the tablet bar duplicate test (EZD-217 B4 @ipad) places and reads the duplicated wall only after the view has settled",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A12: app/e2e/edit-commands.spec.ts:243 EZD-217 B4 \"the tablet bar @ipad\" failed on CI 47860834983 and 47966014337: the duplicated wall is not at the view centre read earlier (:298); the wall count was already 6. Cause not found from the log. Open the kept trace; check whether the view centre moves between the paste and the duplicate on iPad, or the duplicate's place is read before it settles; fix that and keep the 1e-6 check.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2098-1",
+    "AC-EZD-2098-2",
+    "AC-EZD-2098-3",
+    "AC-EZD-2098-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2099",
+   "phase": 10,
+   "title": "Fix: when the live channel reports it has joined, supplier markup reads the order report job once more, so progress written while joining is not lost",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A13: app/e2e/supplier-states.spec.ts:178 AC-EZD-922b-2 \"reading an order report shows progress\" failed on 2 lane gates (EZD-922a 12-06, EZD-2078 12-09, unrelated): the bar stays at 40 for 20 s after the job moves to 70 (:209-212). The change is written before the page has joined the project's live channel, and nothing reads the job again after joining. Product fix: when the live channel reports it is joined, read the job once more. Test unchanged. Serves S12 States (reading progress).",
+   "spec_files": [
+    "spec/sections/screens/S12-supplier-rendering-markup.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2099-1",
+    "AC-EZD-2099-2",
+    "AC-EZD-2099-3",
+    "AC-EZD-2099-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2100",
+   "phase": 10,
+   "title": "Fix: the client link page has room under its 200,000-byte first-load budget, so a few bytes of build difference no longer fail the size check on the GitHub runner",
+   "depends_raw": "",
+   "spec_ref": "Audit flaky-tests 2026-12-11 A14: app/e2e/perf-check.spec.ts:99 EZD-017 T1, row js-size:client-link, failed on CI 48652257506 (200,180 bytes) and 48758681417 (200,182) against the budget of 200,000 (scripts/perf/budgets.mjs:63, download.client-link); runs between them passed. Not timing: the client link page is at its limit, so a few bytes of difference between builds tip it over. EZD-2066 and EZD-2080 made room on other routes. Fix: make room on the client link page as EZD-2080 did for the editor (move something out of the first load). Never raise the budget (CLAUDE.md rule 11, Q-0814).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md#Q-0814"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2100-1",
+    "AC-EZD-2100-2",
+    "AC-EZD-2100-3",
+    "AC-EZD-2100-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2101",
+   "phase": 10,
+   "title": "Fix: client link pages have their own per-address count apart from the error tunnel, the page itself takes a slot, and wrong emails are counted per link and per address",
+   "depends_raw": "",
+   "spec_ref": "Security audit 2026-12-11 N1 and external audit X14 (merged). Every client page call (app/src/app/api/c/[token]/route.ts:33, comments/route.ts:91,103, approve/route.ts:65, renders/route.ts:29, sheets/route.ts:28, selections/route.ts:30, selections-pdf/route.ts:23, verify-email/route.ts:31) and api/share-links/resolve take one slot of the same 60-an-hour per-address count the browser error tunnel uses (tunnelAllows in app/src/server/errors/tunnel-throttle.ts; error_tunnel_take, supabase/migrations/20261027001745_guard_gated_rpcs.sql:400; Q-0276). One page open costs about four slots, so a client choosing options and commenting can reach 60 in an hour and get 429 on Approve, and anyone at the same address (or on Vercel the shared \"unknown\" key, app/src/server/auth/throttle.ts:133-141) can use the slots up by posting to /api/monitoring. The count fails open on a database error. X14 also: (a) five wrong emails on verify-email lock the real client out of verify and Approve for an hour (20261129190000_client_verify.sql, per send), repeatable by anyone holding a forwarded link; (c) GET /c/<token> takes no slot, so each well-formed token costs four database calls, unlimited. Fix: a separate per-address count for the client routes with its own key prefix and a higher limit; the tunnel keeps Q-0276's 60; the page takes a slot; wrong emails counted per link and per address together so one address cannot use up the link's five. The per-link limits (5 wrong emails, 20 comments an hour) stay. Serves S18 and Q-0276.",
+   "spec_files": [
+    "spec/sections/screens/S18-client-approval-phone.md"
+   ],
+   "decisions": [
+    "spec/decisions/07-hooks-events-and-integrations.md#Q-0276"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2101-1",
+    "AC-EZD-2101-2",
+    "AC-EZD-2101-3",
+    "AC-EZD-2101-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2102",
+   "phase": 10,
+   "title": "Fix: a client reply under a pin on a render is accepted only when that render is in this send's gallery",
+   "depends_raw": "",
+   "spec_ref": "Security audit 2026-12-11 N3 (low, hardening): supabase/migrations/20261210010000_client_pen_markup.sql:153-160, add_client_comment, reply branch. A reply's parent must be a top-level client pin of the same company and project, but for a pin on a render the function does not check that the render is in this send's gallery; the new-pin branch does a few lines below, and client_comments does for reads. A holder of one client link could reply under a client pin on a render shared only in another send of the same project if they knew that comment's random UUID. Fix: in the reply branch add the same test the read uses (the parent's render_id is in private.client_gallery_renders(v_row), or the parent's sent_package_id is this send). Serves S18 client comments.",
+   "spec_files": [
+    "spec/sections/screens/S18-client-approval-phone.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2102-1",
+    "AC-EZD-2102-2",
+    "AC-EZD-2102-3",
+    "AC-EZD-2102-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2103",
+   "phase": 10,
+   "title": "Fix: the sign-up form has the Turnstile security check, a fixed email subject without the company name, and a daily cap on sign-up emails for the whole site with an alert",
+   "depends_raw": "",
+   "spec_ref": "External security audit 2026-12-11 X10 (medium once sign-up opens; closed live today because billing is off): app/src/server/onboarding/signup.ts:60-104 requestSignUp, signup-input.ts, components/onboarding/SignUpForm.tsx; limits in supabase/migrations/20261201150001_company_signup.sql (signup_request). Anyone can post the form with a victim's address and up to 100 characters of free text as the company name; the victim gets \"Finish setting up {that text} on EZ Draft\" (signup.ts:93, office.signup.email_subject) from EZ Draft's sending domain. The form has no security check (sign-in has Turnstile, Q-0175, Q-0241); the only limits are 3 an hour per address and one open sign-up per email per 24 hours. Harms the sending domain and can be used for phishing. Fix before Stripe is switched on: the same Turnstile check as sign-in, checked on the server before signup_request; a fixed subject; a site-wide daily cap on sign-up emails with an alert when hit. Turnstile stays off in tests (Q-0243). Server-side checking needs a Turnstile secret in the production environment; setting it is Josh's dashboard step, and until it is set sign-up stays closed. Serves 02 Product overview (company sign-up, EZD-1713) and Q-0175.",
+   "spec_files": [
+    "spec/sections/02-product-overview.md"
+   ],
+   "decisions": [
+    "spec/decisions/10-permissions-and-settings.md#Q-0175",
+    "spec/decisions/10-permissions-and-settings.md#Q-0241",
+    "spec/decisions/10-permissions-and-settings.md#Q-0243"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2103-1",
+    "AC-EZD-2103-2",
+    "AC-EZD-2103-3",
+    "AC-EZD-2103-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2104",
+   "phase": 10,
+   "title": "Fix: the sign-up form answers after the same minimum time whether or not the email already has access, so its timing does not tell members from strangers",
+   "depends_raw": "",
+   "spec_ref": "External security audit 2026-12-11 X11 (low once sign-up opens; possible, not measured): app/src/server/onboarding/signup.ts:71-84. signup_request answers unavailable (email already a member or invitee), open_exists, or created; the form says \"sent\" in all three, but only created goes on to send an email, so it answers later, and a member's or invitee's email answers at once. This is X9 again through the new form, without the 1,500 ms floor that requestSignIn has (app/src/server/auth/min-answer-time.ts, answerAfter, EZD-2021). Fix: wrap requestSignUp in answerAfter like requestSignIn, or send the email after the answer.",
+   "spec_files": [
+    "spec/sections/02-product-overview.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2104-1",
+    "AC-EZD-2104-2",
+    "AC-EZD-2104-3",
+    "AC-EZD-2104-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2105",
+   "phase": 10,
+   "title": "Fix: a second sign-up with the same email replaces the open one with the new names and a new link, so nobody can hold a prospect's email for 24 hours",
+   "depends_raw": "EZD-2103",
+   "spec_ref": "External security audit 2026-12-11 X12 (low once sign-up opens): signup_request (\"1 open sign-up per email\") and company_signup_open_email_idx (supabase/migrations/20261201150001_company_signup.sql). An outsider posts the form with a prospect's address and a made-up company name; when the real person then signs up, the form says \"check your email\" but sends nothing (open_exists), and the only link they have makes a company with the attacker's name. Repeatable daily. Fix: on open_exists, replace the open row's names and token with the new request's and send a new link (the old link stops working), still within the per-address limit. Depends on the X10 ticket so the extra emails this allows sit behind Turnstile and the daily cap.",
+   "spec_files": [
+    "spec/sections/02-product-overview.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2103"
+   ],
+   "acs": [
+    "AC-EZD-2105-1",
+    "AC-EZD-2105-2",
+    "AC-EZD-2105-3",
+    "AC-EZD-2105-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2106",
+   "phase": 10,
+   "title": "Fix: billing ignores STRIPE_MODE=stub on the production deploy, so sign-up cannot open there on the test stub",
+   "depends_raw": "",
+   "spec_ref": "External security audit 2026-12-11 X13 (low, possible): app/src/server/billing/config.ts:20-34 (billingConfig) and signup.ts signUpOpen. If STRIPE_MODE=stub is set on the production deploy with a webhook secret, billing runs on the test stub (it wins even when a real Stripe key is present) and sign-up opens to everyone with no real trial or payment behind it. Nothing refuses stub mode on Vercel production. Fix: billingConfig ignores STRIPE_MODE=stub when VERCEL_ENV is production, as the dev gate does for /dev.",
+   "spec_files": [
+    "spec/sections/02-product-overview.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2106-1",
+    "AC-EZD-2106-2",
+    "AC-EZD-2106-3",
+    "AC-EZD-2106-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2107",
+   "phase": 10,
+   "title": "Fix: the client link page and the sign-in and sign-up pages send a script policy with a per-request nonce",
+   "depends_raw": "EZD-2103",
+   "spec_ref": "External security audit 2026-12-11 X6 (low, partly fixed): app/next.config.ts:22-31; live headers on /sign-in and /c/<token> have object-src 'none' and base-uri 'self' but still no script-src, so the policy would not limit an injected script. This matters more now that a signed-out page (/c) shows text typed by others (company name, comments, option names); all of it is rendered as text by React today. Fix: a script policy with a nonce, starting with the client page and the sign-in pages. Sign-in (and the sign-up form after the X10 ticket) load Cloudflare Turnstile's script (TURNSTILE_SCRIPT_URL, app/src/server/auth/captcha-config.ts:6) and its challenge frame; with 'strict-dynamic' host allowlists are ignored, so the script tag itself must carry the nonce. Captcha is off in every test (Q-0243), so a test must turn a stub widget on to prove sign-in still works under the policy. Serves spec 11 and the page-size rules (Q-0814): no budget is raised.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [
+    "spec/decisions/10-permissions-and-settings.md#Q-0243",
+    "spec/decisions/11-non-functional-requirements.md#Q-0814"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2103"
+   ],
+   "acs": [
+    "AC-EZD-2107-1",
+    "AC-EZD-2107-2",
+    "AC-EZD-2107-3",
+    "AC-EZD-2107-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2108",
+   "phase": 10,
+   "title": "Fix: signed-out pages carry only the not-found page's own messages, not the whole error message list",
+   "depends_raw": "",
+   "spec_ref": "External security audit 2026-12-11 X15 (low, verified live): every signed-out page (the not-found fallback in the root layout tree, app/src/app/not-found.tsx); live /sign-in, /sign-up and /c/<token>. The page source holds the whole error.* message list (well over a hundred lines): a map of what the product does (AI keys \"start with sk-ant-\", billing states, roles, imports, field packs). No data or secret, but it breaks CLAUDE.md rule 11 (\"a page sends only its own messages\", Q-0814) and adds weight to the 200 KB client page. Fix: give the not-found fallback only error.page_not_found and the few common lines it shows.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md#Q-0814"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2108-1",
+    "AC-EZD-2108-2",
+    "AC-EZD-2108-3",
+    "AC-EZD-2108-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2109",
+   "phase": 10,
+   "title": "Permit set PDF prints the title block values and the revisions table on every sheet",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G1 (high, verified): the permit set PDF leaves out most of what the Sheets screen shows. app/src/server/jobs/pdf-export/write-pdf.ts (PdfSheet, drawFrame at :351) and set-pages.ts print the border, the empty title block column with the seal box and stamp area, sheet title, scale and number, each viewport's drawing with scale bar and check dimension, schedules, placed details, renders on R1.0 and revision clouds. Four builders recorded the rest as left to a ticket that does not exist (vault/build/assumptions/EZD-715.md:23, EZD-704.md:24, EZD-717.md:21, EZD-619.md:21); the ACs of EZD-728, EZD-706, EZD-704 and EZD-619 are met on screen only, and the client page's sheet images (EZD-2032) are built from the same pages, so they share the holes. G1 is split in three tickets; this one is the title block. Missing today: company name, logo, license, contact, project, address, owner, parcel, date, drawn by, code edition, scope of work, and the revisions table (NO, DATE, DESCRIPTION). The Sheets preview already draws them (app/src/components/sheets/SheetTitleBlock.tsx); the PDF should print the same values from the same data. Serves 08 Exports \"Permit set\", 09h Sheet set rules (\"Title block: project address, parcel, owner, code edition, scope of work, revision block...\"), S13 Data shown (Title block), S15b, S13 Decision 6 and Q-0765 (code edition by permit application date).",
+   "spec_files": [
+    "spec/sections/08-import-and-export.md",
+    "spec/sections/09h-sheets-and-revisions.md",
+    "spec/sections/screens/S13-sheets-key-issue.md",
+    "spec/sections/screens/S15b-settings-title-block.md"
+   ],
+   "decisions": [
+    "spec/decisions/09-calculations-and-rules.md#Q-0765"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2109-1",
+    "AC-EZD-2109-2",
+    "AC-EZD-2109-3",
+    "AC-EZD-2109-4",
+    "AC-EZD-2109-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2110",
+   "phase": 10,
+   "title": "Permit set PDF prints the cover sheet A0.0 (project block, scope, sheet index, notes, work-area plan) and the symbol key where the set places it",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G1 (high, verified): the permit set PDF leaves out most of what the Sheets screen shows. app/src/server/jobs/pdf-export/write-pdf.ts (PdfSheet, drawFrame at :351) and set-pages.ts print the border, the empty title block column with the seal box and stamp area, sheet title, scale and number, each viewport's drawing with scale bar and check dimension, schedules, placed details, renders on R1.0 and revision clouds. Four builders recorded the rest as left to a ticket that does not exist (vault/build/assumptions/EZD-715.md:23, EZD-704.md:24, EZD-717.md:21, EZD-619.md:21); the ACs of EZD-728, EZD-706, EZD-704 and EZD-619 are met on screen only, and the client page's sheet images (EZD-2032) are built from the same pages, so they share the holes. G1 is split in three tickets; this one is the cover sheet and the symbol key. Missing today: everything on A0.0 (project block, scope of work, sheet index, general notes, required notes, the work-area plan of Q-0787) and the symbol key, on every sheet or on the cover only. The preview builds them in app/src/lazy/sheets-screen/cover-sheet.ts, CoverSheet.tsx, work-area-plan.ts, sheet-key.ts and SymbolKey.tsx. Serves 09h (\"A0.0 Cover + index + key\"; \"Key: ... each set shows only the symbols and abbreviations used ... every sheet or the cover only\"), S13 Decision 8 (Round 24 item 8), and Q-0787 (work-area plan: each floor's outline with the work-area rooms hatched and \"Work area {a} SF of {b} SF ({p}%) · Alteration level {n}\", from the same numbers as the code check, EZD-620).",
+   "spec_files": [
+    "spec/sections/09h-sheets-and-revisions.md",
+    "spec/sections/screens/S13-sheets-key-issue.md",
+    "spec/sections/08-import-and-export.md"
+   ],
+   "decisions": [
+    "spec/decisions/09-calculations-and-rules.md#Q-0787"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2110-1",
+    "AC-EZD-2110-2",
+    "AC-EZD-2110-3",
+    "AC-EZD-2110-4",
+    "AC-EZD-2110-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2111",
+   "phase": 10,
+   "title": "Permit set PDF prints the sheet text, keynotes with the KEYNOTES box, and callouts placed with the sheet rail",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G1 (high, verified): the permit set PDF leaves out most of what the Sheets screen shows. app/src/server/jobs/pdf-export/write-pdf.ts (PdfSheet, drawFrame at :351) and set-pages.ts print the border, the empty title block column with the seal box and stamp area, sheet title, scale and number, each viewport's drawing with scale bar and check dimension, schedules, placed details, renders on R1.0 and revision clouds. Four builders recorded the rest as left to a ticket that does not exist (vault/build/assumptions/EZD-715.md:23, EZD-704.md:24, EZD-717.md:21, EZD-619.md:21); the ACs of EZD-728, EZD-706, EZD-704 and EZD-619 are met on screen only, and the client page's sheet images (EZD-2032) are built from the same pages, so they share the holes. G1 is split in three tickets; this one is the sheet annotations placed with the sheet rail (EZD-704): text, keynotes with the KEYNOTES box, and section, elevation and detail callouts. The preview draws them from app/src/lazy/sheets-screen/sheet-annotations.ts and SheetAnnotations.tsx. Serves S13 Controls (Rail: Keynote, Text, Callout), S13 Data shown (\"keynotes\"), 09h (\"Text prints at fixed paper sizes at any scale: minimum 3/32\\\" on 24x36\") and 08 Exports \"Permit set\".",
+   "spec_files": [
+    "spec/sections/screens/S13-sheets-key-issue.md",
+    "spec/sections/09h-sheets-and-revisions.md",
+    "spec/sections/08-import-and-export.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2111-1",
+    "AC-EZD-2111-2",
+    "AC-EZD-2111-3",
+    "AC-EZD-2111-4",
+    "AC-EZD-2111-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2112",
+   "phase": 10,
+   "title": "Finish import writes accepted supplier cabinets as cabinet runs and boxes",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G2 (high, verified): app/src/server/imports/finish-import.ts:126-130 drops accepted items of type cabinet (and order_line, which go to their own table) because finish_import takes walls, openings and rooms only (vault/build/assumptions/EZD-915.md:23, \"left to a follow-up ticket\"). A supplier PDF import therefore yields walls and no cabinets. Fix: Finish writes each accepted cabinet as a box in a cabinet run on its wall, sized and typed from its label. Serves 08 Imports \"Supplier kitchen drawings\" (\"cabinet labels (W3030, B24...) set size and type\") and \"Supplier 2020 order report\" (\"most reliable cabinet input\"), 06 W2 step 5 (\"accepted items become model objects\"), S02 Import review and section 12 Import.",
+   "spec_files": [
+    "spec/sections/08-import-and-export.md",
+    "spec/sections/06-workflows.md",
+    "spec/sections/screens/S02-import-review.md",
+    "spec/sections/09f-cabinets-and-countertops.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2112-1",
+    "AC-EZD-2112-2",
+    "AC-EZD-2112-3",
+    "AC-EZD-2112-4",
+    "AC-EZD-2112-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2113",
+   "phase": 10,
+   "title": "Countertops: Delete removes the selected piece, seam or cutout",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G3 (medium, verified): S04b Controls \"Delete / Backspace | Global | Deletes selected piece, seam or cutout\". app/src/lazy/countertops/CountertopsView.tsx handles Escape and undo only; no remove function exists for pieces, seams or cutouts (vault/build/assumptions/EZD-413.md:15: \"Undo removes one just placed\"). Fix: Delete and Backspace remove the selection, one undo step each. Serves S04b and 09f.",
+   "spec_files": [
+    "spec/sections/screens/S04b-countertops.md",
+    "spec/sections/09f-cabinets-and-countertops.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2113-1",
+    "AC-EZD-2113-2",
+    "AC-EZD-2113-3",
+    "AC-EZD-2113-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2114",
+   "phase": 10,
+   "title": "Duct runs can be selected, reshaped and deleted after they are placed",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G4 (medium, verified): vault/build/assumptions/EZD-743.md:21 \"a run is not in the pick index, so it cannot be selected, deleted or resized after it is placed (Undo removes it)\"; app/src/editor/tools/controller/duct.ts only places. A duct run (EZD-743) is a Mechanical layer object with kind supply or return, an ordered list of points, a size (round diameter or width x height) and the ids of the equipment and register at its ends. Fix: add duct runs to the pick index with selection, inspector, corner drag and Delete like other drawn objects. Serves Q-0780 (\"keep duct layout in v1\") and S03 selection and Delete rules, which apply to every drawn object.",
+   "spec_files": [
+    "spec/sections/screens/S03-plan-editor.md"
+   ],
+   "decisions": [
+    "spec/decisions/09-calculations-and-rules.md#Q-0780"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2114-1",
+    "AC-EZD-2114-2",
+    "AC-EZD-2114-3",
+    "AC-EZD-2114-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2115",
+   "phase": 10,
+   "title": "Detail editor: annotations can be selected, moved and deleted on the canvas, and the canvas pans by drag",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G5 (medium, verified in part): S10 Controls \"Canvas click: selects the smallest object; repeat clicks cycle outward\", \"Canvas drag: moves selection; attached leaders follow\", \"Keynote bubble click: selects the keynote and highlights its row\". vault/build/assumptions/EZD-805.md:34 (\"left for a later ticket\") and EZD-803.md:28 (pan). detail-arrange.ts edits shapes only; a keynote can be deleted from its row and nothing else. Pan was not re-checked in code. Serves S10.",
+   "spec_files": [
+    "spec/sections/screens/S10-detail-editor.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2115-1",
+    "AC-EZD-2115-2",
+    "AC-EZD-2115-3",
+    "AC-EZD-2115-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2116",
+   "phase": 10,
+   "title": "Field task photos can be viewed in the office and on the phone",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G6 (medium, verified): the phone stores each task photo (task_photo action) but the office Field tasks inspector shows only a count (app/src/editor/field-tasks/FieldTasks.tsx:668-672; vault/build/assumptions/EZD-1409.md:24 \"viewing the photos is not built here\"). Serves S22 Layout (inspector: \"photos\") and Data shown (field_task photos), and S17 Task row.",
+   "spec_files": [
+    "spec/sections/screens/S22-field-tasks.md",
+    "spec/sections/screens/S17-field-pack-phone.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2116-1",
+    "AC-EZD-2116-2",
+    "AC-EZD-2116-3",
+    "AC-EZD-2116-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2117",
+   "phase": 10,
+   "title": "Catalog items keep their spec sheet PDF and texture or photo file",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G7 (medium, verified): app/src/components/catalog-drawer/add-product-client.ts:123-133 (saveCatalogItem) strips the chosen Spec sheet PDF and Texture/photo files before the save (vault/build/assumptions/EZD-1606.md:22, EZD-1607.md:24). The user sees the file row and nothing says it was not kept. Related: a found image of a library item sits in the reading project's folder (EZD-1606.md:23), so it is lost when that project is deleted. Serves S09 Controls (Spec sheet PDF is a file upload; Texture/photo for rendering), S09 Decision 9 (\"A Texture/photo field allows upload of a different one\"), and 03c catalog_item spec_sheet_path and texture_path.",
+   "spec_files": [
+    "spec/sections/screens/S09-catalog-add-product.md",
+    "spec/sections/03c-tables.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2117-1",
+    "AC-EZD-2117-2",
+    "AC-EZD-2117-3",
+    "AC-EZD-2117-4",
+    "AC-EZD-2117-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2118",
+   "phase": 10,
+   "title": "The Electrical status bar and the title block show the project's own code edition",
+   "depends_raw": "EZD-2109",
+   "spec_ref": "Spec readiness audit 2026-12-11 G8 (low to medium, verified): app/src/editor/electrical/ElectricalStatus.tsx:47 prints DEFAULT_CODE_EDITION, so the status bar always says \"NEC 2023 · FBC 9th ed.\", even on an 8th Edition project (vault/build/assumptions/EZD-643.md:18: \"a follow-up ticket should wire it, since most Worth projects run the 8th Edition until...\"). The code check itself uses the right edition; only the label is wrong. Serves Q-0765 (a date on or after 12/31/2026 gives FBC 9th ed. with NEC 2023, an earlier date FBC 8th ed. with NEC 2020; no date: the creation date decides; a hand-picked edition is kept) and S06 status bar \"code edition\". Depends on the G1 title block ticket for the PDF part.",
+   "spec_files": [
+    "spec/sections/screens/S06-electrical-edit-lock.md",
+    "spec/sections/screens/S15g-settings-code-edition.md"
+   ],
+   "decisions": [
+    "spec/decisions/09-calculations-and-rules.md#Q-0765"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2109"
+   ],
+   "acs": [
+    "AC-EZD-2118-1",
+    "AC-EZD-2118-2",
+    "AC-EZD-2118-3",
+    "AC-EZD-2118-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2119",
+   "phase": 10,
+   "title": "The exports route refuses a PDF export without the responsibility tick",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G9 (low, verified): app/src/app/api/projects/[id]/exports/route.ts:25-31 still takes a Permit set or Scope PDF export body without acknowledged (\"refused once the money route cases send it\"; vault/build/assumptions/EZD-736.md:20). Issue already refuses without it. The screens always send it, so this matters only for a direct call, but the history row is then missing. Serves Q-0209 (\"Before every PDF export and every permit issue the user ticks ... Name and time are saved in the project history\").",
+   "spec_files": [
+    "spec/sections/08-import-and-export.md",
+    "spec/sections/screens/S13-sheets-key-issue.md"
+   ],
+   "decisions": [
+    "spec/decisions/08-import-and-export.md#Q-0209"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2119-1",
+    "AC-EZD-2119-2",
+    "AC-EZD-2119-3",
+    "AC-EZD-2119-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2120",
+   "phase": 10,
+   "title": "Deleting a saved view warns when a render or a client gallery uses it",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G10 (verified): S07 Controls \"Saved view rename / delete / update (not in mockup) ... Warn if a render or client gallery uses the view\". Delete gives no warning (app/src/app/api/projects/[id]/camera-views/[viewId]/route.ts:7 says the warning comes with EZD-1101; vault/build/assumptions/EZD-1101.md:37). Serves S07.",
+   "spec_files": [
+    "spec/sections/screens/S07-3d-view.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2120-1",
+    "AC-EZD-2120-2",
+    "AC-EZD-2120-3",
+    "AC-EZD-2120-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2121",
+   "phase": 10,
+   "title": "The Projects list shows the projects opened on this device when offline",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-11 G11 (from builder notes): S01 States \"Offline: show cached projects that were opened on this device; New project disabled; banner \\\"Offline\\\"\". After an offline reload the Projects list cannot load (vault/build/assumptions/EZD-1709a.md:31: \"no ticket owns it\"). Serves S01.",
+   "spec_files": [
+    "spec/sections/screens/S01-projects.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2121-1",
+    "AC-EZD-2121-2",
+    "AC-EZD-2121-3",
+    "AC-EZD-2121-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2122",
+   "phase": 10,
+   "title": "Fix: phone pages ask iOS for the safe-area insets, and the field pack tab bar, bottom sheets, 3D viewer and phone header clear the home bar and notch",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A1 (medium): app/src/app/layout.tsx:16 sets viewport { themeColor } only, with no viewportFit, so iOS reports env(safe-area-inset-*) as 0 and the three inset rules (field-pack/FieldPack.module.css:92, components/states/Toast.module.css:6, components/pwa/DeviceNotices.module.css:32; the old A15 fix, Q-0907) do nothing. No inset at all in field-pack/LayersSheet.module.css:5-10, PhotoPanel.module.css:139-150, StaleActionsSheet.module.css:5-13, lazy/phone-3d/PhoneViewer3d.module.css:6-16, components/phone/PhoneHeader.module.css:4. Crew on an iPhone with a home bar, most of all with EZ Draft on the home screen (manifest standalone), can have the Plan / 3D / Measure / Tasks / Photo labels and the last sheet row under the home bar. Fix: viewportFit: 'cover' together with the bottom inset on the sheets and the 3D viewer and the top and side insets on the phone header and editor frame (with cover the page also runs under the notch, so both halves go in together). The audit read this from the code and iOS documents, not a device: after merge, check on a real iPhone (home-screen app, upright and sideways) that nothing sits under the home bar or notch; the ticket does not wait on that check. Serves Q-0907 (toasts and the reload notice clear the home bar) and spec 11 Accessibility.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md",
+    "spec/sections/screens/S17-field-pack-phone.md"
+   ],
+   "decisions": [
+    "spec/decisions/04-app-shell-and-global-ui.md#Q-0907"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2122-1",
+    "AC-EZD-2122-2",
+    "AC-EZD-2122-3",
+    "AC-EZD-2122-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2123",
+   "phase": 10,
+   "title": "Fix: the field pack detail view and its three bottom sheets are built on the shared inline dialog: focus moves in and back, Escape closes, and a tap outside closes the sheets",
+   "depends_raw": "EZD-2091",
+   "spec_ref": "A11y audit 2026-12-11 A2 (medium): app/src/field-pack/plan/PlanViews.tsx:87 (the opened detail / elevation view), field-pack/LayersSheet.tsx:24-30, PhotoPinSheet.tsx:49 and StaleActionsSheet.tsx:75-80 are hand-made dialogs. On touch the Layers, photo pin and \"made on an older version\" sheets sit fixed over the tab bar (bottom: 0, z-index 15 / 16) and do not close on a tap outside, so the tabs cannot be reached until the close button is found. For VoiceOver, Switch Control and keyboard, focus is not moved in, there is no Escape, focus is not returned, and the detail view says aria-modal while the page behind is still reachable. Fix: build the four on app/src/a11y/InlineDialog.tsx (EZD-2004), with outsideCloses for the three sheets. Nothing in app/src/field-pack uses the dialog today, so it is new code in an offline-first entry: it must be in the stored copy and must not raise the field pack budget; depends on the flaky A4 ticket that settles what the stored copy holds. Serves S17 and spec 11 Accessibility.",
+   "spec_files": [
+    "spec/sections/screens/S17-field-pack-phone.md",
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md#Q-0814"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2091"
+   ],
+   "acs": [
+    "AC-EZD-2123-1",
+    "AC-EZD-2123-2",
+    "AC-EZD-2123-3",
+    "AC-EZD-2123-4",
+    "AC-EZD-2123-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2124",
+   "phase": 10,
+   "title": "Fix: a photo pin on the field plan has an invisible tap area at least 44 px across at the opening zoom on a phone",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A3 (low): app/src/field-pack/photo-pins.ts:104-107 (pinRadius = a fiftieth of the fitted view's longer side) and field-pack/plan/FieldPlan.tsx:240-241 (the transparent tap circle, r = 2 x radius, \"a finger wide at the opening zoom\"). The tap area is 8% of the drawing's longer side: about 31 px across on a 390 px wide phone at the opening zoom, below the 44 px of spec 11. Pins near each other are easy to miss or mis-tap until the crew zooms in. Fix: make the invisible tap circle three times the radius (12% of the longer side). Serves S17 Photo pin and spec 11 Accessibility.",
+   "spec_files": [
+    "spec/sections/screens/S17-field-pack-phone.md",
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2124-1",
+    "AC-EZD-2124-2",
+    "AC-EZD-2124-3",
+    "AC-EZD-2124-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2125",
+   "phase": 10,
+   "title": "Fix: on touch screens the client page tabs, menu links, comment rows, Reply and comment pins have 44 px tap areas",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A8 (medium): components/client/ClientPage.module.css:126-141 (tabs), :92-124 (menu), components/client/ClientComments.module.css:17-23, 75-85, 127-129; none of the 8 files in components/client/ has a touch rule or uses the touch class. Clients on their own phones: Design / Plans tabs are about 37 px tall and only as wide as the word; in the menu the office phone number and email are bare 14 px text links about 17 px tall and 6 px apart, so a tap meant for the email can dial; comment pins on the picture are 22 x 22 px; each comment row is about 18 px tall; Reply is 32 px. Sizes are worked out from the CSS. Fix: touch-only 44 px rules for the tabs, menu links, comment rows and Reply, and an invisible 44 px hit area on the pins (touch.hitArea). Serves S18 and spec 11 (\"touch targets at least 44 px\").",
+   "spec_files": [
+    "spec/sections/screens/S18-client-approval-phone.md",
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2125-1",
+    "AC-EZD-2125-2",
+    "AC-EZD-2125-3",
+    "AC-EZD-2125-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2126",
+   "phase": 10,
+   "title": "Fix: the client page menu closes on Escape or a press outside, and the compare sheet and plan sheet keep keyboard focus inside them",
+   "depends_raw": "EZD-2100",
+   "spec_ref": "A11y audit 2026-12-11 A9 (low), plain part only: components/client/ClientPage.tsx:426-448 (the ... menu does not close on Escape or a press outside), components/client/CompareSheet.tsx:53 and components/client/ClientPlans.tsx:234-235 (the compare sheet and opened plan sheet say they are modal and have Escape and move focus in, but Tab walks out into the page behind). Fix: the menu uses app/src/a11y/use-menu-dismiss.ts; the sheets use app/src/a11y/InlineDialog.tsx. Not in this ticket: a keyboard control for pinned comments (ClientComments.tsx:319-331), a design choice for Josh; no new visible control. Nothing under components/client loads the Radix dialog today and the client link page is at its 200,000-byte budget, so this depends on the flaky A14 ticket that makes room, and the dialog must not raise the budget (rule 11, Q-0814). Serves S18 and spec 11.",
+   "spec_files": [
+    "spec/sections/screens/S18-client-approval-phone.md",
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md#Q-0814"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [
+    "EZD-2100"
+   ],
+   "acs": [
+    "AC-EZD-2126-1",
+    "AC-EZD-2126-2",
+    "AC-EZD-2126-3",
+    "AC-EZD-2126-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2127",
+   "phase": 10,
+   "title": "Fix: on touch screens the Render view's segment, zoom, tool and text buttons, comment pins, comment rows and send-link box have 44 px tap areas",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A10 (medium): app/src/app/(editor)/projects/[id]/renders/[renderId]/RenderView.module.css:144,168,181,420,471,526,559,660,753,845 (854 lines, no touch rule). On iPad, the Render view: Before / After / Split segment 32 px; zoom and tool buttons 32 x 32; buttons 36 px (40 in the action row); text buttons 32 px; comment pins 26 x 26 and 20 x 20; comment rows the text plus 2 px padding; the send-link box 32 px. None of these style files has an @media (any-pointer: coarse) rule and the listed controls do not carry the touch class; the gate's iPad check (EZD-1708, app/e2e/accessibility.spec.ts) covers only the editor rail, header, edit bar and Settings nav, so no test holds these screens. Sizes are worked out from the CSS, not measured on a device. Fix: touch-only 44 px rules and an invisible 44 px hit area on the comment pins (touch.hitArea). Serves spec 11 Accessibility (\"iPad touch targets at least 44 px\").",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md",
+    "spec/sections/screens/S08b-photoreal-render-view.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2127-1",
+    "AC-EZD-2127-2",
+    "AC-EZD-2127-3",
+    "AC-EZD-2127-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2128",
+   "phase": 10,
+   "title": "Fix: on touch screens every Render setup control, the alignment handles included, has a 44 px tap area",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A11 (medium): app/src/lazy/render-setup/RenderSetup.module.css:151,191,270,387,405,529,625,908,1063 (1,137 lines, no touch rule). On iPad, Render setup (all three steps): small buttons 32 px; step buttons 32 px; Next 36 px; name box 36 px; tool buttons 32 px; count select 32 px; Retry 32 px; text links with no padding (about 16 px tall); the alignment handles dragged onto the photo are 28 x 28 px (:529), the hardest with a finger. None of these style files has an @media (any-pointer: coarse) rule and the listed controls do not carry the touch class; the gate's iPad check (EZD-1708, app/e2e/accessibility.spec.ts) covers only the editor rail, header, edit bar and Settings nav, so no test holds these screens. Sizes are worked out from the CSS, not measured on a device. Fix: touch-only 44 px rules and an invisible 44 px hit area on the alignment handles (touch.hitArea). Serves spec 11 Accessibility (\"iPad touch targets at least 44 px\").",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md",
+    "spec/sections/screens/S08-render-setup.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2128-1",
+    "AC-EZD-2128-2",
+    "AC-EZD-2128-3",
+    "AC-EZD-2128-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2129",
+   "phase": 10,
+   "title": "Fix: on touch screens the 3D tab's Layers, Saved views, Options and Finish panel controls have 44 px tap areas",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A12 (medium): app/src/lazy/scene-3d/Layers3d.module.css:25,62,111 with Layers3d.tsx:109,145; lazy/scene-3d/SavedViews.module.css:71,132,223,249; lazy/scene-3d/Options3d.module.css:39,88,171,290; lazy/scene-3d/Finish3d.module.css:72. On iPad, the 3D tab's side panels (the toolbar and view cube already pass): layer eye buttons are the bare 18 px icon in rows about 27 px tall; \"Show hidden\" is 12 px text with no padding; saved view rows about 29 px; the save-view Cancel / Save about 31 px; Options links about 22 px, the cost and group buttons bare text (about 17 and 14 px); Finish \"Remove\" bare 12 px text. None of these style files has an @media (any-pointer: coarse) rule and the listed controls do not carry the touch class; the gate's iPad check (EZD-1708, app/e2e/accessibility.spec.ts) covers only the editor rail, header, edit bar and Settings nav, so no test holds these screens. Sizes are worked out from the CSS, not measured on a device. Fix: touch-only 44 px rules. Serves spec 11 Accessibility (\"iPad touch targets at least 44 px\").",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md",
+    "spec/sections/screens/S07-3d-view.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2129-1",
+    "AC-EZD-2129-2",
+    "AC-EZD-2129-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2130",
+   "phase": 10,
+   "title": "Fix: on touch screens the Supplier markup tools, chips, tags, Confirm and Skip, tag rows and file boxes have 44 px tap areas",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A13 (medium): app/src/components/supplier/SupplierTags.module.css:15,110-130,176,220,240,407,428,488,553,568,665 and components/supplier/SupplierFilesPanel.module.css:63,164,218. On iPad, Supplier markup: tools 32 px; segment and chips about 21 px; tags on the rendering about 20 px tall (:176) and suggested tags the same (:488); Confirm / Skip about 22 px; tag rows 32 px; the report button 32 px; file name and kind boxes 32 px. The tag inspector's buttons are 44 px and pass. None of these style files has an @media (any-pointer: coarse) rule and the listed controls do not carry the touch class; the gate's iPad check (EZD-1708, app/e2e/accessibility.spec.ts) covers only the editor rail, header, edit bar and Settings nav, so no test holds these screens. Sizes are worked out from the CSS, not measured on a device. Fix: touch-only 44 px rules and an invisible 44 px hit area on the tags on the rendering and the suggested tags (touch.hitArea). Serves spec 11 Accessibility (\"iPad touch targets at least 44 px\").",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md",
+    "spec/sections/screens/S12-supplier-rendering-markup.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2130-1",
+    "AC-EZD-2130-2",
+    "AC-EZD-2130-3",
+    "AC-EZD-2130-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2131",
+   "phase": 10,
+   "title": "Fix: on touch screens the Reference, Takeoff and catalog add-product controls have 44 px tap areas",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A14 (medium): app/src/lazy/reference/Markup.module.css:132,217,231,241; lazy/reference/ReferencePanel.module.css:118,254,321; lazy/reference/ReferenceVersions.module.css:145; lazy/reference/LayoutSelect.module.css:10; lazy/takeoff-screen/TakeoffScreen.module.css:197,211,245,286; components/takeoff/WasteByMaterial.module.css:46; components/catalog-drawer/AddProductCard.module.css:42,71,285,335,430,493,561,593. On iPad: Reference markup pins 22 x 22, Post about 22 px, selects about 28 px, version name box 36 px (markup tools and layer rows already pass); Takeoff selects and row buttons 36 px, waste boxes 32 px; catalog card Close and star 34 px, mode tabs 32 px, chips 30 px, Read 32 px, Add / Save and place about 34 px, and the price-source dot button 24 x 24. None of these style files has an @media (any-pointer: coarse) rule and the listed controls do not carry the touch class; the gate's iPad check (EZD-1708, app/e2e/accessibility.spec.ts) covers only the editor rail, header, edit bar and Settings nav, so no test holds these screens. Sizes are worked out from the CSS, not measured on a device. Fix: touch-only 44 px rules and an invisible 44 px hit area on the Reference markup pins and the price-source dot (touch.hitArea). Serves spec 11 Accessibility (\"iPad touch targets at least 44 px\").",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md",
+    "spec/sections/screens/S11-architect-dxf-reference-markup.md",
+    "spec/sections/screens/S19-takeoff.md",
+    "spec/sections/screens/S09-catalog-add-product.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2131-1",
+    "AC-EZD-2131-2",
+    "AC-EZD-2131-3",
+    "AC-EZD-2131-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2132",
+   "phase": 10,
+   "title": "Fix: on touch screens the office Field tasks, Field measurements, Field conflicts, Electrical, Detail editor, Sheets, cleanup and user dialog controls have 44 px tap areas",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A15 (medium): app/src/editor/field-tasks/FieldTasks.module.css:70,224,263,324,333,384,536 (its one touch rule only sets text size, :522-527); editor/field-measurements/FieldMeasurements.module.css:27,50,193,470; editor/field-conflicts/FieldConflicts.module.css:28,148,175; editor/electrical/ElectricalPanel.module.css:26, LoadCalcInspector.module.css:144, DeviceMenu.module.css:18; editor/details/DetailEditor.module.css:230,303,435,598,612,887 (its touch rule at :844-852 misses these); lazy/sheets-screen/SheetsScreen.module.css:62,719,980,1023; editor/versions/CleanupSheet.module.css:159; components/settings/users/Roles.module.css:107, ProjectAccess.module.css:54,70. On iPad: Field tasks room and phase rows 32 px, chips about 25 px, tick boxes 16 px, buttons about 32 px, Issue field pack about 35 px; Field measurements and conflicts icon buttons 32 x 32, filters about 24 px, the inspector's two main buttons 40 px, conflict buttons 32 px; Electrical circuit selects and load calc boxes about 26 px, device menu rows about 28 px; Detail editor inspector boxes about 36 px, row boxes about 28 px, layer names about 26 px, the switch 32 x 18, shape menu rows about 30 px, hatch swatches 40 x 30; Sheets set menu rows 36 px, revision note 32 px, clouds button 32 px, \"Remove\" bare 12 px text; Cleanup tick box 20 px; invite / role / project access dialogs boxes about 37 px, rows about 34 px. None of these style files has an @media (any-pointer: coarse) rule and the listed controls do not carry the touch class; the gate's iPad check (EZD-1708, app/e2e/accessibility.spec.ts) covers only the editor rail, header, edit bar and Settings nav, so no test holds these screens. Sizes are worked out from the CSS, not measured on a device. Fix: touch-only 44 px rules and invisible 44 px hit areas on the tick boxes and the switch (touch.hitArea). Serves spec 11 Accessibility (\"iPad touch targets at least 44 px\").",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md",
+    "spec/sections/screens/S22-field-tasks.md",
+    "spec/sections/screens/S21-field-measurements-review.md",
+    "spec/sections/screens/S10-detail-editor.md",
+    "spec/sections/screens/S13-sheets-key-issue.md",
+    "spec/sections/screens/S15-settings-users-permissions.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2132-1",
+    "AC-EZD-2132-2",
+    "AC-EZD-2132-3",
+    "AC-EZD-2132-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2133",
+   "phase": 10,
+   "title": "Fix: the render finish picker, the extra-cost confirm, Save view, Place preview and New detail are built on the shared inline dialog: focus moves in and back, Escape closes, and Tab stays inside",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A16 (low): app/src/lazy/render-setup/DirectLayer.tsx:251-262 (finish picker) and lazy/render-setup/GenerateButton.tsx:70-99 (the \"this costs extra\" confirm, role=\"alertdialog\") take no focus, have no Escape and do not return focus (the confirm replaces the Generate button, so focus is lost); lazy/scene-3d/SavedViews.tsx:311-323 (Save view) has Escape but does not return focus; editor/details/PlacePreview.tsx:72-73 and editor/details/NewDetailDialog.tsx:118-119 say they are modal and have Escape, but Tab walks into the page behind. Same class as the old A28, fixed for nine dialogs by EZD-2004. Fix: build them on app/src/a11y/InlineDialog.tsx. Serves spec 11 Accessibility.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2133-1",
+    "AC-EZD-2133-2",
+    "AC-EZD-2133-3",
+    "AC-EZD-2133-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2134",
+   "phase": 10,
+   "title": "Fix: task order in the office Field tasks list and the order of selections in Send to client can be changed with the arrow keys",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A17 (low), plain part only: app/src/editor/field-tasks/FieldTasks.tsx:327-332 and editor/send/Composer.tsx:338-350 change order only by dragging the row (HTML drag and drop; on an iPad that needs a finger-hold and is easy to miss), with no key and no button. Settings, Task templates already has arrow keys for the same job (components/settings/libraries/TaskTemplates.tsx:201-203: ArrowUp / ArrowDown on the row handle move the row and keep focus on it). Fix: the same arrow-key move on both lists, no visible change. Not in this ticket: visible up / down buttons for touch, a design choice for Josh. Serves S22 and spec 11 Accessibility.",
+   "spec_files": [
+    "spec/sections/screens/S22-field-tasks.md",
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2134-1",
+    "AC-EZD-2134-2",
+    "AC-EZD-2134-3",
+    "AC-EZD-2134-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2135",
+   "phase": 10,
+   "title": "Fix: the code-rule search, catalog search, product link box and pasted-text box show a focus ring when they have focus",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A18 (low): components/settings/code-edition/CodeRules.module.css:58, components/catalog-drawer/CatalogDrawer.module.css:167 and components/catalog-drawer/AddProductCard.module.css:115,331 remove the focus ring (outline: none) and put nothing in its place (no :focus-within on the wrapping box), so keyboard users cannot see which of these four text boxes has focus. Fix: a :focus-within cobalt ring on the wrapping box, as the other search boxes have. Serves spec 11 Accessibility.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2135-1",
+    "AC-EZD-2135-2",
+    "AC-EZD-2135-3",
+    "AC-EZD-2135-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
+  },
+  {
+   "id": "EZD-2136",
+   "phase": 10,
+   "title": "Fix: every hover style is inside @media (hover: hover), so a tap on the client page menu button or a render name does not leave a hover look behind",
+   "depends_raw": "",
+   "spec_ref": "A11y audit 2026-12-11 A22 (low): components/client/ClientPage.module.css:88-90 (.menuButton:hover) and lazy/render-setup/RenderSetup.module.css:1020 are not inside (hover: hover), so after a tap the menu button and a render's name can keep their hover look until the next tap elsewhere. The project rule (docs/architecture.md, \"44 px targets\": \":hover styles sit only under @media (hover: hover), except the rail pressed rule\"; app/src/styles/touch-css.test.ts, EZD-014b) is checked only for the shell files. Fix: wrap both in @media (hover: hover), and add a check so it does not come back. Serves spec 11 Accessibility and input.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2136-1",
+    "AC-EZD-2136-2",
+    "AC-EZD-2136-3",
+    "AC-EZD-2136-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-11"
   }
  ],
  "recut_applied": "2026-10-20"
