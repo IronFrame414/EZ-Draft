@@ -42,6 +42,16 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     responseKeys: [],
     source: 'EZD-401; 03c catalog_item; S09 Permissions',
   },
+  // EZD-1617 (S15e Pricing "Default markup % ... Hidden without See sell prices"; 13b R2; assumptions EZD-1617 Settled
+  // "Where the category markup lives"): the category's default markup; the response key is markupPct.
+  {
+    schema: 'public',
+    table: 'catalog_category',
+    column: 'markup_pct',
+    moneyClass: 'sell_price',
+    responseKeys: [],
+    source: 'EZD-1617; S15e Pricing; 13b R2',
+  },
   // EZD-1102 (S15f; 13b R2: render cost and allowance dollars are See company costs).
   {
     schema: 'public',

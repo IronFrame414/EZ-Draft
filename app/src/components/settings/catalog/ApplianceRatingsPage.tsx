@@ -320,12 +320,18 @@ export function CatalogSettingsFooter({
   saveOff,
   onDiscard,
   onSave,
+  unsavedText,
+  note,
 }: {
   dirty: boolean;
   buttonsOff: boolean;
   saveOff: boolean;
   onDiscard: () => void;
   onSave: () => void;
+  // EZD-1617 (board S15eCatalog "Unsaved: Counter markup 20% to 22%", "Markup shown with See sell prices only"): the
+  // Catalog page's own unsaved line and the footer note.
+  unsavedText?: string | null;
+  note?: string | null;
 }) {
   const t = useT();
   return (
@@ -333,10 +339,15 @@ export function CatalogSettingsFooter({
       {dirty ? (
         <span data-testid="appliance-ratings-unsaved" className={styles.unsaved}>
           <span aria-hidden="true" className={styles.dot} />
-          {t('office.appliance_ratings.unsaved')}
+          {unsavedText ?? t('office.appliance_ratings.unsaved')}
         </span>
       ) : null}
       <span className={styles.spacer} />
+      {note ? (
+        <span className={styles.footerNote} data-testid="catalog-settings-footer-note">
+          {note}
+        </span>
+      ) : null}
       <StateButton
         className={styles.plainButton}
         data-testid="appliance-ratings-discard"

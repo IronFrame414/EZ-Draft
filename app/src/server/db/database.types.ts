@@ -289,14 +289,14 @@ isOneToOne: false
                   ]
                 },"catalog_category": {
                   Row: {
-                    "allowance_category_id": string | null,"created_at": string,"id": string,"is_custom": boolean,"key": string,"name": string | null,"tenant_id": string,"updated_at": string
+                    "allowance_category_id": string | null,"created_at": string,"id": string,"is_custom": boolean,"key": string,"markup_pct": number | null,"name": string | null,"tenant_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "allowance_category_id"?: string | null,"created_at"?: string,"id"?: string,"is_custom"?: boolean,"key": string,"name"?: string | null,"tenant_id": string,"updated_at"?: string
+                    "allowance_category_id"?: string | null,"created_at"?: string,"id"?: string,"is_custom"?: boolean,"key": string,"markup_pct"?: number | null,"name"?: string | null,"tenant_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "allowance_category_id"?: string | null,"created_at"?: string,"id"?: string,"is_custom"?: boolean,"key"?: string,"name"?: string | null,"tenant_id"?: string,"updated_at"?: string
+                    "allowance_category_id"?: string | null,"created_at"?: string,"id"?: string,"is_custom"?: boolean,"key"?: string,"markup_pct"?: number | null,"name"?: string | null,"tenant_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -631,14 +631,14 @@ isOneToOne: false
                   ]
                 },"edge_profile": {
                   Row: {
-                    "created_at": string,"id": string,"key": string,"name": string,"position": number,"section_svg": string,"tenant_id": string,"updated_at": string
+                    "created_at": string,"id": string,"key": string,"name": string,"position": number,"radius": number | null,"section_svg": string,"tenant_id": string,"thickness": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"key": string,"name": string,"position": number,"section_svg": string,"tenant_id": string,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"key": string,"name": string,"position": number,"radius"?: number | null,"section_svg": string,"tenant_id": string,"thickness"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"key"?: string,"name"?: string,"position"?: number,"section_svg"?: string,"tenant_id"?: string,"updated_at"?: string
+                    "created_at"?: string,"id"?: string,"key"?: string,"name"?: string,"position"?: number,"radius"?: number | null,"section_svg"?: string,"tenant_id"?: string,"thickness"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -2737,6 +2737,25 @@ isOneToOne: false
 "add_client_comment":
 { Args: { "p_parent": string,"p_render": string,"p_sheet": string,"p_strokes"?: Json,"p_text": string,"p_token_hash": string,"p_x": number,"p_y": number }; Returns: Json
                            },
+"add_edge_profile":
+{ Args: { "p_name": string,"p_radius": number,"p_svg": string,"p_thickness": number }; Returns: {
+              "created_at": string,
+"id": string,
+"key": string,
+"name": string,
+"position": number,
+"radius": number | null,
+"section_svg": string,
+"tenant_id": string,
+"thickness": number | null,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "edge_profile"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "add_field_task":
 { Args: { "p_phase": string,"p_phase_position": number,"p_project": string,"p_room": string,"p_room_id": string,"p_text": string }; Returns: string
                            },
@@ -2941,6 +2960,9 @@ isOneToOne: false
 "decide_reference_version":
 { Args: { "p_decision": string,"p_project": string,"p_version": string }; Returns: undefined
                            },
+"delete_edge_profile":
+{ Args: { "p_id": string }; Returns: string
+                           },
 "delete_field_task":
 { Args: { "p_project": string,"p_task": string }; Returns: undefined
                            },
@@ -2986,8 +3008,10 @@ isOneToOne: false
 "key": string,
 "name": string,
 "position": number,
+"radius": number | null,
 "section_svg": string,
 "tenant_id": string,
+"thickness": number | null,
 "updated_at": string
             }[]
                           SetofOptions: {
@@ -2996,6 +3020,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"edge_profile_usage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "profile_id": string,"projects": number,"tops": number
+            }[]
+                           },
 "edit_code_rule":
 { Args: { "p_note": string,"p_rule_id": string,"p_section_next": string }; Returns: {
               "created_at": string,
@@ -3605,6 +3634,25 @@ isOneToOne: false
 "touch_last_active":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"update_edge_profile":
+{ Args: { "p_id": string,"p_name": string,"p_radius": number,"p_svg": string,"p_thickness": number }; Returns: {
+              "created_at": string,
+"id": string,
+"key": string,
+"name": string,
+"position": number,
+"radius": number | null,
+"section_svg": string,
+"tenant_id": string,
+"thickness": number | null,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "edge_profile"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "update_field_task":
 { Args: { "p_links": Json,"p_project": string,"p_task": string,"p_text": string }; Returns: undefined
                            },

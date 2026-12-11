@@ -23,9 +23,22 @@ export async function loadCatalogItemCount(client: Client): Promise<number> {
   return (data ?? []).find((r) => r.kind === 'total')?.items ?? 0;
 }
 
-export async function loadCatalogSettings(client: Client): Promise<CatalogSettings> {
+// EZD-1617 (S15e "Default markup % ... Hidden without See sell prices"; 13b R2): the markup is read only `withSell`.
+export async function loadCatalogSettings(
+  client: Client,
+  options: { withSell: boolean } = { withSell: false },
+): Promise<CatalogSettings> {
+  const columns = options.withSell
+    ? 'key, name, is_custom, allowance_category_id, markup_pct'
+    : 'key, name, is_custom, allowance_category_id';
   const [cats, allowances, suppliers, counts] = await Promise.all([
-    client.from('catalog_category').select('key, name, is_custom, allowance_category_id'),
+    client
+      .from('catalog_category')
+      .select(columns)
+      .overrideTypes<
+        { key: string; name: string | null; is_custom: boolean; allowance_category_id: string | null; markup_pct?: number | string | null }[],
+        { merge: false }
+      >(),
     client.from('allowance_category').select('id, name'),
     client
       .from('supplier')
@@ -42,6 +55,10 @@ export async function loadCatalogSettings(client: Client): Promise<CatalogSettin
   const allowanceName = new Map((allowances.data ?? []).map((a) => [a.id, a.name]));
   const byKey = new Map((cats.data ?? []).map((c) => [c.key, c]));
   const nameOf = (id: string | null) => (id === null ? null : (allowanceName.get(id) ?? null));
+  const markupOf = (row: { markup_pct?: number | string | null } | undefined) =>
+    options.withSell
+      ? { markupPct: row?.markup_pct === null || row?.markup_pct === undefined ? null : Number(row.markup_pct) }
+      : {};
 
   const standard: CategoryRow[] = CATALOG_CATEGORIES.map((key) => ({
     key,
@@ -49,6 +66,7 @@ export async function loadCatalogSettings(client: Client): Promise<CatalogSettin
     name: null,
     allowance: nameOf(byKey.get(key)?.allowance_category_id ?? null),
     items: count('category', key),
+    ...markupOf(byKey.get(key)),
   }));
   const custom: CategoryRow[] = (cats.data ?? [])
     .filter((c) => c.is_custom)
@@ -58,6 +76,7 @@ export async function loadCatalogSettings(client: Client): Promise<CatalogSettin
       name: c.name,
       allowance: nameOf(c.allowance_category_id),
       items: count('category', c.key),
+      ...markupOf(c),
     }))
     .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
 

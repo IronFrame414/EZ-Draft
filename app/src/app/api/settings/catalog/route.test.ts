@@ -249,3 +249,73 @@ describe('EZD-1609 /api/settings/catalog', () => {
     expect(emitMock).not.toHaveBeenCalled();
   });
 });
+
+// EZD-1617 (AC-EZD-1617-1; S15e Pricing "Default markup % ... Hidden without See sell prices"; 13b R2; assumptions
+// EZD-1617 Settled "Where the category markup lives", "What a category markup change does to items"). Expected values:
+// a tile item and a cabinet item at cost 100.00 with no markup; Tile markup 30 → tile sell 130.00, cabinet unchanged.
+describe('EZD-1617 /api/settings/catalog markup', () => {
+  let tenant = '';
+  let sellCookies: Map<string, string>;
+  let noSellCookies: Map<string, string>;
+
+  beforeAll(async () => {
+    tenant = await createTenant();
+    const seller = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, seller.membershipId, ['settings_catalog', 'view_projects', 'see_sell_prices']);
+    const plain = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, plain.membershipId, ['settings_catalog', 'view_projects']);
+    sellCookies = await cookiesFor(seller.email);
+    noSellCookies = await cookiesFor(plain.email);
+  }, 180000);
+
+  afterEach(() => {
+    state.store = new Map();
+    emitMock.mockClear();
+  });
+
+  type WithMarkup = { categories: { key: string; markupPct?: number | null }[] };
+  const markups = (j: unknown) => (j as { settings: WithMarkup }).settings.categories;
+
+  it('AC-EZD-1617-1: the Tile markup at 30 sells tile items at 130.00 and leaves cabinet items alone', async () => {
+    const [tile] = await harnessSql()<{ id: string }[]>`
+      insert into public.catalog_item (tenant_id, category, name, unit_cost)
+      values (${tenant}::uuid, 'tile', 'Subway tile', 100) returning id`;
+    const [cabinet] = await harnessSql()<{ id: string }[]>`
+      insert into public.catalog_item (tenant_id, category, name, unit_cost)
+      values (${tenant}::uuid, 'cabinets', 'Base 24', 100) returning id`;
+    state.store = new Map(sellCookies);
+    const before = await get();
+    expect(markups(before.json).every((c) => c.markupPct === null)).toBe(true);
+
+    const r = await put({ categories: [{ key: 'tile', name: null, allowance: null, markup: 30 }] });
+    expect(r.res.status).toBe(200);
+    expect(markups(r.json).find((c) => c.key === 'tile')?.markupPct).toBe(30);
+    expect(markups(r.json).find((c) => c.key === 'cabinets')?.markupPct).toBeNull();
+    expect(emitMock.mock.calls[0]?.[1]).toEqual({ section: 'catalog', parts: ['categories'] });
+    const sells = await harnessSql()<{ id: string; sell: string | null }[]>`
+      select id, sell_price::text as sell from public.catalog_item where id in (${tile!.id}::uuid, ${cabinet!.id}::uuid)`;
+    const sellOf = (id: string) => sells.find((s) => s.id === id)?.sell ?? null;
+    expect(sellOf(tile!.id)).toBe('130.00');
+    expect(sellOf(cabinet!.id)).toBeNull();
+  });
+
+  it('without See sell prices: no markupPct in the answer and a markup in the body is refused 403', async () => {
+    state.store = new Map(noSellCookies);
+    const r = await get();
+    expect(r.res.status).toBe(200);
+    expect(markups(r.json).every((c) => !('markupPct' in c))).toBe(true);
+    expect(JSON.stringify(r.json)).not.toMatch(/markup/i);
+    const refused = await put({ categories: [{ key: 'tile', name: null, allowance: null, markup: 5 }] });
+    expect(refused.res.status).toBe(403);
+    expect(refused.json).toEqual(FORBIDDEN);
+    const [row] = await harnessSql()<{ m: string }[]>`
+      select markup_pct::text as m from public.catalog_category where tenant_id = ${tenant}::uuid and key = 'tile'`;
+    expect(row?.m).toBe('30.00');
+  });
+
+  it('a markup below 0 is refused 400', async () => {
+    state.store = new Map(sellCookies);
+    const r = await put({ categories: [{ key: 'tile', name: null, allowance: null, markup: -5 }] });
+    expect(r.res.status).toBe(400);
+  });
+});

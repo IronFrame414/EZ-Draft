@@ -21,8 +21,10 @@ import {
   catalogDraftOf,
   catalogSaveOf,
   CatalogSettingsPage,
+  markupChanges,
   supplierLeadDays,
 } from './CatalogSettingsPage';
+import { EdgeProfileLibrary, edgeLength, type EdgeLibraryProfile } from './EdgeProfileLibrary';
 
 const render = (el: ReactElement) =>
   renderToStaticMarkup(
@@ -194,5 +196,157 @@ describe('EZD-1609 catalog settings drafts', () => {
     expect(leadTimeParts(21)).toEqual({ n: 3, unit: 'wk' });
     expect(leadTimeParts(10)).toEqual({ n: 10, unit: 'days' });
     expect(leadTimeParts(0)).toEqual({ n: 0, unit: 'days' });
+  });
+});
+
+// EZD-1617 (S15e Pricing "Default markup % | One markup % per category ... Hidden without See sell prices"; Validation
+// "Markup must be a number of 0 or more"; board S15eCatalog "Default markup", "Sell = cost x (1 + markup)", "25%",
+// "Unsaved: Counter markup 20% to 22%", "Markup shown with See sell prices only", "Edge profile library", "Standard",
+// "Custom", "Custom profile", "Replace drawing", "Offered on 3 tops in 2 projects"; vault/build/assumptions/EZD-1617.md
+// Settled rows and wording).
+const WITH_MARKUP: CatalogSettings = {
+  ...SETTINGS,
+  categories: SETTINGS.categories.map((c) => ({
+    ...c,
+    markupPct: c.key === 'countertops' ? 20 : c.key === 'tile' ? 30 : null,
+  })),
+};
+
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"><path d="M0 10 H60 V30 H0 Z"/></svg>';
+const EDGES: EdgeLibraryProfile[] = [
+  ...['Eased', 'Bevel', 'Half bullnose', 'Full bullnose', 'Ogee', 'Mitered apron'].map((name, i) => ({
+    id: `e${i}`,
+    key: name.toLowerCase().replace(' ', '_'),
+    name,
+    sectionSvg: SVG,
+    custom: false,
+    thickness: null,
+    radius: null,
+    tops: 0,
+    projects: 0,
+  })),
+  { id: 'c1', key: 'custom', name: 'Hendricks island', sectionSvg: SVG, custom: true, thickness: 1.25, radius: 0.625, tops: 3, projects: 2 },
+];
+
+describe('EZD-1617 Default markup', () => {
+  it('with See sell prices the Default markup column shows each category markup, the formula and the note', () => {
+    const html = render(
+      <CatalogSettingsPage initialRatings={[]} initialSettings={WITH_MARKUP} canOpenCatalog canSeeSell />,
+    );
+    const plain = text(html);
+    expect(plain).toContain('Default markup');
+    expect(plain).toContain('Sell = cost x (1 + markup)');
+    expect(plain).toContain('Markup shown with See sell prices only');
+    expect(html.match(/data-testid="catalog-category-markup"/g)).toHaveLength(11);
+    expect(html).toContain('value="30"');
+    expect(html).toContain('value="20"');
+  });
+
+  it('without See sell prices there is no markup column, value or note', () => {
+    const html = render(<CatalogSettingsPage initialRatings={[]} initialSettings={SETTINGS} canOpenCatalog />);
+    const plain = text(html);
+    expect(plain).not.toContain('Default markup');
+    expect(plain).not.toContain('Markup shown with See sell prices only');
+    expect(html).not.toContain('data-testid="catalog-category-markup"');
+    expect(catalogDraftOf(SETTINGS).categories.every((c) => c.markup === null)).toBe(true);
+    // The save body then carries no markup, so the saved markups are kept.
+    const body = catalogSaveOf(catalogDraftOf(SETTINGS), STANDARD_NAMES);
+    expect(body?.categories?.every((c) => !('markup' in c))).toBe(true);
+  });
+
+  it('the save body carries each markup; empty is none; text that is not 0 or more blocks the save', () => {
+    const d = catalogDraftOf(WITH_MARKUP);
+    d.categories.find((c) => c.key === 'countertops')!.markup = '22';
+    const body = catalogSaveOf(d, STANDARD_NAMES);
+    expect(body?.categories?.find((c) => c.key === 'countertops')).toEqual({
+      key: 'countertops',
+      name: null,
+      allowance: null,
+      markup: 22,
+    });
+    expect(body?.categories?.find((c) => c.key === 'hardware')?.markup).toBeNull();
+    expect(parseCatalogSettingsBody(body).ok).toBe(true);
+    for (const bad of ['-5', 'ten', '1.234']) {
+      const b = catalogDraftOf(WITH_MARKUP);
+      b.categories.find((c) => c.key === 'tile')!.markup = bad;
+      expect(catalogSaveOf(b, STANDARD_NAMES), bad).toBeNull();
+    }
+  });
+
+  it('the Unsaved line lists the changed markups (board "Counter markup 20% to 22%")', () => {
+    const saved = catalogDraftOf(WITH_MARKUP);
+    const d = catalogDraftOf(WITH_MARKUP);
+    const counter = d.categories.find((c) => c.key === 'countertops')!;
+    counter.markup = '22';
+    expect(markupChanges(d, saved)).toEqual([{ local: counter.local, from: 20, to: 22 }]);
+    d.categories.find((c) => c.key === 'paint')!.markup = '15';
+    expect(markupChanges(d, saved).map((m) => [m.from, m.to])).toEqual([
+      [20, 22],
+      [null, 15],
+    ]);
+    // "20" and "20.0" are the same markup.
+    const same = catalogDraftOf(WITH_MARKUP);
+    same.categories.find((c) => c.key === 'countertops')!.markup = '20.0';
+    expect(markupChanges(same, saved)).toEqual([]);
+  });
+});
+
+describe('EZD-1617 Edge profile library card', () => {
+  it('lists every profile as Standard or Custom with Custom profile to add one', () => {
+    const html = render(<EdgeProfileLibrary initial={EDGES} readOnly={false} />);
+    const plain = text(html);
+    expect(plain).toContain('Edge profile library');
+    expect(plain).toContain(
+      'Profiles offered on countertops. Price per LF is set per top in Countertops, Edit offered edges.',
+    );
+    expect(html.match(/data-testid="edge-library-row"/g)).toHaveLength(7);
+    expect(plain.match(/Standard/g)).toHaveLength(6);
+    expect(plain).toContain('Hendricks island Custom');
+    expect(plain).toContain('Custom profile');
+    expect(openTag(html, 'edge-library')).toContain('data-standard="6"');
+    expect(openTag(html, 'edge-library')).toContain('data-custom="1"');
+    // The first profile is selected: a standard one shows its drawing and name, no fields to edit.
+    expect(plain).toContain('Section drawing');
+    expect(html).not.toContain('data-testid="edge-name"');
+    expect(html).not.toContain('data-testid="edge-replace-drawing"');
+  });
+
+  it('a selected custom profile shows Name, Thickness, Radius, Replace drawing and its offer count; Remove is off', () => {
+    const custom = EDGES.at(-1)!;
+    const html = render(<EdgeProfileLibrary initial={[custom, ...EDGES.slice(0, 6)]} readOnly={false} />);
+    const plain = text(html);
+    expect(openTag(html, 'edge-name')).toContain('value="Hendricks island"');
+    expect(openTag(html, 'edge-thickness')).toContain('value="1 1/4&quot;"');
+    expect(openTag(html, 'edge-radius')).toContain('value="5/8&quot;"');
+    expect(plain).toContain('Replace drawing');
+    expect(plain).toContain('Offered on 3 tops in 2 projects');
+    expect(isDisabled(openTag(html, 'edge-remove'))).toBe(true);
+    expect(isDisabled(openTag(html, 'edge-save'))).toBe(true);
+  });
+
+  it('offline (read only) there is no Custom profile button and no edit buttons', () => {
+    const custom = EDGES.at(-1)!;
+    const html = render(<EdgeProfileLibrary initial={[{ ...custom, tops: 1, projects: 1 }]} readOnly />);
+    expect(html).not.toContain('data-testid="edge-library-add"');
+    expect(html).not.toContain('data-testid="edge-remove"');
+    expect(text(html)).toContain('Offered on 1 top in 1 project');
+  });
+
+  it('thickness and radius read as lengths (Q-0561): thickness above 0, radius 0 or more, at most 12"', () => {
+    expect(edgeLength('1 1/4"', 'thickness')).toBe(1.25);
+    expect(edgeLength('1.25', 'thickness')).toBe(1.25);
+    expect(edgeLength('5/8', 'radius')).toBe(0.625);
+    expect(edgeLength('0', 'radius')).toBe(0);
+    expect(edgeLength('0', 'thickness')).toBeNull();
+    expect(edgeLength("1'1", 'thickness')).toBeNull();
+    expect(edgeLength('13', 'radius')).toBeNull();
+    expect(edgeLength('abc', 'radius')).toBeNull();
+  });
+
+  it('the page shows the card beside the others', () => {
+    const html = render(
+      <CatalogSettingsPage initialRatings={[]} initialSettings={SETTINGS} initialEdgeProfiles={EDGES} canOpenCatalog />,
+    );
+    expect(html).toContain('data-testid="edge-library"');
   });
 });

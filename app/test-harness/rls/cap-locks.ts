@@ -35,6 +35,10 @@ export const CAP_LOCK_READ_ONLY: readonly ReadOnlyCounter[] = [
     reason: 'Settings > Catalog item counts; stable (EZD-1609).',
   },
   {
+    fn: 'public.edge_profile_usage()',
+    reason: 'Settings > Catalog edge profile offer counts; stable (EZD-1617).',
+  },
+  {
     fn: 'public.list_notifications(timestamp with time zone, uuid)',
     reason: 'Notifications list counts; stable (20261102210539).',
   },

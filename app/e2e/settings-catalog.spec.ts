@@ -129,3 +129,107 @@ test.describe('EZD-1609 Settings > Catalog', () => {
     await expect(tid(page, 'company-catalog')).toBeVisible();
   });
 });
+
+// EZD-1617 (AC-EZD-1617-1 "Changing the Tile markup changes the sell price only for tile items"; S15e Pricing; board
+// S15eCatalog "Default markup", "was 20%", "Unsaved: Counter markup 20% to 22%", "Edge profile library", "Custom
+// profile"; vault/build/assumptions/EZD-1617.md Settled rows: a tile item and a cabinet item at cost 100.00 with no
+// markup, Tile markup 30 → tile sell 130.00, cabinet unchanged; a custom profile added in Settings appears in the
+// library Edit offered edges reads). The two items are seeded by SQL (their cost is not this page's).
+test.describe('EZD-1617 Settings > Catalog markup and edge library', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-1617-1: the Tile markup changes the sell price only for tile items', async ({ page, signInAs }) => {
+    const tenant = await createTenant();
+    const member = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, member.membershipId, [
+      'settings_catalog',
+      'view_projects',
+      'see_sell_prices',
+    ] as never);
+    const [tile] = await harnessSql()<{ id: string }[]>`
+      insert into public.catalog_item (tenant_id, category, name, unit_cost)
+      values (${tenant}::uuid, 'tile', 'Subway tile', 100) returning id`;
+    const [cabinet] = await harnessSql()<{ id: string }[]>`
+      insert into public.catalog_item (tenant_id, category, name, unit_cost)
+      values (${tenant}::uuid, 'cabinets', 'Base 24', 100) returning id`;
+    await signInAs(member.email);
+    await page.goto('/settings/catalog');
+
+    const tileRow = page.locator('[data-testid="catalog-category-row"][data-key="tile"]');
+    const markup = tileRow.getByTestId('catalog-category-markup');
+    await expect(markup).toHaveValue('');
+    await markup.fill('-3');
+    await expect(tileRow.getByTestId('catalog-category-markup-error')).toHaveText('Enter a markup of 0 or more');
+    await expect(tid(page, 'appliance-ratings-save')).toBeDisabled();
+    await markup.fill('30');
+    await expect(tileRow.getByTestId('catalog-category-markup-was')).toHaveText('was none');
+    await expect(tid(page, 'appliance-ratings-unsaved')).toHaveText('Unsaved: Tile markup none to 30%');
+    await expect(tid(page, 'catalog-settings-footer-note')).toHaveText('Markup shown with See sell prices only');
+    await tid(page, 'appliance-ratings-save').click();
+    await expect(tid(page, 'appliance-ratings-unsaved')).toHaveCount(0);
+    await expect(markup).toHaveValue('30');
+
+    const sells = await harnessSql()<{ id: string; sell: string | null }[]>`
+      select id, sell_price::text as sell from public.catalog_item where tenant_id = ${tenant}::uuid`;
+    expect(sells.find((s) => s.id === tile!.id)?.sell).toBe('130.00');
+    expect(sells.find((s) => s.id === cabinet!.id)?.sell).toBeNull();
+  });
+
+  test('without See sell prices the markup column is not shown', async ({ page, signInAs }) => {
+    const tenant = await createTenant();
+    const member = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, member.membershipId, ['settings_catalog', 'view_projects'] as never);
+    await signInAs(member.email);
+    await page.goto('/settings/catalog');
+    await expect(tid(page, 'catalog-category-row')).toHaveCount(10);
+    await expect(tid(page, 'catalog-category-markup')).toHaveCount(0);
+    await expect(page.getByText('Default markup')).toHaveCount(0);
+  });
+
+  test('a custom edge profile is added, renamed and removed; the standard ones are fixed', async ({ page, signInAs }) => {
+    const tenant = await createTenant();
+    const member = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, member.membershipId, ['settings_catalog', 'view_projects'] as never);
+    await signInAs(member.email);
+    await page.goto('/settings/catalog');
+
+    const rows = tid(page, 'edge-library-row');
+    await expect(rows).toHaveCount(7);
+    await expect(rows.first()).toContainText('Eased');
+    await expect(rows.first()).toContainText('Standard');
+    await expect(tid(page, 'edge-library-standard-name')).toHaveText('Eased');
+
+    await tid(page, 'edge-library-add').click();
+    await tid(page, 'edge-new-name').fill('Hendricks island');
+    await tid(page, 'edge-new-thickness').fill('1 1/4"');
+    await tid(page, 'edge-new-radius').fill('abc');
+    await tid(page, 'edge-new-save').click();
+    await expect(tid(page, 'edge-library-error')).toHaveText('Use 12\'6", 12\' 6 1/2", 150" or 12.5\'');
+    await tid(page, 'edge-new-radius').fill('5/8');
+    await tid(page, 'edge-new-save').click();
+    await expect(rows).toHaveCount(8);
+    const added = rows.last();
+    await expect(added).toContainText('Hendricks island');
+    await expect(added).toContainText('Custom');
+    await expect(added).toHaveAttribute('aria-pressed', 'true');
+    await expect(tid(page, 'edge-thickness')).toHaveValue('1 1/4"');
+    await expect(tid(page, 'edge-radius')).toHaveValue('5/8"');
+
+    // Edit offered edges reads the same library.
+    const lib = await harnessSql()<{ name: string; thickness: string }[]>`
+      select name, thickness::text from public.edge_profile where tenant_id = ${tenant}::uuid and key like 'custom\\_%'`;
+    expect(lib).toEqual([{ name: 'Hendricks island', thickness: '1.250' }]);
+
+    await tid(page, 'edge-name').fill('Island bullnose');
+    await tid(page, 'edge-save').click();
+    await expect(added).toContainText('Island bullnose');
+    await tid(page, 'edge-remove').click();
+    await expect(rows).toHaveCount(7);
+  });
+});

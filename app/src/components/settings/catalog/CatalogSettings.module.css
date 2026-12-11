@@ -378,3 +378,126 @@
     width: var(--ez-touch-target);
   }
 }
+
+/* EZD-1617 (board S15eCatalog): the Default markup column and the Edge profile library card. */
+.markupCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.markupInput {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ez-slate-400);
+}
+.markupInput .input {
+  width: 64px;
+  text-align: right;
+}
+.was {
+  font-size: var(--ez-text-11-5);
+  color: var(--ez-amber-text);
+}
+.edgeList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.edgeRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--ez-radius-8);
+  background: none;
+  color: var(--ez-ink);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  text-align: left;
+  cursor: pointer;
+}
+.edgeSelected {
+  border-color: var(--ez-cobalt);
+  background: var(--ez-cobalt-tint);
+}
+.edgeThumb {
+  width: 40px;
+  height: 26px;
+  flex: none;
+}
+.edgeName {
+  flex: 1;
+  margin: 0;
+  font-size: var(--ez-text-13);
+  color: var(--ez-ink);
+}
+.customBadge {
+  padding: 1px 8px;
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-cobalt-tint);
+  font-size: var(--ez-text-11-5);
+  color: var(--ez-cobalt-text);
+}
+.addDashed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 36px;
+  border: 1px dashed var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: none;
+  color: var(--ez-cobalt);
+  font: inherit;
+  font-size: var(--ez-text-13);
+  cursor: pointer;
+}
+.edgeForm,
+.edgeDetail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ez-divider);
+}
+.edgePair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.edgeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.subTitle {
+  margin: 0;
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-700);
+}
+.edgeDrawing {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface-sunken);
+}
+@media (any-pointer: coarse) {
+  .edgeRow,
+  .addDashed {
+    min-height: var(--ez-touch-target);
+  }
+}
+.edgeAddRow {
+  display: flex;
+  flex-direction: column;
+}

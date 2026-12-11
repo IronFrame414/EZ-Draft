@@ -568,7 +568,8 @@ export interface EventPayloads {
   // EZD-1609: or the Categories, Allowance categories and Suppliers parts that changed (no money).
   'catalog.settings_updated':
     | { section: 'appliance_ratings'; applianceTypes: string[] }
-    | { section: 'catalog'; parts: ('categories' | 'allowance_categories' | 'suppliers')[] };
+    // EZD-1617: 'edge_profiles' when the edge profile library changed (Settings › Catalog).
+    | { section: 'catalog'; parts: ('categories' | 'allowance_categories' | 'suppliers' | 'edge_profiles')[] };
   // EZD-1109: one render Generate queued, its tier and how many images that press asked for. EZD-1118 (Settled
   // "render.requested": "payload render id, option id and tier, no money"): and the design option it renders, null
   // for none.

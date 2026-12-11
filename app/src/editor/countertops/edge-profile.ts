@@ -8,7 +8,17 @@ import type { Change } from '../model/patches';
 import { sameId } from '../shared/ids';
 import { countertopChange, type CountertopPiece } from './trace-tool';
 
-export type EdgeProfile = { id: string; key: string; name: string; sectionSvg: string };
+// EZD-1617: `custom` (the seeded Custom row and profiles added in Settings › Catalog), and a custom profile's thickness
+// and radius in inches (null when not set).
+export type EdgeProfile = {
+  id: string;
+  key: string;
+  name: string;
+  sectionSvg: string;
+  custom?: boolean;
+  thickness?: number | null;
+  radius?: number | null;
+};
 
 // One offered profile. `ratePerLf` (dollars per LF, a sell price) is there only for a member with See sell prices.
 export type EdgeOfferChoice = { profileId: string; ratePerLf?: number };

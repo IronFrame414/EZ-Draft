@@ -275,6 +275,17 @@ export type NewItemInput = {
 // S09 Decision 4 (EZD-1608 moved it to lib/catalog/price-check.ts, shared with the price check list).
 export { sellFrom };
 
+/** EZD-1617: the company's default markup for a category (S15e Pricing); null for none. RLS: the claim tenant. */
+async function categoryMarkup(client: SupabaseClient<Database>, category: string): Promise<number | null> {
+  const { data, error } = await client
+    .from('catalog_category')
+    .select('markup_pct')
+    .eq('key', category)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.markup_pct === null || data?.markup_pct === undefined ? null : Number(data.markup_pct);
+}
+
 export async function createCatalogItem(
   client: SupabaseClient<Database>,
   input: NewItemInput,
@@ -301,7 +312,11 @@ export async function createCatalogItem(
   const cost = money.seeCosts ? (input.unitCost ?? null) : null;
   const markup = money.seeSell ? (input.markupPct ?? null) : null;
   const sellBase = money.seeCosts ? cost : pageCost;
-  const sell = money.seeSell && sellBase !== null && markup !== null ? sellFrom(sellBase, markup) : null;
+  // EZD-1617 (S09 Decision 4; assumptions EZD-1617 Settled "New items with no markup take the category's"): with no
+  // markup of its own the item's sell comes from its category's default markup; its markup_pct stays null.
+  const sellMarkup =
+    markup ?? (money.seeSell && sellBase !== null ? await categoryMarkup(client, input.category) : null);
+  const sell = money.seeSell && sellBase !== null && sellMarkup !== null ? sellFrom(sellBase, sellMarkup) : null;
   const confidence = { ...input.aiConfidence };
   // The price row's reason is free text from the page and can state the price (EZD-1603): kept only with costs.
   if (!money.seeCosts) delete confidence.price;
@@ -490,8 +505,8 @@ export type SavedItem = { item: ItemDetail; tenantId: string; projectId: string 
 /**
  * A save of the item detail or a tap on its star. Money: unit_cost only with See company costs, markup_pct only with
  * See sell prices; money the member cannot see is never changed. When the cost or the markup changes, sell is
- * cost × (1 + markup / 100) (Decision 4); with no markup (the category default) sell is cleared; with no cost on record
- * sell stays as it was. `fields` names the changed fields (the event's payload); nothing changed writes nothing.
+ * cost × (1 + markup / 100) (Decision 4); with no markup of its own the category's default markup is used (EZD-1617), and
+ * with neither sell is cleared; with no cost on record sell stays as it was. `fields` names the changed fields (the event's payload); nothing changed writes nothing.
  */
 export async function updateCatalogItem(
   client: SupabaseClient<Database>,
@@ -525,7 +540,9 @@ export async function updateCatalogItem(
     const costValue = 'unit_cost' in update ? update.unit_cost : old.unit_cost;
     const markupValue = 'markup_pct' in update ? update.markup_pct : old.markup_pct;
     const cost = costValue === null || costValue === undefined ? null : Number(costValue);
-    const markup = markupValue === null || markupValue === undefined ? null : Number(markupValue);
+    const own = markupValue === null || markupValue === undefined ? null : Number(markupValue);
+    const categoryKey = (update.category ?? old.category) as string;
+    const markup = own ?? (cost === null ? null : await categoryMarkup(client, categoryKey));
     const sell = markup === null ? null : cost === null ? undefined : sellFrom(cost, markup);
     if (sell !== undefined && !same(old.sell_price, sell)) update.sell_price = sell;
   }

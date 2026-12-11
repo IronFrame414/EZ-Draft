@@ -187,6 +187,8 @@ export const es = {
   'error.foreman_unavailable': 'Esta persona ya no es un miembro activo. Elige otro capataz.',
   'error.role_name_required': 'Ponle un nombre al rol.',
   'error.role_name_taken': 'Ya existe un rol con este nombre.',
+  // EZD-1617: Settings > Catalog, Custom profile with a name already in the edge profile library.
+  'error.edge_profile_name_taken': 'Ya existe un perfil con este nombre.',
   'error.role_not_found': 'Este rol ya no existe.',
   'error.role_in_use': 'No se puede eliminar: hay personas con este rol. Cámbialas primero.',
   'error.role_preset': 'Los roles predefinidos no se pueden cambiar. Para cambiar uno, crea un rol nuevo a partir de él.',

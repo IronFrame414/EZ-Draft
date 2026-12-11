@@ -10,7 +10,7 @@ export const CASES: readonly MoneyCaseEntry[] = [
     load: () => import('../../../../../src/app/api/settings/catalog/route'),
     request: get('/api/settings/catalog'),
     expectStatus: 200,
-    note: 'EZD-1609: the company categories, allowance categories and suppliers with item counts; no money',
+    note: 'EZD-1609: the company categories, allowance categories and suppliers with item counts; EZD-1617: markupPct per category only with See sell prices',
   },
   {
     order: 1330,

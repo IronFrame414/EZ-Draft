@@ -11,6 +11,22 @@ export const SUPPLIER_CONTACT_MAX = 120;
 export const SUPPLIER_PHONE_MAX = 40;
 export const SUPPLIER_EMAIL_MAX = 320;
 const LIST_MAX = 500;
+/** EZD-1617: catalog_category.markup_pct is numeric(7, 2). */
+export const MARKUP_MAX = 99999.99;
+
+/** EZD-1617 (S15e Validation "Markup must be a number of 0 or more"): typed markup text ("22", "22.5", "22%") to a
+ * number of 0 or more with at most two decimals; '' is none (null); 'invalid' otherwise. */
+export function parseMarkup(v: string): number | null | 'invalid' {
+  const t = v.trim().replace(/\s*%$/, '');
+  if (t === '') return null;
+  if (!/^\d{1,5}(\.\d{1,2})?$/.test(t)) return 'invalid';
+  const n = Number(t);
+  return n <= MARKUP_MAX ? n : 'invalid';
+}
+
+const markupOk = (v: unknown): v is number | null =>
+  v === null ||
+  (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MARKUP_MAX && Math.abs(Math.round(v * 100) - v * 100) < 1e-6);
 
 /** One row of the Categories card. A standard category has no name of its own (its label is a message). */
 export type CategoryRow = {
@@ -23,6 +39,8 @@ export type CategoryRow = {
   allowance: string | null;
   /** Live catalog items with this category. */
   items: number;
+  /** EZD-1617: the default markup %, null for none. Present only for a member with See sell prices (13b R2). */
+  markupPct?: number | null;
 };
 
 export type AllowanceCategoryRow = { id: string | null; name: string; items: number };
@@ -47,7 +65,8 @@ export type CatalogSettings = {
 
 /** The body of PUT /api/settings/catalog: any of the three lists, each whole. */
 export type CatalogSettingsSave = {
-  categories?: { key: string | null; name: string | null; allowance: string | null }[];
+  // EZD-1617: `markup` only from a member with See sell prices; a row without it keeps the saved markup.
+  categories?: { key: string | null; name: string | null; allowance: string | null; markup?: number | null }[];
   allowanceCategories?: { id: string | null; name: string }[];
   suppliers?: SupplierRow[];
 };
@@ -119,15 +138,17 @@ export function parseCatalogSettingsBody(raw: unknown): ParsedSave {
       const allowance = r.allowance === null || r.allowance === undefined ? null : cleanName(r.allowance as string);
       if (r.allowance && allowance === null) return bad;
       if (key !== null && !KEY.test(key)) return bad;
+      if ('markup' in r && !markupOk(r.markup)) return bad;
+      const markup = 'markup' in r ? { markup: r.markup as number | null } : {};
       const custom = key === null || !isStandardCategory(key);
       if (custom) {
         if (typeof r.name !== 'string') return bad;
         const name = cleanName(r.name);
         if (name === null) return bad;
-        out.push({ key, name, allowance });
+        out.push({ key, name, allowance, ...markup });
       } else {
         if (r.name !== null && r.name !== undefined) return bad;
-        out.push({ key, name: null, allowance });
+        out.push({ key, name: null, allowance, ...markup });
       }
     }
     const keys = out.flatMap((c) => (c.key === null ? [] : [c.key]));
@@ -184,3 +205,4 @@ export function parseCatalogSettingsBody(raw: unknown): ParsedSave {
   }
   return { ok: true, body };
 }
+

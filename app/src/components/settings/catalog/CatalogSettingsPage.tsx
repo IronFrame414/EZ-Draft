@@ -5,7 +5,11 @@
 // count); Categories + pricing (standard categories locked, custom ones named and removable when no item uses them,
 // each with its allowance category or None); Allowance categories (add, rename, remove when unused); Suppliers (add,
 // edit, archive; lead time "3 wk" or "10 days"); and the EZD-614 Appliance rating defaults card. One footer saves the
-// page (S15e "Save | Footer | Disabled with no edits"). The Default markup column is EZD-1617.
+// page (S15e "Save | Footer | Disabled with no edits").
+// EZD-1617 (S15e Pricing "Default markup % | One markup % per category ... Hidden without See sell prices"; Validation
+// "Markup must be a number of 0 or more"; board S15eCatalog "Default markup", "was 20%", "Unsaved: Counter markup 20%
+// to 22%", "Markup shown with See sell prices only", "Edge profile library"; vault/build/assumptions/EZD-1617.md
+// Settled rows): the Default markup column (only with See sell prices) and the Edge profile library card.
 import { useCallback, useMemo, useState } from 'react';
 import { CATEGORY_LABELS } from '../../../lib/catalog/catalog';
 import {
@@ -19,6 +23,7 @@ import {
   SUPPLIER_CONTACT_MAX,
   SUPPLIER_EMAIL_MAX,
   SUPPLIER_PHONE_MAX,
+  parseMarkup,
   type CatalogSettings,
   type CatalogSettingsSave,
   type SupplierRow,
@@ -37,6 +42,7 @@ import {
   useApplianceRatingsDraft,
 } from './ApplianceRatingsPage';
 import styles from './CatalogSettings.module.css';
+import { EdgeProfileLibrary, type EdgeLibraryProfile } from './EdgeProfileLibrary';
 
 /** A category row as edited. `allowance` is the local id of an allowance draft. */
 export type CategoryDraft = {
@@ -46,6 +52,8 @@ export type CategoryDraft = {
   name: string;
   allowance: string | null;
   items: number;
+  /** EZD-1617: the typed default markup ('' for none); null when the member cannot see sell prices. */
+  markup: string | null;
 };
 export type AllowanceDraft = { id: string | null; local: string; name: string; items: number };
 export type SupplierDraft = {
@@ -84,6 +92,7 @@ export function catalogDraftOf(s: CatalogSettings): CatalogDraft {
       name: c.name ?? '',
       allowance: localOf(c.allowance),
       items: c.items,
+      markup: c.markupPct === undefined ? null : c.markupPct === null ? '' : String(c.markupPct),
     })),
     allowances,
     suppliers: s.suppliers.map(supplierDraftOf),
@@ -143,6 +152,8 @@ export function catalogSaveOf(
     const others = [...standardNames, ...customs.slice(0, i).map((o) => o.name)];
     if (nameTaken(c.name, others)) return null;
   }
+  const markups = d.categories.map((c) => (c.markup === null ? undefined : parseMarkup(c.markup)));
+  if (markups.some((m) => m === 'invalid')) return null;
   const suppliers: SupplierRow[] = [];
   for (const [i, s] of d.suppliers.entries()) {
     const name = cleanName(s.name);
@@ -167,11 +178,15 @@ export function catalogSaveOf(
     });
   }
   return {
-    categories: d.categories.map((c) => ({
-      key: c.key,
-      name: c.custom ? (cleanName(c.name) ?? '') : null,
-      allowance: nameOfLocal(c.allowance),
-    })),
+    categories: d.categories.map((c, i) => {
+      const markup = markups[i];
+      return {
+        key: c.key,
+        name: c.custom ? (cleanName(c.name) ?? '') : null,
+        allowance: nameOfLocal(c.allowance),
+        ...(markup === undefined || markup === 'invalid' ? {} : { markup }),
+      };
+    }),
     allowanceCategories: d.allowances.map((a, i) => ({ id: a.id, name: allowanceNames[i]! })),
     suppliers,
   };
@@ -179,17 +194,47 @@ export function catalogSaveOf(
 
 const sameDraft = (a: CatalogDraft, b: CatalogDraft) => JSON.stringify(a) === JSON.stringify(b);
 
+/** EZD-1617: a typed markup as a number for comparing ('' and invalid text compare as themselves). */
+const markupValue = (v: string | null) => {
+  if (v === null) return null;
+  const n = parseMarkup(v);
+  return n === 'invalid' ? v : n;
+};
+
+/** EZD-1617 (board "Unsaved: Counter markup 20% to 22%"): the saved categories whose markup the draft changes. */
+export function markupChanges(
+  draft: CatalogDraft,
+  saved: CatalogDraft,
+): { local: string; from: number | null; to: number | null }[] {
+  const out: { local: string; from: number | null; to: number | null }[] = [];
+  for (const c of draft.categories) {
+    if (c.markup === null || c.key === null) continue;
+    const before = saved.categories.find((o) => o.key === c.key);
+    if (!before || before.markup === null) continue;
+    const from = markupValue(before.markup);
+    const to = markupValue(c.markup);
+    if (from === to || typeof from === 'string' || typeof to === 'string') continue;
+    out.push({ local: c.local, from, to });
+  }
+  return out;
+}
+
 type InUse = { kind: 'category' | 'allowance' | 'mapped'; local: string; items: number } | null;
 
 export function CatalogSettingsPage({
   initialRatings,
   initialSettings,
+  initialEdgeProfiles = [],
   canOpenCatalog,
+  canSeeSell = false,
   fetchImpl,
 }: {
   initialRatings: readonly ApplianceRating[];
   initialSettings: CatalogSettings;
+  initialEdgeProfiles?: readonly EdgeLibraryProfile[];
   canOpenCatalog: boolean;
+  /** See sell prices: the Default markup column and the markup part of the Unsaved line (13b R2). */
+  canSeeSell?: boolean;
   fetchImpl?: typeof fetch;
 }) {
   const t = useT();
@@ -340,6 +385,27 @@ export function CatalogSettingsPage({
       : null;
   };
 
+  const labelOf = (c: CategoryDraft) =>
+    !c.custom && c.key !== null && isStandardCategory(c.key) ? t(CATEGORY_LABELS[c.key]) : c.name;
+  const percent = (n: number | null) =>
+    n === null ? t('office.catalog_settings.markup_none') : t('office.catalog_settings.markup_percent', { n });
+  const changes = canSeeSell ? markupChanges(draft, saved) : [];
+  const unsavedText =
+    changes.length > 0
+      ? t('office.catalog_settings.unsaved_markup', {
+          changes: changes
+            .map((m) => {
+              const c = draft.categories.find((o) => o.local === m.local);
+              return t('office.catalog_settings.markup_change', {
+                category: c ? labelOf(c) : '',
+                from: percent(m.from),
+                to: percent(m.to),
+              });
+            })
+            .join(', '),
+        })
+      : null;
+
   return (
     <SettingsMain section="catalog" title="office.settings.section.catalog" flush>
       <div className={styles.page} data-testid="catalog-settings-page">
@@ -385,9 +451,14 @@ export function CatalogSettingsPage({
                 data-testid="catalog-categories"
                 aria-labelledby="catalog-categories-title"
               >
-                <h2 className={styles.title} id="catalog-categories-title">
-                  {t('office.catalog_settings.categories_title')}
-                </h2>
+                <div className={styles.head}>
+                  <h2 className={styles.title} id="catalog-categories-title">
+                    {t('office.catalog_settings.categories_title')}
+                  </h2>
+                  {canSeeSell ? (
+                    <span className={styles.hint}>{t('office.catalog_settings.sell_formula')}</span>
+                  ) : null}
+                </div>
                 <div className={styles.tableBox}>
                   <table className={styles.table}>
                     <thead>
@@ -397,6 +468,9 @@ export function CatalogSettingsPage({
                           {t('office.catalog_settings.col_items')}
                         </th>
                         <th scope="col">{t('office.catalog_settings.col_allowance')}</th>
+                        {canSeeSell ? (
+                          <th scope="col">{t('office.catalog_settings.col_markup')}</th>
+                        ) : null}
                         {readOnly ? null : <th className={styles.removeCol} aria-hidden="true" />}
                       </tr>
                     </thead>
@@ -475,6 +549,22 @@ export function CatalogSettingsPage({
                                 ))}
                               </select>
                             </td>
+                            {canSeeSell && c.markup !== null ? (
+                              <td data-testid="catalog-category-markup-cell">
+                                <MarkupCell
+                                  value={c.markup}
+                                  saved={
+                                    saved.categories.find((o) => c.key !== null && o.key === c.key)
+                                      ?.markup ?? null
+                                  }
+                                  label={`${label} ${t('office.catalog_settings.col_markup')}`}
+                                  readOnly={readOnly}
+                                  onChange={(markup) => editCategory(c.local, { markup })}
+                                />
+                              </td>
+                            ) : canSeeSell ? (
+                              <td />
+                            ) : null}
                             {readOnly ? null : (
                               <td className={styles.removeCol}>
                                 {c.custom ? (
@@ -510,7 +600,15 @@ export function CatalogSettingsPage({
                           ...d,
                           categories: [
                             ...d.categories,
-                            { key: null, local, custom: true, name: '', allowance: null, items: 0 },
+                            {
+                              key: null,
+                              local,
+                              custom: true,
+                              name: '',
+                              allowance: null,
+                              items: 0,
+                              markup: canSeeSell ? '' : null,
+                            },
                           ],
                         }));
                       }}
@@ -846,6 +944,13 @@ export function CatalogSettingsPage({
 
               <ApplianceRatingsCard draft={ratings} readOnly={readOnly} />
             </div>
+            <div className={styles.column}>
+              <EdgeProfileLibrary
+                initial={initialEdgeProfiles}
+                readOnly={readOnly}
+                {...(fetchImpl ? { fetchImpl } : {})}
+              />
+            </div>
           </div>
         </div>
         <CatalogSettingsFooter
@@ -860,8 +965,64 @@ export function CatalogSettingsPage({
             setNameError(false);
           }}
           onSave={() => void save()}
+          unsavedText={unsavedText}
+          note={canSeeSell ? t('office.catalog_settings.markup_note') : null}
         />
       </div>
     </SettingsMain>
+  );
+}
+
+/** EZD-1617: one Default markup input, "%" after it, with "was 20%" under it while changed and the error when the text
+ * is not a number of 0 or more. */
+function MarkupCell({
+  value,
+  saved,
+  label,
+  readOnly,
+  onChange,
+}: {
+  value: string;
+  saved: string | null;
+  label: string;
+  readOnly: boolean;
+  onChange: (v: string) => void;
+}) {
+  const t = useT();
+  const parsed = parseMarkup(value);
+  const before = saved === null ? undefined : parseMarkup(saved);
+  const changed = before !== undefined && before !== 'invalid' && parsed !== 'invalid' && parsed !== before;
+  return (
+    <span className={styles.markupCell}>
+      <span className={styles.markupInput}>
+        <input
+          className={`${styles.input} ${parsed === 'invalid' ? styles.invalid : ''}`}
+          data-testid="catalog-category-markup"
+          aria-label={label}
+          aria-invalid={parsed === 'invalid' || undefined}
+          inputMode="decimal"
+          maxLength={9}
+          disabled={readOnly}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <span aria-hidden="true">%</span>
+      </span>
+      {changed ? (
+        <span className={styles.was} data-testid="catalog-category-markup-was">
+          {t('office.catalog_settings.markup_was', {
+            value:
+              before === null
+                ? t('office.catalog_settings.markup_none')
+                : t('office.catalog_settings.markup_percent', { n: before }),
+          })}
+        </span>
+      ) : null}
+      {parsed === 'invalid' ? (
+        <span className={styles.rowError} data-testid="catalog-category-markup-error">
+          {t('office.catalog_settings.markup_invalid')}
+        </span>
+      ) : null}
+    </span>
   );
 }

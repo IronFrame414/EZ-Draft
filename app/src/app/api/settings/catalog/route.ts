@@ -7,7 +7,10 @@
 // category (or allowance category) to remove that items still use is refused 409 `category_in_use`
 // (`allowance_in_use`) with `items`, the count, and `which`, its key (name). `catalog.settings_updated` is emitted when
 // a part changed (no money); a failed emit is reported and does not fail the save.
-import { requireApiPermission } from '../../../../server/permissions';
+// EZD-1617 (S15e Pricing "Default markup % ... Hidden without See sell prices"; 13b R2): a category row's `markup` is
+// read and written only with See sell prices; a PUT with one from a member without it is refused 403 before any write.
+// The settings returned carry `markupPct` per category only with See sell prices.
+import { can, requireApiPermission } from '../../../../server/permissions';
 import { createSessionClient } from '../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../server/auth/ended-session';
 import { loadCatalogSettings, saveCatalogSettings } from '../../../../server/catalog/catalog-settings';
@@ -30,7 +33,7 @@ export async function GET(): Promise<Response> {
   try {
     const p = await requireApiPermission('settings_catalog');
     if (p instanceof Response) return p;
-    const settings = await loadCatalogSettings(createSessionClient());
+    const settings = await loadCatalogSettings(createSessionClient(), { withSell: can(p.ctx, 'see_sell_prices') });
     return Response.json({ settings }, { status: 200, headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);
@@ -56,6 +59,11 @@ export async function PUT(request: Request): Promise<Response> {
       return parsed.code === 'name_taken'
         ? fail(409, 'name_taken', 'office.catalog_settings.name_taken')
         : fail(400, 'invalid_input');
+    }
+
+    const withSell = can(p.ctx, 'see_sell_prices');
+    if (!withSell && (parsed.body.categories ?? []).some((c) => 'markup' in c)) {
+      return fail(403, 'permission_denied', 'error.not_authorized');
     }
 
     const client = createSessionClient();
@@ -101,7 +109,7 @@ export async function PUT(request: Request): Promise<Response> {
       }
     }
 
-    return Response.json({ settings: await loadCatalogSettings(client) }, { status: 200, headers });
+    return Response.json({ settings: await loadCatalogSettings(client, { withSell }) }, { status: 200, headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);
     if (ended) return ended;
