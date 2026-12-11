@@ -88,7 +88,9 @@ type Refusal =
   | 'render_not_finished'
   | 'invalid_input'
   | 'render_already_queued'
-  | 'render_mask_missing';
+  | 'render_mask_missing'
+  // EZD-1714: the caller's beforeQueue refused the new render (a credit refusal); it is not queued.
+  | 'render_not_queued';
 
 export type StartFixResult =
   | {
@@ -226,10 +228,13 @@ export async function queueFix(
   };
 }
 
-/** Regenerate: a new render with the source's settings, guide image and mask, queued. */
+/**
+ * Regenerate: a new render with the source's settings, guide image and mask, queued. EZD-1714: Redo is the same copy;
+ * its `beforeQueue` decides the new render's credits and answers false to leave it unqueued.
+ */
 export async function regenerate(
   client: Client,
-  o: { projectId: string; sourceId: string },
+  o: { projectId: string; sourceId: string; beforeQueue?: (renderId: string) => Promise<boolean> },
 ): Promise<RegenerateResult> {
   const src = await readSource(client, o.projectId, o.sourceId);
   if (src === null) return { ok: false, code: 'render_not_found' };
@@ -255,6 +260,9 @@ export async function regenerate(
     await writeInput(client, files.mask, mask);
     const m = await setRenderMask(client, made.renderId);
     if (!m.ok) return { ok: false, code: m.code };
+  }
+  if (o.beforeQueue !== undefined && !(await o.beforeQueue(made.renderId))) {
+    return { ok: false, code: 'render_not_queued' };
   }
   const q = await queueRender(client, made.renderId);
   if (!q.ok) return { ok: false, code: q.code };

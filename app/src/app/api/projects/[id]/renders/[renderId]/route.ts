@@ -2,7 +2,8 @@
 // S08b Data shown; S08b Decisions 3, 5; phase-11 EZD-1111 "the 1600 px preview shows first and the full file loads
 // only above 100% zoom or on Download"; AC-EZD-1111-2; vault/build/assumptions/EZD-1111.md).
 // GET (View projects, project scope): 200 the render as the Render view shows it (server/renders/view.ts): links to the
-//   1600 px preview, the Before photo and the model image, never the full file; costUsd only with See company costs.
+//   1600 px preview, the Before photo and the model image, never the full file; costUsd only with See company costs
+//   and never for a company on credits (EZD-1714).
 //   ?file=full: 200 { url } a 900 s link to the full file (zoom above 100%, Download), 404 when it has none.
 // PATCH (a Run <tier> renders switch; public.update_render_label checks the render's own tier switch, company and
 //   scope): { code?, name? } sets the angle's code (K-01 or K01) and the render's name; 200 { code, name }, 409
@@ -15,6 +16,7 @@ import { createSessionClient } from '../../../../../../server/auth/supabase-serv
 import { reportRouteFailure } from '../../../../../../server/errors/route-failure';
 import { can, requireApiPermission, requirePermission } from '../../../../../../server/permissions';
 import { forViewer } from '../../../../../../server/renders/comments';
+import { loadRenderCredits } from '../../../../../../server/renders/credits';
 import { readRenderView, renderFullUrl, updateRenderLabel } from '../../../../../../server/renders/view';
 import { StorageError } from '../../../../../../server/storage/objects';
 
@@ -48,10 +50,15 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
       if (url === null) return fail(404, 'render_not_found', 'error.invalid_input');
       return Response.json({ url }, { status: 200, headers });
     }
-    const view = await readRenderView(client, id, renderId, {
-      canSeeCosts: can(p.ctx, 'see_company_costs', { projectId: id }),
-    });
+    // EZD-1714 (AC-EZD-1714-5): a company on credits (or in its trial) never gets the provider cost, whatever the
+    // member's permissions; the credit mode is read with the view, and a failed credit read hides the cost too.
+    const seeCosts = can(p.ctx, 'see_company_costs', { projectId: id });
+    const [view, credits] = await Promise.all([
+      readRenderView(client, id, renderId, { canSeeCosts: seeCosts }),
+      seeCosts ? loadRenderCredits(client).catch((): null => null) : null,
+    ]);
     if (view === null) return fail(404, 'render_not_found', 'error.invalid_input');
+    if (credits?.mode !== 'none') delete view.costUsd;
     // EZD-1112: the pins as this member sees them (resolve and delete for the author or Edit model; no user ids).
     const comments = forViewer(view.comments, {
       appUserId: p.session.appUserId,

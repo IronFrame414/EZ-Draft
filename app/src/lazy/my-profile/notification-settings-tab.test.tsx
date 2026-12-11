@@ -20,6 +20,8 @@ const LABELS = [
   'Render allowance refilled',
   'New field pack issued',
   'Field measurement rejected',
+  // EZD-1714: the 80% and 100% render credit reminders.
+  'Render credits used',
 ];
 
 const noop = () => {};
@@ -34,7 +36,7 @@ const tagsWith = (testId: string): string[] =>
   (html.match(/<[a-z][^>]*>/g) ?? []).filter((t) => t.includes(`data-testid="${testId}"`));
 
 describe('EZD-140 NotificationSettingsTab markup', () => {
-  it('EZD-140 T8 help text, column heads and the ten kind labels in board order', () => {
+  it('EZD-140 T8 help text, column heads and the eleven kind labels in board order', () => {
     const help = html.match(/data-testid="notification-settings-help"[^>]*>([^<]*)</);
     expect(help?.[1]).toBe(
       'Choose what reaches you. Each email has a link that opens the same item.',
@@ -43,7 +45,7 @@ describe('EZD-140 NotificationSettingsTab markup', () => {
     expect(html).toContain('>In app<');
     expect(html).toContain('>Email<');
 
-    expect(count(html, 'data-testid="notification-setting-row"')).toBe(10);
+    expect(count(html, 'data-testid="notification-setting-row"')).toBe(11);
     const rowKinds = tagsWith('notification-setting-row').map(
       (t) => t.match(/data-kind="([^"]*)"/)?.[1],
     );
@@ -55,9 +57,9 @@ describe('EZD-140 NotificationSettingsTab markup', () => {
     expect(labels).toEqual(LABELS);
   });
 
-  it('EZD-140 T8 twenty switches, all on, each with its test id and aria-label', () => {
-    expect(count(html, 'role="switch"')).toBe(20);
-    expect(count(html, 'aria-checked="true"')).toBe(20);
+  it('EZD-140 T8 twenty-two switches, all on, each with its test id and aria-label', () => {
+    expect(count(html, 'role="switch"')).toBe(22);
+    expect(count(html, 'aria-checked="true"')).toBe(22);
     expect(count(html, 'aria-checked="false"')).toBe(0);
     for (const kind of NOTIFICATION_KINDS) {
       for (const channel of ['in-app', 'email']) {

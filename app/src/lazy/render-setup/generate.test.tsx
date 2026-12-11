@@ -432,3 +432,128 @@ describe('EZD-1117 Generate with the allowance used up', () => {
     ]);
   });
 });
+
+// EZD-1714 (Q-0372 "the tier picker shows credits per tier and the balance; an extra render needs a confirm ("This
+// render is extra: $N on your next bill") every time"; "Trial: renders blocked with a notice"; AC-EZD-1714-2, -4): the
+// press for a company on credits, on a stubbed route.
+describe('EZD-1714 Generate with render credits', () => {
+  const CREDIT_TIERS: TierCard[] = [
+    { tier: 'fast', hasModel: true, outputSize: '1k', credits: 1 },
+    { tier: 'photoreal', hasModel: true, outputSize: '4k', credits: 5 },
+  ];
+  const CREDITS = {
+    mode: 'credits' as const,
+    granted: 100,
+    carriedOver: 0,
+    used: 97,
+    left: 3,
+    held: 0,
+    extraCount: 0,
+  };
+
+  function creditRoutes(o: { credits: unknown; extraCount: number; extraUsd: number }) {
+    const calls: Array<Record<string, unknown> | null> = [];
+    const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body =
+        typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null;
+      if (init?.method === undefined || init.method === 'GET')
+        return Response.json({ tiers: CREDIT_TIERS, credits: o.credits });
+      calls.push(body);
+      if (body?.step === 'quote')
+        return Response.json({
+          quote: {
+            mode: 'credits',
+            extraCount: o.extraCount,
+            extraUsd: o.extraUsd,
+            freeRedo: false,
+          },
+        });
+      if (body?.step === 'start')
+        return Response.json({ renders: [{ id: 'r-1', renderNo: 4 }] }, { status: 201 });
+      return Response.json({ renders: [{ id: 'r-1', jobId: 'j-1' }] }, { status: 202 });
+    }) as typeof fetch;
+    return { calls, fetchImpl };
+  }
+
+  const setupPhoto = () => createValueStore<RenderSetupState>(chooseAngle(INITIAL_SETUP, PHOTO));
+
+  it('AC-EZD-1714-2 an extra press stops at the confirm, every time; confirming sends confirmExtra on start and queue', async () => {
+    const r = creditRoutes({ credits: CREDITS, extraCount: 1, extraUsd: 5 });
+    const setup = setupPhoto();
+    const g = createGenerate({
+      projectId: 'p1',
+      setup,
+      data: stubData(null),
+      fetchImpl: r.fetchImpl,
+    });
+    await g.loadTiers();
+    g.pick('photoreal');
+    await g.run();
+    expect(g.get().result).toEqual({ status: 'confirm', extraUsd: 5 });
+    expect(r.calls.map((c) => c?.step)).toEqual(['quote']);
+    expect(r.calls[0]).toEqual({ step: 'quote', tier: 'photoreal', count: 1 });
+
+    const out = html(<GenerateButton setup={setup} generate={g} />);
+    expect(out).toContain('This render is extra: $5.00 on your next bill');
+    expect(out).toContain('data-testid="render-extra-go"');
+    expect(out).toContain('data-testid="render-extra-cancel"');
+
+    g.cancelExtra();
+    expect(g.get().result).toEqual({ status: 'idle' });
+    // Asked again on the next press.
+    await g.run();
+    expect(g.get().result).toEqual({ status: 'confirm', extraUsd: 5 });
+
+    await g.confirmExtra();
+    expect(g.get().result).toEqual({ status: 'queued', renderNos: [4] });
+    const sent = r.calls.filter((c) => c?.step === 'start' || c?.step === 'queue');
+    expect(sent.map((c) => [c?.step, c?.confirmExtra])).toEqual([
+      ['start', true],
+      ['queue', true],
+    ]);
+  });
+
+  it('AC-EZD-1714-2 an included press asks nothing and shows credits, never a price', async () => {
+    const r = creditRoutes({ credits: CREDITS, extraCount: 0, extraUsd: 0 });
+    const setup = setupPhoto();
+    const g = createGenerate({
+      projectId: 'p1',
+      setup,
+      data: stubData(null),
+      fetchImpl: r.fetchImpl,
+    });
+    await g.loadTiers();
+    g.pick('fast');
+    g.setCount(2);
+    const out = html(<GenerateButton setup={setup} generate={g} />);
+    expect(out).toContain('Generate · 2 credits');
+    expect(out).not.toContain('$');
+    await g.run();
+    expect(g.get().result).toEqual({ status: 'queued', renderNos: [4] });
+    expect(r.calls.map((c) => [c?.step, c?.confirmExtra])).toEqual([
+      ['quote', undefined],
+      ['start', undefined],
+      ['queue', undefined],
+    ]);
+  });
+
+  it('AC-EZD-1714-4 a trialing company sees the notice, Generate is disabled and nothing is sent', async () => {
+    const r = creditRoutes({ credits: { mode: 'trial' }, extraCount: 0, extraUsd: 0 });
+    const setup = setupPhoto();
+    const g = createGenerate({
+      projectId: 'p1',
+      setup,
+      data: stubData(null),
+      fetchImpl: r.fetchImpl,
+    });
+    await g.loadTiers();
+    const out = html(<GenerateButton setup={setup} generate={g} />);
+    expect(out).toContain(
+      'Renders aren&#x27;t included in the free trial. They start when your paid plan begins.',
+    );
+    expect(out).toMatch(/<button[^>]*disabled=""[^>]*data-testid="render-generate"/);
+    await g.run();
+    expect(g.get().result).toEqual({ status: 'trial' });
+    expect(r.calls).toEqual([]);
+  });
+});

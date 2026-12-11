@@ -274,6 +274,8 @@ describe('EZD-323 test-only database functions', () => {
       'app/src/server/renders/check-sweep.ts',
       // EZD-1105: Render on this device's completion reads the uploaded full.png, writes the copies and moves the render to Needs review (no member write on render), after public.device_render_uploaded checked the member's own running device render.
       'app/src/server/renders/device.ts',
+      // EZD-1714: the render_extra_usage job reads an extra render's dollars and the company's Stripe customer through render_extra_usage_read, granted to service_role only (render_credit and billing_account have no member read).
+      'app/src/server/renders/extra-usage.ts',
       // EZD-1104a: the local render worker's claim signs the claimed render's guide, mask and one result upload, and its complete reads that upload, writes the copies and finishes the job (no member or anon policy on renders; job_complete is service_role only), after render_worker_claim / render_worker_complete checked the worker's key and claim as anon (docs/architecture.md exception).
       'app/src/server/renders/worker.ts',
       // EZD-1211: the client's Approve writes (or, on a refused approve step, removes) the one signature file exports/<tenant>/<project>/approvals/<selection_set id>.png (no member or anon policy on it), only after approve_selection_set passed its check-only call as anon (docs/architecture.md exception).

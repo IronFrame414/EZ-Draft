@@ -11,6 +11,7 @@
 // EZD-1106 adds site_photo_display (a site photo's JPEG display copy, at most 2048 px long edge, S08).
 // EZD-1115 adds render_check (the Model changed check of one project's renders, 07 model.saved).
 // EZD-1502 adds translation_draft (AI Spanish drafts of field tasks, notes and keynotes, W14).
+// EZD-1714 adds render_extra_usage (an extra render's dollars sent to Stripe as metered usage, Q-0372).
 export const JOB_KINDS = [
   'import',
   'export',
@@ -34,6 +35,8 @@ export const JOB_KINDS = [
   'render_check',
   // EZD-1502: the Spanish drafts of a company's phrases (queued by the database, never by a member).
   'translation_draft',
+  // EZD-1714: an extra render's metered usage (queued by the database when the extra finishes).
+  'render_extra_usage',
 ] as const;
 
 export const JOB_STATUSES = ['queued', 'running', 'done', 'failed'] as const;

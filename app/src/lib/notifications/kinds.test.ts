@@ -37,6 +37,7 @@ const SAMPLES: Array<[NotificationKind, NotificationParams, string]> = [
   ['field_pack_issued', {}, 'New field pack issued'],
   // EZD-1413 (assumptions EZD-1413 Settled "Wording for Josh to confirm": title "Field measurement rejected: {object}").
   ['field_measurement_rejected', { object: 'Cabinet SB36', note: 'Re-measure' }, 'Field measurement rejected: Cabinet SB36'],
+  ['render_credits_used', { percent: '80' }, "80% of this month's render credits used"],
 ];
 
 describe('EZD-110a notification kinds', () => {
@@ -59,6 +60,7 @@ describe('EZD-110a notification kinds', () => {
       'render_allowance_refilled',
       'field_pack_issued',
       'field_measurement_rejected',
+      'render_credits_used',
     ]);
     expect(NOTIFICATION_PAGE_SIZE).toBe(20);
 

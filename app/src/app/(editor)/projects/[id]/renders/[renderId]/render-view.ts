@@ -196,3 +196,13 @@ export function sendImageShown(o: { status: RenderView['status']; canSend: boole
 export function sendHref(projectId: string, renderId: string): string {
   return `/api/projects/${encodeURIComponent(projectId)}/renders/${encodeURIComponent(renderId)}/send`;
 }
+
+/** EZD-1714: the message for a failed Fix or Regenerate; a credit refusal (fix.ts) says why. */
+export function actionErrorKey(
+  e: unknown,
+): 'office.render_setup.trial' | 'office.render_setup.extra.refused' | 'office.render_view.action_failed' {
+  const m = e instanceof Error ? e.message : '';
+  if (m === 'render_trial') return 'office.render_setup.trial';
+  if (m === 'render_extra_confirm') return 'office.render_setup.extra.refused';
+  return 'office.render_view.action_failed';
+}

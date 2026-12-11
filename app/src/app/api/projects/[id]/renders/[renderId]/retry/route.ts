@@ -4,6 +4,9 @@
 // job). POST (any Run <tier> renders; public.retry_render checks the render's own tier switch, company and scope):
 // 202 { renderId, jobId }; 403 without the tier's switch; 404 for a render not in this project; 409 when the render is
 // not failed. No body.
+// EZD-1714 (AC-EZD-1714-2, -4): Retry queues the render again, so its credits are decided again: 403 render_trial for
+// a company in its trial; 409 render_extra_confirm when the render would now be an extra (no credits left, or the $3
+// cap reached). An extra needs its confirm every time and Retry has none, so it is started again from Render setup.
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../../../../server/auth/supabase-server';
@@ -45,6 +48,9 @@ export async function POST(_request: Request, { params }: Ctx): Promise<Response
     if (!r.ok) {
       if (r.code === 'permission_denied')
         return fail(403, 'permission_denied', 'error.not_authorized');
+      if (r.code === 'render_trial') return fail(403, 'render_trial', 'office.render_setup.trial');
+      if (r.code === 'render_extra_confirm')
+        return fail(409, 'render_extra_confirm', 'office.render_setup.extra.refused');
       if (r.code === 'render_not_failed')
         return fail(409, 'render_not_failed', 'error.invalid_input');
       return fail(404, 'render_not_found', 'error.invalid_input');

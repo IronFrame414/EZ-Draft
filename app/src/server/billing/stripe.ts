@@ -33,7 +33,14 @@ export type StripeBilling = {
    * same sign-up answer the same customer and subscription.
    */
   startTrial(input: { company: string; email: string; key: string }): Promise<TrialStart>;
+  /**
+   * EZD-1714 (Q-0372 "extras go to Stripe as metered usage keyed by render id"): one extra render's dollars ($1 a
+   * credit) as a meter event on the customer, identified by the render id, so a repeat is not counted twice.
+   */
+  reportRenderUsage(input: { customer: string; renderId: string; dollars: number }): Promise<void>;
 };
+
+export type StubUsageCall = { customer: string; renderId: string; dollars: number };
 
 export type TrialStart = { customer: string; subscription: string | null; trialEndsAt: Date };
 
@@ -49,9 +56,19 @@ function withMark(url: string, mark: string): string {
   return url.includes('?') ? `${url}&${mark}` : `${url}?${mark}`;
 }
 
-/** The stub; `seatCalls` (tests) records each extra seat quantity it is given. */
-export function stubStripeBilling(seatCalls?: StubSeatCall[]): StripeBilling {
+/**
+ * The stub; `seatCalls` (tests) records each extra seat quantity it is given, `usageCalls` each extra render's usage
+ * (one per render id, as Stripe's identifier keeps it).
+ */
+export function stubStripeBilling(
+  seatCalls?: StubSeatCall[],
+  usageCalls?: StubUsageCall[],
+): StripeBilling {
   return {
+    reportRenderUsage: async (input) => {
+      if (usageCalls === undefined || usageCalls.some((c) => c.renderId === input.renderId)) return;
+      usageCalls.push({ ...input });
+    },
     checkoutUrl: async ({ returnUrl }) => withMark(returnUrl, STUB_CHECKOUT_MARK),
     portalUrl: async ({ returnUrl }) => withMark(returnUrl, STUB_PORTAL_MARK),
     useSetupCard: async () => {},
@@ -122,6 +139,17 @@ function liveStripeBilling(config: BillingConfig): StripeBilling {
       await stripe.subscriptionItems.create(
         { subscription, price: config.seatPriceId, quantity },
         { idempotencyKey },
+      );
+    },
+    async reportRenderUsage({ customer, renderId, dollars }) {
+      if (config.renderMeterEvent === null) throw new Error('stripe_meter_not_set');
+      await stripe.billing.meterEvents.create(
+        {
+          event_name: config.renderMeterEvent,
+          identifier: `render_${renderId}`,
+          payload: { stripe_customer_id: customer, value: String(dollars) },
+        },
+        { idempotencyKey: `render_extra_usage-${renderId}` },
       );
     },
     async startTrial({ company, email, key }) {

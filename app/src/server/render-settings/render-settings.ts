@@ -3,6 +3,11 @@
 // save_render_settings, which checks settings_render_models again, needs see_company_costs for any dollar
 // figure and refuses a save unless all three tiers have a model. Dollar figures leave the server only when the
 // caller holds see_company_costs (`costs`).
+// EZD-1714 (Q-0372 "Settings Render models shows credits used, carried over and left, and extras this month in
+// dollars"; "provider cost is shown only to the operator"; AC-EZD-1714-4, -5): for a company on credits (or in its
+// trial) the page gets `credits` and no provider cost at all: no cost per render, no dollar allowance or spend, no
+// cloud dollars on the worker card, as if the caller had no See company costs (`costs` false, so a save with a dollar
+// figure is refused). Extras this month in dollars come with `credits` only with See company costs.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   RENDER_TIERS,
@@ -15,6 +20,7 @@ import {
 } from '../../lib/render-settings/models';
 import type { Database } from '../db/database.types';
 import { loadAllowanceSummary } from '../renders/allowance';
+import { loadRenderCredits } from '../renders/credits';
 import { loadWorkerSummary } from '../renders/worker';
 
 type Client = SupabaseClient<Database>;
@@ -29,15 +35,22 @@ export async function loadRenderModelsSettings(
   opts: { costs: boolean; production?: boolean },
 ): Promise<RenderModelsSettings> {
   const production = opts.production ?? isProduction();
-  // The tiers, (with costs) the allowance summary and (EZD-1104a) the worker card are read together.
-  const [tierRows, summary, worker] = await Promise.all([
+  // The tiers, (with costs) the allowance summary, (EZD-1104a) the worker card and (EZD-1714) the credits are read
+  // together.
+  const [tierRows, allowanceSummary, workerCard, credits] = await Promise.all([
     client
       .from('render_tier_model')
       .select('tier, provider, model_id, output_size, cost_usd_per_render'),
     opts.costs ? loadAllowanceSummary(client) : Promise.resolve(null),
     loadWorkerSummary(client),
+    loadRenderCredits(client),
   ]);
   if (tierRows.error) throw tierRows.error;
+  const onCredits = credits.mode !== 'none';
+  const costs = opts.costs && !onCredits;
+  const summary = costs ? allowanceSummary : null;
+  const worker = { ...workerCard };
+  if (onCredits) delete worker.cloudUsd;
   const byTier = new Map((tierRows.data ?? []).map((r) => [r.tier, r]));
   const models = availableModels(production);
   const tiers: TierSetting[] = RENDER_TIERS.map((tier) => {
@@ -45,13 +58,14 @@ export async function loadRenderModelsSettings(
     const model = row ? modelOfRow(row) : null;
     const offered = model !== null && modelByKey(model.key, models) !== null;
     const setting: TierSetting = { tier, model: offered ? model.key : null };
-    if (opts.costs) {
+    if (costs) {
       const cost = row?.cost_usd_per_render;
       setting.costUsdPerRender = cost === null || cost === undefined ? null : Number(cost);
     }
     return setting;
   });
-  const settings: RenderModelsSettings = { tiers, models, costs: opts.costs, worker };
+  const settings: RenderModelsSettings = { tiers, models, costs, worker };
+  if (onCredits) settings.credits = credits;
   if (summary !== null) {
     // EZD-1117: the allowance with this period's spend and the refill history, in one definer read.
     const { allowance, tiers: spendTiers, used, refills } = summary;

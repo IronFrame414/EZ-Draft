@@ -18,6 +18,7 @@
 // EZD-1502 adds translation_draft (the Spanish drafts of field tasks, notes and keynotes), production included.
 // EZD-1115 adds render_check (the Model changed check of one project's approved and client-ready renders), production
 // included.
+// EZD-1714 adds render_extra_usage (an extra render's metered usage sent to Stripe), production included.
 import { billingSeatSyncHandler } from './billing-seat-sync';
 import { aiReadHandler } from './handlers/ai-read';
 import { cleanupHandler } from './handlers/cleanup';
@@ -35,6 +36,7 @@ import { sitePhotoDisplayHandler } from './handlers/site-photo-display';
 import { testJobHandler } from './handlers/test-job';
 import { takeoffSnapshotHandler } from './handlers/takeoff-snapshot';
 import { translationDraftHandler } from './handlers/translation-draft';
+import { renderExtraUsageHandler } from '../renders/extra-usage';
 import type { JobHandlers } from './registry';
 
 export function getHandlers(): JobHandlers {
@@ -53,6 +55,7 @@ export function getHandlers(): JobHandlers {
       reference_convert: referenceConvertHandler,
       render: renderHandler,
       render_check: renderCheckHandler,
+      render_extra_usage: renderExtraUsageHandler,
       site_photo_display: sitePhotoDisplayHandler,
       takeoff_snapshot: takeoffSnapshotHandler,
       translation_draft: translationDraftHandler,
@@ -71,6 +74,7 @@ export function getHandlers(): JobHandlers {
     reference_convert: referenceConvertHandler,
     render: renderHandler,
     render_check: renderCheckHandler,
+    render_extra_usage: renderExtraUsageHandler,
     site_photo_display: sitePhotoDisplayHandler,
     takeoff_snapshot: takeoffSnapshotHandler,
     test: testJobHandler,

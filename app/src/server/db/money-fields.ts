@@ -163,6 +163,26 @@ export const MONEY_FIELDS: readonly MoneyField[] = [
     responseKeys: [],
     source: 'EZD-1117; R24 #18; 13b R2',
   },
+  // EZD-1714 (Q-0372 "provider cost is shown only to the operator"): the credit record's real cost; no member read, no
+  // response key.
+  {
+    schema: 'public',
+    table: 'render_credit',
+    column: 'cost_usd',
+    moneyClass: 'company_cost',
+    responseKeys: [],
+    source: 'EZD-1714; Q-0372; 13b R2',
+  },
+  // EZD-1714: an extra render's dollars ($1 a credit), what the company pays; Settings and the renders route name the
+  // month's sum extraUsd (with See company costs only).
+  {
+    schema: 'public',
+    table: 'render_credit',
+    column: 'extra_usd',
+    moneyClass: 'company_cost',
+    responseKeys: ['extraUsd'],
+    source: 'EZD-1714; Q-0372; 13b R2',
+  },
   // EZD-1618 (Q-0793; 13b R2 "allowance amounts" are See sell prices; assumptions EZD-1618 Settled "Allowance budgets").
   // GET and PUT /api/projects/[id]/allowance-budgets name it budgetAmount. Not `amount`: the page scan matches the bare
   // word, which other pages print (assumptions EZD-1618 Open).

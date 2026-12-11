@@ -58,7 +58,16 @@ export type RequestRenderResult =
 
 export type RetryRenderResult =
   | { ok: true; renderId: string; jobId: string }
-  | { ok: false; code: 'permission_denied' | 'render_not_found' | 'render_not_failed' };
+  | {
+      ok: false;
+      code:
+        | 'permission_denied'
+        | 'render_not_found'
+        | 'render_not_failed'
+        // EZD-1714: the credit refusals (a trialing company; a render that would now be an extra).
+        | 'render_trial'
+        | 'render_extra_confirm';
+    };
 
 export type QueueRenderResult =
   | { ok: true; renderId: string; jobId: string }
@@ -148,6 +157,12 @@ export async function requestRenders(
 export async function retryRender(client: Client, renderId: string): Promise<RetryRenderResult> {
   const { data, error } = await client.rpc('retry_render', { p_render: renderId });
   if (error) {
+    // EZD-1714 (AC-EZD-1714-2, -4): Retry queues the render again, so the database decides its credits again. A
+    // trialing company cannot render; a render that would now be an extra is refused (Retry has no confirm).
+    if (error.code === 'P0001' && error.message === 'render_trial')
+      return { ok: false, code: 'render_trial' };
+    if (error.code === 'P0001' && error.message === 'render_extra_confirm')
+      return { ok: false, code: 'render_extra_confirm' };
     if (error.code === '42501') return { ok: false, code: 'permission_denied' };
     if (error.code === '22023') return { ok: false, code: 'render_not_failed' };
     if (error.code === 'P0002' || error.code === '22P02')

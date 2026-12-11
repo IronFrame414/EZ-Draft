@@ -8,6 +8,8 @@
 // time, resolution and price per render; and the image count (EZD-1103 Settled "Image count 1–4").
 // EZD-1105 (Settled "Where the link shows": "Under the Photoreal card (EZD-1109), with Run photoreal renders"): the
 // Render on this device part, given by the Render part, under the cards when the Photoreal card is there.
+// EZD-1714 (Q-0372 "the tier picker shows credits per tier and the balance"): for a company on credits each card shows
+// its credits per render and the panel the credits left this month (left less those held by queued renders).
 import { useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import type { RenderTier } from '../../lib/render-settings/registry';
 import { useT } from '../../lib/messages';
@@ -63,6 +65,8 @@ export function QualityPanel({
   // No tier the viewer may run: the cards are hidden (S08 Permissions).
   if (g.tiers.list.length === 0) return null;
   const chosen = selectedTier(g.tiers.list, g.picked);
+  // Left less those held by queued renders, never below 0.
+  const left = g.credits?.mode === 'credits' ? Math.max(0, g.credits.left - g.credits.held) : null;
   return (
     <section
       className={styles.section}
@@ -102,10 +106,21 @@ export function QualityPanel({
                   {formatUsd(card.costUsd)}
                 </span>
               ) : null}
+              {card.credits !== undefined ? (
+                <span className={styles.tierCost} data-testid="render-tier-credits">
+                  {t('office.render_setup.credits.per_render', { count: card.credits })}
+                </span>
+              ) : null}
             </button>
           );
         })}
       </div>
+      {left !== null ? (
+        <p className={styles.hint} data-testid="render-credits-left">
+          {t('office.render_setup.credits.left')} ·{' '}
+          {t('office.render_setup.credits.left_value', { count: left })}
+        </p>
+      ) : null}
       {device !== null && g.tiers.list.some((c) => c.tier === 'photoreal') ? device : null}
       <label className={styles.countField}>
         <span className={styles.label}>{t('office.render_setup.quality.count')}</span>

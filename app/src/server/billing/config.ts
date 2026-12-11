@@ -10,6 +10,8 @@ export type BillingConfig = {
   webhookSecret: string;
   basePriceId: string | null;
   seatPriceId: string | null;
+  /** EZD-1714: the Stripe meter's event name for extra renders (dollars, $1 a credit). */
+  renderMeterEvent: string | null;
 };
 
 const nonEmpty = (v: string | undefined): string | null =>
@@ -27,6 +29,7 @@ export function billingConfig(env: BillingEnv = process.env): BillingConfig | nu
     webhookSecret,
     basePriceId: nonEmpty(env.STRIPE_PRICE_BASE),
     seatPriceId: nonEmpty(env.STRIPE_PRICE_SEAT),
+    renderMeterEvent: nonEmpty(env.STRIPE_RENDER_METER_EVENT),
   };
 }
 

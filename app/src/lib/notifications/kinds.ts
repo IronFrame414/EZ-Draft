@@ -19,6 +19,8 @@ export const NOTIFICATION_KINDS = [
   // EZD-1413 (S21 Reject with note; Decision 2; assumptions EZD-1413 Settled "Reject to the Foreman"): the office
   // rejected a field measurement; params { object, note }.
   'field_measurement_rejected',
+  // EZD-1714 (Q-0372 "office users are reminded at 80% and 100% of credits used"): params { percent: '80' | '100' }.
+  'render_credits_used',
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -62,6 +64,15 @@ export function notificationTitle(
       ? { key: 'office.notifications.kind.sync_conflict_more', params: { count, names, more } }
       : { key: 'office.notifications.kind.sync_conflict', params: { count, names } };
   }
+  // EZD-1714: one title per reminder (80% or 100% of the month's credits used).
+  if (kind === 'render_credits_used') {
+    return params.percent === '100'
+      ? { key: 'office.notifications.kind.render_credits_used_all', params: {} }
+      : {
+          key: 'office.notifications.kind.render_credits_used',
+          params: { percent: params.percent ?? '80' },
+        };
+  }
   return { key: `office.notifications.kind.${kind}` as MessageKey, params };
 }
 
@@ -94,5 +105,7 @@ export function notificationIcon(kind: NotificationKind, params: NotificationPar
       return 'assignment';
     case 'field_measurement_rejected':
       return 'straighten';
+    case 'render_credits_used':
+      return 'auto_awesome';
   }
 }

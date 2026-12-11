@@ -7,6 +7,7 @@ import type { MessageKey } from '../../server/messages/catalog';
 
 import { RENDER_TIERS, modelByKey } from './registry';
 import type { OutputSize, RenderModel, RenderTier } from './registry';
+import type { RenderCredits } from './credits';
 
 // EZD-1103: the registry itself lives in registry.ts (no message keys, so the render job can import it).
 export * from './registry';
@@ -61,6 +62,8 @@ export type RenderModelsSettings = {
   spend?: AllowanceSpend;
   // EZD-1104a: the Local render worker card (read with the page; no polling).
   worker?: WorkerSummary;
+  // EZD-1714: a company on credits (or in its trial); absent for Worth Properties and a company not billed.
+  credits?: RenderCredits;
 };
 
 // EZD-1104a (board S15f Local render worker; vault/build/assumptions/EZD-1104a.md Settled "Card numbers"): the card's
@@ -174,3 +177,6 @@ export function parseRenderModelsPatch(body: unknown, models: readonly RenderMod
 export function formatDollars(v: number): string {
   return `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
+
+// EZD-1714: render credits (credits.ts, no message keys, so the Render screen can import it).
+export * from './credits';

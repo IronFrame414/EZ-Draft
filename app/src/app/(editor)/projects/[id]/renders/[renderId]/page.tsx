@@ -21,6 +21,7 @@ import { pageMessages } from '../../../../../../server/messages/page-messages';
 import { can } from '../../../../../../server/permissions';
 import { forViewer } from '../../../../../../server/renders/comments';
 import { loadAllowanceLeft } from '../../../../../../server/renders/allowance';
+import { loadRenderCredits } from '../../../../../../server/renders/credits';
 import { loadTierCards, type TierCard } from '../../../../../../server/renders/tier-estimate';
 import { readRenderView, type RenderView } from '../../../../../../server/renders/view';
 import { settingsPermissionContext } from '../../../../../../server/settings/shell-data';
@@ -47,12 +48,14 @@ export default async function RenderViewPage({
   // EZD-1113: the tiers' prices (Fix marked area's estimate) are read with them and dropped below without See company
   // costs; a failed read shows no estimate.
   // EZD-1117: the allowance left (board S08b "Allowance left $42.36 · auto-refills") likewise; a failed read shows none.
-  const [ctx, read, view, tiers, allowanceLeft] = await Promise.all([
+  // EZD-1714 (AC-EZD-1714-5): a company on credits never sees provider cost; a failed credit read hides it too.
+  const [ctx, read, view, tiers, allowanceLeft, credits] = await Promise.all([
     settingsPermissionContext(),
     client.from('project').select('name, customer!project_customer_fk(name)').eq('id', id).maybeSingle(),
     readRenderView(client, id, renderId, { canSeeCosts: true }),
     loadTierCards(client, { canRun: () => true, costs: true }).catch((): TierCard[] => []),
     loadAllowanceLeft(client).catch((): null => null),
+    loadRenderCredits(client).catch((): null => null),
   ]);
   if (ctx === 'failed') {
     await reportError(new Error('render_view_permissions_load_failed'), {
@@ -70,7 +73,8 @@ export default async function RenderViewPage({
       editModel: known && can(ctx, 'edit_model', { projectId: id }),
     }),
   };
-  const seeCosts = known && can(ctx, 'see_company_costs', { projectId: id });
+  const seeCosts =
+    known && can(ctx, 'see_company_costs', { projectId: id }) && credits?.mode === 'none';
   if (!seeCosts) delete shown.costUsd;
   const fixCostUsd = seeCosts ? tiers.find((c) => c.tier === view.tier)?.costUsd : undefined;
   const allowanceLeftUsd = seeCosts && allowanceLeft !== null ? allowanceLeft : undefined;

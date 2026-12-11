@@ -64,6 +64,7 @@ const VALID_PARAMS: Record<NotificationKind, NotificationParams> = {
   render_allowance_refilled: {},
   field_pack_issued: {},
   field_measurement_rejected: { object: 'Wall 3', note: 'Re-measure' },
+  render_credits_used: { percent: '80' },
 };
 
 const insertRow = (
@@ -471,7 +472,7 @@ describe('EZD-110a notification table and functions', () => {
     expect(await unreadOf(f.m.appUserId)).toBe(0);
   }, 120000);
 
-  it('EZD-110a T8 send_test_notification sends the ten kinds to the caller and refuses an unlisted project or an unknown membership (EZD-323)', async () => {
+  it('EZD-110a T8 send_test_notification sends the eleven kinds to the caller and refuses an unlisted project or an unknown membership (EZD-323)', async () => {
     const f = await track();
     const sql = harnessSql();
     const admin = adminDb() as unknown as Db;
@@ -485,10 +486,10 @@ describe('EZD-110a notification table and functions', () => {
           params: DEV_SAMPLE_PARAMS[kind],
         }),
       );
-    expect(new Set(ids).size).toBe(10);
+    expect(new Set(ids).size).toBe(11);
     const rows = await sql<{ user_id: string; link: string; kind: string }[]>`
       select user_id, link, kind from public.notification where id = any (${ids}::uuid[])`;
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(11);
     for (const r of rows) {
       expect(r.user_id).toBe(f.m.appUserId);
       expect(r.link).toBe('/');

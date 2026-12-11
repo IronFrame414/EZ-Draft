@@ -419,3 +419,56 @@ describe('EZD-1104a Local render worker card', () => {
     expect(runsLocalFirst(undefined, 'fast')).toBe(false);
   });
 });
+
+// EZD-1714 (Q-0372 "Settings Render models shows credits used, carried over and left, and extras this month in dollars";
+// "provider cost is shown only to the operator"; AC-EZD-1714-4, -5): a company on credits sees its credits and no
+// provider cost; a trialing company the notice; Worth Properties (no `credits`) the page as before.
+describe('EZD-1714 Render models credits', () => {
+  const ON_CREDITS: RenderModelsSettings = {
+    ...NO_COSTS,
+    credits: {
+      mode: 'credits',
+      granted: 100,
+      carriedOver: 30,
+      used: 42,
+      left: 88,
+      held: 2,
+      extraCount: 3,
+      extraUsd: 7,
+    },
+  };
+
+  it('AC-EZD-1714-5 credits used, carried over and left, and extras this month in dollars; no cost per render', () => {
+    const html = render(<RenderModelsPage initial={ON_CREDITS} />);
+    const plain = text(html);
+    expect(html).toContain('data-testid="render-models-credits"');
+    for (const s of [
+      'Render credits',
+      '100 credits a month',
+      'Used this month',
+      '42 / 130',
+      '88 left',
+      'Carried over from last month: 30',
+      'Extras this month: 3 renders · $7.00',
+    ])
+      expect(plain).toContain(s);
+    expect(html).not.toContain('data-testid="render-models-allowance"');
+    expect(plain).not.toContain('Cost per render');
+  });
+
+  it('AC-EZD-1714-5 without See company costs the extras show as a count only', () => {
+    const noUsd = { ...ON_CREDITS.credits } as Record<string, unknown>;
+    delete noUsd.extraUsd;
+    const plain = text(render(<RenderModelsPage initial={{ ...ON_CREDITS, credits: noUsd as RenderModelsSettings['credits'] }} />));
+    expect(plain).toContain('Extras this month: 3 renders');
+    expect(plain).not.toContain('$7.00');
+  });
+
+  it('AC-EZD-1714-4 the trial shows the notice; Worth Properties shows no credits', () => {
+    const trial = text(render(<RenderModelsPage initial={{ ...NO_COSTS, credits: { mode: 'trial' } }} />));
+    expect(trial).toContain(
+      "Renders aren't included in the free trial. They start when your paid plan begins.",
+    );
+    expect(render(<RenderModelsPage initial={SET} />)).not.toContain('render-models-credits');
+  });
+});

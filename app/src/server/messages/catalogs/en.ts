@@ -1236,6 +1236,24 @@ export const en = {
   'office.render_setup.allowance_left': 'Allowance left',
   'office.render_setup.allowance_value': '{amount} · auto-refills',
   'office.render_setup.status.allowance': '{amount} allowance',
+  // EZD-1714 (Q-0372): render credits on the Render screen. "This render is extra: {amount} on your next bill" is
+  // decided (Q-0372); the other lines are wording for Josh (vault/build/assumptions/EZD-1714.md).
+  'office.render_setup.credits.per_render': { one: '{count} credit', other: '{count} credits' },
+  'office.render_setup.credits.left': 'Credits left',
+  'office.render_setup.credits.left_value': '{count} this month',
+  'office.render_setup.generate.button_credits': {
+    one: 'Generate · {count} credit',
+    other: 'Generate · {count} credits',
+  },
+  'office.render_setup.extra.confirm': 'This render is extra: {amount} on your next bill',
+  'office.render_setup.extra.go': 'Generate',
+  'office.render_setup.extra.cancel': 'Cancel',
+  // EZD-1714: Fix and Regenerate refuse an extra (they have no confirm); wording for Josh.
+  'office.render_setup.extra.refused':
+    'This render is extra. Start it from Render setup to confirm the charge.',
+  'office.render_setup.trial':
+    "Renders aren't included in the free trial. They start when your paid plan begins.",
+  'office.render_setup.list.redo': 'Redo · free',
   // EZD-1110 (board S08Render Renders strip "Renders", "Render 1 · Daylight", "Standard · Oct 8", "Render 3 · in setup";
   // S08 Controls "Renders list row" pills; S08 States pending, failed and Retry; other lines wording for Josh,
   // vault/build/assumptions/EZD-1110.md): the Renders list under the preview.
@@ -2242,6 +2260,26 @@ export const en = {
   'office.render_models.refill_note':
     'Renders never stop. When used up, the allowance refills by the amount set and the owner is notified in app and by email.',
   'office.render_models.costs_note': 'Dollar figures shown with See company costs only',
+  // EZD-1714 (Q-0372 "Settings Render models shows credits used, carried over and left, and extras this month in
+  // dollars"): wording for Josh (vault/build/assumptions/EZD-1714.md).
+  'office.render_models.credits.title': 'Render credits',
+  'office.render_models.credits.monthly': '{count} credits a month',
+  'office.render_models.credits.used': 'Used this month',
+  'office.render_models.credits.used_label': 'Credits used',
+  'office.render_models.credits.left': '{count} left',
+  'office.render_models.credits.carried': 'Carried over from last month: {count}',
+  'office.render_models.credits.extras': {
+    one: 'Extras this month: {count} render',
+    other: 'Extras this month: {count} renders',
+  },
+  'office.render_models.credits.extras_usd': {
+    one: 'Extras this month: {count} render · {amount}',
+    other: 'Extras this month: {count} renders · {amount}',
+  },
+  'office.render_models.credits.note':
+    'Fast uses 1 credit, Standard 2 and Photoreal 5. Unused credits carry over one month. When credits run out, each render is extra at $1 a credit, on your next bill.',
+  'office.render_models.credits.trial':
+    "Renders aren't included in the free trial. They start when your paid plan begins.",
   'office.render_models.tier_model_required': 'Choose a model for each tier to save.',
   'office.render_models.cost_invalid': 'Enter each cost as dollars and cents, like 0.05.',
   'office.render_models.allowance_invalid':
@@ -3674,6 +3712,8 @@ export const en = {
   'office.profile.notifications.kind.render_allowance_refilled': 'Render allowance refilled',
   'office.profile.notifications.kind.field_pack_issued': 'New field pack issued',
   'office.profile.notifications.kind.field_measurement_rejected': 'Field measurement rejected',
+  // EZD-1714: wording for Josh (vault/build/assumptions/EZD-1714.md).
+  'office.profile.notifications.kind.render_credits_used': 'Render credits used',
   'office.profile.notifications.switch_in_app': '{label} in app',
   'office.profile.notifications.switch_email': '{label} by email',
   'office.profile.notifications.load_failed': "Couldn't load your notification settings.",
@@ -4173,6 +4213,10 @@ export const en = {
   'office.notifications.kind.render_allowance_refilled': 'Render allowance refilled',
   'office.notifications.kind.field_pack_issued': 'New field pack issued',
   'office.notifications.kind.field_measurement_rejected': 'Field measurement rejected: {object}',
+  // EZD-1714 (Q-0372 "office users are reminded at 80% and 100% of credits used"): wording for Josh.
+  'office.notifications.kind.render_credits_used': "{percent}% of this month's render credits used",
+  'office.notifications.kind.render_credits_used_all':
+    "All of this month's render credits are used. New renders are extra.",
   'office.notifications.note_line': '“{note}”',
   // EZD-1413: S21 Field measurements review (board S21FieldMeasReview; other lines listed for Josh).
   'office.field_measurements.title': 'Field measurements',

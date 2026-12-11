@@ -96,7 +96,11 @@ export function RendersList({
               <span className={styles.renderThumb} aria-hidden="true" />
             )}
             <span className={styles.renderText}>
-              <a className={styles.renderName} href={list.viewHref(r.id)} data-testid="render-row-open">
+              <a
+                className={styles.renderName}
+                href={list.viewHref(r.id)}
+                data-testid="render-row-open"
+              >
                 {r.name ??
                   (r.style
                     ? t('office.render_setup.renders.row_name', { n: r.renderNo, style: r.style })
@@ -139,9 +143,29 @@ export function RendersList({
                 {t('office.render_setup.renders.retry')}
               </button>
             ) : null}
+            {r.freeRedo && state.retryTiers.includes(r.tier) ? (
+              <button
+                type="button"
+                className={styles.renderRetry}
+                disabled={Boolean(state.redoing)}
+                data-testid="render-redo"
+                onClick={() => void list.redo(r.id)}
+              >
+                {t('office.render_setup.list.redo')}
+              </button>
+            ) : null}
+            {state.redoFailed === r.id ? (
+              <span className={styles.rendersNote} role="alert">
+                {t('office.render_setup.generate.failed')}
+              </span>
+            ) : null}
             {state.retryFailed === r.id ? (
               <span className={styles.rendersNote} role="alert">
-                {t('office.render_setup.renders.retry_failed')}
+                {state.retryRefusal === 'render_trial'
+                  ? t('office.render_setup.trial')
+                  : state.retryRefusal === 'render_extra_confirm'
+                    ? t('office.render_setup.extra.refused')
+                    : t('office.render_setup.renders.retry_failed')}
               </span>
             ) : null}
           </li>

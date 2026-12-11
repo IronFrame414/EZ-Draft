@@ -273,6 +273,9 @@ export const SCREEN_MESSAGES = {
     'office.catalog.empty',
     'office.catalog.line',
     'office.catalog.load_failed',
+    // EZD-1714: the renders route's credit refusals (render_trial, render_extra_confirm).
+    'office.render_setup.trial',
+    'office.render_setup.extra.refused',
   ],
 } as const satisfies Record<string, readonly string[]>;
 

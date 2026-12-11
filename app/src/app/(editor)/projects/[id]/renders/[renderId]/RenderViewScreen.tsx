@@ -52,6 +52,7 @@ import {
   brushFraction,
   canFix,
   downloadHref,
+  actionErrorKey,
   formatCode,
   isFinished,
   maskExists,
@@ -162,7 +163,8 @@ export function RenderViewScreen({
   const [split, setSplit] = useState(50);
   const [label, setLabel] = useState({ code: view.code, name: view.name });
   const [editing, setEditing] = useState(false);
-  const [retry, setRetry] = useState<'idle' | 'busy' | 'failed'>('idle');
+  // EZD-1714: 'trial' and 'extra' are Retry's credit refusals (a trialing company; the render would be an extra).
+  const [retry, setRetry] = useState<'idle' | 'busy' | 'failed' | 'trial' | 'extra'>('idle');
   const [comments, setComments] = useState(view.comments);
   const [activePin, setActivePin] = useState<string | null>(null);
   const [pinning, setPinning] = useState(false);
@@ -178,6 +180,7 @@ export function RenderViewScreen({
   const [fixText, setFixText] = useState('');
   const [action, setAction] = useState<'idle' | 'fix' | 'regenerate'>('idle');
   const [actionFailed, setActionFailed] = useState(false);
+  const [actionError, setActionError] = useState<MessageKey>('office.render_view.action_failed');
   // EZD-1114: the render's status as the approval presses leave it.
   const [status, setStatus] = useState(view.status);
   const [people, setPeople] = useState<RenderApproval | null>(view.approval ?? null);
@@ -355,7 +358,8 @@ export function RenderViewScreen({
           ? await fix.runFix({ base, strokes, instructions: fixText, fetchImpl, maskImage })
           : await fix.runRegenerate({ base, fetchImpl });
       navigate(renderHref(projectId, id));
-    } catch {
+    } catch (e) {
+      setActionError(actionErrorKey(e));
       setActionFailed(true);
       setAction('idle');
     }
@@ -365,7 +369,16 @@ export function RenderViewScreen({
     setRetry('busy');
     try {
       const res = await fetchImpl(`${base}/retry`, { method: 'POST', credentials: 'same-origin' });
-      if (res.status !== 202) throw new Error('render_retry_failed');
+      if (res.status !== 202) {
+        const code = await res
+          .json()
+          .then((b: { error?: { code?: unknown } }) => b?.error?.code)
+          .catch(() => undefined);
+        setRetry(
+          code === 'render_trial' ? 'trial' : code === 'render_extra_confirm' ? 'extra' : 'failed',
+        );
+        return;
+      }
       window.location.reload();
     } catch {
       setRetry('failed');
@@ -488,6 +501,15 @@ export function RenderViewScreen({
                       ) : null}
                       {retry === 'failed' ? (
                         <span role="alert">{t('office.render_view.retry_failed')}</span>
+                      ) : null}
+                      {retry === 'trial' || retry === 'extra' ? (
+                        <span role="alert">
+                          {t(
+                            retry === 'trial'
+                              ? 'office.render_setup.trial'
+                              : 'office.render_setup.extra.refused',
+                          )}
+                        </span>
                       ) : null}
                     </>
                   ) : (
@@ -1124,7 +1146,7 @@ export function RenderViewScreen({
               ) : null}
               {actionFailed ? (
                 <p className={styles.error} role="alert" data-testid="render-action-error">
-                  {t('office.render_view.action_failed')}
+                  {t(actionError)}
                 </p>
               ) : null}
             </section>
