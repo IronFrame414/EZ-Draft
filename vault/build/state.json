@@ -895,7 +895,8 @@
     "EZD-2088",
     "EZD-2096",
     "EZD-2094",
-    "EZD-2143"
+    "EZD-2143",
+    "EZD-2139"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5437,10 +5438,18 @@
       "ts": "2026-12-12T04:30:16Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2139",
+      "title": "Reading text uses darker colour tokens, pale grey is kept for disabled controls, and a check stops light text coming back",
+      "commit": "3115e4df3",
+      "ts": "2026-12-12T06:47:48Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
+  "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -6218,31 +6227,6 @@
     }
   },
   "running": {
-    "EZD-2139": {
-      "lane": 2,
-      "title": "Reading text uses darker colour tokens, pale grey is kept for disabled controls, and a check stops light text coming back",
-      "started": "2026-12-12T02:06:14Z",
-      "develop": "6c4436204",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 15625,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 80384,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 94517,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 32656,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2144": {
       "lane": 3,
       "title": "The editor's phone notice links to this job's field pack and to Projects",
@@ -6252,6 +6236,14 @@
       "groups": [
         {
           "pgid": 17979,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 88388,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 54110,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -6266,11 +6258,32 @@
         {
           "pgid": 30242,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 65777,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2138": {
+      "lane": 1,
+      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
+      "started": "2026-12-12T05:12:30Z",
+      "develop": "1252ff3cc",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 49748,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 85205,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-12T00:17:51Z",
+  "advisories_checked_at": "2026-12-12T06:18:36Z",
   "hold": {},
   "perf_trend_at": "2026-12-11T13:10:34Z",
   "set_aside_history": [
