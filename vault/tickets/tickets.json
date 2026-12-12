@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 997,
+ "count": 998,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31004,6 +31004,26 @@
     "AC-EZD-2153-2",
     "AC-EZD-2153-3",
     "AC-EZD-2153-4"
+   ],
+   "acs_source": "overwatch-2026-12-12a"
+  },
+  {
+   "id": "EZD-2154",
+   "phase": 10,
+   "title": "Fix: the release script tests (EZD-023b/c) no longer time out as a whole file on lane gates when the machine is busy",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-12: scripts/release/__tests__/release.test.mjs failed as a whole file ('timed out') in the scripts tests stage on the lane gates of three unrelated tickets today (EZD-2149 12:37Z, EZD-2142 13:04Z, EZD-2150 16:54Z; also EZD-2049 2026-11-30; vault/build/loop.log). The file runs the release script against stubs with child processes (a 60 s limit near line 293). Under machine load around 30 the whole file likely passes the scripts stage's per-file limit. Find the real cause first (which test is slow and why: process start, a stub server, a wait, git setup) and record it. Fix the cause in the release script, its test helpers or the stubs (for example shared setup made once, no real waits, faster stubs), not by raising a timeout or dropping a check.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2154-1",
+    "AC-EZD-2154-2",
+    "AC-EZD-2154-3",
+    "AC-EZD-2154-4"
    ],
    "acs_source": "overwatch-2026-12-12a"
   }
