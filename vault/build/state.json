@@ -5564,7 +5564,8 @@
     "EZD-2095": 1,
     "EZD-2090": 1,
     "EZD-2137": 1,
-    "EZD-2138": 1
+    "EZD-2138": 1,
+    "EZD-2097": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6192,38 +6193,15 @@
       "reason": "builder timed out after 90 min with no commits",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2097": {
+      "ts": "2026-12-12T02:56:26Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2097": {
-      "lane": 3,
-      "title": "Fix: the Sentry stub writes each outbox file under a temporary name and renames it when complete, so tests never read half a file",
-      "started": "2026-12-11T22:28:53Z",
-      "develop": "735b7d271",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 84538,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 77820,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 90285,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 41103,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 11678,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2139": {
       "lane": 2,
       "title": "Reading text uses darker colour tokens, pale grey is kept for disabled controls, and a check stops light text coming back",
@@ -6246,6 +6224,19 @@
       "groups": [
         {
           "pgid": 20767,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2138": {
+      "lane": 1,
+      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
+      "started": "2026-12-12T02:41:00Z",
+      "develop": "62125ee0b",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 10322,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
