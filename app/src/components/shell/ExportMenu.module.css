@@ -108,6 +108,6 @@
 /* EZD-913: "Needs connection" beside an entry that is disabled offline, in the menu's muted text. */
 .hint {
   margin-left: auto;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   font-size: var(--ez-text-12);
 }

@@ -199,7 +199,7 @@
 .error {
   margin: 12px 0 0;
   font-size: var(--ez-text-12);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .footer {

@@ -122,7 +122,7 @@
 }
 
 .muted {
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .waste {
@@ -205,7 +205,7 @@
 
 .note {
   font-size: var(--ez-text-11);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .rowButton {
@@ -294,6 +294,6 @@
 }
 
 .error {
-  color: var(--ez-red);
+  color: var(--ez-red-text);
   font-size: var(--ez-text-12);
 }

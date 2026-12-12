@@ -17,7 +17,9 @@
 // EZD-1411: the Measure sheet's Save PDF is told which PDF is this pack's (`pdf`: the project, the issue, the language).
 // EZD-1410: the Photo tab (PhotoPanel, loaded on its first tap; shown only with Photo notes). The photo pins the plans
 // draw are the pack's and this phone's still queued ones (photo-pins.ts planPins).
-import { useCallback, useId, useState, type ReactNode } from 'react';
+// EZD-2141 (Q-0926): the panel carries the height of the space between the header and the tab bar as
+// --field-free-height, so on a screen larger than a phone the plan canvas can fill it (plan/FieldPlan.module.css).
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Disclaimer } from '../components/disclaimer/Disclaimer';
 import { Icon } from '../components/icon/Icon';
 import { PhoneFrame } from '../components/phone/PhoneFrame';
@@ -40,6 +42,8 @@ import type { LazyModule } from '../lib/lazy/lazy-module';
 import styles from './FieldPack.module.css';
 
 const NO_PINS: readonly PlanPin[] = [];
+// EZD-2141: the custom property the plan canvas reads (plan/FieldPlan.module.css).
+const FREE_HEIGHT = '--field-free-height';
 
 const TAB_ICON: Record<FieldPackTab, Parameters<typeof Icon>[0]['name']> = {
   plan: 'grid_on',
@@ -108,6 +112,18 @@ export function FieldPackView({
   const toPlan = useCallback(() => setTab('plan'), []);
   const panelId = useId();
   const pack = data.pack;
+  const panel = useRef<HTMLElement | null>(null);
+  const hasPack = pack !== null;
+  useEffect(() => {
+    const el = panel.current;
+    const main = el?.parentElement ?? null;
+    if (el === null || main === null || typeof ResizeObserver === 'undefined') return;
+    const set = () => el.style.setProperty(FREE_HEIGHT, `${main.clientHeight}px`);
+    set();
+    const o = new ResizeObserver(set);
+    o.observe(main);
+    return () => o.disconnect();
+  }, [hasPack]);
   const title = packTitle(data.projectName, data.clientName);
 
   if (pack === null) {
@@ -242,6 +258,7 @@ export function FieldPackView({
       }
     >
       <section
+        ref={panel}
         className={styles.panel}
         role="tabpanel"
         id={panelId}

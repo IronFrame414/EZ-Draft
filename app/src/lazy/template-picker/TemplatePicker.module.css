@@ -61,7 +61,7 @@
 .size {
   font-family: var(--ez-font-mono);
   font-size: var(--ez-text-11);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .sizes {
@@ -121,7 +121,7 @@
 .accepts {
   margin: 0;
   font-size: var(--ez-text-12);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 /* Board :158: each accepted form in the hint is mono, slate-700. */
@@ -133,5 +133,5 @@
 .error {
   margin: 0;
   font-size: var(--ez-text-12);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }

@@ -24,6 +24,11 @@ export type RendersListState = {
   readonly retrying: string | null;
   /** The row whose Retry was refused. */
   readonly retryFailed: string | null;
+  /** EZD-1714: the row whose Redo is being sent, and the row whose Redo was refused. */
+  readonly redoing?: string | null;
+  readonly redoFailed?: string | null;
+  /** EZD-1714: why the Retry of `retryFailed` was refused, when it was a credit refusal (trial; would be an extra). */
+  readonly retryRefusal?: 'render_trial' | 'render_extra_confirm' | null;
 };
 
 export type RendersList = {
@@ -34,6 +39,8 @@ export type RendersList = {
   /** Reads the angle's list (and keeps reading while a row runs). */
   load(angle: Angle | null): Promise<void>;
   retry(renderId: string): Promise<void>;
+  /** EZD-1714: Redo of an extra render (its one free redo), with the same input and settings. */
+  redo(renderId: string): Promise<void>;
   /** Stops reading (the list left the screen); the next load starts again. */
   stop(): void;
 };
@@ -126,8 +133,9 @@ export function createRendersList(d: RendersListDeps): RendersList {
     },
     async retry(renderId) {
       if (state.retrying !== null) return;
-      set({ retrying: renderId, retryFailed: null });
+      set({ retrying: renderId, retryFailed: null, retryRefusal: null });
       let ok = false;
+      let refusal: RendersListState['retryRefusal'] = null;
       try {
         const res = await fetchImpl(`${base}/${encodeURIComponent(renderId)}/retry`, {
           method: 'POST',
@@ -135,10 +143,36 @@ export function createRendersList(d: RendersListDeps): RendersList {
           cache: 'no-store',
         });
         ok = res.ok;
+        if (!ok) {
+          const code = await res
+            .json()
+            .then((b: { error?: { code?: unknown } }) => b?.error?.code)
+            .catch(() => undefined);
+          if (code === 'render_trial' || code === 'render_extra_confirm') refusal = code;
+        }
       } catch {
         ok = false;
       }
-      set({ retrying: null, retryFailed: ok ? null : renderId });
+      set({ retrying: null, retryFailed: ok ? null : renderId, retryRefusal: refusal });
+      if (query !== null) await read(query);
+    },
+    async redo(renderId) {
+      if (state.redoing) return;
+      set({ redoing: renderId, redoFailed: null });
+      let ok = false;
+      try {
+        const res = await fetchImpl(base, {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ step: 'redo', renderId }),
+        });
+        ok = res.ok;
+      } catch {
+        ok = false;
+      }
+      set({ redoing: null, redoFailed: ok ? null : renderId });
       if (query !== null) await read(query);
     },
     stop() {

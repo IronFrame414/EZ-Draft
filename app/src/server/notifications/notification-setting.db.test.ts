@@ -97,7 +97,7 @@ describe('EZD-140 notification settings', () => {
     }),
   });
 
-  it('EZD-140 T3 save_my_notification_settings: 10 rows, idempotent, own rows only, no direct insert, 22023 and the gate', async () => {
+  it('EZD-140 T3 save_my_notification_settings: 11 rows, idempotent, own rows only, no direct insert, 22023 and the gate', async () => {
     const f = await fresh();
     const items = nine({ render_finished: { email: false } });
 
@@ -108,7 +108,7 @@ describe('EZD-140 notification settings', () => {
     >`
       select kind, in_app, email, updated_at from public.notification_setting
       where tenant_id = ${f.tenant}::uuid and user_id = ${f.a.appUserId}::uuid`;
-    expect(rows).toHaveLength(10);
+    expect(rows).toHaveLength(11);
     expect(rows.find((r) => r.kind === 'render_finished')).toMatchObject({
       in_app: true,
       email: false,
@@ -121,7 +121,7 @@ describe('EZD-140 notification settings', () => {
     const after = await harnessSql()<{ kind: string; updated_at: Date }[]>`
       select kind, updated_at from public.notification_setting
       where tenant_id = ${f.tenant}::uuid and user_id = ${f.a.appUserId}::uuid`;
-    expect(after).toHaveLength(10);
+    expect(after).toHaveLength(11);
     for (const r of after) expect(stamp(r)).toBe(before.get(r.kind));
 
     // B reads its own rows only: none, and A's rows are invisible.
@@ -130,7 +130,7 @@ describe('EZD-140 notification settings', () => {
     expect(bRead.data).toHaveLength(0);
     const aRead = await f.aS.serverDb.from('notification_setting').select('kind, in_app, email');
     expect(aRead.error).toBeNull();
-    expect(aRead.data).toHaveLength(10);
+    expect(aRead.data).toHaveLength(11);
 
     // No direct write: authenticated has select only.
     const direct = await f.aS.serverDb.from('notification_setting').insert({

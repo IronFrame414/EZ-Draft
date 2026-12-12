@@ -161,8 +161,8 @@ test.describe('EZD-224b plan thumbnail capture', () => {
     // (slower under load); the idle wait starts once the reference marker says every layer is in, so neither a
     // pause between layers nor the loading itself is taken for the idle plan. AC-EZD-2053-1: the cause found was
     // this idle wait racing the loading reference. AC-EZD-2053-2: the wait is on the app's own marker, no limit
-    // changed. AC-EZD-2053-3: this test (and benchmark-run.spec.ts) pass 5 times in a row under another lane's
-    // gate. AC-EZD-2053-4: with this test passing, the gate passes.
+    // changed. AC-EZD-2053-3: this test (and EZD-237 B1, now in perf-benchmark-run.spec.ts) pass 5 times in a row
+    // under another lane's gate. AC-EZD-2053-4: with this test passing, the gate passes.
     await expect(referenceDrawing(page)).toHaveAttribute('data-reference-state', 'ready', {
       timeout: BENCHMARK_EDITOR_READY_TIMEOUT_MS,
     });

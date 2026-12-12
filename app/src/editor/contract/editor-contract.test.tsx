@@ -162,8 +162,9 @@ describe('EZD-1901 contract: rail tools and keys (section 2.2, 2.3)', () => {
     const top = railToolsWithKeys([...ready!.tools, CEILING_RAIL_TOOL], DEFAULT_BINDINGS);
     const got = Object.fromEntries(top.map((t) => [t.id, t.shortcut]));
     for (const [id, key] of Object.entries(FLOOR_RAIL)) expect(got[id], id).toBe(key);
-    expect(top).toHaveLength(17); // EZD-650: and the Garage door tool, which has no key
-    expect(got['garage-door']).toBeUndefined();
+    expect(top).toHaveLength(17); // EZD-650: and the Garage door tool
+    // EZD-1708 (Settled "AC added": every rail tool has a default key): Garage door's is Shift+D.
+    expect(got['garage-door']).toBe('Shift+D');
     expect(top[0]!.id).toBe('select');
   });
 

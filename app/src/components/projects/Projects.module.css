@@ -285,7 +285,7 @@
   align-items: center;
   gap: 5px;
   font-weight: 500;
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .open[data-has-items='true'] {

@@ -164,7 +164,7 @@
 
 .empty svg {
   flex: none;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .emptyOk svg {

@@ -14,7 +14,15 @@ export type TierCard = {
   outputSize: OutputSize | null;
   /** Dollars per render; present only with See company costs. */
   costUsd?: number;
+  /** EZD-1714: credits per render for a company on credits (no costUsd is sent then). */
+  credits?: number;
 };
+
+/** EZD-1714: credits for `count` renders of the tier; null when the company is not on credits. */
+export function estimateCredits(card: TierCard | null, count: number): number | null {
+  if (card === null || card.credits === undefined) return null;
+  return card.credits * clampCount(count);
+}
 
 /** The image count's range (EZD-1103 Settled "Image count 1–4"). */
 export const COUNT_MIN = 1;

@@ -10,6 +10,10 @@
 // every option's images.
 // EZD-1104a (vault/build/assumptions/EZD-1104a.md Settled "a note shows on the Render screen"): one grey note line
 // above the button when Use local worker first is on and the connected worker is offline.
+// EZD-1714 (Q-0372 "an extra render needs a confirm ("This render is extra: $N on your next bill") every time"; "Trial:
+// renders blocked with a notice"; AC-EZD-1714-2, -4): for a company on credits the button shows the press's credits
+// (never a dollar price), an extra press waits for the confirm in place of the button, and a trialing company sees
+// the notice with Generate disabled.
 import { type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { ValueStore } from '../../editor/shared/value-store';
@@ -19,7 +23,7 @@ import type { RenderSetupState } from './angle';
 import type { Generate } from './generate';
 import { TIER_NAME, useGenerate } from './QualityPanel';
 import { useSetup } from './StepBar';
-import { estimateUsd, formatUsd, selectedTier, sizeLabel } from './tiers';
+import { estimateCredits, estimateUsd, formatUsd, selectedTier, sizeLabel } from './tiers';
 import styles from './RenderSetup.module.css';
 
 export function GenerateButton({
@@ -57,7 +61,42 @@ export function GenerateButton({
             ? t('office.render_setup.options.three_many', { a, b, c, n: g.count })
             : t('office.render_setup.options.three', { a, b, c });
   const sending = g.result.status === 'sending';
-  const disabled = s.angle === null || card === null || !card.hasModel || !online || sending;
+  const trial = g.credits?.mode === 'trial' || g.result.status === 'trial';
+  const credits = estimateCredits(card, g.count * Math.max(1, options.length));
+  const disabled =
+    s.angle === null || card === null || !card.hasModel || !online || sending || trial;
+  if (g.result.status === 'confirm') {
+    return (
+      <div
+        className={styles.generate}
+        role="alertdialog"
+        aria-labelledby="render-extra-confirm"
+        data-testid="render-extra"
+      >
+        <p className={styles.hint} id="render-extra-confirm" data-testid="render-extra-text">
+          {t('office.render_setup.extra.confirm', { amount: formatUsd(g.result.extraUsd) })}
+        </p>
+        <button
+          type="button"
+          className={styles.generateButton}
+          disabled={!online}
+          data-testid="render-extra-go"
+          onClick={() => void generate.confirmExtra()}
+        >
+          <Icon name="auto_awesome" size={16} />
+          {t('office.render_setup.extra.go')}
+        </button>
+        <button
+          type="button"
+          className={styles.link}
+          data-testid="render-extra-cancel"
+          onClick={() => generate.cancelExtra()}
+        >
+          {t('office.render_setup.extra.cancel')}
+        </button>
+      </div>
+    );
+  }
   return (
     <div className={styles.generate}>
       {names !== null ? (
@@ -75,6 +114,11 @@ export function GenerateButton({
       {g.result.status === 'failed' ? (
         <p className={styles.error} role="alert" data-testid="render-generate-failed">
           {t('office.render_setup.generate.failed')}
+        </p>
+      ) : null}
+      {trial ? (
+        <p className={styles.hint} role="status" data-testid="render-generate-trial">
+          {t('office.render_setup.trial')}
         </p>
       ) : null}
       {g.workerOffline === true ? (
@@ -96,9 +140,11 @@ export function GenerateButton({
         onClick={() => void generate.run()}
       >
         <Icon name="auto_awesome" size={16} />
-        {estimate === null
-          ? t('office.render_setup.generate.button')
-          : t('office.render_setup.generate.button_cost', { cost: formatUsd(estimate) })}
+        {credits !== null
+          ? t('office.render_setup.generate.button_credits', { count: credits })
+          : estimate === null
+            ? t('office.render_setup.generate.button')
+            : t('office.render_setup.generate.button_cost', { cost: formatUsd(estimate) })}
       </button>
     </div>
   );

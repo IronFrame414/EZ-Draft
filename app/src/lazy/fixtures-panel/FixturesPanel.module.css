@@ -64,7 +64,7 @@
   font-size: var(--ez-text-13);
   color: var(--ez-ink);
   background: var(--ez-surface);
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-7);
   cursor: pointer;
 }
@@ -96,7 +96,7 @@
   min-width: 0;
   padding: 6px 8px;
   font-size: var(--ez-text-13);
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-8);
 }
 
@@ -123,7 +123,7 @@
   padding: 4px 10px;
   font-size: var(--ez-text-13);
   background: var(--ez-surface);
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-7);
   cursor: pointer;
 }

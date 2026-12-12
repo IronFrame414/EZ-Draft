@@ -16,6 +16,7 @@ const CASES: ReadonlyArray<readonly [NotificationKind, NotificationParams, strin
   ['render_allowance_refilled', {}, 'autorenew'],
   ['field_pack_issued', {}, 'assignment'],
   ['field_measurement_rejected', { object: 'Wall 3', note: 'n' }, 'straighten'],
+  ['render_credits_used', { percent: '100' }, 'auto_awesome'],
 ];
 
 describe('EZD-110b notification icons', () => {

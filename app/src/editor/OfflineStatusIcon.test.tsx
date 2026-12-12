@@ -50,3 +50,29 @@ describe('EZD-1401 offline status icon', () => {
     expect(en['office.offline_icon.queued']).toBe('Offline. Changes waiting to sync: {n}');
   });
 });
+
+// EZD-2143 (Josh Q-0928; AC-EZD-2143-1): the icon is a button that keeps today's label as its title and
+// accessible name; the line under the header shows only after a tap, so a first render has none.
+describe('EZD-2143 the offline icon is a button', () => {
+  it('a closed button with the label as title and name, and no line yet', async () => {
+    const store = {
+      open: async () =>
+        ({
+          put: () => new Promise<void>(() => {}),
+          match: async () => undefined,
+        }) as unknown as Cache,
+    };
+    const cache = createProjectCache({ store, origin: 'https://x.example' });
+    const ok = new Response('{}', { status: 200 });
+    Object.defineProperty(ok, 'type', { value: 'basic' });
+    await cache.wrap(async () => ok)(`/api/projects/${P}/model`);
+    await new Promise((r) => setTimeout(r, 0));
+    const html = render(cache);
+    expect(html).toMatch(/<button type="button"[^>]*data-testid="offline-icon"/);
+    expect(html).toContain('aria-label="Saving for offline use…"');
+    expect(html).toContain('title="Saving for offline use…"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('role="img"');
+    expect(html).not.toContain('offline-icon-line');
+  });
+});

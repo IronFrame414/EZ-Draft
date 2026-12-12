@@ -18,6 +18,19 @@ export const KEPT_ERRORS_MAX = 20;
 // The first of these on the window is the person's first action on the page.
 export const FIRST_INPUT_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'touchstart'] as const;
 
+/**
+ * EZD-2138: true for a pointermove the browser made itself, not the person. Headless Chromium on Linux (the GitHub
+ * runner) sends one pointermove at the viewport's corner, client (0, 0), when a page first lays out, with no pointer
+ * having moved; counting it as the first input put the SDK in the editor's first download there. A move at exactly
+ * (0, 0) is therefore not a first input: the watcher keeps listening, and the person's next move, press, touch or key
+ * asks for the SDK. Errors ask for it as before.
+ */
+export function isBrowserMadeMove(event: Event): boolean {
+  if (event.type !== 'pointermove') return false;
+  const { clientX, clientY } = event as PointerEvent;
+  return clientX === 0 && clientY === 0;
+}
+
 type StartWindow = Pick<Window, 'addEventListener' | 'removeEventListener'>;
 type SdkModule = { startBrowserSentry(kept?: readonly KeptError[]): void };
 
@@ -70,7 +83,8 @@ export function startBrowserErrorReporting(
   function onRejection(event: Event) {
     keep({ kind: 'rejection', event: event as PromiseRejectionEvent });
   }
-  function onInput() {
+  function onInput(event: Event) {
+    if (isBrowserMadeMove(event)) return;
     unlistenInput();
     ask();
   }

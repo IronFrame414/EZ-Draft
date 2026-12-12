@@ -213,7 +213,7 @@ test.describe('EZD-012c shell frame', () => {
       page,
       'background-color: var(--ez-ink); color: var(--ez-surface); font-family: var(--ez-font-mono)',
     );
-    const slate = await probe(page, 'color: var(--ez-slate-300)');
+    const slate = await probe(page, 'color: var(--ez-border-hover)');
 
     // (a) no pointer yet
     expect(await isShown(tip(page, 'cabinets'))).toBe(false);

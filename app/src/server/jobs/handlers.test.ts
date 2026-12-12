@@ -50,6 +50,7 @@ describe('EZD-009 job handlers', () => {
       'reference_convert',
       'render',
       'render_check',
+      'render_extra_usage',
       'site_photo_display',
       'takeoff_snapshot',
       'test',

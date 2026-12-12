@@ -97,4 +97,24 @@ describe('EZD-1110 render retry route', () => {
     expect((await post(R, P)).status).toBe(404);
     expect(retryRender).not.toHaveBeenCalled();
   });
+
+  it('AC-EZD-1714-2 Retry of a render that would now be an extra is refused 409 render_extra_confirm', async () => {
+    vi.mocked(retryRender).mockResolvedValueOnce({ ok: false, code: 'render_extra_confirm' });
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_fast_renders']));
+    const res = await post();
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: { code: 'render_extra_confirm', message_key: 'office.render_setup.extra.refused' },
+    });
+  });
+
+  it('AC-EZD-1714-4 Retry by a company in its trial is refused 403 render_trial with the trial notice', async () => {
+    vi.mocked(retryRender).mockResolvedValueOnce({ ok: false, code: 'render_trial' });
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_fast_renders']));
+    const res = await post();
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: { code: 'render_trial', message_key: 'office.render_setup.trial' },
+    });
+  });
 });

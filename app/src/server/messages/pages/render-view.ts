@@ -8,4 +8,7 @@ export const RENDER_VIEW = [
   ...EVERY_PAGE,
   ...USER_DATES,
   'office.render_view.',
+  // EZD-1714: Fix and Regenerate's credit refusals (render-view.ts actionErrorKey).
+  'office.render_setup.trial',
+  'office.render_setup.extra.refused',
 ] as const;

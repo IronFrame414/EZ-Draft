@@ -376,6 +376,8 @@ export function createDrawingController(deps: DrawingDeps): DrawingController {
       command === 'room-rect' ||
       command === 'door' ||
       command === 'window' ||
+      // EZD-1708: Garage door's key (Shift+D), as Door and Window.
+      command === 'garage-door' ||
       command === 'move' ||
       command === 'fixtures' ||
       command === 'dimension' ||

@@ -177,7 +177,7 @@
 }
 
 .error {
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 /* EZD-5601 D-Style (board S01g): the AI assistant section. */

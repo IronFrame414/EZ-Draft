@@ -8,6 +8,7 @@ import { PROJECT_STATUSES, type ProjectStatus } from '../../lib/projects/project
 import { PROJECT_NAME_MAX } from '../../lib/projects/new-project';
 import { normalizeDeleteConfirm } from '../../lib/projects/project-card-menu';
 import type { Database } from '../db/database.types';
+import { requestIp } from '../events/event-log';
 
 export type CardChange =
   | { kind: 'rename'; name: string }
@@ -103,6 +104,8 @@ export async function deleteProject(
   const { data, error } = await client.rpc('delete_project', {
     p_project: projectId,
     p_confirm_name: confirmName,
+    // EZD-1706: the project.deleted row carries the request IP.
+    p_ip: (await requestIp()) as string,
   });
   if (error) {
     const code = failure(error);

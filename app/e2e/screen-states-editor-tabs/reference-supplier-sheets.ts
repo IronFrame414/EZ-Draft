@@ -31,7 +31,7 @@ import {
 } from '../../test-harness/reference/seed';
 import { signIn, type Session } from '../../test-harness/rls/fixtures';
 import { boardModel, cabId, CAB_RUN } from '../../src/editor/cabinets/test-utils/board-run';
-import { tid, type Case, type Page, type Route } from './shared';
+import { editorReady, tid, type Case, type Page, type Route } from './shared';
 
 type PlanWin = {
   __ezdraftPlan: {
@@ -107,6 +107,14 @@ async function tokenColor(page: Page, token: string, prop: 'borderTopColor' | 's
 }
 
 // ---------- S11 Reference ----------
+
+// EZD-2152: the statuses of the project's reference conversion jobs, oldest first ("" with none yet).
+async function conversionJobs(projectId: string): Promise<string> {
+  const rows = await harnessSql()<{ status: string }[]>`
+    select status from public.job
+    where project_id = ${projectId}::uuid and kind = 'reference_convert' order by created_at`;
+  return rows.map((r) => r.status).join(',');
+}
 
 async function openEditor(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
@@ -224,6 +232,15 @@ const s11: Case[] = [
             Buffer.from([0, 0, 2, 0x53, 0x45, 0x43, 0x54, 0x49, 0x4f, 0x4e, 0]),
           ]),
         });
+        // EZD-2152: the conversion's end is read from its job row first. On the EZD-2092 lane gate (2026-12-11) the
+        // page stayed on "Converting…" for the whole 120 s and nothing kept whether the job had ended; a stall now
+        // says which side stalled (this wait: the job; the next: the page).
+        await expect
+          .poll(() => conversionJobs(ids.P1 as string), {
+            timeout: 120_000,
+            message: 'the reference conversion job of plan-binary.dxf has not ended (its job rows, by status)',
+          })
+          .toMatch(/^(done|failed)(,(done|failed))*$/);
         await expect(tid(page, 'reference-unreadable')).toHaveText(
           "Couldn't read plan-binary.dxf.",
           { timeout: 120_000 },
@@ -808,7 +825,7 @@ const fulfil = (route: Route, body: unknown, status = 200) =>
 
 async function openSheets(page: Page, project: string) {
   await page.goto(`/projects/${project}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await editorReady(page);
   await sheetsTab(page).click();
   await expect(tid(page, 'sheet-preview')).toBeVisible();
 }
@@ -878,7 +895,7 @@ const s13: Case[] = [
       const project = await projectWith(await signIn(issuer.email), { issue: true });
       await signInAs(issuer.email);
       await page.goto(`/projects/${project}`);
-      await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await editorReady(page);
       await expect(tid(page, 'editor-version')).toHaveText('Working copy · Rev 0 issued');
       await sheetsTab(page).click();
       await expect(tid(page, 'revision-0')).toContainText('Rev 0');

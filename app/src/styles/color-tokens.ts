@@ -53,6 +53,8 @@ export const COLOR_TOKENS = {
   '--ez-preview-add-tint': 'oklch(0.95 0.03 262)',
   '--ez-preview-remove': 'oklch(0.55 0.19 28)',
   '--ez-preview-remove-tint': 'oklch(0.97 0.02 28)',
+  // Josh Q-0924 (audit A20): outline of buttons, inputs and boxes, and the off switch track; EZD-2139
+  '--ez-input-outline': '#858d98',
 } as const;
 
 export type ColorTokenName = keyof typeof COLOR_TOKENS;

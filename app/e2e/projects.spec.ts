@@ -238,7 +238,7 @@ test.describe('EZD-117a Projects page', () => {
     const open3 = (await colorsOf(p3.getByTestId('project-card-open'))).color;
     expect(open3).toBe((await probe(page, null, '--ez-amber-text')).color);
     const open1 = (await colorsOf(cardOf(page, ids.P1).getByTestId('project-card-open'))).color;
-    expect(open1).toBe((await probe(page, null, '--ez-slate-300')).color);
+    expect(open1).toBe((await probe(page, null, '--ez-slate-500')).color);
   });
 
   test('EZD-117a B6 a card is a link to the editor (EZD-120c E2): href /projects/<id>, no role or tabindex', async ({

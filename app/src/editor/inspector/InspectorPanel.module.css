@@ -391,7 +391,7 @@
 
 .emptyIcon {
   display: flex;
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .emptyText {
@@ -402,7 +402,7 @@
 .error {
   margin: 0;
   font-size: var(--ez-text-12);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 @media (any-pointer: coarse) {

@@ -19,7 +19,7 @@ import {
 } from '../test-harness/e2e/test';
 
 const OFFLINE_BG = 'rgb(251, 251, 252)';
-const OFFLINE_FG = 'rgb(154, 163, 175)';
+const OFFLINE_FG = 'rgb(94, 102, 114)';
 const ONLINE_BG = 'rgb(255, 255, 255)';
 const ONLINE_FG = 'rgb(20, 23, 28)';
 

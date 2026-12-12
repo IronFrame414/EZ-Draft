@@ -65,28 +65,72 @@ export function ToolRail({
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const shape = top.map((e) => (e.kind === 'tool' ? e.id : '|')).join();
+  // EZD-2137: the fit is worked out from the layout as it is now. The sizes come from the first slot on the rail (a
+  // tool, or More tools when no tool fits), and the rail measures again when that slot changes size, not only when
+  // the top group does: a tool that grows from 40 to 44 px after the first measure leaves the group's own box as
+  // it was, and the old count then put More tools under the bottom group (vault/build/assumptions/EZD-2137.md).
+  const observerRef = useRef<ResizeObserver | null>(null);
+  const sizedRef = useRef<Element | null>(null);
+  const count = top.length;
+  // How many top entries fit beside More tools; null when all fit; undefined when the rail has no size yet.
+  const measureFit = (el: HTMLElement): number | null | undefined => {
+    const slot = el.querySelector<HTMLElement>(':scope > div')?.offsetHeight ?? 0;
+    if (slot === 0) return undefined;
+    const sizes = shape.split(',').map((x) => (x === '|' ? SEPARATOR_PX : slot) + GAP_PX);
+    const room = el.clientHeight + GAP_PX;
+    if (sizes.reduce((a, b) => a + b, 0) <= room) return null;
+    let used = slot + GAP_PX;
+    let n = 0;
+    while (n < sizes.length && used + sizes[n]! <= room) used += sizes[n++]!;
+    return n;
+  };
+  const measureRef = useRef(measureFit);
+  useLayoutEffect(() => {
+    measureRef.current = measureFit;
+  });
   useLayoutEffect(() => {
     const el = topRef.current;
     if (el === null || typeof ResizeObserver === 'undefined') return;
     const measure = () => {
-      const slot = el.querySelector<HTMLElement>('[data-rail-slot]')?.offsetHeight ?? 0;
-      if (slot === 0) return;
-      const sizes = shape.split(',').map((x) => (x === '|' ? SEPARATOR_PX : slot) + GAP_PX);
-      const room = el.clientHeight + GAP_PX;
-      if (sizes.reduce((a, b) => a + b, 0) <= room) {
-        setFit(null);
-        return;
-      }
-      let used = slot + GAP_PX;
-      let n = 0;
-      while (n < sizes.length && used + sizes[n]! <= room) used += sizes[n++]!;
-      setFit(n);
+      const n = measureRef.current(el);
+      if (n !== undefined) setFit(n);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
+    observerRef.current = observer;
+    return () => {
+      observer.disconnect();
+      observerRef.current = null;
+      sizedRef.current = null;
+    };
   }, [shape]);
+  // After a render that changes what the rail holds (the count, the top tools, or the number of bottom buttons,
+  // as when Check or Assistant comes in after the editor is ready): watch the slot the sizes come from, and check
+  // the result against the layout itself, without waiting for a resize notice. When the last control in the top
+  // group still ends below the group (so over the bottom group), one more tool goes into More tools, until it fits
+  // or no tool is left.
+  const bottomCount = bottom.length;
+  useLayoutEffect(() => {
+    const el = topRef.current;
+    const observer = observerRef.current;
+    if (el === null || observer === null) return;
+    const sized = el.querySelector(':scope > div');
+    if (sized !== sizedRef.current) {
+      if (sizedRef.current !== null) observer.unobserve(sizedRef.current);
+      if (sized !== null) observer.observe(sized);
+      sizedRef.current = sized;
+    }
+    const last = el.lastElementChild;
+    if (last === null) return;
+    if (last.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom + 0.5) return;
+    const measured = measureRef.current(el);
+    setFit((prev) => {
+      const now = prev ?? count;
+      const next = typeof measured === 'number' && measured < now ? measured : now - 1;
+      return Math.max(0, next);
+    });
+  }, [fit, shape, count, bottomCount]);
   const shownTop = fit === null ? top : top.slice(0, fit);
   const moreTools = fit === null ? [] : top.slice(fit).filter((e): e is RailTool => e.kind === 'tool');
   const moreShown = moreOpen && moreTools.length > 0;

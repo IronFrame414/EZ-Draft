@@ -1,0 +1,97 @@
+// EZD-2139 (Josh Q-0924, audit A20): reads a CSS module's declarations with their selectors, so a unit check can
+// find text colour rules that use the pale tokens outside a disabled state. Small on purpose: CSS modules here are
+// plain rules and @media / @supports blocks, no nesting.
+
+export type CssDecl = {
+  /** Selector of the rule the declaration sits in (whitespace squashed). */
+  selector: string;
+  property: string;
+  value: string;
+  /** 1-based line of the property name. */
+  line: number;
+};
+
+/** Every declaration in a style rule (at-rule blocks are walked into; their own preludes are not selectors). */
+export function cssDecls(source: string): CssDecl[] {
+  // Blank comments out but keep the newlines, so line numbers stay right.
+  const text = source.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  const out: CssDecl[] = [];
+  const stack: string[] = [];
+  let buf = '';
+  let bufLine = 1;
+  let line = 1;
+  const flushDecl = () => {
+    const top = stack[stack.length - 1];
+    const raw = buf;
+    buf = '';
+    if (top === undefined || top.startsWith('@')) return;
+    const i = raw.indexOf(':');
+    if (i < 0) return;
+    const property = raw.slice(0, i).trim().toLowerCase();
+    if (!property) return;
+    const lead = raw.slice(0, raw.length - raw.trimStart().length);
+    out.push({
+      selector: top,
+      property,
+      value: raw
+        .slice(i + 1)
+        .replace(/\s+/g, ' ')
+        .trim(),
+      line: bufLine + (lead.match(/\n/g)?.length ?? 0),
+    });
+  };
+  for (const ch of text) {
+    if (ch === '{') {
+      stack.push(buf.replace(/\s+/g, ' ').trim());
+      buf = '';
+      bufLine = line;
+    } else if (ch === '}') {
+      flushDecl();
+      stack.pop();
+      bufLine = line;
+    } else if (ch === ';') {
+      flushDecl();
+      bufLine = line;
+    } else {
+      buf += ch;
+    }
+    if (ch === '\n') line += 1;
+  }
+  return out;
+}
+
+/** Split a selector list on its top-level commas (not the ones inside :is(), :not() or [attr="a,b"]). */
+export function selectorParts(selector: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of selector) {
+    if (ch === '(' || ch === '[') depth += 1;
+    if (ch === ')' || ch === ']') depth -= 1;
+    if (ch === ',' && depth === 0) {
+      parts.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  if (cur.trim()) parts.push(cur.trim());
+  return parts;
+}
+
+const DISABLED = /:disabled\b|\[disabled\]|\[aria-disabled(=(['"])true\2)?\]/;
+
+/** True when every selector in the list targets a disabled control. */
+export function isDisabledSelector(selector: string): boolean {
+  const parts = selectorParts(selector);
+  return parts.length > 0 && parts.every((p) => DISABLED.test(p));
+}
+
+/** Q-0924: the pale text tokens (slate-300, slate-400) and the light status colours (red, amber). */
+export const PALE_TEXT_TOKEN = /var\(\s*--ez-(slate-300|slate-400|red|amber)\s*[,)]/;
+
+/** Text colour rules that use a pale token outside a disabled state. */
+export function paleTextRules(source: string): CssDecl[] {
+  return cssDecls(source).filter(
+    (d) =>
+      d.property === 'color' && PALE_TEXT_TOKEN.test(d.value) && !isDisabledSelector(d.selector),
+  );
+}

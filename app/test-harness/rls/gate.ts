@@ -309,6 +309,14 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'save_render_settings', args: { p_tiers: [], p_allowance: null } },
   // EZD-1117: the render allowance summary (S15f This period, Refill history), authenticated only.
   { fn: 'render_allowance_summary', args: {} },
+  // EZD-1714: render credits (the quote, the decision before a render is queued and the credit lines), authenticated
+  // only; render_extra_usage_read is service_role only.
+  { fn: 'render_credit_quote', args: { p_tier: 'fast', p_count: 1, p_redo_of: null } },
+  {
+    fn: 'render_credit_assign',
+    args: { p_renders: ['00000000-0000-4000-8000-000000000000'], p_confirm_extra: false, p_redo_of: null },
+  },
+  { fn: 'render_credit_summary', args: {} },
   // EZD-1104a: the local render worker (anon only) and the worker card's functions (authenticated only).
   {
     fn: 'render_worker_exchange',

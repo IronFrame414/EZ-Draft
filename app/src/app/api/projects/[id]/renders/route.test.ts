@@ -57,6 +57,13 @@ vi.mock('../../../../../server/renders/tier-estimate', () => ({ loadTierCards: v
 vi.mock('../../../../../server/renders/allowance', () => ({
   loadAllowanceLeft: vi.fn(async () => null),
 }));
+// EZD-1714: the render credit reads and decision (server/renders/credits.ts); a company not on credits by default.
+vi.mock('../../../../../server/renders/credits', async (actual) => ({
+  ...(await actual<typeof import('../../../../../server/renders/credits')>()),
+  loadRenderCredits: vi.fn(async () => ({ mode: 'none' })),
+  quoteRenderCredits: vi.fn(async () => ({ mode: 'none' })),
+  assignRenderCredits: vi.fn(async () => ({ ok: true, extraUsd: 0 })),
+}));
 vi.mock('../../../../../server/renders/renders', async (actual) => ({
   ...(await actual<typeof import('../../../../../server/renders/renders')>()),
   requestRenders: vi.fn(),
@@ -68,6 +75,11 @@ import type { PermissionKey } from '../../../../../lib/permissions/catalog';
 import { emit } from '../../../../../server/events';
 import { requireApiPermission } from '../../../../../server/permissions';
 import { loadAllowanceLeft } from '../../../../../server/renders/allowance';
+import {
+  assignRenderCredits,
+  loadRenderCredits,
+  quoteRenderCredits,
+} from '../../../../../server/renders/credits';
 import { queueRender, requestRenders, setRenderMask } from '../../../../../server/renders/renders';
 import { loadTierCards } from '../../../../../server/renders/tier-estimate';
 import { createSignedUpload } from '../../../../../server/storage/objects';
@@ -378,5 +390,133 @@ describe('EZD-1109 renders route', () => {
     guard.mockResolvedValueOnce(permitted(['run_standard_renders']));
     expect((await post({ ...START, visibleObjectIds: ['nope'] })).status).toBe(400);
     expect(requestRenders).toHaveBeenCalledTimes(1);
+  });
+});
+
+// EZD-1714 (Q-0372; AC-EZD-1714-2, -4, -5): a company on credits sees credits and no provider price; an extra needs the
+// confirm every time; a trialing company cannot start a render.
+describe('EZD-1714 renders route credits', () => {
+  afterEach(() => vi.clearAllMocks());
+
+  const CREDITS = {
+    mode: 'credits',
+    granted: 100,
+    carriedOver: 0,
+    used: 8,
+    left: 92,
+    held: 0,
+    extraCount: 0,
+    extraUsd: 0,
+  } as const;
+
+  it('AC-EZD-1714-5 GET for a company on credits sends credits per tier and no price or allowance', async () => {
+    vi.mocked(loadTierCards).mockResolvedValue([
+      { tier: 'fast', hasModel: true, outputSize: '1k', costUsd: 0.03 },
+      { tier: 'photoreal', hasModel: true, outputSize: '4k', costUsd: 0.14 },
+    ]);
+    vi.mocked(loadAllowanceLeft).mockResolvedValueOnce(42.5);
+    vi.mocked(loadRenderCredits).mockResolvedValueOnce(CREDITS);
+    guard.mockResolvedValueOnce(
+      permitted(['view_projects', 'run_fast_renders', 'run_photoreal_renders', 'see_company_costs']),
+    );
+    const body = (await (await get()).json()) as Record<string, unknown>;
+    expect(body).toEqual({
+      tiers: [
+        { tier: 'fast', hasModel: true, outputSize: '1k', credits: 1 },
+        { tier: 'photoreal', hasModel: true, outputSize: '4k', credits: 5 },
+      ],
+      credits: CREDITS,
+    });
+  });
+
+  it('AC-EZD-1714-4 GET for Worth Properties sends no credits; a trialing company is refused a start', async () => {
+    vi.mocked(loadTierCards).mockResolvedValue([]);
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_standard_renders']));
+    expect(await (await get()).json()).toEqual({ tiers: [] });
+
+    vi.mocked(quoteRenderCredits).mockResolvedValueOnce({ mode: 'trial' });
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_standard_renders']));
+    const res = await post(START);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      error: { code: 'render_trial', message_key: 'office.render_setup.trial' },
+    });
+    expect(requestRenders).not.toHaveBeenCalled();
+  });
+
+  it('AC-EZD-1714-2 an extra start without the confirm is 409 with its dollars and makes nothing; with it, it starts', async () => {
+    vi.mocked(quoteRenderCredits).mockResolvedValue({
+      mode: 'credits',
+      extraCount: 2,
+      extraUsd: 4,
+      freeRedo: false,
+    });
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_standard_renders']));
+    const refused = await post({ ...START, count: 2 });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({
+      error: { code: 'render_extra_confirm', message_key: 'office.render_setup.extra.refused' },
+      extraUsd: 4,
+    });
+    expect(requestRenders).not.toHaveBeenCalled();
+
+    vi.mocked(requestRenders).mockResolvedValueOnce({
+      ok: true,
+      renders: [{ ok: true, renderId: R1, renderNo: 3 }],
+    } as never);
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_standard_renders']));
+    const ok = await post({ ...START, guide: false, mask: false, confirmExtra: true });
+    expect(ok.status).toBe(201);
+  });
+
+  it('AC-EZD-1714-2 queue decides each render first; an unconfirmed extra is 409 and nothing is queued', async () => {
+    vi.mocked(assignRenderCredits).mockResolvedValueOnce({
+      ok: false,
+      code: 'render_extra_confirm',
+      extraUsd: 5,
+    });
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_standard_renders']));
+    const res = await post({ step: 'queue', renderIds: [R1], mask: false });
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { extraUsd: number }).extraUsd).toBe(5);
+    expect(vi.mocked(assignRenderCredits).mock.calls[0]?.[1]).toEqual({
+      renderIds: [R1],
+      confirmExtra: false,
+    });
+    expect(queueRender).not.toHaveBeenCalled();
+  });
+
+  it('AC-EZD-1714-2 a render refused when it is queued (its credits went to another render) is 409 with its dollars', async () => {
+    vi.mocked(queueRender).mockRejectedValueOnce({
+      code: 'P0001',
+      message: 'render_extra_confirm',
+      details: '5',
+    });
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_standard_renders']));
+    const res = await post({ step: 'queue', renderIds: [R1], mask: false });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: { code: 'render_extra_confirm', message_key: 'office.render_setup.extra.refused' },
+      extraUsd: 5,
+    });
+  });
+
+  it('AC-EZD-1714-2 quote answers what the press would use, with the tier switch', async () => {
+    vi.mocked(quoteRenderCredits).mockResolvedValueOnce({
+      mode: 'credits',
+      extraCount: 1,
+      extraUsd: 5,
+      freeRedo: false,
+    });
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_photoreal_renders']));
+    const res = await post({ step: 'quote', tier: 'photoreal', count: 3 });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      quote: { mode: 'credits', extraCount: 1, extraUsd: 5, freeRedo: false },
+    });
+    expect(vi.mocked(quoteRenderCredits).mock.calls[0]?.[1]).toEqual({ tier: 'photoreal', count: 3 });
+
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'run_fast_renders']));
+    expect((await post({ step: 'quote', tier: 'photoreal', count: 1 })).status).toBe(403);
   });
 });

@@ -44,7 +44,7 @@
 
 .count {
   font: 400 var(--ez-text-12) var(--ez-font-mono);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .main {

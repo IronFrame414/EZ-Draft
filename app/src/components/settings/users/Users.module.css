@@ -159,7 +159,7 @@
 
 .avPending {
   border: 1.5px dashed var(--ez-border-hover);
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .pill {
@@ -200,7 +200,7 @@
 .pending {
   background: var(--ez-surface);
   border: 1px dashed var(--ez-border-hover);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .lang {
@@ -235,7 +235,7 @@
 
 /* Pending row (board S15 row 5). */
 .invitedRow .nameCol {
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .invitedRow .name {
@@ -244,12 +244,12 @@
 }
 
 .invitedRow .sub {
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .invitedRow .lang,
 .invitedRow .count {
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .links {
@@ -314,7 +314,7 @@
 
 .note svg {
   flex: none;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .inspector {
@@ -366,7 +366,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
   cursor: pointer;
 }
 
@@ -384,7 +384,7 @@
 .deactivatedRow .sub,
 .deactivatedRow .count,
 .deactivatedRow .lang {
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 /* The More column is only as wide as its button; on a narrow (iPad) table the pending row's links wrap so
@@ -475,7 +475,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   cursor: pointer;
 }
 
@@ -624,7 +624,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .switches {
@@ -675,7 +675,7 @@
   width: 26px;
   height: 14px;
   border-radius: var(--ez-radius-999);
-  border: 1px solid var(--ez-border-hover);
+  border: 1px solid var(--ez-input-outline);
   background: var(--ez-hover);
   pointer-events: none;
 }

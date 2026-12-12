@@ -21,7 +21,7 @@
 
 .rolesLimit {
   font-size: var(--ez-text-12);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .cards {
@@ -128,7 +128,7 @@
 .fieldError {
   margin: 0;
   font-size: var(--ez-text-12);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .labelRow {

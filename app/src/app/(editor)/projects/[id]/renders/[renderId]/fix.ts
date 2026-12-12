@@ -58,6 +58,17 @@ const post = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
+// EZD-1714 (AC-EZD-1714-2, -4): the credit refusals the screen explains: a trialing company cannot render, and an
+// extra needs the confirm on Render setup (Fix and Regenerate have none). Any other failure is http_<status>.
+const CREDIT_REFUSALS = new Set(['render_trial', 'render_extra_confirm']);
+async function failure(res: Response): Promise<Error> {
+  const code = await res
+    .json()
+    .then((b: { error?: { code?: unknown } }) => b?.error?.code)
+    .catch(() => undefined);
+  return new Error(typeof code === 'string' && CREDIT_REFUSALS.has(code) ? code : `http_${res.status}`);
+}
+
 export async function runFix(o: {
   /** /api/projects/<id>/renders/<renderId> */
   base: string;
@@ -71,7 +82,7 @@ export async function runFix(o: {
     `${o.base}/regenerate`,
     post({ mode: 'fix', step: 'start', instructions: typed === '' ? null : typed }),
   );
-  if (start.status !== 201) throw new Error(`http_${start.status}`);
+  if (start.status !== 201) throw await failure(start);
   const made = (await start.json()) as {
     renderId: string;
     maskUpload: SignedUpload;
@@ -83,12 +94,12 @@ export async function runFix(o: {
     `${o.base}/regenerate`,
     post({ mode: 'fix', step: 'queue', renderId: made.renderId }),
   );
-  if (queued.status !== 202) throw new Error(`http_${queued.status}`);
+  if (queued.status !== 202) throw await failure(queued);
   return made.renderId;
 }
 
 export async function runRegenerate(o: { base: string; fetchImpl: typeof fetch }): Promise<string> {
   const res = await o.fetchImpl(`${o.base}/regenerate`, post({ mode: 'regenerate' }));
-  if (res.status !== 202) throw new Error(`http_${res.status}`);
+  if (res.status !== 202) throw await failure(res);
   return ((await res.json()) as { renderId: string }).renderId;
 }

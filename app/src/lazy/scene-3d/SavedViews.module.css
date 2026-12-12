@@ -27,7 +27,7 @@
 .count {
   font-family: var(--ez-font-mono);
   font-size: var(--ez-text-11);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .empty {

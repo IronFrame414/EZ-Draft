@@ -4,6 +4,8 @@
 // pending (queued / running): row shows progress and estimated time", "Render failed: row shows error and Retry";
 // vault/build/assumptions/EZD-1110.md). The Renders list of one angle, read with the caller's session (RLS keeps it to
 // the caller's company and project scope). No cost: the list carries no money field.
+// EZD-1714 (Q-0372 "after an extra render a Redo button (free once)"): freeRedo is true on a finished extra render
+// whose one free Redo is not taken yet (no render with it as redo_of made as the free redo).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { SIGNED_DOWNLOAD_SECONDS, StorageError } from '../storage/objects';
@@ -34,6 +36,8 @@ export type RenderListRow = {
   progress: number | null;
   /** A 900 s signed link to the 400 px thumbnail; null before the render finished. */
   thumbUrl: string | null;
+  /** EZD-1714: a finished extra render with its free Redo still open (absent: no). */
+  freeRedo?: boolean;
 };
 
 export type RenderList = { renders: RenderListRow[]; nextRenderNo: number };
@@ -53,6 +57,7 @@ type Row = {
   created_at: string;
   job_id: string | null;
   thumb_path: string | null;
+  credit_kind: string | null;
 };
 
 export async function listRenders(
@@ -63,7 +68,8 @@ export async function listRenders(
   let q = client
     .from('render')
     .select(
-      'id, render_no, name, style, tier, status, model_changed, error_text, created_at, job_id, thumb_path',
+      'id, render_no, name, style, tier, status, model_changed, error_text, created_at, job_id, thumb_path, ' +
+        'credit_kind',
     )
     .eq('project_id', projectId);
   if (angle.kind === 'view') q = q.eq('camera_view_id', angle.cameraViewId);
@@ -87,7 +93,10 @@ export async function listRenders(
     (r) => (r.status === 'pending' || r.status === 'running') && r.job_id !== null,
   );
   const thumbs = rows.flatMap((r) => (r.thumb_path === null ? [] : [r.thumb_path]));
-  const [jobs, signed] = await Promise.all([
+  const extras = rows
+    .filter((r) => r.credit_kind === 'extra' && r.thumb_path !== null)
+    .map((r) => r.id);
+  const [jobs, signed, redone] = await Promise.all([
     running.length === 0
       ? Promise.resolve({ data: [] as { id: string; progress: number }[], error: null })
       : client
@@ -100,8 +109,17 @@ export async function listRenders(
     thumbs.length === 0
       ? Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[], error: null })
       : client.storage.from(RENDERS_BUCKET).createSignedUrls(thumbs, SIGNED_DOWNLOAD_SECONDS),
+    extras.length === 0
+      ? Promise.resolve({ data: [] as { redo_of: string | null }[], error: null })
+      : client
+          .from('render')
+          .select('redo_of')
+          .eq('credit_kind', 'free_redo')
+          .in('redo_of', extras),
   ]);
   if (jobs.error) throw jobs.error;
+  if (redone.error) throw redone.error;
+  const taken = new Set((redone.data ?? []).map((r) => r.redo_of));
   if (signed.error) throw new StorageError('storage_unavailable', { cause: signed.error });
   const progress = new Map((jobs.data ?? []).map((j) => [j.id, j.progress]));
   const urls = new Map<string, string>();
@@ -125,6 +143,7 @@ export async function listRenders(
             : (progress.get(r.job_id) ?? 0)
           : null,
       thumbUrl: r.thumb_path === null ? null : (urls.get(r.thumb_path) ?? null),
+      ...(extras.includes(r.id) && !taken.has(r.id) ? { freeRedo: true } : {}),
     })),
     nextRenderNo: (last.data?.render_no ?? 0) + 1,
   };

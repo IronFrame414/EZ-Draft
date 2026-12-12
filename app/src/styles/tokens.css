@@ -96,6 +96,8 @@
   --ez-preview-remove: oklch(0.55 0.19 28);
   --ez-preview-remove-tint: oklch(0.97 0.02 28);
   --ez-radius-3: 3px;
+  /* Outline of buttons, inputs and boxes, and the off switch track: 3:1 on surface, canvas and hover; Josh Q-0924; EZD-2139 */
+  --ez-input-outline: #858d98;
   /* Type scale: font sizes the Studio mockup HTML uses (vault/mockups/html/project); audit 2026-11-23 U5; EZD-1954 */
   --ez-text-7: 7px;
   --ez-text-9: 9px;

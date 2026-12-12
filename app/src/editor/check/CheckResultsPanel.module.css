@@ -91,7 +91,7 @@
 .error {
   margin: 0;
   padding: 8px 16px;
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .group {

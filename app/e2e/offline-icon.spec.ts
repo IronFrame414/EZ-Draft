@@ -155,6 +155,6 @@ test.describe('EZD-347 offline banner icon', () => {
     expect(box.width).toBeCloseTo(16, 1);
     expect(box.height).toBeCloseTo(16, 1);
     const color = await svg.evaluate((el) => getComputedStyle(el).color);
-    expect(color).toBe((await probe(page, 'color: var(--ez-red)')).color);
+    expect(color).toBe((await probe(page, 'color: var(--ez-red-text)')).color);
   });
 });

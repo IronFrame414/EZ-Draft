@@ -155,7 +155,7 @@
   border: 0;
   padding: 0;
   border-radius: var(--ez-radius-999);
-  background: var(--ez-border);
+  background: var(--ez-input-outline);
   cursor: pointer;
 }
 .switch::after {

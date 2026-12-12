@@ -77,7 +77,7 @@
 
 .lblEnd {
   font-size: var(--ez-text-12);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .list {
@@ -437,7 +437,7 @@
   width: 32px;
   height: 18px;
   border-radius: var(--ez-radius-999);
-  background: var(--ez-slate-300);
+  background: var(--ez-input-outline);
 }
 
 .switch::after {
@@ -1042,7 +1042,7 @@ button.switch {
   border: 0;
   border-radius: var(--ez-radius-6);
   background: transparent;
-  color: var(--ez-amber);
+  color: var(--ez-amber-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;

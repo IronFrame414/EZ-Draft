@@ -27,6 +27,7 @@ import {
   company,
   EDITOR,
   edit,
+  editorReady,
   fail500,
   hold,
   member,
@@ -34,6 +35,7 @@ import {
   objects,
   rail,
   savedJustNow,
+  saveSettled,
   tid,
   tool,
   VIEWER,
@@ -336,7 +338,7 @@ const all: Case[] = [
       const n = await buttons.count();
       for (let i = 0; i < n; i += 1) await expect(buttons.nth(i)).toBeDisabled();
       release();
-      await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await editorReady(page);
       for (const id of ['select', ...DRAWING]) await expect(tool(page, id)).toBeEnabled();
     },
   },
@@ -351,6 +353,9 @@ const all: Case[] = [
       await openPlan(page, ids.P1);
       await rename(page, 'Floor A');
       await expect(tid(page, 'save-state')).toHaveText('Saving…');
+      // EZD-2152: the save (2 s after the edit, then the request) has ended before the word is read; on a busy lane
+      // gate the word was still "Saving…" 5 s after the edit (EZD-2138, 2026-12-12).
+      await saveSettled(page);
       await expect(tid(page, 'save-state')).toHaveText('Saved just now');
       await expect.poll(() => dbFloorName(ids.P1)).toBe('Floor A');
       await page.clock.fastForward(60_000);
@@ -423,7 +428,7 @@ const all: Case[] = [
       await expect(tid(B, 'lock-banner')).toHaveCount(0);
       await expect(toasts(B)).toContainText('Available to edit · Alex Holder left the plan');
       await toasts(B).getByRole('button', { name: 'Start editing' }).click();
-      await expect(tid(B, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await editorReady(B);
       await B.mouse.move(700, 400);
       await expect(tid(B, 'stop-editing')).toBeVisible();
       for (const id of DRAWING) await expect(tool(B, id)).toBeEnabled();
@@ -594,7 +599,7 @@ const all: Case[] = [
       await expect(tid(page, 'editor-state').locator('[data-skeleton]').first()).toBeVisible();
       await expect(tid(page, 'surface-ceiling')).toHaveCount(0);
       release();
-      await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await editorReady(page);
       await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
       await showCeilingSurface(page);
     },
@@ -627,7 +632,7 @@ const all: Case[] = [
       await expect(page.getByText("Couldn't load this project.")).toBeVisible();
       await page.unroute(LOAD_ROUTE);
       await page.getByRole('button', { name: 'Retry' }).click();
-      await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await editorReady(page);
     },
   },
   {

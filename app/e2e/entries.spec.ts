@@ -369,3 +369,69 @@ test.describe('EZD-341 office entry size and Sentry start', () => {
     });
   }
 });
+
+// EZD-2138 (AC-EZD-2138-1): headless Chromium on Linux (the GitHub runner) sends a pointermove at the viewport's
+// corner, client (0, 0), when a page first lays out. The error watcher took it for the person's first input and
+// downloaded the Sentry SDK into the editor's first download there (E7 above read 74,724 bytes of @sentry/). The same
+// event is sent here by hand, so the Mac proves what the runner sees.
+// AC-EZD-2138-4 (the gate passes): the gate's e2e stage runs this file. E7 above is the test that failed the gate on
+// the runner; P1 below fails on any machine when the browser-made move downloads the SDK again.
+test.describe('EZD-2138 a browser-made pointer move does not download the Sentry SDK', () => {
+  test('EZD-2138 P1 a pointermove at (0, 0) on the editor entry downloads no SDK; the first real move does', async ({
+    page,
+  }) => {
+    test.setTimeout(120000);
+    const bodies: string[] = [];
+    const pending: Promise<void>[] = [];
+    page.on('response', (resp) => {
+      const type = resp.headers()['content-type'] ?? '';
+      if (
+        new URL(resp.url()).pathname.startsWith('/_next/static/') &&
+        (resp.request().resourceType() === 'script' || /javascript/.test(type))
+      ) {
+        pending.push(
+          resp
+            .text()
+            .then((b) => {
+              bodies.push(b);
+            })
+            .catch(() => undefined),
+        );
+      }
+    });
+    const sdkHere = () => bodies.some((b) => b.includes('GlobalHandlers'));
+    await page.goto('/dev/entry/editor');
+    await page.waitForLoadState('load');
+    await expect(page.locator('[data-entry="editor"]')).toHaveCount(1);
+
+    // The move was seen by the page at (0, 0), as the runner's browser sends it.
+    await page.evaluate(() => {
+      const w = window as unknown as { __ezd2138: { x: number; y: number }[] };
+      w.__ezd2138 = [];
+      window.addEventListener('pointermove', (e) => w.__ezd2138.push({ x: e.clientX, y: e.clientY }), true);
+    });
+    await page.mouse.move(0, 0);
+    await page.mouse.move(0, 0);
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __ezd2138: unknown[] }).__ezd2138.length))
+      .toBeGreaterThanOrEqual(1);
+    expect(
+      await page.evaluate(() => (window as unknown as { __ezd2138: { x: number; y: number }[] }).__ezd2138),
+    ).toContainEqual({ x: 0, y: 0 });
+    await page.waitForTimeout(2000);
+    await Promise.all(pending);
+    expect(sdkHere()).toBe(false);
+
+    // The person's first real move still downloads it (EZD-2080).
+    await page.mouse.move(20, 20);
+    await expect
+      .poll(
+        async () => {
+          await Promise.all(pending);
+          return sdkHere();
+        },
+        { timeout: 30000 },
+      )
+      .toBe(true);
+  });
+});

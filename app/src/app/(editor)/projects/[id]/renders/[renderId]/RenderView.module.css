@@ -388,7 +388,7 @@ a.tool {
 }
 
 .sectionNote {
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   font-size: var(--ez-text-12);
 }
 
@@ -449,7 +449,7 @@ a.tool {
 .field input {
   min-height: 36px;
   padding: 6px 10px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 8px;
   color: var(--ez-ink);
   font: inherit;
@@ -471,7 +471,7 @@ a.tool {
 .button {
   min-height: 36px;
   padding: 6px 14px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 8px;
   background: var(--ez-surface);
   color: var(--ez-ink);
@@ -597,7 +597,7 @@ a.tool {
 }
 
 .popoverTime {
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   font-size: var(--ez-text-12);
   white-space: nowrap;
 }
@@ -616,7 +616,7 @@ a.tool {
 .commentInput {
   min-height: 64px;
   padding: 6px 10px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 8px;
   color: var(--ez-ink);
   font: inherit;
@@ -654,7 +654,7 @@ a.tool {
 }
 
 .commentItem[data-resolved] .commentText {
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .commentMain {
@@ -846,7 +846,7 @@ a.tool {
   width: 100%;
   min-height: 32px;
   padding: 4px 8px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 8px;
   color: var(--ez-ink);
   font: inherit;

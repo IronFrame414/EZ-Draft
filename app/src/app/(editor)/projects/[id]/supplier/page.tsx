@@ -21,7 +21,8 @@ import { reportError } from '../../../../../server/errors/report';
 import { pageMessages } from '../../../../../server/messages/page-messages';
 import { can } from '../../../../../server/permissions';
 import { settingsPermissionContext } from '../../../../../server/settings/shell-data';
-import { readFitTolerance, readPlanObjects, supplierPlanOf } from '../../../../../server/supplier-tags/plan';
+import { readPlanObjects, readSupplierDefaults, supplierPlanOf } from '../../../../../server/supplier-tags/plan';
+import { DEFAULT_BINDINGS, type ShortcutBindings } from '../../../../../lib/defaults/shortcut-keys';
 import type { SupplierPlan } from '../../../../../lib/supplier/tags';
 
 export default async function SupplierMarkupPage({
@@ -51,14 +52,17 @@ export default async function SupplierMarkupPage({
   const [read, planRead] = await Promise.all([
     client.from('project').select('name, customer!project_customer_fk(name)').eq('id', id).maybeSingle(),
     // EZD-919: each run carries its fit chip, at the Defaults fit tolerance (read together with the objects).
-    Promise.all([readPlanObjects(client, id), readFitTolerance(client)]).then(
-      ([objects, tolerance]) => ({ ok: true as const, plan: supplierPlanOf(objects, tolerance) }),
+    // EZD-1708: the same Defaults read carries the company key map for the rail.
+    Promise.all([readPlanObjects(client, id), readSupplierDefaults(client)]).then(
+      ([objects, d]) => ({ ok: true as const, plan: supplierPlanOf(objects, d.tolerance), bindings: d.bindings }),
       () => ({ ok: false as const }),
     ),
   ]);
   let plan: SupplierPlan = { runs: [] };
+  let bindings: ShortcutBindings = DEFAULT_BINDINGS;
   if (planRead.ok) {
     plan = planRead.plan;
+    bindings = planRead.bindings;
   } else {
     await reportError(new Error('supplier_plan_load_failed'), {
       source: 'function',
@@ -82,6 +86,7 @@ export default async function SupplierMarkupPage({
           canReadReport={canReadReport}
           project={project}
           plan={plan}
+          bindings={bindings}
         />
       </StateHost>
     </MessagesProvider>

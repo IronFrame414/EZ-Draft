@@ -173,7 +173,7 @@ describe('EZD-012a ToolRail CSS', () => {
     expect(rules.filter((r) => r.sel.includes('.tip'))).toHaveLength(3);
     const key = block('.key');
     expect(key).toContain('font-family: var(--ez-font-mono)');
-    expect(key).toContain('color: var(--ez-slate-300)');
+    expect(key).toContain('color: var(--ez-border-hover)');
   });
 });
 
@@ -315,5 +315,31 @@ describe('EZD-230 rail order', () => {
       <ToolRail top={top} bottom={[ASSISTANT_RAIL_TOOL]} activeId="select" onSelect={fn} />,
     );
     expect(count(idle, 'aria-busy')).toBe(0);
+  });
+});
+
+// EZD-2137 (AC-EZD-2137-2): the cause of More tools sitting under the Assistant button on the GitHub iPad run, and
+// why it showed there and not on the lanes, are written in the ticket's assumptions file with the evidence.
+describe('EZD-2137 the cause is written down with its evidence', () => {
+  it('AC-EZD-2137-2: vault/build/assumptions/EZD-2137.md names the cause, the runner difference and the CI evidence', () => {
+    const text = readFileSync(
+      path.resolve(here, '../../../../vault/build/assumptions/EZD-2137.md'),
+      'utf8',
+    );
+    const rows = text.split('\n').filter((line) => line.startsWith('| EZD-2137 |'));
+    const cause = rows.find((r) =>
+      r.includes('what made More tools sit under the Assistant button'),
+    );
+    const runner = rows.find((r) =>
+      r.includes('why did it show on the GitHub runner and not on the lanes'),
+    );
+    expect(cause).toBeDefined();
+    expect(runner).toBeDefined();
+    // The evidence: the CI run, its failure line and its screenshot (ticket spec_ref: run 48882865710).
+    expect(cause).toContain('48882865710');
+    expect(cause).toContain(
+      'BUTTON "More tools" covered at center 44x44 by BUTTON "Assistant" at 44,539',
+    );
+    expect(cause).toContain('test-failed-1.png');
   });
 });

@@ -5,6 +5,7 @@
 // tier has a model; 400 invalid_input otherwise), then dollar figures need see_company_costs (403), then
 // save_render_settings under the member's session (it checks all of this again). `render.model_config_updated`
 // is emitted when something changed; a failed emit is reported and does not fail the save.
+// EZD-1714: a company on credits gets `credits` and no dollar figure; its PATCH with a dollar figure is refused 403.
 import { createSessionClient } from '../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../server/auth/ended-session';
 import { errorType } from '../../../../server/errors/fingerprint';
@@ -17,6 +18,7 @@ import {
   loadRenderModelsSettings,
   saveRenderModelsSettings,
 } from '../../../../server/render-settings/render-settings';
+import { loadRenderCredits } from '../../../../server/renders/credits';
 import {
   availableModels,
   isRenderTier,
@@ -52,7 +54,10 @@ export async function PATCH(request: Request): Promise<Response> {
   try {
     const p = await requireApiPermission('settings_render_models');
     if (p instanceof Response) return p;
-    const costs = can(p.ctx, 'see_company_costs');
+    const client = createSessionClient();
+    // EZD-1714: a company on credits sends no dollar figure (the provider cost is the operator's).
+    const credits = await loadRenderCredits(client);
+    const costs = can(p.ctx, 'see_company_costs') && credits.mode === 'none';
 
     let raw: unknown;
     try {
@@ -66,7 +71,6 @@ export async function PATCH(request: Request): Promise<Response> {
       parsed.patch.allowance !== undefined || parsed.patch.tiers.some((t) => 'costUsdPerRender' in t);
     if (sendsDollars && !costs) return fail(403, 'permission_denied', 'error.not_authorized');
 
-    const client = createSessionClient();
     const saved = await saveRenderModelsSettings(client, parsed.patch);
     if (!saved.ok) {
       return saved.code === 'permission_denied'
@@ -97,7 +101,10 @@ export async function PATCH(request: Request): Promise<Response> {
       }
     }
 
-    return Response.json(await loadRenderModelsSettings(client, { costs }), { status: 200, headers });
+    return Response.json(
+      await loadRenderModelsSettings(client, { costs: can(p.ctx, 'see_company_costs') }),
+      { status: 200, headers },
+    );
   } catch (e) {
     const ended = await endedSessionResponse(e);
     if (ended) return ended;

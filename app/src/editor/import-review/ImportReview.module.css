@@ -639,7 +639,7 @@
 
 .conflictWarning {
   display: inline-flex;
-  color: var(--ez-amber);
+  color: var(--ez-amber-text);
 }
 
 .gapMarker {

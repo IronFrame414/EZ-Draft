@@ -15,6 +15,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
+  MONTHLY_CREDITS,
   RENDER_TIERS,
   formatDollars,
   isDollars,
@@ -25,6 +26,7 @@ import {
   type AllowanceRefill,
   type AllowanceSpend,
   type RenderModelsPatch,
+  type RenderCredits,
   type RenderModelsSettings,
   type RenderTier,
   type WorkerSummary,
@@ -497,6 +499,7 @@ export function RenderModelsPage({
                   </div>
                 </section>
               ) : null}
+              {saved.credits !== undefined ? <CreditsCard credits={saved.credits} /> : null}
             </div>
             <div className={styles.footer}>
               {dirty ? (
@@ -665,6 +668,88 @@ function AllowanceUse({
           </span>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+// EZD-1714 (Q-0372 "Settings Render models shows credits used, carried over and left, and extras this month in
+// dollars"; "Trial: renders blocked with a notice"; AC-EZD-1714-4, -5): a company on credits sees its month's credits
+// in place of the dollar allowance; extras in dollars only with See company costs (the server sends them only then).
+// Never a provider cost. In the trial, the notice only.
+function CreditsCard({ credits }: { credits: NonNullable<RenderModelsSettings['credits']> }) {
+  const t = useT();
+  if (credits.mode === 'none') return null;
+  return (
+    <section className={styles.allowance} data-testid="render-models-credits">
+      <div className={styles.allowanceMain}>
+        <div className={styles.sectionHead}>
+          <h2 className={styles.cardTitle}>
+            <Icon name="auto_awesome" size={18} />
+            {t('office.render_models.credits.title')}
+          </h2>
+          {credits.mode === 'credits' ? (
+            <span className={styles.sectionNote}>
+              {t('office.render_models.credits.monthly', { count: MONTHLY_CREDITS })}
+            </span>
+          ) : null}
+        </div>
+        {credits.mode === 'trial' ? (
+          <p className={styles.sectionNote} data-testid="render-models-credits-trial">
+            {t('office.render_models.credits.trial')}
+          </p>
+        ) : (
+          <CreditsUse credits={credits} />
+        )}
+      </div>
+      <div className={styles.allowanceSide}>
+        <p className={styles.refillNote}>
+          <Icon name="info" size={16} />
+          {t('office.render_models.credits.note')}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function CreditsUse({ credits }: { credits: Extract<RenderCredits, { mode: 'credits' }> }) {
+  const t = useT();
+  const total = credits.granted + credits.carriedOver;
+  const pct = total > 0 ? Math.min(100, (credits.used / total) * 100) : 0;
+  return (
+    <div className={styles.use} data-testid="render-models-credits-use">
+      <div className={styles.useRow}>
+        <span className={styles.sectionNote}>{t('office.render_models.credits.used')}</span>
+        <span className={styles.useFigure}>
+          <strong data-testid="render-models-credits-used">{credits.used}</strong>
+          <span className={styles.useOf}> / {total}</span>
+        </span>
+      </div>
+      <div
+        className={styles.bar}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(pct)}
+        aria-label={t('office.render_models.credits.used_label')}
+      >
+        <span className={styles.barFill} style={{ width: `${pct}%` }} />
+      </div>
+      <div className={styles.useFoot}>
+        <span className={styles.left} data-testid="render-models-credits-left">
+          {t('office.render_models.credits.left', { count: Math.max(0, credits.left) })}
+        </span>
+        <span className={styles.sectionNote} data-testid="render-models-credits-carried">
+          {t('office.render_models.credits.carried', { count: credits.carriedOver })}
+        </span>
+      </div>
+      <p className={styles.sectionNote} data-testid="render-models-credits-extras">
+        {credits.extraUsd === undefined
+          ? t('office.render_models.credits.extras', { count: credits.extraCount })
+          : t('office.render_models.credits.extras_usd', {
+              count: credits.extraCount,
+              amount: formatDollars(credits.extraUsd),
+            })}
+      </p>
     </div>
   );
 }

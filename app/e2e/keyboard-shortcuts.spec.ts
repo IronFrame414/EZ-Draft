@@ -116,7 +116,7 @@ test.describe('EZD-222 Keyboard shortcuts and Help', () => {
     // EZD-230: the full key map (04 rail tools, Pan, Look up, tabs 1 to 4, Undo, Redo, Copy, Paste, Save).
     // EZD-516 (S05 Decision 9): and the eleven ceiling rail tools, 34 + 11.
     // EZD-1003 (S07 "Movement keys are company settings"): and the four walk keys, 45 + 4.
-    await expect(page.locator('[data-testid="shortcut-row"]')).toHaveCount(49);
+    await expect(page.locator('[data-testid="shortcut-row"]')).toHaveCount(52); // EZD-1708: + Assistant, Garage door, Keynote
     await tid(page, 'shortcuts-filter-sheets').click();
     await expect(page.locator('[data-testid="shortcut-row"][data-command="sketch"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="shortcut-row"][data-command="wall"]')).toHaveCount(0);

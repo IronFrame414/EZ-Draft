@@ -16,15 +16,15 @@ import {
 const allOn = (): NotificationSetting[] =>
   NOTIFICATION_KINDS.map((kind) => ({ kind, inApp: true, email: true }));
 
-// A fixed permutation of the ten kinds that is not the kinds order.
-const SHUFFLED = [4, 8, 1, 6, 0, 9, 3, 7, 2, 5].map((i) => NOTIFICATION_KINDS[i]);
+// A fixed permutation of the eleven kinds that is not the kinds order (EZD-1714 adds render_credits_used).
+const SHUFFLED = [4, 8, 1, 10, 6, 0, 9, 3, 7, 2, 5].map((i) => NOTIFICATION_KINDS[i]);
 
 describe('EZD-140 settings lib', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('EZD-140 T1 mergeNotificationSettings: 10 entries in kinds order, missing = both on, unknown ignored', () => {
+  it('EZD-140 T1 mergeNotificationSettings: 11 entries in kinds order, missing = both on, unknown ignored', () => {
     const empty = mergeNotificationSettings([]);
     expect(empty).toEqual(allOn());
     expect(empty.map((s) => s.kind)).toEqual([...NOTIFICATION_KINDS]);
@@ -33,7 +33,7 @@ describe('EZD-140 settings lib', () => {
       { kind: 'nope', in_app: false, email: false },
       { kind: 'render_finished', in_app: true, email: false },
     ]);
-    expect(merged).toHaveLength(10);
+    expect(merged).toHaveLength(11);
     expect(merged.map((s) => s.kind)).toEqual([...NOTIFICATION_KINDS]);
     expect(merged.find((s) => s.kind === 'render_finished')).toEqual({
       kind: 'render_finished',
@@ -45,7 +45,7 @@ describe('EZD-140 settings lib', () => {
     );
   });
 
-  it('EZD-140 T1 parseNotificationSettingsInput: ten valid kinds in any order are returned in kinds order', () => {
+  it('EZD-140 T1 parseNotificationSettingsInput: eleven valid kinds in any order are returned in kinds order', () => {
     const body = {
       settings: SHUFFLED.map((kind) => ({ kind, inApp: kind !== 'edit_request', email: true })),
     };

@@ -76,11 +76,55 @@ export async function hold(page: Page, match: string | RegExp | ((url: URL) => b
   return release;
 }
 
+// EZD-2152: waits in the page, with no time limit of its own (the test's limit still holds), until an element matching
+// `selector` is there and its `attribute` is none of `busy`; answers the value. The page tells the test when a load
+// or a save has ended, so a step that is slow on a busy machine is waited out and the check after it keeps its
+// own limit. (On the lane gates the checks ran out while the page was still loading or still saving.)
+export function settled(page: Page, selector: string, attribute: string, busy: string[]): Promise<string> {
+  return page.evaluate(
+    ({ selector: sel, attribute: attr, busy: not }) =>
+      new Promise<string>((resolve) => {
+        const read = (): string | null => {
+          const value = document.querySelector(sel)?.getAttribute(attr) ?? null;
+          return value === null || not.includes(value) ? null : value;
+        };
+        const first = read();
+        if (first !== null) {
+          resolve(first);
+          return;
+        }
+        const observer = new MutationObserver(() => {
+          const value = read();
+          if (value === null) return;
+          observer.disconnect();
+          resolve(value);
+        });
+        observer.observe(document.documentElement, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          attributeFilter: [attr],
+        });
+      }),
+    { selector, attribute, busy },
+  );
+}
+
+// EZD-2152: the editor has ended its load (ready or failed), then the check every case made before: it is ready.
+export async function editorReady(page: Page) {
+  await settled(page, '[data-testid="editor-state"]', 'data-editor-state', ['loading']);
+  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+}
+
+// EZD-2152: a save waiting (the 2 s wait after an edit) or under way has ended, saved or not.
+export const saveSettled = (page: Page) =>
+  settled(page, '[data-testid="save-state"]', 'data-save-status', ['pending', 'saving']);
+
 // Opens the plan editor of `projectId`, waits until it is ready, then gives it the first input that loads the
 // lock UI (11 rule 7; as editor-states.spec.ts).
 export async function openEditor(page: Page, projectId: string, path = '') {
   await page.goto(`/projects/${projectId}${path}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await editorReady(page);
   await page.mouse.move(800, 500);
   await page.mouse.move(810, 510);
 }
@@ -100,8 +144,10 @@ export async function edit(page: Page, changes: Array<{ id: string; value: unkno
   );
 }
 
-export const savedJustNow = (page: Page) =>
-  expect(tid(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
+export async function savedJustNow(page: Page) {
+  await saveSettled(page);
+  await expect(tid(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
+}
 
 // Registers one test per case, titled "<screen> · <row>", inside the spec's describe; that describe's afterAll calls
 // cleanUp, which removes the companies the cases made.

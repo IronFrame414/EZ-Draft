@@ -114,6 +114,8 @@ export const TOKENS: readonly {
     group: 'color',
   },
   { name: '--ez-radius-3', value: '3px', group: 'radius' },
+  // Josh Q-0924 (audit A20): outline of buttons, inputs and boxes, and the off switch track; EZD-2139
+  { name: '--ez-input-outline', value: COLOR_TOKENS['--ez-input-outline'], group: 'color' },
   // Type scale: font sizes the Studio mockup HTML uses (vault/mockups/html/project); audit 2026-11-23 U5; EZD-1954
   { name: '--ez-text-7', value: '7px', group: 'type' },
   { name: '--ez-text-9', value: '9px', group: 'type' },

@@ -30,7 +30,7 @@
   justify-content: center;
   min-width: 32px;
   min-height: 32px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
   color: var(--ez-slate-700);
@@ -417,7 +417,7 @@
 }
 
 .conflictError {
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .conflictWarning {
@@ -441,13 +441,13 @@
 .hint {
   margin: 0;
   font-size: var(--ez-text-12);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .textarea {
   min-height: 56px;
   padding: 8px 10px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-8);
   font: inherit;
   font-size: var(--ez-text-13);
@@ -486,7 +486,7 @@
 }
 
 .secondary {
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   background: var(--ez-surface);
   color: var(--ez-ink);
 }

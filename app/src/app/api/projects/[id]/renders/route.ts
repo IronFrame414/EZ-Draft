@@ -15,6 +15,16 @@
 // - { step: 'queue', renderIds, mask, count } → 202 { renders: [{ id, jobId }] }: each render's mask is set when one was
 //   uploaded, then it is queued (public.queue_render) and render.requested is written (EZD-1118: with the render's
 //   design option, so Render A/B/C writes one per option). A failed emit is reported and does not fail the request.
+// EZD-1714 (Q-0372; AC-EZD-1714-1..5; server/renders/credits.ts): for a company on credits GET also sends `credits`
+// (the month's credit lines, never a provider cost), each card's `credits` per render, and no tier price or allowance
+// (credits replace dollars for it; the provider cost is shown only to the operator); a trialing company gets
+// { credits: { mode: 'trial' } }. Worth Properties and a company with no billing account get no `credits` key.
+// - { step: 'quote', tier, count 1–12 } → 200 { quote }: what the press would use (Render A/B/C quotes all options).
+// - start and queue take confirmExtra: start refuses 403 render_trial, or 409 render_extra_confirm { extraUsd } when
+//   any of the renders would be extra and confirmExtra is not true (nothing is made); queue decides each render
+//   (public.render_credit_assign) before it is queued, with the same refusals.
+// - { step: 'redo', renderId, confirmExtra } → 202 { renders: [{ id, jobId, renderNo }] }: Redo, a new render with the
+//   source's input and settings (server/renders/regenerate.ts), free once after an extra render, else as any render.
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -22,7 +32,12 @@ import { errorType } from '../../../../../server/errors/fingerprint';
 import { reportError } from '../../../../../server/errors/report';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { emit } from '../../../../../server/events';
-import { can, requireApiPermission, requirePermission } from '../../../../../server/permissions';
+import {
+  can,
+  requireApiPermission,
+  requirePermission,
+  type Permitted,
+} from '../../../../../server/permissions';
 import type { PermissionKey } from '../../../../../lib/permissions/catalog';
 import { renderFiles } from '../../../../../server/renders/paths';
 import {
@@ -34,6 +49,15 @@ import {
   type RenderTier,
 } from '../../../../../server/renders/renders';
 import { loadAllowanceLeft } from '../../../../../server/renders/allowance';
+import {
+  assignRenderCredits,
+  creditRefusal,
+  loadRenderCredits,
+  quoteRenderCredits,
+  type AssignResult,
+} from '../../../../../server/renders/credits';
+import { regenerate } from '../../../../../server/renders/regenerate';
+import { TIER_CREDITS } from '../../../../../lib/render-settings/credits';
 import { loadWorkerOffline } from '../../../../../server/renders/worker';
 import { loadTierCards } from '../../../../../server/renders/tier-estimate';
 import { createSignedUpload, StorageError } from '../../../../../server/storage/objects';
@@ -54,6 +78,25 @@ const RENDER_KEYS = [RUN_KEY.fast, RUN_KEY.standard, RUN_KEY.photoreal] as const
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>
   Response.json({ error: { code, message_key: messageKey } }, { status, headers });
 
+// Render A/B/C: three options of up to four images each.
+const MAX_QUOTE_COUNT = 12;
+
+const extraConfirm = (extraUsd: number) =>
+  Response.json(
+    {
+      error: { code: 'render_extra_confirm', message_key: 'office.render_setup.extra.refused' },
+      extraUsd,
+    },
+    { status: 409, headers },
+  );
+
+function assignRefusal(a: Exclude<AssignResult, { ok: true }>): Response {
+  if (a.code === 'render_trial') return fail(403, 'render_trial', 'office.render_setup.trial');
+  if (a.code === 'render_extra_confirm') return extraConfirm(a.extraUsd);
+  if (a.code === 'render_already_queued') return fail(409, a.code, 'error.invalid_input');
+  return fail(404, a.code, 'error.invalid_input');
+}
+
 const bodySchema = z.discriminatedUnion('step', [
   z.strictObject({
     step: z.literal('start'),
@@ -72,11 +115,24 @@ const bodySchema = z.discriminatedUnion('step', [
     // EZD-1115 (Settled "visible_object_ids at request"): the objects the angle shows; the database keeps the
     // project's own (render.visible_object_ids holds at most 20,000).
     visibleObjectIds: z.array(z.uuid()).max(20000).optional(),
+    // EZD-1714: the member confirmed "This render is extra: $N on your next bill" for this press.
+    confirmExtra: z.boolean().optional(),
   }),
   z.strictObject({
     step: z.literal('queue'),
     renderIds: z.array(z.uuid()).min(1).max(MAX_RENDER_COUNT),
     mask: z.boolean(),
+    confirmExtra: z.boolean().optional(),
+  }),
+  z.strictObject({
+    step: z.literal('quote'),
+    tier: z.enum(RENDER_TIERS),
+    count: z.number().int().min(1).max(MAX_QUOTE_COUNT),
+  }),
+  z.strictObject({
+    step: z.literal('redo'),
+    renderId: z.uuid(),
+    confirmExtra: z.boolean().optional(),
   }),
 ]);
 
@@ -88,6 +144,10 @@ async function failure(e: unknown): Promise<Response> {
       return fail(403, 'permission_denied', 'error.not_authorized');
     if (e.code === 'invalid_input') return fail(400, 'invalid_input');
   }
+  // EZD-1714: the database's refusal when a render is queued (the credits it was decided against are gone, or the
+  // trial): the same answers as the decision's.
+  const credit = typeof e === 'object' && e !== null ? creditRefusal(e as { code?: string }) : null;
+  if (credit !== null) return assignRefusal(credit);
   const ended = await endedSessionResponse(e);
   if (ended) return ended;
   await reportRouteFailure(e, ROUTE);
@@ -104,19 +164,31 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
     if (denied) return denied;
     const client = createSessionClient();
     const costs = can(p.ctx, 'see_company_costs');
-    const [tiers, allowanceLeftUsd, workerOffline] = await Promise.all([
+    const [cards, allowanceLeft, workerOffline, credits] = await Promise.all([
       loadTierCards(client, {
         canRun: (tier) => can(p.ctx, RUN_KEY[tier], { projectId: id }),
         costs,
       }),
       costs ? loadAllowanceLeft(client) : Promise.resolve(undefined),
       loadWorkerOffline(client),
+      loadRenderCredits(client),
     ]);
+    // EZD-1714: a company on credits sees credits, never the tier's provider price or the dollar allowance.
+    const onCredits = credits.mode !== 'none';
+    const tiers = onCredits
+      ? cards.map((card) => {
+          const c = { ...card, credits: TIER_CREDITS[card.tier] };
+          delete c.costUsd;
+          return c;
+        })
+      : cards;
+    const allowanceLeftUsd = onCredits ? undefined : allowanceLeft;
     return Response.json(
       {
         tiers,
         ...(allowanceLeftUsd === undefined ? {} : { allowanceLeftUsd }),
         ...(workerOffline ? { workerOffline: true } : {}),
+        ...(onCredits ? { credits } : {}),
       },
       { status: 200, headers },
     );
@@ -143,6 +215,11 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
       // A render has one source (render_one_source); a site photo's own guide is its display copy (the job falls back
       // to it), so a photo render uploads no guide.
       if (b.cameraViewId !== null && b.sitePhotoId !== null) return fail(400, 'invalid_input');
+      // EZD-1714: a trialing company cannot render; an extra needs the confirm (nothing is made without it).
+      const quote = await quoteRenderCredits(client, { tier: b.tier, count: b.count });
+      if (quote.mode === 'trial') return fail(403, 'render_trial', 'office.render_setup.trial');
+      if (quote.mode === 'credits' && quote.extraCount > 0 && b.confirmExtra !== true)
+        return extraConfirm(quote.extraUsd);
       const made = await requestRenders(
         client,
         {
@@ -200,11 +277,27 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
       return Response.json({ renders }, { status: 201, headers });
     }
 
+    if (b.step === 'quote') {
+      if (!can(p.ctx, RUN_KEY[b.tier], { projectId: id })) {
+        return fail(403, 'permission_denied', 'error.not_authorized');
+      }
+      const quote = await quoteRenderCredits(client, { tier: b.tier, count: b.count });
+      return Response.json({ quote }, { status: 200, headers });
+    }
+
+    if (b.step === 'redo') return redo(client, p, id, b.renderId, b.confirmExtra === true);
+
     // Every render must be one of this project's (queue_render checks company and scope only), read before any write.
     const rows = await renderRows(client, b.renderIds, id);
     if (b.renderIds.some((r) => !rows.has(r))) {
       return fail(404, 'render_not_found', 'error.invalid_input');
     }
+    // EZD-1714: what each render uses, decided before any is queued.
+    const assigned = await assignRenderCredits(client, {
+      renderIds: b.renderIds,
+      confirmExtra: b.confirmExtra === true,
+    });
+    if (!assigned.ok) return assignRefusal(assigned);
     const queued: { id: string; jobId: string }[] = [];
     for (const renderId of b.renderIds) {
       if (b.mask) {
@@ -218,33 +311,98 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     for (const r of queued) {
       const row = rows.get(r.id);
       if (row === undefined) continue;
-      try {
-        await emit(
-          'render.requested',
-          {
-            renderId: r.id,
-            designOptionId: row.designOptionId,
-            tier: row.tier,
-            count: b.renderIds.length,
-          },
-          { tenantId: row.tenantId, projectId: id, actorId: p.session.appUserId },
-        );
-      } catch (e) {
-        try {
-          await reportError(new Error(EMIT_FAILED), {
-            source: 'function',
-            location: ROUTE,
-            tags: { 'ezd.cause': errorType(e) },
-          });
-        } catch {
-          /* reportError never throws; guarded as route-failure.ts does */
-        }
-      }
+      await emitRequested(
+        {
+          renderId: r.id,
+          designOptionId: row.designOptionId,
+          tier: row.tier,
+          count: b.renderIds.length,
+        },
+        { tenantId: row.tenantId, projectId: id, actorId: p.session.appUserId },
+      );
     }
     return Response.json({ renders: queued }, { status: 202, headers });
   } catch (e) {
     return failure(e);
   }
+}
+
+async function emitRequested(
+  payload: { renderId: string; designOptionId: string | null; tier: RenderTier; count: number },
+  ctx: { tenantId: string; projectId: string; actorId: string },
+): Promise<void> {
+  try {
+    await emit('render.requested', payload, ctx);
+  } catch (e) {
+    try {
+      await reportError(new Error(EMIT_FAILED), {
+        source: 'function',
+        location: ROUTE,
+        tags: { 'ezd.cause': errorType(e) },
+      });
+    } catch {
+      /* reportError never throws; guarded as route-failure.ts does */
+    }
+  }
+}
+
+// EZD-1714 (Q-0372 "an extra (paid) render gets one free redo with the same input and settings; a redo of an included
+// render uses credits"): the source's settings, guide image and mask as they are (Regenerate's copy), decided before it
+// is queued with the source as redo_of. A render the member cannot see answers 404; a tier they may not run 403.
+async function redo(
+  client: ReturnType<typeof createSessionClient>,
+  p: Permitted,
+  projectId: string,
+  sourceId: string,
+  confirmExtra: boolean,
+): Promise<Response> {
+  const { data: src, error } = await client
+    .from('render')
+    .select('id, tier')
+    .eq('project_id', projectId)
+    .eq('id', sourceId)
+    .maybeSingle();
+  if (error) throw error;
+  if (src === null) return fail(404, 'render_not_found', 'error.invalid_input');
+  const tier = src.tier as RenderTier;
+  if (!can(p.ctx, RUN_KEY[tier], { projectId })) {
+    return fail(403, 'permission_denied', 'error.not_authorized');
+  }
+  const quote = await quoteRenderCredits(client, { tier, count: 1, redoOf: sourceId });
+  if (quote.mode === 'trial') return fail(403, 'render_trial', 'office.render_setup.trial');
+  if (quote.mode === 'credits' && quote.extraCount > 0 && !confirmExtra)
+    return extraConfirm(quote.extraUsd);
+  let refused: Response | null = null;
+  const r = await regenerate(client, {
+    projectId,
+    sourceId,
+    beforeQueue: async (renderId) => {
+      const a = await assignRenderCredits(client, {
+        renderIds: [renderId],
+        confirmExtra,
+        redoOf: sourceId,
+      });
+      if (a.ok) return true;
+      refused = assignRefusal(a);
+      return false;
+    },
+  });
+  if (refused !== null) return refused;
+  if (!r.ok) {
+    if (r.code === 'permission_denied')
+      return fail(403, 'permission_denied', 'error.not_authorized');
+    if (r.code === 'render_not_finished') return fail(409, r.code, 'error.invalid_input');
+    if (r.code === 'invalid_input') return fail(400, 'invalid_input');
+    return fail(404, 'render_not_found', 'error.invalid_input');
+  }
+  await emitRequested(
+    { renderId: r.renderId, designOptionId: r.designOptionId, tier: r.tier, count: 1 },
+    { tenantId: r.tenantId, projectId, actorId: p.session.appUserId },
+  );
+  return Response.json(
+    { renders: [{ id: r.renderId, jobId: r.jobId, renderNo: r.renderNo }] },
+    { status: 202, headers },
+  );
 }
 
 // The project's renders among `ids`, with their company, tier and design option (EZD-1118: render.requested names the

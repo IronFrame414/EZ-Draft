@@ -50,7 +50,7 @@
 
 /* A hidden row is greyed, as the board's hidden overlay rows. */
 .off {
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .sectionRow {
@@ -106,7 +106,7 @@
 
 /* Q-0675 (a): lock_open in the hidden-row grey, lock in ink. */
 .unlocked {
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .locked {

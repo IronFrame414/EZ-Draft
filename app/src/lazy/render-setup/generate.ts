@@ -19,6 +19,12 @@
 // Render A/B/C (angle.ts `options`), the press runs steps 1 to 3 once per option, each with that option's id, its own
 // drawing as the guide image and its own visible ids. Every option is started and uploaded before any is queued, so a
 // failed start queues nothing.
+// EZD-1714 (Q-0372; AC-EZD-1714-2, -4): for a company on credits the press first asks what it would use (POST step
+// quote, every option's images together). An extra needs the confirm "This render is extra: $N on your next bill" every
+// time: the press stops at `confirm` and confirmExtra() runs it with confirmExtra on start and queue (the server refuses
+// an extra without it, 409 render_extra_confirm, which also lands here). A trialing company cannot render: `trial`.
+// After a press the credits are read again (the tiers answer carries them).
+import type { RenderCredits } from '../../lib/render-settings/credits';
 import type { ValueStore } from '../../editor/shared/value-store';
 import { createListeners } from '../../editor/shared/value-store';
 import type { RenderTier } from '../../lib/render-settings/registry';
@@ -33,7 +39,10 @@ export type GenerateResult =
   | { readonly status: 'idle' }
   | { readonly status: 'sending' }
   | { readonly status: 'queued'; readonly renderNos: readonly number[] }
-  | { readonly status: 'failed' };
+  | { readonly status: 'failed' }
+  // EZD-1714: the press would make extra renders; waits for the member's confirm.
+  | { readonly status: 'confirm'; readonly extraUsd: number }
+  | { readonly status: 'trial' };
 
 export type GenerateState = {
   readonly tiers: {
@@ -49,6 +58,8 @@ export type GenerateState = {
    * worker is offline, so renders run in the cloud. Read with the tiers; absent or false shows no note.
    */
   readonly workerOffline?: boolean;
+  /** EZD-1714: the company's credits (absent: not on credits, as Worth Properties). */
+  readonly credits?: RenderCredits;
 };
 
 export type StartBody = {
@@ -67,6 +78,8 @@ export type StartBody = {
   previousRenderId?: string;
   /** EZD-1115: the objects the angle shows; sent when the page can tell. */
   visibleObjectIds?: string[];
+  /** EZD-1714: the member confirmed the extra charge of this press. */
+  confirmExtra?: boolean;
 };
 
 type MaskInput = NonNullable<DirectionInputs['direct']['mask']>;
@@ -80,8 +93,12 @@ export type Generate = {
   loadTiers(): Promise<void>;
   pick(tier: RenderTier): void;
   setCount(n: number): void;
-  /** The Generate press; resolves when the renders are queued or the press failed. */
+  /** The Generate press; resolves when the renders are queued, the press failed or it waits for the extra confirm. */
   run(): Promise<void>;
+  /** EZD-1714: the member confirmed "This render is extra: $N on your next bill"; runs the press with it. */
+  confirmExtra(): Promise<void>;
+  /** EZD-1714: the member did not confirm; nothing is sent. */
+  cancelExtra(): void;
   /** Where the press reads the design option shown in 3D (the page's latest feature context). */
   setDesignOption(read: () => string | null): void;
   /** EZD-1115: where the press reads the objects the angle shows (the page's latest scene and model). */
@@ -235,13 +252,40 @@ type Started = {
 async function readTierAnswer(
   projectId: string,
   fetchImpl: typeof fetch,
-): Promise<{ tiers: TierCard[]; workerOffline?: boolean }> {
+): Promise<{ tiers: TierCard[]; workerOffline?: boolean; credits?: RenderCredits }> {
   const res = await fetchImpl(`/api/projects/${encodeURIComponent(projectId)}/renders`, {
     credentials: 'same-origin',
     cache: 'no-store',
   });
   if (!res.ok) throw new Error(`http_${res.status}`);
-  return (await res.json()) as { tiers: TierCard[]; workerOffline?: boolean };
+  return (await res.json()) as {
+    tiers: TierCard[];
+    workerOffline?: boolean;
+    credits?: RenderCredits;
+  };
+}
+
+/** EZD-1714: a refused press that needs the extra confirm (409 render_extra_confirm { extraUsd }). */
+class ExtraConfirm extends Error {
+  constructor(readonly extraUsd: number) {
+    super('render_extra_confirm');
+  }
+}
+
+async function refusal(res: Response): Promise<Error> {
+  if (res.status === 409) {
+    const body = (await res.json().catch(() => null)) as {
+      error?: { code?: string };
+      extraUsd?: number;
+    } | null;
+    if (body?.error?.code === 'render_extra_confirm')
+      return new ExtraConfirm(Number(body.extraUsd ?? 0));
+  }
+  if (res.status === 403) {
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+    if (body?.error?.code === 'render_trial') return new Error('render_trial');
+  }
+  return new Error(`http_${res.status}`);
 }
 
 export function createGenerate(d: GenerateDeps): Generate {
@@ -280,6 +324,7 @@ export function createGenerate(d: GenerateDeps): Generate {
         set({
           tiers: { status: 'ready', list: answer.tiers },
           workerOffline: answer.workerOffline === true,
+          ...(answer.credits === undefined ? {} : { credits: answer.credits }),
         });
       } catch {
         set({ tiers: { ...state.tiers, status: 'failed' } });
@@ -298,76 +343,120 @@ export function createGenerate(d: GenerateDeps): Generate {
       const count = clampCount(n);
       if (count !== state.count) set({ count });
     },
-    async run() {
-      if (state.result.status === 'sending') return;
-      const s = d.setup.get();
-      const card = selectedTier(state.tiers.list, state.picked);
-      if (s.angle === null || card === null || !card.hasModel) return;
-      set({ result: { status: 'sending' } });
-      try {
-        const seen = () => (visibleIds === null ? null : visibleIds(s));
-        // EZD-1118: one run per queued option; else one run of the option shown in 3D.
-        const queued = s.options ?? [];
-        const runs =
-          queued.length > 0
-            ? queued.map((o) => ({
-                designOptionId: o.id as string | null,
-                url: o.still,
-                visibleObjectIds: o.visibleObjectIds ?? seen(),
-              }))
-            : [{ designOptionId: designOption(), url: await guideUrl(s), visibleObjectIds: seen() }];
-        const ready: { body: StartBody; guide: Blob | null }[] = [];
-        for (const r of runs) {
-          const body = startBody(s, {
-            tier: card.tier,
-            count: state.count,
-            designOptionId: r.designOptionId,
-            guide: r.url !== null,
-            visibleObjectIds: r.visibleObjectIds,
-          });
-          if (body === null) throw new Error('render_setup.no_angle');
-          ready.push({ body, guide: r.url === null ? null : await (await fetchImpl(r.url)).blob() });
-        }
-        const maskInput = directionInputs(s).direct.mask;
-        const mask = maskInput === null ? null : await (d.maskImage ?? canvasMaskImage)(maskInput);
-        const retry = d.retryDelaysMs !== undefined ? { retryDelaysMs: d.retryDelaysMs } : {};
-        const started: Started[][] = [];
-        for (const { body, guide } of ready) {
-          const startRes = await fetchImpl(base, post(body));
-          if (!startRes.ok) throw new Error(`http_${startRes.status}`);
-          const { renders } = (await startRes.json()) as { renders: Started[] };
-          for (const r of renders) {
-            if (guide !== null && r.guideUpload) {
-              await uploadFile(r.guideUpload, guide, {
-                contentType: guide.type || 'image/png',
-                fetchImpl,
-                ...retry,
-              });
-            }
-            if (mask !== null && r.maskUpload) {
-              await uploadFile(r.maskUpload, mask, {
-                contentType: 'image/png',
-                fetchImpl,
-                ...retry,
-              });
-            }
-          }
-          started.push(renders);
-        }
-        // One queue step per option (the step takes one press's images, 1 to 4).
-        for (const renders of started) {
-          const queueRes = await fetchImpl(
-            base,
-            post({ step: 'queue', renderIds: renders.map((r) => r.id), mask: mask !== null }),
-          );
-          if (!queueRes.ok) throw new Error(`http_${queueRes.status}`);
-        }
-        set({ result: { status: 'queued', renderNos: started.flat().map((r) => r.renderNo) } });
-      } catch {
-        set({ result: { status: 'failed' } });
-      }
+    run: () => press(false),
+    confirmExtra: () => press(true),
+    cancelExtra() {
+      if (state.result.status === 'confirm') set({ result: { status: 'idle' } });
     },
   };
+
+  async function press(confirmExtra: boolean): Promise<void> {
+    if (state.result.status === 'sending') return;
+    const s = d.setup.get();
+    const card = selectedTier(state.tiers.list, state.picked);
+    if (s.angle === null || card === null || !card.hasModel) return;
+    if (state.credits?.mode === 'trial') {
+      set({ result: { status: 'trial' } });
+      return;
+    }
+    set({ result: { status: 'sending' } });
+    try {
+      const options = Math.max(1, (s.options ?? []).length);
+      // EZD-1714: what the press would use; an extra stops here for the confirm, every time.
+      if (state.credits?.mode === 'credits' && !confirmExtra) {
+        const quoteRes = await fetchImpl(
+          base,
+          post({ step: 'quote', tier: card.tier, count: clampCount(state.count) * options }),
+        );
+        if (!quoteRes.ok) throw await refusal(quoteRes);
+        const { quote } = (await quoteRes.json()) as {
+          quote: { mode: string; extraCount?: number; extraUsd?: number };
+        };
+        if (quote.mode === 'trial') throw new Error('render_trial');
+        if ((quote.extraCount ?? 0) > 0) throw new ExtraConfirm(Number(quote.extraUsd ?? 0));
+      }
+      const seen = () => (visibleIds === null ? null : visibleIds(s));
+      // EZD-1118: one run per queued option; else one run of the option shown in 3D.
+      const queued = s.options ?? [];
+      const runs =
+        queued.length > 0
+          ? queued.map((o) => ({
+              designOptionId: o.id as string | null,
+              url: o.still,
+              visibleObjectIds: o.visibleObjectIds ?? seen(),
+            }))
+          : [{ designOptionId: designOption(), url: await guideUrl(s), visibleObjectIds: seen() }];
+      const ready: { body: StartBody; guide: Blob | null }[] = [];
+      for (const r of runs) {
+        const made = startBody(s, {
+          tier: card.tier,
+          count: state.count,
+          designOptionId: r.designOptionId,
+          guide: r.url !== null,
+          visibleObjectIds: r.visibleObjectIds,
+        });
+        if (made === null) throw new Error('render_setup.no_angle');
+        const body = confirmExtra ? { ...made, confirmExtra: true } : made;
+        ready.push({ body, guide: r.url === null ? null : await (await fetchImpl(r.url)).blob() });
+      }
+      const maskInput = directionInputs(s).direct.mask;
+      const mask = maskInput === null ? null : await (d.maskImage ?? canvasMaskImage)(maskInput);
+      const retry = d.retryDelaysMs !== undefined ? { retryDelaysMs: d.retryDelaysMs } : {};
+      const started: Started[][] = [];
+      for (const { body, guide } of ready) {
+        const startRes = await fetchImpl(base, post(body));
+        if (!startRes.ok) throw await refusal(startRes);
+        const { renders } = (await startRes.json()) as { renders: Started[] };
+        for (const r of renders) {
+          if (guide !== null && r.guideUpload) {
+            await uploadFile(r.guideUpload, guide, {
+              contentType: guide.type || 'image/png',
+              fetchImpl,
+              ...retry,
+            });
+          }
+          if (mask !== null && r.maskUpload) {
+            await uploadFile(r.maskUpload, mask, {
+              contentType: 'image/png',
+              fetchImpl,
+              ...retry,
+            });
+          }
+        }
+        started.push(renders);
+      }
+      // One queue step per option (the step takes one press's images, 1 to 4).
+      for (const renders of started) {
+        const queueRes = await fetchImpl(
+          base,
+          post({
+            step: 'queue',
+            renderIds: renders.map((r) => r.id),
+            mask: mask !== null,
+            ...(confirmExtra ? { confirmExtra: true } : {}),
+          }),
+        );
+        if (!queueRes.ok) throw await refusal(queueRes);
+      }
+      set({ result: { status: 'queued', renderNos: started.flat().map((r) => r.renderNo) } });
+      // EZD-1714: the balance moved; read the credits again (a failed read keeps the old ones).
+      if (state.credits !== undefined) await refreshCredits();
+    } catch (e) {
+      if (e instanceof ExtraConfirm) set({ result: { status: 'confirm', extraUsd: e.extraUsd } });
+      else if (e instanceof Error && e.message === 'render_trial')
+        set({ result: { status: 'trial' } });
+      else set({ result: { status: 'failed' } });
+    }
+  }
+
+  async function refreshCredits(): Promise<void> {
+    try {
+      const answer = await readTierAnswer(d.projectId, fetchImpl);
+      if (answer.credits !== undefined) set({ credits: answer.credits });
+    } catch {
+      /* the old balance stays until the next read */
+    }
+  }
   return g;
 }
 

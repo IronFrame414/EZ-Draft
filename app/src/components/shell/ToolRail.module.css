@@ -106,7 +106,7 @@
 .key {
   font-family: var(--ez-font-mono);
   font-size: inherit;
-  color: var(--ez-slate-300);
+  color: var(--ez-border-hover);
 }
 
 @media (any-pointer: coarse) {

@@ -1,15 +1,15 @@
 // EZD-109 (vault/plans/EZD-109.md section 3 `EventLogWrite`; test W2): every event_log writer call in the
 // migrations, so a `transaction` event cannot lose its SQL writer and a `sink` event cannot gain one (two rows
 // for one change). Reads every *.sql file directly in `migrationsDir`, by name. Comments are blanked first.
-// A mention it cannot read as `private.write_event_log[_as](<'literal'> | <identifier>, …` is reported as
-// `unreadable`, so W2 fails closed. File-system errors are thrown unchanged.
+// A mention it cannot read as `private.write_event_log[_as|_client](<'literal'> | <identifier>, …` is reported as
+// `unreadable`, so W2 fails closed. EZD-1706: write_event_log_client is the client-actor writer. File-system errors are thrown unchanged.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export type EventLogWrite = {
   file: string;
   line: number;
-  fn: 'write_event_log' | 'write_event_log_as' | 'unreadable';
+  fn: 'write_event_log' | 'write_event_log_as' | 'write_event_log_client' | 'unreadable';
   action: string | null;
   argument: string;
 };
@@ -25,7 +25,7 @@ function stripComments(text: string): string[] {
 
 const NAME = /write_event_log/gi;
 const DECLARATION = /function\s+("?private"?\.)?$/i;
-const CALL = /^private\.(write_event_log(?:_as)?)\s*\(\s*(?:('[a-z0-9_.]+')|([a-z_][a-z0-9_]*))\s*[,)]/;
+const CALL = /^private\.(write_event_log(?:_as|_client)?)\s*\(\s*(?:('[a-z0-9_.]+')|([a-z_][a-z0-9_]*))\s*[,)]/;
 
 export function findEventLogWrites(migrationsDir: string): EventLogWrite[] {
   const files = readdirSync(migrationsDir, { withFileTypes: true })
@@ -46,7 +46,7 @@ export function findEventLogWrites(migrationsDir: string): EventLogWrite[] {
         const rest = text.slice(prefixed);
         const call = CALL.exec(rest);
         if (call && prefixed !== at) {
-          const fn = call[1] as 'write_event_log' | 'write_event_log_as';
+          const fn = call[1] as EventLogWrite['fn'];
           if (call[2] !== undefined) {
             out.push({ file, line: i + 1, fn, action: call[2].slice(1, -1), argument: call[2] });
           } else {

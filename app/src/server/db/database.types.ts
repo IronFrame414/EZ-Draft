@@ -1853,14 +1853,14 @@ isOneToOne: false
                   ]
                 },"render": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"camera_view_id": string | null,"charged_at": string | null,"client_ready_at": string | null,"client_ready_by": string | null,"code": string | null,"cost_usd": number | null,"created_at": string,"created_by": string | null,"design_option_id": string | null,"error_text": string | null,"id": string,"inputs": NonNullable<Json>,"instructions": string | null,"job_id": string | null,"mask": string | null,"model_changed": boolean,"model_checked_at": string | null,"model_version_id": string,"name": string | null,"output_path": string | null,"preview_path": string | null,"previous_render_id": string | null,"price_usd": number | null,"project_id": string,"ran_on": string | null,"render_no": number,"site_photo_id": string | null,"status": string,"style": string | null,"tenant_id": string,"thumb_path": string | null,"tier": string,"updated_at": string,"visible_object_ids": (string)[]
+                    "approved_at": string | null,"approved_by": string | null,"camera_view_id": string | null,"charged_at": string | null,"client_ready_at": string | null,"client_ready_by": string | null,"code": string | null,"cost_usd": number | null,"created_at": string,"created_by": string | null,"credit_kind": string | null,"credits": number | null,"design_option_id": string | null,"error_text": string | null,"id": string,"inputs": NonNullable<Json>,"instructions": string | null,"job_id": string | null,"mask": string | null,"model_changed": boolean,"model_checked_at": string | null,"model_version_id": string,"name": string | null,"output_path": string | null,"preview_path": string | null,"previous_render_id": string | null,"price_usd": number | null,"project_id": string,"ran_on": string | null,"redo_of": string | null,"render_no": number,"site_photo_id": string | null,"status": string,"style": string | null,"tenant_id": string,"thumb_path": string | null,"tier": string,"updated_at": string,"visible_object_ids": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"camera_view_id"?: string | null,"charged_at"?: string | null,"client_ready_at"?: string | null,"client_ready_by"?: string | null,"code"?: string | null,"cost_usd"?: number | null,"created_at"?: string,"created_by"?: string | null,"design_option_id"?: string | null,"error_text"?: string | null,"id"?: string,"inputs"?: NonNullable<Json>,"instructions"?: string | null,"job_id"?: string | null,"mask"?: string | null,"model_changed"?: boolean,"model_checked_at"?: string | null,"model_version_id": string,"name"?: string | null,"output_path"?: string | null,"preview_path"?: string | null,"previous_render_id"?: string | null,"price_usd"?: number | null,"project_id": string,"ran_on"?: string | null,"render_no": number,"site_photo_id"?: string | null,"status"?: string,"style"?: string | null,"tenant_id": string,"thumb_path"?: string | null,"tier": string,"updated_at"?: string,"visible_object_ids"?: (string)[]
+                    "approved_at"?: string | null,"approved_by"?: string | null,"camera_view_id"?: string | null,"charged_at"?: string | null,"client_ready_at"?: string | null,"client_ready_by"?: string | null,"code"?: string | null,"cost_usd"?: number | null,"created_at"?: string,"created_by"?: string | null,"credit_kind"?: string | null,"credits"?: number | null,"design_option_id"?: string | null,"error_text"?: string | null,"id"?: string,"inputs"?: NonNullable<Json>,"instructions"?: string | null,"job_id"?: string | null,"mask"?: string | null,"model_changed"?: boolean,"model_checked_at"?: string | null,"model_version_id": string,"name"?: string | null,"output_path"?: string | null,"preview_path"?: string | null,"previous_render_id"?: string | null,"price_usd"?: number | null,"project_id": string,"ran_on"?: string | null,"redo_of"?: string | null,"render_no": number,"site_photo_id"?: string | null,"status"?: string,"style"?: string | null,"tenant_id": string,"thumb_path"?: string | null,"tier": string,"updated_at"?: string,"visible_object_ids"?: (string)[]
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"camera_view_id"?: string | null,"charged_at"?: string | null,"client_ready_at"?: string | null,"client_ready_by"?: string | null,"code"?: string | null,"cost_usd"?: number | null,"created_at"?: string,"created_by"?: string | null,"design_option_id"?: string | null,"error_text"?: string | null,"id"?: string,"inputs"?: NonNullable<Json>,"instructions"?: string | null,"job_id"?: string | null,"mask"?: string | null,"model_changed"?: boolean,"model_checked_at"?: string | null,"model_version_id"?: string,"name"?: string | null,"output_path"?: string | null,"preview_path"?: string | null,"previous_render_id"?: string | null,"price_usd"?: number | null,"project_id"?: string,"ran_on"?: string | null,"render_no"?: number,"site_photo_id"?: string | null,"status"?: string,"style"?: string | null,"tenant_id"?: string,"thumb_path"?: string | null,"tier"?: string,"updated_at"?: string,"visible_object_ids"?: (string)[]
+                    "approved_at"?: string | null,"approved_by"?: string | null,"camera_view_id"?: string | null,"charged_at"?: string | null,"client_ready_at"?: string | null,"client_ready_by"?: string | null,"code"?: string | null,"cost_usd"?: number | null,"created_at"?: string,"created_by"?: string | null,"credit_kind"?: string | null,"credits"?: number | null,"design_option_id"?: string | null,"error_text"?: string | null,"id"?: string,"inputs"?: NonNullable<Json>,"instructions"?: string | null,"job_id"?: string | null,"mask"?: string | null,"model_changed"?: boolean,"model_checked_at"?: string | null,"model_version_id"?: string,"name"?: string | null,"output_path"?: string | null,"preview_path"?: string | null,"previous_render_id"?: string | null,"price_usd"?: number | null,"project_id"?: string,"ran_on"?: string | null,"redo_of"?: string | null,"render_no"?: number,"site_photo_id"?: string | null,"status"?: string,"style"?: string | null,"tenant_id"?: string,"thumb_path"?: string | null,"tier"?: string,"updated_at"?: string,"visible_object_ids"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -1917,6 +1917,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "project"
       referencedColumns: ["id","tenant_id"]
+    },{
+      foreignKeyName: "render_redo_of_fkey"
+      columns: ["redo_of"]
+isOneToOne: false
+      referencedRelation: "render"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "render_tenant_id_fkey"
       columns: ["tenant_id"]
@@ -1989,6 +1995,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "render_comment_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"render_credit": {
+                  Row: {
+                    "at": string,"cost_usd": number | null,"credits": number,"extra_usd": number,"id": string,"kind": string,"month": string,"render_id": string | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"cost_usd"?: number | null,"credits": number,"extra_usd"?: number,"id"?: string,"kind": string,"month": string,"render_id"?: string | null,"tenant_id": string
+                  }
+                  Update: {
+                    "at"?: string,"cost_usd"?: number | null,"credits"?: number,"extra_usd"?: number,"id"?: string,"kind"?: string,"month"?: string,"render_id"?: string | null,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "render_credit_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
       referencedRelation: "tenant"
@@ -2881,12 +2907,12 @@ isOneToOne: false
 { Args: { "p_email": string,"p_ip"?: unknown,"p_language": string,"p_name": string,"p_role_id": string,"p_scope": string,"p_secret": string,"p_token_sha256": string }; Returns: Json
                            },
 "create_project":
-{ Args: { "p_address": string,"p_customer_id": string,"p_defaults"?: Json,"p_foreman_membership_id"?: string,"p_name": string,"p_permit_application_date"?: string,"p_scope_of_work": string,"p_scope_trades"?: (string)[],"p_type": string }; Returns: {
+{ Args: { "p_address": string,"p_customer_id": string,"p_defaults"?: Json,"p_foreman_membership_id"?: string,"p_ip"?: unknown,"p_name": string,"p_permit_application_date"?: string,"p_scope_of_work": string,"p_scope_trades"?: (string)[],"p_type": string }; Returns: {
               "project_id": string,"tenant_id": string
             }[]
                            },
 "create_project_with_objects":
-{ Args: { "p_address": string,"p_customer_id": string,"p_defaults"?: Json,"p_foreman_membership_id"?: string,"p_name": string,"p_objects": Json,"p_permit_application_date"?: string,"p_scope_of_work": string,"p_scope_trades"?: (string)[],"p_type": string }; Returns: {
+{ Args: { "p_address": string,"p_customer_id": string,"p_defaults"?: Json,"p_foreman_membership_id"?: string,"p_ip"?: unknown,"p_name": string,"p_objects": Json,"p_permit_application_date"?: string,"p_scope_of_work": string,"p_scope_trades"?: (string)[],"p_type": string }; Returns: {
               "project_id": string,"tenant_id": string
             }[]
                            },
@@ -2981,7 +3007,7 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: boolean
                            },
 "delete_project":
-{ Args: { "p_confirm_name": string,"p_project": string }; Returns: Json
+{ Args: { "p_confirm_name": string,"p_ip"?: unknown,"p_project": string }; Returns: Json
                            },
 "delete_render_comment":
 { Args: { "p_comment": string }; Returns: Json
@@ -3345,6 +3371,18 @@ isOneToOne: false
 "render_allowance_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"render_credit_assign":
+{ Args: { "p_confirm_extra": boolean,"p_redo_of": string,"p_renders": (string)[] }; Returns: Json
+                           },
+"render_credit_quote":
+{ Args: { "p_count": number,"p_redo_of": string,"p_tier": string }; Returns: Json
+                           },
+"render_credit_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"render_extra_usage_read":
+{ Args: { "p_render": string,"p_tenant": string }; Returns: Json
+                           },
 "render_link_object_readable":
 { Args: { "p_name": string }; Returns: boolean
                            },
@@ -3469,7 +3507,7 @@ isOneToOne: false
             }[]
                            },
 "save_cleanup_choices":
-{ Args: { "p_delete": (string)[],"p_keep": Json,"p_lock_epoch": number,"p_project": string }; Returns: Json
+{ Args: { "p_delete": (string)[],"p_ip"?: unknown,"p_keep": Json,"p_lock_epoch": number,"p_project": string }; Returns: Json
                            },
 "save_edge_offer":
 { Args: { "p_choices": (string)[],"p_piece": string,"p_project": string,"p_rates"?: (number)[] }; Returns: Json
@@ -3549,7 +3587,7 @@ isOneToOne: false
 { Args: { "p_alignment": Json,"p_floor": string,"p_project": string,"p_reference": string }; Returns: undefined
                            },
 "set_render_approval":
-{ Args: { "p_action": string,"p_render": string }; Returns: Json
+{ Args: { "p_action": string,"p_ip"?: unknown,"p_render": string }; Returns: Json
                            },
 "set_render_comment_resolved":
 { Args: { "p_comment": string,"p_resolved": boolean }; Returns: Json

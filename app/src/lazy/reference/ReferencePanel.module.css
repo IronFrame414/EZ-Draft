@@ -82,7 +82,7 @@
 
 /* A hidden row is dimmed, as the board's hidden layer rows. */
 .off {
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .off .swatch {
@@ -132,7 +132,7 @@
 
 .count {
   font: 400 var(--ez-text-12) var(--ez-font-mono);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   flex: none;
 }
 
@@ -331,7 +331,7 @@
 .problem {
   margin: 0;
   font-size: var(--ez-text-13);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 /* EZD-906: the action box's convert line, role select and Convert; the Files tab's Convert…. */

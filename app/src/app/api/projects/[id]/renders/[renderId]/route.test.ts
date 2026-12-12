@@ -30,9 +30,14 @@ vi.mock('../../../../../../server/renders/view', () => ({
   renderFullUrl: vi.fn(),
   updateRenderLabel: vi.fn(),
 }));
+// EZD-1714: the route reads the company's credit mode; not on credits unless a test says so.
+vi.mock('../../../../../../server/renders/credits', () => ({
+  loadRenderCredits: vi.fn(async () => ({ mode: 'none' })),
+}));
 
 import type { PermissionKey } from '../../../../../../lib/permissions/catalog';
 import { requireApiPermission } from '../../../../../../server/permissions';
+import { loadRenderCredits } from '../../../../../../server/renders/credits';
 import { readRenderView, renderFullUrl, updateRenderLabel } from '../../../../../../server/renders/view';
 import { GET, PATCH } from './route';
 
@@ -123,5 +128,31 @@ describe('EZD-1111 render view route', () => {
     expect((await patch({ code: 'F02' })).status).toBe(403);
     expect((await patch({ code: 'F02' }, OTHER)).status).toBe(404);
     expect((await patch({})).status).toBe(400);
+  });
+});
+
+// EZD-1714 (AC-EZD-1714-5 "provider cost is never shown to company members"; AC-EZD-1714-4 Worth Properties is not on
+// credits): See company costs does not bring the cost to a company on credits or in its trial.
+describe('EZD-1714 render view route: no provider cost for a company on credits', () => {
+  afterEach(() => vi.clearAllMocks());
+  const withCost = () =>
+    vi.mocked(readRenderView).mockResolvedValue({ id: R, costUsd: 0.12, comments: [] } as never);
+
+  it('AC-EZD-1714-5 on credits, in the trial or with a failed credit read: no costUsd with See company costs', async () => {
+    for (const mode of ['credits', 'trial', 'failed'] as const) {
+      withCost();
+      guard.mockResolvedValueOnce(permitted(['view_projects', 'see_company_costs']));
+      if (mode === 'failed') vi.mocked(loadRenderCredits).mockRejectedValueOnce(new Error('down'));
+      else vi.mocked(loadRenderCredits).mockResolvedValueOnce({ mode } as never);
+      const res = await get();
+      expect(res.status, mode).toBe(200);
+      expect(await res.json(), mode).toEqual({ id: R, comments: [] });
+    }
+  });
+
+  it('AC-EZD-1714-4 a company not on credits keeps the cost with See company costs', async () => {
+    withCost();
+    guard.mockResolvedValueOnce(permitted(['view_projects', 'see_company_costs']));
+    expect(await (await get()).json()).toEqual({ id: R, costUsd: 0.12, comments: [] });
   });
 });

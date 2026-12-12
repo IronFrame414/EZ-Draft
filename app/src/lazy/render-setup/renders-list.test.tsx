@@ -221,6 +221,48 @@ describe('EZD-1110 Renders list', () => {
     expect(list.get().retryFailed).toBeNull();
   });
 
+  it('AC-EZD-1714-2, -4 a Retry refused for credits says why: an extra points to Render setup, a trial shows the notice', async () => {
+    const body: Body = {
+      renders: [row({ id: 'r9', status: 'failed', errorText: 'handler_failed' })],
+      nextRenderNo: 2,
+      retryTiers: ['standard'],
+    };
+    const refusing = (status: number, code: string) =>
+      (async (_url: string, init?: RequestInit) =>
+        init?.method === 'POST'
+          ? Response.json({ error: { code, message_key: 'x' } }, { status })
+          : Response.json(body)) as unknown as typeof fetch;
+
+    const extra = createRendersList({
+      projectId: 'p1',
+      fetchImpl: refusing(409, 'render_extra_confirm'),
+    });
+    await extra.load(null);
+    await extra.retry('r9');
+    extra.stop();
+    expect(extra.get()).toMatchObject({ retryFailed: 'r9', retryRefusal: 'render_extra_confirm' });
+    const extraOut = strip(extra);
+    expect(extraOut).toContain(
+      'This render is extra. Start it from Render setup to confirm the charge.',
+    );
+    expect(extraOut).not.toContain('Couldn&#x27;t retry. Try again.');
+
+    const trial = createRendersList({ projectId: 'p1', fetchImpl: refusing(403, 'render_trial') });
+    await trial.load(null);
+    await trial.retry('r9');
+    trial.stop();
+    expect(trial.get().retryRefusal).toBe('render_trial');
+    expect(strip(trial)).toContain('Renders aren&#x27;t included in the free trial.');
+
+    // Any other refusal keeps the generic message.
+    const other = createRendersList({ projectId: 'p1', fetchImpl: refusing(409, 'render_not_failed') });
+    await other.load(null);
+    await other.retry('r9');
+    other.stop();
+    expect(other.get()).toMatchObject({ retryFailed: 'r9', retryRefusal: null });
+    expect(strip(other)).toContain('Couldn&#x27;t retry. Try again.');
+  });
+
   it('S08 States: while a row runs the list is read again, and stops once none does', async () => {
     vi.useFakeTimers();
     try {

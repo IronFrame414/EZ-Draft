@@ -90,7 +90,7 @@ test.describe('EZD-209 typed dimension bar', () => {
     await page.mouse.move(r.x + 400, r.y + 300);
     await page.keyboard.type('12 6');
     await page.keyboard.press('Enter');
-    const red = await probe(page, 'color: var(--ez-red)');
+    const red = await probe(page, 'color: var(--ez-red-text)');
     const redBorder = await probe(page, 'border-top-color: var(--ez-red)');
     await expect(id(page, 'typed-bar-error')).toHaveText(EN['office.length.refused']!);
     await expect(id(page, 'typed-bar-error')).toHaveCSS('color', red.color!);

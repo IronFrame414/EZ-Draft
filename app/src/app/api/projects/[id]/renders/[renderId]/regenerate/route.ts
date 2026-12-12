@@ -21,6 +21,7 @@ import { reportError } from '../../../../../../../server/errors/report';
 import { reportRouteFailure } from '../../../../../../../server/errors/route-failure';
 import { emit } from '../../../../../../../server/events';
 import { requireApiPermission, requirePermission } from '../../../../../../../server/permissions';
+import { creditRefusal } from '../../../../../../../server/renders/credits';
 import {
   FIX_INSTRUCTION_MAX,
   queueFix,
@@ -65,6 +66,10 @@ function refusal(code: Extract<RegenerateResult, { ok: false }>['code']): Respon
 }
 
 async function failure(e: unknown): Promise<Response> {
+  // EZD-1714: the database's credit backstop (a trialing company; an extra, which only Generate and Redo confirm).
+  const credit = typeof e === 'object' && e !== null ? creditRefusal(e as { code?: string }) : null;
+  if (credit?.code === 'render_trial') return fail(403, 'render_trial', 'office.render_setup.trial');
+  if (credit?.code === 'render_extra_confirm') return fail(409, 'render_extra_confirm', 'office.render_setup.extra.refused');
   if (e instanceof StorageError && (e.code === 'upload_refused' || e.code === 'permission_denied'))
     return fail(403, 'permission_denied', 'error.not_authorized');
   const ended = await endedSessionResponse(e);
