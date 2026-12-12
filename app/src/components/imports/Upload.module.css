@@ -131,7 +131,7 @@
 .empty {
   margin: 0;
   font-size: var(--ez-text-12);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 @media (hover: hover) {

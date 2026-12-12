@@ -88,7 +88,7 @@
 .input {
   padding: 6px 8px;
   font-size: var(--ez-text-13);
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-8);
 }
 
@@ -113,7 +113,7 @@
 .button {
   color: var(--ez-ink);
   background: var(--ez-surface);
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
 }
 
 .primary {

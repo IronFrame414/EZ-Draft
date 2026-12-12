@@ -53,7 +53,7 @@
 }
 
 .error {
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .tab {

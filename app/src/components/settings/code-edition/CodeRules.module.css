@@ -228,7 +228,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
   cursor: pointer;
 }
 .detailScroll {

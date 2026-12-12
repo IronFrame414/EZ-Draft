@@ -173,7 +173,7 @@ describe('EZD-012a ToolRail CSS', () => {
     expect(rules.filter((r) => r.sel.includes('.tip'))).toHaveLength(3);
     const key = block('.key');
     expect(key).toContain('font-family: var(--ez-font-mono)');
-    expect(key).toContain('color: var(--ez-slate-300)');
+    expect(key).toContain('color: var(--ez-border-hover)');
   });
 });
 

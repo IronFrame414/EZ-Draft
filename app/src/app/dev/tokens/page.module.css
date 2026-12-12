@@ -65,3 +65,32 @@
   align-items: center;
   gap: 8px;
 }
+
+/* EZD-2139: text tokens on white and on the panel colour with their ratios. */
+.contrast {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: var(--ez-body-gap);
+}
+
+.contrastRow {
+  display: grid;
+  grid-template-columns: 200px 120px 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.contrastSample {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+}
+
+.ratio {
+  font-family: var(--ez-font-mono);
+  color: var(--ez-ink);
+}

@@ -68,7 +68,7 @@
   width: 100%;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 8px;
   background: var(--ez-surface);
   color: var(--ez-ink);
@@ -151,7 +151,7 @@ button.row {
 .small {
   min-height: 32px;
   padding: 4px 12px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 999px;
   background: var(--ez-surface);
   color: var(--ez-ink);
@@ -405,7 +405,7 @@ button.row {
 .nameInput {
   min-height: 36px;
   padding: 4px 8px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 6px;
   font: inherit;
   font-size: var(--ez-text-13);
@@ -582,7 +582,7 @@ button.row {
   width: 100%;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 8px;
   background: var(--ez-surface);
   color: var(--ez-ink);
@@ -628,7 +628,7 @@ button.row {
   gap: 6px;
   min-height: 32px;
   padding: 4px 12px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 999px;
   background: var(--ez-surface);
   color: var(--ez-ink);
@@ -856,7 +856,7 @@ button.row {
   gap: 12px;
   min-height: 48px;
   padding: 10px 14px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 10px;
   background: var(--ez-surface);
   color: var(--ez-ink);
@@ -908,7 +908,7 @@ button.row {
 .countSelect {
   min-height: 32px;
   padding: 2px 8px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 6px;
   background: var(--ez-surface);
   font: inherit;
@@ -1064,7 +1064,7 @@ button.row {
   flex: none;
   min-height: 32px;
   padding: 4px 12px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: 8px;
   background: var(--ez-surface);
   color: var(--ez-cobalt);

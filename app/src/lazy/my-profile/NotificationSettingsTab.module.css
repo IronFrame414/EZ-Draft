@@ -45,7 +45,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--ez-radius-999);
-  background: var(--ez-border-hover);
+  background: var(--ez-input-outline);
   cursor: pointer;
 }
 

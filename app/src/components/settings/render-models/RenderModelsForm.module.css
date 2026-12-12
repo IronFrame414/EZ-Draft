@@ -146,7 +146,7 @@
   border: 1px solid var(--ez-border);
   border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   font-family: var(--ez-font-mono);
   font-size: var(--ez-text-14);
 }
@@ -235,7 +235,7 @@
   color: var(--ez-ink);
 }
 .useOf {
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 .bar {
   height: 6px;
@@ -391,7 +391,7 @@
   padding-bottom: 2px;
   font-size: var(--ez-text-11);
   font-weight: 600;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }

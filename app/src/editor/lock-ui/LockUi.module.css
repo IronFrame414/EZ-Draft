@@ -108,5 +108,5 @@
 .pausedNote {
   margin: 0;
   font-size: var(--ez-text-13);
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }

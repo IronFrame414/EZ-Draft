@@ -351,11 +351,11 @@
 /* EZD-1416: auto-filled length (grey), closure badge, keypad (board S17bFieldMeasure). */
 
 .wallLengthAuto {
-  fill: var(--ez-slate-400);
+  fill: var(--ez-slate-500);
 }
 
 .fieldAuto {
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .closure {

@@ -31,7 +31,7 @@
   justify-content: center;
   min-width: 32px;
   min-height: 32px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
   color: var(--ez-slate-700);
@@ -151,7 +151,7 @@
   gap: 6px;
   min-height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
   color: var(--ez-ink);

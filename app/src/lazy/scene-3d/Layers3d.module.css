@@ -37,7 +37,7 @@
 }
 
 .off {
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .swatch {
@@ -77,11 +77,11 @@
 }
 
 .full {
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .off .eye {
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 /* Panel3d: the rows scroll above the sync footer, which sits at the left panel's foot. */

@@ -49,7 +49,7 @@
 
 .key {
   font-family: var(--ez-font-mono);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .item:disabled {

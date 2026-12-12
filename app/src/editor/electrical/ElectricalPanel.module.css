@@ -34,7 +34,7 @@
 
 .units {
   font: 400 var(--ez-text-11) var(--ez-font-mono);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   flex: none;
 }
 

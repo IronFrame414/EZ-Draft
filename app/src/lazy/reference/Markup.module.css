@@ -44,7 +44,7 @@
 
 .tool[aria-pressed='true'] {
   background: var(--ez-red-tint);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .tool:disabled {
@@ -170,7 +170,7 @@
 }
 
 .bubbleHead {
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .label {
@@ -178,7 +178,7 @@
   transform: translate(-50%, -50%);
   white-space: nowrap;
   font-size: var(--ez-text-12);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
   pointer-events: auto;
 }
 
@@ -218,7 +218,7 @@
   font: inherit;
   font-size: var(--ez-text-14);
   padding: 4px 6px;
-  border: 1px solid var(--ez-divider);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-8);
 }
 

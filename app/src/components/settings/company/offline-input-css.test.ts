@@ -43,7 +43,7 @@ describe('EZD-242 offline input look', () => {
     }));
     expect(rules.map((r) => r.sel)).toEqual(['.offline:read-only']);
     expect([...rules[0].decls].sort()).toEqual(
-      ['background-color: var(--ez-surface-sunken)', 'color: var(--ez-slate-300)'].sort(),
+      ['background-color: var(--ez-surface-sunken)', 'color: var(--ez-slate-500)'].sort(),
     );
 
     // C10 for this file: no literal colour, only var(--ez-*) from tokens.css.
@@ -52,7 +52,7 @@ describe('EZD-242 offline input look', () => {
 
     // The tokens the rule uses hold the spec values (tokens.css lines 10 and 54).
     expect(tokenValue('--ez-surface-sunken')).toBe('#fbfbfc');
-    expect(tokenValue('--ez-slate-300')).toBe('#9aa3af');
+    expect(tokenValue('--ez-slate-500')).toBe('#5e6672');
   });
 
   it('EZD-242 U2 customer dialog Save has the disabled look: Customers.module.css .saveButton:disabled sets opacity 0.45', () => {

@@ -251,7 +251,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 18px 12px;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .chipWrap {
@@ -317,7 +317,7 @@
 
 .handle {
   width: 24px;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   cursor: grab;
 }
 

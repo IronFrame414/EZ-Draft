@@ -26,13 +26,13 @@
 }
 
 .title svg {
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .count {
   font-family: var(--ez-font-mono);
   font-weight: 400;
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
   white-space: nowrap;
 }
 
@@ -168,7 +168,7 @@
 }
 
 .none {
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
 }
 
 .note {
@@ -185,7 +185,7 @@
 
 .note svg {
   flex: none;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .pager {
@@ -275,7 +275,7 @@
 .fieldError {
   margin: 0;
   font-size: var(--ez-text-12);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .footer {

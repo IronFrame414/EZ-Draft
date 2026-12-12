@@ -123,7 +123,7 @@
 .hint {
   margin: 0;
   font-size: var(--ez-text-12);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 
 .hint a {
@@ -193,7 +193,7 @@
 
 .fieldError {
   font-size: var(--ez-text-12);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 /* Decided "Disabled buttons": this page only; StateButton.module.css is unchanged (S15bTitleBlock disabled

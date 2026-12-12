@@ -36,7 +36,7 @@
 .count {
   font-family: var(--ez-font-mono);
   font-size: var(--ez-text-12);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 .body {
   flex: 1;
@@ -120,7 +120,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 .categoryCell > span:not(.badge) {
   color: var(--ez-ink);
@@ -162,12 +162,12 @@
 .rowError {
   display: block;
   font-size: var(--ez-text-11-5);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 .error {
   margin: 0;
   font-size: var(--ez-text-13);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 .remove {
   display: inline-flex;
@@ -178,7 +178,7 @@
   border: 0;
   padding: 0;
   background: none;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   cursor: pointer;
 }
 .add {
@@ -243,7 +243,7 @@
   border: 0;
   padding: 0;
   background: none;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   cursor: pointer;
 }
 .addChip {
@@ -352,7 +352,7 @@
   border-top: 1px solid var(--ez-divider);
   padding-top: 6px;
   font-size: var(--ez-text-13);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 .archivedRow > span {
   display: inline-flex;
@@ -389,7 +389,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 .markupInput .input {
   width: 64px;

@@ -117,7 +117,7 @@
   border: 0;
   padding: 0;
   border-radius: var(--ez-radius-999);
-  background: var(--ez-border);
+  background: var(--ez-input-outline);
   cursor: pointer;
 }
 .switch::after {
@@ -257,7 +257,7 @@
 }
 .drawingLabel {
   font-size: var(--ez-text-9);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 .tb {
   /* The width is TITLE_BLOCK_COLUMN (lib/title-block), set inline: the zoom (EZD-1991) frames that column. */
@@ -335,7 +335,7 @@
   justify-content: center;
   min-height: 48px;
   border: 1px dashed var(--ez-slate-400);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   text-align: center;
 }
 .tbSheet {

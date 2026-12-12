@@ -24,7 +24,7 @@
 
 .sizeIcon {
   display: inline-flex;
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .section .action {
@@ -41,5 +41,5 @@
 .alert {
   margin: 0;
   font-size: var(--ez-text-13);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }

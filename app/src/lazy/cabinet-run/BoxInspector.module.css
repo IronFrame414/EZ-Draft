@@ -54,7 +54,7 @@
 }
 
 .pill_demo {
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .pill_existing {
@@ -121,7 +121,7 @@
 
 .refused {
   font-size: var(--ez-text-12);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .section {

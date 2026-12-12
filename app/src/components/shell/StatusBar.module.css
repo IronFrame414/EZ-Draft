@@ -42,7 +42,7 @@
 
 .label {
   flex: none;
-  color: var(--ez-slate-300);
+  color: var(--ez-slate-500);
   white-space: nowrap;
 }
 

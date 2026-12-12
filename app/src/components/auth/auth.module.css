@@ -133,7 +133,7 @@
 .error {
   margin: 0;
   font-size: var(--ez-text-14);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 
 .link {

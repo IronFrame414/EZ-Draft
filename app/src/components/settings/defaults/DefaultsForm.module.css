@@ -70,7 +70,7 @@
   margin-left: auto;
   font-size: var(--ez-text-11-5);
   font-weight: 400;
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 .row {
   display: flex;
@@ -88,7 +88,7 @@
 }
 .hint {
   font-size: var(--ez-text-11);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 .control {
   flex: none;
@@ -115,7 +115,7 @@
   box-shadow: 0 0 0 3px var(--ez-cobalt-tint);
 }
 .input::placeholder {
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
   font-family: inherit;
 }
 .inputError {
@@ -132,7 +132,7 @@
 }
 .notSet {
   font-size: var(--ez-text-11-5);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 .segment {
   display: inline-flex;
@@ -172,7 +172,7 @@
 }
 .rowError {
   font-size: var(--ez-text-11-5);
-  color: var(--ez-red);
+  color: var(--ez-red-text);
 }
 .noMatch {
   font-size: var(--ez-text-13);
@@ -200,7 +200,7 @@
 }
 .lengthsHint {
   font-size: var(--ez-text-12);
-  color: var(--ez-slate-400);
+  color: var(--ez-slate-500);
 }
 .spacer {
   flex: 1;
