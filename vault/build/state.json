@@ -5481,7 +5481,7 @@
       "tries": 3
     }
   },
-  "red_streak": 2,
+  "red_streak": 3,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5623,7 +5623,7 @@
     "EZD-2149": 3,
     "EZD-2142": 1,
     "EZD-2150": 1,
-    "EZD-2151": 1
+    "EZD-2151": 2
   },
   "retry_log": {
     "EZD-116": {
@@ -6301,9 +6301,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2151": {
-      "ts": "2026-12-12T15:16:10Z",
-      "reason": "builder timed out after 90 min with no commits",
-      "try": 1,
+      "ts": "2026-12-12T18:16:14Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 2,
       "model": "claude-fable-5-2"
     }
   },
@@ -6316,10 +6316,6 @@
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 43980,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
           "pgid": 60856,
           "boot": "2026-12-01T14:50:02Z"
         },
@@ -6330,26 +6326,13 @@
         {
           "pgid": 59959,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-2151": {
-      "lane": 4,
-      "title": "Fix: the benchmark project race test D3 (EZD-236) no longer fails on lane gates when the database is busy",
-      "started": "2026-12-12T15:17:20Z",
-      "develop": "6aae5c409",
-      "model": "claude-fable-5-2",
-      "groups": [
+        },
         {
-          "pgid": 15852,
+          "pgid": 71674,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 197,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 86112,
+          "pgid": 73764,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -6371,6 +6354,19 @@
         },
         {
           "pgid": 53153,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2138": {
+      "lane": 1,
+      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
+      "started": "2026-12-12T17:57:25Z",
+      "develop": "2c06a054e",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 56994,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
