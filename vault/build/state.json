@@ -5466,21 +5466,7 @@
       "lane": 2
     }
   ],
-  "set_aside": {
-    "EZD-2149": {
-      "title": "Fix: the RLS audit test T16 (EZD-006) no longer fails on lane gates when the database is busy",
-      "ts": "2026-12-12T17:57:20Z",
-      "reason": "check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)",
-      "detail": " 0, b: 0 },\n  blendAlpha: 0,\n  depthFunc: 3,\n  depthTest: true,\n  depthWrite: true,\n  stencilWriteMask: 255,\n  stencilFunc: 519,\n  stencilRef: 0,\n  stencilFuncMask: 255,\n  stencilFail: 7680,\n  stencilZFail: 7680,\n  stencilZPass: 7680,\n  stencilWrite: false,\n  clippingPlanes: null,\n  clipIntersection: false,\n  clipShadows: false,\n  shadowSide: null,\n  colorWrite: true,\n  precision: null,\n  polygonOffset: false,\n  polygonOffsetFactor: 0,\n  polygonOffsetUnits: 0,\n  dithering: false,\n  alphaToCoverage: false,\n  premultipliedAlpha: false,\n  forceSinglePass: false,\n  allowOverride: true,\n  visible: true,\n  toneMapped: true,\n  userData: {},\n  version: 0,\n  _alphaTest: 0,\n  isMeshStandardMaterial: true,\n  defines: { STANDARD: '' },\n  color: Color { isColor: true, r: 1, g: 1, b: 1 },\n  roughness: 0.9,\n  metalness: 0,\n  map: null,\n  lightMap: null,\n  lightMapIntensity: 1,\n  aoMap: null,\n  aoMapIntensity: 1,\n  emissive: Color { isColor: true, r: 0, g: 0, b: 0 },\n  emissiveIntensity: 1,\n  emissiveMap: null,\n  bumpMap: null,\n  bumpScale: 1,\n  normalMap: null,\n  normalMapType: 0,\n  normalScale: Vector2 { x: 1, y: 1 },\n  displacementMap: null,\n  displacementScale: 1,\n  displacementBias: 0,\n  roughnessMap: null,\n  metalnessMap: null,\n  alphaMap: null,\n  envMap: null,\n  envMapRotation: Euler { isEuler: true, _x: 0, _y: 0, _z: 0, _order: 'XYZ' },\n  envMapIntensity: 1,\n  wireframe: false,\n  wireframeLinewidth: 1,\n  wireframeLinecap: 'round',\n  wireframeLinejoin: 'round',\n  flatShading: false,\n  fog: true\n}\nstderr | src/lazy/exporters/usdz.test.ts > EZD-1014 USDZ export > is in metres with Y up, and a 120\" wall spans 3.048 m in its points\nTHREE.USDZExporter: USDZ does not support double sided materials MeshStandardMaterial {\n  isMaterial: true,\n  uuid: '46d269f6-4ea1-4542-b7a9-b20f33de8b57',\n  name: '',\n  type: 'MeshStandardMaterial',\n  blending: 1,\n  side: 2,\n  vertexColors: false,\n  opacity: 1,\n  transparent: false,\n  alphaHash: false,\n  blendSrc: 204,\n  blendDst: 205,\n  blendEquation: 100,\n  blendSrcAlpha: null,\n  blendDstAlpha: null,\n  blendEquationAlpha: null,\n  blendColor: Color { isColor: true, r: 0, g: 0, b: 0 },\n  blendAlpha: 0,\n  depthFunc: 3,\n  depthTest: true,\n  depthWrite: true,\n  stencilWriteMask: 255,\n  stencilFunc: 519,\n  stencilRef: 0,\n  stencilFuncMask: 255,\n  stencilFail: 7680,\n  stencilZFail: 7680,\n  stencilZPass: 7680,\n  stencilWrite: false,\n  clippingPlanes: null,\n  clipIntersection: false,\n  clipShadows: false,\n  shadowSide: null,\n  colorWrite: true,\n  precision: null,\n  polygonOffset: false,\n  polygonOffsetFactor: 0,\n  polygonOffsetUnits: 0,\n  dithering: false,\n  alphaToCoverage: false,\n  premultipliedAlpha: false,\n  forceSinglePass: false,\n  allowOverride: true,\n  visible: true,\n  toneMapped: true,\n  userData: {},\n  version: 0,\n  _alphaTest: 0,\n  isMeshStandardMaterial: true,\n  defines: { STANDARD: '' },\n  color: Color { isColor: true, r: 1, g: 1, b: 1 },\n  roughness: 0.9,\n  metalness: 0,\n  map: null,\n  lightMap: null,\n  lightMapIntensity: 1",
-      "branch": "t/EZD-2149",
-      "worktree": ".claude/worktrees/EZD-2149",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": true,
-      "attempt": 3,
-      "tries": 3
-    }
-  },
+  "set_aside": {},
   "red_streak": 3,
   "push_pending": true,
   "trial_report_written": true,
@@ -5622,7 +5608,7 @@
     "EZD-2140": 1,
     "EZD-2149": 3,
     "EZD-2142": 1,
-    "EZD-2150": 1,
+    "EZD-2150": 2,
     "EZD-2151": 2
   },
   "retry_log": {
@@ -6295,9 +6281,9 @@
       "model": "claude-opus-5-5"
     },
     "EZD-2150": {
-      "ts": "2026-12-12T14:18:08Z",
-      "reason": "builder timed out after 90 min with no commits",
-      "try": 1,
+      "ts": "2026-12-12T20:16:32Z",
+      "reason": "review still failing after 2 fix rounds",
+      "try": 2,
       "model": "claude-fable-5-2"
     },
     "EZD-2151": {
@@ -6308,35 +6294,6 @@
     }
   },
   "running": {
-    "EZD-2150": {
-      "lane": 2,
-      "title": "Fix: the render link database tests (EZD-1213) no longer fail on lane gates when the database and Storage are busy",
-      "started": "2026-12-12T14:19:24Z",
-      "develop": "cc3c20f16",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 60856,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 92983,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 59959,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 71674,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 73764,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2152": {
       "lane": 3,
       "title": "Fix: the editor tab screen-state browser tests no longer fail on lane gates when the machine is busy",
@@ -6355,6 +6312,14 @@
         {
           "pgid": 53153,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 44774,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 39980,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -6368,11 +6333,15 @@
         {
           "pgid": 56994,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 60593,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-12T12:18:55Z",
+  "advisories_checked_at": "2026-12-12T18:19:01Z",
   "hold": {},
   "perf_trend_at": "2026-12-12T13:44:38Z",
   "set_aside_history": [
@@ -6675,6 +6644,13 @@
       "reason": "check red after merging newer develop (try 4 (retried), claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)",
       "set_aside_ts": "2026-12-12T16:08:59Z",
       "retried_ts": "2026-12-12T16:17:59Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2149",
+      "reason": "check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-12T17:57:20Z",
+      "retried_ts": "2026-12-12T18:17:54Z",
       "by": "josh"
     }
   ],

@@ -3,123 +3,13 @@
 Tickets set aside after a failed try. A failed try is assessed and retried on Fable; a ticket is set aside only when its assessment says it needs a fact nobody in the repo can supply or a design decision only Josh can make (needs Josh), or after its third failed try (for overwatch: fix the blocker and retry). Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-## EZD-2149 · Fix: the RLS audit test T16 (EZD-006) no longer fails on lane gates when the database is busy
-- When: 2026-12-12T17:57:20Z
-- Reason: check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)
-- For: for overwatch: fix the blocker and retry
-- Assessment (needs a fact or a design decision only Josh has?): no · vault/plans/EZD-2149.md, Attempt 3
-- Branch: t/EZD-2149 · worktree: .claude/worktrees/EZD-2149
-- Last output:
-```
- 0, b: 0 },
-  blendAlpha: 0,
-  depthFunc: 3,
-  depthTest: true,
-  depthWrite: true,
-  stencilWriteMask: 255,
-  stencilFunc: 519,
-  stencilRef: 0,
-  stencilFuncMask: 255,
-  stencilFail: 7680,
-  stencilZFail: 7680,
-  stencilZPass: 7680,
-  stencilWrite: false,
-  clippingPlanes: null,
-  clipIntersection: false,
-  clipShadows: false,
-  shadowSide: null,
-  colorWrite: true,
-  precision: null,
-  polygonOffset: false,
-  polygonOffsetFactor: 0,
-  polygonOffsetUnits: 0,
-  dithering: false,
-  alphaToCoverage: false,
-  premultipliedAlpha: false,
-  forceSinglePass: false,
-  allowOverride: true,
-  visible: true,
-  toneMapped: true,
-  userData: {},
-  version: 0,
-  _alphaTest: 0,
-  isMeshStandardMaterial: true,
-  defines: { STANDARD: '' },
-  color: Color { isColor: true, r: 1, g: 1, b: 1 },
-  roughness: 0.9,
-  metalness: 0,
-  map: null,
-  lightMap: null,
-  lightMapIntensity: 1,
-  aoMap: null,
-  aoMapIntensity: 1,
-  emissive: Color { isColor: true, r: 0, g: 0, b: 0 },
-  emissiveIntensity: 1,
-  emissiveMap: null,
-  bumpMap: null,
-  bumpScale: 1,
-  normalMap: null,
-  normalMapType: 0,
-  normalScale: Vector2 { x: 1, y: 1 },
-  displacementMap: null,
-  displacementScale: 1,
-  displacementBias: 0,
-  roughnessMap: null,
-  metalnessMap: null,
-  alphaMap: null,
-  envMap: null,
-  envMapRotation: Euler { isEuler: true, _x: 0, _y: 0, _z: 0, _order: 'XYZ' },
-  envMapIntensity: 1,
-  wireframe: false,
-  wireframeLinewidth: 1,
-  wireframeLinecap: 'round',
-  wireframeLinejoin: 'round',
-  flatShading: false,
-  fog: true
-}
-stderr | src/lazy/exporters/usdz.test.ts > EZD-1014 USDZ export > is in metres with Y up, and a 120" wall spans 3.048 m in its points
-THREE.USDZExporter: USDZ does not support double sided materials MeshStandardMaterial {
-  isMaterial: true,
-  uuid: '46d269f6-4ea1-4542-b7a9-b20f33de8b57',
-  name: '',
-  type: 'MeshStandardMaterial',
-  blending: 1,
-  side: 2,
-  vertexColors: false,
-  opacity: 1,
-  transparent: false,
-  alphaHash: false,
-  blendSrc: 204,
-  blendDst: 205,
-  blendEquation: 100,
-  blendSrcAlpha: null,
-  blendDstAlpha: null,
-  blendEquationAlpha: null,
-  blendColor: Color { isColor: true, r: 0, g: 0, b: 0 },
-  blendAlpha: 0,
-  depthFunc: 3,
-  depthTest: true,
-  depthWrite: true,
-  stencilWriteMask: 255,
-  stencilFunc: 519,
-  stencilRef: 0,
-  stencilFuncMask: 255,
-  stencilFail: 7680,
-  stencilZFail: 7680,
-  stencilZPass: 7680,
-  stencilWrite: false,
-  clippingPlanes: null,
-  clipIntersection: false,
-  clipShadows: false,
-  shadowSide: null,
-  colorWrite: true,
-  
-```
+None.
 
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
 | --- | --- | --- | --- | --- |
+| EZD-2149 | 2026-12-12T17:57:20Z | 2026-12-12T18:17:54Z | josh | check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry) |
 | EZD-2138 | 2026-12-12T16:08:59Z | 2026-12-12T16:17:59Z | josh | check red after merging newer develop (try 4 (retried), claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry) |
 | EZD-2138 | 2026-12-12T09:45:19Z | 2026-12-12T09:48:58Z | josh | check still red after 2 fix rounds (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry) |
 | EZD-611b | 2026-12-02T06:37:05Z | 2026-12-02T06:55:05Z | overwatch | develop kept moving: 3 merge rounds (try 3 of 3, claude-fable-5-2; earlier: develop kept moving: 3 merge rounds; for overwatch: fix the blocker and retry) |
@@ -139,4 +29,3 @@ THREE.USDZExporter: USDZ does not support double sided materials MeshStandardMat
 | EZD-641 | 2026-12-01T02:08:56Z | 2026-12-01T02:30:21Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |
 | EZD-2049 | 2026-12-01T01:15:49Z | 2026-12-01T01:30:42Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |
 | EZD-1713 | 2026-11-30T07:42:34Z | 2026-11-30T22:32:56Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |
-| EZD-738 | 2026-11-30T19:54:11Z | 2026-11-30T22:26:21Z | josh | check red after merging newer develop (first try: check red after merging newer develop) |
