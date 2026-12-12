@@ -5584,7 +5584,8 @@
     "EZD-2137": 1,
     "EZD-2138": 2,
     "EZD-2097": 1,
-    "EZD-2141": 1
+    "EZD-2141": 1,
+    "EZD-2145": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6224,6 +6225,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2145": {
+      "ts": "2026-12-12T07:23:16Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
@@ -6248,23 +6255,6 @@
         }
       ]
     },
-    "EZD-2145": {
-      "lane": 4,
-      "title": "The \"Create change orders\" switch is hidden until EZ Binder is connected",
-      "started": "2026-12-12T04:57:22Z",
-      "develop": "b2e58513b",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 30242,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 65777,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2138": {
       "lane": 1,
       "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
@@ -6278,6 +6268,19 @@
         },
         {
           "pgid": 85205,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2137": {
+      "lane": 2,
+      "title": "Fix: on an iPad in landscape the tool rail's More tools button is no longer covered by the Assistant button",
+      "started": "2026-12-12T06:48:04Z",
+      "develop": "106b11056",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 87461,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
