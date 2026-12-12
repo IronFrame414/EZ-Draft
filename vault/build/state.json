@@ -5596,7 +5596,8 @@
     "EZD-2141": 1,
     "EZD-2145": 1,
     "EZD-2144": 1,
-    "EZD-2140": 1
+    "EZD-2140": 1,
+    "EZD-2149": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6254,6 +6255,12 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2149": {
+      "ts": "2026-12-12T11:15:25Z",
+      "reason": "builder timed out after 90 min with no commits",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
@@ -6274,15 +6281,28 @@
         }
       ]
     },
-    "EZD-2149": {
-      "lane": 1,
-      "title": "Fix: the RLS audit test T16 (EZD-006) no longer fails on lane gates when the database is busy",
-      "started": "2026-12-12T09:45:22Z",
-      "develop": "021a212fa",
+    "EZD-2138": {
+      "lane": 3,
+      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
+      "started": "2026-12-12T11:11:49Z",
+      "develop": "70ec3a6a6",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 61184,
+          "pgid": 26500,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2142": {
+      "lane": 4,
+      "title": "Field measure shows drawing and keypad side by side on any iPad, either way up",
+      "started": "2026-12-12T11:11:58Z",
+      "develop": "70ec3a6a6",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 26502,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
