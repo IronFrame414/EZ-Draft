@@ -5440,7 +5440,7 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 0,
+  "red_streak": 1,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5573,7 +5573,7 @@
     "EZD-2095": 1,
     "EZD-2090": 1,
     "EZD-2137": 1,
-    "EZD-2138": 1,
+    "EZD-2138": 2,
     "EZD-2097": 1,
     "EZD-2141": 1
   },
@@ -6199,9 +6199,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2138": {
-      "ts": "2026-12-12T02:39:35Z",
-      "reason": "builder timed out after 90 min with no commits",
-      "try": 1,
+      "ts": "2026-12-12T05:11:26Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 2,
       "model": "claude-fable-5-2"
     },
     "EZD-2097": {
@@ -6236,26 +6236,9 @@
         {
           "pgid": 94517,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-2138": {
-      "lane": 1,
-      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
-      "started": "2026-12-12T02:41:00Z",
-      "develop": "62125ee0b",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 10322,
-          "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 98200,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 81701,
+          "pgid": 32656,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -6269,6 +6252,19 @@
       "groups": [
         {
           "pgid": 17979,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2145": {
+      "lane": 4,
+      "title": "The \"Create change orders\" switch is hidden until EZ Binder is connected",
+      "started": "2026-12-12T04:57:22Z",
+      "develop": "b2e58513b",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 30242,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
