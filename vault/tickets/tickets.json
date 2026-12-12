@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 993,
+ "count": 994,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -30924,6 +30924,26 @@
     "AC-EZD-2149-2",
     "AC-EZD-2149-3",
     "AC-EZD-2149-4"
+   ],
+   "acs_source": "overwatch-2026-12-12a"
+  },
+  {
+   "id": "EZD-2150",
+   "phase": 10,
+   "title": "Fix: the render link database tests (EZD-1213) no longer fail on lane gates when the database and Storage are busy",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-12: tests in app/src/server/renders/render-link.db.test.ts failed on the lane gates of at least six unrelated tickets (EZD-2088 2026-12-11 18:51Z, EZD-2094 22:15Z, EZD-2097 23:27Z, EZD-2138 12-12 05:12Z and 06:44Z, EZD-2144 06:16Z; vault/build/loop.log detail lines). Different tests in the file fail each time (lines 245 'Copy link makes a new link each press', 267, 282, 303, 363), which points at the file's shared setup or its Storage writes (the labelled image upload and download) running slow under load from the other lanes, not at one test's logic. The failure text was not kept; reproduce it under load first (for example run the database tests at the lane's full concurrency, or with other lanes' gates running) and record the real error. Fix the cause in the render link code, the test's setup or the shared harness (for example wait on the right thing, avoid a race between tests in the file, or stop depending on timing), not by raising a timeout.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2150-1",
+    "AC-EZD-2150-2",
+    "AC-EZD-2150-3",
+    "AC-EZD-2150-4"
    ],
    "acs_source": "overwatch-2026-12-12a"
   }
