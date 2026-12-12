@@ -5466,7 +5466,21 @@
       "lane": 2
     }
   ],
-  "set_aside": {},
+  "set_aside": {
+    "EZD-2138": {
+      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
+      "ts": "2026-12-12T16:08:59Z",
+      "reason": "check red after merging newer develop (try 4 (retried), claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)",
+      "detail": " transparent: false,\n  alphaHash: false,\n  blendSrc: 204,\n  blendDst: 205,\n  blendEquation: 100,\n  blendSrcAlpha: null,\n  blendDstAlpha: null,\n  blendEquationAlpha: null,\n  blendColor: Color { isColor: true, r: 0, g: 0, b: 0 },\n  blendAlpha: 0,\n  depthFunc: 3,\n  depthTest: true,\n  depthWrite: true,\n  stencilWriteMask: 255,\n  stencilFunc: 519,\n  stencilRef: 0,\n  stencilFuncMask: 255,\n  stencilFail: 7680,\n  stencilZFail: 7680,\n  stencilZPass: 7680,\n  stencilWrite: false,\n  clippingPlanes: null,\n  clipIntersection: false,\n  clipShadows: false,\n  shadowSide: null,\n  colorWrite: true,\n  precision: null,\n  polygonOffset: false,\n  polygonOffsetFactor: 0,\n  polygonOffsetUnits: 0,\n  dithering: false,\n  alphaToCoverage: false,\n  premultipliedAlpha: false,\n  forceSinglePass: false,\n  allowOverride: true,\n  visible: true,\n  toneMapped: true,\n  userData: {},\n  version: 0,\n  _alphaTest: 0,\n  isMeshStandardMaterial: true,\n  defines: { STANDARD: '' },\n  color: Color { isColor: true, r: 1, g: 1, b: 1 },\n  roughness: 0.9,\n  metalness: 0,\n  map: null,\n  lightMap: null,\n  lightMapIntensity: 1,\n  aoMap: null,\n  aoMapIntensity: 1,\n  emissive: Color { isColor: true, r: 0, g: 0, b: 0 },\n  emissiveIntensity: 1,\n  emissiveMap: null,\n  bumpMap: null,\n  bumpScale: 1,\n  normalMap: null,\n  normalMapType: 0,\n  normalScale: Vector2 { x: 1, y: 1 },\n  displacementMap: null,\n  displacementScale: 1,\n  displacementBias: 0,\n  roughnessMap: null,\n  metalnessMap: null,\n  alphaMap: null,\n  envMap: null,\n  envMapRotation: Euler { isEuler: true, _x: 0, _y: 0, _z: 0, _order: 'XYZ' },\n  envMapIntensity: 1,\n  wireframe: false,\n  wireframeLinewidth: 1,\n  wireframeLinecap: 'round',\n  wireframeLinejoin: 'round',\n  flatShading: false,\n  fog: true\n}\nstderr | src/lazy/exporters/usdz.test.ts > EZD-1014 USDZ export > is in metres with Y up, and a 120\" wall spans 3.048 m in its points\nTHREE.USDZExporter: USDZ does not support double sided materials MeshStandardMaterial {\n  isMaterial: true,\n  uuid: 'a84cd237-cf8c-4f6d-9637-81d100a13a3c',\n  name: '',\n  type: 'MeshStandardMaterial',\n  blending: 1,\n  side: 2,\n  vertexColors: false,\n  opacity: 1,\n  transparent: false,\n  alphaHash: false,\n  blendSrc: 204,\n  blendDst: 205,\n  blendEquation: 100,\n  blendSrcAlpha: null,\n  blendDstAlpha: null,\n  blendEquationAlpha: null,\n  blendColor: Color { isColor: true, r: 0, g: 0, b: 0 },\n  blendAlpha: 0,\n  depthFunc: 3,\n  depthTest: true,\n  depthWrite: true,\n  stencilWriteMask: 255,\n  stencilFunc: 519,\n  stencilRef: 0,\n  stencilFuncMask: 255,\n  stencilFail: 7680,\n  stencilZFail: 7680,\n  stencilZPass: 7680,\n  stencilWrite: false,\n  clippingPlanes: null,\n  clipIntersection: false,\n  clipShadows: false,\n  shadowSide: null,\n  colorWrite: true,\n  precision: null,\n  polygonOffset: false,\n  polygonOffsetFactor: 0,\n  polygonOffsetUnits: 0,\n  dithering: false,\n  alphaToCoverage: false,\n  premultipliedAlpha: false,\n  forceSinglePass: false,\n  allowOverride: true,\n  visible: true,\n  toneMapped: true,\n  userData: {},\n  version: 0,\n ",
+      "branch": "t/EZD-2138",
+      "worktree": ".claude/worktrees/EZD-2138",
+      "for": "overwatch",
+      "assessment": "",
+      "assessed": true,
+      "attempt": 4,
+      "tries": 4
+    }
+  },
   "red_streak": 2,
   "push_pending": true,
   "trial_report_written": true,
@@ -5600,7 +5614,7 @@
     "EZD-2095": 1,
     "EZD-2090": 1,
     "EZD-2137": 2,
-    "EZD-2138": 3,
+    "EZD-2138": 4,
     "EZD-2097": 1,
     "EZD-2141": 1,
     "EZD-2145": 1,
@@ -6233,9 +6247,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2138": {
-      "ts": "2026-12-12T09:44:41Z",
-      "reason": "check still red after 2 fix rounds",
-      "try": 3,
+      "ts": "2026-12-12T16:07:47Z",
+      "reason": "check red after merging newer develop",
+      "try": 4,
       "model": "claude-fable-5-2"
     },
     "EZD-2097": {
@@ -6294,27 +6308,6 @@
     }
   },
   "running": {
-    "EZD-2138": {
-      "lane": 3,
-      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
-      "started": "2026-12-12T11:11:49Z",
-      "develop": "70ec3a6a6",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 26500,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 69588,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 50655,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2150": {
       "lane": 2,
       "title": "Fix: the render link database tests (EZD-1213) no longer fail on lane gates when the database and Storage are busy",
@@ -6341,6 +6334,19 @@
       "groups": [
         {
           "pgid": 54882,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2151": {
+      "lane": 4,
+      "title": "Fix: the benchmark project race test D3 (EZD-236) no longer fails on lane gates when the database is busy",
+      "started": "2026-12-12T15:17:20Z",
+      "develop": "6aae5c409",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 15852,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
