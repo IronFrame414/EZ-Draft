@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 992,
+ "count": 993,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -30906,6 +30906,26 @@
     "AC-EZD-2148-4"
    ],
    "acs_source": "josh-decisions-2026-12-11"
+  },
+  {
+   "id": "EZD-2149",
+   "phase": 10,
+   "title": "Fix: the RLS audit test T16 (EZD-006) no longer fails on lane gates when the database is busy",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-12: app/src/server/db/rls.audit.test.ts:75 'T16 the audit catches each problem' failed on the lane gates of four unrelated tickets (EZD-2090 2026-12-11 18:59Z, EZD-2139 12-12 03:45Z, EZD-2138 06:44Z and 07:23Z, EZD-2137 08:30Z; vault/build/loop.log detail lines). On a passing run it takes about 6 s (EZD-2137 check.log) against the 15 s testTimeout (app/vitest.config.mts:28): it creates a probe table inside one rolled-back transaction and runs the whole catalog audit (auditRls) after each of many steps, so under load from other database test files it likely runs past the limit or waits on catalog locks. The failure text was not kept; reproduce it under load first (for example run the database tests with the lane's full concurrency, or with a parallel DDL load) and record the real error. The test file is locked (CLAUDE.md rule 3) and must not be edited; fix it in the audit code (for example scope the audit's catalog queries to the probed table when asked, cache the repo scan, or avoid locks other tests hold) or in the shared harness.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2149-1",
+    "AC-EZD-2149-2",
+    "AC-EZD-2149-3",
+    "AC-EZD-2149-4"
+   ],
+   "acs_source": "overwatch-2026-12-12a"
   }
  ],
  "recut_applied": "2026-10-20"
