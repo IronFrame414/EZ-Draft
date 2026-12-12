@@ -671,6 +671,94 @@ test.describe('EZD-1708 accessibility pass', () => {
       },
     );
 
+    // EZD-2137 (AC-EZD-2137-1): no rail control is covered by another. On the GitHub run the Check button came
+    // into the bottom group after the rail had counted its tools, and the count was not made again: More tools was
+    // left under the Assistant button (vault/build/assumptions/EZD-2137.md).
+    // AC-EZD-2137-3: the EZD-1708 test above ('editor: the rail, the header and the edit bar') is left exactly as it
+    // was and no check is loosened; the two tests below put the rail in the state the GitHub runner left it in and
+    // judge it with the same expectTouchTargets, and the EZD-230, EZD-1973 and EZD-2078 rail tests
+    // (keyboard-shortcuts.spec.ts, assistant-panel.spec.ts, assistant-photo.spec.ts) run unchanged.
+    // AC-EZD-2137-4 (the gate passes): the gate's e2e stage (scripts/check.mjs) runs these tests on the
+    // ipad-landscape project.
+    const railOf = (page: Page) => page.locator('[data-shell-region="rail"]');
+    // The top group's controls that end below the top of the bottom group.
+    const overBottom = (page: Page) => () =>
+      railOf(page).evaluate((el) => {
+        const bottom = el.querySelector('[data-rail="bottom"]')!.getBoundingClientRect().top;
+        return Array.from(el.querySelectorAll('[data-rail="top"] [data-rail-tool]'))
+          .filter((b) => b.getBoundingClientRect().bottom > bottom + 0.5)
+          .map((b) => b.getAttribute('data-rail-tool'));
+      });
+    const openRail = async (page: Page, project: string) => {
+      await page.goto(`/projects/${project}`);
+      await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
+        timeout: 30_000,
+      });
+      const rail = railOf(page);
+      // The whole bottom group: Assistant, Check and Help.
+      for (const id of ['assistant', 'check', 'help']) {
+        await expect(rail.locator(`[data-rail="bottom"] [data-rail-tool="${id}"]`)).toBeVisible();
+      }
+      await expect(rail.locator('[data-rail-tool="more-tools"]')).toBeVisible();
+      return rail;
+    };
+
+    test(
+      'EZD-2137 editor rail: More tools stays clear of Assistant when the browser sends the rail no resize notice',
+      { tag: ['@ipad'] },
+      async ({ page, signInAs }) => {
+        test.setTimeout(120_000);
+        const { ids } = await ownerCompany(signInAs);
+        // The rail's top group gets no ResizeObserver notice (as on a page that draws no frames); every other
+        // observer on the page works as usual.
+        await page.addInitScript(() => {
+          const Real = window.ResizeObserver;
+          window.ResizeObserver = class extends Real {
+            override observe(target: Element, options?: ResizeObserverOptions): void {
+              if (target.closest('[data-rail="top"]') !== null) return;
+              super.observe(target, options);
+            }
+          };
+        });
+        const rail = await openRail(page, ids.P1);
+        await expect.poll(overBottom(page)).toEqual([]);
+        expect(await expectTouchTargets(page, rail)).toBeGreaterThan(5);
+      },
+    );
+
+    test(
+      'EZD-2137 editor rail: no control is covered after the tools grow, and upright',
+      { tag: ['@ipad'] },
+      async ({ page, signInAs }) => {
+        test.setTimeout(120_000);
+        const { ids } = await ownerCompany(signInAs);
+        const rail = await openRail(page, ids.P1);
+        const more = rail.locator('[data-rail-tool="more-tools"]');
+        await expect.poll(overBottom(page)).toEqual([]);
+
+        // The top tools grow and the top group's box does not (the bottom group is left as it is): the rail moves
+        // more tools into More tools. Set through the style object: the page's content security policy keeps out
+        // an added style sheet.
+        await rail.evaluate((el) => {
+          for (const b of Array.from(
+            el.querySelectorAll<HTMLElement>('[data-rail="top"] [data-rail-tool]'),
+          )) {
+            b.style.setProperty('height', '56px', 'important');
+          }
+        });
+        await expect(more).toHaveCSS('height', '56px');
+        await expect.poll(overBottom(page)).toEqual([]);
+        expect(await expectTouchTargets(page, rail)).toBeGreaterThan(3);
+
+        // Upright (820 x 1180, the iPad Air turned).
+        const size = page.viewportSize()!;
+        await page.setViewportSize({ width: size.height, height: size.width });
+        await expect(rail.locator('[data-rail-tool="assistant"]')).toBeVisible();
+        await expect.poll(overBottom(page)).toEqual([]);
+        expect(await expectTouchTargets(page, rail)).toBeGreaterThan(5);
+      },
+    );
+
     test('each Settings nav page', { tag: ['@ipad'] }, async ({ page, signInAs }) => {
       test.setTimeout(240_000);
       await ownerCompany(signInAs);
