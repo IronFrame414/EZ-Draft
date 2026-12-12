@@ -892,7 +892,8 @@
     "EZD-1714",
     "EZD-2093",
     "EZD-2092",
-    "EZD-2088"
+    "EZD-2088",
+    "EZD-2096"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5410,6 +5411,14 @@
       "ts": "2026-12-11T22:08:01Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2096",
+      "title": "Fix: the over-limit Storage put test (EZD-296 T4) is refused on its declared length without pushing 50 MB through the lane gateway, so it no longer times out when lanes are busy",
+      "commit": "2a7a9e0ab",
+      "ts": "2026-12-12T01:09:19Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6163,19 +6172,6 @@
     }
   },
   "running": {
-    "EZD-2096": {
-      "lane": 1,
-      "title": "Fix: the over-limit Storage put test (EZD-296 T4) is refused on its declared length without pushing 50 MB through the lane gateway, so it no longer times out when lanes are busy",
-      "started": "2026-12-11T22:08:08Z",
-      "develop": "aa23bff39",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 39988,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2094": {
       "lane": 4,
       "title": "Fix: the cleanup enqueue-order database test inserts its two companies with chosen ids, so it no longer fails when the random first id is very low",
@@ -6190,6 +6186,10 @@
         {
           "pgid": 33805,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 49442,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
@@ -6203,11 +6203,44 @@
         {
           "pgid": 84538,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 77820,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 90285,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 41103,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2137": {
+      "lane": 2,
+      "title": "Fix: on an iPad in landscape the tool rail's More tools button is no longer covered by the Assistant button",
+      "started": "2026-12-11T23:02:59Z",
+      "develop": "5974bbb59",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 46006,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 6881,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 10567,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-11T18:17:42Z",
+  "advisories_checked_at": "2026-12-12T00:17:51Z",
   "hold": {},
   "perf_trend_at": "2026-12-11T13:10:34Z",
   "set_aside_history": [
