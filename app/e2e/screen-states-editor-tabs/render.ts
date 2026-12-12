@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { adminDb, expect, harnessSql } from '../../test-harness/e2e/test';
 import { baseObjects, roomValue } from '../../src/editor/tools/test-utils/fixtures';
-import { company as baseCompany, member, tid, type Case, type Page } from './shared';
+import { company as baseCompany, editorReady, member, tid, type Case, type Page } from './shared';
 
 const HEIC = 'e2e/fixtures/assistant/photo.heic';
 const ALL_TIERS = ['run_fast_renders', 'run_standard_renders', 'run_photoreal_renders'];
@@ -64,6 +64,9 @@ async function renderCompany(permissions: string[]) {
   return { ...c, projectId, versionId: v!.id };
 }
 type RenderCompany = Awaited<ReturnType<typeof renderCompany>>;
+
+// EZD-2152: `html` without its clock times with a fraction ("02:03:50.14608"), whose digits are chance, never a cost.
+export const withoutClockTimes = (html: string): string => html.replace(/\d{2}:\d{2}:\d{2}\.\d+/g, '');
 
 async function cameraView(c: RenderCompany, name: string): Promise<string> {
   const [row] = await harnessSql()<{ id: string }[]>`
@@ -133,7 +136,7 @@ async function lockedByOther(c: RenderCompany) {
 
 async function openRender(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await editorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await tab(page, 'Render').click();
   await expect(tid(page, 'render-angle-panel')).toBeVisible({ timeout: 30_000 });
@@ -690,7 +693,9 @@ const s08b: Case[] = [
       await expect(tid(page, 'render-edit-label')).toHaveCount(0);
       await expect(tid(page, 'render-new')).toHaveCount(0);
       await expect(tid(page, 'render-download')).toHaveCount(0);
-      expect(await page.content()).not.toContain('0.14');
+      // EZD-2152: clock times are taken out first. The page holds the render's created time, and one whose seconds
+      // read "…0.14…" (02:03:50.14608 on the EZD-2137 lane gate) is not the cost.
+      expect(withoutClockTimes(await page.content())).not.toContain('0.14');
     },
   },
   {

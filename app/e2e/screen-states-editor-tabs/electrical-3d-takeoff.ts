@@ -17,6 +17,7 @@ import {
   VIEWER,
   company,
   edit,
+  editorReady,
   hold,
   member,
   objects,
@@ -187,7 +188,7 @@ const s06: Case[] = [
       await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'loading');
       await expect(tid(page, 'editor-state').locator('[data-skeleton]').first()).toBeVisible();
       releaseModel();
-      await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await editorReady(page);
       await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
       // Electrical's code held: the circuit list shows skeleton rows (built by EZD-1709b, Q-0790) and the load calc
       // says "Calculating" (assumptions EZD-608 "When Calculating shows").
@@ -277,7 +278,7 @@ const s06: Case[] = [
       const toast = canvasToasts(B);
       await expect(toast).toContainText('Available to edit · Alex Holder left the plan');
       await toast.getByRole('button', { name: 'Start editing' }).click();
-      await expect(tid(B, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await editorReady(B);
       await B.mouse.move(700, 400);
       await expect(tid(B, 'stop-editing')).toBeVisible();
     },
@@ -679,7 +680,7 @@ const s07: Case[] = [
       const { ids, user } = await company(EDITOR);
       await signInAs(user.email);
       await page.goto(`/projects/${ids.P1}`);
-      await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await editorReady(page);
       await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
       // The 3D code held (it loads on the first input, which is the press of 3D here): "Updating from plan" until
       // the scene is made from the current model, then "Model synced with plan" (en.ts office.scene3d.*).
