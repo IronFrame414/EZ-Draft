@@ -5423,7 +5423,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -5553,7 +5553,8 @@
     "EZD-1714": 1,
     "EZD-2094": 1,
     "EZD-2095": 1,
-    "EZD-2090": 1
+    "EZD-2090": 1,
+    "EZD-2137": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6169,6 +6170,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2137": {
+      "ts": "2026-12-12T02:05:41Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
@@ -6191,7 +6198,8 @@
           "pgid": 49442,
           "boot": "2026-12-01T14:50:02Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     },
     "EZD-2097": {
       "lane": 3,
@@ -6215,26 +6223,35 @@
         {
           "pgid": 41103,
           "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 11678,
+          "boot": "2026-12-01T14:50:02Z"
         }
       ]
     },
-    "EZD-2137": {
-      "lane": 2,
-      "title": "Fix: on an iPad in landscape the tool rail's More tools button is no longer covered by the Assistant button",
-      "started": "2026-12-11T23:02:59Z",
-      "develop": "5974bbb59",
+    "EZD-2138": {
+      "lane": 1,
+      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
+      "started": "2026-12-12T01:09:32Z",
+      "develop": "6c4436204",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 46006,
+          "pgid": 42145,
           "boot": "2026-12-01T14:50:02Z"
-        },
+        }
+      ]
+    },
+    "EZD-2139": {
+      "lane": 2,
+      "title": "Reading text uses darker colour tokens, pale grey is kept for disabled controls, and a check stops light text coming back",
+      "started": "2026-12-12T02:06:14Z",
+      "develop": "6c4436204",
+      "model": "claude-opus-5-5",
+      "groups": [
         {
-          "pgid": 6881,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 10567,
+          "pgid": 15625,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -6533,5 +6550,31 @@
     }
   ],
   "backups_checked_at": "2026-12-11T11:43:29Z",
-  "interrupted": {}
+  "interrupted": {},
+  "merge_turn": {
+    "ticket": "EZD-2094",
+    "since": "2026-12-12T01:34:57Z",
+    "round": 1,
+    "held": [
+      {
+        "msg": "docs(plans): EZD-2137 attempt 1 note (build loop assessment)",
+        "files": [
+          "vault/plans/EZD-2137.md"
+        ],
+        "owner": "EZD-2137",
+        "ts": "2026-12-12T02:06:07Z"
+      },
+      {
+        "msg": "docs(build): EZD-2137 aside",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-2137",
+        "ts": "2026-12-12T02:06:14Z"
+      }
+    ]
+  }
 }
