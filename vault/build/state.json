@@ -899,7 +899,8 @@
     "EZD-2139",
     "EZD-2141",
     "EZD-2137",
-    "EZD-2152"
+    "EZD-2152",
+    "EZD-2138"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5473,6 +5474,14 @@
       "ts": "2026-12-12T21:32:51Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2138",
+      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
+      "commit": "c41237c05",
+      "ts": "2026-12-12T22:03:13Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6303,19 +6312,19 @@
     }
   },
   "running": {
-    "EZD-2138": {
-      "lane": 1,
-      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
-      "started": "2026-12-12T17:57:25Z",
-      "develop": "2c06a054e",
+    "EZD-2095": {
+      "lane": 2,
+      "title": "Fix: every database test file that makes a due job holds the shared job-queue lock, so two sweeps started at once (EZD-009 T2 (c)) run only this test's job",
+      "started": "2026-12-12T21:33:17Z",
+      "develop": "507e8234e",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 56994,
+          "pgid": 80273,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 60593,
+          "pgid": 23551,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
