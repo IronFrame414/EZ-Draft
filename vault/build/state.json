@@ -5607,7 +5607,8 @@
     "EZD-2144": 1,
     "EZD-2140": 1,
     "EZD-2149": 1,
-    "EZD-2142": 1
+    "EZD-2142": 1,
+    "EZD-2150": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6277,6 +6278,12 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2150": {
+      "ts": "2026-12-12T14:18:08Z",
+      "reason": "builder timed out after 90 min with no commits",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
@@ -6322,15 +6329,15 @@
         }
       ]
     },
-    "EZD-2150": {
-      "lane": 2,
-      "title": "Fix: the render link database tests (EZD-1213) no longer fail on lane gates when the database and Storage are busy",
-      "started": "2026-12-12T12:48:04Z",
-      "develop": "b30d0845c",
+    "EZD-2151": {
+      "lane": 4,
+      "title": "Fix: the benchmark project race test D3 (EZD-236) no longer fails on lane gates when the database is busy",
+      "started": "2026-12-12T13:46:08Z",
+      "develop": "f1dd4d8b9",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 28934,
+          "pgid": 74917,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -6338,7 +6345,7 @@
   },
   "advisories_checked_at": "2026-12-12T12:18:55Z",
   "hold": {},
-  "perf_trend_at": "2026-12-11T13:10:34Z",
+  "perf_trend_at": "2026-12-12T13:44:38Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
