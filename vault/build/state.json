@@ -5449,7 +5449,7 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 0,
+  "red_streak": 1,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5581,7 +5581,7 @@
     "EZD-2094": 1,
     "EZD-2095": 1,
     "EZD-2090": 1,
-    "EZD-2137": 1,
+    "EZD-2137": 2,
     "EZD-2138": 2,
     "EZD-2097": 1,
     "EZD-2141": 1,
@@ -6204,9 +6204,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2137": {
-      "ts": "2026-12-12T02:05:41Z",
-      "reason": "check red after merging newer develop",
-      "try": 1,
+      "ts": "2026-12-12T09:39:22Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 2,
       "model": "claude-fable-5-2"
     },
     "EZD-2138": {
@@ -6255,18 +6255,9 @@
         {
           "pgid": 85205,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-2137": {
-      "lane": 2,
-      "title": "Fix: on an iPad in landscape the tool rail's More tools button is no longer covered by the Assistant button",
-      "started": "2026-12-12T06:48:04Z",
-      "develop": "106b11056",
-      "model": "claude-fable-5-2",
-      "groups": [
+        },
         {
-          "pgid": 87461,
+          "pgid": 75754,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -6284,6 +6275,27 @@
         },
         {
           "pgid": 10207,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 95965,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 50116,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2141": {
+      "lane": 3,
+      "title": "On an iPad the field pack plan fills the free height instead of a 420 px strip",
+      "started": "2026-12-12T08:25:32Z",
+      "develop": "b052b4e7a",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 68090,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
