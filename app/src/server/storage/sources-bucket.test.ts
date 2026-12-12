@@ -1,6 +1,6 @@
 // EZD-296 T1-T6 (vault/plans/EZD-296.md section 4; AC-EZD-296-1, AC-EZD-296-2). Expected values: build step 1 (the
 // migration sets `sources` to file_size_limit 52428800 and the six types of L), D1-D4, R-052. Every call goes through
-// the member's gated serverDb.
+// the member's gated serverDb, except T4's over-limit put (EZD-2096: straight to the Storage service, same token).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   adminDb,
@@ -9,11 +9,18 @@ import {
   createMember,
   createProjects,
   createTenant,
+  GATE_HEADER,
+  gateSecret,
   harnessSql,
   signIn,
   type Session,
 } from '../../../test-harness/rls/fixtures';
-import { overLimitBody, sendUntilAnswered } from '../../../test-harness/storage/over-limit-stream';
+import {
+  overLimitBody,
+  putWithDeclaredLength,
+  storageContainer,
+  storagePipe,
+} from '../../../test-harness/storage/over-limit-stream';
 import { SOURCE_CONTENT_TYPES, SOURCE_MAX_BYTES } from '../../lib/storage/source-file-kinds';
 import { kindOptions } from '../../lib/imports/upload-files';
 import { uploadFile, UploadError } from '../../lib/storage/upload';
@@ -152,27 +159,63 @@ describe('EZD-296 sources bucket limits', () => {
     expect(done.uploadedAt).not.toBeNull();
   }, 120000);
 
-  it('T4 a direct put over the size limit is refused, a small one is accepted', async () => {
+  // EZD-2096 (AC-EZD-2096-1): the over-limit put goes to the lane's Storage service itself with the member's token
+  // and declares its length (52,428,801 bytes). The lane's API gateway took in every byte before passing the
+  // request on (EZD-2054), so all 50 MB crossed Docker on every run; Storage refuses on the declared length
+  // before it reads the body.
+  // EZD-2017: the file goes out as a stream that stops once Storage has answered, not as 50 MB held in memory.
+  const overLimitPut = async (path: string) => {
+    const body = overLimitBody(N + 1);
+    const answer = await putWithDeclaredLength(
+      storagePipe(storageContainer(process.env.NEXT_PUBLIC_SUPABASE_URL as string)),
+      {
+        path: `/object/sources/${path}`,
+        declaredBytes: N + 1,
+        headers: {
+          Authorization: `Bearer ${s.accessToken}`,
+          [GATE_HEADER]: gateSecret(),
+          'Content-Type': 'application/pdf',
+        },
+      },
+      body,
+    );
+    return { answer, sent: body.sent() };
+  };
+
+  // T4's steps, once: refused over the limit, no object left, a small put stored.
+  const overLimitRound = async (label: string) => {
     const { sourceFile } = await pending();
     const path = sourceFile.storagePath;
-    // AC-EZD-2054-3: T4 keeps every assertion (refused over the limit and no object left, the small put stored)
-    // with no wait or retry and no raised limit.
-    // EZD-2017: the over-limit file goes out as a stream that stops once Storage has answered, not as 50 MB held
-    // in memory; same size (one byte over), same request, same assertion.
-    const body = overLimitBody(N + 1);
-    const big = await sendUntilAnswered(body, (stream) =>
-      directPut(path, stream, 'application/pdf'),
-    );
-    expect(big.error).not.toBeNull();
-    // AC-EZD-2054-1 cause: Storage refuses on the declared length, but the lane's API gateway (Kong, request
-    // buffering on) takes in every byte before passing the request on, so the stream is never cut short and all
-    // 52,428,801 bytes cross Docker on every run.
-    expect(body.sent()).toBe(52428801);
-    expect(await objectExists(path)).toBe(false);
+    const big = await overLimitPut(path);
+    // Storage's size refusal (storage-api ERRORS.EntityTooLarge: 413, "Payload too large"), not any other refusal.
+    expect(big.answer.json(), label).toMatchObject({
+      statusCode: '413',
+      error: 'Payload too large',
+    });
+    // Only a small part of the body was handed over by the time Storage answered: under a quarter (13,107,200).
+    expect(big.sent, label).toBeLessThan(13107200);
+    expect(await objectExists(path), label).toBe(false);
 
     const control = await directPut(path, new Uint8Array(100).fill(0x61), 'application/pdf');
-    expect(control.error).toBeNull();
-    expect(await objectExists(path)).toBe(true);
+    expect(control.error, label).toBeNull();
+    expect(await objectExists(path), label).toBe(true);
+  };
+
+  // AC-EZD-2054-3, AC-EZD-2096-2: T4 keeps what it checks (refused over the limit and no object left, the small
+  // put stored) with no wait or retry and the same 120 s limit; only the sent-bytes expectation changed, from all
+  // 52,428,801 bytes to a small part of them.
+  it('T4 a direct put over the size limit is refused, a small one is accepted', async () => {
+    await overLimitRound('T4');
+  }, 120000);
+
+  // AC-EZD-2096-3: T4's steps hold 10 times in a row. The gate runs this file while the other lanes' gates run
+  // on the same Mac, which is the condition the 120 s timeouts came from.
+  // AC-EZD-2096-4 (the gate passes): the gate's test stage (scripts/check.mjs) runs this file, so a put that again
+  // pushed the whole body, or a refusal that was not the size refusal, turns the gate red.
+  it('T4b AC-EZD-2096-3 the over-limit put is refused 10 times in a row', async () => {
+    for (let round = 1; round <= 10; round += 1) {
+      await overLimitRound(`round ${round}`);
+    }
   }, 120000);
 
   it('T5 start refuses a wrong type or size and writes no row', async () => {
