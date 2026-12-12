@@ -58,6 +58,14 @@
   cursor: pointer;
 }
 
+/* EZD-2141 (AC-EZD-2141-3): on a screen larger than a phone a short chip ("All") is still 44 px wide. */
+@media (min-width: 744px) and (min-height: 744px) {
+  .chip {
+    justify-content: center;
+    min-width: var(--ez-touch-target);
+  }
+}
+
 .chipOn {
   background: var(--ez-cobalt-tint);
   border-color: var(--ez-cobalt);

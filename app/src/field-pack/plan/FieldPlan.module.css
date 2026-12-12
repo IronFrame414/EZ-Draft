@@ -19,6 +19,20 @@
   border-bottom: 1px solid var(--ez-border);
 }
 
+/* EZD-2141 (Q-0926): on a screen larger than a phone (at least 744 px wide and tall, as the editor's iPad rule,
+   Q-0908) the canvas fills the space between the header and the tab bar (--field-free-height, set by FieldPackView
+   from the measured space; before that an estimate from the screen: header about 169 px, tab bar 57 px) less what a
+   tab puts above the canvas (--field-plan-above) and one row of the sheet under it (80 px: the sheet's top and one
+   44 px control). The drawing fits itself to the canvas (the SVG fills it). Phones keep 420 px. */
+@media (min-width: 744px) and (min-height: 744px) {
+  .canvas {
+    height: max(
+      240px,
+      calc(var(--field-free-height, calc(100dvh - 226px)) - var(--field-plan-above, 0px) - 80px)
+    );
+  }
+}
+
 .svg {
   display: block;
   width: 100%;

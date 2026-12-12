@@ -20,6 +20,13 @@
   position: relative;
 }
 
+/* EZD-2141: the Field measure button's row above the canvas comes off the canvas's height on a screen larger than a
+   phone (plan/FieldPlan.module.css): the row's 8 px padding above and below the 62 px link (.entry: 44 px
+   min-height, 8 px padding and 1 px border on each side). */
+.entryAt + .canvasAt {
+  --field-plan-above: 78px;
+}
+
 .hint {
   position: absolute;
   left: 14px;
