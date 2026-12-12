@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 994,
+ "count": 997,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -30944,6 +30944,66 @@
     "AC-EZD-2150-2",
     "AC-EZD-2150-3",
     "AC-EZD-2150-4"
+   ],
+   "acs_source": "overwatch-2026-12-12a"
+  },
+  {
+   "id": "EZD-2151",
+   "phase": 10,
+   "title": "Fix: the benchmark project race test D3 (EZD-236) no longer fails on lane gates when the database is busy",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-12: app/src/server/benchmark/benchmark-project.db.test.ts:122 'EZD-236 D3 race: two calls at once make one project' failed on the lane gates of three unrelated tickets (EZD-2094 2026-12-11 20:24Z, EZD-2140 12-12 09:23Z, EZD-2142 12:44Z; vault/build/loop.log detail lines). The test starts two benchmark-project calls at once and expects one to create the 3,000-object project and the other to find it. Under load from the other lanes the two calls likely overlap differently (for example one times out waiting on the other's lock, or both see no project yet), so the real error must be reproduced first. Fix the cause in the benchmark project code (the race the test proves must stay safe: one project, 3,000 objects, one created true) or in the shared harness, not by raising a timeout or dropping a check.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2151-1",
+    "AC-EZD-2151-2",
+    "AC-EZD-2151-3",
+    "AC-EZD-2151-4"
+   ],
+   "acs_source": "overwatch-2026-12-12a"
+  },
+  {
+   "id": "EZD-2152",
+   "phase": 10,
+   "title": "Fix: the editor tab screen-state browser tests no longer fail on lane gates when the machine is busy",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-12: cases registered by app/e2e/screen-states-editor-tabs/shared.ts:110 failed on the lane gates of three unrelated tickets, a different case each time (S11 · Error on EZD-2092 2026-12-11 19:03Z, S08b · Permission-denied on EZD-2137 12-12 02:06Z, S03 · Saving / saved on EZD-2138 09:45Z; vault/build/loop.log). Line 110 is the shared runner, so the cause is likely common to the cases (for example the editor not ready in time under load, the wait on window.__ezdraftEditor, or the 'Saved just now' wait) rather than one case's logic. Read the e2e failure logs kept by the lane gates (gate-failures logs or check logs in the ticket worktrees) to find the real error first. Fix the cause in the app, the shared helpers or the e2e harness by waiting on the right thing, not by raising a timeout or dropping a check.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2152-1",
+    "AC-EZD-2152-2",
+    "AC-EZD-2152-3",
+    "AC-EZD-2152-4"
+   ],
+   "acs_source": "overwatch-2026-12-12a"
+  },
+  {
+   "id": "EZD-2153",
+   "phase": 10,
+   "title": "Fix: the performance check browser test (EZD-017 T1) no longer fails on lane gates when the machine is busy",
+   "depends_raw": "",
+   "spec_ref": "Overwatch 2026-12-12: app/e2e/perf-check.spec.ts:99 'EZD-017 done when: the check passes on the empty shell (T1)' failed on the lane gates of four unrelated tickets (EZD-1211 2026-12-09 13:45Z, EZD-1410 12-10 11:37Z, EZD-1413 12-10 14:37Z, EZD-1609 12-11 01:24Z; vault/build/loop.log). The test runs the real performance check (seeded benchmark project, timed against the budgets in the spec), so on a machine running other lanes' gates the timings can pass a budget. Find the real failure first (which measure, by how much). The budgets are Josh's (CLAUDE.md rule 11) and may not be raised. Fix the cause: make the lane-gate run measure fairly (for example take the measures when no heavy check holds the machine, through the loop's existing heavy-check slot, or repeat a measure and keep the best of a few runs if the spec allows it) or make the measured page faster.",
+   "spec_files": [],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2153-1",
+    "AC-EZD-2153-2",
+    "AC-EZD-2153-3",
+    "AC-EZD-2153-4"
    ],
    "acs_source": "overwatch-2026-12-12a"
   }
