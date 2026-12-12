@@ -5448,8 +5448,22 @@
       "lane": 2
     }
   ],
-  "set_aside": {},
-  "red_streak": 1,
+  "set_aside": {
+    "EZD-2138": {
+      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
+      "ts": "2026-12-12T09:45:19Z",
+      "reason": "check still red after 2 fix rounds (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)",
+      "detail": "rk project time to editor ready: 3298 ms\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n(node:43677) [THREE_CJS_DEPRECATED] DeprecationWarning: `require(\"three\")` is deprecated and will be removed.\nReplace `const THREE = require(\"three\")` with `import * as THREE from \"three\"`.\n(Use `node --trace-deprecation ...` to show where the warning was created)\nEZD-423 editor route compressed JavaScript: 474425 bytes\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nEZD-2080 editor route compressed download: 474425 bytes\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n  ✘   471 [desktop] › e2e/net-guard.spec.ts:14:7 › EZD-021 net guard in browser tests › EZD-021 T14 (a) a page request to a live host fails the test (219ms)\n  ✘   473 [desktop] › e2e/net-guard.spec.ts:22:9 › EZD-021 net guard in browser tests › server log › EZD-021 T14 (b) a line in the server guard log fails the test (57ms)\n  ✘   475 [desktop] › e2e/net-guard.spec.ts:40:7 › EZD-159 net guard blocks page WebSockets › EZD-159 T7 a page WebSocket to a live host fails the test (935ms)\n  ✘   559 [desktop] › e2e/plan-text-failed.spec.ts:111:7 › EZD-376 plan text failed message › EZD-376 B1 when the plan cannot draw its text, one message shows over the plan and the plan stays (7.7s)\n[WebServer] SentryPropagator: Injecting trace d",
+      "branch": "t/EZD-2138",
+      "worktree": ".claude/worktrees/EZD-2138",
+      "for": "overwatch",
+      "assessment": "",
+      "assessed": true,
+      "attempt": 3,
+      "tries": 3
+    }
+  },
+  "red_streak": 2,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5582,7 +5596,7 @@
     "EZD-2095": 1,
     "EZD-2090": 1,
     "EZD-2137": 2,
-    "EZD-2138": 2,
+    "EZD-2138": 3,
     "EZD-2097": 1,
     "EZD-2141": 1,
     "EZD-2145": 1,
@@ -6210,9 +6224,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2138": {
-      "ts": "2026-12-12T05:11:26Z",
+      "ts": "2026-12-12T09:44:41Z",
       "reason": "check still red after 2 fix rounds",
-      "try": 2,
+      "try": 3,
       "model": "claude-fable-5-2"
     },
     "EZD-2097": {
@@ -6241,27 +6255,6 @@
     }
   },
   "running": {
-    "EZD-2138": {
-      "lane": 1,
-      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
-      "started": "2026-12-12T05:12:30Z",
-      "develop": "1252ff3cc",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 49748,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 85205,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 75754,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2140": {
       "lane": 4,
       "title": "Client comment pins use the darker amber behind the white number",
@@ -6296,6 +6289,23 @@
       "groups": [
         {
           "pgid": 68090,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 59539,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2137": {
+      "lane": 2,
+      "title": "Fix: on an iPad in landscape the tool rail's More tools button is no longer covered by the Assistant button",
+      "started": "2026-12-12T09:40:39Z",
+      "develop": "662de8bd1",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 56884,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]

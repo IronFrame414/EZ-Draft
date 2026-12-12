@@ -3,7 +3,37 @@
 Tickets set aside after a failed try. A failed try is assessed and retried on Fable; a ticket is set aside only when its assessment says it needs a fact nobody in the repo can supply or a design decision only Josh can make (needs Josh), or after its third failed try (for overwatch: fix the blocker and retry). Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-None.
+## EZD-2138 · Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)
+- When: 2026-12-12T09:45:19Z
+- Reason: check still red after 2 fix rounds (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)
+- For: for overwatch: fix the blocker and retry
+- Assessment (needs a fact or a design decision only Josh has?): no · vault/plans/EZD-2138.md, Attempt 3
+- Branch: t/EZD-2138 · worktree: .claude/worktrees/EZD-2138
+- Last output:
+```
+rk project time to editor ready: 3298 ms
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+(node:43677) [THREE_CJS_DEPRECATED] DeprecationWarning: `require("three")` is deprecated and will be removed.
+Replace `const THREE = require("three")` with `import * as THREE from "three"`.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+EZD-423 editor route compressed JavaScript: 474425 bytes
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+EZD-2080 editor route compressed download: 474425 bytes
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.
+  ✘   471 [desktop] › e2e/net-guard.spec.ts:14:7 › EZD-021 net guard in browser tests › EZD-021 T14 (a) a page request to a live host fails the test (219ms)
+  ✘   473 [desktop] › e2e/net-guard.spec.ts:22:9 › EZD-021 net guard in brow
+```
 
 ## History (last 20 retries)
 
