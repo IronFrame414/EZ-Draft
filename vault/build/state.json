@@ -5563,7 +5563,8 @@
     "EZD-2094": 1,
     "EZD-2095": 1,
     "EZD-2090": 1,
-    "EZD-2137": 1
+    "EZD-2137": 1,
+    "EZD-2138": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6185,6 +6186,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2138": {
+      "ts": "2026-12-12T02:39:35Z",
+      "reason": "builder timed out after 90 min with no commits",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
@@ -6217,19 +6224,6 @@
         }
       ]
     },
-    "EZD-2138": {
-      "lane": 1,
-      "title": "Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)",
-      "started": "2026-12-12T01:09:32Z",
-      "develop": "6c4436204",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 42145,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2139": {
       "lane": 2,
       "title": "Reading text uses darker colour tokens, pale grey is kept for disabled controls, and a check stops light text coming back",
@@ -6239,6 +6233,19 @@
       "groups": [
         {
           "pgid": 15625,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2141": {
+      "lane": 4,
+      "title": "On an iPad the field pack plan fills the free height instead of a 420 px strip",
+      "started": "2026-12-12T02:17:42Z",
+      "develop": "6da53039f",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 20767,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
