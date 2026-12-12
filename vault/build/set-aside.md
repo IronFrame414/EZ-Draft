@@ -3,23 +3,15 @@
 Tickets set aside after a failed try. A failed try is assessed and retried on Fable; a ticket is set aside only when its assessment says it needs a fact nobody in the repo can supply or a design decision only Josh can make (needs Josh), or after its third failed try (for overwatch: fix the blocker and retry). Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-## EZD-2138 · Fix: the editor's first download no longer holds the Sentry error SDK on the GitHub runner build (EZD-020 E7)
-- When: 2026-12-12T16:08:59Z
-- Reason: check red after merging newer develop (try 4 (retried), claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)
+## EZD-2149 · Fix: the RLS audit test T16 (EZD-006) no longer fails on lane gates when the database is busy
+- When: 2026-12-12T17:57:20Z
+- Reason: check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)
 - For: for overwatch: fix the blocker and retry
-- Assessment (needs a fact or a design decision only Josh has?): no · vault/plans/EZD-2138.md, Attempt 4
-- Branch: t/EZD-2138 · worktree: .claude/worktrees/EZD-2138
+- Assessment (needs a fact or a design decision only Josh has?): no · vault/plans/EZD-2149.md, Attempt 3
+- Branch: t/EZD-2149 · worktree: .claude/worktrees/EZD-2149
 - Last output:
 ```
- transparent: false,
-  alphaHash: false,
-  blendSrc: 204,
-  blendDst: 205,
-  blendEquation: 100,
-  blendSrcAlpha: null,
-  blendDstAlpha: null,
-  blendEquationAlpha: null,
-  blendColor: Color { isColor: true, r: 0, g: 0, b: 0 },
+ 0, b: 0 },
   blendAlpha: 0,
   depthFunc: 3,
   depthTest: true,
@@ -88,7 +80,7 @@ To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up
 stderr | src/lazy/exporters/usdz.test.ts > EZD-1014 USDZ export > is in metres with Y up, and a 120" wall spans 3.048 m in its points
 THREE.USDZExporter: USDZ does not support double sided materials MeshStandardMaterial {
   isMaterial: true,
-  uuid: 'a84cd237-cf8c-4f6d-9637-81d100a13a3c',
+  uuid: '46d269f6-4ea1-4542-b7a9-b20f33de8b57',
   name: '',
   type: 'MeshStandardMaterial',
   blending: 1,
@@ -111,13 +103,24 @@ THREE.USDZExporter: USDZ does not support double sided materials MeshStandardMat
   stencilWriteMask: 255,
   stencilFunc: 519,
   stencilRef: 0,
-  stencilFu
+  stencilFuncMask: 255,
+  stencilFail: 7680,
+  stencilZFail: 7680,
+  stencilZPass: 7680,
+  stencilWrite: false,
+  clippingPlanes: null,
+  clipIntersection: false,
+  clipShadows: false,
+  shadowSide: null,
+  colorWrite: true,
+  
 ```
 
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
 | --- | --- | --- | --- | --- |
+| EZD-2138 | 2026-12-12T16:08:59Z | 2026-12-12T16:17:59Z | josh | check red after merging newer develop (try 4 (retried), claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry) |
 | EZD-2138 | 2026-12-12T09:45:19Z | 2026-12-12T09:48:58Z | josh | check still red after 2 fix rounds (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry) |
 | EZD-611b | 2026-12-02T06:37:05Z | 2026-12-02T06:55:05Z | overwatch | develop kept moving: 3 merge rounds (try 3 of 3, claude-fable-5-2; earlier: develop kept moving: 3 merge rounds; for overwatch: fix the blocker and retry) |
 | EZD-738 | 2026-12-01T20:11:27Z | 2026-12-01T20:29:25Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
@@ -137,4 +140,3 @@ THREE.USDZExporter: USDZ does not support double sided materials MeshStandardMat
 | EZD-2049 | 2026-12-01T01:15:49Z | 2026-12-01T01:30:42Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |
 | EZD-1713 | 2026-11-30T07:42:34Z | 2026-11-30T22:32:56Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |
 | EZD-738 | 2026-11-30T19:54:11Z | 2026-11-30T22:26:21Z | josh | check red after merging newer develop (first try: check red after merging newer develop) |
-| EZD-801 | 2026-11-30T19:20:01Z | 2026-11-30T22:26:21Z | josh | check red after a review fix (first try: BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the detail editor shell needs ~80 office.editor.detail.* keys and adding them alone to develop fails typecheck; schema, migration, route and DB tests pass; all work is on local branch wip/EZD-801.) |
