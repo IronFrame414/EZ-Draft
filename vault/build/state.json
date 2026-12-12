@@ -5463,7 +5463,7 @@
       "tries": 3
     }
   },
-  "red_streak": 2,
+  "red_streak": 3,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5600,7 +5600,8 @@
     "EZD-2097": 1,
     "EZD-2141": 1,
     "EZD-2145": 1,
-    "EZD-2144": 1
+    "EZD-2144": 1,
+    "EZD-2140": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6252,34 +6253,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2140": {
+      "ts": "2026-12-12T09:45:42Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-2140": {
-      "lane": 4,
-      "title": "Client comment pins use the darker amber behind the white number",
-      "started": "2026-12-12T07:24:35Z",
-      "develop": "9bb77d58f",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 64977,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 10207,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 95965,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 50116,
-          "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
     "EZD-2141": {
       "lane": 3,
       "title": "On an iPad the field pack plan fills the free height instead of a 420 px strip",
@@ -6306,6 +6288,19 @@
       "groups": [
         {
           "pgid": 56884,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2149": {
+      "lane": 1,
+      "title": "Fix: the RLS audit test T16 (EZD-006) no longer fails on lane gates when the database is busy",
+      "started": "2026-12-12T09:45:22Z",
+      "develop": "021a212fa",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 61184,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
