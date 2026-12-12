@@ -7,6 +7,50 @@
   min-height: 18px;
 }
 
+/* EZD-2143 (Q-0928; 11 Accessibility 44 px): the icon is a button with a 44 px tap area. The negative top and bottom
+   margins keep the header row's height; the -10 px side margins let the button reach into the gaps beside it (the
+   phone header's 10 px gap to the revision badge), so it takes a few px more width than the bare icon did. */
+button.icon {
+  box-sizing: border-box;
+  justify-content: center;
+  min-width: var(--ez-touch-target);
+  min-height: var(--ez-touch-target);
+  margin: calc((18px - var(--ez-touch-target)) / 2) -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  flex: none;
+}
+
+button.icon.cached {
+  color: var(--ez-green);
+}
+
+button.icon.queued {
+  color: var(--ez-amber-icon);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* EZD-2143: the label as a short line just below the header, placed by the component (top, right, max-width). */
+.line {
+  position: fixed;
+  z-index: 30;
+  box-sizing: border-box;
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+  box-shadow: var(--ez-shadow-floating);
+  color: var(--ez-ink);
+  font-size: var(--ez-text-12);
+  line-height: 1.35;
+}
+
 .cached {
   color: var(--ez-green);
 }
