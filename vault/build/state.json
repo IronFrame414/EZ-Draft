@@ -5467,7 +5467,7 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 0,
+  "red_streak": 1,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5606,7 +5606,8 @@
     "EZD-2145": 1,
     "EZD-2144": 1,
     "EZD-2140": 1,
-    "EZD-2149": 1
+    "EZD-2149": 1,
+    "EZD-2142": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6270,6 +6271,12 @@
       "reason": "builder timed out after 90 min with no commits",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2142": {
+      "ts": "2026-12-12T13:44:08Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
@@ -6283,26 +6290,9 @@
         {
           "pgid": 26500,
           "boot": "2026-12-01T14:50:02Z"
-        }
-      ]
-    },
-    "EZD-2142": {
-      "lane": 4,
-      "title": "Field measure shows drawing and keypad side by side on any iPad, either way up",
-      "started": "2026-12-12T11:11:58Z",
-      "develop": "70ec3a6a6",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 26502,
-          "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 68320,
-          "boot": "2026-12-01T14:50:02Z"
-        },
-        {
-          "pgid": 25393,
+          "pgid": 69588,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
@@ -6324,6 +6314,23 @@
         },
         {
           "pgid": 97290,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 70723,
+          "boot": "2026-12-01T14:50:02Z"
+        }
+      ]
+    },
+    "EZD-2150": {
+      "lane": 2,
+      "title": "Fix: the render link database tests (EZD-1213) no longer fail on lane gates when the database and Storage are busy",
+      "started": "2026-12-12T12:48:04Z",
+      "develop": "b30d0845c",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 28934,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
