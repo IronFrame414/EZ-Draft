@@ -908,7 +908,8 @@
     "EZD-2151",
     "EZD-2089",
     "EZD-2154",
-    "EZD-2140"
+    "EZD-2140",
+    "EZD-2145"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5554,6 +5555,14 @@
       "ts": "2026-12-13T12:09:58Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2145",
+      "title": "The \"Create change orders\" switch is hidden until EZ Binder is connected",
+      "commit": "58fc1ef92",
+      "ts": "2026-12-13T15:43:29Z",
+      "kind": "ticket",
+      "lane": 4
     }
   ],
   "set_aside": {},
@@ -6405,27 +6414,6 @@
         }
       ]
     },
-    "EZD-2145": {
-      "lane": 4,
-      "title": "The \"Create change orders\" switch is hidden until EZ Binder is connected",
-      "started": "2026-12-13T11:17:36Z",
-      "develop": "747584bbd",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 2485,
-          "boot": "2026-12-13T11:11:59Z"
-        },
-        {
-          "pgid": 34880,
-          "boot": "2026-12-13T11:11:59Z"
-        },
-        {
-          "pgid": 53413,
-          "boot": "2026-12-13T11:11:59Z"
-        }
-      ]
-    },
     "EZD-2146": {
       "lane": 1,
       "title": "The sheet rail has Title block, Symbol key and Viewport buttons as drawn",
@@ -6448,13 +6436,30 @@
         {
           "pgid": 70791,
           "boot": "2026-12-13T11:11:59Z"
+        },
+        {
+          "pgid": 52906,
+          "boot": "2026-12-13T11:11:59Z"
+        }
+      ]
+    },
+    "EZD-2155": {
+      "lane": 2,
+      "title": "Fix: start a cabinet run on an empty wall by dragging a box from the library or with Auto-fill run",
+      "started": "2026-12-13T14:54:12Z",
+      "develop": "0cd3b1d90",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 29734,
+          "boot": "2026-12-13T11:11:59Z"
         }
       ]
     }
   },
   "advisories_checked_at": "2026-12-13T12:56:33Z",
   "hold": {},
-  "perf_trend_at": "2026-12-12T13:44:38Z",
+  "perf_trend_at": "2026-12-13T14:36:11Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
