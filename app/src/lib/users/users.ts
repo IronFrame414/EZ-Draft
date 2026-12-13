@@ -3,7 +3,7 @@
 // helpers shared by the browser and the server. No React, no Supabase. Calendar-day logic as
 // app/src/lib/notifications/time.ts (EZD-110b).
 import type { MessageParams } from '../messages/types';
-import type { PermissionKey, RolePreset } from '../permissions/catalog';
+import { visibleKeys, type PermissionKey, type RolePreset } from '../permissions/catalog';
 import type { MessageKey } from '../../server/messages/catalog';
 
 export const USER_PAGE_SIZE = 50;
@@ -55,14 +55,15 @@ export type UserPage = UserCounts & {
 
 export type RoleTone = 'owner' | 'designer' | 'foreman' | 'crew' | 'custom' | 'pending';
 
+// Counts and "(modified)" read the shown switches only (EZD-2145, Q-0931: a hidden switch is not counted).
 export function grantedCount(row: Pick<UserRow, 'grantedKeys'>): number {
-  return row.grantedKeys.length;
+  return visibleKeys(row.grantedKeys).length;
 }
 
 export function isModified(row: Pick<UserRow, 'grantedKeys' | 'role'>): boolean {
   if (row.role === null) return false;
-  const granted = new Set(row.grantedKeys);
-  const defaults = new Set(row.role.defaultPermissions);
+  const granted = new Set(visibleKeys(row.grantedKeys));
+  const defaults = new Set(visibleKeys(row.role.defaultPermissions));
   if (granted.size !== defaults.size) return true;
   for (const key of granted) if (!defaults.has(key)) return true;
   return false;

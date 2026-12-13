@@ -2,10 +2,14 @@
 
 // EZD-107 (S15 Layout "Roles row", Role card, New role; board S15k; Q-0695 decisions 05 row 141): the Roles row
 // under the users table. The four preset cards with their summaries, then the custom roles ("Custom · n of
-// 37"), then the dashed New role card. Loading shows skeleton cards; a failed load shows Retry (S15 States;
+// 36", the shown switches, EZD-2145), then the dashed New role card. Loading shows skeleton cards; a failed load shows Retry (S15 States;
 // Q-0214); offline, New role is disabled (S15 States "Offline": settings are read-only).
 import { useT } from '../../../lib/messages';
-import { PERMISSION_KEYS, type RolePreset } from '../../../lib/permissions/catalog';
+import {
+  VISIBLE_PERMISSION_KEYS,
+  visibleKeys,
+  type RolePreset,
+} from '../../../lib/permissions/catalog';
 import type { RoleSummary } from '../../../lib/roles/roles';
 import type { MessageKey } from '../../../server/messages/catalog';
 import touch from '../../../styles/touch.module.css';
@@ -76,8 +80,8 @@ export function RolesRow({
                     {r.preset !== null
                       ? t(SUMMARY[r.preset])
                       : `${t('office.roles.custom')} · ${t('office.roles.custom_count', {
-                          granted: r.defaultPermissions.length,
-                          total: PERMISSION_KEYS.length,
+                          granted: visibleKeys(r.defaultPermissions).length,
+                          total: VISIBLE_PERMISSION_KEYS.length,
                         })}`}
                   </span>
                 </button>

@@ -94,7 +94,7 @@ test.describe('EZD-104 users table', () => {
     const roles = ['Designer', 'Foreman (modified)', 'Owner'];
     const tones = ['designer', 'foreman', 'owner'];
     const langs = ['EN', 'ES', 'EN'];
-    const switches = ['26 / 37', '12 / 37', '37 / 37'];
+    const switches = ['25 / 36', '12 / 36', '36 / 36'];
     for (let i = 0; i < 3; i++) {
       const row = rows(page).nth(i);
       await expect(row.getByTestId('user-name')).toHaveText(names[i]);
@@ -339,7 +339,8 @@ test.describe('EZD-104 users table', () => {
     expect(await expectTouchTargets(page, tid(page, 'users-role-field'))).toBe(1);
     expect(await expectTouchTargets(page, tid(page, 'users-language'))).toBe(2);
     const groups = page.getByTestId('users-group');
-    const sizes = [7, 5, 5, 4, 6, 10];
+    // EZD-2145 (Q-0931): the money group shows 4 switches while "Create change orders" is hidden.
+    const sizes = [7, 5, 4, 4, 6, 10];
     for (let i = 0; i < sizes.length; i++) {
       await groups.nth(i).scrollIntoViewIfNeeded();
       expect(await expectTouchTargets(page, groups.nth(i))).toBe(sizes[i]);

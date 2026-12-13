@@ -59,6 +59,10 @@ describe('EZD-222 default key map', () => {
       assistant: 'Shift+A',
       'garage-door': 'Shift+D',
       keynote: 'Shift+K',
+      // EZD-2146: the sheet rail's Viewport, Title block and Symbol key.
+      viewport: 'Shift+V',
+      'title-block': 'Shift+I',
+      'symbol-key': 'Shift+Y',
       pan: 'H',
       'look-up': 'U',
       'tab-plan': '1',

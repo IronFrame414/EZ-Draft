@@ -50,7 +50,7 @@ test.describe('EZD-106 user inspector', () => {
     }
   });
 
-  test('I1 untick, Reset, untick and Save: Modified pill and 10 / 37 (slice 7 step 3)', async ({
+  test('I1 untick, Reset, untick and Save: Modified pill and 10 / 36 (slice 7 step 3)', async ({
     page,
     signInAs,
   }) => {
@@ -60,13 +60,13 @@ test.describe('EZD-106 user inspector', () => {
     await signInAs(v.email);
     await page.goto('/settings/users');
     await rowOf(page, 'Bo Field').click();
-    await expect(tid(page, 'users-permissions-count')).toHaveText('11 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('11 of 36');
     expect(await selectedRoleText(page)).toBe('Foreman');
     await expect(tid(page, 'users-save')).toBeDisabled();
     await expect(tid(page, 'users-unsaved')).toHaveCount(0);
 
     await tid(page, 'user-switch-export').click();
-    await expect(tid(page, 'users-permissions-count')).toHaveText('10 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('10 of 36');
     await expect(
       page.locator(
         '[data-testid="users-group"][data-group="issue_send"] [data-testid="users-group-count"]',
@@ -77,7 +77,7 @@ test.describe('EZD-106 user inspector', () => {
     await expect(tid(page, 'users-reset')).toHaveText('Reset to preset');
 
     await tid(page, 'users-reset').click();
-    await expect(tid(page, 'users-permissions-count')).toHaveText('11 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('11 of 36');
     expect(await selectedRoleText(page)).toBe('Foreman');
     await expect(tid(page, 'users-unsaved')).toHaveCount(0);
     expect(await grantedOf(f.membershipId)).toEqual([...PRESET_KEYS.foreman].sort());
@@ -86,7 +86,7 @@ test.describe('EZD-106 user inspector', () => {
     await tid(page, 'users-save').click();
     await expect(tid(page, 'users-unsaved')).toHaveCount(0);
     await expect(rowOf(page, 'Bo Field').getByTestId('user-role')).toHaveText('Foreman (modified)');
-    await expect(rowOf(page, 'Bo Field').getByTestId('user-permissions')).toHaveText('10 / 37');
+    await expect(rowOf(page, 'Bo Field').getByTestId('user-permissions')).toHaveText('10 / 36');
     expect(await grantedOf(f.membershipId)).toEqual(
       PRESET_KEYS.foreman.filter((k) => k !== 'export').sort(),
     );
@@ -103,7 +103,7 @@ test.describe('EZD-106 user inspector', () => {
     await page.goto('/settings/users');
     await rowOf(page, 'Bo Field').click();
     await tid(page, 'users-role-select').selectOption({ label: 'Crew' });
-    await expect(tid(page, 'users-permissions-count')).toHaveText('4 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('4 of 36');
     await tid(page, 'users-language-es').click();
     await expect(tid(page, 'users-language-es')).toHaveAttribute('aria-pressed', 'true');
     await expect(tid(page, 'users-unsaved')).toHaveText('Unsaved: 9 changes from Crew preset');
@@ -128,7 +128,7 @@ test.describe('EZD-106 user inspector', () => {
     await expect(tid(page, 'users-inspector-error')).toContainText(
       'At least one active person must keep the Users + permissions page switch.',
     );
-    await expect(tid(page, 'users-permissions-count')).toHaveText('36 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('35 of 36');
     expect(await grantedOf(v.membershipId)).toContain('settings_users');
   });
 
@@ -146,7 +146,7 @@ test.describe('EZD-106 user inspector', () => {
     await tid(page, 'users-save').click();
     const error = tid(page, 'users-inspector-error');
     await expect(error).toContainText("Couldn't save. Your changes are still here.");
-    await expect(tid(page, 'users-permissions-count')).toHaveText('5 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('5 of 36');
     await page.unroute(`**/api/settings/users/${c.membershipId}`);
     await error.getByRole('button', { name: 'Retry' }).click();
     await expect(tid(page, 'users-unsaved')).toHaveCount(0);
@@ -169,13 +169,13 @@ test.describe('EZD-106 user inspector', () => {
     await expect(dialog).toContainText('Save your changes?');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(tid(page, 'users-inspector-name')).toHaveText('Cal Crew');
-    await expect(tid(page, 'users-permissions-count')).toHaveText('5 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('5 of 36');
 
     await rowOf(page, 'Zed Owner').click();
     await page.locator('[data-confirm-discard]').click();
     await expect(tid(page, 'users-inspector-name')).toHaveText('Zed Owner');
     await rowOf(page, 'Cal Crew').click();
-    await expect(tid(page, 'users-permissions-count')).toHaveText('4 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('4 of 36');
     expect(await grantedOf(c.membershipId)).toEqual([...PRESET_KEYS.crew].sort());
   });
 
@@ -263,7 +263,7 @@ test.describe('EZD-106 user inspector', () => {
     await tid(page, 'users-search').fill('Zed');
     await expect(page.getByTestId('user-row')).toHaveCount(1);
     await expect(tid(page, 'users-inspector-name')).toHaveText('Cal Crew');
-    await expect(tid(page, 'users-permissions-count')).toHaveText('5 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('5 of 36');
     await expect(tid(page, 'users-unsaved')).toHaveText('Unsaved: 1 change from Crew preset');
 
     await rowOf(page, 'Zed Owner').click();
@@ -271,7 +271,7 @@ test.describe('EZD-106 user inspector', () => {
     await expect(dialog).toContainText('Save your changes?');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(tid(page, 'users-inspector-name')).toHaveText('Cal Crew');
-    await expect(tid(page, 'users-permissions-count')).toHaveText('5 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('5 of 36');
 
     await rowOf(page, 'Zed Owner').click();
     await dialog.getByRole('button', { name: 'Save' }).click();
@@ -306,5 +306,42 @@ test.describe('EZD-106 user inspector', () => {
     const lang = await harnessSql()<{ language: string }[]>`
       select language from public.app_user where id = ${v.appUserId}::uuid`;
     expect(lang[0].language).toBe('en');
+  });
+
+  // EZD-2145 (AC-EZD-2145-1, AC-EZD-2145-3 "a test proves the switch is absent"; Q-0931): "Create change orders" has no switch until EZ Binder is connected, and
+  // the stored grant stays. Expected: Designer holds 26 keys (Q-0695 decisions 10 row 58), one of them the
+  // hidden one, so 25 of the 36 shown; the money group shows 4 switches, all 4 the Designer's (the preset holds all 5 money keys).
+  test('I-2145 no Create change orders switch; a save keeps the stored grant', async ({
+    page,
+    signInAs,
+  }) => {
+    const tenant = await createTenant();
+    const v = await addUser(tenant, { preset: 'owner', name: 'Zed Owner' });
+    const d = await addUser(tenant, { preset: 'designer', name: 'Ann Lee' });
+    expect(await grantedOf(d.membershipId)).toContain('create_change_orders');
+    await signInAs(v.email);
+    await page.goto('/settings/users');
+    await expect(rowOf(page, 'Ann Lee').getByTestId('user-permissions')).toHaveText('25 / 36');
+    await expect(rowOf(page, 'Zed Owner').getByTestId('user-permissions')).toHaveText('36 / 36');
+    await rowOf(page, 'Ann Lee').click();
+    const perms = tid(page, 'users-permissions');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('25 of 36');
+    await expect(perms.getByRole('switch')).toHaveCount(36);
+    await expect(tid(page, 'user-switch-create_change_orders')).toHaveCount(0);
+    await expect(perms).not.toContainText('Create change orders');
+    await expect(perms).not.toContainText('Draft and send to EZ Binder');
+    const money = page.locator('[data-testid="users-group"][data-group="money"]');
+    await expect(money.getByRole('switch')).toHaveCount(4);
+    await expect(money.getByTestId('users-group-count')).toHaveText('4 of 4');
+    expect(await selectedRoleText(page)).toBe('Designer');
+
+    await tid(page, 'user-switch-export').click();
+    await expect(tid(page, 'users-unsaved')).toHaveText('Unsaved: 1 change from Designer preset');
+    await tid(page, 'users-save').click();
+    await expect(tid(page, 'users-unsaved')).toHaveCount(0);
+    await expect(rowOf(page, 'Ann Lee').getByTestId('user-permissions')).toHaveText('24 / 36');
+    expect(await grantedOf(d.membershipId)).toEqual(
+      PRESET_KEYS.designer.filter((k) => k !== 'export').sort(),
+    );
   });
 });

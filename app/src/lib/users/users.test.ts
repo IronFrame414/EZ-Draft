@@ -174,7 +174,8 @@ describe('EZD-104 users row helpers', () => {
       row('active', null, ['view_projects', 'export', 'photo_notes']),
       row('invited', role('Crew', 'crew', CREW), CREW),
     ];
-    expect(rows.map(grantedCount)).toEqual([37, 4, 12, 10, 3, 3, 4]);
+    // EZD-2145 (Q-0931): the hidden "Create change orders" grant is not counted, so Owner shows 36.
+    expect(rows.map(grantedCount)).toEqual([36, 4, 12, 10, 3, 3, 4]);
     expect(rows.map(isModified)).toEqual([false, false, true, true, false, false, false]);
     expect(rows.map(roleTone)).toEqual([
       'owner',

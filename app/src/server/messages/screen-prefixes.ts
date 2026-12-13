@@ -74,6 +74,8 @@ export const SCREEN_MESSAGES = {
   ],
   'help-panel': [
     'office.help.',
+    // EZD-2146: the key list's rows for the sheet rail's Viewport, Title block and Symbol key.
+    'office.sheet_keys.',
   ],
   // EZD-2065 (AC-EZD-2065-1): the inspector's own words, loaded with it (with inspector-panel, editor-lazy-parts.tsx)
   // rather than with the editor page. A list of its own: together with the Code section's messages (inspector-panel)

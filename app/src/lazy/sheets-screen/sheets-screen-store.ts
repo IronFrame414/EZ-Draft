@@ -51,6 +51,7 @@
 import {
   parseStoredObject,
   type CalloutKind,
+  type KeyPlacement,
   type ModelObject,
   type Point,
   type SheetAnnotation,
@@ -271,6 +272,11 @@ export type SheetsScreenState = {
   // EZD-734: the tile layout's client sign-off from the same answer (who and when, or changed since); null before
   // any sign-off or until loaded.
   tileSignoff: TileSignoff | null;
+  // EZD-2146 (S13 Rail: Title block; AC-EZD-2146-1): whether the member holds Settings > Title block, from the same
+  // answer (false until loaded); and how many times Viewport on the sheet rail was pressed, so the left panel's
+  // viewport tool comes into view and takes the focus on each press.
+  canEditTitleBlock: boolean;
+  viewportCalls: number;
 };
 
 // EZD-704: what the sheet rail places; the id, the sheet and the keynote or callout number are the store's.
@@ -409,6 +415,12 @@ export type SheetsScreen = {
   reloadIssue(): Promise<void>;
   // EZD-704: the sheet rail.
   setTool(tool: SheetTool): void;
+  // EZD-2146 (S13 Rail: Symbol key "sets placement for the set: On every sheet / On cover only"; S13 Decision 8): the
+  // open set's key placement as the model holds it, and writing it (Edit model, plus the lock); false when nothing
+  // was changed. Rail: Viewport brings the left panel's viewport tool into view.
+  keyPlacement(): KeyPlacement;
+  setKeyPlacement(placement: KeyPlacement): boolean;
+  startViewportTool(): void;
   // One note on the open sheet; false when nothing was placed.
   placeAnnotation(input: AnnotationInput): boolean;
   removeAnnotation(id: string): boolean;
@@ -470,6 +482,8 @@ export function createSheetsScreen(
     review: null,
     empty: false,
     revision: NO_REVISION,
+    canEditTitleBlock: false,
+    viewportCalls: 0,
   };
   const listeners = new Set<() => void>();
   const update = (next: Partial<SheetsScreenState>) => {
@@ -1226,6 +1240,7 @@ export function createSheetsScreen(
           sets: SheetSetSummary[];
           titleBlock?: ProjectTitleBlock;
           tileSignoff?: TileSignoff | null;
+          canEditTitleBlock?: boolean;
         };
         loaded = body.sets;
         floorsKey = '';
@@ -1236,6 +1251,7 @@ export function createSheetsScreen(
           floors,
           titleBlock: body.titleBlock ?? null,
           tileSignoff: body.tileSignoff ?? null,
+          canEditTitleBlock: body.canEditTitleBlock === true,
           notes: await notes,
         };
         const keep = setOf(state.kind)?.sheets.some((s) => s.number === state.open);
@@ -1330,6 +1346,29 @@ export function createSheetsScreen(
     reloadIssue,
     setTool(tool) {
       if (tool !== state.tool) update({ tool, selected: null });
+    },
+    keyPlacement() {
+      const set = setOf(state.kind);
+      if (set === null) return 'every_sheet';
+      return readSetData(source === null ? null : source.getState().objects, set).keyPlacement;
+    },
+    setKeyPlacement(placement) {
+      const set = setOf(state.kind);
+      if (source?.applyEdit === undefined || set === null || state.load !== 'ready') return false;
+      const c = setDataChange(
+        source.getState().objects,
+        set,
+        (data) => (data.keyPlacement === placement ? null : { ...data, keyPlacement: placement }),
+        newId,
+      );
+      if (c === null) return false;
+      source.applyEdit([c]);
+      refresh();
+      update({});
+      return true;
+    },
+    startViewportTool() {
+      update({ viewportCalls: state.viewportCalls + 1 });
     },
     placeAnnotation(input) {
       const set = setOf(state.kind);

@@ -1,4 +1,6 @@
-/* EZD-1204 (board S18Client): numbered cobalt pins with a white ring over the render; the list under it with a small
+/* EZD-2140 (Josh Q-0925, AC-EZD-2140-1): the client's pins and their list badges use --ez-amber-strong behind the
+   white number, replacing board S18Client's cobalt (vault/build/assumptions/EZD-2140.md).
+   EZD-1204 (board S18Client): numbered cobalt pins with a white ring over the render; the list under it with a small
    numbered badge, the name in bold and the text. */
 .layer {
   position: absolute;
@@ -25,7 +27,7 @@
   padding: 0;
   border: 2px solid var(--ez-surface);
   border-radius: 50%;
-  background: var(--ez-cobalt);
+  background: var(--ez-amber-strong);
   color: var(--ez-surface);
   font: inherit;
   font-size: var(--ez-text-11);
@@ -94,7 +96,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--ez-cobalt);
+  background: var(--ez-amber-strong);
   color: var(--ez-surface);
   font-size: var(--ez-text-11);
   font-weight: 600;

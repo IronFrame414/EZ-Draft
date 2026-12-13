@@ -132,6 +132,12 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   cmd('assistant', 'office.tool.assistant', PLAN),
   cmd('garage-door', 'office.tool.garage_door', PLAN_3D),
   cmd('keynote', 'office.tool.keynote', ['sheets']),
+  // EZD-2146: the sheet rail's Viewport, Title block and Symbol key, on Sheets.
+  // Their names are office.sheet_keys.*, which only Settings and Help send (sheet-key-labels.ts commandLabel; CLAUDE.md
+  // rule 11); the label here is a stand-in that is never shown.
+  cmd('viewport', 'office.tool.keynote', ['sheets']),
+  cmd('title-block', 'office.tool.keynote', ['sheets']),
+  cmd('symbol-key', 'office.tool.keynote', ['sheets']),
   // 04 Other default keys: Pan H (Sheets), Look up U (3D), the tabs 1 to 4 (every tab).
   cmd('pan', 'office.shortcuts.cmd.pan', ['sheets']),
   cmd('look-up', 'office.shortcuts.cmd.look_up', ['3d']),

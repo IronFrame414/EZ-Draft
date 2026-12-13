@@ -1027,3 +1027,17 @@
   font-size: var(--ez-text-12);
   cursor: pointer;
 }
+
+/* EZD-2146: Symbol key's menu beside the sheet rail (placed from its button; the look of .menu). */
+.railMenu {
+  position: fixed;
+  z-index: 90;
+  min-width: 180px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  background: var(--ez-surface);
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-12);
+  box-shadow: var(--ez-shadow-popover);
+}

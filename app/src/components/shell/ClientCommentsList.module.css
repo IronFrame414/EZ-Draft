@@ -89,7 +89,8 @@
   margin: -10px 0 0 -10px;
   border: 2px solid var(--ez-surface);
   border-radius: 50%;
-  background: var(--ez-amber);
+  /* EZD-2140 (Josh Q-0925): the darker amber behind the white number. */
+  background: var(--ez-amber-strong);
   color: var(--ez-surface);
   font-size: var(--ez-text-11);
   font-weight: 600;
