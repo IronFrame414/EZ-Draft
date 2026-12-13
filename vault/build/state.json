@@ -904,7 +904,8 @@
     "EZD-2095",
     "EZD-2153",
     "EZD-2150",
-    "EZD-2149"
+    "EZD-2149",
+    "EZD-2151"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5518,6 +5519,14 @@
       "ts": "2026-12-13T03:24:54Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2151",
+      "title": "Fix: the benchmark project race test D3 (EZD-236) no longer fails on lane gates when the database is busy",
+      "commit": "563f225ae",
+      "ts": "2026-12-13T04:38:23Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6348,15 +6357,19 @@
     }
   },
   "running": {
-    "EZD-2151": {
-      "lane": 2,
-      "title": "Fix: the benchmark project race test D3 (EZD-236) no longer fails on lane gates when the database is busy",
-      "started": "2026-12-13T02:27:44Z",
-      "develop": "8e785006f",
+    "EZD-2089": {
+      "lane": 1,
+      "title": "Fix: browser tests wait for the editor to be ready through one shared helper with the 30 s limit EZD-2079 settled on, so \"editor not ready within 5 s\" no longer fails CI",
+      "started": "2026-12-13T03:25:02Z",
+      "develop": "ad967e96f",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 70175,
+          "pgid": 54235,
+          "boot": "2026-12-01T14:50:02Z"
+        },
+        {
+          "pgid": 26476,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
