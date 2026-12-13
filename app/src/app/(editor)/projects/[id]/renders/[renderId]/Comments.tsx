@@ -11,6 +11,8 @@
 // vault/build/assumptions/EZD-1204.md Settled "Client pins in S08b"): a client pin is drawn in --ez-amber with the
 // client's name and a "Client" tag; its list item shows the thread and offers Reply (View projects, no lock). A staff
 // reply is shown to the client under the member's first name.
+// EZD-2140 (Josh Q-0925): the client pin's background is now --ez-amber-strong (RenderView.module.css), so its white
+// number reads at 8.39:1; the pen strokes below keep --ez-amber, as they carry no number.
 // EZD-1216 (AC-EZD-1216-2; Q-0782; vault/build/assumptions/EZD-1216.md Settled "What the office sees"): a client pin's
 // pen strokes are drawn on the render in the client colour (--ez-amber, as the client pin), named by the client, under
 // the pins; a markup with no note shows no empty text line.

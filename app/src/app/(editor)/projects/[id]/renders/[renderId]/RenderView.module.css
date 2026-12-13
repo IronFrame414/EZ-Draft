@@ -543,8 +543,9 @@ a.tool {
   box-sizing: border-box;
 }
 
+/* EZD-2140 (Josh Q-0925): the white number sits on the darker amber (8.39:1), not --ez-amber (2.57:1). */
 .pin[data-kind='client'] {
-  background: var(--ez-amber);
+  background: var(--ez-amber-strong);
 }
 
 .pin[data-resolved] {
