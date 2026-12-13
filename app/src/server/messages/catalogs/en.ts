@@ -4918,6 +4918,9 @@ export const en = {
   'office.cabinets.auto_fill.replace_note': 'Confirm to replace the boxes in this run. Sink bases and appliance panels stay.',
   'office.cabinets.auto_fill.confirm': 'Confirm',
   'office.cabinets.auto_fill.cancel': 'Cancel',
+  // EZD-2155: the first run on an empty wall (vault/build/assumptions/EZD-2155.md, wording for Josh to confirm).
+  'office.cabinets.start.need_wall': 'Select a wall, then Auto-fill run',
+  'office.cabinets.run.new_name': 'Run {n}',
   // EZD-733: the wall tile bar and the tile start point (vault/build/assumptions.md EZD-733, wording for Josh to confirm).
   'office.cabinets.tile.title': 'Wall tile',
   'office.cabinets.tile.add': 'Add wall tile',

@@ -25,7 +25,7 @@ import {
 } from '../../editor/cabinets/test-utils/board-run';
 import { cabinetAutoFillChanges } from '../../editor/cabinets/cabinet-view';
 import type { Change, Objects } from '../../editor/model/patches';
-import { CabinetRunScreen, type CabinetAutoFillHandlers } from './CabinetRunView';
+import { CabinetRunScreen, type CabinetAutoFillHandlers, type CabinetStartHandlers } from './CabinetRunView';
 
 const html = (ui: ReactElement) =>
   renderToStaticMarkup(
@@ -131,7 +131,60 @@ describe('EZD-404 cabinet run screen', () => {
     );
     expect(s).toMatch(/<section[^>]*data-testid="cabinet-run"[^>]*data-empty=""/);
     expect(s).not.toContain('<svg');
-    expect(s.replace(/<[^>]+>/g, '')).toBe('Drag boxes or Auto-fill run');
+    // EZD-2155 (AC-EZD-2155-2): the Auto-fill run control is shown with the prompt, and nothing else.
+    expect(s.replace(/<[^>]+>/g, '')).toBe('Drag boxes or Auto-fill runAuto-fill run');
+  });
+
+  // EZD-2155 (AC-EZD-2155-2 "On the same empty screen an Auto-fill run control is shown with the prompt ... With no
+  // wall selected it adds nothing and tells the user to select a wall"; AC-EZD-2155-4 "a view-only user, or a user
+  // without the lock, cannot drop a box or Auto-fill on an empty wall"). The wording is in
+  // vault/build/assumptions/EZD-2155.md.
+  describe('EZD-2155 the empty screen starts a run', () => {
+    const start = (needWall: boolean): CabinetStartHandlers => ({
+      needWall,
+      onClick: () => {},
+      onDrop: () => {},
+      autoFill: () => {},
+    });
+    const empty = (h?: CabinetStartHandlers) =>
+      html(<CabinetRunScreen view={null} selection={NO_CABINET_SELECTION} onInput={() => {}} start={h} />);
+    const button = (s: string) => /<button[^>]*data-testid="cabinet-auto-fill"[^>]*>[^<]*/.exec(s)?.[0] ?? '';
+
+    it('AC-EZD-2155-2: with Edit model and the lock the Auto-fill run control is on, beside the prompt', () => {
+      const s = empty(start(false));
+      expect(s).toContain('Drag boxes or Auto-fill run');
+      expect(button(s)).toMatch(/>Auto-fill run$/);
+      expect(button(s)).not.toContain('disabled');
+      expect(s).not.toContain('cabinet-start-need-wall');
+    });
+
+    it('AC-EZD-2155-4: without Edit model or the lock the control is off', () => {
+      expect(button(empty())).toContain('disabled');
+    });
+
+    it('AC-EZD-2155-2: Auto-fill with no wall selected tells the user to select a wall', () => {
+      const s = empty(start(true));
+      expect(s).toMatch(/data-testid="cabinet-start-need-wall" role="status">Select a wall, then Auto-fill run</);
+    });
+
+    it('the first run\'s fill is shown for confirmation without the note about replaced boxes', () => {
+      const v = cabinetView(modelObjects(boardModel()), CAB_FLOOR);
+      const bar = (starting: boolean) =>
+        html(
+          <CabinetRunScreen
+            view={v}
+            selection={NO_CABINET_SELECTION}
+            onInput={() => {}}
+            autoFill={{ previewing: true, starting, start: () => {}, confirm: () => {}, cancel: () => {} }}
+          />,
+        );
+      expect(bar(false)).toContain('Confirm to replace the boxes in this run');
+      const s = bar(true);
+      expect(s).not.toContain('Confirm to replace the boxes in this run');
+      expect(s).toContain('Auto-fill result');
+      expect(s).toMatch(/data-testid="cabinet-auto-fill-confirm"[^>]*>Confirm</);
+      expect(s).toMatch(/data-testid="cabinet-auto-fill-cancel"[^>]*>Cancel</);
+    });
   });
 });
 
