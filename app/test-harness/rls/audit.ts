@@ -103,8 +103,7 @@ export async function auditRls(
     where n.nspname in ('public', 'private')
     order by 1`;
 
-  const testText = readAppTestText(options.repoRoot);
-  const migrationTexts = readMigrationTexts(options.repoRoot);
+  const repo = repoScan(options.repoRoot);
   const exempt = new Set(TENANTLESS_TABLES.map((t) => t.table));
 
   const firstCols = (rel: Relation) =>
@@ -153,7 +152,7 @@ export async function auditRls(
         if (rel.columns.includes('project_id') && !first.includes('project_id')) {
           add(name, 'no_project_index');
         }
-        if (hasTenantId && !hasIsolationTest(testText, name)) add(name, 'no_isolation_test');
+        if (hasTenantId && !repo.isolationTested.has(name)) add(name, 'no_isolation_test');
       }
 
       for (const p of tablePolicies) {
@@ -198,7 +197,7 @@ export async function auditRls(
 
     if (rel.schema === 'public') {
       const expected = [...expectedAuthenticatedPrivileges(name)].sort().join(',');
-      const roles = explicitGrantRoles(migrationTexts, name);
+      const roles = repo.grantRoles(name);
       if (!roles.has('service_role') || (expected.length > 0 && !roles.has('authenticated'))) {
         add(name, 'grants_not_explicit');
       }
@@ -279,11 +278,54 @@ function countMatches(text: string, re: RegExp): number {
   return (text.match(re) ?? []).length;
 }
 
-function hasIsolationTest(testText: string, table: string): boolean {
-  return (
-    testText.includes(`describeTenantIsolation('${table}'`) ||
-    testText.includes(`describeTenantIsolation("${table}"`)
-  );
+// EZD-2149: what the audit needs from the repository files, read once per repoRoot per test file (Vitest
+// loads this module afresh for each test file) instead of on every auditRls call. The files do not change
+// during a run; the catalog queries above still run on every call. Before this, each call read every app
+// test file and parsed every migration for every table, and a test with nine audits (T16) ran past its
+// timeout on a busy machine.
+export type RepoScan = {
+  // Tables named in a describeTenantIsolation('<table>' or ("<table>" call in an app test file.
+  isolationTested: ReadonlySet<string>;
+  // explicitGrantRoles over the migration files, remembered per table.
+  grantRoles: (table: string) => Set<string>;
+};
+
+const repoScans = new Map<string, RepoScan>();
+// Test seam: how many times the repository files were read (once per new repoRoot).
+export const repoScanStats = { reads: 0 };
+
+export function repoScan(repoRoot: string): RepoScan {
+  const key = path.resolve(repoRoot);
+  let scan = repoScans.get(key);
+  if (!scan) {
+    repoScanStats.reads += 1;
+    const isolationTested = isolationTestedTables(readAppTestText(key));
+    const migrationTexts = readMigrationTexts(key);
+    const byTable = new Map<string, Set<string>>();
+    scan = {
+      isolationTested,
+      grantRoles: (table) => {
+        let roles = byTable.get(table);
+        if (!roles) {
+          roles = explicitGrantRoles(migrationTexts, table);
+          byTable.set(table, roles);
+        }
+        return roles;
+      },
+    };
+    repoScans.set(key, scan);
+  }
+  return scan;
+}
+
+// A table counts as tested when the text holds describeTenantIsolation('<table>' or ("<table>" exactly
+// (the name runs from the opening quote to the next quote of the same kind).
+export function isolationTestedTables(testText: string): Set<string> {
+  const tables = new Set<string>();
+  for (const m of testText.matchAll(/describeTenantIsolation\((?:'([^']*)'|"([^"]*)")/g)) {
+    tables.add(m[1] ?? m[2]);
+  }
+  return tables;
 }
 
 function readAppTestText(repoRoot: string): string {
