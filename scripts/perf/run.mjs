@@ -10,7 +10,7 @@
 // Exit 0 pass; 1 any fail or error, or a run error; 2 usage error (no results file).
 import path from 'node:path';
 import process from 'node:process';
-import { UsageError, runCheck, trendOverLines } from './check.mjs';
+import { UsageError, failLines, runCheck, trendOverLines } from './check.mjs';
 
 const FLAGS = {
   '--base-url': 'baseUrl',
@@ -64,6 +64,8 @@ async function main() {
     const bad = results.measurements.filter((r) => r.status === 'fail' || r.status === 'error');
     process.stdout.write(`PERF FAIL: ${bad.map((r) => r.id).join(', ')}\n`);
   }
+  // EZD-2153: each failing row with its value and budget, so the cause is the first thing read.
+  for (const line of failLines(results.measurements)) process.stdout.write(`${line}\n`);
   // EZD-1701 (AC-EZD-1701-1): the trend rows marked over budget, for the ticket report.
   for (const line of trendOverLines(results.measurements)) process.stdout.write(`${line}\n`);
   return exitCode;
