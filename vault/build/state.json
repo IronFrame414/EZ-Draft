@@ -906,7 +906,8 @@
     "EZD-2150",
     "EZD-2149",
     "EZD-2151",
-    "EZD-2089"
+    "EZD-2089",
+    "EZD-2154"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5536,6 +5537,14 @@
       "ts": "2026-12-13T05:30:06Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2154",
+      "title": "Fix: the release script tests (EZD-023b/c) no longer time out as a whole file on lane gates when the machine is busy",
+      "commit": "0263d140b",
+      "ts": "2026-12-13T06:57:47Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6366,21 +6375,21 @@
     }
   },
   "running": {
-    "EZD-2154": {
-      "lane": 2,
-      "title": "Fix: the release script tests (EZD-023b/c) no longer time out as a whole file on lane gates when the machine is busy",
-      "started": "2026-12-13T04:38:32Z",
-      "develop": "3845ff26f",
+    "EZD-2140": {
+      "lane": 1,
+      "title": "Client comment pins use the darker amber behind the white number",
+      "started": "2026-12-13T05:30:15Z",
+      "develop": "63149ff35",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 80869,
+          "pgid": 6672,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-13T00:55:28Z",
+  "advisories_checked_at": "2026-12-13T06:56:24Z",
   "hold": {},
   "perf_trend_at": "2026-12-12T13:44:38Z",
   "set_aside_history": [
