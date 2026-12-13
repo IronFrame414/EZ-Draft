@@ -5708,7 +5708,8 @@
     "EZD-2149": 3,
     "EZD-2142": 2,
     "EZD-2150": 2,
-    "EZD-2151": 2
+    "EZD-2151": 2,
+    "EZD-2155": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6390,6 +6391,12 @@
       "reason": "check still red after 2 fix rounds",
       "try": 2,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2155": {
+      "ts": "2026-12-13T16:24:14Z",
+      "reason": "builder timed out after 90 min with no commits",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
@@ -6410,6 +6417,10 @@
         },
         {
           "pgid": 57531,
+          "boot": "2026-12-13T11:11:59Z"
+        },
+        {
+          "pgid": 5021,
           "boot": "2026-12-13T11:11:59Z"
         }
       ]
@@ -6443,15 +6454,15 @@
         }
       ]
     },
-    "EZD-2155": {
-      "lane": 2,
-      "title": "Fix: start a cabinet run on an empty wall by dragging a box from the library or with Auto-fill run",
-      "started": "2026-12-13T14:54:12Z",
-      "develop": "0cd3b1d90",
+    "EZD-2142": {
+      "lane": 4,
+      "title": "Field measure shows drawing and keypad side by side on any iPad, either way up",
+      "started": "2026-12-13T15:43:37Z",
+      "develop": "87e06aa7a",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 29734,
+          "pgid": 77917,
           "boot": "2026-12-13T11:11:59Z"
         }
       ]
