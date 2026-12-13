@@ -22,6 +22,7 @@ import {
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page | Locator, id: string) => page.getByTestId(id);
 
@@ -188,7 +189,7 @@ test.describe('EZD-1216 client pen markup', () => {
     await page.setViewportSize({ width: 1600, height: 1000 });
     await signInAs(c.email);
     await page.goto(`/projects/${c.project}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 60_000 });
+    await expectEditorReady(page, { timeout: 60_000 });
     await tid(page, 'review-pill').click();
     await tid(page, 'review-group-link').click();
     const listed = tid(page, 'client-comments-row');

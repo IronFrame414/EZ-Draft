@@ -17,6 +17,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -41,7 +42,7 @@ const options = (page: Page) => id(page, 'floor-option');
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -150,7 +151,7 @@ test.describe('EZD-6001 floors', () => {
     await saved(page);
 
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(trigger(page)).toHaveText('Floor 1');
     await trigger(page).click();
     await expect(options(page)).toHaveCount(2);
@@ -244,7 +245,7 @@ test.describe('EZD-6001 floors', () => {
     await expect(id(page, 'conflict-banner')).toHaveCount(0);
 
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     const after = await objects(page);
     expect(after.filter((o) => o.type === 'floor')).toHaveLength(1);
     const gone = new Set(wallIds);
@@ -266,7 +267,7 @@ test.describe('EZD-6001 floors', () => {
 
     await setPermissions(tenant, user.membershipId, VIEWER as never);
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     expect(await page.evaluate(() => '__ezdraftEditor' in window)).toBe(false);
     await expect(trigger(page)).toHaveText('Floor 1');
@@ -328,7 +329,7 @@ test.describe('EZD-6001 floors', () => {
     await saved(page);
 
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     expect(await heightOf()).toBe(109.125);
     await trigger(page).click();
     await id(page, 'floor-height').click();

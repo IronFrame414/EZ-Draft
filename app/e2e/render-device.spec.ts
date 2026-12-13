@@ -19,6 +19,7 @@ import {
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { baseObjects, roomValue } from '../src/editor/tools/test-utils/fixtures';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const ROOM_ID = '44444444-4444-4444-8444-444444444444';
 // A literal three-gpu-pathtracer's WebGLPathTracer carries (its deprecation warning), which minifying keeps.
@@ -80,7 +81,7 @@ async function openModelAngle(page: Page, c: { projectId: string }, passes = 3) 
     };
   }, passes);
   await page.goto(`/projects/${c.projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await tab(page, 'Render').click();
   await expect(tid(page, 'render-angle-panel')).toBeVisible({ timeout: 30_000 });

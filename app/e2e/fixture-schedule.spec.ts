@@ -21,6 +21,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Drawn = { surface: string };
 type Obj = { id: string; type: string; data: Record<string, unknown> };
@@ -48,7 +49,7 @@ const drawn = (page: Page) =>
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 

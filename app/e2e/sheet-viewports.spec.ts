@@ -15,6 +15,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type Window2 = { __ezdraftEditor: { objects(): Obj[]; edit(changes: unknown[]): string[] } };
@@ -36,7 +37,7 @@ async function fixtureS() {
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -112,7 +113,7 @@ test.describe('EZD-703 Viewports and scales', () => {
 
     // The scale is stored with the model: after a reload A1.0 is still drawn at 1/2".
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await id(page, 'sheet-row-A1.0').click();
     await expect(id(page, 'status-sheet-scale')).toHaveText(`1/2" = 1'-0"`);

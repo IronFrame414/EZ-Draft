@@ -18,6 +18,7 @@ import {
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { seedFieldPack } from './fixtures/field-pack';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const CREW = ['view_projects', 'check_off_tasks', 'photo_notes', 'flag_conflict'];
 const EDITOR = ['view_projects', 'edit_model'];
@@ -149,7 +150,7 @@ test.describe('EZD-2143 tapping the offline icon', () => {
       await setPermissions(tenant, a.membershipId, EDITOR as never);
       await signInAs(a.email);
       await page.goto(`/projects/${ids.P1}`);
-      await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await expectEditorReady(page);
       await expect(icon(page)).toHaveAttribute('data-state', 'cached', { timeout: 20_000 });
       await expect
         .poll(() =>

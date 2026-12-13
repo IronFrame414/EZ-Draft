@@ -16,6 +16,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const HEIC = 'e2e/fixtures/assistant/photo.heic';
 const FINISH = 'Agreeable Gray';
@@ -42,7 +43,7 @@ async function company(keys: string[]) {
 
 async function openRender(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await tab(page, 'Render').click();
   await expect(tid(page, 'render-angle-panel')).toBeVisible({ timeout: 30_000 });

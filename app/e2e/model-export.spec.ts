@@ -19,6 +19,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const id = (page: Page, testId: string) => page.getByTestId(testId);
 
@@ -98,7 +99,7 @@ test.describe('EZD-1014 GLB and USDZ export', () => {
     await setPermissions(tenant, user.membershipId, ['view_projects', 'edit_model', 'export'] as never);
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await seedWall(page);
 
     await id(page, 'header-export').click();
@@ -137,7 +138,7 @@ test.describe('EZD-1014 GLB and USDZ export', () => {
     await setPermissions(tenant, user.membershipId, ['view_projects', 'edit_model', 'export'] as never);
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     const wallsBefore = await page.evaluate(
       () => (window as unknown as EditorHook).__ezdraftEditor.objects().filter((o) => o.type === 'wall').length,
     );

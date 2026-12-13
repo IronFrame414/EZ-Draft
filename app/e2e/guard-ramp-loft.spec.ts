@@ -26,6 +26,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Data = {
   geometry: { points?: Point[]; boundary?: Point[] };
@@ -41,7 +42,6 @@ type Window2 = {
   __ezdraftSelection: { ids(): string[] };
 };
 
-const editorState = (page: Page) => page.getByTestId('editor-state');
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const canvasRegion = (page: Page) => page.locator('[data-shell-region="canvas"]');
 const saved = (page: Page) =>
@@ -49,7 +49,7 @@ const saved = (page: Page) =>
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -173,7 +173,7 @@ test.describe('EZD-647 Guard, ramp and loft tools', () => {
     await saved(page);
 
     await page.reload();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     const [guard] = await ofType(page, 'guard');
     near(guard!.data.geometry.points, [

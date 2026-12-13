@@ -15,6 +15,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type Window2 = { __ezdraftEditor: { objects(): Obj[]; edit(changes: unknown[]): string[] } };
@@ -36,7 +37,7 @@ async function fixtureS() {
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -133,7 +134,7 @@ test.describe('EZD-707 Elevations sheet', () => {
     await saved(page);
 
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await id(page, 'sheet-row-A4.0').click();
     await expect(drawing.locator(`line[data-object-id="${walls[1]}"]`).first()).toBeAttached();

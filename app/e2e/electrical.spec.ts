@@ -19,6 +19,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -45,7 +46,7 @@ const tool = (page: Page, which: string) => page.locator(`[data-rail-tool="${whi
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -1033,7 +1034,7 @@ test.describe('EZD-668 disconnect', () => {
     // Saved: after a reload every value is back, and the inspector names the condenser.
     await saved(page);
     await page.reload();
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await expect
       .poll(async () => (await placedDevices(page)).find((d) => d.id === ds!.id)?.attributes)
@@ -1138,7 +1139,7 @@ test.describe('EZD-671 EV charger', () => {
 
     await saved(page);
     await page.reload();
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await expect
       .poll(async () => (await placedDevices(page)).find((d) => d.id === ev!.id)?.attributes)

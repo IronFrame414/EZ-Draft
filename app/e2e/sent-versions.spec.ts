@@ -13,6 +13,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const SENDER = ['view_projects', 'edit_model', 'send_to_client'];
 const id = (page: Page, testId: string) => page.getByTestId(testId);
@@ -21,7 +22,7 @@ const card = (page: Page, projectId: string) =>
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
 }
 
 async function sendOnce(page: Page) {

@@ -23,6 +23,7 @@ import {
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { open3dTab } from './helpers/scene-3d';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 // The same wall the EZD-237 benchmark run drags.
 const WALL = benchmarkObjectId(562);
@@ -105,7 +106,7 @@ async function openBenchmark(page: Page, signInAs: (email: string) => Promise<un
   expect([200, 201]).toContain(made.status());
   const projectId = ((await made.json()) as { project: { id: string } }).project.id;
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
   return projectId;
 }
@@ -249,7 +250,7 @@ test.describe('EZD-1001c 3D cabinets, fixtures, devices and finishes', () => {
     });
 
     await page.goto(`/projects/${ids.P1}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
+    await expectEditorReady(page);
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
 
     // The kitchen goes into the editor's store on the project's own floor, under ids of its own.

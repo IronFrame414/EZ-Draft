@@ -19,6 +19,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS, type FixtureKey } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 
@@ -38,7 +39,7 @@ async function setup(): Promise<{
 // switcher), as edit-lock.spec.ts.
 async function open(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await page.mouse.move(800, 500);
   await page.mouse.move(810, 510);
 }
@@ -177,7 +178,7 @@ test.describe('EZD-128 project switcher', () => {
     // A plain click opens the other project in the editor.
     await items.first().click();
     await expect(page).toHaveURL(new RegExp(`/projects/${ids.P4}$`));
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await page.mouse.move(800, 500);
     await expect(nameButton(page, 'Delta')).toBeVisible();
   });

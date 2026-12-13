@@ -12,6 +12,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const SAVE_ROUTE = '**/api/projects/*/objects';
@@ -28,7 +29,7 @@ const icon = (page: Page) => page.getByTestId('offline-icon');
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(page.getByTestId('plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -143,14 +144,14 @@ test.describe('EZD-1401 service worker cache', () => {
         .toBe(true);
       await network.set(page, 'off');
       await page.reload();
-      await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await expectEditorReady(page);
       await expect.poll(() => editing(page)).toBe(true);
       // EZD-1401: a device with no lock record (this person did not hold the lock) opens read-only.
       await page.evaluate(async (h) => {
         await (await caches.open('ezdraft-projects')).delete(h);
       }, held);
       await page.reload();
-      await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await expectEditorReady(page);
       await expect(page.getByTestId('plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
       await expect(page.getByText('bravo', { exact: true }).first()).toBeVisible();
       await expect(icon(page)).toHaveAttribute('data-state', 'cached');
@@ -176,7 +177,7 @@ test.describe('EZD-1401 service worker cache', () => {
     await expect.poll(() => queued(page)).toBe(1);
     await network.set(page, 'off');
     await page.reload();
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(icon(page)).toHaveAttribute('data-state', 'queued');
     await expect(icon(page)).toHaveText('1');
     await expect(icon(page)).toHaveAttribute('aria-label', 'Offline. Changes waiting to sync: 1');

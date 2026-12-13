@@ -21,6 +21,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Win = {
   __ezdraftPlan: {
@@ -39,9 +40,7 @@ const VIEW = { x: -75, y: 262.5, ppi: 8 / 3 };
 
 async function openAtView(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-    timeout: 30_000,
-  });
+  await expectEditorReady(page);
   await page.evaluate((v) => (window as unknown as Win).__ezdraftPlan.handle.setView(v), VIEW);
 }
 

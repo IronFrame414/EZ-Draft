@@ -28,6 +28,7 @@ import {
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 import { open3dTab } from './helpers/scene-3d';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 // AC-EZD-2080-2: "the editor route measures at most 480,000 bytes".
 const EDITOR_ROOM_LIMIT = 480_000;
@@ -63,7 +64,7 @@ test.describe('EZD-2080 editor download room', () => {
     await signInAs(user.email);
     const url = `/projects/${ids.P1}`;
     await page.goto(url);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(page.getByTestId('plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 
     const state = await page.context().storageState();
@@ -138,9 +139,7 @@ test.describe('EZD-2080 editor download room', () => {
     expect([200, 201]).toContain(made.status());
     const projectId = ((await made.json()) as { project: { id: string } }).project.id;
     await page.goto(`/projects/${projectId}`);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-      timeout: 30_000,
-    });
+    await expectEditorReady(page);
     await expect(page.getByTestId('plan-canvas')).toHaveAttribute('data-plan-state', 'ready', {
       timeout: 30_000,
     });

@@ -22,13 +22,14 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 const field = (page: Page, prefix: string, key: string) =>
   page.locator(`[data-testid="${prefix}-code-field"][data-key="${key}"]`);
 
 async function openSettings(page: Page, name: string) {
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   // The name button becomes the switcher once the lock UI has loaded (as project-settings.spec.ts).
   await page.mouse.move(800, 500);
   await page.mouse.move(810, 510);
@@ -47,7 +48,7 @@ type Window2 = {
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await page.evaluate(() =>
     (window as unknown as Window2).__ezdraftPlan.handle.setView({ x: -48, y: 144, ppi: 8 / 3 }),

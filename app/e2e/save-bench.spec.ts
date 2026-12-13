@@ -11,6 +11,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 async function setup() {
   const tenant = await createTenant();
@@ -35,7 +36,7 @@ test.describe('EZD-120d save test page', () => {
     await signInAs(user.email);
     await page.goto(`/dev/saves/${ids.P1}`);
     const result = page.getByTestId('bench-result');
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await page.getByTestId('bench-fifty').click();
     await expect(result).toHaveAttribute('data-phase', 'done', { timeout: 60_000 });
     await expect(result).toHaveAttribute('data-rows', '5');
@@ -54,7 +55,7 @@ test.describe('EZD-120d save test page', () => {
     await page.clock.install();
     await page.goto(`/dev/saves/${ids.P1}`);
     const result = page.getByTestId('bench-result');
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await page.getByTestId('bench-fifty').click();
     await page.clock.runFor(5_000);
     await expect(result).toHaveAttribute('data-phase', 'done', { timeout: 60_000 });

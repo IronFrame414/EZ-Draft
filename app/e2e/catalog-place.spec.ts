@@ -18,6 +18,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type View = { x: number; y: number; ppi: number };
@@ -132,7 +133,7 @@ test.describe('EZD-1602 Place from catalog', () => {
     await setPermissions(tenant, m.membershipId, ['view_projects', 'edit_model'] as never);
     await signInAs(m.email);
     await page.goto(`/projects/${project.P1}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await seedRun(page);
     // The new object's status follows the status-bar toggle.
@@ -246,7 +247,7 @@ test.describe('EZD-1602 Place from catalog', () => {
     await setPermissions(tenant, m.membershipId, ['view_projects'] as never);
     await signInAs(m.email);
     await page.goto(`/projects/${project.P1}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await railTool(page, 'catalog').click();
     await tid(page, 'catalog-drawer-category-plumbing_fixtures').click();
     const card = tid(page, 'catalog-drawer-card');

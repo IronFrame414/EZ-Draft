@@ -15,6 +15,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 
@@ -41,7 +42,7 @@ test.describe('EZD-130 project settings', () => {
     await signInAs(m.email);
 
     await page.goto(`/projects/${ids.P1}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await page.mouse.move(800, 500);
     await page.mouse.move(810, 510);
 
@@ -105,7 +106,7 @@ test.describe('EZD-130 project settings', () => {
 
     const openSettings = async () => {
       await page.goto(`/projects/${ids.P1}`);
-      await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+      await expectEditorReady(page);
       await page.mouse.move(800, 500);
       await page.mouse.move(810, 510);
       await page.getByRole('button', { name: 'bravo', exact: true }).click();

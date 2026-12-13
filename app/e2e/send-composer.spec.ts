@@ -17,6 +17,7 @@ import {
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { harnessSql, signIn } from '../test-harness/rls/fixtures';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const SENDER = ['view_projects', 'edit_model', 'send_to_client'];
 
@@ -73,7 +74,7 @@ test.describe('EZD-1215 Send to client composer', () => {
     const { ids, user } = await fixture();
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await expect(id(page, 'sheets-inspector')).toBeVisible();
     await id(page, 'header-share').click();

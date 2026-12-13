@@ -23,6 +23,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Rgb = { r: number; g: number; b: number };
 type Drawn = { surface: string; batches: Array<{ key: string; color: Rgb; order: number }> };
@@ -57,7 +58,7 @@ const saved = (page: Page) =>
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -230,7 +231,7 @@ test.describe('EZD-513 Soffits, trays, coffers, crown, tags', () => {
     // Persist: after the save, a reload brings every outline and the tag back and draws them again.
     await saved(page);
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect.poll(async () => (await ofTypes(page)).length).toBe(4);
     await id(page, 'surface-ceiling').click();
     await expect.poll(async () => (await drawn(page)).surface).toBe('ceiling');

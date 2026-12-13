@@ -24,6 +24,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type Window2 = {
@@ -56,7 +57,7 @@ const saved = (page: Page) =>
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -184,7 +185,7 @@ test.describe('EZD-516 beam finish, More menu, canvas', () => {
     // It is saved with the model: after a reload the set still names the finish.
     await saved(page);
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await id(page, 'surface-ceiling').click();
     await expect.poll(() => surface(page)).toBe('ceiling');
@@ -243,7 +244,7 @@ test.describe('EZD-516 beam finish, More menu, canvas', () => {
     // The same member, now without Edit model.
     await setPermissions(tenant, user.membershipId, ['view_projects'] as never);
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await id(page, 'surface-ceiling').click();
     await expect.poll(() => surface(page)).toBe('ceiling');

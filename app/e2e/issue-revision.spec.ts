@@ -18,6 +18,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { signIn, type Session } from '../test-harness/rls/fixtures';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const tab = (page: Page, name: string) =>
@@ -94,7 +95,7 @@ test.describe('EZD-717 Issue Rev 0 and Rev N', () => {
 
     await signInAs(issuer.email);
     await page.goto(`/projects/${project}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     // Board S13Sheets header: the editor works on the working copy after the issue.
     await expect(id(page, 'editor-version')).toHaveText('Working copy · Rev 0 issued');
     await tab(page, 'Sheets').click();
@@ -113,7 +114,7 @@ test.describe('EZD-717 Issue Rev 0 and Rev N', () => {
 
     await signInAs(viewer.email);
     await page.goto(`/projects/${project}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await expect(id(page, 'revision-0')).toContainText('Rev 0');
     await expect(id(page, 'issue-button')).toHaveCount(0);

@@ -15,6 +15,7 @@ import {
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string): Locator => page.getByTestId(id);
 const tab = (page: Page, name: string) =>
@@ -93,7 +94,7 @@ test.describe('EZD-711 Property appraiser import', () => {
       { owner: 'HENDRICKS FAMILY TRUST', parcel_no: '00-43-44-21-01-000-0010', legal_description: null, year_built: 1975 },
     ]);
 
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await expect(tid(page, 'sheet-preview')).toHaveAttribute('data-sheet', /.+/);
     await expect(field(page, 'owner')).toHaveText('HENDRICKS FAMILY TRUST');
@@ -108,7 +109,7 @@ test.describe('EZD-711 Property appraiser import', () => {
     const [project] = await createProjects(tenant, 1);
     await signInAs(email);
     await page.goto(`/projects/${project}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await tid(page, 'sheets-property-import').click();
     const dialog = tid(page, 'property-record-dialog');

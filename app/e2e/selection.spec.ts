@@ -27,6 +27,7 @@ import {
   traceCommits,
 } from '../test-harness/e2e/commits';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -50,7 +51,6 @@ type Window2 = {
   __ezdraftSelection: { ids(): string[]; hoveredId(): string | null };
 };
 
-const editorState = (page: Page) => page.getByTestId('editor-state');
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const canvasRegion = (page: Page) => page.locator('[data-shell-region="canvas"]');
 const railTools = (page: Page) => page.locator('[data-shell-region="rail"] [data-rail-tool]');
@@ -59,7 +59,7 @@ const tool = (page: Page, which: 'select' | 'wall' | 'room-rect') =>
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 

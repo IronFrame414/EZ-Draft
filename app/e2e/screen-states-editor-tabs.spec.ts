@@ -105,6 +105,9 @@ test.describe('EZD-2152 screen states: limits and checks kept', () => {
   };
   // The one limit EZD-2152 added.
   const ADDED: Record<string, Record<number, number>> = { 'reference-supplier-sheets': { 120_000: 1 } };
+  // EZD-2089: a wait for the editor to be ready that wrote out its 30 s now gets the same 30 s inside
+  // expectEditorReady(page) (test-harness/e2e/editor-ready.ts), so it is counted there, not as a written limit.
+  const IN_HELPER: Record<string, number> = { 'plan-rcp-detail': 1, 'reference-supplier-sheets': 1 };
 
   test('AC-EZD-2152-3 no time limit of a case file is raised or added, and no check is taken out', () => {
     const dir = path.join(repoRoot(), 'app/e2e/screen-states-editor-tabs');
@@ -117,11 +120,19 @@ test.describe('EZD-2152 screen states: limits and checks kept', () => {
       }
       const expected = { ...before.timeouts };
       for (const [ms, n] of Object.entries(ADDED[name] ?? {})) expected[Number(ms)] = (expected[Number(ms)] ?? 0) + n;
+      const inHelper = IN_HELPER[name] ?? 0;
+      if (inHelper > 0) expected[30_000] = (expected[30_000] ?? 0) - inHelper;
+      expect((text.match(/await expectEditorReady\(page\);/g) ?? []).length, `${name}.ts ready waits`).toBeGreaterThanOrEqual(
+        inHelper,
+      );
       expect(now, `${name}.ts time limits`).toEqual(expected);
       // No other way to wait by the clock has come in.
       expect(text, `${name}.ts`).not.toMatch(/waitForTimeout|setDefaultTimeout|setDefaultNavigationTimeout/);
       // A plain "editor is ready" check that became editorReady(page) still makes that check, inside the helper.
-      const checks = (text.match(/\bexpect\b/g) ?? []).length + (text.match(/await editorReady\(/g) ?? []).length;
+      const checks =
+        (text.match(/\bexpect\b/g) ?? []).length +
+        (text.match(/await editorReady\(/g) ?? []).length +
+        (text.match(/await expectEditorReady\(/g) ?? []).length;
       expect(checks, `${name}.ts checks`).toBeGreaterThanOrEqual(before.expects);
     }
   });

@@ -15,6 +15,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const PERMISSIONS = ['settings_defaults', 'view_projects', 'edit_model'];
 
@@ -30,7 +31,7 @@ async function stored(tenant: string): Promise<Record<string, unknown>> {
 
 async function openEditor(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 

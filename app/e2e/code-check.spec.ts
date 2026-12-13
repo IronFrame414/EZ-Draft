@@ -23,6 +23,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type View = { x: number; y: number; ppi: number };
 type Obj = { id: string; type: string; data: Record<string, unknown> };
@@ -58,7 +59,7 @@ const pillText = (n: number) => (n === 1 ? '1 warning' : `${n} warnings`);
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -274,7 +275,7 @@ test.describe('EZD-612 Check button and results', () => {
     await expect(id(page, 'check-pill')).toContainText(pillText(open - 1));
 
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'check-pill')).toContainText(pillText(open - 1));
     await id(page, 'check-pill').click();
     await expect(item(page, 'FC-001').getByTestId('check-accepted-note')).toHaveText(note);

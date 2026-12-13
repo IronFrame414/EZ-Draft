@@ -22,6 +22,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { harnessSql, signIn } from '../test-harness/rls/fixtures';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const JOB = '00000000-0000-4000-8000-000000000735';
@@ -81,7 +82,7 @@ test.describe('EZD-735 Scope PDF', () => {
 
     await signInAs(member.email);
     await page.goto(`/projects/${project}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
 
     await id(page, 'header-export').click();
     const menu = page.getByRole('menu', { name: 'Export' });
@@ -167,7 +168,7 @@ test.describe('EZD-735 Scope PDF', () => {
 
     await signInAs(member.email);
     await page.goto(`/projects/${project}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await id(page, 'header-export').click();
     await page.getByRole('menu', { name: 'Export' }).getByRole('menuitem', { name: 'Scope PDF' }).click();
 

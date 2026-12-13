@@ -15,6 +15,7 @@ import {
   type expectTouchTargets,
 } from '../../test-harness/e2e/test';
 import { seedFixtureS } from '../../test-harness/projects-fixture';
+import { expectEditorReady } from '../../test-harness/e2e/editor-ready';
 
 // Playwright's types, read off the harness (only *.spec.ts files import @playwright/test: conventions C7).
 export type Page = Parameters<typeof expectTouchTargets>[0];
@@ -113,7 +114,7 @@ export function settled(page: Page, selector: string, attribute: string, busy: s
 // EZD-2152: the editor has ended its load (ready or failed), then the check every case made before: it is ready.
 export async function editorReady(page: Page) {
   await settled(page, '[data-testid="editor-state"]', 'data-editor-state', ['loading']);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
 }
 
 // EZD-2152: a save waiting (the 2 s wait after an edit) or under way has ended, saved or not.

@@ -18,6 +18,7 @@ import {
   signedInJsContents,
   test,
 } from '../test-harness/e2e/test';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 
@@ -86,7 +87,7 @@ const objects = (page: Page): Promise<Obj[]> =>
   page.evaluate(() => (window as unknown as EditorWindow).__ezdraftEditor.objects());
 
 async function expectReady(page: Page) {
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
 }
 
 const HINT = 'Draw walls with Wall (W) or Room rectangle (R).';

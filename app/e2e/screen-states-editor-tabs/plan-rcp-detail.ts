@@ -42,6 +42,7 @@ import {
   type Case,
   type Fx,
 } from './shared';
+import { expectEditorReady } from '../../test-harness/e2e/editor-ready';
 
 // Playwright's Page, read off the harness (only *.spec.ts files import @playwright/test: conventions C7).
 type Page = Parameters<typeof expectTouchTargets>[0];
@@ -92,7 +93,7 @@ const make = (id: string, type: string, data: unknown) => ({
 // The plan editor, ready, with its canvas drawn and the lock UI loaded.
 async function openPlan(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
   await page.mouse.move(800, 500);
   await page.mouse.move(810, 510);

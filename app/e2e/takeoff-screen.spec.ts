@@ -8,6 +8,7 @@ import { CURRENT_SCHEMA_VERSION, createWallData, newRoomAttributes, type Point }
 import type { Page } from '@playwright/test';
 import { cleanup, closeHarness, createMember, createTenant, expect, setPermissions, test } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type Win = {
@@ -29,7 +30,7 @@ async function fixtureS(permissions: string[]) {
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
 }
 

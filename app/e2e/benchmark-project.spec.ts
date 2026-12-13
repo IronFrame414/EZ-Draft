@@ -12,6 +12,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { BENCHMARK_EDITOR_READY_TIMEOUT_MS } from '../test-harness/e2e/benchmark-open';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 
 test.describe('EZD-236 benchmark project', () => {
@@ -52,10 +53,7 @@ test.describe('EZD-236 benchmark project', () => {
     // runner, so this wait has its own limit, inside the test's 120 s. The time to ready is logged.
     const openedAt = Date.now();
     await p.goto(`/projects/${id}`);
-    await expect(p.locator('[data-testid="editor-state"][data-editor-state="ready"]')).toHaveCount(
-      1,
-      { timeout: BENCHMARK_EDITOR_READY_TIMEOUT_MS },
-    );
+    await expectEditorReady(p, { timeout: BENCHMARK_EDITOR_READY_TIMEOUT_MS });
     console.log(`EZD-1971 benchmark project time to editor ready: ${Date.now() - openedAt} ms`);
     expect(
       await p.evaluate(

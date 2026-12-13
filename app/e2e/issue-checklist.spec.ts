@@ -15,6 +15,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { signIn, type Session } from '../test-harness/rls/fixtures';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const tab = (page: Page, name: string) =>
@@ -84,7 +85,7 @@ test.describe('EZD-716 Issue checklist', () => {
     await setPermissions(tenant, viewer.membershipId, ['view_projects']);
     await signInAs(viewer.email);
     await page.goto(`/projects/${project}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
 
     await tab(page, 'Sheets').click();
     await expect(id(page, 'sheets-inspector')).toBeVisible();

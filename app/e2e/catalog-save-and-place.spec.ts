@@ -27,6 +27,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type View = { x: number; y: number; ppi: number };
@@ -188,7 +189,7 @@ test.describe('EZD-1606 Save and place', () => {
     await setPermissions(tenant, m.membershipId, ['view_projects', 'edit_model', 'edit_catalog']);
     await signInAs(m.email);
     await page.goto(`/projects/${project.P1}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await seedRun(page);
 

@@ -19,6 +19,7 @@ import {
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 import { open3dTab } from './helpers/scene-3d';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Obj = { id: string; type: string; schemaVersion: number; data: Record<string, unknown> };
 type Layer = { id: string; visible: boolean; opacity: number; materials: number[] };
@@ -65,9 +66,7 @@ test.describe('EZD-1005 3D layers', () => {
     expect([200, 201]).toContain(made.status());
     const projectId = ((await made.json()) as { project: { id: string } }).project.id;
     await page.goto(`/projects/${projectId}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-      timeout: 30_000,
-    });
+    await expectEditorReady(page);
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', {
       timeout: 30_000,
     });

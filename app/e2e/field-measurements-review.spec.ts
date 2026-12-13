@@ -19,6 +19,7 @@ import {
 } from '../test-harness/e2e/test';
 import { signInAs as signInAsPage } from '../test-harness/e2e/sign-in-as';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type Win = { __ezdraftEditor: { objects(): Obj[]; edit(changes: unknown[]): string[] } };
@@ -37,7 +38,7 @@ const tid = (page: Page, id: string): Locator => page.getByTestId(id);
 
 async function openReady(page: Page, path: string) {
   await page.goto(path);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
 }
 
 function wall(start: Point, end: Point, level: string) {
@@ -134,7 +135,7 @@ test.describe('EZD-1413 field measurements review', () => {
     await expect(tid(page, 'notification-item')).toHaveCount(1, { timeout: 30_000 });
     await tid(page, 'notification-item').click();
     await expect(page).toHaveURL(new RegExp(`/projects/${project}\\?review=field-measurements$`));
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(tid(page, 'field-measurements-panel')).toBeVisible();
     await tid(page, 'field-measurements-back').click();
     await expect(tid(page, 'field-measurements-panel')).toHaveCount(0);

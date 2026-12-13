@@ -24,6 +24,7 @@ import {
 import { TOUCH_TARGET_SELECTOR } from '../test-harness/touch-targets';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { en } from '../src/server/messages/catalogs/en';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const TOGGLE_NAME = en['common.shell.left_panel_toggle'];
@@ -161,7 +162,7 @@ async function fixtureS() {
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 

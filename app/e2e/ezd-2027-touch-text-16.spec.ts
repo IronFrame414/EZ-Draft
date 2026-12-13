@@ -22,6 +22,7 @@ import {
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { addUser } from '../test-harness/users/fixtures';
 import { seedFieldPack } from './fixtures/field-pack';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const TOUCH = { tag: ['@phone', '@ipad'] };
 const DESKTOP = { tag: ['@desktop'] };
@@ -100,7 +101,7 @@ async function editorTypedBox(page: Page, signInAs: (email: string) => Promise<u
   await setPermissions(tenant, m.membershipId, ['view_projects', 'edit_model'] as never);
   await signInAs(m.email);
   await page.goto(`/projects/${ids.P1}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await page.keyboard.press('w');
   await expect(page.locator('[data-rail-tool="wall"]')).toHaveAttribute('aria-pressed', 'true');

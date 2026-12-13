@@ -19,6 +19,7 @@ import {
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { signInAgainAs } from '../test-harness/e2e/sign-in-as';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'] as const;
 
@@ -57,7 +58,7 @@ const rowFor = (page: Page, key: string): Locator =>
 
 async function openBench(page: Page, ids: Ids) {
   await page.goto(`/dev/saves/${ids.P1}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
 }
 
 async function makeConflict(page: Page) {
@@ -248,9 +249,7 @@ test.describe('EZD-299 conflict list', () => {
 
     await page.unroute(objectsPost);
     await outdated.getByTestId('conflict-reload').click();
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-      timeout: 60_000,
-    });
+    await expectEditorReady(page, { timeout: 60_000 });
     await expect.poll(async () => (await stored(wallId)).height, { timeout: 60_000 }).toBe(100);
     await expect(tid(page, 'conflict-banner')).toHaveCount(0, { timeout: 30_000 });
   });
@@ -317,7 +316,7 @@ test.describe('EZD-299 conflict list', () => {
     const { ids, user } = await setup();
     await signInAs(user.email);
     await page.goto(`/dev/saves/${ids.P2}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await makeFifty(page);
     await harnessSql()`delete from public.project where id = ${ids.P2}::uuid`;
     const wallId = (await wallIds(page))[0];

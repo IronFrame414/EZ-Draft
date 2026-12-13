@@ -16,6 +16,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type View = { x: number; y: number; ppi: number };
 type Obj = { id: string; type: string; data: Record<string, unknown> };
@@ -37,7 +38,7 @@ const tool = (page: Page, which: string) => page.locator(`[data-rail-tool="${whi
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 

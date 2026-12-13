@@ -20,6 +20,7 @@ import {
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { open3dTab } from './helpers/scene-3d';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 
@@ -71,7 +72,7 @@ async function openEditor(page: Page, signInAs: (email: string) => Promise<unkno
   await setPermissions(tenant, user.membershipId, permissions as never);
   await signInAs(user.email);
   await page.goto(`/projects/${ids.P1}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
+  await expectEditorReady(page);
   return ids.P1;
 }
 

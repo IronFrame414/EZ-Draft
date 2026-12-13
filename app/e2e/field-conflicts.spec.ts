@@ -16,6 +16,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type PlanHook = {
   __ezdraftPlan: {
@@ -33,7 +34,7 @@ const tid = (page: Page, id: string): Locator => page.getByTestId(id);
 
 async function openReady(page: Page, path: string) {
   await page.goto(path);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
 }
 
 test.describe('EZD-1414 field conflicts list', () => {
@@ -80,7 +81,7 @@ test.describe('EZD-1414 field conflicts list', () => {
     await expect(line).toHaveAttribute('href', `/projects/${project}?review=field-conflicts`);
     await line.click();
     await expect(page).toHaveURL(new RegExp(`/projects/${project}\\?review=field-conflicts$`));
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(tid(page, 'field-conflicts-panel')).toBeVisible();
     const rows = tid(page, 'field-conflict-row');
     await expect(rows).toHaveCount(1);

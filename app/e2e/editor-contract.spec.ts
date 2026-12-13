@@ -6,6 +6,7 @@
 import type { Page } from '@playwright/test';
 import { createMember, createTenant, expect, setPermissions, test } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 // Section 2.2 floor rail, 13 top tools (Ceiling is added when the plan has a surface).
 const FLOOR_RAIL = [
@@ -53,7 +54,7 @@ test.describe('EZD-1901 editor feature contract', () => {
     await setPermissions(tenant, m.membershipId, ['view_projects', 'edit_model'] as never);
     await signInAs(m.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 
     // EZD-1616: plus Catalog, so at 1600 x 1000 the rail shows 16 tools and More tools (Q-0038 (b)), whose flyout holds

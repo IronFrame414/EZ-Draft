@@ -24,6 +24,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFieldPack } from './fixtures/field-pack';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 test.skip(!process.env.EZD_STYLE_SCREENSHOTS, 'before / after style tool: set EZD_STYLE_SCREENSHOTS=1');
 
@@ -75,7 +76,7 @@ async function shot(page: Page, name: string, email = '\u0000') {
 }
 
 async function editorSettled(page: Page) {
-  await expect(page.locator('[data-editor-state]')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
 }
 
 async function noteSize(page: Page, label: string, url: string) {

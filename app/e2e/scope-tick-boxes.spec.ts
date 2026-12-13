@@ -15,6 +15,7 @@ import {
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 const box = (page: Page, prefix: string, trade: string) =>
@@ -33,10 +34,10 @@ async function openSettings(page: Page, name: string) {
   // EZD-2079 (AC-EZD-2079-2): the editor is ready when the model read is back, and the app sets no time limit on
   // that read. On the GitHub runner it took 4.6 s after the reload (CI run 48386529942), over the default 5 s with
   // the page load before it. The cause is in the test, not the app, so this waits the 30 s the other editor specs
-  // give `data-editor-state` (as takeoff-screen.spec.ts; there is no shared helper), and every assertion stays.
+  // give `data-editor-state` (since EZD-2089 through the shared helper, editor-ready.ts), and every assertion stays.
   // AC-EZD-2079-3 (the CI gate passes; this spec passes 10 runs in a row on the Mac under load) and AC-EZD-2079-4
   // (the gate passes): the test that turned CI red waits here, and the gate's e2e step runs this file.
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
+  await expectEditorReady(page);
   // The name button becomes the switcher once the lock UI has loaded (as project-settings.spec.ts).
   await page.mouse.move(800, 500);
   await page.mouse.move(810, 510);

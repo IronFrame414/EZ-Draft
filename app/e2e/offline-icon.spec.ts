@@ -11,6 +11,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 async function member(tenant: string, permissions: string[]) {
   const m = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
@@ -116,7 +117,7 @@ test.describe('EZD-347 offline banner icon', () => {
     const { ids, user } = await fixtureS();
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await network.set(page, 'off');
     const banner = page.locator('[data-state="offline"]');
     await expect(banner).toBeVisible();
@@ -134,7 +135,7 @@ test.describe('EZD-347 offline banner icon', () => {
     const { ids, user } = await fixtureS();
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await page.route(SAVE_ROUTE, (route) =>
       route.fulfill({
         status: 500,

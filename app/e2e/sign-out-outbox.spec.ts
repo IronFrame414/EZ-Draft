@@ -14,6 +14,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const SAVE_ROUTE = '**/api/projects/*/objects';
@@ -88,7 +89,7 @@ const abortSaves = (page: Page) => page.route(SAVE_ROUTE, (r) => r.abort());
 // Opens the editor, blocks saves and makes one edit that stays on the device.
 async function queueOneEdit(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await abortSaves(page);
   await renameFloor(page, 'Floor A');
   await expect.poll(() => queued(page)).toBe(1);

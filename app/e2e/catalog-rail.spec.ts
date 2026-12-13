@@ -16,6 +16,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 const railTool = (page: Page, t: string) =>
@@ -37,7 +38,7 @@ async function openP1(page: Page, signInAs: (email: string) => Promise<unknown>)
   await setPermissions(tenant, m.membershipId, ['view_projects', 'edit_model'] as never);
   await signInAs(m.email);
   await page.goto(`/projects/${ids.P1}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 

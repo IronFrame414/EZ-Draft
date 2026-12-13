@@ -17,6 +17,7 @@ import {
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const card = (page: Page, projectId: string) =>
   page
@@ -52,7 +53,7 @@ test.describe('EZD-127 review pill', () => {
     await expect(card(page, project)).toHaveAttribute('data-has-items', 'true');
 
     await page.goto(`/projects/${project}`);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     const pill = page.getByTestId('review-pill');
     await expect(pill).toHaveText('1 to review');
     await expect(pill).toHaveAttribute('aria-expanded', 'false');
@@ -80,7 +81,7 @@ test.describe('EZD-127 review pill', () => {
     );
     await page.reload();
     expect(await (await read).json()).toEqual({ count: 0 });
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(page.getByTestId('review-pill')).toHaveCount(0);
 
     await page.goto('/');

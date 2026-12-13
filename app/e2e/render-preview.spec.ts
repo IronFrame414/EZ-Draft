@@ -19,6 +19,7 @@ import {
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { baseObjects, roomValue } from '../src/editor/tools/test-utils/fixtures';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 // A 12'-0" x 10'-0" kitchen on Floor 1: the room Align to model's handles stand for.
 const ROOM_ID = '44444444-4444-4444-8444-444444444444';
@@ -63,7 +64,7 @@ async function openPhoto(page: Page, signInAs: (email: string) => Promise<unknow
   await seedRoom(tenant, ids.P1!, m.appUserId);
   await signInAs(m.email);
   await page.goto(`/projects/${ids.P1}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await tab(page, 'Render').click();
   await expect(tid(page, 'render-angle-panel')).toBeVisible({ timeout: 30_000 });

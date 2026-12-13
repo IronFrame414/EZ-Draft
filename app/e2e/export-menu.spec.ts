@@ -14,6 +14,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const id = (page: Page, testId: string) => page.getByTestId(testId);
 const fulfil = (route: Route, body: unknown, status = 200) =>
@@ -31,7 +32,7 @@ async function memberWith(permissions: string[]) {
 
 async function openEditor(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
 }
 
 test.describe('EZD-721 Export menu', () => {
