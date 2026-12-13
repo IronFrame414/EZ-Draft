@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { REPO_ROOT, makeRepo, git, commitFiles, tagAnnotated } from './git-fixture.mjs';
+import { REPO_ROOT, makeRepo, git, commitFiles, tagAnnotated, recommitHolding } from './git-fixture.mjs';
 
 const loadRelease = () => import('../release.mjs');
 const loadContext = () => import('../context.mjs');
@@ -1526,20 +1526,18 @@ function makeLater(mod, bs, t, o = {}, { tipHolds = null } = {}) {
 // Counts the fixtures that `retipHolding` has made, so each run's amend messages (and so its tip) differ.
 let retipRuns = 0;
 
-/** Amends C2 (the tip) until its commit hash holds `text`, then force-pushes `main`: fixture setup, not a retry. */
+/**
+ * Re-commits C2 (the tip) under the first message that makes its commit hash hold `text`, then force-pushes
+ * `main`: fixture setup, not a retry. EZD-2154: the search runs in this process (git-fixture `recommitHolding`);
+ * it used to start two git processes per candidate message, about 200 per fixture, which is what timed the file out.
+ */
 function retipHolding(R, text) {
   retipRuns += 1;
-  for (let n = 1; n <= 4000; n += 1) {
-    git(R.work, 'commit', '--amend', '--allow-empty', '-q', '-m', `C2 add note ${retipRuns}.${n}`);
-    const sha = git(R.work, 'rev-parse', 'HEAD');
-    if (sha.includes(text)) {
-      git(R.work, 'push', '-q', '-f', 'origin', 'main');
-      R.c2 = sha;
-      R.tip = sha;
-      return sha;
-    }
-  }
-  throw new Error(`no commit hash holding ${text} in 4000 tries`);
+  const sha = recommitHolding(R.work, text, (n) => `C2 add note ${retipRuns}.${n}`, 4000);
+  git(R.work, 'push', '-q', '-f', 'origin', 'main');
+  R.c2 = sha;
+  R.tip = sha;
+  return sha;
 }
 
 /** One T8 case: the `LATER` setup, the release run and the checks of EZD-023e T8 for case `id`. Returns the tip sha. */

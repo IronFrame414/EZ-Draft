@@ -2,6 +2,7 @@
 // with a bare `origin` reached over `file://`, so no test ever touches the network. Node 22 built-ins only.
 // EZD-023b imports these names.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, unlinkSync, existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -84,6 +85,37 @@ export function commitFiles(dir, files, message) {
   git(dir, 'add', '-A');
   git(dir, 'commit', '--allow-empty', '-q', '-m', message);
   return git(dir, 'rev-parse', 'HEAD');
+}
+
+/**
+ * EZD-2154: replaces HEAD with a copy of itself (same tree, parent, author and committer lines) whose message is
+ * the first of `messageFor(1)`, `messageFor(2)`, ... up to `tries` that makes the commit hash hold `text`.
+ * The hash of each candidate is worked out in this process (sha1 of the commit object), so the search costs
+ * 4 git processes however many candidates it takes, where one `commit --amend` plus one `rev-parse` per
+ * candidate cost about 200 on average. Returns the new HEAD sha; throws when no candidate holds `text`.
+ */
+export function recommitHolding(dir, text, messageFor, tries) {
+  const raw = spawnSync('git', ['-C', dir, 'cat-file', 'commit', 'HEAD'], { encoding: 'utf8', env: gitEnv() });
+  if (raw.status !== 0) throw new Error(`git cat-file commit HEAD in ${dir} exited ${raw.status}\n${raw.stderr}`);
+  const end = raw.stdout.indexOf('\n\n');
+  if (end < 0) throw new Error(`commit object without a message in ${dir}`);
+  const header = raw.stdout.slice(0, end);
+  for (let n = 1; n <= tries; n += 1) {
+    const body = Buffer.from(`${header}\n\n${messageFor(n)}\n`, 'utf8');
+    const sha = createHash('sha1').update(`commit ${body.length}\0`).update(body).digest('hex');
+    if (!sha.includes(text)) continue;
+    const w = spawnSync('git', ['-C', dir, 'hash-object', '-t', 'commit', '-w', '--stdin'], {
+      input: body,
+      encoding: 'utf8',
+      env: gitEnv(),
+    });
+    if (w.status !== 0 || w.stdout.trim() !== sha) {
+      throw new Error(`git hash-object in ${dir} exited ${w.status}, wrote ${w.stdout.trim()}, expected ${sha}\n${w.stderr}`);
+    }
+    git(dir, 'reset', '-q', '--soft', sha);
+    return git(dir, 'rev-parse', 'HEAD');
+  }
+  throw new Error(`no commit hash holding ${text} in ${tries} tries`);
 }
 
 /** An annotated tag at HEAD (the shape EZD-023b's release workflow creates). */
