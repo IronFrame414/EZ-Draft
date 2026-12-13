@@ -4,6 +4,8 @@
 // catalog.ts group sizes (projects 7, renders 5, money 5, issue_send 4, field 6, admin 10); Q-0725 (a) (the
 // footer n: each differing switch, plus 1 for role, plus 1 for language). Preset arrays come from
 // app/test-harness/users/fixtures.ts (copied from migration 20261024100001).
+// EZD-2145 (Q-0931): "Create change orders" is hidden, so the money group shows 4 switches, not 5; the granted
+// arrays still carry the stored key.
 import { describe, expect, it } from 'vitest';
 import { PRESET_KEYS } from '../../../test-harness/users/fixtures';
 import type { PermissionKey } from '../permissions/catalog';
@@ -61,7 +63,7 @@ describe('EZD-106 inspector draft', () => {
     expect(groupCounts([]).map((g) => [g.group, g.total])).toEqual([
       ['projects', 7],
       ['renders', 5],
-      ['money', 5],
+      ['money', 4],
       ['issue_send', 4],
       ['field', 6],
       ['admin', 10],
@@ -84,7 +86,7 @@ describe('EZD-106 inspector draft', () => {
     const d = draftOf(row(FOREMAN, [...PRESET_KEYS.foreman, 'see_company_costs']));
     expect(d.granted).toHaveLength(12);
     expect(draftModified(d, FOREMAN)).toBe(true);
-    expect(counts(d).money).toBe('1 of 5');
+    expect(counts(d).money).toBe('1 of 4');
   });
 
   it('09n row 4: Designer admin group is 2 of 10', () => {
@@ -115,7 +117,7 @@ describe('EZD-106 inspector draft', () => {
     expect(counts(crew)).toEqual({
       projects: '1 of 7',
       renders: '0 of 5',
-      money: '0 of 5',
+      money: '0 of 4',
       issue_send: '0 of 4',
       field: '3 of 6',
       admin: '0 of 10',
@@ -132,5 +134,56 @@ describe('EZD-106 inspector draft', () => {
     const back = toggleSwitch(toggleSwitch(saved, 'export'), 'export');
     expect(back).toEqual(saved);
     expect(pendingEdits(saved, back)).toBe(0);
+  });
+});
+
+// EZD-2145 (AC-EZD-2145-1; Q-0931): the hidden "Create change orders" switch is not counted, never makes a
+// person "(modified)", and no action on the screen changes its stored grant. Expected values: the catalog's
+// money group has 5 keys, 1 hidden, so 4 shown; Designer holds all 5 money keys (fixtures), 4 of them shown.
+describe('EZD-2145 hidden switch in the inspector', () => {
+  const HIDDEN: PermissionKey = 'create_change_orders';
+
+  it('group counts leave the hidden switch out', () => {
+    expect(groupCounts([HIDDEN]).find((g) => g.group === 'money')).toEqual({
+      group: 'money',
+      granted: 0,
+      total: 4,
+    });
+    expect(counts(draftOf(row(DESIGNER, PRESET_KEYS.designer))).money).toBe('4 of 4');
+    expect(groupCounts([]).reduce((n, g) => n + g.total, 0)).toBe(36);
+  });
+
+  it('a stored hidden grant alone does not make a person modified', () => {
+    const withIt = draftOf(row(FOREMAN, [...PRESET_KEYS.foreman, HIDDEN]));
+    expect(draftModified(withIt, FOREMAN)).toBe(false);
+    const without = draftOf(
+      row(
+        DESIGNER,
+        PRESET_KEYS.designer.filter((k) => k !== HIDDEN),
+      ),
+    );
+    expect(draftModified(without, DESIGNER)).toBe(false);
+  });
+
+  it('choosing a role or Reset keeps the stored hidden grant as it is', () => {
+    const designer = draftOf(row(DESIGNER, PRESET_KEYS.designer));
+    const toCrew = chooseRole(designer, CREW);
+    expect(toCrew.granted).toContain(HIDDEN);
+    expect([...toCrew.granted].sort()).toEqual([...PRESET_KEYS.crew, HIDDEN].sort());
+    expect(resetToRole(toggleSwitch(toCrew, 'export'), CREW).granted).toContain(HIDDEN);
+
+    const crew = draftOf(row(CREW, PRESET_KEYS.crew));
+    const toOwner = chooseRole(crew, OWNER);
+    expect(toOwner.granted).not.toContain(HIDDEN);
+    expect(toOwner.granted).toHaveLength(36);
+    expect(draftModified(toOwner, OWNER)).toBe(false);
+    expect(resetToRole(toOwner, OWNER).granted).not.toContain(HIDDEN);
+    // Crew 4 to Owner: the 32 other shown switches go on, plus 1 for the role; the hidden one is no edit.
+    expect(pendingEdits(crew, toOwner)).toBe(33);
+  });
+
+  it('ticking other switches leaves the hidden grant in the saved set', () => {
+    const designer = draftOf(row(DESIGNER, PRESET_KEYS.designer));
+    expect(toggleSwitch(designer, 'export').granted).toContain(HIDDEN);
   });
 });

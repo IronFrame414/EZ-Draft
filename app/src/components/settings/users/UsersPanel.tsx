@@ -37,7 +37,7 @@ import {
 import { lazyModule } from '../../../lib/lazy/lazy-module';
 import { useT } from '../../../lib/messages';
 import { useOnline } from '../../../lib/network';
-import { PERMISSION_KEYS } from '../../../lib/permissions/catalog';
+import { VISIBLE_PERMISSION_KEYS } from '../../../lib/permissions/catalog';
 import {
   checkRoleName,
   splitRoles,
@@ -246,7 +246,8 @@ function InspectorBody(p: InspectorBodyProps) {
   // role for anyone else.
   const savedIsOwner = roles.some((r) => r.id === saved.roleId && r.preset === 'owner');
   const roleLocked = !p.viewerIsOwner && savedIsOwner;
-  const offered = p.viewerIsOwner || savedIsOwner ? roles : roles.filter((r) => r.preset !== 'owner');
+  const offered =
+    p.viewerIsOwner || savedIsOwner ? roles : roles.filter((r) => r.preset !== 'owner');
   return (
     <>
       <div className={styles.inspectorScroll}>
@@ -290,7 +291,11 @@ function InspectorBody(p: InspectorBodyProps) {
               ))}
           </select>
           {roleLocked ? (
-            <p id="users-role-owner-only" data-testid="users-role-owner-only" className={styles.help}>
+            <p
+              id="users-role-owner-only"
+              data-testid="users-role-owner-only"
+              className={styles.help}
+            >
               {t('error.owner_role_owner_only')}
             </p>
           ) : null}
@@ -1406,7 +1411,7 @@ export function UsersPanel({ seatsMeter = null }: { seatsMeter?: ReactNode } = {
                   <td data-testid="user-permissions" className={`${styles.td} ${styles.count}`}>
                     {t('office.users.permissions_count', {
                       granted: grantedCount(row),
-                      total: PERMISSION_KEYS.length,
+                      total: VISIBLE_PERMISSION_KEYS.length,
                     })}
                   </td>
                   {lastCell(row)}

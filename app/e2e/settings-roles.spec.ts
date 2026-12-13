@@ -75,7 +75,7 @@ test.describe('EZD-107 custom roles', () => {
     await rowOf(page, 'Bo Field').click();
     await expect(tid(page, 'users-save-as-new-role')).toHaveCount(0);
     await tid(page, 'user-switch-export').click();
-    await expect(tid(page, 'users-permissions-count')).toHaveText('10 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('10 of 36');
     await expect(tid(page, 'users-save-as-new-role')).toHaveText('Save as new role');
     await tid(page, 'users-save-as-new-role').click();
     const dialog = tid(page, 'new-role-dialog');
@@ -87,10 +87,10 @@ test.describe('EZD-107 custom roles', () => {
 
     // The role exists with the person's switches, and the person holds it unmodified.
     await expect(cardOf(page, 'Lead carpenter').getByTestId('role-card-summary')).toHaveText(
-      'Custom · 10 of 37',
+      'Custom · 10 of 36',
     );
     await expect(rowOf(page, 'Bo Field').getByTestId('user-role')).toHaveText('Lead carpenter');
-    await expect(rowOf(page, 'Bo Field').getByTestId('user-permissions')).toHaveText('10 / 37');
+    await expect(rowOf(page, 'Bo Field').getByTestId('user-permissions')).toHaveText('10 / 36');
     const made = await roleByName(tenant, 'Lead carpenter');
     expect([...made!.default_permissions].sort()).toEqual(
       PRESET_KEYS.foreman.filter((k) => k !== 'export').sort(),
@@ -103,10 +103,10 @@ test.describe('EZD-107 custom roles', () => {
     await rowOf(page, 'Cal Crew').click();
     await tid(page, 'users-role-select').selectOption({ label: 'Lead carpenter' });
     expect(await selectedRoleText(page)).toBe('Lead carpenter');
-    await expect(tid(page, 'users-permissions-count')).toHaveText('10 of 37');
+    await expect(tid(page, 'users-permissions-count')).toHaveText('10 of 36');
     await tid(page, 'users-save').click();
     await expect(rowOf(page, 'Cal Crew').getByTestId('user-role')).toHaveText('Lead carpenter');
-    await expect(rowOf(page, 'Cal Crew').getByTestId('user-permissions')).toHaveText('10 / 37');
+    await expect(rowOf(page, 'Cal Crew').getByTestId('user-permissions')).toHaveText('10 / 36');
     expect(await grantedOf(c.membershipId)).toEqual(
       PRESET_KEYS.foreman.filter((k) => k !== 'export').sort(),
     );
@@ -206,7 +206,7 @@ test.describe('EZD-107 custom roles', () => {
     await expect(tid(page, 'role-preset-note')).toHaveText(
       'Presets are fixed. To change one, make a new role from it.',
     );
-    await expect(panel.getByTestId('users-permissions-count')).toHaveText('11 of 37');
+    await expect(panel.getByTestId('users-permissions-count')).toHaveText('11 of 36');
     await expect(panel.getByTestId('user-switch-export')).toBeDisabled();
     await expect(tid(page, 'role-name')).toHaveCount(0);
     await expect(tid(page, 'role-delete')).toHaveCount(0);
@@ -227,7 +227,7 @@ test.describe('EZD-107 custom roles', () => {
     await expect(tid(page, 'new-role-dialog')).toHaveCount(0);
     await expect(tid(page, 'role-panel-name')).toHaveText('Site lead');
     await expect(tid(page, 'role-panel-sub')).toHaveText('Custom role · 0 people');
-    await expect(panel.getByTestId('users-permissions-count')).toHaveText('11 of 37');
+    await expect(panel.getByTestId('users-permissions-count')).toHaveText('11 of 36');
 
     // Nothing (all off) starts at 0.
     await tid(page, 'role-new').click();
@@ -235,7 +235,7 @@ test.describe('EZD-107 custom roles', () => {
     await tid(page, 'new-role-name').fill('Blank slate');
     await tid(page, 'new-role-create').click();
     await expect(tid(page, 'role-panel-name')).toHaveText('Blank slate');
-    await expect(panel.getByTestId('users-permissions-count')).toHaveText('0 of 37');
+    await expect(panel.getByTestId('users-permissions-count')).toHaveText('0 of 36');
 
     // Edit Site lead: holders keep their rows; the role's defaults change.
     const site = await roleByName(tenant, 'Site lead');
@@ -255,7 +255,7 @@ test.describe('EZD-107 custom roles', () => {
     await tid(page, 'role-save').click();
     await expect(tid(page, 'role-unsaved')).toHaveCount(0);
     await expect(cardOf(page, 'Site lead').getByTestId('role-card-summary')).toHaveText(
-      'Custom · 10 of 37',
+      'Custom · 10 of 36',
     );
     expect((await roleByName(tenant, 'Site lead'))!.default_permissions).toHaveLength(10);
     expect(await grantedOf(f.membershipId)).toEqual([...PRESET_KEYS.foreman].sort());
@@ -270,5 +270,48 @@ test.describe('EZD-107 custom roles', () => {
     await expect(cardOf(page, 'Blank slate')).toHaveCount(0);
     await expect(tid(page, 'role-panel')).toHaveCount(0);
     expect(await roleByName(tenant, 'Blank slate')).toBeNull();
+  });
+
+  // EZD-2145 (AC-EZD-2145-1, AC-EZD-2145-3 "a test proves the switch is absent"; Q-0931): the role editor has no "Create change orders" switch, and a role's
+  // stored grant of it stays. Expected: Designer 26 keys, 25 of the 36 shown.
+  test('R-2145 the role editor has no Create change orders switch and keeps the stored grant', async ({
+    page,
+    signInAs,
+  }) => {
+    const tenant = await createTenant();
+    const v = await addUser(tenant, { preset: 'owner', name: 'Zed Owner' });
+    await signInAs(v.email);
+    await page.goto('/settings/users');
+
+    await cardOf(page, 'Designer').click();
+    const panel = tid(page, 'role-panel');
+    await expect(panel.getByTestId('users-permissions-count')).toHaveText('25 of 36');
+    await expect(panel.getByRole('switch')).toHaveCount(36);
+    await expect(panel.getByTestId('user-switch-create_change_orders')).toHaveCount(0);
+    await expect(panel).not.toContainText('Create change orders');
+    expect((await roleByName(tenant, 'Designer'))!.default_permissions).toContain(
+      'create_change_orders',
+    );
+
+    // A role made from Designer carries the stored grant; editing it leaves the grant alone.
+    await tid(page, 'role-new-from').click();
+    await tid(page, 'new-role-name').fill('Estimator');
+    await tid(page, 'new-role-create').click();
+    await expect(tid(page, 'role-panel-name')).toHaveText('Estimator');
+    await expect(panel.getByTestId('users-permissions-count')).toHaveText('25 of 36');
+    await expect(panel.getByTestId('user-switch-create_change_orders')).toHaveCount(0);
+    await expect(cardOf(page, 'Estimator').getByTestId('role-card-summary')).toHaveText(
+      'Custom · 25 of 36',
+    );
+    await panel.getByTestId('user-switch-export').click();
+    await expect(tid(page, 'role-unsaved')).toHaveText('Unsaved: 1 change');
+    await tid(page, 'role-save').click();
+    await expect(tid(page, 'role-unsaved')).toHaveCount(0);
+    await expect(cardOf(page, 'Estimator').getByTestId('role-card-summary')).toHaveText(
+      'Custom · 24 of 36',
+    );
+    expect([...(await roleByName(tenant, 'Estimator'))!.default_permissions].sort()).toEqual(
+      PRESET_KEYS.designer.filter((k) => k !== 'export').sort(),
+    );
   });
 });

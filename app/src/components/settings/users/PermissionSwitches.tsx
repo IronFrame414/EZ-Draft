@@ -1,11 +1,17 @@
 'use client';
 
 // EZD-106 (vault/plans/EZD-106.md Part b "Inspector body"; S15 Permission switch, Group header count,
-// Permissions counter; board S15): the 37 switches in the six catalog.ts groups, two columns, each group with
+// Permissions counter; board S15): the switches in the six catalog.ts groups, two columns, each group with
 // "n of m". A switch is a checkbox with role="switch"; the three money subtexts are the S15 Controls text.
+// EZD-2145 (Q-0931): a permission the catalog marks hidden has no switch and is not counted.
 import { useT } from '../../../lib/messages';
 import { groupCounts } from '../../../lib/users/inspector';
-import { PERMISSIONS, PERMISSION_KEYS, type PermissionKey } from '../../../lib/permissions/catalog';
+import {
+  VISIBLE_PERMISSIONS,
+  VISIBLE_PERMISSION_KEYS,
+  visibleKeys,
+  type PermissionKey,
+} from '../../../lib/permissions/catalog';
 import type { MessageKey } from '../../../server/messages/catalog';
 import touch from '../../../styles/touch.module.css';
 import styles from './Users.module.css';
@@ -34,8 +40,8 @@ export function PermissionSwitches({
         <span className={styles.label}>{t('office.users.permissions')}</span>
         <span data-testid="users-permissions-count" className={styles.permsCount}>
           {t('office.users.permissions_of', {
-            granted: granted.length,
-            total: PERMISSION_KEYS.length,
+            granted: visibleKeys(granted).length,
+            total: VISIBLE_PERMISSION_KEYS.length,
           })}
         </span>
       </div>
@@ -54,7 +60,7 @@ export function PermissionSwitches({
             </span>
           </div>
           <div className={styles.switches}>
-            {PERMISSIONS.filter((p) => p.group === g.group).map((p) => {
+            {VISIBLE_PERMISSIONS.filter((p) => p.group === g.group).map((p) => {
               const sub = SUBTEXT[p.key];
               return (
                 <label key={p.key} className={`${styles.switchRow} ${touch.target}`}>

@@ -4,7 +4,9 @@
 import {
   PERMISSION_GROUPS,
   PERMISSION_KEYS,
-  PERMISSIONS,
+  VISIBLE_PERMISSIONS,
+  isHiddenPermission,
+  visibleKeys,
   type PermissionGroup,
   type PermissionKey,
 } from '../permissions/catalog';
@@ -33,15 +35,23 @@ export function draftOf(row: UserRow): InspectorDraft {
   };
 }
 
-// Choosing a role re-ticks all 37 switches to its defaults (S15 Role select).
+// EZD-2145 (Q-0931): a hidden switch is never changed from the screen, so a re-tick takes the role's shown
+// switches and keeps the member's own hidden grants as they are stored.
+const retick = (draft: InspectorDraft, role: UserRole): PermissionKey[] =>
+  inCatalogOrder([
+    ...visibleKeys(role.defaultPermissions),
+    ...draft.granted.filter(isHiddenPermission),
+  ]);
+
+// Choosing a role re-ticks every shown switch to its defaults (S15 Role select).
 export function chooseRole(draft: InspectorDraft, role: UserRole): InspectorDraft {
-  return { ...draft, roleId: role.id, granted: inCatalogOrder(role.defaultPermissions) };
+  return { ...draft, roleId: role.id, granted: retick(draft, role) };
 }
 
 // Reset re-ticks to the selected role's definition; nothing is saved (S15 Reset to role).
 export function resetToRole(draft: InspectorDraft, role: UserRole | null): InspectorDraft {
   if (role === null) return draft;
-  return { ...draft, granted: inCatalogOrder(role.defaultPermissions) };
+  return { ...draft, granted: retick(draft, role) };
 }
 
 export function toggleSwitch(draft: InspectorDraft, key: PermissionKey): InspectorDraft {
@@ -54,19 +64,19 @@ export function toggleSwitch(draft: InspectorDraft, key: PermissionKey): Inspect
 // "(modified)": the granted set differs from the role's defaults (Q-0695 decisions 03 row 35).
 export function draftModified(draft: InspectorDraft, role: UserRole | null): boolean {
   if (role === null) return false;
-  const defaults = inCatalogOrder(role.defaultPermissions);
-  return (
-    defaults.length !== draft.granted.length || defaults.some((k, i) => draft.granted[i] !== k)
-  );
+  // Shown switches only (EZD-2145): a hidden switch cannot be the reason a person sees "(modified)".
+  const defaults = visibleKeys(role.defaultPermissions);
+  const granted = visibleKeys(draft.granted);
+  return defaults.length !== granted.length || defaults.some((k, i) => granted[i] !== k);
 }
 
 export type GroupCount = { group: PermissionGroup; granted: number; total: number };
 
-// "n of m" per group, in catalog.ts group order (09n Switch counts row 4).
+// "n of m" per group, in catalog.ts group order (09n Switch counts row 4), over the shown switches (EZD-2145).
 export function groupCounts(granted: readonly PermissionKey[]): GroupCount[] {
   const on = new Set(granted);
   return PERMISSION_GROUPS.map((group) => {
-    const keys = PERMISSIONS.filter((p) => p.group === group);
+    const keys = VISIBLE_PERMISSIONS.filter((p) => p.group === group);
     return { group, granted: keys.filter((p) => on.has(p.key)).length, total: keys.length };
   });
 }
