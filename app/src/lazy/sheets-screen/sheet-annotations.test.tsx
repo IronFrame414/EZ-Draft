@@ -264,10 +264,13 @@ describe('EZD-704 the sheet rail', () => {
     expect(tools).toEqual([
       ['select', 'V'],
       ['pan', 'H'],
+      ['viewport', 'Shift+V'], // EZD-2146 (Q-0932): Viewport, Title block and Symbol key as board S13Sheets draws them
       ['cloud', 'Q'],
       ['keynote', 'Shift+K'], // EZD-1708: every rail tool has a default key
       ['text', 'T'],
       ['callout', 'X'],
+      ['title-block', 'Shift+I'],
+      ['symbol-key', 'Shift+Y'],
     ]);
     // A key changed under Defaults shows on the rail.
     const moved = sheetRailTools({ ...DEFAULT_BINDINGS, text: 'Shift+T' });

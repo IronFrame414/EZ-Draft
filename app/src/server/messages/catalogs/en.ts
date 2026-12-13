@@ -3728,6 +3728,12 @@ export const en = {
   // EZD-1708 (11 Accessibility "keyboard shortcuts for rail tools"): the sheet rail's Keynote tool's row in the key map
   // and Help, named as the sheet rail names it (office.sheets.tool.keynote).
   'office.tool.keynote': 'Keynote',
+  // EZD-2146: the sheet rail's Viewport, Title block and Symbol key rows in the key map, named as the rail names them.
+  // Under a prefix of their own, sent only by Settings (the key map) and with Help (help-panel), not office.tool.*,
+  // which every page sends and whose project pages' message budget has no room (CLAUDE.md rule 11).
+  'office.sheet_keys.viewport': 'Viewport',
+  'office.sheet_keys.title_block': 'Title block',
+  'office.sheet_keys.symbol_key': 'Symbol key',
   'office.tool.move': 'Move',
   // EZD-234 Build (S03 Fixtures, Validation; vault/build/assumptions.md EZD-234 wording): the Fixtures panel and the
   // utilities-to-move list.
@@ -6023,6 +6029,14 @@ export const en = {
   'office.sheets.tool.text': 'Text',
   'office.sheets.tool.callout': 'Callout',
   'office.sheets.tool.check': 'Check',
+  // EZD-2146: the sheet rail's Viewport, Title block and Symbol key (labels from board S13Sheets; the key menu's choices
+  // from S13 Decision 8; the disabled reason is wording for Josh, vault/build/assumptions/EZD-2146.md).
+  'office.sheets.tool.viewport': 'Viewport',
+  'office.sheets.tool.title_block': 'Title block',
+  'office.sheets.tool.title_block_denied': 'Title block. Needs the Title block permission.',
+  'office.sheets.tool.symbol_key': 'Symbol key',
+  'office.sheets.key.every_sheet': 'On every sheet',
+  'office.sheets.key.cover_only': 'On cover only',
   'office.sheets.place.text': 'Add text',
   'office.sheets.place.keynote': 'Add keynote',
   'office.sheets.place.callout': 'Add callout',

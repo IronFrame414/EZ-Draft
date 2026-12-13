@@ -7,11 +7,13 @@
 // parcel, code edition, scope of work, drawn by), the same on every sheet; each sheet adds its own part in the browser.
 // EZD-734 (AC-EZD-734-1, -2): and the tile layout's client sign-off (who and when, or changed since), null before any.
 // The three reads start together (CLAUDE.md rule 11).
+// EZD-2146 (S13 Rail: Title block "Opens title block fields"; S13 Permissions "Title block company fields"; AC-EZD-2146-1):
+// and whether the member holds Settings > Title block, so the sheet rail's Title block button is on or shown disabled.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
-import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
+import { can, requireApiPermission, requirePermission } from '../../../../../server/permissions';
 import { loadProjectSheetSets } from '../../../../../server/sheets/sheets';
 import { loadProjectTitleBlock } from '../../../../../server/title-block/sheet-title-block';
 import type { SheetSetSummary } from '../../../../../lib/sheets/sheet-set';
@@ -24,7 +26,12 @@ export const dynamic = 'force-dynamic';
 const headers = { 'Cache-Control': 'no-store' };
 const ROUTE = '/api/projects/[id]/sheet-sets';
 
-export type SheetSetsAnswer = { sets: SheetSetSummary[]; titleBlock: ProjectTitleBlock; tileSignoff: TileSignoff | null };
+export type SheetSetsAnswer = {
+  sets: SheetSetSummary[];
+  titleBlock: ProjectTitleBlock;
+  tileSignoff: TileSignoff | null;
+  canEditTitleBlock: boolean;
+};
 
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>
   Response.json({ error: { code, message_key: messageKey } }, { status, headers });
@@ -47,7 +54,12 @@ export async function GET(_request: Request, { params }: Ctx): Promise<Response>
     ]);
     if (sets === null) return fail(404, 'project_not_found');
     if (titleBlock === null) return fail(404, 'project_not_found');
-    const answer: SheetSetsAnswer = { sets, titleBlock, tileSignoff: tileSignoff === 'not_found' ? null : tileSignoff };
+    const answer: SheetSetsAnswer = {
+      sets,
+      titleBlock,
+      tileSignoff: tileSignoff === 'not_found' ? null : tileSignoff,
+      canEditTitleBlock: can(p.ctx, 'settings_title_block'),
+    };
     return Response.json(answer, { status: 200, headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);

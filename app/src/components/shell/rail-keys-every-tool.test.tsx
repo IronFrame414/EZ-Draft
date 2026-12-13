@@ -152,7 +152,9 @@ describe('EZD-1708 every rail tool has a default key shown in its tooltip', () =
     for (const [id, keys] of buttons) expect(keys, id).toBe(CEILING[id]);
   });
 
-  it('Sheets rail: Select V, Pan H, Revision cloud Q, Keynote Shift+K, Text T, Callout X', () => {
+  // EZD-2146 (Q-0932): with Viewport, Title block and Symbol key as board S13Sheets draws them, keys of
+  // vault/build/assumptions/EZD-2146.md.
+  it('Sheets rail: Select V, Pan H, Viewport Shift+V, Revision cloud Q, Keynote Shift+K, Text T, Callout X, Title block Shift+I, Symbol key Shift+Y', () => {
     const html = render(
       <ToolRail
         top={sheetRailTools(DEFAULT_BINDINGS)}
@@ -164,10 +166,13 @@ describe('EZD-1708 every rail tool has a default key shown in its tooltip', () =
     expect(railButtons(html)).toEqual([
       ['select', 'V', 'Select · V'],
       ['pan', 'H', 'Pan · H'],
+      ['viewport', 'Shift+V', 'Viewport · Shift+V'],
       ['cloud', 'Q', 'Revision cloud · Q'],
       ['keynote', 'Shift+K', 'Keynote · Shift+K'],
       ['text', 'T', 'Text · T'],
       ['callout', 'X', 'Callout · X'],
+      ['title-block', 'Shift+I', 'Title block · Shift+I'],
+      ['symbol-key', 'Shift+Y', 'Symbol key · Shift+Y'],
     ]);
   });
 

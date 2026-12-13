@@ -56,6 +56,8 @@ const EXPECTED_ICONS = [
   // EZD-502: the Ceiling tool and the ceiling rail (crop_square, detector_smoke, grid_on, hvac, light, mode_fan,
   // roofing, sell, speaker, view_week).
   'countertops',
+  // EZD-2146: the sheet rail's Viewport (crop_free) and Title block (view_sidebar), board S13Sheets.
+  'crop_free',
   'crop_square',
   'dashboard',
   'delete',
@@ -142,6 +144,7 @@ const EXPECTED_ICONS = [
   'verified_user',
   'view_column_2',
   'view_quilt',
+  'view_sidebar',
   'view_week',
   'visibility',
   'visibility_off',

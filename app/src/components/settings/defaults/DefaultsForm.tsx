@@ -38,6 +38,7 @@ import { useSettingsDraft, useUnsavedChanges } from '../unsaved-changes';
 import styles from './DefaultsForm.module.css';
 import { ShortcutsTable } from './ShortcutsTable';
 import { SHORTCUT_COMMANDS } from '../../../lib/defaults/shortcuts';
+import { commandLabel } from '../../../lib/defaults/sheet-key-labels';
 import type { ShortcutMap } from '../../../lib/defaults/registry';
 
 export type DefaultsForm = Record<string, FormValue>;
@@ -460,7 +461,7 @@ export function DefaultsPage({ initial }: { initial: StoredDefaults }) {
   const shortcutsShown =
     q === '' ||
     t(GROUP_LABEL.keyboard_shortcuts).toLowerCase().includes(q) ||
-    SHORTCUT_COMMANDS.some((c) => t(c.label).toLowerCase().includes(q));
+    SHORTCUT_COMMANDS.some((c) => t(commandLabel(c)).toLowerCase().includes(q));
   const anyShown = shortcutsShown || columns.some((col) => col.some((g) => g !== null));
   const buttonsOff = !dirty || saving || !online;
 

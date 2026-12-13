@@ -7,6 +7,7 @@ import { InlineDialog } from '../../a11y/InlineDialog';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
 import { SHORTCUT_COMMANDS, keyLabel, type ShortcutBindings } from '../../lib/defaults/shortcuts';
+import { commandLabel } from '../../lib/defaults/sheet-key-labels';
 import styles from './HelpPanel.module.css';
 
 export function HelpPanel({ bindings, onClose }: { bindings: ShortcutBindings; onClose: () => void }) {
@@ -56,7 +57,7 @@ export function HelpPanel({ bindings, onClose }: { bindings: ShortcutBindings; o
         <dl className={styles.list} data-testid="help-shortcuts">
           {SHORTCUT_COMMANDS.map((c) => (
             <div key={c.id} className={styles.item} data-testid="help-shortcut" data-command={c.id}>
-              <dt>{t(c.label)}</dt>
+              <dt>{t(commandLabel(c))}</dt>
               {/* EZD-1003: a walk key the map does not set reads its default (shortcut-keys.ts bindingsOf). */}
               <dd>
                 {(bindings[c.id] ?? c.defaultKey)

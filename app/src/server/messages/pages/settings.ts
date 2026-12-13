@@ -38,6 +38,8 @@ export const SETTINGS = [
   'office.profile.email_link',
   'office.render_models.',
   'office.roles.',
+  // EZD-2146: the key map rows of the sheet rail's Viewport, Title block and Symbol key (Settings > Defaults).
+  'office.sheet_keys.',
   'office.sheet_presets.',
   'office.system_status.',
   'office.title_block.',

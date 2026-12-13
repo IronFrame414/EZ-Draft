@@ -8,7 +8,9 @@
 // EZD-707 (R24 "any other wall is added with Add elevation"; AC-EZD-707-3): with Edit model and the lock, the sheet's
 // first elevation viewport carries an Add elevation picker of the floor's walls it does not draw yet; picking one
 // adds that wall's elevation to the sheet.
-import type { ReactElement } from 'react';
+// EZD-2146 (S13 Rail: Viewport "Add or edit a viewport"; AC-EZD-2146-2): Viewport on the sheet rail starts this tool:
+// each press brings the section into view and puts the focus on Add viewport (on the section when it has none).
+import { useEffect, useRef, type ReactElement } from 'react';
 import {
   SHEET_VIEWS,
   VIEWPORT_KINDS,
@@ -39,11 +41,28 @@ export function ViewportTool({ screen, canEdit }: { screen: SheetsScreen; canEdi
   const t = useT();
   const state = useSheetsScreen(screen);
   const sheet = state.open;
+  const sectionRef = useRef<HTMLElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const calls = state.viewportCalls;
+  const seen = useRef(calls);
+  useEffect(() => {
+    if (calls === seen.current) return;
+    seen.current = calls;
+    const target = addRef.current ?? sectionRef.current;
+    target?.scrollIntoView?.({ block: 'nearest' });
+    target?.focus();
+  }, [calls]);
   if (state.load !== 'ready' || sheet === null) return null;
   const lowest = state.floors[0]?.id ?? '';
   const firstElevation = state.viewports.findIndex((v) => v.kind === 'elevation');
   return (
-    <section className={styles.viewports} aria-label={t('office.sheets.viewports')} data-testid="sheet-viewports">
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      className={styles.viewports}
+      aria-label={t('office.sheets.viewports')}
+      data-testid="sheet-viewports"
+    >
       <h3 className={styles.groupLabel}>{t('office.sheets.viewports')}</h3>
       {state.viewports.length === 0 ? <p className={styles.note}>{t('office.sheets.viewport.none')}</p> : null}
       {state.viewports.map((vp, i) => {
@@ -149,6 +168,7 @@ export function ViewportTool({ screen, canEdit }: { screen: SheetsScreen; canEdi
       })}
       {canEdit ? (
         <button
+          ref={addRef}
           type="button"
           className={styles.add}
           data-testid="sheet-viewport-add"

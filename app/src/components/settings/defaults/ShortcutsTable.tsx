@@ -6,6 +6,7 @@
 // "Already used by <command> in <view> · not saved", and a key the browser keeps is refused. The value edited is
 // the owner's changes to the default map; it is saved with the rest of the page. Board S15dDefaults: the subtitle
 // with the command count, the All / Plan / 3D / Sheets / Render filter and the note under the table.
+import { commandLabel } from '../../../lib/defaults/sheet-key-labels';
 import { useState, type KeyboardEvent } from 'react';
 import {
   SHORTCUT_COMMANDS,
@@ -58,7 +59,7 @@ export function ShortcutsTable({
   const found =
     q === '' || title.toLowerCase().includes(q)
       ? SHORTCUT_COMMANDS
-      : SHORTCUT_COMMANDS.filter((c) => t(c.label).toLowerCase().includes(q));
+      : SHORTCUT_COMMANDS.filter((c) => t(commandLabel(c)).toLowerCase().includes(q));
   if (found.length === 0) return null;
   const rows = view === null ? found : found.filter((c) => c.views.includes(view));
 
@@ -89,7 +90,7 @@ export function ShortcutsTable({
       setRefusal({
         id,
         text: t('office.shortcuts.used_by', {
-          command: other ? t(other.label) : key,
+          command: other ? t(commandLabel(other)) : key,
           view: shared ? t(VIEW_LABEL[shared]) : '',
         }),
       });
@@ -166,13 +167,13 @@ export function ShortcutsTable({
             const on = listening === c.id;
             return (
               <tr key={c.id} data-testid="shortcut-row" data-command={c.id}>
-                <td>{t(c.label)}</td>
+                <td>{t(commandLabel(c))}</td>
                 <td>
                   <button
                     type="button"
                     className={styles.key}
                     data-testid={`shortcut-key-${c.id}`}
-                    aria-label={`${t(c.label)}: ${key ? keyLabel(key) : t('office.defaults.not_set')}`}
+                    aria-label={`${t(commandLabel(c))}: ${key ? keyLabel(key) : t('office.defaults.not_set')}`}
                     aria-pressed={on}
                     disabled={readOnly}
                     onClick={() => {

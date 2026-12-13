@@ -94,8 +94,8 @@ describe('EZD-222 Help', () => {
     expect(rows).toContainEqual(['beam', 'Beam', 'B']);
     // EZD-1003: and the four walk movement keys, 45 + 4.
     expect(rows).toContainEqual(['walk-forward', 'Walk forward', 'W']);
-    // EZD-1708: 49 + Assistant, Garage door and Keynote.
-    expect(rows).toHaveLength(52);
+    // EZD-1708: 49 + Assistant, Garage door and Keynote. EZD-2146: + Viewport, Title block, Symbol key.
+    expect(rows).toHaveLength(55);
   });
 });
 

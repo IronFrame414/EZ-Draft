@@ -193,4 +193,21 @@ describe('EZD-726 /api/projects/[id]/sheet-sets', () => {
     });
     expect(a.json.titleBlock.drawn.length).toBeGreaterThan(0);
   });
+  // EZD-2146 (AC-EZD-2146-1; S13 Permissions "Title block company fields: Manage users and settings (tenant title
+  // block)", the Settings > Title block switch): the answer says whether the member holds Title block, so the sheet
+  // rail's Title block button is on for that member and disabled for others.
+  it('EZD-2146 canEditTitleBlock follows the Title block permission', async () => {
+    const tenantRow = await adminDb().from('project').select('tenant_id').eq('id', project).single();
+    const tenant = tenantRow.data!.tenant_id;
+    const editor = await createMember({ tenantId: tenant, scope: 'all' });
+    await setPermissions(tenant, editor.membershipId, ['view_projects', 'settings_title_block']);
+    state.store = await cookiesFor(editor.email);
+    const withRight = await get(project);
+    expect(withRight.res.status).toBe(200);
+    expect(withRight.json.canEditTitleBlock).toBe(true);
+    state.store = viewerCookies;
+    const without = await get(project);
+    expect(without.res.status).toBe(200);
+    expect(without.json.canEditTitleBlock).toBe(false);
+  }, 60000);
 });
