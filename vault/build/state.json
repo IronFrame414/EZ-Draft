@@ -907,7 +907,8 @@
     "EZD-2149",
     "EZD-2151",
     "EZD-2089",
-    "EZD-2154"
+    "EZD-2154",
+    "EZD-2140"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5545,6 +5546,14 @@
       "ts": "2026-12-13T06:57:47Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2140",
+      "title": "Client comment pins use the darker amber behind the white number",
+      "commit": "2f6ee6397",
+      "ts": "2026-12-13T12:09:58Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6378,39 +6387,39 @@
     "EZD-2142": {
       "lane": 2,
       "title": "Field measure shows drawing and keypad side by side on any iPad, either way up",
-      "started": "2026-12-13T06:57:54Z",
-      "develop": "9192ae71b",
+      "started": "2026-12-13T11:17:36Z",
+      "develop": "747584bbd",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 19731,
-          "boot": "2026-12-01T14:50:02Z"
+          "pgid": 2481,
+          "boot": "2026-12-13T11:11:59Z"
         }
       ]
     },
     "EZD-2144": {
       "lane": 3,
       "title": "The editor's phone notice links to this job's field pack and to Projects",
-      "started": "2026-12-13T07:17:56Z",
-      "develop": "efa381f7e",
+      "started": "2026-12-13T11:17:36Z",
+      "develop": "747584bbd",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 62088,
-          "boot": "2026-12-01T14:50:02Z"
+          "pgid": 2483,
+          "boot": "2026-12-13T11:11:59Z"
         }
       ]
     },
     "EZD-2145": {
       "lane": 4,
       "title": "The \"Create change orders\" switch is hidden until EZ Binder is connected",
-      "started": "2026-12-13T07:18:00Z",
-      "develop": "efa381f7e",
+      "started": "2026-12-13T11:17:36Z",
+      "develop": "747584bbd",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 62090,
-          "boot": "2026-12-01T14:50:02Z"
+          "pgid": 2485,
+          "boot": "2026-12-13T11:11:59Z"
         }
       ]
     }
@@ -6728,6 +6737,6 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-12T11:43:46Z",
+  "backups_checked_at": "2026-12-13T11:44:37Z",
   "interrupted": {}
 }
