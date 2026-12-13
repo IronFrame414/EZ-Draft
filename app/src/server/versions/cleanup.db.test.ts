@@ -23,6 +23,11 @@ import type { Database } from '../db/database.types';
 import { loadModel } from '../model/model';
 import type { PermissionContext } from '../permissions/context';
 import { listCleanup, saveCleanupChoices } from './cleanup';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const EDITOR = ['view_projects', 'edit_model'] as const;
 const db = (s: Session) => s.serverDb as unknown as SupabaseClient<Database>;

@@ -37,6 +37,11 @@ import { clearStubOutbox, readStubOutbox } from '../email/test-harness/stub-tran
 import { hashClientToken } from '../sends/token';
 import { labelLayout } from './download';
 import { createRenderLink, type RenderSentEmit } from './render-link';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const SENDER = ['view_projects', 'send_to_client'] as const;
 const ENV = { EMAIL_TRANSPORT: 'stub', EMAIL_FROM: 'EZ Draft Test <test@example.test>' };

@@ -27,6 +27,11 @@ import {
   type Session,
 } from '../../../test-harness/rls/fixtures';
 import { newCustomerId, newSubscriptionId } from '../billing/fixtures/stripe-events';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const DAY_MS = 24 * 60 * 60 * 1000;

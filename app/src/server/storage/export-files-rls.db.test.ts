@@ -16,6 +16,11 @@ import {
   type Session,
 } from '../../../test-harness/rls/fixtures';
 import type { Database } from '../db/database.types';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const EXPORTER = ['view_projects', 'export'] as const;
 const PDF = new Uint8Array([37, 80, 68, 70]);

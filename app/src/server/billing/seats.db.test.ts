@@ -27,6 +27,11 @@ import { createBillingSeatSyncHandler } from '../jobs/billing-seat-sync';
 import { newCustomerId, newSubscriptionId } from './fixtures/stripe-events';
 import { parseBillingSeats } from './seats';
 import { stubStripeBilling, type StubSeatCall } from './stripe';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FIELD_ONLY: PermissionKey[] = ['check_off_tasks', 'photo_notes', 'send_field_measurement'];

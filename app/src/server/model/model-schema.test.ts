@@ -25,6 +25,10 @@ import {
 import { APP_BUILD_HEADER, appBuild } from '../../lib/app-version';
 import { createSessionClient, type SessionCookieJar } from '../auth/supabase-server';
 import { emit } from '../events';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it also holds the shared job-queue lock (job-queue-lock-coverage.test.ts).
+let releaseJobQueue: (() => Promise<void>) | undefined;
 
 vi.mock('../events', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../events')>();
@@ -196,6 +200,8 @@ describe('EZD-202 model object schema on save', () => {
 
   beforeAll(async () => {
     releaseLock = await holdErrorAlertLock();
+    // EZD-2095: the shared job-queue lock, taken after the error-alert lock and released before it.
+    releaseJobQueue = await holdJobQueueShared();
     await harnessSql()`delete from public.error_alert`;
     tenant = await createTenant();
     [project, otherProject] = await createProjects(tenant, 2);
@@ -217,6 +223,7 @@ describe('EZD-202 model object schema on save', () => {
       await cleanup();
       await closeHarness();
     } finally {
+      await releaseJobQueue?.();
       await releaseLock();
     }
   }, 180000);

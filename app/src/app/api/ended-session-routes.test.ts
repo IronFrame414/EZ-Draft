@@ -20,6 +20,11 @@ import { GET as projectCounts } from './projects/counts/route';
 import { GET as notifications } from './notifications/route';
 import { GET as roles } from './settings/roles/route';
 import { GET as profile } from './profile/route';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const state = vi.hoisted(() => ({ store: new Map<string, string>() }));
 

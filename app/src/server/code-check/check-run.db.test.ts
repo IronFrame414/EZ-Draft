@@ -24,6 +24,11 @@ import type { Database } from '../db/database.types';
 import { chain, roomObj, uid } from '../../../../packages/geometry/src/rooms/test-utils/fixtures';
 import { loadProjectSheetSets } from '../sheets/sheets';
 import { checkProject, recordCodeCheckRun, setPrintsWorkAreaPlan } from './check-run';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const FBC9 = 'fbc9_nec2023';
 const LEVEL = '00000000-0000-4000-8000-00000000a611';

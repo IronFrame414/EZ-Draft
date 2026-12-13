@@ -27,6 +27,11 @@ import {
   TENANT_2_OWNER_USER_ID,
 } from '../../../test-utils/seed-ids';
 import { PERMISSION_KEYS } from '../../lib/permissions/catalog';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 

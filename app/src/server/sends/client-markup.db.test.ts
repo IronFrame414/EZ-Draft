@@ -32,6 +32,11 @@ import type { Database } from '../db/database.types';
 import { createSessionClient, type SessionCookieJar } from '../auth/supabase-server';
 import { readRenderComments } from '../renders/comments';
 import { readOpenClientComments } from './client-comments';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const SIGNED_OUT_JAR: SessionCookieJar = { getAll: () => [], set: () => {}, isHttps: () => false };
 const db = (s: Session) => s.serverDb as unknown as SupabaseClient<Database>;

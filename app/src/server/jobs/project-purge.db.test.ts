@@ -14,6 +14,11 @@ import {
   harnessSql,
 } from '../../../test-harness/rls/fixtures';
 import { getHandlers } from './handlers';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const BUCKETS = ['sources', 'renders', 'exports', 'media', 'jobs'] as const;

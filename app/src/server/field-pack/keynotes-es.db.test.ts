@@ -22,6 +22,11 @@ import {
   type Session,
 } from '../../../test-harness/rls/fixtures';
 import { readFieldPack } from './read';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const CREW = ['view_projects', 'check_off_tasks', 'photo_notes', 'flag_conflict'] as const;
 const EN_1 = 'Blocking  at sink base';

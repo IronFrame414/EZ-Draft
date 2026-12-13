@@ -19,6 +19,11 @@ import {
 import type { Database } from '../db/database.types';
 import { applyCardChange } from './project-card-actions';
 import { countProjects, decodeCursor, listProjects } from './projects';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const typed = (s: Session) => s.serverDb as unknown as SupabaseClient<Database>;
 

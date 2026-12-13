@@ -9,6 +9,10 @@ import { holdErrorAlertLock } from '../../../../../test-harness/errors/alert-loc
 import { closeHarness, harnessSql } from '../../../../../test-harness/rls/fixtures';
 import { clientIp, throttleKey } from '../../../../server/auth/throttle';
 import { POST } from './route';
+import { holdJobQueueShared } from '../../../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it also holds the shared job-queue lock (job-queue-lock-coverage.test.ts).
+let releaseJobQueue: (() => Promise<void>) | undefined;
 
 const address = () => `198.18.${randomInt(0, 256)}.${randomInt(1, 255)}`;
 const keyOf = (x: string) => throttleKey('ip', clientIp(new Headers({ 'x-forwarded-for': x }), {}) as string);
@@ -39,12 +43,15 @@ describe('EZD-2006 the client link resolve route is throttled per address', () =
 
   beforeAll(async () => {
     release = await holdErrorAlertLock();
+    // EZD-2095: the shared job-queue lock, taken after the error-alert lock and released before it.
+    releaseJobQueue = await holdJobQueueShared();
   }, 60000);
 
   afterAll(async () => {
     if (used.length > 0) {
       await harnessSql()`delete from public.error_tunnel_throttle where key_hash in ${harnessSql()(used)}`;
     }
+    await releaseJobQueue?.();
     await release();
     await closeHarness();
   });

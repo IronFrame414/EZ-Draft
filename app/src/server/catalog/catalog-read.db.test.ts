@@ -31,6 +31,11 @@ import {
 import { JobError } from '../jobs/errors';
 import { catalogReadPagePurpose, catalogReadTextPurpose } from '../jobs/ai-purposes/catalog-read';
 import { readCatalogRead } from './read-link';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 async function insertJob(tenantId: string, projectId: string, createdBy: string): Promise<{ id: string; created_at: string }> {
   const [row] = await harnessSql()<{ id: string; created_at: string }[]>`

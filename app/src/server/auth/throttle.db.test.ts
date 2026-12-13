@@ -42,6 +42,11 @@ import { TENANTLESS_TABLES } from '../../../test-harness/rls/tenancy-exemptions'
 import { freshKey, insertThrottleRows, throttleRows } from '../../../test-harness/throttle';
 import { requestSignIn, signInWithPassword, verifySignInCode } from './actions';
 import { throttleKey } from './throttle';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 type Write = { name: string; value: string; options: Record<string, unknown>; deleted: boolean };
 type Store = { map: Map<string, string>; writes: Write[] };

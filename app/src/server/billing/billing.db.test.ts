@@ -27,6 +27,11 @@ import { newClientToken } from '../sends/token';
 import { resolveShareLink } from '../share-links/share-links';
 import { parseBillingGate } from './state-parse';
 import { newCustomerId, newEventId, newSubscriptionId } from './fixtures/stripe-events';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 let clock = Math.floor(Date.now() / 1000);
@@ -256,7 +261,7 @@ describe('EZD-1711 billing (database)', () => {
     const m = await createMember({ tenantId: c, scope: 'all' });
     await setPermissions(c, m.membershipId, ['view_projects']);
     const s = await signIn(m.email);
-    expect((await startTrial(c, newCustomerId(), new Date(Date.now() - 2 * DAY_MS))).error).toBeNull();
+    expect((await startTrial(c, newCustomerId(), new Date(Date.now() - 2.5 * DAY_MS))).error).toBeNull();
     expect(await gate(s)).toMatchObject({ mode: 'grace', status: 'trialing', daysLeft: 12 });
     await harnessSql()`update public.billing_account set trial_ends_at = now() - interval '15 days'
       where tenant_id = ${c}::uuid`;

@@ -42,6 +42,11 @@ import {
 import { StorageError, signedDownloadUrl } from '../storage/objects';
 import { adminDb } from '../../../test-harness/rls/fixtures';
 import { readOpenClientComments } from './client-comments';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const db = (s: Session) => s.serverDb as unknown as SupabaseClient<Database>;
 const address = () => `198.18.${randomInt(0, 256)}.${randomInt(1, 255)}`;

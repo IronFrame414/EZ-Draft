@@ -12,6 +12,29 @@ import {
   harnessSql,
 } from '../../../test-harness/rls/fixtures';
 import { GET as sweep } from '../../app/api/jobs/sweep/route';
+import type { JobQueue } from './queue';
+
+// EZD-2095 (AC-EZD-2095-1): every job a sweep in this file claims is recorded, so when T2 (c) fails its
+// message names the kind and company of each job the two sweeps ran (a job from a file that holds no queue
+// lock shows up here by kind). The queue itself is the real one; only claim is watched.
+const claimedJobs = vi.hoisted(() => [] as { kind: string; tenant_id: string }[]);
+vi.mock('./queue', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./queue')>();
+  return {
+    ...real,
+    createJobQueue: (...args: Parameters<typeof real.createJobQueue>): JobQueue => {
+      const queue = real.createJobQueue(...args);
+      return {
+        ...queue,
+        claim: async (...claimArgs) => {
+          const job = await queue.claim(...claimArgs);
+          if (job) claimedJobs.push({ kind: job.kind, tenant_id: job.tenant_id });
+          return job;
+        },
+      };
+    },
+  };
+});
 
 // EZD-2020: the tunnel alert digest pass would stamp error_alert rows of files that hold the error-alert lock;
 // this file tests the job run only, so the pass is mocked.
@@ -28,6 +51,15 @@ vi.mock('./tunnel-alert-digest', () => ({
 vi.mock('../versions/cleanup-sweep', () => ({
   sweepVersionCleanup: vi.fn(async () => 0),
 }));
+
+// EZD-2095: one line per job the sweeps ran, with its kind and company; this file's own company is marked.
+function sweptJobsMessage(jobs: { kind: string; tenant_id: string }[], ownTenant: string): string {
+  const lines = jobs.map(
+    (job) =>
+      `kind ${job.kind}, company ${job.tenant_id}${job.tenant_id === ownTenant ? ' (this test)' : ' (another test file: it makes due jobs without the shared job-queue lock)'}`,
+  );
+  return `the two sweeps ran ${jobs.length} job(s): ${lines.join('; ') || 'none'}`;
+}
 
 describe('EZD-009 sweep route on the local stack', () => {
   let tenantA = '';
@@ -72,6 +104,10 @@ describe('EZD-009 sweep route on the local stack', () => {
 
   // AC-EZD-2041-1: two sweeps started at once run one due job exactly once (ran sums to 1, status done,
   // attempts 1) while another company has a working version, as other database test files do in parallel.
+  // AC-EZD-2095-3: this is T2 (c), with its checks unchanged (the count check only gained a failure message).
+  // It passes while the other database test files run beside it, because every one that makes a job holds the
+  // shared lock (job-queue-lock-coverage.test.ts): 20 runs in a row beside every *.db.test.ts file when this
+  // was fixed.
   it('EZD-009 T2 (c) done when: two sweeps started at once run the job once @smoke', async () => {
     vi.stubEnv('CRON_SECRET', 'x'.repeat(40));
     const { data, error } = await adminDb()
@@ -91,12 +127,14 @@ describe('EZD-009 sweep route on the local stack', () => {
       new Request('http://localhost/api/jobs/sweep', {
         headers: { authorization: `Bearer ${'x'.repeat(40)}` },
       });
+    claimedJobs.length = 0;
     const [r1, r2] = await Promise.all([sweep(request()), sweep(request())]);
     expect(r1.status).toBe(200);
     expect(r2.status).toBe(200);
     const ran =
       ((await r1.json()) as { ran: number }).ran + ((await r2.json()) as { ran: number }).ran;
-    expect(ran).toBe(1);
+    // EZD-2095: the message is read only on failure; the check itself is unchanged.
+    expect(ran, sweptJobsMessage(claimedJobs, tenantA)).toBe(1);
     const row = (await adminDb().from('job').select('*').eq('id', id).single()).data as Record<
       string,
       unknown
@@ -107,6 +145,43 @@ describe('EZD-009 sweep route on the local stack', () => {
     const others = await harnessSql()`
       select 1 from public.job where tenant_id = ${otherTenant}::uuid`;
     expect(others).toHaveLength(0);
+  });
+
+  // AC-EZD-2095-1: a second company's due job is run by the sweeps too, and the failure message of T2 (c)'s
+  // count names both jobs by kind and company.
+  it('EZD-2095 the failure message lists the kind and company of every job the two sweeps ran', async () => {
+    vi.stubEnv('CRON_SECRET', 'x'.repeat(40));
+    for (const tenant of [tenantA, otherTenant]) {
+      const { error } = await adminDb()
+        .from('job')
+        .insert({
+          tenant_id: tenant,
+          project_id: null,
+          kind: 'test',
+          payload: { steps: 1, stepMs: 0 },
+          max_attempts: 3,
+        });
+      expect(error).toBeNull();
+    }
+    const request = () =>
+      new Request('http://localhost/api/jobs/sweep', {
+        headers: { authorization: `Bearer ${'x'.repeat(40)}` },
+      });
+    claimedJobs.length = 0;
+    await Promise.all([sweep(request()), sweep(request())]);
+    const message = sweptJobsMessage(claimedJobs, tenantA);
+    expect(message).toContain('the two sweeps ran 2 job(s): ');
+    expect(message).toContain(`kind test, company ${tenantA} (this test)`);
+    expect(message).toContain(
+      `kind test, company ${otherTenant} (another test file: it makes due jobs without the shared job-queue lock)`,
+    );
+    let failure = '';
+    try {
+      expect(2, message).toBe(1);
+    } catch (error) {
+      failure = (error as Error).message;
+    }
+    expect(failure).toContain(message);
   });
 
   it('EZD-009 T15 sweep route: 401 without the right secret, 200 { ran: 0 } with it', async () => {

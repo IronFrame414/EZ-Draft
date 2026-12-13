@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import * as Sentry from '@sentry/nextjs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { holdErrorAlertLock } from '../../../test-harness/errors/alert-lock';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import { eventsIn } from '../../../test-harness/sentry-outbox';
 import { auditRls } from '../../../test-harness/rls/audit';
 import { describeTenantIsolation } from '../../../test-harness/rls/isolation';
@@ -54,8 +55,12 @@ type Row = Record<string, unknown>;
 
 // File-level hooks: the lock covers the main describe and the isolation describe (V7).
 let release: () => Promise<void>;
+// EZD-2095: this file makes job rows, so it also holds the shared job-queue lock: taken second and released
+// first, the order of every file that holds both (jobs-webhooks.db.test.ts).
+let releaseJobs: (() => Promise<void>) | undefined;
 beforeAll(async () => {
   release = await holdErrorAlertLock();
+  releaseJobs = await holdJobQueueShared();
   await harnessSql()`delete from public.error_alert`;
 }, 180000);
 afterAll(async () => {
@@ -64,6 +69,7 @@ afterAll(async () => {
     await cleanup();
     await closeHarness();
   } finally {
+    await releaseJobs?.();
     await release();
   }
 }, 180000);
