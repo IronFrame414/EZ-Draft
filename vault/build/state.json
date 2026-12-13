@@ -900,7 +900,12 @@
     "EZD-2141",
     "EZD-2137",
     "EZD-2152",
-    "EZD-2138"
+    "EZD-2138",
+    "EZD-2095",
+    "EZD-2153",
+    "EZD-2150",
+    "EZD-2149",
+    "EZD-2151"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5482,6 +5487,46 @@
       "ts": "2026-12-12T22:03:13Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2095",
+      "title": "Fix: every database test file that makes a due job holds the shared job-queue lock, so two sweeps started at once (EZD-009 T2 (c)) run only this test's job",
+      "commit": "21e955d3d",
+      "ts": "2026-12-13T00:04:46Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2153",
+      "title": "Fix: the performance check browser test (EZD-017 T1) no longer fails on lane gates when the machine is busy",
+      "commit": "9c0d78410",
+      "ts": "2026-12-13T00:55:16Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2150",
+      "title": "Fix: the render link database tests (EZD-1213) no longer fail on lane gates when the database and Storage are busy",
+      "commit": "55eb53408",
+      "ts": "2026-12-13T02:27:34Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2149",
+      "title": "Fix: the RLS audit test T16 (EZD-006) no longer fails on lane gates when the database is busy",
+      "commit": "1632da245",
+      "ts": "2026-12-13T03:24:54Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2151",
+      "title": "Fix: the benchmark project race test D3 (EZD-236) no longer fails on lane gates when the database is busy",
+      "commit": "563f225ae",
+      "ts": "2026-12-13T04:38:23Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5615,7 +5660,7 @@
     "EZD-1413": 1,
     "EZD-1714": 1,
     "EZD-2094": 1,
-    "EZD-2095": 1,
+    "EZD-2095": 2,
     "EZD-2090": 1,
     "EZD-2137": 2,
     "EZD-2138": 4,
@@ -6233,9 +6278,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2095": {
-      "ts": "2026-12-11T22:27:54Z",
-      "reason": "builder timed out after 90 min with no commits",
-      "try": 1,
+      "ts": "2026-12-12T22:40:32Z",
+      "reason": "check red after a review fix",
+      "try": 2,
       "model": "claude-fable-5-2"
     },
     "EZD-2090": {
@@ -6312,25 +6357,25 @@
     }
   },
   "running": {
-    "EZD-2095": {
-      "lane": 2,
-      "title": "Fix: every database test file that makes a due job holds the shared job-queue lock, so two sweeps started at once (EZD-009 T2 (c)) run only this test's job",
-      "started": "2026-12-12T21:33:17Z",
-      "develop": "507e8234e",
+    "EZD-2089": {
+      "lane": 1,
+      "title": "Fix: browser tests wait for the editor to be ready through one shared helper with the 30 s limit EZD-2079 settled on, so \"editor not ready within 5 s\" no longer fails CI",
+      "started": "2026-12-13T03:25:02Z",
+      "develop": "ad967e96f",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 80273,
+          "pgid": 54235,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 23551,
+          "pgid": 26476,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-12T18:19:01Z",
+  "advisories_checked_at": "2026-12-13T00:55:28Z",
   "hold": {},
   "perf_trend_at": "2026-12-12T13:44:38Z",
   "set_aside_history": [

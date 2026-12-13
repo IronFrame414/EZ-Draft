@@ -103,6 +103,13 @@ test.describe('EZD-017 performance check', () => {
       benchmark: true,
     });
     const r = runPerf(field.args);
+    // EZD-2153: a failing row is named first, with its value and budget. Every red T1 on a lane gate from 2026-12-05
+    // to 12-12 was a download-size or page-contents row past its budget (vault/build/assumptions/EZD-2153.md), never
+    // a time: the times are trend rows and cannot fail the check.
+    // AC-EZD-2153-2 (T1 passes 5 runs in a row while another lane's gate runs, same budgets): this test is the one
+    // run, with `--repeat-each 5 --retries 0`; the budgets asserted below are unchanged.
+    // AC-EZD-2153-4 (the gate passes): the gate's e2e stage runs this test.
+    expect(r.stdout.split('\n').filter((l) => /^PERF (OVER BUDGET|ROW ERROR): /.test(l))).toEqual([]);
     // (a)
     expect(r.status, r.stdout).toBe(0);
     expect(r.stdout).toContain('PERF PASS');

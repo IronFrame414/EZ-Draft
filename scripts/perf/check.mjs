@@ -113,6 +113,21 @@ export function trendOverLines(rows) {
     .map((r) => `PERF TREND OVER BUDGET: ${r.id} ${r.value} > ${r.budget} ${r.unit}`);
 }
 
+/**
+ * EZD-2153: one line per row that fails the check (a gate row past its budget, or a row that could not be measured),
+ * with its value and budget, so a red check names its cause and is not read as a slow machine.
+ */
+export function failLines(rows) {
+  return rows
+    .filter((r) => r.status === 'fail' || r.status === 'error')
+    .map((r) => {
+      if (r.status === 'error') return `PERF ROW ERROR: ${r.id} ${r.error}`;
+      if (typeof r.value === 'number' && typeof r.budget === 'number')
+        return `PERF OVER BUDGET: ${r.id} ${r.value} > ${r.budget} ${r.unit} (${r.value - r.budget} over)`;
+      return `PERF OVER BUDGET: ${r.id} ${r.value} breaks ${r.budget}`;
+    });
+}
+
 async function loadConfig(abs) {
   let mod;
   try {

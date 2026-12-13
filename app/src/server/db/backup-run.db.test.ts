@@ -15,6 +15,11 @@ import {
 } from '../../../test-harness/rls/fixtures';
 import { TABLE_GRANTS } from '../../../test-harness/rls/table-grants';
 import { TENANTLESS_TABLES } from '../../../test-harness/rls/tenancy-exemptions';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 

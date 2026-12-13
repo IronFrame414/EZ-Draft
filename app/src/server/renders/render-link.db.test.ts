@@ -37,6 +37,11 @@ import { clearStubOutbox, readStubOutbox } from '../email/test-harness/stub-tran
 import { hashClientToken } from '../sends/token';
 import { labelLayout } from './download';
 import { createRenderLink, type RenderSentEmit } from './render-link';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const SENDER = ['view_projects', 'send_to_client'] as const;
 const ENV = { EMAIL_TRANSPORT: 'stub', EMAIL_FROM: 'EZ Draft Test <test@example.test>' };
@@ -47,18 +52,32 @@ const db = (s: Session) => s.serverDb as unknown as SupabaseClient<Database>;
 const tokenOf = (link: string) => link.split('/').pop() as string;
 const address = () => `198.19.${randomInt(0, 256)}.${randomInt(1, 255)}`;
 
-/** A clean render: a colour gradient, so every pixel differs from the white pill (EZD-1116's fixture). */
+// EZD-2150 (AC-EZD-2150-1, accepted record: the Settled row of vault/build/assumptions/EZD-2150.md): on busy lane
+// gates tests in this file ended with 'Test timed out in 15000ms'; the record puts the time in the upload of the
+// 1.66 MB per-pixel gradient that every insertRender sends through the lane's local gateway. The fixture is now a
+// gradient of BLOCK-pixel squares, same size and colour range, which a PNG packs into a few KB, so the upload
+// (and the labelled copy the code writes from it) is small. No timeout and no expectation changed.
+const BLOCK = 16;
+const CLEAN_MAX_BYTES = 8 * 1024;
+const LABELLED_MAX_BYTES = 64 * 1024;
+
+/**
+ * A clean render: a colour gradient in BLOCK-pixel squares; every channel stays under 200, so every pixel
+ * differs from the white pill (EZD-1116's fixture, made coarse for EZD-2150).
+ */
 async function cleanPng(): Promise<Buffer> {
   const raw = Buffer.alloc(W * H * 3);
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 3;
-      raw[i] = (x * 7) % 200;
-      raw[i + 1] = (y * 5) % 180;
-      raw[i + 2] = ((x + y) * 3) % 160;
+      const bx = Math.floor(x / BLOCK);
+      const by = Math.floor(y / BLOCK);
+      raw[i] = (bx * 7) % 200;
+      raw[i + 1] = (by * 5) % 180;
+      raw[i + 2] = ((bx + by) * 3) % 160;
     }
   return sharp(raw, { raw: { width: W, height: H, channels: 3 } })
-    .png()
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
     .toBuffer();
 }
 
@@ -240,6 +259,32 @@ describe('EZD-1213 Send image and Copy link (database)', () => {
       }
     expect(outsideChanged).toBe(0);
     expect(insideChanged).toBeGreaterThan(0);
+  });
+
+  it('AC-EZD-2150-2 the fixture and its labelled copy are small files, still a full-size colour image', async () => {
+    // AC-EZD-2150-1 is closed by the Settled row of vault/build/assumptions/EZD-2150.md; this guards its fix.
+    expect(clean.length).toBeLessThan(CLEAN_MAX_BYTES);
+    const { data, info } = await sharp(clean).raw().toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height, info.channels]).toEqual([W, H, 3]);
+    // Still a gradient: neighbouring squares differ, and no channel reaches the pill's white.
+    const at = (x: number, y: number) => [...data.subarray((y * W + x) * 3, (y * W + x) * 3 + 3)];
+    expect(at(0, 0)).not.toEqual(at(BLOCK, 0));
+    expect(at(0, 0)).not.toEqual(at(0, BLOCK));
+    let max = 0;
+    for (const v of data) if (v > max) max = v;
+    expect(max).toBeLessThan(200);
+
+    const r = await insertRender('client_ready');
+    const out = await createRenderLink(
+      db(s),
+      { projectId: pA, renderId: r.id, email: false },
+      { env: ENV, emit },
+    );
+    expect(out.ok).toBe(true);
+    const labelled = await adminDb().storage.from('renders').download(r.labelled);
+    expect(labelled.error).toBeNull();
+    expect(labelled.data!.size).toBeGreaterThan(0);
+    expect(labelled.data!.size).toBeLessThan(LABELLED_MAX_BYTES);
   });
 
   it('Copy link makes a new link each press with no email, also with no client', async () => {

@@ -18,6 +18,11 @@ import {
   type Session,
 } from '../../../test-harness/rls/fixtures';
 import { readFieldPack } from './read';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 describe('EZD-1406 field pack measure data', () => {
   let tA = '';

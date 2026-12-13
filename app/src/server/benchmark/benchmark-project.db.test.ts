@@ -4,7 +4,13 @@
 // D1, D3 and D7: confirm on pinned version (L-009; plan M3 `on conflict ... where`, nested `save_objects` gate,
 // M1 `current_user` inside M3); these SQL fragments have not been run yet.
 // Calls go through the gated serverDb of `signIn` (RLS applies); rows are read with harnessSql.
+// EZD-2151 (AC-EZD-2151-2, -3; vault/build/assumptions/EZD-2151.md): the tests no longer send all 3,000 objects in
+// one statement, the shape EZD-2016 took out of the app. On a busy database that statement ran long, and in D3 the
+// second call, waiting for it, was cancelled at the signed-in role's 8 s statement limit (57014). D1 to D3 now make
+// the project the way the app does (`ensureBenchmarkProject`: 12 statements of 250 objects) and check the same
+// rows; every other call sends the first 250-object batch, which holds what those tests check.
 import { generateBenchmarkModel } from '@ezdraft/geometry/benchmark';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setPermissions } from '../../../test-harness/permissions/grant';
 import {
@@ -18,10 +24,17 @@ import {
   type Member,
   type Session,
 } from '../../../test-harness/rls/fixtures';
-import { benchmarkChanges } from './benchmark-project';
+import type { Database } from '../db/database.types';
+import { benchmarkBatches, benchmarkChanges, ensureBenchmarkProject } from './benchmark-project';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const T = { timeout: 60_000 };
-const P = () => benchmarkChanges(generateBenchmarkModel());
+/** The first batch the app sends with create_benchmark_project: 250 objects, the two floors among them. */
+const P = () => benchmarkBatches(benchmarkChanges(generateBenchmarkModel()))[0]!;
 const F1 = 'b0000000-0000-4000-8000-000000000001';
 const F2 = 'b0000000-0000-4000-8000-000000000002';
 const NOT_THERE = '3f2b8c1e-5d4a-4c7e-9b1a-0e6d2f4a8c10';
@@ -42,6 +55,13 @@ async function fixtureT(
 
 const call = (db: Fix['db'], changes: unknown = P()) =>
   db.rpc('create_benchmark_project', { p_changes: changes });
+
+/** The whole benchmark project, made as the app makes it (EZD-2016: 12 statements of 250 objects). */
+const make = async (db: Fix['db']): Promise<{ project_id: string; created: boolean }> => {
+  const result = await ensureBenchmarkProject(db as SupabaseClient<Database>);
+  if (!result.ok) throw new Error(result.code);
+  return { project_id: result.projectId, created: result.created };
+};
 
 const projectCount = async (tenant: string) =>
   Number(
@@ -66,9 +86,7 @@ describe('EZD-236 benchmark project (database)', () => {
   }, 120_000);
 
   it('EZD-236 D1 writes rows: the project, 3,000 objects, floors from the model', T, async () => {
-    const { data, error } = await call(t.db);
-    expect(error).toBeNull();
-    const reply = data as { project_id: string; created: boolean };
+    const reply = await make(t.db);
     expect(reply.created).toBe(true);
     const sql = harnessSql();
     const [proj] = await sql<Record<string, unknown>[]>`
@@ -104,8 +122,8 @@ describe('EZD-236 benchmark project (database)', () => {
   });
 
   it('EZD-236 D2 second call: same project, created false, rows untouched', T, async () => {
-    const first = (await call(t.db)).data as { project_id: string; created: boolean };
-    const second = (await call(t.db)).data as { project_id: string; created: boolean };
+    const first = await make(t.db);
+    const second = await make(t.db);
     expect(second.project_id).toBe(first.project_id);
     expect(second.created).toBe(false);
     const [r] = await harnessSql()<{ n: string; seqs: string[] }[]>`
@@ -117,11 +135,7 @@ describe('EZD-236 benchmark project (database)', () => {
 
   it('EZD-236 D3 race: two calls at once make one project', T, async () => {
     const f = await fixtureT();
-    const [a, b] = await Promise.all([call(f.db), call(f.db)]);
-    expect(a.error).toBeNull();
-    expect(b.error).toBeNull();
-    const ra = a.data as { project_id: string; created: boolean };
-    const rb = b.data as { project_id: string; created: boolean };
+    const [ra, rb] = await Promise.all([make(f.db), make(f.db)]);
     expect([ra.created, rb.created].sort()).toEqual([false, true]);
     expect(ra.project_id).toBe(rb.project_id);
     const sql = harnessSql();

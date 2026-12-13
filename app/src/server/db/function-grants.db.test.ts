@@ -4,6 +4,11 @@
 // signed-out set the ticket names. Expected values: the acceptance criteria. Local database (EZD-006 harness).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { adminSql, withRollback, type Sql } from '../../../test-harness/rls/db';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 // AC-EZD-1932-2: the intended signed-out set, sorted.
 const SIGNED_OUT_DEFINERS = [

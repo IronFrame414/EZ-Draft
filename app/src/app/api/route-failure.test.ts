@@ -25,6 +25,10 @@ import { GET as readJob } from './jobs/[id]/route';
 import { POST as devEnqueue } from './dev/jobs/route';
 import { GET as realtimeToken } from './realtime/token/route';
 import { GET as health } from './health/route';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it also holds the shared job-queue lock (job-queue-lock-coverage.test.ts).
+let releaseJobQueue: (() => Promise<void>) | undefined;
 
 const state = vi.hoisted(() => ({
   store: new Map<string, string>(),
@@ -116,6 +120,8 @@ let releaseLock: () => Promise<void> = async () => {};
 
 beforeAll(async () => {
   releaseLock = await holdErrorAlertLock();
+  // EZD-2095: the shared job-queue lock, taken after the error-alert lock and released before it.
+  releaseJobQueue = await holdJobQueueShared();
   await harnessSql()`delete from public.error_alert`;
   initErrorReporting({ SENTRY_TRANSPORT: 'stub' }, 'function');
 }, 180000);
@@ -141,6 +147,7 @@ afterAll(async () => {
     await closeHarness();
     await Sentry.close(2000);
   } finally {
+    await releaseJobQueue?.();
     await releaseLock();
   }
 }, 180000);

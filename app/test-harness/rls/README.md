@@ -23,3 +23,7 @@ Source: vault/plans/EZD-006.md Steps 6 and 7; vault/tickets/README.md ("a tenant
 ## Cleanup under parallel workers (EZD-426)
 
 Browser-test workers clean up at the same time against one database. `cleanupCreated` locks its tenant and person rows in id order, and every harness delete of shared tables (`fixtures.ts`, `auth-users.ts`, `permissions/grant.ts`, `users/fixtures.ts`) runs through `retryOnDeadlock` (`deadlock-retry.ts`): on Postgres 40P01 the whole transaction or statement is rerun, at most 3 tries, after a short jittered wait. `cleanup-concurrency.db.test.ts` races two overlapping cleanups.
+
+## Audit speed (EZD-2149)
+
+`auditRls` runs its catalog queries on every call but reads the repository files (app test files, migrations) once per `repoRoot` in each test file (`repoScan` in `audit.ts`). A test that audits many times in one transaction (T16 runs nine) no longer re-reads 1,700 test files and re-parses every migration per table on each call; that work pushed T16 past the 15 s test timeout on a busy machine. `audit-repo-scan.test.ts` and `audit-repo-scan.db.test.ts` cover it.

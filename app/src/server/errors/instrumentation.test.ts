@@ -14,6 +14,10 @@ import { sendEmail } from '../email/send';
 import { kickJobRunner } from '../jobs/kick';
 import { initErrorReporting } from './sentry-options';
 import { clearSentryStubOutbox, readSentryStubOutbox } from './test-harness/sentry-stub-transport';
+import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it also holds the shared job-queue lock (job-queue-lock-coverage.test.ts).
+let releaseJobQueue: (() => Promise<void>) | undefined;
 
 const mocks = vi.hoisted(() => ({
   after: vi.fn(),
@@ -39,6 +43,8 @@ describe('EZD-024 email failures, kick and instrumentation', () => {
 
   beforeAll(async () => {
     release = await holdErrorAlertLock();
+    // EZD-2095: the shared job-queue lock, taken after the error-alert lock and released before it.
+    releaseJobQueue = await holdJobQueueShared();
     await harnessSql()`delete from public.error_alert`;
   }, 180000);
 
@@ -54,6 +60,7 @@ describe('EZD-024 email failures, kick and instrumentation', () => {
       await closeHarness();
       await Sentry.close(2000);
     } finally {
+      await releaseJobQueue?.();
       await release();
     }
   }, 180000);

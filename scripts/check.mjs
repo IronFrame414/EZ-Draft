@@ -100,7 +100,7 @@ function run(name, cmd, argv) {
         tail.push(line); if (tail.length > 400) tail.shift();
         // node:test TAP: a passing `ok N - ...` line or a `# Subtest:` header can name a failure case; skip both.
         if (/^\s*(ok \d|# Subtest:)/.test(line)) continue;
-        if (/(FAIL|✗|×|✖|not ok|Error|AssertionError|expected|Expected|Received|failed|location:|error:)/.test(line) && keyLines.length < 120) keyLines.push(line);
+        if (/(FAIL|✗|×|✖|not ok|Error|AssertionError|expected|Expected|Received|failed|location:|error:|PERF OVER BUDGET|PERF ROW ERROR)/.test(line) && keyLines.length < 120) keyLines.push(line);
       }
     };
     p.stdout.on('data', onData);

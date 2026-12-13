@@ -28,7 +28,12 @@ export default defineConfig({
     testTimeout: 15000,
     // EZD-021 Step 2: the live-network guard in every test file; a blocked attempt fails the test.
     // EZD-252 Step 9: the error-alert write guard in every test file, after the network guard (order fixed).
-    setupFiles: ['test-harness/net-guard/vitest.setup.ts', 'test-harness/errors/vitest.setup.ts'],
+    // EZD-2095: the shared job-queue lock for the locked test files that make job rows (locked-files.ts), last.
+    setupFiles: [
+      'test-harness/net-guard/vitest.setup.ts',
+      'test-harness/errors/vitest.setup.ts',
+      'test-harness/jobs/vitest.setup.ts',
+    ],
     // EZD-008a: tests send through the stub transport, never a live provider (CLAUDE.md rule 6).
     env: {
       EMAIL_TRANSPORT: 'stub',

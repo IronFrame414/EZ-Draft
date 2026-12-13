@@ -6,6 +6,18 @@
 // values: the signed-in role's statement limit is 8 s (`statement_timeout=8s` on `authenticated`); 3,000 objects
 // (BENCHMARK_OBJECT_COUNT) in batches of 250 are 12 statements; save_objects replies `saved`, `conflict` with
 // `conflicts[].object_id`, or `stale_lock_epoch` (P120a M4).
+// EZD-2151 U10-U12 (the D3 race fix; the last describe of this file). The proof that the race stays safe is D3 of
+// benchmark-project.db.test.ts (AC-EZD-2151-2). Here:
+// AC-EZD-2151-1: the reproduced error is written down with its evidence (U10). Expected values: Postgres cancels a
+// statement past the role's limit with 57014 "canceling statement due to statement timeout"; the signed-in role's
+// limit is `statement_timeout=8s`.
+// AC-EZD-2151-3: no timeout of the database test is raised and no check is gone (U11, U12). Expected values are the
+// ones the file had before EZD-2151: 60 s per test, 120 s for beforeAll and afterAll, tests D1 to D9, and D3's three
+// checks (created true once and false once, one benchmark project, 3,000 objects).
+// AC-EZD-2151-4 (the gate passes): the gate's test step runs this file and benchmark-project.db.test.ts.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { generateBenchmarkModel } from '@ezdraft/geometry/benchmark';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
@@ -268,5 +280,52 @@ describe('EZD-236 benchmark project (server)', () => {
       });
       expect(existing.statements).toHaveLength(2);
     }
+  });
+});
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repo = path.join(here, '..', '..', '..', '..');
+
+describe('EZD-2151 the D3 race fix', () => {
+  const dbTest = readFileSync(path.join(here, 'benchmark-project.db.test.ts'), 'utf8');
+
+  it('EZD-2151 U10 the reproduced D3 error is on file with its message and timing (AC-EZD-2151-1)', () => {
+    const file = readFileSync(path.join(repo, 'vault/build/assumptions/EZD-2151.md'), 'utf8');
+    const row = file
+      .split('\n')
+      .find((l) => l.startsWith('| EZD-2151 |') && l.includes('AC-EZD-2151-1'));
+    expect(row).toBeDefined();
+    expect(row).toContain('EZD-236 D3 race');
+    expect(row).toContain('57014');
+    expect(row).toContain('canceling statement due to statement timeout');
+    expect(row).toContain('statement_timeout=8s');
+    // The timing of both calls, in milliseconds.
+    expect(row!.match(/\d{1,3},\d{3} ms/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('EZD-2151 U11 the database test keeps its time limits: 60 s a test, 120 s for each hook (AC-EZD-2151-3)', () => {
+    expect([...dbTest.matchAll(/timeout:\s*([\d_]+)/g)].map((m) => m[1])).toEqual(['60_000']);
+    expect([...dbTest.matchAll(/\},\s*([\d_]+)\);/g)].map((m) => m[1])).toEqual([
+      '120_000',
+      '120_000',
+    ]);
+    expect(dbTest).not.toMatch(/retry|statement_timeout|setTimeout/);
+  });
+
+  it('EZD-2151 U12 the database test keeps D1 to D9 and every check of D3 (AC-EZD-2151-3)', () => {
+    const titles = [...dbTest.matchAll(/'EZD-236 (D\d) /g)].map((m) => m[1]);
+    expect(titles).toEqual(['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9']);
+    expect(dbTest).not.toMatch(/\.(skip|todo|fails|skipIf|runIf)\b/);
+    const d3 = dbTest.slice(dbTest.indexOf("'EZD-236 D3 "), dbTest.indexOf("'EZD-236 D4 "));
+    // Two calls at once, for one tenant.
+    expect(d3).toContain('await Promise.all([make(f.db), make(f.db)])');
+    expect(d3).toContain('expect([ra.created, rb.created].sort()).toEqual([false, true]);');
+    expect(d3).toContain('expect(ra.project_id).toBe(rb.project_id);');
+    expect(d3).toMatch(
+      /where tenant_id = \$\{f\.tenant\}::uuid and is_benchmark`;\s*expect\(Number\(p\.n\)\)\.toBe\(1\);/,
+    );
+    expect(d3).toMatch(
+      /where project_id = \$\{ra\.project_id\}::uuid and not deleted`;\s*expect\(Number\(o\.n\)\)\.toBe\(3000\);/,
+    );
   });
 });

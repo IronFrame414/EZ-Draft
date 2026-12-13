@@ -159,6 +159,18 @@ function databaseCause(failures) {
   return `command ${cmd[1]}; ${err[1] ? `first error: ${strip(err[1])}` : 'no error line in its output; see check.log'}`;
 }
 
+// EZD-2153: the performance check's failing rows ("PERF OVER BUDGET: <row> <value> > <budget> <unit> (<n> over)",
+// "PERF ROW ERROR: <row> <error>"; scripts/perf/check.mjs failLines), in order, without repeats. A red perf-check test
+// is then logged with the row and its numbers, so a page past its size budget is not read as a slow machine.
+export function perfFailLines(text) {
+  const out = [];
+  for (const m of strip(String(text ?? '')).matchAll(/PERF (?:OVER BUDGET|ROW ERROR): [^"'`\n\\]+/g)) {
+    const l = m[0].replace(/\s+/g, ' ').trim();
+    if (!out.includes(l)) out.push(l);
+  }
+  return out;
+}
+
 // The one-line summary of a red check for loop.log. failures: the text of check-failures.log, or '' when it is missing
 // or older than this check (then it belongs to an earlier run). out: the check's stdout.
 export function failureSummary({ failures = '', out = '', timedOut = false, root = '', max = MAX_LINE } = {}) {
@@ -180,7 +192,15 @@ export function failureSummary({ failures = '', out = '', timedOut = false, root
   for (let n = Math.min(tests.length, MAX_TESTS); n >= 1; n--) {
     const more = tests.length - n;
     const line = `${head}; ${tests.length} failing test${tests.length === 1 ? '' : 's'}: ${tests.slice(0, n).join('; ')}${more ? `; +${more} more` : ''}`;
-    if (line.length <= max || n === 1) return line.length <= max ? line : oneLine(line, max);
+    if (line.length <= max || n === 1) {
+      // EZD-2153: the performance check's failing rows follow the tests, whole rows only, while the line fits.
+      let full = line.length <= max ? line : oneLine(line, max);
+      for (const p of perfFailLines(failures)) {
+        if (`${full}; ${p}`.length > max) break;
+        full = `${full}; ${p}`;
+      }
+      return full;
+    }
   }
   return head;
 }

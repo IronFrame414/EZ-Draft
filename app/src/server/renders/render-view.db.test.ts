@@ -26,6 +26,11 @@ import {
 import { waitForStorageReady } from '../../../test-harness/storage/storage-state';
 import type { Database } from '../db/database.types';
 import { readRenderView, renderFullUrl, updateRenderLabel } from './view';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 const db = (s: Session) => s.serverDb as unknown as SupabaseClient<Database>;
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);

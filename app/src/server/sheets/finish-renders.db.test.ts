@@ -24,6 +24,11 @@ import type { PermissionContext } from '../permissions/context';
 import { RENDERS_BUCKET } from '../renders/paths';
 import { loadFinishRenders, readFinishItems, readSheetRenders } from './finish-renders';
 import { loadIssueChecklist } from './issue-checklist';
+import { holdJobQueueSharedForFile } from '../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it holds the shared job-queue lock from before its first row to
+// after its last cleanup (job-queue-lock-coverage.test.ts).
+holdJobQueueSharedForFile();
 
 type Person = { appUserId: string; membershipId: string; email: string };
 const ctxOf = (m: Person): PermissionContext => ({

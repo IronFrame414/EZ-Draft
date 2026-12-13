@@ -24,6 +24,10 @@ import {
 import { APP_BUILD_HEADER, appBuild } from '../../../../../lib/app-version';
 import { emit } from '../../../../../server/events';
 import { reportError } from '../../../../../server/errors/report';
+import { holdJobQueueShared } from '../../../../../../test-harness/jobs/queue-lock';
+
+// EZD-2095: this file makes job rows, so it also holds the shared job-queue lock (job-queue-lock-coverage.test.ts).
+let releaseJobQueue: (() => Promise<void>) | undefined;
 
 vi.mock('../../../../../server/errors/report', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../../../server/errors/report')>();
@@ -166,6 +170,8 @@ describe('EZD-409 cabinet_schedule.updated on save', () => {
 
   beforeAll(async () => {
     releaseLock = await holdErrorAlertLock();
+    // EZD-2095: the shared job-queue lock, taken after the error-alert lock and released before it.
+    releaseJobQueue = await holdJobQueueShared();
     tenant = await createTenant();
     [project] = await createProjects(tenant, 1);
     editor = await createMember({ tenantId: tenant, scope: 'all' });
@@ -189,6 +195,7 @@ describe('EZD-409 cabinet_schedule.updated on save', () => {
       await cleanup();
       await closeHarness();
     } finally {
+      await releaseJobQueue?.();
       await releaseLock();
     }
   }, 180000);
