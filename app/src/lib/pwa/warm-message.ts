@@ -8,6 +8,7 @@ import { appBuild } from '../app-version';
 import { requestPersistentStorage } from './device-storage';
 import { WARM_MESSAGE } from './sw-constants.mjs';
 import { isProjectPath, isShellPath } from './sw-rules.mjs';
+import { setWarmPending, warmPending } from './warm-pending';
 
 export type WarmData = {
   type: typeof WARM_MESSAGE;
@@ -53,21 +54,45 @@ type Worker = Pick<ServiceWorker, 'postMessage'>;
 export async function startWarm(
   ready: Promise<{ active: Worker | null }> = navigator.serviceWorker.ready,
 ): Promise<void> {
+  // Whether the page now waits for the worker's "done" answer to its own message.
+  let waiting = false;
   try {
     const worker = (await ready).active;
     const { pathname } = window.location;
     if (worker && (isShellPath(pathname) || isProjectPath(pathname))) {
+      // EZD-2144: until the worker answers that the page's own message is done, the page counts as still being
+      // stored (warm-pending.ts). Files that load meanwhile are held and named after that answer, so the first
+      // "done" is the page message's and not a later, smaller one's.
+      const held: string[] = [];
+      const sw = typeof navigator === 'undefined' ? undefined : navigator.serviceWorker;
+      if (sw && typeof sw.addEventListener === 'function') {
+        const onDone = (e: MessageEvent) => {
+          const data = e.data as { type?: unknown; done?: unknown } | null;
+          if (!data || data.type !== WARM_MESSAGE || data.done !== true) return;
+          sw.removeEventListener('message', onDone);
+          setWarmPending(false);
+          if (held.length > 0) worker.postMessage(warmData(window.location, held.splice(0), false));
+        };
+        sw.addEventListener('message', onDone);
+        setWarmPending(true);
+        waiting = true;
+      }
       worker.postMessage(
         warmData(window.location, loadedFiles(performance.getEntriesByType('resource')), true),
       );
       // Files that load later (lazy parts) are named as they arrive.
       new PerformanceObserver((list) => {
         const files = loadedFiles(list.getEntries());
-        if (files.length > 0) worker.postMessage(warmData(window.location, files, false));
+        if (files.length === 0) return;
+        if (warmPending()) held.push(...files);
+        else worker.postMessage(warmData(window.location, files, false));
       }).observe({ type: 'resource' });
     }
   } catch {
     // no worker or no PerformanceObserver: what loads is stored after a later load
+    waiting = false;
   }
+  // Nothing to wait for (no worker, a page the device keeps no copy of, or no way to hear the answer).
+  if (!waiting) setWarmPending(false);
   await requestPersistentStorage();
 }

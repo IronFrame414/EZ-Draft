@@ -252,6 +252,9 @@ export const en = {
     'Editing is done on an iPad or a computer. Open this project there.',
   // EZD-1013 (S07 Layout phone; board S17c; vault/build/assumptions/EZD-1013.md): the phone 3D viewer.
   'field.device.view_3d': 'View in 3D',
+  // EZD-2144 (Q-0929): the two links under the editor's phone notice; Josh's wording.
+  'field.device.open_field_pack': 'Open field pack',
+  'field.device.projects': 'Projects',
   'field.phone3d.title': '3D view',
   'field.phone3d.back': 'Back to project',
   'field.phone3d.orbit': 'Orbit',

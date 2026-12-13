@@ -7,13 +7,18 @@ import { useEffect } from 'react';
 import { registerServiceWorker } from '../../lib/pwa/register-sw';
 import { installVersionFetch } from '../../lib/pwa/version-fetch';
 import { startWarm } from '../../lib/pwa/warm-message';
+import { setWarmPending } from '../../lib/pwa/warm-pending';
 
 if (typeof window !== 'undefined') installVersionFetch(window);
 
 export function ServiceWorkerRegistration(): null {
   useEffect(() => {
+    // EZD-2144: from the first render until the worker has stored what this load named, the page counts as still
+    // being stored (warm-pending.ts; the offline icon shows its spinner). With no worker there is nothing to wait for.
+    setWarmPending(true);
     void (async () => {
       if ((await registerServiceWorker()) === 'registered') await startWarm();
+      else setWarmPending(false);
     })();
   }, []);
   return null;

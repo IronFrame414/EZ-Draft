@@ -11,6 +11,8 @@
 // header (no new wording). A second tap, or a tap anywhere else, hides it. The line reads the label on every render,
 // so it follows the icon's state while shown. It is drawn in a portal on the page body, placed just below the
 // header that holds the icon, so the header's own overflow does not clip it.
+// EZD-2144: while the worker is still storing what this load named (warm-pending.ts) the page does not count as
+// stored, so the spinner shows until the files a tab needs offline are on the device, then the green pin.
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../icon/Icon';
@@ -19,6 +21,7 @@ import { useOnline } from '../../lib/network/online';
 import { offlineIcon } from '../../lib/pwa/offline-icon';
 import { pageStored, type ProjectCache } from '../../lib/pwa/project-cache';
 import { WARM_MESSAGE } from '../../lib/pwa/sw-constants.mjs';
+import { onWarmPending, warmPending } from '../../lib/pwa/warm-pending';
 import styles from './OfflineStatusIcon.module.css';
 
 export function OfflineStatusIcon({
@@ -39,6 +42,7 @@ export function OfflineStatusIcon({
   const online = useOnline();
   const model = useSyncExternalStore(cache.subscribe, cache.get, cache.get);
   const [page, setPage] = useState(false);
+  const warming = useSyncExternalStore(onWarmPending, warmPending, () => false);
   const [count, setCount] = useState(0);
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<{ top: number; right: number; width: number } | null>(null);
@@ -82,7 +86,7 @@ export function OfflineStatusIcon({
     };
   }, [queued, projectId, sync, online]);
 
-  const icon = offlineIcon({ online, model, page, queued: count });
+  const icon = offlineIcon({ online, model, page: page && !warming, queued: count });
   const shown = open && icon !== null;
 
   // Where the line goes: just below the header that holds the icon, its right edge on the header's right edge.

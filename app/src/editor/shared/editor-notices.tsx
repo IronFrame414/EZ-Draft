@@ -38,6 +38,13 @@ export const LazyPhone3d = lazyPart(phone3dModule, 'PhoneViewer3d');
 // EZD-1013 (vault/build/assumptions/EZD-1013.md Settled "Where the phone opens the viewer"): the editor's phone slot.
 // The notice as before; once the session is open its View in 3D opens the full-screen 3D viewer over it, read only,
 // and the viewer's way back closes it. Kept here so ProjectEditor names no feature (EZD-1913c) and stays small.
+// EZD-2144 (Q-0929; AC-EZD-2144-2 "the same rule the field pack route uses"): Open field pack shows once the project
+// has opened. The model route answers only with View projects for this project (api/projects/[id]/model), the check
+// the field pack page makes, so a member the field pack would turn away never reaches `ready` and never sees the link.
+export function phoneFieldPackHref(state: EditorOpenState, projectId: string): string | null {
+  return state.kind === 'ready' ? `/projects/${encodeURIComponent(projectId)}/field` : null;
+}
+
 export function PhoneNotice({
   state,
   projectId,
@@ -49,9 +56,14 @@ export function PhoneNotice({
 }): ReactNode {
   const [open, setOpen] = useState(false);
   const ready = state.kind === 'ready' ? state : null;
+  const fieldPackHref = phoneFieldPackHref(state, projectId);
   return (
     <>
-      <LazyNotice name="EditorPhoneNotice" {...(ready !== null ? { onView3d: () => setOpen(true) } : {})} />
+      <LazyNotice
+        name="EditorPhoneNotice"
+        {...(ready !== null ? { onView3d: () => setOpen(true) } : {})}
+        {...(fieldPackHref === null ? {} : { fieldPackHref })}
+      />
       {open && ready !== null ? (
         <LazyPhone3d
           controllers={ready}
