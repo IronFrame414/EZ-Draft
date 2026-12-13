@@ -5727,7 +5727,8 @@
     "EZD-2142": 2,
     "EZD-2150": 2,
     "EZD-2151": 2,
-    "EZD-2155": 1
+    "EZD-2155": 1,
+    "EZD-2147": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6415,6 +6416,12 @@
       "reason": "builder timed out after 90 min with no commits",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2147": {
+      "ts": "2026-12-13T21:15:55Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
@@ -6427,6 +6434,10 @@
       "groups": [
         {
           "pgid": 1566,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 92924,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
@@ -6444,15 +6455,19 @@
         }
       ]
     },
-    "EZD-2147": {
-      "lane": 4,
-      "title": "The Selections PDF with the allowance summary needs See sell prices to download",
-      "started": "2026-12-13T18:54:12Z",
-      "develop": "3ab1d3542",
+    "EZD-2148": {
+      "lane": 2,
+      "title": "A project locked by another editor shows that editor's initials on its Projects card",
+      "started": "2026-12-13T20:03:19Z",
+      "develop": "afb153ce7",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 1572,
+          "pgid": 34213,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 84715,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
