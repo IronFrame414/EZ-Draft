@@ -902,7 +902,8 @@
     "EZD-2152",
     "EZD-2138",
     "EZD-2095",
-    "EZD-2153"
+    "EZD-2153",
+    "EZD-2150"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5500,6 +5501,14 @@
       "ts": "2026-12-13T00:55:16Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2150",
+      "title": "Fix: the render link database tests (EZD-1213) no longer fail on lane gates when the database and Storage are busy",
+      "commit": "55eb53408",
+      "ts": "2026-12-13T02:27:34Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6331,24 +6340,24 @@
   },
   "running": {
     "EZD-2149": {
-      "lane": 2,
+      "lane": 1,
       "title": "Fix: the RLS audit test T16 (EZD-006) no longer fails on lane gates when the database is busy",
-      "started": "2026-12-13T00:04:57Z",
-      "develop": "1ff0c79ce",
+      "started": "2026-12-13T00:55:29Z",
+      "develop": "82b6b1afd",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 29431,
+          "pgid": 5388,
           "boot": "2026-12-01T14:50:02Z"
         },
         {
-          "pgid": 37259,
+          "pgid": 38120,
           "boot": "2026-12-01T14:50:02Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-12T18:19:01Z",
+  "advisories_checked_at": "2026-12-13T00:55:28Z",
   "hold": {},
   "perf_trend_at": "2026-12-12T13:44:38Z",
   "set_aside_history": [
