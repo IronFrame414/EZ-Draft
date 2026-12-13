@@ -18,6 +18,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 
@@ -35,12 +36,11 @@ type P = { x: number; y: number };
 type Edge = { kind: string; overhang: number };
 type PieceData = { geometry: { outline: P[] }; attributes: { edges: Edge[] } };
 
-const editorState = (page: Page) => page.getByTestId('editor-state');
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 const saved = (page: Page) =>

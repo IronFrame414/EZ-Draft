@@ -16,6 +16,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 
@@ -76,7 +77,7 @@ test.describe('EZD-731 Mechanical layout', () => {
     await setPermissions(tenant, user.membershipId, EDITOR as never);
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await page.evaluate(() =>
       (window as unknown as Window2).__ezdraftPlan.handle.setView({ x: -48, y: 144, ppi: 8 / 3 }),
@@ -151,7 +152,7 @@ test.describe('EZD-731 Mechanical layout', () => {
     await setPermissions(tenant, user.membershipId, EDITOR as never);
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await page.evaluate(() =>
       (window as unknown as Window2).__ezdraftPlan.handle.setView({ x: -48, y: 144, ppi: 8 / 3 }),
@@ -189,7 +190,7 @@ test.describe('EZD-731 Mechanical layout', () => {
     await expect.poll(linked).toEqual({ size: [22, 30], serves: true });
     await expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect.poll(linked, { timeout: 10000 }).toEqual({ size: [22, 30], serves: true });
   });
 });

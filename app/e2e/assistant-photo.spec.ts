@@ -21,6 +21,7 @@ import {
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const ASSISTANT_ROUTE = '**/api/projects/*/assistant';
@@ -50,7 +51,7 @@ const tool = (page: Page, which: string) => page.locator(`[data-rail-tool="${whi
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 

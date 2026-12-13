@@ -16,6 +16,7 @@ import {
 } from '../test-harness/e2e/test';
 import { commitsAfter, stableCommits, traceCommits } from '../test-harness/e2e/commits';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -47,7 +48,6 @@ type Window2 = {
 };
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
-const editorState = (page: Page) => id(page, 'editor-state');
 const canvasRegion = (page: Page) => page.locator('[data-shell-region="canvas"]');
 const statusBar = (page: Page) => page.locator('[data-shell-region="status-bar"]');
 const readout = (page: Page, testId: 'status-scale' | 'status-snap') =>
@@ -59,7 +59,7 @@ const incrementRadio = (page: Page, value: string) =>
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -220,7 +220,7 @@ test.describe('EZD-219 status bar popovers', () => {
     expect(requests.filter((r) => r.method() === 'PUT')).toHaveLength(1);
 
     await page.reload();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await expect(readout(page, 'status-scale')).toHaveText(`1/4" = 1'-0"`);
     await typeZoom(page, '100');
@@ -242,7 +242,7 @@ test.describe('EZD-219 status bar popovers', () => {
     expect(requests).toHaveLength(0);
 
     await page.reload();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await expect(readout(page, 'status-scale')).toHaveText(`1/2" = 1'-0"`);
     expect(requests).toHaveLength(0);
@@ -329,7 +329,7 @@ test.describe('EZD-219 status bar popovers', () => {
     expect(res.request().postData()).toBe('{"scale":0.75}');
     expect(requests).toHaveLength(1);
     await page.reload();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await expect(readout(page, 'status-scale')).toHaveText(`3/4" = 1'-0"`);
 

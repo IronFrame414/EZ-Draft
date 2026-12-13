@@ -18,6 +18,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -67,7 +68,7 @@ const stack = (page: Page) => page.getByTestId('zoom-stack');
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(planCanvas(page)).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -387,7 +388,7 @@ test.describe('EZD-207b plan canvas', () => {
     });
     await setPermissions(tenant, user.membershipId, VIEWER as never);
     await page.reload();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(planCanvas(page)).toHaveAttribute('data-plan-state', 'ready');
     expect(await page.evaluate(() => '__ezdraftEditor' in window)).toBe(false);
     await expect(stack(page)).toBeVisible();
@@ -487,7 +488,7 @@ test.describe('EZD-207b plan canvas', () => {
     await expect(editorState(page)).toHaveAttribute('data-editor-state', 'loading');
     await expect(stack(page)).toHaveCount(0);
     release();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await page.unroute(LOAD_ROUTE);
 
     const failing = await page.context().newPage();
@@ -505,7 +506,7 @@ test.describe('EZD-207b plan canvas', () => {
       } as typeof HTMLCanvasElement.prototype.getContext;
     });
     await failing.goto(`/projects/${ids.P1}`);
-    await expect(editorState(failing)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(failing);
     const alert = editorState(failing).locator('[role="alert"][data-state="error"]');
     await expect(alert.getByRole('button', { name: 'Retry' })).toBeVisible();
     await expect(stack(failing)).toHaveCount(0);

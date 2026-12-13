@@ -24,6 +24,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 // 11 Budgets: first open of 3D within 1 second.
 const FIRST_OPEN_BUDGET_MS = 1000;
@@ -51,7 +52,7 @@ async function openBenchmark(page: Page, signInAs: (email: string) => Promise<un
   expect([200, 201]).toContain(made.status());
   const projectId = ((await made.json()) as { project: { id: string } }).project.id;
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
   await expect(tab(page, '3D')).toBeVisible();
 }

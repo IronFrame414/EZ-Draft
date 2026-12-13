@@ -20,6 +20,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -60,7 +61,7 @@ const frame = (page: Page) => page.locator('[data-shell-region="frame"]');
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(planCanvas(page)).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -370,7 +371,7 @@ test.describe('EZD-207a plan canvas', () => {
     await expect(tools.first()).toBeDisabled();
     await expect(tools.last()).toBeDisabled();
     release();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
   });
 
   test("EZD-207a B6 a canvas that cannot start shows Couldn't show the plan with Retry, and Retry brings the plan back", async ({
@@ -393,7 +394,7 @@ test.describe('EZD-207a plan canvas', () => {
       } as typeof HTMLCanvasElement.prototype.getContext;
     });
     await page.goto(`/projects/${ids.P1}`);
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     const alert = editorState(page).locator('[role="alert"][data-state="error"]');
     await expect(alert).toContainText("Couldn't show the plan.");
     await expect(alert.getByRole('button', { name: 'Retry' })).toBeVisible();

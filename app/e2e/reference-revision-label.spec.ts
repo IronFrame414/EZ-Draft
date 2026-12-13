@@ -24,6 +24,7 @@ import {
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 
@@ -131,9 +132,7 @@ test.describe('EZD-921 Architect revision labels', () => {
     // itself rather than in its overflow menu.
     await setPermissions(tenant, m.membershipId, ['view_projects']);
     await page.goto(`/projects/${project.project_id}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-      timeout: 30_000,
-    });
+    await expectEditorReady(page);
     await expect(
       page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
     ).toBeAttached({ timeout: 60_000 });

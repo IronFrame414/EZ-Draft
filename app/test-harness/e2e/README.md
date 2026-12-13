@@ -40,6 +40,10 @@ Both exist only in the Node test process. The gate secret and the gated client n
 
 (EZD-2052): a test that proves an input makes no React commit imports `traceCommits`, `stableCommits`, `commitCount` and `commitsAfter` from `commits.ts`. `traceCommits(page)` goes before the page loads: it installs the commit hook of `scripts/perf/page-hooks.browser.js` with its commit trace on and follows the page's requests. `stableCommits(page)` returns the count once two reads 100 ms apart are equal with no request in flight at either read and none started between them (every 100 ms, up to 5000 ms; on the limit it names what is in flight), so a download started before the measured window commits before the count is taken. A request the test holds on purpose is left out with `{ except }`. Assert `commitsAfter(page, before)` is `[]` before comparing counts, so a failure names the component that committed.
 
+## Waiting for the editor (EZD-2089)
+
+A spec that opens a project waits for the editor with `expectEditorReady(page)` from `app/test-harness/e2e/editor-ready.ts`. It waits for `data-editor-state` `ready` for 30 s (EZD-2079: the model read took 4.6 s on the GitHub runner, over Playwright's default 5 s with the page load before it). A spec that needs longer passes `{ timeout }` (the benchmark project); a limit under 30 s is not taken. `editor-ready.test.ts` fails when a file under `app/e2e` waits for `ready` any other way.
+
 ## Seed rule
 
 Tests never change seeded rows. A test that changes data creates its own rows with the EZD-006 (`createTenant`, `createMember`, re-exported by `test.ts`) or EZD-007a fixtures and removes them in `afterAll` with `cleanup()` and `closeHarness()`.

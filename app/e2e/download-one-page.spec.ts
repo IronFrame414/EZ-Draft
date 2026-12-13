@@ -18,6 +18,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { signIn, type Session } from '../test-harness/rls/fixtures';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const tab = (page: Page, name: string) =>
@@ -76,7 +77,7 @@ test.describe('EZD-723 Download one page at a time', () => {
 
     await signInAs(member.email);
     await page.goto(`/projects/${project}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
 
     // The Output row: no profile, so 1 PDF per set is in force and One page at a time is offered.

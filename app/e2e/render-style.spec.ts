@@ -17,6 +17,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const HEIC = 'e2e/fixtures/assistant/photo.heic';
 const FINISH = 'Agreeable Gray';
@@ -59,7 +60,7 @@ async function openPhoto(
     values (${tenant}::uuid, 'paint', ${FINISH}) returning id`;
   await signInAs(m.email);
   await page.goto(`/projects/${ids.P1}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await tab(page, 'Render').click();
   await expect(tid(page, 'render-angle-panel')).toBeVisible({ timeout: 30_000 });

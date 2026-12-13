@@ -34,6 +34,7 @@ import {
   seedReadyReference,
   type SeededReference,
 } from '../test-harness/reference/seed';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const TASK_LIMIT_MS = 50;
 const CHUNK_MARK = 'ezd-reference-chunk';
@@ -286,9 +287,7 @@ test.describe('EZD-901b reference drawing in Plan', () => {
     seeded = s.seeded;
     await signInAs(s.user.email);
     await page.goto(`/projects/${s.ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-      timeout: 30_000,
-    });
+    await expectEditorReady(page);
     await expect(
       page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
     ).toBeAttached({ timeout: 60_000 });
@@ -469,9 +468,7 @@ test.describe('EZD-904 reference layers panel', () => {
 
     await signInAs(s.user.email);
     await page.goto(`/projects/${s.ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-      timeout: 30_000,
-    });
+    await expectEditorReady(page);
     await expect(
       page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
     ).toBeAttached({ timeout: 60_000 });
@@ -623,9 +620,7 @@ test.describe('EZD-903 reference alignment', () => {
     };
     const open = async () => {
       await page.goto(`/projects/${s.ids.P1}`);
-      await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-        timeout: 30_000,
-      });
+      await expectEditorReady(page);
       await expect(
         page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
       ).toBeAttached({ timeout: 60_000 });
@@ -809,9 +804,7 @@ test.describe('EZD-906 Convert layers', () => {
     await signInAs(s.user.email);
     const open = async () => {
       await page.goto(`/projects/${s.ids.P1}`);
-      await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-        timeout: 30_000,
-      });
+      await expectEditorReady(page);
       await expect(
         page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
       ).toBeAttached({ timeout: 60_000 });
@@ -895,9 +888,7 @@ test.describe('EZD-906 Convert layers', () => {
     try {
       await signInAs(s.user.email);
       await page.goto(`/projects/${s.ids.P1}`);
-      await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-        timeout: 30_000,
-      });
+      await expectEditorReady(page);
       await expect(
         page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
       ).toBeAttached({ timeout: 60_000 });

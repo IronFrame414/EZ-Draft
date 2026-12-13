@@ -18,6 +18,7 @@ import {
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const ASSISTANT_ROUTE = '**/api/projects/*/assistant';
@@ -91,7 +92,7 @@ async function ready(
   });
   expect(key.ok()).toBe(true);
   await page.goto(`/projects/${ids.P1}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   const walls = await addWalls(page);
   await expect(id(page, 'save-state')).toHaveText('Saved just now', { timeout: 15_000 });

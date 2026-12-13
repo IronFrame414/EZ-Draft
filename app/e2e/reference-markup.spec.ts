@@ -35,6 +35,7 @@ import {
   seedReadyReference,
   type SeededReference,
 } from '../test-harness/reference/seed';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Win = {
   __ezdraftPlan: {
@@ -61,9 +62,7 @@ const idle = (page: Page) => expect(id(page, 'markup-layer')).toHaveAttribute('d
 
 async function openReferenceMode(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-    timeout: 30_000,
-  });
+  await expectEditorReady(page);
   await expect(
     page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
   ).toBeAttached({ timeout: 60_000 });

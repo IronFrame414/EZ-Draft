@@ -20,6 +20,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const madePaths: string[] = [];
 
@@ -93,7 +94,7 @@ test.describe('EZD-1402 offline change queue', () => {
     const a = await member(tenant, ['view_projects', 'edit_model']);
     await signInAs(a.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     const before = await versions(ids.P1);
 
     await network.set(page, 'off');
@@ -111,7 +112,7 @@ test.describe('EZD-1402 offline change queue', () => {
     expect(await versions(ids.P1)).toBe(before + 1);
 
     await page.reload();
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     const ids3 = await page.evaluate(() =>
       (window as unknown as Win).__ezdraftEditor.objects().map((o) => o.id),
     );

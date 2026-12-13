@@ -20,6 +20,7 @@ import {
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const madePaths: string[] = [];
 
@@ -139,7 +140,7 @@ test.describe('EZD-2050 late reference listing', () => {
     const answered = page.waitForResponse((r) => new URL(r.url()).pathname === listing);
 
     await page.goto(`/projects/${ids.P1}`);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(page.getByTestId('plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await addWall(page, { x: 0, y: 0 }, { x: 120, y: 0 });
     await waitIdle(page);

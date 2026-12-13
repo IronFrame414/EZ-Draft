@@ -12,6 +12,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const tab = (page: Page, name: string) =>
@@ -33,7 +34,7 @@ test.describe('EZD-702a Sheets screen', () => {
     await setPermissions(tenant, user.membershipId, ['view_projects']);
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
 
     await tab(page, 'Sheets').click();
     await expect(tab(page, 'Sheets')).toHaveAttribute('aria-current', 'page');

@@ -13,6 +13,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const tab = (page: Page, name: string) =>
@@ -31,7 +32,7 @@ async function fixtureS() {
 
 async function openSheet(page: Page, projectId: string, sheet: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await tab(page, 'Sheets').click();
   await id(page, `sheet-row-${sheet}`).click();
   await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', sheet);
@@ -73,7 +74,7 @@ test.describe('EZD-704 Sheet annotation tools', () => {
     await saved(page);
 
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await id(page, 'sheet-row-A3.0').click();
     await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A3.0');

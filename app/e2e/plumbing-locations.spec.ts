@@ -16,6 +16,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 
@@ -73,7 +74,7 @@ test.describe('EZD-729 Plumbing locations', () => {
     await setPermissions(tenant, user.membershipId, EDITOR as never);
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     await page.evaluate(() =>
       (window as unknown as Window2).__ezdraftPlan.handle.setView({ x: -48, y: 144, ppi: 8 / 3 }),

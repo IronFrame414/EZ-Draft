@@ -16,6 +16,7 @@ import {
 } from '../test-harness/e2e/test';
 import type { Page } from '@playwright/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Saved = { id: string; data: { number: number; sheet: string; placement: unknown; shapes: unknown[] } };
 
@@ -93,7 +94,7 @@ test.describe('EZD-810 Place on sheet', () => {
 
     // A5.0 on the Sheets tab draws the detail and its title bubble.
     await page.goto(`/projects/${ids.P1}`);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sheets', exact: true }).click();
     await page.getByTestId('sheet-row-A5.0').click();
     await expect(page.getByTestId('sheet-preview')).toHaveAttribute('data-sheet', 'A5.0');

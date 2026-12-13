@@ -21,6 +21,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Drawn = { surface: string };
 type Obj = { id: string; type: string; data: Record<string, unknown> };
@@ -48,7 +49,7 @@ const drawn = (page: Page) =>
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -203,7 +204,7 @@ test.describe('EZD-507 ceiling devices', () => {
     // Persist: after the save, a reload brings every device back under the same ids.
     await saved(page);
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect.poll(async () => (await devices(page)).length).toBe(placed.length);
     const back = await devices(page);
     expect(new Set(back.map((d) => `${d.id}:${d.kind}`))).toEqual(

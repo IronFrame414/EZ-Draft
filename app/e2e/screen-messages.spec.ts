@@ -13,6 +13,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 // Keys of two screens no single page or lazy screen holds together: a countertops panel tab and a System status
 // row. A file with both is the whole catalog (or most of it).
@@ -63,7 +64,7 @@ test.describe('EZD-1995 per-screen messages', () => {
     page.on('pageerror', (e) => errors.push(e.message));
 
     const document = await page.goto(`/projects/${ids.P1}`);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(page.getByTestId('plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     const html = (await document?.text()) ?? '';
     expect(html).toContain('office.editor.');
@@ -87,6 +88,6 @@ test.describe('EZD-1995 per-screen messages', () => {
     expect(bodies.length).toBeGreaterThan(0);
     expect(bodies.filter((s) => wholeCatalog(s.body)).map((s) => s.url)).toEqual([]);
     expect(errors.filter((e) => e.includes('Missing message'))).toEqual([]);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
   });
 });

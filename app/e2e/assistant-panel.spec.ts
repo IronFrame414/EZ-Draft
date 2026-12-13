@@ -21,6 +21,7 @@ import {
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -53,14 +54,13 @@ type Window2 = {
 };
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
-const editorState = (page: Page) => id(page, 'editor-state');
 const canvasRegion = (page: Page) => page.locator('[data-shell-region="canvas"]');
 const inspector = (page: Page) => page.locator('[data-shell-region="inspector"]');
 const tool = (page: Page, which: string) => page.locator(`[data-rail-tool="${which}"]`);
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 

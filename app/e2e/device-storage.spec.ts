@@ -12,6 +12,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const SAVE_ROUTE = '**/api/projects/*/objects';
@@ -68,7 +69,7 @@ const queued = (page: Page) =>
 
 async function queueOneEdit(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await page.route(SAVE_ROUTE, (r) => r.abort());
   await renameFloor(page, 'Floor A');
   await expect.poll(() => queued(page)).toBe(1);

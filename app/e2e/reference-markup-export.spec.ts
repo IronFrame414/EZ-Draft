@@ -26,6 +26,7 @@ import {
   seedReadyReference,
   type SeededReference,
 } from '../test-harness/reference/seed';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 const JOB = '00000000-0000-4000-8000-000000000911';
@@ -34,7 +35,7 @@ const fulfil = (route: Route, body: unknown, status = 200) =>
 
 async function openReferenceMode(page: Page, project: string) {
   await page.goto(`/projects/${project}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
+  await expectEditorReady(page);
   await expect(page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]')).toBeAttached({
     timeout: 60_000,
   });

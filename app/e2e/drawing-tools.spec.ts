@@ -22,6 +22,7 @@ import {
 } from '../test-harness/e2e/test';
 import { commitsAfter, stableCommits, traceCommits } from '../test-harness/e2e/commits';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -59,7 +60,7 @@ const tool = (page: Page, which: 'select' | 'wall' | 'room-rect') =>
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -271,7 +272,7 @@ test.describe('EZD-210b drawing tools', () => {
     await expect(tool(page, 'wall')).toHaveAttribute('aria-pressed', 'false');
     await expect(tool(page, 'room-rect')).toHaveAttribute('aria-pressed', 'false');
     release();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(tool(page, 'wall')).toBeEnabled();
     await expect(tool(page, 'room-rect')).toBeEnabled();
   });

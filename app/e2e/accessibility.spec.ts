@@ -37,6 +37,7 @@ import { ownerMember } from '../test-harness/projects-search-fixture';
 import { removeSeededReference, seedReadyReference } from '../test-harness/reference/seed';
 import { newClientToken } from '../src/server/sends/token';
 import { seedFieldPack } from './fixtures/field-pack';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string): Locator => page.getByTestId(id);
 const views = (page: Page) => page.getByRole('navigation', { name: 'Views' });
@@ -64,9 +65,7 @@ async function ownerCompany(signInAs: (email: string) => Promise<unknown>) {
 // The plan editor, ready, given the first input that loads the lock UI (screen-states-editor-tabs openEditor).
 async function openEditor(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-    timeout: 30_000,
-  });
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', {
     timeout: 30_000,
   });
@@ -658,9 +657,7 @@ test.describe('EZD-1708 accessibility pass', () => {
         test.setTimeout(120_000);
         const { ids } = await ownerCompany(signInAs);
         await page.goto(`/projects/${ids.P1}`);
-        await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-          timeout: 30_000,
-        });
+        await expectEditorReady(page);
         await expect(tid(page, 'edit-bar')).toBeVisible();
         expect(
           await expectTouchTargets(page, page.locator('[data-shell-region="rail"]')),
@@ -691,9 +688,7 @@ test.describe('EZD-1708 accessibility pass', () => {
       });
     const openRail = async (page: Page, project: string) => {
       await page.goto(`/projects/${project}`);
-      await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-        timeout: 30_000,
-      });
+      await expectEditorReady(page);
       const rail = railOf(page);
       // The whole bottom group: Assistant, Check and Help.
       for (const id of ['assistant', 'check', 'help']) {

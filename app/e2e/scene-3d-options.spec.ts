@@ -18,6 +18,7 @@ import {
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { open3dTab } from './helpers/scene-3d';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Obj = { id: string; type: string; data: Record<string, unknown> };
 type Win = {
@@ -72,7 +73,7 @@ async function setUp(page: Page, signInAs: (email: string) => Promise<unknown>, 
   await setPermissions(tenant, user.membershipId, permissions as never);
   await signInAs(user.email);
   await page.goto(`/projects/${ids.P1}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
   await page.evaluate(
     ({ version, wallData, room, beamA, beamB, ROOM, BEAM, GROUP, OPT_A, OPT_B }) => {

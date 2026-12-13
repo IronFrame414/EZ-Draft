@@ -15,6 +15,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { signIn, type Session } from '../test-harness/rls/fixtures';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const tab = (page: Page, name: string) =>
@@ -105,7 +106,7 @@ test.describe('EZD-722 Sheets states', () => {
 
     await signInAs(issuer.email);
     await page.goto(`/projects/${project}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
 
     // Empty: the default set is listed and open, with the note to draw or import first.

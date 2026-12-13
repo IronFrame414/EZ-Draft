@@ -15,6 +15,7 @@ import {
 } from '../test-harness/e2e/test';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 import { open3dTab } from './helpers/scene-3d';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Win = {
   __ezdraftPlan: { stats(): { contexts: number; frames: number } };
@@ -50,7 +51,7 @@ test.describe('EZD-1902 plain Three.js render root', () => {
     expect([200, 201]).toContain(made.status());
     const projectId = ((await made.json()) as { project: { id: string } }).project.id;
     await page.goto(`/projects/${projectId}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', { timeout: 30_000 });
+    await expectEditorReady(page);
     await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready', { timeout: 30_000 });
 
     // AC-1: the editor route's first download holds no React Three Fiber module.

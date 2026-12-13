@@ -19,6 +19,7 @@ import {
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { open3dTab, SCENE_3D_FRAME_TIMEOUT_MS } from './helpers/scene-3d';
 import { readScene3dOver } from './helpers/scene-3d-read';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const HEIC = 'e2e/fixtures/assistant/photo.heic';
 
@@ -44,7 +45,7 @@ async function openP1(page: Page, signInAs: (email: string) => Promise<unknown>)
   await setPermissions(tenant, m.membershipId, ['view_projects', 'edit_model', 'run_fast_renders'] as never);
   await signInAs(m.email);
   await page.goto(`/projects/${ids.P1}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   return { tenant, projectId: ids.P1!, member: m };
 }

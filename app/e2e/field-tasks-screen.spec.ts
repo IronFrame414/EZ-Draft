@@ -22,6 +22,7 @@ import {
 } from '../test-harness/e2e/test';
 import { signInAs } from '../test-harness/e2e/sign-in-as';
 import { seedFieldPack } from './fixtures/field-pack';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const OFFICE = ['view_projects', 'edit_field_tasks'];
 const CREW = ['view_projects', 'check_off_tasks'];
@@ -85,7 +86,7 @@ async function issue(tenant: string, project: string, versionId: string, ids?: s
 
 async function openTasks(page: Page, project: string) {
   await page.goto(`/projects/${project}`);
-  await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await page.getByTestId('left-panel-tab-tasks').click();
   await expect(page.getByTestId('field-tasks-panel')).toBeVisible();
 }

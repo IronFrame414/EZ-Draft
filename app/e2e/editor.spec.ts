@@ -17,6 +17,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 async function member(
   tenant: string,
@@ -124,7 +125,7 @@ function countNotificationGets(page: Page): () => number {
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
 }
 
 test.describe('EZD-120c editor route', () => {
@@ -351,7 +352,7 @@ test.describe('EZD-120c editor route', () => {
     await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
     await page.unroute(LOAD_ROUTE);
     await page.getByRole('button', { name: 'Retry' }).click();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(page.getByText('bravo')).toBeVisible();
   });
 
@@ -375,7 +376,7 @@ test.describe('EZD-120c editor route', () => {
     await expect.poll(() => IDB(page, 'outbox')).toBe(1);
     await page.unroute(SAVE_ROUTE);
     await page.reload();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect.poll(() => floorName(page)).toBe('Floor A');
     expect(await IDB(page, 'working_copy')).toBe(1);
     await expect.poll(() => dbName(ids.P1)).toBe('Floor A');

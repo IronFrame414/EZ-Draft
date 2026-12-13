@@ -25,6 +25,7 @@ import {
   seedReadyReference,
   type SeededReference,
 } from '../test-harness/reference/seed';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 
@@ -81,9 +82,7 @@ test.describe('EZD-909b Reference diff view', () => {
 
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-      timeout: 30_000,
-    });
+    await expectEditorReady(page);
     await expect(
       page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
     ).toBeAttached({ timeout: 60_000 });

@@ -43,6 +43,7 @@ import {
   seedReadyReference,
   type SeededReference,
 } from '../test-harness/reference/seed';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const TITLE = 'Section at the architect partition';
@@ -121,9 +122,7 @@ test.describe('EZD-912 Section from reference', () => {
     await signInAs(user.email);
 
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-      timeout: 30_000,
-    });
+    await expectEditorReady(page);
     await expect(
       page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
     ).toBeAttached({ timeout: 60_000 });
@@ -236,9 +235,7 @@ test.describe('EZD-912 Section from reference', () => {
       .eq('id', seeded.referenceId);
     if (aligned0.error) throw new Error(`alignment write failed: ${aligned0.error.code}`);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-      timeout: 30_000,
-    });
+    await expectEditorReady(page);
     await expect(
       page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
     ).toBeAttached({ timeout: 60_000 });
@@ -286,9 +283,7 @@ test.describe('EZD-912 Section from reference', () => {
       .eq('id', seeded.referenceId);
     if (cleared.error) throw new Error(`alignment clear failed: ${cleared.error.code}`);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-      timeout: 30_000,
-    });
+    await expectEditorReady(page);
     await expect(
       page.locator('[data-testid="reference-drawing"][data-reference-state="ready"]'),
     ).toBeAttached({ timeout: 60_000 });

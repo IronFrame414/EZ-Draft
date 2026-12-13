@@ -30,6 +30,7 @@ import {
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { seedReadyReference } from '../test-harness/reference/seed';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type Win = {
   __ezdraftPlan: {
@@ -68,9 +69,7 @@ const id = (page: Page, testId: string) => page.getByTestId(testId);
 
 async function openEditor(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-    timeout: 30_000,
-  });
+  await expectEditorReady(page);
 }
 
 // The Reference button may sit in the rail's More tools flyout for an editor's longer rail.

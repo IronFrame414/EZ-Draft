@@ -32,6 +32,7 @@ import {
 import { signIn, type Session } from '../../test-harness/rls/fixtures';
 import { boardModel, cabId, CAB_RUN } from '../../src/editor/cabinets/test-utils/board-run';
 import { editorReady, tid, type Case, type Page, type Route } from './shared';
+import { expectEditorReady } from '../../test-harness/e2e/editor-ready';
 
 type PlanWin = {
   __ezdraftPlan: {
@@ -118,9 +119,7 @@ async function conversionJobs(projectId: string): Promise<string> {
 
 async function openEditor(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready', {
-    timeout: 30_000,
-  });
+  await expectEditorReady(page);
 }
 
 // The Reference button may sit in the rail's More tools flyout (reference-states pressReference).

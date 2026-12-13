@@ -15,6 +15,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const NO_ACCESS = "You don't have access to this. Ask your supervisor.";
 const OFFLINE = "Offline. Title block settings can't be changed until you're back online.";
@@ -152,7 +153,7 @@ test.describe('EZD-1991 Settings > Title block usage line and zoom', () => {
     await expect(link).toHaveAttribute('href', `/projects/${ids.P1}?view=sheets`);
     await link.click();
     await expect(page).toHaveURL(new RegExp(`/projects/${ids.P1}\\?view=sheets$`));
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(
       page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sheets', exact: true }),
     ).toHaveAttribute('aria-current', 'page');

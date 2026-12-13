@@ -12,6 +12,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const LOAD_ROUTE = '**/api/projects/*/model';
@@ -93,7 +94,7 @@ test.describe('EZD-363 disabled tool look', () => {
       await pointAtWall(page);
       await expectDisabledLook(wall(page));
       release();
-      await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+      await expectEditorReady(page);
       await expect(wall(page)).toHaveAttribute('aria-pressed', 'false');
       await page.mouse.move(0, 0);
       await pointAtWall(page);

@@ -19,6 +19,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { signIn, type Session } from '../test-harness/rls/fixtures';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const tab = (page: Page, name: string) =>
@@ -110,7 +111,7 @@ test.describe('EZD-718 Revision clouds and log', () => {
 
     await signInAs(member.email);
     await page.goto(`/projects/${project}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await id(page, 'sheet-row-A3.0').click();
     await expect(id(page, 'sheet-drawing')).toBeVisible();
@@ -139,7 +140,7 @@ test.describe('EZD-718 Revision clouds and log', () => {
     expect([...rev1!.delta].sort()).toEqual([walls[0], walls[1]].map((w) => w!.toLowerCase()).sort());
 
     await page.reload();
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await tab(page, 'Sheets').click();
     await expect(id(page, 'revision-1')).toContainText('Rev 1');
     await expect(id(page, 'revision-1')).toContainText('A3.0');

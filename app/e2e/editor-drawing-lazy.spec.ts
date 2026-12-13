@@ -18,6 +18,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 // The editor budget (11 Budgets, EZD-120c B11). AC-EZD-423-1's 25,000 bytes of room were measured at this ticket's
 // gate and are printed here; a lasting 475,000 limit would take back the room later tickets were given
@@ -53,7 +54,7 @@ const pt = (x: number, y: number): Point => ({ x, y });
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   // Through the test hook, not user input: model (0,0) at region px (128, 384), 8/3 px per inch.
   await page.evaluate(() =>

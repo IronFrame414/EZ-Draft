@@ -23,6 +23,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -57,7 +58,7 @@ const pt = (x: number, y: number): Point => ({ x, y });
 // Opens the project, waits for the plan, then gives it the first input that loads the lock UI.
 async function open(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await page.mouse.move(800, 500);
   await page.mouse.move(810, 510);
@@ -167,7 +168,7 @@ test.describe('EZD-225 editor states', () => {
     expect(n).toBeGreaterThanOrEqual(DRAWING.length + 2);
     for (let i = 0; i < n; i += 1) await expect(buttons.nth(i)).toBeDisabled();
     release();
-    await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(tool(page, 'select')).toBeEnabled();
     for (const id of DRAWING) await expect(tool(page, id)).toBeEnabled();
     await expect(tid(page, 'tools-paused-note')).toHaveCount(0);

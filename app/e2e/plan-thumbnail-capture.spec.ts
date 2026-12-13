@@ -20,6 +20,7 @@ import {
 import { BENCHMARK_EDITOR_READY_TIMEOUT_MS } from '../test-harness/e2e/benchmark-open';
 import { appOriginHeaders } from '../test-harness/e2e/same-origin';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const madePaths: string[] = [];
@@ -52,18 +53,15 @@ type Win = {
   };
 };
 
-const editorState = (page: Page) => page.getByTestId('editor-state');
 const planCanvas = (page: Page) => page.getByTestId('plan-canvas');
 const canvasRegion = (page: Page) => page.locator('[data-shell-region="canvas"]');
 const referenceDrawing = (page: Page) => page.getByTestId('reference-drawing');
 
-// `editorReadyTimeout` is left out for small projects (Playwright's default 5 s). Only the benchmark project
-// passes one (EZD-1989): the allowance EZD-1971 settled for its first open on the CI runner.
+// `editorReadyTimeout` is left out for small projects (the shared helper's 30 s, EZD-2089). Only the benchmark
+// project passes one (EZD-1989): the allowance EZD-1971 settled for its first open on the CI runner.
 async function openReady(page: Page, projectId: string, editorReadyTimeout?: number) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready', {
-    timeout: editorReadyTimeout,
-  });
+  await expectEditorReady(page, { timeout: editorReadyTimeout });
   await expect(planCanvas(page)).toHaveAttribute('data-plan-state', 'ready');
 }
 

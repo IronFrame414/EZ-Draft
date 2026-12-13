@@ -17,6 +17,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type View = { x: number; y: number; ppi: number };
 type Obj = { id: string; type: string; data: Record<string, unknown> };
@@ -32,7 +33,6 @@ type StairData = {
   attributes: Record<string, unknown>;
 };
 
-const editorState = (page: Page) => page.getByTestId('editor-state');
 const id = (page: Page, testId: string): Locator => page.getByTestId(testId);
 const canvasRegion = (page: Page) => page.locator('[data-shell-region="canvas"]');
 const saved = (page: Page) =>
@@ -40,7 +40,7 @@ const saved = (page: Page) =>
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
 }
 
@@ -167,7 +167,7 @@ test.describe('EZD-645 Stair tool', () => {
     await saved(page);
 
     await page.reload();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     const [placed] = await stairs(page);
     expectNear(placed!.data.geometry.point, { x: 60, y: -200 });
@@ -227,7 +227,7 @@ test.describe('EZD-645 Stair tool', () => {
     await saved(page);
 
     await page.reload();
-    await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await expect(id(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
     const [reloaded] = await stairs(page);
     expect(reloaded!.data.attributes).toEqual(EDITED);

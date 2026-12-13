@@ -14,6 +14,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const SENDER = ['view_projects', 'edit_model', 'send_to_client'];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -30,7 +31,7 @@ async function fixtureS() {
 
 async function openSend(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await id(page, 'header-share').click();
   await expect(id(page, 'send-dialog')).toBeVisible();
 }

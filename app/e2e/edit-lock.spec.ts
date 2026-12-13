@@ -18,6 +18,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -37,7 +38,7 @@ const canvasToasts = (page: Page) =>
 // Opens the project, waits for the editor, then gives it the first input that loads the lock UI.
 async function open(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(tid(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await page.mouse.move(800, 500);
   await page.mouse.move(810, 510);
 }
@@ -147,7 +148,7 @@ test.describe('EZD-126 edit lock UI', () => {
     await expect(toast).toHaveCount(1);
     await expect(toast).toContainText('Available to edit · Alex Holder left the plan');
     await toast.getByRole('button', { name: 'Start editing' }).click();
-    await expect(tid(B.page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(B.page);
     await B.page.mouse.move(700, 400);
     await expect(tid(B.page, 'stop-editing')).toBeVisible();
     await expect(tid(B.page, 'lock-view-only')).toHaveCount(0);
@@ -228,7 +229,7 @@ test.describe('EZD-126 edit lock UI', () => {
     await expect(canvasToasts(B.page)).toHaveCount(1);
 
     await canvasToasts(B.page).getByRole('button', { name: 'Start editing' }).click();
-    await expect(tid(B.page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(B.page);
     await B.page.mouse.move(700, 400);
     await expect(tid(B.page, 'stop-editing')).toBeVisible();
     await expect(canvasToasts(A.page)).toHaveCount(0);

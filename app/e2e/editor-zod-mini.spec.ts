@@ -12,6 +12,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 type SizeDetails = { files: { url: string }[] };
 
@@ -36,7 +37,7 @@ test.describe('EZD-1903 editor route on zod/mini', () => {
     await setPermissions(tenant, user.membershipId, ['view_projects', 'edit_model'] as never);
     await signInAs(user.email);
     await page.goto(`/projects/${ids.P1}`);
-    await expect(page.getByTestId('editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
 
     const state = await page.context().storageState();
     const size = await signedInJsSize(browser, state, `/projects/${ids.P1}`);

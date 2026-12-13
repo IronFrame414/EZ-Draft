@@ -24,6 +24,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const SHEETS = [
   { number: 'A0.0', title: 'Cover', width: 2400, height: 1600, thumbWidth: 400, thumbHeight: 267 },
@@ -171,7 +172,7 @@ test.describe('EZD-1205 Plans tab from the Send to client composer', () => {
     await signInAs(user.email);
 
     await page.goto(`/projects/${ids.P1}`);
-    await expect(id(page, 'editor-state')).toHaveAttribute('data-editor-state', 'ready');
+    await expectEditorReady(page);
     await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sheets', exact: true }).click();
     await expect(id(page, 'sheets-inspector')).toBeVisible();
     await id(page, 'header-share').click();

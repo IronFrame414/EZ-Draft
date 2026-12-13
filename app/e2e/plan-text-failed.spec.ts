@@ -13,6 +13,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { expectEditorReady } from '../test-harness/e2e/editor-ready';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const TEXT =
@@ -44,7 +45,7 @@ const stack = (page: Page) => page.getByTestId('zoom-stack');
 
 async function openReady(page: Page, projectId: string) {
   await page.goto(`/projects/${projectId}`);
-  await expect(editorState(page)).toHaveAttribute('data-editor-state', 'ready');
+  await expectEditorReady(page);
   await expect(planCanvas(page)).toHaveAttribute('data-plan-state', 'ready');
 }
 
