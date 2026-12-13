@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 998,
+ "count": 999,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31026,6 +31026,37 @@
     "AC-EZD-2154-4"
    ],
    "acs_source": "overwatch-2026-12-12a"
+  },
+  {
+   "id": "EZD-2155",
+   "phase": 10,
+   "title": "Fix: start a cabinet run on an empty wall by dragging a box from the library or with Auto-fill run",
+   "depends_raw": "",
+   "spec_ref": "Hand-test guide 2026-12-13 (vault/testing/areas/a13.json, screenshot pass in the real app): no UI path creates a first cabinet run. On the Cabinets view of a project with walls and no run the screen shows \"Drag boxes or Auto-fill run\" (S04 States \"Empty wall: no boxes; prompt\"), but no Auto-fill control is on screen and dragging \"Base, 1 door\" onto a wall or the canvas adds nothing. app/src/lazy/cabinet-run/CabinetRunView.tsx returns an empty see-through section when view is null (near line 679, EZD-1986); its onLibraryDrop and autoFill handlers are used only once a run exists. The only non-test code that creates a cabinet_run object is app/src/server/supplier-tags/update-plan.ts (supplier tags); supplier import (EZD-2112) is not built. S04 Controls: a library row is dragged onto the plan strip or elevation to insert a box; Auto-fill run fills the selected wall run; Edit model plus the edit lock covers place and Auto-fill. Fix: on an empty wall a library drop starts a run on that wall with that box, and Auto-fill run fills the selected wall, reusing the existing run creation, drop and Auto-fill code.",
+   "spec_files": [
+    "spec/sections/screens/S04-cabinet-run-elevation.md#Empty wall",
+    "spec/sections/screens/S04-cabinet-run-elevation.md#Auto-fill run",
+    "spec/sections/09f-cabinets-and-countertops.md",
+    "spec/sections/06-workflows.md"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md"
+   ],
+   "mockups": [
+    "mockups/S04Cabinets.png"
+   ],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2155-1",
+    "AC-EZD-2155-2",
+    "AC-EZD-2155-3",
+    "AC-EZD-2155-4",
+    "AC-EZD-2155-5",
+    "AC-EZD-2155-6"
+   ],
+   "acs_source": "hand-test-2026-12-13"
   }
  ],
  "recut_applied": "2026-10-20"
