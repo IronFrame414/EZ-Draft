@@ -912,7 +912,8 @@
     "EZD-2145",
     "EZD-2146",
     "EZD-2142",
-    "EZD-2155"
+    "EZD-2155",
+    "EZD-2144"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5590,6 +5591,14 @@
       "ts": "2026-12-13T22:30:32Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2144",
+      "title": "The editor's phone notice links to this job's field pack and to Projects",
+      "commit": "2f9f4605a",
+      "ts": "2026-12-13T23:27:06Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6434,23 +6443,6 @@
     }
   },
   "running": {
-    "EZD-2144": {
-      "lane": 3,
-      "title": "The editor's phone notice links to this job's field pack and to Projects",
-      "started": "2026-12-13T18:54:12Z",
-      "develop": "3ab1d3542",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 1570,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 37576,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2148": {
       "lane": 2,
       "title": "A project locked by another editor shows that editor's initials on its Projects card",
@@ -6468,6 +6460,23 @@
         },
         {
           "pgid": 73626,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 61060,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2147": {
+      "lane": 1,
+      "title": "The Selections PDF with the allowance summary needs See sell prices to download",
+      "started": "2026-12-13T22:30:39Z",
+      "develop": "056ed34b2",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 16553,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
