@@ -2,7 +2,8 @@
 // least 1024 px wide and wider than tall) field measure shows the drawing on the left and the room chips, wall field,
 // ceiling field and keypad on the right, all inside the screen with no page scroll, at 1180 x 820 (iPad held
 // sideways) and 1366 x 1024 (12.9" iPad held sideways); tapping a wall letter then typing needs no scrolling. On the
-// phone (390 x 844) and on screens narrower than the wide width (1023 x 768) or taller than wide (820 x 1180) the
+// phone (390 x 844) and on screens that are not wide (since EZD-2142: narrower than 744 px, 743 x 1024, or under
+// 1024 px wide and under 744 px tall, 1023 x 700) the
 // layout is the phone board's single column (S17b Layout: canvas, then the fields, then the hint line, then the
 // keypad). The pixel-for-pixel "screenshot unchanged" check is a before / after tool, like EZD-1996's
 // style-split-screens.spec.ts (a standing whole-screen baseline would fail on every later change to this screen): it
@@ -181,8 +182,10 @@ test.describe('EZD-2026 Field measure on a wide screen', () => {
   );
 
   for (const size of [
-    { width: 1023, height: 768 },
-    { width: 820, height: 1180 },
+    // EZD-2142 (Q-0927): an iPad held upright (820 x 1180) and 1023 x 768 are now side by side
+    // (ezd-2142-field-measure-ipad.spec.ts); not wide is narrower than 744 px, or under 1024 px wide and under 744 px tall.
+    { width: 1023, height: 700 },
+    { width: 743, height: 1024 },
   ]) {
     test(
       `EZD-2026 at ${size.width}x${size.height} (not wide) the layout is the single column (AC-EZD-2026-2)`,
@@ -207,8 +210,8 @@ test.describe('EZD-2026 Field measure screenshots before / after (AC-EZD-2026-2)
 
   const shots: Array<{ tag: string; name: string; size?: { width: number; height: number } }> = [
     { tag: '@phone', name: 'phone-390x844' },
-    { tag: '@ipad', name: 'narrow-1023x768', size: { width: 1023, height: 768 } },
-    { tag: '@ipad', name: 'portrait-820x1180', size: { width: 820, height: 1180 } },
+    { tag: '@ipad', name: 'narrow-1023x700', size: { width: 1023, height: 700 } },
+    { tag: '@ipad', name: 'portrait-743x1024', size: { width: 743, height: 1024 } },
   ];
   for (const s of shots) {
     test(`EZD-2026 field measure ${s.name} looks as before`, { tag: [s.tag] }, async ({ page, signInAs }) => {
