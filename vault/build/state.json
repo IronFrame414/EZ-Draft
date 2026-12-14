@@ -5801,7 +5801,8 @@
     "EZD-2151": 2,
     "EZD-2155": 1,
     "EZD-2147": 1,
-    "EZD-2158": 2
+    "EZD-2158": 2,
+    "EZD-2157": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6501,30 +6502,15 @@
       "reason": "check still red after 2 fix rounds",
       "try": 2,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2157": {
+      "ts": "2026-12-14T09:04:55Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2157": {
-      "lane": 3,
-      "title": "Fix: the Projects page reads its first page of projects and the counts on the server, not after the page loads",
-      "started": "2026-12-14T06:16:18Z",
-      "develop": "d2f6e49a6",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 65972,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 98221,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 52382,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2098": {
       "lane": 1,
       "title": "Fix: the tablet bar duplicate test (EZD-217 B4 @ipad) places and reads the duplicated wall only after the view has settled",
@@ -6538,6 +6524,27 @@
         },
         {
           "pgid": 28782,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 61178,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2091": {
+      "lane": 2,
+      "title": "Fix: the field pack offline icon reads \"cached\" only when every part the field pack needs offline is stored, so the Photo tab and the Tasks list open with no signal",
+      "started": "2026-12-14T08:30:43Z",
+      "develop": "097872cc7",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 51262,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 63857,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
