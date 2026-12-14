@@ -63,13 +63,30 @@ export async function startWarm(
       // EZD-2144: until the worker answers that the page's own message is done, the page counts as still being
       // stored (warm-pending.ts). Files that load meanwhile are held and named after that answer, so the first
       // "done" is the page message's and not a later, smaller one's.
+      // EZD-2091: the field pack page's answer also says whether everything the pack needs with no signal is stored
+      // (`ready`, sw-rules.mjs fieldPackStored). On `ready: false` (a download failed, as when the signal dropped
+      // while the worker was storing) the page still counts as being stored, so the offline icon does not read
+      // "cached", and the page's message goes out again when the network comes back.
       const held: string[] = [];
       const sw = typeof navigator === 'undefined' ? undefined : navigator.serviceWorker;
+      const send = () =>
+        worker.postMessage(
+          warmData(window.location, loadedFiles(performance.getEntriesByType('resource')), true),
+        );
       if (sw && typeof sw.addEventListener === 'function') {
+        let again: (() => void) | null = null;
         const onDone = (e: MessageEvent) => {
-          const data = e.data as { type?: unknown; done?: unknown } | null;
+          const data = e.data as { type?: unknown; done?: unknown; ready?: unknown } | null;
           if (!data || data.type !== WARM_MESSAGE || data.done !== true) return;
+          if (data.ready === false) {
+            if (again === null && typeof window.addEventListener === 'function') {
+              again = () => send();
+              window.addEventListener('online', again);
+            }
+            return;
+          }
           sw.removeEventListener('message', onDone);
+          if (again !== null) window.removeEventListener('online', again);
           setWarmPending(false);
           if (held.length > 0) worker.postMessage(warmData(window.location, held.splice(0), false));
         };
@@ -77,9 +94,7 @@ export async function startWarm(
         setWarmPending(true);
         waiting = true;
       }
-      worker.postMessage(
-        warmData(window.location, loadedFiles(performance.getEntriesByType('resource')), true),
-      );
+      send();
       // Files that load later (lazy parts) are named as they arrive.
       new PerformanceObserver((list) => {
         const files = loadedFiles(list.getEntries());

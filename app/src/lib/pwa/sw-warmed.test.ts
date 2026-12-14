@@ -25,7 +25,7 @@ describe('EZD-1401 warm reply', () => {
 
   it('the worker replies after the warm work and ignores its own reply type', () => {
     const src = readFileSync(path.join(here, '..', '..', '..', 'public', 'sw.js'), 'utf8');
-    expect(src).toContain('onWarmMessage(event.data).then(() => replyWarmed(event.source))');
+    expect(src).toContain('onWarmMessage(event.data).then((ready) => replyWarmed(event.source, ready))');
     expect(src).toContain('!event.data.done');
   });
 });

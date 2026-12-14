@@ -13,6 +13,9 @@
 // header that holds the icon, so the header's own overflow does not clip it.
 // EZD-2144: while the worker is still storing what this load named (warm-pending.ts) the page does not count as
 // stored, so the spinner shows until the files a tab needs offline are on the device, then the green pin.
+// EZD-2091: for the field pack that flag clears only when the worker has checked that the page, its files and every
+// tap-loaded part are in the stored copy (sw-rules.mjs fieldPackStored; warm-message.ts), so the green pin means
+// every tab and sheet opens with no signal. A part that could not be stored keeps the spinner (nothing when offline).
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../icon/Icon';

@@ -238,6 +238,51 @@ export async function warmFieldParts(hrefs) {
   return stored;
 }
 
+// EZD-2091 (S17 States "Offline: fully usable after first load"; audit flaky-tests 2026-12-11 A4, A10): whether the
+// field pack page can open with no signal: its page copy is in the project cache, and every file the page named and
+// every tap-loaded part (each tab, the Photo tab's part included, and each sheet: the same walk through the stored
+// scripts as warmFieldParts, up to the same 200 parts) is in the static cache. A download that failed (the signal
+// dropped while the worker was storing) leaves a file out, and this answers false. It makes no request.
+export async function fieldPackStored(page, hrefs) {
+  const most = 200;
+  const at = new URL(page, location.origin);
+  at.hash = '';
+  if (at.origin !== location.origin) return false;
+  const pages = await caches.open(PROJECT_CACHE);
+  if (!(await pages.match(at.href, { ignoreVary: true }))) return false;
+  const cache = await caches.open(STATIC_CACHE);
+  const seen = new Set();
+  let round = [];
+  for (const href of hrefs) {
+    if (typeof href !== 'string') continue;
+    const url = new URL(href, location.origin);
+    url.hash = '';
+    if (url.origin !== location.origin || !isStaticPath(url.pathname) || seen.has(url.href)) continue;
+    seen.add(url.href);
+    round.push(url.href);
+  }
+  let parts = 0;
+  while (round.length > 0) {
+    const named = [];
+    for (const u of round) {
+      const held = await cache.match(u);
+      if (!held) return false;
+      const from = u.lastIndexOf('/static/chunks/');
+      if (from < 0 || !new URL(u).pathname.endsWith('.js') || parts >= most) continue;
+      const text = await held.text();
+      for (const name of text.match(/static\/chunks\/[A-Za-z0-9._~-]+\.(?:js|css)/g) || []) {
+        const part = u.slice(0, from + 1) + name;
+        if (seen.has(part) || parts + named.length >= most) continue;
+        seen.add(part);
+        named.push(part);
+      }
+    }
+    parts += named.length;
+    round = named;
+  }
+  return true;
+}
+
 // EZD-1411 (S17 Save PDF "Works offline from the cached pack"; vault/build/assumptions/EZD-1411.md Settled "Offline
 // Save PDF": "The issue's PDFs are stored by the worker on each online open"): on the field pack page's load the
 // worker reads the project's pack for its newest issue and stores that issue's PDF in the project cache, under the
@@ -323,8 +368,14 @@ export function addNetworkRoutes(event) {
 }
 
 // The page's message after a load: { type, build, page, files, openProject }. Never rejects.
+// EZD-2091: for the field pack page's load it answers whether everything the pack needs to open with no signal is
+// now stored (fieldPackStored); for any other message it answers nothing.
 export async function onWarmMessage(data) {
-  if (!data || data.type !== WARM_MESSAGE) return;
+  if (!data || data.type !== WARM_MESSAGE) return undefined;
+  const fieldPack =
+    typeof data.page === 'string' &&
+    Array.isArray(data.files) &&
+    /^\/projects\/[^/]+\/field\/?$/.test(new URL(data.page, location.origin).pathname);
   try {
     if (typeof data.page === 'string') await warmPageCopy(data.page, data.build);
   } catch {
@@ -337,12 +388,7 @@ export async function onWarmMessage(data) {
   }
   try {
     // EZD-1405: the field pack page's load (the message that names the page) also stores its tap-loaded parts.
-    if (
-      typeof data.page === 'string' &&
-      Array.isArray(data.files) &&
-      /^\/projects\/[^/]+\/field\/?$/.test(new URL(data.page, location.origin).pathname)
-    )
-      await warmFieldParts(data.files);
+    if (fieldPack) await warmFieldParts(data.files);
   } catch {
     // stored after the next load
   }
@@ -357,14 +403,28 @@ export async function onWarmMessage(data) {
   } catch {
     // trimmed after the next load
   }
+  if (!fieldPack) return undefined;
+  try {
+    return await fieldPackStored(data.page, data.files);
+  } catch {
+    return false;
+  }
 }
 
 // EZD-1401 (S17 Offline status icon "spinner while caching"): when the warm work is done the worker answers the
 // page that sent it with the same message type and `done`, so the page's offline icon checks the cache again
 // without a timer. Never throws.
-export function replyWarmed(source) {
+// EZD-2091: the answer to the field pack page's load also says whether the pack is ready to open with no signal
+// (`ready`, onWarmMessage's answer); the icon reads "cached" only on true.
+export function replyWarmed(source, ready) {
   try {
-    if (source && typeof source.postMessage === 'function') source.postMessage({ type: WARM_MESSAGE, done: true });
+    if (source && typeof source.postMessage === 'function') {
+      source.postMessage(
+        typeof ready === 'boolean'
+          ? { type: WARM_MESSAGE, done: true, ready }
+          : { type: WARM_MESSAGE, done: true },
+      );
+    }
   } catch {
     // the page is gone
   }
@@ -398,6 +458,7 @@ export const WORKER_FUNCTIONS = [
   warmPageCopy,
   warmFiles,
   warmFieldParts,
+  fieldPackStored,
   warmFieldPdf,
   readBudgetMb,
   pruneProjects,
