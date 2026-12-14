@@ -99,11 +99,27 @@ export function onlineFieldPage({ request, url }) {
   return isFieldPagePath(url.pathname);
 }
 
+// EZD-2158: a page behind a loading screen is streamed, so a read that fails after the answer has started (an error,
+// "not found" or a redirect decided by the page) arrives as HTTP 200 with the failure written into the body: React
+// marks the part of the page that failed with the failure's digest, as `<template data-dgst="...">` or as a
+// `$RX("B:0","...")` call. Whether a page body carries such a mark. A part that is only drawn in the browser
+// (Next's own digest for it) is no failure.
+export function streamedFailure(text) {
+  const marks = /\$RX\("[^"]*"(?:,"([^"]*)")?|<template[^>]*\sdata-dgst="([^"]*)"/g;
+  for (const m of String(text).matchAll(marks)) {
+    if ((m[1] ?? m[2]) !== 'BAILOUT_TO_CLIENT_SIDE_RENDERING') return true;
+  }
+  return false;
+}
+
 // EZD-2002 (AC-EZD-2002-1): a field page load online. The network answer is used when it comes within FIELD_WAIT_MS
 // and is not a server error; otherwise the stored copy answers. With no stored copy the load goes on waiting for
 // the network and gets whatever it answers. A whole network answer (isStorable) always replaces the stored copy,
 // also when it lands after the stored copy answered, so the next load starts from the newest page. Workbox copies
 // this function into the worker as a route handler (build-sw.mjs).
+// EZD-2158: the field pages are streamed, so the answer is the whole body, not its first bytes: the wait covers the
+// body, and a 200 whose body carries a streamed failure (streamedFailure) or breaks off counts as a server
+// error does: the stored copy answers and is not replaced.
 export async function answerFieldPage({ event, request, url }) {
   const key = new URL(url.href);
   key.hash = '';
@@ -112,11 +128,12 @@ export async function answerFieldPage({ event, request, url }) {
       .open(PROJECT_CACHE)
       .then((c) => c.match(key.href, { ignoreVary: true }))
       .catch(() => undefined);
-  // The copy is taken as the answer arrives, before the page reads its body.
-  const network = fetch(request).then((response) => ({
-    response,
-    copy: isStorable(response) ? response.clone() : null,
-  }));
+  // The body is read from a copy taken as the answer arrives, before the page reads its own.
+  const network = fetch(request).then(async (response) => {
+    if (!isStorable(response)) return { response, copy: null, failed: response.status >= 500 };
+    const failed = streamedFailure(await response.clone().text());
+    return { response, copy: failed ? null : response.clone(), failed };
+  });
   const refresh = network
     .then(({ copy }) => (copy ? caches.open(PROJECT_CACHE).then((c) => c.put(key.href, copy)) : undefined))
     .catch(() => undefined);
@@ -127,7 +144,7 @@ export async function answerFieldPage({ event, request, url }) {
   });
   const first = await Promise.race([network.catch((error) => ({ error })), late]);
   clearTimeout(timer);
-  if (first.response && first.response.status < 500) return first.response;
+  if (first.response && !first.failed) return first.response;
   const copy = await stored();
   if (copy) return copy;
   if (first.response) return first.response;
@@ -156,6 +173,8 @@ export async function warmPageCopy(href, build) {
   if (held && held.headers.get(BUILD_HEADER) === String(build)) return false;
   const response = await fetch(url.href, { credentials: 'same-origin', cache: 'no-store' });
   if (!isStorable(response)) return false;
+  // EZD-2158: a streamed page that failed part way (HTTP 200 all the same) is never kept as the offline copy.
+  if (streamedFailure(await response.clone().text())) return false;
   await cache.put(url.href, response);
   return true;
 }
@@ -453,6 +472,7 @@ export const WORKER_FUNCTIONS = [
   isStaticPath,
   isFieldPagePath,
   isStorable,
+  streamedFailure,
   projectIdOf,
   planEviction,
   warmPageCopy,

@@ -48,17 +48,41 @@ const BILLING_MESSAGE_KEY = {
   billing_inactive: 'error.billing_inactive',
 } as const;
 
-async function readBillingDecision(
+type BillingRead = { decision: BillingDecision; applies: boolean };
+
+/** The billing rules' answer and whether billing applies to the company; a failed read passes and does not apply. */
+async function readBilling(
   client: ReturnType<typeof createSessionClient>,
   request: NextRequest,
-): Promise<BillingDecision> {
+): Promise<BillingRead> {
   try {
     const { data, error } = await client.rpc('billing_gate');
-    if (error) return { kind: 'pass' };
-    return billingDecision(parseBillingGate(data).mode, request.method, request.nextUrl.pathname);
+    if (error) return { decision: { kind: 'pass' }, applies: false };
+    const state = parseBillingGate(data);
+    return {
+      decision: billingDecision(state.mode, request.method, request.nextUrl.pathname),
+      applies: state.applies,
+    };
   } catch {
-    return { kind: 'pass' };
+    return { decision: { kind: 'pass' }, applies: false };
   }
+}
+
+// EZD-2158: Settings > Billing is "not found" for a company billing does not apply to (AC-EZD-1711-2). The page is
+// streamed behind the office loading screen, where its own notFound() arrives after the 200 answer has started, so
+// the gate answers first: the request is shown the app's not-found page with HTTP 404. The rule is the page's own
+// (billing off, a failed read, or billing not applying to the company).
+const BILLING_PAGE = '/settings/billing';
+const NOT_FOUND_PAGE = '/_not-found';
+
+function isBillingPage(pathname: string): boolean {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return false;
+  }
+  return decoded === BILLING_PAGE || decoded === `${BILLING_PAGE}/`;
 }
 
 type Written = { name: string; value: string; options: Parameters<SessionCookieJar['set']>[2] };
@@ -92,7 +116,8 @@ function signedOutMarked(request: NextRequest): NextResponse | null {
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const result = await gate(request);
   if (isClientLinkPath(request.nextUrl.pathname)) {
-    for (const [name, value] of Object.entries(CLIENT_PAGE_HEADERS)) result.headers.set(name, value);
+    for (const [name, value] of Object.entries(CLIENT_PAGE_HEADERS))
+      result.headers.set(name, value);
   }
   return result;
 }
@@ -143,10 +168,12 @@ async function gate(request: NextRequest): Promise<NextResponse> {
   } else if (
     signedIn &&
     client !== null &&
-    billingEnabled() &&
-    !billingSkips(request.nextUrl.pathname)
+    (isBillingPage(request.nextUrl.pathname) ||
+      (billingEnabled() && !billingSkips(request.nextUrl.pathname)))
   ) {
-    const decision = await readBillingDecision(client, request);
+    const { decision, applies }: BillingRead = billingEnabled()
+      ? await readBilling(client, request)
+      : { decision: { kind: 'pass' }, applies: false };
     if (decision.kind === 'refuse') {
       result = NextResponse.json(
         { error: { code: decision.code, message_key: BILLING_MESSAGE_KEY[decision.code] } },
@@ -154,6 +181,8 @@ async function gate(request: NextRequest): Promise<NextResponse> {
       );
     } else if (decision.kind === 'redirect') {
       result = NextResponse.redirect(new URL(decision.to, request.nextUrl.origin), 307);
+    } else if (!applies && isBillingPage(request.nextUrl.pathname)) {
+      result = NextResponse.rewrite(new URL(NOT_FOUND_PAGE, request.nextUrl.origin), { request });
     }
     if (result !== response) {
       for (const { name, value, options } of written) result.cookies.set(name, value, options);

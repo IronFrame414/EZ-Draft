@@ -6,6 +6,7 @@ import { createNetwork, type Network } from './network';
 import { NET_GUARD_LOG_DEFAULT, netGuardFixture } from './net-guard-fixture';
 import { createSessions, type Sessions } from './sessions';
 import { signInAs as signInAsPage, type SignedIn } from './sign-in-as';
+import { waitForStreamedContentIn } from './streamed-page';
 
 export const test = base.extend<{
   signInAs: (email: string) => Promise<SignedIn>;
@@ -18,6 +19,12 @@ export const test = base.extend<{
 }>({
   netGuardLog: [NET_GUARD_LOG_DEFAULT, { option: true }],
   netGuard: netGuardFixture,
+  // EZD-2158: goto and reload on every page of the test's context return once streamed content is in place
+  // (streamed-page.ts).
+  context: async ({ context }, provide) => {
+    waitForStreamedContentIn(context);
+    await provide(context);
+  },
   // The fixture callback is named `provide`, not `use`, so the React hooks lint does not read it as a hook.
   signInAs: async ({ page }, provide) => {
     await provide((email: string) => signInAsPage(page, email));
