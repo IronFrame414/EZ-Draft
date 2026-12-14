@@ -5802,7 +5802,8 @@
     "EZD-2155": 1,
     "EZD-2147": 1,
     "EZD-2158": 2,
-    "EZD-2157": 1
+    "EZD-2157": 1,
+    "EZD-2098": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6508,30 +6509,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2098": {
+      "ts": "2026-12-14T10:32:08Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2098": {
-      "lane": 1,
-      "title": "Fix: the tablet bar duplicate test (EZD-217 B4 @ipad) places and reads the duplicated wall only after the view has settled",
-      "started": "2026-12-14T07:15:26Z",
-      "develop": "ac4d061f5",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 41011,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 28782,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 61178,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2091": {
       "lane": 2,
       "title": "Fix: the field pack offline icon reads \"cached\" only when every part the field pack needs offline is stored, so the Photo tab and the Tasks list open with no signal",
@@ -6545,6 +6531,31 @@
         },
         {
           "pgid": 63857,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 26162,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2157": {
+      "lane": 3,
+      "title": "Fix: the Projects page reads its first page of projects and the counts on the server, not after the page loads",
+      "started": "2026-12-14T09:06:13Z",
+      "develop": "2dcecdd9f",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 4586,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 11459,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 88708,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
