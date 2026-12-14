@@ -7,10 +7,11 @@
 // AC-EZD-2101-4 (the gate passes): the gate's test step runs this file with the app Vitest project (and with it
 // client-verify-address.db.test.ts and the client page's page.test.tsx), so the gate fails when a client route stops
 // taking its slot from the client count, when the two counts share slots, or when the limit is not 600.
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { holdErrorAlertLock } from '../../../test-harness/errors/alert-lock';
+import { throttleTestAddresses } from '../../../test-harness/errors/throttle-address';
 import { holdJobQueueShared } from '../../../test-harness/jobs/queue-lock';
 import {
   anonDb,
@@ -38,7 +39,8 @@ import { tunnelAllows } from './tunnel-throttle';
 
 const TOKEN = 'Z'.repeat(43);
 const freshKey = () => randomBytes(32).toString('hex');
-const address = () => `198.18.${randomInt(0, 256)}.${randomInt(1, 255)}`;
+// EZD-2160: addresses no other test file uses, never repeated in this file (throttle-address.ts).
+const address = throttleTestAddresses();
 const from = (x: string) => new Headers({ 'x-forwarded-for': x });
 // The tunnel's key of an address (tunnel-throttle.ts) and the client routes' key of the same address.
 const tunnelKeyOf = (x: string) => throttleKey('ip', clientIp(from(x), {}) as string);
