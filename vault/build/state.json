@@ -916,7 +916,8 @@
     "EZD-2144",
     "EZD-2148",
     "EZD-2147",
-    "EZD-2156"
+    "EZD-2156",
+    "EZD-2159"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5626,6 +5627,14 @@
       "ts": "2026-12-14T04:07:02Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2159",
+      "title": "Fix: links inside the app move between pages without a full page reload",
+      "commit": "b7bd850a4",
+      "ts": "2026-12-14T05:15:03Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6477,31 +6486,6 @@
     }
   },
   "running": {
-    "EZD-2159": {
-      "lane": 1,
-      "title": "Fix: links inside the app move between pages without a full page reload",
-      "started": "2026-12-14T02:53:53Z",
-      "develop": "de0e6bf6a",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 59195,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 85753,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 50490,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 51289,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2158": {
       "lane": 3,
       "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
@@ -6511,6 +6495,27 @@
       "groups": [
         {
           "pgid": 85668,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 1883,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 44148,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2090": {
+      "lane": 2,
+      "title": "Fix: the offline sign-out browser tests (EZD-120d B3 and B4) pass on the GitHub runner: the sign-out question shows offline, and B4 waits for the page change that really happens",
+      "started": "2026-12-14T04:07:10Z",
+      "develop": "81f5d1614",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 73688,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
