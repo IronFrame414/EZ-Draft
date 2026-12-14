@@ -919,7 +919,8 @@
     "EZD-2156",
     "EZD-2159",
     "EZD-2097",
-    "EZD-2090"
+    "EZD-2090",
+    "EZD-2091"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5653,6 +5654,14 @@
       "ts": "2026-12-14T08:30:36Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2091",
+      "title": "Fix: the field pack offline icon reads \"cached\" only when every part the field pack needs offline is stored, so the Photo tab and the Tasks list open with no signal",
+      "commit": "e81ae8ad8",
+      "ts": "2026-12-14T11:20:20Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6518,27 +6527,6 @@
     }
   },
   "running": {
-    "EZD-2091": {
-      "lane": 2,
-      "title": "Fix: the field pack offline icon reads \"cached\" only when every part the field pack needs offline is stored, so the Photo tab and the Tasks list open with no signal",
-      "started": "2026-12-14T08:30:43Z",
-      "develop": "097872cc7",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 51262,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 63857,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 26162,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2157": {
       "lane": 3,
       "title": "Fix: the Projects page reads its first page of projects and the counts on the server, not after the page loads",
@@ -6556,6 +6544,19 @@
         },
         {
           "pgid": 88708,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2158": {
+      "lane": 1,
+      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
+      "started": "2026-12-14T10:32:58Z",
+      "develop": "93fc79cee",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 95377,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
