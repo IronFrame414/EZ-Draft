@@ -917,7 +917,8 @@
     "EZD-2148",
     "EZD-2147",
     "EZD-2156",
-    "EZD-2159"
+    "EZD-2159",
+    "EZD-2097"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5635,10 +5636,18 @@
       "ts": "2026-12-14T05:15:03Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2097",
+      "title": "Fix: the Sentry stub writes each outbox file under a temporary name and renames it when complete, so tests never read half a file",
+      "commit": "f29b397c3",
+      "ts": "2026-12-14T07:15:18Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
-  "red_streak": 1,
+  "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -6486,27 +6495,6 @@
     }
   },
   "running": {
-    "EZD-2097": {
-      "lane": 1,
-      "title": "Fix: the Sentry stub writes each outbox file under a temporary name and renames it when complete, so tests never read half a file",
-      "started": "2026-12-14T05:15:11Z",
-      "develop": "38b837e35",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 67675,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 77070,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 43445,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2090": {
       "lane": 2,
       "title": "Fix: the offline sign-out browser tests (EZD-120d B3 and B4) pass on the GitHub runner: the sign-out question shows offline, and B4 waits for the page change that really happens",
@@ -6520,6 +6508,31 @@
         },
         {
           "pgid": 22894,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 99673,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 1447,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2157": {
+      "lane": 3,
+      "title": "Fix: the Projects page reads its first page of projects and the counts on the server, not after the page loads",
+      "started": "2026-12-14T06:16:18Z",
+      "develop": "d2f6e49a6",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 65972,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 98221,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
