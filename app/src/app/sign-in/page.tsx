@@ -3,6 +3,7 @@
 // EZD-342 (vault/plans/EZD-342.md; Q-0600): the email cookie is read through request-cookies.ts.
 // EZD-1977 (audit 2026-11-24 F2 / U4): ?next= is the asked-for page (checked by returnPath); a signed-in
 // visitor goes there, and the form carries it to the sign-in actions. Anything else means Projects.
+// EZD-2108 (audit 2026-12-11 X15; Q-0814): the page sends only the messages it shows (signed-out-messages.ts).
 import { redirect } from 'next/navigation';
 import { LanguageSwitch } from '../../components/auth/LanguageSwitch';
 import styles from '../../components/auth/auth.module.css';
@@ -14,8 +15,8 @@ import { readAppCookie } from '../../server/auth/request-cookies';
 import { returnPath } from '../../server/auth/return-path';
 import { getSession } from '../../server/auth/session';
 import { getSignInLanguage } from '../../server/auth/sign-in-language';
-import { catalogFor } from '../../server/messages/catalog';
 import { getT } from '../../server/messages/get-t';
+import { signedOutMessages } from '../../server/messages/signed-out-messages';
 import { SignInForm } from './SignInForm';
 
 export default async function SignInPage({
@@ -34,7 +35,7 @@ export default async function SignInPage({
 
   return (
     <main className={styles.canvas}>
-      <MessagesProvider language={language} messages={catalogFor('sign_in', language)}>
+      <MessagesProvider language={language} messages={signedOutMessages('sign_in', language)}>
         <div className={styles.card} data-testid="sign-in-card">
           <LanguageSwitch language={language} />
           <SignInForm
