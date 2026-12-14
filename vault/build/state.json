@@ -927,7 +927,8 @@
     "EZD-2100",
     "EZD-2102",
     "EZD-2101",
-    "EZD-2104"
+    "EZD-2104",
+    "EZD-2108"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5725,6 +5726,14 @@
       "ts": "2026-12-14T19:55:31Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2108",
+      "title": "Fix: signed-out pages carry only the not-found page's own messages, not the whole error message list",
+      "commit": "d0efac1d1",
+      "ts": "2026-12-14T20:54:24Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6618,19 +6627,15 @@
         }
       ]
     },
-    "EZD-2108": {
-      "lane": 3,
-      "title": "Fix: signed-out pages carry only the not-found page's own messages, not the whole error message list",
-      "started": "2026-12-14T18:56:56Z",
-      "develop": "4823d93b5",
+    "EZD-2158": {
+      "lane": 1,
+      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
+      "started": "2026-12-14T19:55:39Z",
+      "develop": "da204f46b",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 54147,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 5936,
+          "pgid": 35849,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
