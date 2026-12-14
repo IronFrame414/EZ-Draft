@@ -115,7 +115,7 @@ describe('EZD-395 ended session during a failed refresh', () => {
           { status: 400, headers: { 'content-type': 'application/json' } },
         );
       }
-      if (req.url.startsWith(`${url()}/rest/v1/rpc/current_app_user_id`)) {
+      if (req.url.startsWith(`${url()}/rest/v1/rpc/request_context`)) {
         counts.rpcAuthorization.push(req.headers.get('authorization'));
         if (rpc === 'status503') return new Response('', { status: 503 });
       }
@@ -186,13 +186,13 @@ describe('EZD-395 ended session during a failed refresh', () => {
     const realFetch = globalThis.fetch;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const req = new Request(input as RequestInfo | URL, init as RequestInit | undefined);
-      if (req.url.startsWith(`${url()}/rest/v1/rpc/current_app_user_id`)) {
+      if (req.url.startsWith(`${url()}/rest/v1/rpc/request_context`)) {
         return new Response(
           JSON.stringify({
             code: '42501',
             details: null,
             hint: null,
-            message: 'permission denied for function current_app_user_id',
+            message: 'permission denied for function request_context',
           }),
           { status: 403, headers: { 'content-type': 'application/json' } },
         );

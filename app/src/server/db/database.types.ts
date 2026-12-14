@@ -3432,6 +3432,11 @@ isOneToOne: false
 "reply_render_comment":
 { Args: { "p_parent": string,"p_text": string }; Returns: Json
                            },
+"request_context":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "app_user_id": string,"listed_project_ids": (string)[],"membership_id": string,"permission_keys": (string)[],"project_scope": string,"tenant_id": string
+            }[]
+                           },
 "request_edit_lock":
 { Args: { "p_ip"?: unknown,"p_minutes": number,"p_project": string }; Returns: Json
                            },

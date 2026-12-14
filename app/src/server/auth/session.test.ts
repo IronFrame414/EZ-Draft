@@ -259,10 +259,10 @@ describe('EZD-007c session client and API gate secret', () => {
     expect((ended as Response).status).toBe(401);
     expect(await (ended as Response).json()).toEqual(NOT_SIGNED_IN_BODY);
 
-    // (g) the current_app_user_id request answers 503: getSession rejects (Q-0168 (b))
+    // (g) the request_context request (EZD-2156: the session read) answers 503: getSession rejects (Q-0168 (b))
     useCookies(mCookies);
     const realFetch = globalThis.fetch;
-    const target = `${url()}/rest/v1/rpc/current_app_user_id`;
+    const target = `${url()}/rest/v1/rpc/request_context`;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const req = new Request(input as RequestInfo | URL, init as RequestInit | undefined);
       if (req.url.startsWith(target)) return new Response('', { status: 503 });
@@ -546,10 +546,10 @@ describe('EZD-349 requireApiSession 401 no-store', () => {
     expect(session).not.toBeInstanceOf(Response);
     expect(session).toEqual(expected);
 
-    // (b) the current_app_user_id request answers 503 (as EZD-007c (g)): the guard rejects
+    // (b) the request_context request (EZD-2156: the session read) answers 503 (as EZD-007c (g)): the guard rejects
     useCookies(mCookies);
     const realFetch = globalThis.fetch;
-    const target = `${url()}/rest/v1/rpc/current_app_user_id`;
+    const target = `${url()}/rest/v1/rpc/request_context`;
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const req = new Request(input as RequestInfo | URL, init as RequestInit | undefined);
       if (req.url.startsWith(target)) return new Response('', { status: 503 });

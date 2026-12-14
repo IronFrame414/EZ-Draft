@@ -270,6 +270,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   { fn: 'error_tunnel_take', args: { p_ip_key: '0'.repeat(64), p_events: 1 } },
   // EZD-102 section 3 (vault/plans/EZD-102.md): the member's permission set, authenticated only.
   { fn: 'current_permissions', args: {} },
+  // EZD-2156: who is calling, in one call (app user, company, membership, permissions), authenticated only.
+  { fn: 'request_context', args: {} },
   // EZD-1713: finishing an onboarding step, authenticated only. signup_request, signup_status, signup_discard
   // and finish_company_signup are service_role only (the person signing up has no session yet).
   { fn: 'onboarding_advance', args: { p_step: null } },

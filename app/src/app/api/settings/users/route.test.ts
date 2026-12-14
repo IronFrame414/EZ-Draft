@@ -38,6 +38,15 @@ vi.mock('next/headers', () => ({
 }));
 
 // listUsers passes through to the real one except when a test asks for one rejection (R3).
+// EZD-2156: the last-active touch runs in Next.js after(), which needs a real request; here the task runs as
+// soon as it is handed over, standing in for "once the response is sent".
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (task: () => unknown) => {
+    void task();
+  },
+}));
+
 vi.mock('../../../../server/users/users', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../../server/users/users')>();
   return {

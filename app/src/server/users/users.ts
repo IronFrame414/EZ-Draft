@@ -6,7 +6,6 @@ import { z } from 'zod';
 import { isPermissionKey, ROLE_PRESETS, type PermissionKey } from '../../lib/permissions/catalog';
 import { USER_PAGE_SIZE, type UserPage } from '../../lib/users/users';
 import type { Database } from '../db/database.types';
-import { reportError } from '../errors/report';
 import { loadInviteLinks } from './invite-links';
 
 export type UsersQuery = { q: string; page: number };
@@ -91,25 +90,5 @@ export async function listUsers(
   };
 }
 
-const TOUCH_FAILED = 'last_active_touch_failed';
-
-export async function touchLastActive(client: SupabaseClient<Database>): Promise<void> {
-  let failed: boolean;
-  try {
-    const { error } = await client.rpc('touch_last_active');
-    // 42501: an ended session or no gate; nothing to move.
-    failed = error ? error.code !== '42501' : false;
-  } catch {
-    failed = true;
-  }
-  if (!failed) return;
-  try {
-    await reportError(new Error(TOUCH_FAILED), {
-      source: 'function',
-      location: 'permissions.last_active',
-      alert: false,
-    });
-  } catch {
-    // Never fails the request (Q-0695, 03-data-model row 34).
-  }
-}
+// EZD-2156: the touch lives with its after-the-response scheduling; kept exported here for its callers.
+export { touchLastActive } from '../request-context/last-active';

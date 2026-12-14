@@ -136,22 +136,22 @@ function arm(exp: number, trigger: string, mode: 'ended' | 'live'): Counts {
 const ALL_KEYS_ROUTES = [
   {
     name: 'GET /api/projects/counts',
-    trigger: 'current_permissions',
+    trigger: 'request_context',
     call: () => projectCounts(new Request('http://localhost/api/projects/counts')),
   },
   {
     name: 'GET /api/notifications',
-    trigger: 'current_permissions',
+    trigger: 'request_context',
     call: () => notifications(new Request('http://localhost/api/notifications')),
   },
   {
     name: 'GET /api/settings/roles',
-    trigger: 'current_permissions',
+    trigger: 'request_context',
     call: () => roles(),
   },
   {
     name: 'GET /api/profile',
-    trigger: 'current_app_user_id',
+    trigger: 'request_context',
     call: () => profile(new Request('http://localhost/api/profile')),
   },
 ] as const;
