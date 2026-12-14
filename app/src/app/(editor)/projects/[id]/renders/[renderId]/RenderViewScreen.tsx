@@ -23,6 +23,7 @@
 // optional instruction and the tier's price with See company costs) and Regenerate make a new version and open it;
 // Change settings opens the Render setup with this render's settings copied; Compare sets the previous render beside
 // this one. The presses' code (fix.ts) is loaded on the press.
+import { appNavigate } from '../../../../../../lib/nav/app-navigate';
 import {
   useCallback,
   useEffect,
@@ -149,7 +150,7 @@ export function RenderViewScreen({
   allowanceLeftUsd,
   fetchImpl = (...a) => fetch(...a),
   maskImage,
-  navigate = (href) => window.location.assign(href),
+  navigate = appNavigate,
 }: RenderViewScreenProps): ReactElement {
   const t = useT();
   const online = useOnline();
@@ -462,7 +463,7 @@ export function RenderViewScreen({
         activeView="render"
         views={EDITOR_VIEWS}
         activeHref={editorHref(projectId, 'render')}
-        onViewChange={(v) => window.location.assign(editorHref(projectId, v))}
+        onViewChange={(v) => appNavigate(editorHref(projectId, v))}
       />
     );
 

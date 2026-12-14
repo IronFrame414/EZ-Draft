@@ -5,6 +5,7 @@
 // - The detail editor's rail opens the plan at `?tool=<id>`; once the plan's rail is ready that tool is turned on, if
 //   this viewer's rail has it. The `tool` parameter is then taken off the address. `?tool=check` runs the code check
 //   and `?tool=help` opens Help, once the plan offers them (a viewer the plan gives no Check keeps the plain plan).
+import { appNavigate } from '../../lib/nav/app-navigate';
 import { useCallback, useEffect } from 'react';
 import type { DrawingController } from '../tools/controller/types';
 import { detailHref, readLastDetail } from './detail-rail';
@@ -23,7 +24,7 @@ export function useDetailTool(
   const { check, help } = actions;
   const onOpen = useCallback(() => {
     if (projectId !== null)
-      window.location.assign(detailHref(projectId, readLastDetail(projectId)));
+      appNavigate(detailHref(projectId, readLastDetail(projectId)));
   }, [projectId]);
   useEffect(() => {
     if (projectId === null || drawing === null) return;

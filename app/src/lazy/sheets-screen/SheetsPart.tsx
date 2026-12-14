@@ -25,9 +25,19 @@ export type SheetsPartProps = {
   canEdit?: boolean;
   // EZD-704: the company key map, for the sheet rail's keys and tooltips.
   bindings?: ShortcutBindings;
+  // EZD-2159: shows the editor's Plan tab (Go to in the code check results over the sheet).
+  onPlan?: () => void;
 };
 
-function SheetsWorkspace({ screen, canEdit }: { screen: SheetsScreen; canEdit: boolean }): ReactElement {
+function SheetsWorkspace({
+  screen,
+  canEdit,
+  onPlan,
+}: {
+  screen: SheetsScreen;
+  canEdit: boolean;
+  onPlan?: () => void;
+}): ReactElement {
   const review = useSheetsScreen(screen).review;
   const onReview = (open: boolean) => (open ? screen.openReview(false) : screen.closeReview());
   return (
@@ -35,7 +45,13 @@ function SheetsWorkspace({ screen, canEdit }: { screen: SheetsScreen; canEdit: b
       <div className={styles.workspaceMain}>
         <SheetsCanvas screen={screen} canEdit={canEdit} />
         {review !== null ? (
-          <ChecklistReview key={review.n} screen={screen} runFirst={review.run} onClose={() => screen.closeReview()} />
+          <ChecklistReview
+            key={review.n}
+            screen={screen}
+            runFirst={review.run}
+            onPlan={onPlan}
+            onClose={() => screen.closeReview()}
+          />
         ) : null}
       </div>
       <SheetsInspector screen={screen} reviewing={review !== null} onReview={onReview} canEdit={canEdit} />
@@ -48,10 +64,11 @@ export function SheetsPart({
   screen,
   canEdit = false,
   bindings = DEFAULT_BINDINGS,
+  onPlan,
 }: SheetsPartProps): ReactElement | null {
   if (part === 'rail') return <SheetRail screen={screen} canEdit={canEdit} bindings={bindings} />;
   if (part === 'panel') return <SheetsPanel screen={screen} canEdit={canEdit} />;
-  if (part === 'canvas') return <SheetsWorkspace screen={screen} canEdit={canEdit} />;
+  if (part === 'canvas') return <SheetsWorkspace screen={screen} canEdit={canEdit} onPlan={onPlan} />;
   if (part === 'start') return <SheetsStatusStart screen={screen} />;
   return <SheetsStatusEnd screen={screen} />;
 }

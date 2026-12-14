@@ -35,6 +35,7 @@
 // selected on an open rendering, the inspector shows its Suggested finishes above the mismatches. The read starts by
 // itself the first time a rendering with none (or a failed one) opens for a viewer who may tag, online; Confirm saves
 // the finish for the file, Confirm and apply also sets it on the model, and Skip only hides the suggestion here.
+import { appNavigate } from '../../../../../lib/nav/app-navigate';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useT } from '../../../../../lib/messages';
 import { useOnline } from '../../../../../lib/network/online';
@@ -210,7 +211,7 @@ export function SupplierMarkupScreen({
       if (e.defaultPrevented || typing) return;
       if (commandForKey(bindings, e) !== 'select') return;
       e.preventDefault();
-      window.location.assign(projectHref);
+      appNavigate(projectHref);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -629,7 +630,7 @@ export function SupplierMarkupScreen({
             activeView="plan"
             views={VIEWS}
             activeHref={projectHref}
-            onViewChange={() => window.location.assign(projectHref)}
+            onViewChange={() => appNavigate(projectHref)}
           />
         )
       }
@@ -639,7 +640,7 @@ export function SupplierMarkupScreen({
           bottom={[]}
           activeId="supplier-markup"
           onSelect={(id) => {
-            if (id === 'select') window.location.assign(projectHref);
+            if (id === 'select') appNavigate(projectHref);
           }}
         />
       }

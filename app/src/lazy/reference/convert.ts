@@ -5,6 +5,7 @@
 // - Roles are the detector's four (walls, doors, windows, rooms); a layer starts with the role its name suggests.
 // - Picks are record indexes in each layer's model-space buffer, sent as inclusive ranges.
 // - "Convert all" takes every layer whose name suggests a role and is not converted yet.
+import { appNavigate } from '../../lib/nav/app-navigate';
 import {
   guessLayerRole,
   suggestsRole,
@@ -134,7 +135,7 @@ export function referenceConvert(
   projectId: string,
   view: { get(): { referenceId: string | null } },
   may: boolean,
-  go: (href: string) => void = (href) => window.location.assign(href),
+  go: (href: string) => void = appNavigate,
 ): ReferenceConvert {
   return {
     may,

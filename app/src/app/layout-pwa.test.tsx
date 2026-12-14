@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import RootLayout, { metadata, viewport } from './layout';
 
+// EZD-2159: the layout mounts AppRouterBridge, which reads the Next.js router; a bare render has none.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, refresh() {} }) }));
+
 vi.mock('next/font/local', () => ({
   default: (opts: { variable: string }) => ({
     className: 'c',

@@ -8,6 +8,7 @@
 // EZD-724 (S13 Decision 3; board S13Sheets "All dimensions typed" row with Show and Dismiss; AC-EZD-724-1): Show goes to
 // the plan; Dismiss hides the row for the set (screen.dismissDimensions) and is shown only to a member who may edit
 // the model and holds the lock (`canEdit`).
+import { appNavigate } from '../../lib/nav/app-navigate';
 import { useEffect, useState, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
@@ -138,10 +139,13 @@ export function ChecklistReview({
   screen,
   onClose,
   runFirst = false,
+  onPlan,
 }: {
   screen: SheetsScreen;
   onClose: () => void;
   runFirst?: boolean;
+  // EZD-2159: shows the editor's Plan tab in place (Sheets is a view of the page the plan is on).
+  onPlan?: () => void;
 }): ReactElement {
   const [review, setReview] = useState<Review>({
     status: 'loading',
@@ -187,7 +191,9 @@ export function ChecklistReview({
       canRun={review.canRun}
       canAccept={review.canAccept}
       objectName={() => null}
-      onGoTo={() => window.location.assign(openHref(screen.projectId, 'orphan_flags'))}
+      // EZD-2159: Sheets and the plan are one page, so Go to switches the tab; a router hop to the same page would
+      // change nothing. Outside the editor (no `onPlan`) it opens the plan's page.
+      onGoTo={() => (onPlan ? onPlan() : appNavigate(openHref(screen.projectId, 'orphan_flags')))}
       onRun={() => {
         setReview((r) => ({ ...r, status: 'running' }));
         void runCodeCheckNow(screen.projectId).then((out) => {

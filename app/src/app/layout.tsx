@@ -6,6 +6,7 @@ import '../styles/globals.css';
 import { instrumentSans, dmMono } from '../styles/fonts';
 import { APP_NAME, THEME_COLOR } from '../lib/pwa/app-meta';
 import { IconSprite } from '../components/icon/IconSprite';
+import { AppRouterBridge } from '../components/nav/AppRouterBridge';
 import { ServiceWorkerRegistration } from '../components/pwa/ServiceWorkerRegistration';
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${instrumentSans.variable} ${dmMono.variable}`}>
       <body>
         <IconSprite />
+        <AppRouterBridge />
         {children}
         <ServiceWorkerRegistration />
       </body>

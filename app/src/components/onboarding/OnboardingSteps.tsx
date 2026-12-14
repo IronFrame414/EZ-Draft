@@ -8,6 +8,7 @@
 //    button reads Continue.
 // POST /api/onboarding finishes a step; after the second the owner lands on Projects. The page opens at the first
 // unfinished step, so an owner who leaves part way resumes there.
+import { appNavigate } from '../../lib/nav/app-navigate';
 import { useId, useRef, useState, type ChangeEvent } from 'react';
 import {
   LOGO_CONTENT_TYPES,
@@ -322,8 +323,8 @@ function TeamStep({ canInvite }: { canInvite: boolean }) {
     setBusy(true);
     setFailed(false);
     if (await finishStep('team')) {
-      // A full load, so Projects reads the finished onboarding.
-      window.location.assign('/');
+      // EZD-2159: no full load; the refresh makes Projects and its layout read the finished onboarding.
+      appNavigate('/', { refresh: true });
       return;
     }
     setFailed(true);

@@ -42,6 +42,7 @@
 // the edit lock the editor's lock banner shows with Request edit (review-lock.ts); without Edit model the note
 // shows. Either way the review is read-only: every review action, Finish import and Cancel import are disabled and
 // nothing is saved. A wall the import read as bearing carries a Bearing flag in its row and in the inspector.
+import { appNavigate } from '../../lib/nav/app-navigate';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { ConfirmDialog } from '../../components/states/ConfirmDialog';
 import type { ConfirmChoice, ConfirmRequest } from '../../components/states/confirm-controller';
@@ -208,7 +209,7 @@ export function ImportReview({
   jobId,
   fetchImpl,
   pollMs = POLL_MS,
-  navigate = (url: string) => window.location.assign(url),
+  navigate = appNavigate,
 }: {
   projectId: string;
   jobId: string;

@@ -9,6 +9,7 @@
 // sent rooms (Approve field measurements), so the menu shows for them too.
 // EZD-1422 (Q-0204): while the card waits for field measurements, the sender or a member with Edit model gets
 // Resend field measure link, Copy field measure link and Cancel field measure request (the server decides again).
+import { appNavigate } from '../../lib/nav/app-navigate';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useT } from '../../lib/messages';
 import {
@@ -80,7 +81,7 @@ export function ProjectCardMenu({
         <MenuItem
           testId="project-card-field-measure"
           className={item}
-          onSelect={() => window.location.assign(fieldMeasureHref(project.id))}
+          onSelect={() => appNavigate(fieldMeasureHref(project.id))}
         >
           {t('office.projects.menu.field_measure')}
         </MenuItem>

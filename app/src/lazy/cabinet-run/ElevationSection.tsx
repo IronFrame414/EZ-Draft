@@ -9,6 +9,7 @@
 //   Cut from model chosen; the detail page stores the callout with its detail (EZD-811's way).
 // - The elevation draws the section callouts cut from its wall face: the line, and the bubble on its first point.
 //   A click on a bubble opens its detail for anyone (the detail page is read-only where editing is not allowed).
+import { appNavigate } from '../../lib/nav/app-navigate';
 import { useMemo, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from 'react';
 import type { ModelObject } from '@ezdraft/geometry';
 import {
@@ -75,7 +76,7 @@ export function useCabinetSection(
   objects: readonly ModelObject[],
   armed: boolean,
   canCut: boolean,
-  open: (href: string) => void = (href) => window.location.assign(href),
+  open: (href: string) => void = appNavigate,
 ): CabinetSectionProps | undefined {
   return useMemo(() => {
     if (view === null) return undefined;
