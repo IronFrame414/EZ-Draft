@@ -10,6 +10,21 @@ vi.mock('../../server/auth/session', () => ({
 }));
 vi.mock('../../server/auth/supabase-server', () => ({ createSessionClient: () => ({}) }));
 vi.mock('../../server/errors/report', () => ({ reportError: vi.fn(async () => ({})) }));
+// EZD-2157: the page reads the first page of projects and the counts on the server; the stub client has no rpc.
+vi.mock('../../server/projects/first-load', async (orig) => ({
+  ...(await orig<typeof import('../../server/projects/first-load')>()),
+  readFirstProjectPage: async () => ({ items: [], next: null }),
+  readFirstProjectCounts: async () => ({
+    all: 0,
+    draft: 0,
+    client_review: 0,
+    permit_submitted: 0,
+    approved: 0,
+    in_build: 0,
+    complete: 0,
+    archived: 0,
+  }),
+}));
 vi.mock('../../server/settings/shell-data', () => ({ settingsPermissionContext: vi.fn() }));
 vi.mock('../../server/projects/account', () => ({ loadProjectsAccount: vi.fn() }));
 vi.mock('../../components/projects/ProjectsView', () => ({

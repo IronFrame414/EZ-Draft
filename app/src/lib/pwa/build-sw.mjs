@@ -58,7 +58,7 @@ export function workerCode() {
   const listener = `self.addEventListener('install', addNetworkRoutes);
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === WARM_MESSAGE && !event.data.done) {
-    event.waitUntil(onWarmMessage(event.data).then(() => replyWarmed(event.source)));
+    event.waitUntil(onWarmMessage(event.data).then((ready) => replyWarmed(event.source, ready)));
   }
 });`;
   return `${[...constants, ...functions, listener].join('\n')}\n`;

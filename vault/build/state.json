@@ -918,7 +918,11 @@
     "EZD-2147",
     "EZD-2156",
     "EZD-2159",
-    "EZD-2097"
+    "EZD-2097",
+    "EZD-2090",
+    "EZD-2091",
+    "EZD-2157",
+    "EZD-2098"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5644,6 +5648,38 @@
       "ts": "2026-12-14T07:15:18Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2090",
+      "title": "Fix: the offline sign-out browser tests (EZD-120d B3 and B4) pass on the GitHub runner: the sign-out question shows offline, and B4 waits for the page change that really happens",
+      "commit": "bd37902ac",
+      "ts": "2026-12-14T08:30:36Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2091",
+      "title": "Fix: the field pack offline icon reads \"cached\" only when every part the field pack needs offline is stored, so the Photo tab and the Tasks list open with no signal",
+      "commit": "e81ae8ad8",
+      "ts": "2026-12-14T11:20:20Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2157",
+      "title": "Fix: the Projects page reads its first page of projects and the counts on the server, not after the page loads",
+      "commit": "4cc608d49",
+      "ts": "2026-12-14T12:21:36Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2098",
+      "title": "Fix: the tablet bar duplicate test (EZD-217 B4 @ipad) places and reads the duplicated wall only after the view has settled",
+      "commit": "6532f4b6a",
+      "ts": "2026-12-14T13:19:16Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -5792,7 +5828,9 @@
     "EZD-2151": 2,
     "EZD-2155": 1,
     "EZD-2147": 1,
-    "EZD-2158": 2
+    "EZD-2158": 2,
+    "EZD-2157": 1,
+    "EZD-2098": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6492,53 +6530,61 @@
       "reason": "check still red after 2 fix rounds",
       "try": 2,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2157": {
+      "ts": "2026-12-14T09:04:55Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
+    },
+    "EZD-2098": {
+      "ts": "2026-12-14T10:32:08Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2090": {
-      "lane": 2,
-      "title": "Fix: the offline sign-out browser tests (EZD-120d B3 and B4) pass on the GitHub runner: the sign-out question shows offline, and B4 waits for the page change that really happens",
-      "started": "2026-12-14T05:38:32Z",
-      "develop": "6e0f290f8",
+    "EZD-2158": {
+      "lane": 1,
+      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
+      "started": "2026-12-14T10:32:58Z",
+      "develop": "93fc79cee",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 84444,
+          "pgid": 95377,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 22894,
+          "pgid": 16904,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 99673,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 1447,
+          "pgid": 4830,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2157": {
+    "EZD-2099": {
       "lane": 3,
-      "title": "Fix: the Projects page reads its first page of projects and the counts on the server, not after the page loads",
-      "started": "2026-12-14T06:16:18Z",
-      "develop": "d2f6e49a6",
+      "title": "Fix: when the live channel reports it has joined, supplier markup reads the order report job once more, so progress written while joining is not lost",
+      "started": "2026-12-14T12:21:44Z",
+      "develop": "58167c543",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 65972,
+          "pgid": 45564,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 98221,
+          "pgid": 72360,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-14T00:57:35Z",
+  "advisories_checked_at": "2026-12-14T13:16:06Z",
   "hold": {},
   "perf_trend_at": "2026-12-13T14:36:11Z",
   "set_aside_history": [
@@ -6851,6 +6897,6 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-13T11:44:37Z",
+  "backups_checked_at": "2026-12-14T11:45:03Z",
   "interrupted": {}
 }

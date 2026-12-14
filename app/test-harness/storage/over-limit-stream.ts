@@ -84,6 +84,8 @@ export type StoragePipe = {
   input: Writable;
   output: Readable;
   close: () => void;
+  // EZD-2157: what the pipe's own process said and how it ended, for the error when no answer came back.
+  detail?: () => string;
 };
 
 export type DeclaredPut = {
@@ -116,9 +118,18 @@ export function storagePipe(container: string): StoragePipe {
   const child = spawn(
     'docker',
     ['exec', '-i', container, 'nc', '127.0.0.1', String(STORAGE_PORT)],
-    { stdio: ['pipe', 'pipe', 'ignore'] },
+    { stdio: ['pipe', 'pipe', 'pipe'] },
   );
+  let said = '';
+  let ended = 'running';
+  child.stderr.on('data', (part: Buffer) => {
+    if (said.length < 2000) said += part.toString('utf8');
+  });
+  child.on('exit', (code, signal) => {
+    ended = `exit ${code ?? signal}`;
+  });
   return {
+    detail: () => `${ended}; ${said.trim() || 'no stderr'}`,
     input: child.stdin,
     output: child.stdout,
     close: () => {
@@ -155,7 +166,14 @@ export function putWithDeclaredLength(
   pipe: StoragePipe,
   put: DeclaredPut,
   body: OverLimitBody,
+  // EZD-2157: `headFirstMs` holds the body back until the service has answered the head, or this long has passed
+  // without an answer. A service that refuses on the declared length then gets no body byte at all. Without it,
+  // a slow answer (a loaded Mac) let megabytes of body pile up behind the refusal; Storage closed on them, the
+  // container's `nc` was stopped mid-write and the answer it had not yet read was lost
+  // (storage_pipe_closed_without_answer, sent 8,585,216 bytes, received 0). Not a fixed wait: the answer ends it.
+  opts: { headFirstMs?: number } = {},
 ): Promise<DeclaredAnswer> {
+  const headFirstMs = opts.headFirstMs ?? 0;
   return new Promise<DeclaredAnswer>((resolve, reject) => {
     let received = Buffer.alloc(0);
     let settled = false;
@@ -173,7 +191,12 @@ export function putWithDeclaredLength(
         const { status, text } = answer;
         resolve({ status, text, json: () => JSON.parse(text) as unknown });
       } else {
-        reject(error ?? new Error('storage_pipe_closed_without_answer'));
+        reject(
+          error ??
+            new Error(
+              `storage_pipe_closed_without_answer (sent ${body.sent()} bytes, received ${received.length}; ${pipe.detail?.() ?? 'no detail'})`,
+            ),
+        );
       }
     };
     const check = (ended: boolean) => {
@@ -209,6 +232,17 @@ export function putWithDeclaredLength(
 
     void (async () => {
       let room = pipe.input.write(head);
+      if (headFirstMs > 0 && !settled) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await new Promise<void>((done) => {
+          wake = done;
+          timer = setTimeout(done, headFirstMs);
+        });
+        clearTimeout(timer);
+        wake = undefined;
+        // A drain during the hold also ends it; the loop below then waits for room as usual.
+        room = !pipe.input.writableNeedDrain;
+      }
       while (!settled) {
         if (!room) {
           await new Promise<void>((done) => {

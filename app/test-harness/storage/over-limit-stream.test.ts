@@ -262,4 +262,33 @@ describe('EZD-2096 put with a declared length, straight to the service', () => {
     expect(body.stopped()).toBe(true);
     expect(body.sent()).toBeLessThan(13107200);
   }, 30000);
+
+  // EZD-2157: with headFirstMs the body waits for the answer to the head.
+  it('S10 with headFirstMs a service that refuses on the declared length gets no body byte', async () => {
+    const server = await stub('refuse');
+    const body = overLimitBody(N + 1);
+    const res = await putWithDeclaredLength(pipeTo(server.port), put, body, { headFirstMs: 30000 });
+    expect(res.status).toBe(400);
+    expect(res.json()).toEqual({ statusCode: '413', error: 'Payload too large' });
+    expect(body.sent()).toBe(0);
+    expect(body.stopped()).toBe(true);
+  }, 20000);
+
+  it('S11 with headFirstMs a service that reads the whole body first still gets every declared byte', async () => {
+    const server = await stub('read-all');
+    const body = overLimitBody(N + 1);
+    const res = await putWithDeclaredLength(pipeTo(server.port), put, body, { headFirstMs: 200 });
+    expect(res.status).toBe(400);
+    expect(body.sent()).toBe(52428801);
+    expect(server.received()).toBe(52428801);
+  }, 60000);
+
+  it('S12 with headFirstMs a pipe that closes without an answer fails at once, not after the hold', async () => {
+    const server = await stub('hang-up');
+    const body = overLimitBody(N + 1);
+    await expect(
+      putWithDeclaredLength(pipeTo(server.port), put, body, { headFirstMs: 30000 }),
+    ).rejects.toThrow('storage_pipe_closed_without_answer');
+    expect(body.sent()).toBe(0);
+  }, 20000);
 });

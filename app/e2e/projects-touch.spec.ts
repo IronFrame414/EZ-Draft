@@ -78,7 +78,9 @@ test.describe('EZD-330 Projects page touch targets', () => {
     await expect(sort).toHaveCSS('padding-left', '14px');
   });
 
-  test('T2 EZD-330 before counts load: the All tab still passes (EZD-338)', async ({
+  // EZD-2157: the first counts come with the page, so a failed counts read is now one made on the page (a
+  // search; every fixture S address holds "Sort St", so the six cards stay). The counts on screen stay.
+  test('T2 EZD-330 a failed counts read: the All tab still passes with Retry (EZD-338)', async ({
     page,
     signInAs,
   }) => {
@@ -90,7 +92,11 @@ test.describe('EZD-330 Projects page touch targets', () => {
     await page.goto('/');
 
     await expect(page.getByTestId('project-card')).toHaveCount(6);
-    await expect(page.getByTestId('projects-tab-count')).toHaveCount(0);
+    await page.route('**/api/projects/counts?**', (route) => route.abort());
+    await page.getByTestId('projects-search').fill('Sort St');
+    await expect(page.getByTestId('projects-error')).toBeVisible();
+    await expect(page.getByTestId('project-card')).toHaveCount(6);
+    await expect(page.getByTestId('projects-tab-count')).toHaveCount(8);
     // EZD-117b plan section 3 'Board states': countsStatus 'error' shows projects-error with InlineError Retry in main.
     await expect(page.getByTestId('projects-error')).toBeVisible();
     // EZD-338 section 4 (T2 main): 8 tabs (EZD-124 adds Archived, EZD-137 Completed) + sort + 6 card links + Retry
