@@ -9,7 +9,8 @@ import { MessagesProvider } from '../../lib/messages';
 import type { ReportReadState } from '../../lib/supplier/report-read';
 import { catalogFor } from '../../server/messages/catalog';
 import { attr, elements, textOf } from '../../../test-harness/projects-markup';
-import { OrderReportView } from './OrderReportCard';
+import { OrderReportView, withPercent } from './OrderReportCard';
+import { followReportRead } from './report-read-client';
 
 const render = (ui: ReactElement) =>
   renderToStaticMarkup(
@@ -87,5 +88,70 @@ describe('EZD-922b order report card', () => {
     const html = view({ status: 'done', jobId: 'j1' }, { linesRead: 22 });
     expect(textOf(one(html, 'supplier-report-lines').inner)).toBe('22 lines read');
     expect(elements(html, 'supplier-report-review')).toHaveLength(0);
+  });
+
+  // EZD-2099 (AC-EZD-2099-2): the card shows 40; the job moves to 70 before the live channel has joined, so no
+  // message carries it; the read made when the stubbed channel reports the join moves the bar to 70.
+  it('AC-EZD-2099-2 a job moved from 40 to 70 before the join shows 70 right after the join, with no live message', async () => {
+    let read: ReportReadState | null = { status: 'running', jobId: 'j1', percent: 40 };
+    expect(attr(one(view(read), 'supplier-report-progress').attrs, 'value')).toBe('40');
+
+    let reportJoined: () => void = () => {};
+    const ready = new Promise<void>((resolve) => {
+      reportJoined = resolve;
+    });
+    const messages: string[] = [];
+    const channel = async () => ({
+      handle: {
+        on: (event: string) => {
+          messages.push(event);
+          return () => {};
+        },
+        onResync: () => () => {},
+        ready,
+      } as never,
+      release: () => {},
+    });
+    let job: ReportReadState = { status: 'running', jobId: 'j1', percent: 40 };
+    let reads = 0;
+    const fetchImpl = async () => {
+      reads += 1;
+      return new Response(JSON.stringify({ read: job }), { status: 200 });
+    };
+    const follow = followReportRead(
+      'p1',
+      'f1',
+      'j1',
+      (percent) => {
+        read = withPercent(read, 'j1', percent);
+      },
+      { fetchImpl: fetchImpl as never, channel },
+    );
+    const turn = () => new Promise((r) => setTimeout(r, 0));
+    await turn();
+    job = { status: 'running', jobId: 'j1', percent: 70 };
+    await turn();
+    // Not joined yet: nothing was read, the bar still reads 40.
+    expect(reads).toBe(0);
+    expect(attr(one(view(read), 'supplier-report-progress').attrs, 'value')).toBe('40');
+
+    reportJoined();
+    await turn();
+    await turn();
+    expect(reads).toBe(1);
+    // The follow listens for job.progress, but none was sent.
+    expect(messages).toEqual(['job.progress']);
+    const html = view(read);
+    expect(attr(one(html, 'supplier-report-progress').attrs, 'value')).toBe('70');
+    expect(textOf(one(html, 'supplier-report-percent').inner)).toBe('70%');
+    follow.stop();
+  });
+
+  it('EZD-2099 a percent for another job, or after the read ended, does not move the bar', () => {
+    const running: ReportReadState = { status: 'running', jobId: 'j1', percent: 40 };
+    expect(withPercent(running, 'j2', 70)).toEqual(running);
+    const done: ReportReadState = { status: 'done', jobId: 'j1' };
+    expect(withPercent(done, 'j1', 70)).toEqual(done);
+    expect(withPercent(null, 'j1', 70)).toBeNull();
   });
 });

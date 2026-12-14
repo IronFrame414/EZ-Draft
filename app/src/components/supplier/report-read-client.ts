@@ -6,6 +6,9 @@
 // project channel moves the bar; the state is read again when the channel is ready (a read that moved before the
 // subscription), when the job ends and after each resync. No timers. The realtime hub loads only when a read is
 // followed (CLAUDE.md rule 11). Browser only.
+// EZD-2099 (AC-EZD-2099-1; S12 States "Loading: progress bar ... while reading the order report"): each time the
+// project channel reports it has joined (the first join, a channel already joined when the read is followed, and each
+// rejoin), the job is read once, so progress written while joining, which no message carries, is shown.
 import type { ProjectHandle } from '../../lib/realtime/hub';
 import { percentOf, type ReportReadState } from '../../lib/supplier/report-read';
 
@@ -103,6 +106,17 @@ export function followReportRead(
         resolve(read);
       });
     };
+    // EZD-2099: one read per join. The hub reports a join twice in one turn (`ready` settles, then the resync
+    // callbacks run); both land here and the read starts once, after that turn.
+    let joinReadQueued = false;
+    const joined = () => {
+      if (settled || joinReadQueued) return;
+      joinReadQueued = true;
+      queueMicrotask(() => {
+        joinReadQueued = false;
+        check();
+      });
+    };
     channelOf().then(
       (ch) => {
         if (settled) return ch.release();
@@ -114,9 +128,9 @@ export function followReportRead(
             pushes += 1;
             onPercent(percentOf(p.progress));
           }),
-          ch.handle.onResync(() => check()),
+          ch.handle.onResync(joined),
         );
-        void ch.handle.ready.then(() => check());
+        void ch.handle.ready.then(joined);
       },
       () => {
         if (settled) return;
