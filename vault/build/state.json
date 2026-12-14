@@ -924,7 +924,8 @@
     "EZD-2157",
     "EZD-2098",
     "EZD-2099",
-    "EZD-2100"
+    "EZD-2100",
+    "EZD-2102"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5698,6 +5699,14 @@
       "ts": "2026-12-14T16:08:21Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2102",
+      "title": "Fix: a client reply under a pin on a render is accepted only when that render is in this send's gallery",
+      "commit": "fa92a583a",
+      "ts": "2026-12-14T17:26:22Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6592,6 +6601,10 @@
       "groups": [
         {
           "pgid": 41574,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 29824,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
