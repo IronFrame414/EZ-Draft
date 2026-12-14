@@ -5638,7 +5638,7 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 0,
+  "red_streak": 1,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5783,7 +5783,7 @@
     "EZD-2151": 2,
     "EZD-2155": 1,
     "EZD-2147": 1,
-    "EZD-2158": 1
+    "EZD-2158": 2
   },
   "retry_log": {
     "EZD-116": {
@@ -6479,38 +6479,13 @@
       "model": "claude-opus-5-5"
     },
     "EZD-2158": {
-      "ts": "2026-12-14T03:09:37Z",
-      "reason": "check red after merging newer develop",
-      "try": 1,
+      "ts": "2026-12-14T06:15:02Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 2,
       "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2158": {
-      "lane": 3,
-      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
-      "started": "2026-12-14T03:11:19Z",
-      "develop": "aaeca8e7b",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 85668,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 1883,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 44148,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 75939,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2097": {
       "lane": 1,
       "title": "Fix: the Sentry stub writes each outbox file under a temporary name and renames it when complete, so tests never read half a file",
@@ -6524,6 +6499,27 @@
         },
         {
           "pgid": 77070,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 43445,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2090": {
+      "lane": 2,
+      "title": "Fix: the offline sign-out browser tests (EZD-120d B3 and B4) pass on the GitHub runner: the sign-out question shows offline, and B4 waits for the page change that really happens",
+      "started": "2026-12-14T05:38:32Z",
+      "develop": "6e0f290f8",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 84444,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 22894,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
