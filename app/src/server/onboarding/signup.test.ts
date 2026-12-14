@@ -21,6 +21,11 @@ vi.mock('../auth/admin-auth', () => ({
   finishCompanySignup: vi.fn(),
   magicLinkTokenHash: vi.fn(),
 }));
+// EZD-2104: the minimum answer time has its own test (signup-timing.test.ts); here answers come at once.
+vi.mock('../auth/min-answer-time', () => ({
+  SIGN_IN_MIN_ANSWER_MS: 0,
+  answerAfter: (_minMs: number, work: () => Promise<unknown>) => work(),
+}));
 vi.mock('../email', () => ({
   sendEmail: vi.fn(),
   toSubjectLine: (s: string) => s,
