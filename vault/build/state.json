@@ -923,7 +923,8 @@
     "EZD-2091",
     "EZD-2157",
     "EZD-2098",
-    "EZD-2099"
+    "EZD-2099",
+    "EZD-2100"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5689,6 +5690,14 @@
       "ts": "2026-12-14T15:29:46Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2100",
+      "title": "Fix: the client link page has room under its 200,000-byte first-load budget, so a few bytes of build difference no longer fail the size check on the GitHub runner",
+      "commit": "20aa5486c",
+      "ts": "2026-12-14T16:08:21Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6554,27 +6563,6 @@
     }
   },
   "running": {
-    "EZD-2100": {
-      "lane": 2,
-      "title": "Fix: the client link page has room under its 200,000-byte first-load budget, so a few bytes of build difference no longer fail the size check on the GitHub runner",
-      "started": "2026-12-14T13:19:24Z",
-      "develop": "645390f82",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 40116,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 98549,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 57873,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2102": {
       "lane": 1,
       "title": "Fix: a client reply under a pin on a render is accepted only when that render is in this send's gallery",
@@ -6589,13 +6577,30 @@
         {
           "pgid": 61456,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 6085,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2158": {
+      "lane": 3,
+      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
+      "started": "2026-12-14T15:48:59Z",
+      "develop": "e72265ac6",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 6675,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
   "advisories_checked_at": "2026-12-14T13:16:06Z",
   "hold": {},
-  "perf_trend_at": "2026-12-13T14:36:11Z",
+  "perf_trend_at": "2026-12-14T15:29:54Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
