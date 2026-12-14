@@ -926,7 +926,8 @@
     "EZD-2099",
     "EZD-2100",
     "EZD-2102",
-    "EZD-2101"
+    "EZD-2101",
+    "EZD-2104"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5716,23 +5717,17 @@
       "ts": "2026-12-14T18:21:47Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2104",
+      "title": "Fix: the sign-up form answers after the same minimum time whether or not the email already has access, so its timing does not tell members from strangers",
+      "commit": "e0a24c672",
+      "ts": "2026-12-14T19:55:31Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
-  "set_aside": {
-    "EZD-2158": {
-      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
-      "ts": "2026-12-14T18:56:51Z",
-      "reason": "check red after merging newer develop (try 4 (retried), claude-fable-5-2; earlier: check red after merging newer develop; for overwatch: fix the blocker and retry)",
-      "detail": "will be removed.\nReplace `const THREE = require(\"three\")` with `import * as THREE from \"three\"`.\n(Use `node --trace-deprecation ...` to show where the warning was created)\nEZD-423 editor route compressed JavaScript: 475523 bytes\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\nEZD-2080 editor route compressed download: 475523 bytes\nEZD-2157 Projects page: 220861 JavaScript and CSS + 65904 HTML bytes\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n  ✘   495 [desktop] › e2e/net-guard.spec.ts:14:7 › EZD-021 net guard in browser tests › EZD-021 T14 (a) a page request to a live host fails the test (122ms)\n  ✘   496 [desktop] › e2e/net-guard.spec.ts:22:9 › EZD-021 net guard in browser tests › server log › EZD-021 T14 (b) a line in the server guard log fails the test (12ms)\n  ✘   498 [desktop] › e2e/net-guard.spec.ts:40:7 › EZD-159 net guard blocks page WebSockets › EZD-159 T7 a page WebSocket to a live host fails the test (214ms)\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported. Skipping injection.\n(node:29524) [THREE_CJS_DEPRECATED] DeprecationWarning: `require(\"three\")` is deprecated and will be removed.\nReplace `const THREE = require(\"three\")` with `import * as THREE from \"three\"`.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n  ✘   694 [desktop] › e2e/render-angle.spec.ts:266:7 › EZD-1106 Render Step 1: angle › Model view: orbit, then Use this angle; Current 3D camera: Use once 3D has a camera (6.2s)\n(node:29523) [THREE_CJS_DEPRECATED] DeprecationWarning: `require(\"three\")` is deprecated and will be removed.\nReplace `const THREE = require(\"three\")` with `import * as THREE from \"three\"`.\n(Use `node --trace-deprecation ...` to show where the warning was created)\n  -  1016 [desktop] › e2e/style-split-screens.spec.ts:102:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 sign-in @desktop @ipad\n  -  1017 [desktop] › e2e/style-split-screens.spec.ts:108:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 Projects, editor Plan, Settings and field pack @desktop @ipad\n  -  1018 [desktop] › e2e/style-split-screens.spec.ts:150:7 › EZD-1996 screens look the same with per-page CSS › AC-EZD-1996-2 the same screens reached by moving around the app without a reload @desktop @ipad\n[WebServer] SentryPropagator: Injecting trace data of a different context than the active one is not supported.",
-      "branch": "t/EZD-2158",
-      "worktree": ".claude/worktrees/EZD-2158",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": true,
-      "attempt": 4,
-      "tries": 4
-    }
-  },
+  "set_aside": {},
   "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
@@ -6602,23 +6597,6 @@
     }
   },
   "running": {
-    "EZD-2104": {
-      "lane": 1,
-      "title": "Fix: the sign-up form answers after the same minimum time whether or not the email already has access, so its timing does not tell members from strangers",
-      "started": "2026-12-14T17:26:31Z",
-      "develop": "6a2e20986",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 52714,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 28438,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2160": {
       "lane": 2,
       "title": "Fix: the client link resolve throttle tests (EZD-2006 R2, R4) no longer fail on lane gates when the database is busy",
@@ -6629,11 +6607,36 @@
         {
           "pgid": 20101,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 7734,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 35343,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2108": {
+      "lane": 3,
+      "title": "Fix: signed-out pages carry only the not-found page's own messages, not the whole error message list",
+      "started": "2026-12-14T18:56:56Z",
+      "develop": "4823d93b5",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 54147,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 5936,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-14T13:16:06Z",
+  "advisories_checked_at": "2026-12-14T19:16:30Z",
   "hold": {},
   "perf_trend_at": "2026-12-14T15:29:54Z",
   "set_aside_history": [
@@ -6950,6 +6953,13 @@
       "reason": "check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)",
       "set_aside_ts": "2026-12-14T14:05:20Z",
       "retried_ts": "2026-12-14T14:31:43Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2158",
+      "reason": "check red after merging newer develop (try 4 (retried), claude-fable-5-2; earlier: check red after merging newer develop; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-14T18:56:51Z",
+      "retried_ts": "2026-12-14T19:01:13Z",
       "by": "josh"
     }
   ],
