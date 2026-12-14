@@ -118,6 +118,30 @@ function watchSignInCookies(page: Page): () => string[] {
 const isSave = (r: { url(): string; method(): string }) =>
   r.method() === 'POST' && /\/api\/projects\/[^/]+\/objects$/.test(new URL(r.url()).pathname);
 
+// AC-EZD-2090-5 (the gate passes): the gate's e2e step runs B3 and B4 below, the tests that turned CI red, with
+// their new waits.
+// EZD-2090 (AC-EZD-2090-2; CI traces of runs 48581359250, 48718654798, 48369068542, 48442765517): opens an office
+// page and resolves once it shows the avatar and has made its first failed save attempt. The page fetches its send
+// code and the sign-out dialog together once it has counted the queued edit, and tries the send only when both
+// fetches have ended, so after this the test can go offline without cutting those fetches off (the dialog then
+// never opened). The wait for the failed save starts only when the new page has replaced the editor, so the
+// editor's own autosave (2 s after the edit, also aborted) cannot be counted as the office page's attempt.
+async function openWithFailedSave(page: Page, path: string) {
+  await page.goto(path, { waitUntil: 'commit' });
+  const failedSave = page.waitForEvent('requestfailed', isSave);
+  await expect(page.getByTestId('avatar-menu-trigger')).toBeVisible();
+  await failedSave;
+}
+
+// EZD-2090 (AC-EZD-2090-4): EZD_E2E_CPU_THROTTLE=4 slows the page's CPU 4x (CDP Emulation.setCPUThrottlingRate), to
+// stand in for the GitHub runner in a local repeat run. Unset, the page runs at full speed.
+async function slowCpu(page: Page) {
+  const rate = Number(process.env.EZD_E2E_CPU_THROTTLE ?? '');
+  if (!(rate > 1)) return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+}
+
 // Chrome's error page for a navigation that fails offline (EZD-348).
 const CHROME_ERROR_URL = 'chrome-error://chromewebdata/';
 
@@ -178,9 +202,9 @@ test.describe('EZD-120d sign-out with queued edits', () => {
   }) => {
     const { ids, a } = await setup();
     await signInAs(a.email);
+    await slowCpu(page);
     await queueOneEdit(page, ids.P1);
-    await page.goto('/');
-    await expect(page.getByTestId('avatar-menu-trigger')).toBeVisible();
+    await openWithFailedSave(page, '/');
     await network.set(page, 'off');
     await signOut(page);
     const dialog = page.locator('[data-confirm]');
@@ -201,16 +225,18 @@ test.describe('EZD-120d sign-out with queued edits', () => {
   }) => {
     const { ids, a } = await setup();
     await signInAs(a.email);
+    await slowCpu(page);
     await queueOneEdit(page, ids.P1);
-    await page.goto('/settings');
-    await expect(page.getByTestId('avatar-menu-trigger')).toBeVisible();
+    await openWithFailedSave(page, '/settings');
     const signInCookies = watchSignInCookies(page);
     await network.set(page, 'off');
-    const errorPage = offlineErrorPage(page);
     await signOut(page);
     await page.locator('[data-confirm]').getByRole('button', { name: 'Sign out anyway' }).click();
     await expect.poll(() => signInCookies().some((c) => c.includes('ezd_signed_out=1'))).toBe(true);
-    await errorPage;
+    // EZD-2090 (AC-EZD-2090-3): the page change that happens here is the /sign-in navigation failing offline and
+    // the tab landing on Chrome's error page. The test reads where the tab is, after the click, in place of an
+    // event wait opened before the click: in the CI traces that wait only hung because the dialog never opened.
+    await expect.poll(() => page.mainFrame().url()).toBe(CHROME_ERROR_URL);
     await page.goto('about:blank');
     await network.set(page, 'on');
     await page.goto('/settings');

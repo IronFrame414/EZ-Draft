@@ -45,7 +45,10 @@ async function openSettings(page: Page, name: string) {
   await expect(tid(page, 'project-switcher')).toBeVisible();
   await tid(page, 'project-switcher-settings').click();
   await expect(tid(page, 'project-settings-dialog')).toBeVisible();
-  await expect(tid(page, 'project-settings-name')).toHaveValue(name);
+  // EZD-2090 (plan Attempt 1): the dialog shows its loading state until the settings read is back, and that read
+  // took over the default 5 s in a gate run under load, so this wait gets the same 30 s as the editor-ready wait
+  // above. The expected value is unchanged.
+  await expect(tid(page, 'project-settings-name')).toHaveValue(name, { timeout: 30_000 });
 }
 
 const storedTrades = async (id: string) =>

@@ -54,6 +54,24 @@ export async function loadOfficeDrain(
   }
 }
 
+// EZD-2090 (AC-EZD-2090-2; audit flaky-tests 2026-12-11 A3): with something queued, the page fetches the send code
+// and the sign-out dialog together, and the drain starts only once both fetches have ended. So by the page's first
+// send attempt the sign-out question is on the device, and a person who then goes offline still gets it. A dialog
+// that cannot load does not hold the drain back; a send module that cannot load answers null (as loadOfficeDrain).
+export async function loadQueuedParts(
+  loadDrain: () => Promise<OfficeDrainModule | null> = loadOfficeDrain,
+  loadDialog: () => Promise<unknown> = dialogModule.load,
+): Promise<OfficeDrainModule | null> {
+  const [drain] = await Promise.all([
+    loadDrain().catch(() => null),
+    loadDialog().then(
+      () => undefined,
+      () => undefined,
+    ),
+  ]);
+  return drain;
+}
+
 type FieldDrainModule = typeof import('../../lib/outbox/field-drain');
 
 // EZD-1998 (AC-EZD-1998-2; audit F7): the field sender alone, so a field page that starts it on first use does not
@@ -110,7 +128,7 @@ export function OutboxDrain({
     void (async () => {
       const queued = await countQueued(appUserId, tenantId);
       if (cancelled || queued === 0) return;
-      const drain = await loadOfficeDrain();
+      const drain = await loadQueuedParts();
       if (cancelled || drain === null) return;
       handleRef.current = drain.startDrain(who);
       fieldRef.current ??= drain.startFieldDrain(who);
