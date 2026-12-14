@@ -913,7 +913,8 @@
     "EZD-2146",
     "EZD-2142",
     "EZD-2155",
-    "EZD-2144"
+    "EZD-2144",
+    "EZD-2148"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5599,6 +5600,14 @@
       "ts": "2026-12-13T23:27:06Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2148",
+      "title": "A project locked by another editor shows that editor's initials on its Projects card",
+      "commit": "6ced3474b",
+      "ts": "2026-12-14T00:42:25Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6443,31 +6452,6 @@
     }
   },
   "running": {
-    "EZD-2148": {
-      "lane": 2,
-      "title": "A project locked by another editor shows that editor's initials on its Projects card",
-      "started": "2026-12-13T20:03:19Z",
-      "develop": "afb153ce7",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 34213,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 84715,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 73626,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 61060,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2147": {
       "lane": 1,
       "title": "The Selections PDF with the allowance summary needs See sell prices to download",
@@ -6477,6 +6461,19 @@
       "groups": [
         {
           "pgid": 16553,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2158": {
+      "lane": 3,
+      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
+      "started": "2026-12-13T23:27:14Z",
+      "develop": "7a4bd57e9",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 83295,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
