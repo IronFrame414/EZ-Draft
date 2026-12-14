@@ -929,7 +929,8 @@
     "EZD-2101",
     "EZD-2104",
     "EZD-2108",
-    "EZD-2160"
+    "EZD-2160",
+    "EZD-2158"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5743,6 +5744,14 @@
       "ts": "2026-12-14T22:47:50Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2158",
+      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
+      "commit": "b15471730",
+      "ts": "2026-12-14T23:46:00Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6615,31 +6624,6 @@
     }
   },
   "running": {
-    "EZD-2158": {
-      "lane": 1,
-      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
-      "started": "2026-12-14T19:55:39Z",
-      "develop": "da204f46b",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 35849,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 33248,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 34374,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 39870,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2103": {
       "lane": 3,
       "title": "Fix: the sign-up form has the Turnstile security check, a fixed email subject without the company name, and a daily cap on sign-up emails for the whole site with an alert",
@@ -6653,6 +6637,31 @@
         },
         {
           "pgid": 17929,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 97422,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2109": {
+      "lane": 2,
+      "title": "Permit set PDF prints the title block values and the revisions table on every sheet",
+      "started": "2026-12-14T22:47:58Z",
+      "develop": "6abf04819",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 62128,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 73691,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 95765,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
