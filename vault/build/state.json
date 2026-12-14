@@ -915,7 +915,8 @@
     "EZD-2155",
     "EZD-2144",
     "EZD-2148",
-    "EZD-2147"
+    "EZD-2147",
+    "EZD-2156"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5617,6 +5618,14 @@
       "ts": "2026-12-14T02:53:44Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2156",
+      "title": "Fix: a signed-in page or API call reads the user, company and permissions in one database call instead of a chain",
+      "commit": "6fa737a94",
+      "ts": "2026-12-14T04:07:02Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6468,23 +6477,6 @@
     }
   },
   "running": {
-    "EZD-2156": {
-      "lane": 2,
-      "title": "Fix: a signed-in page or API call reads the user, company and permissions in one database call instead of a chain",
-      "started": "2026-12-14T00:42:33Z",
-      "develop": "c6f4a19d6",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 69270,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 19349,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2159": {
       "lane": 1,
       "title": "Fix: links inside the app move between pages without a full page reload",
@@ -6494,6 +6486,31 @@
       "groups": [
         {
           "pgid": 59195,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 85753,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 50490,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 51289,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2158": {
+      "lane": 3,
+      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
+      "started": "2026-12-14T03:11:19Z",
+      "develop": "aaeca8e7b",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 85668,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
