@@ -240,6 +240,12 @@ test.describe('EZD-217 edit commands', () => {
     expect(sorted(await wallIds(page))).toEqual(four);
   });
 
+  // AC-EZD-2098-2: Paste and Duplicate are each compared with the view centre read at their own tap (below), so a
+  // centre that moves between the two no longer fails the test; the 1e-6 checks and the wall counts are as before.
+  // AC-EZD-2098-3: this is the test run 10 times in a row on ipad-landscape (--repeat-each 10). That project is
+  // WebKit, which has no CDP, so the 4x CPU throttle cannot be applied (vault/build/assumptions/EZD-2098.md).
+  // AC-EZD-2098-4 (the gate passes): the gate's e2e step runs this test, the one that turned CI red, and its test
+  // step runs app/src/editor/selection/ezd-2098-cause.test.ts.
   test('EZD-217 B4 the tablet bar', { tag: ['@ipad'] }, async ({ page, signInAs }) => {
     test.setTimeout(90_000);
     await seeded(page, signInAs);
@@ -273,8 +279,31 @@ test.describe('EZD-217 edit commands', () => {
     await id(page, 'edit-undo').tap();
     await expect.poll(async () => (await wallIds(page)).length).toBe(4);
 
-    const centre = () =>
-      page.evaluate(() => (window as unknown as Window2).__ezdraftPlan.handle.getViewCenter());
+    // EZD-2098: the view centre is read in the page inside the bar button's own click, the moment the command
+    // places the wall. A banner that arrives late (CI 47860834983, 47966014337: the "Couldn't save 1 change"
+    // banner) makes the canvas shorter and moves the centre, so a centre read before or after the tap can differ
+    // from the one the command used.
+    type Kept = { __ezd2098Centre?: Point | null };
+    const keepCentreAtTap = (testId: string) =>
+      page.evaluate((name) => {
+        const button = document.querySelector(`[data-testid="${name}"]`);
+        if (!button) throw new Error(`no ${name} button`);
+        delete (window as unknown as Kept).__ezd2098Centre;
+        button.addEventListener(
+          'click',
+          () => {
+            (window as unknown as Kept).__ezd2098Centre = (
+              window as unknown as Window2
+            ).__ezdraftPlan.handle.getViewCenter();
+          },
+          { capture: true, once: true },
+        );
+      }, testId);
+    const centreAtTap = async () => {
+      const kept = await page.evaluate(() => (window as unknown as Kept).__ezd2098Centre);
+      expect(kept).toBeTruthy();
+      return kept!;
+    };
     const lastAdded = async (known: string[]) => {
       const added = wallsIn(await objects(page)).filter((w) => !known.includes(w.id));
       expect(added).toHaveLength(1);
@@ -285,17 +314,20 @@ test.describe('EZD-217 edit commands', () => {
     await tapAt(page, 72, 0);
     await id(page, 'edit-copy').tap();
     const beforePaste = await wallIds(page);
+    await keepCentreAtTap('edit-paste');
     await id(page, 'edit-paste').tap();
     await expect.poll(async () => (await wallIds(page)).length).toBe(5);
-    const c = await centre();
+    const c = await centreAtTap();
     const pasted = await lastAdded(beforePaste);
-    expect(near(pasted.x, c!.x, 1e-6) && near(pasted.y, c!.y, 1e-6)).toBe(true);
+    expect(near(pasted.x, c.x, 1e-6) && near(pasted.y, c.y, 1e-6)).toBe(true);
 
     const beforeDuplicate = await wallIds(page);
+    await keepCentreAtTap('edit-duplicate');
     await id(page, 'edit-duplicate').tap();
     await expect.poll(async () => (await wallIds(page)).length).toBe(6);
+    const d = await centreAtTap();
     const duplicated = await lastAdded(beforeDuplicate);
-    expect(near(duplicated.x, c!.x, 1e-6) && near(duplicated.y, c!.y, 1e-6)).toBe(true);
+    expect(near(duplicated.x, d.x, 1e-6) && near(duplicated.y, d.y, 1e-6)).toBe(true);
 
     expect(await expectTouchTargets(page, bar)).toBe(8);
   });
