@@ -921,7 +921,8 @@
     "EZD-2097",
     "EZD-2090",
     "EZD-2091",
-    "EZD-2157"
+    "EZD-2157",
+    "EZD-2098"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5671,6 +5672,14 @@
       "ts": "2026-12-14T12:21:36Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2098",
+      "title": "Fix: the tablet bar duplicate test (EZD-217 B4 @ipad) places and reads the duplicated wall only after the view has settled",
+      "commit": "6532f4b6a",
+      "ts": "2026-12-14T13:19:16Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6550,28 +6559,32 @@
         {
           "pgid": 16904,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 4830,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2098": {
-      "lane": 2,
-      "title": "Fix: the tablet bar duplicate test (EZD-217 B4 @ipad) places and reads the duplicated wall only after the view has settled",
-      "started": "2026-12-14T11:20:27Z",
-      "develop": "e5c1d0814",
+    "EZD-2099": {
+      "lane": 3,
+      "title": "Fix: when the live channel reports it has joined, supplier markup reads the order report job once more, so progress written while joining is not lost",
+      "started": "2026-12-14T12:21:44Z",
+      "develop": "58167c543",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 49769,
+          "pgid": 45564,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 15911,
+          "pgid": 72360,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-14T07:15:26Z",
+  "advisories_checked_at": "2026-12-14T13:16:06Z",
   "hold": {},
   "perf_trend_at": "2026-12-13T14:36:11Z",
   "set_aside_history": [
