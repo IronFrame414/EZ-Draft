@@ -5848,7 +5848,8 @@
     "EZD-2147": 1,
     "EZD-2158": 3,
     "EZD-2157": 1,
-    "EZD-2098": 1
+    "EZD-2098": 1,
+    "EZD-2102": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6560,30 +6561,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2102": {
+      "ts": "2026-12-14T16:34:37Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2102": {
-      "lane": 1,
-      "title": "Fix: a client reply under a pin on a render is accepted only when that render is in this send's gallery",
-      "started": "2026-12-14T14:05:23Z",
-      "develop": "42bb881a2",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 91794,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 61456,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 6085,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2158": {
       "lane": 3,
       "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
@@ -6593,6 +6579,19 @@
       "groups": [
         {
           "pgid": 6675,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2101": {
+      "lane": 2,
+      "title": "Fix: client link pages have their own per-address count apart from the error tunnel, the page itself takes a slot, and wrong emails are counted per link and per address",
+      "started": "2026-12-14T16:08:28Z",
+      "develop": "d272c245f",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 41574,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
