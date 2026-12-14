@@ -5764,7 +5764,8 @@
     "EZD-2150": 2,
     "EZD-2151": 2,
     "EZD-2155": 1,
-    "EZD-2147": 1
+    "EZD-2147": 1,
+    "EZD-2158": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6458,38 +6459,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2158": {
+      "ts": "2026-12-14T03:09:37Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2158": {
-      "lane": 3,
-      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
-      "started": "2026-12-13T23:27:14Z",
-      "develop": "7a4bd57e9",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 70400,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 9736,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 89730,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 90507,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 36113,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2156": {
       "lane": 2,
       "title": "Fix: a signed-in page or API call reads the user, company and permissions in one database call instead of a chain",
@@ -6503,6 +6481,19 @@
         },
         {
           "pgid": 19349,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2159": {
+      "lane": 1,
+      "title": "Fix: links inside the app move between pages without a full page reload",
+      "started": "2026-12-14T02:53:53Z",
+      "develop": "de0e6bf6a",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 59195,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
