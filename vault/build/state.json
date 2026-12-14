@@ -925,7 +925,8 @@
     "EZD-2098",
     "EZD-2099",
     "EZD-2100",
-    "EZD-2102"
+    "EZD-2102",
+    "EZD-2101"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5707,6 +5708,14 @@
       "ts": "2026-12-14T17:26:22Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2101",
+      "title": "Fix: client link pages have their own per-address count apart from the error tunnel, the page itself takes a slot, and wrong emails are counted per link and per address",
+      "commit": "77402a7f1",
+      "ts": "2026-12-14T18:21:47Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6589,22 +6598,22 @@
         {
           "pgid": 6675,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 97279,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2101": {
-      "lane": 2,
-      "title": "Fix: client link pages have their own per-address count apart from the error tunnel, the page itself takes a slot, and wrong emails are counted per link and per address",
-      "started": "2026-12-14T16:08:28Z",
-      "develop": "d272c245f",
+    "EZD-2104": {
+      "lane": 1,
+      "title": "Fix: the sign-up form answers after the same minimum time whether or not the email already has access, so its timing does not tell members from strangers",
+      "started": "2026-12-14T17:26:31Z",
+      "develop": "6a2e20986",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 41574,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 29824,
+          "pgid": 52714,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
