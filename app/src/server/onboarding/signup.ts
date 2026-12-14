@@ -8,6 +8,11 @@
 // failure answer differently. A row whose email could not be sent is removed (signup_discard), so a retry sends
 // a new link. No company exists yet.
 //
+// EZD-2104 (audit 2026-12-11 X11; AC-EZD-2104-1): only a new email goes on to send an email, so a known one would
+// answer sooner. Once the form is open and valid, every answer waits for the minimum time requestSignIn uses
+// (answerAfter, SIGN_IN_MIN_ANSWER_MS); only the per-address limit answers at once, and it is counted the same
+// for every email.
+//
 // finishSignUp: Finish on the emailed link's page (POST only; the page's GET changes nothing). Order: the link is
 // looked up; the Stripe customer and its 14-day trial with no card are started (keyed by the sign-up row, so a
 // repeat answers the same ones); finish_company_signup makes the company, its owner, the seeds and the billing
@@ -26,6 +31,7 @@ import {
   signupStatusByHash,
 } from '../auth/admin-auth';
 import { completeSignIn } from '../auth/complete-sign-in';
+import { answerAfter, SIGN_IN_MIN_ANSWER_MS } from '../auth/min-answer-time';
 import { createSessionClient } from '../auth/supabase-server';
 import { clientIp, throttleKey } from '../auth/throttle';
 import { billingConfig, type BillingEnv } from '../billing/config';
@@ -63,7 +69,19 @@ export async function requestSignUp(raw: {
   if (!signUpOpen()) return { status: 'closed' };
   const parsed = parseSignupInput(raw);
   if (!parsed.ok) return { status: 'invalid', fields: parsed.fields };
-  const { companyName, personName, email } = parsed.value;
+  return answerAfter(
+    SIGN_IN_MIN_ANSWER_MS,
+    () => requestSignUpFor(parsed.value),
+    (result) => result.status === 'throttled',
+  );
+}
+
+async function requestSignUpFor(value: {
+  companyName: string;
+  personName: string;
+  email: string;
+}): Promise<SignUpRequestResult> {
+  const { companyName, personName, email } = value;
 
   const token = newSignupToken();
   let signupId: string;

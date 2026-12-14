@@ -922,7 +922,12 @@
     "EZD-2090",
     "EZD-2091",
     "EZD-2157",
-    "EZD-2098"
+    "EZD-2098",
+    "EZD-2099",
+    "EZD-2100",
+    "EZD-2102",
+    "EZD-2101",
+    "EZD-2104"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5680,6 +5685,46 @@
       "ts": "2026-12-14T13:19:16Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2099",
+      "title": "Fix: when the live channel reports it has joined, supplier markup reads the order report job once more, so progress written while joining is not lost",
+      "commit": "bc3d7a208",
+      "ts": "2026-12-14T15:29:46Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2100",
+      "title": "Fix: the client link page has room under its 200,000-byte first-load budget, so a few bytes of build difference no longer fail the size check on the GitHub runner",
+      "commit": "20aa5486c",
+      "ts": "2026-12-14T16:08:21Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2102",
+      "title": "Fix: a client reply under a pin on a render is accepted only when that render is in this send's gallery",
+      "commit": "fa92a583a",
+      "ts": "2026-12-14T17:26:22Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2101",
+      "title": "Fix: client link pages have their own per-address count apart from the error tunnel, the page itself takes a slot, and wrong emails are counted per link and per address",
+      "commit": "77402a7f1",
+      "ts": "2026-12-14T18:21:47Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2104",
+      "title": "Fix: the sign-up form answers after the same minimum time whether or not the email already has access, so its timing does not tell members from strangers",
+      "commit": "e0a24c672",
+      "ts": "2026-12-14T19:55:31Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5828,9 +5873,10 @@
     "EZD-2151": 2,
     "EZD-2155": 1,
     "EZD-2147": 1,
-    "EZD-2158": 2,
+    "EZD-2158": 4,
     "EZD-2157": 1,
-    "EZD-2098": 1
+    "EZD-2098": 1,
+    "EZD-2102": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6526,9 +6572,9 @@
       "model": "claude-opus-5-5"
     },
     "EZD-2158": {
-      "ts": "2026-12-14T06:15:02Z",
-      "reason": "check still red after 2 fix rounds",
-      "try": 2,
+      "ts": "2026-12-14T18:56:02Z",
+      "reason": "check red after merging newer develop",
+      "try": 4,
       "model": "claude-fable-5-2"
     },
     "EZD-2157": {
@@ -6542,51 +6588,57 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2102": {
+      "ts": "2026-12-14T16:34:37Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2158": {
-      "lane": 1,
-      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
-      "started": "2026-12-14T10:32:58Z",
-      "develop": "93fc79cee",
+    "EZD-2160": {
+      "lane": 2,
+      "title": "Fix: the client link resolve throttle tests (EZD-2006 R2, R4) no longer fail on lane gates when the database is busy",
+      "started": "2026-12-14T18:21:55Z",
+      "develop": "1c3583eb6",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 95377,
+          "pgid": 20101,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 16904,
+          "pgid": 7734,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 4830,
+          "pgid": 35343,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2099": {
+    "EZD-2108": {
       "lane": 3,
-      "title": "Fix: when the live channel reports it has joined, supplier markup reads the order report job once more, so progress written while joining is not lost",
-      "started": "2026-12-14T12:21:44Z",
-      "develop": "58167c543",
+      "title": "Fix: signed-out pages carry only the not-found page's own messages, not the whole error message list",
+      "started": "2026-12-14T18:56:56Z",
+      "develop": "4823d93b5",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 45564,
+          "pgid": 54147,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 72360,
+          "pgid": 5936,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-14T13:16:06Z",
+  "advisories_checked_at": "2026-12-14T19:16:30Z",
   "hold": {},
-  "perf_trend_at": "2026-12-13T14:36:11Z",
+  "perf_trend_at": "2026-12-14T15:29:54Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -6894,6 +6946,20 @@
       "reason": "check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)",
       "set_aside_ts": "2026-12-12T17:57:20Z",
       "retried_ts": "2026-12-12T18:17:54Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2158",
+      "reason": "check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-14T14:05:20Z",
+      "retried_ts": "2026-12-14T14:31:43Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2158",
+      "reason": "check red after merging newer develop (try 4 (retried), claude-fable-5-2; earlier: check red after merging newer develop; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-14T18:56:51Z",
+      "retried_ts": "2026-12-14T19:01:13Z",
       "by": "josh"
     }
   ],

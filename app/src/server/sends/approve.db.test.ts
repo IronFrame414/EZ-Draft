@@ -332,8 +332,10 @@ describe('EZD-1211 approve a client send', () => {
     expect((await choose(token, CABINET, 'shaker_midnight')).status).toBe(200);
     expect(await setsOf(id)).toHaveLength(0);
 
-    // A wrong email: the spec's mismatch answer, counted with the verify tries.
-    const wrong = await approve(token, await body({ email: 'jo@exampel.com' }));
+    // A wrong email: the spec's mismatch answer, counted with the verify tries. EZD-2101: the tries are counted per
+    // link and per address, so the five below come from one address.
+    const ip = address();
+    const wrong = await approve(token, await body({ email: 'jo@exampel.com' }), ip);
     expect(wrong.status).toBe(403);
     expect(await errorCode(wrong)).toBe('client_email_mismatch');
     const [{ n }] = await sql<{ n: number }[]>`
@@ -355,8 +357,8 @@ describe('EZD-1211 approve a client send', () => {
     expect(await files()).toBe(0);
 
     // Five wrong emails in the hour: the next Approve is refused with no compare, even with the right email.
-    for (let i = 0; i < 4; i++) await approve(token, await body({ email: `w${i}@example.com` }));
-    const throttled = await approve(token, await body());
+    for (let i = 0; i < 4; i++) await approve(token, await body({ email: `w${i}@example.com` }), ip);
+    const throttled = await approve(token, await body(), ip);
     expect(throttled.status).toBe(429);
     expect(await errorCode(throttled)).toBe('client_verify_throttled');
     await sql`update public.client_link_attempt set at = now() - interval '61 minutes'

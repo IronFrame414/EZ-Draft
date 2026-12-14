@@ -23,6 +23,8 @@
 // EZD-1204 (S18 Comment "Enters comment mode"; board S18Client footer "Comment" beside "Approve"): the page holds the
 // client's comments (ClientCommentsProvider); the Design tab's footer has Comment, also once the send is approved, and
 // it is disabled offline.
+// EZD-2100 (AC-EZD-2100-1, AC-EZD-2100-3): the Plans tab and the choice step are not on the first screen, so their
+// code is downloaded when they are first opened (client-parts.ts), with Loading… and Try again (LazyPart).
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Icon } from '../icon/Icon';
 import { Disclaimer } from '../disclaimer/Disclaimer';
@@ -31,9 +33,9 @@ import { OfflineBannerView } from '../states/OfflineBanner';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
 import { ApprovedCard, SelectionsPdfButton } from './ApprovedCard';
-import { ChoiceStep } from './ChoiceStep';
 import { ClientCommentsProvider, CommentButton, MarkupButton } from './ClientComments';
-import { ClientPlans } from './ClientPlans';
+import { choiceStepModule, clientPlansModule } from './client-parts';
+import { LazyPart } from './LazyPart';
 import { OptionCards, useOptionChoices } from './OptionCards';
 import { RenderGallery } from './RenderGallery';
 import { SelectionsCard } from './SelectionsCard';
@@ -263,22 +265,26 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
   const stepOffer = stepIndex === undefined ? undefined : page.offers[stepIndex];
   if (stepIndex !== undefined && stepOffer) {
     return (
-      <ChoiceStep
-        key={stepOffer.offerId}
-        token={token}
-        page={page}
-        offer={stepOffer}
-        index={stepIndex}
-        count={page.offers.length}
-        chosenKey={selections[stepOffer.offerId] ?? null}
-        locked={locked}
-        onBack={() => setSteps((s) => s.slice(0, -1))}
-        onChosen={(choice) => {
-          setSelections((prev) => ({ ...prev, [stepOffer.offerId]: choice }));
-          const next = nextStep(stepIndex, page.offers);
-          setSteps((s) => (next === null ? [] : [...s, next]));
-        }}
-      />
+      <LazyPart module={choiceStepModule} page>
+        {({ ChoiceStep }) => (
+          <ChoiceStep
+            key={stepOffer.offerId}
+            token={token}
+            page={page}
+            offer={stepOffer}
+            index={stepIndex}
+            count={page.offers.length}
+            chosenKey={selections[stepOffer.offerId] ?? null}
+            locked={locked}
+            onBack={() => setSteps((s) => s.slice(0, -1))}
+            onChosen={(choice) => {
+              setSelections((prev) => ({ ...prev, [stepOffer.offerId]: choice }));
+              const next = nextStep(stepIndex, page.offers);
+              setSteps((s) => (next === null ? [] : [...s, next]));
+            }}
+          />
+        )}
+      </LazyPart>
     );
   }
   return (
@@ -381,7 +387,11 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
           {tab === 'design' && !locked ? (
             <SignatureCard token={token} page={page} selections={selections} state={signature} />
           ) : null}
-          {tab === 'plans' && page.sharesSheets ? <ClientPlans token={token} /> : null}
+          {tab === 'plans' && page.sharesSheets ? (
+            <LazyPart module={clientPlansModule}>
+              {({ ClientPlans }) => <ClientPlans token={token} />}
+            </LazyPart>
+          ) : null}
         </main>
         {tab === 'design' ? (
           <div className={styles.actions}>

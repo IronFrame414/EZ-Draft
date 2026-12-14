@@ -21,6 +21,15 @@ import {
 import type { SupplierFile } from './SupplierFilesPanel';
 import styles from './SupplierTags.module.css';
 
+/** The read state after the followed job `jobId` reports `percent`: the bar moves only while that job is running. */
+export function withPercent(
+  read: ReportReadState | null,
+  jobId: string,
+  percent: number,
+): ReportReadState | null {
+  return read?.status === 'running' && read.jobId === jobId ? { ...read, percent } : read;
+}
+
 export function OrderReportCard({
   projectId,
   file,
@@ -59,8 +68,7 @@ export function OrderReportCard({
       projectId,
       fileId,
       runningJob,
-      (percent) =>
-        setRead((r) => (r?.status === 'running' && r.jobId === runningJob ? { ...r, percent } : r)),
+      (percent) => setRead((r) => withPercent(r, runningJob, percent)),
       { ...(fetchImpl ? { fetchImpl } : {}), ...(channel ? { channel } : {}) },
     );
     void follow.done.then((state) => {

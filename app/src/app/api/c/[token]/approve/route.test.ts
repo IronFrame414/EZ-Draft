@@ -4,11 +4,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const approveSend = vi.fn();
-const tunnelAllows = vi.fn(async () => true);
+const clientLinkAllows = vi.fn(async () => true);
+const clientLinkKey = vi.fn((): string | null => null);
 const kickJobRunner = vi.fn();
 
 vi.mock('../../../../../server/sends/approve', () => ({ approveSend, SIGNATURE_MAX_BYTES: 1_000_000 }));
-vi.mock('../../../../../server/errors/tunnel-throttle', () => ({ tunnelAllows }));
+// EZD-2101: the route takes its slot from the client links' own count (it was the error tunnel's).
+vi.mock('../../../../../server/errors/client-link-throttle', () => ({ clientLinkAllows, clientLinkKey }));
 vi.mock('../../../../../server/errors/route-failure', () => ({ reportRouteFailure: vi.fn(async () => {}) }));
 vi.mock('../../../../../server/auth/ended-session', () => ({ endedSessionResponse: vi.fn(async () => null) }));
 // EZD-1212: a 200 starts the job runner (the Selections PDF job the approval queued).
@@ -42,8 +44,10 @@ describe('EZD-1211 POST /api/c/[token]/approve', () => {
   beforeEach(() => {
     approveSend.mockReset();
     approveSend.mockResolvedValue({ status: 'approved', approval: APPROVAL });
-    tunnelAllows.mockClear();
-    tunnelAllows.mockResolvedValue(true);
+    clientLinkAllows.mockClear();
+    clientLinkAllows.mockResolvedValue(true);
+    clientLinkKey.mockReset();
+    clientLinkKey.mockReturnValue(null);
   });
 
   it('200 with the approval record; the email, the name, the PNG bytes, the time zone and the request IP go on', async () => {
@@ -109,7 +113,7 @@ describe('EZD-1211 POST /api/c/[token]/approve', () => {
   });
 
   it('429 past the per-address throttle; 500 when the approval throws', async () => {
-    tunnelAllows.mockResolvedValueOnce(false);
+    clientLinkAllows.mockResolvedValueOnce(false);
     const throttled = await post(BODY);
     expect(throttled.status).toBe(429);
     expect(await codeOf(throttled)).toBe('too_many_requests');
@@ -118,6 +122,19 @@ describe('EZD-1211 POST /api/c/[token]/approve', () => {
     const failed = await post(BODY);
     expect(failed.status).toBe(500);
     expect(await codeOf(failed)).toBe('db_unavailable');
+  });
+
+  it('EZD-2101 the address key goes on to the approval; a count that cannot be taken fails closed (500, no approval)', async () => {
+    clientLinkKey.mockReturnValue('k'.repeat(64));
+    expect((await post(BODY)).status).toBe(200);
+    const [, input] = approveSend.mock.calls[0] as [string, Record<string, unknown>];
+    expect(input.ipKey).toBe('k'.repeat(64));
+    approveSend.mockClear();
+    clientLinkAllows.mockRejectedValueOnce(new Error('client_link_throttle_unavailable'));
+    const failed = await post(BODY);
+    expect(failed.status).toBe(500);
+    expect(await codeOf(failed)).toBe('db_unavailable');
+    expect(approveSend).not.toHaveBeenCalled();
   });
 
   it('EZD-1212 a 200 starts the job runner once; a refusal does not', async () => {

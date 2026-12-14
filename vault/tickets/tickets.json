@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 1003,
+ "count": 1004,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31160,6 +31160,30 @@
     "AC-EZD-2159-5"
    ],
    "acs_source": "hand-test-2026-12-13"
+  },
+  {
+   "id": "EZD-2160",
+   "phase": 10,
+   "title": "Fix: the client link resolve throttle tests (EZD-2006 R2, R4) no longer fail on lane gates when the database is busy",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test rule (Josh 2026-12-12): app/src/app/api/share-links/resolve/route.test.ts failed on two unrelated tickets: R2 (line 76) on EZD-2144 at 2026-12-12T06:16Z, and R4 (line 99, \"61 calls in a row: 60 pass, the 61st is refused\") on EZD-2158 at 2026-12-14T14:05Z in its merge-turn re-check, which set EZD-2158 aside. Neither ticket touches the route, the throttle or the harness. R4 makes 61 live database calls in series and asserts only that every status is 404, so a single transient answer (likely a 500 or a slow call under load) fails it and the log does not say which status came back. Fix: record the real error (the assertion reports the statuses and the failing call), find the cause, and make the tests deterministic under load without loosening what they prove.",
+   "spec_files": [
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2160-1",
+    "AC-EZD-2160-2",
+    "AC-EZD-2160-3",
+    "AC-EZD-2160-4"
+   ],
+   "acs_source": "overwatch-flaky-2026-12-14"
   }
  ],
  "recut_applied": "2026-10-20"
