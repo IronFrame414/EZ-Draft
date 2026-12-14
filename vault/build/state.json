@@ -5769,7 +5769,7 @@
     "EZD-1714": 1,
     "EZD-2094": 1,
     "EZD-2095": 2,
-    "EZD-2090": 1,
+    "EZD-2090": 2,
     "EZD-2137": 2,
     "EZD-2138": 4,
     "EZD-2097": 1,
@@ -6395,9 +6395,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2090": {
-      "ts": "2026-12-11T23:01:45Z",
-      "reason": "check red after merging newer develop",
-      "try": 1,
+      "ts": "2026-12-14T05:37:12Z",
+      "reason": "builder timed out after 90 min with no commits",
+      "try": 2,
       "model": "claude-fable-5-2"
     },
     "EZD-2137": {
@@ -6504,18 +6504,26 @@
         {
           "pgid": 44148,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 75939,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2090": {
-      "lane": 2,
-      "title": "Fix: the offline sign-out browser tests (EZD-120d B3 and B4) pass on the GitHub runner: the sign-out question shows offline, and B4 waits for the page change that really happens",
-      "started": "2026-12-14T04:07:10Z",
-      "develop": "81f5d1614",
+    "EZD-2097": {
+      "lane": 1,
+      "title": "Fix: the Sentry stub writes each outbox file under a temporary name and renames it when complete, so tests never read half a file",
+      "started": "2026-12-14T05:15:11Z",
+      "develop": "38b837e35",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 73688,
+          "pgid": 67675,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 77070,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
