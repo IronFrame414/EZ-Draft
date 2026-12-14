@@ -928,7 +928,8 @@
     "EZD-2102",
     "EZD-2101",
     "EZD-2104",
-    "EZD-2108"
+    "EZD-2108",
+    "EZD-2160"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5734,6 +5735,14 @@
       "ts": "2026-12-14T20:54:24Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2160",
+      "title": "Fix: the client link resolve throttle tests (EZD-2006 R2, R4) no longer fail on lane gates when the database is busy",
+      "commit": "6ae6a575a",
+      "ts": "2026-12-14T22:47:50Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6606,27 +6615,6 @@
     }
   },
   "running": {
-    "EZD-2160": {
-      "lane": 2,
-      "title": "Fix: the client link resolve throttle tests (EZD-2006 R2, R4) no longer fail on lane gates when the database is busy",
-      "started": "2026-12-14T18:21:55Z",
-      "develop": "1c3583eb6",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 20101,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 7734,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 35343,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2158": {
       "lane": 1,
       "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
@@ -6636,6 +6624,35 @@
       "groups": [
         {
           "pgid": 35849,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 33248,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 34374,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 39870,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2103": {
+      "lane": 3,
+      "title": "Fix: the sign-up form has the Turnstile security check, a fixed email subject without the company name, and a daily cap on sign-up emails for the whole site with an alert",
+      "started": "2026-12-14T20:54:31Z",
+      "develop": "8a2e7434a",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 26445,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 17929,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
