@@ -4,6 +4,8 @@
 // first press of Export (lazy/export-menu), so the editor page sends none of them (Q-0814).
 // EZD-913: the CAD (DXF) entry reads the open floor at press time (null: none chosen, the lowest).
 // EZD-1212: the Selections PDF entry is listed when the page says the member holds Send to client (`canSend`).
+// EZD-2147 (AC-EZD-2147-2): with `canSend`, the load also asks whether that PDF needs See sell prices the member lacks;
+// then the entry is disabled with the reason.
 // EZD-1613 (S19 Decision 1; assumptions EZD-1613 Settled "Where it opens"): the Takeoff entry opens the Takeoff tab.
 import type { ReactElement } from 'react';
 import { ExportMenu } from '../../components/shell/ExportMenu';
@@ -24,6 +26,9 @@ function ExportHeader({ ctx }: { ctx: EditorFeatureContext }): ReactElement | nu
   const t = useT();
   const load = async () => {
     const mod = await exportMenuModule.load();
+    const canSendToClient = ctx.props?.canSend === true;
+    // EZD-2147 (AC-EZD-2147-2): asked once per menu load; a failed read leaves the entry usable (the route refuses).
+    const selectionsNeedsSellPrices = canSendToClient && (await mod.selectionsPdfNeedsSellPrices(ctx.projectId));
     return () =>
       mod.exportEntries({
         projectId: ctx.projectId,
@@ -33,7 +38,8 @@ function ExportHeader({ ctx }: { ctx: EditorFeatureContext }): ReactElement | nu
         level: () => ctx.floors?.getState().chosenId ?? null,
         toast: (key) => ctx.ready?.onMessage(key),
         openTakeoff: () => openTakeoff(ctx),
-        canSendToClient: ctx.props?.canSend === true,
+        canSendToClient,
+        selectionsNeedsSellPrices,
       });
   };
   return <ExportMenu load={load} />;

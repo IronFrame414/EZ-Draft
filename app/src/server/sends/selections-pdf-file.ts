@@ -24,7 +24,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type SelectionsPdfLink =
   | { status: 'ready'; url: string; name: string; sentPackageId: string }
   | { status: 'preparing' }
-  | { status: 'not_found' };
+  | { status: 'not_found' }
+  | { status: 'sell_prices_required' };
 
 // The signed link, or preparing while the file does not exist yet. `name` is the name the browser saves it under.
 async function sign(storage: Db, path: string, name: string, sentPackageId: string): Promise<SelectionsPdfLink> {
@@ -70,18 +71,49 @@ export async function clientSelectionsPdfLink(
 
 /**
  * A member's link to the Selections PDF of the project's newest approved client send; not_found when the project is
- * out of reach or has no approved send. The caller checks Send to client.
+ * out of reach or has no approved send. The caller checks Send to client. EZD-2147 (Q-0933): a send with the
+ * allowance summary needs See sell prices as well (`seeSellPrices`); without it the answer is sell_prices_required and
+ * nothing is signed (the storage policy refuses it too).
  */
 export async function projectSelectionsPdfLink(
   db: Db,
   tenantId: string,
   projectId: string,
+  opts: { seeSellPrices: boolean },
 ): Promise<SelectionsPdfLink> {
+  const r = await newestApprovedSend(db, projectId);
+  if (r === null) return { status: 'not_found' };
+  if (r.row.allowanceSummary !== false && !opts.seeSellPrices) return { status: 'sell_prices_required' };
+  return sign(db, selectionsPdfPath(tenantId, projectId, r.sendId), fileName(r.row), r.sendId.toLowerCase());
+}
+
+// The project's newest approved client send as project_selections_pdf answers it; null when the project is out of
+// reach or has no approved send.
+async function newestApprovedSend(
+  db: Db,
+  projectId: string,
+): Promise<{ row: Record<string, unknown>; sendId: string } | null> {
   const { data, error } = await db.rpc('project_selections_pdf', { p_project: projectId });
   if (error) throw error;
   const r = (data ?? null) as Record<string, unknown> | null;
-  if (r === null || typeof r !== 'object') return { status: 'not_found' };
+  if (r === null || typeof r !== 'object') return null;
   const sendId = r.sentPackageId;
-  if (typeof sendId !== 'string' || !UUID.test(sendId)) return { status: 'not_found' };
-  return sign(db, selectionsPdfPath(tenantId, projectId, sendId), fileName(r), sendId.toLowerCase());
+  if (typeof sendId !== 'string' || !UUID.test(sendId)) return null;
+  return { row: r, sendId };
+}
+
+/**
+ * EZD-2147 (AC-EZD-2147-2): whether the member is refused the project's Selections PDF for want of See sell prices
+ * (the newest approved send has the allowance summary and `seeSellPrices` is false). False when there is no approved
+ * send or the project is out of reach: nothing is refused for this reason. The Export menu asks before it lists the
+ * item, to show it disabled with the reason. The caller checks Send to client.
+ */
+export async function projectSelectionsPdfNeedsSellPrices(
+  db: Db,
+  projectId: string,
+  opts: { seeSellPrices: boolean },
+): Promise<boolean> {
+  if (opts.seeSellPrices) return false;
+  const r = await newestApprovedSend(db, projectId);
+  return r !== null && r.row.allowanceSummary !== false;
 }

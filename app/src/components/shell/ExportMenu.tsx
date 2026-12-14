@@ -46,6 +46,8 @@ export type ExportEntry = {
   readonly label: string;
   /** EZD-913: shown under the label, the entry disabled, while offline ("Needs connection"); absent: works offline. */
   readonly offlineHint?: string;
+  /** EZD-2147: shown under the label, the entry disabled, whatever the connection: why this member cannot use it. */
+  readonly disabledHint?: string;
   /** Runs the export; the entry is disabled until the promise settles. Files answered are listed. */
   readonly run: () =>
     | Promise<ExportFilesResult | ExportPanelResult | void>
@@ -151,11 +153,15 @@ export function ExportMenu({ load }: { load: ExportEntriesLoad }): ReactElement 
                 role="menuitem"
                 className={styles.item}
                 data-export={entry.id}
-                disabled={busy.has(entry.id) || offline}
+                disabled={busy.has(entry.id) || offline || entry.disabledHint !== undefined}
                 onClick={() => press(entry)}
               >
                 {entry.label}
-                {offline ? <span className={styles.hint}>{entry.offlineHint}</span> : null}
+                {entry.disabledHint !== undefined ? (
+                  <span className={styles.hint}>{entry.disabledHint}</span>
+                ) : offline ? (
+                  <span className={styles.hint}>{entry.offlineHint}</span>
+                ) : null}
               </button>
             );
           })}

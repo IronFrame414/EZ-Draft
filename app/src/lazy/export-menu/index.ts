@@ -49,6 +49,10 @@
 // editor says the member holds Send to client (`canSendToClient`). Its press opens the Permit set's dialog (the box and
 // Export); Export asks for the file made at approval and downloads it, or says it is still being made or that no send
 // is approved yet. It needs the server, so it is disabled offline with "Needs connection".
+// EZD-2147 (Josh Q-0933; assumptions EZD-2147): when the newest approved send has the allowance summary and the member
+// lacks See sell prices, the route refuses (403) and Export says why, in the menu's "needs the ... permission" style.
+// AC-EZD-2147-2: the editor asks the route (GET) when the menu loads; when that is the case the entry is listed disabled
+// with the same reason (`selectionsNeedsSellPrices`), and the 403 message stays as the fallback.
 import { createElement } from 'react';
 import type { ExportEntry, ExportFilesResult, ExportPanelResult } from '../../components/shell/ExportMenu';
 import { PermitPdfDialog } from '../../components/shell/PermitPdfDialog';
@@ -65,6 +69,7 @@ import {
   runPermitExport,
   runScopeExport,
   runSelectionsPdf,
+  selectionsPdfNeedsSellPrices as readSelectionsPdfNeedsSellPrices,
   type DetailPage,
   type ExportDeps,
   type ExportSync,
@@ -103,12 +108,23 @@ export type ExportEntriesInput = {
   readonly openTakeoff?: () => void;
   /** EZD-1212: the member holds Send to client for this project; absent or false: no Selections PDF entry. */
   readonly canSendToClient?: boolean;
+  /**
+   * EZD-2147 (AC-EZD-2147-2): the newest approved send has the allowance summary and the member lacks See sell prices
+   * (selectionsPdfNeedsSellPrices, asked when the menu loads); true: the Selections PDF entry is disabled with the reason.
+   */
+  readonly selectionsNeedsSellPrices?: boolean;
   readonly deps?: ExportDeps;
   /** EZD-1021: writes the IFC file of the objects; absent: the IFC worker. */
   readonly makeIfc?: (objects: Objects, input: IfcFileInput) => Promise<Uint8Array>;
 };
 
 /** The menu's entries, in the 08 Exports order. */
+/** EZD-2147 (AC-EZD-2147-2): asked by the editor when the menu loads, for a member with Send to client. */
+export const selectionsPdfNeedsSellPrices = (
+  projectId: string,
+  deps: Pick<ExportDeps, 'fetch'> = browserExportDeps,
+): Promise<boolean> => readSelectionsPdfNeedsSellPrices(projectId, deps);
+
 export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
   const { projectId, t, toast } = input;
   const deps = input.deps ?? browserExportDeps;
@@ -336,7 +352,9 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
                 ? 'office.export_menu.selections_preparing'
                 : run.outcome === 'none'
                   ? 'office.export_menu.selections_none'
-                  : 'office.export_menu.failed',
+                  : run.outcome === 'denied'
+                    ? 'office.export_menu.selections_needs_sell_prices'
+                    : 'office.export_menu.failed',
             );
             return run.outcome !== 'failed';
           },
@@ -374,6 +392,9 @@ export function exportEntries(input: ExportEntriesInput): ExportEntry[] {
             id: 'selections_pdf',
             label: t('office.export_menu.selections_pdf'),
             offlineHint: t('office.export_menu.needs_connection'),
+            ...(input.selectionsNeedsSellPrices === true
+              ? { disabledHint: t('office.export_menu.selections_needs_sell_prices') }
+              : {}),
             run: selectionsPdf,
           },
         ]

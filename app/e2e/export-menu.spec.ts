@@ -185,4 +185,47 @@ test.describe('EZD-721 Export menu', () => {
     await page.context().setOffline(false);
     await expect(offlineEntry).toBeEnabled();
   });
+
+  // EZD-2147 (Josh Q-0933; AC-EZD-2147-2 "the Export menu hides or disables the item with the usual reason for a member
+  // who cannot download it"): a member with Send to client but without See sell prices, on a project whose newest
+  // approved send has the allowance summary, sees Selections PDF disabled with the reason; no dialog opens and nothing
+  // is posted. The route's answer is stubbed in the browser here; the real answer per member and send is proven in
+  // src/server/sends/selections-pdf-sell-prices.db.test.ts.
+  test('EZD-2147 AC-2 Selections PDF is disabled with the reason when it needs See sell prices', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await memberWith(['view_projects', 'edit_model', 'export', 'send_to_client']);
+    const posts: unknown[] = [];
+    await page.route(`**/api/projects/${ids.P1}/selections-pdf`, (route) => {
+      if (route.request().method() !== 'GET') {
+        posts.push(route.request().postDataJSON());
+        return fulfil(route, { error: { code: 'permission_denied', message_key: 'error.not_authorized' } }, 403);
+      }
+      return fulfil(route, { sellPricesRequired: true });
+    });
+    await signInAs(user.email);
+    await openEditor(page, ids.P1);
+    await id(page, 'header-export').click();
+    const entry = page.getByRole('menu', { name: 'Export' }).locator('[data-export="selections_pdf"]');
+    await expect(entry).toBeDisabled();
+    await expect(entry).toContainText('Selections PDF');
+    await expect(entry).toContainText(
+      'This selections PDF has the allowance summary. It needs the See sell prices permission.',
+    );
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(posts).toEqual([]);
+  });
+
+  // EZD-2147 (AC-EZD-2147-1, AC-EZD-2147-2): asked of the real route, a project with no approved send needs nothing, so
+  // the item is enabled as today for the same member.
+  test('EZD-2147 Selections PDF stays enabled when nothing needs See sell prices', async ({ page, signInAs }) => {
+    const { ids, user } = await memberWith(['view_projects', 'edit_model', 'export', 'send_to_client']);
+    await signInAs(user.email);
+    await openEditor(page, ids.P1);
+    await id(page, 'header-export').click();
+    const entry = page.getByRole('menu', { name: 'Export' }).locator('[data-export="selections_pdf"]');
+    await expect(entry).toBeEnabled();
+    await expect(entry).not.toContainText('See sell prices');
+  });
 });
