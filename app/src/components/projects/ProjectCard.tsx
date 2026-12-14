@@ -12,6 +12,10 @@
 // EZD-1422 (Q-0204): while the wizard's field measure request waits, the card shows "Waiting for field measurements"
 // in place of the open-items line and who it was sent to under the place line; Resend, Copy link and Cancel are in
 // the three-dot menu (ProjectCardMenu).
+// EZD-2148 (Q-0934; S01 States "Locked by another editor: card can show the editor's initials"; AC-EZD-2148-1):
+// when another member holds the edit lock, their initials sit beside the status pill in the editor's lock-holder
+// avatar style (LockUi presence avatar, amber ring), with their full name as its accessible name and title (the
+// initials when they have no name). The viewer's own lock and a free lock show nothing.
 import Link from 'next/link';
 import type { ReactElement, ReactNode } from 'react';
 import { projectThumbnailSrc, type ProjectSummary } from '../../lib/projects/projects';
@@ -98,12 +102,25 @@ function CardInner({
               {project.name}
             </h2>
           )}
-          <span
-            className={styles.pill}
-            data-testid="project-card-status"
-            data-status={project.status}
-          >
-            {t(`office.projects.status.${project.status}`)}
+          <span className={styles.topEnd}>
+            {project.lockHolder ? (
+              <span
+                className={styles.lockHolder}
+                role="img"
+                aria-label={project.lockHolder.name ?? project.lockHolder.initials}
+                title={project.lockHolder.name ?? project.lockHolder.initials}
+                data-testid="project-card-lock-holder"
+              >
+                <span aria-hidden="true">{project.lockHolder.initials}</span>
+              </span>
+            ) : null}
+            <span
+              className={styles.pill}
+              data-testid="project-card-status"
+              data-status={project.status}
+            >
+              {t(`office.projects.status.${project.status}`)}
+            </span>
           </span>
         </div>
         <span className={styles.place} data-testid="project-card-place">

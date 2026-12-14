@@ -31,10 +31,12 @@ import {
 import {
   createProjectListStore,
   projectHttpApi,
+  connectLockEvents,
   type ProjectListState,
 } from '../../lib/projects/projects-store';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
+import { afterPageReady, loadRealtimeHub } from '../../lib/realtime/deferred';
 import touch from '../../styles/touch.module.css';
 import { Icon } from '../icon/Icon';
 import { Menu, MenuItem } from '../menu/Menu';
@@ -379,6 +381,15 @@ export function ProjectsView({
     store.start();
     return () => store.dispose();
   }, [store]);
+  // EZD-2148 (AC-EZD-2148-2): a lock taken or released by another member shows on its card without a reload.
+  useEffect(
+    () =>
+      connectLockEvents(store, {
+        loadHub: loadRealtimeHub,
+        schedule: (run) => afterPageReady(run),
+      }),
+    [store],
+  );
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
   const [text, setText] = useState('');
   // EZD-301: the dialog's start, and the files dropped on the page (S01 "Drag a file onto the page").

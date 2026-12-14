@@ -39,7 +39,12 @@ export interface ProjectChannelEvents {
   'version.reverted': { modelVersionId: string; fromVersionId: string };
   // EZD-1209 (assumptions EZD-1209 Settled "Where the edge choice shows in the editor"): pushed by choose_selection
   // after the client's choice; the editor reads GET /api/projects/[id]/selections again. Ids only, no price.
-  'selection.option_chosen': { offerId: string; sentPackageId: string; choice: string; chosenAt: string };
+  'selection.option_chosen': {
+    offerId: string;
+    sentPackageId: string;
+    choice: string;
+    chosenAt: string;
+  };
 }
 
 export interface UserChannelEvents {
@@ -52,6 +57,9 @@ export interface UserChannelEvents {
   // open_notification (the opened id) and mark_all_notifications_read (null); the bell refetches its list.
   'notification.created': { notificationId: string };
   'notification.read': { notificationId: string | null };
+  // EZD-2148 (AC-EZD-2148-2): pushed by the edit_lock_member_broadcast trigger to every active member whose scope
+  // covers the project when its edit lock holder changes; the Projects page reads the card lock holders again.
+  'project_lock.changed': { projectId: string };
   // EZD-711: pushed by the appraiser_read_broadcast trigger for the member's own property appraiser reads (the
   // wizard's read has no project, so it has no project channel); same payload as the project channel's.
   'job.progress': {

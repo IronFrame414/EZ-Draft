@@ -10,7 +10,7 @@
 // vault/build/assumptions/EZD-1709a.md; the wording rows of the tickets that built each screen (EZD-117b, EZD-104,
 // EZD-106, EZD-112, EZD-709, EZD-712, EZD-116, EZD-1617, EZD-1102, EZD-1104a, EZD-1117, EZD-613, EZD-1710, EZD-131),
 // as their own specs pin them; the Open rows of vault/build/assumptions/EZD-1709a.md (how a Settings "error" row is
-// met in a browser, the locked-card row, the Libraries offline line).
+// met in a browser, the Libraries offline line); the locked-card row is EZD-2148's (Q-0934: the editor's initials).
 //
 // How each kind of state is reached:
 // - loading, browser-loaded (Projects list, Users list, Libraries tab, code rules list): the data request is held.
@@ -41,14 +41,17 @@ import { addUser } from '../test-harness/users/fixtures';
 
 const NO_ACCESS = "You don't have access to this. Ask your supervisor.";
 const SAVE_FAILED = "Couldn't save. Your changes are still here. Try again.";
-const DB_DOWN = JSON.stringify({ error: { code: 'db_unavailable', message_key: 'error.db_unavailable' } });
+const DB_DOWN = JSON.stringify({
+  error: { code: 'db_unavailable', message_key: 'error.db_unavailable' },
+});
 
 type Fx = { page: Page; signInAs: (email: string) => Promise<unknown>; network: Network };
 type Case = { screen: string; row: string; run: (fx: Fx) => Promise<void> };
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
 const nav = (page: Page, id: string) => page.locator(`[data-settings-nav="${id}"]`);
-const fail500 = (route: Route) => route.fulfill({ status: 500, contentType: 'application/json', body: DB_DOWN });
+const fail500 = (route: Route) =>
+  route.fulfill({ status: 500, contentType: 'application/json', body: DB_DOWN });
 
 // A company with one member holding `permissions`, signed in.
 async function signedIn(fx: Fx, permissions: string[]) {
@@ -72,13 +75,18 @@ async function hold(page: Page, match: (url: URL) => boolean) {
   return release;
 }
 
-const fromReady: Record<string, string> = { '/settings/company': 'company-form', '/settings/title-block': 'title-block-form' };
+const fromReady: Record<string, string> = {
+  '/settings/company': 'company-form',
+  '/settings/title-block': 'title-block-form',
+};
 
 // A Settings nav link prefetches on intent only (EZD-2066): the pointer rests on it and its prefetch (which carries
 // the section's loading.tsx) finishes before the click, as when a person moves to a link and then clicks it.
 async function intent(page: Page, section: string, target: string) {
   const prefetched = page.waitForResponse(
-    (r) => new URL(r.url()).pathname === target && r.request().headers()['next-router-prefetch'] !== undefined,
+    (r) =>
+      new URL(r.url()).pathname === target &&
+      r.request().headers()['next-router-prefetch'] !== undefined,
   );
   await nav(page, section).hover();
   await prefetched;
@@ -87,7 +95,14 @@ async function intent(page: Page, section: string, target: string) {
 
 // Opens `from`, then the Settings nav item `section` with the navigation's RSC request held: the target page's
 // loading.tsx shows (`loading`), then the page (`ready`) once the request is let through.
-async function navLoading(page: Page, from: string, section: string, target: string, loading: string, ready: string) {
+async function navLoading(
+  page: Page,
+  from: string,
+  section: string,
+  target: string,
+  loading: string,
+  ready: string,
+) {
   await page.goto(from);
   await expect(tid(page, fromReady[from] as string)).toBeVisible();
   await intent(page, section, target);
@@ -114,7 +129,14 @@ async function navLoading(page: Page, from: string, section: string, target: str
 // A failed save of a server-loaded Settings page: the inline error with Retry, the edit kept; Retry saves.
 async function saveFails(
   page: Page,
-  o: { api: string; method: string; save: string; error: string; message?: string; check: () => Promise<void> },
+  o: {
+    api: string;
+    method: string;
+    save: string;
+    error: string;
+    message?: string;
+    check: () => Promise<void>;
+  },
 ) {
   const match = (url: URL) => url.pathname === o.api || url.pathname.startsWith(`${o.api}/`);
   await page.route(match, (route) =>
@@ -122,11 +144,15 @@ async function saveFails(
   );
   await tid(page, o.save).click();
   const error = tid(page, o.error);
-  await expect(error.locator('[role="alert"][data-state="error"]')).toContainText(o.message ?? SAVE_FAILED);
+  await expect(error.locator('[role="alert"][data-state="error"]')).toContainText(
+    o.message ?? SAVE_FAILED,
+  );
   await expect(error.getByRole('button', { name: 'Retry' })).toBeVisible();
   await o.check();
   await page.unroute(match);
-  const saved = page.waitForResponse((r) => match(new URL(r.url())) && r.request().method() === o.method);
+  const saved = page.waitForResponse(
+    (r) => match(new URL(r.url())) && r.request().method() === o.method,
+  );
   await error.getByRole('button', { name: 'Retry' }).click();
   expect((await saved).status()).toBe(200);
   await expect(tid(page, o.error)).toHaveCount(0);
@@ -261,12 +287,13 @@ const S01: Case[] = [
   },
   {
     screen: 'S01',
-    row: "Locked by another editor: the card is unchanged (the optional initials are not built; EZD-1709a Open row)",
+    row: "Locked by another editor: the card shows the editor's initials (EZD-2148, Q-0934)",
     run: async ({ page, signInAs }) => {
       const tenant = await createTenant();
       const ids = await seedFixtureH(tenant);
       const owner = await ownerMember(tenant);
       const editor = await viewerMember(tenant);
+      await harnessSql()`update public.app_user set name = 'Dana Reyes' where id = ${editor.appUserId}::uuid`;
       await harnessSql()`
         insert into public.edit_lock (project_id, tenant_id, holder_app_user_id, since)
         values (${ids.kitchen}::uuid, ${tenant}::uuid, ${editor.appUserId}::uuid, now())
@@ -276,6 +303,10 @@ const S01: Case[] = [
       const card = page.locator(`[data-testid="project-card"][data-project-id="${ids.kitchen}"]`);
       await expect(card.getByTestId('project-card-name')).toHaveText('Kitchen remodel');
       await expect(card.getByTestId('project-card-open')).toBeVisible();
+      await expect(card.getByRole('img', { name: 'Dana Reyes' })).toHaveText('DR');
+      const other = page.locator(`[data-testid="project-card"][data-project-id="${ids.hall}"]`);
+      await expect(other.getByTestId('project-card-name')).toBeVisible();
+      await expect(other.getByTestId('project-card-lock-holder')).toHaveCount(0);
     },
   },
 ];
@@ -303,8 +334,12 @@ const S15: Case[] = [
       await signInAs(v.email);
       const release = await hold(page, (url) => url.pathname === '/api/settings/users');
       await page.goto('/settings/users');
-      await expect(page.locator('[data-testid="users-body"] [data-skeleton]').first()).toBeVisible();
-      await expect(page.locator('[data-testid="users-inspector-loading"] [data-skeleton]').first()).toBeVisible();
+      await expect(
+        page.locator('[data-testid="users-body"] [data-skeleton]').first(),
+      ).toBeVisible();
+      await expect(
+        page.locator('[data-testid="users-inspector-loading"] [data-skeleton]').first(),
+      ).toBeVisible();
       await expect(tid(page, 'users-inspector-empty')).toHaveCount(0);
       release();
       await expect(tid(page, 'user-row')).toHaveCount(2);
@@ -354,7 +389,12 @@ const S15: Case[] = [
     run: async ({ page, signInAs }) => {
       const tenant = await createTenant();
       const v = await addUser(tenant, { preset: 'owner', name: 'Zed Owner' });
-      const inv = await addUser(tenant, { status: 'invited', preset: 'owner', name: null, invitedAgo: '1 day' });
+      const inv = await addUser(tenant, {
+        status: 'invited',
+        preset: 'owner',
+        name: null,
+        invitedAgo: '1 day',
+      });
       await signInAs(v.email);
       await page.goto('/settings/users');
       await page.locator(`[data-membership-id="${inv.membershipId}"]`).click();
@@ -504,7 +544,14 @@ const S15B: Case[] = [
     row: 'Loading',
     run: async (fx) => {
       await signedIn(fx, ['settings_company', 'settings_title_block']);
-      await navLoading(fx.page, '/settings/company', 'title_block', '/settings/title-block', 'title-block-loading', 'title-block-form');
+      await navLoading(
+        fx.page,
+        '/settings/company',
+        'title_block',
+        '/settings/title-block',
+        'title-block-loading',
+        'title-block-form',
+      );
     },
   },
   {
@@ -578,7 +625,14 @@ const S15C: Case[] = [
     row: 'Loading',
     run: async (fx) => {
       await presets(fx, ['settings_company', 'settings_sheet_presets']);
-      await navLoading(fx.page, '/settings/company', 'sheet_presets', '/settings/sheet-presets', 'sheet-presets-loading', 'sheet-presets');
+      await navLoading(
+        fx.page,
+        '/settings/company',
+        'sheet_presets',
+        '/settings/sheet-presets',
+        'sheet-presets-loading',
+        'sheet-presets',
+      );
     },
   },
   {
@@ -623,7 +677,14 @@ const S15D: Case[] = [
     row: 'Loading',
     run: async (fx) => {
       await signedIn(fx, ['settings_company', 'settings_defaults']);
-      await navLoading(fx.page, '/settings/company', 'defaults', '/settings/defaults', 'defaults-loading', 'defaults-form');
+      await navLoading(
+        fx.page,
+        '/settings/company',
+        'defaults',
+        '/settings/defaults',
+        'defaults-loading',
+        'defaults-form',
+      );
     },
   },
   {
@@ -667,7 +728,10 @@ const S15D: Case[] = [
       await signedIn(fx, ['settings_defaults']);
       await fx.page.goto('/settings/defaults');
       await expect(tid(fx.page, 'defaults-input-measurement_tolerance')).toHaveValue('');
-      await expect(tid(fx.page, 'defaults-input-measurement_tolerance')).toHaveAttribute('placeholder', 'Not set');
+      await expect(tid(fx.page, 'defaults-input-measurement_tolerance')).toHaveAttribute(
+        'placeholder',
+        'Not set',
+      );
     },
   },
 ];
@@ -781,7 +845,14 @@ const S15F: Case[] = [
     row: 'Loading',
     run: async (fx) => {
       await signedIn(fx, ['settings_company', 'settings_render_models']);
-      await navLoading(fx.page, '/settings/company', 'render_models', '/settings/render-models', 'render-models-loading', 'render-models-form');
+      await navLoading(
+        fx.page,
+        '/settings/company',
+        'render_models',
+        '/settings/render-models',
+        'render-models-loading',
+        'render-models-form',
+      );
     },
   },
   {
@@ -797,7 +868,9 @@ const S15F: Case[] = [
         save: 'render-models-save',
         error: 'render-models-save-error',
         check: () =>
-          expect(tid(fx.page, 'render-models-photoreal-model')).toHaveValue('gemini-3.1-flash-image-4k'),
+          expect(tid(fx.page, 'render-models-photoreal-model')).toHaveValue(
+            'gemini-3.1-flash-image-4k',
+          ),
       });
     },
   },
@@ -838,7 +911,10 @@ const S15F: Case[] = [
     screen: 'S15f',
     row: 'Allowance refilled (banner with date; dollars, as for tenant 1)',
     run: async (fx) => {
-      const { tenant, member } = await signedIn(fx, ['settings_render_models', 'see_company_costs']);
+      const { tenant, member } = await signedIn(fx, [
+        'settings_render_models',
+        'see_company_costs',
+      ]);
       await harnessSql()`update public.app_user set name = 'Josh Bishop' where id = ${member.appUserId}::uuid`;
       await harnessSql()`
         insert into public.render_allowance (tenant_id, amount_usd, balance_usd, refill_amount_usd)
@@ -849,7 +925,12 @@ const S15F: Case[] = [
       await fx.page.goto('/settings/render-models');
       // Board S15f "Allowance refilled Oct 9, 2026": the refill day in the browser's time zone.
       const day = await fx.page.evaluate(
-        (iso) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso)),
+        (iso) =>
+          new Intl.DateTimeFormat('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          }).format(new Date(iso)),
         row!.at,
       );
       const banner = tid(fx.page, 'render-models-refilled');
@@ -865,7 +946,14 @@ const S15G: Case[] = [
     row: 'Loading',
     run: async (fx) => {
       await signedIn(fx, ['settings_company', 'settings_code_edition']);
-      await navLoading(fx.page, '/settings/company', 'code_edition', '/settings/code-edition', 'code-edition-loading', 'code-edition-form');
+      await navLoading(
+        fx.page,
+        '/settings/company',
+        'code_edition',
+        '/settings/code-edition',
+        'code-edition-loading',
+        'code-edition-form',
+      );
     },
   },
   {
@@ -955,7 +1043,8 @@ const LIBRARY_TABS: [string, string][] = [
   ['parts', 'No parts yet'],
   ['saved_groups', 'No saved groups yet'],
 ];
-const libTab = (page: Page, id: string) => page.locator(`[data-testid="libraries-tab"][data-tab="${id}"]`);
+const libTab = (page: Page, id: string) =>
+  page.locator(`[data-testid="libraries-tab"][data-tab="${id}"]`);
 
 const S15H: Case[] = [
   {
@@ -966,7 +1055,9 @@ const S15H: Case[] = [
       await fx.page.goto('/settings/libraries');
       for (const [id, empty] of LIBRARY_TABS) {
         await libTab(fx.page, id).click();
-        await expect(fx.page.locator(`[data-testid="libraries-empty"][data-tab="${id}"]`)).toContainText(empty);
+        await expect(
+          fx.page.locator(`[data-testid="libraries-empty"][data-tab="${id}"]`),
+        ).toContainText(empty);
       }
     },
   },
@@ -978,10 +1069,16 @@ const S15H: Case[] = [
       const release = await hold(fx.page, (url) => url.pathname === '/api/settings/libraries');
       await fx.page.goto('/settings/libraries');
       await libTab(fx.page, 'symbols').click();
-      await expect(fx.page.locator('[data-testid="libraries-body"] [data-skeleton]').first()).toBeVisible();
+      await expect(
+        fx.page.locator('[data-testid="libraries-body"] [data-skeleton]').first(),
+      ).toBeVisible();
       release();
-      await expect(fx.page.locator('[data-testid="libraries-empty"][data-tab="symbols"]')).toBeVisible();
-      await expect(fx.page.locator('[data-testid="libraries-body"] [data-skeleton]')).toHaveCount(0);
+      await expect(
+        fx.page.locator('[data-testid="libraries-empty"][data-tab="symbols"]'),
+      ).toBeVisible();
+      await expect(fx.page.locator('[data-testid="libraries-body"] [data-skeleton]')).toHaveCount(
+        0,
+      );
     },
   },
   {
@@ -993,11 +1090,15 @@ const S15H: Case[] = [
       await fx.page.route(isLib, fail500);
       await fx.page.goto('/settings/libraries');
       await libTab(fx.page, 'symbols').click();
-      const error = fx.page.locator('[data-testid="libraries-body"] [role="alert"][data-state="error"]');
+      const error = fx.page.locator(
+        '[data-testid="libraries-body"] [role="alert"][data-state="error"]',
+      );
       await expect(error).toContainText("Couldn't load the library.");
       await fx.page.unroute(isLib);
       await error.getByRole('button', { name: 'Retry' }).click();
-      await expect(fx.page.locator('[data-testid="libraries-empty"][data-tab="symbols"]')).toBeVisible();
+      await expect(
+        fx.page.locator('[data-testid="libraries-empty"][data-tab="symbols"]'),
+      ).toBeVisible();
     },
   },
   {
@@ -1023,12 +1124,24 @@ const S15H: Case[] = [
   },
 ];
 
-export const CASES: Case[] = [...S01, ...S15, ...S15A, ...S15B, ...S15C, ...S15D, ...S15E, ...S15F, ...S15G, ...S15H];
+export const CASES: Case[] = [
+  ...S01,
+  ...S15,
+  ...S15A,
+  ...S15B,
+  ...S15C,
+  ...S15D,
+  ...S15E,
+  ...S15F,
+  ...S15G,
+  ...S15H,
+];
 
 test.describe('EZD-1709a screen states: Projects and Settings', () => {
   test.afterAll(async () => {
     try {
-      for (const tenant of jobTenants) await harnessSql()`delete from public.job where tenant_id = ${tenant}::uuid`;
+      for (const tenant of jobTenants)
+        await harnessSql()`delete from public.job where tenant_id = ${tenant}::uuid`;
       await cleanup();
     } finally {
       await closeHarness();
