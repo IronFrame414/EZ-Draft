@@ -6,6 +6,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import RootLayout, { metadata } from './layout';
 
+// EZD-2159: the layout mounts AppRouterBridge, which reads the Next.js router; a bare render has none.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push() {}, refresh() {} }) }));
+
 vi.mock('next/font/local', () => ({
   default: (opts: { variable: string }) => ({
     className: 'c',

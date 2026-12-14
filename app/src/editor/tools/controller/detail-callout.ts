@@ -6,6 +6,7 @@
 // reference' means"): with the architect reference shown, the tool's points snap to its linework (EZD-902's endpoint,
 // middle and nearest-on-line snaps, the same capture), and a section line or bubble whose first point is on the
 // reference keeps a copy of the reference lines around it in the new detail (detail-reference-copy.ts, Q-0786).
+import { appNavigate } from '../../../lib/nav/app-navigate';
 import { detailCalloutDataSchema, type DetailCalloutData, type Point } from '@ezdraft/geometry';
 import type { PlanPointerEvent } from '../../plan/input';
 import { calloutHref, detailHref } from '../../details/detail-rail';
@@ -77,7 +78,7 @@ function pageTarget(): { projectId: string; open: (href: string) => void } | nul
   const m = /^\/projects\/([^/?#]+)/.exec(window.location.pathname);
   return m === null
     ? null
-    : { projectId: decodeURIComponent(m[1]!), open: (href) => window.location.assign(href) };
+    : { projectId: decodeURIComponent(m[1]!), open: appNavigate };
 }
 
 function onCalloutPointer(c: DrawingCore, event: PlanPointerEvent): void {

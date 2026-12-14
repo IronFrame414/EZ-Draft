@@ -120,6 +120,9 @@ test.describe('EZD-2080 editor download room', () => {
     expect(reported(message)).toHaveLength(1);
   });
 
+  // AC-EZD-2097-3: this test read the Sentry stub folder while the stub was still writing a file and failed
+  // with "Unexpected end of JSON input" (audit flaky-tests 2026-12-11 A11). The stub now renames each file
+  // into place when it is whole; the test itself is unchanged.
   test('AC-EZD-2080-3 EZD-2080 R4 the editor opens and Plan, 3D and Sheets still work; an error after input is reported', async ({
     page,
     signInAs,

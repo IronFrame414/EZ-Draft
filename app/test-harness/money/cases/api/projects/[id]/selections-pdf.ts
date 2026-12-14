@@ -48,4 +48,21 @@ export const CASES: readonly MoneyCaseEntry[] = [
     expectStatus: 200,
     note: "EZD-1212: the contractor's Selections PDF; 200 { status, url, name } (no money)",
   },
+  // EZD-2147 (AC-EZD-2147-2): the Export menu's question before it lists the Selections PDF: one flag, whether the
+  // member is refused for want of See sell prices. A fresh project with no approved send answers false. No money field.
+  {
+    order: 1668,
+    file: `${API}projects/[id]/selections-pdf/route.ts`,
+    method: 'GET',
+    load: () => import('../../../../../../src/app/api/projects/[id]/selections-pdf/route'),
+    request: async (env) => {
+      const [p] = await harnessSql()<{ id: string }[]>`
+        insert into public.project (tenant_id, name, address, type)
+        values (${env.tenantId}::uuid, ${`Selections PDF ask ${randomUUID().slice(0, 8)}`}, '3 Pdf St', 'kitchen')
+        returning id`;
+      return { request: new Request(`${BASE}/api/projects/${p.id}/selections-pdf`), params: { id: p.id } };
+    },
+    expectStatus: 200,
+    note: 'EZD-2147: whether the Selections PDF needs See sell prices; 200 { sellPricesRequired } (no money)',
+  },
 ];

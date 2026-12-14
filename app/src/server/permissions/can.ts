@@ -4,8 +4,9 @@
 // (401) → context → check; a thrown context load is the route's 500. Pattern: requireApiSession in
 // app/src/server/auth/session.ts.
 import type { PermissionKey } from '../../lib/permissions/catalog';
-import { requireApiSession, type Session } from '../auth/session';
-import { getPermissionContext, type PermissionContext } from './context';
+import { notSignedInResponse, type Session } from '../auth/session';
+import { getRequestContext } from '../request-context/request-context';
+import type { PermissionContext } from './context';
 
 export type Permitted = { session: Session; ctx: PermissionContext };
 
@@ -53,9 +54,10 @@ export async function requireApiPermission(
   permission: PermissionKey | readonly [PermissionKey, ...PermissionKey[]],
   target?: Target,
 ): Promise<Permitted | Response> {
-  const session = await requireApiSession();
-  if (session instanceof Response) return session;
-  const ctx = await getPermissionContext();
+  // EZD-2156 (AC-EZD-2156-2): one read answers both the session (401) and the context (403).
+  const request = await getRequestContext();
+  if (request === null) return notSignedInResponse();
+  const { session, permissions: ctx } = request;
   if (ctx === null) return permissionDenied();
   const keys: readonly PermissionKey[] = typeof permission === 'string' ? [permission] : permission;
   const held = keys.find((k) => ctx.permissions.has(k));

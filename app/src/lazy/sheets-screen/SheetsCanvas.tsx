@@ -22,6 +22,7 @@
 // EZD-718 (09h Revision rules; Q-0200; board S13Sheets "Clouds {n}"): the draft revision's clouds over the drawing
 // (RevisionCloudsLayer), and the bar's Clouds tool: this sheet's clouds, each with Remove cloud (Edit model and the
 // lock; an automatic cloud is hidden for the draft revision, a manual one removed).
+import { appNavigate } from '../../lib/nav/app-navigate';
 import {
   useEffect,
   useRef,
@@ -349,7 +350,7 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
       const cut = drawnId === null ? null : screen.detailOfCallout(drawnId);
       const detailId = placed ?? named ?? cut;
       if (detailId !== null) {
-        window.location.assign(detailHref(screen.projectId, detailId));
+        appNavigate(detailHref(screen.projectId, detailId));
         return;
       }
       screen.selectAnnotation(picked);
@@ -411,7 +412,7 @@ export function SheetsCanvas({ screen, canEdit = false }: SheetsCanvasProps): Re
       const to = pointOf(e) ?? drag.to;
       const moved = drag.moved || Math.hypot(e.clientX - drag.client.x, e.clientY - drag.client.y) >= SECTION_DRAG_PX;
       if (!moved) setPlace(drag.place);
-      else window.location.assign(calloutHref(screen.projectId, elevationSectionRequest(drag.elevation, drag.from, to)));
+      else appNavigate(calloutHref(screen.projectId, elevationSectionRequest(drag.elevation, drag.from, to)));
       return;
     }
     if (drag.kind !== 'cloud') return;

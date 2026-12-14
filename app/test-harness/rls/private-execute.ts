@@ -97,6 +97,11 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
       reason:
         'Called by the <table>_api_gate restrictive policies as the querying user (EZD-190; Q-0330).',
     },
+    {
+      fn: 'private.selections_pdf_has_allowance_summary(text)',
+      reason:
+        'Called by the exports selections select policy as the signing member, to ask for See sell prices (EZD-2147).',
+    },
     { fn: 'private.session_is_live()', reason: ONE_OFF },
     {
       fn: 'private.site_photo_upload_allowed(text)',

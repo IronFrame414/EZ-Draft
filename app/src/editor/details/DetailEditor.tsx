@@ -45,6 +45,8 @@
 // member who may export (`canExport`, decided by the page; the route checks again) the header carries the Export
 // menu, its entries and messages loaded on the first press (lazy/export-menu), with Detail (PDF) for the open detail.
 // Without Export there is no Export button and so no entry. Library mode has no project, so no menu.
+import { useSearchParams } from 'next/navigation';
+import { appNavigate } from '../../lib/nav/app-navigate';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { Point } from '@ezdraft/geometry';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -202,7 +204,7 @@ const EMPTY: Objects = new Map();
 // EZD-814 (Settled "S15h Open and Add": no Cut or Underlay in library mode; a library detail is not a library copy).
 const LIBRARY_STARTS: readonly DetailStart[] = ['blank', 'parts'];
 const LIBRARIES_HREF = '/settings/libraries';
-const go = (href: string) => window.location.assign(href);
+const go = (href: string) => appNavigate(href);
 
 type ExportRead = { session: DetailSession | null; detailId: string | null };
 
@@ -259,8 +261,15 @@ export function DetailEditor({
   const [tool, setTool] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   // EZD-811: the plan callout this page was opened for, until New detail makes its detail or is cancelled.
+  // EZD-2159: read from the router's address, not window.location: on a hop made by the router the browser's address
+  // still shows the page left while this first render runs (it changes when the new page is committed).
+  const routed = useSearchParams();
   const [callout, setCallout] = useState<CalloutRequest | null>(() =>
-    typeof window === 'undefined' ? null : calloutRequestOf(window.location.search),
+    routed !== null
+      ? calloutRequestOf(routed.toString())
+      : typeof window === 'undefined'
+        ? null
+        : calloutRequestOf(window.location.search),
   );
   const [underlayStep, setUnderlayStep] = useState<UnderlayStep | null>(null);
   // EZD-812: underlay images read or made on this page, by source file id; and the Layers eye.

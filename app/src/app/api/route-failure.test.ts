@@ -51,7 +51,9 @@ vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
 }));
 
-vi.mock('../../server/auth/session', () => ({
+vi.mock('../../server/auth/session', async (importOriginal) => ({
+  notSignedInResponse: (await importOriginal<typeof import('../../server/auth/session')>())
+    .notSignedInResponse,
   requireApiSession: () => state.requireApiSession(),
   getSession: async () => null,
   requireSession: async () => {
@@ -64,6 +66,17 @@ vi.mock('../../server/auth/session', () => ({
 vi.mock('../../server/permissions/context', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../server/permissions/context')>()),
   getPermissionContext: () => state.getPermissionContext(),
+}));
+
+// EZD-2156: requireApiPermission reads the session and the context from the one request context, so that read
+// is built here from the same two answers this file sets (a rejected session read rejects it).
+vi.mock('../../server/request-context/request-context', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../server/request-context/request-context')>()),
+  getRequestContext: async () => {
+    const session = await state.requireApiSession();
+    if (session === null || session instanceof Response) return null;
+    return { session, tenantId: null, permissions: await state.getPermissionContext() };
+  },
 }));
 
 vi.mock('../../server/jobs', async (importOriginal) => ({

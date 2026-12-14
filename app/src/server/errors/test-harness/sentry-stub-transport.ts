@@ -3,7 +3,7 @@
 // JSON files, so a browser test can read what the `next start` process recorded. It answers 200 and makes no
 // network request. It implements the SDK's Transport shape ({ send, flush }) directly and imports nothing
 // from @sentry/*, so it does not depend on which package exports createTransport.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export type StubEnvelopeItem = { header: Record<string, unknown>; payload: unknown };
@@ -69,7 +69,13 @@ export function createSentryStubTransport(opts: { dir?: string } = {}) {
         g.__ezdSentryStubSeq = (g.__ezdSentryStubSeq ?? 0) + 1;
         const seq = String(g.__ezdSentryStubSeq).padStart(6, '0');
         const ms = String(Date.now()).padStart(13, '0');
-        writeFileSync(join(opts.dir, `${ms}-${seq}.json`), JSON.stringify(record));
+        // EZD-2097: a reader lists *.json while this process writes. The file is written whole under a
+        // temporary name that does not end in .json, then renamed (atomic in one folder), so a reader
+        // sees either no file or the whole file. The pid keeps two server processes' temporary names apart.
+        const finalPath = join(opts.dir, `${ms}-${seq}.json`);
+        const tempPath = `${finalPath}.${process.pid}.tmp`;
+        writeFileSync(tempPath, JSON.stringify(record));
+        renameSync(tempPath, finalPath);
       }
       return { statusCode: 200 };
     },

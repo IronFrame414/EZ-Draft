@@ -228,10 +228,33 @@ async function runExportJob(
  * EZD-1212 (assumptions EZD-1212 Settled "Who downloads, and the Q-0209 box"): the Selections PDF of the project's
  * newest approved client send, made at approval (no job here). Called only once the responsibility box is ticked.
  * `none`: no approved send; `preparing`: the file is not written yet.
+ * EZD-2147 (Josh Q-0933): `denied`, the route's 403: the send has the allowance summary and the member does not hold
+ * See sell prices.
  */
 export type SelectionsPdfRun =
   | { outcome: 'ready'; url: string; name: string }
-  | { outcome: 'preparing' | 'none' | 'failed' };
+  | { outcome: 'preparing' | 'none' | 'denied' | 'failed' };
+
+/**
+ * EZD-2147 (AC-EZD-2147-2): whether the Selections PDF is refused to this member for want of See sell prices (the
+ * newest approved send has the allowance summary), asked when the Export menu opens. Any failure answers false: the
+ * item stays usable and the route's 403 still refuses at Export.
+ */
+export async function selectionsPdfNeedsSellPrices(
+  projectId: string,
+  deps: Pick<ExportDeps, 'fetch'>,
+): Promise<boolean> {
+  try {
+    const res = await deps.fetch(`/api/projects/${encodeURIComponent(projectId)}/selections-pdf`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return false;
+    const body = await json<{ sellPricesRequired?: unknown }>(res);
+    return body?.sellPricesRequired === true;
+  } catch {
+    return false;
+  }
+}
 
 export async function runSelectionsPdf(projectId: string, deps: ExportDeps): Promise<SelectionsPdfRun> {
   try {
@@ -241,6 +264,7 @@ export async function runSelectionsPdf(projectId: string, deps: ExportDeps): Pro
       body: JSON.stringify({ acknowledged: true }),
     });
     if (res.status === 404) return { outcome: 'none' };
+    if (res.status === 403) return { outcome: 'denied' };
     if (!res.ok) return { outcome: 'failed' };
     const body = await json<{ status?: unknown; url?: unknown; name?: unknown }>(res);
     if (body?.status === 'preparing') return { outcome: 'preparing' };

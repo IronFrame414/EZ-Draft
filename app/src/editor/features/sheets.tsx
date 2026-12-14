@@ -115,7 +115,18 @@ export const feature: EditorFeature = {
   screen: { view: 'sheets', shows, hidesPlan: true },
   screenCanvas: (ctx) => {
     const screen = ownOf(ctx)?.screen ?? null;
-    return screen && <LazySheets part="canvas" screen={screen} canEdit={ctx.mayEdit} />;
+    const page = ctx.page;
+    // EZD-2159: Go to in the code check results over the sheet shows the Plan tab in place (as a press of the tab).
+    const onPlan =
+      page === undefined
+        ? undefined
+        : () => {
+            page.viewPressed.notify('plan');
+            page.view.set('plan');
+          };
+    return (
+      screen && <LazySheets part="canvas" screen={screen} canEdit={ctx.mayEdit} onPlan={onPlan} />
+    );
   },
   screenLeftPanel: (ctx) => {
     const screen = ownOf(ctx)?.screen ?? null;

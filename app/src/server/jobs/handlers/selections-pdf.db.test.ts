@@ -262,7 +262,7 @@ describe('EZD-1212 Selections PDF', () => {
   it('AC-EZD-1212-1 @smoke approval queues the job; the PDF has the cover, render, products and signature pages and no prices', async () => {
     // Before approval: nothing to download.
     expect((await clientPdf(token)).status).toBe(404);
-    expect(await projectSelectionsPdfLink(member.serverDb, tA, pA)).toEqual({ status: 'not_found' });
+    expect(await projectSelectionsPdfLink(member.serverDb, tA, pA, { seeSellPrices: false })).toEqual({ status: 'not_found' });
 
     const approved = await APPROVE(
       new Request(`http://localhost:3000/api/c/${token}/approve`, {
@@ -403,7 +403,7 @@ describe('EZD-1212 Selections PDF', () => {
   }, 60000);
 
   it("a member's own session signs the file of the project's newest approved send", async () => {
-    const link = await projectSelectionsPdfLink(member.serverDb, tA, pA);
+    const link = await projectSelectionsPdfLink(member.serverDb, tA, pA, { seeSellPrices: false });
     expect(link).toMatchObject({
       status: 'ready',
       name: 'Golfview Kitchen Selections Version 3.pdf',
@@ -411,7 +411,7 @@ describe('EZD-1212 Selections PDF', () => {
     });
     expect((await fetch((link as { url: string }).url)).status).toBe(200);
     // A project with no approved send.
-    expect(await projectSelectionsPdfLink(member.serverDb, tA, pA2)).toEqual({ status: 'not_found' });
+    expect(await projectSelectionsPdfLink(member.serverDb, tA, pA2, { seeSellPrices: false })).toEqual({ status: 'not_found' });
   }, 60000);
 
   it('a member of the company without Send to client cannot read the file from storage', async () => {
@@ -430,7 +430,7 @@ describe('EZD-1212 Selections PDF', () => {
       const own = await other.serverDb.rpc('project_selections_pdf', { p_project: pB });
       expect(own.data).toEqual({ sentPackageId: null });
       const path = selectionsPdfPath(tA, pA, sendId);
-      expect(await projectSelectionsPdfLink(other.serverDb, tA, pA)).toEqual({ status: 'not_found' });
+      expect(await projectSelectionsPdfLink(other.serverDb, tA, pA, { seeSellPrices: false })).toEqual({ status: 'not_found' });
       const signB = await other.serverDb.storage.from('exports').createSignedUrl(path, 60);
       expect(signB.data?.signedUrl ?? null).toBeNull();
       const readB = await other.serverDb.storage.from('exports').download(path);

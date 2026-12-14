@@ -4,6 +4,9 @@ import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { StubEnvelope } from '../src/server/errors/test-harness/sentry-stub-transport';
 
+// Strict on purpose (EZD-2097): the stub writes each file under a temporary name (ending .tmp) and renames
+// it to <ms>-<seq>.json when complete, so every .json file here is whole; a malformed one is a real fault
+// and throws. Temporary files are not read.
 export function readSentryStubOutboxDir(dir: string): StubEnvelope[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)

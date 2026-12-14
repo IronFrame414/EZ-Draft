@@ -19,6 +19,9 @@ const NONCE = Array.from({ length: 12 }, () =>
 const MESSAGE = 'EZD-024 browser ' + NONCE;
 
 test.describe('EZD-024 browser error reporting', () => {
+  // AC-EZD-2097-3: this test read the Sentry stub folder while the stub was still writing a file and failed
+  // with "Unexpected end of JSON input" (audit flaky-tests 2026-12-11 A11). The stub now renames each file
+  // into place when it is whole; the test itself is unchanged.
   test('EZD-024 T18 a thrown browser error reaches the Sentry stub and queues no owner email of its own; nor does a repeat', async ({
     page,
   }) => {

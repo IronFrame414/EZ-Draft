@@ -914,7 +914,11 @@
     "EZD-2142",
     "EZD-2155",
     "EZD-2144",
-    "EZD-2148"
+    "EZD-2148",
+    "EZD-2147",
+    "EZD-2156",
+    "EZD-2159",
+    "EZD-2097"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5608,6 +5612,38 @@
       "ts": "2026-12-14T00:42:25Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2147",
+      "title": "The Selections PDF with the allowance summary needs See sell prices to download",
+      "commit": "0b05b84b7",
+      "ts": "2026-12-14T02:53:44Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2156",
+      "title": "Fix: a signed-in page or API call reads the user, company and permissions in one database call instead of a chain",
+      "commit": "6fa737a94",
+      "ts": "2026-12-14T04:07:02Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2159",
+      "title": "Fix: links inside the app move between pages without a full page reload",
+      "commit": "b7bd850a4",
+      "ts": "2026-12-14T05:15:03Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2097",
+      "title": "Fix: the Sentry stub writes each outbox file under a temporary name and renames it when complete, so tests never read half a file",
+      "commit": "f29b397c3",
+      "ts": "2026-12-14T07:15:18Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5742,7 +5778,7 @@
     "EZD-1714": 1,
     "EZD-2094": 1,
     "EZD-2095": 2,
-    "EZD-2090": 1,
+    "EZD-2090": 2,
     "EZD-2137": 2,
     "EZD-2138": 4,
     "EZD-2097": 1,
@@ -5755,7 +5791,8 @@
     "EZD-2150": 2,
     "EZD-2151": 2,
     "EZD-2155": 1,
-    "EZD-2147": 1
+    "EZD-2147": 1,
+    "EZD-2158": 2
   },
   "retry_log": {
     "EZD-116": {
@@ -6367,9 +6404,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2090": {
-      "ts": "2026-12-11T23:01:45Z",
-      "reason": "check red after merging newer develop",
-      "try": 1,
+      "ts": "2026-12-14T05:37:12Z",
+      "reason": "builder timed out after 90 min with no commits",
+      "try": 2,
       "model": "claude-fable-5-2"
     },
     "EZD-2137": {
@@ -6449,37 +6486,59 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2158": {
+      "ts": "2026-12-14T06:15:02Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 2,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2147": {
-      "lane": 1,
-      "title": "The Selections PDF with the allowance summary needs See sell prices to download",
-      "started": "2026-12-13T22:30:39Z",
-      "develop": "056ed34b2",
+    "EZD-2090": {
+      "lane": 2,
+      "title": "Fix: the offline sign-out browser tests (EZD-120d B3 and B4) pass on the GitHub runner: the sign-out question shows offline, and B4 waits for the page change that really happens",
+      "started": "2026-12-14T05:38:32Z",
+      "develop": "6e0f290f8",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 16553,
+          "pgid": 84444,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 22894,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 99673,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 1447,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2158": {
+    "EZD-2157": {
       "lane": 3,
-      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
-      "started": "2026-12-13T23:27:14Z",
-      "develop": "7a4bd57e9",
+      "title": "Fix: the Projects page reads its first page of projects and the counts on the server, not after the page loads",
+      "started": "2026-12-14T06:16:18Z",
+      "develop": "d2f6e49a6",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 83295,
+          "pgid": 65972,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 98221,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-13T18:57:12Z",
+  "advisories_checked_at": "2026-12-14T00:57:35Z",
   "hold": {},
   "perf_trend_at": "2026-12-13T14:36:11Z",
   "set_aside_history": [

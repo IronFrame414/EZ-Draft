@@ -15,6 +15,7 @@ import {
   type LogoProblem,
 } from '../../lib/company/company';
 import type { Database, Json } from '../db/database.types';
+import { getRequestContext } from '../request-context/request-context';
 import { readObject, removeObject, signedDownloadUrl, statObject, uploadObject } from '../storage';
 import { cleanSvg } from './svg-logo';
 
@@ -216,10 +217,12 @@ export function parseCompanyInput(body: unknown): ParsedCompany {
   };
 }
 
-export async function currentTenantId(client: SupabaseClient<Database>): Promise<string | null> {
-  const { data, error } = await client.from('tenant').select('id').maybeSingle();
-  if (error) throw error;
-  return data?.id ?? null;
+// EZD-2156 (AC-EZD-2156-1): the claim tenant comes from the shared request context (one database call per
+// request, ../request-context), not from its own tenant read. The session client its callers already hold is
+// still accepted and no longer read: the context is the same signed-in caller's.
+export async function currentTenantId(client?: SupabaseClient<Database>): Promise<string | null> {
+  void client;
+  return (await getRequestContext())?.tenantId ?? null;
 }
 
 function contactOf(value: Json): CompanyContact {

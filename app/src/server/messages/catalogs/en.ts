@@ -923,6 +923,8 @@ export const en = {
   'office.export_menu.selections_pdf': 'Selections PDF',
   'office.export_menu.selections_preparing': 'The selections PDF is being made. Try again in a minute.',
   'office.export_menu.selections_none': 'No approved selections yet.',
+  'office.export_menu.selections_needs_sell_prices':
+    'This selections PDF has the allowance summary. It needs the See sell prices permission.',
   'office.export_menu.scope_version': 'Version',
   'office.export_menu.scope_working_copy': 'Working copy',
   'office.export_menu.scope_version_no': 'Version {n}',
