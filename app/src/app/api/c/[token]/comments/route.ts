@@ -11,11 +11,11 @@
 //   `{ renderId, strokes, text }` or `{ sheet, strokes, text }`, the client's pen markup: 1 to 50 strokes of 1 to 2,000
 //   points [x, y] in 0..1, and a note of 0 to 1,000 characters; pinned at the first point of the first stroke. A
 //   larger payload (more strokes or points, or a body over 1,700,000 bytes) answers 400.
-// Like the page's read each first takes a slot of the error tunnel's per-address throttle (429 past it). Every answer
+// Like the page's read each first takes a slot of the client links' per-address throttle (429 past it). Every answer
 // is no-store, no-referrer and noindex.
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
-import { tunnelAllows } from '../../../../../server/errors/tunnel-throttle';
+import { clientLinkAllows } from '../../../../../server/errors/client-link-throttle';
 import { CLIENT_PAGE_HEADERS } from '../../../../../server/sends/client-page-headers';
 import {
   loadClientComments,
@@ -88,7 +88,7 @@ async function failure(e: unknown): Promise<Response> {
 
 export async function GET(request: Request, ctx: { params: Promise<{ token: string }> }): Promise<Response> {
   try {
-    if (!(await tunnelAllows(request.headers, 1))) return fail(429, 'too_many_requests');
+    if (!(await clientLinkAllows(request.headers))) return fail(429, 'too_many_requests');
     const { token } = await ctx.params;
     const r = await loadClientComments(token);
     if (r.status !== 'active') return fail(404, 'share_link_not_found');
@@ -100,7 +100,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ token: stri
 
 export async function POST(request: Request, ctx: { params: Promise<{ token: string }> }): Promise<Response> {
   try {
-    if (!(await tunnelAllows(request.headers, 1))) return fail(429, 'too_many_requests');
+    if (!(await clientLinkAllows(request.headers))) return fail(429, 'too_many_requests');
     const { token } = await ctx.params;
     let body: unknown;
     try {

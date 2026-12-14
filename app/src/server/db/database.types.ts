@@ -417,14 +417,14 @@ isOneToOne: false
                   ]
                 },"client_link_attempt": {
                   Row: {
-                    "action": string,"at": string,"id": string,"project_id": string,"sent_package_id": string,"tenant_id": string
+                    "action": string,"at": string,"id": string,"ip_key": string | null,"project_id": string,"sent_package_id": string,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "action"?: string,"at"?: string,"id"?: string,"project_id": string,"sent_package_id": string,"tenant_id": string
+                    "action"?: string,"at"?: string,"id"?: string,"ip_key"?: string | null,"project_id": string,"sent_package_id": string,"tenant_id": string
                   }
                   Update: {
-                    "action"?: string,"at"?: string,"id"?: string,"project_id"?: string,"sent_package_id"?: string,"tenant_id"?: string
+                    "action"?: string,"at"?: string,"id"?: string,"ip_key"?: string | null,"project_id"?: string,"sent_package_id"?: string,"tenant_id"?: string
                   }
                   Relationships: [
                     {
@@ -773,14 +773,14 @@ isOneToOne: false
                   ]
                 },"error_tunnel_throttle": {
                   Row: {
-                    "at": string,"id": string,"key_hash": string
+                    "at": string,"id": string,"key_hash": string,"scope": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "at"?: string,"id"?: string,"key_hash": string
+                    "at"?: string,"id"?: string,"key_hash": string,"scope"?: string
                   }
                   Update: {
-                    "at"?: string,"id"?: string,"key_hash"?: string
+                    "at"?: string,"id"?: string,"key_hash"?: string,"scope"?: string
                   }
                   Relationships: [
                     
@@ -2795,7 +2795,7 @@ isOneToOne: false
 { Args: { "p_code": string,"p_geometry": Json,"p_lock_epoch": number,"p_project": string,"p_source_file": string,"p_view": number }; Returns: Json
                            },
 "approve_selection_set":
-{ Args: { "p_email": string,"p_ip": unknown,"p_printed_name": string,"p_set_id": string,"p_token_hash": string,"p_tz": string }; Returns: Json
+{ Args: { "p_email": string,"p_ip": unknown,"p_ip_key"?: string,"p_printed_name": string,"p_set_id": string,"p_token_hash": string,"p_tz": string }; Returns: Json
                            },
 "archive_project":
 { Args: { "p_project": string }; Returns: Json
@@ -2854,6 +2854,9 @@ isOneToOne: false
                            },
 "client_comments":
 { Args: { "p_token_hash": string }; Returns: Json
+                           },
+"client_link_take":
+{ Args: { "p_events": number,"p_ip_key": string }; Returns: boolean
                            },
 "client_option_groups":
 { Args: { "p_token_hash": string }; Returns: Json
@@ -3746,7 +3749,7 @@ isOneToOne: false
             }[]
                            },
 "verify_client_email":
-{ Args: { "p_email": string,"p_token_hash": string }; Returns: Json
+{ Args: { "p_email": string,"p_ip_key"?: string,"p_token_hash": string }; Returns: Json
                            }
           }
           Enums: {

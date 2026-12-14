@@ -20,6 +20,8 @@ const SIGNED_OUT_DEFINERS = [
   'choose_selection',
   // EZD-1204: the client pins and their replies a live client link shows (S18 Comment list item).
   'client_comments',
+  // EZD-2101: the client link routes' per-address count (apart from the error tunnel's).
+  'client_link_take',
   // EZD-1206: the signed-out client page's option groups, and the storage policy check for their snapshots.
   'client_option_groups',
   'client_option_snapshot_readable',

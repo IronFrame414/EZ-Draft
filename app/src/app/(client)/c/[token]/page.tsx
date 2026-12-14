@@ -9,6 +9,8 @@
 // a render-only link (Send image, Copy link): a live one answers its labelled image (GET /api/c/<token>, the same
 // no-store, no-referrer headers); an expired or revoked one, or one whose render is no longer client-ready, shows the
 // expired page.
+// EZD-2101: the page open itself takes a slot of the client links' per-address count (client-link-throttle.ts).
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { MessagesProvider } from '../../../../lib/messages';
@@ -16,6 +18,7 @@ import { catalogFor } from '../../../../server/messages/catalog';
 import { StateHost } from '../../../../components/states/StateHost';
 import { ClientPage } from '../../../../components/client/ClientPage';
 import type { ClientPageResult } from '../../../../components/client/client-page-model';
+import { clientLinkAllows } from '../../../../server/errors/client-link-throttle';
 import { reportRouteFailure } from '../../../../server/errors/route-failure';
 import { loadClientPage } from '../../../../server/sends/client-page';
 import { resolveRenderLink } from '../../../../server/sends/resolve';
@@ -31,6 +34,16 @@ export const metadata: Metadata = {
 
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  // EZD-2101: the page open takes one slot of the client links' per-address count before any read of the link. Past
+  // the limit, or when the count cannot be taken (fail closed), nothing is read and the page shows its failed-load
+  // state with Try again (whose call answers 429 until a slot frees).
+  let allowed = false;
+  try {
+    allowed = await clientLinkAllows(await headers());
+  } catch (e) {
+    await reportRouteFailure(e, '/c/[token]');
+  }
+  if (!allowed) return <ClientShell token={token} initial={null} />;
   let supplierNote: SupplierNoteView | null = null;
   try {
     supplierNote = await loadSupplierNote(token);
@@ -65,6 +78,10 @@ export default async function Page({ params }: { params: Promise<{ token: string
     }
   }
   if (renderLive) redirect(`/api/c/${encodeURIComponent(token)}`);
+  return <ClientShell token={token} initial={initial} />;
+}
+
+function ClientShell({ token, initial }: { token: string; initial: ClientPageResult | null }) {
   return (
     <MessagesProvider language="en" messages={catalogFor('client', 'en')}>
       <StateHost>

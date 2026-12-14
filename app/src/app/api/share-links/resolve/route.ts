@@ -5,12 +5,13 @@
 // share_link.viewed (the page open), at most once per link per hour (EZD-2006, in resolve_share_link).
 // EZD-1711 (AC-EZD-1711-3; Q-0795): a link of a company locked for not paying is 404 share_link_unavailable
 // ("This link isn't available.").
-// EZD-2006 (AC-EZD-2006-2): every call first takes a slot of the error tunnel's per-address throttle
-// (tunnelAllows, error_tunnel_take: 60 per address per rolling hour); past the limit it answers 429.
+// EZD-2006 (AC-EZD-2006-2), EZD-2101: every call first takes a slot of the client links' per-address count
+// (clientLinkAllows, client_link_take: 600 per address per rolling hour, apart from the error tunnel's 60); past the
+// limit it answers 429.
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../server/errors/route-failure';
-import { tunnelAllows } from '../../../../server/errors/tunnel-throttle';
+import { clientLinkAllows } from '../../../../server/errors/client-link-throttle';
 import { fail, SHARE_LINK_HEADERS } from '../../../../server/share-links/route-helpers';
 import { resolveShareLink } from '../../../../server/share-links/share-links';
 
@@ -22,7 +23,7 @@ const bodySchema = z.object({ token: z.string().max(64), view: z.boolean().optio
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    if (!(await tunnelAllows(request.headers, 1))) return fail(429, 'too_many_requests');
+    if (!(await clientLinkAllows(request.headers))) return fail(429, 'too_many_requests');
     let raw: unknown;
     try {
       raw = await request.json();

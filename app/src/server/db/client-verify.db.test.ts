@@ -37,11 +37,12 @@ holdJobQueueSharedForFile();
 
 const address = () => `198.19.${randomInt(0, 256)}.${randomInt(1, 255)}`;
 
-async function verify(token: string, body: unknown): Promise<Response> {
+// EZD-2101: wrong emails are counted per link and per address, so a test of the five passes one address.
+async function verify(token: string, body: unknown, ip = address()): Promise<Response> {
   return POST(
     new Request(`http://localhost:3000/api/c/${token}/verify-email`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-forwarded-for': address() },
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify(body),
     }),
     { params: Promise.resolve({ token }) },
@@ -123,12 +124,13 @@ describe('EZD-1210 verify the client email', () => {
 
   it('five wrong tries in an hour; the 6th is refused with no compare, even with the right email', async () => {
     const { id, token } = await clientSend(customerProject);
+    const ip = address();
     for (let i = 0; i < 5; i++) {
-      const res = await verify(token, { email: `wrong${i}@example.com` });
+      const res = await verify(token, { email: `wrong${i}@example.com` }, ip);
       expect(res.status).toBe(403);
     }
     expect(await attempts(id)).toBe(5);
-    const sixth = await verify(token, { email: 'jo@example.com' });
+    const sixth = await verify(token, { email: 'jo@example.com' }, ip);
     expect(sixth.status).toBe(429);
     expect(await errorCode(sixth)).toBe('client_verify_throttled');
     expect(await attempts(id)).toBe(5);
@@ -136,12 +138,15 @@ describe('EZD-1210 verify the client email', () => {
     // Tries older than an hour no longer count.
     await harnessSql()`update public.client_link_attempt set at = now() - interval '61 minutes'
       where sent_package_id = ${id}::uuid`;
-    expect((await verify(token, { email: 'jo@example.com' })).status).toBe(200);
+    expect((await verify(token, { email: 'jo@example.com' }, ip)).status).toBe(200);
   });
 
   it('parallel wrong tries still stop at five', async () => {
     const { id, token } = await clientSend(customerProject);
-    const res = await Promise.all(Array.from({ length: 8 }, (_, i) => verify(token, { email: `p${i}@example.com` })));
+    const ip = address();
+    const res = await Promise.all(
+      Array.from({ length: 8 }, (_, i) => verify(token, { email: `p${i}@example.com` }, ip)),
+    );
     const statuses = res.map((r) => r.status).sort();
     expect(statuses).toEqual([403, 403, 403, 403, 403, 429, 429, 429]);
     expect(await attempts(id)).toBe(5);

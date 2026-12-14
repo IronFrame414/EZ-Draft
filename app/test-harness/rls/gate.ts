@@ -268,6 +268,8 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
   },
   // EZD-143 D4, D11 (vault/plans/EZD-143.md): the error tunnel per-address count, anon only.
   { fn: 'error_tunnel_take', args: { p_ip_key: '0'.repeat(64), p_events: 1 } },
+  // EZD-2101: the client link routes' per-address count, anon only.
+  { fn: 'client_link_take', args: { p_ip_key: '0'.repeat(64), p_events: 1 } },
   // EZD-102 section 3 (vault/plans/EZD-102.md): the member's permission set, authenticated only.
   { fn: 'current_permissions', args: {} },
   // EZD-2156: who is calling, in one call (app user, company, membership, permissions), authenticated only.

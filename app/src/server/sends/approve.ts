@@ -72,6 +72,8 @@ export type ApproveInput = {
   timeZone: unknown;
   /** The request IP (eventLogIp), or null. */
   ip: string | null;
+  /** EZD-2101: the caller's address key (clientLinkKey), or null: wrong emails are counted per send and per key. */
+  ipKey?: string | null;
 };
 
 export type ApproveResult =
@@ -114,6 +116,8 @@ export async function approveSend(
       p_ip: input.ip,
       // A null set id is the check-only call (the generated type has no null).
       p_set_id: setId as string,
+      // EZD-2101: a null key is the count of calls with no address (the generated type has no null).
+      p_ip_key: (input.ipKey ?? null) as string,
     });
 
   const check = await call(null);

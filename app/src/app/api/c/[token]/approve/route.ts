@@ -7,11 +7,11 @@
 // wrong email; 429 client_verify_throttled past five wrong tries in an hour; 409 selection_locked when the send is
 // already approved, approval_superseded when a newer version was sent, approval_needs_choice when no selection is
 // chosen; 200 `{ approval: { printedName, approvedAt, timeZone, items } }`. Like the page's read it first takes a
-// slot of the error tunnel's per-address throttle (429 past it). Every answer is no-store, no-referrer and noindex.
+// slot of the client links' per-address throttle (429 past it). Every answer is no-store, no-referrer and noindex.
 // EZD-1212: after a 200 the job runner is started, so the Selections PDF job the approval queued runs right away.
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
-import { tunnelAllows } from '../../../../../server/errors/tunnel-throttle';
+import { clientLinkAllows, clientLinkKey } from '../../../../../server/errors/client-link-throttle';
 import { eventLogIp } from '../../../../../server/events/event-log';
 import { kickJobRunner } from '../../../../../server/jobs/kick';
 import { approveSend, SIGNATURE_MAX_BYTES } from '../../../../../server/sends/approve';
@@ -62,7 +62,7 @@ function parseBody(body: unknown): Body | null {
 
 export async function POST(request: Request, ctx: { params: Promise<{ token: string }> }): Promise<Response> {
   try {
-    if (!(await tunnelAllows(request.headers, 1))) return fail(429, 'too_many_requests');
+    if (!(await clientLinkAllows(request.headers))) return fail(429, 'too_many_requests');
     const { token } = await ctx.params;
     let body: unknown;
     try {
@@ -74,7 +74,12 @@ export async function POST(request: Request, ctx: { params: Promise<{ token: str
     }
     const parsed = parseBody(body);
     if (!parsed) return fail(400, 'invalid_input');
-    const r = await approveSend(token, { ...parsed, ip: eventLogIp(request.headers) });
+    // EZD-2101: wrong emails are counted for this link and this address together.
+    const r = await approveSend(token, {
+      ...parsed,
+      ip: eventLogIp(request.headers),
+      ipKey: clientLinkKey(request.headers),
+    });
     if (r.status === 'not_found') return fail(404, 'share_link_not_found');
     if (r.status === 'invalid') return fail(400, 'invalid_input');
     if (r.status === 'mismatch') return fail(403, 'client_email_mismatch');
