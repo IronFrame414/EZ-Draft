@@ -920,7 +920,8 @@
     "EZD-2159",
     "EZD-2097",
     "EZD-2090",
-    "EZD-2091"
+    "EZD-2091",
+    "EZD-2157"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5662,6 +5663,14 @@
       "ts": "2026-12-14T11:20:20Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2157",
+      "title": "Fix: the Projects page reads its first page of projects and the counts on the server, not after the page loads",
+      "commit": "4cc608d49",
+      "ts": "2026-12-14T12:21:36Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6527,27 +6536,6 @@
     }
   },
   "running": {
-    "EZD-2157": {
-      "lane": 3,
-      "title": "Fix: the Projects page reads its first page of projects and the counts on the server, not after the page loads",
-      "started": "2026-12-14T09:06:13Z",
-      "develop": "2dcecdd9f",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 4586,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 11459,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 88708,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2158": {
       "lane": 1,
       "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
@@ -6557,6 +6545,27 @@
       "groups": [
         {
           "pgid": 95377,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 16904,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2098": {
+      "lane": 2,
+      "title": "Fix: the tablet bar duplicate test (EZD-217 B4 @ipad) places and reads the duplicated wall only after the view has settled",
+      "started": "2026-12-14T11:20:27Z",
+      "develop": "e5c1d0814",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 49769,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 15911,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
@@ -6875,6 +6884,6 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-13T11:44:37Z",
+  "backups_checked_at": "2026-12-14T11:45:03Z",
   "interrupted": {}
 }
