@@ -5682,7 +5682,21 @@
       "lane": 2
     }
   ],
-  "set_aside": {},
+  "set_aside": {
+    "EZD-2158": {
+      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
+      "ts": "2026-12-14T14:05:20Z",
+      "reason": "check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry)",
+      "detail": ": 7680,\n  stencilZFail: 7680,\n  stencilZPass: 7680,\n  stencilWrite: false,\n  clippingPlanes: null,\n  clipIntersection: false,\n  clipShadows: false,\n  shadowSide: null,\n  colorWrite: true,\n  precision: null,\n  polygonOffset: false,\n  polygonOffsetFactor: 0,\n  polygonOffsetUnits: 0,\n  dithering: false,\n  alphaToCoverage: false,\n  premultipliedAlpha: false,\n  forceSinglePass: false,\n  allowOverride: true,\n  visible: true,\n  toneMapped: true,\n  userData: {},\n  version: 0,\n  _alphaTest: 0,\n  isMeshStandardMaterial: true,\n  defines: { STANDARD: '' },\n  color: Color { isColor: true, r: 1, g: 1, b: 1 },\n  roughness: 0.9,\n  metalness: 0,\n  map: null,\n  lightMap: null,\n  lightMapIntensity: 1,\n  aoMap: null,\n  aoMapIntensity: 1,\n  emissive: Color { isColor: true, r: 0, g: 0, b: 0 },\n  emissiveIntensity: 1,\n  emissiveMap: null,\n  bumpMap: null,\n  bumpScale: 1,\n  normalMap: null,\n  normalMapType: 0,\n  normalScale: Vector2 { x: 1, y: 1 },\n  displacementMap: null,\n  displacementScale: 1,\n  displacementBias: 0,\n  roughnessMap: null,\n  metalnessMap: null,\n  alphaMap: null,\n  envMap: null,\n  envMapRotation: Euler { isEuler: true, _x: 0, _y: 0, _z: 0, _order: 'XYZ' },\n  envMapIntensity: 1,\n  wireframe: false,\n  wireframeLinewidth: 1,\n  wireframeLinecap: 'round',\n  wireframeLinejoin: 'round',\n  flatShading: false,\n  fog: true\n}\nstderr | src/lazy/exporters/usdz.test.ts > EZD-1014 USDZ export > is in metres with Y up, and a 120\" wall spans 3.048 m in its points\nTHREE.USDZExporter: USDZ does not support double sided materials MeshStandardMaterial {\n  isMaterial: true,\n  uuid: '0d44d961-af60-48bd-8ca4-39fa4f4a116f',\n  name: '',\n  type: 'MeshStandardMaterial',\n  blending: 1,\n  side: 2,\n  vertexColors: false,\n  opacity: 1,\n  transparent: false,\n  alphaHash: false,\n  blendSrc: 204,\n  blendDst: 205,\n  blendEquation: 100,\n  blendSrcAlpha: null,\n  blendDstAlpha: null,\n  blendEquationAlpha: null,\n  blendColor: Color { isColor: true, r: 0, g: 0, b: 0 },\n  blendAlpha: 0,\n  depthFunc: 3,\n  depthTest: true,\n  depthWrite: true,\n  stencilWriteMask: 255,\n  stencilFunc: 519,\n  stencilRef: 0,\n  stencilFuncMask: 255,\n  stencilFail: 7680,\n  stencilZFail: 7680,\n  stencilZPass: 7680,\n  stencilWrite: false,\n  clippingPlanes: null,\n  clipIntersection: false,\n  clipShadows: false,\n  shadowSide: null,\n  colorWrite: true,\n  precision: null,\n  polygonOffset: false,\n  polygonOffsetFactor: 0,\n  polygonOffsetUnits: 0,\n  dithering: false,\n  alphaToCoverage: false,\n  premultipliedAlpha: false,\n  forceSinglePass: false,\n  allowOverride: true,\n  visible: true,\n  toneMapped: true,\n  userData: {},\n  version: 0,\n  _alphaTest: 0,\n  isMeshStandardMaterial: true,\n  defines: { STANDARD: '' },\n  color: Color { isColor: true, r: 1, g: 1, b: 1 },\n  roughness: 0.9,\n  metalness: 0,\n  map: null,\n  lightMap: null,\n  lightMapIntensity: 1,\n  aoMap: null,\n  aoMapIntensity: 1,\n  emissive: Color { isColor: true, r: 0, g: 0, b: 0 },\n  emissiveIntensity: 1,\n  emissiveMap: null,\n  bumpMap: null,\n  bumpScale: 1,\n  normalMap:",
+      "branch": "t/EZD-2158",
+      "worktree": ".claude/worktrees/EZD-2158",
+      "for": "overwatch",
+      "assessment": "",
+      "assessed": true,
+      "attempt": 3,
+      "tries": 3
+    }
+  },
   "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
@@ -5828,7 +5842,7 @@
     "EZD-2151": 2,
     "EZD-2155": 1,
     "EZD-2147": 1,
-    "EZD-2158": 2,
+    "EZD-2158": 3,
     "EZD-2157": 1,
     "EZD-2098": 1
   },
@@ -6526,9 +6540,9 @@
       "model": "claude-opus-5-5"
     },
     "EZD-2158": {
-      "ts": "2026-12-14T06:15:02Z",
-      "reason": "check still red after 2 fix rounds",
-      "try": 2,
+      "ts": "2026-12-14T14:04:50Z",
+      "reason": "check red after merging newer develop",
+      "try": 3,
       "model": "claude-fable-5-2"
     },
     "EZD-2157": {
@@ -6545,27 +6559,6 @@
     }
   },
   "running": {
-    "EZD-2158": {
-      "lane": 1,
-      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
-      "started": "2026-12-14T10:32:58Z",
-      "develop": "93fc79cee",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 95377,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 16904,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 4830,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2099": {
       "lane": 3,
       "title": "Fix: when the live channel reports it has joined, supplier markup reads the order report job once more, so progress written while joining is not lost",
@@ -6579,6 +6572,23 @@
         },
         {
           "pgid": 72360,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 46561,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2100": {
+      "lane": 2,
+      "title": "Fix: the client link page has room under its 200,000-byte first-load budget, so a few bytes of build difference no longer fail the size check on the GitHub runner",
+      "started": "2026-12-14T13:19:24Z",
+      "develop": "645390f82",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 40116,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
