@@ -10,6 +10,10 @@
 // EZD-1713 (AC-EZD-1713-1; Settled "Onboarding steps"): a new company's owner (Company settings switch) whose
 // company still has an onboarding step is sent to /onboarding. The step is read only when billing is on (sign-up is
 // closed otherwise, so no company can be in onboarding), together with the other two reads.
+// EZD-2157 (AC-EZD-2157-1, -4; hand-test 2026-12-13): the first page of projects and the tab counts are read here,
+// started together with the other reads, and handed to the list, so the browser makes no list or counts request
+// on first load. They reach the client only for a user with View projects (the permission both routes ask
+// for); a failed read is reported and the browser loads that part itself.
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactElement } from 'react';
@@ -26,6 +30,11 @@ import { pageMessages } from '../../server/messages/page-messages';
 import { loadOnboardingStep } from '../../server/onboarding/onboarding';
 import { can } from '../../server/permissions';
 import { loadProjectsAccount } from '../../server/projects/account';
+import {
+  firstLoadOf,
+  readFirstProjectCounts,
+  readFirstProjectPage,
+} from '../../server/projects/first-load';
 import { settingsPermissionContext } from '../../server/settings/shell-data';
 import { valueOf } from '../../server/settled';
 import styles from '../../components/projects/Projects.module.css';
@@ -39,10 +48,12 @@ export default async function ProjectsPage(): Promise<ReactElement> {
   // so both reads start together and the page waits for the slower one, not for their sum. The answers are taken in
   // the old order (server/settled.ts), so a failed permission load is still reported when the account read fails.
   const client = createSessionClient();
-  const [ctxRead, accountRead, stepRead] = await Promise.allSettled([
+  const [ctxRead, accountRead, stepRead, pageRead, countsRead] = await Promise.allSettled([
     settingsPermissionContext(),
     loadProjectsAccount(client, session),
     billingEnabled() ? loadOnboardingStep(client) : Promise.resolve(null),
+    readFirstProjectPage(client),
+    readFirstProjectCounts(client),
   ]);
   const ctx = valueOf(ctxRead);
   // A failed step read shows Projects (reported below); it never blocks the page.
@@ -63,6 +74,16 @@ export default async function ProjectsPage(): Promise<ReactElement> {
     });
   }
   const allowed = ctx === 'failed' || can(ctx, 'view_projects');
+  // EZD-2157: the server's list goes only to a user known to hold View projects; after a failed permission load
+  // the routes answer, as before.
+  const mayList = ctx !== 'failed' && can(ctx, 'view_projects');
+  const initial = mayList ? firstLoadOf(pageRead, countsRead) : null;
+  if (mayList && (pageRead.status === 'rejected' || countsRead.status === 'rejected')) {
+    await reportError(new Error('home_projects_load_failed'), {
+      source: 'function',
+      location: 'home.projects',
+    });
+  }
   const showSettings = ctx !== 'failed' && mayOpenSettings((p) => can(ctx, p));
   const canCreate = ctx !== 'failed' && can(ctx, 'create_projects');
   // EZD-301 (S02 Permissions): starting from a file also needs Edit model (every import review action does).
@@ -90,6 +111,7 @@ export default async function ProjectsPage(): Promise<ReactElement> {
               canEdit={canEdit}
               canDelete={canDelete}
               canMeasure={canMeasure}
+              initial={initial}
             />
           ) : (
             <ProjectsNoAccessView account={account} />

@@ -12,6 +12,9 @@
 // EZD-120c Build step 9 (vault/plans/EZD-120c.md; Q-0500): after a create, the new project opens in the editor.
 // EZD-124 (S01 Card overflow menu; Q-0702): the Archived tab, and each card's three-dot menu for a user with Edit
 // model or Delete projects; after a change the list and counts reload, a failed change shows a toast.
+// EZD-2157 (AC-EZD-2157-1, -3): the page hands over the first page and the counts it read on the server
+// (`initial`), so the first cards and counts show with no request from the browser; every later load is the
+// store's, as before.
 import {
   useEffect,
   useRef,
@@ -32,6 +35,7 @@ import {
   createProjectListStore,
   projectHttpApi,
   connectLockEvents,
+  type ProjectListInitial,
   type ProjectListState,
 } from '../../lib/projects/projects-store';
 import { useT } from '../../lib/messages';
@@ -357,6 +361,13 @@ export function ProjectsBoard({
   );
 }
 
+// EZD-2157: the server reads this view has already shown once. Back and Forward show the page from the
+// browser's copy of the last server answer, so its `initial` can be old (a project made or changed since): the
+// same `initial` seen again still shows at once, and the list and counts are then read again, as the page did
+// on every mount before. Noted a moment after the first mount, so React's development double mount is not a
+// second showing.
+const shownInitials = new WeakSet<ProjectListInitial>();
+
 export function ProjectsView({
   account,
   canCreate,
@@ -364,6 +375,7 @@ export function ProjectsView({
   canEdit = false,
   canDelete = false,
   canMeasure = false,
+  initial = null,
 }: {
   account: ProjectsAccount;
   canCreate: boolean;
@@ -372,15 +384,22 @@ export function ProjectsView({
   canDelete?: boolean;
   /** EZD-1419: the card menu offers Field measure (Send field measurement or Approve field measurements). */
   canMeasure?: boolean;
+  /** EZD-2157: the first page and counts read on the server; absent or a null part is loaded by the browser. */
+  initial?: ProjectListInitial | null;
 }): ReactElement {
   const router = useRouter();
   const t = useT();
   const toast = useToast();
-  const [store] = useState(() => createProjectListStore(projectHttpApi));
+  const [first] = useState(initial);
+  const [store] = useState(() => createProjectListStore(projectHttpApi, undefined, first));
   useEffect(() => {
     store.start();
+    if (first !== null) {
+      if (shownInitials.has(first)) store.refresh();
+      else queueMicrotask(() => shownInitials.add(first));
+    }
     return () => store.dispose();
-  }, [store]);
+  }, [store, first]);
   // EZD-2148 (AC-EZD-2148-2): a lock taken or released by another member shows on its card without a reload.
   useEffect(
     () =>

@@ -204,6 +204,10 @@ const S01: Case[] = [
       await signInAs((await ownerMember(tenant)).email);
       const release = await hold(page, (url) => url.pathname === '/api/projects');
       await page.goto('/');
+      // EZD-2157: the first page comes with the page; a load made on the page (a tab change) shows the skeletons.
+      await expect(tid(page, 'project-card')).toHaveCount(5);
+      await tid(page, 'projects-tab-archived').click();
+      await tid(page, 'projects-tab-all').click();
       await expect(tid(page, 'projects-skeleton')).toHaveCount(6);
       release();
       await expect(tid(page, 'projects-skeleton')).toHaveCount(0);
@@ -220,6 +224,10 @@ const S01: Case[] = [
       const isList = (url: URL) => url.pathname === '/api/projects';
       await page.route(isList, fail500);
       await page.goto('/');
+      // EZD-2157: the first page comes with the page; a load made on the page (a tab change) fails here.
+      await expect(tid(page, 'project-card')).toHaveCount(5);
+      await tid(page, 'projects-tab-archived').click();
+      await tid(page, 'projects-tab-all').click();
       const banner = tid(page, 'projects-error');
       await expect(banner).toContainText('Projects could not load');
       await page.unroute(isList);

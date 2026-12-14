@@ -180,6 +180,12 @@ test.describe('EZD-117b Projects header, search and states', () => {
       },
     );
     await page.goto('/');
+    // EZD-2157: the first page comes with the page (no request, no skeletons); a load made on the page (a tab
+    // change) shows them.
+    await expect(page.getByTestId('project-card')).toHaveCount(5);
+    await expect(page.getByTestId('projects-skeleton')).toHaveCount(0);
+    await page.getByTestId('projects-tab-archived').click();
+    await page.getByTestId('projects-tab-all').click();
     await expect(page.getByTestId('projects-skeleton')).toHaveCount(6);
     await expect(page.getByTestId('projects-skeleton').first()).toBeVisible();
     release();
@@ -204,6 +210,10 @@ test.describe('EZD-117b Projects header, search and states', () => {
       }),
     );
     await page.goto('/');
+    // EZD-2157: the first page comes with the page; a load made on the page (a tab change) fails here.
+    await expect(page.getByTestId('project-card')).toHaveCount(5);
+    await page.getByTestId('projects-tab-archived').click();
+    await page.getByTestId('projects-tab-all').click();
     const banner = page.getByTestId('projects-error');
     await expect(banner).toContainText('Projects could not load');
     await expect(banner.getByRole('button', { name: 'Retry' })).toBeVisible();

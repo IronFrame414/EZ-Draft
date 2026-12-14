@@ -178,6 +178,9 @@ describe('EZD-296 sources bucket limits', () => {
         },
       },
       body,
+      // EZD-2157: the body waits for Storage's answer to the head (at most 30 s, then it goes out as before), so
+      // a slow answer on a loaded Mac no longer loses the refusal behind megabytes of unread body.
+      { headFirstMs: 30000 },
     );
     return { answer, sent: body.sent() };
   };

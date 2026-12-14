@@ -98,7 +98,9 @@ test.describe('EZD-117a Projects page', () => {
   // EZD-117b plan section 4 E4 (Q-0450 (a)): recorded with apiRequests (page.on('request')); EZD-353 T1 (traffic.spec.ts)
   // proves captureTraffic counts the same requests. Source: AC-EZD-117a-2; EZD-117a ticket row; EZD-110b D16 (two
   // notification GETs when the user channel subscribes); hub.ts header (token on first connect only); Q-0450 (a).
-  test("EZD-117a B1 two data requests: 200 projects load 48 cards from /api/projects and /api/projects/counts, plus the bell's mount requests (/api/notifications twice, /api/realtime/token once), and nothing else", async ({
+  // EZD-2157 (AC-EZD-2157-1): the first page and the counts are read on the server, so the two data requests are
+  // gone from the browser; the bell's mount requests are all that is left.
+  test("EZD-117a B1 no data request (EZD-2157): 200 projects show 48 cards with no /api/projects or /api/projects/counts request, only the bell's mount requests (/api/notifications twice, /api/realtime/token once), and nothing else", async ({
     page,
     signInAs,
   }) => {
@@ -115,8 +117,6 @@ test.describe('EZD-117a Projects page', () => {
     expect(urls.map((u) => new URL(u).pathname).sort()).toEqual([
       '/api/notifications',
       '/api/notifications',
-      '/api/projects',
-      '/api/projects/counts',
       '/api/realtime/token',
     ]);
     await expect(page.getByTestId('projects-more')).toHaveCount(1);
@@ -170,12 +170,14 @@ test.describe('EZD-117a Projects page', () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.waitForTimeout(500);
     const paths = urls.map((u) => new URL(u).pathname);
-    expect(paths.filter((p) => p === '/api/projects')).toHaveLength(5);
-    expect(paths.filter((p) => p === '/api/projects/counts')).toHaveLength(1);
+    // EZD-2157 (AC-EZD-2157-1, -3): the first page and the counts come with the page; the four later pages are
+    // the client loader's.
+    expect(paths.filter((p) => p === '/api/projects')).toHaveLength(4);
+    expect(paths.filter((p) => p === '/api/projects/counts')).toHaveLength(0);
     expect(urls.filter((u) => new URL(u).searchParams.has('after'))).toHaveLength(4);
     expect(paths.filter((p) => p === '/api/notifications')).toHaveLength(2);
     expect(paths.filter((p) => p === '/api/realtime/token')).toHaveLength(1);
-    expect(urls).toHaveLength(9);
+    expect(urls).toHaveLength(7);
   });
 
   test('EZD-117a B5 tabs, counts, sort and card content on fixture S', async ({

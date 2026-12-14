@@ -188,6 +188,8 @@ test.describe('EZD-134 app-shell cache and device storage', () => {
     });
     await page.goto('/');
     await expect(page.getByTestId('projects-unsynced')).toBeVisible();
+    // EZD-2157: the first counts come with the page, so the counts read is one made on the page (a search).
+    await page.getByTestId('projects-search').fill('a');
     await expect.poll(() => newer).toBeGreaterThan(0);
     // Outdated, but one edit is still queued: no prompt over more than one read of the count.
     await page.waitForTimeout(MORE_THAN_ONE_POLL_MS);

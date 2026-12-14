@@ -13,6 +13,9 @@
 // LOCK_HOLDER_IDS_MAX ids per request) and sets each card's lockHolder, without reloading the page; a failed
 // read changes nothing (the next one tries again), and an answer that comes back after the cards changed is
 // dropped.
+// EZD-2157 (AC-EZD-2157-1, -3): with `initial` (the first page and the counts the Projects page read on the
+// server) the store starts ready and start() fetches only the part that is missing (a server read that failed).
+// Every later load (tab, sort, search, scroll, retry, reset, refresh) is unchanged.
 import {
   LOCK_HOLDER_IDS_MAX,
   SEARCH_DEBOUNCE_MS,
@@ -53,6 +56,9 @@ export type ProjectListState = {
   search: string;
 };
 
+// EZD-2157: the server's first read; a null part is loaded by the browser.
+export type ProjectListInitial = { page: ProjectPage | null; counts: ProjectCounts | null };
+
 export type ProjectListStore = {
   get(): ProjectListState;
   subscribe(cb: () => void): () => void;
@@ -85,18 +91,25 @@ const isAbort = (e: unknown) => e instanceof Error && e.name === 'AbortError';
 export function createProjectListStore(
   api: ProjectListApi,
   timers: SearchTimers = defaultTimers,
+  initial: ProjectListInitial | null = null,
 ): ProjectListStore {
+  const firstPage = initial?.page ?? null;
+  const firstCounts = initial?.counts ?? null;
   let state: ProjectListState = {
-    status: 'loading',
+    status: firstPage === null ? 'loading' : 'ready',
     tab: 'all',
     sort: 'edited',
-    items: [],
-    next: null,
+    items: firstPage === null ? [] : firstPage.items,
+    next: firstPage === null ? null : firstPage.next,
     moreStatus: 'idle',
-    counts: null,
-    countsStatus: 'loading',
+    counts: firstCounts,
+    countsStatus: firstCounts === null ? 'loading' : 'ready',
     search: '',
   };
+  // EZD-2157: true while the page (the counts) on screen is still the server's first read; start() then asks
+  // for nothing. Any load ends it.
+  let pageFresh = firstPage !== null;
+  let countsFresh = firstCounts !== null;
   const listeners = new Set<() => void>();
   let started = false;
   // One controller for the page and more loads, one for the counts.
@@ -127,6 +140,7 @@ export function createProjectListStore(
   }
 
   function loadPage() {
+    pageFresh = false;
     pageCtl?.abort();
     const ctl = new AbortController();
     pageCtl = ctl;
@@ -144,6 +158,7 @@ export function createProjectListStore(
   }
 
   function loadCounts() {
+    countsFresh = false;
     countsCtl?.abort();
     const ctl = new AbortController();
     countsCtl = ctl;
@@ -193,8 +208,10 @@ export function createProjectListStore(
     start() {
       if (started) return;
       started = true;
-      loadPage();
-      loadCounts();
+      // The server's first page needs no request, only the controller the scroll loads run under.
+      if (pageFresh) pageCtl = new AbortController();
+      else loadPage();
+      if (!countsFresh) loadCounts();
     },
     setTab(tab) {
       if (tab === state.tab) return;
