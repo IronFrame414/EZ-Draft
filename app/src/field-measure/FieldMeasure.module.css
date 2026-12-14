@@ -507,11 +507,19 @@
   font-size: var(--ez-text-12);
 }
 
-/* EZD-2026 (Q-0904 A; audit A7): on a wide screen (at least 1024 px wide and wider than tall, e.g. an iPad held
-   sideways) the drawing sits on the left and the room chips, wall and ceiling fields, hint line and keypad on the
-   right, all on screen with no page scroll. The phone board's parts and order are kept inside each column. Below
-   this width, or on a screen taller than wide, nothing here applies and the phone layout is unchanged. */
-@media (min-width: 1024px) and (orientation: landscape) {
+/* EZD-2026 (Q-0904 A; audit A7), EZD-2142 (Q-0927; audit A5): on a wide screen the drawing sits on the left and the
+   room chips, wall and ceiling fields, hint line and keypad on the right, all on screen with no page scroll. The
+   phone board's parts and order are kept inside each column. Wide is an iPad either way up (at least 744 px wide
+   and 744 px tall, the same sizes that get the full shell, lib/device/device-layout.ts) and, as before EZD-2142, any
+   screen at least 1024 px wide that is wider than tall. Anything else, a phone also when held sideways, keeps the
+   phone layout unchanged. */
+@media (min-width: 744px) and (min-height: 744px), (min-width: 1024px) and (orientation: landscape) {
+  /* The right column: 400 px from 1000 px wide (as EZD-2026), narrower on an upright iPad so the drawing keeps
+     more than half the width (320 px at 744 to 800 px wide; keypad keys are then 56 px wide). */
+  .screen {
+    --fm-side: clamp(320px, 40vw, 400px);
+  }
+
   /* The phone frame's scrolling main holds the screen and the disclaimer line; the screen takes what the line
      leaves, so the page never scrolls. */
   main:has(> .screen) {
@@ -530,7 +538,7 @@
 
   .header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-columns: minmax(0, 1fr) var(--fm-side);
     column-gap: 16px;
     align-items: center;
   }
@@ -565,7 +573,7 @@
     flex: 1 1 auto;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-columns: minmax(0, 1fr) var(--fm-side);
     grid-template-rows: auto auto auto minmax(0, 1fr);
     gap: 10px 16px;
     padding: 10px 16px 16px;

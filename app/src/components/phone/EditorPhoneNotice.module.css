@@ -27,3 +27,27 @@
   outline: 2px solid var(--ez-cobalt);
   outline-offset: 2px;
 }
+
+/* EZD-2144 (Q-0929): the two ways out under the notice, Open field pack and Projects; each a 44 px tap area. */
+.links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0 16px 16px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--ez-touch-target);
+  min-height: var(--ez-touch-target);
+  font-size: var(--ez-text-15);
+  font-weight: 600;
+  color: var(--ez-cobalt-link);
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}

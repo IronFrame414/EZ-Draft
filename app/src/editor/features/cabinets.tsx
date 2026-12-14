@@ -5,10 +5,13 @@
 // - EZD-406 (S04 Layout "Inspector 336px: selected box"): the box inspector takes the inspector place;
 // - the cabinet run status readouts sit in the status bar's start;
 // - EZD-1986 (audit F9): the pressed Cabinets tool shows no tooltip over the library (railClass).
+// - EZD-2155 (S04 States "Empty wall"; AC-EZD-2155-1, -2): with no run, the see-through screen reads the plan under
+//   it through `planTarget`: the model point under a drop or a click, and the plan's selection (the wall to fill).
 // The four parts share one cabinet selection per model session; leaving the tool drops it (as before EZD-406).
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
 import { withScreenMessages } from '../../lib/messages/screen-messages';
+import type { CabinetPlanTarget } from '../cabinets/cabinet-start';
 import {
   createCabinetSelectionStore,
   type CabinetSelectionStore,
@@ -18,7 +21,7 @@ import type { EditorSession } from '../editor-session';
 import { lazyPart } from '../shared/lazy-part';
 import { editorDefaults, useDefault } from '../shared/use-default';
 import styles from './cabinets.module.css';
-import type { EditorFeature, EditorFeatureContext } from './types';
+import type { EditorFeature, EditorFeatureContext, FeatureReady } from './types';
 
 // EZD-404 (11 Budgets; 11 rule 7): the cabinet run screen loads when the Cabinets tool is first turned on.
 const cabinetRunModule = lazyModule(() =>
@@ -45,10 +48,35 @@ function selectionOf(store: Store): CabinetSelectionStore {
 
 type PartProps = { ctx: EditorFeatureContext; store: Store };
 
+// EZD-2155: the plan under the empty cabinet screen. A pointer position is read against the canvas region, the frame
+// the plan's own screen points are in.
+export function cabinetPlanTarget(
+  controllers: Pick<FeatureReady['controllers'], 'plan' | 'selection'>,
+  regionRect: () => { left: number; top: number } | null = () =>
+    document.querySelector('[data-shell-region="canvas"]')?.getBoundingClientRect() ?? null,
+): CabinetPlanTarget {
+  const { plan, selection } = controllers;
+  return {
+    pointAt: (clientX, clientY) => {
+      const r = regionRect();
+      return r === null ? null : plan.handle.screenToModel({ x: clientX - r.left, y: clientY - r.top });
+    },
+    pixelsPerInch: () => plan.handle.getPixelsPerInch(),
+    selectedIds: () => selection.getUi().ids,
+    subscribe: (listener) => selection.subscribe(listener),
+    select: (ids) => selection.select(ids),
+  };
+}
+
 function CabinetRunOverlay({ ctx, store }: PartProps): ReactNode {
   // EZD-407: the Defaults "Cabinet fit" tolerance for the fit chip. EZD-408, EZD-1614: the lazy screen reads the
   // "Cabinet auto-fill increment" and the tile takeoff Defaults itself from `defaults`.
   const fitTolerance = useDefault(ctx.defaults, editorDefaults.fitTolerance);
+  const controllers = ctx.ready?.controllers;
+  const planTarget = useMemo(
+    () => (controllers === undefined ? undefined : cabinetPlanTarget(controllers)),
+    [controllers],
+  );
   // EZD-405: boxes are edited here with Edit model and the lock. EZD-734: the project, for the tile sign-off line.
   return (
     <LazyCabinetRun
@@ -59,6 +87,7 @@ function CabinetRunOverlay({ ctx, store }: PartProps): ReactNode {
       fitTolerance={fitTolerance}
       defaults={ctx.defaults}
       projectId={ctx.projectId}
+      planTarget={planTarget}
     />
   );
 }

@@ -9,16 +9,24 @@
 // EZD-118 Build step 11 (vault/plans/EZD-118.md Decided "`reset()`"; Q-0394): back to All, Last edited and no
 // search after a create, with a fresh page and counts; the old counts stay until the new ones arrive.
 // EZD-124: refresh() reloads the page and the counts in place after a card menu change.
+// EZD-2148 (Q-0934; AC-EZD-2148-2): refreshLocks() reads the lock holders of the cards on screen again (at most
+// LOCK_HOLDER_IDS_MAX ids per request) and sets each card's lockHolder, without reloading the page; a failed
+// read changes nothing (the next one tries again), and an answer that comes back after the cards changed is
+// dropped.
 import {
+  LOCK_HOLDER_IDS_MAX,
   SEARCH_DEBOUNCE_MS,
+  lockHoldersUrl,
   projectCountsUrl,
   projectsUrl,
   type ProjectCounts,
+  type ProjectLockHolder,
   type ProjectPage,
   type ProjectSort,
   type ProjectSummary,
   type ProjectTab,
 } from './projects';
+import type { RealtimeHub } from '../realtime/hub';
 
 export type ProjectListApi = {
   fetchPage(
@@ -26,6 +34,11 @@ export type ProjectListApi = {
     signal: AbortSignal,
   ): Promise<ProjectPage>;
   fetchCounts(signal: AbortSignal, search?: string): Promise<ProjectCounts>;
+  // EZD-2148: other members' locks on the given projects, by project id.
+  fetchLockHolders?(
+    ids: readonly string[],
+    signal: AbortSignal,
+  ): Promise<Record<string, ProjectLockHolder>>;
 };
 
 export type ProjectListState = {
@@ -53,6 +66,7 @@ export type ProjectListStore = {
   retry(): void;
   reset(): void;
   refresh(): void;
+  refreshLocks(): void;
   dispose(): void;
 };
 
@@ -88,6 +102,7 @@ export function createProjectListStore(
   // One controller for the page and more loads, one for the counts.
   let pageCtl: AbortController | null = null;
   let countsCtl: AbortController | null = null;
+  let locksCtl: AbortController | null = null;
   let seq = 0;
   let countsSeq = 0;
   let timer: unknown = null;
@@ -272,8 +287,40 @@ export function createProjectListStore(
       loadPage();
       loadCounts();
     },
+    refreshLocks() {
+      const fetchLockHolders = api.fetchLockHolders;
+      if (!started || !fetchLockHolders || state.status !== 'ready' || state.items.length === 0)
+        return;
+      locksCtl?.abort();
+      const ctl = new AbortController();
+      locksCtl = ctl;
+      const items = state.items;
+      const ids = items.map((i) => i.id);
+      const chunks: string[][] = [];
+      for (let i = 0; i < ids.length; i += LOCK_HOLDER_IDS_MAX) {
+        chunks.push(ids.slice(i, i + LOCK_HOLDER_IDS_MAX));
+      }
+      Promise.all(chunks.map((c) => fetchLockHolders(c, ctl.signal))).then(
+        (parts) => {
+          if (ctl.signal.aborted || state.items !== items) return;
+          const holders: Record<string, ProjectLockHolder> = Object.assign({}, ...parts);
+          let changed = false;
+          const next = items.map((item) => {
+            const h = holders[item.id] ?? null;
+            const was = item.lockHolder ?? null;
+            if (h?.name === was?.name && h?.initials === was?.initials) return item;
+            changed = true;
+            return { ...item, lockHolder: h };
+          });
+          if (changed) set({ items: next });
+        },
+        () => {},
+      );
+    },
     dispose() {
       clearTimer();
+      locksCtl?.abort();
+      locksCtl = null;
       started = false;
       seq++;
       pageCtl?.abort();
@@ -283,6 +330,51 @@ export function createProjectListStore(
     },
   };
   return store;
+}
+
+// EZD-2148 (AC-EZD-2148-2; Q-0814 rule 11, no polling): a lock taken or released by another member reaches the
+// page as project_lock.changed on the viewer's user channel (…_project_card_lock_holder.sql). Once the page has
+// loaded and is idle (deps.schedule), the Realtime hub is loaded (not in the first load) and the user channel's
+// project_lock.changed and every later resync (a reconnect) call refreshLocks(). The resync of the first join is
+// skipped: the page has just loaded its cards with their holders, and the page load makes no other request than
+// its own two and the bell's (AC-EZD-117a-2). A failed download leaves the cards as loaded. Returns the stop.
+export type LockEventDeps = {
+  loadHub: () => Promise<Pick<RealtimeHub, 'user'>>;
+  schedule: (run: () => void) => () => void;
+};
+
+export function connectLockEvents(
+  store: Pick<ProjectListStore, 'refreshLocks'>,
+  deps: LockEventDeps,
+): () => void {
+  let live = true;
+  let detach: (() => void) | null = null;
+  const cancel = deps.schedule(() => {
+    deps.loadHub().then(
+      (hub) => {
+        if (!live) return;
+        const h = hub.user();
+        const offEvent = h.on('project_lock.changed', () => store.refreshLocks());
+        let joined = false;
+        const offResync = h.onResync(() => {
+          if (joined) store.refreshLocks();
+          joined = true;
+        });
+        detach = () => {
+          offEvent();
+          offResync();
+          h.release();
+        };
+      },
+      () => {},
+    );
+  });
+  return () => {
+    live = false;
+    cancel();
+    detach?.();
+    detach = null;
+  };
 }
 
 export const projectHttpApi: ProjectListApi = {
@@ -303,5 +395,14 @@ export const projectHttpApi: ProjectListApi = {
     });
     if (res.status !== 200) throw new Error('project_counts_load_failed');
     return (await res.json()) as ProjectCounts;
+  },
+  async fetchLockHolders(ids, signal) {
+    const res = await fetch(lockHoldersUrl(ids), {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal,
+    });
+    if (res.status !== 200) throw new Error('project_lock_holders_load_failed');
+    return ((await res.json()) as { holders: Record<string, ProjectLockHolder> }).holders;
   },
 };

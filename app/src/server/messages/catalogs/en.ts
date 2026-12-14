@@ -252,6 +252,9 @@ export const en = {
     'Editing is done on an iPad or a computer. Open this project there.',
   // EZD-1013 (S07 Layout phone; board S17c; vault/build/assumptions/EZD-1013.md): the phone 3D viewer.
   'field.device.view_3d': 'View in 3D',
+  // EZD-2144 (Q-0929): the two links under the editor's phone notice; Josh's wording.
+  'field.device.open_field_pack': 'Open field pack',
+  'field.device.projects': 'Projects',
   'field.phone3d.title': '3D view',
   'field.phone3d.back': 'Back to project',
   'field.phone3d.orbit': 'Orbit',
@@ -4918,6 +4921,9 @@ export const en = {
   'office.cabinets.auto_fill.replace_note': 'Confirm to replace the boxes in this run. Sink bases and appliance panels stay.',
   'office.cabinets.auto_fill.confirm': 'Confirm',
   'office.cabinets.auto_fill.cancel': 'Cancel',
+  // EZD-2155: the first run on an empty wall (vault/build/assumptions/EZD-2155.md, wording for Josh to confirm).
+  'office.cabinets.start.need_wall': 'Select a wall, then Auto-fill run',
+  'office.cabinets.run.new_name': 'Run {n}',
   // EZD-733: the wall tile bar and the tile start point (vault/build/assumptions.md EZD-733, wording for Josh to confirm).
   'office.cabinets.tile.title': 'Wall tile',
   'office.cabinets.tile.add': 'Add wall tile',

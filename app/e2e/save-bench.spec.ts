@@ -64,7 +64,9 @@ test.describe('EZD-120d save test page', () => {
     await page.clock.runFor(20_000);
     const banner = page.getByTestId('save-failed-banner');
     await expect(banner).toBeVisible();
-    await expect(result).toHaveAttribute('data-phase', 'failed');
+    // EZD-2144: after the banner the test page still reads its baseline from the server (a real request, not the page
+    // clock) before it reports the failure, so under a loaded gate this takes longer than the default 5 s.
+    await expect(result).toHaveAttribute('data-phase', 'failed', { timeout: 30_000 });
     await expect(result).toHaveAttribute('data-rows', '0');
 
     await banner.getByRole('button', { name: 'Retry' }).click();

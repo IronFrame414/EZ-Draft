@@ -96,11 +96,20 @@ async function railIds(page: Page): Promise<string[]> {
 
 // The tool's button, opening More tools first when it sits there.
 async function showTool(page: Page, id: string): Promise<Locator> {
-  const button = page.locator(`[data-rail-tool="${id}"]`);
-  if (!(await button.first().isVisible()) && (await page.locator(MORE).isVisible()))
-    await page.locator(MORE).click();
+  // EZD-2144: the rail measures its overflow after the editor opens, so under load a tool can move into More tools
+  // (or More tools can appear) after the first look. Look again until the tool shows, opening More tools when the
+  // tool is not on the rail; the tool must still become visible.
   const shown = railTool(page, id);
-  await expect(shown).toBeVisible();
+  await expect(async () => {
+    const more = page.locator(MORE);
+    if (
+      !(await shown.isVisible()) &&
+      (await more.isVisible()) &&
+      (await more.getAttribute('aria-expanded')) !== 'true'
+    )
+      await more.click();
+    await expect(shown).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   return shown;
 }
 

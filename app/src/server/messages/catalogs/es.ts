@@ -250,6 +250,9 @@ export const es = {
     'La edición se hace en un iPad o una computadora. Abre este proyecto allí.',
   // EZD-1013: agent-written Spanish, checked at the field check (Q-0030 (a)).
   'field.device.view_3d': 'Ver en 3D',
+  // EZD-2144 (Q-0929): agent-written Spanish, checked at the field check (Q-0030 (a)).
+  'field.device.open_field_pack': 'Abrir paquete de obra',
+  'field.device.projects': 'Proyectos',
   'field.phone3d.title': 'Vista 3D',
   'field.phone3d.back': 'Volver al proyecto',
   'field.phone3d.orbit': 'Orbitar',

@@ -3230,6 +3230,9 @@ isOneToOne: false
               "action": string,"actor_name": string,"at": string,"id": string,"object_id": string,"object_type": string
             }[]
                            },
+"list_project_lock_holders":
+{ Args: { "p_project_ids": (string)[] }; Returns: Json
+                           },
 "list_project_purge_files":
 { Args: { "p_limit": number,"p_project": string,"p_tenant": string }; Returns: {
               "bucket_id": string,"name": string

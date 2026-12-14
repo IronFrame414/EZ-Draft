@@ -115,10 +115,30 @@ button.fitChip {
 }
 
 .screenEmpty .empty {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-surface);
+}
+
+/* EZD-2155: the prompt and the Auto-fill run control side by side at the top of the canvas; under them, the line
+   that says to select a wall. */
+.emptyBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 auto;
+}
+
+.emptyNote {
   margin: 0 auto;
   padding: 6px 12px;
   border-radius: var(--ez-radius-8);
   background: var(--ez-surface);
+  font-size: var(--ez-text-14);
+  color: var(--ez-ink);
 }
 
 .drawing {

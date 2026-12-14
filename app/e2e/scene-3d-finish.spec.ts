@@ -170,7 +170,8 @@ test.describe('EZD-1007 select and apply finish in 3D', () => {
     // Apply finish opens the inspector's Finish picker.
     await tid(page, 'scene-3d-menu-apply-finish').click();
     await expect(menu).toBeHidden();
-    await expect(tid(page, 'catalog-picker')).toBeVisible();
+    // EZD-2144: the picker is a part loaded on first use; under a loaded gate that takes longer than the default 5 s.
+    await expect(tid(page, 'catalog-picker')).toBeVisible({ timeout: 30_000 });
 
     await page.mouse.click(at.x, at.y, { button: 'right' });
     await tid(page, 'scene-3d-menu-hide').click();

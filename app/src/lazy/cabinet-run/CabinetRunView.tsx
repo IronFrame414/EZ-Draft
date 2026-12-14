@@ -29,6 +29,10 @@
 // confirm. Any box can be swapped after"; AC-EZD-408-1; vault/build/assumptions.md EZD-408): Auto-fill draws the
 // filled run (fit chip included) with a bar to confirm or cancel; the model changes only on Confirm, as one undo step.
 // Esc or Cancel drops it, and any other change to the model drops it too.
+// EZD-2155 (S04 States "Empty wall: no boxes; prompt 'Drag boxes or Auto-fill run'"; AC-EZD-2155-1, -2, -4;
+// vault/build/assumptions/EZD-2155.md): with no run on the floor the see-through screen starts one. A library row let
+// go by a wall on the plan under it makes a run on that wall with that box; a click on a wall selects it, and Auto-fill
+// run fills the selected wall, shown for confirmation as for a run. Both need Edit model and the lock.
 import {
   useCallback,
   useEffect,
@@ -68,6 +72,7 @@ import { elevationSection } from '../../editor/details/elevation-section';
 import { useT } from '../../lib/messages';
 import { inchText } from '../../editor/shared/inch-text';
 import { sameId } from '../../editor/shared/ids';
+import { useStoreValue } from '../../editor/shared/use-store-value';
 import type { ModelStore } from '../../editor/model/model-store';
 import type { Change, Objects } from '../../editor/model/patches';
 import { isTypingTarget } from '../../editor/typed-entry/typed-entry';
@@ -104,6 +109,15 @@ import {
 } from '../../editor/cabinets/cabinet-view';
 import { isRunSelected } from '../../editor/cabinets/run-inspector';
 import {
+  START_CAPTURE_PX,
+  cabinetRunCount,
+  cabinetStartAutoFillChanges,
+  cabinetStartDropChanges,
+  cabinetStartSelectedWall,
+  cabinetStartWallAt,
+  type CabinetPlanTarget,
+} from '../../editor/cabinets/cabinet-start';
+import {
   LIBRARY_DRAG_TYPE,
   libraryItemFor,
   libraryRow,
@@ -138,7 +152,12 @@ export type CabinetRunViewProps = {
   // EZD-734: the project, for the tile layout's client sign-off under the wall tile bar; without it the line is not
   // read.
   projectId?: string;
+  // EZD-2155: the plan under the empty screen (where a drop lands, the selected wall); without it no run is started.
+  planTarget?: CabinetPlanTarget;
 };
+
+const NO_IDS: readonly string[] = [];
+const selectedIdsOf = (p: CabinetPlanTarget) => p.selectedIds();
 
 // EZD-1614: a tile layout's quantity on the tile bar (geometry takeoff.ts tileLayoutTakeoff).
 export type CabinetTileQuantity = { measured: number; sf: number | null; boxes: number | null };
@@ -220,7 +239,9 @@ export function CabinetRunView({
   defaults = null,
   tileDefaults = null,
   projectId,
+  planTarget,
 }: CabinetRunViewProps): ReactElement {
+  const t = useT();
   const selStore = useCabinetSelectionStore(selectionStore);
   const { objects, parsed, floorId, view, runId } = useCabinetModel(store, floors, selStore);
   // EZD-1614: the wall tile's SF and boxes, as the takeoff counts them.
@@ -243,6 +264,10 @@ export function CabinetRunView({
   const [drag, setDrag] = useState<Drag | null>(null);
   const [entry, setEntry] = useState<CabinetEntry | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
+  // EZD-2155: the plan's selection (the wall Auto-fill fills on the empty screen), and whether Auto-fill was pressed
+  // with no wall selected.
+  const planIds = useStoreValue(planTarget, selectedIdsOf, NO_IDS);
+  const [needWall, setNeedWall] = useState(false);
   // EZD-2035: the Detail callout tool over the elevation (the rail's Detail button or its key while Cabinets is on).
   const sectionArmed = useSyncExternalStore(elevationSection.subscribe, elevationSection.get, () => false);
   const section = useCabinetSection(view, parsed, sectionArmed, canEdit);
@@ -410,10 +435,25 @@ export function CabinetRunView({
         };
 
   // EZD-408: Auto-fill is offered with Edit model and the lock, for a run on a wall.
-  const autoFill: CabinetAutoFillHandlers | undefined =
-    !canEdit || view === null || view.layout.wall === null
-      ? undefined
-      : {
+  // EZD-2155: with no run yet, the handlers are there only while the first run's fill waits for Confirm.
+  const autoFill: CabinetAutoFillHandlers | undefined = !canEdit
+    ? undefined
+    : view === null
+      ? fill === null
+        ? undefined
+        : {
+            previewing: true,
+            starting: true,
+            start: () => {},
+            confirm: () => {
+              setFilling(null);
+              if (apply(fill.changes).length > 0) planTarget?.select([]);
+            },
+            cancel: () => setFilling(null),
+          }
+      : view.layout.wall === null
+        ? undefined
+        : {
           previewing: fill !== null,
           start: () => {
             setMenu(null);
@@ -472,11 +512,80 @@ export function CabinetRunView({
           );
         };
 
+  // EZD-2155: the empty screen's handlers; absent without Edit model and the lock, once a run is on the floor, and
+  // while a fill waits for Confirm. The new run is named by its number in the project ("Run 1").
+  const start: CabinetStartHandlers | undefined =
+    !canEdit || view !== null || fill !== null || planTarget === undefined
+      ? undefined
+      : (() => {
+          const nextId = newId ?? (() => crypto.randomUUID());
+          const name = () => t('office.cabinets.run.new_name', { n: String(cabinetRunCount(parsed) + 1) });
+          const captureIn = () => START_CAPTURE_PX / Math.max(planTarget.pixelsPerInch(), 1e-6);
+          return {
+            needWall,
+            onClick: (clientX, clientY) => {
+              const at = planTarget.pointAt(clientX, clientY);
+              const wallId = at === null ? null : cabinetStartWallAt(parsed, floorId, at, captureIn());
+              planTarget.select(wallId === null ? [] : [wallId]);
+              if (wallId !== null) setNeedWall(false);
+            },
+            // A row let go within its own depth of a wall stands against that wall; a trim needs a run to run along.
+            onDrop: (d, clientX, clientY) => {
+              if (d.kind !== 'row') return;
+              const row = libraryRow(d.key);
+              const at = planTarget.pointAt(clientX, clientY);
+              if (row === null || at === null) return;
+              const wallId = cabinetStartWallAt(parsed, floorId, at, row.depth + captureIn());
+              if (wallId === null) return;
+              const boxId = nextId();
+              const changes = cabinetStartDropChanges(parsed, {
+                wallId,
+                at,
+                row,
+                width: d.width,
+                runId: nextId(),
+                boxId,
+                name: name(),
+                catalogItemId: libraryItemFor(d.items, d.width),
+              });
+              if (apply(changes).length === 0) return;
+              setNeedWall(false);
+              planTarget.select([]);
+              send({ type: 'set', ids: [boxId] });
+              setEntry(
+                d.custom || libraryWidths(row).length > 1
+                  ? { kind: 'width', id: boxId, library: { key: row.key, custom: d.custom, items: d.items } }
+                  : null,
+              );
+            },
+            autoFill: () => {
+              const wallId = cabinetStartSelectedWall(parsed, floorId, planIds);
+              if (wallId === null) {
+                setNeedWall(true);
+                return;
+              }
+              const r = cabinetStartAutoFillChanges(parsed, {
+                wallId,
+                increment: autoFillIncrement ?? defaultIncrement ?? 3,
+                runId: nextId(),
+                name: name(),
+                newId: nextId,
+              });
+              if (r.changes.length === 0) return;
+              setNeedWall(false);
+              setEntry(null);
+              send({ type: 'set', ids: [] });
+              setFilling({ objects, changes: r.changes });
+            },
+          };
+        })();
+
   const menuIds =
     menu === null ? [] : isCabinetSelected(selection, menu.id) ? selection.ids : [menu.id];
   return (
     <CabinetRunScreen
       view={shown}
+      start={start}
       fitTolerance={fitTolerance}
       autoFill={autoFill}
       tile={tile}
@@ -554,9 +663,22 @@ export type CabinetEditHandlers = {
 export type CabinetAutoFillHandlers = {
   // The filled run is drawn and waits for Confirm or Cancel.
   previewing: boolean;
+  // EZD-2155: the fill is a wall's first run, so no boxes are replaced (the bar leaves the replace note out).
+  starting?: boolean;
   start(): void;
   confirm(): void;
   cancel(): void;
+};
+
+// EZD-2155: what the empty screen calls to start the floor's first run, at pointer positions in client px; absent
+// without Edit model and the lock.
+export type CabinetStartHandlers = {
+  // Auto-fill run was pressed with no wall selected: the screen says to select one.
+  needWall: boolean;
+  // A click: selects the wall under it on the plan (none there clears the selection).
+  onClick(clientX: number, clientY: number): void;
+  onDrop(d: LibraryDrag, clientX: number, clientY: number): void;
+  autoFill(): void;
 };
 
 // EZD-733: the wall tile edits; absent without Edit model and the lock. `edit` is false when nothing changed or the
@@ -598,6 +720,8 @@ export type CabinetRunScreenProps = {
   onLibraryDrop?: (d: LibraryDrag, x: number) => void;
   // EZD-2035: the Detail callout tool's section line and the elevation's section callouts (ElevationSection.tsx).
   section?: CabinetSectionProps;
+  // EZD-2155: starts the first run from the empty screen.
+  start?: CabinetStartHandlers;
 };
 
 // EZD-407 (S04 Controls "Fit chip ("Run 117" fits wall 117 1/2" · 1/2" scribe") | Canvas header | Display; click zooms
@@ -672,6 +796,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
     autoFill,
     onLibraryDrop,
     section,
+    start,
   } = props;
   const t = useT();
   const sectionRef = useRef<HTMLElement>(null);
@@ -684,10 +809,51 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
         data-testid="cabinet-run"
         data-empty=""
         aria-label={t('office.cabinets.region')}
+        onClick={start === undefined ? undefined : (e) => start.onClick(e.clientX, e.clientY)}
+        onDragOver={
+          start === undefined
+            ? undefined
+            : (e) => {
+                if (!e.dataTransfer.types.includes(LIBRARY_DRAG_TYPE)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+              }
+        }
+        onDrop={
+          start === undefined
+            ? undefined
+            : (e) => {
+                const d = readLibraryDrag(e.dataTransfer.getData(LIBRARY_DRAG_TYPE));
+                if (d === null) return;
+                e.preventDefault();
+                start.onDrop(d, e.clientX, e.clientY);
+              }
+        }
       >
-        <p className={styles.empty} data-testid="cabinet-run-empty">
-          {t('office.cabinets.empty')}
-        </p>
+        {/* EZD-2155 (AC-EZD-2155-2): the Auto-fill run control sits with the prompt; off without Edit model and the
+            lock, as in the run header. */}
+        <div className={styles.emptyBar}>
+          <p className={styles.empty} data-testid="cabinet-run-empty">
+            {t('office.cabinets.empty')}
+          </p>
+          <button
+            type="button"
+            className={styles.autoFill}
+            data-testid="cabinet-auto-fill"
+            disabled={start === undefined}
+            onClick={(e) => {
+              e.stopPropagation();
+              start?.autoFill();
+            }}
+          >
+            {t('office.cabinets.auto_fill')}
+          </button>
+        </div>
+        {start?.needWall === true ? (
+          <p className={styles.emptyNote} data-testid="cabinet-start-need-wall" role="status">
+            {t('office.cabinets.start.need_wall')}
+          </p>
+        ) : null}
       </section>
     );
   }
@@ -760,7 +926,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
       {autoFill?.previewing === true ? (
         <div className={styles.fillBar} data-testid="cabinet-auto-fill-bar" role="status">
           <span className={styles.tileTitle}>{t('office.cabinets.auto_fill.preview')}</span>
-          <span>{t('office.cabinets.auto_fill.replace_note')}</span>
+          {autoFill.starting === true ? null : <span>{t('office.cabinets.auto_fill.replace_note')}</span>}
           <button
             type="button"
             className={styles.fillConfirm}

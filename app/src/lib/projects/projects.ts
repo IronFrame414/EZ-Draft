@@ -45,7 +45,20 @@ export type ProjectSummary = {
   // EZD-1422 (Q-0204): while the wizard's field measure request waits for rooms, who it was sent to and whether
   // the viewer sent it (the sender or Edit model may Resend or Cancel); null or absent otherwise.
   fieldMeasureWait?: { sentTo: string; mine: boolean } | null;
+  // EZD-2148 (Q-0934; S01 States): another member holds the project's edit lock: their name (null when they have
+  // none) and initials (initialsFor). Absent or null when the lock is free or the viewer's own.
+  lockHolder?: ProjectLockHolder | null;
 };
+
+export type ProjectLockHolder = { name: string | null; initials: string };
+
+// EZD-2148: the Projects page reads the lock holders of the cards on screen again when a lock changes (the user
+// channel's project_lock.changed); at most LOCK_HOLDER_IDS_MAX ids per request.
+export const LOCK_HOLDER_IDS_MAX = 500;
+
+export function lockHoldersUrl(ids: readonly string[]): string {
+  return `/api/projects/lock-holders?ids=${ids.join(',')}`;
+}
 
 export function projectThumbnailSrc(projectId: string): string {
   return `/api/projects/${projectId}/thumbnail`;

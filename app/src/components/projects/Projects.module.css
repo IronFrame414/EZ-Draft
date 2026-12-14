@@ -225,6 +225,31 @@
   font-weight: 600;
 }
 
+/* EZD-2148 (Q-0934): another member's lock, beside the status pill. The editor's lock-holder avatar
+   (editor/lock-ui/LockUi.module.css .avatar.holder) at card size. */
+.topEnd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.lockHolder {
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 2px solid var(--ez-surface);
+  border-radius: var(--ez-radius-999);
+  background: var(--ez-amber);
+  color: var(--ez-surface);
+  box-shadow: 0 0 0 1px var(--ez-amber);
+  font: 600 var(--ez-text-11) var(--ez-font-sans);
+}
+
 .pill {
   font: 600 var(--ez-text-12) var(--ez-font-sans);
   padding: 4px 9px;

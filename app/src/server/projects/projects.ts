@@ -14,7 +14,9 @@ import {
   PROJECT_SORTS,
   PROJECT_STATES,
   PROJECT_TABS,
+  LOCK_HOLDER_IDS_MAX,
   type ProjectCounts,
+  type ProjectLockHolder,
   type ProjectPage,
   type ProjectSort,
   type ProjectTab,
@@ -36,6 +38,7 @@ import { badProjectCodeField } from '@ezdraft/geometry/code-check';
 import type { CodeFieldValues } from '../../lib/projects/code-fields';
 import { buildTemplateObjects } from './template-objects';
 import { requestIp } from '../events/event-log';
+import { initialsFor } from '../../lib/users/initials';
 
 export type ProjectCursor = {
   id: string;
@@ -119,6 +122,14 @@ export function parseProjectSearch(params: URLSearchParams): string | null {
   return search.length > PROJECT_SEARCH_MAX ? null : search;
 }
 
+const holderRowSchema = z.object({ name: z.string().nullable(), email: z.string() });
+
+// EZD-2148: the name (trimmed; blank is null) and initials of a lock holder. The email never leaves the server.
+export function toLockHolder(row: { name: string | null; email: string }): ProjectLockHolder {
+  const name = row.name?.trim() ? row.name.trim() : null;
+  return { name, initials: initialsFor(name, row.email) };
+}
+
 const pageSchema = z.object({
   items: z.array(
     z.object({
@@ -135,6 +146,8 @@ const pageSchema = z.object({
       importing: z.boolean().optional(),
       // EZD-1422 (Q-0204): the waiting field measure request, …_field_measure_request.sql.
       fieldMeasureWait: z.object({ sentTo: z.string(), mine: z.boolean() }).nullable().optional(),
+      // EZD-2148: another member's edit lock, …_project_card_lock_holder.sql (the email is for the initials only).
+      lockHolder: holderRowSchema.optional(),
     }),
   ),
   next: cursorSchema.nullable(),
@@ -165,8 +178,40 @@ export async function listProjects(
   if (error) throw error;
   const parsed = pageSchema.safeParse(data);
   if (!parsed.success) throw new Error('list_projects_bad_result');
-  const { items, next } = parsed.data;
+  const { next } = parsed.data;
+  const items = parsed.data.items.map(({ lockHolder, ...item }) =>
+    lockHolder === undefined ? item : { ...item, lockHolder: toLockHolder(lockHolder) },
+  );
   return { items, next: next === null ? null : encodeCursor(next) };
+}
+
+const lockHoldersSchema = z.array(z.object({ projectId: z.string(), lockHolder: holderRowSchema }));
+
+// EZD-2148: `?ids=` of the lock holders read (comma separated uuids, 1 to LOCK_HOLDER_IDS_MAX, duplicates
+// dropped); null when missing or malformed.
+export function parseLockHolderIds(params: URLSearchParams): string[] | null {
+  const raw = params.get('ids');
+  if (raw === null || raw === '') return null;
+  const ids = raw.split(',');
+  if (ids.length > LOCK_HOLDER_IDS_MAX) return null;
+  if (!ids.every((id) => z.uuid().safeParse(id).success)) return null;
+  return [...new Set(ids.map((id) => id.toLowerCase()))];
+}
+
+// EZD-2148: the lock holders of the given projects in the viewer's scope, other members only, by project id.
+export async function listLockHolders(
+  client: SupabaseClient<Database>,
+  ids: readonly string[],
+): Promise<Record<string, ProjectLockHolder>> {
+  const { data, error } = await client.rpc('list_project_lock_holders', {
+    p_project_ids: [...ids],
+  });
+  if (error) throw error;
+  const parsed = lockHoldersSchema.safeParse(data);
+  if (!parsed.success) throw new Error('list_project_lock_holders_bad_result');
+  const out: Record<string, ProjectLockHolder> = {};
+  for (const r of parsed.data) out[r.projectId] = toLockHolder(r.lockHolder);
+  return out;
 }
 
 export async function countProjects(

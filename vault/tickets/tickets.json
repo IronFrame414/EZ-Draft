@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 999,
+ "count": 1003,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31055,6 +31055,109 @@
     "AC-EZD-2155-4",
     "AC-EZD-2155-5",
     "AC-EZD-2155-6"
+   ],
+   "acs_source": "hand-test-2026-12-13"
+  },
+  {
+   "id": "EZD-2156",
+   "phase": 10,
+   "title": "Fix: a signed-in page or API call reads the user, company and permissions in one database call instead of a chain",
+   "depends_raw": "",
+   "spec_ref": "Hand-test 2026-12-13 (session \"System performance diagnosis\", artifact 5T8H5nDfnEtYjYefjPmKNh): signed-in pages take about 5 s with no data. Measured on the live site: /api/health (one trivial RPC) about 0.84 s warm over 16 tries; signed-out 401s and /sign-in (no database) about 0.2 s; Supabase (East US) answers from outside in about 0.07 s and signs ES256, so getClaims verifies locally. Each PostgREST call costs about 0.6 s, so every serial round trip on a page adds that much. The database-side cause is still open and is not part of this ticket; this ticket removes serial round trips in the app. Today a signed-in page runs in series: getSession → current_app_user_id, then getPermissionContext → current_permissions + touch_last_active, then currentTenantId (app/src/server/auth/session.ts, app/src/server/permissions/context.ts, app/src/server/outbox/actor.ts, app/src/app/(office)/layout.tsx); API routes do the same through requireApiPermission. Page rules: docs/architecture.md, Machine checks, Page size and loading rules (EZD-2000). Fix: one request-context RPC returns app user id, tenant id, membership and permissions; it is read once per request and shared; touch_last_active moves to after() and is throttled; requireApiPermission uses the same call.",
+   "spec_files": [
+    "spec/sections/10-permissions-and-settings.md",
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2156-1",
+    "AC-EZD-2156-2",
+    "AC-EZD-2156-3",
+    "AC-EZD-2156-4",
+    "AC-EZD-2156-5",
+    "AC-EZD-2156-6"
+   ],
+   "acs_source": "hand-test-2026-12-13"
+  },
+  {
+   "id": "EZD-2157",
+   "phase": 10,
+   "title": "Fix: the Projects page reads its first page of projects and the counts on the server, not after the page loads",
+   "depends_raw": "",
+   "spec_ref": "Hand-test 2026-12-13 (session \"System performance diagnosis\", artifact 5T8H5nDfnEtYjYefjPmKNh): signed-in pages take about 5 s with no data. Measured on the live site: /api/health (one trivial RPC) about 0.84 s warm over 16 tries; signed-out 401s and /sign-in (no database) about 0.2 s; Supabase (East US) answers from outside in about 0.07 s and signs ES256, so getClaims verifies locally. Each PostgREST call costs about 0.6 s, so every serial round trip on a page adds that much. The database-side cause is still open and is not part of this ticket; this ticket removes serial round trips in the app. Projects loads its list in the browser after hydration (app/src/lib/projects/projects.ts calls /api/projects and /api/projects/counts), a second waterfall after the server render. Fix: the page reads the first page and the counts on the server, started together, and hands them to the client; scroll loading of later pages stays as it is.",
+   "spec_files": [
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2157-1",
+    "AC-EZD-2157-2",
+    "AC-EZD-2157-3",
+    "AC-EZD-2157-4",
+    "AC-EZD-2157-5",
+    "AC-EZD-2157-6"
+   ],
+   "acs_source": "hand-test-2026-12-13"
+  },
+  {
+   "id": "EZD-2158",
+   "phase": 10,
+   "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
+   "depends_raw": "",
+   "spec_ref": "Hand-test 2026-12-13 (session \"System performance diagnosis\", artifact 5T8H5nDfnEtYjYefjPmKNh): signed-in pages take about 5 s with no data. Measured on the live site: /api/health (one trivial RPC) about 0.84 s warm over 16 tries; signed-out 401s and /sign-in (no database) about 0.2 s; Supabase (East US) answers from outside in about 0.07 s and signs ES256, so getClaims verifies locally. Each PostgREST call costs about 0.6 s, so every serial round trip on a page adds that much. The database-side cause is still open and is not part of this ticket; this ticket removes serial round trips in the app. Only six settings routes have a loading.tsx (app/src/app/(office)/settings/*/loading.tsx), so on other signed-in routes the old page stays on screen with no sign of progress until the server finishes. Fix: add loading.tsx to the (office) root and Projects, the (editor) project routes and the (field) routes, following the existing settings pattern.",
+   "spec_files": [
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2158-1",
+    "AC-EZD-2158-2",
+    "AC-EZD-2158-3",
+    "AC-EZD-2158-4",
+    "AC-EZD-2158-5"
+   ],
+   "acs_source": "hand-test-2026-12-13"
+  },
+  {
+   "id": "EZD-2159",
+   "phase": 10,
+   "title": "Fix: links inside the app move between pages without a full page reload",
+   "depends_raw": "",
+   "spec_ref": "Hand-test 2026-12-13 (session \"System performance diagnosis\", artifact 5T8H5nDfnEtYjYefjPmKNh): signed-in pages take about 5 s with no data. Measured on the live site: /api/health (one trivial RPC) about 0.84 s warm over 16 tries; signed-out 401s and /sign-in (no database) about 0.2 s; Supabase (East US) answers from outside in about 0.07 s and signs ES256, so getClaims verifies locally. Each PostgREST call costs about 0.6 s, so every serial round trip on a page adds that much. The database-side cause is still open and is not part of this ticket; this ticket removes serial round trips in the app. About 21 in-app hops use window.location.assign, which reloads the whole app and repeats every server read (RenderViewScreen, SupplierMarkupScreen, ProjectCardMenu, SheetsCanvas, IssueChecklist, ElevationSection, reference/convert.ts, detail-callout*, use-detail-tool, ImportReview, DetailEditor, OnboardingSteps). Fix: use the Next.js router (router.push) where the target is inside the app. External and Stripe URLs (BillingButton, ApprovedCard) and the sign-out redirect in lib/realtime stay as they are.",
+   "spec_files": [
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2159-1",
+    "AC-EZD-2159-2",
+    "AC-EZD-2159-3",
+    "AC-EZD-2159-4",
+    "AC-EZD-2159-5"
    ],
    "acs_source": "hand-test-2026-12-13"
   }
