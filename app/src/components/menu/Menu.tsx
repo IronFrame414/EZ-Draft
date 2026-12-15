@@ -5,7 +5,22 @@
 // budget (11 Budgets). Closed, only the trigger renders; open, the menu is portalled into document.body,
 // fixed below the anchor (the trigger's closest `anchorSelector` match, else the trigger), right edges
 // lined up. No typeahead, no submenus.
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
+// EZD-2161 (AC-EZD-2161-2): a server-rendered trigger is on screen before the page's code has attached to it,
+// and a click in that gap did nothing (my-profile T23 on release PR #80). Until the code attaches, the trigger
+// is the browser's own button for an empty, unseen popover (`popovertarget`, no script needed), so the browser
+// remembers the press; when the code attaches it reads that, closes the popover and opens the menu. After that
+// the trigger has no popover and works as before. A browser without popovers behaves as before this ticket.
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -27,6 +42,28 @@ type Place = { top: number; right: number };
 
 const MenuContext = createContext<((onSelect: () => void) => void) | null>(null);
 
+// False in the server's HTML and while the page's code attaches to it, true from then on (and for a menu first
+// rendered in the browser).
+const noChange = () => () => {};
+function useAttached(): boolean {
+  return useSyncExternalStore(
+    noChange,
+    () => true,
+    () => false,
+  );
+}
+
+const EARLY_PRESS_STYLE = {
+  position: 'fixed',
+  width: 0,
+  height: 0,
+  margin: 0,
+  padding: 0,
+  border: 0,
+  overflow: 'hidden',
+  background: 'transparent',
+} as const;
+
 function itemsOf(menu: HTMLElement | null): HTMLElement[] {
   return menu ? Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')) : [];
 }
@@ -46,6 +83,8 @@ export function Menu({
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const earlyPressRef = useRef<HTMLSpanElement>(null);
+  const attached = useAttached();
   const [place, setPlace] = useState<Place | null>(null);
   const [focus, setFocus] = useState<Focus>('first');
   const open = place !== null;
@@ -79,6 +118,23 @@ export function Menu({
     },
     [close],
   );
+
+  // EZD-2161: a press made before the code attached left the unseen popover open; open the menu for it.
+  useLayoutEffect(() => {
+    const mark = earlyPressRef.current;
+    if (!mark) return;
+    let pressed = false;
+    try {
+      pressed = mark.matches(':popover-open');
+    } catch {
+      // No popover support: nothing was remembered.
+    }
+    if (!pressed) return;
+    mark.hidePopover();
+    show('first');
+    // Once, when the code attaches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Focus the first or last item once the menu is in the page.
   useEffect(() => {
@@ -153,11 +209,21 @@ export function Menu({
         data-state={open ? 'open' : 'closed'}
         data-testid={triggerTestId}
         className={triggerClassName}
+        popoverTarget={attached ? undefined : `${id}-early`}
         onClick={() => (open ? close(false) : show('first'))}
         onKeyDown={onTriggerKeyDown}
       >
         {trigger}
       </button>
+      {attached ? null : (
+        <span
+          ref={earlyPressRef}
+          id={`${id}-early`}
+          popover="manual"
+          aria-hidden="true"
+          style={EARLY_PRESS_STYLE}
+        />
+      )}
       {place === null
         ? null
         : createPortal(

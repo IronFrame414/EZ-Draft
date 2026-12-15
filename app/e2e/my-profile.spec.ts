@@ -62,6 +62,16 @@ async function openMenu(page: Page) {
   await expect(tid(page, 'avatar-menu')).toBeVisible();
 }
 
+// EZD-2161 (AC-EZD-2161-1, -3): since EZD-2158 /settings is streamed, so its redirect to the first section
+// (Company for these members) is done in the browser after `goto` has returned: a second page load. T23 clicked
+// the account menu button of that second page before its code had attached (release PR #80, run 49444691179).
+// The page is ready when that load has landed on the section and shows the button.
+async function openSettings(page: Page) {
+  await page.goto('/settings');
+  await page.waitForURL((u) => u.pathname === '/settings/company');
+  await expect(tid(page, 'avatar-menu-trigger')).toBeVisible();
+}
+
 async function openProfile(page: Page) {
   await openMenu(page);
   await tid(page, 'avatar-menu-profile').click();
@@ -509,8 +519,7 @@ test.describe('EZD-108 my profile', () => {
     const [one] = await sessions.open([who.email]);
     const page = one.page;
     await withStubCaptcha(page);
-    await page.goto('/settings');
-    await expect(tid(page, 'avatar-menu-trigger')).toBeVisible();
+    await openSettings(page);
     await openProfile(page);
 
     const dialog = tid(page, 'my-profile-dialog');
@@ -538,6 +547,9 @@ test.describe('EZD-108 my profile', () => {
     await expect(tid(page, 'profile-password-submit')).toBeDisabled();
   });
 
+  // AC-EZD-2161-3: this is the test that failed release PR #80. It still proves what EZD-108 wrote (the script
+  // fails to load, the captcha-unavailable message shows, the password button stays disabled); it now opens
+  // Settings through openSettings. The 10 desktop runs in a row are recorded in vault/build/assumptions/EZD-2161.md.
   test('T23 security check: a script that fails to load says so and the button stays disabled', async ({
     sessions,
   }) => {
@@ -547,13 +559,44 @@ test.describe('EZD-108 my profile', () => {
     const page = one.page;
     await page.route('**/dev/captcha/stub', (r) => r.abort());
     await withStubCaptcha(page);
-    await page.goto('/settings');
+    await openSettings(page);
     await openProfile(page);
     await expect(tid(page, 'captcha-unavailable')).toHaveText(
       T['error.captcha_unavailable'] as string,
     );
     await fillPasswords(page, who.password as string, next);
     await expect(tid(page, 'profile-password-submit')).toBeDisabled();
+  });
+
+  // EZD-2161 (AC-EZD-2161-2): the account menu button is in the page before the page's code has attached to it.
+  // The page's script files are held, the button is clicked as soon as it shows, then the files are let through:
+  // that first click opens the menu, and the button then works as before (a second click closes it).
+  test('EZD-2161 account menu: a click on the button before the page code has loaded opens the menu', async ({
+    sessions,
+  }) => {
+    const who = await makeMember('code');
+    const [one] = await sessions.open([who.email]);
+    const page = one.page;
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/_next/static/**/*.js', async (route: Route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('/settings/company', { waitUntil: 'commit' });
+    const trigger = tid(page, 'avatar-menu-trigger');
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    release();
+    await expect(tid(page, 'avatar-menu')).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(tid(page, 'avatar-menu-profile')).toBeFocused();
+    await trigger.click();
+    await expect(tid(page, 'avatar-menu')).toHaveCount(0);
+    await trigger.click();
+    await expect(tid(page, 'avatar-menu')).toBeVisible();
   });
 
   test('T23 security check: a member setting a first password sees no widget and can submit', async ({
@@ -564,7 +607,7 @@ test.describe('EZD-108 my profile', () => {
     const [one] = await sessions.open([who.email]);
     const page = one.page;
     await withStubCaptcha(page);
-    await page.goto('/settings');
+    await openSettings(page);
     await openProfile(page);
     await expect(tid(page, 'profile-password-heading')).toHaveText('Set password');
     await fillPasswords(page, null, next);
@@ -584,7 +627,7 @@ test.describe('EZD-108 my profile', () => {
         json: { error: { code: 'captcha_failed', message_key: 'error.captcha_failed' } },
       }),
     );
-    await page.goto('/settings');
+    await openSettings(page);
     await openProfile(page);
     await fillPasswords(page, who.password as string, next);
     // EZD-1936: the stub's script loads after the dialog opens; issue the token once its widget shows.
