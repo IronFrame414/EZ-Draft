@@ -932,7 +932,8 @@
     "EZD-2160",
     "EZD-2158",
     "EZD-2103",
-    "EZD-2105"
+    "EZD-2105",
+    "EZD-2107"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5770,6 +5771,14 @@
       "ts": "2026-12-15T03:28:13Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2107",
+      "title": "Fix: the client link page and the sign-in and sign-up pages send a script policy with a per-request nonce",
+      "commit": "7b16a3190",
+      "ts": "2026-12-15T04:53:18Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6656,27 +6665,6 @@
     }
   },
   "running": {
-    "EZD-2107": {
-      "lane": 1,
-      "title": "Fix: the client link page and the sign-in and sign-up pages send a script policy with a per-request nonce",
-      "started": "2026-12-15T01:49:03Z",
-      "develop": "1bd758826",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 90000,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 23820,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 88480,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2109": {
       "lane": 2,
       "title": "Permit set PDF prints the title block values and the revisions table on every sheet",
@@ -6690,6 +6678,23 @@
         },
         {
           "pgid": 92194,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2106": {
+      "lane": 3,
+      "title": "Fix: billing ignores STRIPE_MODE=stub on the production deploy, so sign-up cannot open there on the test stub",
+      "started": "2026-12-15T03:28:20Z",
+      "develop": "624be81c3",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 95929,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 82211,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
