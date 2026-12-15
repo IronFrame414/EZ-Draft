@@ -947,7 +947,8 @@
     "EZD-2119",
     "EZD-2117",
     "EZD-2118",
-    "EZD-2121"
+    "EZD-2121",
+    "EZD-2120"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5905,6 +5906,14 @@
       "ts": "2026-12-15T21:05:47Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2120",
+      "title": "Deleting a saved view warns when a render or a client gallery uses it",
+      "commit": "9e912e1d4",
+      "ts": "2026-12-15T22:44:53Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6819,23 +6828,6 @@
     }
   },
   "running": {
-    "EZD-2120": {
-      "lane": 2,
-      "title": "Deleting a saved view warns when a render or a client gallery uses it",
-      "started": "2026-12-15T19:55:56Z",
-      "develop": "ffa5daf87",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 53446,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 64508,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2124": {
       "lane": 3,
       "title": "Fix: a photo pin on the field plan has an invisible tap area at least 44 px across at the opening zoom on a phone",
@@ -6849,6 +6841,23 @@
         },
         {
           "pgid": 86890,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 53786,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2122": {
+      "lane": 1,
+      "title": "Fix: phone pages ask iOS for the safe-area insets, and the field pack tab bar, bottom sheets, 3D viewer and phone header clear the home bar and notch",
+      "started": "2026-12-15T21:57:48Z",
+      "develop": "55687947d",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 9053,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
