@@ -5328,6 +5328,7 @@ export const en = {
   'office.electrical.status.service_calc': '{amps}A · {calc}A calc',
   'office.electrical.status.code': 'Code',
   'office.electrical.status.code.fbc9_nec2023': 'NEC 2023 · FBC 9th ed.',
+  'office.electrical.status.code.fbc8_nec2020': 'NEC 2020 · FBC 8th ed.',
   // EZD-602: the device toolbar and the device right-click menu (board S06Electrical; S06 Controls; assumptions EZD-602).
   'office.electrical.toolbar': 'Device toolbar',
   'office.electrical.tool.receptacle': 'Receptacle',

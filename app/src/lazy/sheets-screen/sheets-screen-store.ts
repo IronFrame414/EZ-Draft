@@ -403,6 +403,9 @@ export type SheetsScreen = {
   addElevation(wallId: string): boolean;
   // EZD-716: reads the issue checklist again.
   reloadChecklist(): Promise<void>;
+  // EZD-2118 (AC-EZD-2118-3; Q-0765): reads the title block again (its code edition follows the permit date), leaving
+  // the rest of the screen as it is; a failed read keeps the title block shown.
+  reloadTitleBlock(): Promise<void>;
   // EZD-724: Dismiss on "All dimensions typed"; false when nothing was changed.
   dismissDimensions(): boolean;
   // EZD-724: whether the member may edit the model and holds the lock (an issue then dismisses through the model).
@@ -764,6 +767,19 @@ export function createSheetsScreen(
   const origin = deps.origin ?? (() => (typeof location === 'undefined' ? '' : location.origin));
   const setIssue = (next: Partial<IssueState>) => update({ issue: { ...state.issue, ...next } });
   const setRun = (run: IssueRun) => setIssue({ run });
+  let titleBlockRead = 0;
+  const reloadTitleBlock = async () => {
+    const n = ++titleBlockRead;
+    try {
+      const res = await fetchFn(`/api/projects/${projectId}/sheet-sets`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const body = (await res.json()) as { titleBlock?: ProjectTitleBlock | null };
+      if (n !== titleBlockRead || body.titleBlock === undefined) return;
+      update({ titleBlock: body.titleBlock });
+    } catch {
+      /* offline or refused: the title block shown stays */
+    }
+  };
   const reloadIssue = async () => {
     const n = ++issueRead;
     try {
@@ -1316,6 +1332,7 @@ export function createSheetsScreen(
       return change === null ? false : screen.editViewport(change);
     },
     reloadChecklist,
+    reloadTitleBlock,
     dismissDimensions() {
       const set = setOf('permit');
       const row = state.checklist?.rows.find((r) => r.id === 'dimensions');

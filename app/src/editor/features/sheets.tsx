@@ -14,6 +14,9 @@
 // - EZD-1991 (Q-0813; Settings > Title block "Open Sheets"): `?view=sheets` opens the editor on its Sheets screen.
 // - EZD-704 (S13 Layout "rail is replaced by Sheet tools"): the sheet rail is the screen's rail, with the company key
 //   map; its placing tools need `mayEdit` (Edit model, the lock and the working copy shown).
+// - EZD-2118 (AC-EZD-2118-3; Q-0765): when the project's code edition changes (a permit date moved across 12/31/2026,
+//   re-read with the defaults after a Project settings save), the title block and the issue checklist are read again,
+//   so the preview shows the edition the code check runs with without a reload.
 import { useEffect, useMemo, useState } from 'react';
 import type { SheetsScreen } from '../../lazy/sheets-screen';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -103,6 +106,17 @@ function useSheetsOwn(ctx: EditorFeatureContext): SheetsOwn {
       }),
     [screen, page],
   );
+  const defaults = ctx.defaults;
+  useEffect(() => {
+    if (screen === null || defaults === null) return;
+    let edition = defaults.edition();
+    return defaults.subscribe(() => {
+      if (defaults.edition() === edition) return;
+      edition = defaults.edition();
+      void screen.reloadTitleBlock();
+      void screen.reloadChecklist();
+    });
+  }, [screen, defaults]);
   useEffect(() => (screen === null ? undefined : () => screen.dispose()), [screen]);
   return { screen };
 }

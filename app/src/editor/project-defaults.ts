@@ -1,13 +1,19 @@
 // EZD-116 (Q-0697 decisions 03 "Defaults data"; AC-EZD-116-8; ARCH Realtime "Resync"): the open project's
 // effective defaults. They arrive with the model load and are re-read from GET /api/projects/<id>/defaults on
 // every project channel resync (there is no tenant Realtime topic), never on a timer (11 rule 11). No React.
+// EZD-2118 (Q-0765; S06 status bar "code edition"): the project's code edition rides with them: it arrives with the
+// load and is re-read from the same route (after a Project settings save too, ProjectSwitcher `saved`), so a
+// permit date moved across 12/31/2026 changes what the status bar and the Sheets title block show without a reload.
 import type { EffectiveDefaults } from '../lib/defaults/values';
+import { DEFAULT_CODE_EDITION, isCodeEdition, type CodeEdition } from '../lib/code-edition/edition-rules';
 
 // Calls `cb` on every resync of the project channel; returns the unsubscribe.
 export type ResyncSource = (projectId: string, cb: () => void) => () => void;
 
 export type ProjectDefaults = {
   get(): EffectiveDefaults;
+  // The project's code edition (the code check's); the v1 default until a load or read gave one.
+  edition(): CodeEdition;
   subscribe(cb: () => void): () => void;
   // Re-read now; resolves when the read settled (a failed read keeps the values).
   refresh(): Promise<void>;
@@ -17,10 +23,12 @@ export type ProjectDefaults = {
 export function createProjectDefaults(o: {
   projectId: string;
   initial: EffectiveDefaults;
+  initialEdition?: CodeEdition;
   resync?: ResyncSource;
   fetchImpl?: typeof fetch;
 }): ProjectDefaults {
   let current = o.initial;
+  let edition: CodeEdition = o.initialEdition ?? DEFAULT_CODE_EDITION;
   let disposed = false;
   const subs = new Set<() => void>();
   const fetchImpl = o.fetchImpl ?? fetch;
@@ -31,10 +39,13 @@ export function createProjectDefaults(o: {
         cache: 'no-store',
       });
       if (res.status !== 200 || disposed) return;
-      const body = (await res.json()) as { defaults?: EffectiveDefaults };
+      const body = (await res.json()) as { defaults?: EffectiveDefaults; edition?: unknown };
       if (disposed || !body.defaults) return;
-      if (JSON.stringify(body.defaults) === JSON.stringify(current)) return;
-      current = body.defaults;
+      const nextEdition = isCodeEdition(body.edition) ? body.edition : edition;
+      if (JSON.stringify(body.defaults) === JSON.stringify(current) && nextEdition === edition) return;
+      // A read whose values are unchanged keeps the same object, so useDefault readers do not re-render.
+      if (JSON.stringify(body.defaults) !== JSON.stringify(current)) current = body.defaults;
+      edition = nextEdition;
       for (const cb of [...subs]) cb();
     } catch {
       /* offline or refused: keep the values until the next resync */
@@ -45,6 +56,7 @@ export function createProjectDefaults(o: {
 
   return {
     get: () => current,
+    edition: () => edition,
     subscribe(cb) {
       subs.add(cb);
       return () => subs.delete(cb);

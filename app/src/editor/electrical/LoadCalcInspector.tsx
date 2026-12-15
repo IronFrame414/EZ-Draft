@@ -62,8 +62,9 @@ import { EmptyState } from '../../components/panel/PanelParts';
 export type LoadCalcInspectorProps = {
   store: Pick<ModelStore, 'getState' | 'subscribe'>;
   /** The open project's Defaults, for "Load warning (% of service)" (Not set while absent). */
-  projectDefaults?: Pick<ProjectDefaults, 'get' | 'subscribe'> | null;
-  /** The project's code edition; the v1 default until the editor reads the project's (as the status bar). */
+  /** EZD-2118: they also carry the project's code edition (`edition`), read as the status bar reads it. */
+  projectDefaults?: (Pick<ProjectDefaults, 'get' | 'subscribe'> & Partial<Pick<ProjectDefaults, 'edition'>>) | null;
+  /** A fixed code edition (tests); else the project's from its defaults, else the v1 default. */
   edition?: CodeEdition;
   /** Tests pass their own; the page shares one (lib/appliance-ratings/defaults-source.ts). */
   defaultsSource?: ApplianceDefaultsSource;
@@ -76,11 +77,19 @@ const LEVEL_CLASS = { ok: styles.ok, amber: styles.amber, red: styles.red } as c
 export function LoadCalcInspector({
   store,
   projectDefaults,
-  edition = DEFAULT_CODE_EDITION,
+  edition: fixedEdition,
   defaultsSource,
   edit,
 }: LoadCalcInspectorProps): ReactElement {
   const t = useT();
+  // EZD-2118 (Q-0765): the project's edition, re-read with the defaults, so the method line, the code note and the
+  // calc follow the same edition as the status bar's Code cell (ElectricalStatus.tsx).
+  const projectEdition = useStoreValue(
+    projectDefaults,
+    (d) => d.edition?.() ?? DEFAULT_CODE_EDITION,
+    DEFAULT_CODE_EDITION,
+  );
+  const edition = fixedEdition ?? projectEdition;
   const objects = useSyncExternalStore(
     store.subscribe,
     () => store.getState().objects,
