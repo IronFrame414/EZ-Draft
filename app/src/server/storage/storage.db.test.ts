@@ -259,7 +259,10 @@ describe('EZD-132 file storage', () => {
     // EZD-1213 (20261210060000): twenty-eight, storage_renders_labelled_insert (a member with Send to client writes a
     // client-ready render's labelled image, renders/<tenant>/<project>/<render>/labelled.<ext>, through the server) and
     // storage_renders_link_select (anon, the server's gate header and a live render-only link's labelled image) added.
-    expect(names).toHaveLength(28);
+    // EZD-2117 (20261215150000): twenty-nine, storage_media_catalog_file_insert added: a catalog item's spec sheet (a
+    // server-signed upload) and its thumbnail and texture (the server's own upload) under
+    // media/<tenant>/tenant/catalog/items/<item>/, for a member with Edit catalog.
+    expect(names).toHaveLength(29);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;

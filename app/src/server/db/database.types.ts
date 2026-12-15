@@ -3590,6 +3590,9 @@ isOneToOne: false
 "send_to_client":
 { Args: { "p_expiry_days": number,"p_ip"?: unknown,"p_note": string,"p_project": string,"p_shared"?: Json,"p_sheet_set_id"?: string,"p_sheet_set_kind"?: string,"p_token_hash": string }; Returns: Json
                            },
+"set_catalog_spec_sheet":
+{ Args: { "p_item": string,"p_path": string }; Returns: string
+                           },
 "set_checkpoint_thumbnail":
 { Args: { "p_project": string,"p_version": string }; Returns: string
                            },

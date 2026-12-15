@@ -454,6 +454,11 @@ export const GATED_RPC_CALLS: GatedRpcCall[] = [
       p_version: '00000000-0000-4000-8000-000000000000',
     },
   },
+  // EZD-2117: pointing a catalog item at its uploaded spec sheet (authenticated only).
+  {
+    fn: 'set_catalog_spec_sheet',
+    args: { p_item: '00000000-0000-4000-8000-000000000000', p_path: null },
+  },
   // EZD-125 (Q-0697): the edit lock functions, authenticated only (sweep_edit_locks is service_role only).
   {
     fn: 'acquire_edit_lock',

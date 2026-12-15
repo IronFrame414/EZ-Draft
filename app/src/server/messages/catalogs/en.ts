@@ -4898,6 +4898,14 @@ export const en = {
   // EZD-1606: the card footer's Save to company library (board S09Catalog) and a failed save (wording for Josh).
   'office.add_product.library': 'Save to company library',
   'office.add_product.save_failed': "Couldn't save the item. Try again.",
+  // EZD-2117: the spec sheet's Open link, a refused file and files not kept after a save (wording for Josh).
+  'office.add_product.open_file': 'Open',
+  'office.add_product.file_problem.spec_sheet_type': 'Choose a PDF file.',
+  'office.add_product.file_problem.spec_sheet_size': 'Choose a PDF of 50 MB or less.',
+  'office.add_product.file_problem.texture_type': 'Choose a JPEG, PNG or WebP picture.',
+  'office.add_product.file_problem.texture_size': 'Choose a picture of 4 MB or less.',
+  'office.add_product.files_failed': "The item was saved, but its files weren't. Choose them again in the item detail.",
+  'office.catalog_drawer.detail.files_failed': "Changes saved, but the chosen files weren't. Choose them again.",
   // EZD-404 (board S04Cabinets; S04 Layout, States; vault/build/assumptions.md EZD-404 wording): the cabinet run screen.
   'office.cabinets.region': 'Cabinet run',
   'office.cabinets.boxes': { one: '{count} box', other: '{count} boxes' },

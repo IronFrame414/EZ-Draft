@@ -138,6 +138,8 @@ export function toDrawerItem(row: DrawerRow): DrawerItem | null {
 }
 
 const RECENT_KEY = 'recently_added_window';
+// Signed image and file links live 900 s (architecture Storage, Lifetimes).
+const THUMB_LINK_SECONDS = 900;
 
 export async function loadDrawerCatalog(
   client: SupabaseClient<Database>,
@@ -187,19 +189,42 @@ export async function loadDrawerCatalog(
       ? tenant.data.defaults
       : {},
   )[RECENT_KEY];
+  const list = items.data
+    .map((row) =>
+      row.lead_time_days === null && row.supplier
+        ? { ...row, lead_time_days: supplierLead.get(row.supplier.trim().toLowerCase()) ?? null }
+        : row,
+    )
+    .map(toDrawerItem)
+    .filter((i): i is DrawerItem => i !== null);
   return {
-    items: items.data
-      .map((row) =>
-        row.lead_time_days === null && row.supplier
-          ? { ...row, lead_time_days: supplierLead.get(row.supplier.trim().toLowerCase()) ?? null }
-          : row,
-      )
-      .map(toDrawerItem)
-      .filter((i): i is DrawerItem => i !== null),
+    items: await withThumbLinks(client, list),
     library: { name: tenant.data?.name ?? '', sharedWith: members.count ?? 0 },
     recentlyAddedWindow: typeof stored === 'number' ? stored : RECENTLY_ADDED_DEFAULT_DAYS,
     customCategories: customCategoriesOf(categories.data ?? []),
   };
+}
+
+// EZD-2117 (assumptions EZD-1601 Settled "Card content": the card shows thumb_path, with none the group's line drawing):
+// one request signs every card's thumbnail, after the items are read (it needs their paths). A failed signing leaves
+// the line drawings.
+async function withThumbLinks(client: SupabaseClient<Database>, items: DrawerItem[]): Promise<DrawerItem[]> {
+  const paths = [...new Set(items.flatMap((i) => (i.thumbPath === null ? [] : [i.thumbPath])))];
+  if (paths.length === 0) return items;
+  let links = new Map<string, string>();
+  try {
+    const { data, error } = await client.storage.from('media').createSignedUrls(paths, THUMB_LINK_SECONDS);
+    if (error || !data) return items;
+    links = new Map(
+      data.flatMap((d) => (d.error === null && d.path !== null && d.signedUrl ? [[d.path, d.signedUrl] as const] : [])),
+    );
+  } catch {
+    return items;
+  }
+  return items.map((i) => {
+    const url = i.thumbPath === null ? undefined : links.get(i.thumbPath);
+    return url === undefined ? i : { ...i, thumbUrl: url };
+  });
 }
 
 /** The custom rows of catalog_category as the drawer and the pick lists show them: by name. */
@@ -372,11 +397,11 @@ export async function createCatalogItem(
 // deleted item (deleted_at set) is not shown, saved or deleted again: each answers null, as a missing one.
 export type MoneySwitches = { seeCosts: boolean; seeSell: boolean };
 
+// EZD-2117: spec_sheet_path, for the item detail's Open link.
 const DETAIL_COLUMNS =
-  `${DRAWER_COLUMNS}, supplier, lead_time_text, allowance_category, source_url, install_specs, ai_confidence, texture_path`;
+  `${DRAWER_COLUMNS}, supplier, lead_time_text, allowance_category, source_url, install_specs, ai_confidence, texture_path, spec_sheet_path`;
 // The whole row the save compares against (money included; never answered as read here).
 const SAVE_COLUMNS = `${DETAIL_COLUMNS}, unit_cost, markup_pct, sell_price`;
-const THUMB_LINK_SECONDS = 900;
 
 type DetailRow = DrawerRow & {
   supplier: string | null;
@@ -387,6 +412,8 @@ type DetailRow = DrawerRow & {
   ai_confidence: Json;
   // EZD-1001c: the 3D texture's storage path.
   texture_path?: string | null;
+  // EZD-2117: the stored spec sheet.
+  spec_sheet_path?: string | null;
   markup_pct?: number | string | null;
 };
 
@@ -425,7 +452,11 @@ async function toItemDetail(
     const signed = await client.storage.from('media').createSignedUrl(path, THUMB_LINK_SECONDS);
     return signed.error ? null : signed.data.signedUrl;
   };
-  const [thumbUrl, textureUrl] = await Promise.all([sign(row.thumb_path), sign(row.texture_path)]);
+  const [thumbUrl, textureUrl, specSheetUrl] = await Promise.all([
+    sign(row.thumb_path),
+    sign(row.texture_path),
+    sign(row.spec_sheet_path),
+  ]);
   return {
     ...base,
     supplier: row.supplier,
@@ -437,6 +468,7 @@ async function toItemDetail(
     ...(money.seeSell ? { markupPct: markup_pct === undefined ? null : num(markup_pct) } : {}),
     thumbUrl,
     textureUrl,
+    specSheetUrl,
   };
 }
 

@@ -5,7 +5,14 @@
 import { type ReactNode } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { useCatalogLists } from './catalog-lists';
-import { CATALOG_CATEGORIES, CATEGORY_LABELS, isCatalogCategory, isCustomCategoryKey } from '../../lib/catalog/catalog';
+import {
+  CATALOG_CATEGORIES,
+  CATEGORY_LABELS,
+  isCatalogCategory,
+  isCustomCategoryKey,
+  type ItemFileKind,
+  type ItemFileProblem,
+} from '../../lib/catalog/catalog';
 import {
   type ConfidenceLevel,
   type FieldConfidence,
@@ -92,6 +99,25 @@ export type FieldRowsProps = {
   onDraft: (draft: FieldDraft) => void;
   pickSpecSheet: () => void;
   pickTexture: () => void;
+  // EZD-2117 (AC-EZD-2117-1): the saved item's spec sheet link (the item detail's Open link), and why a chosen file
+  // was refused (its row says so and keeps no file).
+  files?: ItemFilesView;
+};
+
+export type ItemFilesView = {
+  specSheetUrl?: string | null;
+  problems?: Partial<Record<ItemFileKind, ItemFileProblem>>;
+};
+
+const FILE_PROBLEM_TEXT: Record<ItemFileKind, Record<ItemFileProblem, MessageKey>> = {
+  specSheet: {
+    type: 'office.add_product.file_problem.spec_sheet_type',
+    size: 'office.add_product.file_problem.spec_sheet_size',
+  },
+  texture: {
+    type: 'office.add_product.file_problem.texture_type',
+    size: 'office.add_product.file_problem.texture_size',
+  },
 };
 
 export function FieldRows({
@@ -101,6 +127,7 @@ export function FieldRows({
   onDraft,
   pickSpecSheet,
   pickTexture,
+  files,
 }: FieldRowsProps) {
   const t = useT();
   const edit = (field: TextField) => (e: { target: { value: string } }) =>
@@ -264,6 +291,7 @@ export function FieldRows({
         onDraft={onDraft}
         pickSpecSheet={pickSpecSheet}
         pickTexture={pickTexture}
+        files={files}
       />
     </>
   );
@@ -359,6 +387,7 @@ function MoreRows({
   onDraft,
   pickSpecSheet,
   pickTexture,
+  files,
 }: Omit<FieldRowsProps, 'confidence'>) {
   const t = useT();
   // EZD-1609: Supplier picks from the company's active suppliers and Allowance category from its list (Settings >
@@ -417,6 +446,8 @@ function MoreRows({
           case 'file': {
             label = row.label;
             const chosen = draft[row.file];
+            const problem = files?.problems?.[row.file];
+            const saved = row.file === 'specSheet' ? (files?.specSheetUrl ?? null) : null;
             cell = (
               <span className={styles.fileCell}>
                 <button
@@ -436,6 +467,21 @@ function MoreRows({
                     title={chosen.name}
                   >
                     {chosen.name}
+                  </span>
+                ) : saved !== null ? (
+                  <a
+                    className={styles.fileName}
+                    href={saved}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid={`add-product-open-${row.file}`}
+                  >
+                    {t('office.add_product.open_file')}
+                  </a>
+                ) : null}
+                {problem !== undefined ? (
+                  <span className={styles.problem} role="alert" data-testid={`add-product-file-problem-${row.file}`}>
+                    {t(FILE_PROBLEM_TEXT[row.file][problem])}
                   </span>
                 ) : null}
               </span>

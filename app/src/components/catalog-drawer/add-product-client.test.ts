@@ -4,7 +4,17 @@
 // answers its error code; the read is fetched from GET /api/catalog/read-link after the job is done; one answer only.
 import { describe, expect, it } from 'vitest';
 import type { CatalogRead } from '../../lib/catalog/catalog-read';
-import { startLinkRead, startScreenshotRead, startTextRead, watchLinkRead, type Channel } from './add-product-client';
+import {
+  checkItemFile,
+  saveCatalogItem,
+  saveItemFiles,
+  startLinkRead,
+  startScreenshotRead,
+  startTextRead,
+  watchLinkRead,
+  type Channel,
+} from './add-product-client';
+import type { NewCatalogItem } from './add-product-fields';
 
 type Handler = (p: { jobId: string; status: string }) => void;
 
@@ -136,5 +146,96 @@ describe('EZD-1604 add product client', () => {
       throw new TypeError('offline');
     }) as unknown as typeof fetch;
     expect(await startTextRead('p1', 'x', null, down)).toEqual({ status: 'failed', code: 'network' });
+  });
+});
+
+// EZD-2117 (AC-EZD-2117-1, -2; S09 Controls "Spec sheet PDF is a file upload", "Texture/photo for rendering"): the
+// chosen files are checked when picked and sent after the item is saved. Expected: a PDF starts "%PDF-"; 52,428,800
+// bytes for a spec sheet and 4,000,000 for a picture (assumptions EZD-1605 Settled "Spec sheet PDF storage"); the spec
+// sheet goes POST (size) → Storage upload → PUT (path); the texture is one multipart POST; a file not kept leaves the
+// item saved and names that file.
+describe('EZD-2117 item files', () => {
+  const PDF = new TextEncoder().encode('%PDF-1.7\n');
+  const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
+  const sized = (head: Uint8Array, size: number) => {
+    const blob = new Blob([head as Uint8Array<ArrayBuffer>]);
+    Object.defineProperty(blob, 'size', { value: size });
+    return blob;
+  };
+  const ITEM = { id: 'i1', name: 'Sink', category: 'plumbing_fixtures' };
+  const NEW = {
+    readId: 'r1',
+    name: 'Sink',
+    category: 'plumbing_fixtures',
+    specSheet: new File([PDF], 'sheet.pdf', { type: 'application/pdf' }),
+    texture: new File([PNG], 'photo.png', { type: 'image/png' }),
+  } as unknown as NewCatalogItem;
+  const UPLOAD = { bucket: 'media', path: 't/tenant/catalog/items/i1/u.pdf', token: 'tok', url: 'http://s/tus' };
+
+  function filesFetch(fail: { texture?: boolean } = {}) {
+    const calls: { url: string; method: string; body: unknown }[] = [];
+    const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      calls.push({ url, method, body: init?.body });
+      if (url === '/api/catalog' && method === 'POST') return Response.json({ item: ITEM }, { status: 201 });
+      if (url === '/api/catalog/i1/spec-sheet' && method === 'POST') return Response.json({ upload: UPLOAD });
+      if (url === '/api/catalog/i1/spec-sheet' && method === 'PUT') {
+        return Response.json({ item: { ...ITEM, specSheetUrl: 'http://s/sheet.pdf', thumbUrl: null } });
+      }
+      if (url === '/api/catalog/i1/texture' && method === 'POST') {
+        if (fail.texture) return Response.json({ error: { code: 'file_type' } }, { status: 400 });
+        return Response.json({ item: { ...ITEM, specSheetUrl: 'http://s/sheet.pdf', thumbUrl: 'http://s/t.webp' } });
+      }
+      return new Response(null, { status: 404 });
+    }) as typeof fetch;
+    return { calls, fetchFn };
+  }
+
+  it('checks a picked file by its first bytes and size', async () => {
+    expect(await checkItemFile('specSheet', sized(PDF, 52_428_800))).toBeNull();
+    expect(await checkItemFile('specSheet', sized(PDF, 52_428_801))).toBe('size');
+    expect(await checkItemFile('specSheet', sized(PNG, 100))).toBe('type');
+    expect(await checkItemFile('texture', sized(PNG, 4_000_000))).toBeNull();
+    expect(await checkItemFile('texture', sized(PNG, 4_000_001))).toBe('size');
+    expect(await checkItemFile('texture', sized(PDF, 100))).toBe('type');
+  });
+
+  it('saves the item, then uploads the spec sheet and sends the texture; the item comes back with both', async () => {
+    const { calls, fetchFn } = filesFetch();
+    const uploads: { path: string; contentType: string }[] = [];
+    const answer = await saveCatalogItem('p1', true, NEW, fetchFn, async (signed, _file, opts) => {
+      uploads.push({ path: signed.path, contentType: opts.contentType });
+    });
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      'POST /api/catalog',
+      'POST /api/catalog/i1/spec-sheet',
+      'PUT /api/catalog/i1/spec-sheet',
+      'POST /api/catalog/i1/texture',
+    ]);
+    // The item save itself carries no files.
+    expect(Object.keys(JSON.parse(String(calls[0]!.body)).item)).toEqual(['readId', 'name', 'category']);
+    expect(JSON.parse(String(calls[1]!.body))).toEqual({ size: PDF.byteLength });
+    expect(uploads).toEqual([{ path: UPLOAD.path, contentType: 'application/pdf' }]);
+    expect(JSON.parse(String(calls[2]!.body))).toEqual({ path: UPLOAD.path });
+    expect((calls[3]!.body as FormData).get('file')).toBeInstanceOf(Blob);
+    expect(answer).toEqual({ item: { ...ITEM, thumbUrl: 'http://s/t.webp' } });
+  });
+
+  it('a file that is not kept leaves the item saved and names that file', async () => {
+    const { fetchFn } = filesFetch({ texture: true });
+    const answer = await saveCatalogItem('p1', true, NEW, fetchFn, async () => undefined);
+    expect(answer).toEqual({ item: { ...ITEM, thumbUrl: null }, filesFailed: ['texture'] });
+    const failedUpload = await saveItemFiles('i1', { specSheet: NEW.specSheet, texture: null }, fetchFn, async () => {
+      throw new Error('offline');
+    });
+    expect(failedUpload).toEqual({ item: null, failed: ['specSheet'] });
+  });
+
+  it('with no files the save sends nothing more', async () => {
+    const { calls, fetchFn } = filesFetch();
+    const answer = await saveCatalogItem('p1', true, { ...NEW, specSheet: null, texture: null }, fetchFn);
+    expect(calls).toHaveLength(1);
+    expect(answer).toEqual({ item: ITEM });
   });
 });
