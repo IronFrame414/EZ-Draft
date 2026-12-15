@@ -13,6 +13,16 @@
 // (answerAfter, SIGN_IN_MIN_ANSWER_MS); only the per-address limit answers at once, and it is counted the same
 // for every email.
 //
+// EZD-2103 (audit 2026-12-11 X10; AC-EZD-2103-1..3; Q-0175; Q-0241; Q-0243; vault/build/assumptions/EZD-2103.md):
+// the form could be posted by a script with anyone's address and free text that landed in the email's subject.
+// - The security check: the same Turnstile box as sign-in. Its token is checked here, on the server, before
+//   signup_request (signUpCaptcha, verifyTurnstile); a missing or refused token answers 'captcha_failed' and
+//   nothing is written or sent. Without both Turnstile keys sign-up is closed in production; locally and in tests
+//   the check is off (no key), and no test contacts Cloudflare.
+// - The subject is a fixed line; the company name and every other typed text stay out of it.
+// - The whole site sends at most SIGNUP_EMAILS_PER_DAY sign-up emails a UTC day (signup_email_take). At the cap
+//   the row is taken back, no email goes out, the form still answers 'sent', and one alert a day is raised.
+//
 // finishSignUp: Finish on the emailed link's page (POST only; the page's GET changes nothing). Order: the link is
 // looked up; the Stripe customer and its 14-day trial with no card are started (keyed by the sign-up row, so a
 // repeat answers the same ones); finish_company_signup makes the company, its owner, the seeds and the billing
@@ -27,13 +37,16 @@ import {
   discardSignup,
   finishCompanySignup,
   magicLinkTokenHash,
+  signupEmailTake,
   signupRequest,
   signupStatusByHash,
 } from '../auth/admin-auth';
+import { signUpCaptcha } from '../auth/captcha-config';
 import { completeSignIn } from '../auth/complete-sign-in';
 import { answerAfter, SIGN_IN_MIN_ANSWER_MS } from '../auth/min-answer-time';
 import { createSessionClient } from '../auth/supabase-server';
 import { clientIp, throttleKey } from '../auth/throttle';
+import { verifyTurnstile } from '../auth/turnstile-verify';
 import { billingConfig, type BillingEnv } from '../billing/config';
 import { stripeBilling } from '../billing/stripe';
 import { sendEmail, toSubjectLine } from '../email';
@@ -48,27 +61,54 @@ async function report(code: string): Promise<void> {
   await reportError(new Error(code), { source: 'function', location: LOCATION });
 }
 
-/** Sign-up is open only when billing is configured; live billing also needs the base price (the trial's plan). */
-export function signUpOpen(env: BillingEnv = process.env): boolean {
+// EZD-2103: the most sign-up emails the whole site sends in one UTC day (vault/build/assumptions/EZD-2103.md).
+export const SIGNUP_EMAILS_PER_DAY = 100;
+
+type SignUpEnv = BillingEnv & Record<string, string | undefined>;
+
+/**
+ * Sign-up is open only when billing is configured; live billing also needs the base price (the trial's plan).
+ * EZD-2103: and only when the security check can run (never open in production without both Turnstile keys).
+ */
+export function signUpOpen(env: SignUpEnv = process.env): boolean {
   const config = billingConfig(env);
   if (config === null) return false;
-  return config.mode === 'stub' || config.basePriceId !== null;
+  if (config.mode !== 'stub' && config.basePriceId === null) return false;
+  return signUpCaptcha(env).mode !== 'closed';
 }
 
 export type SignUpRequestResult =
   | { status: 'sent' }
   | { status: 'invalid'; fields: SignupField[] }
-  | { status: 'closed' | 'throttled' | 'unavailable' };
+  | { status: 'closed' | 'throttled' | 'unavailable' | 'captcha_failed' };
 
 export async function requestSignUp(raw: {
   companyName: unknown;
   personName: unknown;
   email: unknown;
   terms: unknown;
+  captchaToken?: unknown;
 }): Promise<SignUpRequestResult> {
   if (!signUpOpen()) return { status: 'closed' };
   const parsed = parseSignupInput(raw);
   if (!parsed.ok) return { status: 'invalid', fields: parsed.fields };
+
+  // EZD-2103: the security check, before anything is written. It answers at once: the answer does not depend on
+  // the email.
+  const captcha = signUpCaptcha(process.env);
+  if (captcha.mode === 'closed') return { status: 'closed' };
+  if (captcha.mode === 'on') {
+    const checked = await verifyTurnstile({
+      secret: captcha.secret,
+      token: typeof raw.captchaToken === 'string' ? raw.captchaToken : null,
+      ip: clientIp(await headers(), process.env),
+    });
+    if (checked === 'failed') return { status: 'captcha_failed' };
+    if (checked !== 'ok') {
+      await report('signup_captcha_unavailable');
+      return { status: 'unavailable' };
+    }
+  }
   return answerAfter(
     SIGN_IN_MIN_ANSWER_MS,
     () => requestSignUpFor(parsed.value),
@@ -103,12 +143,32 @@ async function requestSignUpFor(value: {
     return { status: 'unavailable' };
   }
 
+  // EZD-2103: the site-wide daily cap. At the cap the row is taken back and no email goes out; the form says
+  // 'sent' all the same, so it never tells a script the cap is reached.
+  try {
+    const take = await signupEmailTake(SIGNUP_EMAILS_PER_DAY);
+    if (!take.allowed) {
+      await takeBack(signupId);
+      // One alert a day: the day is part of the place, so each day's alert is a new one for the owner.
+      if (take.alert) {
+        await reportError(new Error('signup_email_daily_cap_reached'), {
+          source: 'function',
+          location: [LOCATION, 'daily_cap', take.day].join('.'),
+        });
+      }
+      return { status: 'sent' };
+    }
+  } catch {
+    await report('signup_email_take_failed');
+    return await unsent(signupId);
+  }
+
   const t = getT('office', 'en');
   try {
     const sent = await sendEmail({
       to: email,
       sentBy: null,
-      subject: toSubjectLine(t('office.signup.email_subject', { company: companyName })),
+      subject: toSubjectLine(t('office.signup.email_subject')),
       paragraphs: [t('office.signup.email_intro'), t('office.signup.email_expiry')],
       link: { url: signupLink(token), label: t('office.signup.email_link') },
       lang: 'en',
@@ -126,12 +186,16 @@ async function requestSignUpFor(value: {
 // The link was not emailed, so its row is taken back: left open, it would answer every retry for 24 hours with
 // "check your email" and send nothing. With the row gone a retry writes a new one and sends a new link.
 async function unsent(signupId: string): Promise<SignUpRequestResult> {
+  await takeBack(signupId);
+  return { status: 'unavailable' };
+}
+
+async function takeBack(signupId: string): Promise<void> {
   try {
     await discardSignup(signupId);
   } catch {
     await report('signup_discard_failed');
   }
-  return { status: 'unavailable' };
 }
 
 export type FinishSignUpResult = 'signed_in' | 'created' | 'refused';

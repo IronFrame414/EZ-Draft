@@ -78,8 +78,15 @@ test.describe('EZD-2108 signed-out pages send only their own error messages', ()
     expect(errorKeysIn(html)).toEqual([...SIGN_IN, ...FALLBACK].sort());
   });
 
-  test('AC-EZD-2108-2 /sign-up holds the fallback line only', async ({ request }) => {
+  // EZD-2103 (AC-EZD-2103-1): the sign-up form now has the sign-in page's security check, so /sign-up also holds
+  // that check's two answers, and nothing else. The emailed link's page has no check and holds the fallback only.
+  test('AC-EZD-2108-2 /sign-up holds the security check answers and the fallback line only', async ({ request }) => {
     const html = await htmlOf(request, '/sign-up');
+    expect(errorKeysIn(html)).toEqual(['error.captcha_failed', 'error.captcha_unavailable', ...FALLBACK].sort());
+  });
+
+  test('AC-EZD-2108-2 /sign-up/<token> holds the fallback line only', async ({ request }) => {
+    const html = await htmlOf(request, `/sign-up/${TOKEN}`);
     expect(errorKeysIn(html)).toEqual(FALLBACK);
   });
 

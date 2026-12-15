@@ -9,7 +9,7 @@ import type { SignupField } from './signup-input';
 export type SignUpState =
   | { status: 'sent' }
   | { status: 'invalid'; fields: SignupField[] }
-  | { status: 'closed' | 'throttled' | 'unavailable' };
+  | { status: 'closed' | 'throttled' | 'unavailable' | 'captcha_failed' };
 
 // The public sign-up form. 'sent' also for an email that is already known (the form never says which).
 export async function signUp(formData: FormData): Promise<SignUpState> {
@@ -18,6 +18,8 @@ export async function signUp(formData: FormData): Promise<SignUpState> {
     personName: formData.get('personName'),
     email: formData.get('email'),
     terms: formData.get('terms'),
+    // EZD-2103: the security check's token (the same field name as sign-in).
+    captchaToken: formData.get('captcha_token'),
   });
 }
 

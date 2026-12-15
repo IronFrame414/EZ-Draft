@@ -19,3 +19,20 @@ export function captchaConfig(env: Record<string, string | undefined>): CaptchaC
   if (siteKey === '') return null;
   return { siteKey, scriptUrl: TURNSTILE_SCRIPT_URL };
 }
+
+// EZD-2103 (audit 2026-12-11 X10; AC-EZD-2103-1): the sign-up form's security check is checked by this app's
+// server (sign-up does not go through Supabase Auth, so Auth's captcha never sees it). Cloudflare's token check:
+export const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+// Whether sign-up checks the token. 'on' needs both keys: the site key shows the widget, the secret key checks
+// its token. With neither key the check is off, but never in production (Q-0243: off locally and in tests).
+// Anything else is 'closed': sign-up never opens with a check that cannot be shown or cannot be checked.
+export type SignUpCaptcha = { mode: 'off' } | { mode: 'closed' } | { mode: 'on'; secret: string };
+
+export function signUpCaptcha(env: Record<string, string | undefined>): SignUpCaptcha {
+  const siteKey = (env.TURNSTILE_SITE_KEY ?? '').trim();
+  const secret = (env.TURNSTILE_SECRET_KEY ?? '').trim();
+  if (siteKey !== '' && secret !== '') return { mode: 'on', secret };
+  if (siteKey === '' && secret === '' && env.VERCEL_ENV !== 'production') return { mode: 'off' };
+  return { mode: 'closed' };
+}

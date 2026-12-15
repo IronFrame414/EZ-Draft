@@ -5,6 +5,7 @@ import styles from '../../components/auth/auth.module.css';
 import { Disclaimer } from '../../components/disclaimer/Disclaimer';
 import { SignUpForm } from '../../components/onboarding/SignUpForm';
 import { MessagesProvider } from '../../lib/messages';
+import { captchaConfig } from '../../server/auth/captcha-config';
 import { getT } from '../../server/messages/get-t';
 import { onboardingMessages } from '../../server/onboarding/messages';
 import { signUpOpen } from '../../server/onboarding/signup';
@@ -13,6 +14,8 @@ export const dynamic = 'force-dynamic';
 
 export default function SignUpPage() {
   const t = getT('office', 'en');
+  // EZD-2103: the same security check as sign-in, shown when the site key is set (read per request).
+  const captcha = captchaConfig(process.env);
   return (
     <main className={styles.canvas}>
       <MessagesProvider language="en" messages={onboardingMessages('sign_up')}>
@@ -21,7 +24,7 @@ export default function SignUpPage() {
             {t('office.signup.title')}
           </h1>
           {signUpOpen() ? (
-            <SignUpForm />
+            <SignUpForm captcha={captcha && { ...captcha, language: 'en' }} />
           ) : (
             <p className={styles.text} data-testid="sign-up-closed">
               {t('office.signup.closed')}

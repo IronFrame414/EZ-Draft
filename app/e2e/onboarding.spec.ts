@@ -1,7 +1,7 @@
 // EZD-1713 browser test (AC-EZD-1713-1: "A new company completes onboarding and its owner lands on Projects with
 // an empty list"), desktop 1600 x 1000, with the email stub and the Stripe stub (playwright.config.ts). Expected
-// values: vault/build/assumptions/EZD-1713.md Settled rows (the sign-up form and its wording, the email subject
-// "Finish setting up {company} on EZ Draft", the steps "Your company" then "Invite your team" with "Skip for
+// values: vault/build/assumptions/EZD-1713.md Settled rows (the sign-up form and its wording; the email subject is
+// EZD-2103's fixed "Finish signing up for EZ Draft", with no company name), the steps "Your company" then "Invite your team" with "Skip for
 // now", the company name prefilled, resume at the first unfinished step, the 14-day trial), Q-0214 (the empty
 // Projects list says "No projects yet"), Q-0237 (trial with no card).
 import type { Page } from '@playwright/test';
@@ -29,6 +29,9 @@ async function removeSignUps(): Promise<void> {
     authUserIds: users.flatMap((u) => (u.auth_user_id ? [u.auth_user_id] : [])),
   });
   await s`delete from public.company_signup where email like ${like}`;
+  // EZD-2103: the lane database is kept between runs, so the site-wide daily count of sign-up emails starts
+  // from nothing for this spec (its cap is proven in signup-email-cap.db.test.ts and signup.test.ts).
+  await s`delete from public.signup_email_day where tenant_id is null`;
 }
 
 test.describe('EZD-1713 onboarding a new company', () => {
@@ -72,7 +75,8 @@ test.describe('EZD-1713 onboarding a new company', () => {
     // The email and its link.
     await expect.poll(() => stubMail(email).length).toBe(1);
     const mail = stubMail(email)[0];
-    expect(mail.subject).toBe(`Finish setting up ${company} on EZ Draft`);
+    expect(mail.subject).toBe('Finish signing up for EZ Draft');
+    expect(mail.subject).not.toContain(company);
     const link = linksIn(mail).text.find((l) => l.includes('/sign-up/'));
     expect(link).toBeTruthy();
     const linkPath = new URL(link as string).pathname;

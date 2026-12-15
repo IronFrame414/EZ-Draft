@@ -16,6 +16,7 @@
 // - signupRequest, signupStatusByHash, discardSignup, finishCompanySignup (EZD-1713; vault/build/assumptions/EZD-1713.md Settled
 //   "Sign-up against the invite-only hook"): signup_request, signup_status, signup_discard and finish_company_signup, for the
 //   person signing a new company up, who has no session yet (service_role only).
+// - signupEmailTake (EZD-2103): signup_email_take, the site-wide daily cap on sign-up emails (service_role only).
 // The action link and its hashed token are never logged or returned to a browser. Both values are read per
 // call; a missing key throws a fixed code, never the value.
 // EZD-1932 (audit S8): a client import of this file fails the build (server-only) and lint (ezdraft/no-client-server-only).
@@ -148,6 +149,24 @@ export async function signupRequest(input: {
 export async function discardSignup(signupId: string): Promise<void> {
   const { error } = await adminClient().rpc('signup_discard', { p_signup_id: signupId });
   if (error) throw new Error('signup_discard_failed');
+}
+
+// EZD-2103: one sign-up email against the site-wide daily cap. `allowed` false means the cap is reached and no
+// email may go out; `alert` is true for one refused call per day; `day` is the UTC day counted.
+const signupEmailTakeSchema = z.object({
+  allowed: z.boolean(),
+  alert: z.boolean(),
+  day: z.string(),
+});
+
+export type SignupEmailTake = z.infer<typeof signupEmailTakeSchema>;
+
+export async function signupEmailTake(cap: number): Promise<SignupEmailTake> {
+  const { data, error } = await adminClient().rpc('signup_email_take', { p_cap: cap });
+  if (error) throw new Error('signup_email_take_failed');
+  const parsed = signupEmailTakeSchema.safeParse(data);
+  if (!parsed.success) throw new Error('signup_email_take_bad_result');
+  return parsed.data;
 }
 
 const signupStatusSchema = z.union([
