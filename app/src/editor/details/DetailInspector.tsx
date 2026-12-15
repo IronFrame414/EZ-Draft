@@ -81,7 +81,13 @@ export function DetailInspector({
 }: DetailInspectorProps) {
   const t = useT();
   const readOnly = edit === undefined;
-  const profile = readOnly ? null : extrudeProfile(detail, selection);
+  // EZD-2115: a selected annotation is no profile; only the selected shapes count.
+  const profile = readOnly
+    ? null
+    : extrudeProfile(
+        detail,
+        selection.filter((id) => detail.shapes.some((s) => s.id === id)),
+      );
   // EZD-813: the extrude box's length text while it is open (null: closed), and whether the typed length was refused.
   const [extrudeLength, setExtrudeLength] = useState<string | null>(null);
   const [lengthError, setLengthError] = useState(false);
@@ -204,6 +210,7 @@ export function DetailInspector({
             openWarning={openWarning}
             canManageDefaults={canManageDefaults}
             rounding={rounding}
+            selection={selection}
           />
         ))}
       </div>

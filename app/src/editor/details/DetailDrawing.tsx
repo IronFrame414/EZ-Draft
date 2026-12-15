@@ -21,6 +21,10 @@
 // overrides the measure, blank text clears it.
 // EZD-812 (AC-EZD-812-1; Settled "Underlay file and scale"): the detail's underlay image lies under the drawing to
 // trace over (the renderer's underlay quad); hidden (the Layers eye) or not loaded, nothing is drawn under it.
+// EZD-2115 (AC-EZD-2115-1..3; S10 Canvas click, Canvas drag, Keynote bubble click, Keyboard Delete): with no tool on, a
+// click picks texts, leaders, dimensions and keynote bubbles as well as shapes (detail-select.ts), a drag moves them
+// and Delete or Backspace removes them, each one edit. The canvas pans with the Pan tool, a middle-button drag and a
+// two-finger drag (detail-pan.ts).
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import type { DetailData, DetailShape, LineRole, PaperSize, Point } from '@ezdraft/geometry';
 import { useT } from '../../lib/messages';
@@ -30,7 +34,6 @@ import {
   DETAIL_DIMENSION_ROUNDING_IN,
   DETAIL_SCALE_IN_PER_FT,
   boxOfShapes,
-  moveShapesBy,
   pointToGrain,
   withDimensionOverride,
 } from '@ezdraft/geometry';
@@ -50,6 +53,7 @@ import {
   fitView,
   wheelZoomFactor,
   zoom100Ppi,
+  panBy,
   zoomAt,
   type PlanView,
   type Size,
@@ -60,9 +64,7 @@ import {
   hatchAt,
   type HatchPick,
   clickPick,
-  shiftPick,
   copyShapes,
-  deleteShapes,
   mirrorShapes,
   pasteShapes,
   withShape,
@@ -80,6 +82,14 @@ import {
 } from './detail-draw';
 import type { DetailRenderer } from './detail-render';
 import { activeLayerFor } from './detail-model';
+import {
+  deleteSelection,
+  moveSelection,
+  pickAt,
+  selectionOutline,
+  shiftPickAt,
+} from './detail-select';
+import { pansOnPress, twoFingerView } from './detail-pan';
 import { penShape, rawStrokeShape } from './detail-pen';
 import type { ShownUnderlay } from './detail-underlay';
 import type { IpadDrawing } from '../../lib/profile/profile';
@@ -237,6 +247,10 @@ export function DetailDrawing({
     moved: DetailData | null;
   } | null>(null);
   const suppressClickRef = useRef(false);
+  // EZD-2115: the mouse or pen pan in progress (Pan tool or middle button) and the touches down (two pan the view).
+  const panOn = tool === 'pan';
+  const panRef = useRef<{ id: number; last: Point } | null>(null);
+  const touchesRef = useRef(new Map<number, Point>());
 
   // The latest detail and callbacks for the listeners set once.
   const live = useRef({
@@ -251,6 +265,7 @@ export function DetailDrawing({
     hatchOn,
     dimensionKind,
     textSize,
+    panOn,
   });
   live.current = {
     detail,
@@ -264,6 +279,7 @@ export function DetailDrawing({
     hatchOn,
     dimensionKind,
     textSize,
+    panOn,
   };
 
   const shown = useMemo(
@@ -275,8 +291,11 @@ export function DetailDrawing({
     () =>
       shapeTool !== null
         ? []
-        : detail.shapes.filter((s) => selected.includes(s.id) && shown.has(s.layer)),
-    [detail.shapes, selected, shown, shapeTool],
+        : [
+            ...detail.shapes.filter((s) => selected.includes(s.id) && shown.has(s.layer)),
+            ...selectionOutline(detail, selected),
+          ],
+    [detail, selected, shown, shapeTool],
   );
 
   // The renderer: loaded with import() and started once the area has a size.
@@ -487,7 +506,53 @@ export function DetailDrawing({
     rendererRef.current?.previewPath([...a.points, snapped(c.model)]);
   };
 
+  // EZD-2115: a new view (a pan or a two-finger zoom) drawn, with the markers and the text box following.
+  const setView = (v: PlanView) => {
+    viewRef.current = v;
+    rendererRef.current?.setView(v, sizeRef.current);
+    setViewTick((n) => n + 1);
+  };
+  const capture = (e: React.PointerEvent) => {
+    try {
+      hostRef.current?.setPointerCapture?.(e.pointerId);
+    } catch {
+      // A pointer that cannot be captured still works inside the drawing.
+    }
+  };
+  // EZD-2115: a second finger down drops what the first began (a Pen stroke, a drag) and the two pan the view.
+  const startTwoFingers = () => {
+    if (penRef.current.stroke !== null) {
+      penRef.current = initialSketchState();
+      rendererRef.current?.preview(null);
+    }
+    if (dragRef.current?.moved != null) {
+      rendererRef.current?.draw(live.current.detail, shown, rounding);
+      rendererRef.current?.select(selectedShapes);
+    }
+    dragRef.current = null;
+    // A one-finger Pan tool drag hands over to the two fingers.
+    panRef.current = null;
+    suppressClickRef.current = true;
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
+    // A fresh press: a click it brings is its own (the one after a drag or a two-finger pan is dropped on lift).
+    if (touchesRef.current.size === 0) suppressClickRef.current = false;
+    const screen0 = screenOf(e);
+    if (e.pointerType === 'touch') {
+      if (touchesRef.current.size >= 2) return;
+      touchesRef.current.set(e.pointerId, screen0);
+      if (touchesRef.current.size === 2) {
+        capture(e);
+        startTwoFingers();
+        return;
+      }
+    }
+    if (pansOnPress(e.button, e.pointerType, tool)) {
+      panRef.current = { id: e.pointerId, last: screen0 };
+      capture(e);
+      return;
+    }
     if (e.button !== 0) return;
     if (penPointer('down', e)) {
       if (penRef.current.stroke !== null) hostRef.current?.setPointerCapture?.(e.pointerId);
@@ -495,16 +560,34 @@ export function DetailDrawing({
     }
     // EZD-805: a press on a shape with no tool on may start a drag of the selection (the shape joins it when it is
     // not in it).
-    if (edit === undefined || shapeTool !== null || hatchOn || annotTool !== null || e.shiftKey)
+    // The Pan tool never moves the drawing.
+    if (
+      edit === undefined ||
+      shapeTool !== null ||
+      hatchOn ||
+      panOn ||
+      annotTool !== null ||
+      e.shiftKey
+    )
       return;
     const screen = screenOf(e);
     const model = toModel(screen);
-    const hit = clickPick(live.current.detail, model, PICK_PX / ppi(), []);
+    const hit = pickAt(live.current.detail, model, PICK_PX / ppi(), []);
     if (hit === null) return;
     const ids = selectedRef.current.includes(hit) ? [...selectedRef.current] : [hit];
     dragRef.current = { start: model, screen, ids, moved: null };
   };
+  const endTouchOrPan = (e: React.PointerEvent): boolean => {
+    const pinched = touchesRef.current.size === 2 && touchesRef.current.has(e.pointerId);
+    touchesRef.current.delete(e.pointerId);
+    if (panRef.current?.id === e.pointerId) {
+      panRef.current = null;
+      return true;
+    }
+    return pinched;
+  };
   const onPointerUp = (e: React.PointerEvent) => {
+    if (endTouchOrPan(e)) return;
     penPointer('up', e);
     const drag = dragRef.current;
     dragRef.current = null;
@@ -516,6 +599,7 @@ export function DetailDrawing({
     }
   };
   const onPointerCancel = (e: React.PointerEvent) => {
+    endTouchOrPan(e);
     penPointer('cancel', e);
     if (dragRef.current?.moved != null)
       rendererRef.current?.draw(live.current.detail, shown, rounding);
@@ -532,8 +616,8 @@ export function DetailDrawing({
       suppressClickRef.current = false;
       return;
     }
-    // The Pen draws on press and lift; the click after a lift neither selects nor draws.
-    if (penOn) return;
+    // The Pen draws on press and lift; the click after a lift neither selects nor draws. The Pan tool only pans.
+    if (penOn || panOn) return;
     const screen = screenOf(e);
     const model = toModel(screen);
     if (annotTool !== null) {
@@ -556,17 +640,18 @@ export function DetailDrawing({
     }
     // Shift+click adds a shape to the selection or takes it out (the plan's rule), so Align has two to line up.
     if (e.shiftKey) {
-      setSelected(shiftPick(live.current.detail, model, PICK_PX / ppi(), selected));
+      setSelected(shiftPickAt(live.current.detail, model, PICK_PX / ppi(), selected));
       return;
     }
-    const hit = clickPick(live.current.detail, model, PICK_PX / ppi(), selected);
+    const hit = pickAt(live.current.detail, model, PICK_PX / ppi(), selected);
     setSelected(hit === null ? [] : [hit]);
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
     if (shapeTool === 'polyline') runDraw({ type: 'finish' });
     // EZD-805: a double-click on a dimension with no tool on opens its text box (the typed override).
-    if (edit === undefined || shapeTool !== null || penOn || hatchOn || annotTool !== null) return;
+    if (edit === undefined || shapeTool !== null || penOn || hatchOn || panOn || annotTool !== null)
+      return;
     const model = toModel(screenOf(e));
     const id = dimensionAt(live.current.detail, model, PICK_PX / ppi(), shown);
     if (id !== null)
@@ -600,6 +685,24 @@ export function DetailDrawing({
 
   const onMove = (e: React.PointerEvent) => {
     const screen = screenOf(e);
+    // EZD-2115: two fingers pan (and pinch-zoom) the view; a Pan tool or middle-button drag pans it.
+    const touches = touchesRef.current;
+    if (touches.size === 2 && touches.has(e.pointerId)) {
+      const [a, b] = [...touches.values()] as [Point, Point];
+      touches.set(e.pointerId, screen);
+      const [c, d] = [...touches.values()] as [Point, Point];
+      const v = viewRef.current;
+      if (v !== null) setView(twoFingerView(v, [a, b], [c, d], detailZoom100(live.current.detail)));
+      return;
+    }
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, screen);
+    const pan = panRef.current;
+    if (pan !== null && pan.id === e.pointerId) {
+      const v = viewRef.current;
+      if (v !== null) setView(panBy(v, screen.x - pan.last.x, screen.y - pan.last.y));
+      pan.last = screen;
+      return;
+    }
     cursorRef.current = { screen, model: toModel(screen) };
     if (shapeTool !== null) showPreview();
     if (annotTool !== null) showAnnotPreview();
@@ -614,11 +717,14 @@ export function DetailDrawing({
         return;
       const model = toModel(screen);
       const d = pointToGrain({ x: model.x - drag.start.x, y: model.y - drag.start.y });
-      drag.moved = moveShapesBy(live.current.detail, drag.ids, d.x, d.y);
+      drag.moved = moveSelection(live.current.detail, drag.ids, d.x, d.y);
       if (drag.moved !== null) {
         rendererRef.current?.draw(drag.moved, shown, rounding);
         const set = new Set(drag.ids);
-        rendererRef.current?.select(drag.moved.shapes.filter((s) => set.has(s.id)));
+        rendererRef.current?.select([
+          ...drag.moved.shapes.filter((s) => set.has(s.id)),
+          ...selectionOutline(drag.moved, drag.ids),
+        ]);
       }
     }
   };
@@ -629,7 +735,7 @@ export function DetailDrawing({
     const screen = screenOf(e);
     const model = toModel(screen);
     // An object under the point that is not selected is selected first (the plan's rule).
-    const hit = clickPick(live.current.detail, model, PICK_PX / ppi(), []);
+    const hit = pickAt(live.current.detail, model, PICK_PX / ppi(), []);
     if (hit !== null && !selected.includes(hit)) setSelected([hit]);
     setMenu({ at: screen, model });
   };
@@ -670,8 +776,8 @@ export function DetailDrawing({
           } else live.current.onToolOff?.();
           return;
         }
-        // EZD-804: Esc ends the Hatch tool.
-        if (live.current.hatchOn) {
+        // EZD-804: Esc ends the Hatch tool. EZD-2115: and the Pan tool.
+        if (live.current.hatchOn || live.current.panOn) {
           live.current.onToolOff?.();
           return;
         }
@@ -704,7 +810,7 @@ export function DetailDrawing({
       const mod = e.metaKey || e.ctrlKey;
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
-        applyEdit(deleteShapes(live.current.detail, selectedRef.current));
+        applyEdit(deleteSelection(live.current.detail, selectedRef.current));
         setSelected([]);
       } else if (mod && e.key.toLowerCase() === 'c') {
         const clip = copyShapes(live.current.detail, selectedRef.current);
@@ -752,7 +858,9 @@ export function DetailDrawing({
       data-underlay-width-in={
         ready && underlay !== null ? underlay.corners[1].x - underlay.corners[0].x : undefined
       }
-      data-tool={shapeTool ?? annotTool ?? (penOn ? 'pen' : hatchOn ? 'hatch' : undefined)}
+      data-tool={
+        shapeTool ?? annotTool ?? (penOn ? 'pen' : hatchOn ? 'hatch' : panOn ? 'pan' : undefined)
+      }
       data-hatches={detail.hatches.length}
       data-leaders={detail.leaders.length}
       data-texts={detail.texts.length}
@@ -768,6 +876,10 @@ export function DetailDrawing({
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      onMouseDown={(e) => {
+        // EZD-2115: a middle press pans; the browser's own middle-button scroll never starts.
+        if (e.button === 1) e.preventDefault();
+      }}
       onContextMenu={onContextMenu}
       onWheel={onWheel}
     >
@@ -854,7 +966,7 @@ export function DetailDrawing({
           <MenuItem
             disabled={selected.length === 0}
             onClick={act(() => {
-              applyEdit(deleteShapes(detail, selected));
+              applyEdit(deleteSelection(detail, selected));
               setSelected([]);
             })}
           >

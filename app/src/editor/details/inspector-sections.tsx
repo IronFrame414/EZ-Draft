@@ -42,6 +42,8 @@ export type InspectorSectionProps = {
   canManageDefaults?: boolean;
   /** EZD-809: the Defaults' detail dimension rounding, in inches (the warning's distance reads to it). */
   rounding?: number;
+  /** EZD-2115 (S10 Keynote bubble click "Selects the keynote and highlights its row"): the canvas selection. */
+  selection?: readonly string[];
 };
 
 /** The board's warning triangle. */
@@ -165,7 +167,7 @@ function Warnings({
   );
 }
 
-function Keynotes({ detail, edit }: InspectorSectionProps) {
+function Keynotes({ detail, edit, selection = [] }: InspectorSectionProps) {
   const t = useT();
   const readOnly = edit === undefined;
   return (
@@ -184,7 +186,15 @@ function Keynotes({ detail, edit }: InspectorSectionProps) {
       </div>
       <ol className={styles.rows} data-testid="detail-keynotes">
         {detail.keynotes.map((k) => (
-          <li key={k.id} className={styles.keynoteRow}>
+          <li
+            key={k.id}
+            className={
+              selection.includes(k.id)
+                ? `${styles.keynoteRow} ${styles.keynoteRowOn}`
+                : styles.keynoteRow
+            }
+            aria-current={selection.includes(k.id) ? 'true' : undefined}
+          >
             <span className={styles.bubble} aria-hidden="true">
               {k.number}
             </span>

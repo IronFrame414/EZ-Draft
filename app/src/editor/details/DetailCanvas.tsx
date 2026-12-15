@@ -15,6 +15,7 @@
 // NTS returns to the last true scale the detail showed here (ntsSwitched); view only it stays an indicator.
 // EZD-812: the drawing gets the detail's underlay (loaded and shown or hidden by the editor).
 // EZD-809: and the legibility warnings to mark (S10 Warning marker).
+// EZD-2115 (AC-EZD-2115-3): the tool bar ends its tools with Pan (a drag on the canvas pans it).
 import { useState, type ReactNode } from 'react';
 import type { DetailData, DetailScale, LineRole, PaperSize } from '@ezdraft/geometry';
 import type { MessageKey } from '../../server/messages/catalog';
@@ -126,6 +127,16 @@ export function DetailCanvas({
             {t(d.label)}
           </button>
         ))}
+        {/* EZD-2115 (AC-EZD-2115-3): Pan, after the drawing tools (Decision 7's order stays as it is). */}
+        <button
+          type="button"
+          className={tool === 'pan' ? `${styles.toolBtn} ${styles.toolOn}` : styles.toolBtn}
+          aria-pressed={tool === 'pan'}
+          disabled={onTool === undefined}
+          onClick={() => onTool?.(tool === 'pan' ? null : 'pan')}
+        >
+          {t('office.detail.tool.pan')}
+        </button>
         {tool === 'pen' && onTool !== undefined ? (
           <button
             type="button"

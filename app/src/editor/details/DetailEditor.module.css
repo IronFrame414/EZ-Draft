@@ -679,6 +679,13 @@ button.switch {
   gap: 8px;
 }
 
+/* EZD-2115: the keynote selected on the canvas (its bubble clicked) shows its row picked. */
+.keynoteRowOn {
+  border-radius: 6px;
+  background: var(--ez-cobalt-tint);
+  box-shadow: 0 0 0 2px var(--ez-cobalt-tint);
+}
+
 .bubble {
   flex: none;
   width: 20px;
@@ -863,6 +870,11 @@ button.switch {
 
 .drawing[data-tool] {
   cursor: crosshair;
+}
+
+/* EZD-2115: the Pan tool's hand. */
+.drawing[data-tool='pan'] {
+  cursor: grab;
 }
 
 .typedHost {

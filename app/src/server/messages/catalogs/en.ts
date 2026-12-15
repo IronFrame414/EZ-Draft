@@ -6976,6 +6976,8 @@ export const en = {
   'office.detail.tool.leader': 'Leader',
   'office.detail.tool.dimension': 'Dimension',
   'office.detail.tool.break': 'Break',
+  // EZD-2115: the detail tool bar's Pan (the Sheets tool bar's word, office.sheets.tool.pan).
+  'office.detail.tool.pan': 'Pan',
   // EZD-805: the annotation tools' choices and in-place boxes (wording for Josh, vault/build/assumptions/EZD-805.md).
   'office.detail.dim_kind': 'Dimension kind',
   'office.detail.dim_kind.linear': 'Linear',
