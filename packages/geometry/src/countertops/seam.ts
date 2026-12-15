@@ -241,3 +241,71 @@ export function countertopSeamCount(pieces: readonly CountertopPieceData[]): num
     for (const e of p.attributes.edges) if (e.seamId !== undefined) ids.add(e.seamId.toLowerCase());
   return ids.size;
 }
+
+// EZD-2113 (S04b Controls "Delete / Backspace | Global | Deletes selected piece, seam or cutout"; AC-EZD-2113-1
+// "the two pieces read as one again"): the one piece two pieces make when the seam between them is taken out, the
+// reverse of `splitCountertopPiece`. `keep` gives the joined piece its name, material, thickness, level, status and
+// label; the outline runs round `keep` and then round `other`, the seam's two edges drop out, and where the seam
+// cut a side the two halves become one side again (only when they lie in one line and carry the same kind,
+// overhang, splash and profile). Cutouts of both pieces are kept. Null when neither piece holds the seam, the seam's
+// ends no longer meet (a corner was dragged after the split) or the joined outline is not a valid top.
+export function joinCountertopPieces(
+  keep: CountertopPieceData,
+  other: CountertopPieceData,
+  seamId: string,
+): CountertopPieceData | null {
+  const sid = seamId.toLowerCase();
+  const o1 = keep.geometry.outline;
+  const o2 = other.geometry.outline;
+  const e1 = keep.attributes.edges;
+  const e2 = other.attributes.edges;
+  const n1 = o1.length;
+  const n2 = o2.length;
+  const i = e1.findIndex((e) => e.seamId?.toLowerCase() === sid);
+  const j = e2.findIndex((e) => e.seamId?.toLowerCase() === sid);
+  if (i < 0 || j < 0 || n1 < 3 || n2 < 3) return null;
+  const a = o1[i]!;
+  const b = o1[(i + 1) % n1]!;
+  // Both pieces of a split run the same way round, so the seam runs b → a on `other`.
+  if (dist(o2[j]!, b) > EPS || dist(o2[(j + 1) % n2]!, a) > EPS) return null;
+
+  const ring: { p: Point; e: CountertopEdge }[] = [];
+  for (let k = 0; k < n1; k++) {
+    const idx = (i + 1 + k) % n1;
+    ring.push({ p: o1[idx]!, e: idx === i ? e2[(j + 1) % n2]! : e1[idx]! });
+  }
+  for (let k = 0; k < n2 - 2; k++) {
+    const idx = (j + 2 + k) % n2;
+    ring.push({ p: o2[idx]!, e: e2[idx]! });
+  }
+
+  // The seam's ends: a corner the seam put in the middle of a side comes out again.
+  const sameEdge = (x: CountertopEdge, y: CountertopEdge) =>
+    x.kind === y.kind &&
+    x.overhang === y.overhang &&
+    x.backsplashHeight === y.backsplashHeight &&
+    x.profileId === y.profileId &&
+    x.seamId === y.seamId;
+  for (const end of [a, b]) {
+    const m = ring.length;
+    const at = ring.findIndex((r) => dist(r.p, end) < EPS);
+    if (at < 0 || m <= 3) continue;
+    const prev = ring[(at - 1 + m) % m]!;
+    const next = ring[(at + 1) % m]!;
+    const u = sub(end, prev.p);
+    const v = sub(next.p, end);
+    const inLine = Math.abs(cross(u, v)) < EPS * Math.max(1, dist(prev.p, next.p)) && dot(u, v) > 0;
+    if (inLine && sameEdge(prev.e, ring[at]!.e)) ring.splice(at, 1);
+  }
+
+  const outline = ring.map((r) => ({ x: r.p.x, y: r.p.y }));
+  if (!isValidCountertopOutline(outline)) return null;
+  const whole = outlineAreaSqIn(o1) + outlineAreaSqIn(o2);
+  if (Math.abs(outlineAreaSqIn(outline) - whole) > EPS * Math.max(1, whole)) return null;
+  const attributes = { ...keep.attributes, edges: ring.map((r) => ({ ...r.e })) };
+  if (keep.attributes.cutouts !== undefined || other.attributes.cutouts !== undefined)
+    attributes.cutouts = [...(keep.attributes.cutouts ?? []), ...(other.attributes.cutouts ?? [])].map((c) => ({
+      ...c,
+    }));
+  return { ...keep, geometry: { ...keep.geometry, outline }, attributes };
+}
