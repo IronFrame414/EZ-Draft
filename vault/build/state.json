@@ -5783,7 +5783,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -5932,7 +5932,8 @@
     "EZD-2098": 1,
     "EZD-2102": 1,
     "EZD-2115": 1,
-    "EZD-2109": 1
+    "EZD-2109": 1,
+    "EZD-2106": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6662,6 +6663,12 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2106": {
+      "ts": "2026-12-15T05:25:44Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
@@ -6680,21 +6687,35 @@
           "pgid": 92194,
           "boot": "2026-12-13T18:33:01Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     },
-    "EZD-2106": {
-      "lane": 3,
-      "title": "Fix: billing ignores STRIPE_MODE=stub on the production deploy, so sign-up cannot open there on the test stub",
-      "started": "2026-12-15T03:28:20Z",
-      "develop": "624be81c3",
+    "EZD-2161": {
+      "lane": 1,
+      "title": "Fix: the my-profile browser test T23 (EZD-108) opens the account menu only once the settings page is ready, so release gates stop failing on it",
+      "started": "2026-12-15T04:53:26Z",
+      "develop": "4993129ce",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 95929,
+          "pgid": 4937,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 82211,
+          "pgid": 34138,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2112": {
+      "lane": 3,
+      "title": "Finish import writes accepted supplier cabinets as cabinet runs and boxes",
+      "started": "2026-12-15T05:26:07Z",
+      "develop": "4993129ce",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 58639,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
@@ -7028,5 +7049,31 @@
     }
   ],
   "backups_checked_at": "2026-12-14T11:45:03Z",
-  "interrupted": {}
+  "interrupted": {},
+  "merge_turn": {
+    "ticket": "EZD-2109",
+    "since": "2026-12-15T04:54:09Z",
+    "round": 1,
+    "held": [
+      {
+        "msg": "docs(plans): EZD-2106 attempt 1 note (build loop assessment)",
+        "files": [
+          "vault/plans/EZD-2106.md"
+        ],
+        "owner": "EZD-2106",
+        "ts": "2026-12-15T05:26:01Z"
+      },
+      {
+        "msg": "docs(build): EZD-2106 aside",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-2106",
+        "ts": "2026-12-15T05:26:07Z"
+      }
+    ]
+  }
 }
