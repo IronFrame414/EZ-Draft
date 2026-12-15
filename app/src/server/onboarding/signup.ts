@@ -2,8 +2,8 @@
 // invite-only hook", "Abuse limits", "Terms"): a new company's sign-up, in two steps.
 //
 // requestSignUp: the public form. Sign-up is open only when billing is configured (signUpOpen). The fields are
-// checked, a company_signup row is written (signup_request: 3 an hour per address, 1 open sign-up per email, the
-// link lasts 24 hours) and the link is emailed through sendEmail (EZD-008a). The answer is 'sent' whether or not
+// checked, a company_signup row is written (signup_request: 3 an hour per address, 1 open sign-up per email
+// (EZD-2105: a later request replaces it), the link lasts 24 hours) and the link is emailed through sendEmail (EZD-008a). The answer is 'sent' whether or not
 // a row was written, so the form never says whether an email is already known; only the per-address limit and a
 // failure answer differently. A row whose email could not be sent is removed (signup_discard), so a retry sends
 // a new link. No company exists yet.
@@ -22,6 +22,11 @@
 // - The subject is a fixed line; the company name and every other typed text stay out of it.
 // - The whole site sends at most SIGNUP_EMAILS_PER_DAY sign-up emails a UTC day (signup_email_take). At the cap
 //   the row is taken back, no email goes out, the form still answers 'sent', and one alert a day is raised.
+//
+// EZD-2105 (audit 2026-12-11 X12; AC-EZD-2105-1, -2): a request for an email with an open sign-up replaces it
+// (signup_request answers 'replaced' with the new row's id): the new names and token are stored, the old link
+// stops working and a new link is sent, through the same per-address limit and daily cap as a first request. So
+// nobody can hold a prospect's email by signing up with it first.
 //
 // finishSignUp: Finish on the emailed link's page (POST only; the page's GET changes nothing). Order: the link is
 // looked up; the Stripe customer and its 14-day trial with no card are started (keyed by the sign-up row, so a
@@ -135,8 +140,10 @@ async function requestSignUpFor(value: {
       ipKeyHash: ip === null ? null : throttleKey('ip', ip),
     });
     if (result.status === 'throttled') return { status: 'throttled' };
-    // An email that can already sign in, or one whose link still works: no second email, the same answer.
-    if (result.status !== 'created') return { status: 'sent' };
+    // An email that can already sign in: no email, the same answer. EZD-2105: a request that replaced the
+    // email's open sign-up goes on like a new one; its row id is new, so its email is never taken for a repeat
+    // of the replaced one.
+    if (result.status !== 'created' && result.status !== 'replaced') return { status: 'sent' };
     signupId = result.signupId;
   } catch {
     await report('signup_request_failed');

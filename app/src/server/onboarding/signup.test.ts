@@ -182,12 +182,10 @@ describe('EZD-1713 requestSignUp', () => {
     expect(JSON.stringify(written)).not.toContain(token);
   });
 
-  it('answers the same for a known email and for an open sign-up, and sends no second email', async () => {
+  it('answers the same for a known email, and sends it no email', async () => {
     billingOn();
-    for (const status of ['unavailable', 'open_exists'] as const) {
-      request.mockResolvedValue({ status });
-      expect(await requestSignUp(FORM), status).toEqual({ status: 'sent' });
-    }
+    request.mockResolvedValue({ status: 'unavailable' });
+    expect(await requestSignUp(FORM)).toEqual({ status: 'sent' });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -362,9 +360,9 @@ describe('EZD-2103 the site-wide daily cap on sign-up emails (AC-EZD-2103-3)', (
     expect(send).toHaveBeenCalledTimes(1);
   });
 
-  it('a request that sends no email (a known email, an open sign-up, a limited address) takes nothing', async () => {
+  it('a request that sends no email (a known email, a limited address) takes nothing', async () => {
     billingOn();
-    for (const status of ['unavailable', 'open_exists', 'throttled'] as const) {
+    for (const status of ['unavailable', 'throttled'] as const) {
       request.mockResolvedValue({ status });
       await requestSignUp(FORM);
     }

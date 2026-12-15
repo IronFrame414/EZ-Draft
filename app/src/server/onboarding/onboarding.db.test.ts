@@ -153,10 +153,10 @@ describe('EZD-1713 sign-up and onboarding (database)', () => {
       expect(await hookAllows(email)).toBe(false);
     });
 
-    it('allows 1 open sign-up per email; a second request writes nothing', async () => {
+    it('allows 1 open sign-up per email; a second request replaces it (EZD-2105), never a second row', async () => {
       const email = nextEmail();
       expect((await request({ email })).status).toBe('created');
-      expect((await request({ email: email.toUpperCase() })).status).toBe('open_exists');
+      expect((await request({ email: email.toUpperCase() })).status).toBe('replaced');
       const [n] = await harnessSql()<{ n: number }[]>`
         select count(*)::int as n from public.company_signup where email = ${email}`;
       expect(n.n).toBe(1);
@@ -167,7 +167,6 @@ describe('EZD-1713 sign-up and onboarding (database)', () => {
       const lost = tokenHash();
       const first = await request({ email, hash: lost });
       expect(first.status).toBe('created');
-      expect((await request({ email })).status).toBe('open_exists');
       expect(await discard(first.signupId as string)).toBe(true);
       expect((await status(lost)).live).toBe(false);
       const again = tokenHash();

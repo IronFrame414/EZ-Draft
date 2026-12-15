@@ -118,9 +118,11 @@ export async function setMemberPassword(authUserId: string, password: string): P
 
 // EZD-1713: the sign-up form's write. `ipKeyHash` is the keyed hash of the caller's address (throttleKey), or
 // null when there is none to count.
+// EZD-2105: 'replaced' is a request for an email whose open sign-up it took the place of (new names, a new
+// token, a new row id); the old link no longer works and a new one is sent, as for 'created'.
 const signupRequestSchema = z.union([
-  z.object({ status: z.literal('created'), signupId: z.string() }),
-  z.object({ status: z.enum(['throttled', 'open_exists', 'unavailable']) }),
+  z.object({ status: z.enum(['created', 'replaced']), signupId: z.string() }),
+  z.object({ status: z.enum(['throttled', 'unavailable']) }),
 ]);
 
 export type SignupRequestResult = z.infer<typeof signupRequestSchema>;
