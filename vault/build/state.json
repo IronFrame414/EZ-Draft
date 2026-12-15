@@ -6051,7 +6051,8 @@
     "EZD-2115": 1,
     "EZD-2109": 1,
     "EZD-2106": 1,
-    "EZD-2118": 1
+    "EZD-2118": 1,
+    "EZD-2120": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6793,30 +6794,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2120": {
+      "ts": "2026-12-15T19:54:40Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-2120": {
-      "lane": 2,
-      "title": "Deleting a saved view warns when a render or a client gallery uses it",
-      "started": "2026-12-15T17:22:14Z",
-      "develop": "257a07c6c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 44780,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 72355,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 61719,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2121": {
       "lane": 3,
       "title": "The Projects list shows the projects opened on this device when offline",
@@ -6826,6 +6812,27 @@
       "groups": [
         {
           "pgid": 14020,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 8465,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2122": {
+      "lane": 1,
+      "title": "Fix: phone pages ask iOS for the safe-area insets, and the field pack tab bar, bottom sheets, 3D viewer and phone header clear the home bar and notch",
+      "started": "2026-12-15T19:06:10Z",
+      "develop": "fb7f1d2ee",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 97171,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 6739,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
