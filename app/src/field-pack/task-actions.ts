@@ -5,6 +5,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { useFieldSender, useOutboxActor } from '../components/outbox/OutboxDrain';
 import { FIELD_PHOTO_MAX_BYTES, photoExtOf, type FieldAction } from '../lib/outbox/field-action';
 import { createFieldQueue } from '../lib/outbox/field-queue';
+import { localTaskPhotos, type LocalTaskPhoto } from './task-photos';
 import type { CheckResult, PhotoResult, TaskActions } from './TasksPanel';
 import type { TaskOverlay } from './tasks-view';
 
@@ -81,7 +82,17 @@ export function taskActions(deps: TaskDeps): TaskActions {
       setPhotos((old) => new Map(old).set(taskId, (old.get(taskId) ?? 0) + 1));
       return 'ok';
     },
-    async edit(taskId, text) {
+    // EZD-2116 (AC-EZD-2116-2): this phone's task photos not yet sent, read from the queue.
+    async queuedPhotos(taskId): Promise<LocalTaskPhoto[]> {
+      if (actor === null) return [];
+      const queue = createFieldQueue(actor);
+      try {
+        return localTaskPhotos(await queue.list(), projectId, taskId);
+      } finally {
+        queue.close();
+      }
+    },
+        async edit(taskId, text) {
       try {
         const res = await fetch(
           `/api/projects/${encodeURIComponent(projectId)}/field-tasks/${encodeURIComponent(taskId)}`,

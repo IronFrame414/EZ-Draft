@@ -327,6 +327,7 @@ export function FieldPackView({
                 canPhoto={canPhoto}
                 actions={taskActions}
                 senderFailed={senderFailed}
+                projectId={projectId}
               />
             )}
           </LazyPart>

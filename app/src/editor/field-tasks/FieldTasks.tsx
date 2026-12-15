@@ -7,10 +7,11 @@
 // No Spanish column or translation states (Q-0234; the office stays English, Q-0121). Controls the user lacks are
 // hidden (S22 Permissions); offline the tab is read-only with "Needs connection" (S22 States).
 import Link from 'next/link';
-import { useState, type DragEvent, type ReactElement } from 'react';
+import { useEffect, useState, type DragEvent, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { PanelButton } from '../../components/panel/PanelParts';
 import { packDate } from '../../field-pack/pack-view';
+import { taskPhotosPath, type ServerTaskPhoto } from '../../field-pack/task-photos';
 import { useT } from '../../lib/messages';
 import { fieldPackPath, issueFieldPack } from '../../lib/field-tasks/client';
 import { ResponsibilityBox } from '../../components/shell/ResponsibilityBox';
@@ -601,9 +602,15 @@ function IssuePackButton({
 export type FieldTaskInspectorProps = {
   state: FieldTasksState;
   has: (id: string) => boolean;
+  // EZD-2116: for the task's photos.
+  projectId?: string;
 };
 
-export function FieldTaskInspector({ state, has }: FieldTaskInspectorProps): ReactElement | null {
+export function FieldTaskInspector({
+  state,
+  has,
+  projectId = '',
+}: FieldTaskInspectorProps): ReactElement | null {
   const t = useT();
   const at = chosenPhase(state.groups, state.choice);
   const task = at?.tasks.find((x) => x.id === state.taskId) ?? null;
@@ -671,6 +678,9 @@ export function FieldTaskInspector({ state, has }: FieldTaskInspectorProps): Rea
           ? t('office.field_tasks.no_photos')
           : t('office.field_tasks.photo_count', { count: task.photos })}
       </p>
+      {task.photos > 0 ? (
+        <TaskPhotos key={`${task.id}\n${task.photos}`} projectId={projectId} taskId={task.id} />
+      ) : null}
       <div className={styles.insFoot}>
         <p className={styles.note}>{t('office.field_tasks.reach_note')}</p>
         {edit ? (
@@ -699,6 +709,68 @@ export function FieldTaskInspector({ state, has }: FieldTaskInspectorProps): Rea
         ) : null}
       </div>
     </aside>
+  );
+}
+
+// EZD-2116 (S22 inspector "photos"; AC-EZD-2116-1 "2 synced photos shows 2 thumbnails ... a click opens the photo
+// full size through a signed link of limited life"): the task's photos, read through
+// GET /api/projects/<id>/field-tasks/<task>/photos (short signed links). A thumbnail opens the photo full size in a
+// new tab through ?open=<change id>, which redirects to a fresh signed link.
+function TaskPhotos({ projectId, taskId }: { projectId: string; taskId: string }): ReactElement | null {
+  const t = useT();
+  const [photos, setPhotos] = useState<readonly ServerTaskPhoto[] | 'failed' | null>(null);
+  useEffect(() => {
+    const ctl = new AbortController();
+    fetch(taskPhotosPath(projectId, taskId), { signal: ctl.signal, credentials: 'same-origin' })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`task photos ${res.status}`);
+        setPhotos(((await res.json()) as { photos: ServerTaskPhoto[] }).photos);
+      })
+      .catch(() => {
+        if (!ctl.signal.aborted) setPhotos('failed');
+      });
+    return () => ctl.abort();
+  }, [projectId, taskId]);
+  if (photos === null) return null;
+  if (photos === 'failed') {
+    return (
+      <p className={styles.error} role="alert" data-testid="field-task-photos-failed">
+        {t('office.field_tasks.photos_failed')}
+      </p>
+    );
+  }
+  return <TaskPhotoThumbs projectId={projectId} taskId={taskId} photos={photos} />;
+}
+
+/** The thumbnails, each a link to the photo full size. */
+export function TaskPhotoThumbs({
+  projectId,
+  taskId,
+  photos,
+}: {
+  projectId: string;
+  taskId: string;
+  photos: readonly ServerTaskPhoto[];
+}): ReactElement {
+  const t = useT();
+  return (
+    <ul className={styles.photoThumbs} data-testid="field-task-photos">
+      {photos.map((p, i) => (
+        <li key={p.changeId}>
+          <a
+            className={styles.photoThumb}
+            href={taskPhotosPath(projectId, taskId, p.changeId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('office.field_tasks.photo_open', { n: i + 1, count: photos.length })}
+            title={t('office.field_tasks.photo_open', { n: i + 1, count: photos.length })}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed Storage link */}
+            <img src={p.url} alt="" loading="lazy" />
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 

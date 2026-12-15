@@ -5067,6 +5067,9 @@ export const en = {
   'office.field_tasks.photos': 'Photos',
   'office.field_tasks.photo_count': { one: '{count} photo', other: '{count} photos' },
   'office.field_tasks.no_photos': 'No photos yet',
+  // EZD-2116: the task's photos as thumbnails (wording for Josh: vault/build/assumptions/EZD-2116.md).
+  'office.field_tasks.photo_open': 'Open photo {n} of {count}',
+  'office.field_tasks.photos_failed': "The photos couldn't be loaded.",
   'office.field_tasks.reach_note': 'Published tasks reach phones with the next field pack issue.',
   'office.field_tasks.delete': 'Delete',
   'office.field_tasks.publish': 'Publish to crew',
@@ -6218,6 +6221,10 @@ export const en = {
   'field.tasks.edit_failed': "Couldn't save the task. Try again.",
   'field.tasks.save': 'Save',
   'field.tasks.cancel': 'Cancel',
+  // EZD-2116: the task's photos (wording for Josh: vault/build/assumptions/EZD-2116.md).
+  'field.tasks.photo_open': 'Photo {n} of {count}',
+  'field.tasks.photos_offline': "Photos already sent show when you're online.",
+  'field.tasks.photos_failed': "The photos couldn't be loaded.",
   // EZD-2025 (Q-0903: "Not saved to the office. Retry" is decided; the rest is wording for Josh in
   // vault/build/assumptions/EZD-2025.md): the field screens say when a save, a Send or a task tick did not get through.
   'field.sync.not_saved': 'Not saved to the office.',
