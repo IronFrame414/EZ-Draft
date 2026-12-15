@@ -13,6 +13,10 @@
 // ceiling type to single slope (Q-0664 room ceiling type); its heights and pitch wait for the room's ceiling data
 // (EZD-501, phase 5; vault/build/assumptions.md EZD-312).
 // EZD-915: an accepted supplier cabinet resolves its item but is not written (finishObjects).
+// EZD-2112 (vault/build/assumptions/EZD-915.md Settled "Finish import writes a cabinet_run and its boxes"): it now is:
+// each accepted cabinet becomes a cabinet box, Existing, sized and typed from its label, in a cabinet run on the wall
+// face it stands against (an imported wall or one already in the model), built by finish-cabinets.ts and written by
+// finish_import with the other objects in its one transaction and checkpoint.
 // EZD-916 (S12 Order report import "lines become the reference for tags"; vault/build/assumptions.md EZD-916 "Review
 // and finish for an order report"): an accepted order line is not a model object; finish_import itself writes the
 // accepted lines of each order report to order_line from the saved import. An import of order reports alone makes
@@ -36,13 +40,16 @@ import {
   type WallData,
   type WallLayer,
   type WallLengthSource,
+  type WallObject,
 } from '@ezdraft/geometry';
 import { z } from 'zod';
 import type { Decisions, ReviewItem } from '../../lib/imports/review';
 import { finishBlocked } from '../../lib/imports/review-conflicts';
 import { finishItems, type Fixes, type RoomFix, type WallFix } from '../../lib/imports/review-fix';
 import type { Json } from '../db/database.types';
+import { getT } from '../messages/get-t';
 import type { DbClient } from '../storage/objects';
+import { cabinetImportObjects, type CabinetStored } from './finish-cabinets';
 import { readImportReview } from './review';
 
 export type ImportedCounts = { walls: number; windows: number; doors: number; rooms: number };
@@ -78,12 +85,14 @@ export function closeRpcError(error: { code?: string }): Error {
   return error as Error;
 }
 
-type Stored = {
-  id: string;
-  type: 'wall' | 'opening' | 'room';
-  schema_version: number;
-  data: unknown;
-};
+type Stored =
+  | {
+      id: string;
+      type: 'wall' | 'opening' | 'room';
+      schema_version: number;
+      data: unknown;
+    }
+  | CabinetStored;
 
 /**
  * Wall layers for a detected thickness: the default drywall, stud, drywall build when the thickness leaves room for
@@ -116,6 +125,12 @@ export function importObjects(
     newId: () => string;
     // EZD-724: by item id, the walls read off a scan or a scaled PDF.
     lengthSources?: ReadonlyMap<string, WallLengthSource>;
+    // EZD-2112: the walls already in the model a cabinet run may stand on, the measurement tolerance, the number of
+    // the first new run (the runs already in the model + 1) and its name ("Run {n}", as a drawn run).
+    existingWalls?: readonly WallObject[];
+    tolerance?: number;
+    firstRunNumber?: number;
+    runName?: (n: number) => string;
   },
 ): { objects: Stored[]; overridden: { roomId: string; gapIn: number }[] } | null {
   const sloped = new Set(
@@ -123,8 +138,7 @@ export function importObjects(
       i.type === 'ceiling_slope' && i.pitchPer12 > 0 && i.roomId !== null ? [i.roomId] : [],
     ),
   );
-  // EZD-915: an accepted supplier cabinet is not written yet: finish_import takes walls, openings and rooms only and
-  // new migrations are held by another ticket (vault/build/assumptions.md EZD-915), so it is left out here.
+  // EZD-2112: accepted supplier cabinets are built after the walls they may stand on (cabinetImportObjects).
   const built = items.filter(
     (i): i is Exclude<ReviewItem, { type: 'ceiling_slope' | 'cabinet' | 'order_line' }> =>
       i.type !== 'ceiling_slope' && i.type !== 'cabinet' && i.type !== 'order_line',
@@ -216,6 +230,21 @@ export function importObjects(
     if (!parseStoredObject(stored).ok) return null;
     objects.push(stored);
   }
+  const cabinets = items.filter((i): i is Extract<ReviewItem, { type: 'cabinet' }> => i.type === 'cabinet');
+  if (cabinets.length > 0) {
+    const imported = objects.flatMap((o): WallObject[] =>
+      o.type === 'wall' ? [{ id: o.id, type: 'wall', data: o.data as WallData }] : [],
+    );
+    const made = cabinetImportObjects(cabinets, [...imported, ...(ctx.existingWalls ?? [])], {
+      level: ctx.level,
+      tolerance: ctx.tolerance ?? 0.5,
+      firstRunNumber: ctx.firstRunNumber ?? 1,
+      runName: ctx.runName ?? ((n) => `Run ${n}`),
+      newId: ctx.newId,
+    });
+    if (made === null) return null;
+    objects.push(...made);
+  }
   return { objects, overridden };
 }
 
@@ -263,17 +292,25 @@ async function readLengthSources(
 
 const payloadSchema = z.object({ sourceFileIds: z.array(z.string()).default([]) });
 
-/** The project's live objects the import is placed against: its first floor and its rooms (for room names). */
+/**
+ * The project's live objects the import is placed against: its first floor, its rooms (for room names), and (EZD-2112)
+ * the floor's walls a cabinet run may stand on and the number of runs already there (for run names).
+ */
 async function readPlacement(
   client: DbClient,
   projectId: string,
-): Promise<{ level: string; firstRoomNumber: number } | null> {
+): Promise<{
+  level: string;
+  firstRoomNumber: number;
+  walls: WallObject[];
+  firstRunNumber: number;
+} | null> {
   const rows = await client
     .from('model_object')
     .select('object_id, type, schema_version, data')
     .eq('project_id', projectId)
     .eq('deleted', false)
-    .in('type', ['floor', 'room']);
+    .in('type', ['floor', 'room', 'wall', 'cabinet_run']);
   if (rows.error) throw rows.error;
   const parsed: ModelObject[] = [];
   for (const r of rows.data) {
@@ -290,7 +327,13 @@ async function readPlacement(
     .sort((a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id));
   const floor = floors[0];
   if (!floor) return null;
-  return { level: floor.id, firstRoomNumber: nextRoomNumber(parsed) };
+  const level = floor.id.toLowerCase();
+  return {
+    level: floor.id,
+    firstRoomNumber: nextRoomNumber(parsed),
+    walls: parsed.flatMap((o) => (o.type === 'wall' && o.data.level.toLowerCase() === level ? [o] : [])),
+    firstRunNumber: parsed.filter((o) => o.type === 'cabinet_run').length + 1,
+  };
 }
 
 export async function finishImport(
@@ -321,6 +364,10 @@ export async function finishImport(
     firstRoomNumber: placement.firstRoomNumber,
     newId: deps.newId ?? (() => crypto.randomUUID()),
     lengthSources,
+    existingWalls: placement.walls,
+    tolerance: review.tolerance,
+    firstRunNumber: placement.firstRunNumber,
+    runName: (n) => getT('office', 'en')('office.cabinets.run.new_name', { n: String(n) }),
   });
   if (!built) return { status: 'invalid' };
 
