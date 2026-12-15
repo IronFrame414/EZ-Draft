@@ -943,7 +943,8 @@
     "EZD-2115",
     "EZD-2111",
     "EZD-2113",
-    "EZD-2116"
+    "EZD-2116",
+    "EZD-2119"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5869,6 +5870,14 @@
       "ts": "2026-12-15T15:04:11Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2119",
+      "title": "The exports route refuses a PDF export without the responsibility tick",
+      "commit": "199e6a19d",
+      "ts": "2026-12-15T17:01:09Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6787,30 +6796,22 @@
         {
           "pgid": 48739,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 98436,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2119": {
-      "lane": 1,
-      "title": "The exports route refuses a PDF export without the responsibility tick",
-      "started": "2026-12-15T15:04:21Z",
-      "develop": "dd58dd39f",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 68314,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 7276,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
+    "PERF-TREND": {
+      "lane": 2,
+      "title": "perf trend on develop",
+      "started": "2026-12-15T16:02:49Z"
     }
   },
   "advisories_checked_at": "2026-12-15T13:48:38Z",
   "hold": {},
-  "perf_trend_at": "2026-12-14T15:29:54Z",
+  "perf_trend_at": "2026-12-15T16:02:49Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
