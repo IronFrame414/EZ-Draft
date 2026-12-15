@@ -86,6 +86,9 @@ export const SCREEN_MESSAGES = {
     'office.ceiling.framing.',
     'office.device.',
     'office.engineer.',
+    // EZD-2114: the duct run inspector's words, and the equipment and register names it shows at the run's ends.
+    'office.duct_run.',
+    'office.fixtures.mechanical.',
     'office.fixtures.mount_height',
     'office.inspector.',
     'office.pin.',

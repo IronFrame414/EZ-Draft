@@ -1,6 +1,8 @@
 // EZD-1919: what the drawing controller does under Select, with no tool on (EZD-212c D9-D14; EZD-211b Select
 // seam): the frame of one selected wall or opening, its resize handles and their drags, the door's arc and dot,
 // typed handle and chip entries, and the link to the selection controller.
+// EZD-2114 (AC-EZD-2114-2, -3): one selected duct run shows its point handles (with Edit model and the lock), and a
+// handle drag moves that point as one edit; it has no chips and no typed entry.
 import {
   DOOR_TARGET_PX,
   PRESS_MOVE_PX,
@@ -57,6 +59,9 @@ function selectedDoor(c: DrawingCore): OpeningObject | null {
   return o !== null && o.data.attributes.kind === 'door' ? o : null;
 }
 
+// EZD-2114: the objects with resize handles: walls, openings and duct runs.
+const handled = (type: string) => type === 'wall' || type === 'opening' || type === 'duct_run';
+
 // EZD-212c D9: one selected wall or opening at rest.
 function restFrame(c: DrawingCore): DrawingFrame | null {
   if (c.link === null || c.level === null) return null;
@@ -64,9 +69,7 @@ function restFrame(c: DrawingCore): DrawingFrame | null {
   if (ids.length !== 1) return null;
   const id = ids[0]!;
   const from = moveModels(c);
-  const o = from.find(
-    (x) => (x.type === 'wall' || x.type === 'opening') && idKey(x.id) === idKey(id),
-  );
+  const o = from.find((x) => handled(x.type) && idKey(x.id) === idKey(id));
   if (o === undefined) return null;
   const selection: SelectionFrame = {
     handles: c.enabled ? resizeHandles(from, ids).map((h) => h.at) : [],
@@ -94,7 +97,17 @@ function handleFrame(c: DrawingCore, outcome: ResizeOutcome | null, h: ResizeHan
     if (o !== undefined && o.type === 'opening' && normal !== null)
       size = { at: o.data.geometry.center, normal, text: formatChipDistance(outcome.size) };
   }
-  const active = h.kind === 'wall' ? (h.end === 'start' ? 0 : 1) : h.jamb === 'lo' ? 0 : 1;
+  const handles = resizeHandles(after, [h.id]);
+  const active =
+    h.kind === 'wall'
+      ? h.end === 'start'
+        ? 0
+        : 1
+      : h.kind === 'duct'
+        ? handles.findIndex((x) => x.kind === 'duct' && x.index === h.index)
+        : h.jamb === 'lo'
+          ? 0
+          : 1;
   return {
     rect: false,
     from: null,
@@ -107,7 +120,7 @@ function handleFrame(c: DrawingCore, outcome: ResizeOutcome | null, h: ResizeHan
       changed !== null && c.level !== null ? previewShapes(moveModels(c), c.level, changed) : [],
     opening: null,
     selection: {
-      handles: resizeHandles(after, [h.id]).map((x) => x.at),
+      handles: handles.map((x) => x.at),
       active,
       wallChips: h.kind === 'wall' ? wallChips(after, h.id) : [],
       size,
@@ -226,9 +239,7 @@ export function claimSelectPointer(c: DrawingCore, event: PlanPointerEvent): boo
   const from = moveModels(c);
   const one =
     ids.length === 1
-      ? from.find(
-          (x) => (x.type === 'wall' || x.type === 'opening') && idKey(x.id) === idKey(ids[0]!),
-        )
+      ? from.find((x) => handled(x.type) && idKey(x.id) === idKey(ids[0]!))
       : undefined;
   if (one === undefined) {
     c.claim = null;
@@ -273,6 +284,7 @@ export function claimSelectPointer(c: DrawingCore, event: PlanPointerEvent): boo
     if (!pressed.moved && d > PRESS_MOVE_PX) {
       pressed.moved = true;
       if (h !== null) {
+        // EZD-2114: a duct point has no typed entry (objectKind null).
         const objectKind =
           one.type === 'wall' ? 'wall' : one.type === 'opening' ? openingUiKind(one.data.attributes.kind) : null;
         if (objectKind !== null) c.setUi({ entry: { kind: 'handle', id: h.id, objectKind } });

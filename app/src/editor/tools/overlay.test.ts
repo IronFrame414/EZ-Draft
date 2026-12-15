@@ -519,3 +519,77 @@ describe('EZD-1984 roomLabelBoxes', () => {
     expect(roomLabelBoxes(objects(), '22222222-2222-4222-8222-222222222222')).toEqual([]);
   });
 });
+
+// EZD-2114 (AC-EZD-2114-2): a duct run with free ends has a handle on each of its three points, so the overlay adds a
+// copy of the handle element beside the last one; a later two-handle frame hides the copy. By hand, at 2 px per inch
+// (y down): (200, 0) is (400, 0), (260, 0) is (520, 0), (260, 48) is (520, -96).
+describe('EZD-2114 more than two handles', () => {
+  type Fake = {
+    attrs: Map<string, string>;
+    setAttribute(name: string, value: string): void;
+    removeAttribute(name: string): void;
+    cloneNode(deep: boolean): Fake;
+    parentNode: { insertBefore(node: unknown, before: unknown): unknown; children: Fake[] };
+    nextSibling: unknown;
+  };
+  const parent = { children: [] as Fake[], insertBefore: (node: unknown) => void parent.children.push(node as Fake) };
+  const fake = (): Fake => {
+    const attrs = new Map<string, string>();
+    const el: Fake = {
+      attrs,
+      setAttribute: (k, v) => void attrs.set(k, v),
+      removeAttribute: (k) => void attrs.delete(k),
+      cloneNode: () => {
+        const c = fake();
+        for (const [k, v] of attrs) c.attrs.set(k, v);
+        return c;
+      },
+      parentNode: parent,
+      nextSibling: null,
+    };
+    return el;
+  };
+  const plain = () => {
+    const attrs = new Map<string, string>();
+    return { attrs, setAttribute: (k: string, v: string) => void attrs.set(k, v), removeAttribute: (k: string) => void attrs.delete(k) };
+  };
+  const chip = () => ({
+    slot: { style: { transform: '', display: 'none' } },
+    button: { textContent: null as string | null },
+  });
+  const sel = (handles: Point[], active: number | null): SelectionFrame => ({
+    handles,
+    active,
+    wallChips: [],
+    size: null,
+  });
+
+  it('AC-EZD-2114-2 draws a handle on every point of the run', () => {
+    const h0 = fake();
+    const h1 = fake();
+    const overlay = createToolOverlay(
+      {
+        band: plain(),
+        marker: plain(),
+        selection: { handles: [h0, h1], leaders: plain(), ticks: plain(), chips: [chip(), chip()], size: chip() },
+      },
+      toScreen,
+    );
+    overlay.draw(frame({ selection: sel([pt(200, 0), pt(260, 0), pt(260, 48)], 2) }));
+    expect(parent.children).toHaveLength(1);
+    const h2 = parent.children[0]!;
+    expect([h0, h1, h2].map((h) => [h.attrs.get('cx'), h.attrs.get('cy')])).toEqual([
+      ['400', '0'],
+      ['520', '0'],
+      ['520', '-96'],
+    ]);
+    expect(h2.attrs.get('data-active')).toBe('true');
+    expect(h2.attrs.get('data-index')).toBe('2');
+    expect(h2.attrs.has('display')).toBe(false);
+
+    overlay.draw(frame({ selection: sel([pt(0, 0), pt(10, 0)], null) }));
+    expect(parent.children).toHaveLength(1);
+    expect(h2.attrs.get('display')).toBe('none');
+    expect(h0.attrs.has('display')).toBe(false);
+  });
+});

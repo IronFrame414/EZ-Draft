@@ -1,6 +1,9 @@
 // Resize handles, typed handle and chip entries, and the selection frame (EZD-212c; vault/plans/EZD-212c.md D1-D7;
 // S03 Drag selection handle, Live distance chips; Q-0630 rows 9, 10, 12, 14; Q-0633 G6; Q-0746 (b)). Pure: no React,
 // no DOM.
+// EZD-2114 (AC-EZD-2114-2; vault/build/assumptions/EZD-2114.md): one selected duct run shows a handle on each corner
+// and on each end not tied to a register or equipment; dragging one moves that point alone, so a tied end stays on
+// its hvac object. The run is written as it is, ends' ids kept.
 import {
   applyChip,
   coordsEqual,
@@ -80,7 +83,9 @@ export const CHIP_REFUSALS: Readonly<Record<ChipRefusal, MessageKey>> = {
 // D1.
 export type ResizeHandle =
   | { kind: 'wall'; id: string; end: WallEnd; at: Point }
-  | { kind: 'opening'; id: string; jamb: 'lo' | 'hi'; at: Point };
+  | { kind: 'opening'; id: string; jamb: 'lo' | 'hi'; at: Point }
+  // EZD-2114: a duct run's point, by its place in the run.
+  | { kind: 'duct'; id: string; index: number; at: Point };
 
 // D3.
 export type ResizeOutcome =
@@ -155,6 +160,46 @@ const findWall = (objects: readonly ModelObject[], id: string): WallObject | nul
 const findOpening = (objects: readonly ModelObject[], id: string): OpeningObject | null =>
   objects.find((o): o is OpeningObject => o.type === 'opening' && idKey(o.id) === idKey(id)) ??
   null;
+
+type DuctRunObject = Extract<ModelObject, { type: 'duct_run' }>;
+const findDuctRun = (objects: readonly ModelObject[], id: string): DuctRunObject | null =>
+  objects.find((o): o is DuctRunObject => o.type === 'duct_run' && idKey(o.id) === idKey(id)) ??
+  null;
+
+// EZD-2114: the run's points that move: every corner, and an end only when no hvac object holds it.
+function ductHandles(run: DuctRunObject): ResizeHandle[] {
+  const pts = run.data.geometry.points;
+  const { startId, endId } = run.data.attributes;
+  const out: ResizeHandle[] = [];
+  pts.forEach((p, index) => {
+    if (index === 0 && startId !== null) return;
+    if (index === pts.length - 1 && endId !== null) return;
+    out.push({ kind: 'duct', id: run.id, index, at: { x: p.x, y: p.y } });
+  });
+  return out;
+}
+
+// EZD-2114: the run with point `index` at `point`; refused when it would land on a neighbouring point.
+function ductResize(
+  objects: readonly ModelObject[],
+  h: Extract<ResizeHandle, { kind: 'duct' }>,
+  point: Point,
+): ResizeOutcome {
+  const run = findDuctRun(objects, h.id);
+  if (run === null) return failed();
+  const pts = run.data.geometry.points;
+  if (h.index < 0 || h.index >= pts.length) return failed();
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return failed();
+  const next = pts.map((p, i) => (i === h.index ? { x: point.x, y: point.y } : { x: p.x, y: p.y }));
+  const near = [next[h.index - 1], next[h.index + 1]];
+  if (near.some((q) => q !== undefined && Math.hypot(q.x - point.x, q.y - point.y) <= COMPARISON_TOLERANCE_IN))
+    return failed();
+  const changed: DuctRunObject = {
+    ...run,
+    data: { ...run.data, geometry: { ...run.data.geometry, points: next } },
+  };
+  return { ok: true, changed: [changed], size: NaN };
+}
 
 const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const dot = (a: Point, b: Point) => a.x * b.x + a.y * b.y;
@@ -235,6 +280,8 @@ export function resizeHandles(
       { kind: 'wall', id: wall.id, end: 'end', at: mid(faces.left.end, faces.right.end) },
     ];
   }
+  const run = findDuctRun(objects, id);
+  if (run !== null) return ductHandles(run);
   const o = findOpening(objects, id);
   if (o === null) return [];
   const f = jambFrame(objects, o);
@@ -282,6 +329,12 @@ export function fixedPoint(objects: readonly ModelObject[], h: ResizeHandle): Po
     const g = wall.data.geometry;
     return h.end === 'end' ? g.start : g.end;
   }
+  // EZD-2114: a duct point snaps from the point before it (the one after, for the first).
+  if (h.kind === 'duct') {
+    const pts = findDuctRun(objects, h.id)?.data.geometry.points;
+    const p = pts?.[h.index === 0 ? 1 : h.index - 1];
+    return p === undefined ? null : { x: p.x, y: p.y };
+  }
   const other = resizeHandles(objects, [h.id]).find(
     (x) => x.kind === 'opening' && x.jamb !== h.jamb,
   );
@@ -326,6 +379,7 @@ export function resizeByPoint(
     const size = endDragLength(wall, h.end, point);
     return outcomeOf(resizeWall(objects, h.id, h.end, size), size);
   }
+  if (h.kind === 'duct') return ductResize(objects, h, point);
   return openingResize(objects, h, (f) => {
     const s = dot(sub(point, f.origin), f.d);
     return h.jamb === 'hi' ? s - f.lo : f.hi - s;
@@ -341,6 +395,8 @@ export function resizeBySize(
     if (findWall(objects, h.id) === null) return failed();
     return outcomeOf(resizeWall(objects, h.id, h.end, size), size);
   }
+  // EZD-2114: a duct point has no typed size.
+  if (h.kind === 'duct') return failed();
   return openingResize(objects, h, () => size);
 }
 

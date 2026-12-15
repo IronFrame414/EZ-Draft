@@ -2,37 +2,16 @@
 // runs, each a double line at the duct's plan width in the hidden-line weight, with its size label centred on its
 // longest segment (`ductRunItems`). EZD-738: moved here from lazy/room-fields/details-drawing.ts (which re-exports it)
 // so the plan and the M1.0 sheet (lazy/mechanical-sheet) draw the same runs. Pure.
+// EZD-2114: the mitred side offset moved to @ezdraft/geometry (offsetPolyline), shared with the run's pick shape.
 import {
   DRAWING_FONTS,
   ductPlanWidth,
   ductSizeLabel,
   measureTextPt,
+  offsetPolyline,
   type DrawingItem,
   type ModelObject,
-  type Point,
 } from '@ezdraft/geometry';
-
-// EZD-743: one side of a run, offset by `off` (left of the run's direction when positive). Each corner is mitred: the
-// two offset lines meet on the corner's bisector; a corner that doubles back falls back to the plain offset.
-function offsetPath(pts: readonly Point[], off: number): Point[] {
-  const normals: Point[] = [];
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const a = pts[i]!;
-    const b = pts[i + 1]!;
-    const len = Math.hypot(b.x - a.x, b.y - a.y);
-    normals.push(len === 0 ? { x: 0, y: 0 } : { x: -(b.y - a.y) / len, y: (b.x - a.x) / len });
-  }
-  return pts.map((p, i) => {
-    const n1 = normals[Math.max(0, i - 1)]!;
-    const n2 = normals[Math.min(normals.length - 1, i)]!;
-    const sum = { x: n1.x + n2.x, y: n1.y + n2.y };
-    const sl = Math.hypot(sum.x, sum.y);
-    if (sl < 1e-9) return { x: p.x + n2.x * off, y: p.y + n2.y * off };
-    const m = { x: sum.x / sl, y: sum.y / sl };
-    const k = off / (m.x * n2.x + m.y * n2.y);
-    return { x: p.x + m.x * k, y: p.y + m.y * k };
-  });
-}
 
 // EZD-743: the duct runs of `level`, in their status layer.
 export function ductRunItems(
@@ -49,7 +28,7 @@ export function ductRunItems(
     const pts = o.data.geometry.points;
     const half = ductPlanWidth(o.data.attributes.size) / 2;
     for (const side of [half, -half]) {
-      const path = offsetPath(pts, side);
+      const path = offsetPolyline(pts, side);
       for (let i = 0; i + 1 < path.length; i++)
         out.push({ ...base, kind: 'line', role: 'hidden', from: path[i]!, to: path[i + 1]! });
     }

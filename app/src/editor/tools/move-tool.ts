@@ -5,6 +5,7 @@
 // set"): a selected beam set moves whole (moveBeamSet); the other selected objects move as before.
 // EZD-743 (AC-EZD-743-2): selected equipment and registers (hvac) move by the delta, and so do selected duct runs
 // (every corner); model-changes.ts makes the ends of other runs follow a moved hvac object.
+// EZD-2114 (AC-EZD-2114-2): a moved run's end tied to an hvac object that is not moved with it stays on that object.
 import {
   beamSetPickShape,
   moveBeamSet,
@@ -20,6 +21,7 @@ import {
   poolPickShape,
   stairPickShape,
   guardPickShape,
+  ductRunPickShape,
   rampPickShape,
   loftPickShape,
   utilityPointPickShape,
@@ -211,7 +213,10 @@ export function dragTo(
 type Mechanical = Extract<ModelObject, { type: 'hvac' | 'duct_run' }>;
 
 // EZD-743: an hvac object or a duct run moved by `d`.
-function moveMechanical(o: Mechanical, d: Point): ModelObject {
+// EZD-2114 (AC-EZD-2114-2; vault/build/assumptions/EZD-2114.md): an end of a run tied to an hvac object moves only
+// when that object moves in the same move (`moving`, lower-cased ids), so a tied end stays on its register or
+// equipment; every other point moves by `d`.
+function moveMechanical(o: Mechanical, d: Point, moving: ReadonlySet<string>): ModelObject {
   if (o.type === 'hvac') {
     const c = o.data.geometry.center;
     return {
@@ -219,11 +224,21 @@ function moveMechanical(o: Mechanical, d: Point): ModelObject {
       data: { ...o.data, geometry: { ...o.data.geometry, center: { x: c.x + d.x, y: c.y + d.y } } },
     };
   }
+  const { startId, endId } = o.data.attributes;
+  const held = (id: string | null) => id !== null && !moving.has(idKey(id));
+  const pts = o.data.geometry.points;
+  const last = pts.length - 1;
   return {
     ...o,
     data: {
       ...o.data,
-      geometry: { points: o.data.geometry.points.map((p) => ({ x: p.x + d.x, y: p.y + d.y })) },
+      geometry: {
+        points: pts.map((p, i) =>
+          (i === 0 && held(startId)) || (i === last && held(endId))
+            ? { x: p.x, y: p.y }
+            : { x: p.x + d.x, y: p.y + d.y },
+        ),
+      },
     },
   };
 }
@@ -250,9 +265,14 @@ export function clickOutcome(
   if (ownIds.size === 0 || pointsEqual(delta, { x: 0, y: 0 }))
     return { ok: true, changed: r.changed };
   const moved = beams.map((b) => ({ ...b, data: moveBeamSet(b.data, delta) }));
+  const movingHvac = new Set(mechanical.filter((o) => o.type === 'hvac').map((o) => idKey(o.id)));
   return {
     ok: true,
-    changed: [...r.changed, ...moved, ...mechanical.map((o) => moveMechanical(o, delta))],
+    changed: [
+      ...r.changed,
+      ...moved,
+      ...mechanical.map((o) => moveMechanical(o, delta, movingHvac)),
+    ],
   };
 }
 
@@ -318,6 +338,8 @@ export function previewShapes(
     else if (o.type === 'loft') shape = loftPickShape(o);
     // EZD-653: a fireplace by its masonry and hearth extension.
     else if (o.type === 'fireplace') shape = fireplacePickShape(o);
+    // EZD-2114: a duct run by its drawn outline (a corner drag or a move).
+    else if (o.type === 'duct_run') shape = ductRunPickShape(o);
     else if (o.type === 'blocking') {
       const placed =
         blockingHostUpdates({ level, walls: afterWalls, previousWalls, blockings: [o] })[0] ?? o;
