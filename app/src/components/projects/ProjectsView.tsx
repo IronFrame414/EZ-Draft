@@ -15,6 +15,11 @@
 // EZD-2157 (AC-EZD-2157-1, -3): the page hands over the first page and the counts it read on the server
 // (`initial`), so the first cards and counts show with no request from the browser; every later load is the
 // store's, as before.
+// EZD-2121 (S01 States "Offline: show cached projects that were opened on this device"; AC-EZD-2121-1, -3): a page
+// that starts offline (the worker's stored copy of this page, whose first page is the server's old one) shows the
+// device's list instead (lib/projects/device-projects.ts): every load reads it until the device is back online, when
+// the list is read again from the server. Online, once the page is idle, the cards shown are kept for offline use and
+// the opened projects the member can no longer see are forgotten. Going offline on an open page changes nothing.
 import {
   useEffect,
   useRef,
@@ -35,9 +40,11 @@ import {
   createProjectListStore,
   projectHttpApi,
   connectLockEvents,
+  type ProjectListApi,
   type ProjectListInitial,
   type ProjectListState,
 } from '../../lib/projects/projects-store';
+import type { ProjectSummary } from '../../lib/projects/projects';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
 import { afterPageReady, loadRealtimeHub } from '../../lib/realtime/deferred';
@@ -368,6 +375,32 @@ export function ProjectsBoard({
 // second showing.
 const shownInitials = new WeakSet<ProjectListInitial>();
 
+// EZD-2121: the device's list code, loaded only offline or after the page is idle (11 Budgets).
+const deviceProjects = () => import('../../lib/projects/device-projects');
+
+// The store's api: the server's, or the device's list while `device` is on.
+type SwitchedApi = ProjectListApi & { device(on?: boolean): boolean };
+
+function switchedApi(): SwitchedApi {
+  let on = false;
+  return {
+    device: (next) => {
+      if (next !== undefined) on = next;
+      return on;
+    },
+    fetchPage: (q, signal) =>
+      on
+        ? deviceProjects().then((m) => m.deviceListApi().fetchPage(q, signal))
+        : projectHttpApi.fetchPage(q, signal),
+    fetchCounts: (signal, search) =>
+      on
+        ? deviceProjects().then((m) => m.deviceListApi().fetchCounts(signal, search))
+        : projectHttpApi.fetchCounts(signal, search),
+    fetchLockHolders: (ids, signal) =>
+      on ? Promise.resolve({}) : projectHttpApi.fetchLockHolders!(ids, signal),
+  };
+}
+
 export function ProjectsView({
   account,
   canCreate,
@@ -391,15 +424,61 @@ export function ProjectsView({
   const t = useT();
   const toast = useToast();
   const [first] = useState(initial);
-  const [store] = useState(() => createProjectListStore(projectHttpApi, undefined, first));
+  // EZD-2121: true while the list is the device's (the page started offline and the device is not back online).
+  const [api] = useState(switchedApi);
+  const [store] = useState(() => createProjectListStore(api, undefined, first));
   useEffect(() => {
     store.start();
-    if (first !== null) {
+    if (!navigator.onLine) {
+      api.device(true);
+      store.reset();
+    } else if (first !== null) {
       if (shownInitials.has(first)) store.refresh();
       else queueMicrotask(() => shownInitials.add(first));
     }
-    return () => store.dispose();
-  }, [store, first]);
+    const back = () => {
+      if (!api.device()) return;
+      api.device(false);
+      store.refresh();
+    };
+    window.addEventListener('online', back);
+    return () => {
+      window.removeEventListener('online', back);
+      store.dispose();
+    };
+  }, [store, first, api]);
+  // EZD-2121 (AC-EZD-2121-1, -3): online and idle, the opened projects the member lost are forgotten, then every list
+  // shown is kept for offline use.
+  useEffect(() => {
+    let live = true;
+    let unsubscribe: (() => void) | null = null;
+    const cancel = afterPageReady(() => {
+      if (api.device() || !navigator.onLine) return;
+      let last: ProjectSummary[] | null = null;
+      const keep = () => {
+        const s = store.get();
+        if (!live || api.device() || !navigator.onLine) return;
+        if (s.status !== 'ready' || s.items === last) return;
+        last = s.items;
+        const items = s.items;
+        void deviceProjects().then(
+          (m) => m.keepListed(items),
+          () => {},
+        );
+      };
+      void deviceProjects().then(
+        (m) => m.forgetLost(),
+        () => {},
+      );
+      keep();
+      unsubscribe = store.subscribe(keep);
+    });
+    return () => {
+      live = false;
+      cancel();
+      unsubscribe?.();
+    };
+  }, [store, api]);
   // EZD-2148 (AC-EZD-2148-2): a lock taken or released by another member shows on its card without a reload.
   useEffect(
     () =>
