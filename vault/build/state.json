@@ -944,7 +944,8 @@
     "EZD-2111",
     "EZD-2113",
     "EZD-2116",
-    "EZD-2119"
+    "EZD-2119",
+    "EZD-2117"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5878,6 +5879,14 @@
       "ts": "2026-12-15T17:01:09Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2117",
+      "title": "Catalog items keep their spec sheet PDF and texture or photo file",
+      "commit": "8fae28aa1",
+      "ts": "2026-12-15T18:03:19Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6778,35 +6787,35 @@
     }
   },
   "running": {
-    "EZD-2117": {
-      "lane": 3,
-      "title": "Catalog items keep their spec sheet PDF and texture or photo file",
-      "started": "2026-12-15T14:28:29Z",
-      "develop": "3ccfa65ff",
-      "model": "claude-opus-5-5",
+    "EZD-2118": {
+      "lane": 1,
+      "title": "The Electrical status bar and the title block show the project's own code edition",
+      "started": "2026-12-15T17:01:16Z",
+      "develop": "257a07c6c",
+      "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 16715,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 66913,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 48739,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 98436,
+          "pgid": 21588,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "PERF-TREND": {
+    "EZD-2120": {
       "lane": 2,
-      "title": "perf trend on develop",
-      "started": "2026-12-15T16:02:49Z"
+      "title": "Deleting a saved view warns when a render or a client gallery uses it",
+      "started": "2026-12-15T17:22:14Z",
+      "develop": "257a07c6c",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 44780,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 72355,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
     }
   },
   "advisories_checked_at": "2026-12-15T13:48:38Z",
