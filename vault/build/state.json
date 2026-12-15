@@ -6071,7 +6071,8 @@
     "EZD-2106": 1,
     "EZD-2118": 1,
     "EZD-2120": 1,
-    "EZD-2122": 1
+    "EZD-2122": 1,
+    "EZD-2124": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6825,30 +6826,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2124": {
+      "ts": "2026-12-15T23:22:59Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2124": {
-      "lane": 3,
-      "title": "Fix: a photo pin on the field plan has an invisible tap area at least 44 px across at the opening zoom on a phone",
-      "started": "2026-12-15T21:05:56Z",
-      "develop": "e08b8fecd",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 41455,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 86890,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 53786,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2122": {
       "lane": 1,
       "title": "Fix: phone pages ask iOS for the safe-area insets, and the field pack tab bar, bottom sheets, 3D viewer and phone header clear the home bar and notch",
@@ -6858,6 +6844,19 @@
       "groups": [
         {
           "pgid": 9053,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2125": {
+      "lane": 2,
+      "title": "Fix: on touch screens the client page tabs, menu links, comment rows, Reply and comment pins have 44 px tap areas",
+      "started": "2026-12-15T22:45:01Z",
+      "develop": "dd9461393",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 57463,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
