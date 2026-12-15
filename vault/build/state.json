@@ -945,7 +945,8 @@
     "EZD-2113",
     "EZD-2116",
     "EZD-2119",
-    "EZD-2117"
+    "EZD-2117",
+    "EZD-2118"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5887,6 +5888,14 @@
       "ts": "2026-12-15T18:03:19Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2118",
+      "title": "The Electrical status bar and the title block show the project's own code edition",
+      "commit": "1d9380ec9",
+      "ts": "2026-12-15T19:06:02Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6787,19 +6796,6 @@
     }
   },
   "running": {
-    "EZD-2118": {
-      "lane": 1,
-      "title": "The Electrical status bar and the title block show the project's own code edition",
-      "started": "2026-12-15T17:01:16Z",
-      "develop": "257a07c6c",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 21588,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2120": {
       "lane": 2,
       "title": "Deleting a saved view warns when a render or a client gallery uses it",
@@ -6813,6 +6809,23 @@
         },
         {
           "pgid": 72355,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 61719,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2121": {
+      "lane": 3,
+      "title": "The Projects list shows the projects opened on this device when offline",
+      "started": "2026-12-15T18:03:27Z",
+      "develop": "e42b18b06",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 14020,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
