@@ -40,6 +40,8 @@
 // EZD-1411 (S17 Save PDF; vault/build/assumptions/EZD-1411.md Settled "Pages and size"): a field pack run is
 // `{ fieldPack: { issueId, languages } }` (handlers/field-pack-pdf.ts), queued by the database with every issue: one
 // file per language, a page per room.
+// EZD-2109 (AC-EZD-2109-1 to -3): every sheet prints its title block values and the revisions table
+// (pdf-export/title-block-print.ts).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { SHEET_SET_KINDS, type SheetSetKind, type StoredObject } from '@ezdraft/geometry';
@@ -67,6 +69,7 @@ import {
 } from '../pdf-export/file-name';
 import { buildSetPages } from '../pdf-export/set-pages';
 import { revisionPrint, withRevisionClouds } from '../pdf-export/revision-print';
+import { loadTitleBlockPrint, withTitleBlocks } from '../pdf-export/title-block-print';
 import { writePdf } from '../pdf-export/write-pdf';
 import type { JobHandler } from '../registry';
 import { writeScopeFile, type ScopePdfPayload } from './scope-pdf';
@@ -352,6 +355,17 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
     const rev =
       payload.revision ??
       (data.kind === 'permit' ? await nextPermitRevision(db, tenantId, projectId) : (draftRevision(data) ?? 0));
+    // EZD-2109 (AC-EZD-2109-1 to -3): every page prints the title block the Sheets preview shows, with the revisions
+    // issued up to the printed one (pdf-export/title-block-print.ts, shared with the client sheet images).
+    const titleBlock = await loadTitleBlockPrint(db, {
+      tenantId,
+      projectId,
+      kind: data.kind,
+      revNo: rev,
+      requestedAt: created,
+      requestedBy: ctx.job.created_by ?? null,
+    });
+    if (titleBlock !== null) withTitleBlocks(pages, sheets, titleBlock);
     const files = exportFiles(
       profile,
       sheets.map((s) => ({ number: s.number, discipline: DISCIPLINE[s.group] })),

@@ -3,14 +3,17 @@
 // contact, logo and title block switch (EZD-709), the project's name, address, scope of work and effective code
 // edition (EZD-613), the owner and parcel number from its property record, and the signed-in user's initials.
 // A project the member cannot see reads as null.
+// EZD-2109 (AC-EZD-2109-1, -2; Q-0765): the values are put together by projectTitleBlockOf (project-title-block.ts), which the export job's
+// reader (title-block/print-title-block.ts) calls too, so the PDF prints what the Sheets preview shows. The code
+// edition is the one the code check runs with (server/code-check/check-run.ts): the project's own, else the company
+// default for its permit application date, else its creation date.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { editionLabel, projectEdition } from '../../lib/code-edition/editions';
 import type { ProjectTitleBlock } from '../../lib/title-block/sheet-title-block';
 import { initialsFor } from '../../lib/users/initials';
 import type { Session } from '../auth/session';
 import type { Database } from '../db/database.types';
-import { catalogFor } from '../messages/catalog';
 import { loadTitleBlockSettings } from './title-block';
+import { projectTitleBlockOf } from './project-title-block';
 
 type Client = SupabaseClient<Database>;
 
@@ -21,7 +24,7 @@ export async function loadProjectTitleBlock(
 ): Promise<ProjectTitleBlock | null> {
   const project = await client
     .from('project')
-    .select('name, address, scope_of_work, code_edition, property_record_id')
+    .select('name, address, scope_of_work, code_edition, permit_application_date, created_at, property_record_id')
     .eq('id', projectId)
     .maybeSingle();
   if (project.error) throw project.error;
@@ -44,28 +47,11 @@ export async function loadProjectTitleBlock(
   if (record.error) throw record.error;
   if (user.error) throw user.error;
 
-  // Permit sheets are English only (S13 Decision 7).
-  const edition = projectEdition(p.code_edition, tenantEdition.data?.code_edition ?? null);
-  const codeEdition = catalogFor('office', 'en')[editionLabel(edition)] ?? null;
-
-  return {
-    company:
-      settings !== null && settings.config.showCompany
-        ? {
-            name: settings.company.name,
-            licenseNo: settings.company.licenseNo,
-            contact: settings.company.contact,
-            logoUrl: settings.company.logoUrl,
-          }
-        : null,
-    companyName: settings?.company.name ?? null,
-    licenseNo: settings?.company.licenseNo ?? null,
-    projectName: p.name,
-    address: p.address,
-    codeEdition: typeof codeEdition === 'string' ? codeEdition : null,
-    scopeOfWork: p.scope_of_work,
-    owner: record.data?.owner ?? null,
-    parcel: record.data?.parcel_no ?? null,
+  return projectTitleBlockOf({
+    settings,
+    project: p,
+    tenantEdition: tenantEdition.data?.code_edition ?? null,
+    record: record.data,
     drawn: initialsFor(user.data?.name ?? null, session.email),
-  };
+  });
 }

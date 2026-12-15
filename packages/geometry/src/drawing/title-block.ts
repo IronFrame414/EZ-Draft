@@ -176,44 +176,79 @@ export function wrapText(text: string, width: number, sizeIn: number, maxLines: 
 
 type TextOpts = {
   sizePt: number;
-  family?: string;
+  family?: 'mono' | 'sans';
   anchor?: 'start' | 'middle' | 'end';
   fill?: string;
   weight?: number;
   field?: string;
+  part?: string;
 };
 
-export function titleBlockSvg(values: TitleBlockValues, column: TitleBlockRect): string {
+// EZD-2109 (R7: one drawing feeds the sheet preview and the PDF): the title block as drawing items in paper inches
+// (y down, text y is the alphabetic baseline). titleBlockSvg writes them as SVG; the PDF writer and the client sheet
+// images draw the same items (app/src/server/jobs/pdf-export/write-pdf.ts), so every output prints the same block.
+export type TitleBlockItem =
+  | {
+      kind: 'text';
+      x: number;
+      y: number;
+      text: string;
+      // Paper inches.
+      size: number;
+      family: 'mono' | 'sans';
+      weight: number | null;
+      anchor: 'start' | 'middle' | 'end';
+      fill: string;
+      // The value's field (data-field), absent on labels.
+      field?: string;
+      // A label that belongs to a box: 'seal-label', 'stamp-label'.
+      part?: string;
+    }
+  | { kind: 'line'; x1: number; y1: number; x2: number; y2: number; width: number }
+  | {
+      kind: 'rect';
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      pen: number;
+      // On and off lengths, paper inches; null is solid.
+      dash: [number, number] | null;
+      // 'seal', 'stamp', or 'column' (the block's outline).
+      part: string;
+    }
+  | { kind: 'image'; href: string; x: number; y: number; width: number; height: number; part: 'logo' };
+
+export function titleBlockItems(values: TitleBlockValues, column: TitleBlockRect): TitleBlockItem[] {
   const L = titleBlockLayout(column, values.stampAreas);
   const { k } = L;
   const pad = 0.1 * k;
-  const out: string[] = [];
+  const out: TitleBlockItem[] = [];
   const size = (pt: number) => (pt / 72) * k;
   const text = (x: number, y: number, s: string, o: TextOpts) => {
-    const field = o.field === undefined ? '' : ` data-field="${o.field}"`;
-    const weight = o.weight === undefined ? '' : ` font-weight="${o.weight}"`;
-    out.push(
-      `<text x="${num(x)}" y="${num(y)}" font-family="${escapeXml(o.family ?? MONO)}" font-size="${num(size(o.sizePt))}"${weight} text-anchor="${o.anchor ?? 'start'}" fill="${o.fill ?? INK}"${field}>${escapeXml(s)}</text>`,
-    );
+    out.push({
+      kind: 'text',
+      x,
+      y,
+      text: s,
+      size: size(o.sizePt),
+      family: o.family ?? 'mono',
+      weight: o.weight ?? null,
+      anchor: o.anchor ?? 'start',
+      fill: o.fill ?? INK,
+      ...(o.field === undefined ? {} : { field: o.field }),
+      ...(o.part === undefined ? {} : { part: o.part }),
+    });
   };
   const label = (r: TitleBlockRect, s: string, dy = 0) =>
     text(r.x + pad, r.y + pad + size(PT.label) + dy, s, { sizePt: PT.label, fill: GREY });
   const rule = (y: number, x1 = L.column.x, x2 = L.column.x + L.column.width) =>
-    out.push(
-      `<line x1="${num(x1)}" y1="${num(y)}" x2="${num(x2)}" y2="${num(y)}" stroke="${INK}" stroke-width="${num(PEN)}"/>`,
-    );
-  const vrule = (x: number, y1: number, y2: number) =>
-    out.push(
-      `<line x1="${num(x)}" y1="${num(y1)}" x2="${num(x)}" y2="${num(y2)}" stroke="${INK}" stroke-width="${num(PEN)}"/>`,
-    );
+    out.push({ kind: 'line', x1, y1: y, x2, y2: y, width: PEN });
+  const vrule = (x: number, y1: number, y2: number) => out.push({ kind: 'line', x1: x, y1, x2: x, y2, width: PEN });
   const box = (r: TitleBlockRect, part: string, dashed: boolean) =>
-    out.push(
-      `<rect x="${num(r.x)}" y="${num(r.y)}" width="${num(r.width)}" height="${num(r.height)}" fill="none" stroke="${INK}" stroke-width="${num(PEN)}"${dashed ? ` stroke-dasharray="${num(0.06 * k)} ${num(0.04 * k)}"` : ''} data-part="${part}"/>`,
-    );
+    out.push({ kind: 'rect', ...r, pen: PEN, dash: dashed ? [0.06 * k, 0.04 * k] : null, part });
   const line = (lh: number) => size(lh) * 1.35;
   const innerW = L.column.width - 2 * pad;
-
-  out.push(`<g data-testid="title-block" data-part="title-block">`);
 
   // Company: logo, name, license, contact (S15b switch).
   const c = L.company;
@@ -221,16 +256,14 @@ export function titleBlockSvg(values: TitleBlockValues, column: TitleBlockRect):
     let cy = c.y + pad;
     if (values.company.logoUrl !== null) {
       const lh = 0.6 * k;
-      out.push(
-        `<image href="${escapeXml(values.company.logoUrl)}" x="${num(c.x + pad)}" y="${num(cy)}" width="${num(innerW)}" height="${num(lh)}" preserveAspectRatio="xMidYMid meet" data-part="logo"/>`,
-      );
+      out.push({ kind: 'image', href: values.company.logoUrl, x: c.x + pad, y: cy, width: innerW, height: lh, part: 'logo' });
       cy += lh + 0.05 * k;
     }
     for (const l of wrapText(values.company.name.toUpperCase(), innerW, size(PT.company), 2)) {
       cy += line(PT.company);
       text(c.x + c.width / 2, cy, l, {
         sizePt: PT.company,
-        family: SANS,
+        family: 'sans',
         anchor: 'middle',
         weight: 600,
         field: 'company',
@@ -297,9 +330,9 @@ export function titleBlockSvg(values: TitleBlockValues, column: TitleBlockRect):
 
   // Seal box and department approval stamp area, both blank (S13 Decision 5), then signature and date.
   if (L.seal !== null && L.stamp !== null && L.signature !== null) {
-    text(L.seal.x, L.seal.y - 0.07 * k, 'SEAL', { sizePt: PT.label, fill: GREY });
+    text(L.seal.x, L.seal.y - 0.07 * k, 'SEAL', { sizePt: PT.label, fill: GREY, part: 'seal-label' });
     box(L.seal, 'seal', true);
-    text(L.stamp.x, L.stamp.y - 0.07 * k, 'DEPT. APPROVAL', { sizePt: PT.label, fill: GREY });
+    text(L.stamp.x, L.stamp.y - 0.07 * k, 'DEPT. APPROVAL', { sizePt: PT.label, fill: GREY, part: 'stamp-label' });
     box(L.stamp, 'stamp', true);
     const s = L.signature;
     const sy = s.y + s.height - pad;
@@ -328,7 +361,7 @@ export function titleBlockSvg(values: TitleBlockValues, column: TitleBlockRect):
   label(t, 'SHEET TITLE');
   text(t.x + pad, t.y + t.height - pad, values.sheetTitle.toUpperCase(), {
     sizePt: PT.title,
-    family: SANS,
+    family: 'sans',
     weight: 600,
     field: 'sheet_title',
   });
@@ -341,7 +374,7 @@ export function titleBlockSvg(values: TitleBlockValues, column: TitleBlockRect):
   const ny = sh.y + sh.height * 0.55;
   text(mid, ny, values.sheetNumber, {
     sizePt: PT.number,
-    family: SANS,
+    family: 'sans',
     anchor: 'middle',
     weight: 600,
     field: 'sheet_number',
@@ -349,9 +382,43 @@ export function titleBlockSvg(values: TitleBlockValues, column: TitleBlockRect):
   text(mid, ny + line(PT.rev) * 2, values.revision, { sizePt: PT.rev, anchor: 'middle', field: 'revision' });
   text(mid, sh.y + sh.height - pad, values.sheetOf, { sizePt: PT.label, anchor: 'middle', field: 'sheet_of' });
 
-  out.push(
-    `<rect x="${num(L.column.x)}" y="${num(L.column.y)}" width="${num(L.column.width)}" height="${num(L.column.height)}" fill="none" stroke="${INK}" stroke-width="${num(HEAVY)}"/>`,
-  );
+  out.push({ kind: 'rect', ...L.column, pen: HEAVY, dash: null, part: 'column' });
+  return out;
+}
+
+export function titleBlockSvg(values: TitleBlockValues, column: TitleBlockRect): string {
+  const out: string[] = [`<g data-testid="title-block" data-part="title-block">`];
+  for (const it of titleBlockItems(values, column)) {
+    switch (it.kind) {
+      case 'text': {
+        const field = it.field === undefined ? '' : ` data-field="${it.field}"`;
+        const weight = it.weight === null ? '' : ` font-weight="${it.weight}"`;
+        const family = it.family === 'sans' ? SANS : MONO;
+        out.push(
+          `<text x="${num(it.x)}" y="${num(it.y)}" font-family="${escapeXml(family)}" font-size="${num(it.size)}"${weight} text-anchor="${it.anchor}" fill="${it.fill}"${field}>${escapeXml(it.text)}</text>`,
+        );
+        break;
+      }
+      case 'line':
+        out.push(
+          `<line x1="${num(it.x1)}" y1="${num(it.y1)}" x2="${num(it.x2)}" y2="${num(it.y2)}" stroke="${INK}" stroke-width="${num(it.width)}"/>`,
+        );
+        break;
+      case 'rect': {
+        const dash = it.dash === null ? '' : ` stroke-dasharray="${num(it.dash[0])} ${num(it.dash[1])}"`;
+        const part = it.part === 'column' ? '' : ` data-part="${it.part}"`;
+        out.push(
+          `<rect x="${num(it.x)}" y="${num(it.y)}" width="${num(it.width)}" height="${num(it.height)}" fill="none" stroke="${INK}" stroke-width="${num(it.pen)}"${dash}${part}/>`,
+        );
+        break;
+      }
+      case 'image':
+        out.push(
+          `<image href="${escapeXml(it.href)}" x="${num(it.x)}" y="${num(it.y)}" width="${num(it.width)}" height="${num(it.height)}" preserveAspectRatio="xMidYMid meet" data-part="logo"/>`,
+        );
+        break;
+    }
+  }
   out.push('</g>');
   return out.join('');
 }
