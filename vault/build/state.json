@@ -933,7 +933,8 @@
     "EZD-2158",
     "EZD-2103",
     "EZD-2105",
-    "EZD-2107"
+    "EZD-2107",
+    "EZD-2109"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5779,11 +5780,19 @@
       "ts": "2026-12-15T04:53:18Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2109",
+      "title": "Permit set PDF prints the title block values and the revisions table on every sheet",
+      "commit": "a8b5c75ee",
+      "ts": "2026-12-15T05:34:13Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -6672,24 +6681,6 @@
     }
   },
   "running": {
-    "EZD-2109": {
-      "lane": 2,
-      "title": "Permit set PDF prints the title block values and the revisions table on every sheet",
-      "started": "2026-12-15T02:12:02Z",
-      "develop": "973e61375",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 18796,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 92194,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ],
-      "merge_turn_taken": true
-    },
     "EZD-2161": {
       "lane": 1,
       "title": "Fix: the my-profile browser test T23 (EZD-108) opens the account menu only once the settings page is ready, so release gates stop failing on it",
@@ -7049,31 +7040,5 @@
     }
   ],
   "backups_checked_at": "2026-12-14T11:45:03Z",
-  "interrupted": {},
-  "merge_turn": {
-    "ticket": "EZD-2109",
-    "since": "2026-12-15T04:54:09Z",
-    "round": 1,
-    "held": [
-      {
-        "msg": "docs(plans): EZD-2106 attempt 1 note (build loop assessment)",
-        "files": [
-          "vault/plans/EZD-2106.md"
-        ],
-        "owner": "EZD-2106",
-        "ts": "2026-12-15T05:26:01Z"
-      },
-      {
-        "msg": "docs(build): EZD-2106 aside",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-2106",
-        "ts": "2026-12-15T05:26:07Z"
-      }
-    ]
-  }
+  "interrupted": {}
 }
