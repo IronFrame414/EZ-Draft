@@ -5,7 +5,7 @@
 // numbering, a cloud from a drag, the KEYNOTES block's layout and a pointer's place on the paper.
 import type { Point, SheetAnnotation, SheetSetData, SheetSize } from '@ezdraft/geometry';
 import { KEYNOTE_NUMBER_MAX } from '@ezdraft/geometry';
-import { paperInches, sheetNotesColumn } from '../../lib/sheets/sheet-set';
+import { paperInches } from '../../lib/sheets/sheet-set';
 
 export type SheetTool = 'select' | 'pan' | 'cloud' | 'keynote' | 'text' | 'callout';
 /** The rail tools that place a note: each needs Edit model and the lock. */
@@ -45,13 +45,6 @@ export function nextKeynoteNumber(list: readonly SheetAnnotation[], sheet: strin
   let max = 0;
   for (const a of list) if (a.kind === 'keynote' && a.sheet === sheet) max = Math.max(max, a.number);
   return max >= KEYNOTE_NUMBER_MAX ? null : max + 1;
-}
-
-/** The sheet's keynotes in number order, for its KEYNOTES block. */
-export function sheetKeynotes(list: readonly SheetAnnotation[]): Extract<SheetAnnotation, { kind: 'keynote' }>[] {
-  return list
-    .filter((a): a is Extract<SheetAnnotation, { kind: 'keynote' }> => a.kind === 'keynote')
-    .sort((a, b) => a.number - b.number);
 }
 
 /**
@@ -107,23 +100,13 @@ export function paperPoint(
   return { x, y };
 }
 
-// The KEYNOTES block (board S13Sheets: the last box of the notes column, a title line then one row per keynote: its
-// number in a small square, then its text). Paper inches; text sizes as the symbol key's (SymbolKey.tsx).
-export const KEYNOTES_HEAD_IN = 0.4;
-export const KEYNOTES_ROW_IN = 0.3;
-export const KEYNOTES_PAD_IN = 0.15;
-
-export function keynotesBlock(
-  size: SheetSize,
-  rows: number,
-): { x: number; y: number; width: number; height: number } | null {
-  if (rows === 0) return null;
-  const col = sheetNotesColumn(size);
-  const height = KEYNOTES_HEAD_IN + rows * KEYNOTES_ROW_IN + KEYNOTES_PAD_IN;
-  // Anchored at the bottom of the notes column, so it stays clear of the symbol key at its top.
-  return { x: col.x, y: col.y + col.height - height, width: col.width, height };
-}
-
-/** A note's keynote mark or callout bubble size, paper inches (fixed paper size at any scale, S13 Validation). */
-export const KEYNOTE_MARK_IN = 0.2;
-export const CALLOUT_RADIUS_IN = 0.25;
+// EZD-2111: the KEYNOTES block's layout and the note sizes live in lib/sheets/sheet-notes.ts, shared with the PDF writer.
+export {
+  CALLOUT_RADIUS_IN,
+  KEYNOTE_MARK_IN,
+  KEYNOTES_HEAD_IN,
+  KEYNOTES_PAD_IN,
+  KEYNOTES_ROW_IN,
+  keynotesBlock,
+  sheetKeynotes,
+} from '../../lib/sheets/sheet-notes';

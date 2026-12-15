@@ -52,6 +52,7 @@ import { deltaTriangle, type PaperRect, type SheetCloud } from '../../../lib/she
 import { ntsScale } from '../../../workers/sheet-job';
 import { printText, textWidth } from './scope-text';
 import { drawCover, drawSymbolKey, type PdfCover, type PdfSymbolKey } from './cover-pdf';
+import { drawSheetNotes, type PdfSheetNotes } from './sheet-notes-pdf';
 
 export const PT_PER_IN = 72;
 
@@ -100,6 +101,9 @@ export type PdfSheet = {
   // (pdf-export/cover-print.ts withCoverSheet).
   cover?: PdfCover;
   symbolKey?: PdfSymbolKey;
+  // EZD-2111 (AC-EZD-2111-1 to -4): the text, keynotes and callouts placed on the sheet with the sheet rail and its
+  // KEYNOTES box, as the Sheets preview draws them (pdf-export/sheet-notes-pdf.ts); absent, the sheet has none.
+  notes?: PdfSheetNotes;
 };
 
 export type PdfTitleBlock = { values: TitleBlockValues; logo: Uint8Array | null };
@@ -466,7 +470,7 @@ function drawFrame(doc: Doc, size: SheetSize, sheet: PdfSheet): void {
 }
 
 // One sheet page: the frame and title block, then each viewport with its print marks, then the cover's blocks and the
-// symbol key (EZD-2110). EZD-2032: shared with the client
+// symbol key (EZD-2110), then the sheet rail's notes (EZD-2111). EZD-2032: shared with the client
 // sheet images.
 export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void {
   drawFrame(doc, size, sheet);
@@ -483,6 +487,8 @@ export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void
         valign: 'center',
       });
     });
+  // EZD-2111: the sheet rail's notes and the KEYNOTES box, over the drawings as the preview layers them.
+  if (sheet.notes !== undefined) drawSheetNotes(doc, sheet.notes);
   if (sheet.clouds !== undefined && sheet.clouds.length > 0) drawClouds(doc, sheet.clouds);
 }
 

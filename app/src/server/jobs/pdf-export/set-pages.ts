@@ -70,6 +70,8 @@ import {
   withFinishRendersSheets,
 } from '../../../lib/sheets/renders-sheet';
 import { downloadRenderPreviews, readFinishItems, readSheetRenders } from '../../sheets/finish-renders';
+import { KEYNOTES_TITLE, keynotesBlock, sheetKeynotes, sheetPointNotes } from '../../../lib/sheets/sheet-notes';
+import type { PdfSheetNotes } from './sheet-notes-pdf';
 
 type Db = SupabaseClient<Database>;
 
@@ -133,6 +135,27 @@ async function readCountertopNames(
 
 const removedOf = (removed: DrawingList | undefined): { removed?: DrawingList } =>
   removed === undefined ? {} : { removed };
+
+// EZD-2111 (AC-EZD-2111-1 to -4): the text, keynotes and callouts placed on the sheet with the sheet rail (the set's
+// `annotations`, paper inches of the set's size) and its KEYNOTES box, every keynote in number order, as the preview.
+function notesOf(
+  data: SheetSetData,
+  sheet: string,
+  sizes: { KEY_TITLE_PT: number; KEY_LABEL_PT: number } | null,
+): { notes?: PdfSheetNotes } {
+  const notes = sheetPointNotes(data.annotations, sheet);
+  if (notes.length === 0 || sizes === null) return {};
+  const rows = sheetKeynotes(notes);
+  const box = keynotesBlock(data.size, rows.length);
+  return {
+    notes: {
+      notes,
+      keynotes: box === null ? null : { ...box, title: KEYNOTES_TITLE, rows },
+      titlePt: sizes.KEY_TITLE_PT,
+      labelPt: sizes.KEY_LABEL_PT,
+    },
+  };
+}
 
 export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPages> {
   // The set and the floors, as the Sheets screen reads them (server/sheets/sheets.ts): the lowest-id live set
@@ -227,6 +250,11 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   // EZD-727: a stamp box other than the default is drawn in its corner of the drawing area on every permit sheet, and
   // the drawings move clear of it.
   const stampBox = data.kind === 'permit' && input.stamp ? stampBoxArea(data.size, input.stamp) : null;
+  // EZD-2111: the KEYNOTES box's sizes are the symbol key's (sheet-key.ts, a lazy module), loaded only when the set has
+  // notes.
+  const keySizes = (data.annotations ?? []).some((a) => a.kind !== 'cloud')
+    ? await import('../../../lazy/sheets-screen/sheet-key')
+    : null;
   const pages = new Map<string, PdfSheet>();
   for (const sheet of sheets) {
     const vps = sheetViewports(data, sheet.number, floors);
@@ -344,6 +372,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       ...(stampBox === null ? {} : { stampBox }),
       viewports,
       ...(images.length === 0 ? {} : { images }),
+      ...notesOf(data, sheet.number, keySizes),
     });
   }
 
