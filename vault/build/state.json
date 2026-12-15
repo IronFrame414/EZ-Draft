@@ -5912,7 +5912,8 @@
     "EZD-2158": 4,
     "EZD-2157": 1,
     "EZD-2098": 1,
-    "EZD-2102": 1
+    "EZD-2102": 1,
+    "EZD-2115": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6630,6 +6631,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2115": {
+      "ts": "2026-12-15T01:47:46Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
@@ -6651,28 +6658,28 @@
         {
           "pgid": 95765,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 99848,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2115": {
-      "lane": 1,
-      "title": "Detail editor: annotations can be selected, moved and deleted on the canvas, and the canvas pans by drag",
-      "started": "2026-12-14T23:46:08Z",
-      "develop": "8482d6a17",
-      "model": "claude-opus-5-5",
+    "EZD-2105": {
+      "lane": 3,
+      "title": "Fix: a second sign-up with the same email replaces the open one with the new names and a new link, so nobody can hold a prospect's email for 24 hours",
+      "started": "2026-12-15T00:26:53Z",
+      "develop": "c1cb60bb8",
+      "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 19603,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 74461,
+          "pgid": 94770,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-14T19:16:30Z",
+  "advisories_checked_at": "2026-12-15T01:16:32Z",
   "hold": {},
   "perf_trend_at": "2026-12-14T15:29:54Z",
   "set_aside_history": [
