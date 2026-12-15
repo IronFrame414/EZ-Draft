@@ -936,7 +936,8 @@
     "EZD-2107",
     "EZD-2109",
     "EZD-2106",
-    "EZD-2112"
+    "EZD-2112",
+    "EZD-2161"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5806,6 +5807,14 @@
       "ts": "2026-12-15T08:12:24Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2161",
+      "title": "Fix: the my-profile browser test T23 (EZD-108) opens the account menu only once the settings page is ready, so release gates stop failing on it",
+      "commit": "0d968766d",
+      "ts": "2026-12-15T08:51:40Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6699,27 +6708,6 @@
     }
   },
   "running": {
-    "EZD-2161": {
-      "lane": 1,
-      "title": "Fix: the my-profile browser test T23 (EZD-108) opens the account menu only once the settings page is ready, so release gates stop failing on it",
-      "started": "2026-12-15T04:53:26Z",
-      "develop": "4993129ce",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 4937,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 34138,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 74684,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2110": {
       "lane": 2,
       "title": "Permit set PDF prints the cover sheet A0.0 (project block, scope, sheet index, notes, work-area plan) and the symbol key where the set places it",
@@ -6733,6 +6721,23 @@
         },
         {
           "pgid": 8366,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 76309,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2114": {
+      "lane": 3,
+      "title": "Duct runs can be selected, reshaped and deleted after they are placed",
+      "started": "2026-12-15T08:12:31Z",
+      "develop": "337910cf4",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 50370,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
