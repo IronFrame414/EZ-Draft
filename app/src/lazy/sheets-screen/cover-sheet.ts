@@ -21,7 +21,7 @@ import {
   type SetNotes,
   type Sheet,
 } from '../../lib/sheets/sheet-set';
-import { KEY_HEAD_IN, KEY_LABEL_PT, KEY_PAD_IN, KEY_TITLE_PT } from './SymbolKey';
+import { KEY_HEAD_IN, KEY_LABEL_PT, KEY_PAD_IN, KEY_TITLE_PT } from './sheet-key';
 import { WORK_AREA_WORDS, type WorkAreaPlan } from './work-area-plan';
 
 export const COVER_TITLES = {

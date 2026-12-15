@@ -4,22 +4,27 @@
 // 09h: labels at the 3/32" note size, the title one size up (vault/build/assumptions.md EZD-702b, EZD-706).
 import type { ReactElement } from 'react';
 import type { SymbolGlyph, SystemSymbol } from '@ezdraft/geometry';
-import { SYMBOL_KEY_TITLE, symbolKeyHeading, type SheetKey } from './sheet-key';
+import {
+  KEY_HEAD_IN,
+  KEY_LABEL_PT,
+  KEY_PAD_IN,
+  KEY_ROW_IN,
+  KEY_SWATCH_H_IN,
+  KEY_SWATCH_W_IN,
+  KEY_TITLE_PT,
+  SYMBOL_KEY_TITLE,
+  symbolKeyHeading,
+  symbolKeyHeight,
+  type SheetKey,
+} from './sheet-key';
 import styles from './SheetsScreen.module.css';
 
-const PT = 1 / 72;
-export const KEY_TITLE_PT = 9;
-export const KEY_LABEL_PT = 6.75;
-export const KEY_PAD_IN = 0.15;
-export const KEY_HEAD_IN = 0.4;
-export const KEY_ROW_IN = 0.3;
-const SWATCH_W = 0.5;
-const SWATCH_H = 0.2;
+// EZD-2110: the sizes live in sheet-key.ts (no React) so the PDF export shares them.
+export { KEY_HEAD_IN, KEY_LABEL_PT, KEY_PAD_IN, KEY_ROW_IN, KEY_TITLE_PT, symbolKeyHeight };
 
-// The key's height for n rows, paper inches.
-export function symbolKeyHeight(rows: number): number {
-  return KEY_HEAD_IN + rows * KEY_ROW_IN + KEY_PAD_IN;
-}
+const PT = 1 / 72;
+const SWATCH_W = KEY_SWATCH_W_IN;
+const SWATCH_H = KEY_SWATCH_H_IN;
 
 function Mark({ glyph, x, y }: { glyph: SymbolGlyph; x: number; y: number }): ReactElement {
   // (x, y) is the swatch's top-left corner; cx, cy its centre.
