@@ -5764,7 +5764,7 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 0,
+  "red_streak": 1,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -5913,7 +5913,8 @@
     "EZD-2157": 1,
     "EZD-2098": 1,
     "EZD-2102": 1,
-    "EZD-2115": 1
+    "EZD-2115": 1,
+    "EZD-2109": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6637,34 +6638,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-opus-5-5"
+    },
+    "EZD-2109": {
+      "ts": "2026-12-15T02:10:29Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
   "running": {
-    "EZD-2109": {
-      "lane": 2,
-      "title": "Permit set PDF prints the title block values and the revisions table on every sheet",
-      "started": "2026-12-14T22:47:58Z",
-      "develop": "6abf04819",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 62128,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 73691,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 95765,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 99848,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2105": {
       "lane": 3,
       "title": "Fix: a second sign-up with the same email replaces the open one with the new names and a new link, so nobody can hold a prospect's email for 24 hours",
@@ -6674,6 +6656,23 @@
       "groups": [
         {
           "pgid": 94770,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 92556,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2107": {
+      "lane": 1,
+      "title": "Fix: the client link page and the sign-in and sign-up pages send a script policy with a per-request nonce",
+      "started": "2026-12-15T01:49:03Z",
+      "develop": "1bd758826",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 90000,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
