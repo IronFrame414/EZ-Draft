@@ -935,7 +935,8 @@
     "EZD-2105",
     "EZD-2107",
     "EZD-2109",
-    "EZD-2106"
+    "EZD-2106",
+    "EZD-2112"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5797,6 +5798,14 @@
       "ts": "2026-12-15T07:13:44Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2112",
+      "title": "Finish import writes accepted supplier cabinets as cabinet runs and boxes",
+      "commit": "2d4e3a2ee",
+      "ts": "2026-12-15T08:12:24Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6711,29 +6720,25 @@
         }
       ]
     },
-    "EZD-2112": {
-      "lane": 3,
-      "title": "Finish import writes accepted supplier cabinets as cabinet runs and boxes",
-      "started": "2026-12-15T05:26:07Z",
-      "develop": "4993129ce",
+    "EZD-2110": {
+      "lane": 2,
+      "title": "Permit set PDF prints the cover sheet A0.0 (project block, scope, sheet index, notes, work-area plan) and the symbol key where the set places it",
+      "started": "2026-12-15T07:13:52Z",
+      "develop": "3ce16de2b",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 58639,
+          "pgid": 96921,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 88939,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 52579,
+          "pgid": 8366,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-15T01:16:32Z",
+  "advisories_checked_at": "2026-12-15T07:16:53Z",
   "hold": {},
   "perf_trend_at": "2026-12-14T15:29:54Z",
   "set_aside_history": [
