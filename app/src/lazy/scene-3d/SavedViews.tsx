@@ -5,7 +5,9 @@
 // board S07ThreeD; Q-0214, Q-0771; vault/build/assumptions/EZD-1006.md): the left panel's Saved views list and the
 // toolbar's Save view button. Without Edit model the list still moves the camera, and Save view and the row menu are
 // hidden (Q-0214). The name prompt is a small card under the button, in the toolbar's look (Q-0771 "saved-view
-// menu"). Rename edits the name in its row; Delete asks first.
+// menu"). Rename edits the name in its row; Delete asks first. EZD-2120 (S07 "Warn if a render or client gallery uses
+// the view"): when renders use the view, the route refuses the first delete and a warning naming how many renders use
+// it asks again; only that second press deletes it.
 import {
   useEffect,
   useRef,
@@ -102,7 +104,20 @@ function ViewRow({
       tone: 'danger',
     });
     if (choice !== 'confirm') return;
-    done(await views.remove(view.id));
+    const r = await views.remove(view.id);
+    if (typeof r === 'boolean') {
+      done(r);
+      return;
+    }
+    const again = await confirm({
+      title: 'office.scene3d_layers.views.delete_title',
+      message: 'office.scene3d_layers.views.delete_in_use',
+      params: { name: view.name, count: r.inUse },
+      confirmLabel: 'office.scene3d_layers.views.delete',
+      tone: 'danger',
+    });
+    if (again !== 'confirm') return;
+    done((await views.remove(view.id, { force: true })) === true);
   };
 
   return (

@@ -1106,6 +1106,11 @@ export const en = {
   'office.scene3d_layers.views.delete': 'Delete',
   'office.scene3d_layers.views.delete_title': 'Delete "{name}"?',
   'office.scene3d_layers.views.delete_message': 'The saved view is removed for everyone on this project.',
+  // EZD-2120: the warning when renders use the view (wording row in vault/build/assumptions/EZD-2120.md).
+  'office.scene3d_layers.views.delete_in_use': {
+    one: '{count} render uses this view. It keeps its camera and stays in any client gallery.',
+    other: '{count} renders use this view. They keep their camera and stay in any client gallery.',
+  },
   // EZD-1106: the Render tab's Step 1 (S08; board S08Render; wording rows in vault/build/assumptions/EZD-1106.md).
   'office.render_setup.steps': 'Render steps',
   'office.render_setup.step.angle': 'Angle',

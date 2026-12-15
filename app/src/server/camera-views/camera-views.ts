@@ -47,6 +47,8 @@ export type CameraViewJson = CameraInput & {
 };
 
 export type CameraViewRefusal = 'project_not_found' | 'view_not_found' | 'permission_denied';
+// EZD-2120: a delete without force of a view that renders use (a client gallery's renders are render rows too).
+export type CameraViewInUse = { ok: false; code: 'view_in_use'; renders: number };
 export type CameraViewResult<T> =
   { ok: true; tenantId: string; value: T } | { ok: false; code: CameraViewRefusal };
 
@@ -275,12 +277,35 @@ export async function overwriteCameraView(
   return { ok: true, tenantId: row.tenant_id, value: await toJson(client, row) };
 }
 
-export async function deleteCameraView(
+// EZD-2120 (S07 "Saved view rename / delete / update": "Warn if a render or client gallery uses the view"): the number
+// of the project's renders made from the view, read under the caller's session. A client gallery shows render rows,
+// so this one count covers both.
+export async function countViewRenders(
   client: DbClient,
   input: { projectId: string; viewId: string },
-): Promise<CameraViewResult<null>> {
+): Promise<number> {
+  const { count, error } = await client
+    .from('render')
+    .select('id', { count: 'exact', head: true })
+    .eq('project_id', input.projectId)
+    .eq('camera_view_id', input.viewId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+// Without force, a view that renders use is not deleted: the answer is view_in_use with the count (EZD-2120). With
+// force, or when no render uses it, the row goes; each render keeps its camera in inputs and its camera_view_id
+// becomes null (render.camera_view_id on delete set null).
+export async function deleteCameraView(
+  client: DbClient,
+  input: { projectId: string; viewId: string; force?: boolean },
+): Promise<CameraViewResult<null> | CameraViewInUse> {
   const tenantId = await projectTenant(client, input.projectId);
   if (tenantId === null) return { ok: false, code: 'project_not_found' };
+  if (input.force !== true) {
+    const renders = await countViewRenders(client, input);
+    if (renders > 0) return { ok: false, code: 'view_in_use', renders };
+  }
   const { data, error } = await client
     .from('camera_view')
     .delete()
