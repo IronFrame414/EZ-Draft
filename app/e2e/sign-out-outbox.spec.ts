@@ -205,6 +205,8 @@ test.describe('EZD-120d sign-out with queued edits', () => {
     await slowCpu(page);
     await queueOneEdit(page, ids.P1);
     await openWithFailedSave(page, '/');
+    // EZD-2158: as B5 (EZD-1995), the confirm dialog's code arrives before the test goes offline.
+    await page.waitForLoadState('networkidle');
     await network.set(page, 'off');
     await signOut(page);
     const dialog = page.locator('[data-confirm]');
@@ -228,6 +230,9 @@ test.describe('EZD-120d sign-out with queued edits', () => {
     await slowCpu(page);
     await queueOneEdit(page, ids.P1);
     await openWithFailedSave(page, '/settings');
+    // EZD-2158: as B5 (EZD-1995), wait for the confirm dialog's code to arrive before going offline; cut off, the
+    // dialog never opens and the click below times out.
+    await page.waitForLoadState('networkidle');
     const signInCookies = watchSignInCookies(page);
     await network.set(page, 'off');
     await signOut(page);

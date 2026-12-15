@@ -8,8 +8,11 @@ import type { MessageKey } from '../messages/catalog';
 import { PAGE_MESSAGES, SHARED_PREFIXES } from '../messages/page-messages';
 
 export const ONBOARDING_MESSAGES = {
-  // /sign-up and /sign-up/[token], signed out: the form, the disclaimer line and the app-wide error wording.
-  sign_up: ['common.disclaimer', 'office.signup.'],
+  // /sign-up, signed out: the form and the disclaimer line. EZD-2103: and the security check's two lines (the
+  // sign-in page's), which only the form shows.
+  sign_up: ['common.disclaimer', 'office.signup.', 'error.captcha_failed', 'error.captcha_unavailable'],
+  // /sign-up/[token], signed out: the emailed link's page. It has no security check, so it sends neither line.
+  sign_up_finish: ['common.disclaimer', 'office.signup.'],
   // /onboarding: the two steps, on top of what Settings > Company and Users (the forms' own pages) send.
   onboarding: [...SHARED_PREFIXES, ...PAGE_MESSAGES.settings, 'office.onboarding.'],
 } as const satisfies Record<string, readonly string[]>;

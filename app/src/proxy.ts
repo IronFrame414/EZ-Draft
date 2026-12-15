@@ -16,7 +16,17 @@
 // (where the office layout shows the paywall) and /api is refused 403 billing_inactive, except the billing routes.
 // A failed read passes the request (billing never locks a company out by mistake). Billing off: no read.
 // EZD-1202: a client link page (/c/<token>) answers no-store, no-referrer and noindex (CLIENT_PAGE_HEADERS).
+// EZD-2107 (audit 2026-12-11 X6): the client link page, /sign-in and the sign-up pages get a script policy with a
+// per-request nonce (lib/script-policy.ts). The policy and the nonce are put on the request before anything else,
+// so Next writes the nonce on its script tags, and the policy is on every answer for those paths, a redirect too.
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+  CSP_HEADER,
+  NONCE_HEADER,
+  hasScriptPolicy,
+  newNonce,
+  scriptPolicy,
+} from './lib/script-policy';
 import { HOST_COOKIE_PREFIX, isForwardedHttps, isSessionCookieName } from './lib/auth/cookie-names';
 import { signedOutCookieName } from './lib/auth/device-sign-out';
 import { refuseDevPath } from './server/dev-gate';
@@ -48,17 +58,41 @@ const BILLING_MESSAGE_KEY = {
   billing_inactive: 'error.billing_inactive',
 } as const;
 
-async function readBillingDecision(
+type BillingRead = { decision: BillingDecision; applies: boolean };
+
+/** The billing rules' answer and whether billing applies to the company; a failed read passes and does not apply. */
+async function readBilling(
   client: ReturnType<typeof createSessionClient>,
   request: NextRequest,
-): Promise<BillingDecision> {
+): Promise<BillingRead> {
   try {
     const { data, error } = await client.rpc('billing_gate');
-    if (error) return { kind: 'pass' };
-    return billingDecision(parseBillingGate(data).mode, request.method, request.nextUrl.pathname);
+    if (error) return { decision: { kind: 'pass' }, applies: false };
+    const state = parseBillingGate(data);
+    return {
+      decision: billingDecision(state.mode, request.method, request.nextUrl.pathname),
+      applies: state.applies,
+    };
   } catch {
-    return { kind: 'pass' };
+    return { decision: { kind: 'pass' }, applies: false };
   }
+}
+
+// EZD-2158: Settings > Billing is "not found" for a company billing does not apply to (AC-EZD-1711-2). The page is
+// streamed behind the office loading screen, where its own notFound() arrives after the 200 answer has started, so
+// the gate answers first: the request is shown the app's not-found page with HTTP 404. The rule is the page's own
+// (billing off, a failed read, or billing not applying to the company).
+const BILLING_PAGE = '/settings/billing';
+const NOT_FOUND_PAGE = '/_not-found';
+
+function isBillingPage(pathname: string): boolean {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return false;
+  }
+  return decoded === BILLING_PAGE || decoded === `${BILLING_PAGE}/`;
 }
 
 type Written = { name: string; value: string; options: Parameters<SessionCookieJar['set']>[2] };
@@ -89,10 +123,22 @@ function signedOutMarked(request: NextRequest): NextResponse | null {
   return result;
 }
 
+/** Makes the request's nonce and names it, and its policy, on the request (what the page render reads). */
+function nonceFor(request: NextRequest): string {
+  const nonce = newNonce();
+  request.headers.set(NONCE_HEADER, nonce);
+  request.headers.set(CSP_HEADER, scriptPolicy(nonce));
+  return nonce;
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  let policy: string | null = null;
+  if (hasScriptPolicy(request.nextUrl.pathname)) policy = scriptPolicy(nonceFor(request));
   const result = await gate(request);
+  if (policy !== null) result.headers.set(CSP_HEADER, policy);
   if (isClientLinkPath(request.nextUrl.pathname)) {
-    for (const [name, value] of Object.entries(CLIENT_PAGE_HEADERS)) result.headers.set(name, value);
+    for (const [name, value] of Object.entries(CLIENT_PAGE_HEADERS))
+      result.headers.set(name, value);
   }
   return result;
 }
@@ -143,10 +189,12 @@ async function gate(request: NextRequest): Promise<NextResponse> {
   } else if (
     signedIn &&
     client !== null &&
-    billingEnabled() &&
-    !billingSkips(request.nextUrl.pathname)
+    (isBillingPage(request.nextUrl.pathname) ||
+      (billingEnabled() && !billingSkips(request.nextUrl.pathname)))
   ) {
-    const decision = await readBillingDecision(client, request);
+    const { decision, applies }: BillingRead = billingEnabled()
+      ? await readBilling(client, request)
+      : { decision: { kind: 'pass' }, applies: false };
     if (decision.kind === 'refuse') {
       result = NextResponse.json(
         { error: { code: decision.code, message_key: BILLING_MESSAGE_KEY[decision.code] } },
@@ -154,6 +202,8 @@ async function gate(request: NextRequest): Promise<NextResponse> {
       );
     } else if (decision.kind === 'redirect') {
       result = NextResponse.redirect(new URL(decision.to, request.nextUrl.origin), 307);
+    } else if (!applies && isBillingPage(request.nextUrl.pathname)) {
+      result = NextResponse.rewrite(new URL(NOT_FOUND_PAGE, request.nextUrl.origin), { request });
     }
     if (result !== response) {
       for (const { name, value, options } of written) result.cookies.set(name, value, options);

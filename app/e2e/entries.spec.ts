@@ -305,6 +305,8 @@ test.describe('EZD-341 office entry size and Sentry start', () => {
   const quoted = (name: string, body: string) =>
     ['"', "'", BACKTICK].some((q) => body.includes(q + name + q));
 
+  // AC-EZD-2158-4 (no route goes over its download budget): this run of every size row is that check; with the
+  // EZD-2158 loading screens Field measure was 225,561 bytes here (budget 200,000) until its Projects prefetch moved.
   test('EZD-341 B1 office entry at or under 200,000 bytes and every size row within its budget', async ({
     browser,
   }) => {

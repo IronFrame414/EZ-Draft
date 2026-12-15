@@ -6707,7 +6707,7 @@ export const en = {
   'office.signup.finish_intro': 'Press Finish signing up to create your company and sign in.',
   'office.signup.finish': 'Finish signing up',
   'office.signup.failed': "Couldn't finish signing up. Try again.",
-  'office.signup.email_subject': 'Finish setting up {company} on EZ Draft',
+  'office.signup.email_subject': 'Finish signing up for EZ Draft',
   'office.signup.email_intro': 'Press the button below to finish signing up and start your 14-day free trial.',
   'office.signup.email_expiry': 'The link works for 24 hours.',
   'office.signup.email_link': 'Finish signing up',

@@ -2,7 +2,7 @@
 // messages its first-load code uses. Words only a lazy screen uses are in that screen's own list
 // (screen-prefixes.ts) and load with its code.
 // AC-1: the editor page's inline messages, measured as scripts/perf measures them (inline-messages.mjs) at the page
-// the perf check opens (/dev/benchmark-plan: the editor's pageMessages and the not-found page's sign_in messages),
+// the perf check opens (/dev/benchmark-plan: the editor's pageMessages and the not-found page's own three messages, EZD-2108),
 // are at least 15% of the inline-messages.editor cap (budgets.mjs) smaller than with the prefixes as they were before
 // EZD-2065, and within the cap. Both sizes are measured on today's catalog, so words a later ticket adds to the
 // editor's first load grow both and leave this room for the cap; no budget value changes.
@@ -27,6 +27,7 @@ import {
 import type { Uses } from './message-usage.test-helpers';
 import { PAGE_MESSAGES, SHARED_PREFIXES } from './page-messages';
 import { SCREEN_MESSAGES } from './screen-prefixes';
+import { signedOutMessages } from './signed-out-messages';
 
 const KEYS = Object.keys(en);
 const OFFICE: Readonly<Record<string, unknown>> = catalogFor('office', 'en');
@@ -59,7 +60,7 @@ function messagesUnder(prefixes: readonly string[]): Record<string, unknown> {
 
 /** The inline messages of the perf check's editor page, through scripts/perf's own measure. */
 function measured(prefixes: readonly string[]): number {
-  const flight = [messagesUnder(prefixes), catalogFor('sign_in', 'en')]
+  const flight = [messagesUnder(prefixes), signedOutMessages('not_found', 'en')]
     .map((m, i) => `${i + 1}:["$","div",null,{"messages":${JSON.stringify(m)}}]`)
     .join('\n');
   const html = `<script>self.__next_f.push(${JSON.stringify([1, flight])})</script>`;

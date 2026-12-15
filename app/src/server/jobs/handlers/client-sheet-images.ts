@@ -17,6 +17,7 @@
 // revision's clouds as its PDF prints them (pdf-export/revision-print.ts).
 // EZD-1215: when the send names its ticked sheets (sent_package.shared.sheets) only those are imaged, numbered nn in
 // that shortened list.
+// EZD-2109 (AC-EZD-2109-4): each page carries the title block its PDF page prints (pdf-export/title-block-print.ts).
 // The result is the folder and, per sheet, its number, title and the two images' pixel sizes; public.client_sheets
 // reads it for the client page. Slices: a sheet at a time, continuing in a new slice when time runs short. Safe to
 // run twice: paths are fixed by the package and the sheet's place, written with upsert, and the result holds no time.
@@ -27,6 +28,7 @@ import { JobError } from '../errors';
 import type { JobHandler } from '../registry';
 import { buildSetPages } from '../pdf-export/set-pages';
 import { revisionOfVersion, revisionPrint, withRevisionClouds } from '../pdf-export/revision-print';
+import { loadTitleBlockPrint, revisionNoOfVersion, withTitleBlocks } from '../pdf-export/title-block-print';
 import { clientSheetFiles, clientSheetsDir, type ClientSheetImage } from '../client-sheet-images/paths';
 import { readVersionObjects } from './pdf-export';
 
@@ -71,7 +73,7 @@ export const clientSheetImagesHandler: JobHandler<ClientSheetImagesPayload, Stat
     const [pkg, project] = await Promise.all([
       db
         .from('sent_package')
-        .select('model_version_id, sheet_set_kind, sheet_set_id, shared')
+        .select('model_version_id, sheet_set_kind, sheet_set_id, shared, created_at, created_by')
         .eq('tenant_id', tenantId)
         .eq('project_id', projectId)
         .eq('id', ctx.payload.sentPackageId)
@@ -99,6 +101,17 @@ export const clientSheetImagesHandler: JobHandler<ClientSheetImagesPayload, Stat
       ...(print !== null && print.removed.length > 0 ? { removed: print.removed } : {}),
     });
     if (print !== null && data.kind === 'permit') withRevisionClouds(pages, data, print);
+    // EZD-2109 (AC-EZD-2109-4): the title block its PDF page prints: a permit send carries the revision its version went
+    // out as (Rev 0 included), with that issue's date, issuer and revision rows.
+    const titleBlock = await loadTitleBlockPrint(db, {
+      tenantId,
+      projectId,
+      kind: data.kind,
+      revNo: kind === 'permit' ? await revisionNoOfVersion(db, tenantId, projectId, pkg.data.model_version_id) : null,
+      requestedAt: pkg.data.created_at,
+      requestedBy: pkg.data.created_by,
+    });
+    if (titleBlock !== null) withTitleBlocks(pages, setSheets, titleBlock);
     // EZD-1215: a send from the composer names the sheets ticked; only those are imaged, still in set order. A send
     // without the list (before EZD-1215) images the whole set.
     const ticked = tickedSheets(pkg.data.shared);

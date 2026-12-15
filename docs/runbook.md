@@ -90,7 +90,7 @@ Josh's steps in Supabase, once per cloud project (`ezdraft-dev` now, `ezdraft-pr
 
 ## Captcha (EZD-034)
 
-Josh's steps in Cloudflare, Vercel and Supabase. The security check on the sign-in page runs only where the site key is set; locally and in tests it is off. Agents never change these settings. Neither key goes in the repo, and the secret key goes only into Supabase. If a box is not where this says, look for the same words and tell the orchestrator where you found it.
+Josh's steps in Cloudflare, Vercel and Supabase. The security check on the sign-in page runs only where the site key is set; locally and in tests it is off. Agents never change these settings. Neither key goes in the repo, and the secret key goes only into Supabase and, for the sign-up form, into Vercel (step 8). If a box is not where this says, look for the same words and tell the orchestrator where you found it.
 
 1. **Cloudflare, Turnstile.** Add a widget for `ezdraft.ezcontractorbinder.com` and the preview address (section "Sign-in (EZD-007)", step 1). Leave the other settings at their defaults. Keep the site key and the secret key it shows.
 2. **Vercel `ezdraft`.** Settings, Environment Variables: `TURNSTILE_SITE_KEY` = the site key, for Preview and Production. Redeploy.
@@ -99,6 +99,7 @@ Josh's steps in Cloudflare, Vercel and Supabase. The security check on the sign-
 5. **Hand check.** In a terminal, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the dev project's values, run `node scripts/auth/captcha-check.mjs`, and report PASS or FAIL to the orchestrator.
 6. **Sign in once on the preview.**
 7. **`ezdraft-prod`.** Do steps 4-6 for it when the Before-launch checklist creates it.
+8. **Sign-up form (EZD-2103).** Vercel `ezdraft`, Settings, Environment Variables: `TURNSTILE_SECRET_KEY` = the Turnstile secret key, for Production (and for Preview if a preview should take sign-ups). Never put it in the repo or in chat. Redeploy. The sign-up form checks its security check with this key on our own server. Until it is set, Production says "Sign-up isn't open yet." even with Stripe set up; a Preview that has the site key but not this key says the same.
 
 ## Background jobs (EZD-009)
 
@@ -335,5 +336,6 @@ Billing is only for other companies. Worth Properties is never billed and never 
 3. In Stripe, Settings › Billing › Customer portal: turn on "update payment method", "view invoices" and "cancel subscription".
 4. In Stripe, Developers › Webhooks: add the endpoint `https://ezdraft.ezcontractorbinder.com/api/billing/stripe-webhook` with the events `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `customer.subscription.trial_will_end` and `checkout.session.completed`. Copy its signing secret (it starts with `whsec_`).
 5. In Vercel, Production environment variables, add `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_BASE` (the $50 price id) and `STRIPE_PRICE_SEAT` (the $10 price id). Never put these in the repo. Redeploy.
+6. Sign-up also needs the Turnstile secret key in Vercel (section "Captcha (EZD-034)", step 8). Without it sign-up stays closed (EZD-2103).
 
 **What a company sees:** a 14-day free trial with no card; a banner with the days left; "Add a card" in Settings › Billing. If a payment fails, a banner asks them to update the card while Stripe retries. If the subscription ends (unpaid, canceled, or the trial ends with no card), they can open and export projects for 14 days, and their client links keep working, but they cannot edit, create, render or send. After 14 days only the paywall shows and their client links say "This link isn't available." Nothing is deleted. Paying again brings everything back.

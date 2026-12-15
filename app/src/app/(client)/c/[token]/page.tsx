@@ -10,11 +10,12 @@
 // no-store, no-referrer headers); an expired or revoked one, or one whose render is no longer client-ready, shows the
 // expired page.
 // EZD-2101: the page open itself takes a slot of the client links' per-address count (client-link-throttle.ts).
+// EZD-2108 (audit 2026-12-11 X15; Q-0814): the page sends only the messages it shows (signed-out-messages.ts).
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { MessagesProvider } from '../../../../lib/messages';
-import { catalogFor } from '../../../../server/messages/catalog';
+import { signedOutMessages } from '../../../../server/messages/signed-out-messages';
 import { StateHost } from '../../../../components/states/StateHost';
 import { ClientPage } from '../../../../components/client/ClientPage';
 import type { ClientPageResult } from '../../../../components/client/client-page-model';
@@ -52,7 +53,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
   }
   if (supplierNote !== null) {
     return (
-      <MessagesProvider language="en" messages={catalogFor('client', 'en')}>
+      <MessagesProvider language="en" messages={signedOutMessages('client', 'en')}>
         <SupplierNote note={supplierNote} />
       </MessagesProvider>
     );
@@ -83,7 +84,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
 
 function ClientShell({ token, initial }: { token: string; initial: ClientPageResult | null }) {
   return (
-    <MessagesProvider language="en" messages={catalogFor('client', 'en')}>
+    <MessagesProvider language="en" messages={signedOutMessages('client', 'en')}>
       <StateHost>
         <ClientPage token={token} initial={initial} />
       </StateHost>

@@ -16,10 +16,12 @@ const LIST_FILE = 'server/onboarding/messages.ts';
 // The signed-out sign-up pages call no /api/ route: their server code (the email sender, error alerts) reads its
 // wording with getT on the server and returns codes, never message keys, so it puts nothing through the page's
 // own messages. Only what renders in the browser counts for them.
-const SERVER_ONLY: Record<OnboardingPage, boolean> = { sign_up: true, onboarding: false };
+const SERVER_ONLY: Record<OnboardingPage, boolean> = { sign_up: true, sign_up_finish: true, onboarding: false };
 
 const ENTRIES: Record<OnboardingPage, string[]> = {
   sign_up: [join(SRC, 'app/sign-up/page.tsx'), join(SRC, 'app/sign-up/[token]/page.tsx')],
+  // EZD-2103: the emailed link's page has its own list, without the security check's lines.
+  sign_up_finish: [join(SRC, 'app/sign-up/[token]/page.tsx')],
   onboarding: [join(SRC, 'app/(office)/onboarding/page.tsx')],
 };
 
@@ -52,6 +54,10 @@ describe('EZD-1713 the sign-up and onboarding pages hold every message they can 
     expect(missingFor('sign_up'), 'add these to ONBOARDING_MESSAGES.sign_up').toEqual([]);
   });
 
+  it('EZD-2103 the emailed link page: nothing it or its imports use is left out of its own list', () => {
+    expect(missingFor('sign_up_finish'), 'add these to ONBOARDING_MESSAGES.sign_up_finish').toEqual([]);
+  });
+
   it('onboarding page: nothing it, its imports or the routes it calls use is left out', () => {
     expect(missingFor('onboarding'), 'add these to ONBOARDING_MESSAGES.onboarding').toEqual([]);
   });
@@ -66,6 +72,19 @@ describe('EZD-1713 the sign-up and onboarding pages hold every message they can 
     const keys = Object.keys(onboardingMessages('sign_up'));
     expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) {
+      // EZD-2103: and, on the form's page only, the security check's two lines (the ones the sign-in page shows).
+      const own =
+        key === 'common.disclaimer' ||
+        key.startsWith('office.signup.') ||
+        key === 'error.captcha_failed' ||
+        key === 'error.captcha_unavailable';
+      expect(own, key).toBe(true);
+    }
+    expect(keys).toContain('error.captcha_failed');
+    expect(keys).toContain('error.captcha_unavailable');
+    const finish = Object.keys(onboardingMessages('sign_up_finish'));
+    expect(finish.length).toBeGreaterThan(0);
+    for (const key of finish) {
       expect(key === 'common.disclaimer' || key.startsWith('office.signup.'), key).toBe(true);
     }
     expect(Object.keys(onboardingMessages('onboarding'))).toContain('office.onboarding.skip');
@@ -84,7 +103,8 @@ describe('EZD-1713 wording (the settled row)', () => {
     );
     expect(m['office.signup.submit']).toBe('Create account');
     expect(m['office.signup.sent']).toBe('Check your email for a link to finish signing up.');
-    expect(m['office.signup.email_subject']).toBe('Finish setting up {company} on EZ Draft');
+    // EZD-2103 (AC-EZD-2103-2): a fixed line, no company name (vault/build/assumptions/EZD-2103.md wording row).
+    expect(m['office.signup.email_subject']).toBe('Finish signing up for EZ Draft');
     expect(m['office.signup.email_link']).toBe('Finish signing up');
     expect(m['office.signup.expired']).toBe('That link has expired. Sign up again.');
     expect(m['office.signup.closed']).toBe("Sign-up isn't open yet.");

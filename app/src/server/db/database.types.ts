@@ -2383,6 +2383,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"signup_email_day": {
+                  Row: {
+                    "alerted_at": string | null,"day": string,"sent": number,"tenant_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alerted_at"?: string | null,"day": string,"sent"?: number,"tenant_id"?: string | null
+                  }
+                  Update: {
+                    "alerted_at"?: string | null,"day"?: string,"sent"?: number,"tenant_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "signup_email_day_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenant"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"source_file": {
                   Row: {
                     "content_type": string,"created_at": string,"id": string,"kind": string,"original_name": string,"project_id": string,"scale_calibration": Json | null,"size_bytes": number,"storage_path": string,"supplier_contact_email": string | null,"supplier_name": string | null,"tenant_id": string,"uploaded_at": string | null,"uploaded_by": string | null
@@ -3625,6 +3645,9 @@ isOneToOne: false
                            },
 "signup_discard":
 { Args: { "p_signup_id": string }; Returns: boolean
+                           },
+"signup_email_take":
+{ Args: { "p_cap": number }; Returns: Json
                            },
 "signup_request":
 { Args: { "p_company_name": string,"p_email": string,"p_ip_key_hash": string,"p_person_name": string,"p_token_sha256": string }; Returns: Json

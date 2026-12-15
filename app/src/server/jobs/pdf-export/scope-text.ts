@@ -6,8 +6,14 @@
 // encoded): characters that subset are written as text (they read back and search), and the others are drawn as their
 // glyph outlines, filled, in the same place. A character the font has no glyph for prints as "?".
 import * as fontkit from 'fontkit';
-import type PDFDocument from 'pdfkit';
-import { fonts, type FontName } from './write-pdf';
+import { fonts, type FontName, type SheetDoc } from './write-pdf';
+
+// EZD-2109: the drawing calls these need, so the sheet title block (write-pdf.ts, on a PDFKit document or the client
+// sheet images' SVG document) prints typed text the same way.
+type PDFDocument = Pick<
+  SheetDoc,
+  'font' | 'fontSize' | 'fillColor' | 'text' | 'widthOfString' | 'moveTo' | 'lineTo' | 'bezierCurveTo' | 'closePath' | 'fill'
+>;
 
 type KitGlyph = { path: { commands: { command: string; args: number[] }[] }; advanceWidth: number };
 type KitFont = {

@@ -2,8 +2,8 @@
 // invite-only hook", "Abuse limits", "Terms"): a new company's sign-up, in two steps.
 //
 // requestSignUp: the public form. Sign-up is open only when billing is configured (signUpOpen). The fields are
-// checked, a company_signup row is written (signup_request: 3 an hour per address, 1 open sign-up per email, the
-// link lasts 24 hours) and the link is emailed through sendEmail (EZD-008a). The answer is 'sent' whether or not
+// checked, a company_signup row is written (signup_request: 3 an hour per address, 1 open sign-up per email
+// (EZD-2105: a later request replaces it), the link lasts 24 hours) and the link is emailed through sendEmail (EZD-008a). The answer is 'sent' whether or not
 // a row was written, so the form never says whether an email is already known; only the per-address limit and a
 // failure answer differently. A row whose email could not be sent is removed (signup_discard), so a retry sends
 // a new link. No company exists yet.
@@ -12,6 +12,21 @@
 // answer sooner. Once the form is open and valid, every answer waits for the minimum time requestSignIn uses
 // (answerAfter, SIGN_IN_MIN_ANSWER_MS); only the per-address limit answers at once, and it is counted the same
 // for every email.
+//
+// EZD-2103 (audit 2026-12-11 X10; AC-EZD-2103-1..3; Q-0175; Q-0241; Q-0243; vault/build/assumptions/EZD-2103.md):
+// the form could be posted by a script with anyone's address and free text that landed in the email's subject.
+// - The security check: the same Turnstile box as sign-in. Its token is checked here, on the server, before
+//   signup_request (signUpCaptcha, verifyTurnstile); a missing or refused token answers 'captcha_failed' and
+//   nothing is written or sent. Without both Turnstile keys sign-up is closed in production; locally and in tests
+//   the check is off (no key), and no test contacts Cloudflare.
+// - The subject is a fixed line; the company name and every other typed text stay out of it.
+// - The whole site sends at most SIGNUP_EMAILS_PER_DAY sign-up emails a UTC day (signup_email_take). At the cap
+//   the row is taken back, no email goes out, the form still answers 'sent', and one alert a day is raised.
+//
+// EZD-2105 (audit 2026-12-11 X12; AC-EZD-2105-1, -2): a request for an email with an open sign-up replaces it
+// (signup_request answers 'replaced' with the new row's id): the new names and token are stored, the old link
+// stops working and a new link is sent, through the same per-address limit and daily cap as a first request. So
+// nobody can hold a prospect's email by signing up with it first.
 //
 // finishSignUp: Finish on the emailed link's page (POST only; the page's GET changes nothing). Order: the link is
 // looked up; the Stripe customer and its 14-day trial with no card are started (keyed by the sign-up row, so a
@@ -23,18 +38,22 @@
 //
 // Nothing is logged but fixed codes: never the token, the email or a name.
 import { headers } from 'next/headers';
+import { after } from 'next/server';
 import {
   discardSignup,
   finishCompanySignup,
   magicLinkTokenHash,
+  signupEmailTake,
   signupRequest,
   signupStatusByHash,
 } from '../auth/admin-auth';
+import { signUpCaptcha } from '../auth/captcha-config';
 import { completeSignIn } from '../auth/complete-sign-in';
 import { answerAfter, SIGN_IN_MIN_ANSWER_MS } from '../auth/min-answer-time';
 import { createSessionClient } from '../auth/supabase-server';
 import { clientIp, throttleKey } from '../auth/throttle';
-import { billingConfig, type BillingEnv } from '../billing/config';
+import { verifyTurnstile } from '../auth/turnstile-verify';
+import { billingConfig, stubModeRefused, type BillingEnv } from '../billing/config';
 import { stripeBilling } from '../billing/stripe';
 import { sendEmail, toSubjectLine } from '../email';
 import { reportError } from '../errors/report';
@@ -48,27 +67,96 @@ async function report(code: string): Promise<void> {
   await reportError(new Error(code), { source: 'function', location: LOCATION });
 }
 
-/** Sign-up is open only when billing is configured; live billing also needs the base price (the trial's plan). */
-export function signUpOpen(env: BillingEnv = process.env): boolean {
+// EZD-2103: the most sign-up emails the whole site sends in one UTC day (vault/build/assumptions/EZD-2103.md).
+export const SIGNUP_EMAILS_PER_DAY = 100;
+
+type SignUpEnv = BillingEnv & Record<string, string | undefined>;
+
+// EZD-2106 (audit 2026-12-11 X13; AC-EZD-2106-3): the production deploy names STRIPE_MODE=stub and billingConfig
+// ignored it. One report per server process names the setting (reportError keeps one alert per fingerprint
+// across processes). The report carries the fixed code only, never a value from the environment.
+// The report is tied to the request: after() keeps the function alive until it is sent, since every caller
+// answers at once in the refused case. after() throws outside a request scope (a script or a test); the report
+// then starts unawaited. The mark is 'pending' while a report is scheduled or on its way, 'done' once it was
+// sent, and back to 'none' when it could not be sent, so a later request tries again.
+let stubRefusal: 'none' | 'pending' | 'done' = 'none';
+
+async function sendStubRefusal(): Promise<void> {
+  try {
+    const result = await reportError(new Error('billing_stub_mode_refused_in_production'), {
+      source: 'function',
+      location: LOCATION,
+    });
+    // reportError never throws; with no Sentry event and no alert store, nothing was recorded anywhere.
+    const lost = result.sentryEventId === null && result.alert === 'store_unavailable';
+    stubRefusal = lost ? 'none' : 'done';
+  } catch {
+    stubRefusal = 'none';
+  }
+}
+
+/** Sends the report now and waits for it. Nothing when it is not refused, already sent or on its way. */
+export async function reportStubModeRefused(env: SignUpEnv = process.env): Promise<void> {
+  if (stubRefusal !== 'none' || !stubModeRefused(env)) return;
+  stubRefusal = 'pending';
+  await sendStubRefusal();
+}
+
+function scheduleStubRefusalReport(env: SignUpEnv): void {
+  if (stubRefusal !== 'none' || !stubModeRefused(env)) return;
+  stubRefusal = 'pending';
+  try {
+    after(sendStubRefusal);
+  } catch {
+    void sendStubRefusal();
+  }
+}
+
+/**
+ * Sign-up is open only when billing is configured; live billing also needs the base price (the trial's plan).
+ * EZD-2103: and only when the security check can run (never open in production without both Turnstile keys).
+ * EZD-2106: never on the test stub in production (billingConfig); the refused setting is reported once.
+ */
+export function signUpOpen(env: SignUpEnv = process.env): boolean {
+  scheduleStubRefusalReport(env);
   const config = billingConfig(env);
   if (config === null) return false;
-  return config.mode === 'stub' || config.basePriceId !== null;
+  if (config.mode !== 'stub' && config.basePriceId === null) return false;
+  return signUpCaptcha(env).mode !== 'closed';
 }
 
 export type SignUpRequestResult =
   | { status: 'sent' }
   | { status: 'invalid'; fields: SignupField[] }
-  | { status: 'closed' | 'throttled' | 'unavailable' };
+  | { status: 'closed' | 'throttled' | 'unavailable' | 'captcha_failed' };
 
 export async function requestSignUp(raw: {
   companyName: unknown;
   personName: unknown;
   email: unknown;
   terms: unknown;
+  captchaToken?: unknown;
 }): Promise<SignUpRequestResult> {
   if (!signUpOpen()) return { status: 'closed' };
   const parsed = parseSignupInput(raw);
   if (!parsed.ok) return { status: 'invalid', fields: parsed.fields };
+
+  // EZD-2103: the security check, before anything is written. It answers at once: the answer does not depend on
+  // the email.
+  const captcha = signUpCaptcha(process.env);
+  if (captcha.mode === 'closed') return { status: 'closed' };
+  if (captcha.mode === 'on') {
+    const checked = await verifyTurnstile({
+      secret: captcha.secret,
+      token: typeof raw.captchaToken === 'string' ? raw.captchaToken : null,
+      ip: clientIp(await headers(), process.env),
+    });
+    if (checked === 'failed') return { status: 'captcha_failed' };
+    if (checked !== 'ok') {
+      await report('signup_captcha_unavailable');
+      return { status: 'unavailable' };
+    }
+  }
   return answerAfter(
     SIGN_IN_MIN_ANSWER_MS,
     () => requestSignUpFor(parsed.value),
@@ -95,12 +183,34 @@ async function requestSignUpFor(value: {
       ipKeyHash: ip === null ? null : throttleKey('ip', ip),
     });
     if (result.status === 'throttled') return { status: 'throttled' };
-    // An email that can already sign in, or one whose link still works: no second email, the same answer.
-    if (result.status !== 'created') return { status: 'sent' };
+    // An email that can already sign in: no email, the same answer. EZD-2105: a request that replaced the
+    // email's open sign-up goes on like a new one; its row id is new, so its email is never taken for a repeat
+    // of the replaced one.
+    if (result.status !== 'created' && result.status !== 'replaced') return { status: 'sent' };
     signupId = result.signupId;
   } catch {
     await report('signup_request_failed');
     return { status: 'unavailable' };
+  }
+
+  // EZD-2103: the site-wide daily cap. At the cap the row is taken back and no email goes out; the form says
+  // 'sent' all the same, so it never tells a script the cap is reached.
+  try {
+    const take = await signupEmailTake(SIGNUP_EMAILS_PER_DAY);
+    if (!take.allowed) {
+      await takeBack(signupId);
+      // One alert a day: the day is part of the place, so each day's alert is a new one for the owner.
+      if (take.alert) {
+        await reportError(new Error('signup_email_daily_cap_reached'), {
+          source: 'function',
+          location: [LOCATION, 'daily_cap', take.day].join('.'),
+        });
+      }
+      return { status: 'sent' };
+    }
+  } catch {
+    await report('signup_email_take_failed');
+    return await unsent(signupId);
   }
 
   const t = getT('office', 'en');
@@ -108,7 +218,7 @@ async function requestSignUpFor(value: {
     const sent = await sendEmail({
       to: email,
       sentBy: null,
-      subject: toSubjectLine(t('office.signup.email_subject', { company: companyName })),
+      subject: toSubjectLine(t('office.signup.email_subject')),
       paragraphs: [t('office.signup.email_intro'), t('office.signup.email_expiry')],
       link: { url: signupLink(token), label: t('office.signup.email_link') },
       lang: 'en',
@@ -126,12 +236,16 @@ async function requestSignUpFor(value: {
 // The link was not emailed, so its row is taken back: left open, it would answer every retry for 24 hours with
 // "check your email" and send nothing. With the row gone a retry writes a new one and sends a new link.
 async function unsent(signupId: string): Promise<SignUpRequestResult> {
+  await takeBack(signupId);
+  return { status: 'unavailable' };
+}
+
+async function takeBack(signupId: string): Promise<void> {
   try {
     await discardSignup(signupId);
   } catch {
     await report('signup_discard_failed');
   }
-  return { status: 'unavailable' };
 }
 
 export type FinishSignUpResult = 'signed_in' | 'created' | 'refused';

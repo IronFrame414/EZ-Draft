@@ -6,6 +6,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SessionClaims } from './session-claims';
 import { signInAs } from './sign-in-as';
+import { waitForStreamedContentIn } from './streamed-page';
 
 export type OpenSession = {
   email: string;
@@ -39,6 +40,8 @@ export function createSessions(
           baseURL: use.baseURL,
         });
         opened.push(context);
+        // EZD-2158: as the test's own context (streamed-page.ts).
+        waitForStreamedContentIn(context);
         const page = await context.newPage();
         const { accessToken, serverDb, browserDb, ...claims } = await signInAs(page, email);
         out.push({ email, context, page, claims, accessToken, serverDb, browserDb });

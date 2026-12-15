@@ -34,7 +34,8 @@ import {
   drawingListBounds,
   printMarks,
   splitPrintMarkBand,
-  titleBlockLayout,
+  titleBlockItems,
+  TITLE_BLOCK_DESIGN,
   type DrawingItem,
   type DrawingLayer,
   type DrawingList,
@@ -42,11 +43,14 @@ import {
   type PrintMarks,
   type SheetArea,
   type SheetSize,
+  type TitleBlockItem,
+  type TitleBlockValues,
 } from '@ezdraft/geometry';
 import type { Point } from '@ezdraft/geometry';
 import { paperInches, sheetFrame } from '../../../lib/sheets/sheet-set';
 import { deltaTriangle, type PaperRect, type SheetCloud } from '../../../lib/sheets/revision-clouds';
 import { ntsScale } from '../../../workers/sheet-job';
+import { printText, textWidth } from './scope-text';
 
 export const PT_PER_IN = 72;
 
@@ -85,7 +89,13 @@ export type PdfSheet = {
   clouds?: readonly SheetCloud[];
   // EZD-1119: images placed on the sheet (R1.0's renders); none when absent.
   images?: readonly PdfImage[];
+  // EZD-2109 (AC-EZD-2109-1 to -4): the title block's values, as the Sheets preview builds them
+  // (lib/title-block/sheet-title-block.ts sheetTitleBlockValues), and the company logo's bytes (PNG or JPEG; null with
+  // no logo). Absent, the block prints the number, title, scale and stamp areas above with every other value blank.
+  titleBlock?: PdfTitleBlock;
 };
+
+export type PdfTitleBlock = { values: TitleBlockValues; logo: Uint8Array | null };
 
 // EZD-1119 (assumptions EZD-1119 Settled "The drawing list has no image item"): an image's bytes (JPEG or PNG) and its
 // box in paper inches (y down); it is fitted inside the box keeping its proportions and centred.
@@ -130,8 +140,6 @@ export const FRAME_PEN_IN = 0.35 / 25.4;
 const BOX_PEN_IN = 0.18 / 25.4;
 // EZD-718: a revision cloud's pen, the sheet preview's .noteCloud stroke (0.015").
 const CLOUD_PEN_IN = 0.015;
-const SHEET_NUMBER_PT = 54;
-const SHEET_TITLE_PT = 10;
 const EXTENSION_IN = 0.1;
 const TICK_HALF_IN = ((4 / 7) * SHEET_DIMENSION_PT) / 72;
 
@@ -347,52 +355,107 @@ function drawPrintMarks(doc: Doc, marks: PrintMarks): void {
   );
 }
 
-// The border, the title block column with its blank seal box and stamp area, and the sheet number and title.
+// The title block of a sheet with no values given: its number, title, scale and stamp areas, every other value blank.
+function blankTitleBlock(sheet: PdfSheet): TitleBlockValues {
+  return {
+    company: null,
+    projectName: '',
+    address: '',
+    codeEdition: '',
+    scopeOfWork: '',
+    owner: '',
+    parcel: '',
+    revisions: [],
+    stampAreas: sheet.stampAreas,
+    drawn: '',
+    checked: '',
+    date: '',
+    scale: sheet.scaleLabel,
+    sheetTitle: sheet.title,
+    sheetNumber: sheet.number,
+    revision: '',
+    sheetOf: '',
+  };
+}
+
+// EZD-2109: each title block value is tagged by its field (/EZ_tb_project, /EZ_tb_revision_no ...); the sheet's title,
+// number and scale keep their EZD-715 tags.
+const FIELD_TAGS: Readonly<Record<string, string>> = {
+  sheet_title: 'sheet-title',
+  sheet_number: 'sheet-number',
+  scale: 'sheet-scale',
+};
+const fieldTag = (field: string | undefined): string =>
+  field === undefined ? 'tb-label' : (FIELD_TAGS[field] ?? `tb-${field}`);
+
+// The block holds typed text (company, address, scope of work, owner), so it is printed as the Scope PDF prints typed
+// text (scope-text.ts): a character the embedded font cannot subset (DM Mono's middle dot in "FBC 9th ed. · NEC
+// 2023") is drawn as its glyph outline in place.
+function drawTitleBlockText(doc: Doc, it: Extract<TitleBlockItem, { kind: 'text' }>): void {
+  if (it.text === '') return;
+  const font: FontName = it.family === 'sans' ? 'instrument-sans-600' : 'dm-mono-400';
+  const size = pt(it.size);
+  const w = it.anchor === 'start' ? 0 : textWidth(doc, font, size, it.text);
+  const x = pt(it.x) - (it.anchor === 'middle' ? w / 2 : it.anchor === 'end' ? w : 0);
+  tagged(doc, fieldTag(it.field), () => printText(doc, font, size, it.text, x, pt(it.y), it.fill));
+}
+
+// The border and the title block (EZD-2109: the Sheets preview's block, packages/geometry drawing/title-block.ts
+// titleBlockItems): company, project, revisions table, the blank seal box and stamp area (permit sets), drawn,
+// checked, date, scale, sheet title, number, revision and sheet x of y.
 function drawFrame(doc: Doc, size: SheetSize, sheet: PdfSheet): void {
   const { width, height } = paperInches(size);
   const { margin, titleBlock } = sheetFrame(size);
   const column = { x: width - margin - titleBlock, y: margin, width: titleBlock, height: height - 2 * margin };
-  const L = titleBlockLayout(column, sheet.stampAreas);
+  const values = sheet.titleBlock?.values ?? blankTitleBlock(sheet);
+  const items = titleBlockItems({ ...values, stampAreas: sheet.stampAreas }, column);
   tagged(doc, 'frame', () => {
     doc.lineWidth(pt(FRAME_PEN_IN)).undash().strokeColor(INK);
     doc.rect(pt(margin), pt(margin), pt(width - 2 * margin), pt(height - 2 * margin)).stroke();
     doc.rect(pt(column.x), pt(column.y), pt(column.width), pt(column.height)).stroke();
   });
-  // EZD-727: the profile's stamp box, when not the default, replaces the title block's stamp area.
+  // EZD-727: the profile's stamp box, when not the default, replaces the title block's stamp area (and its label).
   const custom = sheet.stampAreas && sheet.stampBox != null ? sheet.stampBox : null;
-  for (const [tag, box] of [
-    ['seal', L.seal],
-    ['stamp', custom ?? L.stamp],
-  ] as const) {
-    if (box === null) continue;
-    tagged(doc, tag, () => {
-      doc.lineWidth(pt(BOX_PEN_IN)).dash(pt(0.06 * L.k), { space: pt(0.04 * L.k) });
-      doc.rect(pt(box.x), pt(box.y), pt(box.width), pt(box.height)).stroke();
+  if (custom !== null)
+    tagged(doc, 'stamp', () => {
+      const k = column.height / TITLE_BLOCK_DESIGN.height;
+      doc.lineWidth(pt(BOX_PEN_IN)).dash(pt(0.06 * k), { space: pt(0.04 * k) });
+      doc.rect(pt(custom.x), pt(custom.y), pt(custom.width), pt(custom.height)).stroke();
       doc.undash();
     });
+  const lines = items.filter((it) => it.kind === 'line');
+  tagged(doc, 'tb-rules', () => {
+    for (const l of lines) {
+      doc.lineWidth(pt(l.width)).undash().strokeColor(INK);
+      doc.moveTo(pt(l.x1), pt(l.y1)).lineTo(pt(l.x2), pt(l.y2)).stroke();
+    }
+  });
+  for (const it of items) {
+    if (it.kind === 'rect') {
+      // The column outline is the frame's.
+      if (it.part === 'column' || (it.part === 'stamp' && custom !== null)) continue;
+      tagged(doc, it.part, () => {
+        doc.lineWidth(pt(it.pen));
+        if (it.dash === null) doc.undash();
+        else doc.dash(pt(it.dash[0]), { space: pt(it.dash[1]) });
+        doc.rect(pt(it.x), pt(it.y), pt(it.width), pt(it.height)).stroke(INK);
+        doc.undash();
+      });
+    } else if (it.kind === 'text') {
+      if (it.part === 'stamp-label' && custom !== null) continue;
+      drawTitleBlockText(doc, it);
+    } else if (it.kind === 'image') {
+      const logo = sheet.titleBlock?.logo ?? null;
+      if (logo === null) continue;
+      tagged(doc, 'tb-logo', () => {
+        doc.image(Buffer.from(logo), pt(it.x), pt(it.y), {
+          fit: [pt(it.width), pt(it.height)],
+          align: 'center',
+          valign: 'center',
+        });
+      });
+    }
   }
-  const pad = 0.1 * L.k;
-  tagged(doc, 'sheet-title', () => {
-    doc.font('instrument-sans-600').fontSize(SHEET_TITLE_PT * L.k).fillColor(INK);
-    doc.text(sheet.title.toUpperCase(), pt(L.sheetTitle.x + pad), pt(L.sheetTitle.y + L.sheetTitle.height - pad), {
-      ...TEXT,
-      baseline: 'alphabetic',
-    });
-  });
-  tagged(doc, 'sheet-scale', () => {
-    doc.font('dm-mono-400').fontSize(7 * L.k).fillColor(INK);
-    doc.text(sheet.scaleLabel, pt(L.scale.x + pad), pt(L.scale.y + L.scale.height - pad), {
-      ...TEXT,
-      baseline: 'alphabetic',
-    });
-  });
-  tagged(doc, 'sheet-number', () =>
-    centredText(doc, sheet.number, [pt(L.sheet.x + L.sheet.width / 2), pt(L.sheet.y + L.sheet.height * 0.55)], {
-      font: 'instrument-sans-600',
-      sizePt: SHEET_NUMBER_PT * L.k,
-      baseline: 'bottom',
-    }),
-  );
 }
 
 // One sheet page: the frame and title block, then each viewport with its print marks. EZD-2032: shared with the client

@@ -105,8 +105,10 @@ export function FieldMeasureScreen({
   const confirm = useConfirm();
   const onDevice = useOnDevice();
   const router = useRouter();
-  // As next/link did: Projects is fetched ahead, so the back link switches to it at once.
-  useEffect(() => router.prefetch('/'), [router]);
+  // Projects is fetched ahead when the pointer, focus or a touch reaches the back link, so it switches at once.
+  // EZD-2158 (CLAUDE.md rule 11): not on load, as it was: with the office loading screen that prefetch carries the
+  // Projects page code, which put this page over its download budget.
+  const prefetchProjects = () => router.prefetch('/');
   const [reopenFailed, setReopenFailed] = useState(false);
   // EZD-2025: the office refused the last save; Send to office could not be queued on this phone.
   const [saveFailed, setSaveFailed] = useState(false);
@@ -463,6 +465,9 @@ export function FieldMeasureScreen({
           <a
             className={styles.back}
             href="/"
+            onMouseEnter={prefetchProjects}
+            onFocus={prefetchProjects}
+            onTouchStart={prefetchProjects}
             onClick={(e) => {
               // A plain tap switches pages; a modified click (new tab) is left to the browser.
               if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

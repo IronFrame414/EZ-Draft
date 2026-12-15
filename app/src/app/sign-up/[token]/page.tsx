@@ -26,7 +26,7 @@ export default async function FinishSignUpPage({ params }: { params: Promise<{ t
 
   return (
     <main className={styles.canvas}>
-      <MessagesProvider language="en" messages={onboardingMessages('sign_up')}>
+      <MessagesProvider language="en" messages={onboardingMessages('sign_up_finish')}>
         <div className={styles.card} data-testid="sign-up-card">
           {status.live ? (
             <>

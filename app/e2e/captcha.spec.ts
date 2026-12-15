@@ -12,6 +12,7 @@ import {
   createPasswordMember,
   createTenant,
   expect,
+  harnessSql,
   test,
 } from '../test-harness/e2e/test';
 
@@ -170,5 +171,85 @@ test.describe('EZD-034 captcha on sign-in', () => {
     expect(w.posts.length).toBeGreaterThanOrEqual(1);
     expect(w.posts.filter((r) => (r.postData() ?? '').includes('captcha_token'))).toEqual([]);
     noCloudflare(w.hosts);
+  });
+
+  // EZD-2103 (AC-EZD-2103-1; Q-0175; Q-0243): the sign-up form shows the same security check as sign-in. The
+  // stub script stands in for Cloudflare; the server's own check of the token is off here (no key, Q-0243) and
+  // is proven with a stub in signup.test.ts and turnstile-verify.test.ts.
+  test.describe('EZD-2103 the security check on the sign-up form', () => {
+    const PREFIX = 'captcha-signup-e2e-';
+    const removeSignUps = async () => {
+      const s = harnessSql();
+      await s`delete from public.company_signup where email like ${`${PREFIX}%`}`;
+      // The lane database is kept between runs: the site-wide daily count starts from nothing for this spec.
+      await s`delete from public.signup_email_day where tenant_id is null`;
+    };
+    test.beforeAll(removeSignUps);
+    test.afterAll(removeSignUps);
+
+    test('EZD-2103 B1 Create account waits for a token, the token goes with the form, and the box resets after an answer', async ({
+      page,
+    }) => {
+      const w = watch(page);
+      await page.goto('/dev/captcha?form=sign-up');
+      await expect(page.locator('[data-testid=captcha-stub-widget]')).toBeVisible();
+      expect((await stub(page)).renders[0]).toEqual({
+        sitekey: TURNSTILE_TEST_SITE_KEY,
+        language: 'en',
+      });
+      const submit = page.getByTestId('sign-up-submit');
+      await expect(submit).toBeDisabled();
+
+      // An answer that keeps the form (a bad email) uses the token up: the box is reset and the button waits again.
+      await page.getByTestId('sign-up-company').fill('Captcha Co');
+      await page.getByTestId('sign-up-name').fill('Cara Check');
+      await page.getByTestId('sign-up-email').fill('not-an-email');
+      await page.getByTestId('sign-up-terms').check();
+      expect(await issue(page)).toBe('stub-token-1');
+      await expect(submit).toBeEnabled();
+      await submit.click();
+      await expect(page.getByTestId('sign-up-field-error')).toHaveText(
+        T['office.signup.email_invalid'] as string,
+      );
+      await expect.poll(async () => (await stub(page)).resets).toBe(1);
+      await expect(submit).toBeDisabled();
+      const first = w.posts.find((r) => (r.postData() ?? '').includes('captcha_token'));
+      expect(first).toBeDefined();
+      expect(first!.postData()).toContain('stub-token-1');
+
+      // A new token and a good form: the usual sent answer.
+      const email = `${PREFIX}${Math.random().toString(16).slice(2, 12)}@example.test`;
+      await page.getByTestId('sign-up-email').fill(email);
+      await page.getByTestId('sign-up-terms').check();
+      expect(await issue(page)).toBe('stub-token-2');
+      await submit.click();
+      await expect(page.getByTestId('sign-up-sent')).toHaveText(T['office.signup.sent'] as string);
+      expect(w.posts.some((r) => (r.postData() ?? '').includes('stub-token-2'))).toBe(true);
+      noCloudflare(w.hosts);
+    });
+
+    test('EZD-2103 B2 when the script fails to load the form says so and Create account stays disabled', async ({
+      page,
+    }) => {
+      const w = watch(page);
+      await page.route('**/dev/captcha/stub', (r) => r.abort());
+      await page.goto('/dev/captcha?form=sign-up');
+      await expect(page.getByTestId('captcha-unavailable')).toHaveText(
+        T['error.captcha_unavailable'] as string,
+      );
+      await expect(page.getByTestId('sign-up-submit')).toBeDisabled();
+      noCloudflare(w.hosts);
+    });
+
+    test('EZD-2103 B3 with no site key the sign-up page has no widget and Create account is enabled', async ({
+      page,
+    }) => {
+      const w = watch(page);
+      await page.goto('/sign-up');
+      await expect(page.getByTestId('sign-up-form')).toBeVisible();
+      await expect(page.locator('[data-testid=captcha]')).toHaveCount(0);
+      await expect(page.getByTestId('sign-up-submit')).toBeEnabled();
+      noCloudflare(w.hosts);
+    });
   });
 });

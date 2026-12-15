@@ -1,8 +1,9 @@
 // EZD-2104 (external audit 2026-12-11 X11; AC-EZD-2104-1, AC-EZD-2104-2, AC-EZD-2104-3): the sign-up form
 // (requestSignUp) answers after the same minimum time requestSignIn uses, whether the email is new (a row is
 // written and the link is emailed), already a member or invitee (signup_request answers 'unavailable') or has
-// an open sign-up ('open_exists'). Expected values: the floor is SIGN_IN_MIN_ANSWER_MS, 1,500 ms (EZD-2021,
-// vault/build/assumptions/EZD-2021.md); all three answer { status: 'sent' }; only the new email is sent an email;
+// an open sign-up (EZD-2105: 'replaced', it gets a new link). Expected values: the floor is SIGN_IN_MIN_ANSWER_MS,
+// 1,500 ms (EZD-2021, vault/build/assumptions/EZD-2021.md); all three answer { status: 'sent' }; the member or
+// invitee is sent no email;
 // an invalid form, a closed form and a throttled request answer at once. The database and the email sender are
 // stubs and the clock is fake: nothing live is called.
 //
@@ -20,6 +21,8 @@ vi.mock('../auth/throttle', () => ({
 }));
 vi.mock('../auth/admin-auth', () => ({
   discardSignup: vi.fn(),
+  // EZD-2103: the daily cap is not reached here (signup.test.ts covers it).
+  signupEmailTake: vi.fn(async () => ({ allowed: true, alert: false, day: '2026-12-14' })),
   signupRequest: vi.fn(),
   signupStatusByHash: vi.fn(),
   finishCompanySignup: vi.fn(),
@@ -70,7 +73,7 @@ function start(raw: Parameters<typeof requestSignUp>[0]): {
 function databaseByEmail(): void {
   request.mockImplementation(async ({ email }) => {
     if (email === MEMBER) return { status: 'unavailable' };
-    if (email === OPEN) return { status: 'open_exists' };
+    if (email === OPEN) return { status: 'replaced', signupId: 'signup-2' };
     if (email === LIMITED) return { status: 'throttled' };
     return { status: 'created', signupId: 'signup-1' };
   });
@@ -117,10 +120,12 @@ describe('EZD-2104 requestSignUp minimum answer time (X11)', () => {
     expect(await member.answer).toEqual({ status: 'sent' });
     expect(await open.answer).toEqual({ status: 'sent' });
 
-    // AC-EZD-2104-3: the emails are unchanged. Only the new email gets one.
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0][0].to).toBe(NEW);
-    expect(send.mock.calls[0][0].idempotencyKey).toBe('signup-signup-1');
+    // AC-EZD-2104-3: the emails are unchanged. EZD-2105: an open sign-up is replaced and gets a new link; the
+    // member or invitee gets none.
+    expect(send.mock.calls.map(([mail]) => [mail.to, mail.idempotencyKey]).sort()).toEqual([
+      [NEW, 'signup-signup-1'],
+      [OPEN, 'signup-signup-2'],
+    ]);
   });
 
   it('T2 a member or invitee alone (the database answers at once) still waits the full floor', async () => {
@@ -135,14 +140,14 @@ describe('EZD-2104 requestSignUp minimum answer time (X11)', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('T3 an open sign-up alone still waits the full floor', async () => {
+  it('T3 an open sign-up alone still waits the full floor (EZD-2105: it is replaced and gets a new link)', async () => {
     databaseByEmail();
     const open = start(form(OPEN));
     await vi.advanceTimersByTimeAsync(1499);
     expect(open.done()).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     expect(await open.answer).toEqual({ status: 'sent' });
-    expect(send).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it('T4 an email send slower than the floor answers when it ends, with no extra wait', async () => {

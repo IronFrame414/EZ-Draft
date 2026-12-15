@@ -927,7 +927,17 @@
     "EZD-2100",
     "EZD-2102",
     "EZD-2101",
-    "EZD-2104"
+    "EZD-2104",
+    "EZD-2108",
+    "EZD-2160",
+    "EZD-2158",
+    "EZD-2103",
+    "EZD-2105",
+    "EZD-2107",
+    "EZD-2109",
+    "EZD-2106",
+    "EZD-2112",
+    "EZD-2161"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5725,6 +5735,86 @@
       "ts": "2026-12-14T19:55:31Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2108",
+      "title": "Fix: signed-out pages carry only the not-found page's own messages, not the whole error message list",
+      "commit": "d0efac1d1",
+      "ts": "2026-12-14T20:54:24Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2160",
+      "title": "Fix: the client link resolve throttle tests (EZD-2006 R2, R4) no longer fail on lane gates when the database is busy",
+      "commit": "6ae6a575a",
+      "ts": "2026-12-14T22:47:50Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2158",
+      "title": "Fix: Projects, the editor and the field pages show a loading screen at once while the server reads",
+      "commit": "b15471730",
+      "ts": "2026-12-14T23:46:00Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2103",
+      "title": "Fix: the sign-up form has the Turnstile security check, a fixed email subject without the company name, and a daily cap on sign-up emails for the whole site with an alert",
+      "commit": "5fbcefca7",
+      "ts": "2026-12-15T00:26:29Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2105",
+      "title": "Fix: a second sign-up with the same email replaces the open one with the new names and a new link, so nobody can hold a prospect's email for 24 hours",
+      "commit": "673704aec",
+      "ts": "2026-12-15T03:28:13Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2107",
+      "title": "Fix: the client link page and the sign-in and sign-up pages send a script policy with a per-request nonce",
+      "commit": "7b16a3190",
+      "ts": "2026-12-15T04:53:18Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2109",
+      "title": "Permit set PDF prints the title block values and the revisions table on every sheet",
+      "commit": "a8b5c75ee",
+      "ts": "2026-12-15T05:34:13Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2106",
+      "title": "Fix: billing ignores STRIPE_MODE=stub on the production deploy, so sign-up cannot open there on the test stub",
+      "commit": "7e96873d8",
+      "ts": "2026-12-15T07:13:44Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2112",
+      "title": "Finish import writes accepted supplier cabinets as cabinet runs and boxes",
+      "commit": "2d4e3a2ee",
+      "ts": "2026-12-15T08:12:24Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2161",
+      "title": "Fix: the my-profile browser test T23 (EZD-108) opens the account menu only once the settings page is ready, so release gates stop failing on it",
+      "commit": "0d968766d",
+      "ts": "2026-12-15T08:51:40Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -5876,7 +5966,10 @@
     "EZD-2158": 4,
     "EZD-2157": 1,
     "EZD-2098": 1,
-    "EZD-2102": 1
+    "EZD-2102": 1,
+    "EZD-2115": 1,
+    "EZD-2109": 1,
+    "EZD-2106": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6594,49 +6687,63 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2115": {
+      "ts": "2026-12-15T01:47:46Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-2109": {
+      "ts": "2026-12-15T02:10:29Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-2106": {
+      "ts": "2026-12-15T05:25:44Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2160": {
+    "EZD-2110": {
       "lane": 2,
-      "title": "Fix: the client link resolve throttle tests (EZD-2006 R2, R4) no longer fail on lane gates when the database is busy",
-      "started": "2026-12-14T18:21:55Z",
-      "develop": "1c3583eb6",
-      "model": "claude-fable-5-2",
+      "title": "Permit set PDF prints the cover sheet A0.0 (project block, scope, sheet index, notes, work-area plan) and the symbol key where the set places it",
+      "started": "2026-12-15T07:13:52Z",
+      "develop": "3ce16de2b",
+      "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 20101,
+          "pgid": 96921,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 7734,
+          "pgid": 8366,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 35343,
+          "pgid": 76309,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2108": {
+    "EZD-2114": {
       "lane": 3,
-      "title": "Fix: signed-out pages carry only the not-found page's own messages, not the whole error message list",
-      "started": "2026-12-14T18:56:56Z",
-      "develop": "4823d93b5",
-      "model": "claude-fable-5-2",
+      "title": "Duct runs can be selected, reshaped and deleted after they are placed",
+      "started": "2026-12-15T08:12:31Z",
+      "develop": "337910cf4",
+      "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 54147,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 5936,
+          "pgid": 50370,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-14T19:16:30Z",
+  "advisories_checked_at": "2026-12-15T07:16:53Z",
   "hold": {},
   "perf_trend_at": "2026-12-14T15:29:54Z",
   "set_aside_history": [

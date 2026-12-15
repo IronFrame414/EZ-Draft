@@ -8,6 +8,8 @@
 // loads as its own chunk (not-found-header.tsx) so the other entries' downloads stay as they were.
 // EZD-1996: the frame and footer styles are this page's own (home.module.css), not the Projects page's CSS module,
 // which this file's place in every route's tree put on every page.
+// EZD-2108 (audit 2026-12-11 X15; Q-0814): Next.js sends this page with every page as the root fallback, so its
+// providers hold only the three messages it shows (signed-out-messages.ts), not every common and error message.
 import type { JSX } from 'react';
 import { Disclaimer } from '../components/disclaimer/Disclaimer';
 import type { ProjectsAccount } from '../components/projects/ProjectsHeader';
@@ -17,10 +19,10 @@ import { mayOpenSettings } from '../lib/settings/sections';
 import { getSession } from '../server/auth/session';
 import { createSessionClient } from '../server/auth/supabase-server';
 import { reportError } from '../server/errors/report';
-import { catalogFor } from '../server/messages/catalog';
 import { pageMessages } from '../server/messages/page-messages';
 import { getT } from '../server/messages/get-t';
 import { getNotFoundLanguage } from '../server/messages/not-found-language';
+import { signedOutMessages } from '../server/messages/signed-out-messages';
 import { can } from '../server/permissions';
 import { loadProjectsAccount } from '../server/projects/account';
 import { settingsPermissionContext } from '../server/settings/shell-data';
@@ -51,7 +53,7 @@ function BarePage({ language }: { language: Language }): JSX.Element {
   const t = getT('sign_in', language);
   return (
     <main className={styles.page}>
-      <MessagesProvider language={language} messages={catalogFor('sign_in', language)}>
+      <MessagesProvider language={language} messages={signedOutMessages('not_found', language)}>
         <p className={styles.message} data-testid="not-found">
           {t('error.page_not_found')}
         </p>
@@ -66,7 +68,7 @@ export default async function NotFound(): Promise<JSX.Element> {
   const account = await headerAccount();
   if (account === null) return <BarePage language={language} />;
   const t = getT('sign_in', language);
-  const messages = catalogFor('sign_in', language);
+  const messages = signedOutMessages('not_found', language);
   return (
     <MessagesProvider language="en" messages={pageMessages('not_found')}>
       <div className={styles.signedInPage}>
