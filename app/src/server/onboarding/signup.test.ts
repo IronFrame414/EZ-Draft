@@ -12,6 +12,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const calls = vi.hoisted(() => ({ order: [] as string[] }));
 
+// EZD-2106: after() throws outside a request scope, as the real one does, unless a test gives it a scope.
+const afterFn = vi.hoisted(() => ({
+  impl: null as null | ((task: () => unknown) => void),
+  tasks: [] as (() => unknown)[],
+}));
+vi.mock('next/server', () => ({
+  after: (task: () => unknown) => {
+    if (afterFn.impl === null) throw new Error('after() was called outside a request scope');
+    afterFn.impl(task);
+  },
+}));
 vi.mock('next/headers', () => ({
   headers: async () => new Headers({ 'x-forwarded-for': '203.0.113.7' }),
 }));
@@ -99,6 +110,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  afterFn.impl = null;
+  afterFn.tasks = [];
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
@@ -520,5 +533,102 @@ describe('EZD-1713 the Stripe stub\'s trial start (Q-0237: 14 days, no card)', (
     expect(other.customer).not.toBe(a.customer);
     expect(a.trialEndsAt.getTime()).toBeGreaterThanOrEqual(before + 14 * DAY_MS);
     expect(a.trialEndsAt.getTime()).toBeLessThanOrEqual(Date.now() + 14 * DAY_MS);
+  });
+});
+
+describe('EZD-2106 sign-up never opens on the test stub in production (AC-EZD-2106-1, -3)', () => {
+  const STUB = { STRIPE_WEBHOOK_SECRET: 'whsec_secret_value', STRIPE_MODE: 'stub' };
+  const KEYS = { TURNSTILE_SITE_KEY: '0xSITE', TURNSTILE_SECRET_KEY: '0xSECRET' };
+  const PRODUCTION = { ...STUB, ...KEYS, VERCEL_ENV: 'production' };
+
+  // The once-per-process mark lives in the module, so each test loads its own copy.
+  async function fresh() {
+    vi.resetModules();
+    const mod = await import('./signup');
+    const { reportError: freshReport } = await import('../errors/report');
+    return { mod, report: vi.mocked(freshReport) };
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('production with STRIPE_MODE=stub and no secret key: sign-up is closed', async () => {
+    const { mod } = await fresh();
+    expect(mod.signUpOpen(PRODUCTION)).toBe(false);
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_secret_value');
+    vi.stubEnv('STRIPE_MODE', 'stub');
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.stubEnv('TURNSTILE_SITE_KEY', '0xSITE');
+    vi.stubEnv('TURNSTILE_SECRET_KEY', '0xSECRET');
+    expect(await mod.requestSignUp(FORM)).toEqual({ status: 'closed' });
+    expect(await mod.finishSignUp(newSignupToken())).toBe('refused');
+  });
+
+  it('production with STRIPE_MODE=stub and a secret key runs live: it needs the base price like live billing', async () => {
+    const { mod } = await fresh();
+    const live = { ...PRODUCTION, STRIPE_SECRET_KEY: 'sk_secret_value' };
+    expect(mod.signUpOpen(live)).toBe(false);
+    expect(mod.signUpOpen({ ...live, STRIPE_PRICE_BASE: 'price_x' })).toBe(true);
+  });
+
+  it('the refused stub is reported once, by a fixed code with no secret in it', async () => {
+    const { mod, report: freshReport } = await fresh();
+    const live = { ...PRODUCTION, STRIPE_SECRET_KEY: 'sk_secret_value' };
+    mod.signUpOpen(PRODUCTION);
+    mod.signUpOpen(live);
+    await mod.reportStubModeRefused(PRODUCTION);
+    await settle();
+    mod.signUpOpen(PRODUCTION);
+    await settle();
+    expect(freshReport).toHaveBeenCalledTimes(1);
+    const [error, ctx] = freshReport.mock.calls[0]!;
+    expect((error as Error).message).toBe('billing_stub_mode_refused_in_production');
+    expect(ctx).toEqual({ source: 'function', location: 'onboarding.sign_up' });
+    const sent = JSON.stringify([(error as Error).message, ctx]);
+    expect(sent).not.toContain('whsec_secret_value');
+    expect(sent).not.toContain('sk_secret_value');
+    expect(sent).not.toContain('0xSECRET');
+  });
+
+  it('inside a request the report is scheduled through after(), once, and sent when the task runs', async () => {
+    const { mod, report: freshReport } = await fresh();
+    afterFn.impl = (task) => void afterFn.tasks.push(task);
+    expect(mod.signUpOpen(PRODUCTION)).toBe(false);
+    expect(mod.signUpOpen(PRODUCTION)).toBe(false);
+    await settle();
+    // Scheduled once; nothing is sent until the request's after() task runs.
+    expect(afterFn.tasks).toHaveLength(1);
+    expect(freshReport).not.toHaveBeenCalled();
+    await afterFn.tasks[0]!();
+    expect(freshReport).toHaveBeenCalledTimes(1);
+    expect((freshReport.mock.calls[0]![0] as Error).message).toBe('billing_stub_mode_refused_in_production');
+    // Sent: a later request schedules nothing more.
+    mod.signUpOpen(PRODUCTION);
+    expect(afterFn.tasks).toHaveLength(1);
+  });
+
+  it('a report that could not be sent is tried again by a later request', async () => {
+    const { mod, report: freshReport } = await fresh();
+    afterFn.impl = (task) => void afterFn.tasks.push(task);
+    freshReport.mockResolvedValueOnce({ sentryEventId: null, alert: 'store_unavailable', alertId: null });
+    mod.signUpOpen(PRODUCTION);
+    await afterFn.tasks[0]!();
+    freshReport.mockRejectedValueOnce(new Error('report failed'));
+    mod.signUpOpen(PRODUCTION);
+    expect(afterFn.tasks).toHaveLength(2);
+    await afterFn.tasks[1]!();
+    mod.signUpOpen(PRODUCTION);
+    expect(afterFn.tasks).toHaveLength(3);
+    await afterFn.tasks[2]!();
+    expect(freshReport).toHaveBeenCalledTimes(3);
+    mod.signUpOpen(PRODUCTION);
+    expect(afterFn.tasks).toHaveLength(3);
+  });
+
+  it('nothing is reported outside production or without the stub setting', async () => {
+    const { mod, report: freshReport } = await fresh();
+    expect(mod.signUpOpen(STUB)).toBe(true);
+    expect(mod.signUpOpen({ ...STUB, VERCEL_ENV: 'preview' })).toBe(true);
+    mod.signUpOpen({ STRIPE_WEBHOOK_SECRET: 'whsec_x', STRIPE_SECRET_KEY: 'sk_x', VERCEL_ENV: 'production', ...KEYS });
+    await settle();
+    expect(freshReport).not.toHaveBeenCalled();
   });
 });

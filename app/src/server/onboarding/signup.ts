@@ -38,6 +38,7 @@
 //
 // Nothing is logged but fixed codes: never the token, the email or a name.
 import { headers } from 'next/headers';
+import { after } from 'next/server';
 import {
   discardSignup,
   finishCompanySignup,
@@ -52,7 +53,7 @@ import { answerAfter, SIGN_IN_MIN_ANSWER_MS } from '../auth/min-answer-time';
 import { createSessionClient } from '../auth/supabase-server';
 import { clientIp, throttleKey } from '../auth/throttle';
 import { verifyTurnstile } from '../auth/turnstile-verify';
-import { billingConfig, type BillingEnv } from '../billing/config';
+import { billingConfig, stubModeRefused, type BillingEnv } from '../billing/config';
 import { stripeBilling } from '../billing/stripe';
 import { sendEmail, toSubjectLine } from '../email';
 import { reportError } from '../errors/report';
@@ -71,11 +72,53 @@ export const SIGNUP_EMAILS_PER_DAY = 100;
 
 type SignUpEnv = BillingEnv & Record<string, string | undefined>;
 
+// EZD-2106 (audit 2026-12-11 X13; AC-EZD-2106-3): the production deploy names STRIPE_MODE=stub and billingConfig
+// ignored it. One report per server process names the setting (reportError keeps one alert per fingerprint
+// across processes). The report carries the fixed code only, never a value from the environment.
+// The report is tied to the request: after() keeps the function alive until it is sent, since every caller
+// answers at once in the refused case. after() throws outside a request scope (a script or a test); the report
+// then starts unawaited. The mark is 'pending' while a report is scheduled or on its way, 'done' once it was
+// sent, and back to 'none' when it could not be sent, so a later request tries again.
+let stubRefusal: 'none' | 'pending' | 'done' = 'none';
+
+async function sendStubRefusal(): Promise<void> {
+  try {
+    const result = await reportError(new Error('billing_stub_mode_refused_in_production'), {
+      source: 'function',
+      location: LOCATION,
+    });
+    // reportError never throws; with no Sentry event and no alert store, nothing was recorded anywhere.
+    const lost = result.sentryEventId === null && result.alert === 'store_unavailable';
+    stubRefusal = lost ? 'none' : 'done';
+  } catch {
+    stubRefusal = 'none';
+  }
+}
+
+/** Sends the report now and waits for it. Nothing when it is not refused, already sent or on its way. */
+export async function reportStubModeRefused(env: SignUpEnv = process.env): Promise<void> {
+  if (stubRefusal !== 'none' || !stubModeRefused(env)) return;
+  stubRefusal = 'pending';
+  await sendStubRefusal();
+}
+
+function scheduleStubRefusalReport(env: SignUpEnv): void {
+  if (stubRefusal !== 'none' || !stubModeRefused(env)) return;
+  stubRefusal = 'pending';
+  try {
+    after(sendStubRefusal);
+  } catch {
+    void sendStubRefusal();
+  }
+}
+
 /**
  * Sign-up is open only when billing is configured; live billing also needs the base price (the trial's plan).
  * EZD-2103: and only when the security check can run (never open in production without both Turnstile keys).
+ * EZD-2106: never on the test stub in production (billingConfig); the refused setting is reported once.
  */
 export function signUpOpen(env: SignUpEnv = process.env): boolean {
+  scheduleStubRefusalReport(env);
   const config = billingConfig(env);
   if (config === null) return false;
   if (config.mode !== 'stub' && config.basePriceId === null) return false;
