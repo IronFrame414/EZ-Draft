@@ -52,7 +52,8 @@ function fetchFrom(page: Page, url: string, method: string) {
       const r = await fetch(u, {
         method: m,
         headers: { 'content-type': 'application/json' },
-        body: m === 'GET' ? undefined : JSON.stringify({ set: 'permit' }),
+        // EZD-2119: the exports route refuses a PDF export without the Q-0209 tick, which the app's screens send.
+        body: m === 'GET' ? undefined : JSON.stringify({ acknowledged: true, set: 'permit' }),
       });
       let code: string | null = null;
       try {

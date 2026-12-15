@@ -100,8 +100,11 @@ describe('EZD-715 export route', () => {
 // EZD-736 (Q-0209 "Before every PDF export ... the user ticks ... Name and time are saved in the project history";
 // assumptions EZD-736 Settled "an event_log row per tick (actor, time, IP, issue or export, which output)"): with the
 // tick the job's payload is unchanged (the tick is not part of it) and the tick is emitted with the output and the job;
-// a value other than true is refused; a body without the tick is still taken for now and emits nothing (assumptions
-// EZD-736 Open "the exports route"). The dialogs keep Export disabled until the box is ticked (AC-EZD-736-1).
+// a value other than true is refused. EZD-2119 (AC-EZD-2119-1, AC-EZD-2119-3): a Permit set or Scope PDF body without
+// the tick is 400 and queues nothing; a CAD (DXF) body without it is still queued. The dialogs keep Export disabled
+// until the box is ticked (AC-EZD-736-1).
+// AC-EZD-2119-4 ("The gate passes.") is the gate itself, `node scripts/check.mjs`: its test step runs this file,
+// route.acknowledged.db.test.ts and the money-scan cases, and its e2e step runs e2e/billing.spec.ts.
 describe('EZD-736 export responsibility tick', () => {
   const T = '22222222-2222-4222-8222-222222222222';
   const raw = (body: unknown) =>
@@ -132,7 +135,9 @@ describe('EZD-736 export responsibility tick', () => {
     expect(emit).not.toHaveBeenCalled();
   });
 
-  it('with the tick the job payload is the export alone, and the tick is emitted with the output and job', async () => {
+  // AC-EZD-2119-2, the route's half: with the tick the job is queued and the event is emitted with the member as
+  // actor; route.acknowledged.db.test.ts proves the event log row with the member and time.
+  it('AC-EZD-2119-2 with the tick the job payload is the export alone, and the tick is emitted with the output and job', async () => {
     for (const [body, output, payload] of [
       [{ acknowledged: true, set: 'permit' }, 'permit_set', { set: 'permit' }],
       [{ acknowledged: true, set: 'client', split: 'set' }, 'client_set', { set: 'client', split: 'set' }],
@@ -153,11 +158,32 @@ describe('EZD-736 export responsibility tick', () => {
     }
   });
 
-  it('a body without the tick emits nothing', async () => {
+  it('a Permit set, client set or Scope PDF body without the tick is 400 invalid_input and queues nothing', async () => {
+    for (const body of [
+      { set: 'permit' },
+      { set: 'client', split: 'sheet' },
+      { scope: { versionId: null } },
+    ]) {
+      signedIn();
+      project.mockResolvedValueOnce({ data: { id: P, tenant_id: T }, error: null });
+      const res = await raw(body);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: { code: 'invalid_input', message_key: 'error.invalid_input' } });
+    }
+    expect(enqueueJob).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('a CAD (DXF) body without the tick is still queued and emits nothing', async () => {
     signedIn();
     project.mockResolvedValueOnce({ data: { id: P, tenant_id: T }, error: null });
-    const res = await raw({ set: 'permit' });
+    const res = await raw({ cad: { level: null } });
     expect(res.status).toBe(202);
+    expect(enqueueJob).toHaveBeenCalledWith(expect.anything(), {
+      kind: 'export',
+      projectId: P,
+      payload: { cad: { level: null } },
+    });
     expect(emit).not.toHaveBeenCalled();
   });
 
