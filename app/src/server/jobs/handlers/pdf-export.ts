@@ -42,6 +42,8 @@
 // file per language, a page per room.
 // EZD-2109 (AC-EZD-2109-1 to -3): every sheet prints its title block values and the revisions table
 // (pdf-export/title-block-print.ts).
+// EZD-2110 (AC-EZD-2110-1 to -3): A0.0 prints the cover (project block, scope of work, sheet index, general and required
+// notes, work-area plan) and the symbol key prints where the set places it (pdf-export/cover-print.ts).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { SHEET_SET_KINDS, type SheetSetKind, type StoredObject } from '@ezdraft/geometry';
@@ -70,6 +72,7 @@ import {
 import { buildSetPages } from '../pdf-export/set-pages';
 import { revisionPrint, withRevisionClouds } from '../pdf-export/revision-print';
 import { loadTitleBlockPrint, withTitleBlocks } from '../pdf-export/title-block-print';
+import { readSetNotes, withCoverSheet } from '../pdf-export/cover-print';
 import { writePdf } from '../pdf-export/write-pdf';
 import type { JobHandler } from '../registry';
 import { writeScopeFile, type ScopePdfPayload } from './scope-pdf';
@@ -357,15 +360,21 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
       (data.kind === 'permit' ? await nextPermitRevision(db, tenantId, projectId) : (draftRevision(data) ?? 0));
     // EZD-2109 (AC-EZD-2109-1 to -3): every page prints the title block the Sheets preview shows, with the revisions
     // issued up to the printed one (pdf-export/title-block-print.ts, shared with the client sheet images).
-    const titleBlock = await loadTitleBlockPrint(db, {
-      tenantId,
-      projectId,
-      kind: data.kind,
-      revNo: rev,
-      requestedAt: created,
-      requestedBy: ctx.job.created_by ?? null,
-    });
+    const [titleBlock, notes] = await Promise.all([
+      loadTitleBlockPrint(db, {
+        tenantId,
+        projectId,
+        kind: data.kind,
+        revNo: rev,
+        requestedAt: created,
+        requestedBy: ctx.job.created_by ?? null,
+      }),
+      readSetNotes(db, tenantId, projectId),
+    ]);
     if (titleBlock !== null) withTitleBlocks(pages, sheets, titleBlock);
+    // EZD-2110 (AC-EZD-2110-1 to -3): A0.0 prints the cover's blocks and each sheet the symbol key the set puts on it, as
+    // the Sheets preview (pdf-export/cover-print.ts, shared with the client sheet images).
+    await withCoverSheet(pages, { data, sheets, objects, titleBlock: titleBlock?.titleBlock ?? null, notes });
     const files = exportFiles(
       profile,
       sheets.map((s) => ({ number: s.number, discipline: DISCIPLINE[s.group] })),

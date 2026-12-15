@@ -22,6 +22,22 @@ import { shownOnRcp } from '../../lib/sheets/rcp-kinds';
 
 export const COVER_SHEET = 'A0.0';
 
+// The key box in paper inches and its text sizes (09h: labels at the 3/32" note size, the title one size up). Kept here,
+// with no React, so the PDF export (server/jobs/pdf-export/cover-pdf.ts, EZD-2110) lays the key out as SymbolKey.tsx.
+export const KEY_TITLE_PT = 9;
+export const KEY_LABEL_PT = 6.75;
+export const KEY_PAD_IN = 0.15;
+export const KEY_HEAD_IN = 0.4;
+export const KEY_ROW_IN = 0.3;
+// A row's mark swatch.
+export const KEY_SWATCH_W_IN = 0.5;
+export const KEY_SWATCH_H_IN = 0.2;
+
+// The key's height for n rows, paper inches.
+export function symbolKeyHeight(rows: number): number {
+  return KEY_HEAD_IN + rows * KEY_ROW_IN + KEY_PAD_IN;
+}
+
 export type SheetKeyScope = 'sheet' | 'set';
 export type SheetKey = { scope: SheetKeyScope; symbols: SystemSymbol[] };
 

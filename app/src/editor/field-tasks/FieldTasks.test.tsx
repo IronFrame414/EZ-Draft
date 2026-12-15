@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { MessagesProvider } from '../../lib/messages';
 import { groupTasks, type FieldTasksList, type OfficeTask } from '../../lib/field-tasks/office';
 import { catalogFor } from '../../server/messages/catalog';
-import { FieldTaskInspector, FieldTasksBoard, FieldTasksPanel } from './FieldTasks';
+import { FieldTaskInspector, FieldTasksBoard, FieldTasksPanel, TaskPhotoThumbs } from './FieldTasks';
 import { phaseShown, type FieldTasksState } from './state';
 
 const KITCHEN = 'k1';
@@ -312,5 +312,38 @@ describe('EZD-1421 Issue field pack button', () => {
       />,
     );
     expect(html).not.toContain('Issue field pack');
+  });
+});
+
+// EZD-2116 (AC-EZD-2116-1 "A task with 2 synced photos shows 2 thumbnails in the office Field tasks inspector, and a
+// click opens the photo full size through a signed link of limited life"): the thumbnails, each a link that opens
+// the photo in a new tab through the route that redirects to a fresh signed link. The fetch is covered by
+// e2e/ezd-2116-task-photos.spec.ts.
+describe('EZD-2116 task photos in the inspector', () => {
+  const A = '11111111-1111-4111-8111-111111111111';
+  const B = '22222222-2222-4222-8222-222222222222';
+  it('AC-EZD-2116-1 two photos show two thumbnails, each opening the photo full size', () => {
+    const html = render(
+      <TaskPhotoThumbs
+        projectId={PROJECT}
+        taskId="r3"
+        photos={[
+          { changeId: A, at: '2026-12-14T09:00:00Z', url: 'https://storage.test/a.jpg?token=x' },
+          { changeId: B, at: '2026-12-14T09:05:00Z', url: 'https://storage.test/b.jpg?token=y' },
+        ]}
+      />,
+    );
+    expect(html.match(/<img /g)).toHaveLength(2);
+    expect(html).toContain('src="https://storage.test/a.jpg?token=x"');
+    expect(html).toContain(`href="/api/projects/${PROJECT}/field-tasks/r3/photos?open=${A}"`);
+    expect(html).toContain(`href="/api/projects/${PROJECT}/field-tasks/r3/photos?open=${B}"`);
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('aria-label="Open photo 2 of 2"');
+  });
+
+  it('the count still shows above the thumbnails', () => {
+    const tasks = TASKS.map((x) => (x.id === 'r3' ? { ...x, photos: 2 } : x));
+    const html = render(<FieldTaskInspector state={stateOf({ taskId: 'r3', tasks })} has={has} projectId={PROJECT} />);
+    expect(html).toContain('2 photos');
   });
 });

@@ -145,10 +145,12 @@ describe('EZD-2148 lock holder on the Projects card', () => {
       select u.id from public.app_user u join public.membership m on m.user_id = u.id
       where m.tenant_id = ${tenantA}::uuid and u.name = 'Pat Owner'`
     )[0].id;
+    // The mark goes over as text: sent as a timestamptz, the driver cuts it to the millisecond, and the pushes
+    // of the step before, made in that same millisecond, would count again (EZD-2115).
     const recipients = async (since: string) =>
       sql<{ topic: string; payload: Record<string, unknown> }[]>`
         select topic, payload from realtime.messages
-        where event = 'project_lock.changed' and inserted_at >= ${since}::timestamptz
+        where event = 'project_lock.changed' and inserted_at >= ${since}::text::timestamptz
           and payload ->> 'projectId' = ${A.kitchen}`;
     const now = async () => (await sql<{ t: string }[]>`select clock_timestamp()::text as t`)[0].t;
 

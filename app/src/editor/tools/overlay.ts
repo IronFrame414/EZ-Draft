@@ -438,13 +438,40 @@ export function selectionShapes(
   };
 }
 
+// EZD-2114 (AC-EZD-2114-2): a duct run has a handle per movable point, so more than the two handle elements may be
+// needed. A handle element that can be cloned (an SVG circle) is copied beside the last one as needed; the copies
+// stay for later frames and hide when unused.
+type Cloneable = OverlayElement & {
+  cloneNode(deep: boolean): unknown;
+  parentNode: { insertBefore(node: unknown, before: unknown): unknown } | null;
+  nextSibling: unknown;
+};
+const cloneable = (el: OverlayElement): el is Cloneable =>
+  typeof (el as Partial<Cloneable>).cloneNode === 'function' &&
+  (el as Partial<Cloneable>).parentNode != null;
+
+function handleElements(base: readonly OverlayElement[], extra: OverlayElement[], need: number): OverlayElement[] {
+  const all = [...base, ...extra];
+  while (all.length < need) {
+    const last = all[all.length - 1];
+    if (last === undefined || !cloneable(last)) break;
+    const copy = last.cloneNode(false) as OverlayElement;
+    copy.setAttribute('data-index', String(all.length));
+    last.parentNode!.insertBefore(copy, last.nextSibling);
+    extra.push(copy);
+    all.push(copy);
+  }
+  return all;
+}
+
 function drawSelection(
   els: SelectionElements,
   frame: DrawingFrame | null,
   toScreen: (p: Point) => Point,
+  extra: OverlayElement[] = [],
 ): void {
   const shapes = selectionShapes(frame?.selection, toScreen);
-  els.handles.forEach((el, i) => {
+  handleElements(els.handles, extra, shapes.handles.length).forEach((el, i) => {
     const p = shapes.handles[i];
     if (p === undefined) {
       el.setAttribute('display', 'none');
@@ -504,10 +531,11 @@ export function createToolOverlay(
   },
   toScreen: (p: Point) => Point,
 ): { draw(frame: DrawingFrame | null): void } {
+  const extraHandles: OverlayElement[] = [];
   return {
     draw(frame) {
       if (els.opening !== undefined) drawOpening(els.opening, frame, toScreen);
-      if (els.selection !== undefined) drawSelection(els.selection, frame, toScreen);
+      if (els.selection !== undefined) drawSelection(els.selection, frame, toScreen, extraHandles);
       if (els.sketch !== undefined) {
         const d = sketchPath(frame?.sketch?.shapes ?? [], frame?.sketch?.live ?? null, toScreen);
         if (d === null) els.sketch.setAttribute('display', 'none');

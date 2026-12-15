@@ -15,6 +15,10 @@
 // filled chip"; board S04bCountertops chips "1 1/2", "12" seating"; AC-EZD-414-1; vault/build/assumptions.md
 // EZD-414): a click near an edge picks it; every exposed edge carries its overhang chip, typed into with Edit model
 // and the lock.
+// EZD-2113 (S04b Controls "Delete / Backspace | Global | Deletes selected piece, seam or cutout"; AC-EZD-2113-1 to
+// -3; vault/build/assumptions/EZD-2113.md): with Edit model and the lock, Delete or Backspace removes the picked
+// cutout, else the seam whose edge is picked, else the selected piece, each one undo step. A click on a cutout picks
+// it with no tool on as well.
 import {
   useCallback,
   useEffect,
@@ -72,6 +76,12 @@ import {
   countertopSupportSettings,
   countertopTypedChanges,
 } from '../../editor/countertops/overhang-tool';
+import {
+  countertopCutoutDeleteChanges,
+  countertopPieceDeleteChanges,
+  countertopSeamDeleteChanges,
+  countertopSeamOfEdge,
+} from '../../editor/countertops/delete-tool';
 import { formatInches } from '../../lib/catalog/catalog';
 import { idKey, sameId } from '../../editor/shared/ids';
 import { inchText } from '../../editor/shared/inch-text';
@@ -201,6 +211,12 @@ export function CountertopsView({
 
   const box = useMemo(() => viewBox(walls, cabinets, pieces), [walls, cabinets, pieces]);
 
+  // EZD-2113: a picked cutout counts as picked only while its top is the selection (the left panel may pick another).
+  const livePick =
+    cutPick !== null && selected !== null && sameId(selected, cutPick.pieceId) ? cutPick : null;
+  // The seam whose edge is picked, if the picked edge is one.
+  const pickedSeam = countertopSeamOfEdge(parsed, picked.pieceId, picked.edge);
+
   // Inches per screen pixel, read when the drawing is laid out or resized.
   useEffect(() => {
     const svg = svgRef.current;
@@ -262,6 +278,28 @@ export function CountertopsView({
     if (apply(r.changes).length > 0) setSelected(r.ids[0] ?? null);
   };
 
+  // EZD-2113: Delete / Backspace remove the picked cutout, else the picked seam, else the selected piece, in one
+  // edit (one undo step). False when nothing is picked or there is nothing to change (the key then goes on).
+  const deleteSelected = useCallback((): boolean => {
+    if (!editing || drawing || typing !== null || drag !== null) return false;
+    if (livePick !== null) {
+      const done = apply(countertopCutoutDeleteChanges(parsed, livePick.pieceId, livePick.cutoutId)).length > 0;
+      if (done) setCutPick(null);
+      return done;
+    }
+    if (pickedSeam !== null) {
+      const r = countertopSeamDeleteChanges(parsed, level, pickedSeam, countertopSupportSettings(defaults));
+      if (apply(r.changes).length === 0) return false;
+      select(r.id);
+      return true;
+    }
+    if (selected === null) return false;
+    const changes = countertopPieceDeleteChanges(parsed, level, selected, countertopSupportSettings(defaults));
+    if (apply(changes).length === 0) return false;
+    select(null);
+    return true;
+  }, [editing, drawing, typing, drag, livePick, pickedSeam, selected, parsed, level, defaults, apply, select]);
+
   // Esc ends the outline being drawn, then a drag, then clears the selection; with nothing left it reaches the rail
   // and ends the tool. With Edit model: Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z undo and redo (the plan's keys are off here).
   useEffect(() => {
@@ -281,12 +319,18 @@ export function CountertopsView({
           setSeamPreview(null);
           setCutPick(null);
         } else if (drag !== null) setDrag(null);
-        else if (selected !== null) setSelected(null);
-        else return;
+        else if (selected !== null) {
+          setSelected(null);
+          setCutPick(null);
+        } else return;
         e.preventDefault();
         return;
       }
       if (!canEdit || isTypingTarget(e.target)) return;
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (deleteSelected()) e.preventDefault();
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) store.redo();
@@ -295,7 +339,7 @@ export function CountertopsView({
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [typing, drawing, placeTool, drag, selected, setSelected, canEdit, store]);
+  }, [typing, drawing, placeTool, drag, selected, setSelected, canEdit, store, deleteSelected]);
 
   const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return;
@@ -333,9 +377,13 @@ export function CountertopsView({
       return;
     }
     // EZD-414: a click near an edge picks that edge (and its top); elsewhere on a top, the top.
+    // EZD-2113: a click on a seam picks the seam's edge; on a cutout, the cutout and its top.
     const edgeHit = countertopEdgeAt(pieces, at, PICK_PX * scale);
+    const cutHit = edgeHit === null ? countertopCutoutAt(pieces, at) : null;
     if (edgeHit !== null) select(edgeHit.pieceId, edgeHit.edge);
+    else if (cutHit !== null) pickCutout(cutHit.pieceId, cutHit.cutout);
     else setSelected(countertopPieceAt(pieces, at));
+    if (cutHit === null) setCutPick(null);
     setTyping(null);
   };
 
@@ -662,7 +710,7 @@ export function CountertopsView({
         {pieces.flatMap((p) =>
           (p.data.attributes.cutouts ?? []).map((c) => {
             const on =
-              cutPick !== null && sameId(cutPick.cutoutId, c.id) && sameId(cutPick.pieceId, p.id);
+              livePick !== null && sameId(livePick.cutoutId, c.id) && sameId(livePick.pieceId, p.id);
             return (
               <g
                 key={c.id}
@@ -799,7 +847,12 @@ export function CountertopsView({
           });
         })}
         {seams.map((s) => (
-          <g key={`${s.seamId}${s.a.x},${s.a.y}`} data-testid="countertop-seam" data-id={s.seamId}>
+          <g
+            key={`${s.seamId}${s.a.x},${s.a.y}`}
+            data-testid="countertop-seam"
+            data-id={s.seamId}
+            data-selected={pickedSeam !== null && sameId(pickedSeam, s.seamId) ? 'true' : 'false'}
+          >
             <line
               className={styles.seam}
               x1={s.a.x}

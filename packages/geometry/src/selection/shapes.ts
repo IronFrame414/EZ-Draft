@@ -1,6 +1,7 @@
 // EZD-208a Build step 1 (vault/plans/EZD-208a.md section 3 G1-G6; section 1 R2, R7): the pick shape of a wall or an
 // opening, its distance to a point, its bounds and the box tests. Model inches, +x east, +y north.
 // EZD-218 (AC-EZD-218-5; Q-0630 row 8): a room picks by its boundary ring.
+// EZD-2114 (AC-EZD-2114-1): a duct run picks by its drawn outline (ductRunPickShape).
 import type { Point } from '../schema';
 import type { Rect } from '../snap/spatial-index';
 import { coordsEqual, pointsEqual } from '../tolerance';
@@ -17,6 +18,7 @@ import type { RampObject } from '../fixtures/ramp-drawing';
 import type { LoftObject } from '../fixtures/loft-drawing';
 import { blockingOutline, type BlockingObject } from '../fixtures/blocking';
 import type { RoomObject } from '../rooms/sync';
+import { ductPlanWidth, type DuctSize } from '../schema/duct-run';
 
 export type PickShape =
   | { kind: 'quad'; points: readonly [Point, Point, Point, Point]; area: number }
@@ -246,4 +248,43 @@ export function roomPickShape(room: RoomObject): PickShape | null {
   const area = shoelace(points);
   if (!(area > 0)) return null;
   return { kind: 'ring', points, area };
+}
+
+// EZD-2114 (AC-EZD-2114-1): one side of a polyline, offset by `off` (left of its direction when positive). Each corner
+// is mitred: the two offset lines meet on the corner's bisector; a corner that doubles back falls back to the plain
+// offset. Moved here from the app's duct drawing (EZD-743), so the plan, the M1.0 sheet and the pick shape share it.
+export function offsetPolyline(pts: readonly Point[], off: number): Point[] {
+  const normals: Point[] = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i]!;
+    const b = pts[i + 1]!;
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    normals.push(len === 0 ? { x: 0, y: 0 } : { x: -(b.y - a.y) / len, y: (b.x - a.x) / len });
+  }
+  return pts.map((p, i) => {
+    const n1 = normals[Math.max(0, i - 1)]!;
+    const n2 = normals[Math.min(normals.length - 1, i)]!;
+    const sum = { x: n1.x + n2.x, y: n1.y + n2.y };
+    const sl = Math.hypot(sum.x, sum.y);
+    if (sl < 1e-9) return { x: p.x + n2.x * off, y: p.y + n2.y * off };
+    const m = { x: sum.x / sl, y: sum.y / sl };
+    const k = off / (m.x * n2.x + m.y * n2.y);
+    return { x: p.x + m.x * k, y: p.y + m.y * k };
+  });
+}
+
+// EZD-2114 (AC-EZD-2114-1): a duct run picks by the outline it draws, its two sides at the duct's plan width (a round
+// duct's diameter, a rectangular duct's width), so a register or equipment at its end, being smaller, still picks
+// first. Null for a run of no length.
+export function ductRunPickShape(o: {
+  data: { geometry: { points: readonly Point[] }; attributes: { size: DuctSize } };
+}): PickShape | null {
+  const pts = o.data.geometry.points.map((p) => ({ x: p.x, y: p.y }));
+  if (pts.length < 2) return null;
+  const half = ductPlanWidth(o.data.attributes.size) / 2;
+  const left = offsetPolyline(pts, half);
+  const right = offsetPolyline(pts, -half).reverse();
+  const points = [...left, ...right];
+  const area = shoelace(points);
+  return area > 0 ? { kind: 'ring', points, area } : null;
 }

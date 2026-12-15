@@ -127,9 +127,12 @@ async function throttleRows(key: string): Promise<number> {
   return rows[0].n as number;
 }
 
-async function allThrottleRows(): Promise<number> {
-  const rows = await harnessSql()`select count(*)::int as n from public.error_tunnel_throttle`;
-  return rows[0].n as number;
+// EZD-2113: the ids of every tunnel count row. Other test files write this table at the same time without the
+// error-alert lock (client link and sign-up counts since 20261214120001, the deny-all table test), so T6 looks at
+// which rows are new, not at a bare count of the whole table.
+async function tunnelThrottleIds(): Promise<Set<string>> {
+  const rows = await harnessSql()`select id::text as id from public.error_tunnel_throttle where scope = 'tunnel'`;
+  return new Set(rows.map((r) => r.id as string));
 }
 
 async function forwardedWith(n: string): Promise<number> {
@@ -249,12 +252,19 @@ describe('EZD-143 tunnel limits each address', () => {
 
   it('EZD-143 T6 a request with no address is not counted', async () => {
     initErrorReporting({ SENTRY_TRANSPORT: 'stub' }, 'function');
-    const before = await allThrottleRows();
-    const n9 = nonce();
-    const response = await tunnel(envelope({ nonce: n9 }));
-    expect(response.status).toBe(200);
-    expect(await rowsFor(n9)).toHaveLength(1);
-    expect(await allThrottleRows()).toBe(before);
+    // A counted request writes a tunnel row on every send; a row another test file wrote lands in one window at
+    // most. So each send must go through and be recorded, and one send in five must leave no new tunnel row.
+    const added: number[] = [];
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const before = await tunnelThrottleIds();
+      const n9 = nonce();
+      const response = await tunnel(envelope({ nonce: n9 }));
+      expect(response.status).toBe(200);
+      expect(await rowsFor(n9)).toHaveLength(1);
+      added.push([...(await tunnelThrottleIds())].filter((id) => !before.has(id)).length);
+      if (added[added.length - 1] === 0) break;
+    }
+    expect(added[added.length - 1], `new tunnel rows per send: ${added.join(', ')}`).toBe(0);
   });
 
   it('EZD-143 T7 events tagged ezd.source=worker count toward the address limit', async () => {

@@ -481,6 +481,10 @@ export const es = {
   'field.tasks.edit_failed': 'No se pudo guardar la tarea. Inténtalo de nuevo.',
   'field.tasks.save': 'Guardar',
   'field.tasks.cancel': 'Cancelar',
+  // EZD-2116: las fotos de la tarea.
+  'field.tasks.photo_open': 'Foto {n} de {count}',
+  'field.tasks.photos_offline': 'Las fotos ya enviadas se ven cuando hay conexión.',
+  'field.tasks.photos_failed': 'No se pudieron cargar las fotos.',
   // EZD-2025 (Q-0903; traducción para que Josh la confirme, vault/build/assumptions/EZD-2025.md).
   'field.sync.not_saved': 'No se guardó en la oficina.',
   'field.measure.send_failed':

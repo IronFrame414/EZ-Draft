@@ -3948,6 +3948,15 @@ export const en = {
   'office.inspector.guard.largest_opening': 'Largest opening',
   'office.inspector.guard.drop_height': 'Drop height',
   'office.inspector.guard.existing_sound': 'Existing guard sound',
+  // EZD-2114 (AC-EZD-2114-1; vault/build/assumptions/EZD-743.md Settled wording "Duct run", "Supply", "Return",
+  // "Size"; the end rows and "None" are wording for Josh in vault/build/assumptions/EZD-2114.md): the duct run inspector.
+  'office.duct_run.title': 'Duct run',
+  'office.duct_run.kind': 'Kind',
+  'office.duct_run.kind.supply': 'Supply',
+  'office.duct_run.kind.return': 'Return',
+  'office.duct_run.start': 'Start',
+  'office.duct_run.end': 'End',
+  'office.duct_run.none': 'None',
   'office.inspector.ramp.title': 'Ramp',
   'office.inspector.ramp.width': 'Width',
   'office.inspector.ramp.rise': 'Rise',
@@ -5058,6 +5067,9 @@ export const en = {
   'office.field_tasks.photos': 'Photos',
   'office.field_tasks.photo_count': { one: '{count} photo', other: '{count} photos' },
   'office.field_tasks.no_photos': 'No photos yet',
+  // EZD-2116: the task's photos as thumbnails (wording for Josh: vault/build/assumptions/EZD-2116.md).
+  'office.field_tasks.photo_open': 'Open photo {n} of {count}',
+  'office.field_tasks.photos_failed': "The photos couldn't be loaded.",
   'office.field_tasks.reach_note': 'Published tasks reach phones with the next field pack issue.',
   'office.field_tasks.delete': 'Delete',
   'office.field_tasks.publish': 'Publish to crew',
@@ -6209,6 +6221,10 @@ export const en = {
   'field.tasks.edit_failed': "Couldn't save the task. Try again.",
   'field.tasks.save': 'Save',
   'field.tasks.cancel': 'Cancel',
+  // EZD-2116: the task's photos (wording for Josh: vault/build/assumptions/EZD-2116.md).
+  'field.tasks.photo_open': 'Photo {n} of {count}',
+  'field.tasks.photos_offline': "Photos already sent show when you're online.",
+  'field.tasks.photos_failed': "The photos couldn't be loaded.",
   // EZD-2025 (Q-0903: "Not saved to the office. Retry" is decided; the rest is wording for Josh in
   // vault/build/assumptions/EZD-2025.md): the field screens say when a save, a Send or a task tick did not get through.
   'field.sync.not_saved': 'Not saved to the office.',
@@ -6967,6 +6983,8 @@ export const en = {
   'office.detail.tool.leader': 'Leader',
   'office.detail.tool.dimension': 'Dimension',
   'office.detail.tool.break': 'Break',
+  // EZD-2115: the detail tool bar's Pan (the Sheets tool bar's word, office.sheets.tool.pan).
+  'office.detail.tool.pan': 'Pan',
   // EZD-805: the annotation tools' choices and in-place boxes (wording for Josh, vault/build/assumptions/EZD-805.md).
   'office.detail.dim_kind': 'Dimension kind',
   'office.detail.dim_kind.linear': 'Linear',

@@ -563,3 +563,33 @@
   font-size: var(--ez-text-13);
   color: var(--ez-ink);
 }
+
+/* EZD-2116: the task's photos as thumbnails. */
+.photoThumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photoThumb {
+  display: block;
+  aspect-ratio: 1;
+  border: 1px solid var(--ez-border);
+  border-radius: var(--ez-radius-6);
+  overflow: hidden;
+}
+
+.photoThumb:focus-visible {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
+
+.photoThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

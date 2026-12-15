@@ -51,6 +51,8 @@ import { paperInches, sheetFrame } from '../../../lib/sheets/sheet-set';
 import { deltaTriangle, type PaperRect, type SheetCloud } from '../../../lib/sheets/revision-clouds';
 import { ntsScale } from '../../../workers/sheet-job';
 import { printText, textWidth } from './scope-text';
+import { drawCover, drawSymbolKey, type PdfCover, type PdfSymbolKey } from './cover-pdf';
+import { drawSheetNotes, type PdfSheetNotes } from './sheet-notes-pdf';
 
 export const PT_PER_IN = 72;
 
@@ -93,6 +95,15 @@ export type PdfSheet = {
   // (lib/title-block/sheet-title-block.ts sheetTitleBlockValues), and the company logo's bytes (PNG or JPEG; null with
   // no logo). Absent, the block prints the number, title, scale and stamp areas above with every other value blank.
   titleBlock?: PdfTitleBlock;
+  // EZD-2110 (AC-EZD-2110-1 to -3): A0.0's blocks (project block, scope of work, sheet index, notes, work-area plan) as
+  // the Sheets preview lays them out (lazy/sheets-screen/cover-sheet.ts coverLayout), and the sheet's symbol key with its
+  // place (the notes column), when the set puts one on this sheet (sheet-key.ts sheetSymbolKey). Absent, neither prints.
+  // (pdf-export/cover-print.ts withCoverSheet).
+  cover?: PdfCover;
+  symbolKey?: PdfSymbolKey;
+  // EZD-2111 (AC-EZD-2111-1 to -4): the text, keynotes and callouts placed on the sheet with the sheet rail and its
+  // KEYNOTES box, as the Sheets preview draws them (pdf-export/sheet-notes-pdf.ts); absent, the sheet has none.
+  notes?: PdfSheetNotes;
 };
 
 export type PdfTitleBlock = { values: TitleBlockValues; logo: Uint8Array | null };
@@ -458,11 +469,15 @@ function drawFrame(doc: Doc, size: SheetSize, sheet: PdfSheet): void {
   }
 }
 
-// One sheet page: the frame and title block, then each viewport with its print marks. EZD-2032: shared with the client
+// One sheet page: the frame and title block, then each viewport with its print marks, then the cover's blocks and the
+// symbol key (EZD-2110), then the sheet rail's notes (EZD-2111). EZD-2032: shared with the client
 // sheet images.
 export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void {
   drawFrame(doc, size, sheet);
   for (const vp of sheet.viewports) drawViewport(doc, vp);
+  // EZD-2110: drawn over the drawings, as the preview layers them.
+  if (sheet.cover !== undefined) drawCover(doc, sheet.cover);
+  if (sheet.symbolKey !== undefined) drawSymbolKey(doc, sheet.symbolKey);
   for (const image of sheet.images ?? [])
     tagged(doc, `image-${image.id}`, () => {
       const b = image.box;
@@ -472,6 +487,8 @@ export function drawSheet(doc: SheetDoc, size: SheetSize, sheet: PdfSheet): void
         valign: 'center',
       });
     });
+  // EZD-2111: the sheet rail's notes and the KEYNOTES box, over the drawings as the preview layers them.
+  if (sheet.notes !== undefined) drawSheetNotes(doc, sheet.notes);
   if (sheet.clouds !== undefined && sheet.clouds.length > 0) drawClouds(doc, sheet.clouds);
 }
 

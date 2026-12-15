@@ -364,7 +364,8 @@ describe('EZD-743 AC-EZD-743-2 moving the register moves the end of its duct run
       (changes.find((c) => c.id === RUN)!.value!.data as { geometry: { points: unknown } }).geometry
         .points,
     ).toEqual([
-      { x: 10, y: 0 },
+      // EZD-2114: the start stays on the air handler, which did not move.
+      { x: 0, y: 0 },
       { x: 10, y: 60 },
       { x: 106, y: 60 },
     ]);

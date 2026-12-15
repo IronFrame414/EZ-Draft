@@ -27,6 +27,8 @@
 // for an angular one the box around its arc and text; a note by the box its lines take. Their sizes are the plan's
 // paper-size text at the plan scale (`annotation`). A dimension reads the walls and rooms it measures, so a wall or
 // room change places every dimension again.
+// EZD-2114 (AC-EZD-2114-1, -3): a duct run picks by its drawn outline (ductRunPickShape), so the register or equipment
+// at its end, being smaller, picks first; a hidden or locked Mechanical layer keeps it out, as for an hvac object.
 import {
   dimensionLine,
   measureDimension,
@@ -51,6 +53,7 @@ import {
   engineerMarkCenter,
   engineerRequired,
   fixturePickShape,
+  ductRunPickShape,
   openingPickShape,
   roomPickShape,
   parseStoredObject,
@@ -131,10 +134,11 @@ type LooseObject =
   | FireplaceObject
   | Extract<ModelObject, { type: 'valve' }> // EZD-662: a valve picks as a utility point, by the 6" square holding its mark
   | PinObject
+  | Extract<ModelObject, { type: 'duct_run' }> // EZD-2114
   | DetailObject
   | NoteObject;
 const isLoose = (o: ModelObject): o is LooseObject =>
-  /^(fixture|utility_point|tile_shower|pool|stair|guard|ramp|loft|skylight|fireplace|valve|pin|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
+  /^(fixture|utility_point|tile_shower|pool|stair|guard|ramp|loft|skylight|fireplace|valve|pin|duct_run|hvac|access|device|soffit|chase|engineer_note|ceiling_shape|ceiling_tag)$/.test(o.type);
 
 /** EZD-511: the start mark's pick box half size, in model inches. */
 export const ACT_START_PICK_IN = 6;
@@ -404,6 +408,8 @@ export function createPickIndex(opts: { annotation?: () => AnnotationScale } = {
           ? loftPickShape(free)
           : free.type === 'fireplace'
           ? fireplacePickShape(free)
+          : free.type === 'duct_run'
+          ? ductRunPickShape(free)
           : free.type === 'pin'
             ? pinPickShape(free)
             : g.boundary

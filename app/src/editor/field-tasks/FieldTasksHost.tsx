@@ -57,7 +57,7 @@ export function FieldTasksHost({ projectId, ready }: FieldTasksHostProps): React
                   state={state}
                   has={has}
                 />
-                <FieldTaskInspector state={state} has={has} />
+                <FieldTaskInspector state={state} has={has} projectId={projectId} />
               </div>
             ),
             canvas,

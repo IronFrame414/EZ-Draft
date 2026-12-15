@@ -14,6 +14,8 @@ import { NotSavedLine } from '../field-measure/NotSavedLine';
 import notes from '../field-measure/NotSaved.module.css';
 import { useT } from '../lib/messages';
 import type { Language } from '../lib/messages/types';
+import { TaskPhotos } from './TaskPhotos';
+import type { LocalTaskPhoto } from './task-photos';
 import { doneTime, groupTasks, taskText } from './tasks-rows';
 import type { FieldPackTask } from './types';
 import styles from './TasksPanel.module.css';
@@ -33,6 +35,8 @@ export type TaskActions = {
   addPhoto(taskId: string, file: File): Promise<PhotoResult>;
   // True when saved.
   edit(taskId: string, text: string): Promise<boolean>;
+  // EZD-2116: this phone's queued photos of the task, shown until they sync.
+  queuedPhotos?(taskId: string): Promise<LocalTaskPhoto[]>;
 };
 
 export function TasksPanel({
@@ -42,12 +46,15 @@ export function TasksPanel({
   canPhoto,
   actions,
   senderFailed = false,
+  projectId = '',
 }: {
   tasks: readonly FieldPackTask[];
   room: string;
   language: Language;
   canPhoto: boolean;
   actions: TaskActions | null;
+  // EZD-2116: for the task's photos.
+  projectId?: string;
   // EZD-2025: the field sender could not start, and the member holds a control it hides.
   senderFailed?: boolean;
 }): ReactElement {
@@ -78,6 +85,7 @@ export function TasksPanel({
                 language={language}
                 canPhoto={canPhoto}
                 actions={actions}
+                projectId={projectId}
               />
             ))}
           </ul>
@@ -92,11 +100,13 @@ function TaskRow({
   language,
   canPhoto,
   actions,
+  projectId,
 }: {
   task: FieldPackTask;
   language: Language;
   canPhoto: boolean;
   actions: TaskActions | null;
+  projectId: string;
 }): ReactElement {
   const t = useT();
   const id = useId();
@@ -107,6 +117,8 @@ function TaskRow({
   // EZD-2025: the check is being stored; the tick was not stored on the phone.
   const [checking, setChecking] = useState(false);
   const [checkFailed, setCheckFailed] = useState(false);
+  // EZD-2116: the task's photos are open under the row.
+  const [photosOpen, setPhotosOpen] = useState(false);
   const text = taskText(task, language);
   const done = task.done;
   const refused = done === null && actions?.refused?.has(task.id) === true;
@@ -228,9 +240,24 @@ function TaskRow({
             </p>
           ) : null}
           {task.photos > 0 ? (
-            <p className={styles.taskMeta} data-testid="task-photos">
+            <button
+              type="button"
+              className={styles.taskPhotosButton}
+              aria-expanded={photosOpen}
+              data-testid="task-photos"
+              onClick={() => setPhotosOpen((o) => !o)}
+            >
+              <Icon name="photo_library" size={16} />
               {t('field.tasks.photos', { count: task.photos })}
-            </p>
+            </button>
+          ) : null}
+          {task.photos > 0 && photosOpen ? (
+            <TaskPhotos
+              key={task.photos}
+              projectId={projectId}
+              taskId={task.id}
+              queued={actions?.queuedPhotos === undefined ? null : actions.queuedPhotos}
+            />
           ) : null}
           {message !== null ? (
             <p className={styles.taskMessage} role="status">

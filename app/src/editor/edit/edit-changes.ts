@@ -15,6 +15,7 @@
 // a beam set is copied, pasted and deleted too. A pasted set stays on its room's ceiling and is shifted by the paste
 // offset, as Move shifts it (moveBeamSet); its centre for the paste rule is the middle of the box around its beams. A
 // set whose room is not on the paste floor is skipped.
+// EZD-2114 (AC-EZD-2114-2): Delete removes selected duct runs too.
 import {
   CURRENT_SCHEMA_VERSION,
   beamSetPickShape,
@@ -84,6 +85,7 @@ const DELETE_TYPES: ReadonlySet<string> = new Set([
   'ramp',
   'loft',
   'fireplace', // EZD-653 (AC-EZD-653-3): deletes like a fixture
+  'duct_run', // EZD-2114 (AC-EZD-2114-2): its equipment and register stay
 ]);
 
 // EZD-216 (Q-0685 (a)): an auto dimension is never deleted by Delete.

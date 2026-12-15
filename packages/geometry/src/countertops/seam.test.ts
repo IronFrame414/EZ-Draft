@@ -15,6 +15,7 @@ import {
   countertopLabelRank,
   countertopSeamCount,
   countertopSeamLines,
+  joinCountertopPieces,
   relabelCountertops,
   seamChordAt,
   splitCountertopPiece,
@@ -224,5 +225,69 @@ describe('EZD-413 a corner that ends a seam does not drag', () => {
     expect(moveCountertopVertex(left, 0, { x: 104, y: 25.5 })).toBeNull();
     expect(moveCountertopVertex(left, 3, { x: 104, y: 0 })).toBeNull();
     expect(moveCountertopVertex(left, 1, { x: 0, y: 30 })?.geometry.outline[1]).toEqual({ x: 0, y: 30 });
+  });
+});
+
+// EZD-2113 (S04b "Delete / Backspace | Global | Deletes selected piece, seam or cutout"; AC-EZD-2113-1 "the two pieces
+// read as one again"). Hand counts: the straight 144 x 25 1/2 top split at x = 100 joins back to 144 x 25 1/2 =
+// 3672 sq in with its 4 sides as before (front 144 exposed 1 1/2, right 25 1/2 exposed, back 144 wall 4" splash, left
+// 25 1/2 wall) and 169 1/2 exposed; the L split at the inside corner joins back to its 6 sides, 3608.25 + 1606.5 =
+// 5214.75 sq in.
+describe('EZD-2113 joining the two pieces of a seam', () => {
+  // Each side as "x1,y1>x2,y2 kind overhang splash", starting from the lowest-left corner, for a rotation-free look.
+  const sides = (d: CountertopPieceData) => {
+    const o = d.geometry.outline;
+    const start = o.reduce((best, p, k) => (p.x + p.y < o[best]!.x + o[best]!.y ? k : best), 0);
+    return o.map((_, k) => {
+      const idx = (start + k) % o.length;
+      const a = o[idx]!;
+      const b = o[(idx + 1) % o.length]!;
+      const e = d.attributes.edges[idx]!;
+      return `${a.x},${a.y}>${b.x},${b.y} ${e.kind} ${e.overhang} ${e.backsplashHeight}${e.seamId ? ' seam' : ''}`;
+    });
+  };
+
+  it('AC-EZD-2113-1: a straight top split at x = 100 joins back to 144 x 25 1/2 with its four sides', () => {
+    const whole = straight();
+    const [big, small] = splitCountertopPiece(whole, { a: { x: 100, y: 0 }, b: { x: 100, y: 25.5 } }, SEAM)!;
+    const joined = joinCountertopPieces(big, small, SEAM)!;
+    expect(joined).not.toBeNull();
+    expect(sides(joined)).toEqual([
+      '0,0>144,0 exposed 1.5 null',
+      '144,0>144,25.5 exposed 1.5 null',
+      '144,25.5>0,25.5 wall 0 4',
+      '0,25.5>0,0 wall 0 4',
+    ]);
+    expect(countertopPieceAreaSqIn(joined)).toBeCloseTo(3672, 9);
+    expect(countertopExposedEdgeIn(joined)).toBeCloseTo(169.5, 9);
+    expect(countertopSeamCount([joined])).toBe(0);
+    expect(joined.attributes.label).toBe(big.attributes.label);
+    // Joined from the other side the same top comes back.
+    expect(sides(joinCountertopPieces(small, big, SEAM)!)).toEqual(sides(joined));
+  });
+
+  it('an L split at its inside corner joins back to its six sides, 5214.75 sq in', () => {
+    const [a, b] = splitCountertopPiece(L(), { a: { x: 0, y: 25.5 }, b: { x: 25.5, y: 25.5 } }, SEAM)!;
+    const joined = joinCountertopPieces(a, b, SEAM)!;
+    expect(joined.geometry.outline).toHaveLength(6);
+    expect(sides(joined)).toEqual(sides(L()));
+    expect(countertopPieceAreaSqIn(joined)).toBeCloseTo(5214.75, 9);
+  });
+
+  it('keeps the cutouts of both pieces', () => {
+    const [big, small] = splitCountertopPiece(
+      straight([sink(50)]),
+      { a: { x: 100, y: 0 }, b: { x: 100, y: 25.5 } },
+      SEAM,
+    )!;
+    expect(joinCountertopPieces(small, big, SEAM)!.attributes.cutouts?.map((c) => c.id)).toEqual([CUT]);
+  });
+
+  it('a seam the pieces do not hold, or whose ends no longer meet, joins nothing', () => {
+    const [big, small] = splitCountertopPiece(straight(), { a: { x: 100, y: 0 }, b: { x: 100, y: 25.5 } }, SEAM)!;
+    expect(joinCountertopPieces(big, small, CUT)).toBeNull();
+    const k = big.geometry.outline.findIndex((p) => p.x === 100 && p.y === 0);
+    const moved = { ...big, geometry: { ...big.geometry, outline: big.geometry.outline.map((p, i) => (i === k ? { x: 98, y: 0 } : p)) } };
+    expect(joinCountertopPieces(moved, small, SEAM)).toBeNull();
   });
 });

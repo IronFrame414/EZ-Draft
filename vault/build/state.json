@@ -937,7 +937,13 @@
     "EZD-2109",
     "EZD-2106",
     "EZD-2112",
-    "EZD-2161"
+    "EZD-2161",
+    "EZD-2110",
+    "EZD-2114",
+    "EZD-2115",
+    "EZD-2111",
+    "EZD-2113",
+    "EZD-2116"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5815,6 +5821,54 @@
       "ts": "2026-12-15T08:51:40Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2110",
+      "title": "Permit set PDF prints the cover sheet A0.0 (project block, scope, sheet index, notes, work-area plan) and the symbol key where the set places it",
+      "commit": "89e3ae833",
+      "ts": "2026-12-15T09:32:04Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2114",
+      "title": "Duct runs can be selected, reshaped and deleted after they are placed",
+      "commit": "239cb6eda",
+      "ts": "2026-12-15T10:50:25Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2115",
+      "title": "Detail editor: annotations can be selected, moved and deleted on the canvas, and the canvas pans by drag",
+      "commit": "d0a0cbb61",
+      "ts": "2026-12-15T12:10:17Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2111",
+      "title": "Permit set PDF prints the sheet text, keynotes with the KEYNOTES box, and callouts placed with the sheet rail",
+      "commit": "e0d8a5ae3",
+      "ts": "2026-12-15T13:48:30Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2113",
+      "title": "Countertops: Delete removes the selected piece, seam or cutout",
+      "commit": "62c5abeea",
+      "ts": "2026-12-15T14:28:22Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2116",
+      "title": "Field task photos can be viewed in the office and on the phone",
+      "commit": "7ca9927ab",
+      "ts": "2026-12-15T15:04:11Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6708,42 +6762,42 @@
     }
   },
   "running": {
-    "EZD-2110": {
+    "EZD-2118": {
       "lane": 2,
-      "title": "Permit set PDF prints the cover sheet A0.0 (project block, scope, sheet index, notes, work-area plan) and the symbol key where the set places it",
-      "started": "2026-12-15T07:13:52Z",
-      "develop": "3ce16de2b",
+      "title": "The Electrical status bar and the title block show the project's own code edition",
+      "started": "2026-12-15T13:48:38Z",
+      "develop": "f6a2d0883",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 96921,
+          "pgid": 64603,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 8366,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 76309,
+          "pgid": 40243,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2114": {
+    "EZD-2117": {
       "lane": 3,
-      "title": "Duct runs can be selected, reshaped and deleted after they are placed",
-      "started": "2026-12-15T08:12:31Z",
-      "develop": "337910cf4",
+      "title": "Catalog items keep their spec sheet PDF and texture or photo file",
+      "started": "2026-12-15T14:28:29Z",
+      "develop": "3ccfa65ff",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 50370,
+          "pgid": 16715,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 66913,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-15T07:16:53Z",
+  "advisories_checked_at": "2026-12-15T13:48:38Z",
   "hold": {},
   "perf_trend_at": "2026-12-14T15:29:54Z",
   "set_aside_history": [
@@ -7070,6 +7124,6 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-14T11:45:03Z",
+  "backups_checked_at": "2026-12-15T11:45:52Z",
   "interrupted": {}
 }
