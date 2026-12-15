@@ -1056,3 +1056,78 @@ describe('EZD-2007 client link is public and its token never leaks', () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 });
+
+// EZD-2107 (AC-EZD-2107-1, -2; external security audit 2026-12-11 X6): the client link page, /sign-in and the
+// sign-up pages get a script policy with a per-request nonce, on the request (where Next reads the nonce for its
+// script tags; a gate's request header shows on its answer as x-middleware-request-<name>) and on the answer.
+describe('EZD-2107 script policy with a per-request nonce', () => {
+  afterEach(() => {
+    h.make = null;
+  });
+
+  const POLICY = /^script-src 'nonce-([A-Za-z0-9+/]{22}==)' 'strict-dynamic'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'$/;
+
+  it('each covered page answers with the policy, names it and the nonce on the request, and no two nonces match', async () => {
+    const seen = new Set<string>();
+    for (const p of ['/sign-in', '/sign-up', '/sign-up/tok', '/c/tok', '/c', '/sign-in']) {
+      clientWith(async () => NO_CLAIMS);
+      const res = await call(p);
+      expectPassThrough(res);
+      const policy = res.headers.get('content-security-policy') ?? '';
+      expect(policy, p).toMatch(POLICY);
+      expect(policy).not.toContain('unsafe');
+      const nonce = POLICY.exec(policy)![1];
+      expect(res.headers.get('x-middleware-request-content-security-policy'), p).toBe(policy);
+      expect(res.headers.get('x-middleware-request-x-nonce'), p).toBe(nonce);
+      seen.add(nonce);
+    }
+    expect(seen.size).toBe(6);
+  });
+
+  it('a percent-escaped spelling of a covered page gets the policy too (signed out it is sent to sign-in)', async () => {
+    clientWith(async () => NO_CLAIMS);
+    const out = await call('/%73ign-in');
+    expect(out.status).toBe(307);
+    expect(out.headers.get('content-security-policy')).toMatch(POLICY);
+    clientWith(async () => WITH_SUB);
+    const signedIn = await call('/%73ign-in');
+    expectPassThrough(signedIn);
+    const policy = signedIn.headers.get('content-security-policy') ?? '';
+    expect(policy).toMatch(POLICY);
+    expect(signedIn.headers.get('x-middleware-request-x-nonce')).toBe(POLICY.exec(policy)![1]);
+  });
+
+  it('a signed-in visitor and a signed-out-marked request get the policy too; the client link headers stay', async () => {
+    clientWith(async () => WITH_SUB);
+    expect((await call('/sign-in')).headers.get('content-security-policy')).toMatch(POLICY);
+    const marked = await proxy(
+      new NextRequest('http://localhost:3000/c/tok', { headers: { cookie: 'ezd_signed_out=1' } }),
+    );
+    expect(marked.headers.get('content-security-policy')).toMatch(POLICY);
+    expect(marked.headers.get('x-robots-tag')).toBe('noindex');
+    expect(marked.headers.get('referrer-policy')).toBe('no-referrer');
+  });
+
+  it("a caller's own nonce is replaced on a covered page", async () => {
+    clientWith(async () => NO_CLAIMS);
+    const res = await proxy(
+      new NextRequest('http://localhost:3000/sign-in', {
+        headers: { 'x-nonce': 'planted', 'content-security-policy': "script-src 'nonce-planted'" },
+      }),
+    );
+    const policy = res.headers.get('content-security-policy') ?? '';
+    expect(policy).toMatch(POLICY);
+    expect(policy).not.toContain('planted');
+    expect(res.headers.get('x-middleware-request-x-nonce')).toBe(POLICY.exec(policy)![1]);
+    expect(res.headers.get('x-middleware-request-content-security-policy')).toBe(policy);
+  });
+
+  it('other pages and /api get no script policy from the gate', async () => {
+    for (const p of ['/', '/projects', '/api/profile', '/api/c/tok', '/invite/tok']) {
+      clientWith(async () => WITH_SUB);
+      const res = await call(p);
+      expect(res.headers.get('content-security-policy'), p).toBeNull();
+      expect(res.headers.get('x-middleware-request-x-nonce'), p).toBeNull();
+    }
+  });
+});

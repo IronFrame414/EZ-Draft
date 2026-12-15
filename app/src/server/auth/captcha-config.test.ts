@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { en } from '../messages/catalogs/en';
 import { es } from '../messages/catalogs/es';
 import {
+  DEV_CAPTCHA_HEADER,
   TURNSTILE_SCRIPT_URL,
   TURNSTILE_TEST_SITE_KEY,
   TURNSTILE_VERIFY_URL,
@@ -69,5 +70,27 @@ describe('EZD-2103 sign-up security check config', () => {
       expect(signUpCaptcha({ VERCEL_ENV, TURNSTILE_SITE_KEY: '0xSITE' })).toEqual({ mode: 'closed' });
       expect(signUpCaptcha({ VERCEL_ENV, TURNSTILE_SECRET_KEY: '0xSECRET' })).toEqual({ mode: 'closed' });
     }
+  });
+});
+
+// EZD-2107 (AC-EZD-2107-2; Q-0243): the browser test's switch that turns the widget on at /sign-in and /sign-up.
+describe('EZD-2107 the test switch for the security check', () => {
+  const TEST = { siteKey: '1x00000000000000000000AA', scriptUrl: TURNSTILE_SCRIPT_URL };
+
+  it("the header value '1' turns the widget on with Cloudflare's test key, locally only", () => {
+    expect(DEV_CAPTCHA_HEADER).toBe('x-ezd-dev-captcha');
+    expect(captchaConfig({}, '1')).toEqual(TEST);
+    expect(captchaConfig({ TURNSTILE_SITE_KEY: ' ' }, '1')).toEqual(TEST);
+    expect(captchaConfig({ VERCEL_ENV: 'development' }, '1')).toEqual(TEST);
+    expect(captchaConfig({ VERCEL_ENV: 'production' }, '1')).toBeNull();
+    expect(captchaConfig({ VERCEL_ENV: 'preview' }, '1')).toBeNull();
+  });
+
+  it('any other value, or none, changes nothing; a set site key always wins', () => {
+    for (const v of [null, '', '0', 'true', '11']) expect(captchaConfig({}, v)).toBeNull();
+    expect(captchaConfig({ TURNSTILE_SITE_KEY: '0xAB' }, '1')).toEqual({
+      siteKey: '0xAB',
+      scriptUrl: TURNSTILE_SCRIPT_URL,
+    });
   });
 });

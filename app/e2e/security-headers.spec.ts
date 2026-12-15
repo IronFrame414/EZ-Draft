@@ -44,10 +44,17 @@ test.describe('EZD-1930 security headers', () => {
   });
 
   test('EZD-1930 B1 pages and /api answers carry the security headers', async ({ page }) => {
+    // EZD-2107: /sign-in now answers with the script policy as well (ezd-2107-script-policy.spec.ts), so the HTML
+    // page read here is /terms, which keeps the site-wide policy.
+    const terms = await page.request.get('/terms');
+    expect(terms.status()).toBe(200);
+    expect(terms.headers()['content-type']).toContain('text/html');
+    expectSecurityHeaders(terms);
     const signIn = await page.request.get('/sign-in');
     expect(signIn.status()).toBe(200);
-    expect(signIn.headers()['content-type']).toContain('text/html');
-    expectSecurityHeaders(signIn);
+    expect(signIn.headers()['content-security-policy']).toContain(CSP);
+    expect(signIn.headers()['x-content-type-options']).toBe('nosniff');
+    expect(signIn.headers()['permissions-policy']).toBe(PERMISSIONS);
 
     const health = await page.request.get('/api/health');
     expectSecurityHeaders(health);

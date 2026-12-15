@@ -16,7 +16,17 @@
 // (where the office layout shows the paywall) and /api is refused 403 billing_inactive, except the billing routes.
 // A failed read passes the request (billing never locks a company out by mistake). Billing off: no read.
 // EZD-1202: a client link page (/c/<token>) answers no-store, no-referrer and noindex (CLIENT_PAGE_HEADERS).
+// EZD-2107 (audit 2026-12-11 X6): the client link page, /sign-in and the sign-up pages get a script policy with a
+// per-request nonce (lib/script-policy.ts). The policy and the nonce are put on the request before anything else,
+// so Next writes the nonce on its script tags, and the policy is on every answer for those paths, a redirect too.
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+  CSP_HEADER,
+  NONCE_HEADER,
+  hasScriptPolicy,
+  newNonce,
+  scriptPolicy,
+} from './lib/script-policy';
 import { HOST_COOKIE_PREFIX, isForwardedHttps, isSessionCookieName } from './lib/auth/cookie-names';
 import { signedOutCookieName } from './lib/auth/device-sign-out';
 import { refuseDevPath } from './server/dev-gate';
@@ -113,8 +123,19 @@ function signedOutMarked(request: NextRequest): NextResponse | null {
   return result;
 }
 
+/** Makes the request's nonce and names it, and its policy, on the request (what the page render reads). */
+function nonceFor(request: NextRequest): string {
+  const nonce = newNonce();
+  request.headers.set(NONCE_HEADER, nonce);
+  request.headers.set(CSP_HEADER, scriptPolicy(nonce));
+  return nonce;
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  let policy: string | null = null;
+  if (hasScriptPolicy(request.nextUrl.pathname)) policy = scriptPolicy(nonceFor(request));
   const result = await gate(request);
+  if (policy !== null) result.headers.set(CSP_HEADER, policy);
   if (isClientLinkPath(request.nextUrl.pathname)) {
     for (const [name, value] of Object.entries(CLIENT_PAGE_HEADERS))
       result.headers.set(name, value);
