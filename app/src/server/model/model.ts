@@ -30,6 +30,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { LoadedObject, ModelLoad } from '../../lib/outbox/model-api';
 import { effectiveDefaults } from '../../lib/defaults/values';
+import { projectEdition } from '../../lib/code-edition/edition-rules';
 import { loadTenantDefaults, projectCopyOf } from '../defaults/defaults';
 import { planScaleFromSettings, type PlanScale } from '../../lib/plan/plan-scale';
 import { phaseViewOf, type PhaseView } from '../../lib/plan/phase-view';
@@ -493,11 +494,13 @@ export async function loadModel(
   };
 
   // EZD-223: the viewer's own iPad drawing setting rides with the load for the Sketch tool.
-  const [project, lock, firstPage, firstDeleted, me, companyDefaults, lastSent, cleanupDue, lastIssued] =
+  const [project, lock, firstPage, firstDeleted, me, companyDefaults, lastSent, cleanupDue, lastIssued, tenant] =
     await Promise.all([
       client
         .from('project')
-        .select('id, name, tenant_id, settings, phase_default, customer!project_customer_fk(name)')
+        .select(
+          'id, name, tenant_id, settings, phase_default, code_edition, permit_application_date, created_at, customer!project_customer_fk(name)',
+        )
         .eq('id', projectId)
         .maybeSingle(),
       // EZD-125 (Q-0697 03 "every lock read"): through read_edit_lock, so opening a project applies an expired
@@ -535,8 +538,11 @@ export async function loadModel(
         .order('rev_no', { ascending: false })
         .limit(1)
         .maybeSingle(),
+      // EZD-2118 (Q-0765): the company's code edition default, for a project with no edition of its own.
+      client.from('tenant').select('code_edition').maybeSingle(),
     ]);
   if (project.error) throw project.error;
+  if (tenant.error) throw tenant.error;
   if (cleanupDue.error) throw cleanupDue.error;
   if (lastSent.error) throw lastSent.error;
   if (lastIssued.error) throw lastIssued.error;
@@ -614,5 +620,10 @@ export async function loadModel(
     invalid,
     numberHighs,
     defaults: effectiveDefaults(companyDefaults, projectCopyOf(project.data.settings)),
+    // EZD-2118 (Q-0765): the edition the code check runs with (server/code-check/check-run.ts), for the status bar.
+    codeEdition: projectEdition(project.data.code_edition, tenant.data?.code_edition ?? null, {
+      permitDate: project.data.permit_application_date,
+      createdAt: project.data.created_at,
+    }),
   };
 }

@@ -14,6 +14,7 @@ import { SCREEN_MESSAGES } from '../../server/messages/screen-prefixes';
 import { deleteItem, fetchItemDetail, saveItemDetail } from './add-product-client';
 import { changedEdit, detailDraft, detailMoney, editField, itemEdit } from './add-product-fields';
 import { CatalogDrawerView, type CatalogDrawerProps } from './CatalogDrawer';
+import { FieldRows } from './FieldRows';
 import { ItemDetailCardView, type ItemDetailCardViewProps } from './ItemDetailCard';
 
 const PREFIXES: readonly string[] = SCREEN_MESSAGES['catalog-drawer'];
@@ -251,5 +252,70 @@ describe('EZD-1607 item detail', () => {
       `DELETE /api/catalog/${ID}`,
     ]);
     expect(calls[1]!.body).toEqual({ isStandardSpec: true });
+  });
+});
+
+// EZD-2117 (AC-EZD-2117-1 "the item detail shows an Open link"; -2 "shows on the item card"; assumptions EZD-1601 Settled
+// "Card content": "Thumbnail (thumb_path; with none, a line drawing for the group"): the stored spec sheet's Open link,
+// a refused file's line, the card's own thumbnail and a save whose files were not kept. Wording: vault/build/assumptions/
+// EZD-2117.md (for Josh).
+describe('EZD-2117 item detail files', () => {
+  const SHEET = 'http://127.0.0.1:54321/storage/v1/object/sign/media/t/tenant/catalog/items/i/u.pdf?token=x';
+
+  it('the Spec sheet row opens the stored file in a new tab; with none there is no link', () => {
+    const html = card({ item: { ...DETAIL, specSheetUrl: SHEET } });
+    const link = tag(html, 'add-product-open-specSheet');
+    expect(link).toContain(`href="${SHEET.replace(/&/g, '&amp;')}"`);
+    expect(link).toContain('target="_blank"');
+    expect(link).toContain('rel="noopener noreferrer"');
+    expect(text(html)).toContain('|Open|');
+    expect(tag(card(), 'add-product-open-specSheet')).toBeNull();
+    expect(tag(card({ item: { ...DETAIL, specSheetUrl: SHEET } }), 'add-product-open-texture')).toBeNull();
+  });
+
+  it('a save whose files were not kept says so', () => {
+    expect(text(card({ failed: 'files' }))).toContain('|Changes saved, but the chosen files weren&#x27;t. Choose them again.|');
+  });
+
+  it('a card with a thumbnail link shows that picture; without one, the line drawing', () => {
+    const html = wrap(
+      <CatalogDrawerView
+        catalog={{
+          items: [{ ...FAUCET, thumbUrl: 'http://s/thumb.webp' }, SINK],
+          library: { name: 'Worth Properties', sharedWith: 4 },
+          recentlyAddedWindow: 30,
+        }}
+        projectId={null}
+        onClose={() => {}}
+        now={new Date('2026-12-05T00:00:00Z')}
+      />,
+    );
+    const thumbs = html.match(/data-testid="catalog-drawer-card-thumb"/g) ?? [];
+    expect(thumbs).toHaveLength(1);
+    expect(tag(html, 'catalog-drawer-card-thumb')).toContain('src="http://s/thumb.webp"');
+  });
+});
+
+describe('EZD-2117 refused files', () => {
+  it('a refused file says why in its row (AC-EZD-2117-1: a file over the limit or of another type)', () => {
+    const rows = (problems: NonNullable<Parameters<typeof FieldRows>[0]['files']>['problems']) =>
+      text(
+        wrap(
+          <FieldRows
+            confidence={{}}
+            draft={detailDraft(DETAIL)}
+            money={detailMoney(DETAIL)}
+            onDraft={() => {}}
+            pickSpecSheet={() => {}}
+            pickTexture={() => {}}
+            files={{ problems }}
+          />,
+        ),
+      );
+    expect(rows({ specSheet: 'type' })).toContain('|Choose a PDF file.|');
+    expect(rows({ specSheet: 'size' })).toContain('|Choose a PDF of 50 MB or less.|');
+    expect(rows({ texture: 'type' })).toContain('|Choose a JPEG, PNG or WebP picture.|');
+    expect(rows({ texture: 'size' })).toContain('|Choose a picture of 4 MB or less.|');
+    expect(rows({})).not.toContain('Choose a');
   });
 });

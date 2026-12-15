@@ -137,7 +137,10 @@ export const feature: EditorFeature = {
     );
   },
   statusStart: (ctx) =>
-    ctx.ready === undefined ? null : <LazyElectricalStatus store={ctx.ready.session.store} />,
+    ctx.ready === undefined ? null : (
+      // EZD-2118: the defaults carry the project's code edition.
+      <LazyElectricalStatus store={ctx.ready.session.store} projectDefaults={ctx.defaults} />
+    ),
   planLayer: (ctx) => (ctx.ready?.coarse === false ? deviceTools(ctx) : null),
   stateRow: (ctx) => (ctx.ready?.coarse === true ? deviceTools(ctx) : null),
 };

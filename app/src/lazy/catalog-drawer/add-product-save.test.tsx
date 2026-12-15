@@ -145,12 +145,15 @@ describe('EZD-1606 saveCatalogItem', () => {
   it('posts the project, the box and the item without the chosen files, and returns the saved item', async () => {
     const calls: { url: string; init: RequestInit }[] = [];
     const withFiles: NewCatalogItem = { ...item, specSheet: new File(['%PDF'], 'spec.pdf'), texture: null };
+    // EZD-2117: the chosen files follow the item save (add-product-client.test.ts); this stub refuses them, so the item
+    // is saved and the spec sheet is named as not kept.
     const answer = await saveCatalogItem('p1', false, withFiles, (async (url: string, init: RequestInit) => {
       calls.push({ url, init });
+      if (url !== '/api/catalog') return new Response(null, { status: 404 });
       return new Response(JSON.stringify({ item: saved }), { status: 201 });
     }) as typeof fetch);
-    expect(answer).toEqual({ item: saved });
-    expect(calls).toHaveLength(1);
+    expect(answer).toEqual({ item: saved, filesFailed: ['specSheet'] });
+    expect(calls.map((c) => c.url)).toEqual(['/api/catalog', `/api/catalog/${saved.id}/spec-sheet`]);
     expect(calls[0]!.url).toBe('/api/catalog');
     expect(calls[0]!.init.method).toBe('POST');
     const body = JSON.parse(calls[0]!.init.body as string) as {

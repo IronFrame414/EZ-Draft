@@ -12,7 +12,11 @@ export const CASES: readonly MoneyCaseEntry[] = [
     method: 'POST',
     load: () => import('../../../../../../src/app/api/projects/[id]/exports/route'),
     request: async (env) => ({
-      ...(await sendJson('POST', `/api/projects/${env.projectId}/exports`, { set: 'permit' })()),
+      ...(await sendJson('POST', `/api/projects/${env.projectId}/exports`, {
+        // EZD-2119: a PDF export carries the Q-0209 tick, as the app sends it.
+        acknowledged: true,
+        set: 'permit',
+      })()),
       params: { id: env.projectId },
     }),
     expectStatus: 202,

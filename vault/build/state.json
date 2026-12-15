@@ -943,7 +943,12 @@
     "EZD-2115",
     "EZD-2111",
     "EZD-2113",
-    "EZD-2116"
+    "EZD-2116",
+    "EZD-2119",
+    "EZD-2117",
+    "EZD-2118",
+    "EZD-2121",
+    "EZD-2120"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5869,6 +5874,46 @@
       "ts": "2026-12-15T15:04:11Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2119",
+      "title": "The exports route refuses a PDF export without the responsibility tick",
+      "commit": "199e6a19d",
+      "ts": "2026-12-15T17:01:09Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2117",
+      "title": "Catalog items keep their spec sheet PDF and texture or photo file",
+      "commit": "8fae28aa1",
+      "ts": "2026-12-15T18:03:19Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2118",
+      "title": "The Electrical status bar and the title block show the project's own code edition",
+      "commit": "1d9380ec9",
+      "ts": "2026-12-15T19:06:02Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2121",
+      "title": "The Projects list shows the projects opened on this device when offline",
+      "commit": "ca87d2073",
+      "ts": "2026-12-15T21:05:47Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2120",
+      "title": "Deleting a saved view warns when a render or a client gallery uses it",
+      "commit": "9e912e1d4",
+      "ts": "2026-12-15T22:44:53Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6023,7 +6068,10 @@
     "EZD-2102": 1,
     "EZD-2115": 1,
     "EZD-2109": 1,
-    "EZD-2106": 1
+    "EZD-2106": 1,
+    "EZD-2118": 1,
+    "EZD-2120": 1,
+    "EZD-2122": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6759,47 +6807,65 @@
       "reason": "check red after a review fix",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2118": {
+      "ts": "2026-12-15T16:02:02Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-2120": {
+      "ts": "2026-12-15T19:54:40Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-opus-5-5"
+    },
+    "EZD-2122": {
+      "ts": "2026-12-15T21:56:59Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2118": {
-      "lane": 2,
-      "title": "The Electrical status bar and the title block show the project's own code edition",
-      "started": "2026-12-15T13:48:38Z",
-      "develop": "f6a2d0883",
-      "model": "claude-opus-5-5",
+    "EZD-2124": {
+      "lane": 3,
+      "title": "Fix: a photo pin on the field plan has an invisible tap area at least 44 px across at the opening zoom on a phone",
+      "started": "2026-12-15T21:05:56Z",
+      "develop": "e08b8fecd",
+      "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 64603,
+          "pgid": 41455,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 40243,
+          "pgid": 86890,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 53786,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2117": {
-      "lane": 3,
-      "title": "Catalog items keep their spec sheet PDF and texture or photo file",
-      "started": "2026-12-15T14:28:29Z",
-      "develop": "3ccfa65ff",
-      "model": "claude-opus-5-5",
+    "EZD-2122": {
+      "lane": 1,
+      "title": "Fix: phone pages ask iOS for the safe-area insets, and the field pack tab bar, bottom sheets, 3D viewer and phone header clear the home bar and notch",
+      "started": "2026-12-15T21:57:48Z",
+      "develop": "55687947d",
+      "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 16715,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 66913,
+          "pgid": 9053,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-15T13:48:38Z",
+  "advisories_checked_at": "2026-12-15T19:55:33Z",
   "hold": {},
-  "perf_trend_at": "2026-12-14T15:29:54Z",
+  "perf_trend_at": "2026-12-15T16:02:49Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",

@@ -163,6 +163,9 @@ export type DrawerItem = Omit<CatalogItem, 'category'> & {
   createdAt: string;
   isStandardSpec: boolean;
   thumbPath: string | null;
+  // EZD-2117 (assumptions EZD-1601 Settled "Card content": "Thumbnail (thumb_path; with none, a line drawing ...)"): a
+  // short-lived signed link to thumb_path, present when the item has one the read could sign.
+  thumbUrl?: string | null;
   projectId: string | null;
   sellPrice?: number | null;
   // EZD-1608 (vault/build/assumptions/EZD-1608.md Settled "Pending results and Accept / Reject": "Accepting discontinued
@@ -205,6 +208,9 @@ export type ItemDetail = DrawerItem & {
   // a short-lived signed link to the item's texture_path, which the 3D scene draws on the objects that use the item
   // (the thumbnail when there is none). Always sent by the server; null when the item has no texture.
   textureUrl?: string | null;
+  // EZD-2117 (S09 Controls "Spec sheet PDF is a file upload"; AC-EZD-2117-1): a short-lived signed link to the stored
+  // spec sheet (the item detail's Open link); null when the item has none.
+  specSheetUrl?: string | null;
 };
 
 // The fields an item detail save may change (PATCH /api/catalog/[id]); money keys only as the member's switches allow.
@@ -240,10 +246,45 @@ export function drawerItemOf(detail: ItemDetail): DrawerItem {
     installSpecs: _i,
     aiConfidence: _c,
     markupPct: _m,
-    thumbUrl: _t,
     textureUrl: _x,
+    specSheetUrl: _p,
     ...item
   } = detail;
-  void [_s, _l, _a, _u, _i, _c, _m, _t, _x];
+  void [_s, _l, _a, _u, _i, _c, _m, _x, _p];
   return item;
+}
+
+// EZD-2117 (S09 Controls "Spec sheet PDF is a file upload", "Texture/photo for rendering"; S09 Decision 9;
+// vault/build/assumptions/EZD-1605.md Settled "Spec sheet PDF storage": "application/pdf with the SOURCE_MAX_BYTES limit
+// for PDFs (images keep 4,000,000 bytes)"): the files an item keeps, checked in the browser when chosen and again on
+// the server. The kind is read from the file's first bytes.
+export const SPEC_SHEET_MAX_BYTES = 52_428_800;
+export const TEXTURE_MAX_BYTES = 4_000_000;
+export const SPEC_SHEET_ACCEPT = 'application/pdf,.pdf';
+export const TEXTURE_ACCEPT = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
+export type ItemFileKind = 'specSheet' | 'texture';
+export type ItemFileProblem = 'type' | 'size';
+export type TextureType = 'image/png' | 'image/jpeg' | 'image/webp';
+
+const startsWith = (head: Uint8Array, bytes: readonly number[], at = 0): boolean =>
+  head.length >= at + bytes.length && bytes.every((b, i) => head[at + i] === b);
+
+/** A PDF starts "%PDF-". */
+export function isPdfHead(head: Uint8Array): boolean {
+  return startsWith(head, [0x25, 0x50, 0x44, 0x46, 0x2d]);
+}
+
+/** The picture type of a PNG, JPEG or WebP by its first bytes, else null. */
+export function textureTypeOf(head: Uint8Array): TextureType | null {
+  if (startsWith(head, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'image/png';
+  if (startsWith(head, [0xff, 0xd8, 0xff])) return 'image/jpeg';
+  if (startsWith(head, [0x52, 0x49, 0x46, 0x46]) && startsWith(head, [0x57, 0x45, 0x42, 0x50], 8)) return 'image/webp';
+  return null;
+}
+
+/** Why a chosen file cannot be kept (wrong kind first, then too big), or null when it can. */
+export function itemFileProblem(kind: ItemFileKind, size: number, head: Uint8Array): ItemFileProblem | null {
+  if (kind === 'specSheet' ? !isPdfHead(head) : textureTypeOf(head) === null) return 'type';
+  if (!(size >= 1) || size > (kind === 'specSheet' ? SPEC_SHEET_MAX_BYTES : TEXTURE_MAX_BYTES)) return 'size';
+  return null;
 }

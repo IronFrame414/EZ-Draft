@@ -9,6 +9,7 @@ import type { PlanScale } from '../plan/plan-scale';
 import type { PhaseView } from '../plan/phase-view';
 import type { IpadDrawing } from '../profile/profile';
 import type { EffectiveDefaults } from '../defaults/values';
+import type { CodeEdition } from '../code-edition/edition-rules';
 
 export type ObjectValue = { type: string; schemaVersion: number; data: Record<string, unknown> };
 
@@ -43,6 +44,9 @@ export type ModelLoad = {
   numberHighs: NumberHighs;
   // EZD-116 (Q-0697 03): the effective defaults: the project's copy over the company values over the registry.
   defaults?: EffectiveDefaults;
+  // EZD-2118 (Q-0765): the project's code edition, the one the code check runs with (its own, else the company
+  // default for its dates). Missing on a device copy stored before it; the editor then shows the v1 default.
+  codeEdition?: CodeEdition;
   // EZD-1403: set only on the device's stored copy, answered with no network, when this person held the lock at
   // the last online open (lib/pwa/project-cache.ts); `lockEpoch` is then that lock's epoch.
   offlineHeld?: boolean;

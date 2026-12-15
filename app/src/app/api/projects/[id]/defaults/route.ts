@@ -2,6 +2,7 @@
 // open editor, re-read on the project channel resync. Order as the model load route: 401, 403 (no View
 // projects), 404 (a malformed id or a project out of scope), then the project's copy over the company values
 // over the registry defaults, read under the member's session (another company's project reads as none).
+// EZD-2118 (Q-0765): with them the project's code edition, picked as the code check picks it.
 import { z } from 'zod';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
 import { endedSessionResponse } from '../../../../../server/auth/ended-session';
@@ -9,6 +10,7 @@ import { loadTenantDefaults, projectCopyOf } from '../../../../../server/default
 import { reportRouteFailure } from '../../../../../server/errors/route-failure';
 import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
 import { effectiveDefaults } from '../../../../../lib/defaults/values';
+import { projectEdition } from '../../../../../lib/code-edition/edition-rules';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,14 +33,27 @@ export async function GET(
     if (denied) return denied;
 
     const client = createSessionClient();
-    const [project, stored] = await Promise.all([
-      client.from('project').select('settings').eq('id', id).maybeSingle(),
+    const [project, stored, tenant] = await Promise.all([
+      client
+        .from('project')
+        .select('settings, code_edition, permit_application_date, created_at')
+        .eq('id', id)
+        .maybeSingle(),
       loadTenantDefaults(client),
+      client.from('tenant').select('code_edition').maybeSingle(),
     ]);
     if (project.error) throw project.error;
+    if (tenant.error) throw tenant.error;
     if (project.data === null) return fail(404, 'project_not_found');
     return Response.json(
-      { defaults: effectiveDefaults(stored, projectCopyOf(project.data.settings)) },
+      {
+        defaults: effectiveDefaults(stored, projectCopyOf(project.data.settings)),
+        // EZD-2118 (Q-0765): the edition the code check runs with, so the status bar follows a date change.
+        edition: projectEdition(project.data.code_edition, tenant.data?.code_edition ?? null, {
+          permitDate: project.data.permit_application_date,
+          createdAt: project.data.created_at,
+        }),
+      },
       { status: 200, headers },
     );
   } catch (e) {

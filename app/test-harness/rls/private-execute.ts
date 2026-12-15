@@ -47,6 +47,11 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
     },
     { fn: 'private.can_see_project(uuid)', reason: ONE_OFF },
     {
+      fn: 'private.catalog_file_upload_allowed(text, text)',
+      reason:
+        'Called by the media catalog file insert policy as the uploading or signing member: company, own Edit catalog switch, a listed item they can see (EZD-2117).',
+    },
+    {
       fn: 'private.field_photo_upload_allowed(text)',
       reason: 'Called by the media field photo insert policy as the signing member (EZD-1402).',
     },

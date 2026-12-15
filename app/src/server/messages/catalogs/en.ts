@@ -1106,6 +1106,11 @@ export const en = {
   'office.scene3d_layers.views.delete': 'Delete',
   'office.scene3d_layers.views.delete_title': 'Delete "{name}"?',
   'office.scene3d_layers.views.delete_message': 'The saved view is removed for everyone on this project.',
+  // EZD-2120: the warning when renders use the view (wording row in vault/build/assumptions/EZD-2120.md).
+  'office.scene3d_layers.views.delete_in_use': {
+    one: '{count} render uses this view. It keeps its camera and stays in any client gallery.',
+    other: '{count} renders use this view. They keep their camera and stay in any client gallery.',
+  },
   // EZD-1106: the Render tab's Step 1 (S08; board S08Render; wording rows in vault/build/assumptions/EZD-1106.md).
   'office.render_setup.steps': 'Render steps',
   'office.render_setup.step.angle': 'Angle',
@@ -4898,6 +4903,14 @@ export const en = {
   // EZD-1606: the card footer's Save to company library (board S09Catalog) and a failed save (wording for Josh).
   'office.add_product.library': 'Save to company library',
   'office.add_product.save_failed': "Couldn't save the item. Try again.",
+  // EZD-2117: the spec sheet's Open link, a refused file and files not kept after a save (wording for Josh).
+  'office.add_product.open_file': 'Open',
+  'office.add_product.file_problem.spec_sheet_type': 'Choose a PDF file.',
+  'office.add_product.file_problem.spec_sheet_size': 'Choose a PDF of 50 MB or less.',
+  'office.add_product.file_problem.texture_type': 'Choose a JPEG, PNG or WebP picture.',
+  'office.add_product.file_problem.texture_size': 'Choose a picture of 4 MB or less.',
+  'office.add_product.files_failed': "The item was saved, but its files weren't. Choose them again in the item detail.",
+  'office.catalog_drawer.detail.files_failed': "Changes saved, but the chosen files weren't. Choose them again.",
   // EZD-404 (board S04Cabinets; S04 Layout, States; vault/build/assumptions.md EZD-404 wording): the cabinet run screen.
   'office.cabinets.region': 'Cabinet run',
   'office.cabinets.boxes': { one: '{count} box', other: '{count} boxes' },
@@ -5320,6 +5333,7 @@ export const en = {
   'office.electrical.status.service_calc': '{amps}A · {calc}A calc',
   'office.electrical.status.code': 'Code',
   'office.electrical.status.code.fbc9_nec2023': 'NEC 2023 · FBC 9th ed.',
+  'office.electrical.status.code.fbc8_nec2020': 'NEC 2020 · FBC 8th ed.',
   // EZD-602: the device toolbar and the device right-click menu (board S06Electrical; S06 Controls; assumptions EZD-602).
   'office.electrical.toolbar': 'Device toolbar',
   'office.electrical.tool.receptacle': 'Receptacle',

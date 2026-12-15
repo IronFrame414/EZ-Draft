@@ -12,13 +12,31 @@
 // States "Offline ... Refresh prices disabled with a 'Needs connection' note"; vault/build/assumptions/EZD-1608.md Settled
 // rows): with `prices` (the open project's) the card shows the item's snapshot line under the image and, under the rows,
 // Refresh prices (Edit catalog) with the item's pending changes to accept or reject.
+// EZD-2117 (S09 Controls "Spec sheet PDF is a file upload", "Texture/photo for rendering"; AC-EZD-2117-1, -2): the Spec
+// sheet row shows an Open link to the stored file; a picked Spec sheet PDF or Texture/photo is checked at once (its row
+// says why one is refused) and sent with Save changes; a file not kept leaves a line saying so.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/icon/Icon';
-import { PHOTO_ACCEPT } from '../../lib/assistant/photo-rules';
-import { drawerItemOf, type DrawerItem, type ItemDetail } from '../../lib/catalog/catalog';
+import {
+  drawerItemOf,
+  SPEC_SHEET_ACCEPT,
+  TEXTURE_ACCEPT,
+  type DrawerItem,
+  type ItemDetail,
+  type ItemFileKind,
+  type ItemFileProblem,
+} from '../../lib/catalog/catalog';
 import { useT } from '../../lib/messages';
 import { useOnline } from '../../lib/network';
-import { deleteItem, fetchItemDetail, saveItemDetail } from './add-product-client';
+import {
+  checkItemFile,
+  deleteItem,
+  fetchItemDetail,
+  saveItemDetail,
+  saveItemFiles,
+  type ItemFiles,
+  type UploadFn,
+} from './add-product-client';
 import { canAdd, changedEdit, detailDraft, detailMoney, type FieldDraft } from './add-product-fields';
 import { FieldRows } from './FieldRows';
 import { RefreshPrices, SnapshotLine, type PriceChecksState } from './PriceChecks';
@@ -34,7 +52,8 @@ export type ItemDetailCardViewProps = {
   onDelete: () => void;
   // A save or Delete running, and the last one that failed.
   busy?: boolean;
-  failed?: 'save' | 'delete' | null;
+  // EZD-2117: `files`: the fields saved but a chosen file was not kept.
+  failed?: 'save' | 'delete' | 'files' | null;
   // EZD-1608: the open project's snapshots and checks, and the browser's connection.
   prices?: PriceChecksState | null;
   online?: boolean;
@@ -58,6 +77,7 @@ export function ItemDetailCardView({
   const [draft, setDraft] = useState<FieldDraft>(() => detailDraft(item));
   const [dirty, setDirty] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [fileProblems, setFileProblems] = useState<Partial<Record<ItemFileKind, ItemFileProblem>>>({});
   // Save changes pressed: its answer starts the fields again. A star's answer keeps edits not saved yet.
   const [saving, setSaving] = useState(false);
   const [shown, setShown] = useState(item);
@@ -75,6 +95,12 @@ export function ItemDetailCardView({
   const edit = (next: FieldDraft) => {
     setDraft(next);
     setDirty(true);
+  };
+  const pickedFile = (kind: ItemFileKind, file: File) => {
+    void checkItemFile(kind, file).then((problem) => {
+      setFileProblems((p) => ({ ...p, [kind]: problem ?? undefined }));
+      if (problem === null) edit({ ...draft, [kind]: file });
+    });
   };
   const ready = canEdit && dirty && !busy && canAdd(draft, money);
   const sub = item.subcategory;
@@ -134,32 +160,35 @@ export function ItemDetailCardView({
             onDraft={edit}
             pickSpecSheet={() => specInput.current?.click()}
             pickTexture={() => textureInput.current?.click()}
+            files={{ specSheetUrl: item.specSheetUrl ?? null, problems: fileProblems }}
           />
         </fieldset>
         <input
           ref={specInput}
           type="file"
-          accept="application/pdf"
+          accept={SPEC_SHEET_ACCEPT}
           className={styles.fileInput}
+          data-testid="item-detail-input-specSheet"
           tabIndex={-1}
           aria-hidden="true"
           onChange={(e) => {
             const file = e.target.files?.[0] ?? null;
             e.target.value = '';
-            if (file !== null) edit({ ...draft, specSheet: file });
+            if (file !== null) pickedFile('specSheet', file);
           }}
         />
         <input
           ref={textureInput}
           type="file"
-          accept={PHOTO_ACCEPT}
+          accept={TEXTURE_ACCEPT}
           className={styles.fileInput}
+          data-testid="item-detail-input-texture"
           tabIndex={-1}
           aria-hidden="true"
           onChange={(e) => {
             const file = e.target.files?.[0] ?? null;
             e.target.value = '';
-            if (file !== null) edit({ ...draft, texture: file });
+            if (file !== null) pickedFile('texture', file);
           }}
         />
         {prices !== null ? (
@@ -175,7 +204,13 @@ export function ItemDetailCardView({
         <footer className={styles.footer} data-testid="item-detail-footer">
           {failed !== null ? (
             <p className={styles.footerError} data-testid="item-detail-failed" role="alert">
-              {t(failed === 'save' ? 'office.add_product.save_failed' : 'office.catalog_drawer.detail.delete_failed')}
+              {t(
+                failed === 'save'
+                  ? 'office.add_product.save_failed'
+                  : failed === 'files'
+                    ? 'office.catalog_drawer.detail.files_failed'
+                    : 'office.catalog_drawer.detail.delete_failed',
+              )}
             </p>
           ) : null}
           {confirming ? (
@@ -251,6 +286,8 @@ export type ItemDetailCardProps = {
   // EZD-1608: the open project's snapshots and checks; the browser's connection (tests pass it).
   prices?: PriceChecksState | null;
   online?: boolean;
+  // EZD-2117: tests pass the Storage upload of a spec sheet; the app uses lib/storage/upload.ts.
+  upload?: UploadFn;
 };
 
 export function ItemDetailCard({
@@ -262,6 +299,7 @@ export function ItemDetailCard({
   fetchFn,
   prices = null,
   online: onlineProp,
+  upload,
 }: ItemDetailCardProps) {
   const browserOnline = useOnline();
   const online = onlineProp ?? browserOnline;
@@ -270,7 +308,7 @@ export function ItemDetailCard({
     null,
   );
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<'save' | 'delete' | null>(null);
+  const [failed, setFailed] = useState<'save' | 'delete' | 'files' | null>(null);
   useEffect(() => {
     let live = true;
     void fetchItemDetail(itemId, fetchFn).then((answer) => {
@@ -282,20 +320,30 @@ export function ItemDetailCard({
     };
   }, [itemId, fetchFn]);
   const save = useCallback(
-    (edit: Parameters<typeof saveItemDetail>[1]) => {
+    (edit: Parameters<typeof saveItemDetail>[1], files?: ItemFiles) => {
       setBusy(true);
       setFailed(null);
-      void saveItemDetail(itemId, edit, fetchFn).then((answer) => {
-        setBusy(false);
+      void saveItemDetail(itemId, edit, fetchFn).then(async (answer) => {
         if (!('item' in answer)) {
+          setBusy(false);
           setFailed('save');
           return;
         }
-        setState({ itemId, item: answer.item });
-        onChanged?.(drawerItemOf(answer.item));
+        let item = answer.item;
+        let filesFailed = false;
+        // EZD-2117: then the chosen files.
+        if (files !== undefined && (files.specSheet !== null || files.texture !== null)) {
+          const sent = await saveItemFiles(itemId, files, fetchFn, upload);
+          if (sent.item !== null) item = sent.item;
+          filesFailed = sent.failed.length > 0;
+        }
+        setBusy(false);
+        setState({ itemId, item });
+        if (filesFailed) setFailed('files');
+        onChanged?.(drawerItemOf(item));
       });
     },
-    [itemId, fetchFn, onChanged],
+    [itemId, fetchFn, onChanged, upload],
   );
   const remove = useCallback(() => {
     setBusy(true);
@@ -347,7 +395,7 @@ export function ItemDetailCard({
       onSave={(draft) => {
         // Only the fields the user changed (changedEdit); untouched columns are never written back.
         const edit = changedEdit(current.item, draft);
-        if (edit !== null) save(edit);
+        if (edit !== null) save(edit, { specSheet: draft.specSheet, texture: draft.texture });
       }}
       onDelete={remove}
       prices={prices}

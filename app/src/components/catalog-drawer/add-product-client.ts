@@ -8,7 +8,16 @@
 // EZD-1604: the Paste text and Screenshot reads start at their own routes and are followed the same way.
 import type { CatalogRead, CatalogReadOutput } from '../../lib/catalog/catalog-read';
 import type { ProjectHandle } from '../../lib/realtime/hub';
-import type { DrawerItem, ItemDetail, ItemEdit } from '../../lib/catalog/catalog';
+import {
+  drawerItemOf,
+  itemFileProblem,
+  type DrawerItem,
+  type ItemDetail,
+  type ItemEdit,
+  type ItemFileKind,
+  type ItemFileProblem,
+} from '../../lib/catalog/catalog';
+import type { SignedUpload, UploadOptions } from '../../lib/storage/upload';
 import type { NewCatalogItem } from './add-product-fields';
 
 export type Channel = Pick<ProjectHandle, 'on' | 'onResync' | 'ready'>;
@@ -118,19 +127,104 @@ export async function discardCatalogRead(readId: string, fetchFn: typeof fetch =
   }).catch(() => undefined);
 }
 
+// EZD-2117 (S09 Controls "Spec sheet PDF is a file upload", "Texture/photo for rendering"; AC-EZD-2117-1, -2): the
+// files an item keeps. A chosen file is checked when it is picked (its first bytes and size; the row says why one is
+// refused) and sent after the item is saved: the spec sheet straight to Storage with an upload URL the server signs
+// (POST then PUT /api/catalog/[id]/spec-sheet), the texture/photo to POST /api/catalog/[id]/texture. The upload code
+// loads only when a file is sent.
+export type ItemFiles = { specSheet: File | null; texture: File | null };
+export type UploadFn = (signed: SignedUpload, file: Blob, opts: UploadOptions) => Promise<unknown>;
+
+const defaultUpload: UploadFn = async (signed, file, opts) => {
+  const { uploadFile } = await import('../../lib/storage/upload');
+  return uploadFile(signed, file, opts);
+};
+
+/** Why a picked file cannot be kept, or null. */
+export async function checkItemFile(kind: ItemFileKind, file: Blob): Promise<ItemFileProblem | null> {
+  let head: Uint8Array;
+  try {
+    head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  } catch {
+    return 'type';
+  }
+  return itemFileProblem(kind, file.size, head);
+}
+
+async function sendSpecSheet(
+  itemId: string,
+  file: File,
+  fetchFn: typeof fetch,
+  upload: UploadFn,
+): Promise<ItemDetail | null> {
+  const base = `/api/catalog/${encodeURIComponent(itemId)}/spec-sheet`;
+  const json = { 'Content-Type': 'application/json' };
+  const started = await fetchFn(base, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: json,
+    body: JSON.stringify({ size: file.size }),
+  });
+  const body = (await started.json().catch(() => null)) as { upload?: SignedUpload } | null;
+  if (started.status !== 200 || !body?.upload) return null;
+  await upload(body.upload, file, { contentType: 'application/pdf' });
+  const done = await fetchFn(base, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: json,
+    body: JSON.stringify({ path: body.upload.path }),
+  });
+  const answer = (await done.json().catch(() => null)) as { item?: ItemDetail } | null;
+  return done.status === 200 && answer?.item ? answer.item : null;
+}
+
+async function sendTexture(itemId: string, file: File, fetchFn: typeof fetch): Promise<ItemDetail | null> {
+  const form = new FormData();
+  form.set('file', file, file.name);
+  const res = await fetchFn(`/api/catalog/${encodeURIComponent(itemId)}/texture`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    body: form,
+  });
+  const answer = (await res.json().catch(() => null)) as { item?: ItemDetail } | null;
+  return res.status === 200 && answer?.item ? answer.item : null;
+}
+
+/** Sends the chosen files of a saved item: the item as it stands after them (null when none was kept), and which failed. */
+export async function saveItemFiles(
+  itemId: string,
+  files: ItemFiles,
+  fetchFn: typeof fetch = fetch,
+  upload: UploadFn = defaultUpload,
+): Promise<{ item: ItemDetail | null; failed: ItemFileKind[] }> {
+  let item: ItemDetail | null = null;
+  const failed: ItemFileKind[] = [];
+  const steps: [ItemFileKind, File | null, () => Promise<ItemDetail | null>][] = [
+    ['specSheet', files.specSheet, () => sendSpecSheet(itemId, files.specSheet!, fetchFn, upload)],
+    ['texture', files.texture, () => sendTexture(itemId, files.texture!, fetchFn)],
+  ];
+  for (const [kind, file, send] of steps) {
+    if (file === null) continue;
+    const saved = await send().catch(() => null);
+    if (saved === null) failed.push(kind);
+    else item = saved;
+  }
+  return { item, failed };
+}
+
 // EZD-1606 (S09 Controls "Save to company library", "Add to catalog", "Add and place"): saves the card's item through
-// POST /api/catalog; `library` is the Save to company library box (off: this project only). The chosen Spec sheet PDF
-// and Texture/photo files are not sent (vault/build/assumptions/EZD-1606.md). 201 `{ item }`, else the route's code.
+// POST /api/catalog; `library` is the Save to company library box (off: this project only). 201 `{ item }`, else the
+// route's code. EZD-2117: then the chosen Spec sheet PDF and Texture/photo (saveItemFiles); the item is saved even when
+// a file is not kept, and `filesFailed` names those files.
 // EZD-1609: `projectId` null saves an item typed by hand on the company catalog page (company library, no read).
 export async function saveCatalogItem(
   projectId: string | null,
   library: boolean,
   item: NewCatalogItem,
   fetchFn: typeof fetch = fetch,
-): Promise<{ item: DrawerItem } | { failed: string }> {
-  const { specSheet: _spec, texture: _texture, ...fields } = item;
-  void _spec;
-  void _texture;
+  upload: UploadFn = defaultUpload,
+): Promise<{ item: DrawerItem; filesFailed?: ItemFileKind[] } | { failed: string }> {
+  const { specSheet, texture, ...fields } = item;
   let res: Response;
   try {
     res = await fetchFn('/api/catalog', {
@@ -143,8 +237,13 @@ export async function saveCatalogItem(
     return { failed: 'network' };
   }
   const body = (await res.json().catch(() => null)) as { item?: DrawerItem; error?: { code?: unknown } } | null;
-  if (res.status === 201 && body?.item && typeof body.item.id === 'string') return { item: body.item };
-  return { failed: typeof body?.error?.code === 'string' ? body.error.code : 'failed' };
+  if (res.status !== 201 || !body?.item || typeof body.item.id !== 'string') {
+    return { failed: typeof body?.error?.code === 'string' ? body.error.code : 'failed' };
+  }
+  if (specSheet === null && texture === null) return { item: body.item };
+  const files = await saveItemFiles(body.item.id, { specSheet, texture }, fetchFn, upload);
+  const saved = files.item === null ? body.item : drawerItemOf(files.item);
+  return files.failed.length === 0 ? { item: saved } : { item: saved, filesFailed: files.failed };
 }
 
 /** Calls `onAnswer` once when the job ends; returns the unsubscribe. */

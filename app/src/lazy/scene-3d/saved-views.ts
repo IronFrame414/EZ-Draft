@@ -126,7 +126,8 @@ export type SavedViews = {
   save(name: string): Promise<boolean>;
   rename(id: string, name: string): Promise<boolean>;
   overwrite(id: string): Promise<boolean>;
-  remove(id: string): Promise<boolean>;
+  // EZD-2120: a view that renders use is not deleted without force; it resolves { inUse: <render count> } instead.
+  remove(id: string, o?: { force?: boolean }): Promise<boolean | { inUse: number }>;
   go(id: string): void;
   subscribe(listener: () => void): () => void;
   dispose(): void;
@@ -277,8 +278,16 @@ export function createSavedViews(o: {
       set({ selected: view.id });
       return true;
     },
-    async remove(id) {
-      const r = await send(`${base}/${encodeURIComponent(id)}`, 'DELETE');
+    async remove(id, opts) {
+      const query = opts?.force === true ? '?force=1' : '';
+      const r = await send(`${base}/${encodeURIComponent(id)}${query}`, 'DELETE');
+      if (r !== null && r.status === 409) {
+        const body = (await json(r)) as { error?: { code?: unknown }; renders?: unknown } | null;
+        const n = body?.renders;
+        if (body?.error?.code === 'view_in_use' && typeof n === 'number' && Number.isInteger(n) && n > 0)
+          return { inUse: n };
+        return false;
+      }
       if (r === null || !r.ok) return false;
       set({
         views: state.views.filter((v) => v.id !== id),

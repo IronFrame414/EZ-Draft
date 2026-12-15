@@ -4,7 +4,9 @@
 // PATCH (Edit model, project scope, no lock): body { name } renames; body { camera, thumbnail } overwrites the camera
 // and its thumbnail (base64 WebP under 40,960 bytes, or null to keep none new); 200 { view }.
 // DELETE (Edit model): 200 { ok: true }. 404 view_not_found for a view that is not in the project.
-// The "a render or client gallery uses the view" warning comes with EZD-1101 (Settled pointer). Never stored.
+// EZD-2120 (S07 "Warn if a render or client gallery uses the view"): a DELETE of a view that renders use (a client
+// gallery shows render rows) answers 409 view_in_use with { renders: <count> } and deletes nothing; the same DELETE
+// with ?force=1 (the second press after the warning) deletes it, and each render keeps its camera. Never stored.
 import { z } from 'zod';
 import { endedSessionResponse } from '../../../../../../server/auth/ended-session';
 import { createSessionClient } from '../../../../../../server/auth/supabase-server';
@@ -119,11 +121,25 @@ export async function PATCH(request: Request, { params }: Ctx): Promise<Response
   }
 }
 
-export async function DELETE(_request: Request, { params }: Ctx): Promise<Response> {
+export async function DELETE(request: Request, { params }: Ctx): Promise<Response> {
   try {
     const g = await gate(params);
     if (g instanceof Response) return g;
-    const r = await deleteCameraView(createSessionClient(), { projectId: g.id, viewId: g.viewId });
+    const force = new URL(request.url).searchParams.get('force') === '1';
+    const r = await deleteCameraView(createSessionClient(), {
+      projectId: g.id,
+      viewId: g.viewId,
+      force,
+    });
+    if (!r.ok && r.code === 'view_in_use') {
+      return Response.json(
+        {
+          error: { code: 'view_in_use', message_key: 'office.scene3d_layers.views.delete_in_use' },
+          renders: r.renders,
+        },
+        { status: 409, headers },
+      );
+    }
     if (!r.ok) return refused(r.code);
     await reportIfFails('camera_view_deleted_emit_failed', () =>
       emit(

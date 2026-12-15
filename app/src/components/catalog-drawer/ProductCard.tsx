@@ -15,7 +15,10 @@
 // EZD-1608 (S09 Controls "Price snapshot indicator | Product card / item detail in project context"; vault/build/
 // assumptions/EZD-1608.md Settled "Price snapshot line", "Pending results and Accept / Reject"): in project context the card
 // shows the item's project snapshot line; a discontinued item shows the "Discontinued" tag and can still be placed.
-import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
+// EZD-2117 (assumptions EZD-1601 Settled "Card content": "Thumbnail (thumb_path; with none, a line drawing for the group");
+// AC-EZD-2117-2): a card whose item has a thumbnail link shows that picture (the found page image or the item's own
+// Texture/photo); with none, or when it cannot load, the group's line drawing.
+import { useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
 import { isCatalogCategory, sizeText, type CatalogCategory, type DrawerItem } from '../../lib/catalog/catalog';
@@ -82,6 +85,8 @@ export function ProductCard({
   snapshot?: PriceSnapshot;
 }) {
   const t = useT();
+  // The link that failed to load (an expired signed link): the card falls back to the line drawing.
+  const [brokenThumb, setBrokenThumb] = useState<string | null>(null);
   const drag = cardDrag === undefined ? null : cardDrag.text(item);
   const onDragStart =
     drag === null
@@ -135,7 +140,19 @@ export function ProductCard({
       }
     >
       <div className={styles.thumb}>
-        <Icon name={isCatalogCategory(item.category) ? CATEGORY_ICONS[item.category] : CUSTOM_CATEGORY_ICON} size={40} />
+        {item.thumbUrl && brokenThumb !== item.thumbUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a signed Storage link, not a static asset
+          <img
+            className={styles.thumbImage}
+            src={item.thumbUrl}
+            alt=""
+            loading="lazy"
+            data-testid="catalog-drawer-card-thumb"
+            onError={() => setBrokenThumb(item.thumbUrl ?? null)}
+          />
+        ) : (
+          <Icon name={isCatalogCategory(item.category) ? CATEGORY_ICONS[item.category] : CUSTOM_CATEGORY_ICON} size={40} />
+        )}
       </div>
       <div className={styles.cardBody}>
         <span className={styles.cardName} title={item.name}>

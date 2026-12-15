@@ -247,6 +247,13 @@
   color: var(--ez-slate-500);
 }
 
+/* EZD-2117: the item's own thumbnail (256 px WebP) fills the box without stretching. */
+.thumbImage {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .cardBody {
   display: flex;
   flex-direction: column;

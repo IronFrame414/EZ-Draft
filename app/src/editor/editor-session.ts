@@ -169,6 +169,7 @@ export async function openEditorSession(projectId: string, deps?: OpenDeps): Pro
   const defaults = createProjectDefaults({
     projectId,
     initial: model.defaults ?? {},
+    initialEdition: model.codeEdition,
     resync: deps?.resync,
     fetchImpl: deps?.fetchImpl ?? fetch,
   });

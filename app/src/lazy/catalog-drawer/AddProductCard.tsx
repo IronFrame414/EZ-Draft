@@ -26,6 +26,10 @@
 // save: POST /api/catalog, then the card closes and hands the saved item to the host (`onSaved`), which shows it in the
 // grid and, for Add and place, starts the placement. Add and place also needs the host's `canPlace` and an item whose
 // group places on the plan (as a card drag). A save that fails keeps the card open with a Try again line.
+// EZD-2117 (S09 Controls "Spec sheet PDF is a file upload", "Texture/photo for rendering"; AC-EZD-2117-1, -2): a picked
+// Spec sheet PDF or Texture/photo is checked at once (a file of another kind or too big is refused with a line in its
+// row) and sent after the save (add-product-client.ts saveItemFiles). When the item is saved but a file is not kept,
+// the card stays open with a line saying so, its Add buttons off, and the host gets the item without placing it.
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { PHOTO_ACCEPT } from '../../lib/assistant/photo-rules';
@@ -52,7 +56,9 @@ import type { MessageKey } from '../../server/messages/catalog';
 import { createPhotoWorkerShrinker, preparePhoto, type PhotoShrinker } from '../../editor/assistant/photo-prepare';
 import {
   discardCatalogRead,
+  checkItemFile,
   saveCatalogItem,
+  type UploadFn,
   startLinkRead,
   startScreenshotRead,
   startTextRead,
@@ -61,7 +67,13 @@ import {
   type ReadAnswer,
 } from '../../components/catalog-drawer/add-product-client';
 import { catalogPlaceKind } from '../../editor/catalog/catalog-place';
-import type { DrawerItem } from '../../lib/catalog/catalog';
+import {
+  SPEC_SHEET_ACCEPT,
+  TEXTURE_ACCEPT,
+  type DrawerItem,
+  type ItemFileKind,
+  type ItemFileProblem,
+} from '../../lib/catalog/catalog';
 import type { PendingRead } from '../../components/catalog-drawer/CatalogDrawer';
 import { FieldRows, type FieldRowsProps } from '../../components/catalog-drawer/FieldRows';
 import styles from '../../components/catalog-drawer/AddProductCard.module.css';
@@ -114,6 +126,8 @@ export type AddProductCardViewProps = {
   onLibrary?: (library: boolean) => void;
   saving?: boolean;
   saveFailed?: boolean;
+  // EZD-2117: the item was saved but a chosen file was not kept.
+  filesFailed?: boolean;
 };
 
 // The first image file of a paste, or null.
@@ -151,8 +165,10 @@ export function AddProductCardView({
   onLibrary = noop,
   saving = false,
   saveFailed = false,
+  filesFailed = false,
 }: AddProductCardViewProps) {
   const t = useT();
+  const [fileProblems, setFileProblems] = useState<Partial<Record<ItemFileKind, ItemFileProblem>>>({});
   const fileInput = useRef<HTMLInputElement>(null);
   const specInput = useRef<HTMLInputElement>(null);
   const textureInput = useRef<HTMLInputElement>(null);
@@ -173,6 +189,13 @@ export function AddProductCardView({
   const base = draftProp !== undefined ? draftProp : ownDraft;
   const draft = read === null ? null : base !== null && base.readId === read.id ? base : initialDraft(read);
   const setDraft = (next: FieldDraft) => (onDraft ? onDraft(next) : setOwnDraft(next));
+  // EZD-2117: a picked file is kept only when it is the right kind and size; otherwise its row says why.
+  const pickedFile = (kind: ItemFileKind, file: File) => {
+    void checkItemFile(kind, file).then((problem) => {
+      setFileProblems((p) => ({ ...p, [kind]: problem ?? undefined }));
+      if (draft !== null) setDraft({ ...draft, [kind]: problem === null ? file : null });
+    });
+  };
   const item = draft !== null && read !== null ? newItem(draft, money, read.confidence) : null;
   return (
     <section
@@ -350,6 +373,7 @@ export function AddProductCardView({
                 onDraft={setDraft}
                 pickSpecSheet={() => specInput.current?.click()}
                 pickTexture={() => textureInput.current?.click()}
+                files={{ problems: fileProblems }}
               />
             ) : null}
           </>
@@ -383,7 +407,7 @@ export function AddProductCardView({
         <input
           ref={specInput}
           type="file"
-          accept="application/pdf"
+          accept={SPEC_SHEET_ACCEPT}
           className={styles.fileInput}
           data-testid="add-product-input-specSheet"
           tabIndex={-1}
@@ -391,13 +415,13 @@ export function AddProductCardView({
           onChange={(e) => {
             const file = e.target.files?.[0] ?? null;
             e.target.value = '';
-            if (file !== null && draft !== null) setDraft({ ...draft, specSheet: file });
+            if (file !== null) pickedFile('specSheet', file);
           }}
         />
         <input
           ref={textureInput}
           type="file"
-          accept={PHOTO_ACCEPT}
+          accept={TEXTURE_ACCEPT}
           className={styles.fileInput}
           data-testid="add-product-input-texture"
           tabIndex={-1}
@@ -405,7 +429,7 @@ export function AddProductCardView({
           onChange={(e) => {
             const file = e.target.files?.[0] ?? null;
             e.target.value = '';
-            if (file !== null && draft !== null) setDraft({ ...draft, texture: file });
+            if (file !== null) pickedFile('texture', file);
           }}
         />
       </div>
@@ -419,6 +443,7 @@ export function AddProductCardView({
         onLibrary={onLibrary}
         saving={saving}
         saveFailed={saveFailed}
+        filesFailed={filesFailed}
       />
     </section>
   );
@@ -439,6 +464,7 @@ function AddFooter({
   onLibrary,
   saving,
   saveFailed,
+  filesFailed = false,
 }: {
   draft: FieldDraft | null;
   money: MoneyView;
@@ -449,10 +475,11 @@ function AddFooter({
   onLibrary: (library: boolean) => void;
   saving: boolean;
   saveFailed: boolean;
+  filesFailed?: boolean;
 }) {
   const t = useT();
   const waiting = draft === null ? 0 : rowsToConfirm(draft, money).length;
-  const ready = item !== null && draft !== null && canAdd(draft, money) && !saving;
+  const ready = item !== null && draft !== null && canAdd(draft, money) && !saving && !filesFailed;
   const places = item !== null && catalogPlaceKind(item) !== null;
   let note: string | null = null;
   if (draft !== null && waiting > 0) {
@@ -472,13 +499,18 @@ function AddFooter({
           {t('office.add_product.save_failed')}
         </p>
       ) : null}
+      {filesFailed ? (
+        <p className={styles.footerError} data-testid="add-product-files-failed" role="alert">
+          {t('office.add_product.files_failed')}
+        </p>
+      ) : null}
       <div className={styles.actions}>
         <label className={styles.library}>
           <input
             type="checkbox"
             data-testid="add-product-library"
             checked={library}
-            disabled={saving}
+            disabled={saving || filesFailed}
             onChange={(e) => onLibrary(e.target.checked)}
           />
           <span>{t('office.add_product.library')}</span>
@@ -573,6 +605,8 @@ export type AddProductCardProps = {
   onSaved?: (item: DrawerItem, place: boolean) => void;
   // Tests pass a fetch; the app uses the browser's.
   fetchFn?: typeof fetch;
+  // EZD-2117: tests pass the Storage upload of a spec sheet; the app uses lib/storage/upload.ts.
+  upload?: UploadFn;
 };
 
 const hubChannel = (projectId: string) => async () => {
@@ -593,6 +627,7 @@ export function AddProductCard({
   canPlace = false,
   onSaved,
   fetchFn,
+  upload,
 }: AddProductCardProps) {
   const [url, setUrl] = useState('');
   const [mode, setMode] = useState<AddMode>('link');
@@ -703,11 +738,12 @@ export function AddProductCard({
   const [library, setLibrary] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [filesFailed, setFilesFailed] = useState(false);
   const add = useCallback(
     (item: NewCatalogItem, place: boolean) => {
       setSaving(true);
       setSaveFailed(false);
-      void saveCatalogItem(projectId, library, item, fetchFn).then((answer) => {
+      void saveCatalogItem(projectId, library, item, fetchFn, upload).then((answer) => {
         if (!('item' in answer)) {
           setSaving(false);
           setSaveFailed(true);
@@ -715,11 +751,18 @@ export function AddProductCard({
         }
         // The save removed the read row with it: nothing left to discard.
         if (readId.current === item.readId) readId.current = null;
+        if (answer.filesFailed !== undefined) {
+          // EZD-2117: saved, but a file was not kept: say so and leave the card open; no placement.
+          setSaving(false);
+          setFilesFailed(true);
+          onSaved?.(answer.item, false);
+          return;
+        }
         close();
         onSaved?.(answer.item, place);
       });
     },
-    [close, fetchFn, library, onSaved, projectId],
+    [close, fetchFn, library, onSaved, projectId, upload],
   );
 
   return (
@@ -743,6 +786,7 @@ export function AddProductCard({
       onLibrary={setLibrary}
       saving={saving}
       saveFailed={saveFailed}
+      filesFailed={filesFailed}
     />
   );
 }

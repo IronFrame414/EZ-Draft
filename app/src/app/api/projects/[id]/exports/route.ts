@@ -27,8 +27,8 @@
 // acknowledged: true once the responsibility box is ticked (the Permit set and Scope PDF dialogs). The flag is not part
 // of the job's payload. With it, once the job is queued, the export.responsibility_acknowledged event (which output and
 // the job) is emitted; the event log sink writes it with the member, time and IP, and a failed write is reported without
-// failing the export. A body without the flag is still taken for now (assumptions EZD-736 Open: refused once the money
-// route cases send it); any other value is 400 invalid_input.
+// failing the export. EZD-2119 (AC-EZD-2119-1; assumptions EZD-736 Open "refused once the money route cases send it"):
+// a Permit set or Scope PDF body without the flag, or with any other value, is 400 invalid_input and queues nothing.
 // EZD-913 (08 Exports "CAD | DXF | Model and sheets as DXF | Export"; assumptions EZD-913 Settled "Export menu entry,
 // permission, tick box, event"): POST { cad: { level } } queues the CAD (DXF) run of the export job, `level` being the
 // open floor (null: the lowest). Same order as above. Q-0209 names PDF exports and issue only and 07 lists no DXF event,
@@ -179,13 +179,11 @@ export async function POST(
     const project = await client.from('project').select('id, tenant_id').eq('id', id).maybeSingle();
     if (project.error) throw project.error;
     if (project.data === null) return fail(404, 'project_not_found');
-    // EZD-911: the markup PDF is a PDF export (Q-0209): the tick comes first.
-    if ('markup' in body.data && body.data.markup.format === 'pdf' && body.data.acknowledged !== true)
-      return fail(400, 'invalid_input');
-    // EZD-815: the detail PDF is a PDF export (Q-0209): the tick comes first; then the detail must be one the member
-    // can read.
+    // EZD-911, EZD-815, EZD-2119: every PDF export (permit or client set, Scope PDF, markup PDF, detail PDF) needs the
+    // Q-0209 tick, checked first; a DXF (CAD or markup) does not.
+    if (outputOf(body.data) !== null && body.data.acknowledged !== true) return fail(400, 'invalid_input');
+    // EZD-815: the detail must be one the member can read.
     if ('detail' in body.data) {
-      if (body.data.acknowledged !== true) return fail(400, 'invalid_input');
       const detailId = body.data.detail.detailId.toLowerCase();
       body.data.detail.detailId = detailId;
       const found = await client

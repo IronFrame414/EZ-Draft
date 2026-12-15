@@ -119,7 +119,9 @@ describe('EZD-224 checkpoint thumbnail database', () => {
     const rows = await harnessSql()`
       select file_size_limit, allowed_mime_types from storage.buckets where id = 'media'`;
     expect(rows).toHaveLength(1);
-    expect(Number(rows[0].file_size_limit)).toBe(4000000);
+    // EZD-2117 (assumptions EZD-1605 Settled "Spec sheet PDF storage"): the bucket limit is 52,428,800 for spec sheet
+    // PDFs; the media_object_limits trigger keeps pictures at 4,000,000 (catalog-item-files.db.test.ts).
+    expect(Number(rows[0].file_size_limit)).toBe(52428800);
     for (const type of ['image/webp', 'image/png', 'image/jpeg', 'image/svg+xml']) {
       expect(rows[0].allowed_mime_types).toContain(type);
     }

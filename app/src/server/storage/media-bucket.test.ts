@@ -1,5 +1,6 @@
 // EZD-290 T6 (vault/plans/EZD-290.md section 4; AC-EZD-290-3). Expected values: build step 1 (the migration sets
-// `media` to file_size_limit 4000000 and allowed_mime_types png, jpeg, svg+xml). The member puts through the gated
+// `media` to file_size_limit 4000000 and allowed_mime_types png, jpeg, svg+xml; EZD-2117 moves the 4,000,000 limit for
+// images to a trigger and raises the bucket's to 52,428,800 for spec sheet PDFs). The member puts through the gated
 // serverDb to its own logo path (the media insert policy, EZD-132 K2); the bucket refuses by size and type.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -56,13 +57,16 @@ describe('EZD-290 media bucket limits', () => {
     const rows = await harnessSql()`
       select file_size_limit, allowed_mime_types from storage.buckets where id = 'media'`;
     expect(rows).toHaveLength(1);
-    expect(Number(rows[0].file_size_limit)).toBe(4000000);
+    // EZD-2117 (vault/build/assumptions/EZD-1605.md Settled "Spec sheet PDF storage": "The media bucket, widened to
+    // application/pdf with the SOURCE_MAX_BYTES limit for PDFs (images keep 4,000,000 bytes)"): the bucket's one limit
+    // is 52,428,800 bytes; the media_object_limits trigger keeps every other object at 4,000,000 (the refusal below).
+    expect(Number(rows[0].file_size_limit)).toBe(52428800);
     // EZD-224 (vault/plans/EZD-224.md section 3 Shared lists; L-024, dated 2026-11-11, newest migration
-    // 20261110130000): the three logo types plus image/webp.
-    for (const type of ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp']) {
+    // 20261110130000): the three logo types plus image/webp; EZD-2117: plus application/pdf (spec sheets).
+    for (const type of ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp', 'application/pdf']) {
       expect(rows[0].allowed_mime_types).toContain(type);
     }
-    expect(rows[0].allowed_mime_types).toHaveLength(4);
+    expect(rows[0].allowed_mime_types).toHaveLength(5);
 
     const html = logoPath('png');
     const htmlPut = await put(html, new Uint8Array(10).fill(0x61), 'text/html');
