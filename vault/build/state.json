@@ -941,7 +941,8 @@
     "EZD-2110",
     "EZD-2114",
     "EZD-2115",
-    "EZD-2111"
+    "EZD-2111",
+    "EZD-2113"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5851,6 +5852,14 @@
       "ts": "2026-12-15T13:48:30Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2113",
+      "title": "Countertops: Delete removes the selected piece, seam or cutout",
+      "commit": "62c5abeea",
+      "ts": "2026-12-15T14:28:22Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6744,31 +6753,6 @@
     }
   },
   "running": {
-    "EZD-2113": {
-      "lane": 3,
-      "title": "Countertops: Delete removes the selected piece, seam or cutout",
-      "started": "2026-12-15T10:50:33Z",
-      "develop": "f49c8e49f",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 61258,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 81098,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 2605,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 72807,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2116": {
       "lane": 1,
       "title": "Field task photos can be viewed in the office and on the phone",
@@ -6783,11 +6767,28 @@
         {
           "pgid": 39049,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 90553,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2118": {
+      "lane": 2,
+      "title": "The Electrical status bar and the title block show the project's own code edition",
+      "started": "2026-12-15T13:48:38Z",
+      "develop": "f6a2d0883",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 64603,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-15T07:16:53Z",
+  "advisories_checked_at": "2026-12-15T13:48:38Z",
   "hold": {},
   "perf_trend_at": "2026-12-14T15:29:54Z",
   "set_aside_history": [
