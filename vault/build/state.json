@@ -934,7 +934,8 @@
     "EZD-2103",
     "EZD-2105",
     "EZD-2107",
-    "EZD-2109"
+    "EZD-2109",
+    "EZD-2106"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5788,6 +5789,14 @@
       "ts": "2026-12-15T05:34:13Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2106",
+      "title": "Fix: billing ignores STRIPE_MODE=stub on the production deploy, so sign-up cannot open there on the test stub",
+      "commit": "7e96873d8",
+      "ts": "2026-12-15T07:13:44Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6695,6 +6704,10 @@
         {
           "pgid": 34138,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 74684,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
@@ -6707,6 +6720,14 @@
       "groups": [
         {
           "pgid": 58639,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 88939,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 52579,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
