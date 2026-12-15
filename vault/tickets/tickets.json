@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 1004,
+ "count": 1005,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31184,6 +31184,31 @@
     "AC-EZD-2160-4"
    ],
    "acs_source": "overwatch-flaky-2026-12-14"
+  },
+  {
+   "id": "EZD-2161",
+   "phase": 10,
+   "title": "Fix: the my-profile browser test T23 (EZD-108) opens the account menu only once the settings page is ready, so release gates stop failing on it",
+   "depends_raw": "",
+   "spec_ref": "Release PR #80 (2026-12-15: EZD-2103, 2108, 2158, 2160) failed its push-run gate twice in a row (run 49444691179, attempts 1 and 2, shard devices:2/4) on one test: e2e/my-profile.spec.ts:541 T23 \"security check: a script that fails to load says so and the button stays disabled\". The failure is in openMenu (lines 60-62): after page.goto(\"/settings\") the test clicks avatar-menu-trigger and avatar-menu never shows within 5 s, so the click most likely landed before the page was interactive. The PR run of the same commit passed, and T10 to T21 also use openMenu and passed. EZD-2158 (loading.tsx on the office, editor and field routes) merged just before and may have changed when the header becomes interactive on /settings; check that first. Fix: record the real cause from the trace; if a user could hit the same dead click, fix it in the app (the menu opens on the first click once shown); make the test wait for an interactive page as the shared editor-ready helper (EZD-2089) does, never by loosening it.",
+   "spec_files": [
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2161-1",
+    "AC-EZD-2161-2",
+    "AC-EZD-2161-3",
+    "AC-EZD-2161-4",
+    "AC-EZD-2161-5"
+   ],
+   "acs_source": "overwatch-release-gate-2026-12-15"
   }
  ],
  "recut_applied": "2026-10-20"
