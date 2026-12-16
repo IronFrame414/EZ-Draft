@@ -962,7 +962,8 @@
     "EZD-2131",
     "EZD-2135",
     "EZD-2132",
-    "EZD-2133"
+    "EZD-2133",
+    "EZD-2134"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6040,6 +6041,14 @@
       "ts": "2026-12-16T19:12:39Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2134",
+      "title": "Fix: task order in the office Field tasks list and the order of selections in Send to client can be changed with the arrow keys",
+      "commit": "462217236",
+      "ts": "2026-12-16T19:42:41Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6989,23 +6998,28 @@
     }
   },
   "running": {
-    "EZD-2134": {
-      "lane": 2,
-      "title": "Fix: task order in the office Field tasks list and the order of selections in Send to client can be changed with the arrow keys",
-      "started": "2026-12-16T16:44:02Z",
-      "develop": "9b7fe24ae",
+    "EZD-2162": {
+      "lane": 1,
+      "title": "Fix: on a phone a tap outside the field pack's Layers and photo pin sheets closes them on the GitHub runner too, so the EZD-2123 browser tests stop failing release gates",
+      "started": "2026-12-16T19:12:59Z",
+      "develop": "440d05043",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 33447,
+          "pgid": 83519,
           "boot": "2026-12-13T18:33:01Z"
-        },
+        }
+      ]
+    },
+    "EZD-2136": {
+      "lane": 3,
+      "title": "Fix: every hover style is inside @media (hover: hover), so a tap on the client page menu button or a render name does not leave a hover look behind",
+      "started": "2026-12-16T19:13:00Z",
+      "develop": "440d05043",
+      "model": "claude-fable-5-2",
+      "groups": [
         {
-          "pgid": 90505,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 35349,
+          "pgid": 83521,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
