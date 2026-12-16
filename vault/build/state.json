@@ -6229,7 +6229,8 @@
     "EZD-2125": 1,
     "EZD-2128": 1,
     "EZD-430": 1,
-    "EZD-2123": 1
+    "EZD-2123": 1,
+    "EZD-2162": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7013,31 +7014,15 @@
       "reason": "check red after a review fix",
       "try": 1,
       "model": "claude-fable-5-2"
-    }
-  },
-  "running": {
+    },
     "EZD-2162": {
-      "lane": 1,
-      "title": "Fix: on a phone a tap outside the field pack's Layers and photo pin sheets closes them on the GitHub runner too, so the EZD-2123 browser tests stop failing release gates",
-      "started": "2026-12-16T19:12:59Z",
-      "develop": "440d05043",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 83519,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 96548,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 94041,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
+      "ts": "2026-12-16T23:05:48Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
+  "running": {},
   "advisories_checked_at": "2026-12-16T19:56:50Z",
   "hold": {},
   "perf_trend_at": "2026-12-16T16:03:38Z",
