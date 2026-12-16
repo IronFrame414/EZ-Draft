@@ -951,7 +951,8 @@
     "EZD-2120",
     "EZD-2122",
     "EZD-2124",
-    "EZD-2126"
+    "EZD-2126",
+    "EZD-2127"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5941,6 +5942,14 @@
       "ts": "2026-12-16T02:51:24Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2127",
+      "title": "Fix: on touch screens the Render view's segment, zoom, tool and text buttons, comment pins, comment rows and send-link box have 44 px tap areas",
+      "commit": "b5e69fd4f",
+      "ts": "2026-12-16T04:10:05Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6869,27 +6878,6 @@
     }
   },
   "running": {
-    "EZD-2127": {
-      "lane": 1,
-      "title": "Fix: on touch screens the Render view's segment, zoom, tool and text buttons, comment pins, comment rows and send-link box have 44 px tap areas",
-      "started": "2026-12-16T00:57:29Z",
-      "develop": "931d55854",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 71250,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 97668,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 84988,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2128": {
       "lane": 3,
       "title": "Fix: on touch screens every Render setup control, the alignment handles included, has a 44 px tap area",
@@ -6903,6 +6891,23 @@
         },
         {
           "pgid": 8255,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 96643,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-430": {
+      "lane": 2,
+      "title": "Fix: security advisories in semver; move to the patched versions",
+      "started": "2026-12-16T02:51:30Z",
+      "develop": "de8fe9ee0",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 30308,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
