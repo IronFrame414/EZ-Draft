@@ -50,6 +50,7 @@ import {
 } from './client-page-model';
 import { PenStrokes } from './PenStrokes';
 import styles from './ClientComments.module.css';
+import touch from '../../styles/touch.module.css';
 
 // The inputs' placeholder keys (passed as props, so kept here as keys, never typed words).
 const HINTS = {
@@ -347,7 +348,8 @@ export function CommentPins({ target }: { target: CommentTarget }) {
         <button
           key={th.pin.id}
           type="button"
-          className={styles.pin}
+          // EZD-2125: on a touch screen the pin keeps its drawn 22 px and gets an invisible 44 px tap area.
+          className={`${styles.pin} ${touch.hitArea}`}
           style={{ left: `${th.pin.x * 100}%`, top: `${th.pin.y * 100}%` }}
           data-active={c.highlight === th.pin.id ? '' : undefined}
           aria-label={t('client.comments.pin', { n: th.n })}

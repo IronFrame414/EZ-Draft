@@ -192,3 +192,86 @@ test('AC-EZD-429-2 the lint and build path minimatch is patched and keeps behavi
     assert.equal(minimatch('constructor', '__proto__'), false);
   }
 });
+
+// EZD-430: GHSA-rfgr-cjwv-66j6 (ReDoS in range parsing), semver affected >=7.0.0 <7.8.6 (fixed in 7.8.6) and
+// >=6.0.0 <6.3.2 (fixed in 6.3.2) (ticket spec_ref, 2026-12-16). semver is in no package.json: 6.x comes in through
+// @babel/core (next's styled-jsx) and the eslint plugins, 7.x through sharp and the lint tools; both lines are held
+// by pnpm-workspace.yaml overrides.
+const SEMVER_OVERRIDES = [
+  { line: /^  semver@>=6\.0\.0 <6\.3\.2: (\d+\.\d+\.\d+)$/m, text: 'semver@>=6.0.0 <6.3.2', fixed: '6.3.2', major: 6 },
+  { line: /^  semver@>=7\.0\.0 <7\.8\.6: (\d+\.\d+\.\d+)$/m, text: 'semver@>=7.0.0 <7.8.6', fixed: '7.8.6', major: 7 },
+];
+const semverAffected = (v) =>
+  (cmp(v, '6.0.0') >= 0 && cmp(v, '6.3.2') < 0) || (cmp(v, '7.0.0') >= 0 && cmp(v, '7.8.6') < 0);
+
+// AC-EZD-430-1: what pnpm audit reads, the lockfile, holds no semver in either range of GHSA-rfgr-cjwv-66j6.
+test('AC-EZD-430-1 no semver in the advisory ranges is locked or depended on anywhere in the workspace', () => {
+  const packages = lockedVersions('semver');
+  assert.ok(packages.length > 0, 'semver is in pnpm-lock.yaml');
+  const deps = [...lock.matchAll(/^ +semver: '?(\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const imports = [...lock.matchAll(/^ +semver:\n +specifier: [^\n]*\n +version: (\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const overridden = [...lock.matchAll(/^  semver@[^\n:]*: (\d+\.\d+\.\d+)$/gm)].map((m) => m[1]);
+  const peers = [...lock.matchAll(/\(semver@(\d+\.\d+\.\d+)\)/g)].map((m) => m[1]);
+  for (const v of [...packages, ...deps, ...imports, ...overridden, ...peers]) {
+    assert.ok(!semverAffected(v), `semver ${v} in pnpm-lock.yaml`);
+  }
+});
+
+// AC-EZD-430-1: semver is not in any package.json, so each line moves by a pnpm override to a patched version.
+test('AC-EZD-430-1 semver 6 and 7 are each held by one override to a patched version', () => {
+  const entries = workspaceYaml.split('\n').filter((l) => l.startsWith('  semver@'));
+  assert.equal(entries.length, 2, 'two semver overrides');
+  for (const o of SEMVER_OVERRIDES) {
+    const m = o.line.exec(workspaceYaml);
+    assert.ok(m, `pnpm-workspace.yaml overrides ${o.text}`);
+    assert.ok(cmp(m[1], o.fixed) >= 0, `override target ${m[1]}`);
+    assert.equal(Number(m[1].split('.')[0]), o.major, `override target ${m[1]} stays on ${o.major}.x`);
+  }
+  const rootPkg = JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8'));
+  for (const pkg of [rootPkg, appPkg]) {
+    assert.equal(pkg.dependencies?.semver, undefined);
+    assert.equal(pkg.devDependencies?.semver, undefined);
+  }
+});
+
+// AC-EZD-430-3: the Dependencies table lists both overrides with the advisory they answer, at the overridden versions.
+test('AC-EZD-430-3 docs/architecture.md Dependencies lists the semver overrides and their advisory', () => {
+  const row = architecture.split('\n').find((l) => l.startsWith('| `semver` |'));
+  assert.ok(row, 'semver row in Dependencies');
+  assert.ok(row.includes('GHSA-rfgr-cjwv-66j6'), 'row names the advisory');
+  for (const o of SEMVER_OVERRIDES) {
+    const target = o.line.exec(workspaceYaml)[1];
+    assert.ok(row.includes(`\`${target}\``), `row shows ${target}`);
+    assert.ok(row.includes(o.text), `row names the override ${o.text}`);
+  }
+});
+
+// AC-EZD-430-2: the semver on the production paths (6.x: next -> styled-jsx -> @babel/core; 7.x: sharp) is the
+// patched one and still compares and matches ranges the same way.
+test('AC-EZD-430-2 the production path semver is patched and keeps behaviour', () => {
+  const fromApp = createRequire(fileURLToPath(new URL('../../app/package.json', import.meta.url)));
+  const fromNext = createRequire(fromApp.resolve('next/package.json'));
+  const fromStyledJsx = createRequire(fromNext.resolve('styled-jsx/package.json'));
+  const fromBabel = createRequire(fromStyledJsx.resolve('@babel/core'));
+  const fromSharp = createRequire(fromApp.resolve('sharp'));
+  const paths = [
+    { entry: fromBabel.resolve('semver'), fixed: '6.3.2', major: 6 },
+    { entry: fromSharp.resolve('semver'), fixed: '7.8.6', major: 7 },
+  ];
+  for (const p of paths) {
+    const v = /semver@(\d+\.\d+\.\d+)/.exec(p.entry);
+    assert.ok(v, p.entry);
+    assert.equal(Number(v[1].split('.')[0]), p.major, `semver ${v[1]} at ${p.entry}`);
+    assert.ok(cmp(v[1], p.fixed) >= 0, `semver ${v[1]} at ${p.entry}`);
+    const semver = createRequire(p.entry)(p.entry);
+    assert.equal(semver.satisfies('1.2.3', '^1.2.0'), true);
+    assert.equal(semver.satisfies('2.0.0', '^1.2.0'), false);
+    assert.equal(semver.satisfies('1.2.3', '>=1.0.0 <1.2.3 || 1.2.3'), true);
+    assert.equal(semver.satisfies('1.5.0', '1.2.x - 1.4'), false);
+    assert.equal(semver.gt('1.10.0', '1.9.9'), true);
+    assert.equal(semver.lt('1.0.0-rc.1', '1.0.0'), true);
+    assert.equal(semver.valid('not a version'), null);
+    assert.equal(semver.coerce('v3.4').version, '3.4.0');
+    assert.equal(semver.validRange('>=1.0.0   <2.0.0'), '>=1.0.0 <2.0.0');
+  }
+});

@@ -224,3 +224,24 @@
   align-items: center;
   gap: 4px;
 }
+
+/* EZD-2125 (a11y audit 2026-12-11 A8; 11 Accessibility "44 px minimum on touch"): on a touch screen each comment row
+   and Reply are at least 44 px each way. The pin on the picture keeps its drawn 22 px; its 44 px tap area is the
+   shared touch class (styles/touch.module.css .hitArea), whose `position: relative` must not win over the pin's
+   own place on the picture. With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .layer > .pin {
+    position: absolute;
+  }
+
+  .item {
+    align-items: center;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .replyButton {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}
