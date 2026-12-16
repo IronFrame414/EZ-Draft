@@ -949,7 +949,8 @@
     "EZD-2118",
     "EZD-2121",
     "EZD-2120",
-    "EZD-2122"
+    "EZD-2122",
+    "EZD-2124"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5923,6 +5924,14 @@
       "ts": "2026-12-16T00:57:23Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2124",
+      "title": "Fix: a photo pin on the field plan has an invisible tap area at least 44 px across at the opening zoom on a phone",
+      "commit": "c1995f73c",
+      "ts": "2026-12-16T01:38:02Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6851,27 +6860,6 @@
     }
   },
   "running": {
-    "EZD-2124": {
-      "lane": 3,
-      "title": "Fix: a photo pin on the field plan has an invisible tap area at least 44 px across at the opening zoom on a phone",
-      "started": "2026-12-15T23:23:39Z",
-      "develop": "b74f54b40",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 40413,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 1098,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 50814,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2126": {
       "lane": 2,
       "title": "Fix: the client page menu closes on Escape or a press outside, and the compare sheet and plan sheet keep keyboard focus inside them",
@@ -6881,6 +6869,27 @@
       "groups": [
         {
           "pgid": 23764,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 99451,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2127": {
+      "lane": 1,
+      "title": "Fix: on touch screens the Render view's segment, zoom, tool and text buttons, comment pins, comment rows and send-link box have 44 px tap areas",
+      "started": "2026-12-16T00:57:29Z",
+      "develop": "931d55854",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 71250,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 97668,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
