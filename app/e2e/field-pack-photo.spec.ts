@@ -191,6 +191,40 @@ test.describe('EZD-1410 Photo tab and pins', () => {
     await expect(pin).toHaveCount(0);
   });
 
+  // EZD-2124 (A11y audit 2026-12-11 A3; spec 11 "touch targets at least 44 px"; AC-EZD-2124-1, AC-EZD-2124-3): on the
+  // phone, at the opening zoom, a pin's invisible tap circle is at least 44 px across and a tap 20 px from the pin's
+  // centre opens it. The pin is a stored one (the phone project's WebKit cannot queue a photo, see above).
+  // AC-EZD-2124-4 ("The gate passes.") is the gate itself, `node scripts/check.mjs`: its e2e step runs this file (the
+  // photo pin browser tests of AC-EZD-2124-3, unchanged, with this one) and its test step runs plan/pin-tap.test.tsx.
+  test('AC-EZD-2124-3 a tap 20 px from a pin opens it on a phone', { tag: ['@phone'] }, async ({ page, signInAs }) => {
+    const s = await setup(CREW);
+    const sql = harnessSql();
+    await sql`
+      insert into public.field_pin (tenant_id, project_id, xy, room_id, kind, note, created_by, created_at)
+      values (${s.tenant}::uuid, ${s.project}::uuid, ${sql.json({ x: 60, y: 90 })}, ${s.room}::uuid, 'note',
+        'Outlet behind the fridge', ${s.crew.appUserId}::uuid, now())`;
+    await signInAs(s.crew.email);
+    await page.goto(`/projects/${s.project}/field`);
+    await page.getByRole('tab', { name: 'Plan' }).click();
+    const pin = page.getByTestId('photo-pin');
+    await expect(pin).toHaveCount(1);
+
+    // The tap circle is at least 44 px across; the drawn marker stays a third of it.
+    const tap = (await pin.getByTestId('photo-pin-tap').boundingBox())!;
+    expect(tap.width).toBeGreaterThanOrEqual(44);
+    expect(tap.height).toBeGreaterThanOrEqual(44);
+    const marker = (await pin.locator('circle').last().boundingBox())!;
+    expect(marker.width).toBeLessThan(tap.width / 2);
+
+    // 20 px to the right of the pin's centre: outside the drawn marker, inside the tap circle.
+    const centre = { x: tap.x + tap.width / 2, y: tap.y + tap.height / 2 };
+    expect(marker.width / 2).toBeLessThan(20);
+    await expect(page.getByTestId('photo-pin-sheet')).toHaveCount(0);
+    await page.mouse.click(centre.x + 20, centre.y);
+    await expect(page.getByTestId('photo-pin-sheet')).toBeVisible();
+    await expect(page.getByTestId('photo-pin-note')).toHaveText('Outlet behind the fridge');
+  });
+
   test('the Photo tab is hidden without Photo notes', { tag: ['@phone'] }, async ({ page, signInAs }) => {
     const s = await setup(['view_projects', 'check_off_tasks']);
     await signInAs(s.crew.email);

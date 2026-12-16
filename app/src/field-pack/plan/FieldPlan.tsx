@@ -15,6 +15,7 @@
 import {
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
   type ReactNode,
@@ -27,7 +28,7 @@ import { MarkSvg, viewBoxOf, viewBoxText, type ViewBox } from './DrawingSvg';
 import type { Mark } from './marks';
 import { MAX_SCALE, ZOOM_STEP, ZoomButtons } from './ZoomButtons';
 import type { FieldPlanData } from './plan-drawing';
-import { pinRadius, pinsOn, type PlanPin } from '../photo-pins';
+import { PIN_TAP_RADII, pinAt, pinRadius, pinsOn, type PlanPin } from '../photo-pins';
 import styles from './FieldPlan.module.css';
 
 export type FieldPlanProps = {
@@ -213,6 +214,18 @@ export function PinMarks({
       {pins.map((p) => {
         const local = p.source.kind === 'local';
         const open = onPin === undefined ? undefined : () => onPin(p);
+        // EZD-2124: where tap circles overlap, the tap opens the pin whose centre is nearer the tap point, not the one
+        // drawn last. The circle's own matrix turns the screen point into drawing units (y down) at any zoom or pan.
+        // A click with no pointer behind it (keyboard, screen reader) opens this pin.
+        const tap =
+          onPin === undefined
+            ? undefined
+            : (e: ReactMouseEvent<SVGGElement>) => {
+                const m = e.detail === 0 ? null : (e.currentTarget.querySelector('circle')?.getScreenCTM() ?? null);
+                if (m === null) return onPin(p);
+                const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+                onPin(pinAt(pins, { x: at.x, y: -at.y }, r * PIN_TAP_RADII) ?? p);
+              };
         return (
           <g
             key={p.key}
@@ -228,7 +241,7 @@ export function PinMarks({
                   role: 'button',
                   tabIndex: 0,
                   'aria-label': t('field.pack.photo.pin'),
-                  onClick: open,
+                  onClick: tap,
                   onKeyDown: (e: { key: string; preventDefault: () => void }) => {
                     if (e.key !== 'Enter' && e.key !== ' ') return;
                     e.preventDefault();
@@ -236,8 +249,15 @@ export function PinMarks({
                   },
                 })}
           >
-            {/* The tap target, a finger wide at the opening zoom. */}
-            <circle cx={p.xy.x} cy={-p.xy.y} r={r * 2} fill="transparent" stroke="none" />
+            {/* The tap target: at least 44 px across at the opening zoom on a phone (EZD-2124). */}
+            <circle
+              data-testid="photo-pin-tap"
+              cx={p.xy.x}
+              cy={-p.xy.y}
+              r={r * PIN_TAP_RADII}
+              fill="transparent"
+              stroke="none"
+            />
             <circle
               cx={p.xy.x}
               cy={-p.xy.y}
