@@ -6035,7 +6035,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -6979,16 +6979,46 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-2133": {
+      "lane": 1,
+      "title": "Fix: the render finish picker, the extra-cost confirm, Save view, Place preview and New detail are built on the shared inline dialog: focus moves in and back, Escape closes, and Tab stays inside",
+      "started": "2026-12-16T16:44:02Z",
+      "develop": "9b7fe24ae",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 33445,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 48962,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2134": {
+      "lane": 2,
+      "title": "Fix: task order in the office Field tasks list and the order of selections in Send to client can be changed with the arrow keys",
+      "started": "2026-12-16T16:44:02Z",
+      "develop": "9b7fe24ae",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 33447,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-16T13:56:45Z",
   "hold": {
     "EZD-2136": {
       "holders": [
-        "EZD-2132",
-        "EZD-2131"
+        "EZD-2133"
       ],
-      "ts": "2026-12-16T14:21:16Z",
-      "why": "needs a file held by EZD-2132, EZD-2131"
+      "ts": "2026-12-16T17:12:12Z",
+      "why": "needs a file held by EZD-2133"
     }
   },
   "perf_trend_at": "2026-12-16T16:03:38Z",
