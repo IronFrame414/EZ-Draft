@@ -1,7 +1,10 @@
 .header {
   box-sizing: border-box;
   flex: none;
-  padding: 12px 16px;
+  /* EZD-2122: with viewport-fit cover the page runs under the notch; the header keeps its content clear of it
+     (top, and the sides when the phone is held sideways). 0 where there is no notch. */
+  padding: calc(12px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) 12px
+    calc(16px + env(safe-area-inset-left, 0px));
   background: var(--ez-surface);
   border-bottom: 1px solid var(--ez-border);
   display: flex;

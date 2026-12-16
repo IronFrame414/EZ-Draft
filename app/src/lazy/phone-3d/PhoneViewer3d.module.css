@@ -10,8 +10,9 @@
   display: flex;
   flex-direction: column;
   /* Room for the closed sheet's handle: the viewport keeps one size whether the sheet is open or closed (a resize
-     would count as a camera move and leave the selected saved view). */
-  padding-bottom: 52px;
+     would count as a camera move and leave the selected saved view). EZD-2122: plus the home bar, which the
+     sheet's own bottom padding matches. */
+  padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px));
   background: var(--ez-canvas);
 }
 
@@ -20,7 +21,9 @@
   align-items: center;
   gap: 4px;
   min-height: 56px;
-  padding: 0 12px 0 4px;
+  /* EZD-2122: the full-screen viewer's header clears the notch (top, and the sides held sideways). */
+  padding: env(safe-area-inset-top, 0px) calc(12px + env(safe-area-inset-right, 0px)) 0
+    calc(4px + env(safe-area-inset-left, 0px));
   background: var(--ez-surface);
   border-bottom: 1px solid var(--ez-border);
 }
@@ -141,6 +144,8 @@
   display: flex;
   flex-direction: column;
   max-height: 60%;
+  /* EZD-2122: the handle and the last saved view clear the home bar. */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--ez-surface);
   border-top: 1px solid var(--ez-border);
   border-radius: 16px 16px 0 0;

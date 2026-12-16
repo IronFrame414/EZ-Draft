@@ -28,4 +28,10 @@ describe('EZD-013 root layout install metadata', () => {
       /<body[^>]*><svg display="none" aria-hidden="true" focusable="false" data-testid="icon-sprite">[\s\S]*?<\/svg><p><\/p><\/body>/,
     );
   });
+
+  // EZD-2122 (AC-EZD-2122-1): without viewport-fit=cover iOS reports every safe-area inset as 0. The meta tag
+  // Next.js writes from this export is read on the real page in e2e/ezd-2122-safe-area-insets.spec.ts.
+  it('EZD-2122: the viewport asks for the whole screen (viewportFit cover) and keeps the theme colour', () => {
+    expect(viewport).toEqual({ themeColor: '#f6f7f9', viewportFit: 'cover' });
+  });
 });
