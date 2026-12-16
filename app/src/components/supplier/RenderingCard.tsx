@@ -14,6 +14,7 @@ import { isFlagged, type SuggestedTag, type SupplierTag } from '../../lib/suppli
 import type { MessageKey } from '../../server/messages/catalog';
 import type { SupplierPdf } from '../../lazy/supplier-pdf';
 import { Icon } from '../icon/Icon';
+import touch from '../../styles/touch.module.css';
 import styles from './SupplierTags.module.css';
 
 export type RenderingFile = {
@@ -226,7 +227,7 @@ export function RenderingCard({
                     <button
                       key={tag.id}
                       type="button"
-                      className={styles.tag}
+                      className={`${styles.tag} ${touch.hitArea}`}
                       style={{ left: `${tag.x * 100}%`, top: `${tag.y * 100}%` }}
                       data-testid="supplier-tag"
                       data-tag-id={tag.id}
@@ -249,7 +250,7 @@ export function RenderingCard({
                     <button
                       key={`s${s.index}`}
                       type="button"
-                      className={styles.suggestedTag}
+                      className={`${styles.suggestedTag} ${touch.hitArea}`}
                       style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%` }}
                       data-testid="supplier-suggested-tag"
                       data-index={s.index}

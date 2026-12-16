@@ -678,3 +678,46 @@
   opacity: 0.55;
   cursor: default;
 }
+
+/* EZD-2130 (a11y audit 2026-12-11 A13; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   tools, the Tags on / Tags off segment, Fit, the view and filter chips, the code box, the opacity slider, the tag
+   rows, a suggestion's code, Confirm and Skip, and the order report buttons are at least 44 px. The tags and the
+   suggested tags on the rendering keep their drawn size and get an invisible 44 px tap area from the shared touch
+   class (styles/touch.module.css .hitArea, set in RenderingCard.tsx); here they only stay placed on the rendering,
+   since that class would make them position: relative. With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .tool,
+  .segmentItem,
+  .textButton,
+  .viewChip,
+  .chip,
+  .suggestedCode,
+  .suggestedConfirm,
+  .suggestedSkip,
+  .reportButton {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .tagRow,
+  .opacity input {
+    min-height: var(--ez-touch-target);
+  }
+
+  .codeInput {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+
+  .reportButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  .overlay .tag,
+  .overlay .suggestedTag {
+    position: absolute;
+  }
+}

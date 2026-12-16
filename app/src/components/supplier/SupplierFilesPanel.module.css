@@ -240,3 +240,29 @@
   font-size: var(--ez-text-12);
   color: var(--ez-slate-500);
 }
+
+/* EZD-2130 (a11y audit 2026-12-11 A13; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   file rows, the supplier name and email boxes, the kind box and "Try again" are at least 44 px. Upload and the send
+   button keep their drawn size and carry the shared touch class (styles/touch.module.css .hitArea, set in
+   SupplierFilesPanel.tsx). With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .row {
+    min-height: var(--ez-touch-target);
+  }
+
+  .text {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+
+  /* A native select is sized by height on touch, not min-height (pattern RenderModelsForm, SendDialog). */
+  .kind {
+    box-sizing: border-box;
+    height: var(--ez-touch-target);
+  }
+
+  .link {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}
