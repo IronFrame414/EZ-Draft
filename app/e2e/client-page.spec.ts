@@ -103,6 +103,34 @@ test.describe('EZD-1202 client page', () => {
     await page.getByRole('button', { name: 'Menu' }).click();
     await expect(page.getByText('Contact Worth Properties')).toBeVisible();
   });
+
+  // EZD-2126 (AC-EZD-2126-1; a11y audit 2026-12-11 A9): Escape and a press outside close the menu, and focus is back
+  // on the menu button each time.
+  test('AC-EZD-2126-1 the menu closes on Escape and on a press outside it, and focus returns to its button', async ({
+    page,
+  }) => {
+    const token = await clientLink();
+    await page.goto(`/c/${token}`);
+    const button = page.getByRole('button', { name: 'Menu' });
+    const menu = page.getByTestId('client-menu');
+
+    await button.click();
+    await expect(menu).toBeVisible();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await expect(menu).toBeVisible();
+    // A press inside the menu keeps it open.
+    await page.getByText('Contact Worth Properties').click();
+    await expect(menu).toBeVisible();
+    await page.getByText('Design approval').click();
+    await expect(menu).toHaveCount(0);
+    await expect(button).toBeFocused();
+  });
 });
 
 // EZD-1208 (AC-EZD-1208-1; S18 Selections rows; S18b Header, Choose, Back; boards S18Client, S18bClientEdge;

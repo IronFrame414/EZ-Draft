@@ -16,6 +16,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type WheelEvent,
 } from 'react';
+import { InlineDialog } from '../../a11y/InlineDialog';
 import { Icon } from '../icon/Icon';
 import { useT } from '../../lib/messages';
 import { ClientImage } from './ClientImage';
@@ -173,18 +174,8 @@ function SheetViewer({
   const [view, setView] = useState<View>(FIT);
   const box = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const closeRef = useRef<HTMLButtonElement>(null);
   // EZD-1216: while the pen is on, one finger draws (the pen holds that pointer) and two fingers still pinch and pan.
   const penOn = usePenOn();
-
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const local = (x: number, y: number) => {
     const r = box.current?.getBoundingClientRect();
@@ -229,11 +220,13 @@ function SheetViewer({
   };
 
   return (
-    <div
+    // EZD-2126 (a11y audit 2026-12-11 A9; AC-EZD-2126-2): built on InlineDialog, so Tab and Shift+Tab stay inside the
+    // open sheet, Escape closes it and focus goes back to the sheet's button in the list. Focus starts on Close.
+    <InlineDialog
+      onClose={onClose}
       className={styles.viewer}
-      role="dialog"
-      aria-modal="true"
       aria-label={`${sheet.number} ${sheet.title}`}
+      aria-labelledby={undefined}
       data-testid="client-sheet-viewer"
     >
       <div className={styles.viewerBar}>
@@ -241,7 +234,6 @@ function SheetViewer({
           <span className={styles.number}>{sheet.number}</span> {sheet.title}
         </p>
         <button
-          ref={closeRef}
           type="button"
           className={styles.close}
           aria-label={t('client.sheet_close')}
@@ -286,6 +278,6 @@ function SheetViewer({
           <MarkupButton className={styles.viewerComment} />
         </div>
       </div>
-    </div>
+    </InlineDialog>
   );
 }

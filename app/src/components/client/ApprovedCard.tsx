@@ -40,10 +40,13 @@ export async function openSelectionsPdf(
 export function SelectionsPdfButton({
   token,
   className,
+  role,
   deps,
 }: {
   token: string;
   className?: string;
+  /** EZD-2126: "menuitem" where the button sits in the page menu. */
+  role?: 'menuitem';
   deps?: Parameters<typeof openSelectionsPdf>[1];
 }) {
   const t = useT();
@@ -54,6 +57,7 @@ export function SelectionsPdfButton({
       <button
         type="button"
         className={className ?? pageStyles.button}
+        role={role}
         data-testid="client-selections-pdf"
         disabled={busy}
         onClick={() => {
