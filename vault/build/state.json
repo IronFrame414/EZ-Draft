@@ -952,7 +952,8 @@
     "EZD-2122",
     "EZD-2124",
     "EZD-2126",
-    "EZD-2127"
+    "EZD-2127",
+    "EZD-2125"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5950,6 +5951,14 @@
       "ts": "2026-12-16T04:10:05Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2125",
+      "title": "Fix: on touch screens the client page tabs, menu links, comment rows, Reply and comment pins have 44 px tap areas",
+      "commit": "e9d073b0f",
+      "ts": "2026-12-16T07:40:17Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6917,15 +6926,15 @@
         }
       ]
     },
-    "EZD-2125": {
-      "lane": 3,
-      "title": "Fix: on touch screens the client page tabs, menu links, comment rows, Reply and comment pins have 44 px tap areas",
-      "started": "2026-12-16T04:48:45Z",
-      "develop": "918ced2d9",
+    "EZD-430": {
+      "lane": 2,
+      "title": "Fix: security advisories in semver; move to the patched versions",
+      "started": "2026-12-16T06:41:46Z",
+      "develop": "7c3abf54a",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 51291,
+          "pgid": 6539,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
