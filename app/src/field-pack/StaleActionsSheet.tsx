@@ -6,7 +6,10 @@
 // bottom sheet, loaded only when this phone holds a flagged action (FieldPackScreen). Actions are grouped by the
 // version they were made on and the one issued since, each group under its line. A failed Resend or Discard says so on
 // its row and keeps it.
+// EZD-2123 (a11y audit 2026-12-11 A2; AC-EZD-2123-1, -2): built on InlineDialog, not modal: focus moves to Close,
+// Escape or a tap outside closes it, and focus goes back to where it was when the sheet came up.
 import { useState, type ReactElement } from 'react';
+import { InlineDialog } from '../a11y/InlineDialog';
 import { Icon } from '../components/icon/Icon';
 import type { Language } from '../lib/messages/types';
 import { useT } from '../lib/messages';
@@ -72,10 +75,13 @@ export function StaleActionsSheet({
   };
 
   return (
-    <div
+    <InlineDialog
+      onClose={onClose}
+      modal={false}
+      outsideCloses
       className={styles.sheet}
-      role="dialog"
       aria-label={t('field.pack.stale.title')}
+      aria-labelledby={undefined}
       data-testid="stale-actions-sheet"
     >
       <header className={styles.header}>
@@ -148,7 +154,7 @@ export function StaleActionsSheet({
           </section>
         );
       })}
-    </div>
+    </InlineDialog>
   );
 }
 

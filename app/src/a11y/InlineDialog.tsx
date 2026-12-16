@@ -3,9 +3,11 @@
 // it looks as before), built on Radix Dialog as the other dialogs are. While it is open, focus stays inside it (modal),
 // Escape closes it, and on close focus goes back to what had it when the dialog opened (Radix sends it to a
 // Dialog.Trigger, which these dialogs do not have). A press outside does not close it unless `outsideCloses` is set.
+// EZD-2123: when a press outside closed it and that press put focus on another control (a tab under a field pack
+// sheet), focus stays there and is not pulled back to the opener.
 // The screens' own Escape keys skip events from inside it (isInsideInlineDialog), so Escape closes the layer only.
 import { Dialog } from 'radix-ui';
-import { useState, type ComponentPropsWithoutRef, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, type ComponentPropsWithoutRef, type ReactElement, type ReactNode } from 'react';
 
 export const INLINE_DIALOG_ATTR = 'data-inline-dialog';
 
@@ -31,6 +33,7 @@ export function InlineDialog({
   const [opener] = useState<HTMLElement | null>(() =>
     typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null),
   );
+  const closedOutside = useRef(false);
   return (
     <Dialog.Root
       open
@@ -52,10 +55,13 @@ export function InlineDialog({
         onInteractOutside={(e) => {
           content.onInteractOutside?.(e);
           if (!outsideCloses) e.preventDefault();
+          else if (!e.defaultPrevented) closedOutside.current = true;
         }}
         onCloseAutoFocus={(e) => {
           content.onCloseAutoFocus?.(e);
           e.preventDefault();
+          const now = document.activeElement;
+          if (closedOutside.current && now !== null && now !== document.body) return;
           if (opener !== null && opener !== document.body && opener.isConnected) opener.focus();
         }}
       >
