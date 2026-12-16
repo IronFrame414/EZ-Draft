@@ -36,6 +36,12 @@
       "module": "minimatch",
       "severity": "low",
       "since": "2026-12-05"
+    },
+    "GHSA-rfgr-cjwv-66j6": {
+      "ticket": "EZD-430",
+      "module": "semver",
+      "severity": "moderate",
+      "since": "2026-12-16"
     }
   }
 }
