@@ -6,9 +6,9 @@
 // - Renders: the working copy's client-ready renders, all ticked.
 // - Sheets: the sheets of the set picked in the set selector; ticked when the dialog opened from the Sheets tab (that
 //   tab's set), otherwise none.
-// - Selections: the open edge offers (ticked), then the finish offers. Drag handles (and Move up / Move down for the
-//   keyboard) set the order the client steps through. A finish offer is made and changed here: a group, a label
-//   (prefilled with the group name) and 1 to 4 of its catalog items.
+// - Selections: the open edge offers (ticked), then the finish offers. Drag handles (and, for the keyboard, Move up /
+//   Move down and ArrowUp / ArrowDown on a focused handle, EZD-2134) set the order the client steps through. A finish
+//   offer is made and changed here: a group, a label (prefilled with the group name) and 1 to 4 of its catalog items.
 // The composer reports what is ticked to the dialog, which sends it; the server freezes it (server/sends/composer.ts).
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { InlineError } from '../../components/states/InlineError';
@@ -31,6 +31,8 @@ import {
   type ComposerOffer,
 } from '../../lib/sends/composer';
 import type { SendSet, SendTicks } from '../../lib/sends/sends';
+import { arrowTarget, handleOf } from './arrow-move';
+import handle from './handle.module.css';
 import styles from './SendDialog.module.css';
 
 // EZD-1206: `optionGroups` are the ticked option group ids (the dialog draws and uploads their pictures at Send).
@@ -348,9 +350,26 @@ export function Composer({ projectId, openedSet, readOnly, onChange, fetchImpl }
                 if (from !== null) setRows((list) => moveItem(list, from, i));
               }}
             >
-              <span className={styles.handle} aria-hidden="true" title={t('office.send.composer.drag')}>
+              {/* EZD-2134: the handle takes focus; ArrowUp / ArrowDown move the row and the focus stays on it. */}
+              <button
+                type="button"
+                className={`${styles.handle} ${handle.handleButton} ${touch.target}`}
+                data-testid="send-offer-handle"
+                data-handle-for={r.id}
+                aria-label={t('office.send.composer.move', { label: r.label })}
+                title={t('office.send.composer.drag')}
+                onKeyDown={(e) => {
+                  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                  e.preventDefault();
+                  const to = arrowTarget(e.key, i, rows.length);
+                  if (to === null) return;
+                  const list = e.currentTarget.closest('ol');
+                  setRows((all) => moveItem(all, i, to));
+                  requestAnimationFrame(() => handleOf(list, r.id)?.focus());
+                }}
+              >
                 ⋮⋮
-              </span>
+              </button>
               <label className={`${styles.tick} ${touch.target}`}>
                 <input
                   type="checkbox"

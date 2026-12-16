@@ -114,7 +114,13 @@ test.describe('EZD-2116 field task photos', () => {
     await expectEditorReady(page);
     await page.getByTestId('left-panel-tab-tasks').click();
     await page.locator('[data-testid="field-tasks-phase"][data-phase="Demo"]').click();
-    await page.getByTestId('field-task-row').filter({ hasText: 'Remove upper cabinets' }).getByRole('button').click();
+    // EZD-2134: the row's drag handle is a button too; the task text is the row's last button.
+    await page
+      .getByTestId('field-task-row')
+      .filter({ hasText: 'Remove upper cabinets' })
+      .getByRole('button')
+      .last()
+      .click();
     const inspector = page.getByTestId('field-task-inspector');
     await expect(inspector).toContainText('2 photos');
     const thumbs = inspector.getByTestId('field-task-photos').getByRole('link');

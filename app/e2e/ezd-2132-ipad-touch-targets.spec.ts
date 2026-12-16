@@ -656,7 +656,8 @@ test.describe('EZD-2132 office panels: touch targets of at least 44 px on iPad',
       await expect(tid(page, 'field-tasks-issue-confirm')).toHaveCount(0);
 
       // A task open: the inspector's text box, Pick on plan, Delete and Publish.
-      await tid(page, 'field-task-row').first().getByRole('button').click();
+      // EZD-2134: the row's drag handle is a button too; the task text is the row's last button.
+      await tid(page, 'field-task-row').first().getByRole('button').last().click();
       const inspector = tid(page, 'field-task-inspector');
       await expect(tid(page, 'field-task-text')).toBeVisible();
       await expect(tid(page, 'field-task-delete')).toBeVisible();

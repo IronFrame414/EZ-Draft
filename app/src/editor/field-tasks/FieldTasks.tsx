@@ -7,7 +7,14 @@
 // No Spanish column or translation states (Q-0234; the office stays English, Q-0121). Controls the user lacks are
 // hidden (S22 Permissions); offline the tab is read-only with "Needs connection" (S22 States).
 import Link from 'next/link';
-import { useEffect, useState, type DragEvent, type ReactElement } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+  type ReactElement,
+} from 'react';
 import { Icon } from '../../components/icon/Icon';
 import { PanelButton } from '../../components/panel/PanelParts';
 import { packDate } from '../../field-pack/pack-view';
@@ -23,7 +30,9 @@ import {
   type OfficeTask,
 } from '../../lib/field-tasks/office';
 import type { MessageKey } from '../../server/messages/catalog';
+import { arrowTarget, handleOf } from '../send/arrow-move';
 import { chosenPhase, type FieldTasksState } from './state';
+import handle from './handle.module.css';
 import styles from './FieldTasks.module.css';
 import touch from '../../styles/touch.module.css';
 
@@ -213,8 +222,34 @@ export function FieldTasksBoard({
     setAddingIn(on ? phaseKey : null);
     setNewText('');
   };
+  // EZD-2134: the task moved with the arrow keys. Its handle gets the focus back when the saved order is shown (the
+  // list is read again after the save, and a row that changes place can lose the focus).
+  const bodyRef = useRef<HTMLTableSectionElement | null>(null);
+  const moved = useRef<string | null>(null);
+  const order = (at?.tasks ?? []).map((x) => x.id).join(' ');
+  useEffect(() => {
+    const id = moved.current;
+    if (id === null) return;
+    const el = handleOf(bodyRef.current, id);
+    if (el === null) return;
+    moved.current = null;
+    // Not when the user has gone to another control meanwhile.
+    const active = document.activeElement;
+    if (active === null || active === document.body || bodyRef.current?.contains(active)) el.focus();
+  }, [order]);
   if (state.picking) return null;
   const issue = state.list?.lastIssue ?? null;
+  // EZD-2134: ArrowUp / ArrowDown on a focused row handle move the task one place, saved as a drop saves it.
+  const onHandleKey = (e: KeyboardEvent<HTMLButtonElement>, id: string, index: number, count: number) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const to = arrowTarget(e.key, index, count);
+    if (to === null || !edit || state.busy) return;
+    moved.current = id;
+    void state.change(id, { position: to }).then((ok) => {
+      if (!ok && moved.current === id) moved.current = null;
+    });
+  };
   const drop = (e: DragEvent, index: number) => {
     e.preventDefault();
     if (dragId !== null) void state.change(dragId, { position: index });
@@ -314,7 +349,7 @@ export function FieldTasksBoard({
                   <th>{t('office.field_tasks.col_state')}</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={bodyRef}>
                 {at.tasks.map((x, i) => (
                   <tr
                     key={x.id}
@@ -337,7 +372,18 @@ export function FieldTasksBoard({
                       className={styles.handle}
                       title={edit ? t('office.field_tasks.drag') : undefined}
                     >
-                      {edit ? <Icon name="drag_handle" size={16} /> : null}
+                      {edit ? (
+                        <button
+                          type="button"
+                          className={handle.handleButton}
+                          data-testid="field-task-handle"
+                          data-handle-for={x.id}
+                          aria-label={t('office.field_tasks.move_task', { task: x.textEn })}
+                          onKeyDown={(e) => onHandleKey(e, x.id, i, at.tasks.length)}
+                        >
+                          <Icon name="drag_handle" size={16} />
+                        </button>
+                      ) : null}
                     </td>
                     <td>
                       {edit && x.status === 'draft' ? (

@@ -4650,6 +4650,8 @@ export const en = {
   'office.send.composer.no_renders': 'No client-ready renders yet',
   'office.send.composer.no_selections': 'No selections to offer yet',
   'office.send.composer.drag': 'Drag to set the order',
+  // EZD-2134: the row handle's name for a screen reader (the wording of office.libraries.templates.move_phase).
+  'office.send.composer.move': 'Move {label}. Drag, or use the up and down arrow keys.',
   'office.send.composer.move_up': 'Move {label} up',
   'office.send.composer.move_down': 'Move {label} down',
   'office.send.composer.edit': 'Edit',
@@ -5056,6 +5058,8 @@ export const en = {
   'office.field_tasks.state_done': 'Done',
   'office.field_tasks.select_task': 'Select task: {task}',
   'office.field_tasks.drag': 'Drag to reorder',
+  // EZD-2134: the row handle's name for a screen reader (the wording of office.libraries.templates.move_phase).
+  'office.field_tasks.move_task': 'Move {task}. Drag, or use the up and down arrow keys.',
   'office.field_tasks.ai_draft': 'AI draft',
   'office.field_tasks.missing_link': 'A linked object was deleted. Check this task.',
   'office.field_tasks.new_task': 'Enter the task text',
