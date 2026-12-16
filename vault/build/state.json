@@ -6072,7 +6072,8 @@
     "EZD-2118": 1,
     "EZD-2120": 1,
     "EZD-2122": 1,
-    "EZD-2124": 1
+    "EZD-2124": 1,
+    "EZD-2125": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6832,6 +6833,12 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2125": {
+      "ts": "2026-12-16T00:15:02Z",
+      "reason": "builder timed out after 90 min with no commits",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
@@ -6845,18 +6852,26 @@
         {
           "pgid": 9053,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 78430,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2125": {
-      "lane": 2,
-      "title": "Fix: on touch screens the client page tabs, menu links, comment rows, Reply and comment pins have 44 px tap areas",
-      "started": "2026-12-15T22:45:01Z",
-      "develop": "dd9461393",
+    "EZD-2124": {
+      "lane": 3,
+      "title": "Fix: a photo pin on the field plan has an invisible tap area at least 44 px across at the opening zoom on a phone",
+      "started": "2026-12-15T23:23:39Z",
+      "develop": "b74f54b40",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 57463,
+          "pgid": 40413,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 1098,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
