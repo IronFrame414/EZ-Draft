@@ -853,3 +853,54 @@ a.tool {
   font: inherit;
   font-size: var(--ez-text-12);
 }
+
+/* EZD-2127 (11 Accessibility "44 px minimum on touch"; a11y audit 2026-12-11 A10): on a touch screen the segment,
+   zoom, tool, plain and text buttons, the fields, the comment rows and the send-link box are at least 44 px. The
+   comment pins keep their drawn 26 px and get an invisible 44 px tap area from the shared touch class
+   (styles/touch.module.css .hitArea, set in Comments.tsx); here the pin is only raised over its popover, which
+   starts 8 px under the pin and would cover the last pixel of that area. With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .segmentButton {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .tool {
+    min-width: var(--ez-touch-target);
+  }
+
+  .tool,
+  .zoomValue {
+    min-height: var(--ez-touch-target);
+  }
+
+  .linkButton {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .field input {
+    min-height: var(--ez-touch-target);
+  }
+
+  .button {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .actionRow .button {
+    min-height: var(--ez-touch-target);
+  }
+
+  .pinAt > .pin {
+    z-index: 1;
+  }
+
+  .commentMain {
+    min-height: var(--ez-touch-target);
+  }
+
+  .sendLink {
+    min-height: var(--ez-touch-target);
+  }
+}

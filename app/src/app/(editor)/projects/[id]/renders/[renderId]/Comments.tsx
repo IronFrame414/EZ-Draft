@@ -21,6 +21,7 @@ import { PenStrokes } from '../../../../../../components/client/PenStrokes';
 import { useT } from '../../../../../../lib/messages';
 import type { MessageKey } from '../../../../../../server/messages/catalog';
 import type { RenderComment } from '../../../../../../server/renders/comments';
+import touch from '../../../../../../styles/touch.module.css';
 import styles from './RenderView.module.css';
 
 /** The image's layout box inside the render card (before zoom and pan). */
@@ -57,7 +58,8 @@ function Pin({
   return (
     <button
       type="button"
-      className={styles.pin}
+      // EZD-2127: on a touch screen the pin keeps its drawn 26 px and gets an invisible 44 px tap area.
+      className={`${styles.pin} ${touch.hitArea}`}
       data-kind={kind}
       data-resolved={resolved ? '' : undefined}
       data-active={active ? '' : undefined}
