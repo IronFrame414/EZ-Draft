@@ -957,7 +957,8 @@
     "EZD-430",
     "EZD-2129",
     "EZD-2123",
-    "EZD-2130"
+    "EZD-2130",
+    "EZD-2128"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5995,6 +5996,14 @@
       "ts": "2026-12-16T13:46:37Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2128",
+      "title": "Fix: on touch screens every Render setup control, the alignment handles included, has a 44 px tap area",
+      "commit": "28fbba8cf",
+      "ts": "2026-12-16T14:15:45Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6944,31 +6953,6 @@
     }
   },
   "running": {
-    "EZD-2128": {
-      "lane": 2,
-      "title": "Fix: on touch screens every Render setup control, the alignment handles included, has a 44 px tap area",
-      "started": "2026-12-16T09:38:22Z",
-      "develop": "0f3ab8ba6",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 57873,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 14807,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 59448,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 7671,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2131": {
       "lane": 1,
       "title": "Fix: on touch screens the Reference, Takeoff and catalog add-product controls have 44 px tap areas",
@@ -6981,9 +6965,22 @@
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
+    },
+    "EZD-2132": {
+      "lane": 3,
+      "title": "Fix: on touch screens the office Field tasks, Field measurements, Field conflicts, Electrical, Detail editor, Sheets, cleanup and user dialog controls have 44 px tap areas",
+      "started": "2026-12-16T13:46:44Z",
+      "develop": "8db337248",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 40106,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
     }
   },
-  "advisories_checked_at": "2026-12-16T07:56:26Z",
+  "advisories_checked_at": "2026-12-16T13:56:45Z",
   "hold": {},
   "perf_trend_at": "2026-12-15T16:02:49Z",
   "set_aside_history": [
