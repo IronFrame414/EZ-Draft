@@ -424,3 +424,19 @@
   color: var(--ez-slate-500);
   overflow-wrap: anywhere;
 }
+
+/* EZD-2125 (a11y audit 2026-12-11 A8; 11 Accessibility "44 px minimum on touch"): on a touch screen the Design and
+   Plans tabs and the menu's phone and email links are at least 44 px each way. With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .tab {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .menuLink {
+    display: flex;
+    align-items: center;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}
