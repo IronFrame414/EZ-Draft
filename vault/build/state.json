@@ -958,7 +958,8 @@
     "EZD-2129",
     "EZD-2123",
     "EZD-2130",
-    "EZD-2128"
+    "EZD-2128",
+    "EZD-2131"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6004,11 +6005,19 @@
       "ts": "2026-12-16T14:15:45Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2131",
+      "title": "Fix: on touch screens the Reference, Takeoff and catalog add-product controls have 44 px tap areas",
+      "commit": "d19f18829",
+      "ts": "2026-12-16T15:15:18Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -6953,19 +6962,6 @@
     }
   },
   "running": {
-    "EZD-2131": {
-      "lane": 1,
-      "title": "Fix: on touch screens the Reference, Takeoff and catalog add-product controls have 44 px tap areas",
-      "started": "2026-12-16T13:19:29Z",
-      "develop": "fed1dcc53",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 11266,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2132": {
       "lane": 3,
       "title": "Fix: on touch screens the office Field tasks, Field measurements, Field conflicts, Electrical, Detail editor, Sheets, cleanup and user dialog controls have 44 px tap areas",
