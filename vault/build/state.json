@@ -964,7 +964,8 @@
     "EZD-2132",
     "EZD-2133",
     "EZD-2134",
-    "EZD-2136"
+    "EZD-2136",
+    "EZD-431"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6058,6 +6059,14 @@
       "ts": "2026-12-16T21:35:04Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-431",
+      "title": "Fix: security advisories in vite; move to the patched versions",
+      "commit": "13626fa6b",
+      "ts": "2026-12-16T22:22:50Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7021,22 +7030,9 @@
         {
           "pgid": 96548,
           "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
-    "EZD-431": {
-      "lane": 2,
-      "title": "Fix: security advisories in vite; move to the patched versions",
-      "started": "2026-12-16T19:57:07Z",
-      "develop": "d77ee615e",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 54405,
-          "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 63597,
+          "pgid": 94041,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
