@@ -42,6 +42,12 @@
       "module": "semver",
       "severity": "moderate",
       "since": "2026-12-16"
+    },
+    "GHSA-p4f5-76q4-ffq7": {
+      "ticket": "EZD-431",
+      "module": "vite",
+      "severity": "critical",
+      "since": "2026-12-16"
     }
   }
 }

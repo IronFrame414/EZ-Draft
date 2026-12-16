@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 1007,
+ "count": 1008,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31256,6 +31256,28 @@
     "AC-EZD-2162-5"
    ],
    "acs_source": "overwatch-release-gate-2026-12-16"
+  },
+  {
+   "id": "EZD-431",
+   "phase": 1,
+   "track": "security",
+   "title": "Fix: security advisories in vite; move to the patched versions",
+   "depends_raw": "",
+   "spec_ref": "Security advisories found by the build loop's pnpm audit on 2026-12-16: GHSA-p4f5-76q4-ffq7 critical vite >=8.3.0 <8.3.7 -> >=8.3.7 (installed 8.3.4): Vite: Network-exposed development server permits remote code execution",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-02.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-431-1",
+    "AC-EZD-431-2",
+    "AC-EZD-431-3"
+   ],
+   "acs_source": "loop-advisories-2026-12-16"
   }
  ],
  "recut_applied": "2026-10-20"
