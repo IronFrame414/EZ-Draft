@@ -959,7 +959,8 @@
     "EZD-2123",
     "EZD-2130",
     "EZD-2128",
-    "EZD-2131"
+    "EZD-2131",
+    "EZD-2135"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6013,6 +6014,14 @@
       "ts": "2026-12-16T15:15:18Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2135",
+      "title": "Fix: the code-rule search, catalog search, product link box and pasted-text box show a focus ring when they have focus",
+      "commit": "f3d07b646",
+      "ts": "2026-12-16T15:58:30Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6971,6 +6980,10 @@
       "groups": [
         {
           "pgid": 40106,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 67716,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
