@@ -960,7 +960,8 @@
     "EZD-2130",
     "EZD-2128",
     "EZD-2131",
-    "EZD-2135"
+    "EZD-2135",
+    "EZD-2132"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6022,6 +6023,14 @@
       "ts": "2026-12-16T15:58:30Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2132",
+      "title": "Fix: on touch screens the office Field tasks, Field measurements, Field conflicts, Electrical, Detail editor, Sheets, cleanup and user dialog controls have 44 px tap areas",
+      "commit": "8e4826031",
+      "ts": "2026-12-16T16:43:40Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6970,25 +6979,7 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {
-    "EZD-2132": {
-      "lane": 3,
-      "title": "Fix: on touch screens the office Field tasks, Field measurements, Field conflicts, Electrical, Detail editor, Sheets, cleanup and user dialog controls have 44 px tap areas",
-      "started": "2026-12-16T13:46:44Z",
-      "develop": "8db337248",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 40106,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 67716,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-16T13:56:45Z",
   "hold": {
     "EZD-2136": {
@@ -7000,7 +6991,7 @@
       "why": "needs a file held by EZD-2132, EZD-2131"
     }
   },
-  "perf_trend_at": "2026-12-15T16:02:49Z",
+  "perf_trend_at": "2026-12-16T16:03:38Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
