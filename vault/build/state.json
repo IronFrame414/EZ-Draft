@@ -6120,7 +6120,8 @@
     "EZD-2124": 1,
     "EZD-2125": 1,
     "EZD-2128": 1,
-    "EZD-430": 1
+    "EZD-430": 1,
+    "EZD-2123": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6898,34 +6899,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2123": {
+      "ts": "2026-12-16T08:01:00Z",
+      "reason": "check red after a review fix",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2123": {
-      "lane": 1,
-      "title": "Fix: the field pack detail view and its three bottom sheets are built on the shared inline dialog: focus moves in and back, Escape closes, and a tap outside closes the sheets",
-      "started": "2026-12-16T04:10:10Z",
-      "develop": "b32db8ee8",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 19530,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 15941,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 82452,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 83258,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-430": {
       "lane": 2,
       "title": "Fix: security advisories in semver; move to the patched versions",
@@ -6936,11 +6918,28 @@
         {
           "pgid": 6539,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 97197,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2129": {
+      "lane": 3,
+      "title": "Fix: on touch screens the 3D tab's Layers, Saved views, Options and Finish panel controls have 44 px tap areas",
+      "started": "2026-12-16T07:40:25Z",
+      "develop": "2a9d0c5f4",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 73124,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-16T01:56:09Z",
+  "advisories_checked_at": "2026-12-16T07:56:26Z",
   "hold": {},
   "perf_trend_at": "2026-12-15T16:02:49Z",
   "set_aside_history": [
