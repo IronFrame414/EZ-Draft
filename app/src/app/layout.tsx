@@ -14,7 +14,10 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: 'default' },
 };
 
-export const viewport: Viewport = { themeColor: THEME_COLOR };
+// EZD-2122 (audit A1; Q-0907): viewportFit 'cover' makes iOS report the safe-area insets (without it every
+// env(safe-area-inset-*) is 0). The page then also runs under the notch, so the phone header and the editor frame
+// add the top and side insets in the same change.
+export const viewport: Viewport = { themeColor: THEME_COLOR, viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

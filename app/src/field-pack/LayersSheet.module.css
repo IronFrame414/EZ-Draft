@@ -7,7 +7,8 @@
   bottom: 0;
   left: 0;
   z-index: 15;
-  padding: 8px 16px 24px;
+  /* EZD-2122: the last row clears the home bar. */
+  padding: 8px 16px calc(24px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--ez-border);
   border-radius: var(--ez-radius-14) var(--ez-radius-14) 0 0;
   background: var(--ez-surface);

@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 1005,
+ "count": 1006,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31209,6 +31209,28 @@
     "AC-EZD-2161-5"
    ],
    "acs_source": "overwatch-release-gate-2026-12-15"
+  },
+  {
+   "id": "EZD-430",
+   "phase": 1,
+   "track": "security",
+   "title": "Fix: security advisories in semver; move to the patched versions",
+   "depends_raw": "",
+   "spec_ref": "Security advisories found by the build loop's pnpm audit on 2026-12-16: GHSA-rfgr-cjwv-66j6 moderate semver >=7.0.0 <7.8.6 -> >=7.8.6 (installed 7.8.5): node-semver has Regular Expression Denial of Service (ReDoS) in range parsing | GHSA-rfgr-cjwv-66j6 moderate semver >=6.0.0 <6.3.2 -> >=6.3.2 (installed 6.3.1): node-semver has Regular Expression Denial of Service (ReDoS) in range parsing",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-02.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-430-1",
+    "AC-EZD-430-2",
+    "AC-EZD-430-3"
+   ],
+   "acs_source": "loop-advisories-2026-12-16"
   }
  ],
  "recut_applied": "2026-10-20"

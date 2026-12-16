@@ -4,7 +4,11 @@
 // options side by side on one angle (compareColumns): each column that option's render from that angle, or its 400 px
 // snapshot with "No rendering for this option", and the letter and name under it. Tapping a column chooses that option
 // and closes the sheet; after approval the columns are read-only. Escape and Close close it.
-import { useEffect, useRef } from 'react';
+// EZD-2126 (a11y audit 2026-12-11 A9; AC-EZD-2126-2, AC-EZD-2126-3): the sheet is built on InlineDialog, so Tab and
+// Shift+Tab stay inside it, Escape closes it and focus goes back to Compare. The dialog code is downloaded when the
+// sheet is first opened (client-parts.ts), to keep it out of the page's first load; for that moment, and if the
+// download fails, the sheet is drawn as it was before (same look, Escape and Close close it).
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../icon/Icon';
 import { useT } from '../../lib/messages';
 import {
@@ -14,6 +18,7 @@ import {
   type ClientRenderView,
   type GallerySlide,
 } from './client-page-model';
+import { inlineDialogModule } from './client-parts';
 import styles from './CompareSheet.module.css';
 
 export function CompareSheet({
@@ -36,21 +41,41 @@ export function CompareSheet({
   const t = useT();
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
+  const [dialog, setDialog] = useState(() => inlineDialogModule.peek());
+  const [failed, setFailed] = useState(false);
   const { columns } = compareColumns(renders, group, current);
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
   useEffect(() => {
-    closeRef.current?.focus();
+    if (dialog !== undefined) return;
+    let live = true;
+    inlineDialogModule.load().then(
+      (m) => {
+        if (live) setDialog(m);
+      },
+      () => {
+        if (live) setFailed(true);
+      },
+    );
+    // The plain sheet's own Escape; the dialog has its own.
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+    return () => {
+      live = false;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [dialog]);
+  // Focus stays on Compare until the dialog takes it (so the dialog can give it back); without the dialog it goes
+  // to Close, as before.
+  useEffect(() => {
+    if (failed) closeRef.current?.focus();
+  }, [failed]);
   const title = t('client.compare_title', { group: group.name });
-  return (
-    <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={title} data-testid="client-compare-sheet">
+  const body = (
+    <>
       <div className={styles.head}>
         <h2 className={styles.title}>{title}</h2>
         <button
@@ -98,6 +123,24 @@ export function CompareSheet({
           );
         })}
       </div>
+    </>
+  );
+  if (dialog !== undefined) {
+    return (
+      <dialog.InlineDialog
+        onClose={onClose}
+        className={styles.sheet}
+        aria-label={title}
+        aria-labelledby={undefined}
+        data-testid="client-compare-sheet"
+      >
+        {body}
+      </dialog.InlineDialog>
+    );
+  }
+  return (
+    <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={title} data-testid="client-compare-sheet">
+      {body}
     </div>
   );
 }

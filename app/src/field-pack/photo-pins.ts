@@ -106,6 +106,30 @@ export function pinRadius(box: { width: number; height: number }): number {
   return Math.max(box.width, box.height) / 50;
 }
 
+// EZD-2124 (spec 11 "touch targets at least 44 px"; AC-EZD-2124-1): the invisible tap circle is three times the pin
+// radius, 12% of the longer side across: about 47 px on a 390 px wide phone at the opening zoom.
+export const PIN_TAP_RADII = 3;
+export function pinTapRadius(box: { width: number; height: number }): number {
+  return pinRadius(box) * PIN_TAP_RADII;
+}
+
+/**
+ * EZD-2124 (AC-EZD-2124-2): the pin a tap at `at` (model inches, y up) opens: of the pins whose tap circle (radius
+ * `tapR`) holds the point, the one whose centre is nearest (the first of equals); null when none holds it.
+ */
+export function pinAt(pins: readonly PlanPin[], at: ModelPt, tapR: number): PlanPin | null {
+  let best: PlanPin | null = null;
+  let bestD = Infinity;
+  for (const p of pins) {
+    const d = Math.hypot(p.xy.x - at.x, p.xy.y - at.y);
+    if (d <= tapR && d < bestD) {
+      best = p;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
 /** A screen point to model inches (y up) through the drawn box (preserveAspectRatio xMidYMid meet). */
 export function screenToModel(
   clientX: number,

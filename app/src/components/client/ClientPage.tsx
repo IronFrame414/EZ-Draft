@@ -25,7 +25,8 @@
 // it is disabled offline.
 // EZD-2100 (AC-EZD-2100-1, AC-EZD-2100-3): the Plans tab and the choice step are not on the first screen, so their
 // code is downloaded when they are first opened (client-parts.ts), with Loading… and Try again (LazyPart).
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useMenuDismiss } from '../../a11y/use-menu-dismiss';
 import { Icon } from '../icon/Icon';
 import { Disclaimer } from '../disclaimer/Disclaimer';
 import { InlineError } from '../states/InlineError';
@@ -427,13 +428,31 @@ function ActivePage({ token, page }: { token: string; page: ClientPageView }) {
 }
 
 // EZD-1212: once the send is approved the menu also holds Download selections PDF.
+// EZD-2126 (a11y audit 2026-12-11 A9; AC-EZD-2126-1): the menu closes on Escape and on a press outside it, and focus
+// goes back to its button (a11y/use-menu-dismiss.ts). Its links and the PDF button are its items, so focus moves
+// into the menu when it opens and the arrow keys walk them. The Help group lays out as before (display: contents).
 function ClientMenu({ page, pdfToken }: { page: ClientPageView; pdfToken: string | null }) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const contactId = useId();
+  const close = useCallback(() => {
+    setOpen(false);
+    // A press outside lands after the menu has closed and takes focus off the button again (to the page body) when
+    // it is on plain text; once the press is over, focus goes back to the button. A press on another control keeps
+    // focus there.
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (active === null || active === document.body) buttonRef.current?.focus();
+    }, 0);
+  }, []);
+  useMenuDismiss({ open, onClose: close, triggerRef: buttonRef, menuRef });
   const contact = t('client.contact', { company: page.company });
   return (
     <div className={styles.menuWrap}>
       <button
+        ref={buttonRef}
         type="button"
         className={styles.menuButton}
         aria-label={t('client.menu')}
@@ -444,25 +463,38 @@ function ClientMenu({ page, pdfToken }: { page: ClientPageView; pdfToken: string
         <Icon name="more_horiz" size={20} />
       </button>
       {open ? (
-        <div className={styles.menu} role="group" aria-label={t('client.help')}>
-          <p className={styles.menuHeading}>{t('client.help')}</p>
-          <p className={styles.menuLine}>{contact}</p>
-          {page.contact.phone !== '' ? (
-            <a
-              className={styles.menuLink}
-              href={`tel:${page.contact.phone.replace(/[^0-9+]/g, '')}`}
-            >
-              {page.contact.phone}
-            </a>
-          ) : null}
-          {page.contact.email !== '' ? (
-            <a className={styles.menuLink} href={`mailto:${page.contact.email}`}>
-              {page.contact.email}
-            </a>
-          ) : null}
-          {pdfToken !== null ? (
-            <SelectionsPdfButton token={pdfToken} className={styles.menuPdf} />
-          ) : null}
+        <div
+          ref={menuRef}
+          className={styles.menu}
+          role="menu"
+          tabIndex={-1}
+          aria-label={t('client.menu')}
+          aria-describedby={contactId}
+          data-testid="client-menu"
+        >
+          <div role="group" aria-label={t('client.help')} style={{ display: 'contents' }}>
+            <p className={styles.menuHeading}>{t('client.help')}</p>
+            <p id={contactId} className={styles.menuLine}>
+              {contact}
+            </p>
+            {page.contact.phone !== '' ? (
+              <a
+                className={styles.menuLink}
+                role="menuitem"
+                href={`tel:${page.contact.phone.replace(/[^0-9+]/g, '')}`}
+              >
+                {page.contact.phone}
+              </a>
+            ) : null}
+            {page.contact.email !== '' ? (
+              <a className={styles.menuLink} role="menuitem" href={`mailto:${page.contact.email}`}>
+                {page.contact.email}
+              </a>
+            ) : null}
+            {pdfToken !== null ? (
+              <SelectionsPdfButton token={pdfToken} className={styles.menuPdf} role="menuitem" />
+            ) : null}
+          </div>
         </div>
       ) : null}
     </div>

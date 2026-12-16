@@ -187,6 +187,45 @@ test.describe('EZD-1207 Option choice', () => {
     await expect(page.getByTestId('client-render-slide')).toHaveAttribute('data-render-id', s.renders.B);
   });
 
+  // EZD-2126 (AC-EZD-2126-2; a11y audit 2026-12-11 A9): the compare sheet is a modal dialog (a11y/InlineDialog.tsx),
+  // whose code arrives when the sheet is first opened (AC-EZD-2126-3).
+  test('AC-EZD-2126-2: the compare sheet keeps Tab and Shift+Tab inside it; Escape closes it and focus returns to Compare', async ({
+    page,
+  }) => {
+    const s = await optionSend();
+    await page.goto(`/c/${s.token}`);
+    const compare = page.getByTestId('client-compare');
+    await compare.focus();
+    await page.keyboard.press('Enter');
+    const sheet = page.getByTestId('client-compare-sheet');
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveAttribute('data-inline-dialog', '');
+    await expect(sheet).toHaveAttribute('role', 'dialog');
+    await expect(sheet).toHaveAttribute('aria-modal', 'true');
+    await expect(sheet).toHaveAccessibleName('Compare Ceiling beams');
+    await expect(sheet.getByRole('button', { name: 'Close' })).toBeFocused();
+
+    const inside = () =>
+      sheet.evaluate((el) => document.activeElement !== null && document.activeElement !== el && el.contains(document.activeElement));
+    // Close and three columns: more presses than controls, so focus has wrapped each way.
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Tab');
+      expect(await inside(), `Tab ${i + 1}`).toBe(true);
+    }
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('Shift+Tab');
+      expect(await inside(), `Shift+Tab ${i + 1}`).toBe(true);
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(compare).toBeFocused();
+    // Escape closed the sheet only: nothing was chosen.
+    const rows = await harnessSql()<{ choice: string }[]>`
+      select choice from public.selection where sent_package_id = ${s.sendId}::uuid`;
+    expect(rows).toEqual([]);
+  });
+
   test('AC-EZD-1207-5: after approval the cards are read-only and a change is refused', async ({ page }) => {
     const s = await optionSend();
     const sql = harnessSql();

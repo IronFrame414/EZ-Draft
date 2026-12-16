@@ -96,6 +96,40 @@ test.afterAll(async () => {
 test.describe('EZD-2032 client Plans tab', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
+  // EZD-2126 (AC-EZD-2126-2; a11y audit 2026-12-11 A9): the opened sheet is a modal dialog (a11y/InlineDialog.tsx).
+  test('AC-EZD-2126-2 the open sheet keeps Tab and Shift+Tab inside it; Escape closes it and focus returns to its button', async ({
+    page,
+  }) => {
+    const token = await sheetSend({ images: 'ready' });
+    await page.goto(`/c/${token}`);
+    await page.getByRole('tab', { name: 'Plans' }).click();
+    const opener = page.getByRole('button', { name: 'Open sheet A1.0 Existing' });
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    const viewer = page.getByTestId('client-sheet-viewer');
+    await expect(viewer).toBeVisible();
+    await expect(viewer).toHaveAttribute('role', 'dialog');
+    await expect(viewer).toHaveAttribute('aria-modal', 'true');
+    await expect(viewer).toHaveAccessibleName('A1.0 Existing');
+    await expect(viewer.getByRole('button', { name: 'Close' })).toBeFocused();
+
+    const inside = () =>
+      viewer.evaluate((el) => document.activeElement !== null && document.activeElement !== el && el.contains(document.activeElement));
+    // More presses than the sheet has controls, so focus has wrapped at least once each way.
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.press('Tab');
+      expect(await inside(), `Tab ${i + 1}`).toBe(true);
+    }
+    for (let i = 0; i < 8; i++) {
+      await page.keyboard.press('Shift+Tab');
+      expect(await inside(), `Shift+Tab ${i + 1}`).toBe(true);
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(viewer).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+
   test('AC-EZD-2032-2 @smoke the Plans tab lists the set\'s sheets in set order; tapping one opens it with pinch zoom and pan', async ({
     page,
   }) => {
