@@ -963,7 +963,8 @@
     "EZD-2135",
     "EZD-2132",
     "EZD-2133",
-    "EZD-2134"
+    "EZD-2134",
+    "EZD-2136"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6049,6 +6050,14 @@
       "ts": "2026-12-16T19:42:41Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2136",
+      "title": "Fix: every hover style is inside @media (hover: hover), so a tap on the client page menu button or a render name does not leave a hover look behind",
+      "commit": "904d0e702",
+      "ts": "2026-12-16T21:35:04Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -7008,33 +7017,33 @@
         {
           "pgid": 83519,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 96548,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2136": {
-      "lane": 3,
-      "title": "Fix: every hover style is inside @media (hover: hover), so a tap on the client page menu button or a render name does not leave a hover look behind",
-      "started": "2026-12-16T19:13:00Z",
-      "develop": "440d05043",
+    "EZD-431": {
+      "lane": 2,
+      "title": "Fix: security advisories in vite; move to the patched versions",
+      "started": "2026-12-16T19:57:07Z",
+      "develop": "d77ee615e",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 83521,
+          "pgid": 54405,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 63597,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-16T13:56:45Z",
-  "hold": {
-    "EZD-2136": {
-      "holders": [
-        "EZD-2133"
-      ],
-      "ts": "2026-12-16T17:12:12Z",
-      "why": "needs a file held by EZD-2133"
-    }
-  },
+  "advisories_checked_at": "2026-12-16T19:56:50Z",
+  "hold": {},
   "perf_trend_at": "2026-12-16T16:03:38Z",
   "set_aside_history": [
     {
