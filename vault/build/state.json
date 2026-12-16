@@ -948,7 +948,8 @@
     "EZD-2117",
     "EZD-2118",
     "EZD-2121",
-    "EZD-2120"
+    "EZD-2120",
+    "EZD-2122"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5914,6 +5915,14 @@
       "ts": "2026-12-15T22:44:53Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2122",
+      "title": "Fix: phone pages ask iOS for the safe-area insets, and the field pack tab bar, bottom sheets, 3D viewer and phone header clear the home bar and notch",
+      "commit": "d540decd4",
+      "ts": "2026-12-16T00:57:23Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6842,23 +6851,6 @@
     }
   },
   "running": {
-    "EZD-2122": {
-      "lane": 1,
-      "title": "Fix: phone pages ask iOS for the safe-area insets, and the field pack tab bar, bottom sheets, 3D viewer and phone header clear the home bar and notch",
-      "started": "2026-12-15T21:57:48Z",
-      "develop": "55687947d",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 9053,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 78430,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2124": {
       "lane": 3,
       "title": "Fix: a photo pin on the field plan has an invisible tap area at least 44 px across at the opening zoom on a phone",
@@ -6872,6 +6864,23 @@
         },
         {
           "pgid": 1098,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 50814,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2126": {
+      "lane": 2,
+      "title": "Fix: the client page menu closes on Escape or a press outside, and the compare sheet and plan sheet keep keyboard focus inside them",
+      "started": "2026-12-16T00:16:12Z",
+      "develop": "232e9cbfa",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 23764,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
