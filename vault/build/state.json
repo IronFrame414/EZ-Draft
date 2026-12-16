@@ -6008,7 +6008,7 @@
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": true,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -6981,7 +6981,16 @@
     }
   },
   "advisories_checked_at": "2026-12-16T13:56:45Z",
-  "hold": {},
+  "hold": {
+    "EZD-2136": {
+      "holders": [
+        "EZD-2132",
+        "EZD-2131"
+      ],
+      "ts": "2026-12-16T14:21:16Z",
+      "why": "needs a file held by EZD-2132, EZD-2131"
+    }
+  },
   "perf_trend_at": "2026-12-15T16:02:49Z",
   "set_aside_history": [
     {
