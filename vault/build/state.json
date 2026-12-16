@@ -955,7 +955,8 @@
     "EZD-2127",
     "EZD-2125",
     "EZD-430",
-    "EZD-2129"
+    "EZD-2129",
+    "EZD-2123"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5977,6 +5978,14 @@
       "ts": "2026-12-16T10:13:58Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2123",
+      "title": "Fix: the field pack detail view and its three bottom sheets are built on the shared inline dialog: focus moves in and back, Escape closes, and a tap outside closes the sheets",
+      "commit": "7746171a7",
+      "ts": "2026-12-16T13:19:21Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6926,23 +6935,6 @@
     }
   },
   "running": {
-    "EZD-2123": {
-      "lane": 1,
-      "title": "Fix: the field pack detail view and its three bottom sheets are built on the shared inline dialog: focus moves in and back, Escape closes, and a tap outside closes the sheets",
-      "started": "2026-12-16T08:02:30Z",
-      "develop": "2e5e121f3",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 99533,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 90174,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2128": {
       "lane": 2,
       "title": "Fix: on touch screens every Render setup control, the alignment handles included, has a 44 px tap area",
@@ -6952,6 +6944,35 @@
       "groups": [
         {
           "pgid": 57873,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 14807,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 59448,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 7671,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2130": {
+      "lane": 3,
+      "title": "Fix: on touch screens the Supplier markup tools, chips, tags, Confirm and Skip, tag rows and file boxes have 44 px tap areas",
+      "started": "2026-12-16T10:14:06Z",
+      "develop": "619faa315",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 23620,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 37633,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
@@ -7284,6 +7305,6 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-15T11:45:52Z",
+  "backups_checked_at": "2026-12-16T11:46:09Z",
   "interrupted": {}
 }
