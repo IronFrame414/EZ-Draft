@@ -70,14 +70,22 @@
   margin: 0;
 }
 
-.layer:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .layer:hover {
+    background: var(--ez-hover);
+  }
 }
 
-.selected,
-.selected:hover {
+.selected {
   background: var(--ez-cobalt-tint);
   color: var(--ez-cobalt-text);
+}
+
+@media (hover: hover) {
+  .selected:hover {
+    background: var(--ez-cobalt-tint);
+    color: var(--ez-cobalt-text);
+  }
 }
 
 /* A hidden row is dimmed, as the board's hidden layer rows. */
@@ -233,9 +241,14 @@
   cursor: pointer;
 }
 
-.menuItem:hover,
 .menuItem:focus-visible {
   background: var(--ez-hover);
+}
+
+@media (hover: hover) {
+  .menuItem:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .opacity {

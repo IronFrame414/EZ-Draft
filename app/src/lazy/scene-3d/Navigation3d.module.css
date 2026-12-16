@@ -57,11 +57,17 @@
   pointer-events: none;
 }
 
-.face:hover polygon,
 .face:focus-visible polygon,
 .face[aria-pressed='true'] polygon {
   fill: var(--ez-cobalt-tint);
   stroke-width: 1.5;
+}
+
+@media (hover: hover) {
+  .face:hover polygon {
+    fill: var(--ez-cobalt-tint);
+    stroke-width: 1.5;
+  }
 }
 
 .face[aria-pressed='true'] text {
@@ -78,10 +84,15 @@
   fill: transparent;
 }
 
-.corner:hover .cornerHit,
 .corner:focus-visible .cornerHit,
 .corner[aria-pressed='true'] .cornerHit {
   fill: var(--ez-cobalt-tint);
+}
+
+@media (hover: hover) {
+  .corner:hover .cornerHit {
+    fill: var(--ez-cobalt-tint);
+  }
 }
 
 .cubeButtons {
@@ -104,9 +115,11 @@
   cursor: pointer;
 }
 
-.iconButton:hover {
-  background: var(--ez-surface-sunken);
-  color: var(--ez-slate-700);
+@media (hover: hover) {
+  .iconButton:hover {
+    background: var(--ez-surface-sunken);
+    color: var(--ez-slate-700);
+  }
 }
 
 .homeIcon path {

@@ -75,9 +75,11 @@
   gap: 2px;
 }
 
-.circuit:hover,
-.device:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .circuit:hover,
+  .device:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .circuitOn {
@@ -245,8 +247,10 @@
   cursor: pointer;
 }
 
-.newCircuit:hover:not(:disabled) {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .newCircuit:hover:not(:disabled) {
+    background: var(--ez-hover);
+  }
 }
 
 .newCircuit:disabled {

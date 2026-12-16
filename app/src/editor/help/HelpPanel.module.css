@@ -45,8 +45,10 @@
   cursor: pointer;
 }
 
-.close:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .close:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .sub {

@@ -169,9 +169,11 @@
   width: 100%;
 }
 
-.roleRow:hover,
-.libRow:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .roleRow:hover,
+  .libRow:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .rowOn {
@@ -311,10 +313,16 @@
   background: transparent;
 }
 
-.layerName:focus,
-.layerName:hover:not([readonly]) {
+.layerName:focus {
   border-color: var(--ez-border);
   background: var(--ez-surface);
+}
+
+@media (hover: hover) {
+  .layerName:hover:not([readonly]) {
+    border-color: var(--ez-border);
+    background: var(--ez-surface);
+  }
 }
 
 .layerRow[data-active] {
@@ -615,9 +623,14 @@ button.switch {
   border-color: transparent;
 }
 
-.rowInput:hover,
 .rowInput:focus {
   border-color: var(--ez-border);
+}
+
+@media (hover: hover) {
+  .rowInput:hover {
+    border-color: var(--ez-border);
+  }
 }
 
 .scaleRow {
@@ -907,8 +920,10 @@ button.switch {
   cursor: pointer;
 }
 
-.shapeMenuItem:hover:not(:disabled) {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .shapeMenuItem:hover:not(:disabled) {
+    background: var(--ez-hover);
+  }
 }
 
 .shapeMenuItem:disabled {
@@ -961,9 +976,11 @@ button.switch {
   cursor: pointer;
 }
 
-.rowDelete:hover {
-  background: var(--ez-hover);
-  color: var(--ez-ink);
+@media (hover: hover) {
+  .rowDelete:hover {
+    background: var(--ez-hover);
+    color: var(--ez-ink);
+  }
 }
 
 @media (pointer: coarse) {

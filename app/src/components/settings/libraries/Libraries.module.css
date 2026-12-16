@@ -32,8 +32,10 @@
   cursor: pointer;
 }
 
-.tab:hover {
-  color: var(--ez-ink);
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--ez-ink);
+  }
 }
 
 .tabOn {
@@ -106,8 +108,10 @@
   cursor: pointer;
 }
 
-.row:hover {
-  border-color: var(--ez-border-hover);
+@media (hover: hover) {
+  .row:hover {
+    border-color: var(--ez-border-hover);
+  }
 }
 
 .rowOn {

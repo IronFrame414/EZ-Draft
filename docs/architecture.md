@@ -1870,6 +1870,7 @@ Launcher units ran with `UNIT_ENV_LIMITS` (`scripts/launcher/unit-env.mjs`, EZD-
 | — | Touch targets at least 44 px on iPad and Surface; phone simple layout; layout switch at 1024 px | app/e2e/device-layouts.spec.ts (helper app/test-harness/touch-targets.ts) | EZD-014c |
 | — | Phone components import no shell or device code | app/src/components/phone/phone-imports.test.ts | EZD-014a |
 | — | Coarse-pointer 44 px rules, :hover only under (hover: hover), icon-only header below 1600 px | app/src/styles/touch-css.test.ts | EZD-014b |
+| — | Every stylesheet under app/src: a :hover rule sits under @media (hover: hover), except the rail pressed rule (a list with other selectors is split) | app/src/styles/ezd-2136-hover-css.test.ts | EZD-2136 |
 | — | State components import no shell, phone, device or 3D code | app/src/components/states/states-imports.test.ts | EZD-015a |
 | — | State components folder in the field lint block | scripts/tooling/__tests__/messages-lint.test.mjs (L1) | EZD-015a |
 | — | State components on /dev/states: Retry, toast close and dialog buttons 44 px on iPad, Surface and phone; Spanish on a phone | app/e2e/states.spec.ts | EZD-015c |

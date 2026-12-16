@@ -92,8 +92,10 @@
   border-radius: var(--ez-radius-8);
 }
 
-.lineButton:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .lineButton:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .label {

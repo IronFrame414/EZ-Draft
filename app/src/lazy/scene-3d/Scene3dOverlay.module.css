@@ -43,10 +43,16 @@
   cursor: pointer;
 }
 
-.menuItem:hover,
 .menuItem:focus-visible {
   background: var(--ez-hover);
   outline: none;
+}
+
+@media (hover: hover) {
+  .menuItem:hover {
+    background: var(--ez-hover);
+    outline: none;
+  }
 }
 
 @media (any-pointer: coarse) {

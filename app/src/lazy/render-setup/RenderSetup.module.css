@@ -1017,9 +1017,11 @@ button.row {
 }
 
 /* EZD-1111: the row's name opens its Render view. */
-.renderName:hover {
-  color: var(--ez-cobalt);
-  text-decoration: underline;
+@media (hover: hover) {
+  .renderName:hover {
+    color: var(--ez-cobalt);
+    text-decoration: underline;
+  }
 }
 
 .renderMeta {

@@ -68,8 +68,10 @@
   cursor: default;
 }
 
-.tile:not(:disabled):hover {
-  border-color: var(--ez-cobalt);
+@media (hover: hover) {
+  .tile:not(:disabled):hover {
+    border-color: var(--ez-cobalt);
+  }
 }
 
 .swatch {

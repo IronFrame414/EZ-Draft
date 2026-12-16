@@ -49,11 +49,16 @@
   text-decoration: none;
 }
 
-.item:hover,
 .item:focus-visible,
-.back:hover,
 .back:focus-visible {
   background: var(--ez-hover);
+}
+
+@media (hover: hover) {
+  .item:hover,
+  .back:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .item[aria-disabled='true'],
@@ -117,7 +122,12 @@
   cursor: pointer;
 }
 
-.settings:hover,
 .settings:focus-visible {
   background: var(--ez-hover);
+}
+
+@media (hover: hover) {
+  .settings:hover {
+    background: var(--ez-hover);
+  }
 }

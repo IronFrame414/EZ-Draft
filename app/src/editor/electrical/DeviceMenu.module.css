@@ -30,10 +30,16 @@
   cursor: pointer;
 }
 
-.item:hover:not(:disabled),
 .item:focus-visible {
   background: var(--ez-hover);
   outline: none;
+}
+
+@media (hover: hover) {
+  .item:hover:not(:disabled) {
+    background: var(--ez-hover);
+    outline: none;
+  }
 }
 
 .item:disabled {
