@@ -6,8 +6,11 @@
 // until Place; Place is one undo step"): the print preview window. It draws the page through lib/sheets/detail-sheet.ts,
 // as the sheet does. Loaded with import() on the first Place on sheet, so the drawing code stays out of the detail
 // page's first download (CLAUDE.md rule 11).
+// EZD-2133 (a11y audit 2026-12-11 A16; AC-EZD-2133-2): the window is the shared inline dialog, so Tab stays inside it
+// and closing it puts focus back on what opened it.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { DetailData, Point, SheetSize } from '@ezdraft/geometry';
+import { InlineDialog } from '../../a11y/InlineDialog';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import {
@@ -67,15 +70,11 @@ export function PlacePreview({
   const b = shown.border;
   return (
     <div className={styles.overlay}>
-      <div
+      <InlineDialog
+        onClose={onCancel}
         className={`${styles.dialog} ${styles.previewDialog}`}
-        role="dialog"
-        aria-modal="true"
         aria-labelledby={titleId}
         data-testid="place-preview"
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') onCancel();
-        }}
       >
         <h2 id={titleId} className={styles.dialogTitle}>
           {t('office.detail.preview.title')}
@@ -156,7 +155,7 @@ export function PlacePreview({
             {t('office.detail.preview.place')}
           </button>
         </div>
-      </div>
+      </InlineDialog>
     </div>
   );
 }

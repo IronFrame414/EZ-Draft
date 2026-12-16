@@ -11,8 +11,11 @@
 // that cannot be used shows why under the field and the dialog stays open to pick another.
 // EZD-811 (Settled "X on the plan both places a callout (S03) and opens the editor (S10)": a section line opens New
 // detail "with Cut from model chosen"): the tiles and the first chosen start may be given (detail-cut.ts startsFor).
+// EZD-2133 (a11y audit 2026-12-11 A16; AC-EZD-2133-2): the dialog is the shared inline dialog, so Tab stays inside it
+// and closing it puts focus back on what opened it.
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { DetailScale, DetailStart } from '@ezdraft/geometry';
+import { InlineDialog } from '../../a11y/InlineDialog';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
 import { NEW_DETAIL_STARTS, newDetailScale, scaleKey } from './detail-model';
@@ -113,138 +116,140 @@ export function NewDetailDialog({
   };
   return (
     <div className={styles.overlay}>
-      <form
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onSubmit={submit}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && !busy) onCancel();
+      <InlineDialog
+        asChild
+        onClose={() => {
+          if (!busy) onCancel();
         }}
-        noValidate
+        aria-labelledby={titleId}
       >
-        <h2 id={titleId} className={styles.dialogTitle}>
-          {t('office.detail.new.title')}
-        </h2>
-        <div className={styles.tiles} role="radiogroup" aria-labelledby={titleId}>
-          {starts.map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={start === s}
-              className={start === s ? `${styles.tile} ${styles.tileOn}` : styles.tile}
-              onClick={() => setStart(s)}
-            >
-              {t(`office.detail.new.start.${s}` as MessageKey)}
-            </button>
-          ))}
-        </div>
-        {copying ? (
-          <label className={styles.field}>
-            <span className={styles.fieldLabel}>{t('office.detail.new.saved_detail')}</span>
-            <select
-              className={styles.input}
-              value={libraryId}
-              aria-invalid={pickError || undefined}
-              data-testid="new-detail-saved"
-              onChange={(e) => pickSaved(e.target.value)}
-            >
-              <option value="">
-                {library.length === 0
-                  ? t('office.detail.new.saved_none')
-                  : t('office.detail.new.saved_pick')}
-              </option>
-              {library.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.title}
-                </option>
-              ))}
-            </select>
-            {pickError ? (
-              <span className={styles.fieldError} role="alert">
-                {t('office.detail.new.saved_required')}
-              </span>
-            ) : null}
-          </label>
-        ) : null}
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>{t('office.detail.title')}</span>
-          <input
-            ref={input}
-            className={styles.input}
-            value={title}
-            required
-            maxLength={120}
-            aria-invalid={error || undefined}
-            data-testid="new-detail-title"
-            onChange={(e) => {
-              setTitle(e.target.value);
-              if (error) setError(false);
-            }}
-          />
-          {error ? (
-            <span className={styles.fieldError} role="alert">
-              {t('office.detail.title_required')}
-            </span>
-          ) : null}
-        </label>
-        {underlay ? (
-          <label className={styles.field}>
-            <span className={styles.fieldLabel}>{t('office.detail.new.file')}</span>
-            <input
-              type="file"
-              className={styles.input}
-              accept={UNDERLAY_ACCEPT}
-              disabled={busy}
-              aria-invalid={fileError !== null || undefined}
-              data-testid="new-detail-file"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-                setFileError(null);
-              }}
-            />
-            {fileError !== null ? (
-              <span className={styles.fieldError} role="alert" data-testid="new-detail-file-error">
-                {t(fileError)}
-              </span>
-            ) : null}
-          </label>
-        ) : null}
-        <div className={styles.field}>
-          <span className={styles.fieldLabel} id={`${titleId}-scale`}>
-            {t('office.detail.scale')}
-          </span>
-          <div className={styles.segment} role="radiogroup" aria-labelledby={`${titleId}-scale`}>
-            {scales.map((s) => (
+        <form className={styles.dialog} onSubmit={submit} noValidate>
+          <h2 id={titleId} className={styles.dialogTitle}>
+            {t('office.detail.new.title')}
+          </h2>
+          <div className={styles.tiles} role="radiogroup" aria-labelledby={titleId}>
+            {starts.map((s) => (
               <button
                 key={s}
                 type="button"
                 role="radio"
-                aria-checked={scale === s}
-                className={scale === s ? `${styles.segBtn} ${styles.segBtnOn}` : styles.segBtn}
-                onClick={() => setScale(s)}
+                aria-checked={start === s}
+                className={start === s ? `${styles.tile} ${styles.tileOn}` : styles.tile}
+                onClick={() => setStart(s)}
               >
-                {t(scaleKey(s))}
+                {t(`office.detail.new.start.${s}` as MessageKey)}
               </button>
             ))}
           </div>
-        </div>
-        <div className={styles.dialogFoot}>
-          {busy ? (
-            <span className={styles.fieldLabel} role="status" data-testid="new-detail-busy">
-              {t('office.detail.new.preparing')}
-            </span>
+          {copying ? (
+            <label className={styles.field}>
+              <span className={styles.fieldLabel}>{t('office.detail.new.saved_detail')}</span>
+              <select
+                className={styles.input}
+                value={libraryId}
+                aria-invalid={pickError || undefined}
+                data-testid="new-detail-saved"
+                onChange={(e) => pickSaved(e.target.value)}
+              >
+                <option value="">
+                  {library.length === 0
+                    ? t('office.detail.new.saved_none')
+                    : t('office.detail.new.saved_pick')}
+                </option>
+                {library.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.title}
+                  </option>
+                ))}
+              </select>
+              {pickError ? (
+                <span className={styles.fieldError} role="alert">
+                  {t('office.detail.new.saved_required')}
+                </span>
+              ) : null}
+            </label>
           ) : null}
-          <button type="button" className={styles.secondary} onClick={onCancel} disabled={busy}>
-            {t('common.cancel')}
-          </button>
-          <button type="submit" className={styles.primary} disabled={busy}>
-            {t('office.detail.new.create')}
-          </button>
-        </div>
-      </form>
+          <label className={styles.field}>
+            <span className={styles.fieldLabel}>{t('office.detail.title')}</span>
+            <input
+              ref={input}
+              className={styles.input}
+              value={title}
+              required
+              maxLength={120}
+              aria-invalid={error || undefined}
+              data-testid="new-detail-title"
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (error) setError(false);
+              }}
+            />
+            {error ? (
+              <span className={styles.fieldError} role="alert">
+                {t('office.detail.title_required')}
+              </span>
+            ) : null}
+          </label>
+          {underlay ? (
+            <label className={styles.field}>
+              <span className={styles.fieldLabel}>{t('office.detail.new.file')}</span>
+              <input
+                type="file"
+                className={styles.input}
+                accept={UNDERLAY_ACCEPT}
+                disabled={busy}
+                aria-invalid={fileError !== null || undefined}
+                data-testid="new-detail-file"
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  setFileError(null);
+                }}
+              />
+              {fileError !== null ? (
+                <span
+                  className={styles.fieldError}
+                  role="alert"
+                  data-testid="new-detail-file-error"
+                >
+                  {t(fileError)}
+                </span>
+              ) : null}
+            </label>
+          ) : null}
+          <div className={styles.field}>
+            <span className={styles.fieldLabel} id={`${titleId}-scale`}>
+              {t('office.detail.scale')}
+            </span>
+            <div className={styles.segment} role="radiogroup" aria-labelledby={`${titleId}-scale`}>
+              {scales.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={scale === s}
+                  className={scale === s ? `${styles.segBtn} ${styles.segBtnOn}` : styles.segBtn}
+                  onClick={() => setScale(s)}
+                >
+                  {t(scaleKey(s))}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className={styles.dialogFoot}>
+            {busy ? (
+              <span className={styles.fieldLabel} role="status" data-testid="new-detail-busy">
+                {t('office.detail.new.preparing')}
+              </span>
+            ) : null}
+            <button type="button" className={styles.secondary} onClick={onCancel} disabled={busy}>
+              {t('common.cancel')}
+            </button>
+            <button type="submit" className={styles.primary} disabled={busy}>
+              {t('office.detail.new.create')}
+            </button>
+          </div>
+        </form>
+      </InlineDialog>
     </div>
   );
 }
