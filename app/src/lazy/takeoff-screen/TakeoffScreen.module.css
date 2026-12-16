@@ -297,3 +297,63 @@
   color: var(--ez-red-text);
   font-size: var(--ez-text-12);
 }
+
+/* EZD-2131 (a11y audit 2026-12-11 A14; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   source select, the room and trade buttons, All trades, the waste box and a table line are at least 44 px high.
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .select {
+    box-sizing: border-box;
+    height: var(--ez-touch-target);
+  }
+
+  .rowButton {
+    min-height: var(--ez-touch-target);
+  }
+
+  .linkButton {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .wasteInput {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+
+  .line td {
+    box-sizing: border-box;
+    height: var(--ez-touch-target);
+  }
+
+  /* A trade's tick box keeps its drawn size; an invisible 44 px area takes the tap. The area starts at the tick's
+     left edge, which is the panel's edge, and reaches over the trade's name. */
+  .tradeRow {
+    min-height: var(--ez-touch-target);
+  }
+
+  .tradeRow input {
+    position: relative;
+  }
+
+  .tradeRow input::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - var(--ez-touch-target) / 2);
+    bottom: calc(50% - var(--ez-touch-target) / 2);
+    left: 0;
+    width: var(--ez-touch-target);
+  }
+
+  .groupBy button {
+    min-width: var(--ez-touch-target);
+  }
+
+  /* The no-waste note's link is one piece, 44 px high. */
+  .warning a {
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}

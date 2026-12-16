@@ -616,7 +616,7 @@ export function MarkupLayer(props: {
                 <div key={m.id} className={styles.anchor} {...data}>
                   <button
                     type="button"
-                    className={`${styles.pin} ${on ? styles.on : ''}`}
+                    className={`${styles.pin} ${touch.hitArea} ${on ? styles.on : ''}`}
                     data-testid={`markup-pin-${m.id}`}
                     aria-pressed={on}
                     aria-label={bubbleHead(m, t)}

@@ -27,11 +27,7 @@
 // converted yet (Convert all, Convert some layers, Keep as reference only).
 import { useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { DxfConversionDialog } from '../../components/imports/DxfConversion';
-import {
-  DXF_LAYER_ROLES,
-  guessLayerRole,
-  type DxfLayerRole,
-} from '../../lib/imports/dxf-layers';
+import { DXF_LAYER_ROLES, guessLayerRole, type DxfLayerRole } from '../../lib/imports/dxf-layers';
 import { Icon } from '../../components/icon/Icon';
 import { Menu, MenuItem } from '../../components/menu/Menu';
 import { Tab, Tabs } from '../../components/panel/Tabs';
@@ -68,6 +64,15 @@ import { asConvert, type ConvertBody, type ConvertProp, type ReferenceConvert } 
 export const REFERENCE_LIST_VIRTUAL_AFTER = 50;
 /** One layer row's height (px), as the CSS's .layer. */
 export const REFERENCE_ROW_PX = 28;
+// EZD-2131 (11 Accessibility "iPad touch targets at least 44 px"): on a touch screen a row is 44 px high
+// (ReferencePanel.module.css, the coarse block's .layer), so the long list's window is counted in 44 px rows there.
+export const REFERENCE_TOUCH_ROW_PX = 44;
+const rowPxNow = (): number =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(any-pointer: coarse)').matches
+    ? REFERENCE_TOUCH_ROW_PX
+    : REFERENCE_ROW_PX;
 // Rows drawn past each edge of the visible window.
 const OVERSCAN = 8;
 
@@ -96,7 +101,11 @@ export function ReferenceFileRow(props: {
     <div className={styles.fileRow} data-testid="reference-file-row">
       <Icon name="description" size={18} />
       <span className={styles.name}>
-        {[s.fileName || null, archRevLabel(s.revLabel, t), receivedDate(s.receivedAt, props.timeZone)]
+        {[
+          s.fileName || null,
+          archRevLabel(s.revLabel, t),
+          receivedDate(s.receivedAt, props.timeZone),
+        ]
           .filter((part): part is string => part !== null)
           .join(' · ')}
       </span>
@@ -197,12 +206,7 @@ export function ReferencePanel(props: {
             <LayerList view={view} layers={s.layers} selected={s.selected} />
           </div>
           {selected !== null ? (
-            <ActionBox
-              view={view}
-              layer={selected}
-              opacity={s.opacity}
-              convert={convert}
-            />
+            <ActionBox view={view} layer={selected} opacity={s.opacity} convert={convert} />
           ) : null}
           {selected === null ? <Opacity view={view} opacity={s.opacity} /> : null}
         </>
@@ -236,8 +240,9 @@ function LayerList(props: {
 }) {
   const { view, layers, selected } = props;
   const [picking, setPicking] = useState<string | null>(null);
+  const [rowPx] = useState(rowPxNow);
   // The scroller's window: its scroll and height (20 rows, the CSS's max-height, until it first scrolls).
-  const [win, setWin] = useState({ top: 0, height: 20 * REFERENCE_ROW_PX });
+  const [win, setWin] = useState(() => ({ top: 0, height: 20 * rowPxNow() }));
   const row = (l: ReferenceViewLayer) => (
     <LayerRow
       key={l.name}
@@ -256,11 +261,8 @@ function LayerList(props: {
     );
   }
   // Virtualized: only the rows in the scroller's window (and a few past it) are drawn; each row is one height.
-  const first = Math.max(0, Math.floor(win.top / REFERENCE_ROW_PX) - OVERSCAN);
-  const last = Math.min(
-    layers.length,
-    Math.ceil((win.top + win.height) / REFERENCE_ROW_PX) + OVERSCAN,
-  );
+  const first = Math.max(0, Math.floor(win.top / rowPx) - OVERSCAN);
+  const last = Math.min(layers.length, Math.ceil((win.top + win.height) / rowPx) + OVERSCAN);
   return (
     <div
       className={`${styles.list} ${styles.virtual}`}
@@ -271,9 +273,9 @@ function LayerList(props: {
         setWin({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })
       }
     >
-      <div style={{ height: first * REFERENCE_ROW_PX }} />
+      <div style={{ height: first * rowPx }} />
       {layers.slice(first, last).map(row)}
-      <div style={{ height: (layers.length - last) * REFERENCE_ROW_PX }} />
+      <div style={{ height: (layers.length - last) * rowPx }} />
     </div>
   );
 }
