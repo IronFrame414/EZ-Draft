@@ -6110,7 +6110,8 @@
     "EZD-2122": 1,
     "EZD-2124": 1,
     "EZD-2125": 1,
-    "EZD-2128": 1
+    "EZD-2128": 1,
+    "EZD-430": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6882,26 +6883,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-430": {
+      "ts": "2026-12-16T06:40:56Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-430": {
-      "lane": 2,
-      "title": "Fix: security advisories in semver; move to the patched versions",
-      "started": "2026-12-16T02:51:30Z",
-      "develop": "de8fe9ee0",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 30308,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 25695,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2123": {
       "lane": 1,
       "title": "Fix: the field pack detail view and its three bottom sheets are built on the shared inline dialog: focus moves in and back, Escape closes, and a tap outside closes the sheets",
@@ -6911,6 +6901,31 @@
       "groups": [
         {
           "pgid": 19530,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 15941,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 82452,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 83258,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2125": {
+      "lane": 3,
+      "title": "Fix: on touch screens the client page tabs, menu links, comment rows, Reply and comment pins have 44 px tap areas",
+      "started": "2026-12-16T04:48:45Z",
+      "develop": "918ced2d9",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 51291,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
