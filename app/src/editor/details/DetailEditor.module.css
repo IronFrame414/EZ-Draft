@@ -1139,3 +1139,54 @@ button.switch {
   right: 8px;
   z-index: 2;
 }
+
+/* EZD-2132 (a11y audit 2026-12-11 A15; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   inspector boxes, the row boxes, the layer names, a part row, the hatch swatches, the add links and the shape menu
+   rows are at least 44 px tall. The NTS switch keeps its drawn size (32 x 18) and takes taps in an invisible 44 px
+   area; its ::after is the knob, so the area is its ::before, with the shared hit area's recipe
+   (styles/touch.module.css .hitArea). The left panel's tick boxes carry the shared class. Desktop sizes above are
+   unchanged. */
+@media (any-pointer: coarse) {
+  .input,
+  .rowInput,
+  input.layerName {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+
+  .select {
+    box-sizing: border-box;
+    height: var(--ez-touch-target);
+  }
+
+  .partPick,
+  .swatch,
+  .shapeMenuItem {
+    min-height: var(--ez-touch-target);
+  }
+
+  .addLink {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  /* The scale buttons were 44 px tall on touch already ((pointer: coarse) above); the short ones (1", 3", 6") are
+     now 44 px wide too. */
+  .segBtn {
+    min-width: var(--ez-touch-target);
+  }
+
+  /* Three swatches to a row, so each is at least 44 px wide inside the panel (four overflow it on touch). */
+  .swatches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  button.switch::before {
+    content: '';
+    position: absolute;
+    top: min(0px, calc(50% - var(--ez-touch-target) / 2));
+    bottom: min(0px, calc(50% - var(--ez-touch-target) / 2));
+    left: min(0px, calc(50% - var(--ez-touch-target) / 2));
+    right: min(0px, calc(50% - var(--ez-touch-target) / 2));
+  }
+}

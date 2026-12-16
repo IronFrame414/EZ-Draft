@@ -113,6 +113,9 @@
     position: static;
     align-self: flex-start;
     margin: 4px 0 0 12px;
+    /* EZD-2132: under the open left panel (EditorFrame.module.css .leftPanel[data-open], z-index 2), so the strip
+       does not cover the Circuits / Devices / Panel tabs. */
+    z-index: 1;
   }
 
   .row {

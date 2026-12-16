@@ -347,3 +347,21 @@
 .vdropNote {
   color: var(--ez-slate-500);
 }
+
+/* EZD-2132 (a11y audit 2026-12-11 A15; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   panel and circuit selects, the circuit name box and the run length box are at least 44 px tall. A native select is
+   sized by height on touch (pattern SupplierFilesPanel .kind). Desktop sizes above are unchanged. */
+@media (any-pointer: coarse) {
+  .select {
+    box-sizing: border-box;
+    min-width: var(--ez-touch-target);
+    height: var(--ez-touch-target);
+  }
+
+  .rename,
+  .runInput {
+    box-sizing: border-box;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}

@@ -25,6 +25,7 @@ import {
 import type { MessageKey } from '../../server/messages/catalog';
 import { chosenPhase, type FieldTasksState } from './state';
 import styles from './FieldTasks.module.css';
+import touch from '../../styles/touch.module.css';
 
 const STATE_KEY: Record<OfficeTask['status'], MessageKey> = {
   draft: 'office.field_tasks.state_draft',
@@ -342,7 +343,7 @@ export function FieldTasksBoard({
                       {edit && x.status === 'draft' ? (
                         <input
                           type="checkbox"
-                          className={styles.check}
+                          className={`${styles.check} ${touch.hitArea}`}
                           checked={state.checked.has(x.id)}
                           aria-label={t('office.field_tasks.select_task', { task: x.textEn })}
                           onClick={(e) => e.stopPropagation()}

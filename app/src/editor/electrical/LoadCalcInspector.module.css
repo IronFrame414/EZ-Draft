@@ -356,3 +356,18 @@
   color: var(--ez-slate-500);
   cursor: pointer;
 }
+
+/* EZD-2132 (a11y audit 2026-12-11 A15; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   load boxes and the selects are at least 44 px tall. Desktop sizes above are unchanged. */
+@media (any-pointer: coarse) {
+  .input {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+
+  /* A native select is sized by height on touch (pattern SupplierFilesPanel .kind). */
+  .select {
+    box-sizing: border-box;
+    height: var(--ez-touch-target);
+  }
+}

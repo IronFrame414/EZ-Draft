@@ -593,3 +593,43 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* EZD-2132 (a11y audit 2026-12-11 A15; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   draft button, the room and phase rows, the links, the buttons, the phase chips, a task's text, the new task box and
+   Issue field pack are at least 44 px. The tick boxes keep their drawn size and carry the shared hit area
+   (styles/touch.module.css .hitArea). Desktop sizes above are unchanged. */
+@media (any-pointer: coarse) {
+  .draftButton,
+  .roomRow,
+  .phaseRow {
+    min-height: var(--ez-touch-target);
+  }
+
+  .button,
+  .buttonBlue,
+  .chip,
+  .issueButton {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .link,
+  .footer .link,
+  .textButton {
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .newInput {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+
+  /* The open left panel lies over the canvas on touch (EditorFrame.module.css .leftPanel[data-open], z-index 2); the
+     task board stays under it, so the room and phase rows can be tapped. */
+  .stage {
+    z-index: 1;
+  }
+}
