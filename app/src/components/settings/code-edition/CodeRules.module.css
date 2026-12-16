@@ -51,6 +51,10 @@
   border-radius: var(--ez-radius-8);
   color: var(--ez-slate-500);
 }
+.search:focus-within {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
 .search input {
   flex: 1;
   min-width: 0;

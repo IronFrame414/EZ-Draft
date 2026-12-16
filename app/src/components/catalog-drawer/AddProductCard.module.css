@@ -108,6 +108,11 @@
   color: var(--ez-slate-500);
 }
 
+.urlRow:focus-within {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
+
 .url {
   flex: 1;
   min-width: 0;
@@ -329,7 +334,8 @@
 }
 
 .text:focus {
-  outline: none;
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
 }
 
 .read {

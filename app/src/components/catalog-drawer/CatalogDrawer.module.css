@@ -160,6 +160,11 @@
   color: var(--ez-slate-500);
 }
 
+.searchRow:focus-within {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
+
 .search {
   flex: 1;
   min-width: 0;
