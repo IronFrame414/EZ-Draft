@@ -297,3 +297,24 @@
   text-align: left;
   cursor: pointer;
 }
+
+/* EZD-2129 (11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the group button, the option
+   cards, the cost buttons, the text links (the group list, a cost line's Remove) and the cost line boxes are at least
+   44 px. With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .cardMain {
+    min-height: var(--ez-touch-target);
+  }
+
+  .groupButton,
+  .cost,
+  .link {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .addLine input {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+}

@@ -269,3 +269,26 @@
   background: var(--ez-surface);
   color: var(--ez-slate-700);
 }
+
+/* EZD-2129 (11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the saved view rows, the rename
+   box, the row menu's items, the name box and Cancel / Save are at least 44 px. With a mouse nothing changes. The
+   row's "more" button carries the shared touch class (SavedViews.tsx). */
+@media (any-pointer: coarse) {
+  .go,
+  .renameForm,
+  .menuItem {
+    min-height: var(--ez-touch-target);
+  }
+
+  .renameInput,
+  .promptInput {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+
+  .primary,
+  .secondary {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}

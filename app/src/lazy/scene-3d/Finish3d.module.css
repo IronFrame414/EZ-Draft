@@ -80,3 +80,12 @@ button.selection {
   color: var(--ez-cobalt-text);
   cursor: pointer;
 }
+
+/* EZD-2129 (11 Accessibility "iPad touch targets at least 44 px"): on a touch screen Remove is at least 44 px. With a
+   mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .remove {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}
