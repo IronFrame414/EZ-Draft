@@ -6109,7 +6109,8 @@
     "EZD-2120": 1,
     "EZD-2122": 1,
     "EZD-2124": 1,
-    "EZD-2125": 1
+    "EZD-2125": 1,
+    "EZD-2128": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6875,30 +6876,15 @@
       "reason": "builder timed out after 90 min with no commits",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2128": {
+      "ts": "2026-12-16T04:47:49Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2128": {
-      "lane": 3,
-      "title": "Fix: on touch screens every Render setup control, the alignment handles included, has a 44 px tap area",
-      "started": "2026-12-16T01:38:08Z",
-      "develop": "90a359b7a",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 39668,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 8255,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 96643,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-430": {
       "lane": 2,
       "title": "Fix: security advisories in semver; move to the patched versions",
@@ -6908,6 +6894,23 @@
       "groups": [
         {
           "pgid": 30308,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 25695,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2123": {
+      "lane": 1,
+      "title": "Fix: the field pack detail view and its three bottom sheets are built on the shared inline dialog: focus moves in and back, Escape closes, and a tap outside closes the sheets",
+      "started": "2026-12-16T04:10:10Z",
+      "develop": "b32db8ee8",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 19530,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
