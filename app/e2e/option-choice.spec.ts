@@ -176,6 +176,8 @@ test.describe('EZD-1207 Option choice', () => {
     await expect(sheet.getByTestId('client-compare-B')).toHaveAttribute('data-render-id', s.renders.B);
     await expect(sheet.getByTestId('client-compare-C')).toContainText('No rendering for this option');
     await expect(sheet.getByTestId('client-compare-C')).toContainText('Coffered');
+    // EZD-2126: the sheet remounts as the modal dialog once its code arrives; measure the settled columns.
+    await expect(sheet).toHaveAttribute('data-inline-dialog', '');
     // Three columns in one row at 390 px wide, each about a third.
     const boxes = await Promise.all(['A', 'B', 'C'].map((l) => sheet.getByTestId(`client-compare-${l}`).boundingBox()));
     expect(new Set(boxes.map((x) => Math.round(x!.y))).size).toBe(1);
