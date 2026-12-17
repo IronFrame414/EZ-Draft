@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 1008,
+ "count": 1009,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31278,6 +31278,31 @@
     "AC-EZD-431-3"
    ],
    "acs_source": "loop-advisories-2026-12-16"
+  },
+  {
+   "id": "EZD-2163",
+   "phase": 10,
+   "title": "Fix: eleven wording rows from the 2026-12-17 wording review use the reviewed text (spelling, plurals, Spanish field pack words, dates, no developer words)",
+   "depends_raw": "",
+   "spec_ref": "Josh delegated wording approval to Claude on 2026-12-17 (vault/spec/decisions/process.md). A Fable review of the 369 open rows in vault/build/wording-for-josh.md confirmed 358 and gave exact new text for 11; those 11 rows stay open in wording-for-josh.md with their Change text in the last column, rows 3890c8a4 (EZD-2044), cf8e1374 (EZD-672), 9a057b6c (EZD-717), f9f07e47 (EZD-1603), c2966f33 and 8ef9984b (EZD-2036), 690714e4 (EZD-1411), 8f4eb691 (EZD-2025), ea9895dc (EZD-735), 23213057 (EZD-1710), bacec7dc (EZD-2020). The text lives in app/src/server/messages/catalogs/en.ts and es.ts (and, for dates or column heads, the component or PDF code that prints them). Change exactly what each row's Change text says and nothing else; then rerun node vault/tools/assumptions-index.mjs so the rows settle.",
+   "spec_files": [
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2163-1",
+    "AC-EZD-2163-2",
+    "AC-EZD-2163-3",
+    "AC-EZD-2163-4",
+    "AC-EZD-2163-5"
+   ],
+   "acs_source": "overwatch-wording-review-2026-12-17"
   }
  ],
  "recut_applied": "2026-10-20"
