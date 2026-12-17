@@ -12,3 +12,9 @@ Josh delegated every waiting decision to Claude on 2026-12-17 (vault/spec/decisi
 | N4 | Countertop delete needs a keyboard | Tablet edit bar (Undo, Redo, Delete) on Countertops, as S03dTablet | EZD-2169 |
 | A17 | Field task order is drag only on an iPad | Up and down buttons on touch, as Send to client | EZD-2173 |
 | A9 | A client cannot place a pinned comment from the keyboard | Leave for v1, same call as Q-0930 | none |
+| N11 (spec) | The uploader is not told when an import is ready | In-app kind "Import ready to review", no email | EZD-2182 |
+| N12 (spec) | Pan, Keynote, Callout rail icons differ from the board | Use the board's icons | EZD-2183 |
+| N13 (spec) | No late-backup pill | Late = older than twice its schedule; amber "Older than its schedule" | EZD-2184 |
+| N14 (spec) | Markup cannot be made offline | Build through the existing outbox, low priority (last in the build order) | EZD-2185 |
+| N15 (spec) | Selections PDF item not disabled ahead of the press | Accept as built: the route and Storage refuse | none |
+| G14 (spec) | 923 old acceptance criteria named in no test | Not ticketed: tooling report only; product behaviour is covered by the gate's tests | none |
