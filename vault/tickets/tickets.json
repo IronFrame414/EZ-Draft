@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 1013,
+ "count": 1019,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31401,6 +31401,158 @@
     "AC-EZD-2167-1",
     "AC-EZD-2167-2",
     "AC-EZD-2167-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2168",
+   "phase": 10,
+   "title": "Fix: every phone screen keeps its controls clear of the iPhone notch and home bar now that viewport-fit=cover is on for all pages",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N1 (vault/plans/audit-a11y-ipad-2026-12-17.md), medium. EZD-2122 set viewport-fit=cover for every page but added safe-area insets only to some screens; the field pack lists and detail view, the field measure keypad, the client page (Approve bar, sheets), sign-in and the editor's bottom edge have none, so on an iPhone with a notch or home bar their edge controls can sit under them. Add env(safe-area-inset-*) padding to those screens, as EZD-2122 did for the field pack tab bar. The audit read this from iOS documentation; check it on the phone project in the browser tests.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements",
+    "spec/sections/04-app-shell-and-global-ui.md"
+   ],
+   "decisions": [
+    "spec/decisions/04-app-shell-and-global-ui.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2168-1",
+    "AC-EZD-2168-2",
+    "AC-EZD-2168-3",
+    "AC-EZD-2168-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2169",
+   "phase": 10,
+   "title": "Fix: the Countertops screen shows the tablet edit bar (Undo, Redo, Delete), so a piece, seam or cutout can be deleted on an iPad with no keyboard",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N4, medium: countertop delete (EZD-2113) is the Delete key only, impossible on an iPad with no keyboard. Decided by Claude under Josh's 2026-12-17 delegation, as the audit recommends: show the tablet edit bar (Undo, Redo, Delete) on the Countertops screen as the S03dTablet mockup draws it for the plan editor; Delete acts on the selected piece, seam or cutout exactly as the Delete key does.",
+   "spec_files": [
+    "spec/sections/09f-cabinets-and-countertops.md"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md",
+    "spec/decisions/process.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2169-1",
+    "AC-EZD-2169-2",
+    "AC-EZD-2169-3",
+    "AC-EZD-2169-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2170",
+   "phase": 10,
+   "title": "Fix: white text on amber and red uses the darker tokens, and phone and client text boxes use the input outline, so all meet contrast",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N2 (medium), N10 and the rest of A20. Decided by Claude under Josh's 2026-12-17 delegation, as the audit recommends: lock-holder initials on the Projects card (EZD-2148) and the editor avatar are white on amber at 2.57:1, so use --ez-amber-strong behind them as Q-0925 settled for comment pins; white text on red buttons and pins is 4.33:1, so use --ez-red-text (6.62:1) behind white text; 79 text-box rules still use the light border grey (1.30:1), so use --ez-input-outline on the field pack, field measure, client page and sign-in boxes only, leaving the office editor as the mockups draw it.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements",
+    "spec/sections/04-app-shell-and-global-ui.md"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md",
+    "spec/decisions/process.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2170-1",
+    "AC-EZD-2170-2",
+    "AC-EZD-2170-3",
+    "AC-EZD-2170-4",
+    "AC-EZD-2170-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2171",
+   "phase": 10,
+   "title": "Fix: small accessibility gaps: lock badge names who is editing, the Symbol key menu works by keyboard, the phone task photo keeps focus and closes on Escape, and detail editor touch rules use any-pointer",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N3, N6, N7, N9 (low). N3: the Projects card lock badge is named only by the member's name; use the existing \"{name} · Editing\" text as its accessible name. N6: the sheet rail Symbol key menu has no arrow keys and no menu state on its button; build it on the shared menu helper. N7: the phone task photo view loses focus on open and close and has no Escape; build it on the shared inline dialog. N9: the detail editor's four (pointer: coarse) rules switch off on an iPad with a trackpad; use (any-pointer: coarse).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2171-1",
+    "AC-EZD-2171-2",
+    "AC-EZD-2171-3",
+    "AC-EZD-2171-4",
+    "AC-EZD-2171-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2172",
+   "phase": 10,
+   "title": "Fix: the remaining controls under 44 px on touch are enlarged, and one check stops new touch targets under 44 px and pale fill text",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N8, N11, N12 (low). N8: leftover controls under 44 px on touch: the catalog \"Open file\" link, client comments list links, the notification link, Task templates buttons, several panel boxes and close buttons (file:line list in the report). N12: no single touch-target check guards new screens; add one in the app's tests that lists buttons, links and inputs in touch-reachable style files and fails on any under 44 px without a touch rule, with an allow list for the intentional ones. N11: the pale-text check does not read fill:; extend it to fill.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2172-1",
+    "AC-EZD-2172-2",
+    "AC-EZD-2172-3",
+    "AC-EZD-2172-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2173",
+   "phase": 10,
+   "title": "Fix: a cabinet library row starts a run on the selected wall by tap or Enter, and field task order has up and down buttons on touch",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N5 and the rest of A17 (low). N5: with no cabinet run, tap or Enter on a library row does nothing (drag only); start a run on the selected wall, as dragging onto it does. A17: field task order on an iPad with no keyboard is finger-hold drag only; decided by Claude under Josh's 2026-12-17 delegation as recommended: the same up and down buttons Send to client already has (EZD-2134), on touch only.",
+   "spec_files": [
+    "spec/sections/09f-cabinets-and-countertops.md",
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md",
+    "spec/decisions/process.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2173-1",
+    "AC-EZD-2173-2",
+    "AC-EZD-2173-3",
+    "AC-EZD-2173-4"
    ],
    "acs_source": "overwatch-audits-2026-12-17"
   }
