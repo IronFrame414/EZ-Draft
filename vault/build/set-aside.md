@@ -102,6 +102,17 @@ You've reached your Fable limit. Switch to another model, or manage usage credit
 You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.
 ```
 
+## EZD-2177 · Fix: each plan sheet's key lists the symbols of its own viewports, not the lowest floor's
+- When: 2026-12-17T20:59:12Z
+- Reason: builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)
+- For: for overwatch: fix the blocker and retry
+- Assessment (needs a fact or a design decision only Josh has?): not assessed (the assessment failed) · vault/plans/EZD-2177.md, Attempt 3
+- Branch: t/EZD-2177 · worktree: .claude/worktrees/EZD-2177
+- Last output:
+```
+You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.
+```
+
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
