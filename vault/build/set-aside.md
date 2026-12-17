@@ -3,7 +3,16 @@
 Tickets set aside after a failed try. A failed try is assessed and retried on Fable; a ticket is set aside only when its assessment says it needs a fact nobody in the repo can supply or a design decision only Josh can make (needs Josh), or after its third failed try (for overwatch: fix the blocker and retry). Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-None.
+## EZD-2190 · Fix: a second browser always learns that the edit lock was released, so the lock banner and toast tests stop failing
+- When: 2026-12-17T20:47:38Z
+- Reason: builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)
+- For: for overwatch: fix the blocker and retry
+- Assessment (needs a fact or a design decision only Josh has?): not assessed (the assessment failed) · vault/plans/EZD-2190.md, Attempt 3
+- Branch: t/EZD-2190 · worktree: .claude/worktrees/EZD-2190
+- Last output:
+```
+You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.
+```
 
 ## History (last 20 retries)
 
