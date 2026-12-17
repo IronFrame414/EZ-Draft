@@ -6166,6 +6166,19 @@
       "assessed": false,
       "attempt": 3,
       "tries": 3
+    },
+    "EZD-2194": {
+      "title": "Fix: the linear-time check (EZD-142 T7) measures at steadier sizes over three sizes, with its bound of 8 kept",
+      "ts": "2026-12-17T20:51:23Z",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
+      "branch": "t/EZD-2194",
+      "worktree": ".claude/worktrees/EZD-2194",
+      "for": "overwatch",
+      "assessment": "",
+      "assessed": false,
+      "attempt": 3,
+      "tries": 3
     }
   },
   "red_streak": 1,
@@ -6335,7 +6348,7 @@
     "EZD-2191": 3,
     "EZD-2192": 3,
     "EZD-2193": 3,
-    "EZD-2194": 2
+    "EZD-2194": 3
   },
   "retry_log": {
     "EZD-116": {
@@ -7163,9 +7176,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2194": {
-      "ts": "2026-12-17T20:50:51Z",
+      "ts": "2026-12-17T20:51:22Z",
       "reason": "builder made no commits",
-      "try": 2,
+      "try": 3,
       "model": "claude-fable-5-2"
     }
   },
