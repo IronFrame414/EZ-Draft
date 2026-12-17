@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 1009,
+ "count": 1013,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31303,6 +31303,106 @@
     "AC-EZD-2163-5"
    ],
    "acs_source": "overwatch-wording-review-2026-12-17"
+  },
+  {
+   "id": "EZD-2164",
+   "phase": 10,
+   "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
+   "depends_raw": "",
+   "spec_ref": "Security audit 2026-12-17 N4 (vault/plans/audit-security-2026-12-17.md). Files of a catalog item saved to one project (spec sheet PDF, thumbnail, texture; EZD-2117) sit in the company-level media folder <company>/tenant/catalog/items/<item>/, whose storage read policy lets every company member read them by calling Storage directly. Narrow reads of a project-scoped item's folder to members in that project's scope, the same scope the item row itself has; company-wide items keep the company read. Same company only, no cost or price data, low severity.",
+   "spec_files": [
+    "spec/sections/03b-architecture-rules.md#Architecture rules",
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [
+    "spec/decisions/10-permissions-and-settings.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2164-1",
+    "AC-EZD-2164-2",
+    "AC-EZD-2164-3",
+    "AC-EZD-2164-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2165",
+   "phase": 10,
+   "title": "Fix: sign-up emails have a daily limit per address and keep up to three open sign-ups per email, so nobody can use up the site's sign-up emails or kill a prospect's link",
+   "depends_raw": "",
+   "spec_ref": "External security audit 2026-12-17 X16 and X17, security audit N6 (vault/plans/audit-security-external-2026-12-17.md, audit-security-2026-12-17.md). Sign-up allows 3 requests an hour per address with no daily limit, so two addresses that pass Turnstile can use up the site-wide 100 sign-up emails a day, after which real prospects see 'check your email' and get nothing (X16, N6). A stranger's sign-up with a prospect's email replaces the prospect's open sign-up (EZD-2105), killing the prospect's link and carrying the stranger's company name (X17). Decided by Claude under Josh's 2026-12-17 delegation: a per-address limit of 5 sign-up emails a day on top of the hourly 3, the site cap of 100 a day kept; when either limit is reached the form shows the fixed line \"We can't send another sign-up email right now. Try again tomorrow.\" and sends nothing; up to 3 open sign-ups per email, the oldest dropped when a 4th arrives, and Finish on one discards the others. Sign-up is closed live until Stripe is on, so this is low and before-launch.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements",
+    "spec/sections/07-hooks-events-and-integrations.md"
+   ],
+   "decisions": [
+    "spec/decisions/process.md",
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2165-1",
+    "AC-EZD-2165-2",
+    "AC-EZD-2165-3",
+    "AC-EZD-2165-4",
+    "AC-EZD-2165-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2166",
+   "phase": 10,
+   "title": "Fix: page paths ending in .json, .js or .css go through the request gate, and the invite, email confirm and terms pages send a script policy",
+   "depends_raw": "",
+   "spec_ref": "External security audit 2026-12-17 X20 and X19 (vault/plans/audit-security-external-2026-12-17.md). X20: page paths ending in a file extension (/projects/a.json, .js, .css) skip the proxy's request gate because the matcher excludes any path with a dot, and now answer 200 with the empty loading shell (no data). Narrow the matcher's exclusion to the real static folders (_next/static, _next/image, icons, fonts) and the named root files (favicon, manifest, robots, sitemap, service worker). X19: /invite, /auth/confirm and /terms send no script policy (EZD-2107 added a per-request nonce policy to the client link, sign-in and sign-up pages); give these three signed-out pages the same policy. The signed-in app's policy is a separate later ticket.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements",
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2166-1",
+    "AC-EZD-2166-2",
+    "AC-EZD-2166-3",
+    "AC-EZD-2166-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2167",
+   "phase": 10,
+   "title": "Fix: the deploy time and full git commit are no longer readable in a signed-out script file",
+   "depends_raw": "",
+   "spec_ref": "External security audit 2026-12-17 X7 (vault/plans/audit-security-external-2026-12-17.md), verified live: a script file loaded by the sign-in page carries the build time and full git commit, inlined for the benchmark card. Pass the commit to the benchmark card from the server (signed-in only) instead of inlining it in client code; a short build number and Vercel's deployment id may stay public.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2167-1",
+    "AC-EZD-2167-2",
+    "AC-EZD-2167-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
   }
  ],
  "recut_applied": "2026-10-20"
