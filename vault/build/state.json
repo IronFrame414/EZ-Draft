@@ -965,7 +965,8 @@
     "EZD-2133",
     "EZD-2134",
     "EZD-2136",
-    "EZD-431"
+    "EZD-431",
+    "EZD-2162"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6067,6 +6068,14 @@
       "ts": "2026-12-16T22:22:50Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2162",
+      "title": "Fix: on a phone a tap outside the field pack's Layers and photo pin sheets closes them on the GitHub runner too, so the EZD-2123 browser tests stop failing release gates",
+      "commit": "43d1024df",
+      "ts": "2026-12-17T00:04:52Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
