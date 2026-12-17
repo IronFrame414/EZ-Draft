@@ -970,7 +970,8 @@
     "EZD-2165",
     "EZD-2186",
     "EZD-2188",
-    "EZD-2187"
+    "EZD-2187",
+    "EZD-2164"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6112,10 +6113,18 @@
       "ts": "2026-12-17T20:04:35Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2164",
+      "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
+      "commit": "598fab151",
+      "ts": "2026-12-17T22:42:33Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
-  "red_streak": 2,
+  "red_streak": 0,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -7173,19 +7182,6 @@
     }
   },
   "running": {
-    "EZD-2164": {
-      "lane": 1,
-      "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
-      "started": "2026-12-17T20:30:53Z",
-      "develop": "8043a78b1",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 83931,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2180": {
       "lane": 3,
       "title": "Fix: a member with Upload references can upload a new version of a reference DXF, and reference.uploaded is written",
@@ -7195,6 +7191,31 @@
       "groups": [
         {
           "pgid": 49702,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 52033,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 13044,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 13066,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2189": {
+      "lane": 2,
+      "title": "Fix: the Settings \"Loading\" screen-state cases slow the page's own read instead of holding the whole navigation",
+      "started": "2026-12-17T21:14:15Z",
+      "develop": "ec68a5e6f",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 82424,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
