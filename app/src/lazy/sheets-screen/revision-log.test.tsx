@@ -84,7 +84,15 @@ const markup = sheetSvg(
   { scale: 1 / 48, area: sheetDrawingArea('24x36') },
 ).markup;
 
-const flush = () => new Promise((r) => setTimeout(r, 0));
+// EZD-2186: each step waits for the thing it checks next (vi.waitFor tries the check again until it holds), never for
+// a count of turns of the loop: how many turns a read and a draw take depends on how busy the machine is.
+const until = (check: () => void) => vi.waitFor(check, { interval: 5 });
+// The issued revisions are read and the open sheet is drawn.
+const settled = (screen: ReturnType<typeof createSheetsScreen>) =>
+  until(() => {
+    expect(screen.get().issue.load).toBe('ready');
+    expect(screen.get().drawing?.sheet).toBe('A3.0');
+  });
 let ids = 0;
 const newId = () => `aaaaaaaa-aaaa-4aaa-8aaa-${String(++ids).padStart(12, '0')}`;
 
@@ -115,7 +123,7 @@ async function ready(issueAnswer: unknown, extra: [string, ObjectValue][] = []) 
   screen.setModel(store);
   screen.setShown(true);
   screen.open('A3.0');
-  for (let i = 0; i < 5; i++) await flush();
+  await settled(screen);
   return { screen, store };
 }
 
@@ -278,15 +286,14 @@ describe('EZD-718 the draft follows saved edits (09h "Changed objects get clouds
     screen.setModel(store);
     screen.setShown(true);
     screen.open('A3.0');
-    for (let i = 0; i < 5; i++) await flush();
+    await settled(screen);
     expect(screen.get().revision.clouds).toEqual([]);
 
     // The new wall edited on the plan and saved: the server's draft now holds it.
     draft = [NEW_WALL];
     setStatus('saving');
     setStatus('saved');
-    for (let i = 0; i < 5; i++) await flush();
-    expect(screen.get().revision.clouds.map((c) => [c.id, c.rev])).toEqual([[NEW_WALL, 1]]);
+    await until(() => expect(screen.get().revision.clouds.map((c) => [c.id, c.rev])).toEqual([[NEW_WALL, 1]]));
     expect(screen.get().revision.sheets[0]).toBe('A3.0');
 
     // Sheets hidden, the existing wall edited and saved meanwhile, Sheets shown again: its cloud is there too.
@@ -295,8 +302,9 @@ describe('EZD-718 the draft follows saved edits (09h "Changed objects get clouds
     setStatus('saving');
     setStatus('saved');
     screen.setShown(true);
-    for (let i = 0; i < 5; i++) await flush();
-    expect(screen.get().revision.clouds.map((c) => c.id).sort()).toEqual([NEW_WALL, OLD_WALL].sort());
+    await until(() =>
+      expect(screen.get().revision.clouds.map((c) => c.id).sort()).toEqual([NEW_WALL, OLD_WALL].sort()),
+    );
   });
 });
 

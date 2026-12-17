@@ -9,6 +9,17 @@ None.
 
 | Ticket | Set aside | Retried | By | Reason |
 | --- | --- | --- | --- | --- |
+| EZD-2178 | 2026-12-17T21:00:38Z | 2026-12-17T21:01:20Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
+| EZD-2177 | 2026-12-17T20:59:12Z | 2026-12-17T21:01:20Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
+| EZD-2176 | 2026-12-17T20:58:04Z | 2026-12-17T21:01:20Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
+| EZD-2175 | 2026-12-17T20:56:26Z | 2026-12-17T21:01:20Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
+| EZD-2174 | 2026-12-17T20:54:52Z | 2026-12-17T21:01:20Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
+| EZD-2195 | 2026-12-17T20:53:21Z | 2026-12-17T21:01:19Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
+| EZD-2194 | 2026-12-17T20:51:23Z | 2026-12-17T21:01:19Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
+| EZD-2193 | 2026-12-17T20:50:23Z | 2026-12-17T21:01:19Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
+| EZD-2192 | 2026-12-17T20:49:24Z | 2026-12-17T21:01:19Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
+| EZD-2191 | 2026-12-17T20:48:37Z | 2026-12-17T21:01:19Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
+| EZD-2190 | 2026-12-17T20:47:38Z | 2026-12-17T21:01:19Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
 | EZD-2158 | 2026-12-14T18:56:51Z | 2026-12-14T19:01:13Z | josh | check red after merging newer develop (try 4 (retried), claude-fable-5-2; earlier: check red after merging newer develop; for overwatch: fix the blocker and retry) |
 | EZD-2158 | 2026-12-14T14:05:20Z | 2026-12-14T14:31:43Z | josh | check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry) |
 | EZD-2149 | 2026-12-12T17:57:20Z | 2026-12-12T18:17:54Z | josh | check red after merging newer develop (try 3 of 3, claude-fable-5-2; earlier: check still red after 2 fix rounds; for overwatch: fix the blocker and retry) |
@@ -18,14 +29,3 @@ None.
 | EZD-738 | 2026-12-01T20:11:27Z | 2026-12-01T20:29:25Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
 | EZD-2051 | 2026-12-01T19:53:03Z | 2026-12-01T19:59:14Z | overwatch | develop kept moving: 3 merge rounds (first try: check red after a review fix) |
 | EZD-801 | 2026-12-01T18:50:35Z | 2026-12-01T18:59:35Z | overwatch | check red after a review fix (first try: BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the detail editor shell needs ~80 office.editor.detail.* keys and adding them alone to develop fails typecheck; schema, migration, route and DB tests pass; all work is on local branch wip/EZD-801.) |
-| EZD-611b | 2026-12-01T18:11:09Z | 2026-12-01T18:29:29Z | overwatch | review still failing after 2 fix rounds (first try: check red after a review fix) |
-| EZD-722 | 2026-12-01T17:38:57Z | 2026-12-01T18:00:15Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
-| EZD-2052 | 2026-12-01T16:26:13Z | 2026-12-01T16:29:24Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
-| EZD-641 | 2026-12-01T13:22:17Z | 2026-12-01T13:30:14Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |
-| EZD-2052 | 2026-12-01T12:34:43Z | 2026-12-01T13:00:14Z | josh | check still red after 2 fix rounds (first try: check red after merging newer develop) |
-| EZD-2051 | 2026-12-01T12:00:34Z | 2026-12-01T12:30:32Z | josh | check still red after 2 fix rounds (first try: check red after a review fix) |
-| EZD-611b | 2026-12-01T10:14:28Z | 2026-12-01T10:15:31Z | josh | check red after a review fix (first try: check red after a review fix) |
-| EZD-2051 | 2026-12-01T05:56:45Z | 2026-12-01T06:00:22Z | josh | check red after a review fix (first try: check red after a review fix) |
-| EZD-516 | 2026-12-01T04:46:14Z | 2026-12-01T05:00:20Z | josh | check red after merging newer develop (first try: check red after merging newer develop) |
-| EZD-1713 | 2026-12-01T02:14:36Z | 2026-12-01T02:30:21Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |
-| EZD-641 | 2026-12-01T02:08:56Z | 2026-12-01T02:30:21Z | josh | check red after merging newer develop (first try: check still red after 2 fix rounds) |

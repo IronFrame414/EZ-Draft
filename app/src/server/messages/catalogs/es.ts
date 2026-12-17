@@ -627,6 +627,7 @@ export const es = {
   'field.event.project.restored': 'Proyecto restaurado',
   'field.event.project.deleted': 'Proyecto eliminado',
   'field.event.import.started': 'Importación iniciada',
+  'field.event.reference.uploaded': 'Referencia subida',
   'field.event.user.language_changed': 'Idioma cambiado',
   'field.event.user_permission.updated': 'Permisos cambiados',
   'field.event.user.deactivated': 'Usuario desactivado',

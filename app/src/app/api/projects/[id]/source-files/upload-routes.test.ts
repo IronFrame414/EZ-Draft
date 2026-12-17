@@ -49,7 +49,8 @@ const forbidden = () =>
     { error: { code: 'permission_denied', message_key: 'error.not_authorized' } },
     { status: 403, headers: { 'Cache-Control': 'no-store' } },
   );
-const permitted = () => ({ session: { appUserId: U }, ctx: {} }) as never;
+const CTX = { permissions: new Set(['edit_model']) };
+const permitted = () => ({ session: { appUserId: U }, ctx: CTX }) as never;
 const guard = vi.mocked(requireApiPermission);
 const scope = vi.mocked(requirePermission);
 
@@ -82,7 +83,7 @@ describe('EZD-301 upload step routes', () => {
     expect((await callStart(P)).status).toBe(401);
     guard.mockResolvedValueOnce(forbidden());
     expect((await callStart(P)).status).toBe(403);
-    expect(guard).toHaveBeenLastCalledWith('edit_model');
+    expect(guard).toHaveBeenLastCalledWith(['edit_model', 'upload_references']);
 
     guard.mockResolvedValueOnce(permitted());
     const badId = await callStart('nope');
@@ -92,7 +93,7 @@ describe('EZD-301 upload step routes', () => {
     guard.mockResolvedValueOnce(permitted());
     scope.mockReturnValueOnce(forbidden());
     expect((await callStart(P)).status).toBe(403);
-    expect(scope).toHaveBeenLastCalledWith({}, 'edit_model', { projectId: P });
+    expect(scope).toHaveBeenLastCalledWith(CTX, 'edit_model', { projectId: P });
 
     guard.mockResolvedValueOnce(permitted());
     const bad = await callStart(P, { ...startBody, extra: 1 });
@@ -261,7 +262,7 @@ describe('EZD-304 project PDFs', () => {
     expect(ok.headers.get('Cache-Control')).toBe('no-store');
     expect(await ok.json()).toEqual({ pdfs });
     expect(guard).toHaveBeenCalledWith('view_projects');
-    expect(scope).toHaveBeenCalledWith({}, 'view_projects', { projectId: P });
+    expect(scope).toHaveBeenCalledWith(CTX, 'view_projects', { projectId: P });
     expect(listProjectPdfs).toHaveBeenCalledWith({}, P);
 
     guard.mockResolvedValueOnce(new Response(null, { status: 401 }));

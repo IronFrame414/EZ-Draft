@@ -3,6 +3,10 @@
 // 403 without Edit model, 404 for a malformed project id, 403 when the project is outside the caller's scope, 400
 // for an unreadable body, then the helper (403 for a cost file without See company costs, 400 for its input
 // codes); any other failure is 500 after reportRouteFailure.
+// EZD-2180 (S11 Permissions "Upload reference, upload new version ...: Upload references"; audit 2026-12-17 N7): a DXF
+// drawing (kind dxf, the file Upload DXF and Upload new version start) also takes Upload references; every other kind
+// keeps Edit model. Order: 401, 403 with neither key, 404, 403 outside the scope, 400, then 403 for a kind other than
+// dxf without Edit model, then the helper.
 import { z } from 'zod';
 import { SOURCE_FILE_KINDS } from '../../../../../lib/storage/source-file-kinds';
 import { createSessionClient } from '../../../../../server/auth/supabase-server';
@@ -42,13 +46,17 @@ export async function POST(
 ): Promise<Response> {
   try {
     const { id } = await params;
-    const p = await requireApiPermission('edit_model');
+    const p = await requireApiPermission(['edit_model', 'upload_references']);
     if (p instanceof Response) return p;
     if (!z.uuid().safeParse(id).success) return fail(404, 'project_not_found');
-    const denied = requirePermission(p.ctx, 'edit_model', { projectId: id });
+    const editor = p.ctx.permissions.has('edit_model');
+    const denied = requirePermission(p.ctx, editor ? 'edit_model' : 'upload_references', {
+      projectId: id,
+    });
     if (denied) return denied;
     const body = bodySchema.safeParse(await request.json().catch(() => null));
     if (!body.success) return fail(400, 'invalid_input');
+    if (!editor && body.data.kind !== 'dxf') return fail(403, 'permission_denied', 'error.not_authorized');
     try {
       const { sourceFile, upload } = await startSourceFileUpload(createSessionClient(), {
         ...body.data,

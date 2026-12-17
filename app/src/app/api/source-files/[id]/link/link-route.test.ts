@@ -101,7 +101,7 @@ describe('EZD-220 photo link route', () => {
       { params: Promise.resolve({ id: P }) },
     );
     expect(r.status).toBe(403);
-    expect(guard).toHaveBeenCalledWith('edit_model');
+    expect(guard).toHaveBeenCalledWith(['edit_model', 'upload_references']);
     expect(startSourceFileUpload).not.toHaveBeenCalled();
   });
 });
