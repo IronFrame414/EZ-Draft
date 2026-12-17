@@ -21,6 +21,8 @@ vi.mock('../auth/throttle', () => ({
 }));
 vi.mock('../auth/admin-auth', () => ({
   discardSignup: vi.fn(),
+  // EZD-2165: the cap is not reached here (signup-limits.test.ts covers it).
+  signupEmailFull: vi.fn(async () => false),
   // EZD-2103: the daily cap is not reached here (signup.test.ts covers it).
   signupEmailTake: vi.fn(async () => ({ allowed: true, alert: false, day: '2026-12-14' })),
   signupRequest: vi.fn(),

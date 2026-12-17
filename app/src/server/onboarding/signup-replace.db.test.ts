@@ -7,6 +7,11 @@
 // written; signup_request runs only with the secret key; no member of any company reads or changes an open
 // sign-up row or another company's used one.
 // SQL now() cannot be faked, so ageing backdates rows through the harness.
+// EZD-2165 (audit 2026-12-17 X17; AC-EZD-2165-2): an email now keeps up to three open sign-ups, so a second and a
+// third request no longer replace anything; only a fourth drops the oldest. The tests below that expected the
+// second request to replace now expect it to be kept beside the first; a dropped request keeps its row (marked
+// dropped) to count for its address, instead of an error_tunnel_throttle row. The new rules' own tests are in
+// signup-three-open.db.test.ts.
 import { createHash, randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -124,8 +129,8 @@ afterAll(async () => {
   }
 });
 
-describe('EZD-2105 a second sign-up with the same email replaces the open one', () => {
-  it('the open row gets the new names and token; the old hash matches no row and its link is dead (AC-1, AC-3)', async () => {
+describe('EZD-2105 a second sign-up with the same email (EZD-2165: kept beside the open one)', () => {
+  it('the new request gets its own row with the new names and token; the first row and its link stay (EZD-2165)', async () => {
     const email = newEmail();
     const oldHash = tokenHash();
     const newHash = tokenHash();
@@ -139,22 +144,28 @@ describe('EZD-2105 a second sign-up with the same email replaces the open one', 
       company: 'Harbor Remodeling',
       person: 'Dana Reyes',
     });
-    expect(second.status).toBe('replaced');
+    expect(second.status).toBe('created');
     expect(typeof second.signupId).toBe('string');
     // A new id, so the new link's email is never taken for a repeat of the first one.
     expect(second.signupId).not.toBe(first.signupId);
 
-    expect(await rowsFor(email)).toEqual([
-      {
-        id: second.signupId,
-        company_name: 'Harbor Remodeling',
-        person_name: 'Dana Reyes',
-        token_sha256: newHash,
-        ip_key_hash: null,
-      },
-    ]);
-    expect(await rowsWithHash(oldHash)).toBe(0);
-    expect(await status(oldHash)).toEqual({ live: false });
+    const rows = await rowsFor(email);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((r) => r.id === second.signupId)).toEqual({
+      id: second.signupId,
+      company_name: 'Harbor Remodeling',
+      person_name: 'Dana Reyes',
+      token_sha256: newHash,
+      ip_key_hash: null,
+    });
+    expect(await rowsWithHash(oldHash)).toBe(1);
+    expect(await status(oldHash)).toEqual({
+      live: true,
+      signupId: first.signupId,
+      companyName: 'Made Up Co',
+      personName: 'Not Dana',
+      email,
+    });
     expect(await status(newHash)).toEqual({
       live: true,
       signupId: second.signupId,
@@ -164,25 +175,26 @@ describe('EZD-2105 a second sign-up with the same email replaces the open one', 
     });
   });
 
-  it('the old link cannot make a company; the new link makes it with the new names (AC-1)', async () => {
+  it('the new link makes the company with the new names; the other link then makes none (EZD-2165)', async () => {
     const email = newEmail();
     const oldHash = tokenHash();
     const newHash = tokenHash();
     await request({ email, hash: oldHash, company: 'Made Up Co', person: 'Not Dana' });
     await request({ email, hash: newHash, company: 'Harbor Remodeling', person: 'Dana Reyes' });
 
-    expect(await finish(oldHash)).toEqual({ status: 'refused' });
-    const [none] = await harnessSql()<{ n: number }[]>`
-      select count(*)::int as n from public.app_user where email = ${email}`;
-    expect(none.n).toBe(0);
-    const [noCompany] = await harnessSql()<{ n: number }[]>`
-      select count(*)::int as n from public.tenant where name = 'Made Up Co'`;
-    expect(noCompany.n).toBe(0);
-
     const made = await finish(newHash);
     expect(made.status).toBe('created');
     madeTenants.push(made.tenantId as string);
     madeUsers.push(made.appUserId as string);
+
+    expect(await status(oldHash)).toEqual({ live: false });
+    expect(await finish(oldHash)).toEqual({ status: 'refused' });
+    const [users] = await harnessSql()<{ n: number }[]>`
+      select count(*)::int as n from public.app_user where email = ${email}`;
+    expect(users.n).toBe(1);
+    const [noCompany] = await harnessSql()<{ n: number }[]>`
+      select count(*)::int as n from public.tenant where name = 'Made Up Co'`;
+    expect(noCompany.n).toBe(0);
     const [row] = await harnessSql()<{ tenant_name: string; user_name: string }[]>`
       select t.name as tenant_name, u.name as user_name
       from public.membership m
@@ -192,7 +204,7 @@ describe('EZD-2105 a second sign-up with the same email replaces the open one', 
     expect(row).toEqual({ tenant_name: 'Harbor Remodeling', user_name: 'Dana Reyes' });
   });
 
-  it('each replacement gives the new link a full 24 hours and the new terms time', async () => {
+  it('each new request gives its link a full 24 hours and the new terms time', async () => {
     const email = newEmail();
     const first = await request({ email });
     await harnessSql()`
@@ -201,7 +213,7 @@ describe('EZD-2105 a second sign-up with the same email replaces the open one', 
           terms_accepted_at = terms_accepted_at - interval '23 hours'
       where id = ${first.signupId as string}::uuid`;
     const second = await request({ email });
-    expect(second.status).toBe('replaced');
+    expect(second.status).toBe('created');
     const [row] = await harnessSql()<{ life_ms: number; left_ms: number; terms_is_now: boolean }[]>`
       select (extract(epoch from (expires_at - created_at)) * 1000)::float8 as life_ms,
              (extract(epoch from (expires_at - now())) * 1000)::float8 as left_ms,
@@ -242,27 +254,26 @@ describe('EZD-2105 a second sign-up with the same email replaces the open one', 
   });
 });
 
-describe('EZD-2105 the per-address limit still counts the replacing request (AC-2: 3 an hour)', () => {
-  it('replacing the same email over and over from one address: the 4th request is throttled and changes nothing', async () => {
+describe('EZD-2105 the per-address limit still counts every request (AC-2: 3 an hour)', () => {
+  it('the same email over and over from one address: the 4th request is throttled and changes nothing', async () => {
     const email = newEmail();
     const ip = newIp();
     const hashes = [tokenHash(), tokenHash(), tokenHash(), tokenHash()];
     expect((await request({ email, ip, hash: hashes[0] })).status).toBe('created');
-    expect((await request({ email, ip, hash: hashes[1] })).status).toBe('replaced');
-    expect((await request({ email, ip, hash: hashes[2] })).status).toBe('replaced');
+    expect((await request({ email, ip, hash: hashes[1] })).status).toBe('created');
+    expect((await request({ email, ip, hash: hashes[2] })).status).toBe('created');
     expect(await request({ email, ip, hash: hashes[3] })).toEqual({ status: 'throttled' });
     const rows = await rowsFor(email);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].token_sha256).toBe(hashes[2]);
-    expect(rows[0].ip_key_hash).toBe(ip);
+    expect(rows.map((r) => r.token_sha256).sort()).toEqual(hashes.slice(0, 3).sort());
+    expect(rows.map((r) => r.ip_key_hash)).toEqual([ip, ip, ip]);
   });
 
-  it('the replacing request counts for its own address: after replacing 3 emails, its 4th request is throttled', async () => {
+  it('a later request counts for its own address: after 3 emails that had an open sign-up, its 4th request is throttled', async () => {
     const ip = newIp();
     for (let i = 0; i < 3; i += 1) {
       const email = newEmail();
       expect((await request({ email, ip: newIp() })).status, `first ${i + 1}`).toBe('created');
-      expect((await request({ email, ip })).status, `replacing ${i + 1}`).toBe('replaced');
+      expect((await request({ email, ip })).status, `second ${i + 1}`).toBe('created');
     }
     expect((await request({ email: newEmail(), ip })).status).toBe('throttled');
   });
@@ -271,30 +282,36 @@ describe('EZD-2105 the per-address limit still counts the replacing request (AC-
     const outsider = newIp();
     const emails = [newEmail(), newEmail(), newEmail()];
     for (const email of emails) expect((await request({ email, ip: outsider })).status).toBe('created');
-    // The real people sign up, each from their own address, and replace all three.
-    for (const email of emails) expect((await request({ email, ip: newIp() })).status).toBe('replaced');
-    const [left] = await harnessSql()<{ n: number }[]>`
-      select count(*)::int as n from public.company_signup where ip_key_hash = ${outsider}`;
-    expect(left.n).toBe(0);
+    // EZD-2165: three more requests for each email, each from its own address; the third drops the outsider's.
+    for (const email of emails) {
+      expect((await request({ email, ip: newIp() })).status).toBe('created');
+      expect((await request({ email, ip: newIp() })).status).toBe('created');
+      expect((await request({ email, ip: newIp() })).status).toBe('replaced');
+    }
+    const [left] = await harnessSql()<{ open: number; dropped: number }[]>`
+      select count(*) filter (where dropped_at is null)::int as open,
+             count(*) filter (where dropped_at is not null)::int as dropped
+      from public.company_signup where ip_key_hash = ${outsider}`;
+    expect(left).toEqual({ open: 0, dropped: 3 });
     expect((await request({ email: newEmail(), ip: outsider })).status).toBe('throttled');
   });
 
-  it('the hour still ends: a replaced request made over an hour ago no longer counts', async () => {
+  it('the hour still ends: a request made over an hour ago no longer counts for the hour', async () => {
     const outsider = newIp();
     const emails = [newEmail(), newEmail(), newEmail()];
     for (const email of emails) await request({ email, ip: outsider });
     await harnessSql()`
       update public.company_signup set created_at = created_at - interval '61 minutes'
       where ip_key_hash = ${outsider}`;
-    for (const email of emails) expect((await request({ email, ip: newIp() })).status).toBe('replaced');
+    for (const email of emails) expect((await request({ email, ip: newIp() })).status).toBe('created');
     expect((await request({ email: newEmail(), ip: outsider })).status).toBe('created');
   });
 
-  it('a request with no address replaces too, and is counted for nobody', async () => {
+  it('a request with no address is kept too, and is counted for nobody', async () => {
     const email = newEmail();
     expect((await request({ email, ip: null })).status).toBe('created');
-    expect((await request({ email, ip: null })).status).toBe('replaced');
-    expect(await rowsFor(email)).toHaveLength(1);
+    expect((await request({ email, ip: null })).status).toBe('created');
+    expect(await rowsFor(email)).toHaveLength(2);
   });
 });
 
@@ -364,26 +381,26 @@ describe('EZD-2105 the replace happens only through the secret key (AC-3)', () =
     expect((await status(hash)).live).toBe(true);
   });
 
-  it('nobody but the secret key reads or writes the kept count of a replaced request', async () => {
+  it('nobody but the secret key reads or writes the kept count of a dropped request (EZD-2165: its own row)', async () => {
     const outsider = newIp();
     const email = newEmail();
     await request({ email, ip: outsider });
-    await request({ email, ip: newIp() });
+    for (let i = 0; i < 3; i += 1) await request({ email, ip: newIp() });
     const kept = () => harnessSql()<{ n: number }[]>`
-      select count(*)::int as n from public.error_tunnel_throttle
-      where scope = 'signup' and key_hash = ${outsider}`;
+      select count(*)::int as n from public.company_signup
+      where ip_key_hash = ${outsider} and dropped_at is not null`;
     expect((await kept())[0].n).toBe(1);
     for (const { label, client } of callers()) {
-      const read = await client.from('error_tunnel_throttle').select('id').eq('key_hash', outsider);
+      const read = await client.from('company_signup').select('id').eq('ip_key_hash', outsider);
       expect(read.data ?? [], label).toEqual([]);
-      const removed = await client.from('error_tunnel_throttle').delete().eq('key_hash', outsider).select();
-      expect(removed.data ?? [], label).toEqual([]);
-      const added = await client
-        .from('error_tunnel_throttle')
-        .insert({ key_hash: outsider, scope: 'signup' })
+      const changed = await client
+        .from('company_signup')
+        .update({ dropped_at: null })
+        .eq('ip_key_hash', outsider)
         .select();
-      expect(added.data ?? [], label).toEqual([]);
-      expect(added.error, label).not.toBeNull();
+      expect(changed.data ?? [], label).toEqual([]);
+      const removed = await client.from('company_signup').delete().eq('ip_key_hash', outsider).select();
+      expect(removed.data ?? [], label).toEqual([]);
     }
     expect((await kept())[0].n).toBe(1);
   });

@@ -2,8 +2,8 @@
 // invite-only hook", "Abuse limits", "Terms"): a new company's sign-up, in two steps.
 //
 // requestSignUp: the public form. Sign-up is open only when billing is configured (signUpOpen). The fields are
-// checked, a company_signup row is written (signup_request: 3 an hour per address, 1 open sign-up per email
-// (EZD-2105: a later request replaces it), the link lasts 24 hours) and the link is emailed through sendEmail (EZD-008a). The answer is 'sent' whether or not
+// checked, a company_signup row is written (signup_request: 3 an hour and 5 a day per address, up to 3 open
+// sign-ups per email (EZD-2165), the link lasts 24 hours) and the link is emailed through sendEmail (EZD-008a). The answer is 'sent' whether or not
 // a row was written, so the form never says whether an email is already known; only the per-address limit and a
 // failure answer differently. A row whose email could not be sent is removed (signup_discard), so a retry sends
 // a new link. No company exists yet.
@@ -28,6 +28,17 @@
 // stops working and a new link is sent, through the same per-address limit and daily cap as a first request. So
 // nobody can hold a prospect's email by signing up with it first.
 //
+// EZD-2165 (audits 2026-12-17 X16, X17, N6; AC-EZD-2165-1, -2; vault/build/assumptions/EZD-2165.md): this
+// replaces the two rules above where they differ.
+// - One address gets 5 sign-up requests in 24 hours on top of the 3 an hour (signup_request 'daily_limit'). The
+//   6th answers 'email_limit' and nothing is written or sent.
+// - At the site-wide cap the form no longer says 'sent': it answers 'email_limit', and nothing is sent. So that
+//   the answer never depends on the email, an email that gets no sign-up email (it can already sign in) is
+//   answered 'email_limit' too while the cap is reached (signupEmailFull, which counts nothing).
+// - An email keeps up to 3 open sign-ups, each with its own link; a 4th drops the oldest, and Finish on one
+//   drops the others (the database functions). A request no longer kills the email's earlier link.
+// - 'email_limit' waits the minimum answer time like every answer but 'throttled'.
+//
 // finishSignUp: Finish on the emailed link's page (POST only; the page's GET changes nothing). Order: the link is
 // looked up; the Stripe customer and its 14-day trial with no card are started (keyed by the sign-up row, so a
 // repeat answers the same ones); finish_company_signup makes the company, its owner, the seeds and the billing
@@ -43,6 +54,7 @@ import {
   discardSignup,
   finishCompanySignup,
   magicLinkTokenHash,
+  signupEmailFull,
   signupEmailTake,
   signupRequest,
   signupStatusByHash,
@@ -128,7 +140,7 @@ export function signUpOpen(env: SignUpEnv = process.env): boolean {
 export type SignUpRequestResult =
   | { status: 'sent' }
   | { status: 'invalid'; fields: SignupField[] }
-  | { status: 'closed' | 'throttled' | 'unavailable' | 'captcha_failed' };
+  | { status: 'closed' | 'throttled' | 'email_limit' | 'unavailable' | 'captcha_failed' };
 
 export async function requestSignUp(raw: {
   companyName: unknown;
@@ -183,18 +195,23 @@ async function requestSignUpFor(value: {
       ipKeyHash: ip === null ? null : throttleKey('ip', ip),
     });
     if (result.status === 'throttled') return { status: 'throttled' };
-    // An email that can already sign in: no email, the same answer. EZD-2105: a request that replaced the
-    // email's open sign-up goes on like a new one; its row id is new, so its email is never taken for a repeat
-    // of the replaced one.
-    if (result.status !== 'created' && result.status !== 'replaced') return { status: 'sent' };
+    // EZD-2165: the address's 5 a day are used up.
+    if (result.status === 'daily_limit') return { status: 'email_limit' };
+    // An email that can already sign in: no email, the same answer as a new email gets. EZD-2165: at the site
+    // cap that answer is 'email_limit', so the cap line never tells a known email from a new one.
+    if (result.status !== 'created' && result.status !== 'replaced') {
+      return { status: (await capReached()) ? 'email_limit' : 'sent' };
+    }
+    // 'created', or 'replaced' (EZD-2165: the oldest of the email's three open sign-ups was dropped): a new row
+    // with a new id, so its email is never taken for a repeat of another one.
     signupId = result.signupId;
   } catch {
     await report('signup_request_failed');
     return { status: 'unavailable' };
   }
 
-  // EZD-2103: the site-wide daily cap. At the cap the row is taken back and no email goes out; the form says
-  // 'sent' all the same, so it never tells a script the cap is reached.
+  // EZD-2103: the site-wide daily cap. At the cap the row is taken back and no email goes out. EZD-2165: the
+  // form then says so with its fixed line ('email_limit') instead of 'sent'.
   try {
     const take = await signupEmailTake(SIGNUP_EMAILS_PER_DAY);
     if (!take.allowed) {
@@ -206,7 +223,7 @@ async function requestSignUpFor(value: {
           location: [LOCATION, 'daily_cap', take.day].join('.'),
         });
       }
-      return { status: 'sent' };
+      return { status: 'email_limit' };
     }
   } catch {
     await report('signup_email_take_failed');
@@ -231,6 +248,17 @@ async function requestSignUpFor(value: {
     return await unsent(signupId);
   }
   return { status: 'sent' };
+}
+
+// EZD-2165: whether the site cap is reached, for a request that sends no email. A read that fails is reported
+// and taken as not reached (the answer a known email got before).
+async function capReached(): Promise<boolean> {
+  try {
+    return (await signupEmailFull(SIGNUP_EMAILS_PER_DAY)) === true;
+  } catch {
+    await report('signup_email_full_failed');
+    return false;
+  }
 }
 
 // The link was not emailed, so its row is taken back: left open, it would answer every retry for 24 hours with

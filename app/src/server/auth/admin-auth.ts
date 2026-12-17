@@ -17,6 +17,7 @@
 //   "Sign-up against the invite-only hook"): signup_request, signup_status, signup_discard and finish_company_signup, for the
 //   person signing a new company up, who has no session yet (service_role only).
 // - signupEmailTake (EZD-2103): signup_email_take, the site-wide daily cap on sign-up emails (service_role only).
+// - signupEmailFull (EZD-2165): signup_email_full, whether that cap is reached today (service_role only).
 // The action link and its hashed token are never logged or returned to a browser. Both values are read per
 // call; a missing key throws a fixed code, never the value.
 // EZD-1932 (audit S8): a client import of this file fails the build (server-only) and lint (ezdraft/no-client-server-only).
@@ -120,9 +121,11 @@ export async function setMemberPassword(authUserId: string, password: string): P
 // null when there is none to count.
 // EZD-2105: 'replaced' is a request for an email whose open sign-up it took the place of (new names, a new
 // token, a new row id); the old link no longer works and a new one is sent, as for 'created'.
+// EZD-2165: an email keeps up to three open sign-ups; 'replaced' is now the request that dropped the oldest of
+// three. 'daily_limit' is the address's 6th request in 24 hours (nothing is written).
 const signupRequestSchema = z.union([
   z.object({ status: z.enum(['created', 'replaced']), signupId: z.string() }),
-  z.object({ status: z.enum(['throttled', 'unavailable']) }),
+  z.object({ status: z.enum(['throttled', 'daily_limit', 'unavailable']) }),
 ]);
 
 export type SignupRequestResult = z.infer<typeof signupRequestSchema>;
@@ -169,6 +172,14 @@ export async function signupEmailTake(cap: number): Promise<SignupEmailTake> {
   const parsed = signupEmailTakeSchema.safeParse(data);
   if (!parsed.success) throw new Error('signup_email_take_bad_result');
   return parsed.data;
+}
+
+// EZD-2165: whether today's site-wide cap is reached. It counts nothing.
+export async function signupEmailFull(cap: number): Promise<boolean> {
+  const { data, error } = await adminClient().rpc('signup_email_full', { p_cap: cap });
+  if (error) throw new Error('signup_email_full_failed');
+  if (typeof data !== 'boolean') throw new Error('signup_email_full_bad_result');
+  return data;
 }
 
 const signupStatusSchema = z.union([

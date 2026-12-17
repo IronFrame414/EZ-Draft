@@ -16,6 +16,7 @@ vi.mock('../auth/throttle', () => ({
 }));
 vi.mock('../auth/admin-auth', () => ({
   discardSignup: vi.fn(),
+  signupEmailFull: vi.fn(),
   signupEmailTake: vi.fn(),
   signupRequest: vi.fn(),
   signupStatusByHash: vi.fn(),
@@ -120,10 +121,10 @@ describe('EZD-2105 requestSignUp for an email with an open sign-up', () => {
     expect(take.mock.calls).toEqual([[100]]);
   });
 
-  it('at the daily cap the replacing request sends nothing, answers sent and its row is taken back (AC-2)', async () => {
+  it('at the daily cap the replacing request sends nothing, says so (EZD-2165) and its row is taken back (AC-2)', async () => {
     request.mockResolvedValue({ status: 'replaced', signupId: 'signup-2' });
     take.mockResolvedValue({ allowed: false, alert: false, day: '2026-12-14' });
-    expect(await requestSignUp(FORM)).toEqual({ status: 'sent' });
+    expect(await requestSignUp(FORM)).toEqual({ status: 'email_limit' });
     expect(send).not.toHaveBeenCalled();
     expect(discard.mock.calls).toEqual([['signup-2']]);
   });

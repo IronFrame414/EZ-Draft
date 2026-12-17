@@ -153,13 +153,13 @@ describe('EZD-1713 sign-up and onboarding (database)', () => {
       expect(await hookAllows(email)).toBe(false);
     });
 
-    it('allows 1 open sign-up per email; a second request replaces it (EZD-2105), never a second row', async () => {
+    it('EZD-2165: a second request for the email is kept beside the first (up to 3 open sign-ups per email)', async () => {
       const email = nextEmail();
       expect((await request({ email })).status).toBe('created');
-      expect((await request({ email: email.toUpperCase() })).status).toBe('replaced');
+      expect((await request({ email: email.toUpperCase() })).status).toBe('created');
       const [n] = await harnessSql()<{ n: number }[]>`
         select count(*)::int as n from public.company_signup where email = ${email}`;
-      expect(n.n).toBe(1);
+      expect(n.n).toBe(2);
     });
 
     it('a sign-up taken back (its email was not sent) is gone: the same email is created again with a live link', async () => {

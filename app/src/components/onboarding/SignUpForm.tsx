@@ -26,6 +26,8 @@ const FIELD_ERRORS: Record<SignupField, MessageKey> = {
 
 const ANSWER_ERRORS = {
   throttled: 'office.signup.throttled',
+  // EZD-2165: the address's daily limit or the site's daily cap; no email was sent.
+  email_limit: 'error.signup_email_limit',
   unavailable: 'office.signup.unavailable',
   // The sign-in page's security-check answer.
   captcha_failed: 'error.captcha_failed',
@@ -86,6 +88,7 @@ export function SignUpForm({ captcha }: { captcha: CaptchaSetup | null }) {
   return (
     <form action={action} className={auth.form} data-testid="sign-up-form" noValidate>
       {result?.status === 'throttled' ||
+      result?.status === 'email_limit' ||
       result?.status === 'unavailable' ||
       result?.status === 'captcha_failed' ? (
         <p className={auth.error} role="alert" data-testid="sign-up-error">

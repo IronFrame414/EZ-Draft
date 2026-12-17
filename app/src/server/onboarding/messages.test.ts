@@ -77,7 +77,9 @@ describe('EZD-1713 the sign-up and onboarding pages hold every message they can 
         key === 'common.disclaimer' ||
         key.startsWith('office.signup.') ||
         key === 'error.captcha_failed' ||
-        key === 'error.captcha_unavailable';
+        key === 'error.captcha_unavailable' ||
+        // EZD-2165: the form's line for the sign-up email limits.
+        key === 'error.signup_email_limit';
       expect(own, key).toBe(true);
     }
     expect(keys).toContain('error.captcha_failed');

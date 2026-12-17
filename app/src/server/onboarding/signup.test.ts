@@ -32,6 +32,7 @@ vi.mock('../auth/throttle', () => ({
 }));
 vi.mock('../auth/admin-auth', () => ({
   discardSignup: vi.fn(),
+  signupEmailFull: vi.fn(),
   signupEmailTake: vi.fn(),
   signupRequest: vi.fn(),
   signupStatusByHash: vi.fn(),
@@ -382,11 +383,11 @@ describe('EZD-2103 the site-wide daily cap on sign-up emails (AC-EZD-2103-3)', (
     expect(take).not.toHaveBeenCalled();
   });
 
-  it('at the cap the form gives its usual sent answer, no email goes out and the row is taken back', async () => {
+  it('at the cap the form says no email can be sent (EZD-2165), no email goes out and the row is taken back', async () => {
     billingOn();
     request.mockResolvedValue({ status: 'created', signupId: 'signup-7' });
     take.mockResolvedValue({ allowed: false, alert: true, day: '2026-12-14' });
-    expect(await requestSignUp(FORM)).toEqual({ status: 'sent' });
+    expect(await requestSignUp(FORM)).toEqual({ status: 'email_limit' });
     expect(send).not.toHaveBeenCalled();
     expect(discard.mock.calls).toEqual([['signup-7']]);
   });
@@ -396,7 +397,8 @@ describe('EZD-2103 the site-wide daily cap on sign-up emails (AC-EZD-2103-3)', (
     request.mockResolvedValue({ status: 'created', signupId: 'signup-8' });
     take.mockResolvedValueOnce({ allowed: false, alert: true, day: '2026-12-14' });
     take.mockResolvedValue({ allowed: false, alert: false, day: '2026-12-14' });
-    for (let i = 0; i < 3; i += 1) expect(await requestSignUp(FORM)).toEqual({ status: 'sent' });
+    // EZD-2165: at the cap the answer is the limit line, not 'sent'.
+    for (let i = 0; i < 3; i += 1) expect(await requestSignUp(FORM)).toEqual({ status: 'email_limit' });
     expect(report).toHaveBeenCalledTimes(1);
     const [error, context] = report.mock.calls[0];
     expect((error as Error).message).toBe('signup_email_daily_cap_reached');

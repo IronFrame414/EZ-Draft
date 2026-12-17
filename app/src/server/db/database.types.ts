@@ -539,14 +539,14 @@ isOneToOne: false
                   ]
                 },"company_signup": {
                   Row: {
-                    "company_name": string,"consumed_at": string | null,"created_at": string,"email": string,"expires_at": string,"id": string,"ip_key_hash": string | null,"person_name": string,"tenant_id": string | null,"terms_accepted_at": string,"token_sha256": string
+                    "company_name": string,"consumed_at": string | null,"created_at": string,"dropped_at": string | null,"email": string,"expires_at": string,"id": string,"ip_key_hash": string | null,"person_name": string,"tenant_id": string | null,"terms_accepted_at": string,"token_sha256": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "company_name": string,"consumed_at"?: string | null,"created_at"?: string,"email": string,"expires_at"?: string,"id"?: string,"ip_key_hash"?: string | null,"person_name": string,"tenant_id"?: string | null,"terms_accepted_at"?: string,"token_sha256": string
+                    "company_name": string,"consumed_at"?: string | null,"created_at"?: string,"dropped_at"?: string | null,"email": string,"expires_at"?: string,"id"?: string,"ip_key_hash"?: string | null,"person_name": string,"tenant_id"?: string | null,"terms_accepted_at"?: string,"token_sha256": string
                   }
                   Update: {
-                    "company_name"?: string,"consumed_at"?: string | null,"created_at"?: string,"email"?: string,"expires_at"?: string,"id"?: string,"ip_key_hash"?: string | null,"person_name"?: string,"tenant_id"?: string | null,"terms_accepted_at"?: string,"token_sha256"?: string
+                    "company_name"?: string,"consumed_at"?: string | null,"created_at"?: string,"dropped_at"?: string | null,"email"?: string,"expires_at"?: string,"id"?: string,"ip_key_hash"?: string | null,"person_name"?: string,"tenant_id"?: string | null,"terms_accepted_at"?: string,"token_sha256"?: string
                   }
                   Relationships: [
                     {
@@ -3648,6 +3648,9 @@ isOneToOne: false
                            },
 "signup_discard":
 { Args: { "p_signup_id": string }; Returns: boolean
+                           },
+"signup_email_full":
+{ Args: { "p_cap": number }; Returns: boolean
                            },
 "signup_email_take":
 { Args: { "p_cap": number }; Returns: Json
