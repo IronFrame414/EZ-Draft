@@ -6079,8 +6079,8 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 0,
-  "push_pending": true,
+  "red_streak": 1,
+  "push_pending": false,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -6240,7 +6240,8 @@
     "EZD-430": 1,
     "EZD-2123": 1,
     "EZD-2162": 1,
-    "EZD-2163": 1
+    "EZD-2163": 1,
+    "EZD-2164": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7036,30 +7037,15 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2164": {
+      "ts": "2026-12-17T15:22:55Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2164": {
-      "lane": 2,
-      "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
-      "started": "2026-12-17T12:06:37Z",
-      "develop": "a6cee9d9e",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 38441,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 78307,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 2349,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2165": {
       "lane": 3,
       "title": "Fix: sign-up emails have a daily limit per address and keep up to three open sign-ups per email, so nobody can use up the site's sign-up emails or kill a prospect's link",
@@ -7079,7 +7065,8 @@
           "pgid": 9135,
           "boot": "2026-12-13T18:33:01Z"
         }
-      ]
+      ],
+      "merge_turn_taken": true
     }
   },
   "advisories_checked_at": "2026-12-17T14:05:09Z",
@@ -7410,5 +7397,44 @@
     }
   ],
   "backups_checked_at": "2026-12-17T12:05:01Z",
-  "interrupted": {}
+  "interrupted": {},
+  "merge_turn": {
+    "ticket": "EZD-2165",
+    "since": "2026-12-17T14:29:46Z",
+    "round": 1,
+    "held": [
+      {
+        "msg": "docs(build): EZD-2187 limit",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-2187",
+        "ts": "2026-12-17T15:22:09Z"
+      },
+      {
+        "msg": "docs(plans): EZD-2164 attempt 1 note (build loop assessment)",
+        "files": [
+          "vault/plans/EZD-2164.md"
+        ],
+        "owner": "EZD-2164",
+        "ts": "2026-12-17T15:22:57Z"
+      },
+      {
+        "msg": "docs(build): EZD-2164 red",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-2164",
+        "ts": "2026-12-17T15:23:01Z"
+      }
+    ]
+  },
+  "sleep_until": "2026-12-17T15:52:04.651Z",
+  "next_probe": "2026-12-17T15:27:04.651Z"
 }
