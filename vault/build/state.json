@@ -6259,7 +6259,7 @@
     "EZD-2123": 1,
     "EZD-2162": 1,
     "EZD-2163": 1,
-    "EZD-2164": 1
+    "EZD-2164": 2
   },
   "retry_log": {
     "EZD-116": {
@@ -7057,26 +7057,13 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2164": {
-      "ts": "2026-12-17T15:22:55Z",
-      "reason": "check still red after 2 fix rounds",
-      "try": 1,
+      "ts": "2026-12-17T17:22:46Z",
+      "reason": "check red after merging newer develop",
+      "try": 2,
       "model": "claude-fable-5-2"
     }
   },
   "running": {
-    "EZD-2164": {
-      "lane": 1,
-      "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
-      "started": "2026-12-17T15:32:37Z",
-      "develop": "aaa42f4ad",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 75881,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2187": {
       "lane": 3,
       "title": "Fix: text typed into the Assistant box is kept when the panel redraws, so the iPad preview test stops finding the box empty",
@@ -7087,13 +7074,30 @@
         {
           "pgid": 75885,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 43926,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2188": {
+      "lane": 2,
+      "title": "Fix: the 5-second stall that fails the code-edition and field pack Layers browser tests together on the GitHub runner is found and removed",
+      "started": "2026-12-17T16:58:03Z",
+      "develop": "4933e4956",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 39529,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     }
   },
   "advisories_checked_at": "2026-12-17T14:05:09Z",
   "hold": {},
-  "perf_trend_at": "2026-12-16T16:03:38Z",
+  "perf_trend_at": "2026-12-17T16:36:33Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
