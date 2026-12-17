@@ -14,6 +14,17 @@ To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up
 You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.
 ```
 
+## EZD-2191 · Fix: the engineer letter control shows when its upload is done, and the bearing wall test waits on that
+- When: 2026-12-17T20:48:37Z
+- Reason: builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)
+- For: for overwatch: fix the blocker and retry
+- Assessment (needs a fact or a design decision only Josh has?): not assessed (the assessment failed) · vault/plans/EZD-2191.md, Attempt 3
+- Branch: t/EZD-2191 · worktree: .claude/worktrees/EZD-2191
+- Last output:
+```
+You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.
+```
+
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |
