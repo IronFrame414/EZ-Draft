@@ -6278,7 +6278,7 @@
     "EZD-2162": 1,
     "EZD-2163": 1,
     "EZD-2164": 2,
-    "EZD-2190": 1
+    "EZD-2190": 2
   },
   "retry_log": {
     "EZD-116": {
@@ -7082,9 +7082,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2190": {
-      "ts": "2026-12-17T20:46:24Z",
-      "reason": "check still red after 2 fix rounds",
-      "try": 1,
+      "ts": "2026-12-17T20:47:03Z",
+      "reason": "builder made no commits",
+      "try": 2,
       "model": "claude-fable-5-2"
     }
   },
