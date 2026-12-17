@@ -52,6 +52,11 @@ export const PRIVATE_EXECUTE: Record<ApiRole, readonly PrivateExecuteEntry[]> = 
         'Called by the media catalog file insert policy as the uploading or signing member: company, own Edit catalog switch, a listed item they can see (EZD-2117).',
     },
     {
+      fn: 'private.catalog_item_file_readable(text)',
+      reason:
+        'Called by the restrictive media select policy storage_media_catalog_file_scope as the reading member: company, and the project in scope for an item saved to one project (EZD-2164).',
+    },
+    {
       fn: 'private.field_photo_upload_allowed(text)',
       reason: 'Called by the media field photo insert policy as the signing member (EZD-1402).',
     },

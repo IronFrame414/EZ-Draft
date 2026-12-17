@@ -262,7 +262,9 @@ describe('EZD-132 file storage', () => {
     // EZD-2117 (20261215150000): twenty-nine, storage_media_catalog_file_insert added: a catalog item's spec sheet (a
     // server-signed upload) and its thumbnail and texture (the server's own upload) under
     // media/<tenant>/tenant/catalog/items/<item>/, for a member with Edit catalog.
-    expect(names).toHaveLength(29);
+    // EZD-2164 (20261217150000): thirty, storage_media_catalog_file_scope added: a restrictive member select that
+    // narrows that folder to the item row's own scope (a project item's files need the project in scope).
+    expect(names).toHaveLength(30);
     for (const p of policies) {
       expect(['UPDATE', 'ALL'], p.policyname).not.toContain(p.cmd);
       const text = `${p.qual ?? ''} ${p.with_check ?? ''}`;
