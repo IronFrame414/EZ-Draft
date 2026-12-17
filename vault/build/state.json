@@ -6115,7 +6115,7 @@
     }
   ],
   "set_aside": {},
-  "red_streak": 0,
+  "red_streak": 1,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -6277,7 +6277,8 @@
     "EZD-2123": 1,
     "EZD-2162": 1,
     "EZD-2163": 1,
-    "EZD-2164": 2
+    "EZD-2164": 2,
+    "EZD-2190": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7079,10 +7080,47 @@
       "reason": "check red after merging newer develop",
       "try": 2,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2190": {
+      "ts": "2026-12-17T20:46:24Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
-  "running": {},
-  "advisories_checked_at": "2026-12-17T14:05:09Z",
+  "running": {
+    "EZD-2164": {
+      "lane": 1,
+      "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
+      "started": "2026-12-17T20:30:53Z",
+      "develop": "8043a78b1",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 83931,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2189": {
+      "lane": 2,
+      "title": "Fix: the Settings \"Loading\" screen-state cases slow the page's own read instead of holding the whole navigation",
+      "started": "2026-12-17T20:30:54Z",
+      "develop": "8043a78b1",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 83933,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 92873,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    }
+  },
+  "advisories_checked_at": "2026-12-17T20:30:52Z",
   "hold": {},
   "perf_trend_at": "2026-12-17T16:36:33Z",
   "set_aside_history": [
@@ -7410,7 +7448,5 @@
     }
   ],
   "backups_checked_at": "2026-12-17T12:05:01Z",
-  "interrupted": {},
-  "sleep_until": "2026-12-17T20:30:16.307Z",
-  "next_probe": "2026-12-17T20:05:16.307Z"
+  "interrupted": {}
 }
