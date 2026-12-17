@@ -967,7 +967,8 @@
     "EZD-2136",
     "EZD-431",
     "EZD-2162",
-    "EZD-2165"
+    "EZD-2165",
+    "EZD-2186"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6085,6 +6086,14 @@
       "ts": "2026-12-17T15:27:09Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2186",
+      "title": "Fix: the R1.0 Sheets screen unit tests wait for the finish read itself, not for five timer turns",
+      "commit": "e2fb0a572",
+      "ts": "2026-12-17T16:36:20Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7054,7 +7063,34 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {},
+  "running": {
+    "EZD-2164": {
+      "lane": 1,
+      "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
+      "started": "2026-12-17T15:32:37Z",
+      "develop": "aaa42f4ad",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 75881,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2187": {
+      "lane": 3,
+      "title": "Fix: text typed into the Assistant box is kept when the panel redraws, so the iPad preview test stops finding the box empty",
+      "started": "2026-12-17T15:32:39Z",
+      "develop": "aaa42f4ad",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 75885,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    }
+  },
   "advisories_checked_at": "2026-12-17T14:05:09Z",
   "hold": {},
   "perf_trend_at": "2026-12-16T16:03:38Z",
@@ -7383,7 +7419,5 @@
     }
   ],
   "backups_checked_at": "2026-12-17T12:05:01Z",
-  "interrupted": {},
-  "sleep_until": "2026-12-17T15:52:04.651Z",
-  "next_probe": "2026-12-17T15:27:04.651Z"
+  "interrupted": {}
 }
