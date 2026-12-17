@@ -971,7 +971,8 @@
     "EZD-2186",
     "EZD-2188",
     "EZD-2187",
-    "EZD-2164"
+    "EZD-2164",
+    "EZD-2180"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6121,6 +6122,14 @@
       "ts": "2026-12-17T22:42:33Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2180",
+      "title": "Fix: a member with Upload references can upload a new version of a reference DXF, and reference.uploaded is written",
+      "commit": "6885e90af",
+      "ts": "2026-12-17T23:12:24Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -7182,31 +7191,6 @@
     }
   },
   "running": {
-    "EZD-2180": {
-      "lane": 3,
-      "title": "Fix: a member with Upload references can upload a new version of a reference DXF, and reference.uploaded is written",
-      "started": "2026-12-17T21:01:34Z",
-      "develop": "2b2153d03",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 49702,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 52033,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 13044,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 13066,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2189": {
       "lane": 2,
       "title": "Fix: the Settings \"Loading\" screen-state cases slow the page's own read instead of holding the whole navigation",
@@ -7216,6 +7200,23 @@
       "groups": [
         {
           "pgid": 82424,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 18117,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2190": {
+      "lane": 1,
+      "title": "Fix: a second browser always learns that the edit lock was released, so the lock banner and toast tests stop failing",
+      "started": "2026-12-17T22:42:43Z",
+      "develop": "8f0ccab30",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 16904,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
