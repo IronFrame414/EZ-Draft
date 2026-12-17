@@ -5,7 +5,7 @@
 // answer of GET /api/projects/[id]/finish-renders (stubbed here: the server test proves only client-ready renders come
 // back). The model is board S04's back wall run (editor/cabinets/test-utils/board-run.ts) with a Kitchen room in front
 // of it and SB36 (box 4) linked to the R23 seed item "Sink base", model SB36.
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { CURRENT_SCHEMA_VERSION } from '@ezdraft/geometry';
 import { defaultSheetSet, sheetsForSet, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import { createModelStore } from '../../editor/model/model-store';
@@ -23,10 +23,15 @@ const SETS: SheetSetSummary[] = [
   { id: null, kind: 'permit', size: '24x36', keyPlacement: 'every_sheet', lastIssuedVersionId: null, sheets: defaultSheetSet([]) },
   { id: null, kind: 'client', size: '11x17', keyPlacement: 'every_sheet', lastIssuedVersionId: null, sheets: sheetsForSet('client', []) },
 ];
-// The finish schedule rules are loaded on first use (import()), then the read is made: a few turns of the loop.
-const flush = async () => {
-  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
-};
+// EZD-2186: the finish schedule rules are loaded on first use (import()), then the read is made, then the sheet is
+// drawn. How many turns of the loop that takes depends on how busy the machine is, so each step waits for the thing it
+// checks next (vi.waitFor tries the check again until it holds), never for a count of turns.
+const until = (check: () => void) => vi.waitFor(check, { interval: 5 });
+// The two modules the screen loads on first use are read from disk here, so that time is not part of any wait below.
+// The screen still loads them itself, through its own import().
+beforeAll(async () => {
+  await Promise.all([import('../../lib/sheets/finish-schedule'), import('../../lib/sheets/renders-sheet')]);
+});
 
 const render = (n: number, code: string) => ({
   id: `r${n}`,
@@ -70,6 +75,8 @@ function setup(renders: ReturnType<typeof render>[], now?: () => number) {
   const store = createModelStore({ objects: model() });
   const asked: SheetRenderRequest[] = [];
   const markups: string[] = [];
+  // The R1.0 drawings finished so far that carry a finish read's answer.
+  let finished = 0;
   // The real worker job, run in this thread.
   const real = createSheetRenderer(async (input) => sheetJob(input));
   const renderer = {
@@ -77,6 +84,7 @@ function setup(renders: ReturnType<typeof render>[], now?: () => number) {
       asked.push(req);
       const svg = await real.render(req);
       if (svg !== null) markups.push(svg.markup);
+      if (svg !== null && req.sheet === 'R1.0' && req.finish !== undefined) finished += 1;
       return svg;
     }),
     dispose: vi.fn(),
@@ -97,7 +105,9 @@ function setup(renders: ReturnType<typeof render>[], now?: () => number) {
     loadRenderer: async () => renderer,
     ...(now === undefined ? {} : { now }),
   });
-  return { store, screen, asked, markups, fetchFn };
+  const reads = () => fetchFn.mock.calls.filter(([u]) => String(u).includes('/finish-renders')).length;
+  const drawn = () => finished;
+  return { store, screen, asked, markups, fetchFn, reads, drawn };
 }
 
 describe('EZD-1119 R1.0 on the Sheets screen', () => {
@@ -106,14 +116,18 @@ describe('EZD-1119 R1.0 on the Sheets screen', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    await flush();
     // The items the model's finishes name are asked for.
-    expect(fetchFn.mock.calls.some(([u]) => u === `/api/projects/${PROJECT}/finish-renders?items=${SEED_SB36}`)).toBe(
-      true,
+    await until(() =>
+      expect(
+        fetchFn.mock.calls.some(([u]) => u === `/api/projects/${PROJECT}/finish-renders?items=${SEED_SB36}`),
+      ).toBe(true),
     );
     screen.open('R1.0');
-    await flush();
-    await flush();
+    // R1.0 is drawn with the read's answer, and the drawing is shown.
+    await until(() => {
+      expect(asked.findLast((r) => r.sheet === 'R1.0')?.finish?.rows).toHaveLength(1);
+      expect(screen.get().drawing?.sheet).toBe('R1.0');
+    });
     const req = asked.findLast((r) => r.sheet === 'R1.0');
     expect(req?.finish?.rows).toEqual([{ room: 'Kitchen', item: 'Sink base - SB36', finish: '—' }]);
     const markup = markups.at(-1) ?? '';
@@ -134,35 +148,36 @@ describe('EZD-1119 R1.0 on the Sheets screen', () => {
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    await flush();
-    await flush();
-    const permit = screen.get().sets.find((s) => s.kind === 'permit')!;
-    expect(permit.sheets.map((s) => s.number).slice(-2)).toEqual(['R1.0', 'R1.1']);
+    await until(() => {
+      const permit = screen.get().sets.find((s) => s.kind === 'permit')!;
+      expect(permit.sheets.map((s) => s.number).slice(-2)).toEqual(['R1.0', 'R1.1']);
+    });
   });
 
   // Settled "What an issue freezes": "R1.0 in the editor always shows today's client-ready renders"; the signed links
   // last 900 s (server/storage/objects.ts).
   it('R1 data is read again on each return to Sheets, and before the signed links run out', async () => {
     let t = 0;
-    const { store, screen, fetchFn } = setup([render(7, 'K01')], () => t);
-    const reads = () => fetchFn.mock.calls.filter(([u]) => String(u).includes('/finish-renders')).length;
+    const { store, screen, reads, drawn } = setup([render(7, 'K01')], () => t);
     await screen.load();
     screen.setModel(store);
     screen.setShown(true);
-    await flush();
-    expect(reads()).toBe(1);
+    await until(() => expect(reads()).toBe(1));
     screen.setShown(false);
     screen.setShown(true);
-    await flush();
-    expect(reads()).toBe(2);
+    await until(() => expect(reads()).toBe(2));
     screen.open('R1.0');
-    await flush();
+    // R1.0 is drawn from the read already made: no new read.
+    await until(() => expect(drawn()).toBeGreaterThan(0));
     expect(reads()).toBe(2);
     // 14 minutes later the open R1.0 reads fresh links at its next draw.
     t = 14 * 60_000 + 1;
+    const before = drawn();
     screen.open('A1.0');
     screen.open('R1.0');
-    await flush();
+    await until(() => expect(reads()).toBe(3));
+    // R1.0 is drawn again, and no further read is asked for.
+    await until(() => expect(drawn()).toBeGreaterThan(before));
     expect(reads()).toBe(3);
   });
 });
