@@ -291,6 +291,11 @@ test.describe('EZD-1980 touch targets of at least 44 px on iPad', () => {
       await expect(tid(page, 'cabinet-library')).toBeVisible();
       await expect(tid(page, 'cabinet-library-trim-row')).toBeVisible();
       await expect(tid(page, 'cabinet-library-line')).toBeVisible();
+      // EZD-2187 (vault/build/assumptions/EZD-2187.md): the panel can be on screen for a moment before its own
+      // styles apply (rows as plain list items, nothing scrolling). Controls measured from that moment were grouped
+      // for a panel that did not scroll yet, so the last row was judged where the styled panel cuts it off
+      // ("TK" tap area 44x34). The styled row is a grid; the sizes are checked only once it is.
+      await expect(tid(page, 'cabinet-library-trim-row')).toHaveCSS('display', 'grid');
       await expectAllTouchTargets(page, tid(page, 'cabinet-library'));
     },
   );

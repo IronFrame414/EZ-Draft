@@ -97,6 +97,7 @@ async function ready(
   signInAs: (email: string) => Promise<unknown>,
   reply: (ids: Ids) => { changes: unknown[]; refs: Record<string, string> },
   beforeOpen: () => Promise<void> = async () => {},
+  keyFirst = true,
 ) {
   const { ids, user } = await fixtureS();
   await signInAs(user.email);
@@ -127,6 +128,12 @@ async function ready(
   // was false: the key was read, the box holds the text, Send is enabled.
   const prompt = id(page, 'assistant-prompt');
   await expect(prompt).toBeEnabled();
+  // EZD-2187 (vault/build/assumptions/EZD-2187.md): the key read is asserted before the text goes in (Photo turns
+  // on with a read key), so the panel's redraw for the key answer cannot land between the two steps of `fill`
+  // (select and focus, then the text insert). On WebKit that order left the box focused and empty with nothing
+  // sent to the page (2 of 240 runs). B5 passes false: it types before its held key read lands, and
+  // assistant-draft-redraw.spec.ts covers typing across the redraw.
+  if (keyFirst) await expect(id(page, 'assistant-photo')).toBeEnabled();
   await prompt.fill('add a door');
   await expect(prompt).toHaveValue('add a door');
   await expect(id(page, 'assistant-send')).toBeEnabled();
@@ -250,7 +257,7 @@ test.describe('EZD-5604b assistant preview', () => {
           await new Promise((done) => setTimeout(done, 1500));
           return r.fallback();
         });
-      });
+      }, false);
       expect(reads).toBe(2);
       await expect(id(page, 'assistant-key-failed')).toHaveCount(0);
       await expect(id(page, 'assistant-preview-actions')).toBeVisible();
