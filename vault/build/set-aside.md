@@ -36,6 +36,17 @@ You've reached your Fable limit. Switch to another model, or manage usage credit
 You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.
 ```
 
+## EZD-2193 · Fix: the plan's Edit menu is fitted to the screen whenever its height changes, so no row falls below the bottom edge on an iPad
+- When: 2026-12-17T20:50:23Z
+- Reason: builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)
+- For: for overwatch: fix the blocker and retry
+- Assessment (needs a fact or a design decision only Josh has?): not assessed (the assessment failed) · vault/plans/EZD-2193.md, Attempt 3
+- Branch: t/EZD-2193 · worktree: .claude/worktrees/EZD-2193
+- Last output:
+```
+You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.
+```
+
 ## History (last 20 retries)
 
 | Ticket | Set aside | Retried | By | Reason |

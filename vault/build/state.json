@@ -6153,6 +6153,19 @@
       "assessed": false,
       "attempt": 3,
       "tries": 3
+    },
+    "EZD-2193": {
+      "title": "Fix: the plan's Edit menu is fitted to the screen whenever its height changes, so no row falls below the bottom edge on an iPad",
+      "ts": "2026-12-17T20:50:23Z",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
+      "branch": "t/EZD-2193",
+      "worktree": ".claude/worktrees/EZD-2193",
+      "for": "overwatch",
+      "assessment": "",
+      "assessed": false,
+      "attempt": 3,
+      "tries": 3
     }
   },
   "red_streak": 1,
@@ -6321,7 +6334,7 @@
     "EZD-2190": 3,
     "EZD-2191": 3,
     "EZD-2192": 3,
-    "EZD-2193": 2
+    "EZD-2193": 3
   },
   "retry_log": {
     "EZD-116": {
@@ -7143,9 +7156,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2193": {
-      "ts": "2026-12-17T20:49:57Z",
+      "ts": "2026-12-17T20:50:21Z",
       "reason": "builder made no commits",
-      "try": 2,
+      "try": 3,
       "model": "claude-fable-5-2"
     }
   },
