@@ -969,7 +969,8 @@
     "EZD-2162",
     "EZD-2165",
     "EZD-2186",
-    "EZD-2188"
+    "EZD-2188",
+    "EZD-2187"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6103,11 +6104,19 @@
       "ts": "2026-12-17T19:13:45Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2187",
+      "title": "Fix: text typed into the Assistant box is kept when the panel redraws, so the iPad preview test stops finding the box empty",
+      "commit": "d4a976cd7",
+      "ts": "2026-12-17T20:04:35Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
   "red_streak": 0,
-  "push_pending": false,
+  "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
   "retries": {
@@ -7072,34 +7081,7 @@
       "model": "claude-fable-5-2"
     }
   },
-  "running": {
-    "EZD-2187": {
-      "lane": 3,
-      "title": "Fix: text typed into the Assistant box is kept when the panel redraws, so the iPad preview test stops finding the box empty",
-      "started": "2026-12-17T15:32:39Z",
-      "develop": "aaa42f4ad",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 75885,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 43926,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 10497,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 29515,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ],
-      "merge_turn_taken": true
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-17T14:05:09Z",
   "hold": {},
   "perf_trend_at": "2026-12-17T16:36:33Z",
@@ -7430,23 +7412,5 @@
   "backups_checked_at": "2026-12-17T12:05:01Z",
   "interrupted": {},
   "sleep_until": "2026-12-17T20:30:16.307Z",
-  "next_probe": "2026-12-17T20:05:16.307Z",
-  "merge_turn": {
-    "ticket": "EZD-2187",
-    "since": "2026-12-17T19:33:36Z",
-    "round": 1,
-    "held": [
-      {
-        "msg": "docs(build): EZD-2164 limit",
-        "files": [
-          "vault/build/state.json",
-          "vault/build/set-aside.md",
-          "vault/build/usage.jsonl",
-          "vault/build/trial-report.md"
-        ],
-        "owner": "EZD-2164",
-        "ts": "2026-12-17T19:45:09Z"
-      }
-    ]
-  }
+  "next_probe": "2026-12-17T20:05:16.307Z"
 }
