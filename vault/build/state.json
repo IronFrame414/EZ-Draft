@@ -6114,152 +6114,8 @@
       "lane": 3
     }
   ],
-  "set_aside": {
-    "EZD-2190": {
-      "title": "Fix: a second browser always learns that the edit lock was released, so the lock banner and toast tests stop failing",
-      "ts": "2026-12-17T20:47:38Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2190",
-      "worktree": ".claude/worktrees/EZD-2190",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    },
-    "EZD-2191": {
-      "title": "Fix: the engineer letter control shows when its upload is done, and the bearing wall test waits on that",
-      "ts": "2026-12-17T20:48:37Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2191",
-      "worktree": ".claude/worktrees/EZD-2191",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    },
-    "EZD-2192": {
-      "title": "Fix: the file opened by View in AR stays valid after a model change until the next one is made",
-      "ts": "2026-12-17T20:49:24Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2192",
-      "worktree": ".claude/worktrees/EZD-2192",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    },
-    "EZD-2193": {
-      "title": "Fix: the plan's Edit menu is fitted to the screen whenever its height changes, so no row falls below the bottom edge on an iPad",
-      "ts": "2026-12-17T20:50:23Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2193",
-      "worktree": ".claude/worktrees/EZD-2193",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    },
-    "EZD-2194": {
-      "title": "Fix: the linear-time check (EZD-142 T7) measures at steadier sizes over three sizes, with its bound of 8 kept",
-      "ts": "2026-12-17T20:51:23Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2194",
-      "worktree": ".claude/worktrees/EZD-2194",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    },
-    "EZD-2195": {
-      "title": "Fix: the render preview \"no request\" test starts listening only after the screen's own photo list read has finished",
-      "ts": "2026-12-17T20:53:21Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2195",
-      "worktree": ".claude/worktrees/EZD-2195",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    },
-    "EZD-2174": {
-      "title": "Fix: manual revision clouds, and clouds on changed notes, print in the permit set PDF, the client images and the DXF",
-      "ts": "2026-12-17T20:54:52Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2174",
-      "worktree": ".claude/worktrees/EZD-2174",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    },
-    "EZD-2175": {
-      "title": "Fix: the Sheets inspector has the Sheet size, Title block and Key rows the S13 board draws, and a set's sheet size can be changed",
-      "ts": "2026-12-17T20:56:26Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2175",
-      "worktree": ".claude/worktrees/EZD-2175",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    },
-    "EZD-2176": {
-      "title": "Fix: the symbol key lists the abbreviations used on the sheet or set",
-      "ts": "2026-12-17T20:58:04Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2176",
-      "worktree": ".claude/worktrees/EZD-2176",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    },
-    "EZD-2177": {
-      "title": "Fix: each plan sheet's key lists the symbols of its own viewports, not the lowest floor's",
-      "ts": "2026-12-17T20:59:12Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2177",
-      "worktree": ".claude/worktrees/EZD-2177",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    },
-    "EZD-2178": {
-      "title": "Fix: the Cabinet library's Saved tab lists saved groups, and a cabinet box can be saved as a group",
-      "ts": "2026-12-17T21:00:38Z",
-      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
-      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
-      "branch": "t/EZD-2178",
-      "worktree": ".claude/worktrees/EZD-2178",
-      "for": "overwatch",
-      "assessment": "",
-      "assessed": false,
-      "attempt": 3,
-      "tries": 3
-    }
-  },
-  "red_streak": 1,
+  "set_aside": {},
+  "red_streak": 2,
   "push_pending": true,
   "trial_report_written": true,
   "idle_logged": false,
@@ -6433,7 +6289,8 @@
     "EZD-2176": 3,
     "EZD-2177": 3,
     "EZD-2178": 3,
-    "EZD-2180": 1
+    "EZD-2180": 1,
+    "EZD-2189": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7307,6 +7164,12 @@
       "reason": "builder made no commits",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2189": {
+      "ts": "2026-12-17T21:13:19Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {
@@ -7323,23 +7186,15 @@
         }
       ]
     },
-    "EZD-2189": {
-      "lane": 2,
-      "title": "Fix: the Settings \"Loading\" screen-state cases slow the page's own read instead of holding the whole navigation",
-      "started": "2026-12-17T20:30:54Z",
-      "develop": "8043a78b1",
-      "model": "claude-fable-5-2",
+    "EZD-2180": {
+      "lane": 3,
+      "title": "Fix: a member with Upload references can upload a new version of a reference DXF, and reference.uploaded is written",
+      "started": "2026-12-17T21:01:34Z",
+      "develop": "2b2153d03",
+      "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 83933,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 92873,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 34723,
+          "pgid": 49702,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
@@ -7669,6 +7524,83 @@
       "reason": "check red after merging newer develop (try 4 (retried), claude-fable-5-2; earlier: check red after merging newer develop; for overwatch: fix the blocker and retry)",
       "set_aside_ts": "2026-12-14T18:56:51Z",
       "retried_ts": "2026-12-14T19:01:13Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2190",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T20:47:38Z",
+      "retried_ts": "2026-12-17T21:01:19Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2191",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T20:48:37Z",
+      "retried_ts": "2026-12-17T21:01:19Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2192",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T20:49:24Z",
+      "retried_ts": "2026-12-17T21:01:19Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2193",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T20:50:23Z",
+      "retried_ts": "2026-12-17T21:01:19Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2194",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T20:51:23Z",
+      "retried_ts": "2026-12-17T21:01:19Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2195",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T20:53:21Z",
+      "retried_ts": "2026-12-17T21:01:19Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2174",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T20:54:52Z",
+      "retried_ts": "2026-12-17T21:01:20Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2175",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T20:56:26Z",
+      "retried_ts": "2026-12-17T21:01:20Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2176",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T20:58:04Z",
+      "retried_ts": "2026-12-17T21:01:20Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2177",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T20:59:12Z",
+      "retried_ts": "2026-12-17T21:01:20Z",
+      "by": "josh"
+    },
+    {
+      "ticket": "EZD-2178",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "set_aside_ts": "2026-12-17T21:00:38Z",
+      "retried_ts": "2026-12-17T21:01:20Z",
       "by": "josh"
     }
   ],
