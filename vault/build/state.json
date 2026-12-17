@@ -7096,28 +7096,8 @@
           "pgid": 29515,
           "boot": "2026-12-13T18:33:01Z"
         }
-      ]
-    },
-    "EZD-2164": {
-      "lane": 1,
-      "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
-      "started": "2026-12-17T17:23:58Z",
-      "develop": "05debb4c5",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 90083,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 20372,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 84324,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
+      ],
+      "merge_turn_taken": true
     }
   },
   "advisories_checked_at": "2026-12-17T14:05:09Z",
@@ -7449,6 +7429,24 @@
   ],
   "backups_checked_at": "2026-12-17T12:05:01Z",
   "interrupted": {},
-  "sleep_until": "2026-12-17T19:56:08.425Z",
-  "next_probe": "2026-12-17T19:31:08.425Z"
+  "sleep_until": "2026-12-17T20:30:16.307Z",
+  "next_probe": "2026-12-17T20:05:16.307Z",
+  "merge_turn": {
+    "ticket": "EZD-2187",
+    "since": "2026-12-17T19:33:36Z",
+    "round": 1,
+    "held": [
+      {
+        "msg": "docs(build): EZD-2164 limit",
+        "files": [
+          "vault/build/state.json",
+          "vault/build/set-aside.md",
+          "vault/build/usage.jsonl",
+          "vault/build/trial-report.md"
+        ],
+        "owner": "EZD-2164",
+        "ts": "2026-12-17T19:45:09Z"
+      }
+    ]
+  }
 }
