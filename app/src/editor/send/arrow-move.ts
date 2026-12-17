@@ -19,3 +19,19 @@ export function handleOf(root: ParentNode | null, id: string): HTMLElement | nul
     if (el.dataset.handleFor === id) return el;
   return null;
 }
+
+/**
+ * EZD-2188: after a move, gives the focus back to the moved row's handle, but only when the move left the focus
+ * nowhere (the browser drops it when the focused row is taken out and put back in the list). It is called one frame
+ * after the key, and by then the user may have gone on to another control (Tab, a click, another row's handle);
+ * that control keeps the focus. `active` is the focused element then (document.activeElement), `body` the page body.
+ */
+export function restoreHandleFocus(
+  root: ParentNode | null,
+  id: string,
+  active: Element | null,
+  body: Element | null,
+): void {
+  if (active !== null && active !== body) return;
+  handleOf(root, id)?.focus();
+}

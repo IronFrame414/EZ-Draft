@@ -31,7 +31,7 @@ import {
   type ComposerOffer,
 } from '../../lib/sends/composer';
 import type { SendSet, SendTicks } from '../../lib/sends/sends';
-import { arrowTarget, handleOf } from './arrow-move';
+import { arrowTarget, restoreHandleFocus } from './arrow-move';
 import handle from './handle.module.css';
 import styles from './SendDialog.module.css';
 
@@ -365,7 +365,7 @@ export function Composer({ projectId, openedSet, readOnly, onChange, fetchImpl }
                   if (to === null) return;
                   const list = e.currentTarget.closest('ol');
                   setRows((all) => moveItem(all, i, to));
-                  requestAnimationFrame(() => handleOf(list, r.id)?.focus());
+                  requestAnimationFrame(() => restoreHandleFocus(list, r.id, document.activeElement, document.body));
                 }}
               >
                 ⋮⋮

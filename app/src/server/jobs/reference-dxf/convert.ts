@@ -16,6 +16,7 @@
 // - three (hatch triangulation, ShapeUtils) is loaded with import() (11 Performance rule 7; EZD-020).
 // - Lengths are model inches ($INSUNITS, as polycam-dxf/read-dxf.ts), relative to their space's origin.
 import { checkDxfEntities } from '../polycam-dxf/read-dxf';
+import { eventLoopPause, eventLoopTurn } from './event-loop-turn';
 import { DRAWING_FONTS } from '@ezdraft/geometry';
 import { decodeDxfBytes, DxfDecodeError } from './decode';
 import {
@@ -820,15 +821,27 @@ export function referenceSpaces(
   return { spaces, entities, limits };
 }
 
+/** Entities drawn between two turns of the event loop (EZD-2188). */
+export const CONVERT_SLICE_ENTITIES = 2000;
+
 // EZD-1702: with `maxEntities`, a drawing over the company's limit throws DxfEntityLimitError before it is parsed.
+// EZD-2188: the conversion stands aside (event-loop-turn.ts eventLoopPause) after each of its whole-file steps
+// (decode, entity limit, parse, raw scan) and gives the event loop a turn after every CONVERT_SLICE_ENTITIES
+// entities drawn, after each viewport and after each layer packed, so the server keeps answering other requests
+// while a large drawing converts. The result is the same; the longest stretch in which nothing else is answered is
+// the parser's one pass over the file (dxf-parser reads a file in one call).
 export async function convertReferenceDxf(
   bytes: Uint8Array,
   opts: { maxEntities?: number } = {},
 ): Promise<ConvertedReference> {
   const text = decodeReferenceDxf(bytes);
+  await eventLoopPause();
   checkDxfEntities(text, opts.maxEntities);
+  await eventLoopPause();
   const parsed = parseReferenceDxf(text);
+  await eventLoopPause();
   const raw = rawScan(text);
+  await eventLoopPause();
 
   const insUnits = num(parsed.header?.['$INSUNITS']) ?? 0;
   const unit = UNITS[insUnits] ?? UNITS[0];
@@ -881,7 +894,7 @@ export async function convertReferenceDxf(
   // EZD-905: each layout's count is every parsed entity its block record owns (AC-EZD-905-1 "the parser's").
   const counts = spaces.map(() => 0);
   const viewports: Array<{ vp: ViewportEntity; space: number }> = [];
-  entities.forEach(({ entity, space }, order) => {
+  const drawOne = ({ entity, space }: (typeof entities)[number], order: number): void => {
     const type = typeof entity.type === 'string' ? entity.type : 'UNKNOWN';
     const layerName = typeof entity.layer === 'string' ? entity.layer : '0';
     counts[space] += 1;
@@ -917,7 +930,11 @@ export async function convertReferenceDxf(
       glyphStart: start.g,
       glyphCount: b.glyphs.length / 5 - start.g,
     });
-  });
+  };
+  for (let order = 0; order < entities.length; order++) {
+    drawOne(entities[order], order);
+    if ((order + 1) % CONVERT_SLICE_ENTITIES === 0) await eventLoopTurn();
+  }
 
   spaces.forEach((sp, i) => {
     const m = ctx.min.get(i);
@@ -947,6 +964,7 @@ export async function convertReferenceDxf(
       }
       drawView(from, to, view);
     }
+    await eventLoopTurn();
   }
   const files = new Map<string, Uint8Array<ArrayBuffer>>();
   const layers: ReferenceLayer[] = [];
@@ -999,6 +1017,7 @@ export async function convertReferenceDxf(
     }
     layers.push(layer);
     index += 1;
+    await eventLoopTurn();
   }
 
   return {
