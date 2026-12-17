@@ -50,8 +50,10 @@
   cursor: pointer;
 }
 
-.lightingButton:hover:not(:disabled) {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .lightingButton:hover:not(:disabled) {
+    background: var(--ez-hover);
+  }
 }
 
 .lightingButton:disabled {

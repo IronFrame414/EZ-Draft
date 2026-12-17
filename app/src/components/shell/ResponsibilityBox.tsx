@@ -8,6 +8,7 @@
 // or the Export menu's), so no page sends messages it does not show.
 import type { ReactElement } from 'react';
 import styles from './ResponsibilityBox.module.css';
+import touch from '../../styles/touch.module.css';
 
 export type ResponsibilityBoxProps = {
   /** The Q-0209 sentence. */
@@ -23,7 +24,8 @@ export function ResponsibilityBox(props: ResponsibilityBoxProps): ReactElement {
     <label className={styles.box} data-testid={props.testId ?? 'responsibility-box'}>
       <input
         type="checkbox"
-        className={styles.check}
+        // EZD-2132: the box keeps its drawn size and takes taps in a 44 px area on touch.
+        className={`${styles.check} ${touch.hitArea}`}
         checked={props.checked}
         disabled={props.disabled}
         onChange={(e) => props.onChange(e.target.checked)}

@@ -63,8 +63,10 @@
   cursor: pointer;
 }
 
-.line:hover {
-  color: var(--ez-ink);
+@media (hover: hover) {
+  .line:hover {
+    color: var(--ez-ink);
+  }
 }
 
 .lines {
@@ -89,8 +91,10 @@
   cursor: pointer;
 }
 
-.lineOption:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .lineOption:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .lineOn {
@@ -125,8 +129,10 @@
   cursor: grab;
 }
 
-.draggable:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .draggable:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .draggable:active {
@@ -166,9 +172,11 @@
   cursor: pointer;
 }
 
-.trim:hover:enabled {
-  background: var(--ez-hover);
-  color: var(--ez-ink);
+@media (hover: hover) {
+  .trim:hover:enabled {
+    background: var(--ez-hover);
+    color: var(--ez-ink);
+  }
 }
 
 .trim:disabled {
@@ -224,14 +232,22 @@
   cursor: pointer;
 }
 
-.run:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .run:hover {
+    background: var(--ez-hover);
+  }
 }
 
-.runOn,
-.runOn:hover {
+.runOn {
   background: var(--ez-cobalt-tint);
   color: var(--ez-cobalt-text);
+}
+
+@media (hover: hover) {
+  .runOn:hover {
+    background: var(--ez-cobalt-tint);
+    color: var(--ez-cobalt-text);
+  }
 }
 
 .runName {

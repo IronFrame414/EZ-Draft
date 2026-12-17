@@ -206,3 +206,20 @@
   border-radius: var(--ez-radius-999);
   background: var(--ez-amber-tint);
 }
+
+/* EZD-2132 (a11y audit 2026-12-11 A15; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   back button, the conflict buttons and the "Try again" link are at least 44 px. Desktop sizes above are unchanged. */
+@media (any-pointer: coarse) {
+  .iconButton,
+  .button {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}

@@ -38,8 +38,10 @@
   cursor: pointer;
 }
 
-.tool:hover:not(:disabled) {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .tool:hover:not(:disabled) {
+    background: var(--ez-hover);
+  }
 }
 
 .tool[aria-pressed='true'] {
@@ -278,8 +280,10 @@
   cursor: pointer;
 }
 
-.row:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .row:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .pinBadge {
@@ -300,4 +304,45 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* EZD-2131 (a11y audit 2026-12-11 A14; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   comment box, Edit, Delete, Cancel, Post and Send are at least 44 px each way. A pin keeps its drawn 22 px; its
+   44 px tap area is the shared touch class (styles/touch.module.css .hitArea, set in MarkupLayer.tsx), whose
+   `position: relative` must not win over the pin's own place on the plan. The bubble starts past the pin's tap
+   area, so it does not take the taps on its right half. With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .anchor > .pin {
+    position: absolute;
+  }
+
+  .bubble {
+    left: 26px;
+  }
+
+  .input {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+
+  .link {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .post {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  /* A tool button and a Markup tab row: their own 32 px and 28 px minimums must not win over the shared touch class
+     they carry. The taller tool bar starts 8 px higher, so it still ends above the note and the layout select. */
+  .tool,
+  .row {
+    min-height: var(--ez-touch-target);
+  }
+
+  .toolbar {
+    top: 36px;
+  }
 }

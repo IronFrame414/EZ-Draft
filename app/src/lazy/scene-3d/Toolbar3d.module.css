@@ -46,8 +46,10 @@
   background: var(--ez-border);
 }
 
-.tool:hover {
-  background: var(--ez-surface-sunken);
+@media (hover: hover) {
+  .tool:hover {
+    background: var(--ez-surface-sunken);
+  }
 }
 
 .tool[aria-pressed='true'] {

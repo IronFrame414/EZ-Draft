@@ -65,8 +65,10 @@
   cursor: pointer;
 }
 
-.secondary:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .secondary:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .primary {

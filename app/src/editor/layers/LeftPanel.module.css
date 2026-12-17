@@ -44,8 +44,10 @@
   border-radius: var(--ez-radius-8);
 }
 
-.row:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .row:hover {
+    background: var(--ez-hover);
+  }
 }
 
 /* A hidden row is greyed, as the board's hidden overlay rows. */
@@ -63,8 +65,10 @@
   color: var(--ez-slate-500);
 }
 
-.sectionRow:hover {
-  background: transparent;
+@media (hover: hover) {
+  .sectionRow:hover {
+    background: transparent;
+  }
 }
 
 .name,
@@ -135,8 +139,10 @@
   cursor: pointer;
 }
 
-.room:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .room:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .roomOn {

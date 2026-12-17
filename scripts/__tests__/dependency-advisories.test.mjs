@@ -275,3 +275,68 @@ test('AC-EZD-430-2 the production path semver is patched and keeps behaviour', (
     assert.equal(semver.validRange('>=1.0.0   <2.0.0'), '>=1.0.0 <2.0.0');
   }
 });
+
+// EZD-431: GHSA-p4f5-76q4-ffq7 (network-exposed dev server permits remote code execution), vite affected
+// >=8.3.0 <8.3.7, fixed in 8.3.7 (ticket spec_ref, 2026-12-16). vite is in no package.json: it comes in through
+// vitest and as @sentry/cloudflare's peer (under @sentry/nextjs); held by the pnpm-workspace.yaml override.
+const VITE_OVERRIDE = /^  vite@>=8\.3\.0 <8\.3\.7: (\d+\.\d+\.\d+)$/m;
+const viteAffected = (v) => cmp(v, '8.3.0') >= 0 && cmp(v, '8.3.7') < 0;
+
+// AC-EZD-431-1: what pnpm audit reads, the lockfile, holds no vite in GHSA-p4f5-76q4-ffq7's range.
+test('AC-EZD-431-1 no vite in the advisory range is locked or depended on anywhere in the workspace', () => {
+  const packages = lockedVersions('vite');
+  assert.ok(packages.length > 0, 'vite is in pnpm-lock.yaml');
+  const deps = [...lock.matchAll(/^ +vite: '?(\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const imports = [...lock.matchAll(/^ +vite:\n +specifier: [^\n]*\n +version: (\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const overridden = [...lock.matchAll(/^  vite@[^\n:]*: (\d+\.\d+\.\d+)$/gm)].map((m) => m[1]);
+  const peers = [...lock.matchAll(/\(vite@(\d+\.\d+\.\d+)[()]/g)].map((m) => m[1]);
+  assert.ok(peers.length > 0, 'vite is a resolved peer in pnpm-lock.yaml');
+  for (const v of [...packages, ...deps, ...imports, ...overridden, ...peers]) {
+    assert.ok(!viteAffected(v), `vite ${v} in pnpm-lock.yaml`);
+  }
+});
+
+// AC-EZD-431-1: vite is not in any package.json, so it moves by a pnpm override to a patched version.
+test('AC-EZD-431-1 vite is held by one override to a patched version', () => {
+  const entries = workspaceYaml.split('\n').filter((l) => l.startsWith('  vite@'));
+  assert.equal(entries.length, 1, 'one vite override');
+  const m = VITE_OVERRIDE.exec(workspaceYaml);
+  assert.ok(m, 'pnpm-workspace.yaml overrides vite@>=8.3.0 <8.3.7');
+  assert.ok(cmp(m[1], '8.3.7') >= 0, `override target ${m[1]}`);
+  assert.equal(Number(m[1].split('.')[0]), 8, `override target ${m[1]} stays on 8.x`);
+  const rootPkg = JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8'));
+  for (const pkg of [rootPkg, appPkg]) {
+    assert.equal(pkg.dependencies?.vite, undefined);
+    assert.equal(pkg.devDependencies?.vite, undefined);
+  }
+});
+
+// AC-EZD-431-3: the Dependencies table lists the override with the advisory it answers, at the overridden version.
+test('AC-EZD-431-3 docs/architecture.md Dependencies lists the vite override and its advisory', () => {
+  const target = VITE_OVERRIDE.exec(workspaceYaml)[1];
+  const row = architecture.split('\n').find((l) => l.startsWith('| `vite` |'));
+  assert.ok(row, 'vite row in Dependencies');
+  assert.ok(row.includes(`| \`${target}\` |`), `row version is ${target}`);
+  assert.ok(row.includes('vite@>=8.3.0 <8.3.7'), 'row names the override');
+  assert.ok(row.includes('GHSA-p4f5-76q4-ffq7'), 'row names the advisory');
+});
+
+// AC-EZD-431-2: the vite on the two paths that take it (unit tests: vitest; production tree: @sentry/nextjs ->
+// @sentry/cloudflare's peer) is the patched one and still merges config the same way.
+test('AC-EZD-431-2 the vitest and Sentry path vite is patched and keeps behaviour', async () => {
+  const fromApp = createRequire(fileURLToPath(new URL('../../app/package.json', import.meta.url)));
+  const fromVitest = createRequire(fromApp.resolve('vitest/package.json'));
+  const fromSentryNext = createRequire(fromApp.resolve('@sentry/nextjs'));
+  const fromCloudflare = createRequire(fromSentryNext.resolve('@sentry/cloudflare'));
+  for (const entry of [fromVitest.resolve('vite'), fromCloudflare.resolve('vite')]) {
+    const v = /vite@(\d+\.\d+\.\d+)/.exec(entry);
+    assert.ok(v, entry);
+    assert.equal(Number(v[1].split('.')[0]), 8, `vite ${v[1]} at ${entry}`);
+    assert.ok(!viteAffected(v[1]) && cmp(v[1], '8.3.7') >= 0, `vite ${v[1]} at ${entry}`);
+    const { mergeConfig } = await import(entry);
+    assert.deepEqual(mergeConfig({ test: { include: ['a'] }, define: { A: '1' } }, { test: { include: ['b'] }, define: { B: '2' } }), {
+      test: { include: ['a', 'b'] },
+      define: { A: '1', B: '2' },
+    });
+  }
+});

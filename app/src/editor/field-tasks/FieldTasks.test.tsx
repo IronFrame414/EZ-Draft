@@ -347,3 +347,46 @@ describe('EZD-2116 task photos in the inspector', () => {
     expect(html).toContain('2 photos');
   });
 });
+
+// EZD-2134 (AC-EZD-2134-1 "With a task row handle focused"; AC-EZD-2134-3 "No visible control is added; without Edit
+// field tasks the keys move nothing"). The handle is the drag handle itself, now a button that takes focus, one per
+// row, named for a screen reader in the wording of Settings, Task templates ("Move {name}. Drag, or use the up and
+// down arrow keys.", vault/build/assumptions/EZD-2134.md). The key moves run in e2e/ezd-2134-arrow-key-order.spec.ts.
+describe('EZD-2134 task row handle', () => {
+  const board = (o: Parameters<typeof stateOf>[0] = {}) =>
+    render(<FieldTasksBoard projectId="p1" onMessage={() => {}} state={stateOf(o)} has={has} />);
+  const handles = (html: string) => html.match(/<button[^>]*data-testid="field-task-handle"[^>]*>/g) ?? [];
+
+  it('AC-EZD-2134-1 with Edit field tasks each row has one handle that takes focus, named for its task', () => {
+    const found = handles(board());
+    // Rough-in holds r1, r2, r3 and r4 (TASKS above).
+    expect(found).toHaveLength(4);
+    expect(found.map((h) => /data-handle-for="([^"]+)"/.exec(h)?.[1])).toEqual([
+      'r1',
+      'r2',
+      'r3',
+      'r4',
+    ]);
+    expect(found[3]).toContain(
+      'aria-label="Move Add blocking for wall cabinets.. Drag, or use the up and down arrow keys."',
+    );
+    for (const h of found) expect(h).not.toMatch(/disabled|tabindex="-1"/);
+  });
+
+  it('AC-EZD-2134-3 no visible control is added: the handle holds the drag icon only', () => {
+    const html = board();
+    const inside = html.match(/<button[^>]*data-testid="field-task-handle"[^>]*>(.*?)<\/button>/g) ?? [];
+    expect(inside).toHaveLength(4);
+    // No text inside the handle: one icon, the drag handle's, as before.
+    for (const h of inside) {
+      expect(h.replace(/<[^>]+>/g, '').trim()).toBe('');
+      expect(h.match(/<svg/g)).toHaveLength(1);
+      expect(h).toContain('drag_handle');
+    }
+  });
+
+  it('AC-EZD-2134-3 without Edit field tasks, and offline, there is no handle to move a task with', () => {
+    expect(handles(board({ canEdit: false }))).toHaveLength(0);
+    expect(handles(board({ online: false }))).toHaveLength(0);
+  });
+});

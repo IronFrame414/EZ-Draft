@@ -35,10 +35,16 @@
   cursor: pointer;
 }
 
-.name:hover,
 .name[aria-pressed='true'] {
   background: var(--ez-cobalt-tint);
   color: var(--ez-cobalt-text);
+}
+
+@media (hover: hover) {
+  .name:hover {
+    background: var(--ez-cobalt-tint);
+    color: var(--ez-cobalt-text);
+  }
 }
 
 .counts {
@@ -270,8 +276,10 @@ button.fitChip {
   cursor: text;
 }
 
-.typable:hover {
-  fill: var(--ez-cobalt-text);
+@media (hover: hover) {
+  .typable:hover {
+    fill: var(--ez-cobalt-text);
+  }
 }
 
 .entry {
@@ -323,8 +331,10 @@ button.fitChip {
   cursor: pointer;
 }
 
-.menuItem:hover {
-  background: var(--ez-surface-sunken);
+@media (hover: hover) {
+  .menuItem:hover {
+    background: var(--ez-surface-sunken);
+  }
 }
 
 /* EZD-410 (S04 Validation "Hosted cabinet left off a wall after a wall move: red 'Not on a wall' flag"): the header

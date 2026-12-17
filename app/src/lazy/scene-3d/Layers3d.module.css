@@ -32,8 +32,10 @@
   color: var(--ez-ink);
 }
 
-.row:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .row:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .off {

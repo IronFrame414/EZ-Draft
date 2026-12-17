@@ -1,0 +1,20 @@
+/* EZD-2134: the task row's drag handle as a focusable button (ArrowUp / ArrowDown move the task). It is drawn as the
+   handle was: the icon alone, in the cell's color (FieldTasks.module.css .handle). */
+.handleButton {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: grab;
+}
+
+/* A control that takes focus is a touch target (11 Accessibility "at least 44 px"). */
+@media (any-pointer: coarse) {
+  .handleButton {
+    align-items: center;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}

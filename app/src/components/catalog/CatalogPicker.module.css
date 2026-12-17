@@ -32,8 +32,10 @@
   cursor: pointer;
 }
 
-.category:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .category:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .on {
@@ -103,9 +105,11 @@
   font: inherit;
 }
 
-.pickable:hover {
-  border-color: var(--ez-border-hover);
-  background: var(--ez-row-hover);
+@media (hover: hover) {
+  .pickable:hover {
+    border-color: var(--ez-border-hover);
+    background: var(--ez-row-hover);
+  }
 }
 
 .code {

@@ -619,3 +619,27 @@
   height: 0;
   border-top: 2px dashed var(--ez-slate-500);
 }
+
+/* EZD-2132 (a11y audit 2026-12-11 A15; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   icon buttons, the filters, the links and the inspector's two main buttons are at least 44 px. Desktop sizes above
+   are unchanged. */
+@media (any-pointer: coarse) {
+  .iconButton,
+  .filter,
+  .link {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .primary,
+  .secondary {
+    min-height: var(--ez-touch-target);
+  }
+
+  .footnote a {
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}

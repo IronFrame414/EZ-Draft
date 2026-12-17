@@ -39,6 +39,7 @@ import {
 } from './add-product-fields';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalog';
+import touch from '../../styles/touch.module.css';
 import { fixedSubcategories } from './drawer-filter';
 import styles from './AddProductCard.module.css';
 
@@ -258,7 +259,7 @@ export function FieldRows({
                 ) : level !== null ? (
                   <button
                     type="button"
-                    className={`${styles.dot} ${styles.dotButton} ${styles[`dot_${level}`]}`}
+                    className={`${styles.dot} ${styles.dotButton} ${touch.hitArea} ${styles[`dot_${level}`]}`}
                     data-testid={`add-product-dot-${row}`}
                     data-level={level}
                     data-confirmed={confirmed ? 'true' : 'false'}

@@ -44,6 +44,7 @@ import {
 } from './detail-model';
 import { commitOnEnter } from './inspector-sections';
 import styles from './DetailEditor.module.css';
+import touch from '../../styles/touch.module.css';
 
 export type LeftTab = 'parts' | 'layers' | 'library';
 /** The ten standard hatches in schema order (the board's four first); `custom` is a company library hatch. */
@@ -152,6 +153,7 @@ function PartsTab({
                       <label className={styles.partEx}>
                         <input
                           type="checkbox"
+                          className={touch.hitArea}
                           checked={part.existing}
                           aria-label={t('office.detail.part_existing', { name: part.name })}
                           onChange={(e) => {
@@ -300,6 +302,7 @@ function LayersTab({
           >
             <input
               type="checkbox"
+              className={touch.hitArea}
               checked={l.visible}
               disabled={readOnly}
               aria-label={t('office.detail.layer_show', { name: l.name })}
@@ -317,6 +320,7 @@ function LayersTab({
             />
             <input
               type="radio"
+              className={touch.hitArea}
               name="detail-active-layer"
               checked={l.id === active}
               disabled={readOnly || !l.visible || l.locked}
@@ -331,6 +335,7 @@ function LayersTab({
           <li className={styles.layerRow} data-testid="detail-underlay-row">
             <input
               type="checkbox"
+              className={touch.hitArea}
               checked={underlayShown}
               aria-label={t('office.detail.underlay_show')}
               onChange={(e) => onUnderlayShown?.(e.target.checked)}

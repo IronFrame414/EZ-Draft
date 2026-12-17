@@ -33,8 +33,10 @@
   cursor: pointer;
 }
 
-.row:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .row:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .tag {
@@ -56,7 +58,6 @@
   font: 400 var(--ez-text-12) var(--ez-font-mono);
   color: var(--ez-slate-500);
 }
-
 
 /* EZD-1709b: the empty line (S05 States Empty), small and left-aligned under the heading (Q-0797). */
 .empty {

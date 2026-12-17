@@ -47,8 +47,10 @@
   cursor: pointer;
 }
 
-.vr:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .vr:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .working {
@@ -56,9 +58,14 @@
 }
 
 /* .vron */
-.vrOn,
-.vrOn:hover {
+.vrOn {
   background: var(--ez-cobalt-tint);
+}
+
+@media (hover: hover) {
+  .vrOn:hover {
+    background: var(--ez-cobalt-tint);
+  }
 }
 
 /* .vt */
@@ -323,6 +330,8 @@
   text-decoration: none;
 }
 
-.historyLink:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .historyLink:hover {
+    background: var(--ez-hover);
+  }
 }

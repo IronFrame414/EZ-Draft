@@ -4,7 +4,10 @@
 // Retry): the sheet a tap on a photo pin opens, loaded on the first tap (LazyPart.tsx). A synced pin's photo is read
 // through GET /api/projects/<id>/field-pins/<pin>/photo; a pin still queued on this phone shows its own photo and says
 // it is not uploaded yet, with Retry (send now; a pin the office refused is put back in the queue first).
+// EZD-2123 (a11y audit 2026-12-11 A2; AC-EZD-2123-1, -2): built on InlineDialog, not modal: focus moves to Close,
+// Escape or a tap outside closes it, and focus goes back to the pin. A tap on another pin shows that pin instead.
 import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { InlineDialog } from '../a11y/InlineDialog';
 import { Icon } from '../components/icon/Icon';
 import { useT } from '../lib/messages';
 import touch from '../styles/touch.module.css';
@@ -46,7 +49,20 @@ export function PhotoPinSheet({
         : null;
 
   return (
-    <div className={styles.sheet} role="dialog" aria-label={t('field.pack.photo.pin')} data-testid="photo-pin-sheet">
+    <InlineDialog
+      onClose={onClose}
+      modal={false}
+      outsideCloses
+      className={styles.sheet}
+      aria-label={t('field.pack.photo.pin')}
+      aria-labelledby={undefined}
+      data-testid="photo-pin-sheet"
+      onInteractOutside={(e) => {
+        // A press on a photo pin (or the focus it gives the pin) is the pin's own: its tap shows that pin here.
+        const at = e.target;
+        if (at instanceof Element && at.closest('[data-testid="photo-pin"]') !== null) e.preventDefault();
+      }}
+    >
       <header className={styles.sheetHeader}>
         <h2 className={styles.sheetTitle}>{t('field.pack.photo.pin')}</h2>
         <button
@@ -104,6 +120,6 @@ export function PhotoPinSheet({
           ) : null}
         </p>
       ) : null}
-    </div>
+    </InlineDialog>
   );
 }

@@ -35,8 +35,10 @@
   cursor: pointer;
 }
 
-.button:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .button:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .primary {
@@ -45,9 +47,11 @@
   color: var(--ez-surface);
 }
 
-.primary:hover {
-  background: var(--ez-cobalt);
-  opacity: 0.9;
+@media (hover: hover) {
+  .primary:hover {
+    background: var(--ez-cobalt);
+    opacity: 0.9;
+  }
 }
 
 .editor {

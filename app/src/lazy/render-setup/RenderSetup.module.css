@@ -1017,9 +1017,11 @@ button.row {
 }
 
 /* EZD-1111: the row's name opens its Render view. */
-.renderName:hover {
-  color: var(--ez-cobalt);
-  text-decoration: underline;
+@media (hover: hover) {
+  .renderName:hover {
+    color: var(--ez-cobalt);
+    text-decoration: underline;
+  }
 }
 
 .renderMeta {
@@ -1134,4 +1136,62 @@ button.row {
 
 .deviceCanvas[hidden] {
   display: none;
+}
+
+/* EZD-2128 (11 Accessibility "44 px minimum on touch"; a11y audit 2026-12-11 A11): on touch screens every control
+   of Render setup has a tap area of at least 44 x 44 px. Touch-only, so with a mouse every size above stands. */
+@media (any-pointer: coarse) {
+  .small,
+  .stepButton,
+  .primary,
+  .nameInput,
+  .tool,
+  .countSelect,
+  .renderRetry,
+  .link {
+    box-sizing: border-box;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  /* Safari sizes a select box by height, not min-height (as RenderModelsForm.module.css does, EZD-1980). */
+  .countSelect {
+    height: var(--ez-touch-target);
+  }
+
+  /* The row's name is a text link: a 44 px box with the name centred in it. */
+  .renderName {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  /* The brush size slider (Paint a mask). */
+  .field input[type='range'] {
+    min-height: var(--ez-touch-target);
+  }
+
+  /* The file box is opened by its browse link and never tapped itself. */
+  .fileInput {
+    display: none;
+  }
+
+  /* The alignment handles keep their drawn 28 px circle; an invisible 44 px area around it takes the finger. The
+     shared touch.hitArea sets position: relative, which would unseat these absolutely placed handles, so the same
+     area is written here. The handles lie above the bar and the note at the bottom of the photo, which would
+     otherwise cover the two lower handles on an iPad. */
+  .alignHandle {
+    z-index: 1;
+  }
+
+  .alignHandle::after {
+    content: '';
+    position: absolute;
+    top: min(0px, calc(50% - var(--ez-touch-target) / 2));
+    bottom: min(0px, calc(50% - var(--ez-touch-target) / 2));
+    left: min(0px, calc(50% - var(--ez-touch-target) / 2));
+    right: min(0px, calc(50% - var(--ez-touch-target) / 2));
+  }
 }

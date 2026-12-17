@@ -27,6 +27,7 @@ import {
   type CleanupRow,
 } from './cleanup-summary';
 import styles from './CleanupSheet.module.css';
+import touch from '../../styles/touch.module.css';
 import { causeText, type Text } from './versions-list';
 
 export type CleanupSheetProps = {
@@ -184,7 +185,7 @@ export function CleanupSheetContent({
             >
               <input
                 type="checkbox"
-                className={styles.box}
+                className={`${styles.box} ${touch.hitArea}`}
                 checked={keep}
                 aria-label={t('office.versions.cleanup.keep', { when })}
                 data-testid="cleanup-keep"

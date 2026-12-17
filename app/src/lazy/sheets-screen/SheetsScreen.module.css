@@ -1041,3 +1041,23 @@
   border-radius: var(--ez-radius-12);
   box-shadow: var(--ez-shadow-popover);
 }
+
+/* EZD-2132 (a11y audit 2026-12-11 A15; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   set menu rows, the revision note box, the Clouds button and a cloud's Remove are at least 44 px. Desktop sizes
+   above are unchanged. */
+@media (any-pointer: coarse) {
+  .menuItem {
+    min-height: var(--ez-touch-target);
+  }
+
+  .revisionNote {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+
+  .cloudsButton,
+  .cloudsRemove {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}

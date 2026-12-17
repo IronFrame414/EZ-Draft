@@ -108,6 +108,11 @@
   color: var(--ez-slate-500);
 }
 
+.urlRow:focus-within {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
+}
+
 .url {
   flex: 1;
   min-width: 0;
@@ -329,7 +334,8 @@
 }
 
 .text:focus {
-  outline: none;
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
 }
 
 .read {
@@ -712,4 +718,87 @@
   display: flex;
   gap: 6px;
   flex-shrink: 0;
+}
+
+/* EZD-2131 (a11y audit 2026-12-11 A14; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen the
+   card's Close and star, the mode tabs, the chips, Read, the inline boxes and the footer buttons are at least 44 px
+   each way. The price-source dot keeps its drawn 8 px; its 44 px tap area is the shared touch class
+   (styles/touch.module.css .hitArea, set in FieldRows.tsx). With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .close,
+  .star {
+    justify-content: center;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .mode {
+    min-height: var(--ez-touch-target);
+  }
+
+  .chip {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .read {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .url {
+    min-height: var(--ez-touch-target);
+  }
+
+  .input {
+    min-height: var(--ez-touch-target);
+  }
+
+  select.input {
+    height: var(--ez-touch-target);
+  }
+
+  .add,
+  .addPlace,
+  .deleteConfirm {
+    box-sizing: border-box;
+    justify-content: center;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .library {
+    min-height: var(--ez-touch-target);
+  }
+
+  /* A tick box keeps its drawn size; an invisible 44 px area around it takes the tap. */
+  .plain:has(> input[type='checkbox']) {
+    min-height: var(--ez-touch-target);
+  }
+
+  .library input {
+    position: relative;
+  }
+
+  .library input::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - var(--ez-touch-target) / 2);
+    bottom: calc(50% - var(--ez-touch-target) / 2);
+    left: calc(50% - var(--ez-touch-target) / 2);
+    right: calc(50% - var(--ez-touch-target) / 2);
+  }
+
+  .plain > input[type='checkbox'] {
+    position: relative;
+  }
+
+  .plain > input[type='checkbox']::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - var(--ez-touch-target) / 2);
+    bottom: calc(50% - var(--ez-touch-target) / 2);
+    left: calc(50% - var(--ez-touch-target) / 2);
+    right: calc(50% - var(--ez-touch-target) / 2);
+  }
 }

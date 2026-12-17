@@ -14,7 +14,11 @@
 // renders blocked with a notice"; AC-EZD-1714-2, -4): for a company on credits the button shows the press's credits
 // (never a dollar price), an extra press waits for the confirm in place of the button, and a trialing company sees
 // the notice with Generate disabled.
-import { type ReactElement } from 'react';
+// EZD-2133 (a11y audit 2026-12-11 A16; AC-EZD-2133-1, -2): the confirm is the shared inline dialog: focus moves to its
+// Cancel, Tab stays inside, Escape is Cancel (nothing is spent), and when it closes focus goes back to Generate (as
+// soon as Generate can take it).
+import { useEffect, useRef, type ReactElement } from 'react';
+import { InlineDialog } from '../../a11y/InlineDialog';
 import { Icon } from '../../components/icon/Icon';
 import type { ValueStore } from '../../editor/shared/value-store';
 import { useOnline } from '../../lib/network/online';
@@ -38,8 +42,9 @@ export function GenerateButton({
   const g = useGenerate(generate);
   const online = useOnline();
   const card = selectedTier(g.tiers.list, g.picked);
-  // Hidden without any tier's permission (the cards are hidden too).
-  if (g.tiers.status !== 'loading' && card === null) return null;
+  const button = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const confirmed = useRef(false);
   const options = s.options ?? [];
   const each = estimateUsd(card, g.count);
   const estimate =
@@ -65,9 +70,29 @@ export function GenerateButton({
   const credits = estimateCredits(card, g.count * Math.max(1, options.length));
   const disabled =
     s.angle === null || card === null || !card.hasModel || !online || sending || trial;
+  const confirming = g.result.status === 'confirm';
+  // The confirm takes Generate's place, so the dialog cannot hand focus back itself: once it has closed and Generate
+  // can take focus (it is off while the render is sent), focus goes to it unless the user has moved on.
+  useEffect(() => {
+    if (confirming) {
+      confirmed.current = true;
+      return;
+    }
+    if (!confirmed.current || disabled) return;
+    confirmed.current = false;
+    const now = document.activeElement;
+    if (now === null || now === document.body) button.current?.focus();
+  });
+  // Hidden without any tier's permission (the cards are hidden too).
+  if (g.tiers.status !== 'loading' && card === null) return null;
   if (g.result.status === 'confirm') {
     return (
-      <div
+      <InlineDialog
+        onClose={() => generate.cancelExtra()}
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          cancel.current?.focus();
+        }}
         className={styles.generate}
         role="alertdialog"
         aria-labelledby="render-extra-confirm"
@@ -87,6 +112,7 @@ export function GenerateButton({
           {t('office.render_setup.extra.go')}
         </button>
         <button
+          ref={cancel}
           type="button"
           className={styles.link}
           data-testid="render-extra-cancel"
@@ -94,7 +120,7 @@ export function GenerateButton({
         >
           {t('office.render_setup.extra.cancel')}
         </button>
-      </div>
+      </InlineDialog>
     );
   }
   return (
@@ -132,6 +158,7 @@ export function GenerateButton({
         </p>
       ) : null}
       <button
+        ref={button}
         type="button"
         className={styles.generateButton}
         disabled={disabled}

@@ -51,15 +51,23 @@
   cursor: pointer;
 }
 
-.piece:hover,
-.edge:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .piece:hover,
+  .edge:hover {
+    background: var(--ez-hover);
+  }
 }
 
-.pieceOn,
-.pieceOn:hover {
+.pieceOn {
   background: var(--ez-cobalt-tint);
   color: var(--ez-cobalt-text);
+}
+
+@media (hover: hover) {
+  .pieceOn:hover {
+    background: var(--ez-cobalt-tint);
+    color: var(--ez-cobalt-text);
+  }
 }
 
 .edge {
@@ -118,8 +126,10 @@
   cursor: pointer;
 }
 
-.swatchRow:hover:enabled {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .swatchRow:hover:enabled {
+    background: var(--ez-hover);
+  }
 }
 
 .swatchRow:disabled,

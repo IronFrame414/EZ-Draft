@@ -6,6 +6,8 @@
 // pixels (`frame`: a site photo's size, a model image's size, or the preview's when there is no image), so they stay
 // on the same spot whatever size the preview is drawn. A tap opens the catalog picker (EZD-401) for its finish;
 // closing it with no finish removes the tap. The taps and the mask stay drawn under the other tools.
+// EZD-2133 (a11y audit 2026-12-11 A16): the finish picker is the shared inline dialog: focus moves into it, Escape is
+// its Cancel, and on close focus goes back to the layer that was tapped.
 import {
   useCallback,
   useEffect,
@@ -14,6 +16,7 @@ import {
   type PointerEvent,
   type ReactElement,
 } from 'react';
+import { InlineDialog } from '../../a11y/InlineDialog';
 import { CatalogPicker } from '../../components/catalog/CatalogPicker';
 import type { ValueStore } from '../../editor/shared/value-store';
 import { useT } from '../../lib/messages';
@@ -169,6 +172,7 @@ export function DirectLayer({
       className={styles.directLayer}
       data-testid="render-direct-layer"
       data-tool={active ? d.tool : undefined}
+      tabIndex={-1}
       aria-label={
         active
           ? t(
@@ -248,9 +252,11 @@ export function DirectLayer({
           })
         : null}
       {pickTap !== null ? (
-        <div
+        <InlineDialog
+          onClose={() => setup.set(removeTap(setup.get(), picking))}
+          modal={false}
+          returnTo={() => box.current}
           className={styles.finishPop}
-          role="dialog"
           aria-label={t('office.render_setup.direct.pick_title', { n: picking + 1 })}
           data-testid="render-finish-picker"
           style={
@@ -281,7 +287,7 @@ export function DirectLayer({
               }
             />
           </div>
-        </div>
+        </InlineDialog>
       ) : null}
     </div>
   );

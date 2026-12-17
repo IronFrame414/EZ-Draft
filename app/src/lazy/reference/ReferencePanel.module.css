@@ -70,14 +70,22 @@
   margin: 0;
 }
 
-.layer:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .layer:hover {
+    background: var(--ez-hover);
+  }
 }
 
-.selected,
-.selected:hover {
+.selected {
   background: var(--ez-cobalt-tint);
   color: var(--ez-cobalt-text);
+}
+
+@media (hover: hover) {
+  .selected:hover {
+    background: var(--ez-cobalt-tint);
+    color: var(--ez-cobalt-text);
+  }
 }
 
 /* A hidden row is dimmed, as the board's hidden layer rows. */
@@ -233,9 +241,14 @@
   cursor: pointer;
 }
 
-.menuItem:hover,
 .menuItem:focus-visible {
   background: var(--ez-hover);
+}
+
+@media (hover: hover) {
+  .menuItem:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .opacity {
@@ -366,4 +379,33 @@
 .convertButton:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* EZD-2131 (a11y audit 2026-12-11 A14; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen a
+   layer's name button, the opacity slider, the selects and the options menu's items are at least 44 px high. With a
+   mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .layerName {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .slider {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .select {
+    box-sizing: border-box;
+    height: var(--ez-touch-target);
+  }
+
+  .menuItem {
+    min-height: var(--ez-touch-target);
+  }
+
+  /* A row is REFERENCE_TOUCH_ROW_PX (44px) high, so its eye, colour and name buttons do not reach into the next row. */
+  .layer {
+    height: var(--ez-touch-target);
+  }
 }

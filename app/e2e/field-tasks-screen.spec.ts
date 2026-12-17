@@ -202,7 +202,12 @@ test.describe('EZD-1420 Field tasks screen', () => {
     await openTasks(page, project);
     await phase(page, 'Rough-in').click();
     // Publish to crew on one task, then Publish all drafts for the rest.
-    await rows(page).filter({ hasText: 'Move the sink drain' }).getByRole('button').click();
+    // EZD-2134: the row's drag handle is a button too; the task text is the row's last button.
+    await rows(page)
+      .filter({ hasText: 'Move the sink drain' })
+      .getByRole('button')
+      .last()
+      .click();
     await expect(page.getByTestId('field-task-inspector')).toContainText('task 1 of 2');
     await page.getByTestId('field-task-publish').click();
     await expect(rows(page).first()).toHaveAttribute('data-status', 'published');

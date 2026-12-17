@@ -189,8 +189,10 @@
   cursor: pointer;
 }
 
-.linkValue:hover {
-  color: var(--ez-cobalt-text);
+@media (hover: hover) {
+  .linkValue:hover {
+    color: var(--ez-cobalt-text);
+  }
 }
 
 .inlineSelect {
@@ -242,8 +244,10 @@
   cursor: pointer;
 }
 
-.swapItem:hover {
-  background: var(--ez-surface-sunken);
+@media (hover: hover) {
+  .swapItem:hover {
+    background: var(--ez-surface-sunken);
+  }
 }
 
 .size {

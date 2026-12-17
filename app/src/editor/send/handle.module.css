@@ -1,0 +1,10 @@
+/* EZD-2134: the selections drag handle as a focusable button (ArrowUp / ArrowDown move the row). It is drawn as the
+   handle was: no border, no fill, the handle's own color and size (SendDialog.module.css .handle). */
+.handleButton {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+}

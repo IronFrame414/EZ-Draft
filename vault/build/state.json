@@ -955,7 +955,18 @@
     "EZD-2127",
     "EZD-2125",
     "EZD-430",
-    "EZD-2129"
+    "EZD-2129",
+    "EZD-2123",
+    "EZD-2130",
+    "EZD-2128",
+    "EZD-2131",
+    "EZD-2135",
+    "EZD-2132",
+    "EZD-2133",
+    "EZD-2134",
+    "EZD-2136",
+    "EZD-431",
+    "EZD-2162"
   ],
   "seeded_done": 324,
   "merged": [
@@ -5977,6 +5988,94 @@
       "ts": "2026-12-16T10:13:58Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2123",
+      "title": "Fix: the field pack detail view and its three bottom sheets are built on the shared inline dialog: focus moves in and back, Escape closes, and a tap outside closes the sheets",
+      "commit": "7746171a7",
+      "ts": "2026-12-16T13:19:21Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2130",
+      "title": "Fix: on touch screens the Supplier markup tools, chips, tags, Confirm and Skip, tag rows and file boxes have 44 px tap areas",
+      "commit": "6dcc0244b",
+      "ts": "2026-12-16T13:46:37Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2128",
+      "title": "Fix: on touch screens every Render setup control, the alignment handles included, has a 44 px tap area",
+      "commit": "28fbba8cf",
+      "ts": "2026-12-16T14:15:45Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2131",
+      "title": "Fix: on touch screens the Reference, Takeoff and catalog add-product controls have 44 px tap areas",
+      "commit": "d19f18829",
+      "ts": "2026-12-16T15:15:18Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2135",
+      "title": "Fix: the code-rule search, catalog search, product link box and pasted-text box show a focus ring when they have focus",
+      "commit": "f3d07b646",
+      "ts": "2026-12-16T15:58:30Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2132",
+      "title": "Fix: on touch screens the office Field tasks, Field measurements, Field conflicts, Electrical, Detail editor, Sheets, cleanup and user dialog controls have 44 px tap areas",
+      "commit": "8e4826031",
+      "ts": "2026-12-16T16:43:40Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-2133",
+      "title": "Fix: the render finish picker, the extra-cost confirm, Save view, Place preview and New detail are built on the shared inline dialog: focus moves in and back, Escape closes, and Tab stays inside",
+      "commit": "b134f7a6a",
+      "ts": "2026-12-16T19:12:39Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2134",
+      "title": "Fix: task order in the office Field tasks list and the order of selections in Send to client can be changed with the arrow keys",
+      "commit": "462217236",
+      "ts": "2026-12-16T19:42:41Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2136",
+      "title": "Fix: every hover style is inside @media (hover: hover), so a tap on the client page menu button or a render name does not leave a hover look behind",
+      "commit": "904d0e702",
+      "ts": "2026-12-16T21:35:04Z",
+      "kind": "ticket",
+      "lane": 3
+    },
+    {
+      "id": "EZD-431",
+      "title": "Fix: security advisories in vite; move to the patched versions",
+      "commit": "13626fa6b",
+      "ts": "2026-12-16T22:22:50Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2162",
+      "title": "Fix: on a phone a tap outside the field pack's Layers and photo pin sheets closes them on the GitHub runner too, so the EZD-2123 browser tests stop failing release gates",
+      "commit": "43d1024df",
+      "ts": "2026-12-17T00:04:52Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -6139,7 +6238,8 @@
     "EZD-2125": 1,
     "EZD-2128": 1,
     "EZD-430": 1,
-    "EZD-2123": 1
+    "EZD-2123": 1,
+    "EZD-2162": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -6923,43 +7023,18 @@
       "reason": "check red after a review fix",
       "try": 1,
       "model": "claude-fable-5-2"
-    }
-  },
-  "running": {
-    "EZD-2123": {
-      "lane": 1,
-      "title": "Fix: the field pack detail view and its three bottom sheets are built on the shared inline dialog: focus moves in and back, Escape closes, and a tap outside closes the sheets",
-      "started": "2026-12-16T08:02:30Z",
-      "develop": "2e5e121f3",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 99533,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 90174,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
     },
-    "EZD-2128": {
-      "lane": 2,
-      "title": "Fix: on touch screens every Render setup control, the alignment handles included, has a 44 px tap area",
-      "started": "2026-12-16T09:38:22Z",
-      "develop": "0f3ab8ba6",
-      "model": "claude-fable-5-2",
-      "groups": [
-        {
-          "pgid": 57873,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
+    "EZD-2162": {
+      "ts": "2026-12-16T23:05:48Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
-  "advisories_checked_at": "2026-12-16T07:56:26Z",
+  "running": {},
+  "advisories_checked_at": "2026-12-16T19:56:50Z",
   "hold": {},
-  "perf_trend_at": "2026-12-15T16:02:49Z",
+  "perf_trend_at": "2026-12-16T16:03:38Z",
   "set_aside_history": [
     {
       "ticket": "EZD-2000",
@@ -7284,6 +7359,6 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-15T11:45:52Z",
+  "backups_checked_at": "2026-12-16T11:46:09Z",
   "interrupted": {}
 }

@@ -290,3 +290,12 @@
   gap: 8px;
   align-items: center;
 }
+
+/* EZD-2132 (a11y audit 2026-12-11 A15; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen All
+   and None are at least 44 px wide (they are 44 px tall already). The Keep tick boxes keep their drawn size and carry
+   the shared hit area (styles/touch.module.css .hitArea). Desktop sizes above are unchanged. */
+@media (any-pointer: coarse) {
+  .link {
+    min-width: var(--ez-touch-target);
+  }
+}

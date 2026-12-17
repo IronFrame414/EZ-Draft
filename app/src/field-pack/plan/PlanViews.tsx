@@ -3,7 +3,10 @@
 // AC-EZD-1405-1; vault/build/assumptions/EZD-1405.md Settled "Detail bubbles", "Elevations"): a detail or an elevation
 // opened over the Plan tab, read only: its name, Close, and the whole drawing with pan and zoom. Loaded on the first
 // tap of a bubble or an elevation row (LazyPart.tsx); the worker stores it with the page, so it opens offline.
+// EZD-2123 (a11y audit 2026-12-11 A2; AC-EZD-2123-1, -2): the view is built on InlineDialog, modal: focus moves to
+// Close and Tab stays inside, Escape closes it, and focus goes back to the bubble or the elevation row.
 import { useState, type ReactElement, type ReactNode } from 'react';
+import { InlineDialog } from '../../a11y/InlineDialog';
 import { Icon } from '../../components/icon/Icon';
 import { useT } from '../../lib/messages';
 import touch from '../../styles/touch.module.css';
@@ -84,7 +87,14 @@ function ReadOnlyView({
 }): ReactElement {
   const t = useT();
   return (
-    <div className={styles.view} role="dialog" aria-modal="true" aria-label={title} data-testid={testId} data-readonly="true">
+    <InlineDialog
+      onClose={onClose}
+      className={styles.view}
+      aria-label={title}
+      aria-labelledby={undefined}
+      data-testid={testId}
+      data-readonly="true"
+    >
       <header className={styles.viewHeader}>
         <div className={styles.viewTitles}>
           <h2 className={styles.viewTitle}>{title}</h2>
@@ -104,7 +114,7 @@ function ReadOnlyView({
         <ZoomBox>{children}</ZoomBox>
       </div>
       {below}
-    </div>
+    </InlineDialog>
   );
 }
 

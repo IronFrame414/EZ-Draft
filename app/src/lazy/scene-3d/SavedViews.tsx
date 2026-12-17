@@ -8,6 +8,8 @@
 // menu"). Rename edits the name in its row; Delete asks first. EZD-2120 (S07 "Warn if a render or client gallery uses
 // the view"): when renders use the view, the route refuses the first delete and a warning naming how many renders use
 // it asks again; only that second press deletes it.
+// EZD-2133 (a11y audit 2026-12-11 A16): the Save view prompt is the shared inline dialog, so closing it (Escape,
+// Cancel or a save) puts focus back on Save view.
 import {
   useEffect,
   useRef,
@@ -16,6 +18,7 @@ import {
   type FormEvent,
   type ReactElement,
 } from 'react';
+import { InlineDialog } from '../../a11y/InlineDialog';
 import { Icon } from '../../components/icon/Icon';
 import { Menu, MenuItem } from '../../components/menu/Menu';
 import { InlineError } from '../../components/states/InlineError';
@@ -278,6 +281,7 @@ export function SaveViewButton({ views }: { views: SavedViews }): ReactElement {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (open) input.current?.select();
   }, [open]);
@@ -305,6 +309,7 @@ export function SaveViewButton({ views }: { views: SavedViews }): ReactElement {
   return (
     <span className={styles.saveWrap}>
       <button
+        ref={opener}
         type="button"
         className={toolbar.tool}
         aria-expanded={open}
@@ -324,49 +329,49 @@ export function SaveViewButton({ views }: { views: SavedViews }): ReactElement {
         {t('office.scene3d_layers.views.save')}
       </button>
       {open ? (
-        <form
-          className={styles.prompt}
-          role="dialog"
+        <InlineDialog
+          asChild
+          onClose={close}
+          modal={false}
+          returnTo={() => opener.current}
           aria-label={t('office.scene3d_layers.views.save')}
-          data-testid="scene-3d-save-view-prompt"
-          onSubmit={submit}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              close();
-            }
-          }}
         >
-          <label className={styles.promptLabel}>
-            {t('office.scene3d_layers.views.name_label')}
-            <input
-              ref={input}
-              className={styles.promptInput}
-              value={name}
-              maxLength={VIEW_NAME_MAX}
-              data-testid="scene-3d-save-view-name"
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          {failed ? (
-            <p className={styles.promptFailed} role="alert" data-testid="scene-3d-save-view-failed">
-              {t('office.scene3d_layers.views.save_failed')}
-            </p>
-          ) : null}
-          <div className={styles.promptButtons}>
-            <button type="button" className={styles.secondary} onClick={close}>
-              {t('common.cancel')}
-            </button>
-            <button
-              type="submit"
-              className={styles.primary}
-              disabled={busy || name.trim() === ''}
-              data-testid="scene-3d-save-view-submit"
-            >
-              {t('office.scene3d_layers.views.save')}
-            </button>
-          </div>
-        </form>
+          <form className={styles.prompt} data-testid="scene-3d-save-view-prompt" onSubmit={submit}>
+            <label className={styles.promptLabel}>
+              {t('office.scene3d_layers.views.name_label')}
+              <input
+                ref={input}
+                className={styles.promptInput}
+                value={name}
+                maxLength={VIEW_NAME_MAX}
+                data-testid="scene-3d-save-view-name"
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            {failed ? (
+              <p
+                className={styles.promptFailed}
+                role="alert"
+                data-testid="scene-3d-save-view-failed"
+              >
+                {t('office.scene3d_layers.views.save_failed')}
+              </p>
+            ) : null}
+            <div className={styles.promptButtons}>
+              <button type="button" className={styles.secondary} onClick={close}>
+                {t('common.cancel')}
+              </button>
+              <button
+                type="submit"
+                className={styles.primary}
+                disabled={busy || name.trim() === ''}
+                data-testid="scene-3d-save-view-submit"
+              >
+                {t('office.scene3d_layers.views.save')}
+              </button>
+            </div>
+          </form>
+        </InlineDialog>
       ) : null}
     </span>
   );

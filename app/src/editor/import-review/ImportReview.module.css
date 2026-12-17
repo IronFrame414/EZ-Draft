@@ -182,13 +182,20 @@
   cursor: pointer;
 }
 
-.row:hover {
-  background: var(--ez-row-hover);
+@media (hover: hover) {
+  .row:hover {
+    background: var(--ez-row-hover);
+  }
 }
 
-.rowSelected,
-.rowSelected:hover {
+.rowSelected {
   background: var(--ez-row-selected);
+}
+
+@media (hover: hover) {
+  .rowSelected:hover {
+    background: var(--ez-row-selected);
+  }
 }
 
 .rowLabel {
@@ -417,15 +424,24 @@
   cursor: pointer;
 }
 
-.mode:hover {
-  background: var(--ez-row-hover);
+@media (hover: hover) {
+  .mode:hover {
+    background: var(--ez-row-hover);
+  }
 }
 
-.modeOn,
-.modeOn:hover {
+.modeOn {
   background: var(--ez-cobalt-tint);
   color: var(--ez-cobalt-text);
   font-weight: 600;
+}
+
+@media (hover: hover) {
+  .modeOn:hover {
+    background: var(--ez-cobalt-tint);
+    color: var(--ez-cobalt-text);
+    font-weight: 600;
+  }
 }
 
 .groupHead {
@@ -628,8 +644,10 @@
   cursor: pointer;
 }
 
-.conflictRow:hover {
-  background: var(--ez-surface-sunken);
+@media (hover: hover) {
+  .conflictRow:hover {
+    background: var(--ez-surface-sunken);
+  }
 }
 
 .conflictError {

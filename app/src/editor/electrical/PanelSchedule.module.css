@@ -29,8 +29,10 @@ button.space {
   cursor: pointer;
 }
 
-button.space:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  button.space:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .on {
@@ -185,6 +187,8 @@ button.space:hover {
   cursor: pointer;
 }
 
-.close:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .close:hover {
+    background: var(--ez-hover);
+  }
 }

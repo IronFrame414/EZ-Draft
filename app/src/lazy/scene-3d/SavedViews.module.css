@@ -58,13 +58,20 @@
   border-radius: var(--ez-radius-8);
 }
 
-.row:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .row:hover {
+    background: var(--ez-hover);
+  }
 }
 
-.selected,
-.selected:hover {
+.selected {
   background: var(--ez-cobalt-tint);
+}
+
+@media (hover: hover) {
+  .selected:hover {
+    background: var(--ez-cobalt-tint);
+  }
 }
 
 .go,
@@ -176,9 +183,14 @@
   cursor: pointer;
 }
 
-.menuItem:hover,
 .menuItem:focus-visible {
   background: var(--ez-hover);
+}
+
+@media (hover: hover) {
+  .menuItem:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .rowFailed {

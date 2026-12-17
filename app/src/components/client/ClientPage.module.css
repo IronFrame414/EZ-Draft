@@ -85,8 +85,10 @@
   cursor: pointer;
 }
 
-.menuButton:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .menuButton:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .menu {

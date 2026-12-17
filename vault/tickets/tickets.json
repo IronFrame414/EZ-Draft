@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 1006,
+ "count": 1008,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31229,6 +31229,53 @@
     "AC-EZD-430-1",
     "AC-EZD-430-2",
     "AC-EZD-430-3"
+   ],
+   "acs_source": "loop-advisories-2026-12-16"
+  },
+  {
+   "id": "EZD-2162",
+   "phase": 10,
+   "title": "Fix: on a phone a tap outside the field pack's Layers and photo pin sheets closes them on the GitHub runner too, so the EZD-2123 browser tests stop failing release gates",
+   "depends_raw": "",
+   "spec_ref": "Release PR #86 (2026-12-16: EZD-2123, 2128, 2130, 2131, 2132, 2135) failed its gate in both the push run (49866356137) and the pull_request run (49866366375), shard e2e devices:3/4, on two EZD-2123 tests that passed on the lane gate: e2e/ezd-2123-field-pack-dialogs.spec.ts:150 (line 174: after tapOutside the layers-sheet is still there, toHaveCount(0) got 1) and :247 (line 277: photo-pin-sheet still there after tapOutside), both [phone]. tapOutside (line 122) taps field-plan-canvas at position 8,8. Likely the tap lands on something drawn over the canvas corner on the runner's phone viewport (safe-area padding from EZD-2122, a header, the sheet's own backdrop) or the outside-press handler from the shared InlineDialog (EZD-2126/2123) misses touch pointer events there. Fix: record the real cause from the CI trace (artifact gate-logs-e2e-3 or a local run with the CI phone project); if a real phone user could tap outside the sheet and have it stay open, fix the app; otherwise make the test tap a point that is outside the sheet by the app's own layout, never by loosening the check.",
+   "spec_files": [
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2162-1",
+    "AC-EZD-2162-2",
+    "AC-EZD-2162-3",
+    "AC-EZD-2162-4",
+    "AC-EZD-2162-5"
+   ],
+   "acs_source": "overwatch-release-gate-2026-12-16"
+  },
+  {
+   "id": "EZD-431",
+   "phase": 1,
+   "track": "security",
+   "title": "Fix: security advisories in vite; move to the patched versions",
+   "depends_raw": "",
+   "spec_ref": "Security advisories found by the build loop's pnpm audit on 2026-12-16: GHSA-p4f5-76q4-ffq7 critical vite >=8.3.0 <8.3.7 -> >=8.3.7 (installed 8.3.4): Vite: Network-exposed development server permits remote code execution",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-02.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-431-1",
+    "AC-EZD-431-2",
+    "AC-EZD-431-3"
    ],
    "acs_source": "loop-advisories-2026-12-16"
   }

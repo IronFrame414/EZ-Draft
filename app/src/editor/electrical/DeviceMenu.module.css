@@ -30,10 +30,16 @@
   cursor: pointer;
 }
 
-.item:hover:not(:disabled),
 .item:focus-visible {
   background: var(--ez-hover);
   outline: none;
+}
+
+@media (hover: hover) {
+  .item:hover:not(:disabled) {
+    background: var(--ez-hover);
+    outline: none;
+  }
 }
 
 .item:disabled {
@@ -49,4 +55,12 @@
   height: 1px;
   margin: 4px 0;
   background: var(--ez-divider);
+}
+
+/* EZD-2132 (a11y audit 2026-12-11 A15; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen a
+   device menu row is at least 44 px tall. Desktop sizes above are unchanged. */
+@media (any-pointer: coarse) {
+  .item {
+    min-height: var(--ez-touch-target);
+  }
 }

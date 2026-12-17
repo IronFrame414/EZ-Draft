@@ -66,9 +66,11 @@
   color: var(--ez-slate-500);
 }
 
-.addProduct:hover,
-.close:hover {
-  border-color: var(--ez-border-hover);
+@media (hover: hover) {
+  .addProduct:hover,
+  .close:hover {
+    border-color: var(--ez-border-hover);
+  }
 }
 
 .body {
@@ -103,8 +105,10 @@
   cursor: pointer;
 }
 
-.navRow:hover {
-  background: var(--ez-hover);
+@media (hover: hover) {
+  .navRow:hover {
+    background: var(--ez-hover);
+  }
 }
 
 .on {
@@ -158,6 +162,11 @@
   border: 1px solid var(--ez-border);
   border-radius: var(--ez-radius-8);
   color: var(--ez-slate-500);
+}
+
+.searchRow:focus-within {
+  outline: 2px solid var(--ez-cobalt);
+  outline-offset: 2px;
 }
 
 .search {

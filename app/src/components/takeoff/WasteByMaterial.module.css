@@ -106,3 +106,12 @@
   justify-content: center;
   font-weight: 600;
 }
+
+/* EZD-2131 (a11y audit 2026-12-11 A14; 11 Accessibility "iPad touch targets at least 44 px"): on a touch screen a
+   waste box is 44 px high. With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .input {
+    box-sizing: border-box;
+    height: var(--ez-touch-target);
+  }
+}
