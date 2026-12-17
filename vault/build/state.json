@@ -6179,6 +6179,19 @@
       "assessed": false,
       "attempt": 3,
       "tries": 3
+    },
+    "EZD-2195": {
+      "title": "Fix: the render preview \"no request\" test starts listening only after the screen's own photo list read has finished",
+      "ts": "2026-12-17T20:53:21Z",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
+      "branch": "t/EZD-2195",
+      "worktree": ".claude/worktrees/EZD-2195",
+      "for": "overwatch",
+      "assessment": "",
+      "assessed": false,
+      "attempt": 3,
+      "tries": 3
     }
   },
   "red_streak": 1,
@@ -6349,7 +6362,7 @@
     "EZD-2192": 3,
     "EZD-2193": 3,
     "EZD-2194": 3,
-    "EZD-2195": 2
+    "EZD-2195": 3
   },
   "retry_log": {
     "EZD-116": {
@@ -7183,9 +7196,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2195": {
-      "ts": "2026-12-17T20:52:03Z",
+      "ts": "2026-12-17T20:53:20Z",
       "reason": "builder made no commits",
-      "try": 2,
+      "try": 3,
       "model": "claude-fable-5-2"
     }
   },
@@ -7216,6 +7229,10 @@
         },
         {
           "pgid": 92873,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 34723,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
