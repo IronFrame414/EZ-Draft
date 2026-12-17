@@ -13,7 +13,27 @@ vi.mock('../../../../../server/permissions', () => ({
 const fileRow = vi.hoisted(() => ({
   current: null as { projectId: string; kind: string; uploaded: boolean } | null,
 }));
-vi.mock('../../../../../server/auth/supabase-server', () => ({ createSessionClient: () => ({}) }));
+// EZD-2180: the route reads the project's tenant (for reference.uploaded) with the file; null is a project the
+// caller cannot see.
+const projectRow = vi.hoisted(() => ({
+  current: { tenant_id: 'tenant-1' } as { tenant_id: string } | null,
+  reads: [] as unknown[][],
+}));
+const projectRead = vi.hoisted(() => ({
+  from: (table: string) => ({
+    select: (columns: string) => ({
+      eq: (column: string, value: string) => ({
+        maybeSingle: async () => {
+          projectRow.reads.push([table, columns, column, value]);
+          return { data: projectRow.current, error: null };
+        },
+      }),
+    }),
+  }),
+}));
+vi.mock('../../../../../server/auth/supabase-server', () => ({ createSessionClient: () => projectRead }));
+vi.mock('../../../../../server/events', () => ({ emit: vi.fn(async () => ({})) }));
+vi.mock('../../../../../server/errors/report', () => ({ reportError: vi.fn(async () => {}) }));
 vi.mock('../../../../../server/storage/source-files', () => ({
   readSourceFileRefs: vi.fn(async (_db: unknown, ids: readonly string[]) =>
     fileRow.current === null ? new Map() : new Map([[ids[0]!.toLowerCase(), fileRow.current]]),
@@ -29,6 +49,8 @@ vi.mock('../../../../../server/jobs/enqueue', () => ({
   enqueueJob: vi.fn(async () => ({ id: 'job-1' })),
 }));
 
+import { reportError } from '../../../../../server/errors/report';
+import { emit } from '../../../../../server/events';
 import { enqueueJob } from '../../../../../server/jobs/enqueue';
 import { requireApiPermission, requirePermission } from '../../../../../server/permissions';
 import { POST } from './route';
@@ -61,6 +83,8 @@ describe('EZD-922a references route POST (Upload DXF)', () => {
   afterEach(() => {
     vi.clearAllMocks();
     fileRow.current = null;
+    projectRow.current = { tenant_id: 'tenant-1' };
+    projectRow.reads = [];
   });
 
   it('queues the conversion of an uploaded DXF of this project', async () => {
@@ -121,5 +145,48 @@ describe('EZD-922a references route POST (Upload DXF)', () => {
     fileRow.current = dxf({ kind: 'pdf' });
     expect((await call({ sourceFileId: F, revLabel: 'A' })).status).toBe(409);
     expect(enqueueJob).not.toHaveBeenCalled();
+  });
+
+  // EZD-2180 (AC-EZD-2180-2, AC-EZD-2180-3 the event; S11 Events "reference.uploaded (new)"): every Upload DXF and Upload again writes the event.
+  it('EZD-2180 emits reference.uploaded once the conversion is queued, on the project, by the member', async () => {
+    signedIn();
+    fileRow.current = dxf();
+    const res = await call({ sourceFileId: F, revLabel: 'A' });
+    expect(res.status).toBe(202);
+    expect(projectRow.reads).toEqual([['project', 'tenant_id', 'id', P]]);
+    expect(emit).toHaveBeenCalledTimes(1);
+    expect(emit).toHaveBeenCalledWith(
+      'reference.uploaded',
+      { projectId: P, sourceFileId: F, fileKind: 'dxf', revLabel: 'A', jobId: 'job-1' },
+      { tenantId: 'tenant-1', projectId: P, actorId: U },
+    );
+    expect(vi.mocked(enqueueJob).mock.invocationCallOrder[0]!).toBeLessThan(
+      vi.mocked(emit).mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('EZD-2180 a failed event write is reported and the upload still answers 202', async () => {
+    signedIn();
+    fileRow.current = dxf();
+    vi.mocked(emit).mockRejectedValueOnce(new Error('sink down'));
+    const res = await call({ sourceFileId: F, revLabel: 'B' });
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ jobId: 'job-1' });
+    expect(reportError).toHaveBeenCalledWith(new Error('reference_uploaded_emit_failed'), {
+      source: 'function',
+      location: '/api/projects/[id]/references',
+    });
+  });
+
+  it('EZD-2180 no event when nothing is queued, and 404 for a project the caller cannot read', async () => {
+    signedIn();
+    fileRow.current = dxf({ kind: 'pdf' });
+    expect((await call({ sourceFileId: F, revLabel: 'A' })).status).toBe(409);
+    signedIn();
+    fileRow.current = dxf();
+    projectRow.current = null;
+    expect((await call({ sourceFileId: F, revLabel: 'A' })).status).toBe(404);
+    expect(enqueueJob).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
   });
 });

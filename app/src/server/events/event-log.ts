@@ -265,6 +265,11 @@ export const EVENT_LOG: EventLogRules = {
     mode: 'sink',
     object: (e) => ({ type: 'project', id: e.payload.projectId }),
   },
+  // EZD-2180: written by the references route once the conversion is queued, under the member, on the project.
+  'reference.uploaded': {
+    mode: 'sink',
+    object: (e) => ({ type: 'project', id: e.payload.projectId }),
+  },
   'user.language_changed': {
     mode: 'sink',
     object: (e) => ({ type: 'app_user', id: e.payload.appUserId }),

@@ -47,6 +47,7 @@ Until the EZ Binder side exists, these run against the stub server from EZD-019.
 | `lock.acquired` / `lock.released` / `lock.requested` / `lock.auto_released` | Banner updates for viewers; prompt to holder; 5-minute timer |
 | `import.completed` | Fired by Finish import: accepted items are in the model and Plan opens with the counts notice. Detection finishing is import.ready (new): Import review can open and the uploader is notified |
 | `reference.version_uploaded` | Build diff; flag affected markups and objects |
+| reference.uploaded (new) | Event log only: a reference DXF uploaded (Upload DXF or Upload again) and its conversion queued (EZD-2180) |
 | `render.completed` / `render.failed` | Notification; review pill count |
 | `render.approved` | Render moves to Approved; Mark client-ready is the separate second step (render.client\_ready) |
 | `translation.created` / `translation.approved` | Review queue; propagate edits to every use |

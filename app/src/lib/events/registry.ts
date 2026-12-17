@@ -215,6 +215,9 @@ export const EVENTS = {
   'project.deleted': { kind: 'log_only' },
   // EZD-301 (S01 Events emitted): the Upload step's files are stored and the import begins.
   'import.started': { kind: 'log_only' },
+  // EZD-2180 (S11 Events "reference.uploaded (new)"; vault/build/assumptions/EZD-901a.md Settled "Event": log_only, like
+  // import.started): POST /api/projects/[id]/references writes it once Upload DXF or Upload again queues the conversion.
+  'reference.uploaded': { kind: 'log_only' },
   'user.language_changed': { kind: 'log_only' },
   // EZD-106 (S15 Events emitted; Q-0706 decisions 03 row 50): the Users page member writes.
   'user_permission.updated': { kind: 'log_only' },
@@ -618,6 +621,15 @@ export interface EventPayloads {
   'project.restored': { projectId: string };
   'project.deleted': { projectId: string; name: string };
   'import.started': { projectId: string; sourceFileIds: string[] };
+  // EZD-2180: the project, the uploaded file and its kind, the letter and the queued conversion job (the reference row
+  // is written by that job, so its id does not exist yet).
+  'reference.uploaded': {
+    projectId: string;
+    sourceFileId: string;
+    fileKind: 'dxf';
+    revLabel: string;
+    jobId: string;
+  };
   'user.language_changed': { appUserId: string; language: Language };
   // EZD-106: one Save on the Users page inspector (S15: user id, changed permissions, role, actor).
   'user_permission.updated': {
