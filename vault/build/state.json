@@ -6239,7 +6239,8 @@
     "EZD-2128": 1,
     "EZD-430": 1,
     "EZD-2123": 1,
-    "EZD-2162": 1
+    "EZD-2162": 1,
+    "EZD-2163": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7029,10 +7030,59 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2163": {
+      "ts": "2026-12-17T14:12:49Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
-  "running": {},
-  "advisories_checked_at": "2026-12-16T19:56:50Z",
+  "running": {
+    "EZD-2164": {
+      "lane": 2,
+      "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
+      "started": "2026-12-17T12:06:37Z",
+      "develop": "a6cee9d9e",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 38441,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 78307,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 2349,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2165": {
+      "lane": 3,
+      "title": "Fix: sign-up emails have a daily limit per address and keep up to three open sign-ups per email, so nobody can use up the site's sign-up emails or kill a prospect's link",
+      "started": "2026-12-17T12:07:09Z",
+      "develop": "a6cee9d9e",
+      "model": "claude-fable-5-2",
+      "groups": [
+        {
+          "pgid": 39052,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 53290,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 9135,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    }
+  },
+  "advisories_checked_at": "2026-12-17T14:05:09Z",
   "hold": {},
   "perf_trend_at": "2026-12-16T16:03:38Z",
   "set_aside_history": [
@@ -7359,6 +7409,6 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-16T11:46:09Z",
+  "backups_checked_at": "2026-12-17T12:05:01Z",
   "interrupted": {}
 }
