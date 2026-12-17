@@ -6244,6 +6244,19 @@
       "assessed": false,
       "attempt": 3,
       "tries": 3
+    },
+    "EZD-2178": {
+      "title": "Fix: the Cabinet library's Saved tab lists saved groups, and a cabinet box can be saved as a group",
+      "ts": "2026-12-17T21:00:38Z",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
+      "branch": "t/EZD-2178",
+      "worktree": ".claude/worktrees/EZD-2178",
+      "for": "overwatch",
+      "assessment": "",
+      "assessed": false,
+      "attempt": 3,
+      "tries": 3
     }
   },
   "red_streak": 1,
@@ -6419,7 +6432,7 @@
     "EZD-2175": 3,
     "EZD-2176": 3,
     "EZD-2177": 3,
-    "EZD-2178": 2
+    "EZD-2178": 3
   },
   "retry_log": {
     "EZD-116": {
@@ -7283,9 +7296,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2178": {
-      "ts": "2026-12-17T21:00:02Z",
+      "ts": "2026-12-17T21:00:36Z",
       "reason": "builder made no commits",
-      "try": 2,
+      "try": 3,
       "model": "claude-fable-5-2"
     }
   },
