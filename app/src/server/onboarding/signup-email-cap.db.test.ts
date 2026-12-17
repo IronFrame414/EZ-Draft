@@ -104,6 +104,48 @@ describe('EZD-2103 signup_email_take: the daily cap', () => {
   });
 });
 
+// EZD-2165 (audit 2026-12-17 X16; AC-EZD-2165-1): the form asks whether the cap is reached, for a request that
+// sends no email, so that at the cap every email gets the same line. Asking counts nothing. Expected values: the
+// site cap is 100 a day; below it not full, at it full.
+describe('EZD-2165 signup_email_full: asking the cap without counting', () => {
+  async function full(cap: number): Promise<boolean> {
+    const { data, error } = await adminDb().rpc('signup_email_full', { p_cap: cap });
+    if (error) throw error;
+    return data as boolean;
+  }
+
+  it('is not full with nothing counted today, and asking writes no row', async () => {
+    expect(await full(100)).toBe(false);
+    expect(await today()).toEqual([]);
+  });
+
+  it('is not full at 99 of 100, full at 100, and asking changes neither the count nor the alert', async () => {
+    for (let i = 0; i < 99; i += 1) await take(100);
+    expect(await full(100)).toBe(false);
+    await take(100);
+    expect(await full(100)).toBe(true);
+    expect(await full(100)).toBe(true);
+    const rows = await today();
+    expect(rows.map((r) => ({ sent: r.sent, alerted: r.alerted }))).toEqual([{ sent: 100, alerted: false }]);
+    // The alert is still handed to the first refused take, not used up by asking.
+    expect((await take(100)).alert).toBe(true);
+  });
+
+  it("an earlier day at its cap does not make today full", async () => {
+    await harnessSql()`
+      insert into public.signup_email_day (day, sent) values ((now() at time zone 'utc')::date - 1, 100)`;
+    expect(await full(100)).toBe(false);
+  });
+
+  it('refuses a cap that is missing or below 1', async () => {
+    for (const cap of [0, -1, null]) {
+      const { data, error } = await adminDb().rpc('signup_email_full', { p_cap: cap as number });
+      expect(data, String(cap)).toBeNull();
+      expect(error?.code, String(cap)).toBe('22023');
+    }
+  });
+});
+
 describe('EZD-2103 the cap counter is reachable only through the secret key', () => {
   const callers = (): { label: string; client: SupabaseClient }[] => [
     // Each with the server's gate header, so only the grants and the policies stand between them and the counter.

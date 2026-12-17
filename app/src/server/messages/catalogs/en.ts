@@ -147,6 +147,8 @@ export const en = {
   'error.captcha_failed': "The security check didn't go through. Try again.",
   'error.captcha_unavailable':
     "The security check didn't load. Check your connection and reload the page.",
+  // EZD-2165: the sign-up form when no more sign-up emails go out today (vault/build/assumptions/EZD-2165.md).
+  'error.signup_email_limit': "We can't send another sign-up email right now. Try again tomorrow.",
   'error.envelope_too_large': 'That error report is too large to send.',
   'error.invalid_envelope': "That error report couldn't be read.",
   'error.page_not_found': 'Page not found.',

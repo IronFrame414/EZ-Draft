@@ -966,7 +966,8 @@
     "EZD-2134",
     "EZD-2136",
     "EZD-431",
-    "EZD-2162"
+    "EZD-2162",
+    "EZD-2165"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6076,6 +6077,14 @@
       "ts": "2026-12-17T00:04:52Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2165",
+      "title": "Fix: sign-up emails have a daily limit per address and keep up to three open sign-ups per email, so nobody can use up the site's sign-up emails or kill a prospect's link",
+      "commit": "45f7655b7",
+      "ts": "2026-12-17T15:27:09Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -6239,7 +6248,9 @@
     "EZD-2128": 1,
     "EZD-430": 1,
     "EZD-2123": 1,
-    "EZD-2162": 1
+    "EZD-2162": 1,
+    "EZD-2163": 1,
+    "EZD-2164": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7029,10 +7040,22 @@
       "reason": "check red after merging newer develop",
       "try": 1,
       "model": "claude-fable-5-2"
+    },
+    "EZD-2163": {
+      "ts": "2026-12-17T14:12:49Z",
+      "reason": "check red after merging newer develop",
+      "try": 1,
+      "model": "claude-fable-5-2"
+    },
+    "EZD-2164": {
+      "ts": "2026-12-17T15:22:55Z",
+      "reason": "check still red after 2 fix rounds",
+      "try": 1,
+      "model": "claude-fable-5-2"
     }
   },
   "running": {},
-  "advisories_checked_at": "2026-12-16T19:56:50Z",
+  "advisories_checked_at": "2026-12-17T14:05:09Z",
   "hold": {},
   "perf_trend_at": "2026-12-16T16:03:38Z",
   "set_aside_history": [
@@ -7359,6 +7382,8 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-16T11:46:09Z",
-  "interrupted": {}
+  "backups_checked_at": "2026-12-17T12:05:01Z",
+  "interrupted": {},
+  "sleep_until": "2026-12-17T15:52:04.651Z",
+  "next_probe": "2026-12-17T15:27:04.651Z"
 }

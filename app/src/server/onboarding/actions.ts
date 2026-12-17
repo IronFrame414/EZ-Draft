@@ -9,9 +9,10 @@ import type { SignupField } from './signup-input';
 export type SignUpState =
   | { status: 'sent' }
   | { status: 'invalid'; fields: SignupField[] }
-  | { status: 'closed' | 'throttled' | 'unavailable' | 'captcha_failed' };
+  | { status: 'closed' | 'throttled' | 'email_limit' | 'unavailable' | 'captcha_failed' };
 
 // The public sign-up form. 'sent' also for an email that is already known (the form never says which).
+// EZD-2165: 'email_limit' when the address's daily limit or the site's daily cap is reached; nothing was sent.
 export async function signUp(formData: FormData): Promise<SignUpState> {
   return requestSignUp({
     companyName: formData.get('companyName'),

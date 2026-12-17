@@ -1,6 +1,6 @@
 {
  "source": "Build specification doc, Phases and tickets tab rev 634, exported Oct 11, 2026",
- "count": 1008,
+ "count": 1041,
  "notes": [
   "depends_on has base IDs expanded to every lettered part.",
   "spec_files is best-effort from the Spec ref text; the Spec ref text governs.",
@@ -31278,6 +31278,777 @@
     "AC-EZD-431-3"
    ],
    "acs_source": "loop-advisories-2026-12-16"
+  },
+  {
+   "id": "EZD-2163",
+   "phase": 10,
+   "title": "Fix: eleven wording rows from the 2026-12-17 wording review use the reviewed text (spelling, plurals, Spanish field pack words, dates, no developer words)",
+   "depends_raw": "",
+   "spec_ref": "Josh delegated wording approval to Claude on 2026-12-17 (vault/spec/decisions/process.md). A Fable review of the 369 open rows in vault/build/wording-for-josh.md confirmed 358 and gave exact new text for 11; those 11 rows stay open in wording-for-josh.md with their Change text in the last column, rows 3890c8a4 (EZD-2044), cf8e1374 (EZD-672), 9a057b6c (EZD-717), f9f07e47 (EZD-1603), c2966f33 and 8ef9984b (EZD-2036), 690714e4 (EZD-1411), 8f4eb691 (EZD-2025), ea9895dc (EZD-735), 23213057 (EZD-1710), bacec7dc (EZD-2020). The text lives in app/src/server/messages/catalogs/en.ts and es.ts (and, for dates or column heads, the component or PDF code that prints them). Change exactly what each row's Change text says and nothing else; then rerun node vault/tools/assumptions-index.mjs so the rows settle.",
+   "spec_files": [
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2163-1",
+    "AC-EZD-2163-2",
+    "AC-EZD-2163-3",
+    "AC-EZD-2163-4",
+    "AC-EZD-2163-5"
+   ],
+   "acs_source": "overwatch-wording-review-2026-12-17"
+  },
+  {
+   "id": "EZD-2164",
+   "phase": 10,
+   "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
+   "depends_raw": "",
+   "spec_ref": "Security audit 2026-12-17 N4 (vault/plans/audit-security-2026-12-17.md). Files of a catalog item saved to one project (spec sheet PDF, thumbnail, texture; EZD-2117) sit in the company-level media folder <company>/tenant/catalog/items/<item>/, whose storage read policy lets every company member read them by calling Storage directly. Narrow reads of a project-scoped item's folder to members in that project's scope, the same scope the item row itself has; company-wide items keep the company read. Same company only, no cost or price data, low severity.",
+   "spec_files": [
+    "spec/sections/03b-architecture-rules.md#Architecture rules",
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [
+    "spec/decisions/10-permissions-and-settings.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2164-1",
+    "AC-EZD-2164-2",
+    "AC-EZD-2164-3",
+    "AC-EZD-2164-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2165",
+   "phase": 10,
+   "title": "Fix: sign-up emails have a daily limit per address and keep up to three open sign-ups per email, so nobody can use up the site's sign-up emails or kill a prospect's link",
+   "depends_raw": "",
+   "spec_ref": "External security audit 2026-12-17 X16 and X17, security audit N6 (vault/plans/audit-security-external-2026-12-17.md, audit-security-2026-12-17.md). Sign-up allows 3 requests an hour per address with no daily limit, so two addresses that pass Turnstile can use up the site-wide 100 sign-up emails a day, after which real prospects see 'check your email' and get nothing (X16, N6). A stranger's sign-up with a prospect's email replaces the prospect's open sign-up (EZD-2105), killing the prospect's link and carrying the stranger's company name (X17). Decided by Claude under Josh's 2026-12-17 delegation: a per-address limit of 5 sign-up emails a day on top of the hourly 3, the site cap of 100 a day kept; when either limit is reached the form shows the fixed line \"We can't send another sign-up email right now. Try again tomorrow.\" and sends nothing; up to 3 open sign-ups per email, the oldest dropped when a 4th arrives, and Finish on one discards the others. Sign-up is closed live until Stripe is on, so this is low and before-launch.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements",
+    "spec/sections/07-hooks-events-and-integrations.md"
+   ],
+   "decisions": [
+    "spec/decisions/process.md",
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2165-1",
+    "AC-EZD-2165-2",
+    "AC-EZD-2165-3",
+    "AC-EZD-2165-4",
+    "AC-EZD-2165-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2166",
+   "phase": 10,
+   "title": "Fix: page paths ending in .json, .js or .css go through the request gate, and the invite, email confirm and terms pages send a script policy",
+   "depends_raw": "",
+   "spec_ref": "External security audit 2026-12-17 X20 and X19 (vault/plans/audit-security-external-2026-12-17.md). X20: page paths ending in a file extension (/projects/a.json, .js, .css) skip the proxy's request gate because the matcher excludes any path with a dot, and now answer 200 with the empty loading shell (no data). Narrow the matcher's exclusion to the real static folders (_next/static, _next/image, icons, fonts) and the named root files (favicon, manifest, robots, sitemap, service worker). X19: /invite, /auth/confirm and /terms send no script policy (EZD-2107 added a per-request nonce policy to the client link, sign-in and sign-up pages); give these three signed-out pages the same policy. The signed-in app's policy is a separate later ticket.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements",
+    "spec/sections/03b-architecture-rules.md#Architecture rules"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2166-1",
+    "AC-EZD-2166-2",
+    "AC-EZD-2166-3",
+    "AC-EZD-2166-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2167",
+   "phase": 10,
+   "title": "Fix: the deploy time and full git commit are no longer readable in a signed-out script file",
+   "depends_raw": "",
+   "spec_ref": "External security audit 2026-12-17 X7 (vault/plans/audit-security-external-2026-12-17.md), verified live: a script file loaded by the sign-in page carries the build time and full git commit, inlined for the benchmark card. Pass the commit to the benchmark card from the server (signed-in only) instead of inlining it in client code; a short build number and Vercel's deployment id may stay public.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [
+    "spec/decisions/11-non-functional-requirements.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2167-1",
+    "AC-EZD-2167-2",
+    "AC-EZD-2167-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2168",
+   "phase": 10,
+   "title": "Fix: every phone screen keeps its controls clear of the iPhone notch and home bar now that viewport-fit=cover is on for all pages",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N1 (vault/plans/audit-a11y-ipad-2026-12-17.md), medium. EZD-2122 set viewport-fit=cover for every page but added safe-area insets only to some screens; the field pack lists and detail view, the field measure keypad, the client page (Approve bar, sheets), sign-in and the editor's bottom edge have none, so on an iPhone with a notch or home bar their edge controls can sit under them. Add env(safe-area-inset-*) padding to those screens, as EZD-2122 did for the field pack tab bar. The audit read this from iOS documentation; check it on the phone project in the browser tests.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements",
+    "spec/sections/04-app-shell-and-global-ui.md"
+   ],
+   "decisions": [
+    "spec/decisions/04-app-shell-and-global-ui.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2168-1",
+    "AC-EZD-2168-2",
+    "AC-EZD-2168-3",
+    "AC-EZD-2168-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2169",
+   "phase": 10,
+   "title": "Fix: the Countertops screen shows the tablet edit bar (Undo, Redo, Delete), so a piece, seam or cutout can be deleted on an iPad with no keyboard",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N4, medium: countertop delete (EZD-2113) is the Delete key only, impossible on an iPad with no keyboard. Decided by Claude under Josh's 2026-12-17 delegation, as the audit recommends: show the tablet edit bar (Undo, Redo, Delete) on the Countertops screen as the S03dTablet mockup draws it for the plan editor; Delete acts on the selected piece, seam or cutout exactly as the Delete key does.",
+   "spec_files": [
+    "spec/sections/09f-cabinets-and-countertops.md"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md",
+    "spec/decisions/process.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2169-1",
+    "AC-EZD-2169-2",
+    "AC-EZD-2169-3",
+    "AC-EZD-2169-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2170",
+   "phase": 10,
+   "title": "Fix: white text on amber and red uses the darker tokens, and phone and client text boxes use the input outline, so all meet contrast",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N2 (medium), N10 and the rest of A20. Decided by Claude under Josh's 2026-12-17 delegation, as the audit recommends: lock-holder initials on the Projects card (EZD-2148) and the editor avatar are white on amber at 2.57:1, so use --ez-amber-strong behind them as Q-0925 settled for comment pins; white text on red buttons and pins is 4.33:1, so use --ez-red-text (6.62:1) behind white text; 79 text-box rules still use the light border grey (1.30:1), so use --ez-input-outline on the field pack, field measure, client page and sign-in boxes only, leaving the office editor as the mockups draw it.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements",
+    "spec/sections/04-app-shell-and-global-ui.md"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md",
+    "spec/decisions/process.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2170-1",
+    "AC-EZD-2170-2",
+    "AC-EZD-2170-3",
+    "AC-EZD-2170-4",
+    "AC-EZD-2170-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2171",
+   "phase": 10,
+   "title": "Fix: small accessibility gaps: lock badge names who is editing, the Symbol key menu works by keyboard, the phone task photo keeps focus and closes on Escape, and detail editor touch rules use any-pointer",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N3, N6, N7, N9 (low). N3: the Projects card lock badge is named only by the member's name; use the existing \"{name} · Editing\" text as its accessible name. N6: the sheet rail Symbol key menu has no arrow keys and no menu state on its button; build it on the shared menu helper. N7: the phone task photo view loses focus on open and close and has no Escape; build it on the shared inline dialog. N9: the detail editor's four (pointer: coarse) rules switch off on an iPad with a trackpad; use (any-pointer: coarse).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2171-1",
+    "AC-EZD-2171-2",
+    "AC-EZD-2171-3",
+    "AC-EZD-2171-4",
+    "AC-EZD-2171-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2172",
+   "phase": 10,
+   "title": "Fix: the remaining controls under 44 px on touch are enlarged, and one check stops new touch targets under 44 px and pale fill text",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N8, N11, N12 (low). N8: leftover controls under 44 px on touch: the catalog \"Open file\" link, client comments list links, the notification link, Task templates buttons, several panel boxes and close buttons (file:line list in the report). N12: no single touch-target check guards new screens; add one in the app's tests that lists buttons, links and inputs in touch-reachable style files and fails on any under 44 px without a touch rule, with an allow list for the intentional ones. N11: the pale-text check does not read fill:; extend it to fill.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2172-1",
+    "AC-EZD-2172-2",
+    "AC-EZD-2172-3",
+    "AC-EZD-2172-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2173",
+   "phase": 10,
+   "title": "Fix: a cabinet library row starts a run on the selected wall by tap or Enter, and field task order has up and down buttons on touch",
+   "depends_raw": "",
+   "spec_ref": "Accessibility audit 2026-12-17 N5 and the rest of A17 (low). N5: with no cabinet run, tap or Enter on a library row does nothing (drag only); start a run on the selected wall, as dragging onto it does. A17: field task order on an iPad with no keyboard is finger-hold drag only; decided by Claude under Josh's 2026-12-17 delegation as recommended: the same up and down buttons Send to client already has (EZD-2134), on touch only.",
+   "spec_files": [
+    "spec/sections/09f-cabinets-and-countertops.md",
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [
+    "spec/decisions/05-screens.md",
+    "spec/decisions/process.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2173-1",
+    "AC-EZD-2173-2",
+    "AC-EZD-2173-3",
+    "AC-EZD-2173-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2174",
+   "phase": 10,
+   "title": "Fix: manual revision clouds, and clouds on changed notes, print in the permit set PDF, the client images and the DXF",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N1 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N1: read it first for the file:line evidence and the fix).",
+   "spec_files": [
+    "spec/sections/09h-sheets-and-revisions.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2174-1",
+    "AC-EZD-2174-2",
+    "AC-EZD-2174-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2175",
+   "phase": 10,
+   "title": "Fix: the Sheets inspector has the Sheet size, Title block and Key rows the S13 board draws, and a set's sheet size can be changed",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N2 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N2: read it first for the file:line evidence and the fix).",
+   "spec_files": [
+    "spec/sections/09h-sheets-and-revisions.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2175-1",
+    "AC-EZD-2175-2",
+    "AC-EZD-2175-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2176",
+   "phase": 10,
+   "title": "Fix: the symbol key lists the abbreviations used on the sheet or set",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N3 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N3: read it first for the file:line evidence and the fix).",
+   "spec_files": [
+    "spec/sections/09h-sheets-and-revisions.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2176-1",
+    "AC-EZD-2176-2",
+    "AC-EZD-2176-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2177",
+   "phase": 10,
+   "title": "Fix: each plan sheet's key lists the symbols of its own viewports, not the lowest floor's",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N4 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N4: read it first for the file:line evidence and the fix).",
+   "spec_files": [
+    "spec/sections/09h-sheets-and-revisions.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2177-1",
+    "AC-EZD-2177-2",
+    "AC-EZD-2177-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2178",
+   "phase": 10,
+   "title": "Fix: the Cabinet library's Saved tab lists saved groups, and a cabinet box can be saved as a group",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N5 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N5: read it first for the file:line evidence and the fix).",
+   "spec_files": [
+    "spec/sections/09f-cabinets-and-countertops.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2178-1",
+    "AC-EZD-2178-2",
+    "AC-EZD-2178-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2179",
+   "phase": 10,
+   "title": "Fix: tile box counts use the catalog item's coverage per box",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N6 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N6: read it first for the file:line evidence and the fix).",
+   "spec_files": [
+    "spec/sections/09i-takeoff.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2179-1",
+    "AC-EZD-2179-2",
+    "AC-EZD-2179-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2180",
+   "phase": 10,
+   "title": "Fix: a member with Upload references can upload a new version of a reference DXF, and reference.uploaded is written",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N7, N10 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N7, N10: read it first for the file:line evidence and the fix). N10 is the reference.uploaded event, never written.",
+   "spec_files": [
+    "spec/sections/08-import-and-export.md",
+    "spec/sections/07-hooks-events-and-integrations.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2180-1",
+    "AC-EZD-2180-2",
+    "AC-EZD-2180-3",
+    "AC-EZD-2180-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2181",
+   "phase": 10,
+   "title": "Fix: small spec gaps: the checklist load calc row names the real panel sheet, client sends after Rev 0 read Rev N, and the N15 detail and duct items",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N8, N9, N15 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N8, N9, N15: read it first for the file:line evidence and the fix). N15 is the builders' left-out list in section 2 N15.",
+   "spec_files": [
+    "spec/sections/09h-sheets-and-revisions.md",
+    "spec/sections/06-workflows.md"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2181-1",
+    "AC-EZD-2181-2",
+    "AC-EZD-2181-3",
+    "AC-EZD-2181-4",
+    "AC-EZD-2181-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2182",
+   "phase": 10,
+   "title": "Fix: the uploader is told in the app when an import is ready to review",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N11 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N11: read it first for the file:line evidence and the fix). Decided by Claude under Josh's 2026-12-17 delegation, as the audit recommends.",
+   "spec_files": [
+    "spec/sections/07-hooks-events-and-integrations.md"
+   ],
+   "decisions": [
+    "spec/decisions/process.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2182-1",
+    "AC-EZD-2182-2",
+    "AC-EZD-2182-3",
+    "AC-EZD-2182-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2183",
+   "phase": 10,
+   "title": "Fix: the sheet rail's Pan, Keynote and Callout icons match the board",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N12 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N12: read it first for the file:line evidence and the fix). Decided by Claude under Josh's 2026-12-17 delegation, as the audit recommends.",
+   "spec_files": [
+    "spec/sections/09h-sheets-and-revisions.md"
+   ],
+   "decisions": [
+    "spec/decisions/process.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2183-1",
+    "AC-EZD-2183-2",
+    "AC-EZD-2183-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2184",
+   "phase": 10,
+   "title": "Fix: a backup older than twice its schedule shows an amber \"Older than its schedule\" pill",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N13 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N13: read it first for the file:line evidence and the fix). Decided by Claude under Josh's 2026-12-17 delegation, as the audit recommends.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [
+    "spec/decisions/process.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2184-1",
+    "AC-EZD-2184-2",
+    "AC-EZD-2184-3",
+    "AC-EZD-2184-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2185",
+   "phase": 10,
+   "title": "Fix: markup can be made offline and is sent through the existing outbox when the connection returns",
+   "depends_raw": "",
+   "spec_ref": "Spec readiness audit 2026-12-17 N14 (vault/plans/audit-spec-readiness-2026-12-17.md, section 2 N14: read it first for the file:line evidence and the fix). Decided by Claude under Josh's 2026-12-17 delegation, as the audit recommends.",
+   "spec_files": [
+    "spec/sections/06-workflows.md",
+    "spec/sections/11-non-functional-requirements.md"
+   ],
+   "decisions": [
+    "spec/decisions/process.md"
+   ],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2185-1",
+    "AC-EZD-2185-2",
+    "AC-EZD-2185-3"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2186",
+   "phase": 10,
+   "title": "Fix: the R1.0 Sheets screen unit tests wait for the finish read itself, not for five timer turns",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test audit 2026-12-17 T1 (vault/plans/audit-flaky-tests-2026-12-17.md: read its T1 section first for the failures, error text and likely cause; CI artifacts are summarised there). Failing test: app/src/lazy/sheets-screen/finish-renders-sheet.test.tsx:104 AC-EZD-1119-1.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2186-1",
+    "AC-EZD-2186-2",
+    "AC-EZD-2186-3",
+    "AC-EZD-2186-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2187",
+   "phase": 10,
+   "title": "Fix: text typed into the Assistant box is kept when the panel redraws, so the iPad preview test stops finding the box empty",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test audit 2026-12-17 T2 (vault/plans/audit-flaky-tests-2026-12-17.md: read its T2 section first for the failures, error text and likely cause; CI artifacts are summarised there). Failing test: app/e2e/assistant-preview.spec.ts:260 B4 @ipad.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2187-1",
+    "AC-EZD-2187-2",
+    "AC-EZD-2187-3",
+    "AC-EZD-2187-4",
+    "AC-EZD-2187-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2188",
+   "phase": 10,
+   "title": "Fix: the 5-second stall that fails the code-edition and field pack Layers browser tests together on the GitHub runner is found and removed",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test audit 2026-12-17 T3 (vault/plans/audit-flaky-tests-2026-12-17.md: read its T3 section first for the failures, error text and likely cause; CI artifacts are summarised there). Failing test: app/e2e/ezd-2118-code-edition-live.spec.ts:60 and app/e2e/ezd-2123-field-pack-dialogs.spec.ts:212 @desktop.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2188-1",
+    "AC-EZD-2188-2",
+    "AC-EZD-2188-3",
+    "AC-EZD-2188-4",
+    "AC-EZD-2188-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2189",
+   "phase": 10,
+   "title": "Fix: the Settings \"Loading\" screen-state cases slow the page's own read instead of holding the whole navigation",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test audit 2026-12-17 T4 (vault/plans/audit-flaky-tests-2026-12-17.md: read its T4 section first for the failures, error text and likely cause; CI artifacts are summarised there). Failing test: app/e2e/screen-states-projects-settings.spec.ts:1160 S15a/b/d Loading.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2189-1",
+    "AC-EZD-2189-2",
+    "AC-EZD-2189-3",
+    "AC-EZD-2189-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2190",
+   "phase": 10,
+   "title": "Fix: a second browser always learns that the edit lock was released, so the lock banner and toast tests stop failing",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test audit 2026-12-17 T5 (vault/plans/audit-flaky-tests-2026-12-17.md: read its T5 section first for the failures, error text and likely cause; CI artifacts are summarised there). Failing test: app/e2e/edit-lock.spec.ts E1, E3 and the S03 Locked / view-only and Request edit pending cases.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2190-1",
+    "AC-EZD-2190-2",
+    "AC-EZD-2190-3",
+    "AC-EZD-2190-4",
+    "AC-EZD-2190-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2191",
+   "phase": 10,
+   "title": "Fix: the engineer letter control shows when its upload is done, and the bearing wall test waits on that",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test audit 2026-12-17 T6 (vault/plans/audit-flaky-tests-2026-12-17.md: read its T6 section first for the failures, error text and likely cause; CI artifacts are summarised there). Failing test: app/e2e/bearing-wall.spec.ts:84 B1.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2191-1",
+    "AC-EZD-2191-2",
+    "AC-EZD-2191-3",
+    "AC-EZD-2191-4",
+    "AC-EZD-2191-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2192",
+   "phase": 10,
+   "title": "Fix: the file opened by View in AR stays valid after a model change until the next one is made",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test audit 2026-12-17 T7 (vault/plans/audit-flaky-tests-2026-12-17.md: read its T7 section first for the failures, error text and likely cause; CI artifacts are summarised there). Failing test: app/e2e/ar-view.spec.ts:137 @ipad.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2192-1",
+    "AC-EZD-2192-2",
+    "AC-EZD-2192-3",
+    "AC-EZD-2192-4",
+    "AC-EZD-2192-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2193",
+   "phase": 10,
+   "title": "Fix: the plan's Edit menu is fitted to the screen whenever its height changes, so no row falls below the bottom edge on an iPad",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test audit 2026-12-17 T8 (vault/plans/audit-flaky-tests-2026-12-17.md: read its T8 section first for the failures, error text and likely cause; CI artifacts are summarised there). Failing test: app/e2e/ezd-2003-ipad-touch-targets.spec.ts:765.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2193-1",
+    "AC-EZD-2193-2",
+    "AC-EZD-2193-3",
+    "AC-EZD-2193-4",
+    "AC-EZD-2193-5"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2194",
+   "phase": 10,
+   "title": "Fix: the linear-time check (EZD-142 T7) measures at steadier sizes over three sizes, with its bound of 8 kept",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test audit 2026-12-17 T9 (vault/plans/audit-flaky-tests-2026-12-17.md: read its T9 section first for the failures, error text and likely cause; CI artifacts are summarised there). Failing test: packages/geometry scrub-fingerprint.test.ts:95.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2194-1",
+    "AC-EZD-2194-2",
+    "AC-EZD-2194-3",
+    "AC-EZD-2194-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
+  },
+  {
+   "id": "EZD-2195",
+   "phase": 10,
+   "title": "Fix: the render preview \"no request\" test starts listening only after the screen's own photo list read has finished",
+   "depends_raw": "",
+   "spec_ref": "Flaky-test audit 2026-12-17 T10 (vault/plans/audit-flaky-tests-2026-12-17.md: read its T10 section first for the failures, error text and likely cause; CI artifacts are summarised there). Failing test: app/e2e/render-preview.spec.ts:92.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2195-1",
+    "AC-EZD-2195-2",
+    "AC-EZD-2195-3",
+    "AC-EZD-2195-4"
+   ],
+   "acs_source": "overwatch-audits-2026-12-17"
   }
  ],
  "recut_applied": "2026-10-20"
