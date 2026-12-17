@@ -6,6 +6,8 @@ Phase 0 passes on the local Supabase and the stub email provider. Only EZD-003 a
 
 ## Josh's to-do list (kept current by the orchestrator; newest status 2026-10-23)
 
+**2026-12-17:** Josh delegated every decision waiting on him to Claude (vault/spec/decisions/process.md). What stays here is only what needs his accounts, keys, money, devices or real job files.
+
 Every session that tells Josh he must do something adds it here, and ticks it off when he confirms it is done. The tables below are the full record.
 
 **Before the Phase 0 gate (the preview sign-in needs these)**
@@ -39,14 +41,14 @@ Every session that tells Josh he must do something adds it here, and ticks it of
 - [x] (done 2026-10-24 on your Windows machine, Q-0263; verdict go) Drawing-speed run on your Surface over the office network (EZD-027 spike; architecture checkpoint; Surface, not iPad, per Q-0053 and Q-0088). The orchestrator starts the test page and gives you the link; Phase 2 cannot start until it is done.
 
 **Later (not blocking now)**
-- [ ] Q-0237: payment provider, plans and prices for charging other companies (before phase 53).
-- [ ] Q-0089: storage limits (tabled).
+- [x] Q-0237: payment provider, plans and prices for charging other companies (before phase 53). Answered by Josh 2026-10-28 (Stripe; QUESTIONS-answered.md); ticked 2026-12-17.
+- [x] Q-0089: storage limits (tabled). Answered by Josh 2026-10-28 (QUESTIONS-answered.md); ticked 2026-12-17.
 - [ ] Accounts and keys: Claude API key, image-model API keys, Sentry, backup bucket at a second provider.
-- [ ] Terms of service text (EZD-1707 ships placeholder text until then).
+- [ ] Terms of service text (EZD-1707 ships placeholder text until then). Delegated to Claude 2026-12-17 for a draft; a lawyer's read before charging other companies is still Josh's.
 - [ ] Sample files: a real Polycam export (DXF + GLB), a vector PDF plan, a scanned PDF plan, a supplier kitchen PDF, 2–3 architect DXFs plus a later revision of one, a supplier 2020 sample, a few job photos.
 - [ ] A hand load calc for one house and a hand material count for one kitchen; a past kitchen's cabinet order; a real vendor cabinet line.
 - [ ] Render trial live run (5 room images, provider keys, spending cap); the GPU machine and model for the local render worker.
-- [ ] Each code rule checked against the adopted code text (Q-0001, EZD-1710).
+- [ ] Each code rule checked against the adopted code text (Q-0001, EZD-1710). Delegated to Claude 2026-12-17 (calc-auditor pass against the code text it can read); Josh's own spot check stays useful.
 - [ ] At launch (Q-0264): Vercel Production now uses the **dev** database (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_API_GATE_SECRET, SUPABASE_SECRET_KEY set to ezdraft-dev values on 2026-10-24) and "Auto-assign Custom Production Domains" is on, so each phase merge goes live. Before the first real release: replace those four with the production project values and decide whether auto-assign stays on.
 - [ ] Before-launch checklist (EZD-003 stays blocked until then). Josh 2026-10-21: "should be complete"; to verify at the next run (EZD-003 Step 6: T8 needs the first real release).
 
