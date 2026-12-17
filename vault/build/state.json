@@ -6205,6 +6205,19 @@
       "assessed": false,
       "attempt": 3,
       "tries": 3
+    },
+    "EZD-2175": {
+      "title": "Fix: the Sheets inspector has the Sheet size, Title block and Key rows the S13 board draws, and a set's sheet size can be changed",
+      "ts": "2026-12-17T20:56:26Z",
+      "reason": "builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry)",
+      "detail": "You've reached your Fable limit. Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
+      "branch": "t/EZD-2175",
+      "worktree": ".claude/worktrees/EZD-2175",
+      "for": "overwatch",
+      "assessment": "",
+      "assessed": false,
+      "attempt": 3,
+      "tries": 3
     }
   },
   "red_streak": 1,
@@ -6377,7 +6390,7 @@
     "EZD-2194": 3,
     "EZD-2195": 3,
     "EZD-2174": 3,
-    "EZD-2175": 2
+    "EZD-2175": 3
   },
   "retry_log": {
     "EZD-116": {
@@ -7223,9 +7236,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2175": {
-      "ts": "2026-12-17T20:55:46Z",
+      "ts": "2026-12-17T20:56:25Z",
       "reason": "builder made no commits",
-      "try": 2,
+      "try": 3,
       "model": "claude-fable-5-2"
     }
   },
