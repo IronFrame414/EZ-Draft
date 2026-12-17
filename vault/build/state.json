@@ -968,7 +968,8 @@
     "EZD-431",
     "EZD-2162",
     "EZD-2165",
-    "EZD-2186"
+    "EZD-2186",
+    "EZD-2188"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6094,6 +6095,14 @@
       "ts": "2026-12-17T16:36:20Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2188",
+      "title": "Fix: the 5-second stall that fails the code-edition and field pack Layers browser tests together on the GitHub runner is found and removed",
+      "commit": "2ae6e8f9e",
+      "ts": "2026-12-17T19:13:45Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7078,18 +7087,34 @@
         {
           "pgid": 43926,
           "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 10497,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 29515,
+          "boot": "2026-12-13T18:33:01Z"
         }
       ]
     },
-    "EZD-2188": {
-      "lane": 2,
-      "title": "Fix: the 5-second stall that fails the code-edition and field pack Layers browser tests together on the GitHub runner is found and removed",
-      "started": "2026-12-17T16:58:03Z",
-      "develop": "4933e4956",
+    "EZD-2164": {
+      "lane": 1,
+      "title": "Fix: a catalog item's files saved to one project are readable only by members who can see that project, not by every company member through Storage",
+      "started": "2026-12-17T17:23:58Z",
+      "develop": "05debb4c5",
       "model": "claude-fable-5-2",
       "groups": [
         {
-          "pgid": 39529,
+          "pgid": 90083,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 20372,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 84324,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
