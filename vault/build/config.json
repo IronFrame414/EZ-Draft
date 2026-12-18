@@ -299,6 +299,7 @@
     "EZD-2195",
     "EZD-2174",
     "EZD-2175",
+    "EZD-2196",
     "EZD-2176",
     "EZD-2177",
     "EZD-2178",
@@ -329,7 +330,10 @@
   "shared_files_note": "EZD-1941 (audit 2026-11-23 W2): docs/architecture.md and database.types.ts merge at the end like en.ts and es.ts; the loop regenerates database.types.ts after merging develop (never hand-merged) and sets a ticket aside if the committed file differs from the regenerated one.",
   "footprint_lookahead": 20,
   "max_phase": 58,
-  "lanes": [1, 2],
+  "lanes": [
+    1,
+    2
+  ],
   "lanes_note": "Josh 2026-11-17: 3 lanes; the multi-lane trial ends Thursday 2026-11-19 06:00 ET, then compare tickets per hour against 1 lane (Nov 13) 2026-11-20: lanes 1-3 instead of 0-2 (still 3 lanes): lane 0 serves e2e on port 3000, which Josh's command-center app uses. 2026-11-27 Josh (chat: \"4th lane plus audits\"): lane 4 added after EZD-2001; heavy_slots stays 2; drop back to [1,2,3] on low memory or a reset. 2026-12-12 Josh (chat: \"Yes, 2 lanes\"): lanes [1,2] until the flaky-test fixes (EZD-2149..2154, 2089, 2095) merge, because load near 32 made unrelated tests fail; then back to [1,2,3,4]. 2026-12-13 07:00Z: flaky-test fixes EZD-2149..2154, 2089 and 2095 all merged; back to [1,2,3,4] as Josh set. 2026-12-13 20:40Z Josh (chat: \"computer is running at 100%. move down to 3 lanes. resume build\"): lanes [1,2,3]; the ticket on lane 4 finishes, no new starts there. 2026-12-18 10:25Z Josh (chat: \"Yes, 2 lanes\", Mac laggy at load 8): lanes [1,2]; the ticket on lane 3 finishes, no new starts there.",
   "heavy_slots": 1,
   "heavy_slots_note": "Josh 2026-11-20: two lanes may run the build/scripts-tests/e2e stretch at once (was 1). Watch vault/build/heartbeat.jsonl for low memory or a reset; set back to 1 if either appears. Set back to 1 by the loop after a Mac reset (2026-12-13T11:13:34Z).",
