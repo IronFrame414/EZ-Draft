@@ -65,10 +65,30 @@ export function takeoffSettingsFrom(read: (key: string) => unknown): TakeoffAllS
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
+// EZD-2179: SF per box by catalog item (lower-case id) from the items' install specs; values that are not numbers
+// above 0 are left out, so those items use the Defaults coverage.
+export function tileBoxSqFtByItemOf(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!isRecord(v)) return out;
+  for (const [id, sf] of Object.entries(v)) {
+    const n = num(sf);
+    if (n !== null && n > 0) out[id.toLowerCase()] = n;
+  }
+  return out;
+}
+
 function readSettings(v: unknown): TakeoffAllSettings {
   if (!isRecord(v) || !isRecord(v.waste) || !isRecord(v.pattern)) throw new Error('takeoff_input');
   const waste = v.waste;
   const pattern = v.pattern;
+  return { ...readDefaults(v, waste, pattern), tileBoxSqFtByItem: tileBoxSqFtByItemOf(v.tileBoxSqFtByItem) };
+}
+
+function readDefaults(
+  v: Record<string, unknown>,
+  waste: Record<string, unknown>,
+  pattern: Record<string, unknown>,
+): TakeoffAllSettings {
   return takeoffSettingsFrom((key) => {
     if (key === 'waste_countertop') return v.countertopWaste;
     if (key === 'wire_slack') return v.wireSlack;

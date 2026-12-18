@@ -7,7 +7,8 @@
 // read, 200 `{ items, library: { name, sharedWith }, recentlyAddedWindow }`; each item adds sku, lead time,
 // created date, Standard spec, thumbnail and its project, plus `sellPrice` only with See sell prices.
 // EZD-1602 (vault/build/assumptions/EZD-1602.md Settled "Pointers owed to EZD-1602"): `?view=specs` is the plan's read
-// of the items' install specs, 200 `{ specs: { [itemId]: { cutout?, volts?, amps? } } }`; no money.
+// of the items' install specs, 200 `{ specs: { [itemId]: { cutout?, volts?, amps?, boxCoverage? } } }`; no money
+// (EZD-2179: boxCoverage, a tile item's SF per box, read by the takeoff).
 // EZD-1606 (S09 Decision 5; AC-EZD-1606-1 "An item saved with the box off appears only in this project"): the plain
 // list holds the company library and, with `?project=<id>`, that project's own items; never another project's.
 // (EZD-1607: an item deleted from the catalog stays in the plain list as `deleted: true`, so objects already using it
@@ -119,6 +120,8 @@ const itemSchema = z.strictObject({
     cutout: span.optional(),
     volts: z.union([z.literal(120), z.literal(240)]).optional(),
     amps: z.number().positive().finite().optional(),
+    // EZD-2179: a tile item's coverage per box, SF.
+    boxCoverage: z.number().positive().max(1000).finite().optional(),
     gas: z.boolean().optional(),
     water: z.boolean().optional(),
     drain: z.boolean().optional(),

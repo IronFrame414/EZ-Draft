@@ -36,6 +36,8 @@ export const TEXT_FIELDS = [
   'allowanceCategory',
   'sourceUrl',
   'amps',
+  // EZD-2179: a tile item's coverage per box, SF (09i Floor tile).
+  'boxCoverage',
 ] as const;
 export type TextField = (typeof TEXT_FIELDS)[number];
 
@@ -267,7 +269,14 @@ export function leadDays(text: string): number | null {
   return null;
 }
 
-export type FieldProblem = 'length' | 'money' | 'markup' | 'amps';
+/** EZD-2179: coverage per box in SF, above 0 and up to 1,000, or null. */
+export const BOX_COVERAGE_MAX_SQ_FT = 1000;
+export function parseBoxCoverage(text: string): number | null {
+  const n = parseAmps(text.replace(/,/g, ''));
+  return n !== null && n <= BOX_COVERAGE_MAX_SQ_FT ? n : null;
+}
+
+export type FieldProblem = 'length' | 'money' | 'markup' | 'amps' | 'coverage';
 
 /** Why a typed value cannot be saved, or null. Empty is fine (only Name and Category are required). */
 export function fieldProblem(draft: FieldDraft, field: TextField): FieldProblem | null {
@@ -285,6 +294,8 @@ export function fieldProblem(draft: FieldDraft, field: TextField): FieldProblem 
       return parseMarkup(v) === null ? 'markup' : null;
     case 'amps':
       return parseAmps(v) === null ? 'amps' : null;
+    case 'boxCoverage':
+      return parseBoxCoverage(v) === null ? 'coverage' : null;
     default:
       return null;
   }
@@ -304,12 +315,18 @@ export function hasApplianceRows(category: ItemCategory | null, subcategory: str
   return category === 'plumbing_fixtures' && FIXTURE_KIND_SET.has(subcategory.trim());
 }
 
+// EZD-2179: the Coverage per box row is on Tile items only.
+export function hasTileRows(category: ItemCategory | null): boolean {
+  return category === 'tile';
+}
+
 // The fields a member can see and so can save.
 function shownFields(draft: FieldDraft, money: MoneyView): TextField[] {
   return TEXT_FIELDS.filter((f) => {
     if (f === 'price') return money.cost;
     if (f === 'markup') return money.sell;
     if (f === 'amps') return hasApplianceRows(draft.category, draft.values.subcategory);
+    if (f === 'boxCoverage') return hasTileRows(draft.category);
     return true;
   });
 }
@@ -329,6 +346,8 @@ export type InstallSpecs = {
   cutout?: { width: number | null; depth: number | null };
   volts?: 120 | 240;
   amps?: number;
+  // EZD-2179: a tile item's SF per box.
+  boxCoverage?: number;
   gas?: boolean;
   water?: boolean;
   drain?: boolean;
@@ -382,6 +401,10 @@ export function newItem(
     const amps = parseAmps(v.amps);
     if (amps !== null) specs.amps = amps;
     for (const u of UTILITIES) specs[u] = draft.utilities[u];
+  }
+  if (hasTileRows(draft.category)) {
+    const coverage = parseBoxCoverage(v.boxCoverage);
+    if (coverage !== null) specs.boxCoverage = coverage;
   }
   const item: NewCatalogItem = {
     readId: draft.readId,
@@ -455,6 +478,7 @@ export function detailDraft(item: ItemDetail): FieldDraft {
     allowanceCategory: item.allowanceCategory ?? '',
     sourceUrl: item.sourceUrl ?? '',
     amps: typeof specs.amps === 'number' ? String(specs.amps) : '',
+    boxCoverage: typeof specs.boxCoverage === 'number' ? String(specs.boxCoverage) : '',
   };
   const draft: FieldDraft = {
     readId: item.id,

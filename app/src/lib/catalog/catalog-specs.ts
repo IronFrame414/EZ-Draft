@@ -11,6 +11,8 @@ export type CatalogSpec = {
   cutout?: { width: number | null; depth: number | null };
   volts?: 120 | 240;
   amps?: number;
+  /** EZD-2179: a tile item's SF per box (09i Floor tile "the catalog item's coverage per box"). */
+  boxCoverage?: number;
 };
 export type CatalogSpecs = Readonly<Record<string, CatalogSpec>>;
 
@@ -31,6 +33,7 @@ export function catalogSpecOf(raw: unknown): CatalogSpec | null {
   }
   if (o.volts === 120 || o.volts === 240) out.volts = o.volts;
   if (finitePos(o.amps)) out.amps = o.amps;
+  if (finitePos(o.boxCoverage)) out.boxCoverage = o.boxCoverage;
   return Object.keys(out).length === 0 ? null : out;
 }
 
@@ -54,6 +57,13 @@ export function catalogRatings(specs: CatalogSpecs): Record<string, number> {
   for (const [id, s] of Object.entries(specs)) {
     if (s.volts !== undefined && s.amps !== undefined) out[catalogRatingKey(id)] = s.volts * s.amps;
   }
+  return out;
+}
+
+/** EZD-2179: SF per box of each item that has one, by lower-case id, for the takeoff's tile box counts. */
+export function tileBoxCoverage(specs: CatalogSpecs): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, s] of Object.entries(specs)) if (s.boxCoverage !== undefined) out[lower(id)] = s.boxCoverage;
   return out;
 }
 

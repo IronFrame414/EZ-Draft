@@ -6,11 +6,13 @@
 // EZD-723 (board S13Sheets): the Output row (OutputSettings) between the checklist and the revision log.
 // EZD-724: `canEdit` (Edit model, plus the edit lock) shows Dismiss on "All dimensions typed".
 // EZD-718: and the note line under the revision log's draft row.
+// EZD-2175 (board S13Sheets; audit 2026-12-17 N2): the Sheet size, Title block and Key rows (SheetSettings) above Output.
 import type { ReactElement } from 'react';
 import { IssueButton } from './IssueButton';
 import { IssueChecklistView } from './IssueChecklist';
 import { OutputSettings } from './OutputSettings';
 import { RevisionLog } from './RevisionLog';
+import { SheetSettings } from './SheetSettings';
 import type { SheetsScreen } from './sheets-screen-store';
 import styles from './SheetsScreen.module.css';
 
@@ -25,6 +27,7 @@ export function SheetsInspector({ screen, reviewing, onReview, canEdit = false }
   return (
     <aside className={styles.inspector} data-testid="sheets-inspector">
       <IssueChecklistView screen={screen} reviewing={reviewing} onReview={onReview} canEdit={canEdit} />
+      <SheetSettings screen={screen} canEdit={canEdit} />
       <OutputSettings screen={screen} />
       <RevisionLog screen={screen} canEdit={canEdit} />
       <IssueButton screen={screen} />

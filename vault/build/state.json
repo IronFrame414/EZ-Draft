@@ -981,7 +981,9 @@
     "EZD-2195",
     "EZD-2194",
     "EZD-2178",
-    "EZD-2174"
+    "EZD-2174",
+    "EZD-2179",
+    "EZD-2175"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6211,6 +6213,22 @@
       "ts": "2026-12-18T10:02:39Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2179",
+      "title": "Fix: tile box counts use the catalog item's coverage per box",
+      "commit": "6d3675a3f",
+      "ts": "2026-12-18T12:31:29Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2175",
+      "title": "Fix: the Sheets inspector has the Sheet size, Title block and Key rows the S13 board draws, and a set's sheet size can be changed",
+      "commit": "a6e871f90",
+      "ts": "2026-12-18T13:19:45Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -6389,7 +6407,8 @@
     "EZD-2177": 3,
     "EZD-2178": 3,
     "EZD-2180": 1,
-    "EZD-2189": 1
+    "EZD-2189": 1,
+    "EZD-2182": 1
   },
   "retry_log": {
     "EZD-116": {
@@ -7269,52 +7288,15 @@
       "reason": "check still red after 2 fix rounds",
       "try": 1,
       "model": "claude-fable-5-2"
-    }
-  },
-  "running": {
-    "EZD-2182": {
-      "lane": 3,
-      "title": "Fix: the uploader is told in the app when an import is ready to review",
-      "started": "2026-12-18T07:39:00Z",
-      "develop": "bb8b9cce6",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 64835,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 31512,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 22248,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 22270,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
     },
-    "EZD-2179": {
-      "lane": 1,
-      "title": "Fix: tile box counts use the catalog item's coverage per box",
-      "started": "2026-12-18T08:41:16Z",
-      "develop": "f9d56f8a3",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 53238,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 99465,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
+    "EZD-2182": {
+      "ts": "2026-12-18T12:32:13Z",
+      "reason": "develop kept moving: 3 merge rounds",
+      "try": 1,
+      "model": "claude-opus-5-5"
     }
   },
+  "running": {},
   "advisories_checked_at": "2026-12-18T08:32:02Z",
   "hold": {},
   "perf_trend_at": "2026-12-17T16:36:33Z",

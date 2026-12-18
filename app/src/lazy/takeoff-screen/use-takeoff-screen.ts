@@ -10,9 +10,12 @@
 // - The sent versions for the source picker (the Versions list, EZD-122); they need a connection.
 // - With See company costs only: each catalog item's unit cost, the project's price snapshot (EZD-1608) first, else
 //   the catalog's (both routes already leave money out for members without the switch).
+// - EZD-2179: the catalog items' coverage per box (GET /api/catalog?view=specs, the page's one copy), so a tile line
+//   whose finish item has one divides by it; the takeoff runs again when the specs arrive.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createWorkerPool, type WorkerPool } from '../../editor/workers/worker-pool';
 import type { FeatureReady } from '../../editor/features/types';
+import { sharedCatalogSpecs, tileBoxCoverage } from '../../lib/catalog/catalog-specs';
 import { fetchVersions, type VersionRow } from '../../lib/versions/versions';
 import { viewLinesOf, type TakeoffViewLine } from '../../lib/takeoff/takeoff-lines';
 import type { TakeoffUi, TakeoffUiState } from '../../lib/takeoff/takeoff-ui';
@@ -70,7 +73,10 @@ function useLiveTakeoff(ui: TakeoffUi, ready: FeatureReady, on: boolean): void {
         .then((job) =>
           runIn(job, {
             objects: storedObjects(ready),
-            settings: job.takeoffSettingsFrom((key) => defaults.get()[key]),
+            settings: {
+              ...job.takeoffSettingsFrom((key) => defaults.get()[key]),
+              tileBoxSqFtByItem: tileBoxCoverage(sharedCatalogSpecs.get()),
+            },
           }),
         )
         .then(
@@ -97,11 +103,14 @@ function useLiveTakeoff(ui: TakeoffUi, ready: FeatureReady, on: boolean): void {
     compute();
     const offStore = store.subscribe(later);
     const offDefaults = defaults.subscribe(later);
+    const offSpecs = sharedCatalogSpecs.subscribe(later);
+    void sharedCatalogSpecs.load();
     return () => {
       live = false;
       if (timer !== null) clearTimeout(timer);
       offStore();
       offDefaults();
+      offSpecs();
     };
   }, [ui, ready, on]);
 }

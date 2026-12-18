@@ -115,6 +115,8 @@ const editSchema = z
       cutout: span.optional(),
       volts: z.union([z.literal(120), z.literal(240)]).optional(),
       amps: z.number().positive().finite().optional(),
+      // EZD-2179: a tile item's coverage per box, SF.
+      boxCoverage: z.number().positive().max(1000).finite().optional(),
       gas: z.boolean().optional(),
       water: z.boolean().optional(),
       drain: z.boolean().optional(),

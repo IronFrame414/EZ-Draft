@@ -17,6 +17,7 @@ import {
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
+import { CAPTURE_TIMEOUT_MS } from '../src/lib/thumbnail/thumbnail';
 import { open3dTab, SCENE_3D_FRAME_TIMEOUT_MS } from './helpers/scene-3d';
 import { readScene3dOver } from './helpers/scene-3d-read';
 import { expectEditorReady } from '../test-harness/e2e/editor-ready';
@@ -64,8 +65,8 @@ async function expectLocked(page: Page) {
   await expect(tid(page, 'render-step-angle')).toHaveAttribute('aria-current', 'step');
 }
 
-async function expectUnlocked(page: Page, name: string) {
-  await expect(tid(page, 'render-step-style')).not.toHaveAttribute('aria-disabled', 'true');
+async function expectUnlocked(page: Page, name: string, timeout?: number) {
+  await expect(tid(page, 'render-step-style')).not.toHaveAttribute('aria-disabled', 'true', { timeout });
   await expect(tid(page, 'render-step-style')).toHaveAttribute('aria-current', 'step');
   await expect(tid(page, 'render-step-generate')).toHaveAttribute('data-state', 'open');
   await expect(tid(page, 'render-step-angle-name')).toHaveText(`· ${name}`);
@@ -129,6 +130,13 @@ async function heicShowsAsBefore(page: Page, signInAs: SignIn) {
   expect(size).toBeLessThanOrEqual(2048);
 }
 
+// A camera press (Use this angle, Current 3D camera: Use) sets the angle once stillOf() has the next drawn frame, or
+// once the frame capture gives up after CAPTURE_TIMEOUT_MS (2 s) and the angle is set with no still (RenderSetup.tsx,
+// frame-capture.ts). On a loaded lane gate that timer and the frame run late, and Step 2 stayed locked past the
+// default 5 s (vault/plans/EZD-1211.md Attempt 2; EZD-2175 gate). The check waits for the capture's own limit plus two
+// frame limits (12 s): the step must still unlock, only later.
+const CAMERA_PRESS_TIMEOUT_MS = CAPTURE_TIMEOUT_MS + SCENE_3D_FRAME_TIMEOUT_MS * 2;
+
 async function orbitThenUse(page: Page, signInAs: SignIn) {
   await openP1(page, signInAs);
   await openRender(page);
@@ -151,7 +159,7 @@ async function orbitThenUse(page: Page, signInAs: SignIn) {
   });
   expect(frames, 'frames drawn of the Model view').toBeGreaterThan(0);
   await use.click();
-  await expectUnlocked(page, 'Model view');
+  await expectUnlocked(page, 'Model view', CAMERA_PRESS_TIMEOUT_MS);
   await expect(tid(page, 'render-model-view')).toHaveAttribute('aria-pressed', 'false');
 
   await open3dTab(page);
@@ -162,7 +170,7 @@ async function orbitThenUse(page: Page, signInAs: SignIn) {
   // wait out): orbit, with the 50° field of view the saved-view rows show (saved-views.spec.ts).
   await expect(tid(page, 'render-current-camera')).toContainText('orbit · 50°');
   await current.click();
-  await expectUnlocked(page, 'Current 3D camera');
+  await expectUnlocked(page, 'Current 3D camera', CAMERA_PRESS_TIMEOUT_MS);
 }
 
 test.describe('EZD-1106 Render Step 1: angle', () => {

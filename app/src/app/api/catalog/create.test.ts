@@ -300,4 +300,23 @@ describe('EZD-1606 POST /api/catalog', () => {
     expect(by.get('Sell faucet')!.price).toBeNull();
     expect(by.get('Plain faucet')).toMatchObject({ unit_cost: null, markup_pct: null, sell_price: null, price: null });
   });
+
+  // EZD-2179 (09i Floor tile "the catalog item's coverage per box"): a Tile item saves its coverage per box in
+  // install_specs; a value that is not SF above 0 and up to 1,000 is refused.
+  it('EZD-2179: a tile item saves its coverage per box; 0 and over 1,000 SF are refused', async () => {
+    const read = await readOf(ids.editor);
+    as('editor');
+    const tile = (name: string, boxCoverage: number) => ({
+      projectId: p1,
+      library: true,
+      item: { ...itemOf(read, name), category: 'tile', subcategory: null, installSpecs: { boxCoverage } },
+    });
+    expect((await post(tile('Zero tile', 0))).status).toBe(400);
+    expect((await post(tile('Huge tile', 1001))).status).toBe(400);
+    const saved = await post(tile('Porcelain 12 x 24', 15.5));
+    expect(saved.status).toBe(201);
+    const [row] = await harnessSql()<{ install_specs: unknown }[]>`
+      select install_specs from public.catalog_item where id = ${(saved.json.item as Item).id}::uuid`;
+    expect(row!.install_specs).toEqual({ boxCoverage: 15.5 });
+  });
 });

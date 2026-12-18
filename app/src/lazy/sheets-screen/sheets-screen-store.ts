@@ -423,6 +423,10 @@ export type SheetsScreen = {
   // was changed. Rail: Viewport brings the left panel's viewport tool into view.
   keyPlacement(): KeyPlacement;
   setKeyPlacement(placement: KeyPlacement): boolean;
+  // EZD-2175 (S13 Controls "Sheet size toggle 24x36 / 11x17 | Inspector | Sets PDF sheet size"; 03d sheet_set "the
+  // permit set is always 24x36"): writes the open set's size (Edit model, plus the lock). The set's sheets are laid out
+  // again at the new size (continuation sheets, the drawing). False when nothing was changed, or 11x17 on the permit set.
+  setSheetSize(size: SheetSize): boolean;
   startViewportTool(): void;
   // One note on the open sheet; false when nothing was placed.
   placeAnnotation(input: AnnotationInput): boolean;
@@ -540,11 +544,26 @@ export function createSheetsScreen(
     if (factsOf === null || factsOf.objects !== objects) factsOf = { objects, facts: tradeFacts(factObjectsOf(objects)) };
     return factsOf.facts;
   };
+  // EZD-2175: each set's size as the live model holds it (the loaded set's while there is no model), so a size
+  // written from the inspector lays the set out again before it is saved.
+  let sizesOf: { objects: Objects; sizes: Partial<Record<SheetSetKind, SheetSize | null>> } | null = null;
+  const liveSize = (s: SheetSetSummary): SheetSize => {
+    if (source === null) return s.size;
+    const objects = source.getState().objects;
+    if (sizesOf === null || sizesOf.objects !== objects) sizesOf = { objects, sizes: {} };
+    let size = sizesOf.sizes[s.kind];
+    if (size === undefined) {
+      size = liveSheetSet(objects, s.kind)?.data.size ?? null;
+      sizesOf.sizes[s.kind] = size;
+    }
+    return size ?? s.size;
+  };
   const withFloors = (sets: SheetSetSummary[], floors: SheetFloor[]) => {
     const rows = scheduleRows();
     const pieces = countertopPieces();
     const facts = liveTradeFacts();
-    return sets.map((s) => {
+    return sets.map((loadedSet) => {
+      const s = { ...loadedSet, size: liveSize(loadedSet) };
       const floored = withFloorSheets(s.sheets, floors);
       // With no model the server's trade sheets stay.
       const sheets = facts === null ? floored : withTradeSheets(floored, s.kind, facts, floors);
@@ -574,6 +593,7 @@ export function createSheetsScreen(
     const finish = finishView();
     const key = JSON.stringify([
       floors,
+      loaded.map((s) => liveSize(s)),
       scheduleRows(),
       countertopPieces(),
       liveTradeFacts(),
@@ -1376,6 +1396,22 @@ export function createSheetsScreen(
         source.getState().objects,
         set,
         (data) => (data.keyPlacement === placement ? null : { ...data, keyPlacement: placement }),
+        newId,
+      );
+      if (c === null) return false;
+      source.applyEdit([c]);
+      refresh();
+      update({});
+      return true;
+    },
+    setSheetSize(size) {
+      const set = setOf(state.kind);
+      if (source?.applyEdit === undefined || set === null || state.load !== 'ready') return false;
+      if (set.kind === 'permit' && size !== '24x36') return false;
+      const c = setDataChange(
+        source.getState().objects,
+        set,
+        (data) => (data.size === size ? null : { ...data, size }),
         newId,
       );
       if (c === null) return false;
