@@ -33,6 +33,11 @@
 // vault/build/assumptions/EZD-2155.md): with no run on the floor the see-through screen starts one. A library row let
 // go by a wall on the plan under it makes a run on that wall with that box; a click on a wall selects it, and Auto-fill
 // run fills the selected wall, shown for confirmation as for a run. Both need Edit model and the lock.
+// EZD-2178 (S04 Controls "Right-click box | Context menu: Swap box, Duplicate, Delete, Save as group", "Tab: Saved |
+// ... drag to place a copy | Copy is independent of the library version"; audit 2026-12-17 N5; AC-EZD-2178-1;
+// vault/build/assumptions/EZD-2178.md): the box menu's Save as group opens the Plan editor's Save as group dialog for
+// the menu's boxes (cabinet-groups.ts), stored in the company's saved groups; a saved group let go on the drawing is
+// placed as a copy at the drop (one undo step), or starts a run on the wall it is let go by on the empty screen.
 import {
   useCallback,
   useEffect,
@@ -49,6 +54,7 @@ import {
 import { useStore } from 'zustand';
 import { Icon } from '../../components/icon/Icon';
 import {
+  CABINET_BASE_DEPTH,
   cabinetEdgeSteps,
   cabinetSteppedWidth,
   parseLength,
@@ -114,19 +120,34 @@ import {
   cabinetStartAutoFillChanges,
   cabinetStartDropChanges,
   cabinetStartSelectedWall,
+  cabinetStartRunAt,
   cabinetStartWallAt,
   type CabinetPlanTarget,
 } from '../../editor/cabinets/cabinet-start';
 import {
-  LIBRARY_DRAG_TYPE,
   libraryItemFor,
   libraryRow,
   libraryTrim,
   libraryWidthOk,
   libraryWidths,
-  readLibraryDrag,
-  type LibraryDrag,
 } from '../../editor/cabinets/cabinet-library';
+import {
+  cabinetGroupPayload,
+  cabinetGroupPlaceChanges,
+  cabinetGroupSaves,
+  cabinetGroupWidth,
+  isCabinetDragOver,
+  readCabinetDrag,
+  type CabinetDrag,
+} from './cabinet-groups';
+import type { SavedGroupPayload } from '../../editor/edit/arrange-changes';
+import type { MessageKey } from '../../server/messages/catalog';
+import { editMenuModule } from '../../editor/shared/edit-menu-module';
+import { lazyPart } from '../../editor/shared/lazy-part';
+
+// EZD-2178: the Plan editor's Save as group dialog, from the edit menus' lazy module (11 rule 7).
+const LazySaveGroupDialog = lazyPart(editMenuModule, 'SaveGroupDialog');
+type SaveGroupResult = { ok: true } | { ok: false; messageKey: MessageKey };
 import { startLongPress } from '../../a11y/long-press';
 import { CONTEXT_MENU_PX, LONG_PRESS_MS } from '../../editor/plan/input';
 import { isInsideInlineDialog } from '../../a11y/InlineDialog';
@@ -154,6 +175,8 @@ export type CabinetRunViewProps = {
   projectId?: string;
   // EZD-2155: the plan under the empty screen (where a drop lands, the selected wall); without it no run is started.
   planTarget?: CabinetPlanTarget;
+  // EZD-2178: Save as group's save; POST /api/saved-groups by default, tests pass their own.
+  saveGroup?: (name: string, payload: SavedGroupPayload) => Promise<SaveGroupResult>;
 };
 
 const NO_IDS: readonly string[] = [];
@@ -240,6 +263,7 @@ export function CabinetRunView({
   tileDefaults = null,
   projectId,
   planTarget,
+  saveGroup,
 }: CabinetRunViewProps): ReactElement {
   const t = useT();
   const selStore = useCabinetSelectionStore(selectionStore);
@@ -264,6 +288,9 @@ export function CabinetRunView({
   const [drag, setDrag] = useState<Drag | null>(null);
   const [entry, setEntry] = useState<CabinetEntry | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
+  // EZD-2178: the group Save as group is naming, and the line said after a save or a refused placing.
+  const [saving, setSaving] = useState<SavedGroupPayload | null>(null);
+  const [notice, setNotice] = useState<MessageKey | null>(null);
   // EZD-2155: the plan's selection (the wall Auto-fill fills on the empty screen), and whether Auto-fill was pressed
   // with no wall selected.
   const planIds = useStoreValue(planTarget, selectedIdsOf, NO_IDS);
@@ -481,13 +508,21 @@ export function CabinetRunView({
   // run | Width set by typing in the dimension bar on drop"): a row dropped on the drawing is placed where it was let
   // go (one undo step), selected, and its width is offered to type when the row has more than one; a trim is added
   // along its row of the run.
-  const libraryDrop: ((d: LibraryDrag, x: number) => void) | undefined =
+  const libraryDrop: ((d: CabinetDrag, x: number) => void) | undefined =
     !canEdit || view === null || fill !== null
       ? undefined
       : (d, x) => {
-          const id = (newId ?? (() => crypto.randomUUID()))();
           setMenu(null);
           setDrag(null);
+          setNotice(null);
+          if (d.kind === 'group') {
+            // EZD-2178: a copy of the saved group at the drop, its own objects (new ids), selected.
+            const r = cabinetGroupPlaceChanges(view, d.payload, x, newId ?? (() => crypto.randomUUID()));
+            if (apply(r.changes).length > 0) send({ type: 'set', ids: r.ids });
+            else setNotice('office.saved_groups.place_failed');
+            return;
+          }
+          const id = (newId ?? (() => crypto.randomUUID()))();
           if (d.kind === 'trim') {
             const trim = libraryTrim(d.trim);
             if (trim !== null) apply(cabinetTrimChanges(view, parsed, trim, id));
@@ -531,6 +566,26 @@ export function CabinetRunView({
             },
             // A row let go within its own depth of a wall stands against that wall; a trim needs a run to run along.
             onDrop: (d, clientX, clientY) => {
+              if (d.kind === 'group') {
+                // EZD-2178: a saved group let go by a wall starts a run there holding a copy of the group.
+                const at = planTarget.pointAt(clientX, clientY);
+                if (at === null) return;
+                const groupRows = cabinetGroupWidth(d.payload);
+                const depth = CABINET_BASE_DEPTH;
+                const wallId = cabinetStartWallAt(parsed, floorId, at, depth + captureIn());
+                const run =
+                  wallId === null
+                    ? null
+                    : cabinetStartRunAt(parsed, { wallId, at, width: groupRows, runId: nextId(), name: name() });
+                const v = run === null ? null : cabinetView([...parsed, run], run.data.level, run.id);
+                if (v === null) return;
+                const r = cabinetGroupPlaceChanges(v, d.payload, 0, nextId);
+                if (apply(r.changes).length === 0) return;
+                setNeedWall(false);
+                planTarget.select([]);
+                send({ type: 'set', ids: r.ids });
+                return;
+              }
               if (d.kind !== 'row') return;
               const row = libraryRow(d.key);
               const at = planTarget.pointAt(clientX, clientY);
@@ -583,7 +638,21 @@ export function CabinetRunView({
   const menuIds =
     menu === null ? [] : isCabinetSelected(selection, menu.id) ? selection.ids : [menu.id];
   return (
+    <>
+    {saving !== null && canEdit ? (
+      <LazySaveGroupDialog
+        payload={saving}
+        save={saveGroup}
+        onClose={() => setSaving(null)}
+        onSaved={() => {
+          setSaving(null);
+          setNotice('office.saved_groups.saved');
+          cabinetGroupSaves.set(cabinetGroupSaves.get() + 1);
+        }}
+      />
+    ) : null}
     <CabinetRunScreen
+      notice={notice}
       view={shown}
       start={start}
       fitTolerance={fitTolerance}
@@ -593,7 +662,10 @@ export function CabinetRunView({
       tileSignoff={tileSignoff}
       selection={selection}
       onInput={(i) => {
-        if (i.type === 'click') setMenu(null);
+        if (i.type === 'click') {
+          setMenu(null);
+          setNotice(null);
+        }
         send(i);
       }}
       edit={edit}
@@ -616,6 +688,11 @@ export function CabinetRunView({
                 setMenu(null);
                 duplicate(menuIds);
               },
+              onSaveGroup: () => {
+                setMenu(null);
+                const payload = view === null ? null : cabinetGroupPayload(view, parsed, menuIds);
+                if (payload !== null) setSaving(payload);
+              },
               onDelete: () => {
                 setMenu(null);
                 if (view !== null && apply(cabinetDeleteChanges(view, menuIds)).length > 0) {
@@ -626,6 +703,7 @@ export function CabinetRunView({
           : null
       }
     />
+    </>
   );
 }
 
@@ -677,7 +755,7 @@ export type CabinetStartHandlers = {
   needWall: boolean;
   // A click: selects the wall under it on the plan (none there clears the selection).
   onClick(clientX: number, clientY: number): void;
-  onDrop(d: LibraryDrag, clientX: number, clientY: number): void;
+  onDrop(d: CabinetDrag, clientX: number, clientY: number): void;
   autoFill(): void;
 };
 
@@ -694,6 +772,8 @@ export type CabinetMenuProps = {
   // EZD-406: opens the box inspector's Swap box list for the box under the pointer.
   onSwap?: () => void;
   onDuplicate(): void;
+  // EZD-2178: opens Save as group for the menu's boxes.
+  onSaveGroup?: () => void;
   onDelete(): void;
 };
 
@@ -717,7 +797,9 @@ export type CabinetRunScreenProps = {
   autoFill?: CabinetAutoFillHandlers;
   // EZD-403: a library row or trim dropped on the drawing at `x` inches along the run; absent without Edit model and
   // the lock.
-  onLibraryDrop?: (d: LibraryDrag, x: number) => void;
+  onLibraryDrop?: (d: CabinetDrag, x: number) => void;
+  // EZD-2178: the line said after Save as group saved, or when a saved group could not be placed.
+  notice?: MessageKey | null;
   // EZD-2035: the Detail callout tool's section line and the elevation's section callouts (ElevationSection.tsx).
   section?: CabinetSectionProps;
   // EZD-2155: starts the first run from the empty screen.
@@ -797,6 +879,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
     onLibraryDrop,
     section,
     start,
+    notice = null,
   } = props;
   const t = useT();
   const sectionRef = useRef<HTMLElement>(null);
@@ -814,7 +897,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
           start === undefined
             ? undefined
             : (e) => {
-                if (!e.dataTransfer.types.includes(LIBRARY_DRAG_TYPE)) return;
+                if (!isCabinetDragOver(e.dataTransfer.types)) return;
                 e.preventDefault();
                 e.dataTransfer.dropEffect = 'copy';
               }
@@ -823,7 +906,7 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
           start === undefined
             ? undefined
             : (e) => {
-                const d = readLibraryDrag(e.dataTransfer.getData(LIBRARY_DRAG_TYPE));
+                const d = readCabinetDrag(e.dataTransfer);
                 if (d === null) return;
                 e.preventDefault();
                 start.onDrop(d, e.clientX, e.clientY);
@@ -923,6 +1006,11 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
           <span>{t('office.cabinets.section_hint')}</span>
         </div>
       ) : null}
+      {notice !== null ? (
+        <div className={styles.fillBar} data-testid="cabinet-group-notice" role="status">
+          <span>{t(notice)}</span>
+        </div>
+      ) : null}
       {autoFill?.previewing === true ? (
         <div className={styles.fillBar} data-testid="cabinet-auto-fill-bar" role="status">
           <span className={styles.tileTitle}>{t('office.cabinets.auto_fill.preview')}</span>
@@ -989,6 +1077,17 @@ export function CabinetRunScreen(props: CabinetRunScreenProps): ReactElement {
           <button type="button" role="menuitem" className={styles.menuItem} onClick={menu.onDelete}>
             {t('office.cabinets.delete')}
           </button>
+          {menu.onSaveGroup !== undefined ? (
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.menuItem}
+              data-testid="cabinet-menu-save-group"
+              onClick={menu.onSaveGroup}
+            >
+              {t('office.edit.save_group')}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </section>
@@ -1544,14 +1643,13 @@ function RunDrawing({
         edit?.cancel();
       }}
       onDragOver={(e) => {
-        if (onLibraryDrop === undefined || !e.dataTransfer.types.includes(LIBRARY_DRAG_TYPE))
-          return;
+        if (onLibraryDrop === undefined || !isCabinetDragOver(e.dataTransfer.types)) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';
       }}
       onDrop={(e) => {
         if (onLibraryDrop === undefined) return;
-        const d = readLibraryDrag(e.dataTransfer.getData(LIBRARY_DRAG_TYPE));
+        const d = readCabinetDrag(e.dataTransfer);
         if (d === null) return;
         e.preventDefault();
         onLibraryDrop(d, toX(e));

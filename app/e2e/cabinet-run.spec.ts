@@ -943,3 +943,89 @@ test.describe('EZD-403 Cabinet library panel', () => {
     await expect(page.locator('[data-testid="cabinet-library-row"][draggable="true"]')).toHaveCount(0);
   });
 });
+
+// EZD-2178 (AC-EZD-2178-1, -2; S04 Controls "Right-click box | Context menu: Swap box, Duplicate, Delete, Save as
+// group", "Tab: Saved | Lists saved groups / runs from the company library; drag to place a copy | Copy is independent
+// of the library version"; audit 2026-12-17 N5). Board S04's run: B15 is saved as "Corner base" through the Plan
+// editor's Save as group dialog, listed on the Saved tab, and dragged onto the plan strip just inside SB36's left side
+// (left of SB36's middle at 60"), so its copy stands between DW24 and SB36, as a library row does (EZD-403).
+// AC-EZD-2178-3 ("The gate passes"): this spec, cabinet-groups.test.ts, saved-groups.test.tsx and the route's
+// EZD-2178 cases are the ticket's tests; scripts/check.mjs runs them all (e2e and unit steps), so the gate passing on
+// this branch is the proof.
+test.describe('EZD-2178 Cabinet saved groups', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-2178-1, -2 Save as group on a box, then place it from the Saved tab', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids: project, user, tenant } = await fixtureS();
+    await signInAs(user.email);
+    await openReady(page, project.P1);
+    const ids = await seedRun(page);
+    await saved(page);
+    await page.keyboard.press('c');
+    await expect(id(page, 'cabinet-run-name')).toHaveText('Back wall run');
+
+    // Before any save the Saved tab is empty.
+    await id(page, 'cabinet-library-tab-saved').click();
+    await expect(id(page, 'cabinet-library-saved-empty')).toHaveText('No saved groups yet');
+
+    await box(page, ids.B15!, 'elevation').click({ button: 'right' });
+    await expect(
+      id(page, 'cabinet-menu').getByRole('menuitem'),
+    ).toHaveText(['Swap box', 'Duplicate', 'Delete', 'Save as group']);
+    await page.getByRole('menuitem', { name: 'Save as group' }).click();
+    await expect(id(page, 'save-group-dialog')).toBeVisible();
+    await id(page, 'save-group-name').fill('Corner base');
+    await id(page, 'save-group-save').click();
+    await expect(id(page, 'save-group-dialog')).toHaveCount(0);
+    await expect(id(page, 'cabinet-group-notice')).toHaveText('Saved to Saved groups.');
+
+    // Stored in the company's saved groups: the box and its run listing only it.
+    const [row] = await harnessSql()<{ data: { items: { id: string; type: string }[] } }[]>`
+      select data from public.library_item
+      where tenant_id = ${tenant}::uuid and kind = 'saved_group' and name = 'Corner base'`;
+    expect(row?.data.items.map((i) => i.type)).toEqual(['cabinet_box', 'cabinet_run']);
+    expect(row?.data.items[0]?.id).toBe(ids.B15);
+
+    // The Saved tab lists it.
+    const group = id(page, 'cabinet-library-saved-group');
+    await expect(group).toHaveCount(1);
+    await expect(group).toContainText('Corner base');
+    await expect(group).toContainText('1 box');
+    await expect(group).toHaveAttribute('draggable', 'true');
+
+    const sb36 = await box(page, ids.SB36!, 'plan').boundingBox();
+    if (!sb36) throw new Error('SB36 has no box');
+    await group.dragTo(box(page, ids.SB36!, 'plan'), {
+      targetPosition: { x: 2, y: sb36.height / 2 },
+    });
+    await expect
+      .poll(() => baseCodes(page))
+      .toEqual(['F3', 'B15', 'DW24', 'B15', 'SB36', 'B18', 'B21']);
+    expect(await chainWidths(page)).toEqual([3, 15, 24, 15, 36, 18, 21]);
+    // A copy with its own id, selected; the original B15 is still there.
+    const copies = await page.evaluate(() =>
+      (window as unknown as Window2).__ezdraftEditor
+        .objects()
+        .filter((o) => o.type === 'cabinet_box' && (o.data.attributes as { code: string }).code === 'B15')
+        .map((o) => o.id),
+    );
+    expect(copies).toHaveLength(2);
+    expect(copies).toContain(ids.B15);
+    const copy = copies.find((c) => c !== ids.B15);
+    await expect.poll(() => selectedIn(page, 'plan')).toEqual([copy]);
+    await saved(page);
+
+    // One undo step takes the placed copy away.
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(() => baseCodes(page)).toEqual(['F3', 'B15', 'DW24', 'SB36', 'B18', 'B21']);
+  });
+});

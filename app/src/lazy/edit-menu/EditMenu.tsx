@@ -327,14 +327,17 @@ function EditMenu({
   );
 }
 
-function SaveGroupDialog({
+// EZD-2178: also opened from the cabinet run screen's box menu (through this lazy module); `save` defaults to POST
+// /api/saved-groups.
+export function SaveGroupDialog({
   payload,
-  save,
+  save = postSavedGroup,
   onClose,
   onSaved,
 }: {
   payload: SavedGroupPayload;
-  save: (name: string, payload: SavedGroupPayload) => Promise<SaveResult>;
+  // EZD-2178: POST /api/saved-groups unless given.
+  save?: (name: string, payload: SavedGroupPayload) => Promise<SaveResult>;
   onClose: () => void;
   onSaved: () => void;
 }): ReactElement {
