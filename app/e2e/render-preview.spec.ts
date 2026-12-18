@@ -6,6 +6,11 @@
 // handle, then Align to model's four handles are dragged onto picked points and the render inputs hold those points in
 // the photo's own pixels. The photo + text render itself running with no alignment is the database test
 // server/jobs/handlers/render-photo-guide.db.test.ts.
+// EZD-2195 (AC-EZD-2195-1, vault/build/assumptions/EZD-2195.md): `openPhoto` returns only when the screen's own reads
+// for the photo are done. When the list read right after the upload has no link yet, Before first shows the browser's
+// own JPEG and the screen reads the list again 500 ms later (setup-data.ts `takeLink`, EZD-2087), then the angle's
+// Renders list; on a slow run those reads went out after the "no request" listener started (GitHub run 49061401322).
+// AC-EZD-2195-4: these tests run in the gate's e2e step (scripts/check.mjs) with no timeout raised and no check loosened.
 import type { Page } from '@playwright/test';
 import {
   cleanup,
@@ -56,14 +61,63 @@ const tab = (page: Page, name: string) =>
 
 type Inputs = { alignment?: { image: { width: number; height: number }; corners: { model: number[]; photo: number[] }[] } };
 
-async function openPhoto(page: Page, signInAs: (email: string) => Promise<unknown>) {
+// The Before image's link into the project's media photo folder: the display copy, or the browser's JPEG until the
+// job has written it (as render-angle.spec.ts).
+const photoLink = (projectId: string) =>
+  new RegExp(`/media/[^?]*/${projectId}/photo/[0-9a-f-]{36}\\.(upload\\.)?jpg`);
+// How long the screen looks for an uploaded photo's link while Before shows the browser's own JPEG
+// (setup-data.ts PHOTO_LINK_DELAYS_MS, 15.5 s of waits, and its list reads; render-angle.spec.ts PHOTO_LINK_TIMEOUT_MS).
+const PHOTO_LINK_TIMEOUT_MS = 20_000;
+const drawn = (img: HTMLImageElement) => img.complete && img.naturalWidth;
+
+// The Render screen's own reads for the photo: the site photo list and the chosen angle's Renders list.
+const screenRead = (projectId: string, url: string): boolean => {
+  const path = new URL(url).pathname;
+  const base = `/api/projects/${projectId}`;
+  return path === `${base}/site-photos` || path === `${base}/renders/list`;
+};
+
+type OpenOptions = {
+  /** EZD-2195: the list read right after the upload comes back with no link (the display copy job mid-swap). */
+  linkLate?: boolean;
+};
+
+async function openPhoto(
+  page: Page,
+  signInAs: (email: string) => Promise<unknown>,
+  o: OpenOptions = {},
+): Promise<{ listReads: number }> {
   const tenant = await createTenant();
   const ids = await seedFixtureS(tenant);
+  const projectId = ids.P1!;
   const m = await createMember({ tenantId: tenant, scope: 'all', listed: [] });
   await setPermissions(tenant, m.membershipId, ['view_projects', 'run_fast_renders'] as never);
-  await seedRoom(tenant, ids.P1!, m.appUserId);
+  await seedRoom(tenant, projectId, m.appUserId);
   await signInAs(m.email);
-  await page.goto(`/projects/${ids.P1}`);
+  // EZD-2195: the screen's reads still waiting for an answer.
+  const open = new Set<unknown>();
+  page.on('request', (r) => {
+    if (screenRead(projectId, r.url())) open.add(r);
+  });
+  const done = (r: unknown) => open.delete(r);
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  let listReads = 0;
+  if (o.linkLate) {
+    await page.route(`**/api/projects/${projectId}/site-photos`, async (route) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      listReads += 1;
+      const res = await route.fetch();
+      // Read 1 is the screen's first list; read 2 is the one right after the upload.
+      if (listReads !== 2) return route.fulfill({ response: res });
+      const body = (await res.json()) as { photos: { displayUrl: string | null }[] };
+      return route.fulfill({
+        response: res,
+        json: { ...body, photos: body.photos.map((p) => ({ ...p, displayUrl: null })) },
+      });
+    });
+  }
+  await page.goto(`/projects/${projectId}`);
   await expectEditorReady(page);
   await expect(tid(page, 'plan-canvas')).toHaveAttribute('data-plan-state', 'ready');
   await tab(page, 'Render').click();
@@ -71,11 +125,13 @@ async function openPhoto(page: Page, signInAs: (email: string) => Promise<unknow
   await tid(page, 'render-photo-input').setInputFiles(HEIC);
   const before = tid(page, 'render-before');
   await expect(before).toBeVisible({ timeout: 30_000 });
-  await expect
-    .poll(() => before.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth), {
-      timeout: 15_000,
-    })
-    .toBeGreaterThan(0);
+  await expect.poll(() => before.evaluate(drawn), { timeout: 15_000 }).toBeGreaterThan(0);
+  // EZD-2195: Before shows the photo's link (no list read is left to look for it), Chrome draws it, and every read
+  // the screen started for it (the list, the angle's Renders list) has its answer.
+  await expect(before).toHaveAttribute('src', photoLink(projectId), { timeout: PHOTO_LINK_TIMEOUT_MS });
+  await expect.poll(() => before.evaluate(drawn), { timeout: 15_000 }).toBeGreaterThan(0);
+  await expect.poll(() => open.size, { timeout: 15_000 }).toBe(0);
+  return { listReads };
 }
 
 const inputsOf = async (page: Page): Promise<Inputs> =>
@@ -94,6 +150,8 @@ test.describe('EZD-1107 Preview and optional alignment', () => {
     page,
     signInAs,
   }) => {
+    // AC-EZD-2195-2: this test (run with --repeat-each=10 while another lane's gate runs) still proves AC-EZD-1107-1:
+    // openPhoto now waits for the screen's own reads, and every check below is as it was.
     test.setTimeout(120_000);
     await openPhoto(page, signInAs);
     const requests: string[] = [];
@@ -126,6 +184,26 @@ test.describe('EZD-1107 Preview and optional alignment', () => {
     await expect(handle).toHaveAttribute('aria-valuenow', '30');
 
     // Nothing above asked the server or a provider for anything (no AI call and no cost).
+    // AC-EZD-2195-3: this check and the test's 120 s limit are unchanged; openPhoto's waits are new, none raised.
+    expect(requests.filter((u) => !u.startsWith('data:') && !u.startsWith('blob:'))).toEqual([]);
+  });
+
+  // EZD-2195 (AC-EZD-2195-1): the slow run of GitHub run 49061401322, made certain. The list read right after the
+  // upload has no link, so the screen reads the list again later; openPhoto waits for that read (and the Renders list
+  // read it leads to), so the listener counts no read of the screen's own.
+  test('EZD-2195 openPhoto returns only after the screen has read the list again for a photo with no link yet', async ({
+    page,
+    signInAs,
+  }) => {
+    test.setTimeout(120_000);
+    const { listReads } = await openPhoto(page, signInAs, { linkLate: true });
+    // The screen's read again of the list (read 3) was made before openPhoto returned.
+    expect(listReads).toBeGreaterThanOrEqual(3);
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    // Longer than the screen's first wait before it reads the list again (setup-data.ts PHOTO_LINK_DELAYS_MS, 500 ms):
+    // without the waits in openPhoto that read lands here.
+    await page.waitForTimeout(1_500);
     expect(requests.filter((u) => !u.startsWith('data:') && !u.startsWith('blob:'))).toEqual([]);
   });
 
