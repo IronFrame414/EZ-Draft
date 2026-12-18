@@ -164,13 +164,43 @@ test.describe('EZD-215 bearing wall rule', () => {
     await expect(id(page, 'engineer-on-file')).toBeDisabled();
     await id(page, 'engineer-name').fill('A. Engineer, PE');
     await expect(id(page, 'engineer-on-file')).toBeEnabled();
+    // EZD-2191: the letter goes in three steps (start its file row, send the bytes to Storage, complete), and the test
+    // waits on what the app reports for each, not on one 5 s poll of the note: the complete call is held until the
+    // control shows it is busy, then released, and the control says when the letter is attached.
+    // AC-EZD-2191-3: this B1 passed 10 single runs in a row while another lane's gate held the heavy slot, and keeps
+    // every assertion of EZD-215 (fileId, source_file.kind, the tick, the event_log rows). AC-EZD-2191-4: every wait
+    // below keeps the default 5 s expect bound; none is raised. AC-EZD-2191-5 ("The gate passes.") is the gate itself,
+    // `node scripts/check.mjs`, whose e2e stage runs this spec.
+    const COMPLETE = '**/api/source-files/*/complete';
+    let completeSent = false;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(COMPLETE, async (route) => {
+      completeSent = true;
+      await held;
+      await route.continue();
+    });
     await id(page, 'engineer-letter-input').setInputFiles({
       name: 'letter.pdf',
       mimeType: 'application/pdf',
       buffer: PDF,
     });
-    await expect.poll(async () => (await noteAttrs(page)).fileId).not.toBeNull();
+    await expect(id(page, 'engineer-letter-uploading')).toHaveText('Uploading letter…');
+    await expect.poll(() => completeSent).toBe(true);
+    await expect(id(page, 'engineer-letter-state')).toHaveAttribute('aria-busy', 'true');
+    await expect(id(page, 'engineer-letter-state')).toHaveText('No letter attached.');
+    await expect(id(page, 'engineer-letter-attach')).toBeDisabled();
+    await expect(id(page, 'engineer-save')).toBeDisabled();
+    expect((await noteAttrs(page)).fileId).toBeNull();
+    release();
+    await expect(id(page, 'engineer-letter-state')).toHaveAttribute('aria-busy', 'false');
+    await expect(id(page, 'engineer-letter-failed')).toHaveCount(0);
+    await expect(id(page, 'engineer-letter-state')).toHaveText('Letter attached.');
+    await expect(id(page, 'engineer-letter-uploading')).toHaveCount(0);
+    await expect(id(page, 'engineer-save')).toBeEnabled();
+    await page.unroute(COMPLETE);
     const fileId = (await noteAttrs(page)).fileId!;
+    expect(fileId).not.toBeNull();
     const [file] = await harnessSql()<{ kind: string }[]>`
       select kind from public.source_file where id = ${fileId}::uuid`;
     expect(file!.kind).toBe('engineer_letter');

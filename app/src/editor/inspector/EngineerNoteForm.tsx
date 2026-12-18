@@ -103,11 +103,18 @@ export function checkEngineerLetter(name: string, size: number): LetterCheck {
   return { ok: true, contentType: r.contentType };
 }
 
-type Upload =
+export type Upload =
   | { kind: 'idle' }
   | { kind: 'uploading' }
   | { kind: 'failed'; code: 'not_authorized' | 'upload_failed' }
   | { kind: 'refused'; reason: 'not_letter' | 'too_large' | 'empty' };
+
+// EZD-2191 (flaky-test audit 2026-12-17 T6; vault/build/assumptions/EZD-2191.md): while the letter is on its way the
+// letter line is marked busy and Save note waits. Saving a ticked note clears it and closes the form, so a Save during
+// the upload would hide whether the letter got there.
+export function letterBusy(upload: Upload): boolean {
+  return upload.kind === 'uploading';
+}
 
 export type EngineerNoteFormProps = {
   store: ModelStore;
@@ -154,6 +161,7 @@ export function EngineerNoteForm({
   const required = engineerRequired(note.data);
   const mayAttach = canEdit && projectId !== undefined;
   const mayTick = canMarkLetterOnFile(draft);
+  const busy = letterBusy(upload);
 
   const send = async () => {
     const p = pending.current;
@@ -190,6 +198,7 @@ export function EngineerNoteForm({
   };
 
   const save = () => {
+    if (busy) return;
     const r = engineerNoteChange(store.getState().objects, noteId, {
       ...draft,
       letterOnFile: draft.letterOnFile && mayTick,
@@ -256,10 +265,15 @@ export function EngineerNoteForm({
             />
           </label>
           <span className={styles.field}>{t('office.engineer.letter')}</span>
-          <p className={styles.hint} data-testid="engineer-letter-state">
+          <p
+            className={styles.hint}
+            data-testid="engineer-letter-state"
+            role="status"
+            aria-busy={busy}
+          >
             {t(a.fileId === null ? 'office.engineer.no_letter' : 'office.engineer.letter_attached')}
           </p>
-          {upload.kind === 'uploading' ? (
+          {busy ? (
             <p className={styles.hint} data-testid="engineer-letter-uploading">
               {t('office.engineer.uploading')}
             </p>
@@ -301,7 +315,7 @@ export function EngineerNoteForm({
                 type="button"
                 className={styles.small}
                 data-testid="engineer-letter-attach"
-                disabled={upload.kind === 'uploading'}
+                disabled={busy}
                 onClick={() => input.current?.click()}
               >
                 {t(a.fileId === null ? 'office.engineer.attach' : 'office.engineer.replace')}
@@ -328,7 +342,13 @@ export function EngineerNoteForm({
               {t(error)}
             </p>
           )}
-          <button type="button" className={styles.small} data-testid="engineer-save" onClick={save}>
+          <button
+            type="button"
+            className={styles.small}
+            data-testid="engineer-save"
+            disabled={busy}
+            onClick={save}
+          >
             {t('office.engineer.save')}
           </button>
         </div>
