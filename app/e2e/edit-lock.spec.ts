@@ -6,6 +6,10 @@
 // The lock UI loads on the first user input in the editor (11 rule 7, vault/build/assumptions.md EZD-126), so each
 // page moves the mouse once it is ready. The auto release is reached by moving the request's deadline into the
 // past and letting the holder save (09o Auto-release row 1: a save after the deadline releases).
+// AC-EZD-2190-3: E1 and E3 pass 10 runs in a row while another lane's gate runs, still proving their EZD-126 criteria;
+// each step that reaches the other browser only by a lock event first makes sure the local stream is live
+// (freshStream). AC-EZD-2190-5 ("The gate passes") is the gate itself, `node scripts/check.mjs`: its e2e step runs
+// this file and the S03 cases in screen-states-editor-tabs/plan-rcp-detail.ts.
 import type { Page } from '@playwright/test';
 import {
   adminDb,
@@ -14,11 +18,13 @@ import {
   createMember,
   createTenant,
   expect,
+  harnessSql,
   setPermissions,
   test,
 } from '../test-harness/e2e/test';
 import { seedFixtureS } from '../test-harness/projects-fixture';
 import { expectEditorReady } from '../test-harness/e2e/editor-ready';
+import { freshStream } from '../test-harness/e2e/realtime-stream';
 
 const EDITOR = ['view_projects', 'edit_model'];
 const VIEWER = ['view_projects'];
@@ -72,6 +78,11 @@ async function floorName(projectId: string): Promise<unknown> {
   return (data.data as { name?: unknown }).name;
 }
 
+// The other browser learns of a lock change only from a lock event on the project channel; local Realtime drops
+// events while its broadcast stream restarts (R-048, vault/build/assumptions/EZD-2190.md), so each step that
+// sends one first makes sure the stream is live and not about to stop.
+const liveStream = () => freshStream(harnessSql());
+
 const BANNER = (name: string) =>
   new RegExp(`^${name} is editing since \\d{1,2}:\\d\\d [AP]M · view onlyYou can pan, zoom and measure`);
 
@@ -117,6 +128,7 @@ test.describe('EZD-126 edit lock UI', () => {
     await expect(aAvatar).toHaveAttribute('title', 'Bea Editor · Viewing');
 
     // AC-2: Request edit becomes "Requested [time]" with Cancel; the holder gets the prompt with a live countdown.
+    await liveStream();
     await tid(B.page, 'lock-request-edit').click();
     await expect(tid(B.page, 'lock-requested')).toHaveText(/^Requested \d{1,2}:\d\d [AP]M$/);
     await expect(tid(B.page, 'lock-cancel-request')).toBeVisible();
@@ -134,6 +146,7 @@ test.describe('EZD-126 edit lock UI', () => {
       .eq('project_id', ids.P1)
       .is('response', null);
     if (error) throw new Error(`deadline update failed: ${error.code}`);
+    await liveStream();
     await rename(A.page, 'Floor A');
     await expect(tid(A.page, 'holder-prompt')).toHaveCount(0);
     await expect(tid(A.page, 'lock-lost-banner')).toHaveAttribute('data-reason', 'auto');
@@ -147,6 +160,7 @@ test.describe('EZD-126 edit lock UI', () => {
     const toast = canvasToasts(B.page);
     await expect(toast).toHaveCount(1);
     await expect(toast).toContainText('Available to edit · Alex Holder left the plan');
+    await liveStream();
     await toast.getByRole('button', { name: 'Start editing' }).click();
     await expectEditorReady(B.page);
     await B.page.mouse.move(700, 400);
@@ -214,6 +228,7 @@ test.describe('EZD-126 edit lock UI', () => {
     await expect(tid(C.page, 'lock-view-only')).toBeVisible();
     await expect(tid(A.page, 'presence-avatar')).toHaveCount(2);
 
+    await liveStream();
     await tid(A.page, 'stop-editing').click();
     await expect(tid(A.page, 'stop-editing')).toHaveCount(0);
     await expect(tid(A.page, 'lock-view-only')).toBeVisible();
@@ -228,6 +243,7 @@ test.describe('EZD-126 edit lock UI', () => {
     await expect(canvasToasts(C.page)).toHaveCount(0, { timeout: 8000 });
     await expect(canvasToasts(B.page)).toHaveCount(1);
 
+    await liveStream();
     await canvasToasts(B.page).getByRole('button', { name: 'Start editing' }).click();
     await expectEditorReady(B.page);
     await B.page.mouse.move(700, 400);

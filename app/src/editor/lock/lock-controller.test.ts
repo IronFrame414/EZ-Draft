@@ -63,6 +63,23 @@ describe('EZD-125 lock controller', () => {
     expect(h.stop).toHaveBeenCalledTimes(1);
   });
 
+  // AC-EZD-2190-2: the release event itself is lost (vault/build/assumptions/EZD-2190.md); the next join or re-join
+  // of the channel (a resync) reads the lock again, so the viewer still learns the lock is free, with no timer.
+  it('AC-EZD-2190-2 a lost release event: the next resync reads the lock and shows it free', async () => {
+    const h = harness(state('b', 1));
+    await settle();
+    expect(h.c.get()).toMatchObject({ status: 'ready', mine: false, lock: { holder: { name: 'Ben' } } });
+    h.set(state(null, 2));
+    await settle();
+    expect(h.gets()).toBe(1);
+    expect(h.c.get().lock?.holder).toMatchObject({ appUserId: 'b' });
+    h.emit(null);
+    await settle();
+    expect(h.gets()).toBe(2);
+    expect(h.c.get()).toMatchObject({ status: 'ready', mine: false, lock: { holder: null, lockEpoch: 2 } });
+    h.c.dispose();
+  });
+
   it('Keep editing answers through the respond route and refetches', async () => {
     const h = harness();
     await settle();
