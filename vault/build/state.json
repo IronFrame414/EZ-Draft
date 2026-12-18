@@ -982,7 +982,8 @@
     "EZD-2194",
     "EZD-2178",
     "EZD-2174",
-    "EZD-2179"
+    "EZD-2179",
+    "EZD-2175"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6220,6 +6221,14 @@
       "ts": "2026-12-18T12:31:29Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2175",
+      "title": "Fix: the Sheets inspector has the Sheet size, Title block and Key rows the S13 board draws, and a set's sheet size can be changed",
+      "commit": "a6e871f90",
+      "ts": "2026-12-18T13:19:45Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7287,33 +7296,7 @@
       "model": "claude-opus-5-5"
     }
   },
-  "running": {
-    "EZD-2175": {
-      "lane": 2,
-      "title": "Fix: the Sheets inspector has the Sheet size, Title block and Key rows the S13 board draws, and a set's sheet size can be changed",
-      "started": "2026-12-18T10:02:47Z",
-      "develop": "c449b9656",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 26496,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 52327,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 25260,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 85540,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    }
-  },
+  "running": {},
   "advisories_checked_at": "2026-12-18T08:32:02Z",
   "hold": {},
   "perf_trend_at": "2026-12-17T16:36:33Z",
