@@ -6,7 +6,8 @@
 // opens is a hidden `<a rel="ar">` beside it whose one child is an `<img>`, as WebKit asks. The link is prepared when
 // the entry shows (the stored link only, so a tap opens it at once); a tap with no ready link (none stored, the model
 // changed, or the signed link is old) prepares one, building the USDZ in the browser when none is stored, then opens
-// it after the wait, as model-viewer does.
+// it after the wait, as model-viewer does. EZD-2192: a link already opened stays valid after a model change until the
+// next one is opened or the screen closes (ar-link-hold.ts); the change only makes the next tap prepare a new link.
 import {
   useCallback,
   useEffect,
@@ -20,6 +21,7 @@ import type { Objects } from '../../editor/model/patches';
 import { useT } from '../../lib/messages';
 import type { MessageKey } from '../../server/messages/catalogs/en';
 import { arHref, arSupported, prepareArSource, sourceFresh, type ArSource, type ArSourceDeps } from './ar-link';
+import { createArLinkHold, type ArLinkHold } from './ar-link-hold';
 import styles from './ViewInAr.module.css';
 
 const noSubscribe = () => () => {};
@@ -71,7 +73,7 @@ function Entry({
 }: ViewInArProps): ReactElement {
   const t = useT();
   const link = useRef<HTMLAnchorElement | null>(null);
-  const source = useRef<ArSource | null>(null);
+  const [hold] = useState<ArLinkHold>(() => createArLinkHold());
   const pending = useRef<Promise<ArSource | null | undefined> | null>(null);
   const [state, setState] = useState<'idle' | 'preparing' | 'failed'>('idle');
   const live = useRef(true);
@@ -79,13 +81,6 @@ function Entry({
   useEffect(() => {
     depsRef.current = deps;
   });
-
-  const drop = useCallback(() => {
-    const s = source.current;
-    source.current = null;
-    pending.current = null;
-    if (s?.local) URL.revokeObjectURL(s.url);
-  }, []);
 
   // Undefined: the model changed while the link was made, so it was dropped (the caller asks again). `build`: with no
   // stored link, build the USDZ in the browser (on a tap only; ahead, only the stored link is asked for).
@@ -97,10 +92,10 @@ function Entry({
         { ...depsRef.current, ...(build ? {} : { build: null }) },
       ).then((s) => {
         if (pending.current !== run || !live.current) {
-          if (s?.local) URL.revokeObjectURL(s.url);
+          hold.discard(s);
           return undefined;
         }
-        source.current = s;
+        hold.prepared(s);
         // A look-ahead that found nothing is done; the tap asks again.
         if (s === null) pending.current = null;
         return s;
@@ -108,7 +103,7 @@ function Entry({
       pending.current = run;
       return run;
     },
-    [projectId, model],
+    [projectId, model, hold],
   );
 
   const prepare = useCallback(
@@ -127,24 +122,22 @@ function Entry({
     prepare(false).catch(() => {
       pending.current = null;
     });
-    // The link opens the model as it was; a change makes it out of date.
-    let last = model.getState().objects;
-    const off = model.subscribe(() => {
-      const now = model.getState().objects;
-      if (now === last) return;
-      last = now;
-      drop();
+    // The link opens the model as it was; a change makes it out of date (a link already opened stays valid).
+    const off = hold.follow(model, () => {
+      pending.current = null;
     });
     return () => {
       live.current = false;
       off();
-      drop();
+      pending.current = null;
+      hold.close();
     };
-  }, [model, prepare, drop]);
+  }, [model, prepare, hold]);
 
   const open = (s: ArSource) => {
     const a = link.current;
     if (a === null) return;
+    hold.handOut(s);
     a.href = arHref(s.url);
     // As model-viewer does for a USDZ it builds itself: the local file carries a name.
     if (s.local) a.setAttribute('download', 'model.usdz');
@@ -154,13 +147,16 @@ function Entry({
 
   const tap = () => {
     if (state === 'preparing') return;
-    const ready = source.current;
+    const ready = hold.ready();
     if (sourceFresh(ready, Date.now())) {
       setState('idle');
       open(ready);
       return;
     }
-    if (ready !== null) drop();
+    if (ready !== null) {
+      pending.current = null;
+      hold.outOfDate();
+    }
     setState('preparing');
     const once = (retry: boolean): Promise<ArSource | null> =>
       prepare(true).then((s) => (s !== undefined ? s : retry ? once(false) : null));

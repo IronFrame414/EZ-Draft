@@ -123,7 +123,10 @@ describe('EZD-1713 sign-up and onboarding (database)', () => {
 
   afterAll(async () => {
     await cleanupCreated({ tenantIds: madeTenants, authUserIds: [], appUserIds: madeUsers });
-    await harnessSql()`delete from public.company_signup where email like 'ezd006-%@example.com'`;
+    // EZD-2192: only this file's own sign-ups (its run's email prefix); a bare 'ezd006-%' also removed the rows of
+    // the other sign-up files running at the same time (signup-three-open.db.test.ts lost its dropped row).
+    const mine = nextEmail().replace(/-\d+@example\.com$/, '-%@example.com');
+    await harnessSql()`delete from public.company_signup where email like ${mine}`;
     await cleanup();
     await closeHarness();
   });
