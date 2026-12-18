@@ -9,6 +9,7 @@ import {
   catalogSpecOf,
   createCatalogSpecs,
   specFor,
+  tileBoxCoverage,
 } from './catalog-specs';
 
 const ITEM = 'A0000000-0000-4000-8000-000000000001';
@@ -54,5 +55,21 @@ describe('EZD-1602 catalog specs', () => {
     fetchImpl.mockImplementationOnce(async () => new Response('no', { status: 500 }));
     await source.load();
     expect(source.get()).toEqual({ [ITEM.toLowerCase()]: { volts: 120, amps: 10 } });
+  });
+});
+
+// EZD-2179 (09i Floor tile "the catalog item's coverage per box"): the specs read carries a tile item's SF per box,
+// and the takeoff's map holds it by lower-case id.
+describe('EZD-2179 coverage per box in the specs', () => {
+  it('reads boxCoverage when it is a number above 0', () => {
+    expect(catalogSpecOf({ boxCoverage: 15 })).toEqual({ boxCoverage: 15 });
+    expect(catalogSpecOf({ boxCoverage: 0 })).toBeNull();
+    expect(catalogSpecOf({ boxCoverage: '15' })).toBeNull();
+  });
+
+  it('the takeoff map holds each item with a coverage, by lower-case id', () => {
+    expect(
+      tileBoxCoverage({ [ITEM]: { boxCoverage: 12 }, other: { volts: 120, amps: 15 } }),
+    ).toEqual({ [ITEM.toLowerCase()]: 12 });
   });
 });

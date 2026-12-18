@@ -10,8 +10,12 @@
 // and stores the lines through public.save_takeoff_snapshot, which writes the row and the takeoff.updated event_log
 // row together. model_version_id is unique, so a retry or a second run stores nothing more and writes no second
 // event. The result names the version and the line count only, the same on every run.
+// EZD-2179 (09i Floor tile "Boxes = SF / the catalog item's coverage per box"): the run also reads the coverage per box
+// (install_specs.boxCoverage) of the company's catalog items and this project's own items, so a tile line whose finish
+// item has one divides by it, as the panel does.
 import { z } from 'zod';
 import type { TakeoffAnyLine } from '@ezdraft/geometry/takeoff';
+import { catalogSpecOf, tileBoxCoverage, type CatalogSpec } from '../../../lib/catalog/catalog-specs';
 import { effectiveDefaults } from '../../../lib/defaults/values';
 import { runTakeoff, takeoffSettingsFrom } from '../../../workers/takeoff-job';
 import { projectCopyOf } from '../../defaults/defaults';
@@ -78,7 +82,7 @@ export const takeoffSnapshotHandler: JobHandler<
     const versionId = ctx.payload.modelVersionId;
     const db = createJobsDbClient();
 
-    const [version, tenant, project, revision] = await Promise.all([
+    const [version, tenant, project, revision, items] = await Promise.all([
       db
         .from('model_version')
         .select('model_json, schema_version, is_sent')
@@ -100,11 +104,18 @@ export const takeoffSnapshotHandler: JobHandler<
         .eq('project_id', projectId)
         .eq('model_version_id', versionId)
         .maybeSingle(),
+      db
+        .from('catalog_item')
+        .select('id, install_specs')
+        .eq('tenant_id', tenantId)
+        .or(`project_id.is.null,project_id.eq.${projectId}`)
+        .not('install_specs->boxCoverage', 'is', null),
     ]);
     if (version.error) throw version.error;
     if (tenant.error) throw tenant.error;
     if (project.error) throw project.error;
     if (revision.error) throw revision.error;
+    if (items.error) throw items.error;
     // A version sent to the client (Version N) or issued as a permit revision (Rev N).
     const frozen = version.data !== null && (version.data.is_sent || revision.data !== null);
     if (version.data === null || !frozen || project.data === null)
@@ -114,7 +125,15 @@ export const takeoffSnapshotHandler: JobHandler<
     const objects = Array.isArray(doc?.objects) ? doc.objects : [];
     const stored = isObject(tenant.data?.defaults) ? tenant.data.defaults : {};
     const eff = effectiveDefaults(stored, projectCopyOf(project.data.settings));
-    const settings = takeoffSettingsFrom((key) => eff[key]);
+    const specs: Record<string, CatalogSpec> = {};
+    for (const row of items.data ?? []) {
+      const spec = catalogSpecOf(row.install_specs);
+      if (spec !== null) specs[row.id] = spec;
+    }
+    const settings = {
+      ...takeoffSettingsFrom((key) => eff[key]),
+      tileBoxSqFtByItem: tileBoxCoverage(specs),
+    };
     const lines = runTakeoff({ objects, settings }).map(storedTakeoffLine);
 
     const { error } = await db.rpc('save_takeoff_snapshot', {

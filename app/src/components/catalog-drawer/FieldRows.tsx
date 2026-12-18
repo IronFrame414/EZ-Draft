@@ -26,6 +26,7 @@ import {
   editField,
   fieldProblem,
   hasApplianceRows,
+  hasTileRows,
   moneyText,
   rowConfirmed,
   rowLevel,
@@ -67,6 +68,7 @@ const PROBLEM_TEXT: Readonly<Record<FieldProblem, MessageKey>> = {
   money: 'office.add_product.problem.money',
   markup: 'office.add_product.problem.markup',
   amps: 'office.add_product.problem.amps',
+  coverage: 'office.add_product.problem.box_coverage',
 };
 
 // The dot's hover text: green says where it was read; amber and red give the read's reason.
@@ -355,6 +357,14 @@ function moreRows(draft: FieldDraft, money: MoneyView): MoreRow[] {
     { kind: 'file', file: 'texture', label: 'office.add_product.field.texture' },
     { kind: 'text', field: 'sourceUrl', label: 'office.add_product.field.source_url', mode: 'url' },
   );
+  if (hasTileRows(draft.category)) {
+    rows.push({
+      kind: 'text',
+      field: 'boxCoverage',
+      label: 'office.add_product.field.box_coverage',
+      mode: 'decimal',
+    });
+  }
   if (hasApplianceRows(draft.category, draft.values.subcategory)) {
     rows.push(
       { kind: 'volts' },

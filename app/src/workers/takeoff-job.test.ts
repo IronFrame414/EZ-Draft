@@ -121,3 +121,33 @@ describe('EZD-1611a takeoff job', () => {
     ]);
   });
 });
+
+// EZD-2179 (AC-EZD-2179-1, -2; 09i Floor tile): the worker's job carries the catalog items' coverage per box through
+// to the takeoff. Kitchen floor 118.8 SF with tile waste (fixtures/kitchen-bath.md line 1); its floor finish at
+// 15 SF per box: 118.8 / 15 = 7.92 -> 8 boxes, where the Defaults 10 SF gives 12.
+describe('EZD-2179 takeoff job coverage per box', () => {
+  const TILE = uid(0x901);
+  const withFloorFinish = model.objects.map((o) => {
+    const s = o as { id: string; data: { attributes: Record<string, unknown> } };
+    return s.id === uid(0x31)
+      ? { ...s, data: { ...s.data, attributes: { ...s.data.attributes, floorFinishItemId: TILE } } }
+      : o;
+  });
+  const kitchenFloor = (lines: unknown[]) =>
+    (lines as { roomId: string | null; item: string; count: { value: number | null } | null }[]).find(
+      (l) => l.roomId === uid(0x31) && l.item === 'floor_tile',
+    )?.count?.value;
+
+  it('divides by the item coverage the settings carry, keyed without regard to case', () => {
+    const settings = { ...expected.settings, tileBoxSqFtByItem: { [TILE.toUpperCase()]: 15 } };
+    expect(kitchenFloor(runTakeoff({ objects: withFloorFinish, settings }))).toBe(8);
+  });
+
+  it('drops coverage values that are not numbers above 0, and a missing map is the Defaults', () => {
+    const bad = { ...expected.settings, tileBoxSqFtByItem: { [TILE]: 'fifteen' } };
+    expect(kitchenFloor(runTakeoff({ objects: withFloorFinish, settings: bad }))).toBe(12);
+    const zero = { ...expected.settings, tileBoxSqFtByItem: { [TILE]: 0 } };
+    expect(kitchenFloor(runTakeoff({ objects: withFloorFinish, settings: zero }))).toBe(12);
+    expect(kitchenFloor(runTakeoff({ objects: withFloorFinish, settings: expected.settings }))).toBe(12);
+  });
+});

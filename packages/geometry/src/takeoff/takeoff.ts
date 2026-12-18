@@ -22,6 +22,10 @@ export type TakeoffSettings = {
   pattern: Readonly<Record<TilePattern, number | null>>;
   // Defaults "Tile box coverage": SF per box (formulas table: 10 SF when the item has none).
   tileBoxSqFt: number;
+  // EZD-2179 (09i Floor tile "Boxes = SF / the catalog item's coverage per box"): SF per box of each catalog item that
+  // has one (install_specs.boxCoverage), by lower-case item id. A tile line whose finish item is here divides by the
+  // item's coverage; a line with no item, or an item with none, uses `tileBoxSqFt`.
+  tileBoxSqFtByItem?: Readonly<Record<string, number>>;
   // Defaults "Drywall sheet": SF of one sheet (4 x 8 = 32 SF).
   drywallSheetSqFt: number;
   // Defaults "Paint coats" and "Paint coverage" (2 coats; 350 SF per gallon).
@@ -355,7 +359,14 @@ export function roomFinishTakeoff(
     const extra = settings.pattern[pattern];
     return { material: 'tile', pct: base === null || extra === null ? null : base + extra };
   };
-  const boxes: Count = { unit: 'boxes', per: settings.tileBoxSqFt };
+  // EZD-2179: the finish item of a tile layout's host (a floor layout: its room's floor finish; a wall layout: the
+  // finish of the face it is on); its coverage per box, else the Defaults "Tile box coverage".
+  const boxesFor = (itemId: string | null | undefined): Count => {
+    const own = typeof itemId === 'string' ? settings.tileBoxSqFtByItem?.[itemId.toLowerCase()] : undefined;
+    const per = typeof own === 'number' && Number.isFinite(own) && own > 0 ? own : settings.tileBoxSqFt;
+    return { unit: 'boxes', per };
+  };
+  const boxes = boxesFor(null);
 
   // Floor tile: the room floor less the footprint of base-row cabinet boxes and tubs, x (1 + tile waste + pattern).
   for (const t of layouts) {
@@ -373,7 +384,14 @@ export function roomFinishTakeoff(
     const sf = Math.max(0, sqIn) / SQ_IN_PER_SQ_FT;
     push(
       room,
-      line(lineRoom(room), 'floor_tile', sf, tileWaste(t.data.attributes.pattern), boxes, ids),
+      line(
+        lineRoom(room),
+        'floor_tile',
+        sf,
+        tileWaste(t.data.attributes.pattern),
+        boxesFor(room.data.attributes.floorFinishItemId),
+        ids,
+      ),
     );
   }
 
@@ -406,11 +424,12 @@ export function roomFinishTakeoff(
         cut.reduce((s, o) => s + openingAreaBelow(o, height), 0);
       addTo(byRoom, null, sqIn, [t.id, wall.id, ...cut.map((o) => o.id)]);
     }
+    const faceBoxes = boxesFor(wall.data.attributes.finishItemId?.[h.side]);
     for (const [r, acc] of byRoom) {
       const sf = Math.max(0, acc.amount) / SQ_IN_PER_SQ_FT;
       push(
         r,
-        line(lineRoom(r), 'wall_tile', sf, tileWaste(t.data.attributes.pattern), boxes, acc.ids),
+        line(lineRoom(r), 'wall_tile', sf, tileWaste(t.data.attributes.pattern), faceBoxes, acc.ids),
       );
     }
   }

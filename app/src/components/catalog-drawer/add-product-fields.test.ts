@@ -5,9 +5,14 @@
 // time red, the other six green; cost $289.00), the Settled worked example (cost 100.00, markup 35 → 135.00), the lead
 // time rule ("Ships in 2–4 days" → 4, weeks × 7, "In stock" → 0) and Q-0561 lengths (2 1/4" = 2.25).
 import { describe, expect, it } from 'vitest';
+import type { ItemDetail } from '../../lib/catalog/catalog';
 import type { CatalogRead } from '../../lib/catalog/catalog-read';
 import {
   canAdd,
+  changedEdit,
+  detailDraft,
+  hasTileRows,
+  parseBoxCoverage,
   confirmRow,
   draftSellCents,
   editCategory,
@@ -201,5 +206,69 @@ describe('EZD-1605 field confirmation', () => {
     d = { ...editField(d, 'amps', '7.5'), volts: '120', utilities: { gas: false, water: false, drain: true } };
     expect(newItem(d, ALL, {})!.installSpecs).toEqual({ volts: 120, amps: 7.5, gas: false, water: false, drain: true });
     expect(canAdd(editField(d, 'amps', '0'), ALL)).toBe(false);
+  });
+});
+
+// EZD-2179 (AC-EZD-2179-1; 09i Floor tile "Boxes = SF / the catalog item's coverage per box"): a Tile item has a
+// Coverage per box (SF) row, saved in install_specs.boxCoverage and read back on the item detail. A box of six
+// 12" x 24" tiles covers 6 x 2 SF = 12 SF; a box covering 10.76 SF (1 m²) keeps its decimals.
+describe('EZD-2179 coverage per box', () => {
+  const tile = () =>
+    editCategory(confirmRow(confirmRow(initialDraft(READ), 'size'), 'leadTime'), 'tile');
+
+  it('Tile items save their coverage per box; other categories never do', () => {
+    expect(hasTileRows('tile')).toBe(true);
+    expect(hasTileRows('plumbing_fixtures')).toBe(false);
+    expect(hasTileRows(null)).toBe(false);
+    expect(newItem(editField(tile(), 'boxCoverage', '12'), ALL, {})!.installSpecs).toEqual({ boxCoverage: 12 });
+    expect(newItem(editField(tile(), 'boxCoverage', '10.76'), ALL, {})!.installSpecs).toEqual({
+      boxCoverage: 10.76,
+    });
+    // Left empty: no coverage, so the takeoff uses the Defaults "Tile box coverage".
+    expect(newItem(tile(), ALL, {})!.installSpecs).toEqual({});
+    // A value typed before the category moved off Tile is not saved and does not block Add.
+    const moved = editCategory(editField(tile(), 'boxCoverage', 'abc'), 'appliances');
+    expect(canAdd(moved, ALL)).toBe(true);
+    expect(newItem(moved, ALL, {})!.installSpecs.boxCoverage).toBeUndefined();
+  });
+
+  it('the coverage must be square feet above 0 and up to 1,000', () => {
+    expect(parseBoxCoverage('12')).toBe(12);
+    expect(parseBoxCoverage(' 1,000 ')).toBe(1000);
+    expect(parseBoxCoverage('0')).toBeNull();
+    expect(parseBoxCoverage('-4')).toBeNull();
+    expect(parseBoxCoverage('1001')).toBeNull();
+    expect(parseBoxCoverage('ten')).toBeNull();
+    const bad = editField(tile(), 'boxCoverage', '0');
+    expect(fieldProblem(bad, 'boxCoverage')).toBe('coverage');
+    expect(canAdd(bad, ALL)).toBe(false);
+    expect(fieldProblem(editField(tile(), 'boxCoverage', '15'), 'boxCoverage')).toBeNull();
+  });
+
+  it('the item detail reads the saved coverage back, and an unchanged one is not written again', () => {
+    const item = {
+      id: 'i1',
+      name: 'Porcelain 12 x 24',
+      category: 'tile',
+      subcategory: null,
+      brand: null,
+      model: null,
+      sku: null,
+      finish: null,
+      width: null,
+      depth: null,
+      height: null,
+      leadTimeText: null,
+      leadTimeDays: null,
+      supplier: null,
+      allowanceCategory: null,
+      sourceUrl: null,
+      installSpecs: { boxCoverage: 15.5 },
+      aiConfidence: {},
+    } as unknown as ItemDetail;
+    const d = detailDraft(item);
+    expect(d.values.boxCoverage).toBe('15.5');
+    expect(changedEdit(item, d)).toEqual({});
+    expect(changedEdit(item, editField(d, 'boxCoverage', '12'))).toEqual({ installSpecs: { boxCoverage: 12 } });
   });
 });
