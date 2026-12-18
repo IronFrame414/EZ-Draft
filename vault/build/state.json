@@ -976,7 +976,8 @@
     "EZD-2190",
     "EZD-2189",
     "EZD-2191",
-    "EZD-2192"
+    "EZD-2192",
+    "EZD-2193"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6166,6 +6167,14 @@
       "ts": "2026-12-18T04:00:09Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2193",
+      "title": "Fix: the plan's Edit menu is fitted to the screen whenever its height changes, so no row falls below the bottom edge on an iPad",
+      "commit": "da383ee6b",
+      "ts": "2026-12-18T06:06:55Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7227,23 +7236,6 @@
     }
   },
   "running": {
-    "EZD-2193": {
-      "lane": 2,
-      "title": "Fix: the plan's Edit menu is fitted to the screen whenever its height changes, so no row falls below the bottom edge on an iPad",
-      "started": "2026-12-18T02:15:13Z",
-      "develop": "189dc230c",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 74843,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 89612,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2194": {
       "lane": 3,
       "title": "Fix: the linear-time check (EZD-142 T7) measures at steadier sizes over three sizes, with its bound of 8 kept",
@@ -7253,6 +7245,43 @@
       "groups": [
         {
           "pgid": 42238,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 40828,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 29391,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 29421,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2195": {
+      "lane": 1,
+      "title": "Fix: the render preview \"no request\" test starts listening only after the screen's own photo list read has finished",
+      "started": "2026-12-18T04:00:18Z",
+      "develop": "df56571b1",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 13137,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 81296,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 25871,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 25926,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
