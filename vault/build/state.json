@@ -975,7 +975,8 @@
     "EZD-2180",
     "EZD-2190",
     "EZD-2189",
-    "EZD-2191"
+    "EZD-2191",
+    "EZD-2192"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6157,6 +6158,14 @@
       "ts": "2026-12-18T02:56:34Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-2192",
+      "title": "Fix: the file opened by View in AR stays valid after a model change until the next one is made",
+      "commit": "49abc28ab",
+      "ts": "2026-12-18T04:00:09Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7218,27 +7227,6 @@
     }
   },
   "running": {
-    "EZD-2192": {
-      "lane": 1,
-      "title": "Fix: the file opened by View in AR stays valid after a model change until the next one is made",
-      "started": "2026-12-18T00:54:03Z",
-      "develop": "037de194e",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 97295,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 45115,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 50808,
-          "boot": "2026-12-13T18:33:01Z"
-        }
-      ]
-    },
     "EZD-2193": {
       "lane": 2,
       "title": "Fix: the plan's Edit menu is fitted to the screen whenever its height changes, so no row falls below the bottom edge on an iPad",
@@ -7248,6 +7236,23 @@
       "groups": [
         {
           "pgid": 74843,
+          "boot": "2026-12-13T18:33:01Z"
+        },
+        {
+          "pgid": 89612,
+          "boot": "2026-12-13T18:33:01Z"
+        }
+      ]
+    },
+    "EZD-2194": {
+      "lane": 3,
+      "title": "Fix: the linear-time check (EZD-142 T7) measures at steadier sizes over three sizes, with its bound of 8 kept",
+      "started": "2026-12-18T02:56:42Z",
+      "develop": "db84d8ca0",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 42238,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
