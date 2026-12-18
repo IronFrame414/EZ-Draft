@@ -20,6 +20,7 @@ import {
 } from '@ezdraft/geometry';
 import { wallTopProfile } from '@ezdraft/geometry/ceiling';
 import { adminDb, expect, harnessSql, type expectTouchTargets } from '../../test-harness/e2e/test';
+import { freshStream } from '../../test-harness/e2e/realtime-stream';
 import { showCeilingSurface } from '../helpers/plan-surface';
 import { scene3dReady } from '../helpers/scene-3d';
 import {
@@ -409,6 +410,7 @@ const all: Case[] = [
   {
     screen: 'S03',
     row: 'Locked / view-only',
+    // AC-EZD-2190-3: passes 10 runs in a row under another lane's gate; freshStream before each lock-event step.
     // S03 amber banner "<Name> is editing since <time>" with Request edit; edit tools disabled; green "Available to
     // edit" on release; the first Start editing gets the lock; Stop editing saves first (EZD-126 E3, EZD-225 E3).
     timeout: 180_000,
@@ -423,11 +425,14 @@ const all: Case[] = [
       await expect(tid(B, 'tools-paused-note')).toHaveText(PAUSED);
       // The holder's last edit, then Stop editing: saved first, then released.
       await rename(A, 'Floor A');
+      // B learns of the release and A of the next holder only from a lock event: the local stream must be live.
+      await freshStream(harnessSql());
       await tid(A, 'stop-editing').click();
       await expect(tid(A, 'stop-editing')).toHaveCount(0);
       expect(await dbFloorName(ids.P1)).toBe('Floor A');
       await expect(tid(B, 'lock-banner')).toHaveCount(0);
       await expect(toasts(B)).toContainText('Available to edit · Alex Holder left the plan');
+      await freshStream(harnessSql());
       await toasts(B).getByRole('button', { name: 'Start editing' }).click();
       await editorReady(B);
       await B.mouse.move(700, 400);
@@ -439,6 +444,7 @@ const all: Case[] = [
   {
     screen: 'S03',
     row: 'Request edit pending',
+    // AC-EZD-2190-3: passes 10 runs in a row under another lane's gate; freshStream before each lock-event step.
     // S03 "editor gets release / keep prompt; auto release after 5 minutes with the editor's work saved first"
     // (EZD-126 E1: the deadline is moved into the past and the holder's next save releases, 09o Auto-release row 1).
     timeout: 180_000,
@@ -447,6 +453,8 @@ const all: Case[] = [
       await openPlan(A, ids.P1);
       await expect(tid(A, 'stop-editing')).toBeVisible();
       await openPlan(B, ids.P1);
+      // A learns of the request and B of the auto release only from a lock event: the local stream must be live.
+      await freshStream(harnessSql());
       await tid(B, 'lock-request-edit').click();
       await expect(tid(B, 'lock-requested')).toHaveText(/^Requested \d{1,2}:\d\d [AP]M$/);
       const prompt = tid(A, 'holder-prompt');
@@ -462,6 +470,7 @@ const all: Case[] = [
       await harnessSql()`
         update public.edit_request set deadline_at = now() - interval '1 millisecond'
         where project_id = ${ids.P1}::uuid and response is null and requested_at < now() - interval '1 millisecond'`;
+      await freshStream(harnessSql());
       await rename(A, 'Floor B');
       await expect(prompt).toHaveCount(0);
       await expect(tid(A, 'lock-lost-banner')).toHaveAttribute('data-reason', 'auto');

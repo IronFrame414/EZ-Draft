@@ -135,6 +135,9 @@ test.describe('EZD-1019 AR viewing', () => {
       .toBeNull();
   });
 
+  // AC-EZD-2192-3: passes 10 runs in a row while another lane's gate runs, still proving EZD-1019's criteria (the app
+  // keeps the opened file valid after the wall's save answer, ar-link-hold.ts). AC-EZD-2192-5 ("The gate passes") is
+  // the gate itself, `node scripts/check.mjs`: its e2e step runs this file.
   test('without Export, View in AR opens a USDZ built in the browser', { tag: ['@ipad'] }, async ({
     page,
     signInAs,

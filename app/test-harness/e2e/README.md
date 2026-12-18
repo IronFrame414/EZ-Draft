@@ -44,6 +44,10 @@ Both exist only in the Node test process. The gate secret and the gated client n
 
 A spec that opens a project waits for the editor with `expectEditorReady(page)` from `app/test-harness/e2e/editor-ready.ts`. It waits for `data-editor-state` `ready` for 30 s (EZD-2079: the model read took 4.6 s on the GitHub runner, over Playwright's default 5 s with the page load before it). A spec that needs longer passes `{ timeout }` (the benchmark project); a limit under 30 s is not taken. `editor-ready.test.ts` fails when a file under `app/e2e` waits for `ready` any other way.
 
+## Holding a server read (EZD-2189)
+
+A test that needs a server-loaded page's loading screen holds the page's own read, not the navigation. `holdPageRead({ tenantId, table, column })` from `server-read-hold.ts` writes a hold file in `app/.e2e/server-read-hold` (`EZD_SERVER_READ_HOLD_DIR`, set by `app/playwright.config.ts`) and returns `release`. The app server preloads `server-read-hold-preload.mjs`; its fetch waits before a GET of `/rest/v1/<table>` whose `select` lists `column` and whose session token names that company, until the file is gone (20 s at most). Every other request passes. The navigation is then answered at once with the page's `loading.tsx` and the page follows on release, as on a slow read. Release in `finally`. Holding the navigation request instead leaves the old page up when the click comes before the router has the prefetched loading screen.
+
 ## Seed rule
 
 Tests never change seeded rows. A test that changes data creates its own rows with the EZD-006 (`createTenant`, `createMember`, re-exported by `test.ts`) or EZD-007a fixtures and removes them in `afterAll` with `cleanup()` and `closeHarness()`.

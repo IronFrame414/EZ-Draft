@@ -99,6 +99,13 @@ process.env.AI_STUB_DIR = aiStub;
 const guardLog = path.join(app, '.e2e', 'net-guard.log');
 process.env.EZD_NET_GUARD_LOG = guardLog;
 const preloadUrl = pathToFileURL(path.join(app, 'test-harness', 'net-guard', 'preload.mjs')).href;
+// EZD-2189: the server read hold folder (test-harness/e2e/server-read-hold.mjs): specs write holds, the server's
+// preload waits on them.
+const readHoldDir = path.join(app, '.e2e', 'server-read-hold');
+process.env.EZD_SERVER_READ_HOLD_DIR = readHoldDir;
+const readHoldPreloadUrl = pathToFileURL(
+  path.join(app, 'test-harness', 'e2e', 'server-read-hold-preload.mjs'),
+).href;
 installNetGuard();
 
 // EZD-1993: a GitHub CI job runs one part of the browser tests (EZD_E2E_PART); unset runs them all.
@@ -172,7 +179,8 @@ export default defineConfig({
       STRIPE_MODE: 'stub',
       STRIPE_WEBHOOK_SECRET: 'whsec_ezd1711_test_secret',
       EZD_NET_GUARD_LOG: guardLog,
-      NODE_OPTIONS: `--import ${preloadUrl}`,
+      EZD_SERVER_READ_HOLD_DIR: readHoldDir,
+      NODE_OPTIONS: `--import ${preloadUrl} --import ${readHoldPreloadUrl}`,
       NEXT_TELEMETRY_DISABLED: '1',
       npm_config_update_notifier: 'false',
     },
