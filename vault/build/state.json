@@ -977,7 +977,8 @@
     "EZD-2189",
     "EZD-2191",
     "EZD-2192",
-    "EZD-2193"
+    "EZD-2193",
+    "EZD-2195"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6175,6 +6176,14 @@
       "ts": "2026-12-18T06:06:55Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2195",
+      "title": "Fix: the render preview \"no request\" test starts listening only after the screen's own photo list read has finished",
+      "commit": "1bda235eb",
+      "ts": "2026-12-18T06:36:46Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7261,27 +7270,19 @@
         }
       ]
     },
-    "EZD-2195": {
-      "lane": 1,
-      "title": "Fix: the render preview \"no request\" test starts listening only after the screen's own photo list read has finished",
-      "started": "2026-12-18T04:00:18Z",
-      "develop": "df56571b1",
+    "EZD-2174": {
+      "lane": 2,
+      "title": "Fix: manual revision clouds, and clouds on changed notes, print in the permit set PDF, the client images and the DXF",
+      "started": "2026-12-18T06:07:04Z",
+      "develop": "93b0be9d2",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 13137,
+          "pgid": 33032,
           "boot": "2026-12-13T18:33:01Z"
         },
         {
-          "pgid": 81296,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 25871,
-          "boot": "2026-12-13T18:33:01Z"
-        },
-        {
-          "pgid": 25926,
+          "pgid": 88924,
           "boot": "2026-12-13T18:33:01Z"
         }
       ]
