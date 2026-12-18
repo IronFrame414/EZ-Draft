@@ -15,10 +15,15 @@
 // How each kind of state is reached:
 // - loading, browser-loaded (Projects list, Users list, Libraries tab, code rules list): the data request is held.
 // - loading, server-loaded Settings pages: the page is opened from the Settings nav and the navigation's RSC request
-//   is held, so the page's loading.tsx shows (the server read itself cannot be held from the browser).
+//   is held, so the page's loading.tsx shows. EZD-2189: Company, Title block and Defaults (S15a, S15b, S15d) instead
+//   hold the page's own server read of the company row (test-harness/e2e/server-read-hold.ts), so the navigation is
+//   answered at once with the loading screen and the page follows on release, as on a slow read. Holding the whole
+//   navigation left the old page up whenever the click came before the router had the prefetched loading screen.
 // - error: a browser-loaded list is answered 500 (inline error with Retry); a server-loaded Settings page shows its
 //   error on a failed save (the save request answered 500): inline error with Retry, edits kept.
 // - offline: the network helper (EZD-015a).
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { Page, Route } from '@playwright/test';
 import {
   cleanup,
@@ -37,6 +42,7 @@ import {
   seedFixtureH,
   viewerMember,
 } from '../test-harness/projects-search-fixture';
+import { holdPageRead } from '../test-harness/e2e/server-read-hold';
 import { addUser } from '../test-harness/users/fixtures';
 
 const NO_ACCESS = "You don't have access to this. Ask your supervisor.";
@@ -93,8 +99,24 @@ async function intent(page: Page, section: string, target: string) {
   await page.waitForLoadState('networkidle');
 }
 
-// Opens `from`, then the Settings nav item `section` with the navigation's RSC request held: the target page's
-// loading.tsx shows (`loading`), then the page (`ready`) once the request is let through.
+// EZD-2189: holds the company's server read of `tenant`.`column` (the target page's own read) while `run` goes;
+// always let go after.
+async function withPageRead(
+  tenantId: string,
+  column: string,
+  run: (release: () => void) => Promise<void>,
+) {
+  const release = holdPageRead({ tenantId, table: 'tenant', column });
+  try {
+    await run(release);
+  } finally {
+    release();
+  }
+}
+
+// Opens `from`, then the Settings nav item `section` with the navigation's RSC request held, or (EZD-2189, `read`
+// given) the target page's own server read held: the target page's loading.tsx shows (`loading`), then the page
+// (`ready`) once the request or read is let through.
 async function navLoading(
   page: Page,
   from: string,
@@ -102,10 +124,24 @@ async function navLoading(
   target: string,
   loading: string,
   ready: string,
+  read?: { tenantId: string; column: string },
 ) {
   await page.goto(from);
   await expect(tid(page, fromReady[from] as string)).toBeVisible();
   await intent(page, section, target);
+  const shows = async (release: () => void) => {
+    await nav(page, section).click();
+    await expect(tid(page, loading)).toBeVisible();
+    await expect(tid(page, loading).locator('[data-skeleton]').first()).toBeVisible();
+    await expect(tid(page, ready)).toHaveCount(0);
+    release();
+    await expect(tid(page, ready)).toBeVisible();
+    await expect(tid(page, loading)).toHaveCount(0);
+  };
+  if (read) {
+    await withPageRead(read.tenantId, read.column, shows);
+    return;
+  }
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => {
     release = resolve;
@@ -118,12 +154,7 @@ async function navLoading(
       await route.continue();
     },
   );
-  await nav(page, section).click();
-  await expect(tid(page, loading)).toBeVisible();
-  await expect(tid(page, loading).locator('[data-skeleton]').first()).toBeVisible();
-  release();
-  await expect(tid(page, ready)).toBeVisible();
-  await expect(tid(page, loading)).toHaveCount(0);
+  await shows(release);
 }
 
 // A failed save of a server-loaded Settings page: the inline error with Retry, the edit kept; Retry saves.
@@ -470,29 +501,21 @@ const S15A: Case[] = [
     screen: 'S15a',
     row: 'Loading',
     run: async (fx) => {
-      await signedIn(fx, ['settings_company', 'settings_title_block']);
+      const { tenant } = await signedIn(fx, ['settings_company', 'settings_title_block']);
       await fx.page.goto('/settings/title-block');
       await expect(tid(fx.page, 'title-block-form')).toBeVisible();
-      // Company's loading.tsx (EZD-112) has no test id of its own: its skeleton in main.
-      let release: () => void = () => {};
-      const gate = new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      await fx.page.route(
-        (url) => url.pathname === '/settings/company',
-        async (route) => {
-          const h = route.request().headers();
-          if (h['rsc'] !== undefined && h['next-router-prefetch'] === undefined) await gate;
-          await route.continue();
-        },
-      );
       await intent(fx.page, 'company', '/settings/company');
-      await nav(fx.page, 'company').click();
-      await expect(fx.page.locator('main [data-skeleton]').first()).toBeVisible();
-      await expect(tid(fx.page, 'company-form')).toHaveCount(0);
-      release();
-      await expect(tid(fx.page, 'company-form')).toBeVisible();
-      await expect(fx.page.locator('main [data-skeleton]')).toHaveCount(0);
+      // EZD-2189: the Company page's own read (server/company/company.ts loadCompany) is held, not the navigation.
+      // AC-EZD-2189-2: this case shows the loading screen without the page, then the page once the read is let go.
+      await withPageRead(tenant, 'license_no', async (release) => {
+        await nav(fx.page, 'company').click();
+        // Company's loading.tsx (EZD-112) has no test id of its own: its skeleton in main.
+        await expect(fx.page.locator('main [data-skeleton]').first()).toBeVisible();
+        await expect(tid(fx.page, 'company-form')).toHaveCount(0);
+        release();
+        await expect(tid(fx.page, 'company-form')).toBeVisible();
+        await expect(fx.page.locator('main [data-skeleton]')).toHaveCount(0);
+      });
     },
   },
   {
@@ -551,7 +574,9 @@ const S15B: Case[] = [
     screen: 'S15b',
     row: 'Loading',
     run: async (fx) => {
-      await signedIn(fx, ['settings_company', 'settings_title_block']);
+      const { tenant } = await signedIn(fx, ['settings_company', 'settings_title_block']);
+      // EZD-2189: the page's own read (server/title-block/title-block.ts loadTitleBlockSettings) is held.
+      // AC-EZD-2189-2: navLoading shows the loading screen without the page, then the page once the read is let go.
       await navLoading(
         fx.page,
         '/settings/company',
@@ -559,6 +584,7 @@ const S15B: Case[] = [
         '/settings/title-block',
         'title-block-loading',
         'title-block-form',
+        { tenantId: tenant, column: 'title_block' },
       );
     },
   },
@@ -684,7 +710,9 @@ const S15D: Case[] = [
     screen: 'S15d',
     row: 'Loading',
     run: async (fx) => {
-      await signedIn(fx, ['settings_company', 'settings_defaults']);
+      const { tenant } = await signedIn(fx, ['settings_company', 'settings_defaults']);
+      // EZD-2189: the page's own read (server/defaults/defaults.ts loadTenantDefaults) is held.
+      // AC-EZD-2189-2: navLoading shows the loading screen without the page, then the page once the read is let go.
       await navLoading(
         fx.page,
         '/settings/company',
@@ -692,6 +720,7 @@ const S15D: Case[] = [
         '/settings/defaults',
         'defaults-loading',
         'defaults-form',
+        { tenantId: tenant, column: 'defaults' },
       );
     },
   },
@@ -1161,4 +1190,41 @@ test.describe('EZD-1709a screen states: Projects and Settings', () => {
       await c.run({ page, signInAs, network });
     });
   }
+});
+
+// EZD-2189: the Settings Loading cases S15a, S15b and S15d hold the page's own server read (see the top of this file).
+// AC-EZD-2189-4 ("The gate passes"): the gate's e2e stage (`node scripts/check.mjs`) runs this file, the three Loading
+// cases above and the two tests below with it.
+test.describe('EZD-2189 Settings Loading cases: cause recorded, limits and checks kept', () => {
+  function repoRoot(): string {
+    let dir = process.cwd();
+    for (;;) {
+      if (existsSync(path.join(dir, 'pnpm-workspace.yaml'))) return dir;
+      const up = path.dirname(dir);
+      if (up === dir) throw new Error('no pnpm-workspace.yaml above ' + process.cwd());
+      dir = up;
+    }
+  }
+
+  test('AC-EZD-2189-1 the real cause is recorded in the ticket assumptions with its evidence', () => {
+    const text = readFileSync(path.join(repoRoot(), 'vault/build/assumptions/EZD-2189.md'), 'utf8');
+    const row = text.split('\n').find((l) => l.startsWith('| EZD-2189 | AC-EZD-2189-1:'));
+    expect(row, 'the AC-EZD-2189-1 row').toBeDefined();
+    // The cause, and the CI trace it was read from (the run and the timings of the prefetches and the click).
+    expect(row).toMatch(/real cause/);
+    expect(row).toMatch(/held the whole navigation request/);
+    expect(row).toMatch(/run 49422623525/);
+    expect(row).toMatch(/trace/);
+    expect(row).toMatch(/23:58:54\.445/);
+  });
+
+  // Before EZD-2189 (commit d611b4a46^, counted there with git show) this file wrote no `timeout:` and no clock wait,
+  // and had 157 `expect`s.
+  test('AC-EZD-2189-3 no time limit is written or raised and no check is taken out', () => {
+    const text = readFileSync(path.join(repoRoot(), 'app/e2e/screen-states-projects-settings.spec.ts'), 'utf8');
+    const code = text.slice(0, text.indexOf("test.describe('EZD-2189 Settings Loading cases"));
+    expect(code).not.toMatch(/timeout: [0-9]/);
+    expect(code).not.toMatch(/waitForTimeout|setDefaultTimeout|setDefaultNavigationTimeout|test\.setTimeout/);
+    expect((code.match(/\bexpect\b/g) ?? []).length).toBeGreaterThanOrEqual(157);
+  });
 });
