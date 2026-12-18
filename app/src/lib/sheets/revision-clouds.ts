@@ -209,6 +209,41 @@ export function hiddenCloudIds(
 }
 
 /**
+ * EZD-2174 (AC-EZD-2174-1): the clouds a sheet's notes carry, shared by the Sheets preview (sheetClouds) and every
+ * print of the sheet (the permit set PDF, the client sheet images and the DXF, pdf-export/revision-print.ts), so they
+ * stand at the same place with the same delta: an automatic cloud around each note of `annotations` whose id is in
+ * `changed` (ids lower case, those hidden for the revision already left out), only for Rev 1 or later, then each
+ * manual cloud with the revision it was drawn in (one stored before carries none and shows `rev`); no delta before
+ * Rev 1.
+ */
+export function annotationClouds(
+  annotations: readonly SheetAnnotation[],
+  changed: ReadonlySet<string>,
+  rev: number | null,
+): SheetCloud[] {
+  const out: SheetCloud[] = [];
+  if (rev !== null && rev >= 1)
+    for (const a of annotations) {
+      const r = noteRect(a);
+      if (r === null || !changed.has(a.id.toLowerCase())) continue;
+      const boundary = cloudAround(r);
+      out.push({ id: a.id.toLowerCase(), source: 'auto', boundary, tag: tagOf(boundary), rev });
+    }
+  for (const a of annotations) {
+    if (a.kind !== 'cloud') continue;
+    const shown = a.rev ?? rev;
+    out.push({
+      id: a.id,
+      source: 'manual',
+      boundary: a.boundary,
+      tag: tagOf(a.boundary),
+      rev: shown !== null && shown >= 1 ? shown : null,
+    });
+  }
+  return out;
+}
+
+/**
  * The open sheet's clouds: an automatic one around each changed object the drawing shows (per viewport) and each
  * changed note on the sheet, less those hidden for `rev`, then the sheet's manual clouds. `rev` is the revision being
  * drafted; null before Rev 0 (no automatic clouds).
@@ -224,9 +259,9 @@ export function sheetClouds(input: {
 }): SheetCloud[] {
   const out: SheetCloud[] = [];
   const rev = input.rev;
+  const changed = new Set(input.draft.map((id) => id.toLowerCase()));
+  for (const id of input.hidden) changed.delete(id);
   if (rev !== null && rev >= 1) {
-    const changed = new Set(input.draft.map((id) => id.toLowerCase()));
-    for (const id of input.hidden) changed.delete(id);
     const columns = viewportAreas(sheetDrawingArea(input.size), Math.max(1, input.viewportCount));
     if (input.markup !== null && changed.size > 0)
       for (const b of drawnObjectBounds(input.markup, columns)) {
@@ -234,24 +269,8 @@ export function sheetClouds(input: {
         const boundary = cloudAround(b.rect);
         out.push({ id: b.id, source: 'auto', boundary, tag: tagOf(boundary), rev });
       }
-    for (const a of input.annotations) {
-      const r = noteRect(a);
-      if (r === null || !changed.has(a.id.toLowerCase())) continue;
-      const boundary = cloudAround(r);
-      out.push({ id: a.id.toLowerCase(), source: 'auto', boundary, tag: tagOf(boundary), rev });
-    }
   }
-  for (const a of input.annotations) {
-    if (a.kind !== 'cloud') continue;
-    const shown = a.rev ?? rev;
-    out.push({
-      id: a.id,
-      source: 'manual',
-      boundary: a.boundary,
-      tag: tagOf(a.boundary),
-      rev: shown !== null && shown >= 1 ? shown : null,
-    });
-  }
+  out.push(...annotationClouds(input.annotations, changed, rev));
   return out;
 }
 

@@ -102,7 +102,8 @@ export const clientSheetImagesHandler: JobHandler<ClientSheetImagesPayload, Stat
       setId: pkg.data.sheet_set_id,
       ...(print !== null && print.removed.length > 0 ? { removed: print.removed } : {}),
     });
-    if (print !== null && data.kind === 'permit') withRevisionClouds(pages, data, print);
+    // EZD-2174 (AC-EZD-2174-1): the manual clouds and the clouds around changed notes too, as its PDF prints them.
+    if (data.kind === 'permit') withRevisionClouds(pages, data, print ?? { revNo: revNo ?? 0, delta: [] });
     // EZD-2109 (AC-EZD-2109-4): the title block its PDF page prints: a permit send carries the revision its version went
     // out as (Rev 0 included), with that issue's date, issuer and revision rows.
     const [titleBlock, notes] = await Promise.all([

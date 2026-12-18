@@ -8,6 +8,9 @@
 //    the plan draws it (workers/sheet-job.ts viewportDrawingList, no view).
 // 3. Sheets: the permit set's pages, built as the PDF export builds them (pdf-export/set-pages.ts), so the sheets in the
 //    DXF are the ones in the PDF.
+// EZD-2174 (AC-EZD-2174-1): each sheet carries the clouds the Sheets preview shows on it for the revision being drafted:
+//    its manual clouds and the clouds around its changed notes (pdf-export/revision-print.ts draftNoteChanges,
+//    withRevisionClouds), on their own layer (write-dxf.ts).
 // 4. One file, "{address} CAD.dxf", at <tenant>/<project>/<job>/cad.dxf in the exports bucket (dxf-export/write-dxf.ts).
 // Safe to run twice: the path is fixed by the job id and written with upsert; the text holds no time.
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -16,6 +19,7 @@ import { viewportDrawingList } from '../../../workers/sheet-job';
 import type { Database } from '../../db/database.types';
 import { JobError } from '../errors';
 import { buildSetPages } from '../pdf-export/set-pages';
+import { draftNoteChanges, withRevisionClouds, type DraftNotes, type ReadVersionObjects } from '../pdf-export/revision-print';
 import { DEFAULT_PLAN_SCALE, sheetPlanScale, writeDxf, type DxfStatus } from './write-dxf';
 
 type Db = SupabaseClient<Database>;
@@ -69,7 +73,15 @@ export type CadFile = {
 // set's countertop names).
 export async function cadDxf(
   db: Db,
-  input: { tenantId: string; projectId: string; objects: readonly StoredObject[]; scopeTrades: readonly string[]; level: string | null },
+  input: {
+    tenantId: string;
+    projectId: string;
+    objects: readonly StoredObject[];
+    scopeTrades: readonly string[];
+    level: string | null;
+    // EZD-2174: the revision being drafted and its changed notes; absent, none (manual clouds print with no delta).
+    draft?: DraftNotes;
+  },
 ): Promise<{ text: string; sheets: string[] }> {
   const { data, sheets, pages } = await buildSetPages(db, {
     tenantId: input.tenantId,
@@ -78,10 +90,16 @@ export async function cadDxf(
     scopeTrades: input.scopeTrades,
     kind: 'permit',
   });
+  withRevisionClouds(pages, data, { revNo: input.draft?.rev ?? null, delta: input.draft?.changed ?? [] });
   const level = cadLevel(input.objects, input.level);
   const dxfSheets = sheets.map((s) => {
     const page = pages.get(s.number)!;
-    return { number: s.number, planScale: sheetPlanScale(page), viewports: page.viewports };
+    return {
+      number: s.number,
+      planScale: sheetPlanScale(page),
+      viewports: page.viewports,
+      ...(page.clouds === undefined ? {} : { clouds: page.clouds }),
+    };
   });
   const status = statuses(input.objects);
   const text = writeDxf({
@@ -97,7 +115,10 @@ export async function cadDxf(
 export async function writeCadFile(
   db: Db,
   input: { tenantId: string; projectId: string; dir: string; level: string | null },
-  deps: { readObjects: (db: Db, tenantId: string, projectId: string) => Promise<StoredObject[]> },
+  deps: {
+    readObjects: (db: Db, tenantId: string, projectId: string) => Promise<StoredObject[]>;
+    readVersionObjects: ReadVersionObjects;
+  },
 ): Promise<CadFile> {
   const project = await db
     .from('project')
@@ -108,7 +129,13 @@ export async function writeCadFile(
   if (project.error) throw project.error;
   if (project.data === null) throw new JobError('project_not_found', { retry: false });
   const objects = await deps.readObjects(db, input.tenantId, input.projectId);
+  const draft = await draftNoteChanges(
+    db,
+    { tenantId: input.tenantId, projectId: input.projectId, objects },
+    deps.readVersionObjects,
+  );
   const { text, sheets } = await cadDxf(db, {
+    draft,
     tenantId: input.tenantId,
     projectId: input.projectId,
     objects,

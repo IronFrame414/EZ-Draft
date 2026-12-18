@@ -10,6 +10,9 @@
 // Items: a line is a LINE, a fill (a wall outline, a room outline) a closed LWPOLYLINE, an arc an ARC, text a TEXT, a
 // hatch its pattern segments as LINEs on EZ-PATT. Dimensions are drawn by the drawing list as lines and text, so they
 // stay LINE + TEXT (DIMENSION entities and line weights were not proven by the EZD-029 spike).
+// EZD-2174 (AC-EZD-2174-1): a sheet's revision clouds (the PDF page's `clouds`, paper inches) go in its block on
+// EZ-REV, drawn as the PDF draws them: each scallop an ARC (packages/geometry cloudScallops), the delta tag a closed
+// LWPOLYLINE with the revision number as TEXT in it (at the sheet note size, as the PDF). The layer is written only when a sheet has a cloud.
 import {
   Colors,
   DxfWriter,
@@ -21,7 +24,17 @@ import {
   point3d,
   type DxfBlock,
 } from '@tarikjabiri/dxf';
-import type { DrawingItem, DrawingLayer, DrawingList, Point, SheetSize } from '@ezdraft/geometry';
+import {
+  cloudScallops,
+  REVISION_SCALLOP_PAPER_IN,
+  SHEET_NOTE_PT,
+  type DrawingItem,
+  type DrawingLayer,
+  type DrawingList,
+  type Point,
+  type SheetSize,
+} from '@ezdraft/geometry';
+import { deltaTriangle, type SheetCloud } from '../../../lib/sheets/revision-clouds';
 import { paperInches, sheetFrame } from '../../../lib/sheets/sheet-set';
 import { placement, type PdfSheet, type PdfViewport } from '../pdf-export/write-pdf';
 
@@ -34,7 +47,10 @@ export const DXF_LAYERS = {
   dimensions: 'EZ-DIMS',
   pattern: 'EZ-PATT',
   sheet: 'EZ-SHEET',
+  // EZD-2174: revision clouds and their delta tags (wording for Josh, vault/build/assumptions/EZD-2174.md).
+  revision: 'EZ-REV',
 } as const;
+
 
 // The gap between the model's extents and the row of sheets, and between two sheets, in model inches.
 export const SHEET_GAP_IN = 24;
@@ -50,6 +66,8 @@ export type DxfSheet = {
   // The plan scale of the sheet (paper inches per model inch); null when it has no plan viewport to scale by.
   planScale: number | null;
   viewports: readonly PdfViewport[];
+  // EZD-2174: the sheet's revision clouds (paper inches, y down); absent, none.
+  clouds?: readonly SheetCloud[];
 };
 
 export type DxfInput = {
@@ -169,6 +187,32 @@ function writeSheetBlock(dxf: DxfWriter, input: DxfInput, sheet: DxfSheet): void
     const s = Math.hypot(b.x - a.x, b.y - a.y);
     for (const item of vp.list.items) writeItem(block, item, dxfLayerOf(item, input.statusOf), P, s, 1 / PT_PER_IN);
   }
+  for (const c of sheet.clouds ?? []) writeCloud(block, c, height);
+}
+
+// One revision cloud in a sheet block (paper inches; the cloud's y down becomes the block's y up, `height` - y).
+// A scallop runs counter-clockwise from startAngle to endAngle on y-down paper; flipped, it runs from -endAngle to
+// -startAngle, which is counter-clockwise again, as a DXF ARC always is.
+function writeCloud(sink: Sink, c: SheetCloud, height: number): void {
+  const layerName = DXF_LAYERS.revision;
+  const up = (p: Point) => ({ x: p.x, y: height - p.y });
+  const norm = (deg: number) => ((deg % 360) + 360) % 360;
+  for (const sc of cloudScallops(c.boundary, REVISION_SCALLOP_PAPER_IN)) {
+    const at = up(sc.center);
+    sink.addArc(point3d(at.x, at.y, 0), sc.radius, norm(-sc.endAngle), norm(-sc.startAngle), { layerName });
+  }
+  if (c.rev === null) return;
+  sink.addLWPolyline(
+    deltaTriangle(c.tag).map((p) => ({ point: up(p) })),
+    { flags: LWPolylineFlags.Closed, layerName },
+  );
+  const at = up(c.tag);
+  sink.addText(point3d(at.x, at.y, 0), SHEET_NOTE_PT / PT_PER_IN, String(c.rev), {
+    layerName,
+    horizontalAlignment: TextHorizontalAlignment.Center,
+    verticalAlignment: TextVerticalAlignment.Middle,
+    secondAlignmentPoint: point3d(at.x, at.y, 0),
+  });
 }
 
 export function writeDxf(input: DxfInput): string {
@@ -181,6 +225,8 @@ export function writeDxf(input: DxfInput): string {
   dxf.addLayer(DXF_LAYERS.dimensions, Colors.Yellow, LineTypes.Continuous);
   dxf.addLayer(DXF_LAYERS.pattern, Colors.Blue, LineTypes.Continuous);
   dxf.addLayer(DXF_LAYERS.sheet, Colors.Magenta, LineTypes.Continuous);
+  if (input.sheets.some((s) => (s.clouds?.length ?? 0) > 0))
+    dxf.addLayer(DXF_LAYERS.revision, Colors.Red, LineTypes.Continuous);
 
   // Model space: the open floor's plan as drawn, text at its printed size at the model's scale.
   let minX = 0;
