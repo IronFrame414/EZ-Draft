@@ -153,3 +153,86 @@ export function scalesLinearly(s: Scaling): boolean {
 export function keep(): unknown {
   return sink;
 }
+
+// EZD-2194: the ratio above (fastest run of n over fastest run of n/4) failed twice more on the GitHub runner for a
+// linear function, 8.24 and 8.33 (CI runs 47994684313 and 49390426320), both on the cheapest T7 inputs, whose
+// n/4 run takes about 0.2 ms. The ratio compares the fastest of 25 runs of each size. A cost that comes in lumps (an
+// interrupt, a switch of core, a cache refill, time a virtual machine's host takes away) is more likely to miss a
+// short run than a run four times as long, so the fastest short run can be clean while even the fastest long run
+// still carries a lump, and the ratio reads high (inferred from the CI figures; ezd-2194-growth.test.ts G8 shows such
+// a cost gives 8.334). So the growth check here:
+//   - times SAMPLES of the same length at every size: GROWTH_BATCHES[i] calls on an input of GROWTH_SIZES[i] x size,
+//     so every sample works through size / 2 characters, and whatever lands per millisecond has the same chance in
+//     each. The shortest sample is twice the old n/4 run;
+//   - judges growth over three sizes, size / 32, size / 8 and size / 2, steps of FACTOR (4), and fails when EITHER
+//     step is RATIO_BOUND (8) or more. A linear function's steps are both 4 and a quadratic one's both 16;
+//   - compares the fastest sample of each size, over RATIO_REPS rounds, as EZD-2068 does;
+//   - holds the 100 ms limit (AC-EZD-142-1) on the median of REPS single calls at `size` itself, as before.
+// The sizes stop at size / 2 so that a check costs about 1.4 times the old one: the load test that runs it 20 times
+// with every core busy (ezd-2054-load.test.ts) took 26.7 s of its 60 s on the runner.
+export const GROWTH_SIZES = [1 / 32, 1 / 8, 1 / 2] as const;
+export const GROWTH_BATCHES = [16, 4, 1] as const;
+
+export type Growth = {
+  // The size the 100 ms limit is held at, and the median CPU milliseconds of one call there over REPS calls.
+  size: number;
+  ms: number;
+  // Input lengths of the three growth sizes.
+  sizes: [number, number, number];
+  // Fastest CPU milliseconds of one call at each growth size (a sample's time / its batch), over RATIO_REPS rounds.
+  minMs: [number, number, number];
+  // minMs[1] / minMs[0] and minMs[2] / minMs[1].
+  steps: [number, number];
+  // The larger step: under RATIO_BOUND only when both steps are.
+  ratio: number;
+};
+
+// Times `run` on make(size) and on the three growth sizes. One untimed warm-up call of each input; then RATIO_REPS
+// rounds of one sample per growth size, smallest first; then REPS single calls on make(size). Each timed function
+// returns its calls' results (so none can be optimised away and a stand-in timer can read them). `time` is cpuMs
+// except in tests of this function.
+export function measureGrowth(
+  run: (input: string) => unknown,
+  make: (size: number) => string,
+  size: number,
+  time: Timer = cpuMs,
+): Growth {
+  const full = make(size);
+  const inputs = GROWTH_SIZES.map((f) => make(Math.floor(size * f)));
+  sink = run(full);
+  for (const input of inputs) sink = run(input);
+  const mins = [Infinity, Infinity, Infinity];
+  for (let r = 0; r < RATIO_REPS; r++) {
+    for (let i = 0; i < 3; i++) {
+      const input = inputs[i];
+      const batch = GROWTH_BATCHES[i];
+      const ms =
+        time(() => {
+          const out: unknown[] = [];
+          for (let k = 0; k < batch; k++) out.push(run(input));
+          return out;
+        }) / batch;
+      if (ms < mins[i]) mins[i] = ms;
+    }
+  }
+  const fullTimes: number[] = [];
+  for (let r = 0; r < REPS; r++) fullTimes.push(time(() => [run(full)]));
+  // A sample under the clock's resolution counts as 1 microsecond, so a step stays finite (as in measureScaling).
+  const steps: [number, number] = [
+    mins[1] / Math.max(mins[0], 0.001),
+    mins[2] / Math.max(mins[1], 0.001),
+  ];
+  return {
+    size: full.length,
+    ms: median(fullTimes),
+    sizes: [inputs[0].length, inputs[1].length, inputs[2].length],
+    minMs: [mins[0], mins[1], mins[2]],
+    steps,
+    ratio: Math.max(steps[0], steps[1]),
+  };
+}
+
+// True when both steps are under the bound: linear, not quadratic, over the whole range.
+export function growsLinearly(g: Growth): boolean {
+  return g.steps[0] < RATIO_BOUND && g.steps[1] < RATIO_BOUND;
+}

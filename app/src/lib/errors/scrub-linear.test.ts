@@ -3,8 +3,10 @@
 // EZD-2054 (AC-EZD-2054-2): time is CPU time, the median of interleaved runs, and linear time is proven by the growth
 // from 65,536 to 262,144 characters (under 8 times; quadratic is 16), so a busy Mac cannot fail it
 // (test-harness/timing/linear-time.ts).
+// EZD-2194: growth is judged over three sizes (8,192, 32,768, 131,072) from samples of the same length, and fails
+// when either step is 8 or more; the 100 ms figure is still the median CPU time of one call at 262,144.
 import { describe, expect, it } from 'vitest';
-import { fill, measureScaling, RATIO_BOUND } from '../../../test-harness/timing/linear-time';
+import { fill, measureGrowth, RATIO_BOUND } from '../../../test-harness/timing/linear-time';
 import { scrubText } from './scrub';
 
 const SIZE = 262_144;
@@ -18,10 +20,13 @@ function expectLinear(make: (n: number) => string, input: string, expected: stri
   const out = scrubText(input);
   expect(out.length).toBe(expected.length);
   expect(out === expected).toBe(true);
-  const s = measureScaling(scrubText, make, SIZE);
+  const g = measureGrowth(scrubText, make, SIZE);
   // AC-EZD-142-1: under 100 ms at 262,144 bytes, read as the median CPU time of one call.
-  expect(s.largeMs).toBeLessThan(LIMIT_MS);
-  expect(s.ratio).toBeLessThan(RATIO_BOUND);
+  expect(g.size).toBe(SIZE);
+  expect(g.ms).toBeLessThan(LIMIT_MS);
+  // Both steps under the bound (g.ratio is the larger).
+  expect(g.steps[0]).toBeLessThan(RATIO_BOUND);
+  expect(g.steps[1]).toBeLessThan(RATIO_BOUND);
 }
 
 // D15: today's scrub.ts:6-18, written out because EZD-142 Step 4 changes that file.

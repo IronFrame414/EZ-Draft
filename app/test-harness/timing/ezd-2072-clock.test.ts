@@ -11,6 +11,7 @@ import {
   cpuClock,
   cpuMs,
   fill,
+  measureGrowth,
   measureScaling,
   PROBE_RUNS,
   RATIO_BOUND,
@@ -100,11 +101,14 @@ describe('EZD-2072 the linear-time clock can time a short run', () => {
       [scrubText, '1'],
       [normalizeMessage, 'a'],
     ];
+    // EZD-2194: these checks now read growth over three sizes (measureGrowth); its smallest sample is the one that
+    // must read a real time.
     for (const [run, unit] of cases) {
-      const s = measureScaling(run, (n) => fill(unit, n), SIZE);
-      expect(s.smallMinMs).toBeGreaterThan(0);
-      expect(s.largeMs).toBeLessThan(100);
-      expect(s.ratio).toBeLessThan(RATIO_BOUND);
+      const g = measureGrowth(run, (n) => fill(unit, n), SIZE);
+      expect(g.minMs[0]).toBeGreaterThan(0);
+      expect(g.ms).toBeLessThan(100);
+      expect(g.steps[0]).toBeLessThan(RATIO_BOUND);
+      expect(g.steps[1]).toBeLessThan(RATIO_BOUND);
     }
   });
 });

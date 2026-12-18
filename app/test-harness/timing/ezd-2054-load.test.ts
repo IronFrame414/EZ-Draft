@@ -6,7 +6,7 @@ import { cpus } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { scrubText } from '../../src/lib/errors/scrub';
 import { normalizeMessage } from '../../src/server/errors/fingerprint';
-import { cpuMs, fill, measureScaling, RATIO_BOUND } from './linear-time';
+import { cpuMs, fill, measureGrowth, RATIO_BOUND } from './linear-time';
 
 const sleepBlocking = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -35,13 +35,15 @@ describe('EZD-2054 linear-time checks under load', () => {
     for (let i = 0; i < cpus().length; i++) {
       hogs.push(spawn(process.execPath, ['-e', 'for(;;){}'], { stdio: 'ignore' }));
     }
+    // AC-EZD-2194-2: the same 10 rounds on the three-size growth check the scrub tests now use (both steps under 8).
     try {
       await new Promise((resolve) => setTimeout(resolve, 200));
       for (let round = 0; round < 10; round++) {
         for (const run of [scrubText, normalizeMessage]) {
-          const s = measureScaling(run, (n) => fill('a@b.', n), 262_144);
-          expect(s.largeMs, `${run.name} round ${round + 1}`).toBeLessThan(100);
-          expect(s.ratio, `${run.name} round ${round + 1}`).toBeLessThan(RATIO_BOUND);
+          const g = measureGrowth(run, (n) => fill('a@b.', n), 262_144);
+          expect(g.ms, `${run.name} round ${round + 1}`).toBeLessThan(100);
+          expect(g.steps[0], `${run.name} round ${round + 1}`).toBeLessThan(RATIO_BOUND);
+          expect(g.steps[1], `${run.name} round ${round + 1}`).toBeLessThan(RATIO_BOUND);
         }
       }
     } finally {
