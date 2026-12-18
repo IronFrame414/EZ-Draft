@@ -6634,6 +6634,16 @@ export const en = {
   'office.sheets.output.label': 'Output',
   'office.sheets.output.set': '1 PDF per set',
   'office.sheets.output.sheet': 'One page at a time',
+  // EZD-2175 (board S13Sheets inspector): Sheet size, Title block and Key rows; the reason and Edit are wording for Josh.
+  'office.sheets.settings.size': 'Sheet size',
+  'office.sheets.settings.size_permit_only': 'Stamped permit sets print 24 × 36. Use the client set for 11 × 17.',
+  'office.sheets.settings.title_block': 'Title block',
+  'office.sheets.settings.title_block_value': 'Company standard',
+  'office.sheets.settings.title_block_edit': 'Edit',
+  'office.sheets.settings.title_block_edit_label': 'Edit title block',
+  'office.sheets.settings.key': 'Key',
+  'office.sheets.settings.key_every_sheet': 'Every sheet',
+  'office.sheets.settings.key_cover_only': 'Cover only',
   // EZD-509: Defaults CU, LLF and the light target popover; the Auto-layout cans panel.
   'office.defaults.row.light_cu': 'Coefficient of utilization (CU)',
   'office.defaults.row.light_llf': 'Light loss factor (LLF)',

@@ -1061,3 +1061,74 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-2175 (board S13Sheets inspector): the Sheet size, Title block and Key rows above Output, in one block with a
+   rule above it. The toggles are the board's .tg / .tgi / .tgon: a grey track, the choice in force on white. */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px 2px;
+  border-top: 1px solid var(--ez-divider);
+  font-size: var(--ez-text-13);
+}
+
+.settingsHead {
+  font-size: var(--ez-text-12);
+  font-weight: 600;
+  color: var(--ez-slate-500);
+}
+
+.settingsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settingsValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.toggle {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--ez-radius-8);
+  background: var(--ez-hover);
+}
+
+.keyToggle {
+  width: 190px;
+}
+
+.toggleItem {
+  flex: 1;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--ez-radius-6);
+  background: transparent;
+  color: var(--ez-slate-500);
+  font: 500 var(--ez-text-13) var(--ez-font-sans);
+  cursor: pointer;
+}
+
+.toggleItem[aria-pressed='true'] {
+  background: var(--ez-surface);
+  color: var(--ez-ink);
+  box-shadow: var(--ez-shadow-segment);
+}
+
+.toggleItem:disabled {
+  cursor: default;
+}
+
+.toggleItem:disabled:not([aria-pressed='true']) {
+  color: var(--ez-slate-300);
+}
+
+.mono {
+  font-family: var(--ez-font-mono);
+}
