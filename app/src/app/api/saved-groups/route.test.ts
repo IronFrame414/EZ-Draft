@@ -89,9 +89,11 @@ async function parse(res: Response): Promise<unknown> {
 }
 
 
-async function list() {
+async function list(query = '') {
   const { GET } = await import('./route');
-  const res = await GET();
+  const res = await GET(
+    query === '' ? undefined : new Request(`http://localhost/api/saved-groups${query}`),
+  );
   return { res, json: await parse(res) };
 }
 async function create(raw: string) {
@@ -253,4 +255,121 @@ describe('EZD-233 saved groups route', () => {
       where tenant_id = ${tenantB}::uuid and name = 'Hall bath vanity'`;
     expect(other[0]!.n).toBe(0);
   });
+
+  // EZD-2178 (AC-EZD-2178-1, -2; S04 "Tab: Saved | Lists saved groups / runs from the company library"; R26 "Saved
+  // groups other than cabinets are placed from a Saved section in the Fixtures panel"): a cabinet group (a box and
+  // the run listing it) is saved through the same route and listed only for the Cabinet library.
+  it('EZD-2178: a cabinet group saves with 201 and is listed with ?library=cabinets only; mixed groups are refused', async () => {
+    const boxId = randomUUID();
+    const cabBox = {
+      id: boxId,
+      type: 'cabinet_box',
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      data: {
+        status: 'new',
+        level: LEVEL,
+        attributes: {
+          code: 'B15',
+          boxType: 'base',
+          width: 15,
+          depth: 24,
+          height: 34.5,
+          faceLayout: 'drawer_door_1',
+          hingeSide: 'left',
+          finishedEnds: 'none',
+          catalogItemId: null,
+          finish: null,
+        },
+      },
+    };
+    const run = {
+      id: randomUUID(),
+      type: 'cabinet_run',
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      data: {
+        geometry: { hostWallId: null, start: { x: 0, y: 0 }, axis: { x: 1, y: 0 } },
+        level: LEVEL,
+        attributes: { name: 'Back wall run', base: [boxId], upper: [] },
+      },
+    };
+    const cabinets = { name: 'Sink wall B15', data: { items: [cabBox, run] } };
+
+    state.store = new Map(editorCookies);
+    const mixed = await create(
+      JSON.stringify({ name: 'Mixed', data: { items: [cabBox, lavatory()] } }),
+    );
+    expect(mixed.json).toEqual(err('invalid_input'));
+
+    state.store = new Map(editorCookies);
+    const ok = await create(JSON.stringify(cabinets));
+    expect(ok.res.status).toBe(201);
+    const group = (ok.json as { group: { id: string; name: string } }).group;
+    expect(group.name).toBe('Sink wall B15');
+    expect((await rowOf(group.id))?.data).toEqual(cabinets.data);
+
+    state.store = new Map(editorCookies);
+    const cab = await list('?library=cabinets');
+    expect(cab.res.status).toBe(200);
+    const cabGroups = (cab.json as { groups: { id: string; name: string; data: unknown }[] }).groups;
+    expect(cabGroups.find((g) => g.id === group.id)).toEqual({
+      id: group.id,
+      name: 'Sink wall B15',
+      data: cabinets.data,
+    });
+    expect(cabGroups.every((g) => g.name !== 'Vanity set' && g.name !== 'Hall bath vanity')).toBe(true);
+
+    // The Plan editor's list (no library, or library=plan) leaves it out.
+    for (const q of ['', '?library=plan']) {
+      state.store = new Map(editorCookies);
+      const plan = (await list(q)).json as { groups: { id: string }[] };
+      expect(plan.groups.map((g) => g.id)).not.toContain(group.id);
+      expect(plan.groups.length).toBeGreaterThan(0);
+    }
+
+    state.store = new Map(editorCookies);
+    const bad = await list('?library=doors');
+    expect(bad.res.status).toBe(400);
+    expect(bad.json).toEqual(err('invalid_input'));
+
+    state.store = new Map(viewerCookies);
+    expect((await list('?library=cabinets')).res.status).toBe(403);
+  });
+
+  // EZD-2178: each library has the whole list cap (LIBRARY_LIST_MAX, 2000) to itself: 2000 Plan editor groups named
+  // before it do not push the company's cabinet group off the Saved tab.
+  it('EZD-2178: 2000 Plan editor groups do not hide a cabinet group', async () => {
+    const lav = lavatory();
+    await harnessSql()`
+      insert into public.library_item (tenant_id, kind, name, data)
+      select ${tenantA}::uuid, 'saved_group', 'A plan group ' || lpad(n::text, 4, '0'),
+        jsonb_build_object('items', jsonb_build_array(
+          jsonb_set(${JSON.stringify(lav)}::text::jsonb, '{id}', to_jsonb(gen_random_uuid()::text))))
+      from generate_series(1, 2000) as n`;
+    const boxId = randomUUID();
+    const cabBox = {
+      id: boxId,
+      type: 'cabinet_box',
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+      data: {
+        status: 'new',
+        level: LEVEL,
+        attributes: {
+          code: 'B18',
+          boxType: 'base',
+          width: 18,
+          depth: 24,
+          height: 34.5,
+          faceLayout: 'drawer_door_1',
+          hingeSide: 'left',
+          finishedEnds: 'none',
+          catalogItemId: null,
+          finish: null,
+        },
+      },
+    };
+    const mine = await insertItem(tenantA, 'saved_group', 'Zz cabinet group', { items: [cabBox] });
+    state.store = new Map(editorCookies);
+    const cab = (await list('?library=cabinets')).json as { groups: { id: string }[] };
+    expect(cab.groups.map((g) => g.id)).toContain(mine);
+  }, 60000);
 });

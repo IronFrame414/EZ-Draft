@@ -4,7 +4,20 @@
 // vault/build/assumptions.md EZD-403): the cabinet library in the left panel while the Cabinets tool is on. Rows are
 // dragged onto the plan strip or the elevation (CabinetRunView takes the drop); the Runs tab opens another run of the
 // floor; the line picker chooses the vendor line whose catalog items the placed boxes take.
-import { Fragment, useMemo, useState, type DragEvent, type ReactElement } from 'react';
+// EZD-2178 (S04 Controls "Tab: Saved | Left panel | Lists saved groups / runs from the company library; drag to place a
+// copy | Copy is independent of the library version"; audit 2026-12-17 N5; AC-EZD-2178-1;
+// vault/build/assumptions/EZD-2178.md): the Saved tab lists the company's cabinet groups (/api/saved-groups
+// ?library=cabinets), read again after Save as group on the run screen. With Edit model and the lock a row drags onto
+// the drawing, and a tap, Enter or Space adds a copy at the end of the open run (as the Boxes rows do, audit A20).
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type DragEvent,
+  type ReactElement,
+} from 'react';
 import { useStore } from 'zustand';
 import { Icon } from '../../components/icon/Icon';
 import { Tab, Tabs } from '../../components/panel/Tabs';
@@ -37,6 +50,14 @@ import type { CatalogItem } from '../../lib/catalog/catalog';
 import type { MessageKey } from '../../server/messages/catalog';
 import styles from './CabinetLibrary.module.css';
 import { EmptyState } from '../../components/panel/PanelParts';
+import {
+  CABINET_GROUP_DRAG_TYPE,
+  cabinetGroupPlaceChanges,
+  cabinetGroupRows,
+  cabinetGroupSaves,
+  fetchCabinetGroups,
+  type CabinetGroupEntry,
+} from './cabinet-groups';
 
 export type CabinetLibraryProps = {
   store: ModelStore;
@@ -48,6 +69,8 @@ export type CabinetLibraryProps = {
   fitTolerance?: number | null;
   // GET /api/catalog by default; tests pass their own.
   loadCatalog?: () => Promise<CatalogItem[]>;
+  // EZD-2178: the Saved tab's groups; GET /api/saved-groups?library=cabinets by default, tests pass their own.
+  loadGroups?: () => Promise<CabinetGroupEntry[]>;
   newId?: () => string;
 };
 
@@ -70,6 +93,7 @@ export function CabinetLibrary({
   canEdit = false,
   fitTolerance = null,
   loadCatalog = fetchCatalog,
+  loadGroups = fetchCabinetGroups,
   newId,
 }: CabinetLibraryProps): ReactElement {
   const t = useT();
@@ -101,11 +125,15 @@ export function CabinetLibrary({
       />
     );
   } else {
-    // No company library of saved groups exists yet (assumptions.md EZD-403).
     body = (
-      <EmptyState size="list" className={styles.empty} data-testid="cabinet-library-saved-empty">
-        {t('office.cabinets.library.saved_empty')}
-      </EmptyState>
+      <SavedTab
+        store={store}
+        floors={floors}
+        selectionStore={selectionStore}
+        canEdit={canEdit}
+        load={loadGroups}
+        newId={newId}
+      />
     );
   }
   return (
@@ -438,6 +466,126 @@ export function CabinetLibraryRuns({
                 ) : null}
               </span>
             </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export type CabinetSavedState =
+  | { kind: 'loading' }
+  | { kind: 'failed' }
+  | { kind: 'ready'; groups: CabinetGroupEntry[] };
+
+// EZD-2178: the company's cabinet groups, by name, read again after a save on the run screen.
+function SavedTab({
+  store,
+  floors,
+  selectionStore,
+  canEdit,
+  load,
+  newId,
+}: {
+  store: ModelStore;
+  floors?: FloorChoice;
+  selectionStore: CabinetSelectionStore;
+  canEdit: boolean;
+  load: () => Promise<CabinetGroupEntry[]>;
+  newId?: () => string;
+}): ReactElement {
+  const [state, setState] = useState<CabinetSavedState>({ kind: 'loading' });
+  const saves = useSyncExternalStore(cabinetGroupSaves.subscribe, cabinetGroupSaves.get, cabinetGroupSaves.get);
+  useEffect(() => {
+    let live = true;
+    load().then(
+      (groups) => live && setState({ kind: 'ready', groups }),
+      () => live && setState({ kind: 'failed' }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [load, saves]);
+  const { view } = useCabinetModel(store, floors, selectionStore);
+  // A tap, Enter or Space puts a copy at the end of the open run, selected.
+  const add =
+    !canEdit || view === null
+      ? undefined
+      : (g: CabinetGroupEntry) => {
+          const r = cabinetGroupPlaceChanges(
+            view,
+            g.data,
+            Number.POSITIVE_INFINITY,
+            newId ?? (() => crypto.randomUUID()),
+          );
+          if (r.changes.length === 0) return;
+          store.applyEdit(r.changes);
+          selectionStore.getState().send({ type: 'set', ids: r.ids });
+        };
+  return <CabinetSavedList state={state} canEdit={canEdit} add={add} />;
+}
+
+// The Saved tab's list: each group's name and box count; with Edit model and the lock a row drags (carrying the
+// group's objects) and, with a run open, a tap adds it.
+export function CabinetSavedList({
+  state,
+  canEdit,
+  add,
+}: {
+  state: CabinetSavedState;
+  canEdit: boolean;
+  add?: (g: CabinetGroupEntry) => void;
+}): ReactElement {
+  const t = useT();
+  if (state.kind === 'loading') return <></>;
+  if (state.kind === 'failed') {
+    return (
+      <EmptyState size="list" className={styles.empty} data-testid="cabinet-library-saved-failed">
+        {t('office.saved_groups.load_failed')}
+      </EmptyState>
+    );
+  }
+  if (state.groups.length === 0) {
+    return (
+      <EmptyState size="list" className={styles.empty} data-testid="cabinet-library-saved-empty">
+        {t('office.cabinets.library.saved_empty')}
+      </EmptyState>
+    );
+  }
+  const drag = (g: CabinetGroupEntry) => (e: DragEvent<HTMLElement>) => {
+    e.dataTransfer.setData(CABINET_GROUP_DRAG_TYPE, JSON.stringify(g.data));
+    e.dataTransfer.effectAllowed = 'copy';
+  };
+  return (
+    <ul className={styles.rows} data-testid="cabinet-library-saved">
+      {state.groups.map((g) => {
+        const rows = cabinetGroupRows(g.data);
+        const boxes = [...rows.base, ...rows.upper].filter((m) => m.type === 'cabinet_box').length;
+        return (
+          <li
+            key={g.id}
+            className={`${styles.row} ${styles.savedRow} ${canEdit ? styles.draggable : ''}`}
+            data-testid="cabinet-library-saved-group"
+            data-group-id={g.id}
+            draggable={canEdit}
+            onDragStart={canEdit ? drag(g) : undefined}
+            title={canEdit ? t('office.cabinets.library.drag') : undefined}
+            role={add !== undefined ? 'button' : undefined}
+            tabIndex={add !== undefined ? 0 : undefined}
+            onClick={add !== undefined ? () => add(g) : undefined}
+            onKeyDown={
+              add !== undefined
+                ? (e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    e.preventDefault();
+                    add(g);
+                  }
+                : undefined
+            }
+          >
+            <span className={styles.name}>{g.name}</span>
+            <span className={styles.runMeta}>{t('office.cabinets.boxes', { count: boxes })}</span>
+            {canEdit ? <DragHandle /> : null}
           </li>
         );
       })}

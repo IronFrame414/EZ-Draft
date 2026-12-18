@@ -185,19 +185,29 @@ export type CabinetStartDrop = {
 // member with its middle at the drop, kept within the wall's length and placed to 1/16" (Q-0207). Empty when the
 // wall is not in the model.
 export function cabinetStartDropChanges(objects: readonly ModelObject[], drop: CabinetStartDrop): Change[] {
+  const run = cabinetStartRunAt(objects, drop);
+  const view = run === null ? null : cabinetView([...objects, run], run.data.level, run.id);
+  if (view === null) return [];
+  // The member and the run listing it (the run's change carries the whole new run).
+  return cabinetLibraryInsertChanges(view, drop.row, drop.width, 0, drop.boxId, drop.catalogItemId);
+}
+
+// EZD-2178: the empty run a drop `width` wide by a wall starts: on the face the drop is on, its middle at the drop,
+// kept within the wall's length and placed to 1/16" (Q-0207). Null when the wall is not in the model. A library row
+// (above) and a saved group (lazy/cabinet-run/cabinet-groups.ts) both start their run here.
+export function cabinetStartRunAt(
+  objects: readonly ModelObject[],
+  drop: { wallId: string; at: Point; width: number; runId: string; name: string },
+): CabinetRun | null {
   const wall = wallOf(objects, drop.wallId);
   const f = wall === null ? null : frameOf(wall);
-  if (wall === null || f === null) return [];
+  if (wall === null || f === null) return null;
   const side = cabinetStartSideAt(objects, wall, drop.at);
   const { start, axis } = faceLine(f, side);
   const u = (drop.at.x - start.x) * axis.x + (drop.at.y - start.y) * axis.y;
   const left = Math.round((u - drop.width / 2) * SIXTEENTH) / SIXTEENTH;
   const along = Math.min(Math.max(left, 0), Math.max(0, f.length - drop.width));
-  const run = emptyRun(wall, f, side, along, drop.runId, drop.name);
-  const view = cabinetView([...objects, run], wall.data.level, run.id);
-  if (view === null) return [];
-  // The member and the run listing it (the run's change carries the whole new run).
-  return cabinetLibraryInsertChanges(view, drop.row, drop.width, 0, drop.boxId, drop.catalogItemId);
+  return emptyRun(wall, f, side, along, drop.runId, drop.name);
 }
 
 export type CabinetStartFill = {

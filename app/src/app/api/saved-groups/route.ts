@@ -3,6 +3,8 @@
 // Edit model (the Settings > Libraries switch is not needed: the group is made and placed in the editor). Order: 401,
 // 403, 400 (body), then the session client (RLS: the claim tenant). `library.item_created` is emitted after the
 // insert; a failed emit does not fail the save.
+// EZD-2178 (S04 "Tab: Saved"; R26; audit 2026-12-17 N5): GET `?library=cabinets` lists the Cabinet library's groups
+// (run members and their run); with no `library` it lists the Plan editor's, as before. Any other value is a 400.
 import { endedSessionResponse } from '../../../server/auth/ended-session';
 import { createSessionClient } from '../../../server/auth/supabase-server';
 import { currentTenantId } from '../../../server/company/company';
@@ -12,6 +14,7 @@ import { reportRouteFailure } from '../../../server/errors/route-failure';
 import { emit } from '../../../server/events';
 import {
   SAVED_GROUP_BODY_MAX,
+  SAVED_GROUP_LIBRARIES,
   listSavedGroups,
   parseSavedGroupCreate,
   toJson,
@@ -27,11 +30,14 @@ const EMIT_FAILED = 'library_item_created_event_failed';
 const fail = (status: number, code: string, messageKey = `error.${code}`) =>
   Response.json({ error: { code, message_key: messageKey } }, { status, headers });
 
-export async function GET(): Promise<Response> {
+export async function GET(request?: Request): Promise<Response> {
   try {
     const p = await requireApiPermission('edit_model');
     if (p instanceof Response) return p;
-    const groups = await listSavedGroups(createSessionClient());
+    const asked = request === undefined ? null : new URL(request.url).searchParams.get('library');
+    const library = SAVED_GROUP_LIBRARIES.find((l) => l === (asked ?? 'plan'));
+    if (library === undefined) return fail(400, 'invalid_input');
+    const groups = await listSavedGroups(createSessionClient(), library);
     return Response.json({ groups }, { status: 200, headers });
   } catch (e) {
     const ended = await endedSessionResponse(e);

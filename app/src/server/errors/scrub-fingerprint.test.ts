@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { scrubEvent, scrubText } from '../../lib/errors/scrub';
-import { fill, measureScaling, RATIO_BOUND } from '../../../test-harness/timing/linear-time';
+import { fill, measureGrowth, RATIO_BOUND } from '../../../test-harness/timing/linear-time';
 import { errorFingerprint, errorTitle, normalizeLocation, normalizeMessage } from './fingerprint';
 
 const FAKE_KEY = 'sk_' + 'live_' + 'ABCdef1234567890ABCdef12';
@@ -86,15 +86,21 @@ describe('EZD-142 fingerprint helpers stay linear and scrub the type', () => {
   // vault/plans/EZD-142.md D14, changed by EZD-2054 (AC-EZD-2054-2): median CPU time of interleaved runs, and the
   // growth from 65,536 to 262,144 characters under 8 times (quadratic is 16), so a busy Mac cannot fail it
   // (test-harness/timing/linear-time.ts). `make(n)` builds the same pattern at n characters.
+  // EZD-2194: growth is judged over three sizes (8,192, 32,768, 131,072) from samples of the same length, and fails
+  // when either step is 8 or more; the 100 ms figure is still the median CPU time of one call at 262,144.
   const expectLinear = (make: (n: number) => string, expected: string): void => {
     const input = make(262_144);
     expect(input.length).toBe(262_144);
     expect(normalizeMessage(input)).toBe(expected);
-    const s = measureScaling(normalizeMessage, make, 262_144);
-    expect(s.largeMs).toBeLessThan(100);
-    expect(s.ratio).toBeLessThan(RATIO_BOUND);
+    const g = measureGrowth(normalizeMessage, make, 262_144);
+    expect(g.size).toBe(262_144);
+    expect(g.ms).toBeLessThan(100);
+    expect(g.steps[0]).toBeLessThan(RATIO_BOUND);
+    expect(g.steps[1]).toBeLessThan(RATIO_BOUND);
   };
 
+  // AC-EZD-2194-2: this is the check that failed on CI at 8.24 and 8.33 (its ratio assertion, then line 95); it now
+  // reads both growth steps. AC-EZD-2194-4: it runs in the gate's unit tests, so the gate passes only when it does.
   it('EZD-142 T7 normalizeMessage runs in linear time', () => {
     expect(fill('a', 262144, 'g')).toBe('a'.repeat(262143) + 'g');
     expect(fill('http://', 262144, 'x')).toBe('http://'.repeat(37449) + 'x');

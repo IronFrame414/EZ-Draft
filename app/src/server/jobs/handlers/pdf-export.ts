@@ -70,7 +70,7 @@ import {
   type ExportSplit,
 } from '../pdf-export/file-name';
 import { buildSetPages } from '../pdf-export/set-pages';
-import { revisionPrint, withRevisionClouds } from '../pdf-export/revision-print';
+import { draftNoteChanges, revisionPrint, withRevisionClouds } from '../pdf-export/revision-print';
 import { loadTitleBlockPrint, withTitleBlocks } from '../pdf-export/title-block-print';
 import { readSetNotes, withCoverSheet } from '../pdf-export/cover-print';
 import { writePdf } from '../pdf-export/write-pdf';
@@ -270,7 +270,7 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
       const file = await writeCadFile(
         db,
         { tenantId, projectId, dir, level: payload.cad.level },
-        { readObjects },
+        { readObjects, readVersionObjects },
       );
       await ctx.progress(100);
       return { done: { files: [file] } };
@@ -351,13 +351,24 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
       ...(print !== null && print.removed.length > 0 ? { removed: print.removed } : {}),
     });
 
-    // EZD-718 (09h Revision rules; AC-EZD-718-1): a permit revision after Rev 0 prints its clouds: around each object
-    // it changed (permit_revision.delta_object_ids) in every viewport that draws it, less those removed by hand for it.
-    if (print !== null && data.kind === 'permit') withRevisionClouds(pages, data, print);
-
     const rev =
       payload.revision ??
       (data.kind === 'permit' ? await nextPermitRevision(db, tenantId, projectId) : (draftRevision(data) ?? 0));
+    // EZD-718 (09h Revision rules; AC-EZD-718-1): a permit revision after Rev 0 prints its clouds: around each object
+    // it changed (permit_revision.delta_object_ids) in every viewport that draws it, less those removed by hand for it.
+    // EZD-2174 (AC-EZD-2174-1): and around each sheet note it changed, and each manual cloud drawn on the sheet (with
+    // no delta before Rev 1), as the Sheets preview.
+    // A permit PDF of the live model (the Exports menu: no revision, no version) clouds the revision being drafted, as
+    // the preview and the DXF: its manual clouds and its changed notes (pdf-export/revision-print.ts draftNoteChanges).
+    if (data.kind === 'permit') {
+      const live = print === null && payload.revision === undefined && payload.modelVersionId === undefined;
+      const draft = live ? await draftNoteChanges(db, { tenantId, projectId, objects }, readVersionObjects) : null;
+      withRevisionClouds(
+        pages,
+        data,
+        print ?? (draft === null ? { revNo: rev, delta: [] } : { revNo: draft.rev ?? rev, delta: draft.changed }),
+      );
+    }
     // EZD-2109 (AC-EZD-2109-1 to -3): every page prints the title block the Sheets preview shows, with the revisions
     // issued up to the printed one (pdf-export/title-block-print.ts, shared with the client sheet images).
     const [titleBlock, notes] = await Promise.all([

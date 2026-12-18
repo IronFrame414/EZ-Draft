@@ -303,3 +303,8 @@
     display: none;
   }
 }
+
+/* EZD-2178: a Saved tab row: the group's name, its box count, the drag handle. */
+.savedRow {
+  grid-template-columns: 1fr auto auto;
+}
