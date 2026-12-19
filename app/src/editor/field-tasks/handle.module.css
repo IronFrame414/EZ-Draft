@@ -18,3 +18,31 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-2173 (audit 2026-12-17 A17): the row's up and down buttons, on touch only (a fine pointer drags or uses the
+   arrow keys, so desktop is unchanged). Drawn as Send to client's (SendDialog.module.css .rowActions, .iconButton). */
+.moveButtons {
+  display: none;
+}
+
+.moveButton {
+  border: 0;
+  background: none;
+  padding: 2px 6px;
+  font: 400 var(--ez-text-12) var(--ez-font-sans);
+  color: var(--ez-cobalt);
+  cursor: pointer;
+}
+
+.moveButton:disabled {
+  color: var(--ez-slate-500);
+  cursor: default;
+}
+
+@media (any-pointer: coarse) {
+  .moveButtons {
+    display: inline-flex;
+    gap: 2px;
+    align-items: center;
+  }
+}

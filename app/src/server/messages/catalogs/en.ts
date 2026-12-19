@@ -5074,6 +5074,9 @@ export const en = {
   'office.field_tasks.drag': 'Drag to reorder',
   // EZD-2134: the row handle's name for a screen reader (the wording of office.libraries.templates.move_phase).
   'office.field_tasks.move_task': 'Move {task}. Drag, or use the up and down arrow keys.',
+  // EZD-2173: the touch up and down buttons of a task row (as Send to client's, vault/build/assumptions/EZD-2173.md).
+  'office.field_tasks.move_up': 'Move {task} up',
+  'office.field_tasks.move_down': 'Move {task} down',
   'office.field_tasks.ai_draft': 'AI draft',
   'office.field_tasks.missing_link': 'A linked object was deleted. Check this task.',
   'office.field_tasks.new_task': 'Enter the task text',

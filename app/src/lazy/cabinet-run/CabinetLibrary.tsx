@@ -9,6 +9,9 @@
 // vault/build/assumptions/EZD-2178.md): the Saved tab lists the company's cabinet groups (/api/saved-groups
 // ?library=cabinets), read again after Save as group on the run screen. With Edit model and the lock a row drags onto
 // the drawing, and a tap, Enter or Space adds a copy at the end of the open run (as the Boxes rows do, audit A20).
+// EZD-2173 (audit 2026-12-17 N5; AC-EZD-2173-1; vault/build/assumptions/EZD-2173.md): with no run on the floor, a tap,
+// Enter or Space on a Boxes row starts a run on the wall selected on the plan, as dragging the row onto it does; with
+// no wall selected the panel says to select one.
 import {
   Fragment,
   useEffect,
@@ -46,6 +49,13 @@ import {
 } from '../../editor/cabinets/cabinet-library';
 import { fetchCatalog, useCatalog } from './BoxInspector';
 import { useCabinetModel } from './CabinetRunView';
+import {
+  cabinetRunCount,
+  cabinetStartSelectedWall,
+  cabinetStartTapChanges,
+  type CabinetPlanTarget,
+} from '../../editor/cabinets/cabinet-start';
+import { useStoreValue } from '../../editor/shared/use-store-value';
 import type { CatalogItem } from '../../lib/catalog/catalog';
 import type { MessageKey } from '../../server/messages/catalog';
 import styles from './CabinetLibrary.module.css';
@@ -72,7 +82,12 @@ export type CabinetLibraryProps = {
   // EZD-2178: the Saved tab's groups; GET /api/saved-groups?library=cabinets by default, tests pass their own.
   loadGroups?: () => Promise<CabinetGroupEntry[]>;
   newId?: () => string;
+  // EZD-2173: the plan under the empty cabinet screen (its selected wall); without it a row tap starts no run.
+  planTarget?: CabinetPlanTarget;
 };
+
+const NO_IDS: readonly string[] = [];
+const selectedIdsOf = (p: CabinetPlanTarget) => p.selectedIds();
 
 type Tab = 'boxes' | 'runs' | 'saved';
 const TABS: readonly Tab[] = ['boxes', 'runs', 'saved'];
@@ -95,6 +110,7 @@ export function CabinetLibrary({
   loadCatalog = fetchCatalog,
   loadGroups = fetchCabinetGroups,
   newId,
+  planTarget,
 }: CabinetLibraryProps): ReactElement {
   const t = useT();
   const [tab, setTab] = useState<Tab>('boxes');
@@ -113,6 +129,7 @@ export function CabinetLibrary({
         canEdit={canEdit}
         loadCatalog={loadCatalog}
         newId={newId}
+        planTarget={planTarget}
       />
     );
   } else if (tab === 'runs') {
@@ -180,6 +197,7 @@ function BoxesTab({
   canEdit,
   loadCatalog,
   newId,
+  planTarget,
 }: {
   store: ModelStore;
   floors?: FloorChoice;
@@ -187,6 +205,7 @@ function BoxesTab({
   canEdit: boolean;
   loadCatalog: () => Promise<CatalogItem[]>;
   newId?: () => string;
+  planTarget?: CabinetPlanTarget;
 }): ReactElement {
   const t = useT();
   const [query, setQuery] = useState('');
@@ -206,7 +225,12 @@ function BoxesTab({
   const found = searchLibrary(query);
   const boxes = found.rows.filter((m) => m.row.section === 'boxes');
   const others = found.rows.filter((m) => m.row.section === 'trim');
-  const { parsed, view } = useCabinetModel(store, floors, selectionStore);
+  const { parsed, floorId, view } = useCabinetModel(store, floors, selectionStore);
+  // EZD-2173: the plan's selection when a row was tapped with no wall selected; the panel says to select a wall until
+  // the selection changes.
+  const planIds = useStoreValue(planTarget, selectedIdsOf, NO_IDS);
+  const [needWallAt, setNeedWallAt] = useState<readonly string[] | null>(null);
+  const needWall = needWallAt !== null && needWallAt === planIds;
 
   const dragRow = (m: LibraryMatch) => (e: DragEvent<HTMLElement>) => {
     const d: LibraryDrag = {
@@ -239,9 +263,38 @@ function BoxesTab({
         };
 
   // Audit 2026-11-27 A20: a tap, Enter or Space on a row adds its box at the end of the run (dragging still places it).
+  // EZD-2173: with no run, it starts one on the selected wall instead (one undo step, the box selected).
+  const startRow =
+    !canEdit || view !== null || planTarget === undefined
+      ? undefined
+      : (m: LibraryMatch) => {
+          const wallId = cabinetStartSelectedWall(parsed, floorId, planTarget.selectedIds());
+          if (wallId === null) {
+            setNeedWallAt(planTarget.selectedIds());
+            return;
+          }
+          const width = m.width ?? m.row.width;
+          const nextId = newId ?? (() => crypto.randomUUID());
+          const boxId = nextId();
+          const rowItems = custom ? {} : libraryLineItems(items, line, m.row);
+          const changes = cabinetStartTapChanges(parsed, {
+            wallId,
+            row: m.row,
+            width,
+            runId: nextId(),
+            boxId,
+            name: t('office.cabinets.run.new_name', { n: String(cabinetRunCount(parsed) + 1) }),
+            catalogItemId: libraryItemFor(rowItems, width),
+          });
+          if (changes.length === 0) return;
+          store.applyEdit(changes);
+          setNeedWallAt(null);
+          planTarget.select([]);
+          selectionStore.getState().send({ type: 'set', ids: [boxId] });
+        };
   const addRow =
     !canEdit || view === null
-      ? undefined
+      ? startRow
       : (m: LibraryMatch) => {
           const width = m.width ?? m.row.width;
           const id = (newId ?? (() => crypto.randomUUID()))();
@@ -346,6 +399,11 @@ function BoxesTab({
           </ul>
         ) : null}
       </div>
+      {needWall && startRow !== undefined ? (
+        <p className={styles.needWall} data-testid="cabinet-library-need-wall" role="status">
+          {t('office.cabinets.start.need_wall')}
+        </p>
+      ) : null}
       {boxes.length + others.length + found.trims.length === 0 ? (
         <EmptyState size="list" className={styles.empty} data-testid="cabinet-library-no-match">
           {t('office.cabinets.library.no_match')}

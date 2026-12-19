@@ -390,3 +390,48 @@ describe('EZD-2134 task row handle', () => {
     expect(handles(board({ online: false }))).toHaveLength(0);
   });
 });
+
+// EZD-2173 (audit 2026-12-17 A17; AC-EZD-2173-2 "On touch the office Field tasks list shows up and down buttons on
+// each row that move it, styled as Send to client's; desktop is unchanged"). The words are Send to client's
+// ("Move {label} up", "Move {label} down", EZD-2134) with the task's text; the first row has no up, the last no down.
+// The buttons sit in a span the stylesheet hides outside `@media (any-pointer: coarse)` (handle.module.css).
+describe('EZD-2173 task row up and down buttons on touch', () => {
+  const board = (o: Parameters<typeof stateOf>[0] = {}) =>
+    render(<FieldTasksBoard projectId="p1" onMessage={() => {}} state={stateOf(o)} has={has} />);
+  const buttons = (html: string, which: 'up' | 'down') =>
+    html.match(new RegExp(`<button[^>]*data-testid="field-task-${which}"[^>]*>`, 'g')) ?? [];
+
+  it('AC-EZD-2173-2 each row has up and down, named for its task; the first has no up, the last no down', () => {
+    const html = board();
+    const up = buttons(html, 'up');
+    const down = buttons(html, 'down');
+    // Rough-in holds r1, r2, r3 and r4 (TASKS above).
+    expect(up).toHaveLength(4);
+    expect(down).toHaveLength(4);
+    expect(up[1]).toContain('aria-label="Move Run 50A range circuit to RNG30. up"');
+    expect(down[1]).toContain('aria-label="Move Run 50A range circuit to RNG30. down"');
+    expect(up.map((b) => b.includes('disabled'))).toEqual([true, false, false, false]);
+    expect(down.map((b) => b.includes('disabled'))).toEqual([false, false, false, true]);
+    expect(html.match(/data-testid="field-task-move"/g)).toHaveLength(4);
+  });
+
+  it('AC-EZD-2173-2 without Edit field tasks, and offline, there are no buttons to move a task with', () => {
+    expect(buttons(board({ canEdit: false }), 'up')).toHaveLength(0);
+    expect(buttons(board({ online: false }), 'down')).toHaveLength(0);
+  });
+});
+
+describe('EZD-2173 the up and down buttons show on touch only', () => {
+  it('AC-EZD-2173-2 hidden by the desktop rule, shown inside any-pointer: coarse', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync(new URL('./handle.module.css', import.meta.url), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/\s+/g, ' ');
+    const coarseAt = css.indexOf('@media (any-pointer: coarse)', css.indexOf('.moveButtons'));
+    expect(coarseAt).toBeGreaterThan(0);
+    // The desktop rule, before the touch block: hidden.
+    expect(css.slice(0, coarseAt)).toContain('.moveButtons { display: none; }');
+    // The touch block: shown in a row, as Send to client's .rowActions.
+    expect(css.slice(coarseAt)).toMatch(/\.moveButtons \{ display: inline-flex; gap: 2px; align-items: center; \}/);
+  });
+});

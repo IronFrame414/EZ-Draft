@@ -302,9 +302,28 @@
   .trimSep {
     display: none;
   }
+
+  /* EZD-2173: a row a tap places or starts a run with (role button) is a 44 px tap area. */
+  .row[role='button'] {
+    min-height: var(--ez-touch-target);
+  }
+
+  /* The line picker above is positioned, so it takes the pixel row the two would share; a 1 px gap keeps the first
+     row's full 44 px its own. */
+  .rows {
+    padding-top: 1px;
+  }
 }
 
 /* EZD-2178: a Saved tab row: the group's name, its box count, the drag handle. */
 .savedRow {
   grid-template-columns: 1fr auto auto;
+}
+
+/* EZD-2173: the line a Boxes row tap with no run and no wall selected shows (as .empty's padding, warning text). */
+.needWall {
+  margin: 0;
+  padding: 6px 14px;
+  font-size: var(--ez-text-12);
+  color: var(--ez-amber-text);
 }
