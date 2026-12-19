@@ -32153,6 +32153,47 @@
     "AC-EZD-2200-3"
    ],
    "acs_source": "overwatch 2026-12-19 (repeat failure, release #92 and develop run 50528589940)"
+  },
+  {
+   "id": "EZD-2201",
+   "phase": 10,
+   "title": "Fix: the page can miss every live message about a job, so a finished reference or comparison stays \"queued\" or \"running\" on screen",
+   "depends_raw": "",
+   "spec_ref": "Repeat of the EZD-2199 symptom with the EZD-2199 fix in the build: develop run 50532721958 on 8e7ea6d31 (2026-12-19), e2e devices:2/4, app/e2e/reference-diff.spec.ts:46 AC-EZD-909b-1, line 99, reference-diff data-state stayed 'queued' for 120 s. Earlier: app/e2e/reference-states.spec.ts:133, runs 50406609829 and 50484426653. Trace (artifact gate-logs-e2e-1, playwright-report/data/*.zip): the project channel join was answered ok at 20:13:43.698; the diff job was created at 43.806 and GET /api/jobs/<id> at 44.243 answered running, attempts 1; the WebSocket then carried presence and heartbeat replies to the end (20:15:23) but not one job message, not even queued or running, which the database sends on every job change. So database broadcasts did not reach a joined, healthy channel. EZD-2199 read the missing messages as proof that the job row never changed; that does not follow, and its recorded cause is in doubt (its runner changes stay). Whether the job finished is not known from the trace: prove it. Leads, not proven: the database-to-Realtime broadcast path (realtime.send, the realtime.messages table and the Realtime service that reads it) starting late, stopping or dropping messages under load on the runner; a message sent between the page's one read of the job and its subscription. Read the job.progress trigger in supabase/migrations, the browser's project channel and job hooks, app/src/server/jobs and docs/architecture.md (Background jobs, Realtime) first; add the Realtime container's log to the CI artifact if it is needed to prove the cause.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2201-1",
+    "AC-EZD-2201-2",
+    "AC-EZD-2201-3"
+   ],
+   "acs_source": "overwatch 2026-12-19 (third failure of this kind, develop run 50532721958)"
+  },
+  {
+   "id": "EZD-2202",
+   "phase": 10,
+   "title": "Fix: the client sheet link test fails when a signed link is made across a second boundary (901 against 900)",
+   "depends_raw": "",
+   "spec_ref": "develop run 50532721958 on 8e7ea6d31 (2026-12-19), checks: app/src/server/jobs/handlers/client-sheet-images.db.test.ts:233 AC-EZD-2032-2, AC-EZD-2032-3: expected 901 to be less than or equal to 900 (claims.exp - claims.iat against SIGNED_DOWNLOAD_SECONDS, app/src/server/storage/objects.ts). Lead, not proven: the Storage service works out exp and iat from two separate clock reads in whole seconds, so a link asked for 900 seconds reads 901 when a second passes between them. Read how the pinned Storage version signs links. The app's limit of 900 seconds is right and is not changed.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2202-1",
+    "AC-EZD-2202-2"
+   ],
+   "acs_source": "overwatch 2026-12-19 (develop run 50532721958)"
   }
  ],
  "recut_applied": "2026-10-20"
