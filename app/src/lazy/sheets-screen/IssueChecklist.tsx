@@ -69,13 +69,15 @@ function detail(t: T, row: ChecklistRow): string | null {
     case 'orphan_flags':
       return t('office.issue_checklist.orphan_flags.detail', { open: Number(d.open), sheets: Number(d.sheets) });
     case 'load_calc': {
-      if (d.state === 'none') return t('office.issue_checklist.load_calc.none');
-      if (d.state === 'error') return t('office.issue_checklist.load_calc.error');
+      // EZD-2181 (audit N8): {sheet} is the set's panel sheet (E2.0 with one floor, E3.0 with two).
+      const sheet = String(d.sheet);
+      if (d.state === 'none') return t('office.issue_checklist.load_calc.none', { sheet });
+      if (d.state === 'error') return t('office.issue_checklist.load_calc.error', { sheet });
       const edition = necLabel(t, String(d.edition));
-      if (d.service === '') return t('office.issue_checklist.load_calc.done_no_service', { edition });
+      if (d.service === '') return t('office.issue_checklist.load_calc.done_no_service', { sheet, edition });
       return d.state === 'over'
-        ? t('office.issue_checklist.load_calc.over', { edition, service: Number(d.service) })
-        : t('office.issue_checklist.load_calc.done', { edition, service: Number(d.service) });
+        ? t('office.issue_checklist.load_calc.over', { sheet, edition, service: Number(d.service) })
+        : t('office.issue_checklist.load_calc.done', { sheet, edition, service: Number(d.service) });
     }
     case 'engineer_letter':
       return t('office.issue_checklist.engineer_letter.detail', { count: Number(d.count) });

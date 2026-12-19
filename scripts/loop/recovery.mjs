@@ -70,12 +70,134 @@ export function leftoverGroups(run, boot, procs) {
 }
 
 // ---------- keeping the work ----------
-// Removes a ticket's worktree and branch (a fresh start), as the loop always has.
-export function removeWorktree({ root, id, git }) {
+// EZD-2197: before t/<T> with commits beyond develop is deleted or reset for a new try, its tip is kept under
+// refs/kept/<T>/<stamp> and the ref is logged; a merged ticket's kept refs are deleted (its work is on develop).
+export const keptPrefix = (id) => `refs/kept/${id}/`;
+const stamp = (now) => new Date(now).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+export function keptRefs(git, id) {
+  return lines(git(['for-each-ref', '--format=%(refname)', keptPrefix(id)]).out);
+}
+// Returns the ref written, or null when the branch is gone or has nothing beyond develop.
+export function keepTip({ id, git, log = () => {}, now = Date.now(), why = 'before its branch is reset' }) {
+  const br = branchOf(id);
+  const tip = git(['rev-parse', '-q', '--verify', `refs/heads/${br}^{commit}`]);
+  if (!tip.ok || !tip.out) return null;
+  const n = lines(git(['rev-list', `develop..${br}`]).out).length;
+  if (!n) return null;
+  let ref = `${keptPrefix(id)}${stamp(now)}`;
+  for (let i = 2; git(['rev-parse', '-q', '--verify', ref]).ok; i++) ref = `${keptPrefix(id)}${stamp(now)}-${i}`;
+  if (!git(['update-ref', ref, tip.out]).ok) { log(`KEPT ${id}: could not keep ${br} tip ${tip.out.slice(0, 9)} (${n} commit(s) beyond develop) ${why}`); return null; }
+  log(`KEPT ${id}: ${br} tip ${tip.out.slice(0, 9)} (${n} commit(s) beyond develop) kept as ${ref} ${why}`);
+  return ref;
+}
+export function dropKept({ id, git }) {
+  const refs = keptRefs(git, id);
+  for (const r of refs) git(['update-ref', '-d', r]);
+  return refs;
+}
+
+// True when git lists wt as one of its worktrees (paths compared after realpath: macOS tmp is /var -> /private/var).
+export function isListedWorktree(wt, git) {
+  let real;
+  try { real = realpathSync(wt); } catch { return false; }
+  for (const l of String(git(['worktree', 'list', '--porcelain']).out || '').split('\n')) {
+    if (!l.startsWith('worktree ')) continue;
+    try { if (realpathSync(l.slice(9).trim()) === real) return true; } catch {}
+  }
+  return false;
+}
+// EZD-2197: a folder at .claude/worktrees/<T> that git does not list as a worktree (a stopped container's bind mount
+// recreates one after a Mac restart; `git worktree remove --force` leaves it) is moved aside, never deleted, empty or
+// not. Returns the new path, null when there was nothing to move, or false when the move failed.
+export function clearLeftover({ root, id, git, log = () => {}, now = Date.now() }) {
   const wt = worktreeOf(root, id);
+  if (!existsSync(wt)) return null;
+  git(['worktree', 'prune']);
+  if (isListedWorktree(wt, git) && isOwnWorktree(wt, git)) return null;
+  const to = moveAside(wt, now);
+  if (to) log(`${id}: ${path.relative(root, wt)} was not a git worktree; moved aside to ${path.relative(root, to)}`);
+  else log(`${id}: ${path.relative(root, wt)} is not a git worktree and could not be moved aside`);
+  return to || false;
+}
+
+// Removes a ticket's worktree and branch (a fresh start), as the loop always has. EZD-2197: a leftover folder is
+// moved aside; the branch tip is kept under refs/kept/<T>/ first (keepBranch: the branch itself stays; merged: the
+// ticket's kept refs are deleted instead).
+export function removeWorktree({ root, id, git, log = () => {}, keepBranch = false, merged = false, now = Date.now() }) {
+  const wt = worktreeOf(root, id);
+  clearLeftover({ root, id, git, log, now });
   if (existsSync(wt)) git(['worktree', 'remove', '--force', wt]);
   git(['worktree', 'prune']);
+  if (existsSync(wt)) clearLeftover({ root, id, git, log, now });
+  if (keepBranch) return;
+  if (merged) dropKept({ id, git });
+  else keepTip({ id, git, log, now, why: 'before its branch is deleted' });
   git(['branch', '-D', branchOf(id)]);
+}
+
+// EZD-2197: only a try that lost its merge rounds to a moving develop carries its commits into the next try.
+export const carriesCommits = (reason) => /^develop kept moving/.test(String(reason || ''));
+// On a requeue: true (and s.carried[id] marked) when this try's commits go to the next try.
+export function markCarry(s, id, reason, git, now = Date.now()) {
+  if (!carriesCommits(reason) || !git(['log', '--oneline', `develop..${branchOf(id)}`]).out) return false;
+  s.carried = { ...(s.carried || {}), [id]: { ts: new Date(now).toISOString(), reason } };
+  return true;
+}
+// On the next start: whether it carries; the mark is used once.
+export function takeCarry(s, id) {
+  const carry = !!s.carried?.[id];
+  if (s.carried) delete s.carried[id];
+  return carry;
+}
+
+// The worktree a try builds in. carry: t/<T> is kept from the last try, so the try starts from its commits with the
+// latest develop merged in (a conflict aborts that merge; the merge rounds take develop in later). Otherwise a fresh
+// branch from develop (`-B`, after the old tip is kept). A failed `worktree add` clears the folder and is tried once
+// more. Returns { ok, mode: 'carried' | 'fresh', commits, conflict } or { ok: false, error }.
+export function startWorktree({ root, id, git, log = () => {}, carry = false, now = Date.now() }) {
+  const wt = worktreeOf(root, id);
+  const br = branchOf(id);
+  if (carry) {
+    const rw = resumeWorktree({ root, id, git, log, now });
+    if (rw.ok) {
+      const m = git(['merge', '-q', '--no-edit', 'develop'], wt);
+      let conflict = false;
+      if (!m.ok) { git(['merge', '--abort'], wt); conflict = true; }
+      const commits = lines(git(['log', '--format=%h %s', 'develop..HEAD'], wt).out);
+      return { ok: true, mode: 'carried', commits, conflict };
+    }
+    log(`${id} could not carry its kept commits (${rw.error}); starting it fresh`);
+  }
+  removeWorktree({ root, id, git, log, now });
+  let add;
+  for (let i = 0; i < 2; i++) {
+    clearLeftover({ root, id, git, log, now: now + i });
+    git(['worktree', 'prune']);
+    add = git(['worktree', 'add', '-B', br, wt, 'develop']);
+    if (add.ok) return { ok: true, mode: 'fresh', commits: [], conflict: false };
+  }
+  return { ok: false, error: add.err || add.out || 'git worktree add failed' };
+}
+
+// EZD-2197: a failed `worktree add` is not one of the ticket's tries. It goes back in line; after this many in a row
+// it is set aside for overwatch (still not a counted try).
+export const WORKTREE_FAIL_CAP = 3;
+export function worktreeFailed(s, id) {
+  s.worktree_fails = { ...(s.worktree_fails || {}), [id]: (s.worktree_fails?.[id] || 0) + 1 };
+  return s.worktree_fails[id] >= WORKTREE_FAIL_CAP ? 'aside' : 'requeue';
+}
+export function worktreeMade(s, id) { if (s.worktree_fails) delete s.worktree_fails[id]; }
+
+// The builder's line for a try that carries the last try's commits.
+export function carriedPrompt(id, commits, conflict = false) {
+  const shown = commits.slice(0, 20);
+  return [
+    `The last try of this ticket lost its merge rounds because develop kept moving; its work was not wrong. Its commits are kept on this branch ${branchOf(id)}: ${commits.length} commit(s) beyond develop: ${shown.join('; ')}${commits.length > shown.length ? `; and ${commits.length - shown.length} more` : ''}.`,
+    conflict
+      ? 'Merging the latest develop into it conflicted, so that merge was not made: run git merge develop, resolve the conflicts and commit first.'
+      : 'The latest develop is already merged in.',
+    'Continue from there and do not start over: read git log develop..HEAD and the changed files, check the acceptance criteria still hold against the newer develop, commit any fix, and run the check as in step 3.',
+  ].join(' ');
 }
 
 // True only when wt is itself a git worktree. A folder without its .git link (a cut-short `worktree add`) is not: git
@@ -87,7 +209,7 @@ export function isOwnWorktree(wt, git) {
   try { return realpathSync(r.out) === realpathSync(wt); } catch { return false; }
 }
 // Moves a folder that is not a worktree out of the way, keeping its contents.
-function moveAside(wt, now = Date.now()) {
+export function moveAside(wt, now = Date.now()) {
   const to = `${wt}.orphan-${now}`;
   try { renameSync(wt, to); return to; } catch { return null; }
 }
@@ -134,11 +256,18 @@ export function recoverOne({ root, id, git, now = Date.now() }) {
 export function recoverAll({ s, root, git, log, known, claims = {}, stopLeftovers = () => {}, now = Date.now() }) {
   s.interrupted ||= {};
   for (const [id, run] of Object.entries(s.running || {})) {
-    if (!known(id)) { log(`recovering: ${id} was interrupted; it is not a ticket, so it starts fresh`); removeWorktree({ root, id, git }); continue; }
+    if (!known(id)) { log(`recovering: ${id} was interrupted; it is not a ticket, so it starts fresh`); removeWorktree({ root, id, git, log, now }); continue; }
     try { stopLeftovers(id, run); } catch (e) { log(`recovering: could not stop what ${id} left running: ${e?.message || e}`); }
+    // EZD-2197: a try that lost its merge rounds keeps its branch even when a restart cut its assessment short.
+    if (run?.counted && run.carry && markCarry(s, id, 'develop kept moving', git, now)) {
+      log(`recovering: ${id} was interrupted after its try lost its merge rounds and was counted; its commits are kept for the next try`);
+      removeWorktree({ root, id, git, log, now, keepBranch: true });
+      delete s.interrupted[id];
+      continue;
+    }
     if (run?.counted) {
       log(`recovering: ${id} was interrupted after its try had failed and was counted; starting it fresh`);
-      removeWorktree({ root, id, git });
+      removeWorktree({ root, id, git, log, now });
       delete s.interrupted[id];
       continue;
     }
@@ -154,11 +283,11 @@ export function recoverAll({ s, root, git, log, known, claims = {}, stopLeftover
 
 // The worktree a resumed ticket builds in: its own, when it is still on t/<T>, else a new one on that branch (never
 // `-B`, which would reset the branch to develop). Returns { ok, commits } or { ok: false, error }.
-export function resumeWorktree({ root, id, git }) {
+export function resumeWorktree({ root, id, git, log = () => {}, now = Date.now() }) {
   const wt = worktreeOf(root, id);
   const br = branchOf(id);
   if (!git(['rev-parse', '-q', '--verify', `refs/heads/${br}`]).ok) return { ok: false, error: `branch ${br} is gone` };
-  if (existsSync(wt) && !isOwnWorktree(wt, git)) moveAside(wt);
+  clearLeftover({ root, id, git, log, now });
   if (existsSync(wt) && git(['rev-parse', '--abbrev-ref', 'HEAD'], wt).out !== br) git(['worktree', 'remove', '--force', wt]);
   if (!existsSync(wt)) {
     git(['worktree', 'prune']);

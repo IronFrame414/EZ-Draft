@@ -17,6 +17,7 @@
 // - EZD-2118 (AC-EZD-2118-3; Q-0765): when the project's code edition changes (a permit date moved across 12/31/2026,
 //   re-read with the defaults after a Project settings save), the title block and the issue checklist are read again,
 //   so the preview shows the edition the code check runs with without a reload.
+import { rcpChecksOf } from '../../lib/sheets/rcp-checks';
 import { useEffect, useMemo, useState } from 'react';
 import type { SheetsScreen } from '../../lazy/sheets-screen';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -116,6 +117,13 @@ function useSheetsOwn(ctx: EditorFeatureContext): SheetsOwn {
       void screen.reloadTitleBlock();
       void screen.reloadChecklist();
     });
+  }, [screen, defaults]);
+  // EZD-2181 (audit N15): the RCP sheet colours its ceiling items by the project's Defaults, as the Ceiling surface.
+  useEffect(() => {
+    if (screen === null || defaults === null) return;
+    const hand = () => screen.setRcpChecks(rcpChecksOf(defaults.get()));
+    hand();
+    return defaults.subscribe(hand);
   }, [screen, defaults]);
   useEffect(() => (screen === null ? undefined : () => screen.dispose()), [screen]);
   return { screen };

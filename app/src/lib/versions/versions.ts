@@ -27,6 +27,9 @@ export type VersionRow = {
   isSnapshot: boolean;
   isSent: boolean;
   versionNo: number | null;
+  // EZD-2181 (audit N9; S13 "Rev 0 at permit issue; changes after that are ... Rev 1, 2"): the client Rev a sent
+  // checkpoint took (a client send after Rev 0, permit_revision sent_to 'client'); null or absent otherwise.
+  revNo?: number | null;
   sentTo: string | null;
   sentAt: string | null;
   createdAt: string;

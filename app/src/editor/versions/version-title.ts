@@ -23,8 +23,11 @@ export function versionDate(iso: string, timeZone?: string): { date: string; tim
 
 export type Text = { key: MessageKey; params?: MessageParams } | { text: string };
 
-// The row's title: "Version N", the snapshot name, or "Oct 10 · 4:12 PM".
+// The row's title: "Version N" ("Rev N" for a client send after Rev 0, EZD-2181), the snapshot name, or
+// "Oct 10 · 4:12 PM".
 export function versionTitle(row: VersionRow, timeZone?: string): Text {
+  if (row.isSent && typeof row.revNo === 'number')
+    return { key: 'office.versions.rev', params: { n: row.revNo } };
   if (row.isSent && row.versionNo !== null)
     return { key: 'office.versions.version', params: { n: row.versionNo } };
   if (row.isSnapshot && row.label !== null) return { text: row.label };

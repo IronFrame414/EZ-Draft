@@ -36,12 +36,18 @@ const SAMPLES: Array<[NotificationKind, NotificationParams, string]> = [
   ['render_allowance_refilled', {}, 'Render allowance refilled'],
   ['field_pack_issued', {}, 'New field pack issued'],
   // EZD-1413 (assumptions EZD-1413 Settled "Wording for Josh to confirm": title "Field measurement rejected: {object}").
-  ['field_measurement_rejected', { object: 'Cabinet SB36', note: 'Re-measure' }, 'Field measurement rejected: Cabinet SB36'],
+  [
+    'field_measurement_rejected',
+    { object: 'Cabinet SB36', note: 'Re-measure' },
+    'Field measurement rejected: Cabinet SB36',
+  ],
   ['render_credits_used', { percent: '80' }, "80% of this month's render credits used"],
+  // EZD-2182 (AC-EZD-2182-1: a new kind "Import ready to review").
+  ['import_ready', {}, 'Import ready to review'],
 ];
 
 describe('EZD-110a notification kinds', () => {
-  it('EZD-110a T12 the eleven titles read as drawn', () => {
+  it('EZD-110a T12 the twelve titles read as drawn', () => {
     for (const [kind, params, title] of SAMPLES) {
       const { key, params: messageParams } = notificationTitle(kind, params);
       expect(t(key, messageParams), `${kind} ${JSON.stringify(params)}`).toBe(title);
@@ -61,6 +67,7 @@ describe('EZD-110a notification kinds', () => {
       'field_pack_issued',
       'field_measurement_rejected',
       'render_credits_used',
+      'import_ready',
     ]);
     expect(NOTIFICATION_PAGE_SIZE).toBe(20);
 

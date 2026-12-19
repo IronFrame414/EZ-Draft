@@ -186,3 +186,23 @@ describe('EZD-727 Plan scale and File size rows', () => {
     expect(issueChecklist({ ...clear, fileSize: [] }).rows.map((r) => r.id)).not.toContain('file_size');
   });
 });
+
+// EZD-2181 (AC-EZD-2181-1; audit 2026-12-17 N8 "pass the set's panel sheet number as {sheet}"; Q-0763 and
+// vault/build/assumptions/EZD-708c.md: the panel sheet is E2.0 with one floor, E3.0 with two): the load calc row names
+// the set's real panel sheet.
+describe('EZD-2181 the load calc row names the panel sheet', () => {
+  const done = { state: 'done', edition: 'fbc9_nec2023', serviceAmps: 200, pass: true } as const;
+  const row = (sheets: string[], loadCalc: IssueFacts['loadCalc']) =>
+    issueChecklist({ ...clear, sheets, loadCalc }).rows.find((r) => r.id === 'load_calc');
+
+  it('AC-EZD-2181-1: one floor names E2.0', () => {
+    expect(row([...SHEETS, 'E1.0', 'E2.0'], done)?.detail.sheet).toBe('E2.0');
+  });
+
+  it('AC-EZD-2181-1: two floors name E3.0, done or not', () => {
+    const two = [...SHEETS, 'E1.0', 'E2.0', 'E3.0'];
+    expect(row(two, done)?.detail.sheet).toBe('E3.0');
+    expect(row(two, { state: 'none' })?.detail.sheet).toBe('E3.0');
+    expect(row(two, { state: 'error' })?.detail.sheet).toBe('E3.0');
+  });
+});

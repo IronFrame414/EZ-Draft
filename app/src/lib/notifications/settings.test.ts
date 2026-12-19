@@ -14,17 +14,19 @@ import {
 } from './settings';
 
 const allOn = (): NotificationSetting[] =>
-  NOTIFICATION_KINDS.map((kind) => ({ kind, inApp: true, email: true }));
+  // EZD-2182: import_ready is in app only, so its Email is always off.
+  NOTIFICATION_KINDS.map((kind) => ({ kind, inApp: true, email: kind !== 'import_ready' }));
 
-// A fixed permutation of the eleven kinds that is not the kinds order (EZD-1714 adds render_credits_used).
-const SHUFFLED = [4, 8, 1, 10, 6, 0, 9, 3, 7, 2, 5].map((i) => NOTIFICATION_KINDS[i]);
+// A fixed permutation of the twelve kinds that is not the kinds order (EZD-1714 adds render_credits_used, EZD-2182
+// import_ready).
+const SHUFFLED = [4, 8, 1, 11, 10, 6, 0, 9, 3, 7, 2, 5].map((i) => NOTIFICATION_KINDS[i]);
 
 describe('EZD-140 settings lib', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('EZD-140 T1 mergeNotificationSettings: 11 entries in kinds order, missing = both on, unknown ignored', () => {
+  it('EZD-140 T1 mergeNotificationSettings: 12 entries in kinds order, missing = both on, unknown ignored', () => {
     const empty = mergeNotificationSettings([]);
     expect(empty).toEqual(allOn());
     expect(empty.map((s) => s.kind)).toEqual([...NOTIFICATION_KINDS]);
@@ -33,7 +35,7 @@ describe('EZD-140 settings lib', () => {
       { kind: 'nope', in_app: false, email: false },
       { kind: 'render_finished', in_app: true, email: false },
     ]);
-    expect(merged).toHaveLength(11);
+    expect(merged).toHaveLength(12);
     expect(merged.map((s) => s.kind)).toEqual([...NOTIFICATION_KINDS]);
     expect(merged.find((s) => s.kind === 'render_finished')).toEqual({
       kind: 'render_finished',
@@ -45,7 +47,31 @@ describe('EZD-140 settings lib', () => {
     );
   });
 
-  it('EZD-140 T1 parseNotificationSettingsInput: eleven valid kinds in any order are returned in kinds order', () => {
+  it('EZD-2182 import_ready is in app only: Email stays off whatever a stored row or a save says', () => {
+    const merged = mergeNotificationSettings([
+      { kind: 'import_ready', in_app: false, email: true },
+    ]);
+    expect(merged.find((s) => s.kind === 'import_ready')).toEqual({
+      kind: 'import_ready',
+      inApp: false,
+      email: false,
+    });
+    const parsed = parseNotificationSettingsInput({
+      settings: NOTIFICATION_KINDS.map((kind) => ({ kind, inApp: true, email: true })),
+    });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.settings.find((s) => s.kind === 'import_ready')).toEqual({
+      kind: 'import_ready',
+      inApp: true,
+      email: false,
+    });
+    expect(parsed.settings.filter((s) => s.kind !== 'import_ready').every((s) => s.email)).toBe(
+      true,
+    );
+  });
+
+  it('EZD-140 T1 parseNotificationSettingsInput: twelve valid kinds in any order are returned in kinds order', () => {
     const body = {
       settings: SHUFFLED.map((kind) => ({ kind, inApp: kind !== 'edit_request', email: true })),
     };

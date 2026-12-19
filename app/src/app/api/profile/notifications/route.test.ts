@@ -68,7 +68,8 @@ const INVALID = { error: { code: 'invalid_input', message_key: 'error.invalid_in
 
 type Setting = { kind: string; inApp: boolean; email: boolean };
 const allOn = (): Setting[] =>
-  NOTIFICATION_KINDS.map((kind) => ({ kind, inApp: true, email: true }));
+  // EZD-2182: import_ready is in app only, so its Email is always off.
+  NOTIFICATION_KINDS.map((kind) => ({ kind, inApp: true, email: kind !== 'import_ready' }));
 
 async function parse(res: Response): Promise<unknown> {
   const text = await res.text();
@@ -169,7 +170,7 @@ describe('EZD-140 notification settings routes', () => {
 
     const rows = await harnessSql()`
       select user_id from public.notification_setting where tenant_id = ${tenant}::uuid`;
-    expect(rows).toHaveLength(11);
+    expect(rows).toHaveLength(12);
     expect(new Set(rows.map((r) => r.user_id))).toEqual(new Set([a.appUserId]));
   }, 120000);
 });

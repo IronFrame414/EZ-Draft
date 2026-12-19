@@ -121,3 +121,13 @@ describe('EZD-1201 share links browser client', () => {
     expect(await fetchShareLinks('p', { fetchImpl: thrown })).toEqual({ ok: false, status: 0, code: 'network' });
   });
 });
+
+// EZD-2181 (AC-EZD-2181-2; audit N9; S13 "pre-permit client sends are 'Version N'; Rev 0 at permit issue; changes after
+// that are ... Rev 1, 2"): a link row of a client send after Rev 0 reads Rev N.
+describe('EZD-2181 a share link of a client Rev', () => {
+  it('AC-EZD-2181-2: the row reads "Rev 1 · Zed Co"; a send before Rev 0 keeps "Version 3 · Zed Co"', () => {
+    expect(strip(list([row({ versionNo: 2, revNo: 1 })]))).toContain('Rev 1 · Zed Co');
+    expect(strip(list([row({ versionNo: 2, revNo: 1 })]))).not.toContain('Version 2');
+    expect(strip(list([row({ revNo: null })]))).toContain('Version 3 · Zed Co');
+  });
+});

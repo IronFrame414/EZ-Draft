@@ -17,13 +17,16 @@ import {
 import { existingDetailItems } from '../../editor/ceiling/detail-marks';
 import { rcpList } from '../../editor/ceiling/rcp-list';
 import type { ObjectValue } from '../../lib/outbox/model-api';
+import { DEFAULT_RCP_CHECKS, type SheetRcpChecks } from '../../lib/sheets/rcp-checks';
 import { SHEET_LABEL_PT, drawInArea, readInput, viewObjects } from '../../workers/sheet-job';
 
-// The RCP of one viewport (its floor, its view).
+// The RCP of one viewport (its floor, its view). EZD-2181: coloured by the project's ceiling checks (its Defaults),
+// as the editor's Ceiling surface is; the default checks when none are given.
 export function rcpViewportDrawingList(
   objects: readonly StoredObject[],
   level: string,
   view?: SheetView,
+  checks: SheetRcpChecks = DEFAULT_RCP_CHECKS,
 ): DrawingList {
   const shown = viewObjects(objects, view);
   const floor = buildDrawingList(
@@ -39,11 +42,11 @@ export function rcpViewportDrawingList(
       schemaVersion: CURRENT_SCHEMA_VERSION,
       data: o.data as Record<string, unknown>,
     });
-  return rcpList(floor, map) ?? floor;
+  return rcpList(floor, map, checks) ?? floor;
 }
 
 // One RCP viewport's sheet SVG (an `rcp` sheet job input), with its print marks.
 export function rcpSheetJob(input: unknown): SheetSvg {
-  const { objects, level, scale, area, view } = readInput(input);
-  return drawInArea(rcpViewportDrawingList(objects, level, view), scale, area);
+  const { objects, level, scale, area, view, rcpChecks } = readInput(input);
+  return drawInArea(rcpViewportDrawingList(objects, level, view, rcpChecks), scale, area);
 }

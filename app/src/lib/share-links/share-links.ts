@@ -5,6 +5,8 @@ export type ShareLinkStatus = 'active' | 'expired' | 'revoked';
 export type ShareLink = {
   id: string;
   versionNo: number | null;
+  // EZD-2181 (audit N9): the client Rev the send took after Rev 0; null (or absent) before Rev 0.
+  revNo?: number | null;
   recipient: { name: string; email: string };
   emailSentAt: string | null;
   createdAt: string;

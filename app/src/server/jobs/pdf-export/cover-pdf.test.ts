@@ -262,3 +262,52 @@ describe('EZD-2110 client sheet image of the cover (AC-EZD-2110-4)', () => {
     expect(paths(sheetPageSvg('24x36', cover, 2400))).toBeGreaterThan(paths(sheetPageSvg('24x36', bare, 2400)) + 30);
   });
 });
+
+// EZD-2176 AC-EZD-2176-1, AC-EZD-2176-2 (09h Key "each set shows only the symbols and abbreviations used"): the printed key lists
+// under its symbols the library abbreviations the sheet's notes use (the company's GFCI given to the print, the system
+// TYP "Typical"), each once, and none on a sheet whose notes use none. On cover only, A0.0 lists those of the set.
+describe('EZD-2176 abbreviations in the printed key', () => {
+  const GFCI = { name: 'GFCI', meaning: 'Ground-fault circuit interrupter' };
+  const note = (n: number, sheet: string, text: string) => ({
+    id: uid(950 + n),
+    sheet,
+    kind: 'keynote' as const,
+    at: { x: 4, y: 4 },
+    number: n,
+    text,
+  });
+  async function printed(keyPlacement: KeyPlacement, annotations: ReturnType<typeof note>[]) {
+    const pages = new Map<string, PdfSheet>(
+      SHEETS.map((s) => [s.number, { number: s.number, title: s.title, scaleLabel: 'AS NOTED', stampAreas: true, viewports: [] }]),
+    );
+    await withCoverSheet(pages, {
+      data: { ...defaultSheetSetData('permit'), keyPlacement, annotations },
+      sheets: SHEETS,
+      objects: [...house('new'), sheetSet(keyPlacement)],
+      titleBlock: TITLE_BLOCK,
+      notes: NOTES,
+      abbreviations: [GFCI],
+    });
+    return { pages, pdf: await readPdf(pages) };
+  }
+  const abbreviationsOf = (p: Page) => p.texts.get('EZ_symbol_key_abbreviation') ?? [];
+
+  it('AC-EZD-2176-1, AC-EZD-2176-2: a sheet whose keynotes use GFCI and TYP prints them; the other sheets print none', async () => {
+    const { pages, pdf } = await printed('every_sheet', [note(1, 'E1.0', 'GFCI at island'), note(2, 'E1.0', 'GFCI at sink TYP')]);
+    const e1 = pdf[SHEETS.findIndex((s) => s.number === 'E1.0')]!;
+    expect(e1.texts.get('EZ_symbol_key_abbreviations_title')).toEqual(['ABBREVIATIONS']);
+    expect(abbreviationsOf(e1)).toEqual(['GFCI Ground-fault circuit interrupter', 'TYP Typical']);
+    expect(e1.texts.get('EZ_symbol_key_row')).toEqual(['Existing wall to remain', 'New wall']);
+    expect(pages.get('E1.0')!.symbolKey!.key.abbreviations).toEqual([GFCI, { name: 'TYP', meaning: 'Typical' }]);
+    const a1 = pdf[SHEETS.findIndex((s) => s.number === 'A1.0')]!;
+    expect(a1.texts.has('EZ_symbol_key_abbreviations_title')).toBe(false);
+    expect(abbreviationsOf(a1)).toEqual([]);
+    expect(pages.get('A1.0')!.symbolKey!.key.abbreviations).toBeUndefined();
+  });
+
+  it('On cover only: A0.0 lists the abbreviations used across the set', async () => {
+    const { pdf } = await printed('cover_only', [note(1, 'E1.0', 'GFCI at island'), note(2, 'A1.0', 'Header TYP')]);
+    expect(abbreviationsOf(pdf[0]!)).toEqual(['GFCI Ground-fault circuit interrupter', 'TYP Typical']);
+    for (const p of pdf.slice(1)) expect(abbreviationsOf(p)).toEqual([]);
+  });
+});

@@ -333,4 +333,24 @@ describe('EZD-2110 permit set PDF cover sheet and symbol key (database)', () => 
     }
     expect((seen.images as Seen[]).find((s) => s.number === 'A0.0')?.cover).toBeDefined();
   }, 120000);
+
+  // EZD-2176 (09h Key "each set shows only the symbols and abbreviations used"): the export reads the job's company
+  // abbreviations for the key's ABBREVIATIONS list, by name, and never another company's.
+  it("EZD-2176 the print reads the job tenant's abbreviations only", async () => {
+    const { readAbbreviations } = await import('../pdf-export/cover-print');
+    const tB = await createTenant();
+    const add = (tenant: string, name: string, meaning: string) =>
+      harnessSql()`insert into public.library_item (tenant_id, kind, name, data)
+        values (${tenant}::uuid, 'abbreviation', ${name}, ${JSON.stringify({ meaning })}::text::jsonb)`;
+    await add(tA, 'WP', 'Weatherproof');
+    await add(tA, 'GFCI', 'Ground-fault circuit interrupter');
+    await add(tB, 'OTHERCO', 'Other company only');
+    expect(await readAbbreviations(adminDb() as SupabaseClient<Database>, tA)).toEqual([
+      { name: 'GFCI', meaning: 'Ground-fault circuit interrupter' },
+      { name: 'WP', meaning: 'Weatherproof' },
+    ]);
+    expect(await readAbbreviations(adminDb() as SupabaseClient<Database>, tB)).toEqual([
+      { name: 'OTHERCO', meaning: 'Other company only' },
+    ]);
+  });
 });

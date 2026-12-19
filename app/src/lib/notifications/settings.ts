@@ -2,7 +2,7 @@
 // person's In app and Email switch per notification kind, shared by the browser and the server. No row for a
 // kind means both on; the list is always the nine kinds in NOTIFICATION_KINDS order. No React, no Supabase.
 import * as z from 'zod/mini';
-import { NOTIFICATION_KINDS, type NotificationKind } from './kinds';
+import { IN_APP_ONLY_KINDS, NOTIFICATION_KINDS, type NotificationKind } from './kinds';
 
 export type NotificationChannel = 'inApp' | 'email';
 
@@ -15,7 +15,9 @@ export function mergeNotificationSettings(
 ): NotificationSetting[] {
   return NOTIFICATION_KINDS.map((kind) => {
     const row = rows.find((r) => r.kind === kind);
-    return { kind, inApp: row ? row.in_app : true, email: row ? row.email : true };
+    // EZD-2182: an in-app-only kind is never emailed, so its Email is always off.
+    const email = IN_APP_ONLY_KINDS.includes(kind) ? false : row ? row.email : true;
+    return { kind, inApp: row ? row.in_app : true, email };
   });
 }
 
@@ -40,7 +42,7 @@ export function parseNotificationSettingsInput(
   if (new Set(items.map((s) => s.kind)).size !== NOTIFICATION_KINDS.length) return { ok: false };
   const settings = NOTIFICATION_KINDS.map((kind) => {
     const s = items.find((i) => i.kind === kind) as NotificationSetting;
-    return { kind, inApp: s.inApp, email: s.email };
+    return { kind, inApp: s.inApp, email: IN_APP_ONLY_KINDS.includes(kind) ? false : s.email };
   });
   return { ok: true, settings };
 }

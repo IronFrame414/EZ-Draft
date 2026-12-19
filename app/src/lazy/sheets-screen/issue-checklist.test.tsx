@@ -158,3 +158,29 @@ describe('EZD-727 Plan scale and File size rows in the Sheets inspector', () => 
     expect(liveScaleFacts(null, undefined, vp('1/8'), [])).toBeUndefined();
   });
 });
+
+// EZD-2181 (AC-EZD-2181-1; audit 2026-12-17 N8; Q-0763 and vault/build/assumptions/EZD-708c.md "E2.0 with one floor,
+// E3.0 with two"): the load calc row's detail line names the set's real panel sheet; the board's one-floor text stays
+// "E2.0 · NEC 2023 · 200 A service OK" (the EZD-716 test above).
+describe('EZD-2181 the load calc row names the real panel sheet', () => {
+  const TWO = ['A0.0', 'A1.0', 'A2.0', 'A3.0', 'A4.0', 'A5.0', 'A6.0', 'E1.0', 'E2.0', 'E3.0', 'R1.0'];
+
+  it('AC-EZD-2181-1: on a two-floor set the done row reads E3.0', async () => {
+    const screen = createSheetsScreen(PROJECT, stubFetch(answer({ ...facts, sheets: TWO, orphans: [] })));
+    await screen.reloadChecklist();
+    const h = html(<SheetsInspector screen={screen} reviewing={false} onReview={() => {}} />);
+    expect(text(h, 'issue-check-load_calc')).toContain('E3.0 · NEC 2023 · 200 A service OK');
+    expect(text(h, 'issue-check-load_calc')).not.toContain('E2.0');
+  });
+
+  it('AC-EZD-2181-1: on a two-floor set the live model with no panel reads E3.0 · no load calc yet', async () => {
+    const screen = createSheetsScreen(
+      PROJECT,
+      stubFetch(answer({ ...facts, sheets: TWO, orphans: [], loadCalc: null })),
+    );
+    screen.setModel({ getState: () => ({ objects: new Map() }), subscribe: () => () => {} });
+    await screen.reloadChecklist();
+    const h = html(<SheetsInspector screen={screen} reviewing={false} onReview={() => {}} />);
+    expect(text(h, 'issue-check-load_calc')).toContain('E3.0 · no load calc yet');
+  });
+});

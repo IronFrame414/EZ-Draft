@@ -21,7 +21,13 @@ export const NOTIFICATION_KINDS = [
   'field_measurement_rejected',
   // EZD-1714 (Q-0372 "office users are reminded at 80% and 100% of credits used"): params { percent: '80' | '100' }.
   'render_credits_used',
+  // EZD-2182 (07 import.ready "the uploader is notified"; audit 2026-12-17 N11): detection finished; in app only (no
+  // email); no params; the link opens Import review.
+  'import_ready',
 ] as const;
+
+// EZD-2182: kinds that are never emailed; My profile > Notifications shows no Email switch for them.
+export const IN_APP_ONLY_KINDS: readonly NotificationKind[] = ['import_ready'];
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -107,5 +113,7 @@ export function notificationIcon(kind: NotificationKind, params: NotificationPar
       return 'straighten';
     case 'render_credits_used':
       return 'auto_awesome';
+    case 'import_ready':
+      return 'upload';
   }
 }

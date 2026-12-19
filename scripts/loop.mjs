@@ -49,6 +49,7 @@ import { prepRowsLine } from './loop/prep-rows.mjs';
 import { checkBackups } from './loop/backup-status.mjs';
 import { advisoryWaits, awaitTurn, endTurn, flushHeld, holdCommit, holding, planHeldFor, takeTurn, turnEnd, turnOf, vaultGit } from './loop/merge-turn.mjs';
 import { createAloneNote, interruptedFirst, interruptedPrompt, leftoverGroups, predictWithRetry, psList, recoverAll, resumeFiles, resumeWorktree, STOP_GRACE_MS, stopGroups } from './loop/recovery.mjs';
+import { carriedPrompt, carriesCommits, markCarry, removeWorktree, startWorktree, takeCarry, worktreeFailed, worktreeMade } from './loop/recovery.mjs';
 import { traceDone } from './conventions/ac-trace.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -554,7 +555,7 @@ async function setAside(s, t, reason, detail, wt, needs = [], line = '') {
   s.retries = { ...(s.retries || {}), [t.id]: tryN };
   s.retry_log = { ...(s.retry_log || {}), [t.id]: { ts: now(), reason, try: tryN, model } };
   // EZD-2058: a restart during the assessment below must not resume this failed try; recovery requeues it fresh.
-  if (s.running?.[t.id]) s.running[t.id].counted = true;
+  if (s.running?.[t.id]) { s.running[t.id].counted = true; s.running[t.id].carry = carriesCommits(reason); }
   saveState(s);
   let a;
   let heldBy = '';
@@ -579,7 +580,10 @@ async function setAside(s, t, reason, detail, wt, needs = [], line = '') {
   if (d === 'requeue') {
     endRun(s, t.id);
     saveFootprint(t.id, null);
-    cleanupWorktree(t.id);
+    // EZD-2197: a try that lost its merge rounds keeps t/<T>; the next try starts from its commits.
+    const carry = markCarry(s, t.id, reason, git);
+    if (carry) cleanupWorktree(t.id, { keepBranch: true }); else cleanupWorktree(t.id);
+    if (carry) { log(`${t.id} keeps t/${t.id}: its next try starts from these commits with the latest develop merged in`); }
     log(`REQUEUED ${t.id} (${tryLabel(tryN, model)} failed: ${reason}; next: ${tryLabel(tryN + 1, nextModel)})${added.length ? `; now waits for ${added.join(', ')}` : ''}${shown ? `\n  detail: ${shown}` : ''}`);
     saveState(s);
     return;
@@ -635,11 +639,11 @@ function waitForHolders(s, t, holders, why) {
   log(`WAITING ${t.id}: ${why}; starts again after ${holders.join(', ')}`);
   saveState(s);
 }
-function cleanupWorktree(id) {
-  const wt = path.join(ROOT, '.claude/worktrees', id);
-  if (existsSync(wt)) git(['worktree', 'remove', '--force', wt]);
-  git(['worktree', 'prune']);
-  git(['branch', '-D', `t/${id}`]);
+// EZD-2197 (scripts/loop/recovery.mjs removeWorktree): a leftover folder git does not list is moved aside, and a
+// branch with commits beyond develop has its tip kept under refs/kept/<T>/ (logged) before it is deleted; merged: the
+// ticket's kept refs are deleted; keepBranch: only the worktree goes.
+function cleanupWorktree(id, opts = {}) {
+  removeWorktree({ root: ROOT, id, git, log, ...opts });
 }
 async function review(t, wt, s, round, lane) {
   const c = cfg();
@@ -704,10 +708,24 @@ async function doTicket(t, s, lane, kind = 'ticket') {
     if (rw.ok) resumed = { commits: rw.commits, wip: mark.wip };
     else log(`${t.id} could not resume its interrupted work (${rw.error}); starting it fresh`);
   }
+  let carried = null;
   if (!resumed) {
-    cleanupWorktree(t.id);
-    const add = git(['worktree', 'add', '-B', `t/${t.id}`, wt, 'develop']);
-    if (!add.ok) { await setAside(s, t, 'could not create worktree', add.err, wt); return 'aside'; }
+    // EZD-2197: a try that lost its merge rounds is carried on its kept branch with develop merged in; otherwise a
+    // fresh branch (the old tip kept under refs/kept/). A failed worktree add is not a counted try.
+    const carry = takeCarry(s, t.id);
+    saveState(s);
+    const sw = startWorktree({ root: ROOT, id: t.id, git, log, carry });
+    if (!sw.ok) {
+      const next = worktreeFailed(s, t.id);
+      if (next === 'aside' || String(t.id).startsWith('EZD-REPAIR')) { asideNow(s, t, `could not create worktree (${s.worktree_fails[t.id]} times in a row; not counted as a try; ${OVERWATCH_MARK})`, sw.error, wt, oneLine(sw.error), { for: 'overwatch' }); return 'aside'; }
+      endRun(s, t.id);
+      saveFootprint(t.id, null);
+      log(`WAITING ${t.id}: could not create worktree (${oneLine(sw.error)}); not counted as a try, back in line`);
+      saveState(s);
+      return 'wait';
+    }
+    worktreeMade(s, t.id);
+    if (sw.mode === 'carried') carried = { commits: sw.commits, conflict: sw.conflict };
   }
   // EZD-2056: try 1 on builder_model (fix tickets fix_model), later tries on retry_model.
   const tryN = tryNumber(s.retries, t.id);
@@ -715,6 +733,7 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   const label = tryLabel(tryN, buildModel);
   if (s.running[t.id]) s.running[t.id].model = buildModel;
   log(`START ${t.id} · lane ${lane} · ${t.title} · ${label}`);
+  if (carried) log(`${t.id} carries t/${t.id}: ${carried.commits.length} commit(s) from its last try${carried.conflict ? '; merging develop conflicted, left to the builder' : ', latest develop merged in'}`);
   if (resumed) log(`${t.id} resumes on t/${t.id}: ${resumed.commits.length} commit(s) kept after an interruption${resumed.wip ? ' (newest is a WIP commit)' : ''}; not counted as a failed try`);
   const stopForLimit = async (r) => { await handleLimit(r, s); endRun(s, t.id); cleanupWorktree(t.id); saveState(s); return 'limit'; };
   // A BLOCKED line that names a file held by another running ticket means "wait", not "failed".
@@ -727,7 +746,9 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   const plan = existsSync(path.join(ROOT, 'vault/plans', `${t.id}.md`));
   const prompt = t.prompt ? `${t.prompt}\n\n${ASSUMPTION_ROWS_APPEND_ONLY}\n${lanesNote(t)}` : builderPrompt(t, plan, readingList(t.id), tryN, buildModel)
     // EZD-2058: a ticket interrupted by a restart resumes on its kept branch.
-    + (resumed ? `\n\nInterrupted earlier try: ${interruptedPrompt(t.id, resumed.commits, resumed.wip)}` : '');
+    + (resumed ? `\n\nInterrupted earlier try: ${interruptedPrompt(t.id, resumed.commits, resumed.wip)}` : '')
+    // EZD-2197: a try that lost its merge rounds carries its commits.
+    + (carried ? `\n\nKept earlier try: ${carriedPrompt(t.id, carried.commits, carried.conflict)}` : '');
   await WTC.waitOff(); // EZD-1945: no builder starts while worktree config is on
   let r = await runClaude({ cwd: wt, prompt, model: buildModel, effort: c.builder_effort, name: `${t.id} build`, timeoutMin: c.builder_timeout_min, lane, ticket: t.id });
   recordUsage(t.id, 'builder', buildModel, r, { try: tryN, try_label: label });
@@ -898,7 +919,7 @@ async function doTicket(t, s, lane, kind = 'ticket') {
   endRun(s, t.id);
   saveFootprint(t.id, null);
   saveState(s);
-  cleanupWorktree(t.id);
+  cleanupWorktree(t.id, { merged: true });
   log(`MERGED ${t.id} as ${sha} (lane ${lane})`);
   if (SELF.onMerge(sha, changedFiles(sha, git))) log(`loop change ${sha} merged: no new tickets; restarting once running tickets finish`);
   return 'merged';

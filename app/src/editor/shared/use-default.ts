@@ -3,6 +3,7 @@
 // updates them all in the same render.
 import { useMemo } from 'react';
 import { bindingsOf, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
+import { actMinShareOf, fanClearanceOf } from '../../lib/sheets/rcp-checks';
 import type { ProjectDefaults } from '../project-defaults';
 import { useStoreValue } from './use-store-value';
 
@@ -46,12 +47,10 @@ export const editorDefaults = {
     return typeof v === 'number' && v > 0 ? v : null;
   },
   // EZD-515 (S05 Validation; S05 Decision 4): the "Fan blade clearance"; null while Not set (no fan check).
-  fanClearance: (d) => numberOrNull(d['fan_blade_clearance']),
+  // EZD-2181: the same readers the RCP sheet uses (lib/sheets/rcp-checks.ts).
+  fanClearance: fanClearanceOf,
   // EZD-511 (S05 Validation): the "ACT minimum border" as a share of the tile; half a tile while not read.
-  actMinShare: (d) => {
-    const v = d['act_min_border'];
-    return v === '1/4' ? 1 / 4 : v === '1/3' ? 1 / 3 : 1 / 2;
-  },
+  actMinShare: actMinShareOf,
   // EZD-509 (S05 Decision 6): the light target per room type, CU and LLF auto-layout reads; null while Not set.
   autoLayout: (d) => {
     const targets = d['light_targets'];

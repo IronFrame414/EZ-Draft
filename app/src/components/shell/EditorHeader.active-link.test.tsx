@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MessagesProvider } from '../../lib/messages';
 import { catalogFor } from '../../server/messages/catalog';
-import { EditorHeader } from './EditorHeader';
+import { EditorHeader, activeTabClick } from './EditorHeader';
 import styles from './EditorHeader.module.css';
 
 const fn = () => {};
@@ -47,5 +47,40 @@ describe('EZD-1987 EditorHeader activeHref', () => {
       'Plan',
       'Sheets',
     ]);
+  });
+});
+
+// EZD-2181 (AC-EZD-2181-3; audit 2026-12-17 N15 "The detail editor header's Plan tab is a plain link and reloads the
+// app ... Plain fix: route it through appNavigate"): a plain press of the active tab goes through the router.
+describe('EZD-2181 the active tab link hops in the app', () => {
+  const press = (over: Partial<Parameters<typeof activeTabClick>[0]> = {}) => {
+    const hops: string[] = [];
+    let prevented = false;
+    activeTabClick(
+      {
+        button: 0,
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        defaultPrevented: false,
+        preventDefault: () => {
+          prevented = true;
+        },
+        ...over,
+      },
+      '/projects/abc',
+      (href) => hops.push(href),
+    );
+    return { hops, prevented };
+  };
+
+  it('AC-EZD-2181-3: a plain left press goes to the href through the router, with no full load', () => {
+    expect(press()).toEqual({ hops: ['/projects/abc'], prevented: true });
+  });
+
+  it('a press with Cmd, Ctrl, Shift or Alt, or a middle press, is left to the browser', () => {
+    for (const over of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }])
+      expect(press(over)).toEqual({ hops: [], prevented: false });
   });
 });

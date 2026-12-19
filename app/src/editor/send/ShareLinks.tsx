@@ -65,7 +65,12 @@ export function ShareLinkList({
             <li key={l.id} data-testid="share-link" data-status={l.status} data-link-id={l.id} className={styles.linkRow}>
               <span className={styles.linkText}>
                 <span className={styles.linkVersion}>
-                  {l.versionNo === null ? l.recipient.name : t('office.share.row', { n: l.versionNo, name: l.recipient.name })}
+                  {/* EZD-2181 (audit N9): a client send after Rev 0 reads "Rev N". */}
+                  {typeof l.revNo === 'number'
+                    ? t('office.share.row_rev', { n: l.revNo, name: l.recipient.name })
+                    : l.versionNo === null
+                      ? l.recipient.name
+                      : t('office.share.row', { n: l.versionNo, name: l.recipient.name })}
                 </span>
                 <span data-testid="share-link-state" className={styles.linkState}>
                   {state}

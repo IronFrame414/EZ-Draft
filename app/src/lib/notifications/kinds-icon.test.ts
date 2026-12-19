@@ -17,6 +17,8 @@ const CASES: ReadonlyArray<readonly [NotificationKind, NotificationParams, strin
   ['field_pack_issued', {}, 'assignment'],
   ['field_measurement_rejected', { object: 'Wall 3', note: 'n' }, 'straighten'],
   ['render_credits_used', { percent: '100' }, 'auto_awesome'],
+  // EZD-2182: Import ready to review shows the upload mark (the import's own action).
+  ['import_ready', {}, 'upload'],
 ];
 
 describe('EZD-110b notification icons', () => {

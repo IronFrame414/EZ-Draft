@@ -5,6 +5,7 @@
 import type { ReactElement } from 'react';
 import type { SymbolGlyph, SystemSymbol } from '@ezdraft/geometry';
 import {
+  ABBREVIATIONS_TITLE,
   KEY_HEAD_IN,
   KEY_LABEL_PT,
   KEY_PAD_IN,
@@ -13,6 +14,7 @@ import {
   KEY_SWATCH_W_IN,
   KEY_TITLE_PT,
   SYMBOL_KEY_TITLE,
+  sheetKeyHeight,
   symbolKeyHeading,
   symbolKeyHeight,
   type SheetKey,
@@ -142,10 +144,12 @@ export function SymbolKey({
   width: number;
 }): ReactElement {
   const rows: readonly SystemSymbol[] = sheetKey.symbols;
+  const abbreviations = sheetKey.abbreviations ?? [];
+  const abbrTop = y + KEY_HEAD_IN + rows.length * KEY_ROW_IN;
   const titleY = y + KEY_HEAD_IN / 2;
   return (
     <g data-testid="symbol-key" data-scope={sheetKey.scope}>
-      <rect x={x} y={y} width={width} height={symbolKeyHeight(rows.length)} className={styles.keyBox} />
+      <rect x={x} y={y} width={width} height={sheetKeyHeight(sheetKey)} className={styles.keyBox} />
       <line x1={x} y1={y + KEY_HEAD_IN} x2={x + width} y2={y + KEY_HEAD_IN} className={styles.keyRule} />
       <text x={x + KEY_PAD_IN} y={titleY} fontSize={KEY_TITLE_PT * PT} dominantBaseline="central" className={styles.keyTitle}>
         {SYMBOL_KEY_TITLE}
@@ -177,6 +181,39 @@ export function SymbolKey({
           </g>
         );
       })}
+      {abbreviations.length > 0 ? (
+        // EZD-2176: the ABBREVIATIONS line under the symbols, then each abbreviation used and its meaning.
+        <g data-testid="symbol-key-abbreviations">
+          <text
+            x={x + KEY_PAD_IN}
+            y={abbrTop + KEY_ROW_IN / 2}
+            fontSize={KEY_LABEL_PT * PT}
+            dominantBaseline="central"
+            className={styles.keyTitle}
+          >
+            {ABBREVIATIONS_TITLE}
+          </text>
+          {abbreviations.map((a, i) => {
+            const mid = abbrTop + (i + 1) * KEY_ROW_IN + KEY_ROW_IN / 2;
+            return (
+              <g key={a.name} data-testid="symbol-key-abbreviation" data-abbreviation={a.name}>
+                <text x={x + KEY_PAD_IN} y={mid} fontSize={KEY_LABEL_PT * PT} dominantBaseline="central" className={styles.keyText}>
+                  {a.name}
+                </text>
+                <text
+                  x={x + KEY_PAD_IN + SWATCH_W + KEY_PAD_IN}
+                  y={mid}
+                  fontSize={KEY_LABEL_PT * PT}
+                  dominantBaseline="central"
+                  className={styles.keyText}
+                >
+                  {a.meaning}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      ) : null}
     </g>
   );
 }

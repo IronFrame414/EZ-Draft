@@ -4,7 +4,7 @@
 // the settings and saves them (D9). Office text only (English, Q-0121 (a)).
 import { Switch } from 'radix-ui';
 import { useT } from '../../lib/messages';
-import type { NotificationKind } from '../../lib/notifications/kinds';
+import { IN_APP_ONLY_KINDS, type NotificationKind } from '../../lib/notifications/kinds';
 import type { NotificationChannel, NotificationSetting } from '../../lib/notifications/settings';
 import type { MessageKey } from '../../server/messages/catalog';
 import touch from '../../styles/touch.module.css';
@@ -42,18 +42,23 @@ export function NotificationSettingsTab({ settings, onToggle }: NotificationSett
             className={styles.row}
           >
             <span data-testid="notification-setting-label">{label}</span>
-            {CHANNELS.map((c) => (
-              <Switch.Root
-                key={c.channel}
-                data-testid={`notification-setting-${c.testid}-${s.kind}`}
-                aria-label={t(c.aria, { label })}
-                className={`${styles.switch} ${touch.hitArea}`}
-                checked={s[c.channel]}
-                onCheckedChange={(on) => onToggle(s.kind, c.channel, on)}
-              >
-                <Switch.Thumb className={styles.thumb} />
-              </Switch.Root>
-            ))}
+            {CHANNELS.map((c) =>
+              // EZD-2182: an in-app-only kind (Import ready to review) is never emailed, so it has no Email switch.
+              c.channel === 'email' && IN_APP_ONLY_KINDS.includes(s.kind) ? (
+                <span key={c.channel} data-testid={`notification-setting-no-email-${s.kind}`} />
+              ) : (
+                <Switch.Root
+                  key={c.channel}
+                  data-testid={`notification-setting-${c.testid}-${s.kind}`}
+                  aria-label={t(c.aria, { label })}
+                  className={`${styles.switch} ${touch.hitArea}`}
+                  checked={s[c.channel]}
+                  onCheckedChange={(on) => onToggle(s.kind, c.channel, on)}
+                >
+                  <Switch.Thumb className={styles.thumb} />
+                </Switch.Root>
+              ),
+            )}
           </div>
         );
       })}

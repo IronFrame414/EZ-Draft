@@ -30,7 +30,7 @@ import type { JobHandler } from '../registry';
 import { buildSetPages } from '../pdf-export/set-pages';
 import { revisionOfVersion, revisionPrint, withRevisionClouds } from '../pdf-export/revision-print';
 import { loadTitleBlockPrint, revisionNoOfVersion, withTitleBlocks } from '../pdf-export/title-block-print';
-import { readSetNotes, withCoverSheet } from '../pdf-export/cover-print';
+import { readAbbreviations, readSetNotes, withCoverSheet } from '../pdf-export/cover-print';
 import { clientSheetFiles, clientSheetsDir, type ClientSheetImage } from '../client-sheet-images/paths';
 import { readVersionObjects } from './pdf-export';
 
@@ -106,7 +106,7 @@ export const clientSheetImagesHandler: JobHandler<ClientSheetImagesPayload, Stat
     if (data.kind === 'permit') withRevisionClouds(pages, data, print ?? { revNo: revNo ?? 0, delta: [] });
     // EZD-2109 (AC-EZD-2109-4): the title block its PDF page prints: a permit send carries the revision its version went
     // out as (Rev 0 included), with that issue's date, issuer and revision rows.
-    const [titleBlock, notes] = await Promise.all([
+    const [titleBlock, notes, abbreviations] = await Promise.all([
       loadTitleBlockPrint(db, {
         tenantId,
         projectId,
@@ -116,10 +116,12 @@ export const clientSheetImagesHandler: JobHandler<ClientSheetImagesPayload, Stat
         requestedBy: pkg.data.created_by,
       }),
       readSetNotes(db, tenantId, projectId),
+      // EZD-2176: the company's abbreviations, for the key's ABBREVIATIONS list.
+      readAbbreviations(db, tenantId),
     ]);
     if (titleBlock !== null) withTitleBlocks(pages, setSheets, titleBlock);
     // EZD-2110 (AC-EZD-2110-4): the cover and symbol key its PDF page prints.
-    await withCoverSheet(pages, { data, sheets: setSheets, objects, titleBlock: titleBlock?.titleBlock ?? null, notes });
+    await withCoverSheet(pages, { data, sheets: setSheets, objects, titleBlock: titleBlock?.titleBlock ?? null, notes, abbreviations });
     // EZD-1215: a send from the composer names the sheets ticked; only those are imaged, still in set order. A send
     // without the list (before EZD-1215) images the whole set.
     const ticked = tickedSheets(pkg.data.shared);

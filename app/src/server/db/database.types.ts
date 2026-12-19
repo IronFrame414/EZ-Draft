@@ -3321,6 +3321,9 @@ isOneToOne: false
 "name_snapshot":
 { Args: { "p_name": string,"p_project": string,"p_version": string }; Returns: Json
                            },
+"notify_import_ready":
+{ Args: { "p_job": string,"p_tenant": string }; Returns: string
+                           },
 "onboarding_advance":
 { Args: { "p_step": string }; Returns: Json
                            },

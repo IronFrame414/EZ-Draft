@@ -3147,6 +3147,8 @@ export const en = {
   'office.projects.card.working_copy': 'Working copy',
   // EZD-121 (S01 Data shown; Q-0700 05).
   'office.projects.card.version': 'Version {n}',
+  // EZD-2181 (audit N9; S13 "Rev 0 at permit issue; changes after that are ... Rev 1, 2"): a client send after Rev 0.
+  'office.projects.card.rev': 'Rev {n}',
   'office.projects.card.to_review': '{count} to review',
   'office.projects.card.nothing_to_review': 'Nothing to review',
   // EZD-314 (S01 States "Import in progress: card shows Importing in place of the open-items indicator").
@@ -3726,6 +3728,8 @@ export const en = {
   'office.profile.notifications.kind.field_measurement_rejected': 'Field measurement rejected',
   // EZD-1714: wording for Josh (vault/build/assumptions/EZD-1714.md).
   'office.profile.notifications.kind.render_credits_used': 'Render credits used',
+  // EZD-2182: wording decided under Josh's 2026-12-17 delegation (vault/build/assumptions/EZD-2182.md).
+  'office.profile.notifications.kind.import_ready': 'Import ready to review',
   'office.profile.notifications.switch_in_app': '{label} in app',
   'office.profile.notifications.switch_email': '{label} by email',
   'office.profile.notifications.load_failed': "Couldn't load your notification settings.",
@@ -4244,6 +4248,8 @@ export const en = {
   'office.notifications.kind.render_credits_used': "{percent}% of this month's render credits used",
   'office.notifications.kind.render_credits_used_all':
     "All of this month's render credits are used. New renders are extra.",
+  // EZD-2182: wording decided under Josh's 2026-12-17 delegation (vault/build/assumptions/EZD-2182.md).
+  'office.notifications.kind.import_ready': 'Import ready to review',
   'office.notifications.note_line': '“{note}”',
   // EZD-1413: S21 Field measurements review (board S21FieldMeasReview; other lines listed for Josh).
   'office.field_measurements.title': 'Field measurements',
@@ -4675,6 +4681,8 @@ export const en = {
   // EZD-1201: the Share panel's links in the Send dialog (Q-0213).
   'office.share.links': 'Links sent',
   'office.share.row': 'Version {n} · {name}',
+  // EZD-2181 (audit N9): the link row of a client send after Rev 0.
+  'office.share.row_rev': 'Rev {n} · {name}',
   'office.share.on': 'On · expires {date}',
   'office.share.expired': 'Expired {date}',
   'office.share.off': 'Off',
@@ -5119,6 +5127,8 @@ export const en = {
   'office.versions.group.snapshots': 'Named snapshots',
   'office.versions.group.working': 'Working versions',
   'office.versions.version': 'Version {n}',
+  // EZD-2181 (audit N9): the sent checkpoint of a client send after Rev 0.
+  'office.versions.rev': 'Rev {n}',
   'office.versions.when': '{date} · {time}',
   'office.versions.older': '+ {count} older · unsent versions clean up at {days} days',
   'office.versions.cause.stop_editing': 'Stop editing',
@@ -6563,11 +6573,11 @@ export const en = {
   'office.issue_checklist.row.orphan_flags': 'No red / orphan flags',
   'office.issue_checklist.orphan_flags.detail': '{open} open on {sheets} sheets',
   'office.issue_checklist.row.load_calc': 'Load calc complete',
-  'office.issue_checklist.load_calc.done': 'E2.0 · {edition} · {service} A service OK',
-  'office.issue_checklist.load_calc.done_no_service': 'E2.0 · {edition}',
-  'office.issue_checklist.load_calc.over': 'E2.0 · {edition} · over the {service} A service',
-  'office.issue_checklist.load_calc.none': 'E2.0 · no load calc yet',
-  'office.issue_checklist.load_calc.error': 'E2.0 · the load calc needs values',
+  'office.issue_checklist.load_calc.done': '{sheet} · {edition} · {service} A service OK',
+  'office.issue_checklist.load_calc.done_no_service': '{sheet} · {edition}',
+  'office.issue_checklist.load_calc.over': '{sheet} · {edition} · over the {service} A service',
+  'office.issue_checklist.load_calc.none': '{sheet} · no load calc yet',
+  'office.issue_checklist.load_calc.error': '{sheet} · the load calc needs values',
   'office.issue_checklist.nec.fbc9_nec2023': 'NEC 2023',
   'office.issue_checklist.nec.fbc8_nec2020': 'NEC 2020',
   'office.issue_checklist.row.engineer_letter': 'Engineer letter on file',

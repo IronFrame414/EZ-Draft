@@ -48,11 +48,11 @@ const TOOL_OF: Record<string, SheetTool> = Object.fromEntries(
 
 const TOOLS: readonly { id: SheetTool; icon: RailTool['icon']; label: RailTool['label'] }[] = [
   { id: 'select', icon: 'arrow_selector_tool', label: 'office.sheets.tool.select' },
-  { id: 'pan', icon: 'front_hand', label: 'office.sheets.tool.pan' },
+  { id: 'pan', icon: 'pan_tool', label: 'office.sheets.tool.pan' },
   { id: 'cloud', icon: 'cloud', label: 'office.sheets.tool.cloud' },
-  { id: 'keynote', icon: 'sort', label: 'office.sheets.tool.keynote' },
+  { id: 'keynote', icon: 'format_list_numbered', label: 'office.sheets.tool.keynote' },
   { id: 'text', icon: 'title', label: 'office.sheets.tool.text' },
-  { id: 'callout', icon: 'radio_button_checked', label: 'office.sheets.tool.callout' },
+  { id: 'callout', icon: 'near_me', label: 'office.sheets.tool.callout' },
 ];
 export const CHECK_TOOL_ID = 'check';
 // EZD-2146: the rail's three action buttons (not tools that stay on).

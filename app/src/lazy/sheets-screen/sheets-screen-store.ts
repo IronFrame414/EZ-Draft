@@ -77,6 +77,7 @@ import {
   type TradeFacts,
 } from '../../lib/sheets/trade-sheets';
 import { isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
+import type { SheetRcpChecks } from '../../lib/sheets/rcp-checks';
 import { withFloorSheets, type SetNotes, type Sheet, type SheetFloor, type SheetSetSummary } from '../../lib/sheets/sheet-set';
 import {
   addElevationChange,
@@ -126,6 +127,7 @@ import {
   type SheetTool,
 } from './sheet-annotations';
 import { parseSetNotes } from './cover-sheet';
+import { parseAbbreviations, type Abbreviation } from '../../lib/sheets/sheet-abbreviations';
 import { sameDrawing } from './same-drawing';
 import { COVER_SHEET, sheetSymbolKey, type SheetKey } from './sheet-key';
 import { workAreaPlan, type WorkAreaPlan } from './work-area-plan';
@@ -410,6 +412,9 @@ export type SheetsScreen = {
   dismissDimensions(): boolean;
   // EZD-724: whether the member may edit the model and holds the lock (an issue then dismisses through the model).
   setCanEdit(canEdit: boolean): void;
+  // EZD-2181 (audit N15): the ceiling checks the RCP sheet colours by, from the project's Defaults (the editor's
+  // Ceiling surface reads the same); the open RCP sheet is drawn again when they change.
+  setRcpChecks(checks: SheetRcpChecks): void;
   // EZD-717: the outbox the issue drains first; null when there is none (a read-only screen).
   setSync(sync: SheetsSync | null): void;
   // EZD-717: issues the permit set as the next revision (Issue Rev n).
@@ -629,8 +634,17 @@ export function createSheetsScreen(
   // EZD-1975: the latest model found to draw the same as `drawn.objects`, so it is compared once.
   let same: Objects | null = null;
 
+  // EZD-2176: the company's abbreviations (GET /api/projects/[id]/notes `abbreviations`); none until loaded.
+  let abbreviations: readonly Abbreviation[] = [];
   // EZD-706: the key is worked out again only when the model, set, placement or open sheet changed.
-  let keyed: { objects: Objects; set: SheetSetSummary; sheet: string } | null = null;
+  // EZD-2176: and when the company's abbreviations or the cover's notes (both read at load) changed.
+  let keyed: {
+    objects: Objects;
+    set: SheetSetSummary;
+    sheet: string;
+    abbreviations: readonly Abbreviation[];
+    notes: SetNotes | null;
+  } | null = null;
   const refreshKey = () => {
     if (!shown || source === null || state.load !== 'ready') return;
     const set = setOf(state.kind);
@@ -641,9 +655,22 @@ export function createSheetsScreen(
       return;
     }
     const objects = source.getState().objects;
-    if (keyed !== null && keyed.objects === objects && keyed.set === set && keyed.sheet === sheet) return;
-    keyed = { objects, set, sheet };
-    const key = sheetSymbolKey(set, sheet, objects);
+    if (
+      keyed !== null &&
+      keyed.objects === objects &&
+      keyed.set === set &&
+      keyed.sheet === sheet &&
+      keyed.abbreviations === abbreviations &&
+      keyed.notes === state.notes
+    )
+      return;
+    keyed = { objects, set, sheet, abbreviations, notes: state.notes };
+    // EZD-2176: the key's ABBREVIATIONS list reads the set's sheet notes, the cover's notes and the company's list.
+    const key = sheetSymbolKey(set, sheet, objects, {
+      abbreviations,
+      annotations: setAnnotations(objects, set),
+      notes: state.notes,
+    });
     update({ key: key === null ? null : { kind: set.kind, sheet, key } });
   };
 
@@ -942,6 +969,8 @@ export function createSheetsScreen(
   // EZD-720: the names the countertop sheets print, read once; null until read (or while the read is out).
   let names: CountertopSheetNames | null = null;
   let namesAsked = false;
+  // EZD-2181: the RCP sheet's ceiling checks; null until the page hands them over (the default checks).
+  let rcpChecks: SheetRcpChecks | null = null;
   const readJson = async <T,>(url: string): Promise<T | null> => {
     try {
       const res = await fetchFn(url, { cache: 'no-store', credentials: 'same-origin' });
@@ -1171,7 +1200,9 @@ export function createSheetsScreen(
     if (set === null || sheet === null) return;
     // EZD-708b: an electrical sheet always draws, for its EC note, as the PDF prints it (R7).
     const countertop = isCountertopSheet(sheet.number);
-    if (countertop && !namesAsked) void loadNames();
+    // EZD-2181: an RCP sheet's fixture schedule prints the linked catalog items' names, read with the same list.
+    const rcpSheet = isRcpSheet(sheet.number);
+    if ((countertop || rcpSheet) && !namesAsked) void loadNames();
     // EZD-738: the riser sheet and the equipment schedule always draw, from the model, as the PDF prints them.
     const floorCount = listFloors(source.getState().objects).length;
     const tradeTable = isRiserSheet(sheet.number, floorCount) || isEquipmentScheduleSheet(sheet.number, floorCount);
@@ -1232,6 +1263,10 @@ export function createSheetsScreen(
           viewports,
           sheet: asked.sheet,
           ...(countertop ? { names: names ?? NO_COUNTERTOP_NAMES } : {}),
+          ...(rcpSheet && rcpChecks !== null ? { rcpChecks } : {}),
+          ...(rcpSheet && names !== null
+            ? { catalog: Object.fromEntries(names.materials.map((m) => [m.id, m.name])) }
+            : {}),
           ...(finish === null ? {} : { finish: { rows: finish.rows, renders: finish.renders } }),
           ...(removed.length > 0 ? { removed } : {}),
         }),
@@ -1266,9 +1301,10 @@ export function createSheetsScreen(
       finishAsked = null;
       void reloadChecklist();
       void reloadIssue();
-      const notes = fetchFn(`/api/projects/${projectId}/notes`, { cache: 'no-store' })
+      const notesBody = fetchFn(`/api/projects/${projectId}/notes`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
-        .then(parseSetNotes, () => null);
+        .then((body: unknown) => body, () => null);
+      const notes = notesBody.then(parseSetNotes);
       try {
         const res = await fetchFn(`/api/projects/${projectId}/sheet-sets`, { cache: 'no-store' });
         if (!res.ok) throw new Error(String(res.status));
@@ -1290,6 +1326,7 @@ export function createSheetsScreen(
           canEditTitleBlock: body.canEditTitleBlock === true,
           notes: await notes,
         };
+        abbreviations = parseAbbreviations(await notesBody);
         const keep = setOf(state.kind)?.sheets.some((s) => s.number === state.open);
         update({ load: 'ready', open: keep ? state.open : firstOf(state.kind) });
         refresh();
@@ -1366,6 +1403,19 @@ export function createSheetsScreen(
     },
     setCanEdit(next) {
       canEdit = next;
+    },
+    setRcpChecks(next) {
+      if (
+        rcpChecks !== null &&
+        rcpChecks.fanClearance === next.fanClearance &&
+        rcpChecks.actMinShare === next.actMinShare
+      )
+        return;
+      rcpChecks = { ...next };
+      // Drawn again with the checks.
+      drawn = null;
+      same = null;
+      refresh();
     },
     setSync(next) {
       unwatchSync?.();

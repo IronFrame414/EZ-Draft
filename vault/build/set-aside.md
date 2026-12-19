@@ -9,6 +9,7 @@ None.
 
 | Ticket | Set aside | Retried | By | Reason |
 | --- | --- | --- | --- | --- |
+| EZD-2182 | 2026-12-19T00:10:57Z | 2026-12-19T00:26:15Z | josh | could not create worktree (try 3 of 3, claude-opus-5-5; earlier: could not create worktree; for overwatch: fix the blocker and retry) |
 | EZD-2178 | 2026-12-17T21:00:38Z | 2026-12-17T21:01:20Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
 | EZD-2177 | 2026-12-17T20:59:12Z | 2026-12-17T21:01:20Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
 | EZD-2176 | 2026-12-17T20:58:04Z | 2026-12-17T21:01:20Z | josh | builder made no commits (try 3 of 3, claude-fable-5-2; earlier: builder made no commits; for overwatch: fix the blocker and retry) |
@@ -28,4 +29,3 @@ None.
 | EZD-611b | 2026-12-02T06:37:05Z | 2026-12-02T06:55:05Z | overwatch | develop kept moving: 3 merge rounds (try 3 of 3, claude-fable-5-2; earlier: develop kept moving: 3 merge rounds; for overwatch: fix the blocker and retry) |
 | EZD-738 | 2026-12-01T20:11:27Z | 2026-12-01T20:29:25Z | overwatch | check red after merging newer develop (first try: check red after merging newer develop) |
 | EZD-2051 | 2026-12-01T19:53:03Z | 2026-12-01T19:59:14Z | overwatch | develop kept moving: 3 merge rounds (first try: check red after a review fix) |
-| EZD-801 | 2026-12-01T18:50:35Z | 2026-12-01T18:59:35Z | overwatch | check red after a review fix (first try: BLOCKED: needs EZD-2046 (TS2859 on the message-key union): the detail editor shell needs ~80 office.editor.detail.* keys and adding them alone to develop fails typecheck; schema, migration, route and DB tests pass; all work is on local branch wip/EZD-801.) |

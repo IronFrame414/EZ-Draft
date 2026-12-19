@@ -132,8 +132,9 @@ test.describe('EZD-2114 Duct runs selected, reshaped and deleted', () => {
     await clickAt(page, 192, 26);
     await expect(id(page, 'inspector')).toHaveAttribute('data-inspector-kind', 'duct_run');
     await expect(id(page, 'inspector-title')).toHaveText('Duct run');
-    await expect(id(page, 'duct-run-kind')).toHaveText('Supply');
-    await expect(id(page, 'duct-run-size')).toHaveText('8"Ø');
+    // EZD-2181: with Edit model and the lock, Kind is a choice and Size a box (the size as typed, 8").
+    await expect(id(page, 'duct-run-kind-input')).toHaveValue('supply');
+    await expect(id(page, 'duct-run-size-input')).toHaveValue('8"');
     await expect(id(page, 'duct-run-start')).toHaveText('Air handler');
     await expect(id(page, 'duct-run-end')).toHaveText('Supply register');
 
@@ -185,5 +186,20 @@ test.describe('EZD-2114 Duct runs selected, reshaped and deleted', () => {
     await id(page, 'layer-lock-mechanical').click();
     await clickAt(page, 146, 60);
     await expect(id(page, 'inspector')).toHaveAttribute('data-inspector-kind', 'duct_run');
+
+    // AC-EZD-2181-4: with DuctRunPanel.test.tsx, the duct kind and size item's test; AC-EZD-2181-5: it runs in the gate's
+    // e2e step.
+    // EZD-2181 (AC-EZD-2181-3; audit N15): Kind and Size change in the inspector; the run keeps its ends (last, as the
+    // pixel checks above are drawn at 8").
+    await id(page, 'duct-run-kind-input').selectOption('return');
+    await id(page, 'duct-run-size-input').fill('14" x 8"');
+    await id(page, 'duct-run-size-input').press('Enter');
+    await expect
+      .poll(async () => (await ofType(page, 'duct_run'))[0]?.data.attributes)
+      .toMatchObject({ kind: 'return', size: { shape: 'rectangular', width: 14, height: 8 } });
+    await expect(id(page, 'duct-run-size-input')).toHaveValue('14" x 8"');
+    const [edited] = await ofType(page, 'duct_run');
+    const ends = run!.data.attributes as { startId: string; endId: string };
+    expect(edited!.data.attributes).toMatchObject({ startId: ends.startId, endId: ends.endId });
   });
 });

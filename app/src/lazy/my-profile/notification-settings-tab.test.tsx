@@ -22,6 +22,8 @@ const LABELS = [
   'Field measurement rejected',
   // EZD-1714: the 80% and 100% render credit reminders.
   'Render credits used',
+  // EZD-2182 (AC-EZD-2182-2): the import notice, in app only.
+  'Import ready to review',
 ];
 
 const noop = () => {};
@@ -36,7 +38,7 @@ const tagsWith = (testId: string): string[] =>
   (html.match(/<[a-z][^>]*>/g) ?? []).filter((t) => t.includes(`data-testid="${testId}"`));
 
 describe('EZD-140 NotificationSettingsTab markup', () => {
-  it('EZD-140 T8 help text, column heads and the eleven kind labels in board order', () => {
+  it('EZD-140 T8 help text, column heads and the twelve kind labels in board order', () => {
     const help = html.match(/data-testid="notification-settings-help"[^>]*>([^<]*)</);
     expect(help?.[1]).toBe(
       'Choose what reaches you. Each email has a link that opens the same item.',
@@ -45,7 +47,7 @@ describe('EZD-140 NotificationSettingsTab markup', () => {
     expect(html).toContain('>In app<');
     expect(html).toContain('>Email<');
 
-    expect(count(html, 'data-testid="notification-setting-row"')).toBe(11);
+    expect(count(html, 'data-testid="notification-setting-row"')).toBe(12);
     const rowKinds = tagsWith('notification-setting-row').map(
       (t) => t.match(/data-kind="([^"]*)"/)?.[1],
     );
@@ -57,12 +59,13 @@ describe('EZD-140 NotificationSettingsTab markup', () => {
     expect(labels).toEqual(LABELS);
   });
 
-  it('EZD-140 T8 twenty-two switches, all on, each with its test id and aria-label', () => {
-    expect(count(html, 'role="switch"')).toBe(22);
-    expect(count(html, 'aria-checked="true"')).toBe(22);
+  // EZD-2182: twelve In app switches and eleven Email switches (import_ready has none).
+  it('EZD-140 T8 twenty-three switches, all on, each with its test id and aria-label', () => {
+    expect(count(html, 'role="switch"')).toBe(23);
+    expect(count(html, 'aria-checked="true"')).toBe(23);
     expect(count(html, 'aria-checked="false"')).toBe(0);
     for (const kind of NOTIFICATION_KINDS) {
-      for (const channel of ['in-app', 'email']) {
+      for (const channel of kind === 'import_ready' ? ['in-app'] : ['in-app', 'email']) {
         const tags = tagsWith(`notification-setting-${channel}-${kind}`);
         expect(tags).toHaveLength(1);
         expect(tags[0]).toContain('role="switch"');
@@ -73,5 +76,13 @@ describe('EZD-140 NotificationSettingsTab markup', () => {
     const email = tagsWith('notification-setting-email-field_conflict')[0];
     expect(inApp).toContain('aria-label="Field conflict in app"');
     expect(email).toContain('aria-label="Field conflict by email"');
+  });
+
+  it('EZD-2182 Import ready to review has an In app switch and no Email switch (in app only, no email)', () => {
+    expect(tagsWith('notification-setting-in-app-import_ready')[0]).toContain(
+      'aria-label="Import ready to review in app"',
+    );
+    expect(tagsWith('notification-setting-email-import_ready')).toEqual([]);
+    expect(tagsWith('notification-setting-no-email-import_ready')).toHaveLength(1);
   });
 });
