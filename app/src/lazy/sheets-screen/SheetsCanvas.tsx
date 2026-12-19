@@ -48,11 +48,10 @@ import {
   type SheetSetSummary,
 } from '../../lib/sheets/sheet-set';
 import type { SheetSize } from '@ezdraft/geometry';
-import { COVER_SHEET, type SheetKey } from './sheet-key';
+import { COVER_SHEET, sheetKeyHeight, type SheetKey } from './sheet-key';
 import { CoverSheet } from './CoverSheet';
 import { coverLayout } from './cover-sheet';
 import type { WorkAreaPlan } from './work-area-plan';
-import { symbolKeyHeight } from './SymbolKey';
 import type { SetNotes } from '../../lib/sheets/sheet-set';
 import { sheetMarks } from './sheet-labels';
 import { sheetScaleLabel } from '../../lib/sheets/viewport';
@@ -150,7 +149,7 @@ function SheetPage({
             titleBlock,
             notes: setNotes,
             workArea,
-            keyHeight: symbolKey === null ? null : symbolKeyHeight(symbolKey.symbols.length),
+            keyHeight: symbolKey === null ? null : sheetKeyHeight(symbolKey),
           })}
         />
       ) : null}

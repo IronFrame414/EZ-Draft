@@ -6,11 +6,17 @@
 // - Cover only: the cover (A0.0) keys the symbols of the whole model, under the set heading; no other sheet has one.
 // EZD-708a: the RCP sheet (A6.0) keys only the objects the RCP draws (editor/ceiling/rcp-kinds.ts).
 // A key with no symbols is not drawn. The set's placement is the live sheet_set object's when the model holds one.
+// EZD-2176 (09h Key "each set shows only the symbols and abbreviations used"; AC-EZD-2176-1): under the symbols, an
+// ABBREVIATIONS list of the library abbreviations (lib/sheets/sheet-abbreviations.ts) the sheet's notes use (text
+// notes, keynotes, callout labels; on A0.0 also the cover's notes); with the key on the cover only, those of the whole
+// set. Every sheet: a sheet with no plan carries a key when its notes use an abbreviation. A key with neither symbols
+// nor abbreviations is not drawn.
 import {
   parseStoredObject,
   usedSymbols,
   type KeyPlacement,
   type ModelObject,
+  type SheetAnnotation,
   type SheetSetKind,
   type SystemSymbol,
 } from '@ezdraft/geometry';
@@ -19,6 +25,14 @@ import type { Objects } from '../../editor/model/patches';
 import { sheetShowsPlan } from '../../lib/sheets/sheet-set';
 import { isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
 import { shownOnRcp } from '../../lib/sheets/rcp-kinds';
+import {
+  abbreviationLibrary,
+  annotationTexts,
+  coverNoteTexts,
+  usedAbbreviations,
+  type Abbreviation,
+} from '../../lib/sheets/sheet-abbreviations';
+import type { SetNotes } from '../../lib/sheets/sheet-set';
 
 export const COVER_SHEET = 'A0.0';
 
@@ -39,7 +53,18 @@ export function symbolKeyHeight(rows: number): number {
 }
 
 export type SheetKeyScope = 'sheet' | 'set';
-export type SheetKey = { scope: SheetKeyScope; symbols: SystemSymbol[] };
+// EZD-2176: `abbreviations` is absent when the key lists none.
+export type SheetKey = { scope: SheetKeyScope; symbols: SystemSymbol[]; abbreviations?: Abbreviation[] };
+
+// EZD-2176: the key's rows: one per symbol, then, when it lists abbreviations, the ABBREVIATIONS line and one row each.
+export function sheetKeyRows(key: SheetKey): number {
+  const n = key.abbreviations?.length ?? 0;
+  return key.symbols.length + (n > 0 ? 1 + n : 0);
+}
+// The key's height, paper inches (the preview, the cover layout and the PDF use this one).
+export function sheetKeyHeight(key: SheetKey): number {
+  return symbolKeyHeight(sheetKeyRows(key));
+}
 
 // Board S13Sheets "SYMBOL KEY" and "SYMBOLS USED ON THIS SHEET"; the set heading is wording for Josh to confirm.
 // Sheet text, English only (S13 Decision 7).
@@ -47,6 +72,8 @@ export const SYMBOL_KEY_TITLE = 'SYMBOL KEY';
 export function symbolKeyHeading(scope: SheetKeyScope): string {
   return scope === 'sheet' ? 'SYMBOLS USED ON THIS SHEET' : 'SYMBOLS USED IN THIS SET';
 }
+// EZD-2176: the line over the abbreviation rows (wording for Josh to confirm, vault/build/assumptions/EZD-2176.md).
+export const ABBREVIATIONS_TITLE = 'ABBREVIATIONS';
 
 function parsed(objects: Objects): ModelObject[] {
   const out: ModelObject[] = [];
@@ -66,24 +93,45 @@ export function livePlacement(objects: readonly ModelObject[], kind: SheetSetKin
   return hit?.placement ?? fallback;
 }
 
+// EZD-2176: what the abbreviations are read from. `abbreviations` is the company's own list (the system list is always
+// in); `annotations` the set's sheet notes (the live set's); `notes` the cover's notes. Absent: none.
+export type SheetKeyText = {
+  abbreviations?: readonly Abbreviation[];
+  annotations?: readonly SheetAnnotation[];
+  notes?: SetNotes | null;
+};
+
 export function sheetSymbolKey(
   set: { kind: SheetSetKind; keyPlacement: KeyPlacement },
   sheet: string,
   objects: Objects,
+  text: SheetKeyText = {},
 ): SheetKey | null {
   const all = parsed(objects);
   const placement = livePlacement(all, set.kind, set.keyPlacement);
+  const library = abbreviationLibrary(text.abbreviations);
+  const used = (scope: string | null, cover: boolean) =>
+    usedAbbreviations(
+      [...annotationTexts(text.annotations, scope), ...(cover ? coverNoteTexts(text.notes) : [])],
+      library,
+    );
   let key: SheetKey;
   if (placement === 'cover_only') {
     if (sheet !== COVER_SHEET) return null;
     key = { scope: 'set', symbols: usedSymbols(all) };
+    const abbreviations = used(null, true);
+    if (abbreviations.length > 0) key.abbreviations = abbreviations;
   } else {
-    if (!sheetShowsPlan({ number: sheet })) return null;
-    const level = resolveOpenFloor(objects, null);
-    if (level === null) return null;
-    // EZD-708a: the RCP sheet keys only what the RCP draws (no doors, windows or wall devices).
-    const drawn = isRcpSheet(sheet) ? all.filter((o) => shownOnRcp(o.type, o.data)) : all;
-    key = { scope: 'sheet', symbols: usedSymbols(drawn, level) };
+    let symbols: SystemSymbol[] = [];
+    if (sheetShowsPlan({ number: sheet })) {
+      const level = resolveOpenFloor(objects, null);
+      // EZD-708a: the RCP sheet keys only what the RCP draws (no doors, windows or wall devices).
+      const drawn = isRcpSheet(sheet) ? all.filter((o) => shownOnRcp(o.type, o.data)) : all;
+      if (level !== null) symbols = usedSymbols(drawn, level);
+    }
+    key = { scope: 'sheet', symbols };
+    const abbreviations = used(sheet, sheet === COVER_SHEET);
+    if (abbreviations.length > 0) key.abbreviations = abbreviations;
   }
-  return key.symbols.length === 0 ? null : key;
+  return key.symbols.length === 0 && key.abbreviations === undefined ? null : key;
 }

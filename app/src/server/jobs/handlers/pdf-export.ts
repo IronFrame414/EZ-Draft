@@ -72,7 +72,7 @@ import {
 import { buildSetPages } from '../pdf-export/set-pages';
 import { draftNoteChanges, revisionPrint, withRevisionClouds } from '../pdf-export/revision-print';
 import { loadTitleBlockPrint, withTitleBlocks } from '../pdf-export/title-block-print';
-import { readSetNotes, withCoverSheet } from '../pdf-export/cover-print';
+import { readAbbreviations, readSetNotes, withCoverSheet } from '../pdf-export/cover-print';
 import { writePdf } from '../pdf-export/write-pdf';
 import type { JobHandler } from '../registry';
 import { writeScopeFile, type ScopePdfPayload } from './scope-pdf';
@@ -371,7 +371,7 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
     }
     // EZD-2109 (AC-EZD-2109-1 to -3): every page prints the title block the Sheets preview shows, with the revisions
     // issued up to the printed one (pdf-export/title-block-print.ts, shared with the client sheet images).
-    const [titleBlock, notes] = await Promise.all([
+    const [titleBlock, notes, abbreviations] = await Promise.all([
       loadTitleBlockPrint(db, {
         tenantId,
         projectId,
@@ -381,11 +381,13 @@ export const pdfExportHandler: JobHandler<PdfExportPayload, never, PdfExportResu
         requestedBy: ctx.job.created_by ?? null,
       }),
       readSetNotes(db, tenantId, projectId),
+      // EZD-2176: the company's abbreviations, for the key's ABBREVIATIONS list.
+      readAbbreviations(db, tenantId),
     ]);
     if (titleBlock !== null) withTitleBlocks(pages, sheets, titleBlock);
     // EZD-2110 (AC-EZD-2110-1 to -3): A0.0 prints the cover's blocks and each sheet the symbol key the set puts on it, as
     // the Sheets preview (pdf-export/cover-print.ts, shared with the client sheet images).
-    await withCoverSheet(pages, { data, sheets, objects, titleBlock: titleBlock?.titleBlock ?? null, notes });
+    await withCoverSheet(pages, { data, sheets, objects, titleBlock: titleBlock?.titleBlock ?? null, notes, abbreviations });
     const files = exportFiles(
       profile,
       sheets.map((s) => ({ number: s.number, discipline: DISCIPLINE[s.group] })),

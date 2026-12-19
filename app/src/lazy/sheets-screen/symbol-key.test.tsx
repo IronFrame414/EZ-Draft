@@ -182,3 +182,95 @@ describe('EZD-2043 utility point symbols in the sheet key', () => {
     expect(row('utility_point.water')).toContain('>W</text>');
   });
 });
+
+// EZD-2176 AC-EZD-2176-1, AC-EZD-2176-2 (09h Key "each set shows only the symbols and abbreviations used, updated as objects are
+// added or removed"): under the symbols the key lists ABBREVIATIONS, each library abbreviation the sheet's notes use
+// with its meaning (the company's GFCI from the notes route, the system TYP "Typical"), and none when nothing uses one.
+describe('EZD-2176 abbreviations in the sheet key', () => {
+  const SET = '00000000-0000-4000-8000-0000000000d2';
+  const liveSet = (annotations: unknown[]): ObjectValue => ({
+    type: 'sheet_set',
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    data: {
+      kind: 'permit',
+      sheetIds: [],
+      size: '24x36',
+      keyPlacement: 'every_sheet',
+      submittalProfileId: null,
+      lastIssuedVersionId: null,
+      annotations,
+    },
+  });
+  const keynote = (n: number, text: string) => ({
+    id: `00000000-0000-4000-8000-0000000000c${n}`,
+    sheet: 'E1.0',
+    kind: 'keynote',
+    at: { x: 4, y: 4 },
+    number: n,
+    text,
+  });
+
+  async function screenWith() {
+    const store = createModelStore({
+      objects: new Map([
+        [FLOOR, floor],
+        [OUTLET_1, device('receptacle_duplex', 0)],
+      ]),
+    });
+    const renderer: SheetRenderer = { render: vi.fn(async () => ({ markup: '', shown: [] })), dispose: vi.fn() };
+    const fetchFn = async (url: string | URL | Request) =>
+      String(url).endsWith('/notes')
+        ? new Response(
+            JSON.stringify({
+              general: [],
+              required: [],
+              abbreviations: [{ name: 'GFCI', meaning: 'Ground-fault circuit interrupter' }],
+            }),
+            { status: 200 },
+          )
+        : new Response(JSON.stringify({ sets: sets('every_sheet') }), { status: 200 });
+    const screen = createSheetsScreen(PROJECT, fetchFn as typeof fetch, { loadRenderer: async () => renderer });
+    await screen.load();
+    screen.setModel(store);
+    screen.open('E1.0');
+    screen.setShown(true);
+    await flush();
+    return { store, screen };
+  }
+  const abbreviations = (markup: string) => [...markup.matchAll(/data-abbreviation="([^"]+)"/g)].map((m) => m[1]);
+
+  it('AC-EZD-2176-2: a sheet with no abbreviation in its notes lists none', async () => {
+    const { store, screen } = await screenWith();
+    store.applyEdit([{ id: SET, value: liveSet([keynote(1, 'Outlet at island')]) }]);
+    await flush();
+    const page = html(screen);
+    expect(rows(page)).toEqual(['device.receptacle_duplex']);
+    expect(page).not.toContain('ABBREVIATIONS');
+    expect(abbreviations(page)).toEqual([]);
+  });
+
+  it('AC-EZD-2176-1, AC-EZD-2176-2: a keynote "GFCI at island" lists GFCI once; removing the note removes the row', async () => {
+    const { store, screen } = await screenWith();
+    store.applyEdit([
+      { id: SET, value: liveSet([keynote(1, 'GFCI at island'), keynote(2, 'GFCI at sink TYP')]) },
+    ]);
+    await flush();
+    let page = html(screen);
+    expect(page).toContain('ABBREVIATIONS');
+    expect(abbreviations(page)).toEqual(['GFCI', 'TYP']);
+    expect(page).toContain('Ground-fault circuit interrupter');
+    expect(page).toContain('Typical');
+    // WP, NTS and the other unused entries are not listed.
+    expect(page).not.toContain('Not to scale');
+
+    store.applyEdit([{ id: SET, value: liveSet([keynote(1, 'GFCI at island')]) }]);
+    await flush();
+    expect(abbreviations(html(screen))).toEqual(['GFCI']);
+
+    store.applyEdit([{ id: SET, value: liveSet([]) }]);
+    await flush();
+    page = html(screen);
+    expect(abbreviations(page)).toEqual([]);
+    expect(page).not.toContain('ABBREVIATIONS');
+  });
+});

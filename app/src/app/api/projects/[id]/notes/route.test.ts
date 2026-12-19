@@ -164,7 +164,33 @@ describe('EZD-714 GET /api/projects/[id]/notes', () => {
         { id: r310, text: 'Emergency escape per FBC R310.', group: 'code' },
         { id: r314, text: 'Smoke alarms per FBC R314.', group: 'code' },
       ],
+      abbreviations: [],
     });
     expect(JSON.stringify(ok.body)).not.toContain(bathGeneral);
+  });
+
+  // EZD-2176 (09h Key "each set shows only the symbols and abbreviations used"): the body also carries the company's
+  // abbreviations by name, for the symbol key; another company's are never in it.
+  it("EZD-2176: the body lists the caller's company abbreviations by name, not another company's", async () => {
+    const add = (tenant: string, name: string, meaning: string) =>
+      harnessSql()`insert into public.library_item (tenant_id, kind, name, data)
+        values (${tenant}::uuid, 'abbreviation', ${name}, ${JSON.stringify({ meaning })}::text::jsonb)`;
+    await add(tenantA, 'WP', 'Weatherproof');
+    await add(tenantA, 'GFCI', 'Ground-fault circuit interrupter');
+    await add(tenantB, 'OTHERCO', 'Other company only');
+    try {
+      const [project] = await createProjects(tenantA, 1);
+      state.store = new Map(viewer);
+      const ok = await get(project);
+      expect(ok.res.status).toBe(200);
+      expect((ok.body as { abbreviations: unknown }).abbreviations).toEqual([
+        { name: 'GFCI', meaning: 'Ground-fault circuit interrupter' },
+        { name: 'WP', meaning: 'Weatherproof' },
+      ]);
+    } finally {
+      // The other test in this file expects no abbreviations for company A.
+      await harnessSql()`delete from public.library_item where kind = 'abbreviation'
+        and tenant_id in (${tenantA}::uuid, ${tenantB}::uuid)`;
+    }
   });
 });

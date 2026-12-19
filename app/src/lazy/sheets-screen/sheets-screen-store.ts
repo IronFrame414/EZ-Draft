@@ -127,6 +127,7 @@ import {
   type SheetTool,
 } from './sheet-annotations';
 import { parseSetNotes } from './cover-sheet';
+import { parseAbbreviations, type Abbreviation } from '../../lib/sheets/sheet-abbreviations';
 import { sameDrawing } from './same-drawing';
 import { COVER_SHEET, sheetSymbolKey, type SheetKey } from './sheet-key';
 import { workAreaPlan, type WorkAreaPlan } from './work-area-plan';
@@ -633,8 +634,17 @@ export function createSheetsScreen(
   // EZD-1975: the latest model found to draw the same as `drawn.objects`, so it is compared once.
   let same: Objects | null = null;
 
+  // EZD-2176: the company's abbreviations (GET /api/projects/[id]/notes `abbreviations`); none until loaded.
+  let abbreviations: readonly Abbreviation[] = [];
   // EZD-706: the key is worked out again only when the model, set, placement or open sheet changed.
-  let keyed: { objects: Objects; set: SheetSetSummary; sheet: string } | null = null;
+  // EZD-2176: and when the company's abbreviations or the cover's notes (both read at load) changed.
+  let keyed: {
+    objects: Objects;
+    set: SheetSetSummary;
+    sheet: string;
+    abbreviations: readonly Abbreviation[];
+    notes: SetNotes | null;
+  } | null = null;
   const refreshKey = () => {
     if (!shown || source === null || state.load !== 'ready') return;
     const set = setOf(state.kind);
@@ -645,9 +655,22 @@ export function createSheetsScreen(
       return;
     }
     const objects = source.getState().objects;
-    if (keyed !== null && keyed.objects === objects && keyed.set === set && keyed.sheet === sheet) return;
-    keyed = { objects, set, sheet };
-    const key = sheetSymbolKey(set, sheet, objects);
+    if (
+      keyed !== null &&
+      keyed.objects === objects &&
+      keyed.set === set &&
+      keyed.sheet === sheet &&
+      keyed.abbreviations === abbreviations &&
+      keyed.notes === state.notes
+    )
+      return;
+    keyed = { objects, set, sheet, abbreviations, notes: state.notes };
+    // EZD-2176: the key's ABBREVIATIONS list reads the set's sheet notes, the cover's notes and the company's list.
+    const key = sheetSymbolKey(set, sheet, objects, {
+      abbreviations,
+      annotations: setAnnotations(objects, set),
+      notes: state.notes,
+    });
     update({ key: key === null ? null : { kind: set.kind, sheet, key } });
   };
 
@@ -1278,9 +1301,10 @@ export function createSheetsScreen(
       finishAsked = null;
       void reloadChecklist();
       void reloadIssue();
-      const notes = fetchFn(`/api/projects/${projectId}/notes`, { cache: 'no-store' })
+      const notesBody = fetchFn(`/api/projects/${projectId}/notes`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
-        .then(parseSetNotes, () => null);
+        .then((body: unknown) => body, () => null);
+      const notes = notesBody.then(parseSetNotes);
       try {
         const res = await fetchFn(`/api/projects/${projectId}/sheet-sets`, { cache: 'no-store' });
         if (!res.ok) throw new Error(String(res.status));
@@ -1302,6 +1326,7 @@ export function createSheetsScreen(
           canEditTitleBlock: body.canEditTitleBlock === true,
           notes: await notes,
         };
+        abbreviations = parseAbbreviations(await notesBody);
         const keep = setOf(state.kind)?.sheets.some((s) => s.number === state.open);
         update({ load: 'ready', open: keep ? state.open : firstOf(state.kind) });
         refresh();

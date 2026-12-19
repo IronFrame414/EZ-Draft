@@ -59,3 +59,12 @@ export async function getSetNotes(
     .map(toSetNote);
   return { general, required };
 }
+
+// EZD-2176 (09h Key "each set shows only the symbols and abbreviations used"): the company's abbreviations, by name,
+// for the symbol key's ABBREVIATIONS list (the preview adds the system ones, lib/sheets/sheet-abbreviations.ts).
+export async function getCompanyAbbreviations(
+  client: SupabaseClient<Database>,
+): Promise<{ name: string; meaning: string }[]> {
+  const items = await listLibraryItems(client, 'abbreviation');
+  return items.map((a) => ({ name: a.name, meaning: a.meaning ?? '' }));
+}

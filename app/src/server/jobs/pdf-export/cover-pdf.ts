@@ -48,6 +48,8 @@ export type PdfSymbolKey = {
   // "SYMBOL KEY" and the scope heading ("SYMBOLS USED ON THIS SHEET").
   title: string;
   heading: string;
+  // EZD-2176: the line over the abbreviation rows ("ABBREVIATIONS"); printed only when the key lists abbreviations.
+  abbreviationsTitle?: string;
   style: CoverStyle;
 };
 
@@ -250,8 +252,11 @@ export function drawSymbolKey(doc: SheetDoc, k: PdfSymbolKey): void {
   const rows = k.key.symbols;
   mark(doc, 'symbol-key', () => {
     doc.lineWidth(pt(COVER_BOX_PEN_IN)).undash().strokeColor(INK);
-    // The key's height for its rows (sheet-key.ts symbolKeyHeight).
-    const height = st.headIn + rows.length * st.rowIn + st.padIn;
+    // EZD-2176: the abbreviations the key lists, under its symbols (SymbolKey.tsx).
+    const abbreviations = k.key.abbreviations ?? [];
+    // The key's height for its rows (sheet-key.ts sheetKeyHeight: the symbols, then the ABBREVIATIONS line and rows).
+    const lines = rows.length + (abbreviations.length > 0 ? 1 + abbreviations.length : 0);
+    const height = st.headIn + lines * st.rowIn + st.padIn;
     doc.rect(pt(x), pt(y), pt(width), pt(height)).fillAndStroke(PAPER, INK);
     doc.lineWidth(pt(COVER_RULE_PEN_IN));
     doc.moveTo(pt(x), pt(y + st.headIn)).lineTo(pt(x + width), pt(y + st.headIn)).stroke(INK);
@@ -274,6 +279,21 @@ export function drawSymbolKey(doc: SheetDoc, k: PdfSymbolKey): void {
           font: 'dm-mono-400',
           sizePt: st.keyLabelPt,
         });
+      });
+    });
+    if (abbreviations.length === 0) return;
+    const top = y + st.headIn + rows.length * st.rowIn;
+    mark(doc, 'symbol-key-abbreviations-title', () =>
+      text(doc, k.abbreviationsTitle ?? 'ABBREVIATIONS', x + st.padIn, top + st.rowIn / 2, {
+        font: 'instrument-sans-600',
+        sizePt: st.keyLabelPt,
+      }),
+    );
+    abbreviations.forEach((a, i) => {
+      const mid = top + (i + 1) * st.rowIn + st.rowIn / 2;
+      mark(doc, 'symbol-key-abbreviation', () => {
+        text(doc, a.name, x + st.padIn, mid, { font: 'dm-mono-400', sizePt: st.keyLabelPt });
+        text(doc, a.meaning, x + st.padIn + st.swatchW + st.padIn, mid, { font: 'dm-mono-400', sizePt: st.keyLabelPt });
       });
     });
   });

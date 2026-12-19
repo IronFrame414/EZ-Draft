@@ -10,12 +10,15 @@
 //   and required notes, and the work-area plan of work-area-plan.ts (EZD-620's numbers; no block without a work area).
 // - Every page: sheet-key.ts sheetSymbolKey (the set's placement, On every sheet or On cover only; only the symbols
 //   the objects use), drawn at the top of the notes column; on A0.0 the cover's notes start under it.
+// EZD-2176: the key's ABBREVIATIONS list reads the company's abbreviations (readAbbreviations) with the system ones,
+// and the set's sheet notes and the cover's notes, as the preview does (sheet-key.ts sheetSymbolKey).
 // The notes are read as server/libraries/set-notes.ts reads them for the preview (EZD-714), but with the secret key,
 // so every query here is filtered by the job's tenant.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { parseStoredObject, type ModelObject, type SheetSetData, type StoredObject } from '@ezdraft/geometry';
 import type { Objects } from '../../../editor/model/patches';
 import { PROJECT_TYPES } from '../../../lib/projects/new-project';
+import type { Abbreviation } from '../../../lib/sheets/sheet-abbreviations';
 import { sheetNotesColumn, type SetNote, type SetNotes, type Sheet } from '../../../lib/sheets/sheet-set';
 import type { ProjectTitleBlock } from '../../../lib/title-block/sheet-title-block';
 import type { Database } from '../../db/database.types';
@@ -86,6 +89,25 @@ export async function readSetNotes(db: Db, tenantId: string, projectId: string):
   return { general, required };
 }
 
+// EZD-2176: the company's abbreviations (library_item kind 'abbreviation': the name, data.meaning), by name, as
+// server/libraries/libraries.ts listLibraryItems reads them, filtered by the job's tenant.
+export async function readAbbreviations(db: Db, tenantId: string): Promise<Abbreviation[]> {
+  const { data, error } = await db
+    .from('library_item')
+    .select('name, data')
+    .eq('tenant_id', tenantId)
+    .eq('kind', 'abbreviation')
+    .order('name', { ascending: true })
+    .order('id', { ascending: true })
+    .limit(NOTES_MAX);
+  if (error) throw error;
+  return data.map((r) => {
+    const d = r.data;
+    const m = d !== null && typeof d === 'object' && !Array.isArray(d) ? d.meaning : undefined;
+    return { name: r.name, meaning: typeof m === 'string' ? m : '' };
+  });
+}
+
 // The printed objects as the editor holds them (sheet-key.ts reads that shape).
 function objectsMap(objects: readonly StoredObject[]): Objects {
   return new Map(
@@ -104,6 +126,8 @@ export type CoverPrint = {
   // The project's title block values; null when the print has none (the cover then has no project block).
   titleBlock: ProjectTitleBlock | null;
   notes: SetNotes | null;
+  // EZD-2176: the company's abbreviations (readAbbreviations); absent, the key reads the system ones only.
+  abbreviations?: readonly Abbreviation[];
 };
 
 // Each page with its symbol key, when the set puts one on it, and A0.0 with its cover blocks. The preview's modules are
@@ -132,7 +156,11 @@ export async function withCoverSheet(pages: Map<string, PdfSheet>, print: CoverP
   const set = { kind: print.data.kind, keyPlacement: print.data.keyPlacement };
   const column = sheetNotesColumn(print.data.size);
   for (const [n, page] of pages) {
-    const key = keys.sheetSymbolKey(set, n, objects);
+    const key = keys.sheetSymbolKey(set, n, objects, {
+      abbreviations: print.abbreviations ?? [],
+      annotations: print.data.annotations ?? [],
+      notes: print.notes,
+    });
     let next: PdfSheet =
       key === null
         ? page
@@ -145,6 +173,7 @@ export async function withCoverSheet(pages: Map<string, PdfSheet>, print: CoverP
               width: column.width,
               title: keys.SYMBOL_KEY_TITLE,
               heading: keys.symbolKeyHeading(key.scope),
+              abbreviationsTitle: keys.ABBREVIATIONS_TITLE,
               style,
             },
           };
@@ -159,7 +188,7 @@ export async function withCoverSheet(pages: Map<string, PdfSheet>, print: CoverP
         sheets: print.sheets,
         titleBlock: print.titleBlock,
         notes: print.notes,
-        keyHeight: key === null ? null : keys.symbolKeyHeight(key.symbols.length),
+        keyHeight: key === null ? null : keys.sheetKeyHeight(key),
         workArea: area.workAreaPlan({ objects: parsed }),
       });
       next = { ...next, cover: { layout, style } };
