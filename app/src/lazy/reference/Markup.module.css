@@ -139,7 +139,7 @@
   height: 22px;
   border: 0;
   border-radius: 50%;
-  background: var(--ez-red);
+  background: var(--ez-red-text);
   color: var(--ez-surface);
   font: inherit;
   font-size: var(--ez-text-12);
@@ -293,7 +293,7 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: var(--ez-red);
+  background: var(--ez-red-text);
   color: var(--ez-surface);
   font-size: var(--ez-text-11);
   font-weight: 600;

@@ -28,8 +28,8 @@
 
 .danger {
   font-weight: 600;
-  border-color: var(--ez-red);
-  background: var(--ez-red);
+  border-color: var(--ez-red-text);
+  background: var(--ez-red-text);
   color: var(--ez-surface);
 }
 

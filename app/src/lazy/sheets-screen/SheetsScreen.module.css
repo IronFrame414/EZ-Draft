@@ -617,7 +617,7 @@
 }
 
 .checkGate {
-  background: var(--ez-red);
+  background: var(--ez-red-text);
   color: var(--ez-surface);
 }
 

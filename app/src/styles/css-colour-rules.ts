@@ -95,3 +95,32 @@ export function paleTextRules(source: string): CssDecl[] {
       d.property === 'color' && PALE_TEXT_TOKEN.test(d.value) && !isDisabledSelector(d.selector),
   );
 }
+
+// EZD-2170 (audit 2026-12-17 N2, N10): white text on the light status fills. White on --ez-amber is 2.57:1 and
+// white on --ez-red 4.33:1, both under 4.5:1; the fill behind white text is --ez-amber-strong or --ez-red-text.
+/** The light status fills (red, amber) as a background value. */
+export const LIGHT_STATUS_FILL = /var\(\s*--ez-(red|amber)\s*[,)]/;
+/** White text: the surface token or a literal white. */
+export const WHITE_TEXT = /^(var\(\s*--ez-surface\s*[,)].*|#fff|#ffffff|white)$/i;
+
+/** Rules that set white text on a red or amber background (one rule, outside a disabled state). */
+export function whiteOnStatusFillRules(source: string): CssDecl[] {
+  const bySelector = new Map<string, CssDecl[]>();
+  for (const d of cssDecls(source)) {
+    const list = bySelector.get(d.selector) ?? [];
+    list.push(d);
+    bySelector.set(d.selector, list);
+  }
+  const out: CssDecl[] = [];
+  for (const [selector, decls] of bySelector) {
+    if (isDisabledSelector(selector)) continue;
+    if (!decls.some((d) => d.property === 'color' && WHITE_TEXT.test(d.value))) continue;
+    for (const d of decls)
+      if (
+        (d.property === 'background' || d.property === 'background-color') &&
+        LIGHT_STATUS_FILL.test(d.value)
+      )
+        out.push(d);
+  }
+  return out;
+}

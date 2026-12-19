@@ -160,7 +160,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 8px;
-  border: 1px solid var(--ez-border);
+  border: 1px solid var(--ez-input-outline);
   border-radius: var(--ez-radius-8);
   font: inherit;
   font-size: var(--ez-text-14);

@@ -602,9 +602,9 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  border: 1px solid var(--ez-red);
+  border: 1px solid var(--ez-red-text);
   border-radius: var(--ez-radius-5);
-  background: var(--ez-red);
+  background: var(--ez-red-text);
   color: var(--ez-surface);
   font: 600 var(--ez-text-13) var(--ez-font-sans);
   cursor: pointer;

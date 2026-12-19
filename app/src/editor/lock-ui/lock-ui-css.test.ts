@@ -80,7 +80,10 @@ describe('EZD-126 lock UI CSS', () => {
     );
     expect(decls('.avatar + .avatar')).toEqual(['margin-left: -8px']);
     expect(decls('.holder')).toEqual(
-      expect.arrayContaining(['background: var(--ez-amber)', 'box-shadow: 0 0 0 1px var(--ez-amber)']),
+      expect.arrayContaining([
+        'background: var(--ez-amber-strong)',
+        'box-shadow: 0 0 0 1px var(--ez-amber-strong)',
+      ]),
     );
     expect(decls('.toasts[data-toast-viewport]')).toEqual(
       expect.arrayContaining(['position: absolute', 'right: 14px', 'bottom: 14px']),

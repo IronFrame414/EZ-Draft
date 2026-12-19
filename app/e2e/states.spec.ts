@@ -128,7 +128,7 @@ test.describe('EZD-015c states test page', () => {
     const dialog = page.getByRole('alertdialog', { name: T['dev.states.confirm_title'] });
     const overlay = page.locator('[data-confirm-overlay]');
     const overlayColor = (await probe(page, 'background-color: var(--ez-overlay)')).backgroundColor;
-    const redColor = (await probe(page, 'background-color: var(--ez-red)')).backgroundColor;
+    const redColor = (await probe(page, 'background-color: var(--ez-red-text)')).backgroundColor;
 
     const openAndCheck = async (first: boolean): Promise<void> => {
       await id(page, 'confirm-open').click();
