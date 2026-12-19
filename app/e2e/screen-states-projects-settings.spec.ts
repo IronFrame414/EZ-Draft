@@ -22,9 +22,9 @@
 // - error: a browser-loaded list is answered 500 (inline error with Retry); a server-loaded Settings page shows its
 //   error on a failed save (the save request answered 500): inline error with Retry, edits kept.
 // - offline: the network helper (EZD-015a).
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Page, Route } from '@playwright/test';
+import type { Page, Request, Route } from '@playwright/test';
 import {
   cleanup,
   closeHarness,
@@ -88,14 +88,36 @@ const fromReady: Record<string, string> = {
 
 // A Settings nav link prefetches on intent only (EZD-2066): the pointer rests on it and its prefetch (which carries
 // the section's loading.tsx) finishes before the click, as when a person moves to a link and then clicks it.
+// EZD-2196: Next 16 prefetches in two requests, the route tree (`next-router-segment-prefetch: /_tree`, no
+// loading.tsx) and then the prefetch that carries the loading segment (no segment header). Waiting for the first
+// response only let the click land while the second was still arriving: the router then opened the page with no
+// loading segment and an empty content area until the held read ended (CI run 50281462300 attempt 1, S15a). So
+// both requests are waited for until they end (the router cancels each body once it has read it, so a prefetch
+// ends as finished or as aborted), then two frames for the router to store them.
 async function intent(page: Page, section: string, target: string) {
-  const prefetched = page.waitForResponse(
-    (r) =>
-      new URL(r.url()).pathname === target &&
-      r.request().headers()['next-router-prefetch'] !== undefined,
-  );
+  const ended = (segment: string | undefined) =>
+    new Promise<void>((resolve) => {
+      const on = (request: Request) => {
+        const h = request.headers();
+        if (
+          new URL(request.url()).pathname !== target ||
+          h['next-router-prefetch'] === undefined ||
+          h['next-router-segment-prefetch'] !== segment
+        )
+          return;
+        page.off('requestfinished', on);
+        page.off('requestfailed', on);
+        resolve();
+      };
+      page.on('requestfinished', on);
+      page.on('requestfailed', on);
+    });
+  const prefetched = Promise.all([ended('/_tree'), ended(undefined)]);
   await nav(page, section).hover();
   await prefetched;
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   await page.waitForLoadState('networkidle');
 }
 
@@ -1226,5 +1248,106 @@ test.describe('EZD-2189 Settings Loading cases: cause recorded, limits and check
     expect(code).not.toMatch(/timeout: [0-9]/);
     expect(code).not.toMatch(/waitForTimeout|setDefaultTimeout|setDefaultNavigationTimeout|test\.setTimeout/);
     expect((code.match(/\bexpect\b/g) ?? []).length).toBeGreaterThanOrEqual(157);
+  });
+});
+
+// EZD-2196: the state of CI run 50281462300 attempt 1. The page has reached `networkidle` before the hover, so
+// waiting for it again returns at once, and the prefetch that carries the loading segment (no segment header) arrives
+// late, at the moment a click's navigation request would start. The case's own steps follow, with the same
+// assertions and the default 5000 ms: Company's loading skeleton shows, then the page once the held read is let go.
+// Before the fix the click came while that prefetch was still arriving and the content area stayed empty.
+test.describe('EZD-2196 S15a Loading with a late loading prefetch', () => {
+  test.afterAll(async () => {
+    try {
+      await cleanup();
+    } finally {
+      await closeHarness();
+    }
+  });
+
+  test('AC-EZD-2196-1 S15a Loading shows the skeleton when the loading prefetch arrives late', async ({
+    page,
+    signInAs,
+    network,
+  }) => {
+    const { tenant } = await signedIn({ page, signInAs, network }, [
+      'settings_company',
+      'settings_title_block',
+    ]);
+    await page.goto('/settings/title-block');
+    await expect(tid(page, 'title-block-form')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    // The loading prefetch goes on when the navigation's own request starts (as on CI, where it landed just as the
+    // click's request went out), or after 1500 ms when no click comes first.
+    let navigated: () => void = () => {};
+    const navigation = new Promise<void>((started) => (navigated = started));
+    await page.route(
+      (url) => url.pathname === '/settings/company',
+      async (route) => {
+        const h = route.request().headers();
+        if (h['next-router-prefetch'] === undefined) navigated();
+        else if (h['next-router-segment-prefetch'] === undefined)
+          await Promise.race([navigation, new Promise((late) => setTimeout(late, 1500))]);
+        await route.continue();
+      },
+    );
+    await intent(page, 'company', '/settings/company');
+    await withPageRead(tenant, 'license_no', async (release) => {
+      await nav(page, 'company').click();
+      await expect(page.locator('main [data-skeleton]').first()).toBeVisible();
+      await expect(tid(page, 'company-form')).toHaveCount(0);
+      release();
+      await expect(tid(page, 'company-form')).toBeVisible();
+      await expect(page.locator('main [data-skeleton]')).toHaveCount(0);
+    });
+  });
+
+  function repoFile(rel: string): string {
+    let dir = process.cwd();
+    while (!existsSync(path.join(dir, 'pnpm-workspace.yaml'))) {
+      const up = path.dirname(dir);
+      if (up === dir) throw new Error('no pnpm-workspace.yaml above ' + process.cwd());
+      dir = up;
+    }
+    return path.join(dir, rel);
+  }
+
+  // AC-EZD-2196-2: the three Loading cases the 20-run repeat covers are each one case of this file (so the grep
+  // `S15[abd] States: Loading` runs exactly S15a, S15b and S15d), and the run's result is recorded with the command.
+  test('AC-EZD-2196-2 the S15a/b/d Loading cases ran 20 times in a row and the run is recorded', () => {
+    for (const screen of ['S15a', 'S15b', 'S15d'])
+      expect(CASES.filter((c) => c.screen === screen && c.row === 'Loading')).toHaveLength(1);
+    expect(CASES.filter((c) => /^S15[abd]$/.test(c.screen) && c.row === 'Loading')).toHaveLength(3);
+    const text = readFileSync(repoFile('vault/build/assumptions/EZD-2196.md'), 'utf8');
+    const row = text.split('\n').find((l) => l.startsWith('| EZD-2196 | AC-EZD-2196-2:'));
+    expect(row, 'the AC-EZD-2196-2 row').toBeDefined();
+    expect(row).toContain('--repeat-each 20');
+    expect(row).toContain('-g "S15[abd] States: Loading"');
+    expect(row).toContain('CI=1');
+    expect(row).toMatch(/60 passed/);
+    expect(row).toMatch(/S15a 20, S15b 20 and S15d 20/);
+  });
+
+  // AC-EZD-2196-3: the fix is test-only. App code knows nothing of the read hold or of this ticket, and the changed
+  // helper `intent()` only waits: it holds no request, asserts nothing and sets no time limit, so no case's checks
+  // change.
+  test('AC-EZD-2196-3 no other case changes behaviour and no app code changes', () => {
+    const src = repoFile('app/src');
+    const mentions: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/EZD-2196|server-read-hold|EZD_SERVER_READ_HOLD/.test(readFileSync(p, 'utf8')))
+          mentions.push(p);
+      }
+    };
+    walk(src);
+    expect(mentions).toEqual([]);
+    const spec = readFileSync(repoFile('app/e2e/screen-states-projects-settings.spec.ts'), 'utf8');
+    const start = spec.indexOf('async function intent(');
+    const body = spec.slice(start, spec.indexOf('\n}\n', start));
+    expect(start).toBeGreaterThan(0);
+    expect(body).not.toMatch(/\bexpect\b|\.route\(|timeout|setTimeout|waitForTimeout/i);
   });
 });
