@@ -3,9 +3,12 @@
 // Refuses a migration that drops or renames something the previous release tag still reads (M1), an edited
 // or removed released migration (M2), an out-of-order version (M3), SQL that cannot be checked statically
 // (M4) and a malformed supabase/retired.json (M5). In GitHub Actions a failed tag fetch is M0 (fails closed).
+// EZD-2198: M6 refuses a migration the working tree adds whose version is not later than every migration already on
+// develop (at the merge base with HEAD), because the dev push refuses it once develop's newer one is applied. The check
+// renames nothing: the ticket renames its own file. Not run with --head, or when there is no `develop` ref.
 // Run by the root `lint` script, so every gate run and CI run it (docs/architecture.md ### Release safety).
 //
-// CLI: node scripts/release/check-migrations.mjs [--root <dir>] [--base <tag>] [--head <git ref>] [--no-fetch] [--no-db]
+// CLI: node scripts/release/check-migrations.mjs [--root <dir>] [--base <tag>] [--head <git ref>] [--develop <branch>] [--no-fetch] [--no-db]
 import { trustedGit } from '../../vault/tools/trusted-git.mjs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -198,17 +201,43 @@ export function checkMigrations({ baseTag, released, retired, current }) {
   return { ok: violations.length === 0, notes, violations };
 }
 
+/**
+ * EZD-2198 (M6): `develop` lists the migration file names already on develop, `current` maps the working tree's
+ * migration names to SQL. Every name in `current` that develop lacks and whose version is missing or not later than
+ * develop's newest is a violation naming both files. Pure: it reads and renames nothing.
+ */
+export function checkDevelopOrder({ develop, current }) {
+  const onDevelop = new Set(develop);
+  const newestName = develop.filter((n) => versionOf(n) !== null).sort().at(-1) ?? null;
+  if (newestName === null) return [];
+  const newest = versionOf(newestName);
+  return Object.keys(current)
+    .filter((n) => !onDevelop.has(n))
+    .sort()
+    .filter((n) => {
+      const v = versionOf(n);
+      return v === null || v <= newest;
+    })
+    .map((n) => ({
+      id: 'M6',
+      file: migrationFile(n),
+      object: n,
+      detail: `is not later than ${migrationFile(newestName)} already on develop: rename ${migrationFile(n)} to a timestamp later than ${newest}`,
+    }));
+}
+
 // ---------------------------------------------------------------------------------------------------
 // CLI.
 // ---------------------------------------------------------------------------------------------------
 
 function parseArgs(argv) {
-  const opts = { root: process.cwd(), base: null, head: null, fetch: true, db: true };
+  const opts = { root: process.cwd(), base: null, head: null, develop: 'develop', fetch: true, db: true };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--root') opts.root = path.resolve(argv[++i] ?? '.');
     else if (a === '--base') opts.base = argv[++i] ?? null;
     else if (a === '--head') opts.head = argv[++i] ?? null;
+    else if (a === '--develop') opts.develop = argv[++i] ?? null;
     else if (a === '--no-fetch') opts.fetch = false;
     else if (a === '--no-db') opts.db = false;
     else throw new Error(`unknown argument ${a}`);
@@ -217,6 +246,7 @@ function parseArgs(argv) {
 }
 
 const HEAD_SHA_RE = /^[0-9a-f]{7,40}$/;
+const DEVELOP_REF_RE = /^[A-Za-z0-9_][A-Za-z0-9._/-]*$/;
 
 /** Step 4 Ref validation (Q-0156 (a)): `--base` and `--head` are checked before any git process starts. */
 function invalidRef(argv, opts) {
@@ -225,6 +255,9 @@ function invalidRef(argv, opts) {
   }
   if (argv.includes('--head') && (opts.head === null || !(RELEASE_TAG_RE.test(opts.head) || HEAD_SHA_RE.test(opts.head)))) {
     return 'invalid_ref: --head must be a release tag or a commit sha (7 to 40 lower-case hex characters)';
+  }
+  if (opts.develop === null || !DEVELOP_REF_RE.test(opts.develop)) {
+    return 'invalid_ref: --develop must be a branch name';
   }
   return null;
 }
@@ -290,6 +323,19 @@ function fetchTags(git) {
   }
 }
 
+/** EZD-2198: migration names on `ref` at its merge base with HEAD, or null when `ref` or the merge base is missing. */
+function developNames(git, ref) {
+  try {
+    const base = git(['merge-base', ref, 'HEAD']).trim();
+    return git(['ls-tree', '--name-only', base, `${MIGRATIONS_DIR}/`])
+      .split('\n')
+      .map((l) => path.posix.basename(l.trim()))
+      .filter((n) => n.endsWith('.sql'));
+  } catch {
+    return null;
+  }
+}
+
 function printViolations(out, violations) {
   for (const v of violations) out(`[${v.id}] ${v.file}: ${v.object} ${v.detail}`);
 }
@@ -321,16 +367,24 @@ export function main(argv, out = (line) => process.stdout.write(`${line}\n`), ma
   const head = opts.head ? readRef(git, opts.head) : readWorkingTree(opts.root);
   const headRetired = validateRetired(head.retired);
   const m5 = headRetired.errors.map((e) => ({ id: 'M5', file: RETIRED_FILE, object: '', detail: e }));
+  // EZD-2198: M6, the working tree against develop.
+  let m6 = [];
+  if (!opts.head) {
+    const dev = developNames(git, opts.develop);
+    if (dev === null) out(`develop_not_found: no ${opts.develop} branch here; order against develop not checked`);
+    else m6 = checkDevelopOrder({ develop: dev, current: head.migrations });
+  }
+  const own = [...m5, ...m6];
 
   const baseTag = opts.base ?? previousReleaseTag(listReleaseTags(git));
   if (baseTag === null) {
     out('no release tag yet: nothing is released');
-    printViolations(out, m5);
-    if (m5.length) {
-      out(`migration check failed: ${m5.length} violation(s)`);
+    printViolations(out, own);
+    if (own.length) {
+      out(`migration check failed: ${own.length} violation(s)`);
       return 1;
     }
-    out('migration check passed (no release tag: supabase/retired.json only)');
+    out('migration check passed (no release tag: supabase/retired.json and develop order only)');
     return 0;
   }
 
@@ -366,7 +420,7 @@ export function main(argv, out = (line) => process.stdout.write(`${line}\n`), ma
   const scratchViolations = scratchResult.violations.filter(
     (v) => !(v.id === 'M1' && staticM1.has(`${v.file}\n${v.object}`)),
   );
-  const violations = [...result.violations, ...scratchViolations, ...m5];
+  const violations = [...result.violations, ...scratchViolations, ...own];
   printViolations(out, violations);
   if (scratchResult.failure) out(`scratch_db_failed: ${scratchResult.failure}`);
   if (violations.length) {

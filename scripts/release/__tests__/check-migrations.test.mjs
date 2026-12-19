@@ -4,7 +4,7 @@
 // violation IDs, file names and object names, never message wording (section 6 is not asserted).
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, unlinkSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, unlinkSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -558,5 +558,113 @@ describe('Q-0240 release tag fetch in a shallow CI clone', () => {
     assert.equal(r.status, 0, `exit 0\n${r.stdout}${r.stderr}`);
     assert.ok(!r.stdout.includes('[M0]'), `no [M0]:\n${r.stdout}`);
     assert.ok(r.stdout.includes('no release tag yet'), `no release tag yet:\n${r.stdout}`);
+  });
+});
+
+// EZD-2198 (AC-EZD-2198-1, AC-EZD-2198-2): after a ticket takes in develop, a migration it adds whose timestamp is not later than
+// every migration already on develop fails (M6), naming both files and saying to rename the ticket's file. Names are
+// the ones from the dev push refusal in the ticket record (EZD-2181 and EZD-2182, run 50445826319).
+describe('EZD-2198 a ticket migration numbered before one already on develop', () => {
+  const DEV_NAME = '20261218190000_client_rev_labels.sql';
+  const EARLY_NAME = '20261218110000_import_ready_notification.sql';
+  const LATE_NAME = '20261219053000_import_ready_notification.sql';
+  const DEV_SQL = 'create table public.client_rev_label (id uuid primary key);\n';
+  const TICKET_SQL = 'create table public.import_ready (id uuid primary key);\n';
+  const ARGS = ['--no-fetch', '--no-db'];
+
+  /** A repo whose `develop` holds FIX and DEV_NAME, with HEAD on a ticket branch cut from it. */
+  function ticketRepo(t) {
+    const repo = makeRepo();
+    t.after(repo.cleanup);
+    commitFiles(repo.work, { [migrationPath(FIX_NAME)]: FIX, [RETIRED_PATH]: RETIRED_EMPTY }, 'base');
+    git(repo.work, 'checkout', '-q', '-b', 'develop');
+    commitFiles(repo.work, { [migrationPath(DEV_NAME)]: DEV_SQL }, 'EZD-2181 on develop');
+    git(repo.work, 'checkout', '-q', '-b', 't/EZD-2182');
+    return repo.work;
+  }
+  const developState = (dir) => ({
+    tree: git(dir, 'ls-tree', '-r', 'develop', 'supabase/migrations/'),
+    files: readdirSync(path.join(dir, 'supabase', 'migrations')).filter((n) => n === FIX_NAME || n === DEV_NAME),
+    text: readFileSync(path.join(dir, migrationPath(DEV_NAME)), 'utf8'),
+  });
+
+  test('EZD-2198 T1 AC-EZD-2198-1 AC-EZD-2198-2 pure: earlier or equal fails naming both files, later and none pass', async () => {
+    const { checkDevelopOrder } = await import('../check-migrations.mjs');
+    const develop = [FIX_NAME, DEV_NAME];
+    const onDev = { [FIX_NAME]: FIX, [DEV_NAME]: DEV_SQL };
+
+    const early = checkDevelopOrder({ develop, current: { ...onDev, [EARLY_NAME]: TICKET_SQL } });
+    assert.deepEqual(early.map((v) => [v.id, v.file]), [['M6', migrationPath(EARLY_NAME)]]);
+    const line = `${early[0].file}: ${early[0].object} ${early[0].detail}`;
+    assert.ok(line.includes(migrationPath(EARLY_NAME)) && line.includes(migrationPath(DEV_NAME)), line);
+    assert.ok(/rename/.test(early[0].detail), early[0].detail);
+
+    const same = '20261218190000_same_second.sql';
+    assert.deepEqual(checkDevelopOrder({ develop, current: { ...onDev, [same]: TICKET_SQL } }).map((v) => v.object), [same]);
+    assert.deepEqual(checkDevelopOrder({ develop, current: { ...onDev, [LATE_NAME]: TICKET_SQL } }), []);
+    assert.deepEqual(checkDevelopOrder({ develop, current: onDev }), []);
+    assert.deepEqual(checkDevelopOrder({ develop: [], current: { [EARLY_NAME]: TICKET_SQL } }), []);
+  });
+
+  test('EZD-2198 T2 AC-EZD-2198-1 AC-EZD-2198-2 an earlier-numbered ticket migration fails the check; develop is not renamed', (t) => {
+    const dir = ticketRepo(t);
+    commitFiles(dir, { [migrationPath(EARLY_NAME)]: TICKET_SQL }, 'EZD-2182 migration');
+    const before = developState(dir);
+    const r = runCheck(dir, ARGS, {});
+    assert.equal(r.status, 1, `exit 1\n${r.stdout}${r.stderr}`);
+    const m6 = r.stdout.split('\n').filter((l) => l.startsWith('[M6]'));
+    assert.equal(m6.length, 1, r.stdout);
+    assert.ok(m6[0].includes(migrationPath(EARLY_NAME)) && m6[0].includes(migrationPath(DEV_NAME)), m6[0]);
+    assert.ok(m6[0].includes('rename'), m6[0]);
+    assert.deepEqual(developState(dir), before, 'migrations on develop untouched');
+    assert.ok(readdirSync(path.join(dir, 'supabase', 'migrations')).includes(EARLY_NAME), 'the ticket file is not renamed either');
+
+    // Uncommitted in the working tree counts too.
+    const dir2 = ticketRepo(t);
+    writeWorkingTree(dir2, migrationPath(EARLY_NAME), TICKET_SQL);
+    assert.equal(runCheck(dir2, ARGS, {}).status, 1);
+  });
+
+  test('EZD-2198 T3 AC-EZD-2198-2 a later-numbered ticket migration passes', (t) => {
+    const dir = ticketRepo(t);
+    commitFiles(dir, { [migrationPath(LATE_NAME)]: TICKET_SQL }, 'EZD-2182 migration');
+    const before = developState(dir);
+    const r = runCheck(dir, ARGS, {});
+    assert.equal(r.status, 0, `exit 0\n${r.stdout}${r.stderr}`);
+    assert.ok(!r.stdout.includes('[M6]'), r.stdout);
+    assert.deepEqual(developState(dir), before);
+  });
+
+  test('EZD-2198 T4 AC-EZD-2198-2 a ticket with no migration passes', (t) => {
+    const dir = ticketRepo(t);
+    commitFiles(dir, { 'notes.txt': 'no migration\n' }, 'EZD-2182 no migration');
+    const r = runCheck(dir, ARGS, {});
+    assert.equal(r.status, 0, `exit 0\n${r.stdout}${r.stderr}`);
+    assert.ok(!r.stdout.includes('[M6]'), r.stdout);
+  });
+
+  test('EZD-2198 T5 AC-EZD-2198-1 develop newer than the merge base is left to the loop rename (passes until develop is taken in)', (t) => {
+    const dir = ticketRepo(t);
+    commitFiles(dir, { [migrationPath(LATE_NAME)]: TICKET_SQL }, 'EZD-2182 migration');
+    git(dir, 'checkout', '-q', 'develop');
+    commitFiles(dir, { [migrationPath('20261220000000_newer.sql')]: DEV_SQL }, 'another ticket on develop');
+    git(dir, 'checkout', '-q', 't/EZD-2182');
+    assert.equal(runCheck(dir, ARGS, {}).status, 0);
+    git(dir, 'merge', '-q', '--no-edit', 'develop');
+    const r = runCheck(dir, ARGS, {});
+    assert.equal(r.status, 1, `after taking in develop: exit 1\n${r.stdout}`);
+    assert.ok(r.stdout.includes(`[M6] ${migrationPath(LATE_NAME)}`), r.stdout);
+  });
+
+  test('EZD-2198 T6 no develop branch: not checked; a bad --develop is refused', (t) => {
+    const repo = releasedRepo();
+    t.after(repo.cleanup);
+    writeWorkingTree(repo.work, migrationPath('20261001000000_old.sql'), TICKET_SQL);
+    const r = runCheck(repo.work, ARGS, {});
+    assert.equal(r.status, 0, `exit 0\n${r.stdout}${r.stderr}`);
+    assert.ok(r.stdout.includes('develop_not_found'), r.stdout);
+    const bad = runCheck(repo.work, [...ARGS, '--develop', '--x'], {});
+    assert.equal(bad.status, 1);
+    assert.ok(bad.stdout.includes('invalid_ref'), bad.stdout);
   });
 });
