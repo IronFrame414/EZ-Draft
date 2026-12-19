@@ -997,7 +997,8 @@
     "EZD-2168",
     "EZD-2171",
     "EZD-2173",
-    "EZD-2170"
+    "EZD-2170",
+    "EZD-2166"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6355,6 +6356,14 @@
       "ts": "2026-12-19T14:03:42Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2166",
+      "title": "Fix: page paths ending in .json, .js or .css go through the request gate, and the invite, email confirm and terms pages send a script policy",
+      "commit": "611ea1429",
+      "ts": "2026-12-19T14:55:45Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7423,19 +7432,15 @@
     }
   },
   "running": {
-    "EZD-2166": {
-      "lane": 2,
-      "title": "Fix: page paths ending in .json, .js or .css go through the request gate, and the invite, email confirm and terms pages send a script policy",
-      "started": "2026-12-19T13:02:01Z",
-      "develop": "a8d6e8ff6",
+    "EZD-2199": {
+      "lane": 1,
+      "title": "Fix: an uploaded architect DXF can stay \"running\" and never finish, so the reference never appears",
+      "started": "2026-12-19T14:03:51Z",
+      "develop": "35f16536d",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 93414,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 47874,
+          "pgid": 72606,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
