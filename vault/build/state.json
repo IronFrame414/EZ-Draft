@@ -6417,7 +6417,7 @@
     "EZD-2178": 3,
     "EZD-2180": 1,
     "EZD-2189": 1,
-    "EZD-2182": 1
+    "EZD-2182": 2
   },
   "retry_log": {
     "EZD-116": {
@@ -7299,9 +7299,9 @@
       "model": "claude-fable-5-2"
     },
     "EZD-2182": {
-      "ts": "2026-12-18T12:32:13Z",
-      "reason": "develop kept moving: 3 merge rounds",
-      "try": 1,
+      "ts": "2026-12-19T00:09:19Z",
+      "reason": "could not create worktree",
+      "try": 2,
       "model": "claude-opus-5-5"
     }
   },
