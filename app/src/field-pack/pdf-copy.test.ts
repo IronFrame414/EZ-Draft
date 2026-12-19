@@ -118,7 +118,7 @@ describe('EZD-1411 the field pack PDF on the phone', () => {
   });
 
   it('reads the UTF-8 file name first, then the plain one', () => {
-    const es = 'Cocina paquete de campo Versión 3.pdf';
+    const es = 'Cocina paquete de obra Versión 3.pdf';
     expect(fileNameOf(`attachment; filename="x.pdf"; filename*=UTF-8''${encodeURIComponent(es)}`, 'f.pdf')).toBe(es);
     expect(fileNameOf('attachment; filename="plain.pdf"', 'f.pdf')).toBe('plain.pdf');
     expect(fileNameOf(null, 'f.pdf')).toBe('f.pdf');

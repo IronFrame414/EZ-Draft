@@ -372,7 +372,7 @@ export const es = {
   'field.pack.tab.photo': 'Foto',
   // EZD-1411 (S17 Guardar PDF).
   'field.pack.save_pdf': 'Guardar PDF',
-  'field.pack.pdf_not_saved': 'El PDF aún no está guardado en este teléfono. Conéctese para descargarlo.',
+  'field.pack.pdf_not_saved': 'El PDF aún no está guardado en este teléfono. Conéctate para descargarlo.',
   'field.pack.pdf_failed': 'No se pudo guardar el PDF.',
   'field.pack.open_tasks': { one: '{count} tarea abierta', other: '{count} tareas abiertas' },
   'field.pack.tasks_tab_open': { one: 'Tareas, {count} tarea abierta', other: 'Tareas, {count} tareas abiertas' },
@@ -491,7 +491,7 @@ export const es = {
   // EZD-2025 (Q-0903; traducción para que Josh la confirme, vault/build/assumptions/EZD-2025.md).
   'field.sync.not_saved': 'No se guardó en la oficina.',
   'field.measure.send_failed':
-    'No se pudieron guardar las habitaciones en este teléfono para enviarlas. Libera espacio e inténtalo de nuevo.',
+    'No se pudieron guardar los cuartos en este teléfono para enviarlos. Libera espacio e inténtalo de nuevo.',
   'field.measure.send_starting': 'Preparando el envío…',
   'field.measure.send_unavailable':
     'No se puede enviar desde este teléfono ahora. Se intentará de nuevo cuando vuelvas a tener conexión.',
@@ -516,7 +516,7 @@ export const es = {
   'error.client_verify_throttled': 'Demasiados intentos. Inténtalo de nuevo en una hora.',
   // EZD-1603: the Add product link read.
   'error.invalid_url': 'No se puede leer ese enlace. Usa un enlace http o https de la página del producto.',
-  'error.read_not_found': 'Esa lectura no está disponible.',
+  'error.read_not_found': 'Esa lectura no está disponible. Vuelve a leer la página.',
   // EZD-1607: GET, PATCH or DELETE /api/catalog/[id] for an item that is gone or not visible.
   'error.catalog_item_not_found': 'Ese artículo del catálogo no está disponible.',
   // EZD-1608: Refresh prices.
@@ -557,7 +557,7 @@ export const es = {
   'field.event.render.approved': 'Render aprobado',
   'field.event.render.client_ready': 'Render listo para el cliente',
   'field.event.render.rejected': 'Render rechazado',
-  'field.event.render.model_changed': 'Modelo de render cambiado',
+  'field.event.render.model_changed': 'El modelo cambió desde el render',
   'field.event.render.outdated': 'Render desactualizado',
   'field.event.render.hidden_from_client': 'Render oculto al cliente',
   'field.event.render.comment_created': 'Comentario agregado al render',
@@ -569,7 +569,7 @@ export const es = {
   'field.event.field.measurement_approved': 'Medida de campo aprobada',
   'field.event.field.measurement_rejected': 'Medida de campo rechazada',
   'field.event.field.measure_sent': 'Medición de campo enviada',
-  'field.event.field_pack.issued': 'Paquete de campo emitido',
+  'field.event.field_pack.issued': 'Paquete de obra emitido',
   // EZD-1421: el correo de la cuadrilla (S22 Issue field pack; 13b R17).
   'common.notifications.field_pack_issued': 'Nuevo paquete de obra emitido',
   'common.notifications.project_line': '{project} · {client}',
@@ -653,7 +653,7 @@ export const es = {
   'field.event.billing.status_changed': 'Estado de facturación cambiado',
   'field.event.plan_set.responsibility_acknowledged': 'Responsabilidad aceptada al emitir',
   'field.event.export.responsibility_acknowledged': 'Responsabilidad aceptada al exportar',
-  'field.event.field_pack.responsibility_acknowledged': 'Responsabilidad aceptada al emitir el paquete de campo',
-  'field.event.field_pack.pdf_saved': 'PDF del paquete de campo guardado',
+  'field.event.field_pack.responsibility_acknowledged': 'Responsabilidad aceptada al emitir el paquete de obra',
+  'field.event.field_pack.pdf_saved': 'PDF del paquete de obra guardado',
   'field.event.field_photo.added': 'Foto de campo agregada',
 } as const satisfies Record<SpanishKey, Message>;

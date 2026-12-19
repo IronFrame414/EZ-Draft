@@ -75,7 +75,7 @@ export default async function Page() {
         <table className={styles.table}>
           <thead>
             <tr>
-              <th>{w('office.code_rules.col_id')}</th>
+              <th>{w('office.code_rules.print_col_id')}</th>
               <th>{w('office.code_rules.print_col_code')}</th>
               <th>{w('office.code_rules.print_col_section_8')}</th>
               <th>{w('office.code_rules.print_col_section_9')}</th>

@@ -70,6 +70,18 @@ export const CHANGED_TINT: ItemTint = { color: '#b26a00', dashed: false };
 
 export const SCOPE_FILE_KEY = 'scope';
 
+// EZD-2163 (wording review 2026-12-17, row ea9895dc): the header date reads "Nov 26, 2026", as other dates do, on the
+// company's calendar day (America/New_York, as the rules print page and the code editions use).
+/** "Nov 26, 2026" for the job's time. */
+export function scopeDate(iso: string): string {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'America/New_York',
+  }).format(new Date(iso));
+}
+
 // "336 Golfview Rd Scope Rev 1.pdf" (assumptions EZD-735 Settled wording). A slash or backslash in the address would
 // read as a folder when saved, so it becomes a dash.
 export function scopeFileName(address: string, version: string): string {
@@ -221,7 +233,7 @@ export async function writeScopeFile(
     title: name.replace(/\.pdf$/, ''),
     projectName: project.data.name,
     address: project.data.address,
-    versionLine: `${label} · ${input.createdAt.slice(0, 10)}`,
+    versionLine: `${label} · ${scopeDate(input.createdAt)}`,
     paragraphs,
     before:
       beforeRender === null || beforeImage === null

@@ -427,3 +427,47 @@ describe('EZD-631 NE2-072 voltage drop line', () => {
     expect(html).toMatch(/data-testid="check-item-detail"[^>]*>Toilet: 1(&#x27;|') 3(&quot;|"), 1(&#x27;|') 6(&quot;|"), 2</);
   });
 });
+
+// EZD-2163 (AC-EZD-2163-2; wording review 2026-12-17, row cf8e1374): "1 other outlet" for one, "{others} other
+// outlets" for more.
+describe('EZD-2163 AC-EZD-2163-2 NE4-087 outlet count', () => {
+  const line = (others: number) =>
+    render(
+      <CheckResultsPanel
+        {...props({
+          run: {
+            ...RUN,
+            results: [
+              r('NE4-087', 'fan', {
+                code: 'NEC',
+                section: '625.40',
+                values: { measure: 'individual_circuit', others },
+              }),
+            ],
+          },
+        })}
+      />,
+    );
+
+  it('one other outlet reads "1 other outlet"', () => {
+    expect(line(1)).toMatch(/data-testid="check-item-detail"[^>]*>Ceiling fan shares its circuit with 1 other outlet</);
+  });
+
+  it('two read "2 other outlets"', () => {
+    expect(line(2)).toMatch(/data-testid="check-item-detail"[^>]*>Ceiling fan shares its circuit with 2 other outlets</);
+  });
+
+  it('a rule with a plain line keeps it when it counts 1', () => {
+    const html = renderToStaticMarkup(
+      <MessagesProvider
+        language="en"
+        messages={{ ...(catalogFor('office', 'en') as object), 'office.check_detail.zz_2163.fail': '{object}: {others}' } as never}
+      >
+        <CheckResultsPanel
+          {...props({ run: { ...RUN, results: [r('ZZ-2163', 'fan', { values: { others: 1 } })] } })}
+        />
+      </MessagesProvider>,
+    );
+    expect(html).toMatch(/data-testid="check-item-detail"[^>]*>Ceiling fan: 1</);
+  });
+});

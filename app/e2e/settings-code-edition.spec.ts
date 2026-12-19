@@ -224,6 +224,8 @@ test.describe('EZD-1710 Code check rules list', () => {
     await tid(page, 'code-rules-print').click();
     await expect(page).toHaveURL(/\/settings\/code-edition\/print$/);
     await expect(tid(page, 'code-rules-print-title')).toContainText('EZ Draft code rules · ');
+    // EZD-2163 (wording review 2026-12-17, row 23213057): the print table's first column head is "Rule".
+    await expect(tid(page, 'code-rules-print-sheet').locator('thead th').first()).toHaveText('Rule');
     expect(await tid(page, 'code-rules-print-row').count()).toBeGreaterThan(1248);
     const r050 = page.locator('[data-testid="code-rules-print-row"][data-rule-id="R3-050"]');
     await expect(r050).toContainText('R304.2');

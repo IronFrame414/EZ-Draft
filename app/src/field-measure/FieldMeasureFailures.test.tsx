@@ -82,7 +82,7 @@ describe('AC-EZD-2025-5 the new lines are in the English and Spanish catalogs', 
     'field.sync.not_saved': ['Not saved to the office.', 'No se guardó en la oficina.'],
     'field.measure.send_failed': [
       "Couldn't keep the rooms on this phone to send. Free up space and try again.",
-      'No se pudieron guardar las habitaciones en este teléfono para enviarlas. Libera espacio e inténtalo de nuevo.',
+      'No se pudieron guardar los cuartos en este teléfono para enviarlos. Libera espacio e inténtalo de nuevo.',
     ],
     'field.measure.send_starting': ['Getting ready to send…', 'Preparando el envío…'],
     'field.measure.send_unavailable': [

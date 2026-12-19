@@ -8,7 +8,7 @@
 //    send number.
 // 2. The version's objects; each named room is a page: its floor's plan drawing list (planDrawing, as the phone's
 //    Plan tab) cut to the room, and the issue's tasks of the room (published or done, phase order then task order).
-// 3. One file per language, "{project name} field pack Version N.pdf" ("{project name} paquete de campo Versión N.pdf"),
+// 3. One file per language, "{project name} field pack Version N.pdf" ("{project name} paquete de obra Versión N.pdf"),
 //    written by pdf-export/field-pack-pdf.ts to the exports bucket at <tenant>/<project>/<job>/field-pack-<lang>.pdf.
 // Safe to run twice: the paths are fixed by job and language, written with upsert.
 import type { SupabaseClient } from '@supabase/supabase-js';
