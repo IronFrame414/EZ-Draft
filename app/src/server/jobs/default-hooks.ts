@@ -18,5 +18,14 @@ export function defaultJobHooks() {
         alert: false,
       });
     },
+    // EZD-2199: a queue write that threw on every try, so a claimed job that cannot be ended is never silent.
+    onRunError: async (job: JobRow, err: unknown) => {
+      await reportError(err, {
+        source: 'job',
+        location: `${job.kind}.queue_write`,
+        tags: { 'ezd.job_id': job.id },
+        alert: false,
+      });
+    },
   };
 }

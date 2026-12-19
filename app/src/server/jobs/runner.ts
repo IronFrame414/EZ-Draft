@@ -22,6 +22,8 @@ export type RunJobsOptions = {
   onJobFailed?: (job: JobRow) => void | Promise<void>;
   // EZD-024 Step 9: called when a handler throws, before the retry-or-fail decision (not on a lost lease).
   onHandlerError?: (job: JobRow, error: unknown) => void | Promise<void>;
+  // EZD-2199: called when a queue write after the claim still throws after its tries (not on a lost lease).
+  onRunError?: (job: JobRow, error: unknown) => void | Promise<void>;
 };
 
 export type RunSummary = {
@@ -31,6 +33,8 @@ export type RunSummary = {
   retried: number;
   failed: number;
   leaseLost: number;
+  // EZD-2199: claimed jobs whose queue write still threw after its tries.
+  writeErrors: number;
 };
 
 const realClock: Clock = {
@@ -46,10 +50,18 @@ export async function runJobs(options: RunJobsOptions = {}): Promise<RunSummary>
     retried: 0,
     failed: 0,
     leaseLost: 0,
+    writeErrors: 0,
   };
   const config: RunnerConfig = { ...defaultRunnerConfig(), ...options.config };
   const clock = options.clock ?? realClock;
   const deadline = clock.now() + config.runBudgetMs;
+  const reportRunError = async (job: JobRow, error: unknown) => {
+    try {
+      await options.onRunError?.(job, error);
+    } catch {
+      // A failing report never stops the run.
+    }
+  };
   const reportFailed = async (job: JobRow) => {
     try {
       await options.onJobFailed?.(job);
@@ -89,17 +101,42 @@ export async function runJobs(options: RunJobsOptions = {}): Promise<RunSummary>
     summary.claimed += 1;
     try {
       await runOne(job, runId, handlers[job.kind as JobKind]);
-    } catch {
-      // A write error leaves the job to its lease: it is picked up again when the lease expires.
+    } catch (e) {
+      // EZD-2199: a queue write (complete, fail, continue or progress) that threw on every try is reported, then
+      // the job is failed once more, re-queued while it has tries left (job_fail is fenced by run_id, so a write
+      // that did land is never undone). Only when that write throws too is the job left to its lease.
+      summary.writeErrors += 1;
+      await reportRunError(job, e);
+      try {
+        await queue.fail(job.id, runId, 'queue_write_failed', retryAfter(job));
+      } catch {
+        // Left to its lease: it is picked up again when the lease expires.
+      }
     }
   }
   return summary;
 
+  function retryAfter(job: JobRow): number | null {
+    return job.attempts < job.max_attempts ? jobBackoffMs(job.attempts, config.backoff) : null;
+  }
+
   async function runOne(job: JobRow, runId: string, handler: AnyJobHandler | undefined) {
     const controller = new AbortController();
+    // EZD-2199: a queue write that throws (the database or its gateway did not answer) is tried again, up to
+    // writeTries in all, writeRetryMs apart. Every job_* write is fenced by run_id, so a try that did land and lost
+    // only its answer makes the next try answer false: never a second write.
     const write = async (op: () => Promise<boolean>): Promise<boolean> => {
       if (controller.signal.aborted) return false;
-      const ok = await op();
+      let ok: boolean;
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          ok = await op();
+          break;
+        } catch (e) {
+          if (attempt >= config.writeTries) throw e;
+          await clock.sleep(config.writeRetryMs);
+        }
+      }
       if (!ok) controller.abort();
       return ok;
     };

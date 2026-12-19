@@ -6,6 +6,17 @@ import 'server-only';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '../db/database.types';
 import { readPublicDbEnv } from '../db/env';
+import { JOB_REQUEST_TIMEOUT_MS } from './config';
+
+// EZD-2199: every request of the runner's client ends after JOB_REQUEST_TIMEOUT_MS (config.ts): one that gets no
+// answer fails as a network error, so the runner retries or fails the job instead of leaving it running.
+export function fetchWithTimeout(timeoutMs: number = JOB_REQUEST_TIMEOUT_MS): typeof fetch {
+  return (input, init) => {
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+    return fetch(input, { ...init, signal });
+  };
+}
 
 export function createJobsDbClient(): SupabaseClient<Database> {
   const { url } = readPublicDbEnv();
@@ -13,5 +24,6 @@ export function createJobsDbClient(): SupabaseClient<Database> {
   if (!secretKey) throw new Error('supabase_secret_key_not_set');
   return createClient<Database>(url, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: fetchWithTimeout() },
   });
 }
