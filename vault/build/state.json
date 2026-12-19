@@ -992,7 +992,8 @@
     "EZD-2176",
     "EZD-2184",
     "EZD-2198",
-    "EZD-2177"
+    "EZD-2177",
+    "EZD-2169"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6310,6 +6311,14 @@
       "ts": "2026-12-19T08:25:25Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2169",
+      "title": "Fix: the Countertops screen shows the tablet edit bar (Undo, Redo, Delete), so a piece, seam or cutout can be deleted on an iPad with no keyboard",
+      "commit": "d218d9151",
+      "ts": "2026-12-19T09:54:28Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7387,6 +7396,18 @@
       "groups": [
         {
           "pgid": 77090,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 73395,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 23944,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 23976,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
