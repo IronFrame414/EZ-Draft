@@ -26,3 +26,11 @@
   border-radius: var(--ez-radius-999);
   background: var(--ez-amber);
 }
+
+/* EZD-2172 (a11y audit 2026-12-17 N12; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a touch screen the review pill is at least 44 px tall.
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .pill {
+    min-height: var(--ez-touch-target);
+  }
+}

@@ -802,3 +802,13 @@
     right: calc(50% - var(--ez-touch-target) / 2);
   }
 }
+
+/* EZD-2172 (a11y audit 2026-12-17 N8; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a touch screen the card's Open file link is at least 44 px tall.
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .fileName {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ez-touch-target);
+  }
+}

@@ -88,11 +88,41 @@ export function isDisabledSelector(selector: string): boolean {
 /** Q-0924: the pale text tokens (slate-300, slate-400) and the light status colours (red, amber). */
 export const PALE_TEXT_TOKEN = /var\(\s*--ez-(slate-300|slate-400|red|amber)\s*[,)]/;
 
-/** Text colour rules that use a pale token outside a disabled state. */
-export function paleTextRules(source: string): CssDecl[] {
+// EZD-2172 (audit 2026-12-17 N11): SVG text is coloured by fill:, so the check reads fill: too. The three fills the
+// audit found are not reading text and are allowed by file and selector (paths from app/src).
+/** Pale fills that are not reading text: file, selector and why. */
+export const PALE_FILL_ALLOWED: readonly [file: string, selector: string, why: string][] = [
+  [
+    'lazy/countertops/CountertopsView.module.css',
+    '.seamLabel',
+    'a red seam mark on the plan, outlined in ink',
+  ],
+  [
+    'editor/import-review/ImportReview.module.css',
+    '.underlay',
+    'a see-through underlay shape (fill-opacity 0.25), no text',
+  ],
+  [
+    'lazy/sheets-screen/SheetsScreen.module.css',
+    '.watermark',
+    'the sheet watermark, meant to be faint',
+  ],
+];
+
+/**
+ * Text colour rules (color: or fill:) that use a pale token outside a disabled state. With `file` (path from
+ * app/src) the fills in PALE_FILL_ALLOWED for that file are left out.
+ */
+export function paleTextRules(source: string, file?: string): CssDecl[] {
   return cssDecls(source).filter(
     (d) =>
-      d.property === 'color' && PALE_TEXT_TOKEN.test(d.value) && !isDisabledSelector(d.selector),
+      (d.property === 'color' || d.property === 'fill') &&
+      PALE_TEXT_TOKEN.test(d.value) &&
+      !isDisabledSelector(d.selector) &&
+      !(
+        d.property === 'fill' &&
+        PALE_FILL_ALLOWED.some(([f, sel]) => f === file && sel === d.selector)
+      ),
   );
 }
 

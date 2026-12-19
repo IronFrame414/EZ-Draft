@@ -65,6 +65,13 @@
   height: 18px;
 }
 
+/* EZD-2172: the label around a layer's tick, so the tap area can grow on touch while the tick keeps its 18 px. */
+.checkHit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* EZD-921: the architect's revision letter, above the choices. */
 .rev {
   display: flex;
@@ -82,4 +89,14 @@
   font-size: var(--ez-text-13);
   color: var(--ez-ink);
   text-transform: uppercase;
+}
+
+/* EZD-2172 (a11y audit 2026-12-17 N12; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a
+   touch screen each layer's tick has a 44 px tap area (its label); the tick keeps its 18 px. With a mouse nothing
+   changes. */
+@media (any-pointer: coarse) {
+  .checkHit {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
 }

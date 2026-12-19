@@ -195,3 +195,12 @@
 .empty svg {
   color: var(--ez-slate-500);
 }
+
+/* EZD-2172 (a11y audit 2026-12-17 N8; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a touch screen the panel's text links and rows are at least 44 px tall.
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .link,
+  .row {
+    min-height: var(--ez-touch-target);
+  }
+}

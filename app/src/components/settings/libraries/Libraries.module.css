@@ -548,3 +548,26 @@
   font-size: var(--ez-text-13);
   color: var(--ez-slate-500);
 }
+
+/* EZD-2172 (a11y audit 2026-12-17 N8; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a touch screen the Task templates links, drag handles, row buttons, room rows and the phase and task name boxes are at least 44 px.
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .ttLink,
+  .ttRoom {
+    min-height: var(--ez-touch-target);
+  }
+
+  .ttHandle,
+  .ttIconButton {
+    align-items: center;
+    justify-content: center;
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+
+  .ttPhaseName,
+  .ttTaskInput {
+    box-sizing: border-box;
+    min-height: var(--ez-touch-target);
+  }
+}

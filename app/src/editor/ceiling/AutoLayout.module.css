@@ -88,3 +88,11 @@
     min-height: var(--ez-touch-target);
   }
 }
+
+/* EZD-2172 (a11y audit 2026-12-17 N12; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a touch screen the Auto-layout choice boxes are 44 px tall (a native select is sized by height).
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  select.input {
+    height: var(--ez-touch-target);
+  }
+}

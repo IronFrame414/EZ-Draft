@@ -1207,3 +1207,12 @@ button.switch {
     right: min(0px, calc(50% - var(--ez-touch-target) / 2));
   }
 }
+
+/* EZD-2172 (a11y audit 2026-12-17 N8; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a touch screen the status bar's warning count is at least 44 px each way.
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .warningCount {
+    min-width: var(--ez-touch-target);
+    min-height: var(--ez-touch-target);
+  }
+}

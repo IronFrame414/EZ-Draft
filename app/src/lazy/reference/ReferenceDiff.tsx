@@ -73,6 +73,23 @@ import styles from './ReferenceDiff.module.css';
 /** One row's height (px) without and with its tag line, as the CSS's .row. */
 export const DIFF_ROW_PX = 36;
 export const DIFF_ROW_TAGGED_PX = 56;
+/** EZD-2172 (11 Non-functional requirements, 44 px on touch): a plain row's height under a coarse pointer. */
+export const DIFF_ROW_TOUCH_PX = 44;
+const COARSE = '(any-pointer: coarse)';
+const hasMatchMedia = () => typeof window.matchMedia === 'function';
+const watchCoarse = (onChange: () => void) => {
+  if (!hasMatchMedia()) return () => {};
+  const mq = window.matchMedia(COARSE);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+};
+function useCoarse(): boolean {
+  return useSyncExternalStore(
+    watchCoarse,
+    () => hasMatchMedia() && window.matchMedia(COARSE).matches,
+    () => false,
+  );
+}
 /** The list's height (px) before it scrolls, as the CSS's .list max-height. */
 export const DIFF_LIST_PX = 360;
 const OVERSCAN = 6;
@@ -582,10 +599,14 @@ export function ReadyDiff(props: {
   );
 }
 
-/** Row offsets (px) for a list whose rows are one of two heights; the last entry is the total. */
-export function rowOffsets(tagged: readonly boolean[]): number[] {
+/**
+ * Row offsets (px) for a list whose rows are one of two heights; the last entry is the total. On touch (`coarse`)
+ * a plain row is DIFF_ROW_TOUCH_PX tall; a tagged row is already taller.
+ */
+export function rowOffsets(tagged: readonly boolean[], coarse = false): number[] {
+  const plain = coarse ? DIFF_ROW_TOUCH_PX : DIFF_ROW_PX;
   const out = [0];
-  for (const t of tagged) out.push(out[out.length - 1] + (t ? DIFF_ROW_TAGGED_PX : DIFF_ROW_PX));
+  for (const t of tagged) out.push(out[out.length - 1] + (t ? DIFF_ROW_TAGGED_PX : plain));
   return out;
 }
 
@@ -610,7 +631,8 @@ function ChangeList(props: {
 }): ReactElement {
   const { list } = props;
   const [top, setTop] = useState(0);
-  const offsets = useMemo(() => rowOffsets(list.map(affects)), [list]);
+  const coarse = useCoarse();
+  const offsets = useMemo(() => rowOffsets(list.map(affects), coarse), [list, coarse]);
   const [from, to] = visibleRows(offsets, top, DIFF_LIST_PX);
   const total = offsets[offsets.length - 1];
   return (
