@@ -200,4 +200,47 @@ test.describe('EZD-2116 field task photos', () => {
       await expect(list.locator('li[data-kind="local"]')).toHaveCount(0);
     },
   );
+
+  // EZD-2171 (audit 2026-12-17 N7; AC-EZD-2171-3): the full-size photo is the shared inline dialog: opening it moves
+  // focus into it, Escape closes it, and focus goes back to the thumbnail that opened it (also after Close).
+  test(
+    'AC-EZD-2171-3 the phone task photo takes focus on open, closes on Escape and gives focus back to its thumbnail',
+    { tag: ['@desktop'] },
+    async ({ page, signInAs }) => {
+      test.setTimeout(120_000);
+      const { tenant, project, task } = await setup();
+      await syncedPhoto(tenant, project, task, 0);
+      await syncedPhoto(tenant, project, task, 5);
+      const crew = await createMember({ tenantId: tenant, scope: 'listed', listed: [project] });
+      await setPermissions(tenant, crew.membershipId, ['view_projects', 'check_off_tasks', 'photo_notes'] as never);
+      await signInAs(crew.email);
+      await page.goto(`/projects/${project}/field`);
+      await page.getByRole('tab', { name: /Tasks/ }).click();
+      await row(page, task).getByTestId('task-photos').click();
+      const list = row(page, task).getByTestId('task-photo-list');
+      await expect(list.locator('li')).toHaveCount(2);
+
+      const second = list.getByRole('button', { name: 'Photo 2 of 2' });
+      await second.focus();
+      await page.keyboard.press('Enter');
+      const dialog = row(page, task).getByRole('dialog', { name: 'Photo 2 of 2' });
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toHaveAttribute('data-testid', 'task-photo-full');
+      // Focus moved in: to its Close button.
+      await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+
+      await page.keyboard.press('Escape');
+      await expect(row(page, task).getByTestId('task-photo-full')).toHaveCount(0);
+      await expect(second).toBeFocused();
+      // The photos list is still open (Escape closed only the photo).
+      await expect(list.locator('li')).toHaveCount(2);
+
+      // Close gives focus back the same way.
+      const first = list.getByRole('button', { name: 'Photo 1 of 2' });
+      await first.click();
+      await row(page, task).getByRole('button', { name: 'Close' }).click();
+      await expect(row(page, task).getByTestId('task-photo-full')).toHaveCount(0);
+      await expect(first).toBeFocused();
+    },
+  );
 });

@@ -4,6 +4,8 @@
 // B2; Decided "Bar", "Bar actions"): editors get Undo, Redo, Delete, Duplicate, Copy and Paste on the bar.
 // EZD-5605 (D-Tools off; AC-EZD-5605-8): Duplicate, Copy and Paste are greyed while an Assistant preview is adjusted.
 // EZD-233 (11 Budgets editor route): moved out of SelectionLayer.tsx so the editor loads it lazily, on touch screens only.
+// EZD-2169 (audit 2026-12-17 N4; AC-EZD-2169-1, -2): while a screen over the plan hands its commands (screen-edit.ts,
+// the Countertops screen with Edit model and the lock), the bar shows that screen's Undo, Redo and Delete.
 import { useSyncExternalStore, type ReactElement } from 'react';
 import { Icon } from '../../components/icon/Icon';
 import type { IconName } from '../../components/icon/icon-names.generated';
@@ -12,6 +14,7 @@ import type { MessageKey } from '../../server/messages/catalog';
 import type { EditController, EditUi } from '../edit/edit-controller';
 import { useStoreValue } from '../shared/use-store-value';
 import type { SelectionController } from './selection-controller';
+import { screenEdit } from './screen-edit';
 import styles from './SelectionLayer.module.css';
 
 // EZD-5605: `clipboardOff` while an Assistant preview is adjusted.
@@ -41,6 +44,7 @@ export function EditBar({
     () => false,
   );
   const ui = useStoreValue(edit, (e) => e.getUi(), NO_UI);
+  const screen = useSyncExternalStore(screenEdit.subscribe, screenEdit.get, screenEdit.get);
   const command = (
     name: 'undo' | 'redo' | 'delete' | 'duplicate' | 'copy' | 'paste',
     icon: IconName,
@@ -82,6 +86,16 @@ export function EditBar({
               'office.selection.duplicate',
               ui.hasSelection && !clipboardOff,
               () => edit.duplicate('center'),
+            )}
+            {separator}
+          </>
+        ) : screen !== null ? (
+          <>
+            {command('undo', 'undo', 'office.selection.undo', screen.canUndo, () => screen.undo())}
+            {command('redo', 'redo', 'office.selection.redo', screen.canRedo, () => screen.redo())}
+            {separator}
+            {command('delete', 'delete', 'office.selection.delete', screen.canDelete, () =>
+              screen.delete(),
             )}
             {separator}
           </>

@@ -4,11 +4,15 @@
 // On open, focus goes to the first item that can be used (the menu itself when none can). Escape closes it and puts
 // focus back on its button; a press outside the menu and its button closes it; Tab closes it and lets focus move on.
 // Up and down arrows, Home and End move between the items. When an item closes the menu, focus goes back to the button.
+// EZD-2171 (audit 2026-12-17 N6): the items are menuitem, menuitemradio and menuitemcheckbox (the Symbol key menu's
+// choices are menuitemradio).
 import { useEffect, useRef, type RefObject } from 'react';
 
 function itemsOf(menu: HTMLElement | null): HTMLElement[] {
   return menu
-    ? Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')).filter(
+    ? Array.from(
+        menu.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]'),
+      ).filter(
         (el) => !(el as HTMLButtonElement).disabled,
       )
     : [];

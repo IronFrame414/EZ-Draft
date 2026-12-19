@@ -989,7 +989,13 @@
     "EZD-2183",
     "EZD-2197",
     "EZD-2182",
-    "EZD-2176"
+    "EZD-2176",
+    "EZD-2184",
+    "EZD-2198",
+    "EZD-2177",
+    "EZD-2169",
+    "EZD-2168",
+    "EZD-2171"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6283,6 +6289,54 @@
       "ts": "2026-12-19T05:54:34Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2184",
+      "title": "Fix: a backup older than twice its schedule shows an amber \"Older than its schedule\" pill",
+      "commit": "7af877e9a",
+      "ts": "2026-12-19T06:56:15Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2198",
+      "title": "Fix: a ticket cannot merge a migration numbered before one already on develop",
+      "commit": "b245f80bc",
+      "ts": "2026-12-19T07:38:11Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2177",
+      "title": "Fix: each plan sheet's key lists the symbols of its own viewports, not the lowest floor's",
+      "commit": "89ae66055",
+      "ts": "2026-12-19T08:25:25Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2169",
+      "title": "Fix: the Countertops screen shows the tablet edit bar (Undo, Redo, Delete), so a piece, seam or cutout can be deleted on an iPad with no keyboard",
+      "commit": "d218d9151",
+      "ts": "2026-12-19T09:54:28Z",
+      "kind": "ticket",
+      "lane": 1
+    },
+    {
+      "id": "EZD-2168",
+      "title": "Fix: every phone screen keeps its controls clear of the iPhone notch and home bar now that viewport-fit=cover is on for all pages",
+      "commit": "e57c01f37",
+      "ts": "2026-12-19T10:56:27Z",
+      "kind": "ticket",
+      "lane": 2
+    },
+    {
+      "id": "EZD-2171",
+      "title": "Fix: small accessibility gaps: lock badge names who is editing, the Symbol key menu works by keyboard, the phone task photo keeps focus and closes on Escape, and detail editor touch rules use any-pointer",
+      "commit": "c39ba7bb0",
+      "ts": "2026-12-19T11:57:06Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7351,25 +7405,21 @@
     }
   },
   "running": {
-    "EZD-2184": {
+    "EZD-2173": {
       "lane": 2,
-      "title": "Fix: a backup older than twice its schedule shows an amber \"Older than its schedule\" pill",
-      "started": "2026-12-19T04:54:22Z",
-      "develop": "9512a65e1",
+      "title": "Fix: a cabinet library row starts a run on the selected wall by tap or Enter, and field task order has up and down buttons on touch",
+      "started": "2026-12-19T10:56:35Z",
+      "develop": "78b596cc0",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 57215,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 9407,
+          "pgid": 28019,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-19T05:01:23Z",
+  "advisories_checked_at": "2026-12-19T11:01:36Z",
   "hold": {},
   "perf_trend_at": "2026-12-18T23:01:00Z",
   "set_aside_history": [

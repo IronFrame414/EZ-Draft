@@ -100,6 +100,18 @@ describe('EZD-2146 the sheet rail draws Viewport, Title block and Symbol key as 
     expect(disabled(markup, 'symbol-key')).toBe(false);
   });
 
+  it('AC-EZD-2171-2: Symbol key is a menu button, closed at first; the other rail buttons are not', async () => {
+    const { screen } = await ready({ canEditTitleBlock: true });
+    const markup = html(<SheetRail screen={screen} canEdit bindings={DEFAULT_BINDINGS} readCheck={noCheck} />);
+    const open = (id: string) => button(markup, id).replace(/>.*$/, '>');
+    expect(open('symbol-key')).toContain('aria-haspopup="menu"');
+    expect(open('symbol-key')).toContain('aria-expanded="false"');
+    for (const id of ['select', 'viewport', 'title-block', 'text']) {
+      expect(open(id)).not.toContain('aria-haspopup');
+      expect(open(id)).not.toContain('aria-expanded');
+    }
+  });
+
   it('Title block is disabled with the reason for a member without the Title block permission', async () => {
     const { screen } = await ready({ canEditTitleBlock: false });
     expect(screen.get().canEditTitleBlock).toBe(false);

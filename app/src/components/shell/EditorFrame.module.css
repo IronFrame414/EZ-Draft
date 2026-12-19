@@ -6,8 +6,10 @@
   flex-direction: column;
   overflow: hidden;
   /* EZD-2122: with viewport-fit cover the page runs under the notch and the status bar; the frame keeps its
-     header and body clear of them (top and sides). 0 where there is none. */
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+     header and body clear of them (top and sides). 0 where there is none.
+     EZD-2168: and its bottom status bar above the home bar (an iPad's). */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
   color: var(--ez-ink);
   background-color: var(--ez-canvas);
   background-image:

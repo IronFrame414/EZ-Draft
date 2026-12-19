@@ -291,7 +291,10 @@ describe('EZD-2110 permit set PDF cover sheet and symbol key (database)', () => 
         continue;
       }
       expect(p.get('EZ_symbol_key_heading')).toEqual(['SYMBOLS USED ON THIS SHEET']);
-      expect(p.get('EZ_symbol_key_row')).toEqual(['Existing wall to remain', 'New wall']);
+      // EZD-2177: each sheet keys the statuses its view draws; the Existing and Demo views draw no new wall.
+      expect(p.get('EZ_symbol_key_row')).toEqual(
+        number === 'A1.0' || number === 'A2.0' ? ['Existing wall to remain'] : ['Existing wall to remain', 'New wall'],
+      );
     }
   }, 120000);
 

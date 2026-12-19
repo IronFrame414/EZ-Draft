@@ -9,9 +9,17 @@
   color: var(--ez-ink);
 }
 
+/* EZD-2168 (a11y audit 2026-12-17 N1): with viewport-fit cover the page runs under the notch and the home bar.
+   The scrolling main keeps its content clear of the notch held sideways (the header and footer pad themselves),
+   and, when no footer is below it, ends above the home bar. 0 where there is none. */
 .main {
   flex: 1;
   min-height: 0;
   overflow: auto;
   position: relative;
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+}
+
+.main:last-child {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }

@@ -153,7 +153,13 @@ export async function withCoverSheet(pages: Map<string, PdfSheet>, print: CoverP
     hatchPenIn: cover.WORK_AREA_PEN_IN,
   };
   const objects = objectsMap(print.objects);
-  const set = { kind: print.data.kind, keyPlacement: print.data.keyPlacement };
+  // EZD-2177: with the set's viewports, so each page keys the floors and views its own viewports draw.
+  const set = {
+    kind: print.data.kind,
+    keyPlacement: print.data.keyPlacement,
+    viewports: print.data.viewports,
+    viewportSheets: print.data.viewportSheets,
+  };
   const column = sheetNotesColumn(print.data.size);
   for (const [n, page] of pages) {
     const key = keys.sheetSymbolKey(set, n, objects, {

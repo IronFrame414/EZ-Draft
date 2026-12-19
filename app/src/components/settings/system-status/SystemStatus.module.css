@@ -271,3 +271,16 @@
   font-size: var(--ez-text-12);
   color: var(--ez-slate-500);
 }
+/* EZD-2184 (S15i states W30): a backup older than twice its schedule. */
+.blockLate {
+  border-color: var(--ez-amber-border);
+  background: var(--ez-amber-banner);
+}
+.blockHead .late {
+  margin-left: auto;
+  align-self: center;
+}
+.late {
+  background: var(--ez-amber-tint);
+  color: var(--ez-amber-text);
+}

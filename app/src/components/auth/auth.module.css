@@ -7,7 +7,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  /* EZD-2168: 24 px plus the notch, the status bar and the home bar. 0 where there is none. */
+  padding: calc(24px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px));
   background: var(--ez-canvas);
   color: var(--ez-ink);
   font-family: var(--ez-font-sans);

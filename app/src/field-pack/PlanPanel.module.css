@@ -41,8 +41,9 @@
 /* A part that could not load (LazyPart.tsx): its line with Retry, above the tab bar. */
 .failed {
   position: fixed;
-  right: 12px;
-  bottom: 88px;
-  left: 12px;
+  /* EZD-2168: the 88 px above the screen's foot plus the home bar; 12 px in from the sides plus the notch. */
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
   z-index: 20;
 }

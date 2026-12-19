@@ -114,7 +114,8 @@ describe('EZD-2122 phone styles clear the home bar and the notch', () => {
   it('AC-EZD-2122-1 the editor frame adds the top and side insets', () => {
     const d = decls('components/shell/EditorFrame.module.css', '.frame');
     expect(d).toEqual(expect.arrayContaining(['position: fixed', 'inset: 0', 'box-sizing: border-box']));
-    expect(d).toContain(`padding: ${TOP} ${RIGHT} 0 ${LEFT}`);
+    // EZD-2168 (AC-EZD-2168-1) adds the bottom inset for the editor's bottom status bar.
+    expect(d).toContain(`padding: ${TOP} ${RIGHT} ${BOTTOM} ${LEFT}`);
     expect(d.filter((x) => x.startsWith('padding'))).toHaveLength(1);
   });
 

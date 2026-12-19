@@ -19,6 +19,9 @@
 // -3; vault/build/assumptions/EZD-2113.md): with Edit model and the lock, Delete or Backspace removes the picked
 // cutout, else the seam whose edge is picked, else the selected piece, each one undo step. A click on a cutout picks
 // it with no tool on as well.
+// EZD-2169 (audit 2026-12-17 N4; AC-EZD-2169-1, -2; vault/build/assumptions/EZD-2169.md): with Edit model and the
+// lock, the screen hands the tablet edit bar (screen-edit.ts) its Undo, Redo and Delete: Delete is the key's own
+// delete, Undo and Redo the keys' own.
 import {
   useCallback,
   useEffect,
@@ -77,6 +80,7 @@ import {
   countertopTypedChanges,
 } from '../../editor/countertops/overhang-tool';
 import {
+  countertopCanDelete,
   countertopCutoutDeleteChanges,
   countertopPieceDeleteChanges,
   countertopSeamDeleteChanges,
@@ -98,6 +102,7 @@ import { EdgeProfilePill, useEdgeOffers, useEdgeProfileLibrary, useProjectId } f
 import { useSupportDetailLink } from '../../editor/details/use-support-detail';
 import { isInsideInlineDialog } from '../../a11y/InlineDialog';
 import styles from './CountertopsView.module.css';
+import { screenEdit } from '../../editor/selection/screen-edit';
 import { LengthInput } from '../../components/panel/LengthInput';
 
 export type CountertopsViewProps = {
@@ -299,6 +304,38 @@ export function CountertopsView({
     select(null);
     return true;
   }, [editing, drawing, typing, drag, livePick, pickedSeam, selected, parsed, level, defaults, apply, select]);
+
+  // EZD-2169: the tablet edit bar's Undo, Redo and Delete while this screen is open with Edit model and the lock.
+  const canUndo = useStoreValue(store, (s) => s.getState().past.length > 0, false);
+  const canRedo = useStoreValue(store, (s) => s.getState().future.length > 0, false);
+  const canDelete = countertopCanDelete({
+    editing,
+    busy: drawing || typing !== null || drag !== null,
+    cutout: livePick !== null,
+    seam: pickedSeam !== null,
+    piece: selected !== null,
+  });
+  const deleteRef = useRef(deleteSelected);
+  useEffect(() => {
+    deleteRef.current = deleteSelected;
+  }, [deleteSelected]);
+  const barDelete = useCallback(() => {
+    deleteRef.current();
+  }, []);
+  const barUndo = useCallback(() => {
+    store.undo();
+  }, [store]);
+  const barRedo = useCallback(() => {
+    store.redo();
+  }, [store]);
+  useEffect(() => {
+    screenEdit.set(
+      canEdit
+        ? { canUndo, canRedo, canDelete, undo: barUndo, redo: barRedo, delete: barDelete }
+        : null,
+    );
+  }, [canEdit, canUndo, canRedo, canDelete, barUndo, barRedo, barDelete]);
+  useEffect(() => () => screenEdit.set(null), []);
 
   // Esc ends the outline being drawn, then a drag, then clears the selection; with nothing left it reaches the rail
   // and ends the tool. With Edit model: Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z undo and redo (the plan's keys are off here).
