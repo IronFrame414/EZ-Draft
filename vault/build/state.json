@@ -986,7 +986,8 @@
     "EZD-2175",
     "EZD-2196",
     "EZD-2181",
-    "EZD-2183"
+    "EZD-2183",
+    "EZD-2197"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6256,6 +6257,14 @@
       "ts": "2026-12-19T02:18:49Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2197",
+      "title": "Fix: a requeued ticket keeps its finished commits, and a leftover worktree folder no longer blocks its next try",
+      "commit": "848e34759",
+      "ts": "2026-12-19T03:21:30Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7324,15 +7333,19 @@
     }
   },
   "running": {
-    "EZD-2197": {
-      "lane": 1,
-      "title": "Fix: a requeued ticket keeps its finished commits, and a leftover worktree folder no longer blocks its next try",
-      "started": "2026-12-19T01:17:05Z",
-      "develop": "c36cfc7d8",
+    "EZD-2176": {
+      "lane": 2,
+      "title": "Fix: the symbol key lists the abbreviations used on the sheet or set",
+      "started": "2026-12-19T02:18:57Z",
+      "develop": "34317abef",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 80299,
+          "pgid": 60795,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 12867,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
