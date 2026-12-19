@@ -989,7 +989,8 @@
     "EZD-2183",
     "EZD-2197",
     "EZD-2182",
-    "EZD-2176"
+    "EZD-2176",
+    "EZD-2184"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6283,6 +6284,14 @@
       "ts": "2026-12-19T05:54:34Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2184",
+      "title": "Fix: a backup older than twice its schedule shows an amber \"Older than its schedule\" pill",
+      "commit": "7af877e9a",
+      "ts": "2026-12-19T06:56:15Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7351,19 +7360,19 @@
     }
   },
   "running": {
-    "EZD-2184": {
-      "lane": 2,
-      "title": "Fix: a backup older than twice its schedule shows an amber \"Older than its schedule\" pill",
-      "started": "2026-12-19T04:54:22Z",
-      "develop": "9512a65e1",
+    "EZD-2177": {
+      "lane": 1,
+      "title": "Fix: each plan sheet's key lists the symbols of its own viewports, not the lowest floor's",
+      "started": "2026-12-19T05:54:42Z",
+      "develop": "147b77e68",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 57215,
+          "pgid": 36962,
           "boot": "2026-12-18T14:23:06Z"
         },
         {
-          "pgid": 9407,
+          "pgid": 41541,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
