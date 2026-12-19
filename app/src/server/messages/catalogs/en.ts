@@ -3728,6 +3728,8 @@ export const en = {
   'office.profile.notifications.kind.field_measurement_rejected': 'Field measurement rejected',
   // EZD-1714: wording for Josh (vault/build/assumptions/EZD-1714.md).
   'office.profile.notifications.kind.render_credits_used': 'Render credits used',
+  // EZD-2182: wording decided under Josh's 2026-12-17 delegation (vault/build/assumptions/EZD-2182.md).
+  'office.profile.notifications.kind.import_ready': 'Import ready to review',
   'office.profile.notifications.switch_in_app': '{label} in app',
   'office.profile.notifications.switch_email': '{label} by email',
   'office.profile.notifications.load_failed': "Couldn't load your notification settings.",
@@ -4246,6 +4248,8 @@ export const en = {
   'office.notifications.kind.render_credits_used': "{percent}% of this month's render credits used",
   'office.notifications.kind.render_credits_used_all':
     "All of this month's render credits are used. New renders are extra.",
+  // EZD-2182: wording decided under Josh's 2026-12-17 delegation (vault/build/assumptions/EZD-2182.md).
+  'office.notifications.kind.import_ready': 'Import ready to review',
   'office.notifications.note_line': '“{note}”',
   // EZD-1413: S21 Field measurements review (board S21FieldMeasReview; other lines listed for Josh).
   'office.field_measurements.title': 'Field measurements',

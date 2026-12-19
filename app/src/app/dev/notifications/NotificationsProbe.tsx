@@ -21,6 +21,7 @@ export const DEV_SAMPLE_PARAMS: Record<NotificationKind, NotificationParams> = {
   field_pack_issued: {},
   field_measurement_rejected: { object: 'Cabinet SB36', note: 'Re-measure at the toe kick' },
   render_credits_used: { percent: '80' },
+  import_ready: {},
 };
 
 type Sent = { notification: { id: string; link: string } };

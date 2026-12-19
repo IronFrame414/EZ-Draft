@@ -18,6 +18,7 @@ import {
   createMember,
   createProjects,
   createTenant,
+  harnessSql,
   signIn,
   type Member,
   type Session,
@@ -210,6 +211,137 @@ describe('EZD-302 import job', () => {
     expect(data).toEqual({ status: 'failed', error: 'binary_dxf', items: [] });
   });
 
+  // AC-EZD-2182-3: the five EZD-2182 tests below cover the notification (sent once to the uploader with its Import
+  // review link, no email, a Retry, no starter, and the function closed to members and other companies).
+  // AC-EZD-2182-4: they run in the gate's database tests (scripts/check.mjs), so the gate passes only when they do.
+  // EZD-2182 AC-EZD-2182-1 (07 import.ready "Import review can open and the uploader is notified"; audit 2026-12-17
+  // N11): the member who started the import gets one in-app "Import ready to review" whose link opens Import review
+  // (/projects/[id]/import/[jobId], EZD-307); no email job.
+  async function importNotices(userId: string) {
+    return harnessSql()<
+      {
+        id: string;
+        kind: string;
+        project_id: string | null;
+        payload: unknown;
+        link: string;
+        in_app: boolean;
+      }[]
+    >`
+      select id, kind, project_id, payload, link, in_app from public.notification
+      where tenant_id = ${tA}::uuid and user_id = ${userId}::uuid and kind = 'import_ready'
+      order by created_at`;
+  }
+
+  it('EZD-2182 the uploader gets one in-app Import ready to review linking to Import review, and no email', async () => {
+    const before = (await importNotices(a.appUserId)).length;
+    const jobId = await newJob([dxf.id]);
+    await expectSafeToRunTwice('import', {
+      payload: { sourceFileIds: [dxf.id] },
+      job: jobFields(jobId),
+    });
+    const notices = (await importNotices(a.appUserId)).slice(before);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatchObject({
+      kind: 'import_ready',
+      project_id: pA,
+      payload: {},
+      link: `/projects/${pA}/import/${jobId}`,
+      in_app: true,
+    });
+    const emails = await harnessSql()`
+      select id from public.job
+      where kind = 'notification_email' and payload ->> 'notificationId' = ${notices[0].id}`;
+    expect(emails).toHaveLength(0);
+
+    // The bell lists it under the uploader's own session.
+    const { data, error } = await sA.serverDb
+      .from('notification')
+      .select('id, kind, link')
+      .eq('id', notices[0].id);
+    expect(error).toBeNull();
+    expect(data).toEqual([
+      { id: notices[0].id, kind: 'import_ready', link: `/projects/${pA}/import/${jobId}` },
+    ]);
+  });
+
+  it('EZD-2182 a Retry of the same job (sessions re-detected) tells the uploader again', async () => {
+    const before = (await importNotices(a.appUserId)).length;
+    const jobId = await newJob([dxf.id]);
+    await expectSafeToRunTwice('import', {
+      payload: { sourceFileIds: [dxf.id] },
+      job: jobFields(jobId),
+    });
+    // retry_import removes the job's failed sessions and re-queues the same job; the rerun detects again.
+    await adminDb().from('import_session').delete().eq('job_id', jobId);
+    await expectSafeToRunTwice('import', {
+      payload: { sourceFileIds: [dxf.id] },
+      job: jobFields(jobId),
+    });
+    const notices = (await importNotices(a.appUserId)).slice(before);
+    expect(notices.map((n) => n.link)).toEqual([
+      `/projects/${pA}/import/${jobId}`,
+      `/projects/${pA}/import/${jobId}`,
+    ]);
+  });
+
+  it('EZD-2182 Email on for the kind still sends no email; a job with no starter notifies no one', async () => {
+    await harnessSql()`
+      insert into public.notification_setting (tenant_id, user_id, kind, in_app, email)
+      values (${tA}::uuid, ${a.appUserId}::uuid, 'import_ready', true, true)
+      on conflict (tenant_id, user_id, kind) do update set in_app = true, email = true`;
+    const before = (await importNotices(a.appUserId)).length;
+    const jobId = await newJob([dxf.id]);
+    await expectSafeToRunTwice('import', {
+      payload: { sourceFileIds: [dxf.id] },
+      job: jobFields(jobId),
+    });
+    const notices = (await importNotices(a.appUserId)).slice(before);
+    expect(notices).toHaveLength(1);
+    const emails = await harnessSql()`
+      select id from public.job
+      where kind = 'notification_email' and payload ->> 'notificationId' = ${notices[0].id}`;
+    expect(emails).toHaveLength(0);
+
+    const { data: job } = await adminDb()
+      .from('job')
+      .insert({
+        tenant_id: tA,
+        project_id: pA,
+        kind: 'import',
+        payload: { sourceFileIds: [dxf.id] },
+        max_attempts: 1,
+      })
+      .select('id')
+      .single();
+    const orphanId = (job as { id: string }).id;
+    await expectSafeToRunTwice('import', {
+      payload: { sourceFileIds: [dxf.id] },
+      job: { id: orphanId, tenant_id: tA, project_id: pA, kind: 'import' },
+    });
+    const { data: sessions } = await adminDb()
+      .from('import_session')
+      .select('id')
+      .eq('job_id', orphanId);
+    expect(sessions).toHaveLength(1);
+    const any = await harnessSql()`
+      select id from public.notification where kind = 'import_ready' and link like ${'%/import/' + orphanId}`;
+    expect(any).toHaveLength(0);
+  });
+
+  it("EZD-2182 notify_import_ready is the job runner's only: a member is refused and another company's id sends nothing", async () => {
+    const jobId = await newJob([dxf.id]);
+    const refused = await sA.serverDb.rpc('notify_import_ready', { p_tenant: tA, p_job: jobId });
+    expect(refused.error?.code).toBe('42501');
+    const tB = await createTenant();
+    const wrong = await adminDb().rpc('notify_import_ready', { p_tenant: tB, p_job: jobId });
+    expect(wrong.error).toBeNull();
+    expect(wrong.data).toBeNull();
+    const any = await harnessSql()`
+      select id from public.notification where kind = 'import_ready' and link like ${'%/import/' + jobId}`;
+    expect(any).toHaveLength(0);
+  });
+
   it("a member reads their company's sessions and cannot write them", async () => {
     const { data, error } = await sA.serverDb.from('import_session').select('id, tenant_id');
     expect(error).toBeNull();
@@ -266,7 +398,12 @@ describe('EZD-302 import job', () => {
     let drawing: SourceFileView;
 
     beforeAll(async () => {
-      drawing = await send('dxf', 'image/vnd.dxf', 'architect.dxf', new Uint8Array(readFileSync(CLEAN)));
+      drawing = await send(
+        'dxf',
+        'image/vnd.dxf',
+        'architect.dxf',
+        new Uint8Array(readFileSync(CLEAN)),
+      );
     }, 60000);
 
     it('AC-EZD-306-1: choosing two layers writes import review items only from those layers', async () => {

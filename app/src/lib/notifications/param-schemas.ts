@@ -36,4 +36,6 @@ export const NOTIFICATION_PARAM_SCHEMAS: Record<NotificationKind, z.ZodType<Noti
   }),
   // EZD-1714: the share of the month's render credits used (render_credit_record).
   render_credits_used: z.strictObject({ percent: z.enum(['80', '100']) }),
+  // EZD-2182: Import ready to review carries no params (the link names the import).
+  import_ready: noParams,
 };

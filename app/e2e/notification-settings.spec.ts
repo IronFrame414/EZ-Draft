@@ -29,6 +29,8 @@ const KINDS = [
   'field_pack_issued',
   'field_measurement_rejected',
   'render_credits_used',
+  // EZD-2182: in app only (no Email switch).
+  'import_ready',
 ];
 
 const tid = (page: Page, id: string) => page.getByTestId(id);
@@ -97,10 +99,10 @@ test.describe('EZD-140 notification settings', () => {
     await startAt(page, signInAs, member.email);
     await openNotificationsTab(page);
 
-    await expect(tid(page, 'notification-setting-row')).toHaveCount(11);
+    await expect(tid(page, 'notification-setting-row')).toHaveCount(12);
     await expect(
       tid(page, 'notification-settings').locator('[role="switch"][aria-checked="true"]'),
-    ).toHaveCount(22);
+    ).toHaveCount(23);
 
     await emailSwitch(page, 'render_finished').click();
     await expect(emailSwitch(page, 'render_finished')).toHaveAttribute('aria-checked', 'false');
@@ -170,21 +172,21 @@ test.describe('EZD-140 notification settings', () => {
     await openMyProfile(page);
     await expect(tid(page, 'profile-language-es')).toHaveAttribute('aria-checked', 'true');
     await tid(page, 'my-profile-tab-notifications').click();
-    await expect(tid(page, 'notification-setting-row')).toHaveCount(11);
+    await expect(tid(page, 'notification-setting-row')).toHaveCount(12);
     await expect(emailSwitch(page, 'field_conflict')).toHaveAttribute('aria-checked', 'false');
     await expect(
       tid(page, 'notification-settings').locator('[role="switch"][aria-checked="true"]'),
-    ).toHaveCount(21);
+    ).toHaveCount(22);
     for (const kind of KINDS) {
       await expect(inAppSwitch(page, kind)).toHaveAttribute('aria-checked', 'true');
-      if (kind !== 'field_conflict')
+      if (kind !== 'field_conflict' && kind !== 'import_ready')
         await expect(emailSwitch(page, kind)).toHaveAttribute('aria-checked', 'true');
     }
 
     const mine = await harnessSql()`
       select kind from public.notification_setting
       where tenant_id = ${tenant}::uuid and user_id = ${member.appUserId}::uuid`;
-    expect(mine).toHaveLength(11);
+    expect(mine).toHaveLength(12);
     const theirs = await harnessSql()`
       select kind from public.notification_setting
       where tenant_id = ${tenant}::uuid and user_id = ${second.appUserId}::uuid`;
@@ -207,7 +209,7 @@ test.describe('EZD-140 notification settings', () => {
     await expect(alert).toContainText("Couldn't load your notification settings.");
     await page.unroute('**/api/profile/notifications', block);
     await alert.getByRole('button', { name: 'Retry', exact: true }).click();
-    await expect(tid(page, 'notification-setting-row')).toHaveCount(11);
+    await expect(tid(page, 'notification-setting-row')).toHaveCount(12);
     await expect(alert).toHaveCount(0);
 
     await emailSwitch(page, 'cleanup_due').click();

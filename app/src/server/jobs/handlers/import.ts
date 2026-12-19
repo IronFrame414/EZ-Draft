@@ -26,6 +26,7 @@
 // alignment, the same detector) into a dxf session like EZD-306's.
 // EZD-1702 (11 Performance "DXF size limits"): a Polycam or DXF drawing with more entities than the company's Defaults
 // allow is not read; its session is failed with code too_many_entities and summary { entities, limit }.
+// EZD-2182 (audit 2026-12-17 N11): with import.ready the member who started the import gets an in-app notification.
 import { z } from 'zod';
 import {
   DXF_LAYER_NAME_MAX,
@@ -274,6 +275,13 @@ export const importHandler: JobHandler<ImportPayload, never, ImportResult> = {
         { projectId, importSessionIds: written, counts },
         { tenantId, projectId, actorId: ctx.job.created_by ?? null },
       );
+      // EZD-2182 (07 import.ready "the uploader is notified"): the member who started the import gets the in-app
+      // notice "Import ready to review" linking to Import review; once per run that wrote a session, no email.
+      const { error: notifyError } = await db.rpc('notify_import_ready', {
+        p_tenant: tenantId,
+        p_job: ctx.job.id,
+      });
+      if (notifyError) throw notifyError;
     }
     return { done: { importSessionIds: ids } };
   },
