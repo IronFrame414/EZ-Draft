@@ -16,6 +16,8 @@
 // when another member holds the edit lock, their initials sit beside the status pill in the editor's lock-holder
 // avatar style (LockUi presence avatar, amber ring), with their full name as its accessible name and title (the
 // initials when they have no name). The viewer's own lock and a free lock show nothing.
+// EZD-2171 (audit 2026-12-17 N3; AC-EZD-2171-1): its accessible name is the editor's "{name} · Editing"
+// (office.lock.presence_editing), so a screen reader says who is editing, not only a name; the title stays the name.
 import Link from 'next/link';
 import type { ReactElement, ReactNode } from 'react';
 import { projectThumbnailSrc, type ProjectSummary } from '../../lib/projects/projects';
@@ -107,7 +109,9 @@ function CardInner({
               <span
                 className={styles.lockHolder}
                 role="img"
-                aria-label={project.lockHolder.name ?? project.lockHolder.initials}
+                aria-label={t('office.lock.presence_editing', {
+                  name: project.lockHolder.name ?? project.lockHolder.initials,
+                })}
                 title={project.lockHolder.name ?? project.lockHolder.initials}
                 data-testid="project-card-lock-holder"
               >

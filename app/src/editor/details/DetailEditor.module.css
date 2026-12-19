@@ -850,7 +850,7 @@ button.switch {
   gap: 10px;
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .seg,
   .roleRow,
   .libRow,
@@ -954,7 +954,7 @@ button.switch {
   border-left: 1px solid var(--ez-divider);
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .toolPicks > button {
     min-height: var(--ez-touch-target);
   }
@@ -983,7 +983,7 @@ button.switch {
   }
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .rowDelete {
     width: var(--ez-touch-target);
     height: var(--ez-touch-target);
@@ -1088,7 +1088,7 @@ button.switch {
   cursor: pointer;
 }
 
-@media (pointer: coarse) {
+@media (any-pointer: coarse) {
   .warningFix {
     min-height: var(--ez-touch-target);
   }
@@ -1187,7 +1187,7 @@ button.switch {
     min-height: var(--ez-touch-target);
   }
 
-  /* The scale buttons were 44 px tall on touch already ((pointer: coarse) above); the short ones (1", 3", 6") are
+  /* The scale buttons were 44 px tall on touch already ((any-pointer: coarse) above); the short ones (1", 3", 6") are
      now 44 px wide too. */
   .segBtn {
     min-width: var(--ez-touch-target);

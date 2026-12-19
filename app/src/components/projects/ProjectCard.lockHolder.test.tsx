@@ -29,13 +29,14 @@ const render = (project: ProjectSummary) =>
   );
 
 describe('EZD-2148 project card lock holder', () => {
+  // EZD-2171 (AC-EZD-2171-1): the accessible name is now "{name} · Editing" (office.lock.presence_editing).
   it("AC-EZD-2148-1: shows the holder's initials with the full name as the accessible name", () => {
     const html = render({ ...P, lockHolder: { name: 'Dana Reyes', initials: 'DR' } });
     const shown = elements(html, 'project-card-lock-holder');
     expect(shown).toHaveLength(1);
     expect(textOf(shown[0].inner)).toBe('DR');
     expect(attr(shown[0].attrs, 'role')).toBe('img');
-    expect(attr(shown[0].attrs, 'aria-label')).toBe('Dana Reyes');
+    expect(attr(shown[0].attrs, 'aria-label')).toBe('Dana Reyes · Editing');
     expect(attr(shown[0].attrs, 'title')).toBe('Dana Reyes');
     // The status pill is still there, beside it.
     expect(textOf(elements(html, 'project-card-status')[0].inner)).toBe('Draft');
@@ -44,7 +45,7 @@ describe('EZD-2148 project card lock holder', () => {
   it('a holder without a name is labelled by the initials', () => {
     const html = render({ ...P, lockHolder: { name: null, initials: 'D' } });
     const shown = elements(html, 'project-card-lock-holder');
-    expect(attr(shown[0].attrs, 'aria-label')).toBe('D');
+    expect(attr(shown[0].attrs, 'aria-label')).toBe('D · Editing');
   });
 
   it("AC-EZD-2148-1: no holder (free lock or the viewer's own) shows no initials", () => {

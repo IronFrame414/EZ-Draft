@@ -5,7 +5,12 @@
 // through GET /api/projects/<id>/field-tasks/<task>/photos (short signed links; offline they cannot be read and a line
 // says so); this phone's queued ones show from the device, marked "Photo not uploaded yet". A tap on a thumbnail
 // shows that photo full size (a synced one through a fresh signed link); a tap on the large photo goes back.
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+// EZD-2171 (audit 2026-12-17 N7; AC-EZD-2171-3): the full-size photo is the shared inline dialog (a11y/InlineDialog),
+// non-modal as the other field pack layers, named "Photo {n} of {count}": on open focus moves into it (its Close
+// button), Escape closes it, and on close focus goes back to the thumbnail that opened it (the thumbnails are drawn
+// again on close, so the opener is found by its photo key).
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { InlineDialog } from '../a11y/InlineDialog';
 import { Icon } from '../components/icon/Icon';
 import { useT } from '../lib/messages';
 import { useOnline } from '../lib/network';
@@ -107,31 +112,46 @@ export function TaskPhotoGrid({
   const urls = useLocalUrls(items);
   const [open, setOpen] = useState<string | null>(null);
   const shown = items.find((i) => i.key === open) ?? null;
+  // The photo last opened, whose thumbnail takes focus back when the large photo closes.
+  const opened = useRef<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const srcOf = (i: TaskPhotoItem, full: boolean): string | undefined =>
     i.kind === 'server' ? (full ? i.full : i.thumb) : urls.get(i.key);
+  const close = () => setOpen(null);
+  const label = (i: TaskPhotoItem) => t('field.tasks.photo_open', { n: items.indexOf(i) + 1, count: items.length });
 
   return (
-    <div className={styles.taskPhotos} data-testid="task-photo-list">
+    <div className={styles.taskPhotos} data-testid="task-photo-list" ref={listRef}>
       {shown !== null ? (
-        <figure className={styles.taskPhotoFull} data-testid="task-photo-full">
-          <button
-            type="button"
-            className={`${styles.taskPhotoClose} ${touch.target}`}
-            aria-label={t('common.close')}
-            onClick={() => setOpen(null)}
-          >
-            <Icon name="close" size={20} />
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed Storage link, or this phone's photo */}
-          <img
-            src={srcOf(shown, true)}
-            alt={t('field.tasks.photo_open', { n: items.indexOf(shown) + 1, count: items.length })}
-            onClick={() => setOpen(null)}
-          />
-          {shown.kind === 'local' ? (
-            <figcaption className={styles.taskMeta}>{t('field.pack.photo.not_uploaded')}</figcaption>
-          ) : null}
-        </figure>
+        <InlineDialog
+          onClose={close}
+          modal={false}
+          returnTo={() =>
+            Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-photo-key]') ?? []).find(
+              (b) => b.dataset.photoKey === opened.current,
+            ) ?? null
+          }
+          className={styles.taskPhotoFull}
+          aria-label={label(shown)}
+          aria-labelledby={undefined}
+          data-testid="task-photo-full"
+        >
+          <figure>
+            <button
+              type="button"
+              className={`${styles.taskPhotoClose} ${touch.target}`}
+              aria-label={t('common.close')}
+              onClick={close}
+            >
+              <Icon name="close" size={20} />
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed Storage link, or this phone's photo */}
+            <img src={srcOf(shown, true)} alt={label(shown)} onClick={close} />
+            {shown.kind === 'local' ? (
+              <figcaption className={styles.taskMeta}>{t('field.pack.photo.not_uploaded')}</figcaption>
+            ) : null}
+          </figure>
+        </InlineDialog>
       ) : (
         <ul className={styles.taskPhotoThumbs}>
           {items.map((i, n) => (
@@ -140,7 +160,11 @@ export function TaskPhotoGrid({
                 type="button"
                 className={styles.taskPhotoThumb}
                 aria-label={t('field.tasks.photo_open', { n: n + 1, count: items.length })}
-                onClick={() => setOpen(i.key)}
+                data-photo-key={i.key}
+                onClick={() => {
+                  opened.current = i.key;
+                  setOpen(i.key);
+                }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed Storage link, or this phone's photo */}
                 <img src={srcOf(i, false)} alt="" loading="lazy" />

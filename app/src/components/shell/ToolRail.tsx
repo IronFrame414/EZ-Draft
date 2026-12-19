@@ -9,6 +9,8 @@
 // EZD-230 (Q-0038 (b)): when the top tools do not fit the rail's height, the last place is a "More tools" button that
 // opens a flyout beside the rail with the tools that do not fit; picking one closes it, as Esc and a press outside do.
 // The rail measures its top group with a ResizeObserver (a size change, not a pointer or scroll listener).
+// EZD-2171 (audit 2026-12-17 N6): a tool with `menu` is a menu button: aria-haspopup="menu", and aria-expanded true
+// while it is in `pressedIds` (its menu is open).
 // EZD-2078: a tool in `busyIds` is marked aria-busy while what it opens is still being downloaded (the Assistant's
 // lazy module after its first press); the mark is dropped when the download lands or fails.
 import {
@@ -223,6 +225,8 @@ export function ToolRail({
         aria-label={t(tool.label)}
         aria-keyshortcuts={tool.shortcut}
         aria-pressed={tool.id === activeId || (pressedIds ?? []).includes(tool.id)}
+        aria-haspopup={tool.menu ? 'menu' : undefined}
+        aria-expanded={tool.menu ? (pressedIds ?? []).includes(tool.id) : undefined}
         aria-busy={busyIds?.includes(tool.id) ? true : undefined}
         disabled={disabled || paused?.includes(tool.id) || (!!only && tool.id !== only)}
         onClick={(e) => {
@@ -278,6 +282,8 @@ export function ToolRail({
                 data-rail-tool={tool.id}
                 aria-keyshortcuts={tool.shortcut}
                 aria-pressed={tool.id === activeId || (pressedIds ?? []).includes(tool.id)}
+                aria-haspopup={tool.menu ? 'menu' : undefined}
+                aria-expanded={tool.menu ? (pressedIds ?? []).includes(tool.id) : undefined}
                 aria-busy={busyIds?.includes(tool.id) ? true : undefined}
                 disabled={disabled || paused?.includes(tool.id) || (!!only && tool.id !== only)}
                 onClick={() => {

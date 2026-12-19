@@ -129,6 +129,47 @@ test.describe('EZD-2146 Sheet rail: Title block, Symbol key and Viewport', () =>
     await expect(rail(page, 'symbol-key')).toBeFocused();
   });
 
+  // EZD-2171 (audit 2026-12-17 N6; AC-EZD-2171-2): the Symbol key menu on the shared menu helper (WAI-ARIA APG Menu
+  // Button): aria-expanded on its button, the arrow keys, Home and End move between the choices, Escape closes it.
+  test('AC-EZD-2171-2 the Symbol key menu opens with aria-expanded, moves with the arrow keys and closes on Escape', async ({
+    page,
+    signInAs,
+  }) => {
+    const { ids, user } = await company(['view_projects', 'edit_model']);
+    await signInAs(user.email);
+    await openSheets(page, ids.P1);
+    const button = rail(page, 'symbol-key');
+    await expect(button).toHaveAttribute('aria-haspopup', 'menu');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await button.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu', { name: 'Symbol key' });
+    await expect(menu).toBeVisible();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const every = menu.getByRole('menuitemradio', { name: 'On every sheet' });
+    const cover = menu.getByRole('menuitemradio', { name: 'On cover only' });
+    // The checked choice (the set's placement, On every sheet) has the focus.
+    await expect(every).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(cover).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(every).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(cover).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(every).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(cover).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).toBeFocused();
+    // Escape changed nothing: the sheet shown and the placement stay.
+    await expect(id(page, 'sheet-preview')).toHaveAttribute('data-sheet', 'A3.0');
+    await button.click();
+    await expect(menu.getByRole('menuitemradio', { name: 'On every sheet' })).toHaveAttribute('aria-checked', 'true');
+  });
+
   test('AC-EZD-2146-2 Viewport starts the viewport tool: Add viewport comes into view with the focus', async ({
     page,
     signInAs,

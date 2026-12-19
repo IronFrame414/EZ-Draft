@@ -26,6 +26,7 @@ import type { MessageKey } from '../../server/messages/catalog';
 import { commandForKey, keyLabel, type ShortcutBindings } from '../../lib/defaults/shortcut-keys';
 import { isTypingTarget } from '../../editor/typed-entry/typed-entry';
 import { useT } from '../../lib/messages';
+import { useMenuDismiss } from '../../a11y/use-menu-dismiss';
 import { readCodeCheck, type CodeCheckOutcome } from '../../editor/check/check-client';
 import { PLACING_TOOLS, type SheetTool } from './sheet-annotations';
 import type { SheetsScreen } from './sheets-screen-store';
@@ -66,6 +67,10 @@ const KEY_PLACEMENTS: readonly { value: KeyPlacement; label: MessageKey }[] = [
   { value: 'cover_only', label: 'office.sheets.key.cover_only' },
 ];
 
+// Symbol key's rail button.
+const keyButton = (): HTMLElement | null =>
+  typeof document === 'undefined' ? null : document.querySelector<HTMLElement>(`[data-rail-tool="${SYMBOL_KEY_ID}"]`);
+
 export function sheetRailTools(
   bindings: ShortcutBindings,
   { canEditTitleBlock = true }: { canEditTitleBlock?: boolean } = {},
@@ -101,7 +106,7 @@ export function sheetRailTools(
       'view_sidebar',
       canEditTitleBlock ? 'office.sheets.tool.title_block' : 'office.sheets.tool.title_block_denied',
     ),
-    action(SYMBOL_KEY_ID, 'key', 'office.sheets.tool.symbol_key'),
+    { ...action(SYMBOL_KEY_ID, 'key', 'office.sheets.tool.symbol_key'), menu: true },
   ];
 }
 
@@ -117,6 +122,9 @@ export function sheetRailPaused(canEdit: boolean, canEditTitleBlock: boolean): r
 
 // Symbol key's menu, beside its rail button: the set's placement, checked; a choice writes it and closes the menu, as
 // Escape and a press outside do.
+// EZD-2171 (audit 2026-12-17 N6; AC-EZD-2171-2): built on the shared menu helper (a11y/use-menu-dismiss.ts): up and
+// down arrows, Home and End move between the choices, Escape closes it and puts focus back on its button, Tab closes
+// it. On open the checked choice takes focus (as before; the helper's first-item focus is replaced just after).
 function KeyPlacementMenu({
   screen,
   anchor,
@@ -130,25 +138,12 @@ function KeyPlacementMenu({
   useSheetsScreen(screen);
   const placement = screen.keyPlacement();
   const ref = useRef<HTMLDivElement>(null);
+  const [triggerRef] = useState(() => ({ current: keyButton() }));
+  const close = useCallback(() => onClose(false), [onClose]);
+  useMenuDismiss({ open: true, onClose: close, triggerRef, menuRef: ref });
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
-    const onDown = (e: PointerEvent) => {
-      const target = e.target as Element | null;
-      if (ref.current?.contains(target) || target?.closest?.(`[data-rail-tool="${SYMBOL_KEY_ID}"]`)) return;
-      onClose(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      onClose(true);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      window.removeEventListener('keydown', onKey, true);
-    };
-  }, [onClose]);
+  }, []);
   return (
     <div
       ref={ref}
@@ -198,7 +193,6 @@ export function SheetRail({
   const [keyMenuAt, setKeyMenu] = useState<DOMRect | null>(null);
   // The menu shows only while the member may edit (it closes when the lock is lost or a version shows).
   const keyMenu = canEdit ? keyMenuAt : null;
-  const keyButton = () => document.querySelector<HTMLElement>(`[data-rail-tool="${SYMBOL_KEY_ID}"]`);
   const closeKeyMenu = useCallback((refocus: boolean) => {
     setKeyMenu(null);
     if (refocus) document.querySelector<HTMLElement>(`[data-rail-tool="${SYMBOL_KEY_ID}"]`)?.focus();

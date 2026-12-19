@@ -8,6 +8,9 @@ export type RailTool = {
   icon: IconName;
   label: MessageKey;
   shortcut?: string;
+  // EZD-2171 (audit 2026-12-17 N6): the button opens a menu (Symbol key). It says so (aria-haspopup="menu") and says
+  // whether the menu is open (aria-expanded, true while the tool is in the rail's pressedIds).
+  menu?: boolean;
 };
 
 export type RailSeparator = { kind: 'separator' };

@@ -257,6 +257,12 @@
   margin: 0;
 }
 
+/* EZD-2171: the full-size photo is an inline dialog holding the figure. */
+.taskPhotoFull figure {
+  position: relative;
+  margin: 0;
+}
+
 .taskPhotoFull img {
   display: block;
   width: 100%;

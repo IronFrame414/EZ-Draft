@@ -13,6 +13,8 @@ export const PROJECTS = [
   ...ACCOUNT_MENU,
   'office.code_edition.',
   'office.field_measure_request.',
+  // EZD-2171: the card's lock badge says "{name} · Editing".
+  'office.lock.presence_editing',
   'office.new_project.load_failed',
   'office.projects.',
 ] as const;
