@@ -990,7 +990,8 @@
     "EZD-2197",
     "EZD-2182",
     "EZD-2176",
-    "EZD-2184"
+    "EZD-2184",
+    "EZD-2198"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6292,6 +6293,14 @@
       "ts": "2026-12-19T06:56:15Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2198",
+      "title": "Fix: a ticket cannot merge a migration numbered before one already on develop",
+      "commit": "b245f80bc",
+      "ts": "2026-12-19T07:38:11Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7373,6 +7382,14 @@
         },
         {
           "pgid": 41541,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 51988,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 52010,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
