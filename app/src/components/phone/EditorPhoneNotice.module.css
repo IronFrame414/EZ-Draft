@@ -5,6 +5,12 @@
   color: var(--ez-slate-700);
 }
 
+/* EZD-2168 (a11y audit 2026-12-17 N1): with no phone header above it (the editor on a phone), the notice keeps
+   itself below the notch; with a header, the header does. 0 where there is none. */
+main:first-child > .notice:first-child {
+  padding-top: calc(16px + env(safe-area-inset-top, 0px));
+}
+
 /* EZD-1013: the View in 3D button, a primary button in the S17c look (cobalt, 8 px radius). */
 .actions {
   padding: 0 16px 16px;

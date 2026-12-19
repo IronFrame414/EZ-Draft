@@ -10,7 +10,8 @@
 }
 
 .header {
-  padding: 10px 16px 10px;
+  /* EZD-2168: no phone header above it, so it keeps itself below the notch (the frame's main pads the sides). */
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
   border-bottom: 1px solid var(--ez-divider);
   background: var(--ez-surface);
 }

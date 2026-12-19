@@ -7,6 +7,11 @@
   z-index: 20;
   display: flex;
   flex-direction: column;
+  /* EZD-2168 (a11y audit 2026-12-17 N1): the bar, the drawing, its zoom buttons and the piece viewer below it keep
+     clear of the notch held sideways and end above the home bar (the bar pads the top itself). */
+  box-sizing: border-box;
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
   background: var(--ez-canvas);
 }
 
@@ -15,7 +20,8 @@
   align-items: center;
   gap: 8px;
   min-height: 56px;
-  padding: 0 4px 0 16px;
+  /* EZD-2168: the 56 px bar below the notch and the status bar (the top padding). */
+  padding: env(safe-area-inset-top, 0px) 4px 0 16px;
   background: var(--ez-surface);
   border-bottom: 1px solid var(--ez-border);
 }
