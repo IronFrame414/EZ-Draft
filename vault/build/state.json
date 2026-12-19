@@ -993,7 +993,8 @@
     "EZD-2184",
     "EZD-2198",
     "EZD-2177",
-    "EZD-2169"
+    "EZD-2169",
+    "EZD-2168"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6319,6 +6320,14 @@
       "ts": "2026-12-19T09:54:28Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2168",
+      "title": "Fix: every phone screen keeps its controls clear of the iPhone notch and home bar now that viewport-fit=cover is on for all pages",
+      "commit": "e57c01f37",
+      "ts": "2026-12-19T10:56:27Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7387,27 +7396,19 @@
     }
   },
   "running": {
-    "EZD-2168": {
-      "lane": 2,
-      "title": "Fix: every phone screen keeps its controls clear of the iPhone notch and home bar now that viewport-fit=cover is on for all pages",
-      "started": "2026-12-19T07:38:19Z",
-      "develop": "96f57bde8",
+    "EZD-2171": {
+      "lane": 1,
+      "title": "Fix: small accessibility gaps: lock badge names who is editing, the Symbol key menu works by keyboard, the phone task photo keeps focus and closes on Escape, and detail editor touch rules use any-pointer",
+      "started": "2026-12-19T09:54:40Z",
+      "develop": "65dce2af8",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 77090,
+          "pgid": 49200,
           "boot": "2026-12-18T14:23:06Z"
         },
         {
-          "pgid": 73395,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 23944,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 23976,
+          "pgid": 2478,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
