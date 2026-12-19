@@ -24,6 +24,7 @@ const count = (html: string, needle: string) => html.split(needle).length - 1;
 // EZD-212b: open_with.
 // EZD-212c E1: keyboard_tab.
 // EZD-5603a step 1: arrow_upward, expand_less (check and key were already listed).
+// EZD-2183: format_list_numbered, near_me, pan_tool (board S13Sheets rail).
 const EXPECTED_ICONS = [
   'add',
   'add_link',
@@ -76,6 +77,7 @@ const EXPECTED_ICONS = [
   'expand_more',
   'faucet',
   'fit_screen',
+  'format_list_numbered',
   'format_paint',
   'frame_inspect', // EZD-801
   'front_hand',
@@ -106,12 +108,14 @@ const EXPECTED_ICONS = [
   'monitor_heart',
   'more_horiz',
   'my_location',
+  'near_me',
   'notifications',
   'notifications_off',
   'offline_pin',
   // EZD-1017: the inspector 3D preview's Open 3D (board S03Plan).
   'open_in_full',
   'open_with',
+  'pan_tool',
   'person',
   'person_book',
   'photo_camera',
