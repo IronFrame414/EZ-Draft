@@ -14,6 +14,7 @@ import { countertopSeamChanges } from './seam-tool';
 import { countertopCutoutChanges } from './cutout-tool';
 import { countertopPieces, countertopTraceChanges, countertopTraceDefaults } from './trace-tool';
 import {
+  countertopCanDelete,
   countertopCutoutDeleteChanges,
   countertopPieceDeleteChanges,
   countertopSeamDeleteChanges,
@@ -171,5 +172,23 @@ describe('EZD-2113 Delete a piece', () => {
 
   it('a piece that is not there deletes nothing', () => {
     expect(countertopPieceDeleteChanges(objectsOf(traced()), CT_FLOOR, id(999))).toEqual([]);
+  });
+});
+
+// EZD-2169 (AC-EZD-2169-2): the tablet bar's Delete is live exactly when the Delete key would delete: Edit model and
+// the lock, no outline drawn, chip typed into or corner dragged, and a cutout, seam edge or piece picked.
+describe('EZD-2169 countertopCanDelete', () => {
+  const base = { editing: true, busy: false, cutout: false, seam: false, piece: false };
+  it('is off with nothing picked', () => {
+    expect(countertopCanDelete(base)).toBe(false);
+  });
+  it('is on with a cutout, a seam edge or a piece picked', () => {
+    expect(countertopCanDelete({ ...base, cutout: true, piece: true })).toBe(true);
+    expect(countertopCanDelete({ ...base, seam: true, piece: true })).toBe(true);
+    expect(countertopCanDelete({ ...base, piece: true })).toBe(true);
+  });
+  it('is off without Edit model and the lock, or while drawing, typing or dragging', () => {
+    expect(countertopCanDelete({ ...base, editing: false, piece: true })).toBe(false);
+    expect(countertopCanDelete({ ...base, busy: true, piece: true })).toBe(false);
   });
 });

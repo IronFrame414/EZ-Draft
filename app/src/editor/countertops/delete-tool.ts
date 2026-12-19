@@ -129,3 +129,16 @@ export function countertopPieceDeleteChanges(
   const changes = onFloor ? relabelled(floor, new Set([piece.id]), updated) : [];
   return [...changes, { id: piece.id, value: null }];
 }
+
+// EZD-2169 (AC-EZD-2169-2): whether the tablet bar's Delete has something to delete: the screen may edit, no outline
+// is drawn, no chip typed into and no corner dragged (as for the Delete key), and a cutout, a seam edge or a piece is
+// picked.
+export function countertopCanDelete(s: {
+  editing: boolean;
+  busy: boolean;
+  cutout: boolean;
+  seam: boolean;
+  piece: boolean;
+}): boolean {
+  return s.editing && !s.busy && (s.cutout || s.seam || s.piece);
+}
