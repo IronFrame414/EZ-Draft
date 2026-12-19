@@ -998,7 +998,8 @@
     "EZD-2171",
     "EZD-2173",
     "EZD-2170",
-    "EZD-2166"
+    "EZD-2166",
+    "EZD-2172"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6364,6 +6365,14 @@
       "ts": "2026-12-19T14:55:45Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2172",
+      "title": "Fix: the remaining controls under 44 px on touch are enlarged, and one check stops new touch targets under 44 px and pale fill text",
+      "commit": "4031eec7d",
+      "ts": "2026-12-19T16:07:12Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7441,6 +7450,18 @@
       "groups": [
         {
           "pgid": 72606,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 46503,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 99659,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 99714,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
