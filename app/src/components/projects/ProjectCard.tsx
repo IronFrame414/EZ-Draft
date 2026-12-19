@@ -140,10 +140,13 @@ function CardInner({
         ) : null}
         <div className={styles.bottom}>
           <span className={styles.version} data-testid="project-card-version">
-            {/* EZD-121 (S01 Data shown; Q-0700 05): "Version N" after a send, "Working copy" before. */}
+            {/* EZD-121 (S01 Data shown; Q-0700 05): "Version N" after a send, "Working copy" before. EZD-2181 (audit
+                N9; S13 rule 12): "Rev N" when the newest send was a client send after Rev 0. */}
             {project.versionNo == null
               ? t('office.projects.card.working_copy')
-              : t('office.projects.card.version', { n: project.versionNo })}
+              : typeof project.revNo === 'number'
+                ? t('office.projects.card.rev', { n: project.revNo })
+                : t('office.projects.card.version', { n: project.versionNo })}
           </span>
           {project.fieldMeasureWait ? (
             <span

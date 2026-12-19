@@ -114,6 +114,8 @@ export async function revokeShareLink(client: Db, sentPackageId: string): Promis
 export type ShareLinkRow = {
   id: string;
   versionNo: number | null;
+  // EZD-2181 (audit N9): the client Rev the send took after Rev 0, else null.
+  revNo: number | null;
   recipient: { name: string; email: string };
   emailSentAt: string | null;
   createdAt: string;
@@ -139,6 +141,7 @@ export async function listShareLinks(client: Db, projectId: string): Promise<Lis
     links: rows.map((r) => ({
       id: String(r.id),
       versionNo: typeof r.version_no === 'number' ? r.version_no : null,
+      revNo: typeof r.rev_no === 'number' ? r.rev_no : null,
       recipient: r.recipient as { name: string; email: string },
       emailSentAt: (r.email_sent_at as string | null) ?? null,
       createdAt: String(r.created_at),

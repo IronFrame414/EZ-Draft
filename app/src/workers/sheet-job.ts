@@ -41,7 +41,8 @@ import { countertopSheetFor, type CountertopSheetNames, type CountertopSheetPiec
 import { equipmentSheetFor, riserSheetFor } from '../lib/sheets/trade-tables';
 import type { SheetFloor } from '../lib/sheets/sheet-set';
 import { viewDrawsAs, viewShows } from '../lib/sheets/viewport';
-import { fixtureTableFor } from '../lib/sheets/fixture-schedule-table';
+import { catalogNames, fixtureTableFor } from '../lib/sheets/fixture-schedule-table';
+import { isSheetRcpChecks, type SheetRcpChecks } from '../lib/sheets/rcp-checks';
 import { ecNoteFor } from '../lib/sheets/electrical-kinds';
 import { panelSheetTables } from '../lib/sheets/panel-sheet-table';
 import type { FixtureScheduleRow } from '../lib/sheets/fixture-schedule-rows';
@@ -101,6 +102,8 @@ export type SheetJobInput = {
   elevation?: { walls: string[] };
   // EZD-708a: a plan viewport on the RCP sheet draws the reflected ceiling plan.
   rcp?: boolean;
+  // EZD-2181: the ceiling checks it colours by, from the project's Defaults; absent, the default checks.
+  rcpChecks?: SheetRcpChecks;
   // EZD-708b: a plan viewport on an electrical sheet draws the electrical plan.
   electrical?: boolean;
   // EZD-738: a plan viewport on a plumbing or a mechanical layout sheet draws that trade's layout.
@@ -135,7 +138,13 @@ export type SheetPanelJobInput = {
 
 // EZD-708a: the fixture schedule table of an RCP sheet (A6.0 or a floor copy), from its floor's schedule rows.
 export type SheetFixturesJobInput = {
-  fixtures: { sheet: string; size: SheetSize; rows: FixtureScheduleRow[] };
+  fixtures: {
+    sheet: string;
+    size: SheetSize;
+    rows: FixtureScheduleRow[];
+    // EZD-2181: the names of the catalog items the rows link, by id (the CATALOG column prints the item).
+    catalog?: Record<string, string>;
+  };
 };
 
 // EZD-707: the cabinet schedule table of one schedule sheet (A4.0 or a continuation), from the schedule rows.
@@ -179,6 +188,7 @@ export function readInput(input: unknown): SheetJobInput {
     !(i.scale === null || (finite(i.scale) && i.scale > 0)) ||
     (i.view !== undefined && !(SHEET_VIEWS as readonly unknown[]).includes(i.view)) ||
     (i.rcp !== undefined && typeof i.rcp !== 'boolean') ||
+    (i.rcpChecks !== undefined && !isSheetRcpChecks(i.rcpChecks)) ||
     (i.removed !== undefined && !Array.isArray(i.removed)) ||
     (i.electrical !== undefined && typeof i.electrical !== 'boolean') ||
     (i.plumbing !== undefined && typeof i.plumbing !== 'boolean') ||
@@ -338,7 +348,9 @@ export function drawInArea(
 function fixturesJob(input: SheetFixturesJobInput['fixtures']): SheetSvg {
   if (typeof input.sheet !== 'string' || !Array.isArray(input.rows) || !SHEET_SIZES.includes(input.size))
     throw new Error('sheet_input');
-  const t = fixtureTableFor(input.sheet, input.size, input.rows);
+  if (input.catalog !== undefined && (typeof input.catalog !== 'object' || input.catalog === null))
+    throw new Error('sheet_input');
+  const t = fixtureTableFor(input.sheet, input.size, input.rows, catalogNames(input.catalog));
   if (t === null) return { markup: '', shown: [] };
   return { markup: sheetSvg(t.list, { scale: 1, area: t.area }).markup, shown: [] };
 }

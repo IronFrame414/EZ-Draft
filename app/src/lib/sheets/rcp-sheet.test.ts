@@ -16,9 +16,11 @@ import {
 import { rcpViewportDrawingList } from '../../lazy/rcp-sheet';
 import { CEILING_RULES } from '../code-check/ceiling-rules';
 import { sheetSymbolKey } from '../../lazy/sheets-screen/sheet-key';
+import { rcpChecksOf } from './rcp-checks';
 import {
   FIXTURE_TABLE_HEADERS,
   FIXTURE_TABLE_TITLE,
+  catalogNames,
   fixtureRowCells,
   fixtureRowsOf,
   fixtureTableFor,
@@ -322,5 +324,84 @@ describe('EZD-708a A6.0 symbol key and sheets without a plan', () => {
         sheet: 'A6.0',
       }),
     ).toBeNull();
+  });
+});
+
+// EZD-2181 (AC-EZD-2181-3; audit 2026-12-17 N15 "A6.0 draws the RCP with the default ceiling checks, not the company
+// Defaults ... the fixture schedule's catalog column prints 'Linked', not the item. Plain fixes"). Expected values: the
+// EZD-515 worked example (AC-EZD-515-1; a fan's default 52" span is a 26" radius, so a centre 40" off a wall puts the
+// blade tip 14" off it: flagged at an 18" clearance, plain at 14" and while Not set); the "F" fan here is at (72, 80),
+// 40" off the south wall at y = 120. The catalog cell prints the linked item's name (S05 Data shown "catalog link").
+describe('EZD-2181 A6.0 reads the company Defaults and prints the catalog item', () => {
+  const fanLayers = (list: ReturnType<typeof rcpViewportDrawingList>) =>
+    new Set(list.items.filter((i) => i.objectId.toLowerCase() === FAN).map((i) => i.layer));
+
+  it('AC-EZD-2181-3: a fan closer than the Defaults clearance prints flagged on A6.0', () => {
+    expect(fanLayers(rcpViewportDrawingList(BASE, F1, 'proposed', rcpChecksOf({ fan_blade_clearance: 18 })))).toEqual(
+      new Set(['flagged']),
+    );
+    expect(fanLayers(rcpViewportDrawingList(BASE, F1, 'proposed', rcpChecksOf({ fan_blade_clearance: 14 })))).toEqual(
+      new Set(['new']),
+    );
+    expect(fanLayers(rcpViewportDrawingList(BASE, F1, 'proposed', rcpChecksOf({})))).toEqual(new Set(['new']));
+  });
+
+  it('AC-EZD-2181-3: the checks ride on the RCP viewport job and the worker colours by them', async () => {
+    const [vp] = sheetJobInputs({
+      objects: objectsMap(BASE),
+      size: '24x36',
+      viewports: A6_VIEWPORTS,
+      sheet: 'A6.0',
+      rcpChecks: rcpChecksOf({ fan_blade_clearance: 18, act_min_border: '1/3' }),
+    });
+    expect(vp!.rcpChecks).toEqual({ fanClearance: 18, actMinShare: 1 / 3 });
+    expect((await runSheetJob(vp)).markup).toContain('data-layer="flagged"');
+    // Another sheet's plan carries no checks.
+    const [a3] = sheetJobInputs({
+      objects: objectsMap(BASE),
+      size: '24x36',
+      viewports: A6_VIEWPORTS,
+      sheet: 'A3.0',
+      rcpChecks: rcpChecksOf({ fan_blade_clearance: 18 }),
+    });
+    expect(a3!.rcpChecks).toBeUndefined();
+  });
+
+  it('the Defaults readers: Not set is no fan check, the ACT border is half a tile unless 1/4 or 1/3', () => {
+    expect(rcpChecksOf({})).toEqual({ fanClearance: null, actMinShare: 1 / 2 });
+    expect(rcpChecksOf({ fan_blade_clearance: 18, act_min_border: '1/4' })).toEqual({
+      fanClearance: 18,
+      actMinShare: 1 / 4,
+    });
+  });
+
+  it('AC-EZD-2181-3: the CATALOG cell prints the linked item, "Linked" while its name is not known', () => {
+    const [a] = fixtureRowsOf(BASE, F1);
+    const names = catalogNames({ [CAT]: 'Halo 6in LED' });
+    expect(fixtureRowCells(a!, names)[5]).toBe('Halo 6in LED');
+    expect(fixtureRowCells(a!)[5]).toBe('Linked');
+    const table = fixtureTableFor('A6.0', '24x36', fixtureRowsOf(BASE, F1), names)!;
+    expect(table.list.items.some((i) => i.kind === 'text' && i.text === 'Halo 6in LED')).toBe(true);
+  });
+
+  it('AC-EZD-2181-3: the renderer sends only the linked items’ names to the schedule job', async () => {
+    const seen: unknown[] = [];
+    const renderer = createSheetRenderer(async (input) => {
+      seen.push(input);
+      return runSheetJob(input);
+    });
+    const other = 'a2222222-2222-4222-8222-222222222222';
+    const svg = await renderer.render({
+      objects: objectsMap(BASE),
+      size: '24x36',
+      viewports: A6_VIEWPORTS,
+      sheet: 'A6.0',
+      catalog: { [CAT]: 'Halo 6in LED', [other]: 'Other item' },
+    });
+    const fixtures = seen.find((s) => (s as Partial<SheetFixturesJobInput>).fixtures !== undefined) as SheetFixturesJobInput;
+    expect(fixtures.fixtures.catalog).toEqual({ [CAT]: 'Halo 6in LED' });
+    expect(svg!.markup).toContain('>Halo 6in LED</text>');
+    expect(sheetFixturesJobInput({ objects: objectsMap(BASE), size: '24x36', viewports: A6_VIEWPORTS, sheet: 'A6.0' })!
+      .fixtures.catalog).toBeUndefined();
   });
 });

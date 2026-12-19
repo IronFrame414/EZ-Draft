@@ -46,7 +46,17 @@ import {
 } from '../../../lib/sheets/viewport';
 import { AS_NOTED } from '../../../lib/title-block/sheet-title-block';
 import { elevationViewportLists, removedDrawingList, viewportDrawingList } from '../../../workers/sheet-job';
-import { fixtureRowsOf, fixtureTableFor, fixtureTablePlan, isRcpSheet } from '../../../lib/sheets/fixture-schedule-table';
+import {
+  catalogNames,
+  fixtureRowsOf,
+  fixtureTableFor,
+  fixtureTablePlan,
+  isRcpSheet,
+  type FixtureCatalogNames,
+} from '../../../lib/sheets/fixture-schedule-table';
+import { effectiveDefaults } from '../../../lib/defaults/values';
+import { rcpChecksOf, type SheetRcpChecks } from '../../../lib/sheets/rcp-checks';
+import { projectCopyOf } from '../../defaults/defaults';
 import { ecNoteFor, isElectricalSheet } from '../../../lib/sheets/electrical-kinds';
 import { livePanelSheets, panelSheetTables } from '../../../lib/sheets/panel-sheet-table';
 import {
@@ -130,6 +140,34 @@ async function readCountertopNames(
     materials: materials.data.map(({ id, name }) => ({ id, name })),
     profiles: profiles.data.map(({ id, key, name }) => ({ id, key, name })),
     open: offers.data.map((o) => ({ pieceId: o.subject_id, profileIds: o.choices })),
+  };
+}
+
+// EZD-2181 (audit 2026-12-17 N15): what an RCP sheet prints from outside the model, as the Sheets screen reads it: the
+// ceiling checks from the project's effective Defaults (the company's, then the project's own), and the names of the
+// catalog items the fixture schedules link (name only, never a price). Filtered by the company id, so the job's
+// secret-key client reads only its own company.
+async function readRcpFacts(
+  db: Db,
+  tenantId: string,
+  projectId: string,
+  catalogIds: readonly string[],
+): Promise<{ checks: SheetRcpChecks; names: FixtureCatalogNames }> {
+  const [tenant, project, items] = await Promise.all([
+    db.from('tenant').select('defaults').eq('id', tenantId).limit(1),
+    db.from('project').select('settings').eq('id', projectId).eq('tenant_id', tenantId).limit(1),
+    catalogIds.length === 0
+      ? Promise.resolve({ data: [] as { id: string; name: string }[], error: null })
+      : db.from('catalog_item').select('id, name').eq('tenant_id', tenantId).in('id', [...catalogIds]),
+  ]);
+  if (tenant.error) throw tenant.error;
+  if (project.error) throw project.error;
+  if (items.error) throw items.error;
+  const stored = tenant.data[0]?.defaults;
+  const company = typeof stored === 'object' && stored !== null && !Array.isArray(stored) ? stored : {};
+  return {
+    checks: rcpChecksOf(effectiveDefaults(company, projectCopyOf(project.data[0]?.settings))),
+    names: catalogNames(Object.fromEntries(items.data.map((i) => [i.id, i.name]))),
   };
 }
 
@@ -235,6 +273,17 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
   const floorIds = new Set(floors.map((f) => f.id));
   // EZD-708a: the RCP drawing is a lazy module (editor code), loaded only when the set has an RCP sheet.
   const rcpSheet = sheets.some((s) => isRcpSheet(s.number)) ? await import('../../../lazy/rcp-sheet') : null;
+  // EZD-2181: the RCP sheet's checks and the fixture schedules' catalog item names, read only when the set has one.
+  const rcpFacts =
+    rcpSheet === null
+      ? null
+      : await readRcpFacts(db, input.tenantId, input.projectId, [
+          ...new Set(
+            floors.flatMap((f) =>
+              fixtureRowsOf(input.objects, f.id).flatMap((r) => (r.catalogItemId === null ? [] : [r.catalogItemId])),
+            ),
+          ),
+        ]);
   // EZD-708b: the electrical plan drawing is a lazy module too, loaded only when the set has an electrical sheet.
   const electricalSheet = sheets.some((s) => isElectricalSheet(s.number))
     ? await import('../../../lazy/electrical-sheet')
@@ -305,7 +354,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
       viewports.push({
         list:
           rcp && rcpSheet !== null
-            ? rcpSheet.rcpViewportDrawingList(input.objects, level, vp.view)
+            ? rcpSheet.rcpViewportDrawingList(input.objects, level, vp.view, rcpFacts?.checks)
             : electrical && electricalSheet !== null
               ? electricalSheet.electricalViewportDrawingList(input.objects, level, vp.view)
               : trade === 'plumbing' && plumbingSheet !== null
@@ -322,7 +371,7 @@ export async function buildSetPages(db: Db, input: SetPagesInput): Promise<SetPa
     });
     const table = scheduleTableFor(sheet.number, data.size, scheduleRows);
     if (table !== null) viewports.push({ list: table.list, scale: 1, area: table.area, marks: false });
-    const fixtureTable = fixtureTableFor(sheet.number, data.size, fixtureRows);
+    const fixtureTable = fixtureTableFor(sheet.number, data.size, fixtureRows, rcpFacts?.names);
     if (fixtureTable !== null)
       viewports.push({ list: fixtureTable.list, scale: 1, area: fixtureTable.area, marks: false });
     // EZD-738 (AC-EZD-738-1, -2): the tiled wall elevations, the riser diagram with its d.f.u. table and the equipment

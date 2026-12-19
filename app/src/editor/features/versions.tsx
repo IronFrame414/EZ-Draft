@@ -264,10 +264,13 @@ function useVersionsOwn(ctx: EditorFeatureContext): VersionsOwn {
         : versionNo === null
           ? null
           : { kind: 'version', no: versionNo },
+    // EZD-2181 (audit N9): a client send after Rev 0 is viewed as its Rev.
     viewing:
-      viewing !== null && viewing.isSent && viewing.versionNo !== null
-        ? { kind: 'version', no: viewing.versionNo }
-        : null,
+      viewing !== null && viewing.isSent && typeof viewing.revNo === 'number'
+        ? { kind: 'rev', no: viewing.revNo }
+        : viewing !== null && viewing.isSent && viewing.versionNo !== null
+          ? { kind: 'version', no: viewing.versionNo }
+          : null,
   });
   const versionText = t(label.key, label.params);
   // EZD-122 (S20 Entry points; Q-0700 05): the version text opens the Versions tab.

@@ -38,6 +38,9 @@ export type ProjectSummary = {
   hasThumbnail: boolean;
   // EZD-121 (S01 Data shown; Q-0700 05): the highest sent version number; null (or absent) before any send.
   versionNo?: number | null;
+  // EZD-2181 (audit N9; S13 "Rev 0 at permit issue; changes after that are ... Rev 1, 2"): the Rev that newest send
+  // took when it was a client send after Rev 0; absent before Rev 0. The card then reads "Rev N".
+  revNo?: number;
   // EZD-124 (Q-0201): archived_at is set; such a card sits under Archived and offers Restore.
   archived?: boolean;
   // EZD-314 (S01 States "Import in progress"): an import of the project is detecting or in review.

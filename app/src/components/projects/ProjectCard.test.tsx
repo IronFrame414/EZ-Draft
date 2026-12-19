@@ -104,4 +104,10 @@ describe('EZD-117a project card markup', () => {
     expect(version({ ...P3, versionNo: null })).toBe('Working copy');
     expect(version(P3)).toBe('Working copy');
   });
+  // EZD-2181 (AC-EZD-2181-2; audit N9; S13 "Rev 0 at permit issue; changes after that are ... Rev 1, 2").
+  it('AC-EZD-2181-2 the card reads "Rev N" when the newest send was a client send after Rev 0', () => {
+    const version = (p: ProjectSummary) => textOf(one(render(p), 'project-card-version').inner);
+    expect(version({ ...P3, versionNo: 2, revNo: 1 })).toBe('Rev 1');
+    expect(version({ ...P3, versionNo: 2 })).toBe('Version 2');
+  });
 });

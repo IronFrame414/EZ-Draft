@@ -141,6 +141,8 @@ const pageSchema = z.object({
       openItems: z.number().int().nonnegative(),
       hasThumbnail: z.boolean(),
       versionNo: z.number().int().positive().nullable(),
+      // EZD-2181 (audit N9): the client Rev of the newest send, …_client_rev_labels.sql; absent before Rev 0.
+      revNo: z.number().int().nonnegative().optional(),
       archived: z.boolean(),
       // EZD-314: list_projects (…_add_project_importing.sql) reads an import in progress.
       importing: z.boolean().optional(),

@@ -240,7 +240,9 @@ export function issueChecklist(f: IssueFacts): IssueChecklist {
 
   // Phase-07 EZD-716: "Load calc complete" only when the set contains E2.0 (EZD-708c: its panel sheet, E3.0 with two
   // floors).
-  if (f.loadCalc !== null && loadCalcSheetOf(f.sheets) !== null) {
+  // EZD-2181 (audit 2026-12-17 N8): the detail names the set's real panel sheet number as `sheet`.
+  const panelSheet = loadCalcSheetOf(f.sheets);
+  if (f.loadCalc !== null && panelSheet !== null) {
     const l = f.loadCalc;
     const done = l.state === 'done' && l.pass !== false;
     rows.push({
@@ -248,8 +250,13 @@ export function issueChecklist(f: IssueFacts): IssueChecklist {
       status: done ? 'pass' : 'gate',
       detail:
         l.state === 'done'
-          ? { state: l.pass === false ? 'over' : 'done', edition: l.edition, service: l.serviceAmps ?? '' }
-          : { state: l.state },
+          ? {
+              state: l.pass === false ? 'over' : 'done',
+              edition: l.edition,
+              service: l.serviceAmps ?? '',
+              sheet: panelSheet,
+            }
+          : { state: l.state, sheet: panelSheet },
       link: done ? null : 'open',
     });
   }

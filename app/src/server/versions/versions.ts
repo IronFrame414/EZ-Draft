@@ -38,11 +38,28 @@ export async function listVersions(
   const authorIds = [
     ...new Set(data.flatMap((r) => (r.created_by === null ? [] : [r.created_by]))),
   ];
+  const sentIds = data.flatMap((r) => (r.is_sent ? [r.id] : []));
   const names = new Map<string, string | null>();
-  if (authorIds.length > 0) {
-    const people = await client.from('app_user').select('id, name').in('id', authorIds);
+  // EZD-2181 (audit N9): the client Rev each sent checkpoint took after Rev 0 (permit_revision sent_to 'client').
+  const revs = new Map<string, number>();
+  const [people, revisions] = await Promise.all([
+    authorIds.length > 0 ? client.from('app_user').select('id, name').in('id', authorIds) : null,
+    sentIds.length > 0
+      ? client
+          .from('permit_revision')
+          .select('model_version_id, rev_no')
+          .eq('project_id', projectId)
+          .eq('sent_to', 'client')
+          .in('model_version_id', sentIds)
+      : null,
+  ]);
+  if (people !== null) {
     if (people.error) throw people.error;
     for (const p of people.data) names.set(p.id, p.name?.trim() ? p.name.trim() : null);
+  }
+  if (revisions !== null) {
+    if (revisions.error) throw revisions.error;
+    for (const r of revisions.data) revs.set(r.model_version_id, r.rev_no);
   }
   return data.map((r) => ({
     id: r.id,
@@ -51,6 +68,7 @@ export async function listVersions(
     isSnapshot: r.is_snapshot,
     isSent: r.is_sent,
     versionNo: r.version_no,
+    revNo: revs.get(r.id) ?? null,
     sentTo: r.sent_to,
     sentAt: r.sent_at,
     createdAt: r.created_at,

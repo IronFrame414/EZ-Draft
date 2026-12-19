@@ -2,9 +2,10 @@
 
 // Editor header content (vault/plans/EZD-011b.md Step 3; 04 Header card).
 import { Fragment, memo } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Icon } from '../icon/Icon';
 import { useT } from '../../lib/messages';
+import { appNavigate } from '../../lib/nav/app-navigate';
 import { EDITOR_VIEWS, VIEW_LABEL_KEYS } from './editor-views';
 import type { EditorView } from './editor-views';
 import { HeaderCard } from './HeaderCard';
@@ -30,6 +31,22 @@ export type EditorHeaderProps = {
   export?: ReactNode;
   issueSet?: ReactNode;
 };
+
+type TabClick = Pick<
+  MouseEvent,
+  'button' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'defaultPrevented' | 'preventDefault'
+>;
+
+/**
+ * EZD-2181 (audit 2026-12-17 N15; vault/build/assumptions/EZD-2159.md last row): a plain press of the active tab's link
+ * goes through the app's router (no reload of the whole app); a press with a modifier key or another button is left
+ * to the browser (a new tab or window), as a link does.
+ */
+export function activeTabClick(e: TabClick, href: string, go: (href: string) => void = appNavigate): void {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  go(href);
+}
 
 export const EditorHeader = memo(function EditorHeader({
   projectsHref,
@@ -82,7 +99,13 @@ export const EditorHeader = memo(function EditorHeader({
           const active = view === activeView;
           if (active && activeHref !== undefined) {
             return (
-              <a key={view} className={`${styles.tab} ${styles.active}`} aria-current="page" href={activeHref}>
+              <a
+                key={view}
+                className={`${styles.tab} ${styles.active}`}
+                aria-current="page"
+                href={activeHref}
+                onClick={(e) => activeTabClick(e, activeHref)}
+              >
                 {t(VIEW_LABEL_KEYS[view])}
               </a>
             );

@@ -116,6 +116,7 @@ export const EDITOR = [
   'office.typed.',
   'office.upload.',
   'office.versions.action_',
+  'office.versions.rev',
   'office.versions.version',
   'office.versions.when',
 ] as const;

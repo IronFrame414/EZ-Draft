@@ -57,7 +57,8 @@ const notShown = (n: number) => `${FIXTURE_TABLE_TITLE} (${n} MORE NOT SHOWN)`;
 
 // Paper inches: each row, the columns, the cell padding and the gap between the table and the RCP above it.
 export const FIXTURE_ROW_IN = 0.2;
-export const FIXTURE_COLUMNS_IN: readonly number[] = [0.55, 1.6, 0.7, 0.65, 1.2, 0.75, 0.5];
+// EZD-2181: CATALOG as wide as TRIM, now that it prints the item's name (vault/build/assumptions/EZD-2181.md).
+export const FIXTURE_COLUMNS_IN: readonly number[] = [0.55, 1.6, 0.7, 0.65, 1.2, 1.2, 0.5];
 export const FIXTURE_PAD_IN = 0.06;
 export const FIXTURE_GAP_IN = 0.25;
 // The table takes at most this share of the drawing area's height (as the cabinet schedule on A4.0).
@@ -78,15 +79,26 @@ export function objectsOf(stored: Iterable<StoredObject>): Objects {
   return out;
 }
 
-// The printed cells of one row, in FIXTURE_TABLE_HEADERS order.
-export function fixtureRowCells(row: FixtureScheduleRow): string[] {
+// EZD-2181 (audit 2026-12-17 N15 "the fixture schedule's catalog column prints 'Linked', not the item"): the names of
+// the catalog items, by id; a plain record from the job input, as a map.
+export type FixtureCatalogNames = ReadonlyMap<string, string>;
+export function catalogNames(record: Readonly<Record<string, string>> | undefined): FixtureCatalogNames {
+  const out = new Map<string, string>();
+  for (const [id, name] of Object.entries(record ?? {}))
+    if (typeof name === 'string' && name.trim() !== '') out.set(id.toLowerCase(), name.trim());
+  return out;
+}
+
+// The printed cells of one row, in FIXTURE_TABLE_HEADERS order. EZD-2181: the CATALOG cell is the linked item's name;
+// "Linked" while its name is not known (an item since deleted, or not read).
+export function fixtureRowCells(row: FixtureScheduleRow, names: FixtureCatalogNames = new Map()): string[] {
   return [
     row.tag ?? FIXTURE_NO_TAG,
     FIXTURE_KIND_TEXT[row.kind],
     row.lumens === null ? '' : String(row.lumens),
     row.colorTemp === null ? '' : `${row.colorTemp}K`,
     row.trim ?? '',
-    row.catalogItemId === null ? '' : FIXTURE_CATALOG_LINKED,
+    row.catalogItemId === null ? '' : (names.get(row.catalogItemId.toLowerCase()) ?? FIXTURE_CATALOG_LINKED),
     String(row.count),
   ];
 }
@@ -122,7 +134,7 @@ const MONO = DRAWING_FONTS['dm-mono-400'];
 // The table of `rows` as a drawing list in paper inches; `hidden` rows that did not fit are named in the title.
 export function fixtureTableList(
   rows: readonly FixtureScheduleRow[],
-  options: { width: number; hidden: number },
+  options: { width: number; hidden: number; names?: FixtureCatalogNames },
 ): DrawingList {
   const full = FIXTURE_COLUMNS_IN.reduce((a, b) => a + b, 0);
   const cols = FIXTURE_COLUMNS_IN.map((c) => (c * options.width) / full);
@@ -175,7 +187,7 @@ export function fixtureTableList(
   );
   FIXTURE_TABLE_HEADERS.forEach((h, c) => text(h, xs[c]!, 1, cols[c]!, SHEET_NOTE_PT));
   rows.forEach((row, i) =>
-    fixtureRowCells(row).forEach((value, c) =>
+    fixtureRowCells(row, options.names).forEach((value, c) =>
       text(value, xs[c]!, i + HEAD_ROWS, cols[c]!, SHEET_NOTE_PT),
     ),
   );
@@ -188,6 +200,7 @@ export function fixtureTableFor(
   sheet: string,
   size: SheetSize,
   rows: readonly FixtureScheduleRow[],
+  names?: FixtureCatalogNames,
 ): { list: DrawingList; area: SheetArea } | null {
   if (!isRcpSheet(sheet)) return null;
   const { table } = fixtureTablePlan(size, rows.length);
@@ -196,6 +209,7 @@ export function fixtureTableFor(
     list: fixtureTableList(rows.slice(0, table.shown), {
       width: table.area.width,
       hidden: rows.length - table.shown,
+      ...(names === undefined ? {} : { names }),
     }),
     area: table.area,
   };

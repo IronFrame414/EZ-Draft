@@ -46,6 +46,7 @@ import {
   type SheetDetailsJobInput,
   type SheetFinishRendersJobInput,
 } from '../../workers/sheet-job';
+import type { SheetRcpChecks } from '../../lib/sheets/rcp-checks';
 import { fixtureRowsOf, fixtureTablePlan, isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
 import { isElectricalSheet, panelSheetNumber } from '../../lib/sheets/electrical-kinds';
 import { placedPanelSheets } from '../../lib/sheets/panel-sheet-table';
@@ -68,6 +69,10 @@ export type SheetRenderRequest = {
   // EZD-1119: R1's finish schedule rows and printed renders (each with its signed 1600 px link); R1 draws nothing
   // until they are read.
   finish?: { rows: readonly FinishScheduleRow[]; renders: readonly (SheetRender & { url: string | null })[] };
+  // EZD-2181 (audit N15): an RCP sheet's ceiling checks, from the project's Defaults (absent: the default checks), and
+  // the names of the catalog items its fixture schedule links, by id (absent: the CATALOG column reads "Linked").
+  rcpChecks?: SheetRcpChecks;
+  catalog?: Readonly<Record<string, string>>;
 };
 
 export type SheetRenderer = {
@@ -185,7 +190,20 @@ export function sheetFixturesJobInput(request: SheetRenderRequest): SheetFixture
   if (level === null || request.sheet === undefined) return null;
   const rows = fixtureRowsOf(storedOf(request.objects), level);
   if (rows.length === 0) return null;
-  return { fixtures: { sheet: request.sheet, size: request.size, rows } };
+  // EZD-2181: only the names of the items the rows link travel to the worker.
+  const catalog: Record<string, string> = {};
+  for (const r of rows) {
+    const name = r.catalogItemId === null ? undefined : request.catalog?.[r.catalogItemId];
+    if (r.catalogItemId !== null && name !== undefined) catalog[r.catalogItemId] = name;
+  }
+  return {
+    fixtures: {
+      sheet: request.sheet,
+      size: request.size,
+      rows,
+      ...(Object.keys(catalog).length === 0 ? {} : { catalog }),
+    },
+  };
 }
 
 // EZD-707: the cabinet schedule job of a schedule sheet, or null when the sheet prints no table.
@@ -234,7 +252,10 @@ export function sheetJobInputs(request: SheetRenderRequest): SheetJobInput[] {
     if (level === null) return;
     const input: SheetJobInput = { objects, level, scale: viewportScaleFactor(vp.scale), area: areas[i]!, view: vp.view };
     if (vp.kind === 'elevation') input.elevation = { walls: [...(vp.walls ?? [])] };
-    else if (rcp) input.rcp = true;
+    else if (rcp) {
+      input.rcp = true;
+      if (request.rcpChecks !== undefined) input.rcpChecks = { ...request.rcpChecks };
+    }
     else if (electrical) input.electrical = true;
     else if (trade === 'plumbing') input.plumbing = true;
     else if (trade === 'mechanical') input.mechanical = true;
