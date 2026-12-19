@@ -77,7 +77,9 @@ type Fetch = typeof fetch;
 // D-Start: 200 or 201 is the project; 403 is not authorized; anything else, or a throw, is start_failed.
 export async function startBenchmark(
   fetchFn: Fetch,
-): Promise<{ ok: true; projectId: string } | { ok: false; code: 'not_authorized' | 'start_failed' }> {
+): Promise<
+  { ok: true; projectId: string } | { ok: false; code: 'not_authorized' | 'start_failed' }
+> {
   try {
     const res = await fetchFn('/api/benchmark/project', {
       method: 'POST',
@@ -88,7 +90,9 @@ export async function startBenchmark(
     if (res.status !== 200 && res.status !== 201) return { ok: false, code: 'start_failed' };
     const body = (await res.json()) as { project?: { id?: unknown } };
     const id = body.project?.id;
-    return typeof id === 'string' ? { ok: true, projectId: id } : { ok: false, code: 'start_failed' };
+    return typeof id === 'string'
+      ? { ok: true, projectId: id }
+      : { ok: false, code: 'start_failed' };
   } catch {
     return { ok: false, code: 'start_failed' };
   }
@@ -130,8 +134,10 @@ export function acceptMessage(
 }
 
 export function progressFraction(step: BenchmarkStep, frame: number): number {
-  return (BENCHMARK_STEPS.indexOf(step) * BENCHMARK_STEP_FRAMES + frame) /
-    (BENCHMARK_STEPS.length * BENCHMARK_STEP_FRAMES);
+  return (
+    (BENCHMARK_STEPS.indexOf(step) * BENCHMARK_STEP_FRAMES + frame) /
+    (BENCHMARK_STEPS.length * BENCHMARK_STEP_FRAMES)
+  );
 }
 
 // S15i states "0:14": minutes and seconds since the run started.
@@ -461,7 +467,10 @@ export function BenchmarkCard({
   // A frame that goes quiet ends the run.
   useEffect(() => {
     if (!running) return;
-    const id = setTimeout(() => setRun({ kind: 'error', code: 'plan_not_ready' }), FRAME_SILENCE_MS);
+    const id = setTimeout(
+      () => setRun({ kind: 'error', code: 'plan_not_ready' }),
+      FRAME_SILENCE_MS,
+    );
     return () => clearTimeout(id);
   }, [running, heard]);
 
@@ -523,11 +532,7 @@ export function BenchmarkCard({
         </BenchmarkProgress>
       ) : null}
       {run.kind === 'error' ? (
-        <div
-          data-testid="benchmark-error"
-          data-benchmark-error={run.code}
-          className={styles.alert}
-        >
+        <div data-testid="benchmark-error" data-benchmark-error={run.code} className={styles.alert}>
           <InlineError
             message={BENCHMARK_ERROR_KEYS[run.code]}
             onRetry={

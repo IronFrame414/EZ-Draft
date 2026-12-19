@@ -3,8 +3,10 @@
 // the route's reply. Imported only by the client panel; keys go to t() as literals.
 import { useT } from '../../../lib/messages';
 import {
+  BACKUP_SCHEDULE_HOURS,
   SYSTEM_STATUS_PAGE_SIZE,
   formatBytes,
+  isBackupLate,
   formatStatusTime,
   type BackupRow,
   type BackupStatus,
@@ -191,21 +193,33 @@ function BackupBlock({
   name,
   schedule,
   row,
+  late,
   timeZone,
 }: {
   testId: string;
   name: string;
   schedule: string;
   row: BackupRow | null;
+  late: boolean;
   timeZone?: string;
 }) {
   const t = useT();
   const none = t('office.system_status.none');
   return (
-    <div data-testid={testId} className={styles.block}>
+    <div
+      data-testid={testId}
+      data-late={late ? 'true' : undefined}
+      className={late ? `${styles.block} ${styles.blockLate}` : styles.block}
+    >
       <div className={styles.blockHead}>
         <span className={styles.blockName}>{name}</span>
         <span className={styles.schedule}>{schedule}</span>
+        {late ? (
+          <span data-testid={`${testId}-late`} className={`${styles.pill} ${styles.late}`}>
+            <Icon name="schedule" size={14} />
+            {t('office.system_status.backup_late')}
+          </span>
+        ) : null}
       </div>
       <div className={styles.kv}>
         <span className={styles.key}>{t('office.system_status.backup_finished')}</span>
@@ -229,7 +243,16 @@ function BackupBlock({
   );
 }
 
-export function BackupsBody({ data, timeZone }: { data: BackupStatus; timeZone?: string }) {
+// EZD-2184: `now` (ms) is the time the late pill is judged against (the panel passes its load or Refresh time).
+export function BackupsBody({
+  data,
+  timeZone,
+  now,
+}: {
+  data: BackupStatus;
+  timeZone?: string;
+  now: number;
+}) {
   const t = useT();
   if (data.files === null && data.dbDump === null) {
     return (
@@ -245,6 +268,7 @@ export function BackupsBody({ data, timeZone }: { data: BackupStatus; timeZone?:
         name={t('office.system_status.backup_files')}
         schedule={t('office.system_status.backup_files_schedule')}
         row={data.files}
+        late={isBackupLate(data.files, BACKUP_SCHEDULE_HOURS.files, now)}
         timeZone={timeZone}
       />
       <BackupBlock
@@ -252,6 +276,7 @@ export function BackupsBody({ data, timeZone }: { data: BackupStatus; timeZone?:
         name={t('office.system_status.backup_db_dump')}
         schedule={t('office.system_status.backup_db_dump_schedule')}
         row={data.dbDump}
+        late={isBackupLate(data.dbDump, BACKUP_SCHEDULE_HOURS.dbDump, now)}
         timeZone={timeZone}
       />
     </div>

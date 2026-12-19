@@ -121,7 +121,7 @@ function Card({
 // (Edit model). The page's Refresh reloads its history too.
 export function SystemStatusPanel({ benchmark }: { benchmark?: { canRun: boolean } } = {}) {
   const t = useT();
-  const { tick } = useContext(RefreshContext);
+  const { tick, updatedAt } = useContext(RefreshContext);
   const [jobsPage, setJobsPage] = useState(1);
   const [webhooksPage, setWebhooksPage] = useState(1);
 
@@ -209,7 +209,8 @@ export function SystemStatusPanel({ benchmark }: { benchmark?: { canRun: boolean
           skeleton={skeleton}
           errorMessage="office.system_status.load_failed"
         >
-          {(d) => <BackupsBody data={d} />}
+          {/* EZD-2184: the late pill is judged at the page load or the last Refresh. */}
+          {(d) => <BackupsBody data={d} now={updatedAt} />}
         </AsyncView>
       </Card>
       <Card id="drill" className={styles.drill} title={t('office.system_status.drill_title')}>

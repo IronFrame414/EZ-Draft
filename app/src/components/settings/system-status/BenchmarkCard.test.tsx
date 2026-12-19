@@ -98,9 +98,19 @@ describe('EZD-237 benchmark card', () => {
     expect(text(empty, 'benchmark-empty')).toBe('No benchmark runs yet.');
     expect(empty).not.toContain('benchmark-table');
 
-    const filled = html(<BenchmarkHistory data={page([row('r1')])} onPage={() => {}} timeZone="UTC" />);
+    const filled = html(
+      <BenchmarkHistory data={page([row('r1')])} onPage={() => {}} timeZone="UTC" />,
+    );
     const table = one(filled, 'benchmark-table').inner;
-    for (const h of ['Date', 'Device', 'Version', 'Pan', 'Zoom', 'Drag', 'Worst / average frame, ms'])
+    for (const h of [
+      'Date',
+      'Device',
+      'Version',
+      'Pan',
+      'Zoom',
+      'Drag',
+      'Worst / average frame, ms',
+    ])
       expect(table).toContain(`>${h}</th>`);
     const r = one(filled, 'benchmark-row');
     expect(attr(r.attrs, 'data-run-id')).toBe('r1');
@@ -120,7 +130,9 @@ describe('EZD-237 benchmark card', () => {
   it('EZD-237 T11 a run over budget is marked and its worst frame is red', () => {
     const over = html(
       <BenchmarkHistory
-        data={page([row('r2', { zoom: step({ meanMs: 24.4, p95Ms: 20, maxMs: 118, over100: 1 }) })])}
+        data={page([
+          row('r2', { zoom: step({ meanMs: 24.4, p95Ms: 20, maxMs: 118, over100: 1 }) }),
+        ])}
         onPage={() => {}}
       />,
     );
@@ -206,7 +218,11 @@ describe('EZD-237 benchmark card', () => {
       ['start_failed', "Couldn't open the benchmark project. Try again.", false],
       ['plan_not_ready', "The plan didn't finish loading, so the benchmark didn't run.", false],
       ['not_benchmark', "This isn't the benchmark project.", false],
-      ['save_failed', "Couldn't save the benchmark run. Check your connection and try again.", true],
+      [
+        'save_failed',
+        "Couldn't save the benchmark run. Check your connection and try again.",
+        true,
+      ],
     ];
     for (const [code, message, retry] of cases) {
       const card = html(
@@ -258,8 +274,16 @@ describe('EZD-237 benchmark card', () => {
     const origin = 'https://ezdraft.example';
     expect(acceptMessage({ origin, source: frame as never, data }, frame, origin)).toEqual(data);
     expect(acceptMessage({ origin, source: {} as never, data }, frame, origin)).toBeNull();
-    expect(acceptMessage({ origin: 'https://evil.example', source: frame as never, data }, frame, origin)).toBeNull();
-    expect(acceptMessage({ origin, source: frame as never, data: { x: 1 } }, frame, origin)).toBeNull();
+    expect(
+      acceptMessage(
+        { origin: 'https://evil.example', source: frame as never, data },
+        frame,
+        origin,
+      ),
+    ).toBeNull();
+    expect(
+      acceptMessage({ origin, source: frame as never, data: { x: 1 } }, frame, origin),
+    ).toBeNull();
     expect(acceptMessage({ origin, source: null, data }, null, origin)).toBeNull();
   });
 

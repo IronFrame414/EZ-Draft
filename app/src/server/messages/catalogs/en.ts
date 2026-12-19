@@ -3083,6 +3083,8 @@ export const en = {
   'office.system_status.backup_size': 'Size',
   'office.system_status.backup_copied_to': 'Copied to',
   'office.system_status.backup_empty': 'No off-site copy has finished yet.',
+  // EZD-2184 (S15i states W30): a copy older than twice its schedule.
+  'office.system_status.backup_late': 'Older than its schedule',
   'office.system_status.drill_title': 'Last restore drill',
   'office.system_status.drill_ran': 'Ran',
   'office.system_status.drill_passed': 'Passed',

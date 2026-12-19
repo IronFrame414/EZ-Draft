@@ -87,13 +87,15 @@ const FILLED: BackupStatus = {
   restoreDrill: null,
 };
 const TZ = 'UTC';
+// EZD-2184: BackupsBody judges the late pill at `now`; a day after the FILLED copies, so neither is late.
+const AT = Date.parse('2026-11-10T07:30:00Z');
 
 describe('EZD-135b status cards', () => {
   it('U6 (a) empty', () => {
     const m =
       html(<JobFailuresBody data={page([], 0)} onPage={vi.fn()} timeZone={TZ} />) +
       html(<WebhookFailuresBody data={page([], 0)} onPage={vi.fn()} timeZone={TZ} />) +
-      html(<BackupsBody data={NONE} timeZone={TZ} />) +
+      html(<BackupsBody data={NONE} timeZone={TZ} now={AT} />) +
       html(<DrillBody data={NONE} timeZone={TZ} />);
     expect(textOf(m, 'system-status-jobs-empty')).toBe('No failed jobs in the last 30 days.');
     expect(textOf(m, 'system-status-webhooks-empty')).toBe('No failed webhook deliveries.');
@@ -124,7 +126,7 @@ describe('EZD-135b status cards', () => {
       '500',
     ]);
     expect(hooks).toMatch(/<th[^>]*>Failed<\/th><th[^>]*>Sent to<\/th><th[^>]*>Error<\/th>/);
-    const b = html(<BackupsBody data={FILLED} timeZone={TZ} />);
+    const b = html(<BackupsBody data={FILLED} timeZone={TZ} now={AT} />);
     expect(textOf(b, 'system-status-backup-files')).toContain('Nightly file copyEvery night');
     expect(textOf(b, 'system-status-backup-files-finished')).toBe('Nov 9, 2026, 7:30 AM');
     expect(textOf(b, 'system-status-backup-files-size')).toBe('7.3 MB');
@@ -153,7 +155,9 @@ describe('EZD-135b status cards', () => {
       'project.updated',
       '—',
     ]);
-    const oneMissing = html(<BackupsBody data={{ ...FILLED, files: null }} timeZone={TZ} />);
+    const oneMissing = html(
+      <BackupsBody data={{ ...FILLED, files: null }} timeZone={TZ} now={AT} />,
+    );
     expect(textOf(oneMissing, 'system-status-backup-files-finished')).toBe('—');
     expect(textOf(oneMissing, 'system-status-backup-files-size')).toBe('—');
     expect(textOf(oneMissing, 'system-status-backup-db-dump-size')).toBe('123.5 MB');

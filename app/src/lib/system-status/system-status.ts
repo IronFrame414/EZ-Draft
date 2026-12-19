@@ -73,3 +73,14 @@ export function formatBytes(n: number): string {
   }
   return `${v.toFixed(1)} ${UNITS[i]}`;
 }
+
+// EZD-2184 (audit 2026-12-17 N13, decided under Josh's 2026-12-17 delegation; S15i states W30): a copy is late
+// when its newest success is older than twice its schedule. The nightly file copy runs every 24 hours, the
+// database dump every Sunday (7 days; 11 Operations "Backups").
+export const BACKUP_SCHEDULE_HOURS = { files: 24, dbDump: 7 * 24 } as const;
+const HOUR_MS = 3_600_000;
+
+export function isBackupLate(row: BackupRow | null, scheduleHours: number, now: number): boolean {
+  if (row === null) return false;
+  return now - new Date(row.finishedAt).getTime() > 2 * scheduleHours * HOUR_MS;
+}
