@@ -32132,6 +32132,27 @@
     "AC-EZD-2199-3"
    ],
    "acs_source": "overwatch 2026-12-19 (repeat failure, releases #92 and #94)"
+  },
+  {
+   "id": "EZD-2200",
+   "phase": 10,
+   "title": "Fix: the money pages sweep can wait forever on /settings for an error report, and the page error behind that report",
+   "depends_raw": "",
+   "spec_ref": "Repeat failure on the GitHub runner, e2e devices:2/4: app/e2e/money-pages.spec.ts W2 (EZD-133), page /settings did not go quiet within 30000 ms, only POST /api/monitoring (fetch) open, 31 to 33 s. Release #92 (2026-12-18, passed on re-run) and develop run 50528589940 on 35cfea842 (2026-12-19). Trace of the second (artifact gate-logs-e2e-1, playwright-report/data/*.zip): the post's body is one browser event, 'Minified React error #419' (the server could not finish a Suspense boundary, so React rendered it in the browser), mechanism onerror, at 19:28:41.935Z. The same request, with the same event_id, is in two network logs: 0-trace.network (lower-case header names, the harness's route.fetch) has status 200 after 433 ms, and 1-trace.network (the browser) has no response at all (status -1). So the server answered; lead, not proven: captureTraffic (app/test-harness/e2e/traffic.ts, route.fetch then route.fulfill) did not hand the answer back to the page. Two separate questions: the React 419 error, which may be a real app defect on /settings or the page opened just before it in that tab, and the answer that never reached the browser. Read app/test-harness/e2e (the request guard, traffic and quiet.ts), app/e2e/money-pages.spec.ts openEveryPage and app/src/app/api/monitoring/route.ts first.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2200-1",
+    "AC-EZD-2200-2",
+    "AC-EZD-2200-3"
+   ],
+   "acs_source": "overwatch 2026-12-19 (repeat failure, release #92 and develop run 50528589940)"
   }
  ],
  "recut_applied": "2026-10-20"
