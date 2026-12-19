@@ -1002,7 +1002,8 @@
     "EZD-2172",
     "EZD-2199",
     "EZD-2167",
-    "EZD-2163"
+    "EZD-2163",
+    "EZD-2185"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6400,6 +6401,14 @@
       "ts": "2026-12-19T19:43:47Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2185",
+      "title": "Fix: markup can be made offline and is sent through the existing outbox when the connection returns",
+      "commit": "2f4efe9b3",
+      "ts": "2026-12-19T20:47:24Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7468,15 +7477,15 @@
     }
   },
   "running": {
-    "EZD-2185": {
-      "lane": 2,
-      "title": "Fix: markup can be made offline and is sent through the existing outbox when the connection returns",
-      "started": "2026-12-19T19:15:46Z",
-      "develop": "35cfea842",
+    "EZD-2200": {
+      "lane": 1,
+      "title": "Fix: the money pages sweep can wait forever on /settings for an error report, and the page error behind that report",
+      "started": "2026-12-19T19:57:22Z",
+      "develop": "8e7ea6d31",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 42079,
+          "pgid": 15456,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
