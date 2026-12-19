@@ -1,0 +1,1004 @@
+{
+  "EZD-3001": {
+    "spec_ref": "Spec \"Acceptance tests > Sample model\", read with decision row 1 (keep inside-face): add the sample kitchen as a fixed fixture, a function such as sampleKitchenModel() in packages/geometry/src/fixtures/sample-kitchen.ts returning StoredObject[] at CURRENT_SCHEMA_VERSION. Wall lines are the inside finished faces (packages/geometry/src/schema/wall.ts:49-54), so the room is 145 1/2\" x 169 1/2\" inside with 4 1/2\" walls 96\" high; the south wall is two walls, its west 90\" with status demo. Build it from today's shapes (wall, opening, room, cabinet_run and cabinet_box in packages/geometry/src/schema/cabinet.ts, island as a run with hostWallId null); later schema tickets update the fixture. The spec does not give the door's place on the west wall, the island's place, box depths or which end the north run starts from: start the north run at the wall's west inside end, centre the window on SB36, and record each remaining choice in vault/build/assumptions.md. This ticket adds no takeoff rule; the expected takeoff numbers are tested by the takeoff tickets.",
+    "acs": [
+      "sampleKitchenModel() returns the same objects on every call, every object parses with parseStoredObject at CURRENT_SCHEMA_VERSION, and it holds five walls (the south wall split into a 90\" demo wall and a 55 1/2\" wall), one 32\" x 80\" door on the west wall, and one 36\" x 42\" window with a 44\" sill on the north wall (test).",
+      "findRoomOutlines on the fixture gives one room whose outline is 145 1/2\" x 169 1/2\" (12' 1 1/2\" x 14' 1 1/2\") and whose area is 24,662.25 sq in, which is 171.3 SF to one decimal (145.5 x 169.5 / 144 = 171.27) (test).",
+      "The north run's base row is B18, RNG30, B18, DW24, SB36, B18 in that order, 144\" in total, with wall cabinets W1830, W1830, W2430, W1830; the east wall has REF36 with W3615 over it and T2484; the island run has B24, DB24, B24, 72\" in total, and no host wall (test).",
+      "The window's centre along the north wall equals the centre of SB36, 108\" from the run's start (18 + 30 + 18 + 24 + 18), and the non-demo wall faces total 540\" of inside length (2 x (145.5 + 169.5) - 90), which at 96\" high is 360.0 SF (test)."
+    ],
+    "files": [
+      "packages/geometry/src/fixtures/sample-kitchen.ts",
+      "packages/geometry/src/fixtures/sample-kitchen.test.ts",
+      "packages/geometry/src/index.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3002": {
+    "spec_ref": "Spec \"Storage, versions and performance > Performance targets\" names one floor of a house, about 40 walls and 300 items, as the size the budgets are measured at. Today's generated model is 3,000 objects (packages/geometry/src/benchmark/benchmark.ts:18-20,67, generateBenchmarkModel). Add a second generator beside it, generateHouseFloorModel(), that returns exactly 40 walls in closed rooms and exactly 300 other items (openings, cabinets, devices and fixtures) on one floor. The spec gives no mix, so choose one, keep it in an exported constant as BENCHMARK_MIX is, and record it in vault/build/assumptions.md. This ticket only adds the fixture; the budgets themselves are later tickets.",
+    "acs": [
+      "generateHouseFloorModel() returns exactly 40 objects of type wall and exactly 300 objects of other drawn types, plus one floor, and the counts equal its exported mix constant (test).",
+      "Two calls return deeply equal output (fixed ids, no clock and no random source), and every object parses at CURRENT_SCHEMA_VERSION (test).",
+      "Every wall belongs to a closed room: findRoomOutlines on the model returns at least one room and reports no wall outside a room outline; every opening's host wall exists in the model (test).",
+      "generateBenchmarkModel() still returns BENCHMARK_OBJECT_COUNT objects with its mix unchanged (test)."
+    ],
+    "files": [
+      "packages/geometry/src/benchmark/house-floor.ts",
+      "packages/geometry/src/benchmark/house-floor.test.ts",
+      "packages/geometry/src/benchmark/index.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3003": {
+    "spec_ref": "Spec \"Model data > Project and levels\". Today wall height 96 and base height 34 1/2 are code constants (packages/geometry/src/walls/wall.ts:20, packages/geometry/src/cabinets/autofill.ts:26), and the company \"wall_height\" default is not kept per project (app/src/lib/defaults/registry.ts:236-243). Use the existing defaults registry (the per-project copy described in app/src/lib/defaults/values.ts:144-168), not a new model object: make wall_height a per-project row, and add per-project length rows island_base_height (34 1/2) and the mounting heights mounting_receptacle (16), mounting_receptacle_over_counter (6, measured above the counter top), mounting_switch (48), mounting_dedicated_receptacle (48), mounting_wall_sconce (66) and mounting_ice_maker_box (12), all from the spec table \"Device mounting defaults\". A new migration replaces private.check_project_defaults (supabase/migrations/20261115120000_create_tenant_defaults.sql:110-135) so it accepts the new keys. This is also where schema version 9 starts: bump CURRENT_SCHEMA_VERSION to 9 with a step in packages/geometry/src/schema/migrate.ts:157-165 that carries every object over unchanged, and add samples/v9.json; later phase 60 tickets add their fields under version 9 as optional fields, because only test data exists (decision row 8). Level elevation is read from the floors' heightToNext (packages/geometry/src/schema/floor.ts) by a new function floorElevation, 0 for the first floor.",
+    "acs": [
+      "effectiveDefaults with nothing stored gives wall_height 96, island_base_height 34.5, mounting_receptacle 16, mounting_receptacle_over_counter 6, mounting_switch 48, mounting_dedicated_receptacle 48, mounting_wall_sconce 66 and mounting_ice_maker_box 12; a project's own value for any of them wins over the company value, and projectDefaultsCopy includes them (test).",
+      "The project settings save accepts each new key with a positive number and still refuses an unknown key, text or a negative number with invalid_input; one company cannot read or change another company's project defaults through the save or the defaults route in a database test (test).",
+      "CURRENT_SCHEMA_VERSION is 9, every committed sample of earlier schema versions still parses after migration, and samples/v9.json parses (test).",
+      "floorElevation gives 0 for the first floor and the sum of heightToNext of the floors below for any other; a wall drawn with the Wall tool in a project whose wall_height is 108 is created 108\" high (test)."
+    ],
+    "files": [
+      "app/src/lib/defaults/registry.ts",
+      "app/src/lib/defaults/values.ts",
+      "supabase/migrations/",
+      "packages/geometry/src/schema/migrate.ts",
+      "packages/geometry/src/schema/samples/v9.json",
+      "packages/geometry/src/schema/floor.ts",
+      "app/src/server/messages/catalogs/en.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3004": {
+    "spec_ref": "Spec \"Model data > Wall\": add attributes.cabinetHeights { base, wallTop } to the wall schema (packages/geometry/src/schema/wall.ts:48-66), in inches, both positive. It is optional under schema version 9 (set by EZD-3003); a wall without it reads as base 34 1/2 and wallTop 84 through one reader, wallCabinetHeights(wall), in packages/geometry/src/walls/wall.ts. createWallData (packages/geometry/src/walls/wall.ts:38) does not write the field, so stored walls stay small. Update the sample kitchen fixture only if it needs a non-default value (it does not). No inspector field here; that is EZD-3063.",
+    "acs": [
+      "A wall with cabinetHeights { base: 36, wallTop: 90 } parses and round-trips; a wall with cabinetHeights holding an unknown key, a zero or a negative value is refused (test).",
+      "wallCabinetHeights gives { base: 34.5, wallTop: 84 } for a wall with no cabinetHeights and the stored values for a wall that has them (test).",
+      "Every committed sample of earlier schema versions still parses, and CURRENT_SCHEMA_VERSION is the same number before and after this ticket (test)."
+    ],
+    "files": [
+      "packages/geometry/src/schema/wall.ts",
+      "packages/geometry/src/walls/wall.ts",
+      "packages/geometry/src/schema/samples/v9.json"
+    ],
+    "too_big": false
+  },
+  "EZD-3005": {
+    "spec_ref": "Spec \"Model data > Opening\", read with decision row 1 (inside-face): an opening's place is an offset in inches along its host wall, measured from the wall's start on the inside-face line to the opening's centre. Today geometry.center is an absolute point with hostWallId and axis (packages/geometry/src/schema/opening.ts:44-48). Add geometry.offset (a number, or null when there is no host wall) and make it the stored truth for a hosted opening: one function in packages/geometry/src/openings/offsets.ts sets center and axis from the wall and the offset, every write path (packages/geometry/src/openings/placement.ts, edit.ts, hosting.ts, resize-opening in packages/geometry/src/moves) goes through it, and when a wall moves or changes length the opening keeps its offset. center and axis stay in the stored shape as values worked out from the offset so today's readers keep working. Add 'cased_opening' to OPENING_KINDS (packages/geometry/src/schema/opening.ts:33): no door leaf, no swing or hand, sill 0, drawn as an opening in the wall with no arc. offset is optional under version 9 so earlier samples parse; no saved project is migrated (decision row 8).",
+    "acs": [
+      "A door placed on a wall stores offset equal to the distance from the wall's start to the opening's centre along the inside-face line; for the sample kitchen window the offset is 108\" from the north wall's start when the wall is drawn west to east (test).",
+      "For every hosted opening, center equals wall start + offset x the wall's unit direction within 1/64\", after placing, moving along the wall, resizing the opening and changing the wall's length; lengthening a wall by 12\" at its end leaves every opening's offset unchanged (test).",
+      "A cased_opening parses its committed sample, is refused with a swing or a hand, has no door arc in the plan drawing list, and counts as an opening for overlap (a door cannot be placed over it) (test).",
+      "Every committed sample of earlier schema versions still parses, and an opening with no host wall has offset null (test)."
+    ],
+    "files": [
+      "packages/geometry/src/schema/opening.ts",
+      "packages/geometry/src/openings/offsets.ts",
+      "packages/geometry/src/openings/placement.ts",
+      "packages/geometry/src/openings/edit.ts",
+      "packages/geometry/src/openings/hosting.ts",
+      "packages/geometry/src/moves/resize-opening.ts",
+      "packages/geometry/src/fixtures/sample-kitchen.ts",
+      "packages/geometry/src/schema/samples/v9.json"
+    ],
+    "too_big": false
+  },
+  "EZD-3006": {
+    "spec_ref": "Spec \"Model data > Cabinet\". Today a cabinet has no place of its own: it is an id in a run's base or upper list (packages/geometry/src/schema/cabinet.ts:77-83 member, 149-171 run). Give every run member (box, filler, panel, corner, shelf) an optional geometry { host, offset } where host is { kind: 'wall', wallId, side } (side is 'left' or 'right' walking the wall start to end, as ElevationSide in packages/geometry/src/elevations/wall-elevation.ts:34, so a wall between two rooms can carry cabinets on both faces) or { kind: 'run', runId } for an island or peninsula run, and offset is inches from the wall's start on the inside-face line to the cabinet's near edge. Add to the box attributes: group ('base', 'wall', 'tall', 'appliance'), counter (boolean) and heightOverride (inches or null). All are optional under version 9; a cabinet with no geometry reads as a member of its run list as today, so the cabinet run screen keeps working until EZD-3012. Fillers and end panels stay their own objects (decision row 2: keep what is built). Add readers in packages/geometry/src/cabinets/hosting.ts: cabinetHost(cabinet), cabinetsOnWall(objects, wallId, side) sorted by offset, and cabinetGroup (absent group reads 'base' for the base row and 'wall' for the upper row). Update the sample kitchen so its north and east wall cabinets carry host, offset, group and counter (counter true for B, SB, DB and DW24; false for RNG30, REF36, T2484 and wall cabinets, which is what the spec's 15.5 LF countertop needs: (144 - 30 + 72) / 12).",
+    "acs": [
+      "A cabinet_box with geometry { host: { kind: 'wall', wallId, side: 'left' }, offset: 18 }, group 'base', counter true and heightOverride null parses and round-trips; an unknown host kind, a negative offset, an unknown group or a heightOverride of 0 is refused (test).",
+      "cabinetsOnWall on the sample kitchen's north wall returns the six floor cabinets at offsets 0, 18, 48, 66, 90 and 126 in that order (running sums of 18, 30, 18, 24, 36) and the four wall cabinets, each with its group (test).",
+      "A cabinet with no geometry still parses and still appears in its run through cabinetRowMembers; every committed sample of earlier schema versions still parses and CURRENT_SCHEMA_VERSION is unchanged by this ticket (test).",
+      "Counter-bearing cabinets on the sample kitchen's north wall total 114\" (144 - 30) and RNG30 has counter false (test)."
+    ],
+    "files": [
+      "packages/geometry/src/schema/cabinet.ts",
+      "packages/geometry/src/cabinets/hosting.ts",
+      "packages/geometry/src/cabinets/index.ts",
+      "packages/geometry/src/fixtures/sample-kitchen.ts",
+      "packages/geometry/src/schema/samples/v9.json"
+    ],
+    "too_big": false
+  },
+  "EZD-3007": {
+    "spec_ref": "Spec \"Model data > Island or peninsula run\" and decision row \"Islands and peninsulas\" (their own height group). Today an island is a cabinet_run with hostWallId null and a peninsula is only guessed inside one code rule (packages/geometry/src/schema/cabinet.ts:149-171). Add to the run's attributes, all optional under version 9: kind ('wall', 'island', 'peninsula'; absent reads 'island' when hostWallId is null, else 'wall'), baseHeight (inches; absent reads the project's island_base_height from EZD-3003, 34 1/2), overhang { front, back, left, right } in inches (absent reads 0 on every side) and attachedWallId (a wall id, peninsulas only). A cabinet hosted on a run (host kind 'run', EZD-3006) carries position (a plan point) and rotation (degrees) in its geometry; add them as optional fields refused on a wall-hosted cabinet. Update the sample kitchen's island to kind 'island' with its three cabinets hosted on the run.",
+    "acs": [
+      "A run with kind 'peninsula', baseHeight 36, overhang { front: 12, back: 0, left: 0, right: 0 } and attachedWallId parses; attachedWallId on an island or a wall run, a negative overhang or a baseHeight of 0 is refused (test).",
+      "A run with no kind and hostWallId null reads as an island with baseHeight 34.5 and no overhang; with the project's island_base_height set to 36 it reads 36 (test).",
+      "A cabinet hosted on a run parses with position and rotation; position or rotation on a wall-hosted cabinet is refused; the sample kitchen's island has B24, DB24 and B24 hosted on one island run (test).",
+      "Every committed sample of earlier schema versions still parses and CURRENT_SCHEMA_VERSION is unchanged by this ticket (test)."
+    ],
+    "files": [
+      "packages/geometry/src/schema/cabinet.ts",
+      "packages/geometry/src/cabinets/run.ts",
+      "packages/geometry/src/cabinets/hosting.ts",
+      "packages/geometry/src/fixtures/sample-kitchen.ts",
+      "packages/geometry/src/schema/samples/v9.json"
+    ],
+    "too_big": false
+  },
+  "EZD-3008": {
+    "spec_ref": "Spec \"Model data > Device and fixture\", with decision rows \"Devices (reversal 3)\" (a host is a wall, the floor or the ceiling; only wall-hosted devices get an offset and a height) and \"Spec Q9\" (a device can sit on a side of an island or peninsula run). Today a device is a free plan point with an optional height note (packages/geometry/src/schema/existing-details.ts:172-201). Add an optional geometry.host to the device: { kind: 'wall', wallId, side } with offset (inches from the wall's start on the inside-face line) and height (inches to centre above the floor); { kind: 'run_side', runId, side: 'front' | 'back' | 'left' | 'right' } with offset and height; or { kind: 'floor' } or { kind: 'ceiling' }, which keep the free plan point. Add optional attributes.sourceCabinetId (uuid or null). geometry.point stays in this ticket so every reader keeps working; EZD-3013 makes it a worked-out value for wall and run-side devices. A device with no host reads as a free point, as today. The existing attributes.height (EZD-603) is replaced by geometry height for hosted devices: a hosted device may not also carry attributes.height.",
+    "acs": [
+      "A device hosted on a wall with offset 30 and height 16 parses and round-trips, as do a floor-hosted and a ceiling-hosted device with a point and a run-side device; offset or height on a floor or ceiling host, a wall host with no offset or height, a negative offset and a height of 0 are each refused (test).",
+      "A device with no host still parses and reads as a free point; a device with sourceCabinetId parses; a wall-hosted device that also has attributes.height is refused (test).",
+      "Every committed sample of earlier schema versions still parses and CURRENT_SCHEMA_VERSION is unchanged by this ticket (test)."
+    ],
+    "files": [
+      "packages/geometry/src/schema/existing-details.ts",
+      "packages/geometry/src/schema/samples/v9.json",
+      "packages/geometry/src/schema/index.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3009": {
+    "spec_ref": "Spec \"Model data > Device and fixture\" (type and discipline rows) and decision row \"Devices\" (floor receptacles are floor-hosted types). DEVICE_KINDS today (packages/geometry/src/schema/existing-details.ts:117-144) has duplex and 240V receptacles, three switches, recessed light and ceiling fan; GFCI is only a protection field. Add the kinds receptacle_gfci, receptacle_dedicated, receptacle_floor, wall_sconce, pendant and ice_maker_box (added enum values, version stays). Add in packages/geometry/src/electrical (or beside the schema) two pure lookups: deviceDiscipline(kind) giving 'electrical', 'lighting' or 'plumbing' (lights and fans are lighting; ice_maker_box is plumbing, as the spec's Layers table puts it; the rest electrical), and deviceHostKinds(kind) giving the hosts a kind may take (receptacle_floor: floor only; recessed_light, ceiling_fan and pendant: ceiling only; wall_sconce, switches and wall receptacles: wall or run side). A receptacle_gfci reads as GFCI protected wherever protection is read (load calc and code check inputs) without the protection field being set. Add each new kind to the device toolbar lists only where needed to keep exhaustive switches compiling; tools come in later tickets.",
+    "acs": [
+      "Each of the six new kinds parses its committed sample on a host its kind allows and is refused with one unknown attribute added (test).",
+      "deviceDiscipline gives lighting for recessed_light, ceiling_fan, wall_sconce and pendant, plumbing for ice_maker_box and electrical for every receptacle and switch kind; deviceHostKinds refuses a wall host for receptacle_floor and a floor host for wall_sconce (test).",
+      "A receptacle_gfci with no protection field reads as GFCI protected through the same reader the code check uses for a duplex receptacle with protection 'gfci' (test).",
+      "Every committed sample of every earlier type still parses, and CURRENT_SCHEMA_VERSION is the same number before and after this ticket (test)."
+    ],
+    "files": [
+      "packages/geometry/src/schema/existing-details.ts",
+      "packages/geometry/src/electrical/device-kinds.ts",
+      "packages/geometry/src/schema/samples/v9.json",
+      "app/src/editor/electrical/toolbar-items.ts",
+      "app/src/server/messages/catalogs/en.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3010": {
+    "spec_ref": "Spec \"Model data > Ceiling\" and decision row \"Ceilings\" (flat, soffit, tray, vaulted). The audit calls this \"mostly renaming\", and decision row 2 keeps the Ceiling editor (54 files). Today the pieces are stored in three places: room.attributes.ceilingType and ceiling (packages/geometry/src/schema/room.ts:45-69,122-123), soffit objects (packages/geometry/src/schema/existing-details.ts:259-264) and ceiling_shape objects (packages/geometry/src/schema/ceiling-shapes.ts:17-29). Keep that storage and add the spec's one record per room as a single reader every view uses: roomCeilingRecord(room, objects) in packages/geometry/src/ceiling/record.ts returning { roomId, kind, height, soffits: [{ outline, dropHeight }], tray: { inset outline, stepHeight } | null, vault: { ridge, lowHeight, highHeight } | null }. kind is 'vaulted' for ceilingType vaulted or single_slope, 'tray' for tray or coffered or a tray ceiling_shape in the room, 'soffit' for a flat room with at least one soffit inside its boundary, else 'flat'. height is the flat height: the stored ceiling height when there is one, else the room's wall height (the EZD-501 rule, packages/geometry/src/schema/room.ts:146-151). No stored shape changes, so the schema version stays.",
+    "acs": [
+      "A room with no ceiling data and 96\" walls gives { kind: 'flat', height: 96 } with no soffits, tray or vault (test).",
+      "A flat room holding one soffit with dropHeight 12 gives kind 'soffit', one soffit whose underside is at 84\" (96 - 12) and the soffit's outline; a soffit outside the room's boundary is not in the room's record (test).",
+      "A vaulted room with a ridge at 144\" and walls at 96\" gives kind 'vaulted' with lowHeight 96 and highHeight 144; a room with a tray ceiling_shape gives kind 'tray' with the tray's outline and step height (test).",
+      "Every committed sample of earlier schema versions still parses and CURRENT_SCHEMA_VERSION is unchanged by this ticket (test)."
+    ],
+    "files": [
+      "packages/geometry/src/ceiling/record.ts",
+      "packages/geometry/src/ceiling/record.test.ts",
+      "packages/geometry/src/ceiling/index.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3011": {
+    "spec_ref": "Spec \"Model data > Room\" and \"Geometry and height rules > Rooms and areas\" (open plans: a room boundary can be closed with a non-wall room line the user draws). No such object exists. Add a new object type room_line to OBJECT_TYPES (packages/geometry/src/schema/index.ts:141-190) with data { geometry: { start, end }, level }, in a new file packages/geometry/src/schema/room-line.ts. It has no thickness, height or phase. A new type keeps the schema version, as earlier added types did. This ticket is the stored shape only: room detection reads it in EZD-3026 and the tool is EZD-3060. Make sure the delete and select type lists that are exhaustive over ObjectType still compile, treating a room line as a plain line object.",
+    "acs": [
+      "A room_line with a start, an end and a level parses its committed sample and round-trips; it is refused with one unknown attribute added, and refused when start equals end (test).",
+      "Every committed sample of every earlier type still parses, and CURRENT_SCHEMA_VERSION is the same number before and after this ticket (test).",
+      "A model holding a room_line saves and reloads with it through the model object store, and one company cannot read or change another company's room_line rows , using the existing model_object policies, in a database test (test)."
+    ],
+    "files": [
+      "packages/geometry/src/schema/room-line.ts",
+      "packages/geometry/src/schema/index.ts",
+      "packages/geometry/src/schema/samples/v9.json",
+      "app/src/server/db/"
+    ],
+    "too_big": false
+  },
+  "EZD-3012": {
+    "spec_ref": "Spec \"Model data > Cabinet\"; audit reversal 2. After EZD-3006 and EZD-3007 a cabinet's place is its host and offset, but the cabinet run screen, the elevation layout (packages/geometry/src/cabinets/elevation.ts:215 cabinetRunLayout), countertops (packages/geometry/src/countertops), code checks and takeoff all read a run's ordered base and upper lists (packages/geometry/src/cabinets/run.ts:46-124), where members butt together from the run's start. Add an adapter, cabinetRunViews(objects, level) in packages/geometry/src/cabinets/run-view.ts: for each wall face it gathers the hosted cabinets, and for each island or peninsula run its hosted cabinets, and returns for each a run view with the run's start point and axis and, per row, the members in offset order each with its own x (offset minus the view's start). Floor-zone cabinets (base, tall, appliance) are the base row and wall cabinets the upper row. Gaps are allowed: a member's x comes from its offset, never from the widths before it. Switch every reader of cabinetRowMembers and cabinetBoxPosition to the view, so a hosted cabinet with a gap beside it draws, counts and checks at its true place. A cabinet with no host (earlier samples) still reads from its run's lists.",
+    "acs": [
+      "On the sample kitchen, cabinetRunViews gives one view for the north wall face whose base row is B18, RNG30, B18, DW24, SB36, B18 at x 0, 18, 48, 66, 90, 126 and whose upper row holds the four wall cabinets at their own offsets, one view for the east wall face, and one for the island with B24, DB24, B24 at x 0, 24, 48 (test).",
+      "Two base cabinets on one wall at offsets 0 and 30, each 18\" wide, give x 0 and 30 (a 12\" gap), and cabinetRunLayout draws the second at x 30 with no countertop across the gap (test).",
+      "The cabinet run screen's elevation, the countertop pieces and the cabinet schedule for a wall of hosted cabinets match what the same cabinets gave as an ordered run with no gaps (test).",
+      "A run whose members have no host still lays out exactly as before this ticket (the existing layout tests pass unchanged) (test)."
+    ],
+    "files": [
+      "packages/geometry/src/cabinets/run-view.ts",
+      "packages/geometry/src/cabinets/run.ts",
+      "packages/geometry/src/cabinets/elevation.ts",
+      "packages/geometry/src/countertops/",
+      "packages/geometry/src/takeoff/counts.ts",
+      "packages/geometry/src/code-check/",
+      "app/src/editor/cabinets/cabinet-view.ts",
+      "app/src/lazy/cabinet-run/"
+    ],
+    "too_big": true,
+    "split": [
+      {
+        "title": "Run view from hosted cabinets, read by the cabinet elevation layout",
+        "acs": [
+          "On the sample kitchen, cabinetRunViews gives one view for the north wall face whose base row is B18, RNG30, B18, DW24, SB36, B18 at x 0, 18, 48, 66, 90, 126, one view for the east wall face, and one for the island with B24, DB24, B24 at x 0, 24, 48 (test).",
+          "Two base cabinets at offsets 0 and 30, each 18\" wide, give x 0 and 30, and cabinetRunLayout draws the second at x 30 with no countertop across the 12\" gap (test).",
+          "A run whose members have no host lays out exactly as before (existing layout tests pass unchanged) (test)."
+        ]
+      },
+      {
+        "title": "Cabinet run screen, countertops, takeoff and code checks read the run view",
+        "acs": [
+          "The cabinet run screen opens a wall of hosted cabinets and shows its elevation and schedule from the run view (test).",
+          "Countertop pieces, cabinet takeoff counts and the countertop receptacle code check inputs for a wall of hosted cabinets equal what the same cabinets gave as an ordered run with no gaps (test)."
+        ]
+      }
+    ]
+  },
+  "EZD-3013": {
+    "spec_ref": "Spec \"Model data > Device and fixture\"; audit reversal 3. After EZD-3008 a wall-hosted device's place is its wall, side, offset and height, but the electrical tools, circuits, switch legs, wire takeoff and the plan drawing read geometry.point (for example app/src/editor/tools/device-move.ts, app/src/editor/electrical/circuit-drawing.ts, packages/geometry/src/takeoff/counts.ts:603-700). Add devicePlanPoint(device, objects) in packages/geometry/src/electrical/device-place.ts: for a wall host it is the point on the wall's inside-face line at the offset, on the side's face; for a run side it is the point on that side of the run's footprint; for floor, ceiling and unhosted devices it is the stored point. Switch every reader of a device's geometry.point to it. Then make point optional in the schema: a wall or run-side device stores no point, a floor or ceiling device must have one. Wire rises use the device's stored height when it is wall-hosted, in place of the 16\" and 48\" fallbacks the audit found.",
+    "acs": [
+      "For a receptacle hosted at offset 30 on a wall drawn from (0,0) to (120,0), devicePlanPoint is (30, 0) on the wall's inside face; after the wall's end moves so the wall runs to (0,120), the same device reads (0, 30) with no change to the device (test).",
+      "A wall-hosted device with no stored point parses; a floor or ceiling device with no point is refused; an unhosted device from an earlier sample still reads its stored point (test).",
+      "A circuit through two wall-hosted devices draws its run and computes its wire length from their worked-out points, equal to the result for two free-point devices stored at those same points and heights (test).",
+      "Every committed sample of earlier schema versions still parses and CURRENT_SCHEMA_VERSION is unchanged by this ticket (test)."
+    ],
+    "files": [
+      "packages/geometry/src/electrical/device-place.ts",
+      "packages/geometry/src/schema/existing-details.ts",
+      "packages/geometry/src/takeoff/counts.ts",
+      "app/src/editor/tools/device-move.ts",
+      "app/src/editor/electrical/",
+      "packages/geometry/src/drawing/build.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3014": {
+    "spec_ref": "Spec \"Storage, versions and performance > Storage\" and decision row 8 (only test data exists): no saved project is migrated across the model change; test and demo projects are rebuilt in the new shapes. Find every place a model is seeded or stored as a fixture (supabase/seed.sql, supabase/bootstrap/tenant-1.sql, the model fixtures under app/e2e and app/src/**/fixtures, packages/geometry/src/benchmark/benchmark.ts and packages/geometry/src/takeoff/fixtures) and rewrite the ones that hold openings, cabinets, devices or ceilings so that openings carry an offset (EZD-3005), wall and island cabinets carry a host and offset (EZD-3006, EZD-3007) and wall devices carry a wall host, offset and height (EZD-3008). The committed samples v1.json to v8.json under packages/geometry/src/schema/samples are not touched: they prove earlier versions still load. Locked tests are not edited; where a locked golden test reads a fixture, keep that fixture's drawn result the same.",
+    "acs": [
+      "A scan test over every seeded and fixture model at schema version 9 finds no hosted opening without an offset, no cabinet on a wall or island without a host and offset, and no receptacle, switch or sconce without a wall or run-side host (test).",
+      "Every seeded and fixture model parses with parseStoredObject, and the local database seeds from empty with pnpm db:up (test).",
+      "Every committed sample of earlier schema versions still parses, and no file under packages/geometry/src/schema/samples for versions 1 to 8 is changed by this ticket (test).",
+      "The gate's e2e specs that open a seeded project still pass with the reseeded data (test)."
+    ],
+    "files": [
+      "supabase/seed.sql",
+      "supabase/bootstrap/tenant-1.sql",
+      "app/e2e/fixtures/",
+      "packages/geometry/src/benchmark/benchmark.ts",
+      "packages/geometry/src/takeoff/fixtures/"
+    ],
+    "too_big": true,
+    "split": [
+      {
+        "title": "Reseed database seed and bootstrap projects in the new model shapes",
+        "acs": [
+          "Every model object in supabase/seed.sql and supabase/bootstrap parses at version 9, hosted openings carry an offset, wall and island cabinets a host and offset, and wall devices a host, offset and height (test).",
+          "The local database seeds from empty, and every committed sample of earlier schema versions still parses (test)."
+        ]
+      },
+      {
+        "title": "Rewrite test fixtures and generated models in the new model shapes",
+        "acs": [
+          "A scan test over every fixture model under app/e2e, app/src and packages/geometry at version 9 finds no hosted opening without an offset, no placed cabinet without a host and no wall device without a host (test).",
+          "The e2e specs that load those fixtures pass, and no sample file for versions 1 to 8 is changed (test)."
+        ]
+      }
+    ]
+  },
+  "EZD-3015": {
+    "spec_ref": "Spec \"Geometry and height rules > Walls\", read with decision row 1: the stored line is the inside finished face, so the spec's centerline wording and its \"thickness/2 past a corner\" rule are read as inside-face geometry. Add one module, packages/geometry/src/walls/frame.ts, that every view and the takeoff use: wallDirection(wall) (unit vector start to end), wallInsideNormal(wall, side) (unit normal pointing into the room that face bounds; for thicknessSide 'left' or 'right' the room is on the side away from the thickness, for 'center' each side faces its own room), wallInsideLength(wall, side, walls) (the length of that face between the corners where joined walls meet it, using packages/geometry/src/walls/joins.ts findWallJoins and wallFaceLines in packages/geometry/src/walls/wall.ts:98), offsetOfPoint(wall, point) and pointAtOffset(wall, offset, side). An offset is measured from the wall's start along the inside-face line. Use it in the opening code written in EZD-3005 in place of any local copy. The existing resize rule (changing a wall's length moves its end and every joined endpoint, packages/geometry/src/moves/resize-wall.ts:56-94) already matches and is only covered by a test here.",
+    "acs": [
+      "In the sample kitchen every wall's inside normal points at the room's centre, the north wall's inside length is 145 1/2\", the west wall's is 169 1/2\", and the two south walls' are 90\" and 55 1/2\" (test).",
+      "For a wall from (0,0) to (120,0), pointAtOffset(wall, 30) is (30,0) and offsetOfPoint of (30, 7) is 30; reversing the wall's start and end gives offset 90 for the same point (test).",
+      "For a wall between two rooms (thicknessSide 'center'), the 'left' and 'right' normals are opposite, and each face's inside length stops at the walls that meet that face (test).",
+      "Changing a wall's length from 120\" to 132\" moves its end and every wall endpoint joined to that end by 12\" (test)."
+    ],
+    "files": [
+      "packages/geometry/src/walls/frame.ts",
+      "packages/geometry/src/walls/frame.test.ts",
+      "packages/geometry/src/walls/index.ts",
+      "packages/geometry/src/openings/offsets.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3016": {
+    "spec_ref": "Spec \"Geometry and height rules > Elevation orientation\": an elevation is viewed from inside the room facing the wall; x runs left to right for that viewer; where the wall's direction points to the viewer's left, offsets are mirrored. Today a face that has a cabinet run is drawn in that run's frame and only other faces use the viewer rule (packages/geometry/src/elevations/wall-elevation.ts:10-14 and elevationFrame at 177-191). Replace both with one rule in a function elevationX(wall, side, offset, walls) built on EZD-3015's frame: x = offset when the wall's direction points to the viewer's right, x = inside length - offset when it points to the viewer's left. elevationFrame returns that frame for every face, with or without cabinets, and the sheet elevations (elevationDrawingList) and the cabinet run elevation read it. Existing elevation tests whose expected x came from the run's frame change to the viewer rule; give the reason in the commit message.",
+    "acs": [
+      "For a wall drawn from (0,0) to (120,0) with the room on its north side, a viewer inside sees the wall's start on the right, so offset 30 maps to x 90; for the same wall with the room on its south side, offset 30 maps to x 30 (test).",
+      "A face with a cabinet run and the same face with the run removed give the same elevation frame (test).",
+      "In the sample kitchen's north elevation, viewed from inside facing north, west is on the left: SB36 spans x 90 to 126 and the window's centre is at x 108 whichever way the north wall was drawn (test).",
+      "The x of every item in elevationDrawingList for a mirrored face equals inside length minus its offset-based x on the unmirrored face (test)."
+    ],
+    "files": [
+      "packages/geometry/src/elevations/wall-elevation.ts",
+      "packages/geometry/src/elevations/orientation.ts",
+      "packages/geometry/src/cabinets/elevation.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3017": {
+    "spec_ref": "Spec \"Geometry and height rules > Cabinet heights\", rules 1 to 4, 6 and 7. Today base boxes use their own stored height, and uppers sit a fixed 18\" above the counter (packages/geometry/src/cabinets/elevation.ts:33 CABINET_BACKSPLASH_GAP, 236-239). Add packages/geometry/src/cabinets/heights.ts with one function per rule, each reading the wall's cabinetHeights (EZD-3004), the run's baseHeight (EZD-3007) and the cabinet's group and heightOverride (EZD-3006): base cabinet on a wall, box height = override or the wall's base height, bottom 0; island or peninsula base cabinet, box height = override or the run's base height; wall cabinet, top = override or the wall's wallTop, bottom = top minus its box height; tall cabinet, bottom 0 and its own height; counter top = base box height + counter thickness 1 1/2\" over every cabinet whose counter flag is set, with the run's overhang; toe kick 4\" high and 3\" deep by default. cabinetRunLayout reads these in place of the 18\" gap and the members' own heights for hosted cabinets. With the defaults a 30\" wall cabinet still has its bottom at 54\" (84 - 30), the same as 36 + 18 today.",
+    "acs": [
+      "With defaults, a base cabinet on a wall is 34 1/2\" high with its bottom at 0 and its counter top at 36\"; a W1830 has top 84\" and bottom 54\"; W3615 has top 84\" and bottom 69\"; T2484 runs from 0 to 84\" (test).",
+      "A base cabinet with heightOverride 30 is 30\" high while its neighbours stay 34 1/2\"; a wall cabinet with heightOverride 90 has its top at 90\" (test).",
+      "An island base cabinet takes the run's baseHeight, 34 1/2\" by default and 36\" when the run's is 36, whatever the nearest wall's base height is (test).",
+      "The counter covers only cabinets with the counter flag: on the sample kitchen's north wall it runs 0 to 18 and 48 to 144 with a break over RNG30; the toe kick is 4\" high and 3\" deep when no toe kick trim is set (test)."
+    ],
+    "files": [
+      "packages/geometry/src/cabinets/heights.ts",
+      "packages/geometry/src/cabinets/heights.test.ts",
+      "packages/geometry/src/cabinets/elevation.ts",
+      "packages/geometry/src/cabinets/index.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3018": {
+    "spec_ref": "Spec \"Geometry and height rules > Cabinet heights\" rule 5 and \"Acceptance tests > Behavior tests\" 1 to 3. Add an edit function in packages/geometry/src/cabinets/edit.ts, setCabinetHeight(objects, cabinetId, value), that returns the model changes for one undo step: for a base cabinet with no override it changes the host wall's cabinetHeights.base (or the island or peninsula run's baseHeight); for a wall cabinet with no override it changes the wall's cabinetHeights.wallTop when the edited field is the top; for a cabinet with an override it changes only that cabinet's heightOverride. Add setCabinetCustomHeight(objects, cabinetId, on) that sets the override to the current worked-out value when turned on and clears it when turned off. The inspector that calls these is EZD-3064; here the functions and their tests.",
+    "acs": [
+      "On the sample kitchen, setting one north-wall base cabinet's height to 36 with no override makes every north-wall base cabinet 36\" high and the counter top 37 1/2\", and the island's cabinets stay 34 1/2\" (behavior test 1) (test).",
+      "Turning custom height on for one north-wall base cabinet and setting 30 changes only that cabinet; the wall's base height stays 36 and the other base cabinets stay 36\" (behavior test 2) (test).",
+      "Setting the north wall's wall-cabinet top to 90 moves every wall cabinet on that wall so its top is at 90\"; a W1830 then has its bottom at 60\" (behavior test 3) (test).",
+      "Each of the three edits is one change set that undo reverses in one step, and no cabinet on another wall changes (test)."
+    ],
+    "files": [
+      "packages/geometry/src/cabinets/edit.ts",
+      "packages/geometry/src/cabinets/heights.ts",
+      "packages/geometry/src/cabinets/edit-heights.test.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3019": {
+    "spec_ref": "Spec \"Geometry and height rules > Cabinet placement on a wall\", first bullet. No placement code exists (cabinets were a list). Add packages/geometry/src/cabinets/zones.ts: cabinetZone(cabinet) gives 'floor' for base, tall and appliance groups and 'upper' for wall cabinets; a tall cabinet also takes the upper zone against a given wall cabinet when the tall cabinet's top is above that wall cabinet's bottom (heights from EZD-3017 when merged, else the stored heights: this ticket depends only on EZD-3006, so read box height, the wall's wallTop default 84 and overrides directly). zoneSpans(objects, wallId, side, zone) returns the occupied [start, end] spans along the wall in offset order, and zoneConflicts(objects, wallId, side) lists pairs of cabinets in the same zone whose spans overlap by more than the comparison tolerance (packages/geometry/src/tolerance.ts). Cabinets in different zones never conflict: a wall cabinet over a base cabinet is clear.",
+    "acs": [
+      "Two base cabinets at offsets 0 and 18, each 18\" wide, do not conflict; moving the second to offset 12 gives one conflict naming both (test).",
+      "A W1830 at offset 0 over a B18 at offset 0 gives no conflict; a T2484 at offset 0 with a W1830 at offset 12 gives one conflict (84 is above the wall cabinet's bottom at 54), and a tall cabinet 48\" high in the same place gives none (test).",
+      "On the sample kitchen, zoneSpans for the north wall's floor zone is one span 0 to 144 and zoneConflicts is empty for every wall (test)."
+    ],
+    "files": [
+      "packages/geometry/src/cabinets/zones.ts",
+      "packages/geometry/src/cabinets/zones.test.ts",
+      "packages/geometry/src/cabinets/index.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3020": {
+    "spec_ref": "Spec \"Geometry and height rules > Cabinet placement on a wall\", bullets 2 and 3, and \"Input and editing > Snapping\" (cabinet edges and wall inside ends). Add placeCabinetOnWall({ objects, wallId, side, group, width, boxHeight, clickOffset }) in packages/geometry/src/cabinets/placement.ts, built on EZD-3019's zones. The click is the cabinet's centre, so the first candidate start is clickOffset - width / 2, clamped to the wall's inside length. If an edge of the candidate is within 8\" of a neighbour's edge in the same zone or of the wall's inside end, the cabinet moves so the edges meet (nearest one wins). If the candidate still overlaps a cabinet in its zone, it moves to the nearest free side of what it overlaps; if no gap on the wall is wide enough it is refused with reason 'no_room'. Returns { ok: true, offset, snapped } or { ok: false, reason }. The refusal message's wording is not in the spec: add a message key in the style of the editor's other refusals and list it in vault/build/assumptions.md as wording for Josh to confirm. The tools that call this are EZD-3052 and EZD-3057.",
+    "acs": [
+      "With a B18 at 0 to 18 on a 145 1/2\" wall, a 24\" base cabinet clicked at offset 35 (candidate 23 to 47, 5\" from the neighbour) lands at 18 to 42; clicked at offset 60 (candidate 48 to 72, 30\" away) it stays at 48 to 72 (test).",
+      "On an empty 145 1/2\" wall, a 24\" cabinet clicked at offset 130 (candidate 118 to 142, 3 1/2\" from the wall's end) lands at 121 1/2 to 145 1/2 (test).",
+      "With a B18 at 0 to 18, a 24\" cabinet clicked at offset 20 (candidate 8 to 32, overlapping) lands on the free side at 18 to 42 (test).",
+      "On the sample kitchen's north wall (floor zone filled 0 to 144, 1 1/2\" free), a 24\" base cabinet is refused with 'no_room', while a 30\" wall cabinet clicked over RNG30 is placed, because the upper zone is free there (test)."
+    ],
+    "files": [
+      "packages/geometry/src/cabinets/placement.ts",
+      "packages/geometry/src/cabinets/placement.test.ts",
+      "app/src/server/messages/catalogs/en.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3021": {
+    "spec_ref": "Spec \"Geometry and height rules > Cabinet placement on a wall\", last bullet: corner conflicts between runs on two walls are flagged, not blocked. Add cornerConflicts(objects, level) in packages/geometry/src/cabinets/zones.ts: for each pair of walls joined at a corner (packages/geometry/src/walls/joins.ts), it compares the plan footprints (span along the wall x depth out from the inside face) of the cabinets on the two faces that meet at that corner, in the same zone, and returns each overlapping pair with both ids and the corner point. Placement (EZD-3020) is not changed and still succeeds. Show the flag on the working plan as a marker at the corner with the same marker style the plan uses for other warnings; the marker's hover text is new wording, listed in vault/build/assumptions.md.",
+    "acs": [
+      "Two walls meet at a corner; a base cabinet 24\" deep on wall 1 ends at the corner and a base cabinet on wall 2 starts 10\" from the corner: cornerConflicts returns that pair (10 is less than 24). With the second starting 24\" from the corner it returns nothing (test).",
+      "A wall cabinet 12\" deep ending at the corner on wall 1 and a base cabinet starting at the corner on wall 2 are not a conflict (different zones) (test).",
+      "placeCabinetOnWall still returns ok for a placement that creates a corner conflict, and the plan's drawing list then holds one conflict marker at the corner (test)."
+    ],
+    "files": [
+      "packages/geometry/src/cabinets/zones.ts",
+      "packages/geometry/src/cabinets/corner-conflicts.test.ts",
+      "app/src/editor/plan/scene.ts",
+      "app/src/server/messages/catalogs/en.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3022": {
+    "spec_ref": "Spec \"Geometry and height rules > Device mounting defaults (editable)\" and decision row \"Mounting heights\" (editable defaults per device type). EZD-3003 stores the values as per-project defaults; this ticket is the one lookup every placement uses. Add defaultMountingHeight(kind, defaults) in packages/geometry/src/electrical/mounting.ts: receptacle_duplex and receptacle_gfci read mounting_receptacle (16); switch_single, switch_3way and switch_dimmer read mounting_switch (48); receptacle_dedicated and receptacle_240v read mounting_dedicated_receptacle (48); wall_sconce reads mounting_wall_sconce (66); ice_maker_box reads mounting_ice_maker_box (12). A wall kind the spec's table does not list (data, tv, doorbell, ev_charger, disconnect) keeps what the code does for it today; record that in vault/build/assumptions.md. Floor and ceiling kinds return null. Use it where the electrical device tool creates a wall-hosted device (app/src/editor/electrical/device-toolbar.ts and the placing code it calls), so a placed device stores its default height. The rows are edited on the existing Settings > Defaults page and in Project settings through the registry; no new screen.",
+    "acs": [
+      "With nothing stored, defaultMountingHeight gives 16 for a duplex receptacle, 48 for each of the three switch kinds, 48 for a dedicated receptacle, 66 for a wall sconce, 12 for an ice maker box and null for a recessed light and a floor receptacle (test).",
+      "With the project's mounting_switch set to 44, a switch placed on a wall in that project stores height 44, and a switch placed in another project of the same company stores 48 (test).",
+      "Changing a default after a device is placed does not change that device's stored height (test)."
+    ],
+    "files": [
+      "packages/geometry/src/electrical/mounting.ts",
+      "packages/geometry/src/electrical/mounting.test.ts",
+      "app/src/editor/electrical/device-toolbar.ts",
+      "app/src/editor/tools/",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3023": {
+    "spec_ref": "Spec \"Geometry and height rules > Device mounting defaults\" (the over-counter row and the paragraph under the table), \"UI requirements > Behavior\" (the placement message) and behavior tests 4 and 5. Add receptaclePlacement({ objects, defaults, host, offset, kind }) in packages/geometry/src/electrical/mounting.ts. When a wall receptacle of kind receptacle_duplex or receptacle_gfci is placed at an offset that falls within a counter run on the same wall face (the spans of counter-bearing cabinets, from EZD-3017), it returns height = that counter's top + mounting_receptacle_over_counter (6) and kind receptacle_gfci, with a message. Otherwise it returns the default height from EZD-3022 and the kind unchanged, with no message. The message text follows the spec's example exactly, with the height filled in: Over the counter: set to 42\" and changed to GFCI. The rule runs only at placement: a later change to a counter height never moves a receptacle (the code check that flags it is a later ticket; decision row \"Code checks\" keeps checks to a run the user starts). The device tool shows the message in the editor's existing short notice.",
+    "acs": [
+      "On the sample kitchen, a duplex receptacle placed on the north wall at an offset over the first B18's counter is created at 42\" to centre (36 + 6) as receptacle_gfci, and the notice reads: Over the counter: set to 42\" and changed to GFCI (behavior test 4) (test).",
+      "A duplex receptacle placed on the west wall away from any counter is created at 16\" as receptacle_duplex with no notice (behavior test 5) (test).",
+      "A receptacle placed at an offset over RNG30 (no counter) gets 16\" and stays a duplex; with the north wall's base height at 36 the counter top is 37 1/2\" and a receptacle placed over it lands at 43 1/2\" (test).",
+      "After a receptacle is placed over a counter at 42\", changing the wall's base height to 36 leaves the receptacle's stored height at 42 and its kind unchanged (test)."
+    ],
+    "files": [
+      "packages/geometry/src/electrical/mounting.ts",
+      "packages/geometry/src/electrical/over-counter.test.ts",
+      "app/src/editor/electrical/",
+      "app/src/server/messages/catalogs/en.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3024": {
+    "spec_ref": "Spec \"Input and editing > Editing\": deleting a wall deletes the openings, cabinets and devices it hosts, and the user is warned with the count first. Today deleteChanges (app/src/editor/edit/edit-changes.ts:170-210) keeps a deleted wall's openings and re-hosts or un-hosts them, with no warning. Change it so the openings hosted on the wall (hostWallId), the cabinets hosted on either face (EZD-3006) and the wall and wall-face devices hosted on it (EZD-3008) are removed in the same change set as the wall, so one undo brings all of them back. Blocking and wall fixtures keep today's behaviour (the spec names only openings, cabinets and devices). Before the delete runs, when the count is above zero, the existing confirm dialog (app/src/lazy/confirm-dialog) states the count; cancel leaves the model unchanged. A wall hosting nothing deletes with no dialog, as today. The dialog's wording is not in the spec: write it in the style of the other confirm dialogs and list it in vault/build/assumptions.md for Josh.",
+    "acs": [
+      "Deleting the sample kitchen's north wall first shows a confirm dialog stating 11 hosted items (1 window, 6 floor cabinets and 4 wall cabinets); confirming removes the wall and all 11 in one change (test).",
+      "One undo after that delete restores the wall and all 11 items with their offsets and heights unchanged (test).",
+      "Cancelling the dialog changes nothing; deleting a wall that hosts nothing shows no dialog (test).",
+      "A device on the floor or ceiling near the wall and the cabinets on other walls are not removed (test)."
+    ],
+    "files": [
+      "app/src/editor/edit/edit-changes.ts",
+      "app/src/editor/edit/edit-controller.ts",
+      "app/src/lazy/confirm-dialog/",
+      "app/src/server/messages/catalogs/en.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3025": {
+    "spec_ref": "Spec \"Input and editing > Snapping\": a 1\" grid, wall endpoints within 6\", angles within 8 degrees of 0, 90, 180 and 270, and holding a modifier key turns snapping off. Today (packages/geometry/src/snap/snap.ts:12-14,176-181): DEFAULT_SNAP_INCREMENT_IN is 1/2\", endpoints capture within 10 screen pixels (SNAP_CAPTURE_PX), and angles capture within 5 degrees of every 45. Change the default increment to 1 (and the snap_increment default in app/src/lib/defaults/registry.ts:202-210; the user's other choices stay), make endpoint capture a model distance of 6\" whatever the zoom, and capture angles within 8 degrees of the four square directions only, measured from the same reference direction as today. Midpoint and face snaps are not named by the spec and keep today's capture. Add the hold key: while Alt is held (Option on a Mac) the pointer's point is used unsnapped; the status bar's Snap control shows snapping as off while it is held. The spec does not name the key; record Alt in vault/build/assumptions.md. Existing snap tests that assert 1/2\", 10 px, 5 degrees or 45-degree captures change to the new values; give the reason in the commit message.",
+    "acs": [
+      "A point 5\" from a wall endpoint snaps to it and a point 7\" away does not, at two different zoom levels (test).",
+      "A segment drawn 7 degrees off square from the reference direction snaps to square and one 9 degrees off does not; a segment 44 degrees off does not snap to 45 (test).",
+      "With no other snap in reach, a segment drawn by clicking (not typed)'s length snaps to the nearest 1\": 34.4\" becomes 34\" and 34.5\" becomes 35\" (halves up, as the existing rounding does) (test).",
+      "While Alt is held, a point 2\" from a wall endpoint is returned unsnapped and unrounded; releasing the key restores snapping, and the user's stored snap settings are unchanged (test)."
+    ],
+    "files": [
+      "packages/geometry/src/snap/snap.ts",
+      "packages/geometry/src/snap/wall-snap-index.ts",
+      "app/src/lib/defaults/registry.ts",
+      "app/src/editor/plan/input.ts",
+      "app/src/editor/status/PlanStatus.tsx",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3026": {
+    "spec_ref": "Spec \"Geometry and height rules > Rooms and areas\" and behavior test 10 as decided in decision row 1: typed lengths 10', 8', 10', 8' close a room 120\" x 96\" inside, 80.0 SF. Three changes. (1) Area to one decimal: today roomAreaSqFt returns whole square feet (packages/geometry/src/rooms/area.ts:28-33) and formatRoomLabel takes a whole number (120-126); add a one-decimal value (square inches / 144, rounded half up to 0.1) and show it in the room label on the plan, the room list (app/src/editor/layers/rooms.ts:46-59) and the room inspector. Keep roomAreaSqFt for callers that need whole feet (code rules). Because the stored line is the inside face, the area is the outline's area; the spec's centerline formula is not used. (2) Room lines: findRoomOutlines (packages/geometry/src/rooms/outlines.ts:108) also takes the level's room_line objects (EZD-3011) as zero-thickness edges, so a loop closed partly by a room line is a room, and a room line across a room splits it in two. (3) Demo walls count toward the loop: a room closed by a demo wall is still a room; cover with a test and fix if it does not hold.",
+    "acs": [
+      "A room drawn with typed lengths 10', 8', 10', 8' closes and its label shows 80.0 SF (120 x 96 / 144) (behavior test 10 as decided) (test).",
+      "The sample kitchen's room reads 171.3 SF (145.5 x 169.5 / 144 = 171.27), with its 90\" demo wall counting toward the loop (test).",
+      "Three walls forming a U 120\" wide and 96\" deep plus a room_line across the open end give one room of 80.0 SF; removing the room line leaves no room (test).",
+      "A room_line across the middle of a closed 120\" x 96\" room gives two rooms of 40.0 SF each, and the room line adds no wall area, trim or wall count to any takeoff or wall list (test)."
+    ],
+    "files": [
+      "packages/geometry/src/rooms/area.ts",
+      "packages/geometry/src/rooms/outlines.ts",
+      "packages/geometry/src/rooms/sync.ts",
+      "app/src/editor/layers/rooms.ts",
+      "app/src/editor/inspector/kinds/room.tsx"
+    ],
+    "too_big": false
+  },
+  "EZD-3027": {
+    "spec_ref": "Spec \"Model data > Catalog item\" (3D shape, plan symbol per sheet, elevation symbol, default size and mounting height, discipline and layer). The table public.catalog_item (supabase/migrations/20261118120000_create_catalog_item.sql:9-48) has width, depth, height, install_specs and texture_path, and nothing a view can draw from. Add nullable columns in a new migration: shape jsonb (either { kind: 'box' } using the row's width, depth and height, or { kind: 'mesh', path }), plan_symbols jsonb (an object from sheet role to symbol id; roles floor_plan, demo, electrical, plumbing, cabinets), elevation_symbol text, mounting_height numeric (inches to centre, positive), discipline text (electrical, lighting, plumbing or null) and layer text (one of walls, demo, doors_windows, base_cabinets, wall_cabinets, tall_cabinets, electrical, lighting, plumbing, dimensions), each with a check constraint. The existing row policies cover the new columns; no new policy. Extend the server read and write code (app/src/server/catalog/catalog.ts, read-input.ts) and its zod input so the fields are read, validated and saved, and so a company's own items can set them. Symbol ids are plain text here; the drawing of each id is EZD-3030. Sheet roles are used, not sheet numbers, because the sheet numbering is still to be designed (decision row 2).",
+    "acs": [
+      "A catalog item saved with a box shape, plan_symbols { floor_plan: 'cabinet_box', electrical: 'dedicated_circuit', plumbing: 'supply_drain_tag' }, elevation_symbol, mounting_height 16, discipline 'electrical' and layer 'electrical' reads back with every value in a database test (test).",
+      "The database refuses an unknown layer, an unknown discipline, a mounting_height of 0, a plan_symbols value that is not an object and a shape whose kind is neither box nor mesh in a database test (test).",
+      "A user of one company cannot read or change the new columns on another company's catalog item, and an item with all the new columns null reads as before in a database test (test).",
+      "The catalog write input refuses an unknown sheet role in plan_symbols with the existing invalid input error, and existing catalog items load in the catalog drawer unchanged (test)."
+    ],
+    "files": [
+      "supabase/migrations/",
+      "app/src/server/catalog/catalog.ts",
+      "app/src/server/catalog/read-input.ts",
+      "app/src/server/db/"
+    ],
+    "too_big": false
+  },
+  "EZD-3028": {
+    "spec_ref": "Spec \"Model data > Catalog item\": electrical data (VA, voltage, dedicated circuit) and plumbing data (fixture units, supply and drain sizes). Add two nullable jsonb columns to public.catalog_item in a new migration (after EZD-3027's): electrical { va, volts, dedicated } with va a non-negative number, volts 120 or 240 (as UTILITY_VOLTS in packages/geometry/src/schema/utility-point.ts:14) and dedicated a boolean; and plumbing { fixtureUnits, supplySize, drainSize } with fixtureUnits a non-negative number and the two sizes in inches, positive. Check constraints enforce the shapes. Extend the catalog server read and write code and input checks as EZD-3027 did. Nothing reads the values yet: the load calc and plumbing uses come with EZD-3033 and EZD-3034. No values are seeded here.",
+    "acs": [
+      "A catalog item saved with electrical { va: 1200, volts: 120, dedicated: true } and plumbing { fixtureUnits: 2, supplySize: 0.5, drainSize: 1.5 } reads back with every value in a database test (test).",
+      "The database refuses volts of 208, a negative va, a dedicated value that is not true or false, a negative fixtureUnits and a supplySize of 0 in a database test (test).",
+      "A user of one company cannot read or change the electrical or plumbing data on another company's catalog item in a database test (test)."
+    ],
+    "files": [
+      "supabase/migrations/",
+      "app/src/server/catalog/catalog.ts",
+      "app/src/server/catalog/read-input.ts",
+      "app/src/server/db/"
+    ],
+    "too_big": false
+  },
+  "EZD-3029": {
+    "spec_ref": "Spec \"Model data > Catalog item\": \"Takeoff items it adds\" and \"Items it creates on other sheets (a dishwasher adds a dedicated circuit and a supply and drain)\". Add two nullable jsonb columns to public.catalog_item in a new migration: creates, a list of up to 8 entries each { kind } with kind one of circuit, water_supply, drain, gas, ice_maker_box (the kinds in decision row \"Spec Q8\"), and takeoff_items, a list of up to 20 entries each { name, unit, quantity } with name 1 to 120 characters, unit one of EA, LF, SF and quantity positive. Check constraints enforce list type and length; the server input check enforces the entry shapes. Extend the catalog read and write code as EZD-3027 did. Placing and removing the created items is EZD-3034, and the takeoff lines are a takeoff ticket; this ticket stores and returns the data.",
+    "acs": [
+      "A catalog item saved with creates [circuit, water_supply, drain] and one takeoff item { name, unit: 'EA', quantity: 1 } reads back with both lists in order in a database test (test).",
+      "The save refuses a creates entry with an unknown kind, a ninth creates entry, a takeoff item with quantity 0 and a takeoff item with an unknown unit (test).",
+      "A user of one company cannot read or change creates or takeoff_items on another company's catalog item in a database test (test)."
+    ],
+    "files": [
+      "supabase/migrations/",
+      "app/src/server/catalog/catalog.ts",
+      "app/src/server/catalog/read-input.ts",
+      "app/src/server/db/"
+    ],
+    "too_big": false
+  },
+  "EZD-3030": {
+    "spec_ref": "Spec \"Generated views > Flattened plan sheets\" (each catalog item draws the symbol defined for that sheet) and \"Generated views > Elevations\" (devices at true height). Add a symbol library in packages/geometry/src/drawing/symbols.ts next to the existing symbol key (packages/geometry/src/drawing/symbol-key.ts): planSymbol(symbolId, at, rotation) and elevationSymbol(symbolId, at) each return DrawingItem[] (packages/geometry/src/drawing/types.ts) in model inches, and SYMBOL_IDS lists every id with a display name key. Ids to cover: receptacle, receptacle_gfci, receptacle_dedicated, receptacle_240v, receptacle_floor, switch, switch_3way, switch_dimmer, wall_sconce, recessed_light, pendant, ceiling_fixture, ceiling_fan, ice_maker_box, sink, toilet, tub, shower, cabinet_box, dedicated_circuit and supply_drain_tag. Where the plan already draws a symbol for a device kind, move that drawing here and have the plan call it, so there is one drawing per symbol. Elevation symbols are drawn centred on the given point (the device's offset and height to centre). The symbol shapes follow the existing electrical plan symbols; new shapes are standard drafting symbols and are listed in vault/build/assumptions.md for Josh to see.",
+    "acs": [
+      "Every id in SYMBOL_IDS returns a non-empty plan drawing and a non-empty elevation drawing, and an unknown id returns an empty list (test).",
+      "Each elevation symbol's bounding box is centred on the given point within 1/64\", and each plan symbol turns with the given rotation (a symbol drawn at 90 degrees equals the 0-degree drawing rotated about its point) (test).",
+      "receptacle, receptacle_gfci and receptacle_dedicated give three different plan drawings, and switch, switch_3way and switch_dimmer give three different plan drawings (test).",
+      "The plan's drawing list for a duplex receptacle and a single switch is unchanged by moving their drawing into the library (existing plan drawing tests pass unchanged) (test)."
+    ],
+    "files": [
+      "packages/geometry/src/drawing/symbols.ts",
+      "packages/geometry/src/drawing/symbols.test.ts",
+      "packages/geometry/src/drawing/symbol-key.ts",
+      "packages/geometry/src/drawing/index.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3031": {
+    "spec_ref": "Spec \"Decisions\" row \"Cabinets\" (standard configurations with editable sizes) and \"Model data > Cabinet\" (catalogCode such as B24, SB36, W3030, T2484, REF36; group and counter come from the catalog). The seeded generic line today is base boxes B9 to B36 (private.seed_catalog_generic_line, called from supabase/seed.sql:256 and the company signup migration; packages/geometry/src/cabinets/autofill.ts:21-26). In a new migration, extend that function and backfill existing companies with standard configurations in the cabinets category: base B, sink base SB and drawer base DB (group base, counter true, 24\" deep, 34 1/2\" high), wall W as W<width><height> (group wall, counter false, 12\" deep), tall T as T<width><height> (group tall, counter false, 24\" deep), and the appliance spaces RNG30, DW24 and REF36 (group appliance; counter true for DW24, false for RNG30 and REF36). The set must include every code in the sample kitchen: B18, B24, DB24, SB36, W1830, W2430, W3615, T2484, RNG30, DW24, REF36. Widths otherwise follow the existing generic line's steps; record the full list seeded in vault/build/assumptions.md. Store group and counter in install_specs (or columns if EZD-3027's shape fits better) and set shape box, layer and plan_symbols from EZD-3027. Add cabinetFromCatalog(item) in packages/geometry/src/cabinets that builds a cabinet_box's attributes (code, group, counter, width, depth, height) from an item; sizes stay editable after placing.",
+    "acs": [
+      "After seeding a new company, its catalog holds each of B18, B24, DB24, SB36, W1830, W2430, W3615, T2484, RNG30, DW24 and REF36 exactly once; running the seed twice adds no duplicates in a database test (test).",
+      "cabinetFromCatalog gives B24: base, counter, 24 wide, 24 deep, 34.5 high; W1830: wall, no counter, 18 wide, 30 high, 12 deep; T2484: tall, 24 wide, 84 high; DW24: appliance with counter; RNG30 and REF36: appliance without counter (test).",
+      "A cabinet built from B24 and then edited to 27\" wide parses and keeps its catalog code and group (test).",
+      "One company's seeded cabinet items cannot be read or changed by a user of another company in a database test (test)."
+    ],
+    "files": [
+      "supabase/migrations/",
+      "packages/geometry/src/cabinets/catalog.ts",
+      "app/src/editor/cabinets/cabinet-library.ts",
+      "app/src/server/db/",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3032": {
+    "spec_ref": "Spec \"Model data > Device and fixture\" (types come from the catalog) and \"Model data > Catalog item\". Seed one catalog item per device and fixture type so each carries its symbols, discipline, layer and default mounting height. In a new migration add a seed function beside private.seed_catalog_generic_line (run for new companies and backfilled for existing ones) that inserts, in the lighting, plumbing_fixtures and a suitable existing category for electrical devices (catalog_item's category check, create_catalog_item.sql:15-16, has no electrical category: add 'electrical' to the check in this migration): receptacle, GFCI receptacle, dedicated receptacle, floor receptacle, switch, 3-way switch, dimmer, wall sconce, recessed light, pendant, ceiling fixture, ceiling fan, ice maker box, sink, toilet, tub and shower. Each row sets plan_symbols and elevation_symbol to the matching id in EZD-3030's SYMBOL_IDS, discipline and layer as EZD-3009's deviceDiscipline gives them (ice maker box: plumbing), and mounting_height from the spec's table for the types it lists (16, 48, 48, 66, 12), null for the rest. Add a lookup, catalogItemForDeviceKind, that maps a device kind to its seeded item.",
+    "acs": [
+      "After seeding a new company, its catalog holds one item for each of the 17 types, each with a non-empty plan symbol for its sheet role and an elevation symbol that is an id in SYMBOL_IDS; running the seed twice adds no duplicates in a database test (test).",
+      "The seeded receptacle has mounting_height 16, the switch, 3-way and dimmer 48, the dedicated receptacle 48, the wall sconce 66 and the ice maker box 12; the recessed light and the toilet have none in a database test (test).",
+      "Lights and the fan have discipline lighting and layer lighting; receptacles and switches electrical; the ice maker box, sink, toilet, tub and shower plumbing in a database test (test).",
+      "One company's seeded device items cannot be read or changed by a user of another company in a database test (test)."
+    ],
+    "files": [
+      "supabase/migrations/",
+      "app/src/server/catalog/",
+      "app/src/server/db/",
+      "packages/geometry/src/electrical/device-kinds.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3033": {
+    "spec_ref": "Spec \"Model data > Catalog item\" and decision row \"Spec Q8\" (use the appliance list). Seed the appliances category, in a new migration's seed function (new companies and a backfill), with one item per appliance and the items each creates when placed, stored in the creates column from EZD-3029: dishwasher: circuit, water_supply, drain. Disposal: circuit. Refrigerator: circuit, ice_maker_box. Range (electric) and cooktop (electric): circuit. Range (gas) and cooktop (gas): circuit, gas. Wall oven: circuit. Microwave: circuit. Range hood: circuit. Washer: circuit, water_supply, drain. Dryer (electric): circuit. Dryer (gas): circuit, gas. Water heater (electric): circuit, water_supply. Water heater (gas): gas, water_supply. Each item's electrical data (VA, volts, dedicated) comes from the common loads seed (vault/spec/sections/09s-common-loads-seed.md) and the code rule catalog (vault/spec/code-rules.json, by rule id), never from this ticket's text; where neither gives a value leave it null and list the item in vault/build/assumptions.md. Link the dishwasher, range and refrigerator items to the appliance spaces DW24, RNG30 and REF36 from EZD-3031 so placing the space can find its appliance. Plan symbols: cabinet_box on floor_plan, dedicated_circuit on electrical when it creates a circuit, supply_drain_tag on plumbing when it creates a supply or drain.",
+    "acs": [
+      "After seeding, the dishwasher's creates list is circuit, water_supply, drain; the refrigerator's is circuit, ice_maker_box; the gas range's is circuit, gas; the electric dryer's is circuit; the gas water heater's is gas, water_supply; and each of the 15 items above exists once in a database test (test).",
+      "Every seeded appliance's VA and volts equal the row for that appliance in vault/spec/sections/09s-common-loads-seed.md, read by the test from a fixture copied from that file, and an appliance the seed file does not list has null electrical data (test).",
+      "The dishwasher item has plan symbols cabinet_box for floor_plan, dedicated_circuit for electrical and supply_drain_tag for plumbing; the microwave has none for plumbing in a database test (test).",
+      "Running the seed twice adds no duplicates, and one company's appliance items cannot be read or changed by a user of another company in a database test (test)."
+    ],
+    "files": [
+      "supabase/migrations/",
+      "app/src/server/catalog/",
+      "app/src/server/db/",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3034": {
+    "spec_ref": "Spec \"Model data > Catalog item\" (items it creates) and \"Model data > Device and fixture\" (sourceCabinetId). When an appliance or an appliance space is placed from the catalog (app/src/editor/catalog/catalog-place.ts), read its creates list (EZD-3029, EZD-3033) and add the created items in the same change set, each carrying sourceCabinetId (on devices from EZD-3008; add the same optional attribute to utility_point, packages/geometry/src/schema/utility-point.ts:16): circuit gives a receptacle_dedicated device on the wall behind the appliance at its offset and default height, and, when the project has a panel, a circuit object on that panel in its next free space sized from the item's electrical data (circuitDataSchema needs a panel, packages/geometry/src/schema/electrical.ts:132-149; with no panel the device is created with no circuit, recorded in vault/build/assumptions.md); water_supply and drain give utility points of kind water and drain; gas gives a utility point of kind gas; ice_maker_box gives an ice_maker_box device at its default height. Deleting the appliance removes every object whose sourceCabinetId is its id in the same change set. Moving the appliance along its wall moves its created items by the same amount. A created item the user deletes by hand stays deleted. Put the pure part in packages/geometry/src/cabinets/created-items.ts.",
+    "acs": [
+      "Placing the dishwasher on a wall in a project with a panel adds, in one undo step, one dedicated receptacle, one circuit marked dedicated on the panel, one water utility point and one drain utility point, each with sourceCabinetId equal to the dishwasher's id (test).",
+      "Deleting that dishwasher removes all four created objects in the same step, and undo restores all five (test).",
+      "Placing the refrigerator adds a dedicated receptacle and an ice maker box at 12\" to centre; in a project with no panel, placing the dishwasher adds the receptacle, supply and drain and no circuit (test).",
+      "Moving the dishwasher 24\" along its wall moves its receptacle, supply and drain 24\" the same way; a utility_point with sourceCabinetId parses, and every committed sample of earlier schema versions still parses (test)."
+    ],
+    "files": [
+      "packages/geometry/src/cabinets/created-items.ts",
+      "packages/geometry/src/schema/utility-point.ts",
+      "app/src/editor/catalog/catalog-place.ts",
+      "app/src/editor/edit/edit-changes.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3035": {
+    "spec_ref": "Spec \"Generated views > Layers\": one list of ten layers shared by Plan, Elevation and 3D. Today there are two unrelated lists: the plan's existing, demo, new, rooms, plumbing, mechanical, dimensions (app/src/editor/layers/layer-setting.ts:27-35) and 3D's walls, ceiling, beams, cabinets, fixtures, lighting, demo, scan (app/src/lazy/scene-3d/layers.ts:18-27). Add packages/geometry/src/drawing/model-layers.ts with MODEL_LAYERS = walls, demo, doors_windows, base_cabinets, wall_cabinets, tall_cabinets, electrical, lighting, plumbing, dimensions, in the spec's order, and modelLayerOf(object, objects): a demo-status wall, opening or item is demo; other walls are walls; openings doors_windows; base cabinets, island and peninsula runs, base appliances and counters base_cabinets; wall cabinets wall_cabinets; tall cabinets and appliance spaces tall_cabinets (the spec lists appliance spaces under Tall cabinets; a base appliance is one whose item has a counter, such as DW24); devices by deviceDiscipline (EZD-3009), so receptacles, switches and appliance connections are electrical, lights and fans lighting, ice maker boxes plumbing; fixtures, supplies and drains plumbing; dimension objects dimensions. Object types the spec's table does not name (rooms, text, beams, mechanical, stairs and the rest kept by decision row 2) return null and keep their present rows. Add the ten display names as message keys with the spec's layer names: Walls, Demo, Doors and windows, Base cabinets, Wall cabinets, Tall cabinets, Electrical, Lighting, Plumbing, Dimensions. This ticket adds the list and the lookup only; the panels are EZD-3036, EZD-3042 and EZD-3048.",
+    "acs": [
+      "MODEL_LAYERS has exactly ten ids in the spec's order, and each has a display name equal to the spec's layer name (test).",
+      "On the sample kitchen, modelLayerOf gives demo for the 90\" south wall and walls for the other four, doors_windows for the door and window, base_cabinets for B18, SB36, DB24 and DW24, wall_cabinets for W1830, and tall_cabinets for T2484, RNG30 and REF36 (test).",
+      "A duplex receptacle and a switch are electrical, a recessed light, a wall sconce and a ceiling fan are lighting, an ice maker box, a sink and a drain utility point are plumbing, a dimension is dimensions, and a demo-status receptacle is demo (test).",
+      "A room, a text note and a beam return null (test)."
+    ],
+    "files": [
+      "packages/geometry/src/drawing/model-layers.ts",
+      "packages/geometry/src/drawing/model-layers.test.ts",
+      "packages/geometry/src/index.ts",
+      "app/src/server/messages/catalogs/en.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3036": {
+    "spec_ref": "Spec \"Generated views > Layers\" (working views can show all layers or any combination) and \"UI requirements > Screen layout\" (left panel: layers in Plan). Today the Plan's left panel has Phase eyes and overlay eyes (app/src/editor/layers/LeftPanel.tsx, layer-setting.ts:27-45). Add the ten model layers from EZD-3035 to the Plan's left panel as ten rows, each a real button with its name and an eye, in the spec's order, plus one control that shows all. The eyes are one layer state for the editing session, shared with Elevation and 3D when those tickets land (record in vault/build/assumptions.md that visibility is shared across the three views). A hidden layer's objects are not drawn, not hovered, not picked and not snapped to, using the filter the Phase eyes use (app/src/lib/plan/phase-view.ts:37-45 shownObject; app/src/editor/plan/phase-filter.ts). The existing overlay rows the spec does not name (Rooms, Mechanical, Architect reference) stay as they are. The old Plumbing and Dimensions overlay rows become the Plumbing and Dimensions layers, not second rows. Layer locks stay as built. All eyes start on, except that Demo follows today's default.",
+    "acs": [
+      "The Plan's left panel lists ten layer buttons named Walls, Demo, Doors and windows, Base cabinets, Wall cabinets, Tall cabinets, Electrical, Lighting, Plumbing and Dimensions, each with an accessible name and pressed state, and there is one Plumbing row and one Dimensions row (test).",
+      "Turning off Wall cabinets on the sample kitchen removes the five wall cabinets from the plan's drawing and from hover and pick, and leaves the base cabinets; turning it back on restores them (test).",
+      "Any combination holds: with only Walls and Electrical on, the drawing holds walls and electrical devices and nothing from the other eight layers; the show-all control turns all ten on (test).",
+      "An object on a hidden layer is not a snap target, and the model is not changed by any eye (no save is made) (test)."
+    ],
+    "files": [
+      "app/src/editor/layers/LeftPanel.tsx",
+      "app/src/editor/layers/layer-setting.ts",
+      "app/src/editor/layers/sections/",
+      "app/src/editor/plan/phase-filter.ts",
+      "app/src/lib/plan/phase-view.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3037": {
+    "spec_ref": "Spec \"Generated views > Working plan\" (walls coloured by phase: existing dark gray, new in the accent colour, demo as a dashed red outline) and audit reversal 5 (the plan's Existing and Proposed switch goes; all phases show together). Today a view is Existing or Proposed and decides which statuses draw (app/src/lib/plan/phase-view.ts:6-33; status bar control in app/src/editor/status/PlanStatus.tsx and phase-setting.ts). Change the Plan so existing, new and demo objects all draw at once, told apart by colour (app/src/editor/plan/color.ts): existing dark gray, new in the accent colour, demo as a dashed red outline, using the design tokens the app already has for those. Demo objects are shown or hidden by the Demo layer eye (EZD-3036), no longer by the view. Remove the View switch's effect on what is drawn and remove the Phase eyes that duplicated it. Keep, for now, the status a new object takes (newObjectStatus, phase-view.ts:31-33) on the same stored setting, shown in the status bar as the control for what new work is drawn as; EZD-3038 replaces that control with the original layout step. Sheets are not changed here. Many e2e specs click the Existing/Proposed switch: update them and give the reason in the commit message.",
+    "acs": [
+      "With one existing, one new and one demo wall, the plan draws all three at once: the existing wall in the dark gray token, the new wall in the accent token, and the demo wall as a dashed outline in the red token (test).",
+      "Turning the Demo layer off hides the demo wall and leaves the other two; there is no control that hides New or Existing as a whole (test).",
+      "The status bar no longer has an Existing/Proposed view switch that changes what is drawn; choosing what new work is drawn as still sets the status of the next wall drawn (test).",
+      "A project that stored view 'proposed' opens with all three phases drawn and no error (test)."
+    ],
+    "files": [
+      "app/src/lib/plan/phase-view.ts",
+      "app/src/editor/status/PlanStatus.tsx",
+      "app/src/editor/status/phase-setting.ts",
+      "app/src/editor/plan/color.ts",
+      "app/src/editor/plan/phase-filter.ts",
+      "app/src/editor/layers/LeftPanel.tsx",
+      "app/e2e/"
+    ],
+    "too_big": true,
+    "split": [
+      {
+        "title": "Plan draws existing, new and demo together by colour",
+        "acs": [
+          "With one existing, one new and one demo wall, the plan draws all three at once: existing in the dark gray token, new in the accent token, demo as a dashed outline in the red token (test).",
+          "Turning the Demo layer off hides demo objects only; a project that stored view 'proposed' opens with all three phases drawn (test)."
+        ]
+      },
+      {
+        "title": "Remove the Existing and Proposed view switch and its Phase eyes",
+        "acs": [
+          "The status bar has no view switch that changes what is drawn and the left panel has no Phase eyes; the control for what new work is drawn as still sets the next drawn wall's status (test).",
+          "Every e2e spec that used the view switch passes using the Demo layer or the new-work control instead (test)."
+        ]
+      }
+    ]
+  },
+  "EZD-3038": {
+    "spec_ref": "Decision row 2 (Josh, 2026-12-19): \"We need a clear way to set the original layout, which will be A-1 of the plan set. Then any changes can be made.\" Build that step. Until the original layout is set, everything drawn takes status existing. Setting it freezes a version labelled Original layout through the existing version freeze (public.model_version, supabase/migrations/20261105200002_create_model_version.sql, and the function the Send flow uses to write a checkpoint), and from then on new objects take status new and removing an existing object marks it demo, as Proposed did before EZD-3037. It can be reopened to correct it: while reopened, drawing is existing again, and setting it again freezes a new Original layout version that replaces the earlier one as the project's original (the earlier row is kept as history). Store the state on the project as original_version_id (nullable, references model_version) plus original_reopened boolean, written only through a definer function that checks Edit model, in a new migration. The step lives in the Plan's status bar where EZD-3037 left the new-work control, which this replaces: a button to set the original layout, then a label showing it is set with a Reopen action. Only the name \"Original layout\" is given by Josh; the button, confirm and reopen wording is new, in the style of the Send dialog, and listed in vault/build/assumptions.md. Printing it as sheet A-1 is a sheets ticket.",
+    "acs": [
+      "In a new project, walls drawn before the original layout is set are stored with status existing; after it is set, the next wall drawn is stored with status new, and deleting an existing wall marks it demo (test).",
+      "Setting the original layout writes one model_version row labelled Original layout holding the model as it was, and the project's original_version_id points at it; editing afterwards does not change that row's document in a database test (test).",
+      "Reopening makes the next drawn wall existing again; setting it again writes a second Original layout version, moves original_version_id to it, and keeps the first row in a database test (test).",
+      "A user without Edit model cannot set or reopen it, and a user of one company cannot read or change another company's original_version_id or Original layout version in a database test (test).",
+      "The status bar shows the set button before, and the set state with Reopen after, each a real button with a label; the state survives a reload (test)."
+    ],
+    "files": [
+      "supabase/migrations/",
+      "app/src/server/db/",
+      "app/src/editor/status/PlanStatus.tsx",
+      "app/src/editor/status/phase-setting.ts",
+      "app/src/lib/plan/phase-view.ts",
+      "app/src/server/messages/catalogs/en.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": true,
+    "split": [
+      {
+        "title": "Original layout: stored state, freeze and reopen on the server",
+        "acs": [
+          "Setting the original layout writes one model_version row labelled Original layout and points the project's original_version_id at it; reopening and setting again writes a second row, moves the pointer and keeps the first in a database test (test).",
+          "A user without Edit model cannot set or reopen it, and one company cannot read or change another company's original layout state or version in a database test (test)."
+        ]
+      },
+      {
+        "title": "Original layout: the step in the Plan and the status new work takes",
+        "acs": [
+          "Walls drawn before the original layout is set are stored existing; after it is set the next wall is stored new and deleting an existing wall marks it demo; while reopened the next wall is existing again (test).",
+          "The status bar shows the set button before and the set state with Reopen after, each a real button with a label, and the state survives a reload (test)."
+        ]
+      }
+    ]
+  },
+  "EZD-3039": {
+    "spec_ref": "Spec \"Generated views > Working plan\": wall cabinets draw dashed over base cabinets; tall cabinets and appliance spaces draw with an X. The Plan does not draw cabinets from the model today (no cabinet drawing in app/src/editor/plan or packages/geometry/src/drawing/build.ts; cabinets show only on the cabinet run screen). Add a pure function in packages/geometry/src/drawing/cabinet-plan.ts that turns the hosted cabinets (EZD-3006, EZD-3007) into drawing items in model inches: each cabinet's footprint is its width along the host by its depth out from the wall's inside face (or its position and rotation on an island or peninsula run); base cabinets draw a solid outline; wall cabinets draw a dashed outline, drawn after base cabinets so they show over them; tall cabinets and appliance spaces (group tall or appliance) draw a solid outline with both diagonals. Counters are not drawn here. Add the items to the plan scene (app/src/editor/plan/scene.ts, batches.ts) under the three cabinet layers of EZD-3036, coloured by phase as walls are, and make a cabinet pickable on the plan by its footprint so clicking selects it.",
+    "acs": [
+      "On the sample kitchen the plan drawing holds a solid 18\" x 24\" outline for the first B18 at the north wall's west end, a dashed 18\" x 12\" outline for the W1830 over it drawn later in the list, and outlines with two diagonals for T2484, RNG30, DW24 and REF36 (test).",
+      "The island's three cabinets draw as three solid outlines side by side, 72\" x 24\" in total, at the run's position and rotation (test).",
+      "Turning off the Wall cabinets layer removes only the dashed outlines; turning off Tall cabinets removes only the outlines with an X (test).",
+      "Clicking inside a base cabinet's footprint on the plan selects that cabinet, and a demo-status cabinet draws in the demo style (test)."
+    ],
+    "files": [
+      "packages/geometry/src/drawing/cabinet-plan.ts",
+      "packages/geometry/src/drawing/cabinet-plan.test.ts",
+      "app/src/editor/plan/scene.ts",
+      "app/src/editor/plan/batches.ts",
+      "app/src/editor/plan/hover.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3040": {
+    "spec_ref": "Spec \"Generated views > Layers\" and \"Input and editing > Tools by view\"; audit reversal 5 (modes become layers). Today electrical work happens in a separate Electrical mode entered from the rail (app/src/editor/tools/tool-defs.ts:222-231 ELECTRICAL_RAIL_TOOL; app/src/editor/features/electrical.tsx; device toolbar in app/src/editor/electrical/DeviceToolbar.tsx and device-toolbar.ts). Bring the device tools onto the Plan: devices draw on the Plan whenever their layer (Electrical or Lighting, by EZD-3035) is on, at their plan point from EZD-3013, with the same symbols; and the device placing tools (receptacles, switches, lights and fans, low voltage) are chosen from the Plan's rail and tool options without entering a mode. E opens the electrical device tools on the Plan. Picking a device tool turns its layer on if it was off. The parts of the Electrical screen the spec does not replace stay where they are and stay reachable (decision row 2): panel, circuits, load calc, panel schedule, switch legs. Placing on the Plan uses the existing click behaviour; hosted placement rules arrive with EZD-3061 and the elevation tickets.",
+    "acs": [
+      "With the Electrical and Lighting layers on, the Plan (not in Electrical mode) draws every receptacle, switch, light and fan of the level at its plan point; turning Electrical off hides receptacles and switches and leaves lights (test).",
+      "From the Plan, choosing the receptacle tool and clicking places a receptacle without entering Electrical mode, as one undo step; pressing E on the Plan opens the electrical device tools (test).",
+      "Choosing a light tool while the Lighting layer is off turns the layer on (test).",
+      "The panel schedule, load calc and circuit tools still open from where they did, and a device placed from the Plan appears there (test)."
+    ],
+    "files": [
+      "app/src/editor/features/electrical.tsx",
+      "app/src/editor/electrical/DeviceToolbar.tsx",
+      "app/src/editor/electrical/device-toolbar.ts",
+      "app/src/editor/tools/tool-defs.ts",
+      "app/src/editor/tools/rail-mode.ts",
+      "app/src/editor/plan/scene.ts"
+    ],
+    "too_big": true,
+    "split": [
+      {
+        "title": "Devices draw on the Plan under the Electrical and Lighting layers",
+        "acs": [
+          "With the Electrical and Lighting layers on, the Plan outside Electrical mode draws every receptacle, switch, light and fan at its plan point; turning Electrical off hides receptacles and switches and leaves lights (test).",
+          "A device on the Plan can be selected by clicking it, and a hidden layer's devices cannot be picked (test)."
+        ]
+      },
+      {
+        "title": "Device tools on the Plan rail",
+        "acs": [
+          "From the Plan, choosing the receptacle tool and clicking places a receptacle without entering Electrical mode, as one undo step; E opens the electrical device tools (test).",
+          "Choosing a light tool while the Lighting layer is off turns it on; the panel schedule, load calc and circuit tools still open from where they did (test)."
+        ]
+      }
+    ]
+  },
+  "EZD-3041": {
+    "spec_ref": "Spec \"Generated views > Layers\": the Plumbing layer holds fixtures, supplies and drains, and ice maker boxes. Today the plan's Plumbing eye covers only water and drain utility points (app/src/editor/layers/layer-setting.ts:23-45; PLUMBING_LOCATION_TYPE; app/src/lib/plan/phase-view.ts:38-40 \"kind puts a water or drain utility point in Plumbing\"), and plumbing fixtures draw with the phase layers. Using modelLayerOf (EZD-3035) and the Plumbing row from EZD-3036, put on the Plumbing layer: fixture objects of plumbing kinds (sink, toilet, tub, shower and the other plumbing kinds in FIXTURE_KINDS, packages/geometry/src/schema/fixture.ts:22-43; appliances such as the range stay off it), supply and drain points (utility points of kind water and drain), and ice_maker_box devices, drawn with their symbols from EZD-3030. Hiding the layer hides them and stops hover, pick and snap on them. Plumbing fixtures are placed with the existing Fixtures tool on the Plan; choosing it turns the Plumbing layer on.",
+    "acs": [
+      "With the Plumbing layer on, the Plan draws a sink, a toilet, a water supply point, a drain point and an ice maker box; with it off none of the five is drawn, hovered or picked, and walls and cabinets are unchanged (test).",
+      "A range and a microwave are not hidden by the Plumbing layer; an electric utility point is not on the Plumbing layer (test).",
+      "Choosing the Fixtures tool with the Plumbing layer off turns the layer on, and a placed toilet appears at once (test)."
+    ],
+    "files": [
+      "app/src/editor/layers/layer-setting.ts",
+      "app/src/editor/plan/phase-filter.ts",
+      "app/src/editor/plan/scene.ts",
+      "packages/geometry/src/drawing/model-layers.ts",
+      "app/src/editor/tools/fixture-tool.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3042": {
+    "spec_ref": "Spec \"Generated views > Layers\" and \"Generated views > 3D view\". The 3D view's layer list today is walls, ceiling, beams, cabinets, fixtures, lighting, demo, scan (app/src/lazy/scene-3d/layers.ts:9-27; panel app/src/lazy/scene-3d/Layers3d.tsx), unrelated to the Plan's. Replace the model part of it with the ten layers of EZD-3035 in the same order and names, driven by modelLayerOf, so each 3D mesh belongs to the layer its object has on the Plan: cabinets split into Base, Wall and Tall; fixtures and lighting split into Electrical, Lighting and Plumbing; Doors and windows and Dimensions get rows. Ceiling, Beams and Scan mesh are not model layers in the spec and stay as extra rows below the ten (decision row 2). Demo stays hidden by default in 3D (the spec: 3D shows the proposed condition). The opacity step control keeps working per row. Use the same session layer state as the Plan when EZD-3036 is merged; this ticket depends only on EZD-3035, so read the state through one small store both panels can share.",
+    "acs": [
+      "The 3D layer panel lists the ten layers with the spec's names in the spec's order, then Ceiling, Beams and, when the project has a scan, Scan mesh; each row is a button with a label (test).",
+      "On the sample kitchen in 3D, turning off Wall cabinets hides the five wall cabinet meshes and leaves base and tall cabinets; turning off Doors and windows hides the door and window meshes (test).",
+      "Demo is off when 3D first opens and the 90\" demo wall is not drawn; turning Demo on draws it (test).",
+      "A hidden layer's meshes cannot be picked by a click in 3D (test)."
+    ],
+    "files": [
+      "app/src/lazy/scene-3d/layers.ts",
+      "app/src/lazy/scene-3d/Layers3d.tsx",
+      "app/src/lazy/scene-3d/scene.ts",
+      "app/src/lazy/scene-3d/pick-3d.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3043": {
+    "spec_ref": "Spec \"Generated views > Elevations\" (one per wall face, viewed from inside the room; a wall picker and previous and next buttons switch walls) and \"UI requirements > Screen layout\". No Elevation view exists; only the cabinet run elevation and sheet elevations do. Add an Elevation screen as an editor feature that covers the plan the way 3D and Sheets do (app/src/editor/features/types.ts:91-100; app/src/editor/features/scene-3d.tsx as the pattern), loaded as its own lazy part under app/src/lazy/elevation-view with a download budget (CLAUDE.md rule 11). It opens with ?view=elevation (extend initialView, types.ts:52) and by a call other tickets use, openElevation(wallId, side); the header tab is EZD-3068. Add elevationFaces(objects, level) in packages/geometry/src/elevations/faces.ts: every wall face that bounds a room, one per inside face (a wall between two rooms gives two), ordered by wall number then side. The screen shows a picker listing the faces, previous and next buttons that step through the list and wrap at the ends, and a canvas (SVG) that draws the chosen face's frame using EZD-3016's orientation: for now the wall's outline at inside length by height. Openings, cabinets, devices and dimensions are EZD-3044 to EZD-3047. Picker labels use the wall's number; the label format and the empty state text (a project with no walls) are new wording listed in vault/build/assumptions.md.",
+    "acs": [
+      "elevationFaces on the sample kitchen returns five faces (north, east, west and the two south walls), each facing the room; a wall between two rooms returns two (test).",
+      "Opening ?view=elevation on the sample kitchen shows the picker with five entries and the first face drawn as a rectangle as wide as that wall's inside length (145 1/2\" for the north wall) and 96\" high (test).",
+      "Next steps to the following face and wraps from the last to the first; Previous does the reverse; choosing a face in the picker shows it; the picker and both buttons are real buttons with labels and can be worked by keyboard (test).",
+      "The Elevation screen's code is not in the editor's first load, and the route's download budget is met without raising any budget (test).",
+      "A project with no walls shows the empty state and no error (test)."
+    ],
+    "files": [
+      "app/src/editor/features/elevation.tsx",
+      "app/src/lazy/elevation-view/",
+      "packages/geometry/src/elevations/faces.ts",
+      "app/src/editor/features/types.ts",
+      "app/src/editor/features/index.generated.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3044": {
+    "spec_ref": "Spec \"Generated views > Elevations\": the wall outline, floor line, openings, and a ceiling outline that follows the ceiling type (soffits, trays and vaults show at their heights). Add wallFaceElevation(objects, wallId, side) in packages/geometry/src/elevations/face-elevation.ts returning a drawing list in elevation inches (x left to right by EZD-3016, y up from the floor): the wall outline (inside length by the wall's height, with the top following wallTopProfile in packages/geometry/src/ceiling/wall-top.ts where the wall is cut to a slope), a floor line at y 0 extended past both ends, each opening on the wall as a rectangle from its sill to sill + height at its mirrored offset (doors from 0), with the door or window drawn as the sheet elevations draw them (packages/geometry/src/elevations/wall-elevation.ts), and the ceiling outline from roomCeilingRecord (EZD-3010) for the room this face bounds: a flat line at the ceiling height, each soffit that touches this wall as a dropped rectangle at its underside height, a tray as its stepped outline, a vault as the sloped line between its low and high heights. Demo openings draw in the demo style. The Elevation screen (EZD-3043) draws this list.",
+    "acs": [
+      "The sample kitchen's west elevation holds a wall outline 169 1/2\" x 96\", a floor line at 0 and a door rectangle 32\" wide from 0 to 80\"; the north elevation holds a window rectangle 36\" wide from 44\" to 86\" centred at x 108 (test).",
+      "For a room with a soffit 12\" down along the wall, the elevation's ceiling outline drops to 84\" across the soffit's width and is at 96\" elsewhere (test).",
+      "For a vaulted room, the elevation of a gable-end wall shows the ceiling line rising from the low height to the ridge height and back; for a tray ceiling it shows the step at the tray's inset (test).",
+      "A cased opening draws as a rectangle with no door leaf; an opening on a mirrored face is at inside length minus its offset (test)."
+    ],
+    "files": [
+      "packages/geometry/src/elevations/face-elevation.ts",
+      "packages/geometry/src/elevations/face-elevation.test.ts",
+      "packages/geometry/src/elevations/index.ts",
+      "app/src/lazy/elevation-view/"
+    ],
+    "too_big": false
+  },
+  "EZD-3045": {
+    "spec_ref": "Spec \"Generated views > Elevations\": cabinets with doors, drawers and toe kick, and counters. Add the cabinets of a wall face to the elevation drawing: a function in packages/geometry/src/elevations/face-cabinets.ts takes the hosted cabinets on the face (EZD-3006), their heights from EZD-3017 and the face's orientation, and returns drawing items: each cabinet's box at its mirrored offset, from its bottom to its top; door and drawer faces from the box's faceLayout using cabinetFaces (packages/geometry/src/cabinets/elevation.ts:119); a toe kick 4\" high under base and tall cabinets; and the counter as a 1 1/2\" slab over each stretch of counter-bearing cabinets. Appliance spaces draw as an outlined box with their code. Draw them in the Elevation screen under the three cabinet layers. Demo cabinets draw in the demo style.",
+    "acs": [
+      "In the sample kitchen's north elevation, the first B18 is a box from x 0 to 18 and y 0 to 34 1/2\" with a 4\" toe kick, the counter is a slab from 34 1/2\" to 36\" over x 0 to 18 and x 48 to 144 with none over RNG30, and each W1830 runs from 54\" to 84\" (test).",
+      "In the east elevation, REF36 has W3615 over it from 69\" to 84\", and T2484 runs from 0 to 84\" (test).",
+      "A drawer base (DB) draws drawer faces and a door base draws door faces, as cabinetFaces gives them for the box's face layout (test).",
+      "With the north wall's base height set to 36, every base box in the north elevation tops out at 36\" and the counter at 37 1/2\" (test)."
+    ],
+    "files": [
+      "packages/geometry/src/elevations/face-cabinets.ts",
+      "packages/geometry/src/elevations/face-cabinets.test.ts",
+      "packages/geometry/src/cabinets/elevation.ts",
+      "app/src/lazy/elevation-view/"
+    ],
+    "too_big": false
+  },
+  "EZD-3046": {
+    "spec_ref": "Spec \"Generated views > Elevations\" (devices at true height) and behavior test 6 (the west wall's switch and receptacle at the same offset show at true positions in the elevation). Add the devices of a wall face to the elevation drawing: a function in packages/geometry/src/elevations/face-devices.ts takes the devices whose host is this wall and side (EZD-3008) and returns, for each, its elevation symbol from EZD-3030 (through the device kind's symbol id) centred at x = the mirrored offset and y = its stored height to centre. No offsetting of stacked symbols happens in an elevation. Draw them in the Elevation screen under the Electrical, Lighting and Plumbing layers by deviceDiscipline (EZD-3009). Wall-hosted plumbing fixtures that already carry a height (shower head and handle, packages/geometry/src/schema/fixture.ts:46-51) draw at theirs. A demo device draws in the demo style.",
+    "acs": [
+      "A receptacle hosted on a wall face at offset 30 and height 16 draws its symbol centred at (30, 16) on an unmirrored face and at (inside length - 30, 16) on a mirrored face (test).",
+      "A switch at height 48 and a receptacle at height 16 at the same offset on the sample kitchen's west wall draw at the same x, at y 48 and y 16, with no leader and no shift (test).",
+      "A wall sconce at 66\" and an ice maker box at 12\" draw with their own symbols at those heights; a ceiling light and a floor receptacle in the room are not in any wall's elevation (test)."
+    ],
+    "files": [
+      "packages/geometry/src/elevations/face-devices.ts",
+      "packages/geometry/src/elevations/face-devices.test.ts",
+      "app/src/lazy/elevation-view/"
+    ],
+    "too_big": false
+  },
+  "EZD-3047": {
+    "spec_ref": "Spec \"Generated views > Elevations\", Dimensions list: wall height; base cabinet height and counter height; wall cabinet height and top; height to centre of each device; overall inside length. Add elevationDimensions(objects, wallId, side) in packages/geometry/src/elevations/face-dimensions.ts returning dimension items (two points and a text) for the elevation drawing, with text formatted by the existing length formatter (packages/geometry/src/length.ts) in feet and inches to 1/8\". Place the wall height at one side of the wall, the cabinet heights beside the cabinets, each device's height from the floor to its centre beside the device, and the overall inside length under the floor line. Where several devices share one height, each still gets its own dimension. Draw them in the Elevation screen under the Dimensions layer, so turning that layer off hides them. The exact side and spacing of each dimension line is the builder's choice within the existing dimension style (packages/geometry/src/dimensions).",
+    "acs": [
+      "The sample kitchen's north elevation has a wall height dimension of 96\", an overall inside length of 145 1/2\", a base cabinet height of 34 1/2\", a counter height of 36\", a wall cabinet height of 30\" and a wall cabinet top of 84\", each with its text written by the existing length formatter in feet and inches (test).",
+      "A receptacle at 42\" to centre and a switch at 48\" on one face give two device dimensions, each running from the floor line to the device's centre, measuring 42\" and 48\" (test).",
+      "A face with no cabinets and no devices has only the wall height and the overall inside length (test).",
+      "Turning off the Dimensions layer removes every dimension from the elevation drawing and leaves the rest (test)."
+    ],
+    "files": [
+      "packages/geometry/src/elevations/face-dimensions.ts",
+      "packages/geometry/src/elevations/face-dimensions.test.ts",
+      "app/src/lazy/elevation-view/"
+    ],
+    "too_big": false
+  },
+  "EZD-3048": {
+    "spec_ref": "Spec \"UI requirements > Screen layout\": the left panel shows walls and layers in Elevation. Add the Elevation screen's left panel (EZD-3043): a Walls section listing every face from elevationFaces, the current one marked, where choosing a row shows that face (the same list as the picker, kept in step with it and with previous and next); and a Layers section with the ten layers of EZD-3035 as buttons with eyes, using the same session layer state as the Plan's panel. A hidden layer's items are not drawn and cannot be picked in the elevation. The Walls layer hides the wall outline's fill but the outline and floor line always stay, so the view is never blank; record that in vault/build/assumptions.md. On a phone the panel stacks below the canvas, as the spec's Behavior section says.",
+    "acs": [
+      "The Elevation left panel lists the sample kitchen's five faces and the ten layers; choosing the third wall row shows that face, marks it current, and the picker shows the same face (test).",
+      "Turning off Electrical in the Elevation panel hides receptacles and switches in the elevation and leaves lights and cabinets; the same layer then shows as off in the Plan's panel (test).",
+      "Turning off Base cabinets and Wall cabinets hides those cabinets and their counters in the elevation, while the wall outline and floor line stay (test).",
+      "Every wall row and layer row is a button with an accessible name and a visible focus ring, reachable by keyboard; at a phone width the panel is below the canvas (test)."
+    ],
+    "files": [
+      "app/src/lazy/elevation-view/",
+      "app/src/editor/layers/layer-setting.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3049": {
+    "spec_ref": "Spec \"Input and editing > Placement behavior\" (device in elevation: clicking the wall places the item at the click's offset and its default height, not the click's height) and \"Tools by view\" (Elevation: Electrical), with behavior tests 4 and 5. Add an Electrical tool to the Elevation screen's tool rail with the wall device kinds (receptacle, GFCI, dedicated receptacle, switch, 3-way, dimmer). A click on the wall face turns the click's x back into the wall's offset (undoing EZD-3016's mirroring), ignores the click's y, and creates a device hosted on that wall and side at that offset, with height and kind from receptaclePlacement (EZD-3023) for receptacles and defaultMountingHeight (EZD-3022) for the others. The device appears at once in the elevation, the Plan and 3D. Each placement is one undo step. When the over-counter rule changed the result, show its message in the editor's short notice. A click outside the wall's inside length places nothing. E selects the tool, Esc leaves it. Requires Edit model and the edit lock, as plan tools do.",
+    "acs": [
+      "In the sample kitchen's north elevation, clicking with the receptacle tool over the first B18's counter, at any height, creates a GFCI receptacle at that offset and 42\" to centre, and the notice reads: Over the counter: set to 42\" and changed to GFCI (behavior test 4) (test).",
+      "In the west elevation, clicking away from counters at a click height of 60\" creates a duplex receptacle at 16\" to centre with no notice (behavior test 5) (test).",
+      "On a mirrored face, a click at elevation x 30 on a wall with inside length 120\" stores offset 90; a switch placed there stores height 48 (test).",
+      "Each placement is one undo step, the new device shows on the Plan at the matching point, and a viewer without Edit model has no Electrical tool (test)."
+    ],
+    "files": [
+      "app/src/lazy/elevation-view/",
+      "app/src/editor/features/elevation.tsx",
+      "packages/geometry/src/elevations/orientation.ts",
+      "packages/geometry/src/electrical/mounting.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3050": {
+    "spec_ref": "Spec \"Input and editing > Tools by view\": Elevation has Wall lights and Plumbing tools beside Electrical. Add both to the Elevation tool rail, placing the same way as EZD-3049 (the click gives the offset; the height is the type's default, not the click's). Wall lights places a wall_sconce at mounting_wall_sconce (66\" by default). Plumbing places the wall-hosted plumbing types: an ice_maker_box at mounting_ice_maker_box (12\" by default), and the wall fixtures that already exist with set heights, shower head and shower handle (WALL_FIXTURE_HEIGHTS_IN, packages/geometry/src/schema/fixture.ts:46-51, placed through app/src/editor/edit/wall-fixture-edit.ts). Floor-standing plumbing fixtures (sink, toilet, tub) are placed on the Plan, not here. L selects Wall lights in the Elevation view; the Plumbing tool has no key in the spec. Placing with a layer off turns that layer on.",
+    "acs": [
+      "In an elevation, clicking with Wall lights at any height creates a wall_sconce hosted on that wall at the click's offset and 66\" to centre, as one undo step; with the project's mounting_wall_sconce set to 60 it lands at 60\" (test).",
+      "Clicking with Plumbing and Ice maker box chosen creates an ice_maker_box at the click's offset and 12\" to centre, and it draws on the Plumbing layer in the elevation and on the Plan (test).",
+      "Clicking with Plumbing and Shower head chosen creates a shower head on that wall at its height from WALL_FIXTURE_HEIGHTS_IN (test).",
+      "Placing a sconce while the Lighting layer is off turns the layer on, and pressing L in the Elevation view selects Wall lights (test)."
+    ],
+    "files": [
+      "app/src/lazy/elevation-view/",
+      "app/src/editor/features/elevation.tsx",
+      "app/src/editor/edit/wall-fixture-edit.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3051": {
+    "spec_ref": "Spec \"Input and editing > Placement behavior\" (a device is then dragged to adjust offset and height in 1\" steps) and \"Input and editing > Editing\" (clicking selects; dragging moves devices on the wall face; a drag is one undo step). In the Elevation screen add Select: clicking a device selects it and opens the inspector for it (the existing inspector panel); clicking empty wall clears the selection. Dragging a selected device moves it on the wall face: its offset and height follow the pointer, each rounded to the nearest 1\", and stay inside the face (offset from 0 to the wall's inside length, height above 0 and below the wall's height). The model changes once, when the drag ends, so undo restores the starting place in one step; during the drag the elevation shows the device moving. Dragging does not re-run the over-counter rule (the spec: the rule runs at placement). V selects the tool; Delete removes the selected device; Esc cancels a drag in progress and puts the device back.",
+    "acs": [
+      "Dragging a receptacle from (offset 30, height 16) by 5.4\" along the wall and 26.6\" up stores offset 35 and height 43, and the Plan shows it at the new offset (test).",
+      "One undo after the drag restores offset 30 and height 16 in a single step (test).",
+      "A drag past the wall's end stops at the wall's inside length, and a drag below the floor stops at 1\"; Esc during a drag leaves the model unchanged (test).",
+      "Clicking a device selects it and shows its fields in the inspector; Delete removes it as one undo step; a receptacle dragged from over a counter to bare wall keeps its GFCI kind and its dragged height (test)."
+    ],
+    "files": [
+      "app/src/lazy/elevation-view/",
+      "app/src/editor/features/elevation.tsx",
+      "app/src/editor/edit/edit-controller.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3052": {
+    "spec_ref": "Spec \"Input and editing > Tools by view\" (Elevation: Cabinet) and \"Placement behavior\" (pick from the catalog, then add to that wall's run). Add a Cabinet tool to the Elevation tool rail. The tool's options list the standard cabinet configurations from the catalog (EZD-3031; reuse the library list in app/src/editor/cabinets/cabinet-library.ts). With one chosen, a click on the wall face gives the offset (un-mirrored as in EZD-3049) and placeCabinetOnWall (EZD-3020) decides the final place; the cabinet is created with cabinetFromCatalog, hosted on this wall and side. Its height is not taken from the click: a base cabinet sits on the floor at the wall's base height, a wall cabinet hangs from the wall's wall-cabinet top, a tall cabinet stands on the floor. While the pointer moves, a preview shows where it will land. A refusal shows EZD-3020's message and places nothing. C selects the tool. One undo step per cabinet.",
+    "acs": [
+      "In the elevation of an empty, unmirrored 120\" wall, choosing B24 and clicking at x 60 creates a base cabinet hosted on that wall at offset 48 (60 - 12), drawn from 0 to 34 1/2\" high (test).",
+      "Choosing W1830 and clicking low on the wall still creates the cabinet with its top at 84\" and bottom at 54\" (test).",
+      "In the north elevation, choosing B24 and clicking anywhere is refused with the no-room message and adds nothing; choosing W1830 and clicking over RNG30 places a wall cabinet there (test).",
+      "A second B24 clicked within 8\" of the first one's edge lands touching it; each placement is one undo step and shows on the Plan (test)."
+    ],
+    "files": [
+      "app/src/lazy/elevation-view/",
+      "app/src/editor/features/elevation.tsx",
+      "app/src/editor/cabinets/cabinet-library.ts",
+      "packages/geometry/src/cabinets/placement.ts"
+    ],
+    "too_big": false
+  },
+  "EZD-3053": {
+    "spec_ref": "Decision row \"Spec Q9\" (Josh: islands and peninsulas should have elevations for each side): every side of an island or peninsula run gets its own elevation, viewed from outside the run facing that side, listed in the Elevation picker with the wall faces; a peninsula's attached end has none. Add runSideFaces(objects, level) in packages/geometry/src/elevations/faces.ts: for each run of kind island or peninsula (EZD-3007) its sides front, back, left and right, less the peninsula side that meets attachedWallId, listed after the wall faces. Add runSideElevation(objects, runId, side) returning a drawing list: a floor line; the cabinets seen from that side, left to right for the viewer, at the run's baseHeight with toe kick and the counter slab including the run's overhang on the sides it shows; the front shows door and drawer faces, the back and the ends show plain panels. Width is the run's length for front and back and its depth for the ends, plus overhangs. Dimensions: base height, counter height and overall length. The picker label for a run side is new wording, listed in vault/build/assumptions.md. (The cabinet elevations sheet is a sheets ticket.)",
+    "acs": [
+      "The sample kitchen's island gives four side elevations: front and back 72\" wide showing B24, DB24, B24 (in reverse order on the back), and two ends 24\" wide, each with base boxes to 34 1/2\" and the counter top at 36\" (test).",
+      "A peninsula attached to a wall at its left end gives three elevations (front, back, right) and none for the attached end (test).",
+      "With overhang back 12 on the island, the end elevations show the counter slab 36\" wide (24 + 12) and the back elevation shows the counter in front of the panels (test).",
+      "The Elevation picker lists the five wall faces and then the island's four sides, and Next steps through all nine (test)."
+    ],
+    "files": [
+      "packages/geometry/src/elevations/faces.ts",
+      "packages/geometry/src/elevations/run-side-elevation.ts",
+      "packages/geometry/src/elevations/run-side-elevation.test.ts",
+      "app/src/lazy/elevation-view/",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3054": {
+    "spec_ref": "Decision row \"Spec Q9\": devices are placed on an island or peninsula side in its elevation the same way as on a wall; the device's host is the run and the side. In a run side's elevation (EZD-3053), the Electrical tool (EZD-3049) places a device with host { kind: 'run_side', runId, side } (EZD-3008), offset measured along that side from the viewer's left end of the cabinets, and height to centre. The default height for these receptacles is still open (Josh to check): until he answers, use the receptacle default from the project's mounting defaults (16\") and list it in vault/build/assumptions.md as an open item for Josh. The over-counter rule does not apply on a run side (the device is on the cabinet side, below the counter). The device draws in that side's elevation at its true height (as EZD-3046 does for walls) and on the Plan at the point on that side of the run's footprint (devicePlanPoint, EZD-3013). Moving or rotating the run carries the device with it. Select and drag (EZD-3051), when merged, work the same on a run side; this ticket does not depend on it.",
+    "acs": [
+      "In the island's front elevation on the sample kitchen, clicking with the receptacle tool at x 36 creates a duplex receptacle hosted on that run and side at offset 36 and 16\" to centre, with no over-counter notice, as one undo step (test).",
+      "That receptacle draws in the front elevation at (36, 16), is absent from the island's other three elevations, and shows on the Plan on the island's front edge at the matching point (test).",
+      "Moving the island run 24\" on the plan moves the receptacle's plan point 24\" with no change to the device's stored offset or height; deleting the run deletes the device in the same step (test).",
+      "A click on a peninsula's attached end is not possible (it has no elevation), and a device with a run_side host naming that side is refused by the placement function (test)."
+    ],
+    "files": [
+      "app/src/lazy/elevation-view/",
+      "packages/geometry/src/elevations/run-side-elevation.ts",
+      "packages/geometry/src/electrical/device-place.ts",
+      "packages/geometry/src/electrical/mounting.ts",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3055": {
+    "spec_ref": "Spec \"UI requirements > Behavior\": one click from any selected item to its elevation; and \"Inspector fields\" (Wall: open elevation). Add an Open elevation button to the inspector (app/src/editor/inspector/InspectorPanel.tsx and the kinds under app/src/editor/inspector/kinds) for a selected wall, opening, wall-hosted cabinet, wall-hosted device, island or peninsula cabinet, and run-side device. One click calls openElevation (EZD-3043) and shows the Elevation screen on the right face: for a wall with one inside face, that face; for a wall between two rooms, the face of the side the item is hosted on, or for the wall itself and its openings the 'left' face first; for an island or peninsula cabinet the run's front side when EZD-3053 is merged, else the button is not shown for it. The item stays selected in the elevation. Items with no elevation (floor and ceiling devices, rooms, dimensions) show no button. The button works from the Plan and from 3D. The label \"Open elevation\" is the spec's inspector field name; list it in vault/build/assumptions.md as wording for Josh to confirm.",
+    "acs": [
+      "With the sample kitchen's north wall selected on the Plan, one click on Open elevation shows the Elevation screen on the north wall's face (test).",
+      "With the window selected, or a north-wall cabinet, or a receptacle hosted on the north wall, one click shows the north elevation with that item still selected (test).",
+      "A cabinet hosted on the 'right' face of a wall between two rooms opens that wall's right face, not its left (test).",
+      "A selected ceiling light, floor receptacle or room shows no Open elevation button; the button is a real button with a label and works from 3D as well (test)."
+    ],
+    "files": [
+      "app/src/editor/inspector/InspectorPanel.tsx",
+      "app/src/editor/inspector/kinds/WallPanel.tsx",
+      "app/src/editor/inspector/kinds/OpeningPanel.tsx",
+      "app/src/editor/inspector/kinds/DevicePanel.tsx",
+      "app/src/editor/features/elevation.tsx",
+      "vault/build/assumptions.md"
+    ],
+    "too_big": false
+  },
+  "EZD-3056": {
+    "spec_ref": "Spec \"UI requirements > Behavior\" (touch: tap to select, drag to move, pinch to zoom; on a phone the panels stack below the canvas) and \"UI requirements > Accessibility\" (every tool and toggle is a real button with a label and a visible focus ring; text contrast at least 4.5:1; every action has a keyboard path), applied to the Elevation screen built in EZD-3043 to EZD-3051. Touch: a tap selects a device, a touch drag on a selected device moves it in 1\" steps as the mouse drag does, a two-finger pinch zooms the elevation about the pinch centre and a one-finger drag on empty wall pans. Keyboard: Tab reaches the picker, previous and next, every tool and every layer toggle; with a device selected, the arrow keys move it 1\" along the wall or in height per press (each press one undo step), Delete removes it; with a placing tool on and the wall focused, arrow keys move a placing cursor in 1\" steps and Enter places at it, so placing has a keyboard path; Esc leaves the tool. Zoom has buttons as on the Plan (app/src/editor/plan/ZoomStack.tsx).",
+    "acs": [
+      "On a touch device profile, a tap on a device selects it, a touch drag moves it and stores whole-inch offset and height as one undo step, and a pinch changes the zoom while the point under the pinch centre stays put (test).",
+      "With a device selected, Arrow Right adds 1\" to its elevation x (the stored offset changes by 1\" the right way on a mirrored face), Arrow Up adds 1\" to its height, and each press is one undo step (test).",
+      "With the receptacle tool on, moving the placing cursor with arrow keys and pressing Enter places a receptacle at the cursor's offset and its default height, without a pointer (test).",
+      "Every tool, toggle, picker and step control on the Elevation screen is a button element with an accessible name and a visible focus ring, the automated accessibility scan of the screen reports no contrast failure below 4.5:1, and at a phone width the panels are below the canvas (test)."
+    ],
+    "files": [
+      "app/src/lazy/elevation-view/",
+      "app/src/editor/features/elevation.tsx",
+      "app/e2e/accessibility.spec.ts",
+      "app/e2e/"
+    ],
+    "too_big": false
+  }
+}
