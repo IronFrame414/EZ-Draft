@@ -132,7 +132,7 @@ describe('EZD-007d request gate', () => {
     // (i) matcher
     // EZD-346 E1 (Decided "Matcher"): the matcher gains the /api entry.
     expect(config.matcher).toEqual([
-      '/((?!_next/static|_next/image|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|css|map|woff2?|txt|webmanifest|json|wasm)$).*)',
+      '/((?!_next/static|_next/image|(?:icons|app-icons|fonts|draco|licenses)/.+\\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|css|map|woff2?|txt|webmanifest|json|wasm)$|(?:favicon\\.ico|icon\\.png|apple-icon\\.png|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|sw\\.js)$).*)',
       '/api/:path*',
       '/dev/:path*',
       '/((?:d|%64)(?:e|%65)(?:v|%76)(?:/.*)?)',
@@ -542,7 +542,7 @@ describe('EZD-346 same-origin writes', () => {
 
   it('S11 matcher', async () => {
     expect(config.matcher).toEqual([
-      '/((?!_next/static|_next/image|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|css|map|woff2?|txt|webmanifest|json|wasm)$).*)',
+      '/((?!_next/static|_next/image|(?:icons|app-icons|fonts|draco|licenses)/.+\\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|css|map|woff2?|txt|webmanifest|json|wasm)$|(?:favicon\\.ico|icon\\.png|apple-icon\\.png|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|sw\\.js)$).*)',
       '/api/:path*',
       '/dev/:path*',
       '/((?:d|%64)(?:e|%65)(?:v|%76)(?:/.*)?)',
@@ -618,9 +618,7 @@ describe('EZD-346 every write route is checked', () => {
     );
     // EZD-1711: every exception path (the tunnel and the Stripe webhook) is left out.
     expect(out).toEqual(
-      routes
-        .filter((r) => !exceptionPaths().includes(r.url))
-        .map((r) => `${r.method} ${r.file}`),
+      routes.filter((r) => !exceptionPaths().includes(r.url)).map((r) => `${r.method} ${r.file}`),
     );
     expect(out.length).toBeGreaterThanOrEqual(18);
   });
@@ -794,7 +792,8 @@ describe('EZD-1931 dev pages gate', () => {
     // Static files stay outside the proxy.
     expect(matches('http://localhost:3000/icons/sprite.svg')).toBe(false);
     expect(matches('http://localhost:3000/icons/my%20sprite.svg')).toBe(false);
-    expect(matches('http://localhost:3000/devices.json')).toBe(false);
+    // EZD-2166 (X20): a dotted root path that is not a named static file is gated.
+    expect(matches('http://localhost:3000/devices.json')).toBe(true);
   });
 });
 
@@ -876,7 +875,9 @@ describe('EZD-2022 the matcher skips only static file endings', () => {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
     const files = readdirSync(root, { recursive: true, withFileTypes: true })
       .filter((d) => d.isFile())
-      .map((d) => '/' + path.relative(root, path.join(d.parentPath, d.name)).split(path.sep).join('/'));
+      .map(
+        (d) => '/' + path.relative(root, path.join(d.parentPath, d.name)).split(path.sep).join('/'),
+      );
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) expect(matches(`http://localhost:3000${encodeURI(f)}`), f).toBe(false);
   });
@@ -909,7 +910,10 @@ describe('EZD-1711 billing in the request gate', () => {
       }),
     );
 
-  const GRACE = { data: { applies: true, mode: 'grace', status: 'unpaid', days_left: 9 }, error: null };
+  const GRACE = {
+    data: { applies: true, mode: 'grace', status: 'unpaid', days_left: 9 },
+    error: null,
+  };
   const LOCKED = { data: { applies: true, mode: 'locked', status: 'unpaid' }, error: null };
   const PROJECT = '/projects/00000000-0000-4000-8000-000000000000';
 
@@ -1065,7 +1069,8 @@ describe('EZD-2107 script policy with a per-request nonce', () => {
     h.make = null;
   });
 
-  const POLICY = /^script-src 'nonce-([A-Za-z0-9+/]{22}==)' 'strict-dynamic'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'$/;
+  const POLICY =
+    /^script-src 'nonce-([A-Za-z0-9+/]{22}==)' 'strict-dynamic'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'$/;
 
   it('each covered page answers with the policy, names it and the nonce on the request, and no two nonces match', async () => {
     const seen = new Set<string>();
@@ -1123,11 +1128,110 @@ describe('EZD-2107 script policy with a per-request nonce', () => {
   });
 
   it('other pages and /api get no script policy from the gate', async () => {
-    for (const p of ['/', '/projects', '/api/profile', '/api/c/tok', '/invite/tok']) {
+    for (const p of ['/', '/projects', '/api/profile', '/api/c/tok', '/api/invite/tok']) {
       clientWith(async () => WITH_SUB);
       const res = await call(p);
       expect(res.headers.get('content-security-policy'), p).toBeNull();
       expect(res.headers.get('x-middleware-request-x-nonce'), p).toBeNull();
+    }
+  });
+});
+
+// EZD-2166 (AC-EZD-2166-1, AC-EZD-2166-3 the matcher cases; external security audit 2026-12-17 X20): a page path
+// that ends in a static ending (.json, .js, .css and the rest) reaches the gate and is sent to sign-in like /projects;
+// static endings skip the gate only under the static folders and for the named root files. Expected values: the
+// acceptance criteria and the audit's fix (/projects/a.json and /settings/a.css in the matcher test).
+describe('EZD-2166 page paths with a static ending reach the gate', () => {
+  afterEach(() => {
+    h.make = null;
+  });
+
+  const PAGE_PATHS = [
+    '/projects/a.json',
+    '/projects/a.js',
+    '/projects/a.css',
+    '/settings/a.css',
+    '/projects/a.png',
+    '/projects/a.txt',
+    '/projects/a.map',
+    '/projects/a.wasm',
+    '/projects/p1/field.webmanifest',
+    '/a.json',
+    '/sw.json',
+    '/robots.txt.js',
+    '/icons.json',
+    '/projects/icons/a.svg',
+  ];
+
+  it('the matcher sends them to the gate', async () => {
+    const matches = await loadMatcher();
+    for (const p of PAGE_PATHS) expect(matches(`http://localhost:3000${p}`), p).toBe(true);
+  });
+
+  it('signed out they are sent to sign-in with next, as /projects is', async () => {
+    for (const p of ['/projects/a.json', '/projects/a.js', '/projects/a.css', '/settings/a.css']) {
+      clientWith(async () => NO_CLAIMS);
+      expectSignInRedirect(await call(p), p);
+    }
+  });
+
+  it('static files, icons, fonts, the manifest, robots, the sitemap and the service worker skip the gate', async () => {
+    const matches = await loadMatcher();
+    for (const p of [
+      '/_next/static/chunks/app.js',
+      '/_next/static/css/app.css',
+      '/_next/static/media/inter.woff2',
+      '/_next/static/chunks/app.js.map',
+      '/_next/image?url=%2Ficon.png&w=64&q=75',
+      '/icons/sprite.svg',
+      '/app-icons/icon-192.png',
+      '/fonts/a.woff2',
+      '/draco/draco_wasm_wrapper.js',
+      '/licenses/heic-to.txt',
+      '/favicon.ico',
+      '/icon.png',
+      '/apple-icon.png',
+      '/manifest.webmanifest',
+      '/robots.txt',
+      '/sitemap.xml',
+      '/sw.js',
+    ]) {
+      expect(matches(`http://localhost:3000${p}`), p).toBe(false);
+    }
+  });
+});
+
+// EZD-2166 (AC-EZD-2166-2, AC-EZD-2166-3 the three pages' headers; audit 2026-12-17 X19): /invite, /auth/confirm
+// and /terms answer with the nonce policy
+// of the sign-in page, a new nonce each request, and the nonce is on the request for the render.
+describe('EZD-2166 script policy on /invite, /auth/confirm and /terms', () => {
+  afterEach(() => {
+    h.make = null;
+  });
+
+  const POLICY =
+    /^script-src 'nonce-([A-Za-z0-9+/]{22}==)' 'strict-dynamic'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'$/;
+
+  it('each page answers with the policy, signed out and signed in, and two requests differ', async () => {
+    for (const p of [
+      '/invite/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde',
+      '/auth/confirm?token_hash=abc&type=magiclink',
+      '/terms',
+    ]) {
+      for (const claims of [NO_CLAIMS, WITH_SUB]) {
+        clientWith(async () => claims);
+        const first = await call(p);
+        expectPassThrough(first);
+        const a = first.headers.get('content-security-policy') ?? '';
+        expect(a, p).toMatch(POLICY);
+        // The request the page renders carries the same nonce and policy.
+        expect(first.headers.get('x-middleware-request-x-nonce'), p).toBe(POLICY.exec(a)![1]);
+        expect(first.headers.get('x-middleware-request-content-security-policy'), p).toBe(a);
+        clientWith(async () => claims);
+        const b = (await call(p)).headers.get('content-security-policy') ?? '';
+        expect(b, p).toMatch(POLICY);
+        expect(POLICY.exec(b)![1], p).not.toBe(POLICY.exec(a)![1]);
+      }
     }
   });
 });
