@@ -32091,6 +32091,26 @@
     "AC-EZD-2197-3"
    ],
    "acs_source": "overwatch 2026-12-19 (EZD-2182 set aside by the loop, not by its code)"
+  },
+  {
+   "id": "EZD-2198",
+   "phase": 10,
+   "title": "Fix: a ticket cannot merge a migration numbered before one already on develop",
+   "depends_raw": "",
+   "spec_ref": "Supabase dev migrations run 50445826319 (2026-12-19) refused 20261218110000_import_ready_notification.sql (EZD-2182), because 20261218190000_client_rev_labels.sql (EZD-2181) merged first and was already applied to the dev database. Same cause as EZD-319. Releases stop until the file is renamed by hand. Do not add --include-all to the push (vault/plans/EZD-319.md).",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2198-1",
+    "AC-EZD-2198-2"
+   ],
+   "acs_source": "overwatch 2026-12-19 (dev migration push refused; release held)"
   }
  ],
  "recut_applied": "2026-10-20"
