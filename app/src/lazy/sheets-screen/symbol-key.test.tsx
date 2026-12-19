@@ -92,7 +92,7 @@ describe('EZD-706 symbol key on the sheet', () => {
   });
 
   it('adding an object adds its symbol', async () => {
-    const { store, screen } = await setup('every_sheet', 'A1.0');
+    const { store, screen } = await setup('every_sheet', 'A3.0');
     store.applyEdit([{ id: '00000000-0000-4000-8000-0000000000c1', value: device('tv', 10) }]);
     await flush();
     expect(rows(html(screen))).toEqual(['device.receptacle_duplex', 'device.switch_single', 'device.tv']);
@@ -159,7 +159,7 @@ describe('EZD-2043 utility point symbols in the sheet key', () => {
   });
 
   it('a plan sheet lists the utility point symbols it draws, each by name', async () => {
-    const { store, screen } = await setup('every_sheet', 'A1.0');
+    const { store, screen } = await setup('every_sheet', 'A3.0');
     store.applyEdit([
       { id: '00000000-0000-4000-8000-0000000000e1', value: utility('electric', 240, 10) },
       { id: '00000000-0000-4000-8000-0000000000e2', value: utility('water', null, 20) },

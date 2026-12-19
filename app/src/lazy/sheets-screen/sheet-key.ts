@@ -11,6 +11,11 @@
 // notes, keynotes, callout labels; on A0.0 also the cover's notes); with the key on the cover only, those of the whole
 // set. Every sheet: a sheet with no plan carries a key when its notes use an abbreviation. A key with neither symbols
 // nor abbreviations is not drawn.
+// EZD-2177 (09h Key "each set shows only the symbols ... used"; AC-EZD-2177-1): on every sheet, a sheet keys the
+// symbols its own plan viewports draw: each viewport's floor (lazy/sheets/renderer.ts resolveOpenFloor, the lowest
+// when it names none) and the statuses its view shows (lib/sheets/viewport.ts viewShows; a Demo wall in the Existing
+// view draws, and is keyed, as an existing wall). The viewports are the live sheet_set's, else the set's own, else the
+// sheet's defaults (lib/sheets/viewport.ts sheetViewports); so the second floor's A3.1 keys floor 2, the PDF the same.
 import {
   parseStoredObject,
   usedSymbols,
@@ -20,9 +25,10 @@ import {
   type SheetSetKind,
   type SystemSymbol,
 } from '@ezdraft/geometry';
-import { resolveOpenFloor } from '../../editor/floors/floors';
+import { listFloors, resolveOpenFloor } from '../../editor/floors/floors';
 import type { Objects } from '../../editor/model/patches';
-import { sheetShowsPlan } from '../../lib/sheets/sheet-set';
+import { electricalLayoutFloor, floorCopyOf, type SheetFloor } from '../../lib/sheets/sheet-set';
+import { sheetViewports, viewDrawsAs, viewShows } from '../../lib/sheets/viewport';
 import { isRcpSheet } from '../../lib/sheets/fixture-schedule-table';
 import { shownOnRcp } from '../../lib/sheets/rcp-kinds';
 import {
@@ -33,6 +39,7 @@ import {
   type Abbreviation,
 } from '../../lib/sheets/sheet-abbreviations';
 import type { SetNotes } from '../../lib/sheets/sheet-set';
+import type { SheetSetData, SheetView } from '@ezdraft/geometry';
 
 export const COVER_SHEET = 'A0.0';
 
@@ -101,8 +108,71 @@ export type SheetKeyText = {
   notes?: SetNotes | null;
 };
 
+// EZD-2177: the set's stored viewports, as the Sheets screen and the PDF read them (viewport-edit.ts setData): the
+// live sheet_set object's of the kind (lowest id) when the model holds one, else the set's own.
+type SetViewports = Pick<SheetSetData, 'viewports' | 'viewportSheets'>;
+function liveViewports(objects: readonly ModelObject[], set: KeySet): SetViewports {
+  let hit: { id: string; data: SetViewports } | null = null;
+  for (const o of objects)
+    if (o.type === 'sheet_set' && o.data.kind === set.kind && (hit === null || o.id < hit.id))
+      hit = { id: o.id, data: o.data };
+  if (hit !== null) return hit.data;
+  const out: SetViewports = {};
+  if (set.viewports != null) out.viewports = set.viewports;
+  if (set.viewportSheets != null) out.viewportSheets = set.viewportSheets;
+  return out;
+}
+
+// EZD-2177: whether a sheet keys plan symbols: the floor-plan sheets and their floor copies (A1.0 ... A6.0, A1.1 ...)
+// and the electrical layouts (E1.0, and E2.0 ... on further floors). The trade, tile, elevation and schedule sheets
+// key none, as before (vault/build/assumptions/EZD-2177.md).
+function keysPlan(sheet: string, floors: number): boolean {
+  return floorCopyOf(sheet) !== null || electricalLayoutFloor(sheet, floors) !== null;
+}
+
+// An object as a view draws it: its status as the view shows it (viewDrawsAs), or null when the view leaves it out.
+function inView(o: ModelObject, view: SheetView): ModelObject | null {
+  const status = (o.data as { status?: unknown }).status;
+  if (!viewShows(view, status)) return null;
+  if (status !== 'existing' && status !== 'demo' && status !== 'new') return o;
+  const drawn = viewDrawsAs(view, status);
+  return drawn === status ? o : ({ ...o, data: { ...o.data, status: drawn } } as ModelObject);
+}
+
+// EZD-2177: the symbols a sheet's plan viewports draw, in library order.
+function viewportSymbols(objects: Objects, all: readonly ModelObject[], set: KeySet, sheet: string): SystemSymbol[] {
+  const floors: SheetFloor[] = listFloors(objects).map((f) => ({ id: f.id, name: f.name }));
+  if (!keysPlan(sheet, floors.length)) return [];
+  // EZD-708a: the RCP sheet keys only what the RCP draws (no doors, windows or wall devices).
+  const rcp = isRcpSheet(sheet);
+  const drawn: ModelObject[] = [];
+  for (const vp of sheetViewports(liveViewports(all, set), sheet, floors)) {
+    if (vp.kind !== 'plan') continue;
+    const level = resolveOpenFloor(objects, vp.level);
+    if (level === null) continue;
+    const want = level.toLowerCase();
+    for (const o of all) {
+      const on = (o.data as { level?: unknown }).level;
+      if (typeof on !== 'string' || on.toLowerCase() !== want) continue;
+      if (rcp && !shownOnRcp(o.type, o.data)) continue;
+      const shown = inView(o, vp.view);
+      if (shown !== null) drawn.push(shown);
+    }
+  }
+  return usedSymbols(drawn);
+}
+
+// The set the key is for. EZD-2177: with its stored viewports when it has them (the PDF's set data, the screen's
+// summary); the model's live sheet_set object wins.
+type KeySet = {
+  kind: SheetSetKind;
+  keyPlacement: KeyPlacement;
+  viewports?: SheetSetData['viewports'] | null;
+  viewportSheets?: SheetSetData['viewportSheets'] | null;
+};
+
 export function sheetSymbolKey(
-  set: { kind: SheetSetKind; keyPlacement: KeyPlacement },
+  set: KeySet,
   sheet: string,
   objects: Objects,
   text: SheetKeyText = {},
@@ -122,14 +192,7 @@ export function sheetSymbolKey(
     const abbreviations = used(null, true);
     if (abbreviations.length > 0) key.abbreviations = abbreviations;
   } else {
-    let symbols: SystemSymbol[] = [];
-    if (sheetShowsPlan({ number: sheet })) {
-      const level = resolveOpenFloor(objects, null);
-      // EZD-708a: the RCP sheet keys only what the RCP draws (no doors, windows or wall devices).
-      const drawn = isRcpSheet(sheet) ? all.filter((o) => shownOnRcp(o.type, o.data)) : all;
-      if (level !== null) symbols = usedSymbols(drawn, level);
-    }
-    key = { scope: 'sheet', symbols };
+    key = { scope: 'sheet', symbols: viewportSymbols(objects, all, set, sheet) };
     const abbreviations = used(sheet, sheet === COVER_SHEET);
     if (abbreviations.length > 0) key.abbreviations = abbreviations;
   }

@@ -227,11 +227,14 @@ describe('EZD-2110 symbol key where the set places it (AC-EZD-2110-3)', () => {
     const pages = await readPdf(await pagesFor(house('new'), 'every_sheet'));
     const byNumber = new Map(SHEETS.map((s, i) => [s.number, pages[i]!]));
     expect(byNumber.get('A0.0')!.texts.has('EZ_symbol_key')).toBe(false);
+    // EZD-2177: each sheet keys the statuses its view draws; the Existing and Demo views draw no new wall.
     for (const n of ['A1.0', 'A2.0', 'A3.0', 'E1.0']) {
       const p = byNumber.get(n)!;
       expect(p.texts.get('EZ_symbol_key_title')).toEqual(['SYMBOL KEY']);
       expect(p.texts.get('EZ_symbol_key_heading')).toEqual(['SYMBOLS USED ON THIS SHEET']);
-      expect(rowsOf(p)).toEqual(['Existing wall to remain', 'New wall']);
+      expect(rowsOf(p)).toEqual(
+        n === 'A1.0' || n === 'A2.0' ? ['Existing wall to remain'] : ['Existing wall to remain', 'New wall'],
+      );
     }
   });
 
