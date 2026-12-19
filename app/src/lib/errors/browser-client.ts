@@ -1,6 +1,8 @@
 // EZD-341 (vault/plans/EZD-341.md): starts the browser Sentry client as Sentry.init does (sdk.js, 11.8.0), but
 // through initAndBind, so getDefaultIntegrations and its nine integrations are not bundled. The options are
 // EZD-024's browserSentryOptions() plus the stack parser, the integration list and the fetch transport.
+// EZD-2200: the client also drops Next's redirect and not-found errors (lib/errors/router-errors.ts says why), as an
+// event processor, so the EZD-024 options and the three integrations stay as they are.
 import { BrowserClient, defaultStackParser, makeFetchTransport, normalizeStringifyValue } from '@sentry/browser';
 import {
   getIntegrationsToSetup,
@@ -9,6 +11,7 @@ import {
   stackParserFromStackParserOptions,
 } from '@sentry/core';
 import { browserSentryOptions } from './browser-options';
+import { dropRouterControlErrors } from './router-errors';
 import type { KeptError } from './browser-start';
 
 export function browserClientOptions(): ConstructorParameters<typeof BrowserClient>[0] {
@@ -39,7 +42,7 @@ export function startBrowserSentry(kept: readonly KeptError[] = [], win?: Instru
   if (!started) {
     started = true;
     setNormalizeStringifier(normalizeStringifyValue);
-    initAndBind(BrowserClient, browserClientOptions());
+    initAndBind(BrowserClient, browserClientOptions()).addEventProcessor(dropRouterControlErrors);
   }
   if (kept.length === 0) return;
   const w = win ?? (globalThis as InstrumentedWindow);

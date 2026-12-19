@@ -12,6 +12,15 @@
 // (_onClearLifecycle), when the page moves to a new document the requests of the document it left stop counting
 // (a routed request the old document had open is never reported as ended), and only the new document's own page
 // request is kept. A move inside the same document (a history change) starts no page request and drops nothing.
+// EZD-2200 (AC-EZD-2200-2): with `answers` (the traffic capture of traffic.ts), a request also ends when the harness's
+// route has handed the browser its answer. Why: in CI run 50528589940 the money pages sweep failed on /settings with
+// only POST /api/monitoring open for 30 s. The route had fetched it (200 in 433 ms) and fulfilled it without error, but
+// Playwright never reported its response or its end (status -1 in the browser's network log). The post was the
+// page's error report, sent by the /settings document while it was being replaced by /settings/company (its meta
+// refresh). Playwright reported the post 330 ms after the route had handed over /settings/company, most likely after
+// the new document had begun, so the drop above did not see it, and no end was ever reported for it. A request whose
+// answer never comes (the server does not answer, or the route's fetch is still waiting) is never answered and keeps
+// the page from being quiet, as before; every request still counts, and the bounds are unchanged.
 import type { Frame, Page, Request } from '@playwright/test';
 
 /** Playwright's own network idle window. */
@@ -21,7 +30,10 @@ export const PAGE_QUIET_TIMEOUT_MS = 30_000;
 /** How many of the latest requests a timeout error lists (a request that repeats shows here). */
 const LATEST_KEPT = 8;
 
-export type QuietOptions = { windowMs?: number; timeoutMs?: number };
+/** The harness's route answers (traffic.ts captureTraffic). */
+export type QuietAnswers = { onAnswered(fn: (req: Request) => void): () => void };
+
+export type QuietOptions = { windowMs?: number; timeoutMs?: number; answers?: QuietAnswers };
 
 export type QuietWatch = {
   /** Resolves when the page is quiet; rejects after the bound with `label` and the open requests. */
@@ -88,6 +100,7 @@ export function watchRequests(page: WatchedPage, opts: QuietOptions = {}): Quiet
   page.on('requestfinished', onFinished);
   page.on('requestfailed', onFailed);
   page.on('framenavigated', onNavigated);
+  const stopAnswers = opts.answers?.onAnswered((req) => onFinished(req));
 
   function report(): string {
     const now = Date.now();
@@ -130,6 +143,7 @@ export function watchRequests(page: WatchedPage, opts: QuietOptions = {}): Quiet
       page.off('requestfinished', onFinished);
       page.off('requestfailed', onFailed);
       page.off('framenavigated', onNavigated);
+      stopAnswers?.();
     },
   };
 }

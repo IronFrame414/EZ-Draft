@@ -22,14 +22,43 @@
 // page request never reaches the route (the worker's own fetch for it does, and is read as any other), so it is
 // counted as read when the browser reports it finished or failed without having been routed. The worker's fetch
 // for a page load that is waiting on it is recorded as that page load's answer (resourceType 'document').
+// EZD-2200: onAnswered tells a listener (quiet.ts watchRequests) each request whose answer the route has handed to the
+// browser: route.fulfill resolved. Playwright may never report the end of such a request: in the money pages sweep
+// (CI run 50528589940) the page's error report, sent as /settings was being replaced by /settings/company, was fulfilled
+// with 200, yet the page saw neither its response nor its end. A request whose answer never comes is never answered.
+// EZD-2200 (AC-EZD-2200-3): at most TRAFFIC_FETCH_CONCURRENCY fetches of one capture are open at a time; the others wait
+// their turn, so every request is still fetched and read in full. With routing on, Playwright keeps no browser cache
+// and the browser's own six-per-host limit does not apply, so the six tabs of a money pages sweep opened a new
+// connection for every chunk at once. On this Mac (kern.ipc.somaxconn 128), 4 workers doing that reset some
+// connections at connect (route.fetch: connect ECONNRESET 127.0.0.1:3010 in 7 of 40 runs of W1 and W2); a bare Node
+// server and 6 routed tabs showed 545 such resets in two rounds without the limit and none with it.
 import type { BrowserContext, Request, Route } from '@playwright/test';
 import { isLoopback } from '../net-guard/net-guard.mjs';
 
 /** D-Bound: one third of the 60,000 ms test timeout, so a named error comes before the test times out. */
 export const TRAFFIC_SETTLE_TIMEOUT_MS = 20000;
 export const TRAFFIC_FETCH_TIMEOUT_MS = 20000;
+/** 4 workers (playwright.config.ts) x 16 = 64 connections at most, half the macOS listen queue of 128. */
+export const TRAFFIC_FETCH_CONCURRENCY = 16;
 
-export type TrafficOptions = { settleTimeoutMs?: number; fetchTimeoutMs?: number };
+/** A counting gate: run() waits for one of `limit` places, and frees it however `fn` ends. */
+export function fetchGate(limit: number): <T>(fn: () => Promise<T>) => Promise<T> {
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  return async (fn) => {
+    if (active < limit) active += 1;
+    else await new Promise<void>((resolve) => waiting.push(resolve));
+    try {
+      return await fn();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else active -= 1;
+    }
+  };
+}
+
+export type TrafficOptions = { settleTimeoutMs?: number; fetchTimeoutMs?: number; fetchConcurrency?: number };
 
 export type TrafficRequest = {
   method: string;
@@ -58,7 +87,12 @@ export type TrafficResult = {
   cookieValues: string[];
 };
 
-export type Traffic = { stop(): void; settle(): Promise<TrafficResult> };
+export type AnswerSource = {
+  /** Calls `fn` with each request the route has answered from now on; returns the function that stops it. */
+  onAnswered(fn: (req: Request) => void): () => void;
+};
+
+export type Traffic = AnswerSource & { stop(): void; settle(): Promise<TrafficResult> };
 
 // Playwright redirectStatus2 (coreBundle.js 57095); other 3xx are fulfilled as they are.
 const REDIRECT_STATUSES = [301, 302, 303, 307, 308];
@@ -135,6 +169,8 @@ export async function captureTraffic(
   const responses: TrafficResponse[] = [];
   const byRequest = new Map<Request, Item>();
   const items: Item[] = [];
+  const answerListeners = new Set<(req: Request) => void>();
+  const gate = fetchGate(opts.fetchConcurrency ?? TRAFFIC_FETCH_CONCURRENCY);
 
   // Synchronous getters only.
   function entryFor(req: Request): Item | null {
@@ -209,12 +245,14 @@ export async function captureTraffic(
       try {
         // No postData option: route.fetch sends the request's own post data (coreBundle.js 60866).
         const headers = fetchSiteHeader(req, url);
-        res = await route.fetch({
-          maxRedirects: entry.isNavigation ? 0 : 20,
-          timeout: fetchLimit,
-          ...(headers ? { headers } : {}),
+        [res, buf] = await gate(async () => {
+          const fetched = await route.fetch({
+            maxRedirects: entry.isNavigation ? 0 : 20,
+            timeout: fetchLimit,
+            ...(headers ? { headers } : {}),
+          });
+          return [fetched, await fetched.body()] as const;
         });
-        buf = await res.body();
       } catch (error) {
         item.failure = firstLine(error);
         await route.abort().catch(() => {});
@@ -258,6 +296,7 @@ export async function captureTraffic(
         if (!DROPPED_RESPONSE_HEADERS.includes(name.toLowerCase())) headers[name] = value;
       }
       await route.fulfill({ status, headers, body: buf });
+      for (const fn of [...answerListeners]) fn(req);
     } catch (error) {
       if (item !== null) item.failure = firstLine(error);
     } finally {
@@ -310,6 +349,12 @@ export async function captureTraffic(
 
   return {
     stop,
+    onAnswered(fn: (req: Request) => void): () => void {
+      answerListeners.add(fn);
+      return () => {
+        answerListeners.delete(fn);
+      };
+    },
     settle(): Promise<TrafficResult> {
       if (settling === null) settling = settleOnce();
       return settling;
