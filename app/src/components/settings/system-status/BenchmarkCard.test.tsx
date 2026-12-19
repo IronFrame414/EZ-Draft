@@ -38,6 +38,7 @@ import {
   acceptMessage,
   formatElapsed,
   progressFraction,
+  runBody,
   saveBenchmarkRun,
   startBenchmark,
 } from './BenchmarkCard';
@@ -159,7 +160,7 @@ describe('EZD-237 benchmark card', () => {
   });
 
   it('EZD-237 T12 Run button: Edit model, phone, offline', () => {
-    const card = html(<BenchmarkCard canRun />);
+    const card = html(<BenchmarkCard appVersion={HEX} canRun />);
     expect(text(card, 'benchmark-run')).toBe('Run benchmark');
     expect(one(card, 'benchmark-run').attrs).not.toContain('disabled');
     expect(card).toContain('>Benchmark</h2>');
@@ -169,17 +170,17 @@ describe('EZD-237 benchmark card', () => {
     expect(card).toContain(
       'Budget: a frame every 16 ms on desktop and 33 ms on iPad, and no frame over 100 ms.',
     );
-    expect(html(<BenchmarkCard canRun={false} />)).not.toContain('benchmark-run');
+    expect(html(<BenchmarkCard appVersion={HEX} canRun={false} />)).not.toContain('benchmark-run');
     env.layout = 'phone';
-    expect(html(<BenchmarkCard canRun />)).not.toContain('benchmark-run');
+    expect(html(<BenchmarkCard appVersion={HEX} canRun />)).not.toContain('benchmark-run');
     env.layout = 'full';
     env.online = false;
-    expect(one(html(<BenchmarkCard canRun />), 'benchmark-run').attrs).toContain('disabled');
+    expect(one(html(<BenchmarkCard appVersion={HEX} canRun />), 'benchmark-run').attrs).toContain('disabled');
   });
 
   it('EZD-237 T12 running: Running…, the three steps, the bar, the time and the frame', () => {
     const card = html(
-      <BenchmarkCard
+      <BenchmarkCard appVersion={HEX}
         canRun
         initialRun={{
           kind: 'running',
@@ -226,7 +227,7 @@ describe('EZD-237 benchmark card', () => {
     ];
     for (const [code, message, retry] of cases) {
       const card = html(
-        <BenchmarkCard canRun initialRun={{ kind: 'error', code: code as never, body }} />,
+        <BenchmarkCard appVersion={HEX} canRun initialRun={{ kind: 'error', code: code as never, body }} />,
       );
       const e = one(card, 'benchmark-error');
       expect(attr(e.attrs, 'data-benchmark-error')).toBe(code);
@@ -294,5 +295,22 @@ describe('EZD-237 benchmark card', () => {
     expect(formatElapsed(0)).toBe('0:00');
     expect(formatElapsed(14_999)).toBe('0:14');
     expect(formatElapsed(75_000)).toBe('1:15');
+  });
+});
+
+// EZD-2167 (external security audit 2026-12-17 X7; AC-EZD-2167-2): the version a run names is the one the server
+// page handed the card, not a value inlined into browser code.
+describe('EZD-2167 the run names the version the page passed', () => {
+  it('runBody carries the given version', () => {
+    vi.stubGlobal('navigator', { userAgent: MAC_CHROME, hardwareConcurrency: 8, maxTouchPoints: 0 });
+    vi.stubGlobal('window', { screen: { width: 1600, height: 1000 }, devicePixelRatio: 2 });
+    try {
+      const body = runBody({} as never, HEX);
+      expect(body.appVersion).toBe(HEX);
+      expect(body.device.userAgent).toBe(MAC_CHROME);
+      expect(runBody({} as never, 'dev-2000000060').appVersion).toBe('dev-2000000060');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
