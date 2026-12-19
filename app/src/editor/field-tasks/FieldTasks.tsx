@@ -384,6 +384,38 @@ export function FieldTasksBoard({
                           <Icon name="drag_handle" size={16} />
                         </button>
                       ) : null}
+                      {/* EZD-2173 (audit 2026-12-17 A17): on touch, where the row is moved only by a finger-hold
+                          drag, up and down buttons as Send to client's (EZD-2134); hidden on desktop. */}
+                      {edit ? (
+                        <span className={handle.moveButtons} data-testid="field-task-move">
+                          <button
+                            type="button"
+                            className={`${handle.moveButton} ${touch.target}`}
+                            data-testid="field-task-up"
+                            aria-label={t('office.field_tasks.move_up', { task: x.textEn })}
+                            disabled={i === 0 || state.busy}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void state.change(x.id, { position: i - 1 });
+                            }}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            className={`${handle.moveButton} ${touch.target}`}
+                            data-testid="field-task-down"
+                            aria-label={t('office.field_tasks.move_down', { task: x.textEn })}
+                            disabled={i === at.tasks.length - 1 || state.busy}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void state.change(x.id, { position: i + 1 });
+                            }}
+                          >
+                            ↓
+                          </button>
+                        </span>
+                      ) : null}
                     </td>
                     <td>
                       {edit && x.status === 'draft' ? (

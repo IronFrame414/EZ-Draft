@@ -32111,6 +32111,27 @@
     "AC-EZD-2198-2"
    ],
    "acs_source": "overwatch 2026-12-19 (dev migration push refused; release held)"
+  },
+  {
+   "id": "EZD-2199",
+   "phase": 10,
+   "title": "Fix: an uploaded architect DXF can stay \"running\" and never finish, so the reference never appears",
+   "depends_raw": "",
+   "spec_ref": "Repeat failure on the GitHub runner, e2e devices:2/4: app/e2e/reference-states.spec.ts:133 AC-EZD-922a-1, line 177, reference-drawing data-reference-state=ready not attached in 120 s. Run 50406609829 attempt 1 (release #92, 2026-12-18) and run 50484426653 attempt 1 (release #94, 2026-12-19); release #92's re-run passed. Same trace both times (artifact gate-logs-e2e-1, playwright-report/data/*.zip): POST references 202; GET /api/jobs/<id> twice within 0.3 s answers status running, progress 0, attempts 1, error null; then no further request, and the WebSocket keeps answering heartbeats to the end. In run 50484426653 the socket received job.progress queued and running and nothing after. So the reference_convert job was claimed and neither completed, failed nor was re-queued for 2 minutes. Cause not proven. Lead: runner.ts runJobs catches a thrown queue write (complete, fail or progress) around runOne and only leaves the job to its lease (JOB_LEASE_SECONDS 360), with no report, so one failed write shows exactly this; a hung handler would too. Read app/src/server/jobs/kick.ts (after()), runner.ts, handlers for reference_convert and reference-dxf/convert.ts (eventLoopPause, EZD-2188) first; also check whether a concurrent spec's cleanup or job run can take or drop another company's claimed job. docs/architecture.md, Background jobs.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2199-1",
+    "AC-EZD-2199-2",
+    "AC-EZD-2199-3"
+   ],
+   "acs_source": "overwatch 2026-12-19 (repeat failure, releases #92 and #94)"
   }
  ],
  "recut_applied": "2026-10-20"

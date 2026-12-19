@@ -160,8 +160,9 @@ test.describe('EZD-2107 script policy with a per-request nonce', () => {
       const r = await request.get(path, { maxRedirects: 0 });
       nonceOf(r.headers()['content-security-policy'], path);
     }
-    // The older policy parts stay on every page: here a public page, an /api answer and a gate redirect.
-    for (const path of ['/terms', '/api/health', '/projects', '/dev/captcha']) {
+    // The older policy parts stay on every page: here an /api answer and a gate redirect (EZD-2166: /terms now has
+    // the script policy, ezd-2166-gate-and-policy.spec.ts).
+    for (const path of ['/api/health', '/projects', '/dev/captcha']) {
       const r = await request.get(path, { maxRedirects: 0 });
       expect(r.headers()['content-security-policy'], path).toBe(BASE);
     }

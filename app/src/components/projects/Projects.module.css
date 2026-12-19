@@ -244,9 +244,9 @@
   flex: none;
   border: 2px solid var(--ez-surface);
   border-radius: var(--ez-radius-999);
-  background: var(--ez-amber);
+  background: var(--ez-amber-strong);
   color: var(--ez-surface);
-  box-shadow: 0 0 0 1px var(--ez-amber);
+  box-shadow: 0 0 0 1px var(--ez-amber-strong);
   font: 600 var(--ez-text-11) var(--ez-font-sans);
 }
 

@@ -130,6 +130,8 @@ test.describe('EZD-922a Reference states', () => {
     }
   });
 
+  // AC-EZD-2199-3: this test must pass 20 runs in a row with 4 workers beside the other reference specs, with no
+  // longer timeout and no retry (the claimed reference_convert job now always ends: runner.ts, EZD-2199).
   test('AC-EZD-922a-1 with no reference the upload prompt shows, and Upload DXF draws the reference', async ({
     page,
     signInAs,

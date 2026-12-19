@@ -16,8 +16,10 @@ export const NONCE_HEADER = 'x-nonce';
 /** The policy parts every answer carries (EZD-1930, EZD-2022). */
 export const BASE_POLICY = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'";
 
-const EXACT = ['/c', '/sign-in', '/sign-up'] as const;
-const UNDER = ['/c/', '/sign-up/'] as const;
+// EZD-2166 (audit 2026-12-17 X19): the other signed-out pages, the invite link page (/invite/<token>), the emailed
+// link's page (/auth/confirm) and /terms, get the same policy (they load no outside script).
+const EXACT = ['/c', '/sign-in', '/sign-up', '/invite', '/auth/confirm', '/terms'] as const;
+const UNDER = ['/c/', '/sign-up/', '/invite/'] as const;
 
 function matches(pathname: string): boolean {
   return (
@@ -26,7 +28,7 @@ function matches(pathname: string): boolean {
 }
 
 /**
- * True for /c, /c/..., /sign-in, /sign-up and /sign-up/... . The request path keeps its percent-escapes and Next's
+ * True for /c, /c/..., /sign-in, /sign-up, /sign-up/..., /invite, /invite/..., /auth/confirm and /terms. The request path keeps its percent-escapes and Next's
  * router matches the decoded path (/%73ign-in is the sign-in page), so the raw and the decoded form are both tested.
  * A trailing slash counts (the router answers it with a redirect to the page).
  */

@@ -131,15 +131,18 @@ export function DxfConversionDialog({
                       data-testid="dxf-layer"
                       data-layer={row.name}
                     >
-                      <input
-                        type="checkbox"
-                        className={styles.check}
-                        data-testid="dxf-layer-check"
-                        aria-label={t('office.dxf.layer_check', { layer: row.name })}
-                        checked={state.conversion === 'all' || row.checked}
-                        disabled={state.conversion === 'all'}
-                        onChange={(e) => setRow(i, { checked: e.target.checked })}
-                      />
+                      {/* EZD-2172: the label around the tick is its tap area (44 px on touch). */}
+                      <label className={styles.checkHit}>
+                        <input
+                          type="checkbox"
+                          className={styles.check}
+                          data-testid="dxf-layer-check"
+                          aria-label={t('office.dxf.layer_check', { layer: row.name })}
+                          checked={state.conversion === 'all' || row.checked}
+                          disabled={state.conversion === 'all'}
+                          onChange={(e) => setRow(i, { checked: e.target.checked })}
+                        />
+                      </label>
                       <span className={styles.layerName} title={row.name}>
                         {row.name}
                       </span>

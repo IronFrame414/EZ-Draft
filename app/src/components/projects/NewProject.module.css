@@ -595,3 +595,17 @@
 .sourceGridTwo {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+/* EZD-2172 (a11y audit 2026-12-17 N12; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a touch screen the settings link under a field and the customer picker's rows are at least 44 px tall.
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  a.hint {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ez-touch-target);
+  }
+
+  .option {
+    min-height: var(--ez-touch-target);
+  }
+}

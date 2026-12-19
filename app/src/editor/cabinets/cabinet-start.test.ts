@@ -23,6 +23,7 @@ import {
   cabinetStartDropChanges,
   cabinetStartSelectedWall,
   cabinetStartSide,
+  cabinetStartTapChanges,
   cabinetStartWallAt,
 } from './cabinet-start';
 import { cabinetView, cabinetViewFit, modelObjects } from './cabinet-view';
@@ -280,5 +281,62 @@ describe('EZD-2155 Auto-fill on a wall with no run', () => {
   it('counts the runs in the model for the next run\'s name', () => {
     expect(cabinetRunCount(modelObjects(wallOnly()))).toBe(0);
     expect(cabinetRunCount(modelObjects(boardModel()))).toBe(1);
+  });
+});
+
+// EZD-2173 (audit 2026-12-17 N5; AC-EZD-2173-1 "With a wall selected and no cabinet run, a tap or Enter on a library
+// row starts a run on that wall with that cabinet, as a drag onto the wall does"). By hand on the same 117 1/2" wall:
+// no pointer says where, so the run stands on the room face (the face Auto-fill fills) from its left end: with no room,
+// the left face y = 0 going +x from (0, 0); with a room below, the right face going -x from the wall's end (117.5, -4.5).
+// B24 is the run's one box, 0 to 24 along it.
+describe('EZD-2173 a library row tapped with a wall selected and no run', () => {
+  const tap = (objects: readonly ModelObject[], wallId = CAB_WALL) =>
+    cabinetStartTapChanges(objects, {
+      wallId,
+      row: b1,
+      width: 24,
+      runId: RUN,
+      boxId: BOX,
+      name: 'Run 1',
+      catalogItemId: ITEM,
+    });
+  it('AC-EZD-2173-1: starts a run on that wall holding that one box at the run\'s start', () => {
+    const store = createModelStore({ objects: wallOnly() });
+    store.applyEdit(tap(modelObjects(wallOnly())));
+    const now = store.getState().objects;
+    const run = runOf(now);
+    expect(run.data.geometry).toEqual({ hostWallId: CAB_WALL, start: { x: 0, y: 0 }, axis: { x: 1, y: 0 } });
+    expect(run.data.attributes).toEqual({ name: 'Run 1', base: [BOX], upper: [] });
+    expect(modelObjects(now).find((o) => o.id === BOX)?.data).toMatchObject({
+      level: CAB_FLOOR,
+      attributes: { code: 'B24', boxType: 'base', width: 24, catalogItemId: ITEM },
+    });
+    const view = viewOf(now);
+    expect(view.layout.base.map((s) => [s.code, s.x, s.width])).toEqual([['B24', 0, 24]]);
+    expect(view.offWall).toBe(false);
+    expect(view.layout.wall).toEqual({ from: 0, to: 117.5 });
+  });
+  it('stands the run on the face a room lies on', () => {
+    const objects = [
+      ...modelObjects(wallOnly()),
+      room([
+        { x: 0, y: -4.5 },
+        { x: 117.5, y: -4.5 },
+        { x: 117.5, y: -100 },
+        { x: 0, y: -100 },
+      ]),
+    ];
+    const run = tap(objects).find((c) => c.id === RUN)?.value?.data as {
+      geometry: { start: unknown; axis: { x: number } };
+    };
+    expect(run.geometry.start).toEqual({ x: 117.5, y: -4.5 });
+    expect(run.geometry.axis.x).toBe(-1);
+  });
+  it('is one undo step; a wall that is not in the model adds nothing', () => {
+    const store = createModelStore({ objects: wallOnly() });
+    store.applyEdit(tap(modelObjects(wallOnly())));
+    store.undo();
+    expect([types(store.getState().objects, 'cabinet_run'), types(store.getState().objects, 'cabinet_box')]).toEqual([0, 0]);
+    expect(tap(modelObjects(wallOnly()), OTHER_FLOOR)).toEqual([]);
   });
 });

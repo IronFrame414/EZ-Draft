@@ -71,7 +71,7 @@ describe('EZD-015a states CSS', () => {
         'var(--ez-font-sans)',
         'var(--ez-border-hover)',
         'var(--ez-cobalt)',
-        'var(--ez-red)',
+        'var(--ez-red-text)',
         'var(--ez-radius-8)',
       ],
     };

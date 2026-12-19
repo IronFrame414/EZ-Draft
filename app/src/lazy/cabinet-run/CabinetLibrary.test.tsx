@@ -121,3 +121,46 @@ describe('EZD-1986 trim row', () => {
     expect(li.indexOf('cabinet-library-trim-crown')).toBeLessThan(li.indexOf('Toe kick'));
   });
 });
+
+// EZD-2173 (audit 2026-12-17 N5; AC-EZD-2173-1 "With a wall selected and no cabinet run, a tap or Enter on a library
+// row starts a run on that wall"): with no run on the floor, the Boxes rows are buttons (a tap, Enter or Space)
+// whenever the plan is there to read the selected wall from; without Edit model and the lock, or without the plan,
+// they are not. The run made is worked by hand in editor/cabinets/cabinet-start.test.ts; the tap itself in
+// app/e2e/ezd-2173-library-tap-start.spec.ts.
+describe('EZD-2173 Boxes rows with no run', () => {
+  const wallOnly = () => {
+    const objects = new Map(boardModel());
+    for (const [id, v] of objects) if (v.type !== 'wall' && v.type !== 'floor') objects.delete(id);
+    return objects;
+  };
+  const plan = {
+    pointAt: () => null,
+    pixelsPerInch: () => 1,
+    selectedIds: () => [],
+    subscribe: () => () => {},
+    select: () => {},
+  };
+  const rows = (canEdit: boolean, withPlan: boolean) =>
+    html(
+      <CabinetLibrary
+        store={createModelStore({ objects: wallOnly() })}
+        selectionStore={createCabinetSelectionStore()}
+        canEdit={canEdit}
+        loadCatalog={never}
+        planTarget={withPlan ? plan : undefined}
+      />,
+    ).match(/<li[^>]*data-testid="cabinet-library-row"[^>]*>/g) ?? [];
+
+  it('AC-EZD-2173-1 each row is a button that takes focus, so a tap or Enter can start the run', () => {
+    const found = rows(true, true);
+    expect(found.length).toBeGreaterThan(0);
+    for (const r of found) {
+      expect(r).toContain('role="button"');
+      expect(r).toContain('tabindex="0"');
+    }
+  });
+
+  it('without Edit model and the lock, or without the plan, a row is not a button', () => {
+    for (const r of [...rows(false, true), ...rows(true, false)]) expect(r).not.toContain('role="button"');
+  });
+});

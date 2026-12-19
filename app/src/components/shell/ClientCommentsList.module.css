@@ -95,3 +95,18 @@
   font-size: var(--ez-text-11);
   font-weight: 600;
 }
+
+/* EZD-2172 (a11y audit 2026-12-17 N8; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a touch screen Back, Retry, the place links and Show more are at least 44 px tall.
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .back,
+  .link {
+    min-height: var(--ez-touch-target);
+  }
+
+  .where {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ez-touch-target);
+  }
+}

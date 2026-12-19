@@ -102,3 +102,12 @@ button.label {
   text-align: left;
   cursor: pointer;
 }
+
+/* EZD-2172 (a11y audit 2026-12-17 N12; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a
+   touch screen the Client comments line, a button, is at least 44 px tall like the other lines' links. With a mouse
+   nothing changes. */
+@media (any-pointer: coarse) {
+  button.label {
+    min-height: var(--ez-touch-target);
+  }
+}

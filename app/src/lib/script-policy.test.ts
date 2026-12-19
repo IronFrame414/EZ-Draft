@@ -67,8 +67,44 @@ describe('EZD-2107 script policy', () => {
       '/api/c/tok',
       '/api/profile',
       '/dev/captcha',
-      '/invite/tok',
       '/%zz',
+    ]) {
+      expect(hasScriptPolicy(p), p).toBe(false);
+    }
+  });
+});
+
+// EZD-2166 (AC-EZD-2166-2, -3; external security audit 2026-12-17 X19): the invite link page, the emailed link's
+// page and the terms page get the same policy as sign-in. Expected values: the acceptance criteria.
+describe('EZD-2166 script policy on /invite, /auth/confirm and /terms', () => {
+  it('covers the three pages, in any spelling the router accepts', () => {
+    for (const p of [
+      '/invite/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde',
+      '/invite/tok',
+      '/invite',
+      '/invite/',
+      '/auth/confirm',
+      '/auth/confirm/',
+      '/terms',
+      '/terms/',
+      '/%69nvite/tok',
+      '/auth/%63onfirm',
+      '/t%65rms',
+    ]) {
+      expect(hasScriptPolicy(p), p).toBe(true);
+    }
+  });
+
+  it('covers no neighbouring path', () => {
+    for (const p of [
+      '/auth',
+      '/auth/confirmx',
+      '/auth/confirm/more',
+      '/terms-of-use',
+      '/terms/more',
+      '/invites',
+      '/api/invite/tok',
+      '/settings/users/invite',
     ]) {
       expect(hasScriptPolicy(p), p).toBe(false);
     }

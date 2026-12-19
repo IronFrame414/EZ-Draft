@@ -7,6 +7,8 @@
 // - EZD-1986 (audit F9): the pressed Cabinets tool shows no tooltip over the library (railClass).
 // - EZD-2155 (S04 States "Empty wall"; AC-EZD-2155-1, -2): with no run, the see-through screen reads the plan under
 //   it through `planTarget`: the model point under a drop or a click, and the plan's selection (the wall to fill).
+// - EZD-2173 (audit 2026-12-17 N5; AC-EZD-2173-1): the library reads the same selection, so a row tap with no run
+//   starts one on the selected wall.
 // The four parts share one cabinet selection per model session; leaving the tool drops it (as before EZD-406).
 import { useMemo, type ReactNode } from 'react';
 import { lazyModule } from '../../lib/lazy/lazy-module';
@@ -94,6 +96,12 @@ function CabinetRunOverlay({ ctx, store }: PartProps): ReactNode {
 
 function CabinetLibraryPart({ ctx, store }: PartProps): ReactNode {
   const fitTolerance = useDefault(ctx.defaults, editorDefaults.fitTolerance);
+  // EZD-2173: a row tap with no run starts one on the plan's selected wall.
+  const controllers = ctx.ready?.controllers;
+  const planTarget = useMemo(
+    () => (controllers === undefined ? undefined : cabinetPlanTarget(controllers)),
+    [controllers],
+  );
   return (
     <LazyCabinetLibrary
       store={store}
@@ -101,6 +109,7 @@ function CabinetLibraryPart({ ctx, store }: PartProps): ReactNode {
       canEdit={ctx.mayEdit}
       selectionStore={selectionOf(store)}
       fitTolerance={fitTolerance}
+      planTarget={planTarget}
     />
   );
 }

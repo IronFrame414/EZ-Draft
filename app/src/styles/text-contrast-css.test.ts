@@ -81,7 +81,7 @@ describe('EZD-2139 AC-4: a check stops pale text colour rules coming back', () =
       '.w { color: var(--ez-amber-text); }',
       '.h { color: var(--ez-slate-500); }',
       '.r { border-color: var(--ez-red); background: var(--ez-red-tint); }',
-      '.s { background-color: var(--ez-slate-300); fill: var(--ez-amber); }',
+      '.s { background-color: var(--ez-slate-300); stroke: var(--ez-amber); }',
       '/* .old { color: var(--ez-slate-400); } */ .n { color: var(--ez-ink); }',
     ];
     for (const css of allowed) expect(paleTextRules(css), css).toEqual([]);
@@ -93,8 +93,8 @@ describe('EZD-2139 AC-4: a check stops pale text colour rules coming back', () =
     const files = moduleFiles();
     expect(files.length).toBeGreaterThan(100);
     const found = files.flatMap((f) =>
-      paleTextRules(readFileSync(f, 'utf8')).map(
-        (d) => `${rel(f)}:${d.line} ${d.selector} { color: ${d.value} }`,
+      paleTextRules(readFileSync(f, 'utf8'), rel(f)).map(
+        (d) => `${rel(f)}:${d.line} ${d.selector} { ${d.property}: ${d.value} }`,
       ),
     );
     expect(found).toEqual([]);

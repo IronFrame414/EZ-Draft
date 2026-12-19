@@ -254,3 +254,27 @@ export function cabinetStartSelectedWall(
 // How many runs the model holds, for the new run's name ("Run 1", "Run 2").
 export const cabinetRunCount = (objects: readonly ModelObject[]): number =>
   objects.filter((o) => o.type === 'cabinet_run').length;
+
+export type CabinetStartTap = {
+  wallId: string;
+  row: LibraryRow;
+  width: number;
+  runId: string;
+  boxId: string;
+  name: string;
+  catalogItemId: string | null;
+};
+
+// EZD-2173 (audit 2026-12-17 N5; AC-EZD-2173-1; vault/build/assumptions/EZD-2173.md): a tap, Enter or Space on a
+// library row with a wall selected and no run starts a run on that wall, as a drop on it does: on the face a room lies
+// on (cabinetStartSide, the face Auto-fill fills), holding that one member at the face's left end. No pointer says
+// where along the wall, so the box stands where a run starts. Empty when the wall is not in the model.
+export function cabinetStartTapChanges(objects: readonly ModelObject[], tap: CabinetStartTap): Change[] {
+  const wall = wallOf(objects, tap.wallId);
+  const f = wall === null ? null : frameOf(wall);
+  if (wall === null || f === null) return [];
+  const run = emptyRun(wall, f, cabinetStartSide(objects, wall), 0, tap.runId, tap.name);
+  const view = cabinetView([...objects, run], run.data.level, run.id);
+  if (view === null) return [];
+  return cabinetLibraryInsertChanges(view, tap.row, tap.width, 0, tap.boxId, tap.catalogItemId);
+}

@@ -88,10 +88,69 @@ export function isDisabledSelector(selector: string): boolean {
 /** Q-0924: the pale text tokens (slate-300, slate-400) and the light status colours (red, amber). */
 export const PALE_TEXT_TOKEN = /var\(\s*--ez-(slate-300|slate-400|red|amber)\s*[,)]/;
 
-/** Text colour rules that use a pale token outside a disabled state. */
-export function paleTextRules(source: string): CssDecl[] {
+// EZD-2172 (audit 2026-12-17 N11): SVG text is coloured by fill:, so the check reads fill: too. The three fills the
+// audit found are not reading text and are allowed by file and selector (paths from app/src).
+/** Pale fills that are not reading text: file, selector and why. */
+export const PALE_FILL_ALLOWED: readonly [file: string, selector: string, why: string][] = [
+  [
+    'lazy/countertops/CountertopsView.module.css',
+    '.seamLabel',
+    'a red seam mark on the plan, outlined in ink',
+  ],
+  [
+    'editor/import-review/ImportReview.module.css',
+    '.underlay',
+    'a see-through underlay shape (fill-opacity 0.25), no text',
+  ],
+  [
+    'lazy/sheets-screen/SheetsScreen.module.css',
+    '.watermark',
+    'the sheet watermark, meant to be faint',
+  ],
+];
+
+/**
+ * Text colour rules (color: or fill:) that use a pale token outside a disabled state. With `file` (path from
+ * app/src) the fills in PALE_FILL_ALLOWED for that file are left out.
+ */
+export function paleTextRules(source: string, file?: string): CssDecl[] {
   return cssDecls(source).filter(
     (d) =>
-      d.property === 'color' && PALE_TEXT_TOKEN.test(d.value) && !isDisabledSelector(d.selector),
+      (d.property === 'color' || d.property === 'fill') &&
+      PALE_TEXT_TOKEN.test(d.value) &&
+      !isDisabledSelector(d.selector) &&
+      !(
+        d.property === 'fill' &&
+        PALE_FILL_ALLOWED.some(([f, sel]) => f === file && sel === d.selector)
+      ),
   );
+}
+
+// EZD-2170 (audit 2026-12-17 N2, N10): white text on the light status fills. White on --ez-amber is 2.57:1 and
+// white on --ez-red 4.33:1, both under 4.5:1; the fill behind white text is --ez-amber-strong or --ez-red-text.
+/** The light status fills (red, amber) as a background value. */
+export const LIGHT_STATUS_FILL = /var\(\s*--ez-(red|amber)\s*[,)]/;
+/** White text: the surface token or a literal white. */
+export const WHITE_TEXT = /^(var\(\s*--ez-surface\s*[,)].*|#fff|#ffffff|white)$/i;
+
+/** Rules that set white text on a red or amber background (one rule, outside a disabled state). */
+export function whiteOnStatusFillRules(source: string): CssDecl[] {
+  const bySelector = new Map<string, CssDecl[]>();
+  for (const d of cssDecls(source)) {
+    const list = bySelector.get(d.selector) ?? [];
+    list.push(d);
+    bySelector.set(d.selector, list);
+  }
+  const out: CssDecl[] = [];
+  for (const [selector, decls] of bySelector) {
+    if (isDisabledSelector(selector)) continue;
+    if (!decls.some((d) => d.property === 'color' && WHITE_TEXT.test(d.value))) continue;
+    for (const d of decls)
+      if (
+        (d.property === 'background' || d.property === 'background-color') &&
+        LIGHT_STATUS_FILL.test(d.value)
+      )
+        out.push(d);
+  }
+  return out;
 }

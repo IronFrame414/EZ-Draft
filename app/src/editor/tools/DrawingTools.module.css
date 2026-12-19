@@ -77,7 +77,7 @@
   height: 22px;
   padding: 0 10px;
   border-radius: var(--ez-radius-999);
-  background: var(--ez-red);
+  background: var(--ez-red-text);
   color: var(--ez-surface);
   border: 0;
   font: inherit;

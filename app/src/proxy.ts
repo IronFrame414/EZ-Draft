@@ -19,6 +19,7 @@
 // EZD-2107 (audit 2026-12-11 X6): the client link page, /sign-in and the sign-up pages get a script policy with a
 // per-request nonce (lib/script-policy.ts). The policy and the nonce are put on the request before anything else,
 // so Next writes the nonce on its script tags, and the policy is on every answer for those paths, a redirect too.
+// EZD-2166 (audit 2026-12-17 X19): /invite, /auth/confirm and /terms get the same policy.
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   CSP_HEADER,
@@ -44,7 +45,11 @@ export const config = {
     // EZD-2022 (audit 2026-11-27 X5): only real static file endings skip the gate, so a page path with a dot in it
     // (/projects/a.b) is still gated.
     // EZD-1014: wasm added, the Draco encoder and decoder in public/draco/ (the 3D model export).
-    '/((?!_next/static|_next/image|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|css|map|woff2?|txt|webmanifest|json|wasm)$).*)',
+    // EZD-2166 (audit 2026-12-17 X20): a static ending skips the gate only where static files live: Next's own
+    // folders, the public/ folders (icons, app-icons, fonts, draco, licenses) and the named root files (favicon,
+    // the app icons, the manifest, robots, the sitemap, the service worker). So /projects/a.json, .js or .css is
+    // gated like /projects.
+    '/((?!_next/static|_next/image|(?:icons|app-icons|fonts|draco|licenses)/.+\\.(?:png|jpe?g|gif|webp|avif|svg|ico|js|mjs|css|map|woff2?|txt|webmanifest|json|wasm)$|(?:favicon\\.ico|icon\\.png|apple-icon\\.png|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|sw\\.js)$).*)',
     '/api/:path*',
     '/dev/:path*',
     // EZD-1931: the same two with any letter percent-escaped (/%64ev/a.b), which the router decodes.

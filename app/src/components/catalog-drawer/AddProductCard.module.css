@@ -602,9 +602,9 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  border: 1px solid var(--ez-red);
+  border: 1px solid var(--ez-red-text);
   border-radius: var(--ez-radius-5);
-  background: var(--ez-red);
+  background: var(--ez-red-text);
   color: var(--ez-surface);
   font: 600 var(--ez-text-13) var(--ez-font-sans);
   cursor: pointer;
@@ -800,5 +800,15 @@
     bottom: calc(50% - var(--ez-touch-target) / 2);
     left: calc(50% - var(--ez-touch-target) / 2);
     right: calc(50% - var(--ez-touch-target) / 2);
+  }
+}
+
+/* EZD-2172 (a11y audit 2026-12-17 N8; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a touch screen the card's Open file link is at least 44 px tall.
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .fileName {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ez-touch-target);
   }
 }

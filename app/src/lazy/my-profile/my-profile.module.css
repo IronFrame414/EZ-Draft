@@ -264,3 +264,11 @@
     border-color: var(--ez-border-hover);
   }
 }
+
+/* EZD-2172 (a11y audit 2026-12-17 N8; 11 Non-functional requirements "iPad touch targets at least 44 px"): on a touch screen the profile boxes are 44 px tall.
+   With a mouse nothing changes. */
+@media (any-pointer: coarse) {
+  .input {
+    height: var(--ez-touch-target);
+  }
+}
