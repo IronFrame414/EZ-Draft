@@ -3,7 +3,8 @@
 // rule on the server", "Tool geometry", "Live updates"): a reference's markup.
 // GET ?reference=<id> (View projects): 200 { markups, canAdd, canEditModel, me }: every markup of the reference (all
 // its versions), oldest first, with its author's name; whether the viewer holds Add markup and Edit model for this
-// project; the viewer's app user id (a comment's author may change it).
+// project; the viewer's app user id (a comment's author may change it). EZD-2185: and the viewer's membership
+// (`membership`), the key the device's queued offline markup is kept under.
 // POST (Add markup): body { referenceId, kind, geometry, text, lockEpoch }; 201 { id, number }. A cloud, arrow, text
 // or dim needs the edit lock at lockEpoch: 409 stale_lock_epoch otherwise. A comment needs no lock.
 // Order as the alignment route: 401, 403, 404 for a malformed id, 403 outside the scope, 400, then the definer
@@ -145,6 +146,7 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
         canAdd: can(p.ctx, 'add_markup', { projectId: id }),
         canEditModel: can(p.ctx, 'edit_model', { projectId: id }),
         me: p.ctx.appUserId,
+        membership: p.ctx.membershipId,
       },
       { status: 200, headers },
     );

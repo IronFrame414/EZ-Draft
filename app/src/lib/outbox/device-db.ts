@@ -35,6 +35,15 @@ export function fieldRange(appUserId: string, tenantId: string): IDBKeyRange {
   );
 }
 
+// EZD-2185: queued reference markup writes live in the outbox store under keys that start with this part (markup,
+// user, membership, project, write; markup-queue.ts), outside the model, conflict and field ranges.
+export const MARKUP_KEY_PART = 'markup';
+
+// Every queued markup write of one user, in any of their companies (the count below; a drain reads its own).
+export function userMarkupRange(appUserId: string): IDBKeyRange {
+  return IDBKeyRange.bound([MARKUP_KEY_PART, appUserId], [MARKUP_KEY_PART, appUserId, []]);
+}
+
 // EZD-1402: the count covers queued model edits and queued field actions (the sign-out check and the drain start
 // see both; Q-0503).
 // null when the count cannot be read (an error or a blocked open); 0 when there is no database or no store.
@@ -73,9 +82,11 @@ export function countQueued(
         const store = db.transaction(OUTBOX_STORE, 'readonly').objectStore(OUTBOX_STORE);
         const edits = store.count(actorRange(appUserId, tenantId));
         const actions = store.count(fieldRange(appUserId, tenantId));
-        actions.onsuccess = () => {
+        // EZD-2185: and the user's queued markup writes.
+        const markups = store.count(userMarkupRange(appUserId));
+        markups.onsuccess = () => {
           db.close();
-          resolve(edits.result + actions.result);
+          resolve(edits.result + actions.result + markups.result);
         };
         const failed = () => {
           db.close();
@@ -83,6 +94,7 @@ export function countQueued(
         };
         edits.onerror = failed;
         actions.onerror = failed;
+        markups.onerror = failed;
       } catch {
         db.close();
         resolve(null);

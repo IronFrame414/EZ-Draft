@@ -1678,6 +1678,9 @@ export const en = {
   'office.reference.entity_label': '{layer} · {type}',
   'office.reference.markup_lock_note': 'Take the edit lock to add clouds, arrows, text and dimensions.',
   'office.reference.markup_needs_connection': 'Needs connection',
+  // EZD-2185: offline with the edit lock (markup queued on the device).
+  'office.reference.markup_offline_kept':
+    'Offline. Markup is saved on this device and sent when you reconnect. Comments need connection.',
   'office.reference.markup_bubble': '{author} · {number}',
   'office.reference.markup_failed': "The markup couldn't be saved. Try again.",
   // EZD-909b: the reference diff view (inspector and canvas tags).

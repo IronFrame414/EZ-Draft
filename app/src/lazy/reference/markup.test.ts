@@ -96,10 +96,17 @@ describe('EZD-907 markup rules', () => {
       expect(toolState(k, noLock)).toEqual({ enabled: false, note: 'lock' });
     const held = { canAdd: true, holdsLock: true, online: true };
     for (const k of MARKUP_TOOLS) expect(toolState(k, held).enabled).toBe(true);
-    // Offline every markup tool is off, comments included (Settled "Offline").
+    // EZD-2185 (audit N14): offline the lock holder keeps clouds, arrows, text and dims (queued on the device);
+    // comments need connection; without the lock every markup tool is off offline.
     const offline = { canAdd: true, holdsLock: true, online: false };
+    expect(toolState('comment', offline)).toEqual({ enabled: false, note: 'offline' });
+    for (const k of ['cloud', 'arrow', 'text', 'dim'] as const)
+      expect(toolState(k, offline)).toEqual({ enabled: true, note: null });
     for (const k of ['cloud', 'comment', 'arrow', 'text', 'dim'] as const)
-      expect(toolState(k, offline)).toEqual({ enabled: false, note: 'offline' });
+      expect(toolState(k, { ...offline, holdsLock: false })).toEqual({
+        enabled: false,
+        note: 'offline',
+      });
     // Without Add markup only Pick.
     expect(toolState('comment', { canAdd: false, holdsLock: true, online: true }).enabled).toBe(
       false,
@@ -117,6 +124,11 @@ describe('EZD-907 markup rules', () => {
     expect(mayDelete({ kind: 'cloud', authorId: 'u1' }, o)).toBe(false);
     expect(mayDelete({ kind: 'cloud', authorId: 'u2' }, { ...o, holdsLock: true })).toBe(true);
     expect(mayDelete({ kind: 'comment', authorId: 'u1' }, { ...o, online: false })).toBe(false);
+    // EZD-2185: offline the lock holder may still delete a cloud (queued); never a comment, even with Edit model.
+    const away = { ...o, online: false, holdsLock: true, canEditModel: true };
+    expect(mayDelete({ kind: 'cloud', authorId: 'u2' }, away)).toBe(true);
+    expect(mayDelete({ kind: 'comment', authorId: 'u1' }, away)).toBe(false);
+    expect(mayDelete({ kind: 'cloud', authorId: 'u2' }, { ...away, holdsLock: false })).toBe(false);
   });
 
   it('EZD-907 shape paths: a counter-clockwise cloud outline, an arrow head at the second point, dim ticks', () => {

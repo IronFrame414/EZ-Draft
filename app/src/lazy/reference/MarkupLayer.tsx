@@ -5,7 +5,9 @@
 // geometry", "Comment pin number and bubble", "Offline"): the markup layer over the plan in reference mode.
 // - The tool bar: Pick, Cloud, Comment, Arrow, Text, Dimension (Convert is EZD-906's). Without Add markup only Pick
 //   shows. Without the edit lock Cloud, Arrow, Text and Dimension are off with the lock note; offline every markup
-//   tool is off with "Needs connection".
+//   tool is off with "Needs connection". EZD-2185 (audit N14): offline the lock holder keeps Cloud, Arrow, Text and
+//   Dimension and Delete on them (queued on the device, sent on reconnect; drawn as made, `data-queued`); Comment
+//   is off, with the offline note saying so.
 // - Each point is a canvas click through the plan's pick (snapped to the reference, in the reference's own
 //   coordinates). Cloud: two corners; Arrow: tail then head; Dimension: two points, labelled with the measured length
 //   at 1/2"; Text and Comment: one point, then the text field with Post and Cancel. Esc drops what is started, then
@@ -542,7 +544,11 @@ export function MarkupLayer(props: {
       ) : null}
       {s.canAdd && !online ? (
         <p className={styles.note} data-testid="markup-offline">
-          {t('office.reference.markup_needs_connection')}
+          {t(
+            lock.holds
+              ? 'office.reference.markup_offline_kept'
+              : 'office.reference.markup_needs_connection',
+          )}
         </p>
       ) : lockNote ? (
         <p className={styles.note} data-testid="markup-lock-note">
@@ -580,7 +586,12 @@ export function MarkupLayer(props: {
                 if (d === '') return null;
                 const on = s.selected === m.id;
                 return (
-                  <g key={m.id} data-testid={`markup-shape-${m.id}`} data-kind={m.kind}>
+                  <g
+                    key={m.id}
+                    data-testid={`markup-shape-${m.id}`}
+                    data-kind={m.kind}
+                    data-queued={m.queued === true ? 'true' : undefined}
+                  >
                     <path d={d} className={on ? `${styles.shape} ${styles.on}` : styles.shape} />
                     <path
                       d={d}

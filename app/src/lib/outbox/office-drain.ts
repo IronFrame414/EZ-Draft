@@ -5,22 +5,33 @@
 import type { Actor, OutboxStorage } from './outbox';
 import { createIdbOutboxStorage } from './outbox-idb';
 import { createOutboxSync, type OutboxSync } from './outbox-sync';
+import { createMarkupQueue, type MarkupQueue } from './markup-queue';
 
-export type DrainHandle = { sync: OutboxSync; storage: OutboxStorage; dispose(): void };
+// EZD-2185: `markups`, the queued markup writes, checked before a sign-out (absent: not checked).
+export type DrainHandle = {
+  sync: OutboxSync;
+  storage: OutboxStorage;
+  markups?: MarkupQueue;
+  dispose(): void;
+};
 
 // Build choice (Q-0507): how long a sign-out waits for the send before it asks.
 const DEFAULT_WAIT_MS = 10000;
 
 export function startDrain(actor: Actor): DrainHandle {
   const storage = createIdbOutboxStorage(actor);
-  const sync = createOutboxSync({ actor, storage });
+  // EZD-2185: the drain starts when anything is queued, queued markup included, so it reads the markup too.
+  const sync = createOutboxSync({ actor, storage, markupsAtStart: true });
   void sync.flush().catch(() => {});
+  const markups = createMarkupQueue(actor);
   return {
     sync,
     storage,
+    markups,
     dispose() {
       sync.dispose();
       storage.close();
+      markups.close();
     },
   };
 }
@@ -47,6 +58,8 @@ export async function sendBeforeSignOut(
     });
     await Promise.race([Promise.all([h.sync.flush(), f?.sync.drain()]), timeout]);
     if ((await h.storage.list()).length > 0) return 'kept';
+    // EZD-2185: queued markup writes are kept too.
+    if (h.markups && (await h.markups.list()).length > 0) return 'kept';
     return f === null || (await f.queue.list()).length === 0 ? 'sent' : 'kept';
   } catch {
     return 'kept';

@@ -20,6 +20,10 @@
 // any save conflict, and the record call of that drain is marked `lockConflict`. A lock someone else holds keeps
 // everything on the device: the drain stops with `heldBy` naming them until the next Start editing reopens the
 // editor. Changes saved online keep the EZD-126 answer (a stale epoch blocks with no retake).
+// EZD-2185 (AC-EZD-2185-1; S11 States "Offline"; audit 2026-12-17 N14): the reference markup the lock holder makes
+// offline waits in the same device outbox (markup-queue.ts) and goes out here, once the model outbox is empty, under
+// the same tab lock: oldest first, an old epoch taken back as above, a failure retried as a failed save
+// (markup-drain.ts, loaded with import() only when the markup store said writes wait, or `markupsAtStart`).
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Change } from '../../editor/model/patches';
 import { APP_BUILD_HEADER, appBuild } from '../app-version';
@@ -43,6 +47,7 @@ import {
 // EZD-1998: the tab lock lives in tab-lock.ts (re-exported here), so the field sender loads without this module.
 import { webTabLock, type TabLock } from './tab-lock';
 export { webTabLock, type TabLock };
+import { onMarkupQueued } from './markup-signal';
 
 export type SyncState = {
   status: 'idle' | 'pending' | 'saving' | 'saved' | 'offline' | 'error';
@@ -153,6 +158,12 @@ export function createOutboxSync(o: {
   relock?: (projectId: string) => Promise<RelockOutcome>;
   // EZD-1403: told the new epoch once the lock is this person's again.
   onRelocked?: (projectId: string, lockEpoch: number) => void;
+  // EZD-2185: queued markup may wait on the device from an earlier page (the office drain starts with it on).
+  markupsAtStart?: boolean;
+  // EZD-2185: sends the queued markup; by default markup-drain.ts (tests pass their own).
+  drainMarkups?: (
+    c: import('./markup-drain').MarkupDrainContext,
+  ) => Promise<import('./markup-drain').MarkupDrainResult>;
 }): OutboxSync {
   const storage = o.storage;
   const fetchImpl = o.fetchImpl ?? fetch;
@@ -182,6 +193,8 @@ export function createOutboxSync(o: {
   const relocked = new Map<string, number>();
   // EZD-1403: projects whose next conflict record is marked `lockConflict`.
   const lockConflicts = new Set<string>();
+  // EZD-2185: markup writes may wait on the device; cleared once a markup drain found none left.
+  let markupsWaiting = o.markupsAtStart === true;
   const epochOf = (batch: Batch) => Math.max(batch.lockEpoch, relocked.get(batch.projectId) ?? 0);
   const checkpoint =
     o.checkpoint ??
@@ -389,6 +402,7 @@ export function createOutboxSync(o: {
       if (batch === null) {
         set({ status: 'saved', lastSavedAt: Date.now() });
         await checkpointOffline();
+        if (markupsWaiting) await sendMarkups();
         return;
       }
       if (batch.send.length === 0) continue;
@@ -462,6 +476,45 @@ export function createOutboxSync(o: {
       }
       if (batch.send.some((e) => e.offline === true)) offlineSaved.add(batch.projectId);
       set({ failures: 0 });
+    }
+  };
+
+  // EZD-2185: the queued markup, after the model's saves. A failure is retried as a failed save; a lock someone else
+  // holds stops as the model's offline saves do (retake sets heldBy); a stale epoch with no retake blocks.
+  const sendMarkups = async (): Promise<void> => {
+    markupsWaiting = false;
+    let result: import('./markup-drain').MarkupDrainResult;
+    try {
+      const drainImpl = o.drainMarkups ?? (await import('./markup-drain')).drainMarkups;
+      result = await drainImpl({
+        owner: { appUserId: o.actor.appUserId, membershipId: o.actor.membershipId },
+        fetchImpl,
+        relocked,
+        retake: (projectId, sent) =>
+          import('./relock').then(
+            (m) => m.retake(o, fetchImpl, { relocked, lockConflicts, set }, projectId, sent),
+            () => 'failed' as const,
+          ),
+        stopped: () => disposed || !isOnline(),
+      });
+    } catch (error) {
+      // The device database or the module could not be read: tried again on the next drain.
+      markupsWaiting = true;
+      await reportAt(error, 'outbox.markup');
+      return;
+    }
+    if (disposed) return;
+    if (result === 'done') {
+      if (store.getState().failures !== 0) set({ failures: 0 });
+      return;
+    }
+    markupsWaiting = true;
+    if (result === 'refused') set({ status: 'error', problem: 'stale_lock_epoch' });
+    else if (result === 'failed') {
+      const failures = store.getState().failures + 1;
+      set({ failures });
+      set({ status: restingStatus() });
+      schedule(RETRY_DELAYS_MS[Math.min(failures, RETRY_DELAYS_MS.length) - 1]);
     }
   };
 
@@ -557,7 +610,13 @@ export function createOutboxSync(o: {
       set({ status: restingStatus() });
       clearTimer();
       void drain();
-    }
+    } else if (markupsWaiting && timer === null) void drain();
+  });
+  // EZD-2185: the markup store queued a write; sent now when online (else on reconnect, above).
+  const offMarkup = onMarkupQueued(() => {
+    if (disposed) return;
+    markupsWaiting = true;
+    if (isOnline() && timer === null) void drain();
   });
 
   return {
@@ -651,6 +710,7 @@ export function createOutboxSync(o: {
       disposed = true;
       clearTimer();
       unsubscribe();
+      offMarkup();
     },
   };
 }
