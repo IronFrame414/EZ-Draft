@@ -1004,7 +1004,8 @@
     "EZD-2167",
     "EZD-2163",
     "EZD-2185",
-    "EZD-2200"
+    "EZD-2200",
+    "EZD-3001"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6418,6 +6419,14 @@
       "ts": "2026-12-19T21:48:17Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-3001",
+      "title": "Sample kitchen fixture model",
+      "commit": "33dfc37c5",
+      "ts": "2026-12-19T23:53:30Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -7487,20 +7496,54 @@
   },
   "running": {
     "EZD-2201": {
-      "lane": 2,
+      "lane": 1,
       "title": "Fix: the page can miss every live message about a job, so a finished reference or comparison stays \"queued\" or \"running\" on screen",
-      "started": "2026-12-19T20:49:00Z",
-      "develop": "81a88f52d",
+      "started": "2026-12-19T22:53:25Z",
+      "develop": "1cd568227",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 75650,
+          "pgid": 88922,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 84600,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-2202": {
+      "lane": 2,
+      "title": "Fix: the client sheet link test fails when a signed link is made across a second boundary (901 against 900)",
+      "started": "2026-12-19T22:53:25Z",
+      "develop": "1cd568227",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 88924,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 21025,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3002": {
+      "lane": 4,
+      "title": "Benchmark model of 40 walls and 300 items",
+      "started": "2026-12-19T22:53:42Z",
+      "develop": "1cd568227",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 89337,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
     }
   },
-  "advisories_checked_at": "2026-12-19T17:02:07Z",
+  "advisories_checked_at": "2026-12-19T23:02:43Z",
   "hold": {},
   "perf_trend_at": "2026-12-18T23:01:00Z",
   "set_aside_history": [
@@ -7911,6 +7954,6 @@
       "by": "josh"
     }
   ],
-  "backups_checked_at": "2026-12-18T23:00:53Z",
+  "backups_checked_at": "2026-12-19T23:01:40Z",
   "interrupted": {}
 }
