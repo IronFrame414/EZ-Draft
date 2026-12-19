@@ -991,7 +991,8 @@
     "EZD-2182",
     "EZD-2176",
     "EZD-2184",
-    "EZD-2198"
+    "EZD-2198",
+    "EZD-2177"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6301,6 +6302,14 @@
       "ts": "2026-12-19T07:38:11Z",
       "kind": "ticket",
       "lane": 2
+    },
+    {
+      "id": "EZD-2177",
+      "title": "Fix: each plan sheet's key lists the symbols of its own viewports, not the lowest floor's",
+      "commit": "89ae66055",
+      "ts": "2026-12-19T08:25:25Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7369,27 +7378,15 @@
     }
   },
   "running": {
-    "EZD-2177": {
-      "lane": 1,
-      "title": "Fix: each plan sheet's key lists the symbols of its own viewports, not the lowest floor's",
-      "started": "2026-12-19T05:54:42Z",
-      "develop": "147b77e68",
+    "EZD-2168": {
+      "lane": 2,
+      "title": "Fix: every phone screen keeps its controls clear of the iPhone notch and home bar now that viewport-fit=cover is on for all pages",
+      "started": "2026-12-19T07:38:19Z",
+      "develop": "96f57bde8",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 36962,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 41541,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 51988,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 52010,
+          "pgid": 77090,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
