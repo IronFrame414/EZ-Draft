@@ -985,7 +985,8 @@
     "EZD-2179",
     "EZD-2175",
     "EZD-2196",
-    "EZD-2181"
+    "EZD-2181",
+    "EZD-2183"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6247,6 +6248,14 @@
       "ts": "2026-12-19T01:16:58Z",
       "kind": "ticket",
       "lane": 1
+    },
+    {
+      "id": "EZD-2183",
+      "title": "Fix: the sheet rail's Pan, Keynote and Callout icons match the board",
+      "commit": "d6de425fb",
+      "ts": "2026-12-19T02:18:49Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7315,27 +7324,15 @@
     }
   },
   "running": {
-    "EZD-2183": {
-      "lane": 2,
-      "title": "Fix: the sheet rail's Pan, Keynote and Callout icons match the board",
-      "started": "2026-12-19T00:10:59Z",
-      "develop": "12618a65c",
+    "EZD-2197": {
+      "lane": 1,
+      "title": "Fix: a requeued ticket keeps its finished commits, and a leftover worktree folder no longer blocks its next try",
+      "started": "2026-12-19T01:17:05Z",
+      "develop": "c36cfc7d8",
       "model": "claude-opus-5-5",
       "groups": [
         {
-          "pgid": 88842,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 12808,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 56716,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 56738,
+          "pgid": 80299,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
