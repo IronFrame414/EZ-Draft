@@ -32070,6 +32070,27 @@
     "AC-EZD-2196-3"
    ],
    "acs_source": "overwatch 2026-12-18 (release #91 repeat failure)"
+  },
+  {
+   "id": "EZD-2197",
+   "phase": 10,
+   "title": "Fix: a requeued ticket keeps its finished commits, and a leftover worktree folder no longer blocks its next try",
+   "depends_raw": "",
+   "spec_ref": "EZD-2182, 2026-12-18/19 (vault/build/loop.log). (1) Try 1 finished and passed review but lost 3 merge rounds; on the requeue cleanupWorktree (scripts/loop.mjs) ran git branch -D and the next try used worktree add -B, so its commits were left unreachable although the Attempt 1 note said to keep them. (2) Tries 2 and 3 failed in seconds with 'could not create worktree ... already exists': the stopped lane 3 Docker containers (studio, kong) bind-mount .claude/worktrees/EZD-2182/.lanes/lane3 and recreated that folder, empty, when the Mac restarted; git worktree remove --force does not remove a folder git does not know. scripts/loop/recovery.mjs already has moveAside for a folder that is not its own worktree; its cleanup at line 76 has the same gap.",
+   "spec_files": [
+    "spec/sections/11-non-functional-requirements.md#Non-functional requirements"
+   ],
+   "decisions": [],
+   "mockups": [],
+   "priority": 1,
+   "phase_file": "tickets/phases/phase-10.md",
+   "depends_on": [],
+   "acs": [
+    "AC-EZD-2197-1",
+    "AC-EZD-2197-2",
+    "AC-EZD-2197-3"
+   ],
+   "acs_source": "overwatch 2026-12-19 (EZD-2182 set aside by the loop, not by its code)"
   }
  ],
  "recut_applied": "2026-10-20"
