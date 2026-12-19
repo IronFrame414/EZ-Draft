@@ -3,7 +3,17 @@
 Tickets set aside after a failed try. A failed try is assessed and retried on Fable; a ticket is set aside only when its assessment says it needs a fact nobody in the repo can supply or a design decision only Josh can make (needs Josh), or after its third failed try (for overwatch: fix the blocker and retry). Each keeps its branch and worktree.
 To retry one, run `node scripts/loop.mjs --retry <ticket>` (the loop picks it up again).
 
-None.
+## EZD-2182 · Fix: the uploader is told in the app when an import is ready to review
+- When: 2026-12-19T00:10:57Z
+- Reason: could not create worktree (try 3 of 3, claude-opus-5-5; earlier: could not create worktree; for overwatch: fix the blocker and retry)
+- For: for overwatch: fix the blocker and retry
+- Assessment (needs a fact or a design decision only Josh has?): no · vault/plans/EZD-2182.md, Attempt 3
+- Branch: t/EZD-2182 · worktree: .claude/worktrees/EZD-2182
+- Last output:
+```
+Preparing worktree (new branch 't/EZD-2182')
+fatal: '/Users/josh/Projects/ezdraft/.claude/worktrees/EZD-2182' already exists
+```
 
 ## History (last 20 retries)
 
