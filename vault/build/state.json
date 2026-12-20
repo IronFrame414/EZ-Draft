@@ -1017,7 +1017,8 @@
     "EZD-3067",
     "EZD-3042",
     "EZD-3028",
-    "EZD-3003"
+    "EZD-3003",
+    "EZD-3029"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6535,6 +6536,14 @@
       "ts": "2026-12-20T13:37:40Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3029",
+      "title": "Catalog items that create other items, and the takeoff items an item adds",
+      "commit": "c884dc10a",
+      "ts": "2026-12-20T15:42:55Z",
+      "kind": "ticket",
+      "lane": 2
     }
   ],
   "set_aside": {},
@@ -7635,26 +7644,13 @@
         {
           "pgid": 34928,
           "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
-    "EZD-3029": {
-      "lane": 2,
-      "title": "Catalog items that create other items, and the takeoff items an item adds",
-      "started": "2026-12-20T12:34:59Z",
-      "develop": "9d265b216",
-      "model": "claude-opus-5-5",
-      "groups": [
+        },
         {
-          "pgid": 58971,
+          "pgid": 22968,
           "boot": "2026-12-18T14:23:06Z"
         },
         {
-          "pgid": 89651,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 89684,
+          "pgid": 23029,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
@@ -7668,6 +7664,27 @@
       "groups": [
         {
           "pgid": 44904,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 44379,
+          "boot": "2026-12-18T14:23:06Z"
+        },
+        {
+          "pgid": 44433,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3008": {
+      "lane": 4,
+      "title": "Devices hosted on a wall, floor, ceiling or run side",
+      "started": "2026-12-20T14:07:17Z",
+      "develop": "487f8881a",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 94157,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
