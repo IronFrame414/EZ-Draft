@@ -1008,7 +1008,8 @@
     "EZD-3001",
     "EZD-2202",
     "EZD-2201",
-    "EZD-3002"
+    "EZD-3002",
+    "EZD-3025"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6454,6 +6455,14 @@
       "ts": "2026-12-20T04:25:30Z",
       "kind": "ticket",
       "lane": 4
+    },
+    {
+      "id": "EZD-3025",
+      "title": "Snap values: 1\" grid, endpoints within 6\", 8 degrees of square, and a hold key to turn snapping off",
+      "commit": "6ce08dd54",
+      "ts": "2026-12-20T05:01:21Z",
+      "kind": "ticket",
+      "lane": 3
     }
   ],
   "set_aside": {},
@@ -7522,31 +7531,6 @@
     }
   },
   "running": {
-    "EZD-3025": {
-      "lane": 3,
-      "title": "Snap values: 1\" grid, endpoints within 6\", 8 degrees of square, and a hold key to turn snapping off",
-      "started": "2026-12-20T00:14:09Z",
-      "develop": "5be0aee58",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 26168,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 66449,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 70487,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 70541,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3027": {
       "lane": 2,
       "title": "Catalog item view data: shape, symbols per sheet, elevation symbol, default size and mounting height, discipline and layer",
@@ -7585,6 +7569,19 @@
         },
         {
           "pgid": 89740,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3093": {
+      "lane": 4,
+      "title": "Trial: edge projection library on the sample kitchen",
+      "started": "2026-12-20T04:25:37Z",
+      "develop": "3c6905815",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 90466,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
