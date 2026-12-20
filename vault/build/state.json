@@ -1009,7 +1009,8 @@
     "EZD-2202",
     "EZD-2201",
     "EZD-3002",
-    "EZD-3025"
+    "EZD-3025",
+    "EZD-3035"
   ],
   "seeded_done": 324,
   "merged": [
@@ -6463,6 +6464,14 @@
       "ts": "2026-12-20T05:01:21Z",
       "kind": "ticket",
       "lane": 3
+    },
+    {
+      "id": "EZD-3035",
+      "title": "One list of ten layers and the layer of every object type",
+      "commit": "988e772f2",
+      "ts": "2026-12-20T05:38:08Z",
+      "kind": "ticket",
+      "lane": 1
     }
   ],
   "set_aside": {},
@@ -7552,27 +7561,6 @@
         }
       ]
     },
-    "EZD-3035": {
-      "lane": 1,
-      "title": "One list of ten layers and the layer of every object type",
-      "started": "2026-12-20T02:38:29Z",
-      "develop": "0f8c6c983",
-      "model": "claude-opus-5-5",
-      "groups": [
-        {
-          "pgid": 34247,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 89717,
-          "boot": "2026-12-18T14:23:06Z"
-        },
-        {
-          "pgid": 89740,
-          "boot": "2026-12-18T14:23:06Z"
-        }
-      ]
-    },
     "EZD-3093": {
       "lane": 4,
       "title": "Trial: edge projection library on the sample kitchen",
@@ -7582,6 +7570,19 @@
       "groups": [
         {
           "pgid": 90466,
+          "boot": "2026-12-18T14:23:06Z"
+        }
+      ]
+    },
+    "EZD-3067": {
+      "lane": 3,
+      "title": "Status bar model counts, and the live length in the hint bar",
+      "started": "2026-12-20T05:01:28Z",
+      "develop": "a9501be5c",
+      "model": "claude-opus-5-5",
+      "groups": [
+        {
+          "pgid": 62906,
           "boot": "2026-12-18T14:23:06Z"
         }
       ]
