@@ -3,9 +3,12 @@
 // snapshots and price checks. GET /api/projects/[id]/price-snapshots reads the snapshots and the pending checks; Refresh
 // prices (POST /api/catalog/[id]/refresh) and Refresh all (POST /api/projects/[id]/price-snapshots/refresh) start
 // catalog.check_price jobs, followed on the project channel like the Add product read (job.progress, then the job is
-// fetched; once when the channel is ready and after each resync; no timers); Accept and Reject PATCH one check. No zod:
+// fetched; once when the channel is ready and after each resync; no interval); Accept and Reject PATCH one check. No zod:
 // the answers are checked by hand.
+// EZD-2201 (AC-EZD-2201-2): the open jobs are also read after a quiet stretch on the bounded schedule of
+// lib/jobs/quiet-reads.ts, so a missed job.progress message cannot leave a check running on screen.
 import type { PriceSnapshot, PriceSnapshots } from '../../lib/catalog/price-check';
+import { JOB_QUIET_READ_MS, quietReads } from '../../lib/jobs/quiet-reads';
 import type { Channel } from './add-product-client';
 
 type Failed = { failed: string };
@@ -105,6 +108,7 @@ export function watchJobs(
   jobIds: readonly string[],
   onEnd: (jobId: string, end: { status: 'done' } | { status: 'failed'; code: string }) => void,
   fetchFn: typeof fetch = fetch,
+  quietSchedule: readonly number[] = JOB_QUIET_READ_MS,
 ): () => void {
   const open = new Set(jobIds);
   let stopped = false;
@@ -114,6 +118,7 @@ export function watchJobs(
       .then((end) => {
         if (end === null || stopped || !open.has(jobId)) return;
         open.delete(jobId);
+        if (open.size === 0) quiet.stop();
         onEnd(jobId, end);
       })
       .catch(() => {
@@ -123,13 +128,18 @@ export function watchJobs(
   const checkAll = () => {
     for (const id of [...open]) check(id);
   };
+  const quiet = quietReads(checkAll, quietSchedule);
+  if (open.size === 0) quiet.stop();
   const off = channel.on('job.progress', (p) => {
+    if (!open.has(p.jobId)) return;
+    quiet.heard();
     if (p.status === 'done' || p.status === 'failed') check(p.jobId);
   });
   const offResync = channel.onResync(checkAll);
   void channel.ready.then(checkAll);
   return () => {
     stopped = true;
+    quiet.stop();
     off();
     offResync();
   };

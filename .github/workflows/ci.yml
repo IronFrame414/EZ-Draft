@@ -91,6 +91,10 @@ jobs:
           name: perf-results
           path: perf-results/
           if-no-files-found: ignore
+      # EZD-2201: the local Realtime server's log (tenant rebalances, broadcast stream stops and starts) for a failed part.
+      - name: Realtime log
+        if: failure()
+        run: docker logs supabase_realtime_ezdraft > realtime.log 2>&1 || true
       - name: Upload gate logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -99,6 +103,7 @@ jobs:
           path: |
             check-failures.log
             check.log
+            realtime.log
             app/playwright-report/
           if-no-files-found: ignore
   gate:
