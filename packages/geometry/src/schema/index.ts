@@ -29,6 +29,7 @@
 // underlay names a source file.
 // EZD-644 (Q-0789): the code-rule object types `stair`, `guard`, `ramp`, `loft`, `skylight`, `fireplace`, `pool` and
 // `valve`, one file each; new types holding no file ids, so the version stays.
+// EZD-3008: a device's optional host (device-host.ts) and sourceCabinetId; optional fields, so the version stays.
 import * as z from 'zod/mini';
 import { actGridDataSchema, type ActGridData } from './act-grid';
 import { beamDataSchema, type BeamData } from './beam';
@@ -113,6 +114,7 @@ export * from './dimension';
 export * from './duct-run';
 export * from './electrical';
 export * from './engineer-note';
+export * from './device-host';
 export * from './existing-details';
 export * from './fixture';
 export * from './floor';
