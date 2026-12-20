@@ -19,6 +19,7 @@ import {
   loadItemDetail,
   updateCatalogItem,
 } from '../../../../server/catalog/catalog';
+import { viewDataFields } from '../../../../server/catalog/view-data';
 import { reportError } from '../../../../server/errors/report';
 import { reportRouteFailure } from '../../../../server/errors/route-failure';
 import { emit } from '../../../../server/events';
@@ -122,6 +123,8 @@ const editSchema = z
       drain: z.boolean().optional(),
     }),
     isStandardSpec: z.boolean(),
+    // EZD-3027: the view data (an unknown sheet role in planSymbols is invalid_input).
+    ...viewDataFields,
   })
   .partial();
 

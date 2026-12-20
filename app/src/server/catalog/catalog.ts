@@ -21,7 +21,9 @@ import {
 import { catalogSpecOf, type CatalogSpec } from '../../lib/catalog/catalog-specs';
 import { sellFrom } from '../../lib/catalog/price-check';
 import { effectiveDefaults } from '../../lib/defaults/values';
+import { viewDataOf, VIEW_DATA_COLUMNS, type ViewDataRow } from '../../lib/catalog/view-data';
 import type { Database, Json } from '../db/database.types';
+import { VIEW_DATA_SELECT, viewDataColumns, type ViewDataEdit } from './view-data';
 
 export const CATALOG_COLUMNS =
   'id, category, subcategory, line, name, brand, model, width, depth, height, finish';
@@ -295,7 +297,7 @@ export type NewItemInput = {
   sourceUrl: string | null;
   installSpecs: Record<string, unknown>;
   aiConfidence: Record<string, unknown>;
-};
+} & ViewDataEdit;
 
 // S09 Decision 4 (EZD-1608 moved it to lib/catalog/price-check.ts, shared with the price check list).
 export { sellFrom };
@@ -377,6 +379,8 @@ export async function createCatalogItem(
       allowance_category: input.allowanceCategory,
       thumb_path: source.thumb_path,
       texture_path: source.texture_path,
+      // EZD-3027: the view data the card sent (none: the columns stay null).
+      ...viewDataColumns(input),
     })
     .select(columns)
     .single()
@@ -398,8 +402,9 @@ export async function createCatalogItem(
 export type MoneySwitches = { seeCosts: boolean; seeSell: boolean };
 
 // EZD-2117: spec_sheet_path, for the item detail's Open link.
+// EZD-3027: the view data (shape, plan symbols per sheet role, elevation symbol, mounting height, discipline, layer).
 const DETAIL_COLUMNS =
-  `${DRAWER_COLUMNS}, supplier, lead_time_text, allowance_category, source_url, install_specs, ai_confidence, texture_path, spec_sheet_path`;
+  `${DRAWER_COLUMNS}, supplier, lead_time_text, allowance_category, source_url, install_specs, ai_confidence, texture_path, spec_sheet_path, ${VIEW_DATA_SELECT}`;
 // The whole row the save compares against (money included; never answered as read here).
 const SAVE_COLUMNS = `${DETAIL_COLUMNS}, unit_cost, markup_pct, sell_price`;
 
@@ -415,7 +420,7 @@ type DetailRow = DrawerRow & {
   // EZD-2117: the stored spec sheet.
   spec_sheet_path?: string | null;
   markup_pct?: number | string | null;
-};
+} & ViewDataRow;
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -469,6 +474,7 @@ async function toItemDetail(
     thumbUrl,
     textureUrl,
     specSheetUrl,
+    ...viewDataOf(row),
   };
 }
 
@@ -518,6 +524,8 @@ const EDIT_COLUMNS = {
   sourceUrl: 'source_url',
   installSpecs: 'install_specs',
   isStandardSpec: 'is_standard_spec',
+  // EZD-3027.
+  ...VIEW_DATA_COLUMNS,
 } as const satisfies Record<keyof ItemEdit, string>;
 
 // Values compared as saved: numerics arrive as strings or numbers, specs as objects with any key order.
